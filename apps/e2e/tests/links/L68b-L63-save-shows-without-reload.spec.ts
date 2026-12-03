@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { AUTH_STATE } from "../../support/auth";
 import { linkSpecHeaders } from "../../support/client-address";
 import { waitForHydration } from "../../support/page";
@@ -59,6 +60,6 @@ test("L63 a save shows on this page and the next, and a second save never confli
     await page.reload();
     expect(pounds(await page.getByTestId("hero-figure").textContent())).toBe(inApp);
   } finally {
-    await api(page, "/user-profile", "PATCH", { annualSalary: 58000, pensionPercent: 8 });
+    await api(page, "/user-profile", "PATCH", { annualSalary: 58_000, pensionPercent: 8 });
   }
 });

@@ -1,9 +1,5 @@
-import {
-  evaluateUkStudentLoanOrRefusal,
-  type OnboardingSeedPayload,
-  persistOnboardingSeed,
-  type StudentLoanEvaluationResult,
-} from "@flump/finance-engine";
+import { evaluateUkStudentLoanOrRefusal, persistOnboardingSeed } from "@flump/finance-engine";
+import type { OnboardingSeedPayload, StudentLoanEvaluationResult } from "@flump/finance-engine";
 import { ArrowRight } from "lucide-react";
 import type { FC } from "react";
 import { useMemo, useState } from "react";
@@ -50,7 +46,7 @@ export const STUDENT_LOAN_COPY = {
     { value: "plan4", label: "Plan 4 (Scotland)" },
     { value: "plan5", label: "Plan 5 (England, from 2023)" },
     { value: "postgrad", label: "Postgraduate loan (master's or doctoral)" },
-  ] as const satisfies readonly { value: StudentLoanPlanOption; label: string }[],
+  ] as const satisfies ReadonlyArray<{ value: StudentLoanPlanOption; label: string }>,
   salary: "Yearly salary before tax",
   balance: "Student loan balance",
   kpiMonth: "Estimated repayment a month",
@@ -171,7 +167,9 @@ export const StudentLoanCalculator: FC<StudentLoanCalculatorProps> = ({
       timestamp: Date.now(),
     };
     // The seed reader normalises the plan spelling (normalizeStudentLoanPlan).
-    if (persistSeed) persistOnboardingSeed(payload as unknown as OnboardingSeedPayload);
+    if (persistSeed) {
+      persistOnboardingSeed(payload as unknown as OnboardingSeedPayload);
+    }
     if (onSaveAndContinue) {
       onSaveAndContinue(payload);
     } else if (typeof window !== "undefined") {

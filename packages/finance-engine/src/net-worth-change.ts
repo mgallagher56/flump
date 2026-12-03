@@ -27,17 +27,21 @@ const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
  */
 export function selectNetWorthChange(
   netWorth: number | null,
-  series: readonly RecordedMonthPoint[],
+  series: ReadonlyArray<RecordedMonthPoint>,
   currentMonth: string,
 ): NetWorthChange | null {
-  if (netWorth === null || !Number.isFinite(netWorth)) return null;
+  if (netWorth === null || !Number.isFinite(netWorth)) {
+    return null;
+  }
   const prior = series
     .filter((p) => !p.allCarried && MONTH_RE.test(p.month) && p.month < currentMonth)
     .reduce<RecordedMonthPoint | null>(
       (latest, p) => (!latest || p.month >= latest.month ? p : latest),
       null,
     );
-  if (!prior || !Number.isFinite(prior.netWorth)) return null;
+  if (!prior || !Number.isFinite(prior.netWorth)) {
+    return null;
+  }
   return {
     priorMonth: prior.month,
     change: Math.round(netWorth) - Math.round(prior.netWorth) || 0,

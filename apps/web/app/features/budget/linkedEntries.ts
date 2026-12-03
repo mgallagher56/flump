@@ -1,11 +1,10 @@
 import {
-  type BudgetLinkableAccount,
-  type FinancialPicture,
   isBudgetAccountLink,
   linkedAccountFor,
   linkedBudgetSource,
   pageBudgetRows,
 } from "@flump/finance-engine";
+import type { BudgetLinkableAccount, FinancialPicture } from "@flump/finance-engine";
 import type { BudgetEntry } from "~/types/budget";
 
 export { linkedAccountFor };
@@ -16,9 +15,9 @@ export { linkedAccountFor };
  * screen and the figures it adds to always agree, and a linked figure is never copied anywhere.
  */
 export function pageBudgetEntries(
-  entries: readonly BudgetEntry[],
+  entries: ReadonlyArray<BudgetEntry>,
   picture: Pick<FinancialPicture, "budgetRows">,
-): BudgetEntry[] {
+): Array<BudgetEntry> {
   return pageBudgetRows(entries, picture.budgetRows);
 }
 
@@ -37,7 +36,7 @@ export type LinkableAccount = BudgetLinkableAccount;
 export function notSetActionFor(
   entry: Pick<BudgetEntry, "linked" | "linkAccountId">,
   housingStatus: string | null,
-  accounts: readonly LinkableAccount[] = [],
+  accounts: ReadonlyArray<LinkableAccount> = [],
 ): { to: string; label: string } | null {
   if (entry.linked === "take_home") {
     return { to: "/app/profile#settings-age-and-pay", label: "Add your salary" };
@@ -59,13 +58,18 @@ export function notSetActionFor(
  */
 export function linkedSourceText(
   entry: Pick<BudgetEntry, "linked" | "linkAccountId" | "notSet">,
-  accounts: readonly LinkableAccount[],
+  accounts: ReadonlyArray<LinkableAccount>,
 ): string | undefined {
   const source = linkedBudgetSource(entry, accounts);
-  if (!source) return undefined;
-  if (source.kind === "housingNotSet")
+  if (!source) {
+    return undefined;
+  }
+  if (source.kind === "housingNotSet") {
     return "Linked to your saved housing payment, which is not set";
-  if (source.kind === "accountGone") return "The account this line used was removed or changed";
+  }
+  if (source.kind === "accountGone") {
+    return "The account this line used was removed or changed";
+  }
   const what = source.link === "savings" ? "monthly saving" : "monthly payment";
   return source.kind === "accountNotSet"
     ? `Linked to ${source.accountName}, which has no ${what} saved`

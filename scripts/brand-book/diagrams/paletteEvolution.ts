@@ -1,5 +1,6 @@
 import type { ColorKey } from "../../../packages/tokens/src/native.generated";
-import { type BrandTokens, colorVar } from "../tokens";
+import { colorVar } from "../tokens";
+import type { BrandTokens } from "../tokens";
 
 interface PaletteComparisonRow {
   key: ColorKey;

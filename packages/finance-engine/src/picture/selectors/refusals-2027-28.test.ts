@@ -29,7 +29,7 @@ const LOAN_NOTICE =
   "The 2027/28 repayment threshold for this student loan plan is not published yet, so repayments are not included.";
 
 const FACTS: ProfileFacts = {
-  annualSalary: 50000,
+  annualSalary: 50_000,
   employmentType: "employed",
   taxRegion: "ENGLAND",
   studentLoanPlans: [],
@@ -45,7 +45,7 @@ const rent2027: TaxRecord = {
   source: "rental",
   type: "income",
   category: "rental_income",
-  amount: 12000,
+  amount: 12_000,
   frequency: "annual",
   date: "2027-06-06",
   endDate: null,
@@ -127,7 +127,9 @@ describe("selectors in 2027/28", () => {
     const none = selectTakeHome(FACTS, { taxYear: Y });
     for (const plan of ["PLAN_1", "PLAN_4"]) {
       const fig = selectTakeHome({ ...FACTS, studentLoanPlans: [plan] }, { taxYear: Y });
-      if (!isFigureKnown(fig) || !isFigureKnown(none)) throw new Error("expected known");
+      if (!isFigureKnown(fig) || !isFigureKnown(none)) {
+        throw new Error("expected known");
+      }
       expect(fig.value.studentLoan, plan).toBe(0);
       expect(fig.value.annual, plan).toBe(none.value.annual);
       expect(fig.assumptions, plan).toEqual([LOAN_NOTICE]);
@@ -135,7 +137,9 @@ describe("selectors in 2027/28", () => {
     }
     // Plan 2 is published: it is charged and no notice is added.
     const plan2 = selectTakeHome({ ...FACTS, studentLoanPlans: ["PLAN_2"] }, { taxYear: Y });
-    if (!isFigureKnown(plan2)) throw new Error("expected known");
+    if (!isFigureKnown(plan2)) {
+      throw new Error("expected known");
+    }
     // (50,000 - 29,385) x 9% = 1,855.35.
     expect(plan2.value.studentLoan).toBeCloseTo(1855.35, 2);
     expect(plan2.assumptions).toBeUndefined();
@@ -166,7 +170,9 @@ describe("selectors in 2027/28", () => {
     );
     const none = selectMarginalRate(FACTS, { taxYear: Y });
     const plan1 = selectMarginalRate({ ...FACTS, studentLoanPlans: ["PLAN_1"] }, { taxYear: Y });
-    if (!isFigureKnown(plan1) || !isFigureKnown(none)) throw new Error("expected known");
+    if (!isFigureKnown(plan1) || !isFigureKnown(none)) {
+      throw new Error("expected known");
+    }
     expect(plan1.value.nextThousandDeductedPct).toBe(none.value.nextThousandDeductedPct);
     expect(plan1.assumptions).toEqual([LOAN_NOTICE]);
     // Plan 1 with Plan 2: Plan 2 stays, so the 9% is still charged on the next £1,000.
@@ -174,7 +180,9 @@ describe("selectors in 2027/28", () => {
       { ...FACTS, studentLoanPlans: ["PLAN_1", "PLAN_2"] },
       { taxYear: Y },
     );
-    if (!isFigureKnown(both)) throw new Error("expected known");
+    if (!isFigureKnown(both)) {
+      throw new Error("expected known");
+    }
     expect(both.value.nextThousandDeductedPct).toBeGreaterThan(none.value.nextThousandDeductedPct);
     expect(both.assumptions).toEqual([LOAN_NOTICE]);
   });
@@ -182,7 +190,9 @@ describe("selectors in 2027/28", () => {
   it("2026/27 is untouched: Scottish and Plan 1 still worked out", () => {
     expect(isFigureKnown(selectTakeHome(SCOT, { taxYear: "2026/27" }))).toBe(true);
     const p1 = selectTakeHome({ ...FACTS, studentLoanPlans: ["PLAN_1"] }, { taxYear: "2026/27" });
-    if (!isFigureKnown(p1)) throw new Error("expected known");
+    if (!isFigureKnown(p1)) {
+      throw new Error("expected known");
+    }
     // (50,000 - 26,900) x 9% = 2,079.
     expect(p1.value.studentLoan).toBeCloseTo(2079, 2);
     expect(isFigureKnown(selectMarginalRate(SCOT, { taxYear: "2026/27" }))).toBe(true);

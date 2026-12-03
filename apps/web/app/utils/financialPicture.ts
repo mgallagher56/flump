@@ -1,11 +1,9 @@
 import {
   buildFinancialPicture,
-  type Figure,
-  type FinancialPicture,
   financialPictureInputFromRows,
   isFigureKnown,
-  type PortfolioSnapshot,
 } from "@flump/finance-engine";
+import type { Figure, FinancialPicture, PortfolioSnapshot } from "@flump/finance-engine";
 
 /** The rows a web loader already holds from loadWorkspaceSnapshot. */
 export interface WorkspaceRows {
@@ -16,7 +14,7 @@ export interface WorkspaceRows {
   taxRecords?: unknown;
 }
 
-const asArray = <T>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
+const asArray = <T>(value: unknown): Array<T> => (Array.isArray(value) ? (value as Array<T>) : []);
 
 /**
  * The one way a web loader gets derived figures (E23 section 2): net worth, debt, budget totals,

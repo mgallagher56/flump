@@ -21,14 +21,13 @@ import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   assertLocalTarget,
-  type Budget,
   budgetBreaches,
   planProblem,
-  type Sample,
   summarise,
   summaryMarkdown,
   termsAgreementFor,
 } from "./lib";
+import type { Budget, Sample } from "./lib";
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -46,8 +45,8 @@ const HEALTH_ROUTE = "/health/ready";
 const SEED_ACCOUNTS = [
   { name: "Load current account", type: "Current", balance: 2400 },
   { name: "Load savings", type: "Saving", balance: 8200, interestRate: 4 },
-  { name: "Load home", type: "Property", balance: 250000 },
-  { name: "Load pension", type: "Pension", balance: 64000, monthlyContribution: 400 },
+  { name: "Load home", type: "Property", balance: 250_000 },
+  { name: "Load pension", type: "Pension", balance: 64_000, monthlyContribution: 400 },
   { name: "Load credit card", type: "Credit Card", balance: 900, interestRate: 22 },
   { name: "Load loan", type: "Loan", balance: 5200, interestRate: 7, monthlyContribution: 180 },
 ] as const;
@@ -72,9 +71,13 @@ process.on("unhandledRejection", (reason) => fail(`unexpected error: ${String(re
 
 function numberFromEnv(name: string, fallback: number): number {
   const raw = process.env[name];
-  if (raw === undefined || raw === "") return fallback;
+  if (raw === undefined || raw === "") {
+    return fallback;
+  }
   const value = Number(raw);
-  if (!Number.isFinite(value)) fail(`${name} is not a number`);
+  if (!Number.isFinite(value)) {
+    fail(`${name} is not a number`);
+  }
   return value;
 }
 
@@ -85,14 +88,20 @@ try {
   fail((error as Error).message);
 }
 const token = process.env.LOAD_AUTH_TOKEN;
-if (!token) fail("LOAD_AUTH_TOKEN is not set (the dev bypass token; see scripts/load/README.md)");
+if (!token) {
+  fail("LOAD_AUTH_TOKEN is not set (the dev bypass token; see scripts/load/README.md)");
+}
 
 const rate = numberFromEnv("LOAD_RATE", 4);
 const healthRate = numberFromEnv("LOAD_HEALTH_RATE", 10);
 const durationSeconds = numberFromEnv("LOAD_DURATION_S", 45);
 const problem = planProblem({ authenticatedPerSecond: rate, durationSeconds });
-if (problem) fail(problem);
-if (!(healthRate > 0) || healthRate > 50) fail("LOAD_HEALTH_RATE must be between 1 and 50");
+if (problem) {
+  fail(problem);
+}
+if (!(healthRate > 0) || healthRate > 50) {
+  fail("LOAD_HEALTH_RATE must be between 1 and 50");
+}
 
 const { budget } = JSON.parse(readFileSync(resolve(import.meta.dir, "budget.json"), "utf8")) as {
   budget: Budget;
@@ -130,7 +139,9 @@ async function call(
 
 async function waitUntilReady(): Promise<void> {
   for (let attempt = 0; attempt < 60; attempt++) {
-    if ((await call(HEALTH_ROUTE, { auth: false })).status === 200) return;
+    if ((await call(HEALTH_ROUTE, { auth: false })).status === 200) {
+      return;
+    }
     await Bun.sleep(1000);
   }
   fail(`${base.origin}${HEALTH_ROUTE} did not answer 200 within 60 seconds`);
@@ -151,58 +162,73 @@ function refusalCode(json: unknown): string {
  */
 async function agreeToTerms(): Promise<void> {
   const status = await call("/user-profile/terms-acceptance");
-  if (status.status !== 200)
+  if (status.status !== 200) {
     fail(
       `GET /user-profile/terms-acceptance answered ${status.status}${refusalCode(status.json)} before the run`,
     );
+  }
   let agreement: ReturnType<typeof termsAgreementFor>;
   try {
     agreement = termsAgreementFor(status.json);
   } catch (error) {
     fail((error as Error).message);
   }
-  if (!agreement) return;
+  if (!agreement) {
+    return;
+  }
   const recorded = await call("/user-profile/terms-acceptance", {
     method: "POST",
     body: agreement,
   });
-  if (recorded.status !== 200)
+  if (recorded.status !== 200) {
     fail(
       `POST /user-profile/terms-acceptance answered ${recorded.status}${refusalCode(recorded.json)} before the run`,
     );
+  }
 }
 
 /** Idempotent: writes the sample rows only when the dev user has none of them. */
 async function seed(): Promise<void> {
   const accounts = await call("/accounts");
-  if (accounts.status !== 200)
+  if (accounts.status !== 200) {
     fail(`GET /accounts answered ${accounts.status}${refusalCode(accounts.json)} before the run`);
-  const existing = Array.isArray(accounts.json) ? (accounts.json as { name?: string }[]) : [];
-  if (existing.some((a) => a.name === SEED_ACCOUNTS[0].name)) return;
-  const writes: Promise<{ status: number }>[] = [];
-  const failures: string[] = [];
+  }
+  const existing = Array.isArray(accounts.json) ? (accounts.json as Array<{ name?: string }>) : [];
+  if (existing.some((a) => a.name === SEED_ACCOUNTS[0].name)) {
+    return;
+  }
+  const writes: Array<Promise<{ status: number }>> = [];
+  const failures: Array<string> = [];
   const write = async (route: string, method: string, body: unknown) => {
     const { status } = await call(route, { method, body });
-    if (status < 200 || status >= 300) failures.push(`${method} ${route} ${status}`);
+    if (status < 200 || status >= 300) {
+      failures.push(`${method} ${route} ${status}`);
+    }
     return { status };
   };
   await write("/user-profile", "PATCH", {
     firstName: "Load",
     employmentType: "employed",
-    annualSalary: 42000,
+    annualSalary: 42_000,
     taxRegion: "ENGLAND",
     onboardingCompleted: true,
   });
-  for (const account of SEED_ACCOUNTS) writes.push(write("/accounts", "POST", account));
-  for (const entry of SEED_BUDGET) writes.push(write("/budget-entries", "POST", entry));
+  for (const account of SEED_ACCOUNTS) {
+    writes.push(write("/accounts", "POST", account));
+  }
+  for (const entry of SEED_BUDGET) {
+    writes.push(write("/budget-entries", "POST", entry));
+  }
   await Promise.all(writes);
-  if (failures.length > 0) fail(`seeding failed: ${failures.join(", ")}`);
+  if (failures.length > 0) {
+    fail(`seeding failed: ${failures.join(", ")}`);
+  }
 }
 
 /** Open loop: requests leave on a fixed timetable whether or not earlier ones have answered. */
-async function run(): Promise<Sample[]> {
-  const samples: Sample[] = [];
-  const inFlight: Promise<void>[] = [];
+async function run(): Promise<Array<Sample>> {
+  const samples: Array<Sample> = [];
+  const inFlight: Array<Promise<void>> = [];
   const send = (route: string, auth: boolean) => {
     inFlight.push(
       call(route, { auth }).then(({ status, ms }) => {
@@ -237,7 +263,9 @@ await seed();
 // One unrecorded pass, so the first measured request is not also the first query on a cold pool.
 for (const route of READ_ROUTES) {
   const { status } = await call(route);
-  if (status !== 200) fail(`GET ${route} answered ${status} before the run`);
+  if (status !== 200) {
+    fail(`GET ${route} answered ${status} before the run`);
+  }
 }
 
 console.log(
@@ -254,10 +282,14 @@ writeFileSync(
   output,
   `${JSON.stringify({ plan: { rate, healthRate, durationSeconds }, budget, summary, breaches }, null, 2)}\n`,
 );
-if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
+if (process.env.GITHUB_STEP_SUMMARY) {
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
+}
 
 if (breaches.length > 0) {
-  for (const breach of breaches) console.error(`load-smoke: over budget: ${breach}`);
+  for (const breach of breaches) {
+    console.error(`load-smoke: over budget: ${breach}`);
+  }
   process.exit(1);
 }
 console.log("load-smoke: within budget");

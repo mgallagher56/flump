@@ -26,11 +26,11 @@ if (!target || (target !== "all" && !packages.includes(target))) {
 }
 
 /** Runs a command with the terminal attached; true when it exits 0. */
-function run(cmd: string[], cwd: string): boolean {
+function run(cmd: Array<string>, cwd: string): boolean {
   return Bun.spawnSync(cmd, { cwd, stdio: ["inherit", "inherit", "inherit"] }).exitCode === 0;
 }
 
-const results: { pkg: string; passed: boolean; minutes: number }[] = [];
+const results: Array<{ pkg: string; passed: boolean; minutes: number }> = [];
 for (const pkg of target === "all" ? packages : [target]) {
   const started = Date.now();
   console.log(`\n=== ${pkg} ===`);
@@ -52,6 +52,9 @@ for (const pkg of target === "all" ? packages : [target]) {
 }
 
 console.log("\n| Package | Result | Minutes |\n| --- | --- | ---: |");
-for (const r of results)
+for (const r of results) {
   console.log(`| ${r.pkg} | ${r.passed ? "pass" : "FAIL"} | ${r.minutes.toFixed(1)} |`);
-if (results.some((r) => !r.passed)) process.exit(1);
+}
+if (results.some((r) => !r.passed)) {
+  process.exit(1);
+}

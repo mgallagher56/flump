@@ -66,10 +66,13 @@ export interface BankProvider {
   ): Promise<TokenResponse>;
   /** Revokes the access token at the provider, where the provider supports it. */
   revokeConnection(accessToken: string): Promise<RevokeResult>;
-  fetchAccounts(accessToken: string, options?: ProviderCallOptions): Promise<ProviderAccount[]>;
+  fetchAccounts(
+    accessToken: string,
+    options?: ProviderCallOptions,
+  ): Promise<Array<ProviderAccount>>;
   fetchTransactions(
     accessToken: string,
     externalAccountId: string,
     options?: FetchTransactionsOptions,
-  ): Promise<ProviderTransaction[]>;
+  ): Promise<Array<ProviderTransaction>>;
 }

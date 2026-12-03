@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { deriveOnboardingSummary } from "../../deriveOnboardingSummary";
 import { inferModules } from "../../inferModules";
-import { INITIAL_VALUES, type OnboardingValues } from "../../types";
+import { INITIAL_VALUES } from "../../types";
+import type { OnboardingValues } from "../../types";
 import { FinishSummary } from "./FinishSummary";
 
 const make = (patch: Partial<OnboardingValues>) => {
@@ -21,12 +22,12 @@ type Story = StoryObj<typeof FinishSummary>;
 
 export const Complete: Story = {
   args: make({
-    grossSalary: 45000,
+    grossSalary: 45_000,
     taxRegion: "ENGLAND",
     housingStatus: "mortgage",
     monthlyHousingCost: 900,
-    propertyValue: 300000,
-    mortgageBalance: 200000,
+    propertyValue: 300_000,
+    mortgageBalance: 200_000,
     cashSavings: 5000,
   }),
   play: async ({ canvasElement, args }) => {
@@ -40,7 +41,7 @@ export const Complete: Story = {
 /** The secondary Finish saves the same way, then opens the budget page's wizard. */
 export const FinishToBudget: Story = {
   args: make({
-    grossSalary: 45000,
+    grossSalary: 45_000,
     taxRegion: "ENGLAND",
     housingStatus: "renting",
     monthlyHousingCost: 900,
@@ -65,7 +66,7 @@ export const MissingIncome: Story = {
   },
 };
 
-const COMPLETE = make({ grossSalary: 45000, taxRegion: "ENGLAND", cashSavings: 5000 });
+const COMPLETE = make({ grossSalary: 45_000, taxRegion: "ENGLAND", cashSavings: 5000 });
 
 /** The profile saved but seeding failed: the error sits beside Finish and the note is truthful. */
 export const PartialSave: Story = {
@@ -99,7 +100,7 @@ export const Saving: Story = {
 /** Housing and savings skipped with nothing entered: they read "Skipped", and one notice shows. */
 export const SkippedSteps: Story = {
   args: {
-    ...make({ grossSalary: 45000, taxRegion: "ENGLAND" }),
+    ...make({ grossSalary: 45_000, taxRegion: "ENGLAND" }),
     stepStates: { income: "complete", housing: "skipped", savings: "skipped" },
   },
   play: async ({ canvasElement }) => {

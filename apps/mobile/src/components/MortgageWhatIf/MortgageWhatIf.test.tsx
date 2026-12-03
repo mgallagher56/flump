@@ -1,7 +1,8 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { MortgageWhatIf, type MortgageWhatIfProps } from "./MortgageWhatIf";
+import { MortgageWhatIf } from "./MortgageWhatIf";
+import type { MortgageWhatIfProps } from "./MortgageWhatIf";
 import { mortgageWhatIfStates } from "./MortgageWhatIf.states";
 
 const draw = (props: MortgageWhatIfProps) =>

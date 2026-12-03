@@ -26,15 +26,14 @@ import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { seedTermsAcceptance } from "../../src/testing/seedTermsAcceptance";
 import { ROUTE_MATRIX } from "./matrix";
 import {
-  type AuthzHarness,
   bootAuthzHarness,
   expectProbeRejected,
-  type HttpMethod,
   sansRequestId,
   truncateAll,
   USER_A,
   USER_B,
 } from "./support";
+import type { AuthzHarness, HttpMethod } from "./support";
 
 // Migrations run on boot; see support.ts.
 vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
@@ -60,7 +59,7 @@ interface RouteCase {
 /** A token no link has: 32 random bytes, base64url, built at run time. */
 const unknownToken = () => randomBytes(32).toString("base64url");
 
-const ROUTES: RouteCase[] = [
+const ROUTES: Array<RouteCase> = [
   { key: "GET /household", method: "get", path: "/household" },
   { key: "POST /household/invitations", method: "post", path: "/household/invitations", body: {} },
   { key: "DELETE /household/invitations", method: "delete", path: "/household/invitations" },
@@ -124,8 +123,11 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
   });
 
   afterEach(() => {
-    if (savedSwitch === undefined) delete process.env.HOUSEHOLD_ENABLED;
-    else process.env.HOUSEHOLD_ENABLED = savedSwitch;
+    if (savedSwitch === undefined) {
+      delete process.env.HOUSEHOLD_ENABLED;
+    } else {
+      process.env.HOUSEHOLD_ENABLED = savedSwitch;
+    }
   });
 
   const tables = async () => {
@@ -378,7 +380,7 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
           userId: USER_A,
           firstName: "Ada",
           displayName: "Ada L",
-          annualSalary: 48123,
+          annualSalary: 48_123,
         }),
       );
       await profiles.save(profiles.create({ userId: USER_B, firstName: "  ", displayName: "Bo" }));
@@ -451,7 +453,7 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
 
     it("every unusable link is one 410 saying nothing of why", async () => {
       const c = await thirdPerson();
-      const bodies: unknown[] = [];
+      const bodies: Array<unknown> = [];
       const expectUnusable = async (res: request.Response, why: string) => {
         expect(res.status, why).toBe(410);
         bodies.push(sansRequestId(res.body));
@@ -723,7 +725,7 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       const res = await h.call("get", "/user-profile/export", h.tokens.b).buffer(true);
       expect(res.status).toBe(200);
       const text = res.text;
-      const doc = JSON.parse(text) as { notes: string[] };
+      const doc = JSON.parse(text) as { notes: Array<string> };
       const today = new Date().toISOString().slice(0, 10);
       expect(doc.notes).toContain(
         `Household: you joined a household on ${today}. You do not show your accounts in its summary.`,
@@ -753,7 +755,9 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
     });
 
     it("rate limits: ten new links an hour per person", async () => {
-      for (let i = 0; i < 10; i++) await createLink(h.tokens.a);
+      for (let i = 0; i < 10; i++) {
+        await createLink(h.tokens.a);
+      }
       expect((await h.call("post", "/household/invitations", h.tokens.a, {})).status).toBe(429);
       expect((await h.call("post", "/household/invitations", h.tokens.b, {})).status).toBe(201);
     });
@@ -781,7 +785,7 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       expect(res.status).toBe(201);
       return res.body.rawToken as string;
     };
-    const toolNames = async (pat: string): Promise<string[]> => {
+    const toolNames = async (pat: string): Promise<Array<string>> => {
       const res = await mcpCall(pat, { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} });
       expect(res.status).toBe(200);
       const rpc = JSON.parse(rpcText(res)) as { result: { tools: Array<{ name: string }> } };

@@ -1,4 +1,5 @@
-import { createContext, type ReactNode, useContext, useEffect, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
 import type { ApiClient } from "../data/apiClient";
 import type { UpdateCheck } from "../data/clientPolicy";
 import type { OfflineCache } from "../data/offlineCache";
@@ -6,7 +7,8 @@ import type { Connectivity } from "../device/connectivity";
 import type { AccountDataActions } from "../features/account-data/useAccountData";
 import type { AppLock } from "./deviceLock";
 import type { Session } from "./session";
-import { INITIAL_STATE, type SessionState } from "./sessionMachine";
+import { INITIAL_STATE } from "./sessionMachine";
+import type { SessionState } from "./sessionMachine";
 import { watchConnection } from "./watchConnection";
 
 export interface AppSession {
@@ -34,7 +36,9 @@ export interface AppSession {
 }
 
 /** Why there is no session: a bad config value, or native modules this app binary lacks. */
-export type StartProblem = { kind: "misconfigured" } | { kind: "unavailable"; missing: string[] };
+export type StartProblem =
+  | { kind: "misconfigured" }
+  | { kind: "unavailable"; missing: Array<string> };
 
 const SessionContext = createContext<AppSession | null>(null);
 const StartProblemContext = createContext<StartProblem>({ kind: "misconfigured" });
@@ -59,7 +63,9 @@ export function SessionProvider({
     void app?.session.restore();
   }, [app]);
   useEffect(() => {
-    if (!app?.connectivity) return;
+    if (!app?.connectivity) {
+      return;
+    }
     return watchConnection(app.session, app.connectivity);
   }, [app]);
   return (

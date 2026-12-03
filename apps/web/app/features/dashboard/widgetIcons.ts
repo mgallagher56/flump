@@ -1,13 +1,5 @@
-import {
-  Briefcase,
-  CreditCard,
-  Home,
-  Landmark,
-  type LucideIcon,
-  PiggyBank,
-  Receipt,
-  Wallet,
-} from "lucide-react";
+import { Briefcase, CreditCard, Home, Landmark, PiggyBank, Receipt, Wallet } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { DashboardWidgetKey } from "~/utils/pageConfig";
 
 /** One Lucide glyph per dashboard widget. */

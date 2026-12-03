@@ -1,6 +1,7 @@
 import { renderChartAnatomyDiagram } from "../diagrams/chartAnatomy";
 import { renderChapterOpener, renderProvenanceComment } from "../renderHelpers";
-import { type BrandTokens, colorVar } from "../tokens";
+import { colorVar } from "../tokens";
+import type { BrandTokens } from "../tokens";
 
 export function renderChartsChapter(tokens: BrandTokens): string {
   const h = tokens.sampleHousehold;

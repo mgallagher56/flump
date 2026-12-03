@@ -10,7 +10,7 @@ import { StatusMessage } from "../StatusMessage";
 export interface NotSetUpProps {
   /** The website's setup page, or its home page when this build has no web app address. */
   setUp: WebLink;
-  edges?: readonly Edge[];
+  edges?: ReadonlyArray<Edge>;
   /** Below the button (Home's development links). */
   children?: ReactNode;
 }

@@ -28,7 +28,9 @@ const isRecord = (value: unknown): value is TokenTree =>
  * changed; a branch with no `_dark` value anywhere in it is returned as the same object.
  */
 export function withSystemDark<T>(tree: T): T {
-  if (!isRecord(tree)) return tree;
+  if (!isRecord(tree)) {
+    return tree;
+  }
   let changed = false;
   const out: TokenTree = {};
   for (const [key, node] of Object.entries(tree)) {
@@ -36,7 +38,9 @@ export function withSystemDark<T>(tree: T): T {
       key === "value" && isRecord(node) && "_dark" in node
         ? { ...node, _systemDark: node._dark }
         : withSystemDark(node);
-    if (next !== node) changed = true;
+    if (next !== node) {
+      changed = true;
+    }
     out[key] = next;
   }
   return (changed ? out : tree) as T;

@@ -4,9 +4,13 @@ import { shortId, shortIdKey } from "../../short-ids.js";
 import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 
-type Account = Record<string, unknown> & { id: string; gaps: unknown[]; gapsTruncated: boolean };
+type Account = Record<string, unknown> & {
+  id: string;
+  gaps: Array<unknown>;
+  gapsTruncated: boolean;
+};
 type Env = {
-  result: { accounts: Account[] };
+  result: { accounts: Array<Account> };
   missing: Array<{ field: string; why: string; askUser: string }>;
   provenance: Record<string, string>;
 };

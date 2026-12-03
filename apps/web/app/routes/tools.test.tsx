@@ -70,7 +70,9 @@ describe("Tools Routes", () => {
     expect(container.querySelectorAll('[role="note"]')).toHaveLength(0);
     expectPageRules(container, { projectionNotices: 0 });
     expect(container.textContent).not.toMatch(/nothing you enter is saved/i);
-    for (const pattern of BANNED) expect(container.textContent).not.toMatch(pattern);
+    for (const pattern of BANNED) {
+      expect(container.textContent).not.toMatch(pattern);
+    }
   });
 
   it("titles the index with the beta wording", () => {
@@ -126,10 +128,14 @@ describe("Tools Routes", () => {
     // Guide and FAQ are closed native details, with their text in the markup.
     const details = Array.from(container.querySelectorAll("[data-tool-guide] details"));
     expect(details).toHaveLength(2);
-    for (const d of details) expect(d.hasAttribute("open")).toBe(false);
+    for (const d of details) {
+      expect(d.hasAttribute("open")).toBe(false);
+    }
     expect(container.textContent).toContain(getToolGuide(slug).faqs[0]?.a ?? "");
     expect(container.textContent).not.toMatch(/illustration only/i);
-    for (const pattern of BANNED) expect(container.textContent).not.toMatch(pattern);
+    for (const pattern of BANNED) {
+      expect(container.textContent).not.toMatch(pattern);
+    }
   });
 
   it("breadcrumb has no category crumb", async () => {

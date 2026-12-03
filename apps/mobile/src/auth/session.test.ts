@@ -3,7 +3,8 @@ import type { ServerSignOutResult } from "../data/serverSignOut";
 import type { TokenResult, WorkosClient } from "../data/workos";
 import { readQuery } from "./authorizeUrl";
 import type { PkceCrypto } from "./pkce";
-import { type AccountCheck, type BrowserResult, createSession, type SessionDeps } from "./session";
+import { createSession } from "./session";
+import type { AccountCheck, BrowserResult, SessionDeps } from "./session";
 import type { TokenStore } from "./tokenStore";
 
 const config = {
@@ -29,8 +30,8 @@ const newTokens = () => {
 
 function memoryTokens(initial: string | null = null) {
   let value = initial;
-  const log: string[] = [];
-  const store: TokenStore & { peek(): string | null; log: string[] } = {
+  const log: Array<string> = [];
+  const store: TokenStore & { peek(): string | null; log: Array<string> } = {
     read: jest.fn(async () => value),
     save: jest.fn(async (token: string) => {
       log.push("save");
@@ -109,7 +110,7 @@ async function signedOutSession(h: Harness) {
 describe("restore on launch", () => {
   it("runs the reinstall wipe once, before the first read of the store", async () => {
     const h = harness({ stored: "r_old" });
-    const order: string[] = [];
+    const order: Array<string> = [];
     h.deps.beforeFirstRestore = jest.fn(async () => {
       order.push("wipe");
     });
@@ -138,7 +139,7 @@ describe("restore on launch", () => {
   it("refreshes, saves the new refresh token before using the new access token, and signs in", async () => {
     const h = harness({ stored: "r_old" });
     const session = createSession(h.deps);
-    const seenAtSave: (string | null)[] = [];
+    const seenAtSave: Array<string | null> = [];
     (h.tokens.save as jest.Mock).mockImplementation(async () => {
       seenAtSave.push(session.getAccessToken());
     });
@@ -227,7 +228,7 @@ describe("restore on launch", () => {
     });
     const session = createSession(h.deps);
     await session.restore();
-    const seen: string[] = [];
+    const seen: Array<string> = [];
     session.subscribe((s) => seen.push(s.status));
     online = true;
     await session.retry();
@@ -341,7 +342,9 @@ describe("sign-in", () => {
     const session = await signedOutSession(h);
     const first = session.signIn();
     await session.signIn();
-    while (h.browser.mock.calls.length === 0) await new Promise((r) => setImmediate(r));
+    while (h.browser.mock.calls.length === 0) {
+      await new Promise((r) => setImmediate(r));
+    }
     finish({ type: "closed" });
     await first;
     expect(h.browser).toHaveBeenCalledTimes(1);
@@ -413,7 +416,9 @@ describe("sign-out", () => {
       () => new Promise<TokenResult>((resolve) => (answer = resolve)),
     );
     const pending = session.refresh();
-    while (h.workos.refresh.mock.calls.length < 2) await new Promise((r) => setImmediate(r));
+    while (h.workos.refresh.mock.calls.length < 2) {
+      await new Promise((r) => setImmediate(r));
+    }
     await session.signOut();
     answer({ ok: true, tokens: newTokens() });
     expect(await pending).toBe("ended");
@@ -431,7 +436,9 @@ describe("sign-out", () => {
       () => new Promise<TokenResult>((resolve) => (answer = resolve)),
     );
     const pending = session.refresh();
-    while (h.workos.refresh.mock.calls.length < 2) await new Promise((r) => setImmediate(r));
+    while (h.workos.refresh.mock.calls.length < 2) {
+      await new Promise((r) => setImmediate(r));
+    }
     await session.signOut();
     answer({ ok: false, reason: "rejected" });
     await pending;
@@ -444,7 +451,7 @@ describe("sign-out", () => {
     await session.signIn();
     const held = session.getAccessToken();
     h.browser.mockClear();
-    const atCall: { stored: string | null; access: string | null; status: string }[] = [];
+    const atCall: Array<{ stored: string | null; access: string | null; status: string }> = [];
     h.serverSignOut.mockImplementation(async () => {
       atCall.push({
         stored: h.tokens.peek(),

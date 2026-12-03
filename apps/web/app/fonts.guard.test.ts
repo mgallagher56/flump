@@ -11,10 +11,12 @@ const root = resolve(__dirname, "..", "..");
 const DIRS = [join(root, "web", "app"), join(root, "marketing", "src")];
 const FILES = [join(root, "marketing", "index.html")];
 
-function files(dir: string): string[] {
+function files(dir: string): Array<string> {
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name);
-    if (statSync(p).isDirectory()) return name === "node_modules" ? [] : files(p);
+    if (statSync(p).isDirectory()) {
+      return name === "node_modules" ? [] : files(p);
+    }
     return /\.(tsx?|css|html)$/.test(p) && !/fonts\.guard\.test\.ts$/.test(p) ? [p] : [];
   });
 }
@@ -42,13 +44,17 @@ describe("fonts are self-hosted", () => {
   it("names the self-hosted family first in every font-family list", () => {
     // A bare "Inter" resolves to a locally installed font before the @font-face, which can be an
     // italic or otherwise wrong face on the viewer's machine.
-    const hits: string[] = [];
+    const hits: Array<string> = [];
     for (const [f, text] of sources) {
-      if (!/\.(tsx?|css)$/.test(f)) continue;
+      if (!/\.(tsx?|css)$/.test(f)) {
+        continue;
+      }
       for (const m of text.matchAll(/font-?family["']?\s*:\s*([^;}]+)/gi)) {
         const names = [...m[1].matchAll(/["'](Inter|Plus Jakarta Sans)( Variable)?["']/g)];
         // The first self-hosted-family name in the list must be the "... Variable" face.
-        if (names.length > 0 && !names[0][2]) hits.push(`${f}: ${m[1].trim().slice(0, 80)}`);
+        if (names.length > 0 && !names[0][2]) {
+          hits.push(`${f}: ${m[1].trim().slice(0, 80)}`);
+        }
       }
     }
     expect(hits).toEqual([]);

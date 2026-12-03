@@ -7,6 +7,8 @@ import { useRef } from "react";
 
 export function useShownOnline(offline: boolean): boolean {
   const shown = useRef(false);
-  if (!offline) shown.current = true;
+  if (!offline) {
+    shown.current = true;
+  }
   return shown.current;
 }

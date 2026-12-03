@@ -18,8 +18,12 @@ let lastBrowserUser: unknown = null;
  */
 export function useRootUser(): unknown {
   const rootData = useRouteLoaderData("root") as { user?: unknown } | undefined;
-  if (typeof document === "undefined") return rootData?.user ?? null;
-  if (rootData) lastBrowserUser = rootData.user ?? null;
+  if (typeof document === "undefined") {
+    return rootData?.user ?? null;
+  }
+  if (rootData) {
+    lastBrowserUser = rootData.user ?? null;
+  }
   return rootData ? (rootData.user ?? null) : lastBrowserUser;
 }
 

@@ -20,7 +20,7 @@ interface StoredItem {
  * Needed to do what you asked: sign-in, your invite, and choices you made. PECR Schedule A1
  * paragraph 4 (strictly necessary). Mirrors `browser_storage` in docs/system/value-map.yaml.
  */
-export const NEEDED_ITEMS: StoredItem[] = [
+export const NEEDED_ITEMS: Array<StoredItem> = [
   {
     name: "__Host-wos-session",
     kind: "Cookie, set by the Flump app",
@@ -74,7 +74,7 @@ export const NEEDED_ITEMS: StoredItem[] = [
  * without consent when explained and when there is a simple way to object, which is the switch.
  * Mirrors `OPTIONAL_SESSION_KEY_PREFIXES` in `@repo/ui`.
  */
-export const OPTIONAL_ITEMS: StoredItem[] = [
+export const OPTIONAL_ITEMS: Array<StoredItem> = [
   {
     name: "flump-marketing-scroll",
     kind: "Session storage, on this site",
@@ -96,7 +96,7 @@ export const OPTIONAL_ITEMS: StoredItem[] = [
   },
 ];
 
-const Items: FC<{ items: StoredItem[]; label: string }> = ({ items, label }) => (
+const Items: FC<{ items: Array<StoredItem>; label: string }> = ({ items, label }) => (
   <dl aria-label={label} className={itemList()}>
     {items.map((stored) => (
       <div className={item()} data-storage-key={stored.name} key={stored.name}>

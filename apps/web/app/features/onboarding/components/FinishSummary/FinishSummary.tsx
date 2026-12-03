@@ -6,13 +6,8 @@ import type { AppPageKey } from "~/utils/pageConfig";
 import { birthYearFromAge } from "../../age";
 import type { OnboardingSummary } from "../../deriveOnboardingSummary";
 import { MODULE_LABELS } from "../../inferModules";
-import {
-  type HousingStatus,
-  type OnboardingValues,
-  ownsHome,
-  STEP_LABELS,
-  type StepId,
-} from "../../types";
+import { ownsHome, STEP_LABELS } from "../../types";
+import type { HousingStatus, OnboardingValues, StepId } from "../../types";
 import type { FinishDestination, FinishSaveState } from "../../useFinishOnboarding";
 import type { StepOutcome } from "../../useOnboardingForm";
 import { LiveSummaryBar } from "../LiveSummaryBar";
@@ -21,7 +16,7 @@ import { finishSummaryRecipe } from "./FinishSummary.styles";
 export interface FinishSummaryProps {
   values: OnboardingValues;
   summary: OnboardingSummary;
-  modules: AppPageKey[];
+  modules: Array<AppPageKey>;
   isSubmitting: boolean;
   /** Saves everything, then opens the dashboard or, for "budget", the budget page's wizard. */
   onFinish: (destination?: FinishDestination) => void;
@@ -94,7 +89,8 @@ export const SAVED_NOTES: Record<FinishSaveState, string> = {
 type Row = [label: string, value: string];
 
 /** Only the rows the person actually entered: no "Not set" or "Not applicable" rows. */
-const entered = (rows: Array<Row | null>): Row[] => rows.filter((row): row is Row => row !== null);
+const entered = (rows: Array<Row | null>): Array<Row> =>
+  rows.filter((row): row is Row => row !== null);
 
 export const FinishSummary: FC<FinishSummaryProps> = ({
   values,
@@ -120,7 +116,7 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
   const status = values.housingStatus;
   const housingCostLabel = status ? HOUSING_COST_LABEL[status] : undefined;
 
-  const groups: { id: StepId; step: number; title: string; rows: Row[] }[] = [
+  const groups: Array<{ id: StepId; step: number; title: string; rows: Array<Row> }> = [
     {
       id: "income",
       step: 1,

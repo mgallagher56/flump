@@ -4,12 +4,8 @@ import { View } from "react-native";
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
 import { useTheme } from "../../theme/ThemeProvider";
 import { svgId } from "../Icon/Icon.styles";
-import {
-  createStyles,
-  linearPoints,
-  stopPaint,
-  type TokenGradientName,
-} from "./TokenGradient.styles";
+import { createStyles, linearPoints, stopPaint } from "./TokenGradient.styles";
+import type { TokenGradientName } from "./TokenGradient.styles";
 
 export interface GradientDefProps {
   /** The id a fill refers to as `url(#id)`. */

@@ -14,8 +14,8 @@ describe("nearDataAxis", () => {
   });
 
   it("starts just below small positive data rather than at £0, and never goes below it", () => {
-    const axis = nearDataAxis([9_000, 205_628]);
-    expect(axis.domain[0]).toBe(5_000);
+    const axis = nearDataAxis([9000, 205_628]);
+    expect(axis.domain[0]).toBe(5000);
     expect(axis.ticks).toEqual([50_000, 100_000, 150_000, 200_000]);
     expect(nearDataAxis([100, 205_628]).domain[0]).toBe(0);
     expect(nearDataAxis([0, 205_628]).ticks[0]).toBe(0);
@@ -23,11 +23,11 @@ describe("nearDataAxis", () => {
 
   it("always gives 3 or 4 ticks inside the domain", () => {
     for (const range of [
-      [3_200, 13_852],
-      [9_000, 205_628],
+      [3200, 13_852],
+      [9000, 205_628],
       [96_000, 405_000],
       [17_600, 41_500],
-      [1_000, 1_020],
+      [1000, 1020],
     ]) {
       const { domain, ticks } = nearDataAxis(range);
       expect(ticks.length).toBeGreaterThanOrEqual(3);
@@ -38,7 +38,7 @@ describe("nearDataAxis", () => {
   });
 
   it("widens a flat series so the line sits inside a real range", () => {
-    for (const value of [5_000, 0]) {
+    for (const value of [5000, 0]) {
       const { domain, ticks } = nearDataAxis([value, value, value]);
       expect(domain[0]).toBeLessThanOrEqual(value);
       expect(domain[1]).toBeGreaterThan(value);

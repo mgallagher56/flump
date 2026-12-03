@@ -86,7 +86,11 @@ describe("hasSealedSession against a cookie authkit itself emitted", () => {
 
   afterAll(() => {
     vi.restoreAllMocks();
-    for (const key of Object.keys(process.env)) if (!(key in savedEnv)) delete process.env[key];
+    for (const key of Object.keys(process.env)) {
+      if (!(key in savedEnv)) {
+        delete process.env[key];
+      }
+    }
     Object.assign(process.env, savedEnv);
   });
 

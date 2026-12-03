@@ -64,10 +64,14 @@ const BASE_TOOLS = [
 /** The first executable file called `tool` on the given PATH, as `which` finds it. */
 export function findOnPath(tool: string, path = process.env.PATH ?? ""): string | null {
   for (const dir of path.split(delimiter)) {
-    if (!isAbsolute(dir)) continue;
+    if (!isAbsolute(dir)) {
+      continue;
+    }
     const candidate = join(dir, tool);
     try {
-      if (!statSync(candidate).isFile()) continue;
+      if (!statSync(candidate).isFile()) {
+        continue;
+      }
       accessSync(candidate, constants.X_OK);
       return candidate;
     } catch {}
@@ -77,7 +81,7 @@ export function findOnPath(tool: string, path = process.env.PATH ?? ""): string 
 
 export function isolatedPath(
   dir: string,
-  { fakes = {}, tools = [] }: { fakes?: Record<string, string>; tools?: string[] },
+  { fakes = {}, tools = [] }: { fakes?: Record<string, string>; tools?: Array<string> },
 ): string {
   const bin = join(dir, "isolated-bin");
   mkdirSync(bin, { recursive: true });
@@ -86,14 +90,22 @@ export function isolatedPath(
     chmodSync(join(bin, name), 0o755);
   }
   for (const tool of BASE_TOOLS) {
-    if (tool in fakes || tools.includes(tool)) continue;
+    if (tool in fakes || tools.includes(tool)) {
+      continue;
+    }
     const real = findOnPath(tool);
-    if (real) symlinkSync(real, join(bin, tool));
+    if (real) {
+      symlinkSync(real, join(bin, tool));
+    }
   }
   for (const tool of tools) {
-    if (tool in fakes) continue;
+    if (tool in fakes) {
+      continue;
+    }
     const real = findOnPath(tool);
-    if (!real) throw new Error(`isolatedPath: the real tool "${tool}" is not installed`);
+    if (!real) {
+      throw new Error(`isolatedPath: the real tool "${tool}" is not installed`);
+    }
     symlinkSync(real, join(bin, tool));
   }
   return bin;

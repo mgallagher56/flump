@@ -4,7 +4,7 @@ import { renderChapterOpener, renderProvenanceComment, renderScreenPair } from "
 import type { AppOrbTone, BrandTokens } from "../tokens";
 import { renderUiCardsSpecimen } from "../uiSpecimens";
 
-const HEADER_ORB_TONES: readonly AppOrbTone[] = ["teal", "sky", "violet", "teal"];
+const HEADER_ORB_TONES: ReadonlyArray<AppOrbTone> = ["teal", "sky", "violet", "teal"];
 
 function renderHeaderOrbs(): string {
   const orbs = HEADER_ORB_TONES.map(

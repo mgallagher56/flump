@@ -14,7 +14,7 @@
 export interface SweepFiles {
   cacheDirectory: string | null;
   /** Names in a folder; rejects when there is no such folder. */
-  list(uri: string): Promise<string[]>;
+  list(uri: string): Promise<Array<string>>;
   remove(uri: string): Promise<void>;
 }
 
@@ -23,7 +23,7 @@ export const ANDROID_HTTP_CACHE = "http-cache/";
 /** The URL cache's files on iOS. */
 const IOS_URL_CACHE_FILES = ["Cache.db", "Cache.db-wal", "Cache.db-shm", "fsCachedData"];
 
-const listed = (files: SweepFiles, uri: string) => files.list(uri).catch(() => [] as string[]);
+const listed = (files: SweepFiles, uri: string) => files.list(uri).catch(() => [] as Array<string>);
 
 async function quietly(step: () => Promise<void>) {
   try {
@@ -36,15 +36,21 @@ async function quietly(step: () => Promise<void>) {
 /** The URL cache's files in `folder`, if it holds them. */
 async function sweepUrlCache(files: SweepFiles, folder: string) {
   const names = await listed(files, folder);
-  if (!names.includes("Cache.db") && !names.includes("fsCachedData")) return;
+  if (!names.includes("Cache.db") && !names.includes("fsCachedData")) {
+    return;
+  }
   for (const name of IOS_URL_CACHE_FILES) {
-    if (names.includes(name)) await quietly(() => files.remove(`${folder}${name}`));
+    if (names.includes(name)) {
+      await quietly(() => files.remove(`${folder}${name}`));
+    }
   }
 }
 
 export async function sweepHttpCache(files: SweepFiles): Promise<void> {
   const root = files.cacheDirectory;
-  if (!root) return;
+  if (!root) {
+    return;
+  }
   const base = root.endsWith("/") ? root : `${root}/`;
   // Android.
   const okHttp = `${base}${ANDROID_HTTP_CACHE}`;
@@ -54,7 +60,9 @@ export async function sweepHttpCache(files: SweepFiles): Promise<void> {
   // iOS: the cache folder itself, and each folder in it (the bundle-named one).
   await sweepUrlCache(files, base);
   for (const name of await listed(files, base)) {
-    if (name === ANDROID_HTTP_CACHE.slice(0, -1)) continue;
+    if (name === ANDROID_HTTP_CACHE.slice(0, -1)) {
+      continue;
+    }
     await sweepUrlCache(files, `${base}${name}/`);
   }
 }

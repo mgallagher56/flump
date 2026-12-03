@@ -9,16 +9,14 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { BackendError } from "./backend-error.js";
 import {
   API_VERSION_PREFIX,
-  type ContractIssue,
-  type ContractSchema,
   callBackend,
   callBackendAll,
   MAX_PAGES,
   parseResponse,
   stringField,
-  type TransportConfig,
   versionedPath,
 } from "./transport.js";
+import type { ContractIssue, ContractSchema, TransportConfig } from "./transport.js";
 
 const recorded = JSON.parse(
   readFileSync(join(__dirname, "__fixtures__", "recorded-responses.json"), "utf8"),
@@ -262,7 +260,9 @@ describe("callBackendAll", () => {
     let calls = 0;
     fetchMock.mockImplementation(async () => {
       // A page loop that never stops would fail here (as unavailable) instead of hanging.
-      if (++calls > 1000) throw new Error("the page loop did not stop");
+      if (++calls > 1000) {
+        throw new Error("the page loop did not stop");
+      }
       return json(200, [], { "X-Next-Cursor": "again" });
     });
     await expect(
@@ -337,13 +337,20 @@ function strictOwnerSchema(): ContractSchema<Owner> & { calls: () => number } {
     calls: () => calls,
     safeParse(u: unknown) {
       calls++;
-      if (calls > 1000) throw new Error("the parse loop did not stop");
-      if (!isRecord(u))
+      if (calls > 1000) {
+        throw new Error("the parse loop did not stop");
+      }
+      if (!isRecord(u)) {
         return { success: false, error: { issues: [{ path: [], code: "invalid_type" }] } };
-      const issues: ContractIssue[] = [];
+      }
+      const issues: Array<ContractIssue> = [];
       const extra = Object.keys(u).filter((k) => k !== "id" && k !== "owner");
-      if (extra.length > 0) issues.push({ path: [], code: "unrecognized_keys", keys: extra });
-      if (typeof u.id !== "string") issues.push({ path: ["id"], code: "invalid_type" });
+      if (extra.length > 0) {
+        issues.push({ path: [], code: "unrecognized_keys", keys: extra });
+      }
+      if (typeof u.id !== "string") {
+        issues.push({ path: ["id"], code: "invalid_type" });
+      }
       const owner = u.owner;
       if (!isRecord(owner)) {
         issues.push({ path: ["owner"], code: "invalid_type" });
@@ -364,7 +371,7 @@ function strictOwnerSchema(): ContractSchema<Owner> & { calls: () => number } {
 }
 
 /** A schema that always fails with the given issues. */
-const failingWith = (issues: ContractIssue[]): ContractSchema<unknown> => ({
+const failingWith = (issues: Array<ContractIssue>): ContractSchema<unknown> => ({
   safeParse: () => ({ success: false, error: { issues } }),
 });
 
@@ -601,7 +608,9 @@ describe("parseResponse with a strict schema", () => {
     const stubborn: ContractSchema<unknown> = {
       safeParse: () => {
         calls++;
-        if (calls > 1000) throw new Error("the parse loop did not stop");
+        if (calls > 1000) {
+          throw new Error("the parse loop did not stop");
+        }
         return {
           success: false,
           error: { issues: [{ path: [], code: "unrecognized_keys", keys: ["ghost"] }] },
@@ -626,7 +635,9 @@ describe("callBackendAll requests", () => {
     let calls = 0;
     fetchMock.mockImplementation(async () => {
       // A page loop that never stops would fail here (as unavailable) instead of hanging.
-      if (++calls > 1000) throw new Error("the page loop did not stop");
+      if (++calls > 1000) {
+        throw new Error("the page loop did not stop");
+      }
       return json(200, [], { "X-Next-Cursor": "again", "x-request-id": "loop-1" });
     });
     const err = await callBackendAll(cfg, "/accounts", { schema: AccountListResponse }).catch(

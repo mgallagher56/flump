@@ -48,11 +48,15 @@ export const termsGateMiddleware: MiddlewareFunction<Response> = async (args, ne
   const session = await getAuthSession(args as unknown as LoaderFunctionArgs, {
     ensureSignedIn: false,
   });
-  if (!session.accessToken || !session.user) return next();
+  if (!session.accessToken || !session.user) {
+    return next();
+  }
   try {
     await loadRootProfile(context, session.accessToken, request.signal);
   } catch (error) {
-    if (isTermsNotAccepted(error)) throw termsAcceptanceRedirect(request);
+    if (isTermsNotAccepted(error)) {
+      throw termsAcceptanceRedirect(request);
+    }
   }
   return next();
 };

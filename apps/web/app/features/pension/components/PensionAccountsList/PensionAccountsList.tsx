@@ -1,6 +1,7 @@
 import { Button, CollapsibleDrawer, Icon, Money, VisuallyHidden } from "@repo/ui";
 import { Pencil } from "lucide-react";
-import { type FC, useState } from "react";
+import { useState } from "react";
+import type { FC } from "react";
 import { useFetcher, useNavigate } from "react-router";
 import type { Account } from "~/containers/accounts/types";
 import { ConfirmDialog } from "~/features/feedback/components/ConfirmDialog";
@@ -20,7 +21,7 @@ import {
 } from "./PensionAccountsList.styles";
 
 export interface PensionAccountsListProps {
-  accounts: Account[];
+  accounts: Array<Account>;
 }
 
 /** Law 3: a list over eight rows keeps the rest behind a drawer. */
@@ -40,11 +41,15 @@ export const PensionAccountsList: FC<PensionAccountsListProps> = ({ accounts }) 
   const [accountToDelete, setAccountToDelete] = useState<Account | null>(null);
   const deleteOutcome = useFetcherOutcome(fetcher, { onSuccess: () => setAccountToDelete(null) });
 
-  if (accounts.length === 0) return null;
+  if (accounts.length === 0) {
+    return null;
+  }
   const showBalances = accounts.length > 1;
 
   const confirmDelete = () => {
-    if (!accountToDelete?.id) return;
+    if (!accountToDelete?.id) {
+      return;
+    }
     deleteOutcome.begin();
     fetcher.submit(
       { intent: "deletePensionAccount", accountId: accountToDelete.id },
@@ -52,7 +57,7 @@ export const PensionAccountsList: FC<PensionAccountsListProps> = ({ accounts }) 
     );
   };
 
-  const renderRows = (rows: Account[]) => (
+  const renderRows = (rows: Array<Account>) => (
     <ul className={potList()}>
       {rows.map((acc) => (
         <li className={potRow()} data-list-row="" key={acc.id ?? acc.name}>

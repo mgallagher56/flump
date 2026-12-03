@@ -42,8 +42,8 @@ describe("formatCurrency", () => {
   it("compacts large values", () => {
     expect(formatCompactCurrency(950)).toBe("£950");
     expect(formatCompactCurrency(1500)).toBe("£1.5k");
-    expect(formatCompactCurrency(250000)).toBe("£250k");
-    expect(formatCompactCurrency(1234567)).toBe("£1.2m");
+    expect(formatCompactCurrency(250_000)).toBe("£250k");
+    expect(formatCompactCurrency(1_234_567)).toBe("£1.2m");
     expect(formatCompactCurrency(2_500_000_000)).toBe("£2.5bn");
     expect(formatCompactCurrency(3_000_000_000_000)).toBe("£3tn");
     expect(formatCompactCurrency(-1500)).toBe("-£1.5k");
@@ -61,7 +61,9 @@ describe("formatCurrency", () => {
     expect(formatCompactCurrency(-0.04)).toBe("£0");
   });
   it("stays correct after the formatter cache is exercised heavily", () => {
-    for (let i = 0; i < 120; i++) formatPercent(1.5, { fractionDigits: i % 20 });
+    for (let i = 0; i < 120; i++) {
+      formatPercent(1.5, { fractionDigits: i % 20 });
+    }
     expect(formatCurrency(1234.5, "GBP", { fractionDigits: 2 })).toBe("£1,234.50");
   });
   it("keeps fixed digits after the formatter cache has filled and been emptied", () => {
@@ -69,7 +71,9 @@ describe("formatCurrency", () => {
     // that bound, so every formatter after this point is built afresh.
     const codes = Intl.supportedValuesOf("currency").slice(0, 60);
     expect(codes).toHaveLength(60);
-    for (const code of codes) formatCurrency(1, code);
+    for (const code of codes) {
+      formatCurrency(1, code);
+    }
     // 4 percentage points at one fixed decimal: "4.0%", the trailing zero kept.
     expect(formatPercent(4, { fractionDigits: 1 })).toBe("4.0%");
     // 1,234.5 pounds with pence: "£1,234.50".

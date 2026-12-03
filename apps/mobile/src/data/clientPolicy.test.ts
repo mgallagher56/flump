@@ -1,4 +1,5 @@
-import { BackendError, type ClientPolicyResult } from "@flump/api-client";
+import { BackendError } from "@flump/api-client";
+import type { ClientPolicyResult } from "@flump/api-client";
 import { createUpdateCheck } from "./clientPolicy";
 
 const apiAnswering = (answer: () => Promise<ClientPolicyResult>) => ({

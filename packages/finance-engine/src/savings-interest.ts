@@ -6,14 +6,17 @@
  * depends on the person's other income (Personal Savings Allowance and the starting rate for
  * savings). Tax on savings interest is not estimated here, so every figure is before tax.
  */
-import { type AccountOwnership, applyAccountShare, isIsaAccount } from "./joint-share.js";
+import { applyAccountShare, isIsaAccount } from "./joint-share.js";
+import type { AccountOwnership } from "./joint-share.js";
 
 /**
  * The monthly rate that compounds to the given AER over 12 months: (1 + AER/100)^(1/12) − 1,
  * as a fraction. 0 for a rate of 0 or less, or one that is not a number.
  */
 export function monthlyRateFromAer(aerPct: number): number {
-  if (!Number.isFinite(aerPct) || aerPct <= 0) return 0;
+  if (!Number.isFinite(aerPct) || aerPct <= 0) {
+    return 0;
+  }
   return (1 + aerPct / 100) ** (1 / 12) - 1;
 }
 
@@ -31,7 +34,9 @@ export function interestOverNext12MonthsAtAer(
   aerPct: number,
   monthly: number,
 ): number {
-  if (!Number.isFinite(aerPct) || aerPct <= 0) return 0;
+  if (!Number.isFinite(aerPct) || aerPct <= 0) {
+    return 0;
+  }
   const start = Number.isFinite(balance) && balance > 0 ? balance : 0;
   const saving = Number.isFinite(monthly) && monthly > 0 ? monthly : 0;
   const r = monthlyRateFromAer(aerPct);
@@ -76,7 +81,9 @@ export interface SavingsInterestEstimate {
 }
 
 const toNumber = (value: unknown): number | null => {
-  if (value === null || value === undefined || value === "") return null;
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
 };
@@ -90,14 +97,16 @@ const isCashSavings = (account: SavingsInterestAccount): boolean => account.type
  * account's own "interest over 12 months"). Null when no cash savings account has a rate.
  */
 export function estimateSavingsInterestNext12Months(
-  accounts: readonly SavingsInterestAccount[],
+  accounts: ReadonlyArray<SavingsInterestAccount>,
 ): SavingsInterestEstimate | null {
   let isa = 0;
   let outsideIsa = 0;
   let accountsCounted = 0;
   let accountsWithoutRate = 0;
   for (const account of accounts) {
-    if (!isCashSavings(account)) continue;
+    if (!isCashSavings(account)) {
+      continue;
+    }
     const rate = toNumber(account.interestRate);
     if (rate === null) {
       accountsWithoutRate += 1;
@@ -109,10 +118,15 @@ export function estimateSavingsInterestNext12Months(
       applyAccountShare(toNumber(account.monthlyContribution) ?? 0, account),
     );
     accountsCounted += 1;
-    if (isIsaAccount(account)) isa += interest;
-    else outsideIsa += interest;
+    if (isIsaAccount(account)) {
+      isa += interest;
+    } else {
+      outsideIsa += interest;
+    }
   }
-  if (accountsCounted === 0) return null;
+  if (accountsCounted === 0) {
+    return null;
+  }
   return { total: isa + outsideIsa, isa, outsideIsa, accountsCounted, accountsWithoutRate };
 }
 
@@ -122,13 +136,15 @@ export function estimateSavingsInterestNext12Months(
  * Null when no account stores a monthly saving, so "not set" is never shown as £0.
  */
 export function totalMonthlySavingAtShare(
-  accounts: readonly SavingsInterestAccount[],
+  accounts: ReadonlyArray<SavingsInterestAccount>,
 ): number | null {
   let total = 0;
   let stored = 0;
   for (const account of accounts) {
     const monthly = toNumber(account.monthlyContribution);
-    if (monthly === null) continue;
+    if (monthly === null) {
+      continue;
+    }
     stored += 1;
     total += applyAccountShare(monthly, account);
   }
@@ -139,14 +155,18 @@ export function totalMonthlySavingAtShare(
  * Rate weighted by balance over the accounts that store one (a simple mean when those balances
  * are all 0), or null when none does. Used only to seed a what-if forecast, never as a headline.
  */
-export function balanceWeightedRate(accounts: readonly SavingsInterestAccount[]): number | null {
+export function balanceWeightedRate(
+  accounts: ReadonlyArray<SavingsInterestAccount>,
+): number | null {
   const rated = accounts
     .map((a) => ({
       rate: toNumber(a.interestRate),
       balance: Math.max(0, toNumber(a.balance) ?? 0),
     }))
     .filter((a): a is { rate: number; balance: number } => a.rate !== null);
-  if (rated.length === 0) return null;
+  if (rated.length === 0) {
+    return null;
+  }
   const totalBalance = rated.reduce((sum, a) => sum + a.balance, 0);
   if (totalBalance > 0) {
     return rated.reduce((sum, a) => sum + a.balance * a.rate, 0) / totalBalance;

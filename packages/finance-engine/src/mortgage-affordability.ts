@@ -1,10 +1,8 @@
-import { MORTGAGE_LTV_RATE_BANDS, type MortgageRateBand } from "./mortgage-rate-assumptions.js";
+import { MORTGAGE_LTV_RATE_BANDS } from "./mortgage-rate-assumptions.js";
+import type { MortgageRateBand } from "./mortgage-rate-assumptions.js";
 import { calculateLoanFromMonthlyPayment } from "./mortgage.js";
-import {
-  type PropertyPriceSolution,
-  type PropertyPriceTaxAnswers,
-  solvePropertyPrice,
-} from "./property-price-solver.js";
+import { solvePropertyPrice } from "./property-price-solver.js";
+import type { PropertyPriceSolution, PropertyPriceTaxAnswers } from "./property-price-solver.js";
 
 /** Default lower income multiple assumption (E39 section 10a, MA2). */
 export const DEFAULT_INCOME_MULTIPLE_LOW = 4;
@@ -36,9 +34,13 @@ function positiveNumber(value: number | null | undefined): number | null {
  */
 export function resolveEstimateTermMonths(saved: SavedMortgageTermInput | null): number {
   const months = positiveNumber(saved?.remainingTermMonths);
-  if (months !== null) return Math.round(months);
+  if (months !== null) {
+    return Math.round(months);
+  }
   const years = positiveNumber(saved?.remainingTermYears);
-  if (years !== null) return Math.round(years * 12);
+  if (years !== null) {
+    return Math.round(years * 12);
+  }
   return DEFAULT_ESTIMATE_TERM_MONTHS;
 }
 
@@ -62,7 +64,9 @@ function propertyPriceFor(
   netDepositGbp: number,
   propertyTax: PropertyPriceTaxAnswers | null | undefined,
 ): { priceGbp: number | null; solution: PropertyPriceSolution | null } {
-  if (!propertyTax) return { priceGbp: round2(loanGbp + netDepositGbp), solution: null };
+  if (!propertyTax) {
+    return { priceGbp: round2(loanGbp + netDepositGbp), solution: null };
+  }
   const solution = solvePropertyPrice({
     loanGbp,
     depositGbp,
@@ -305,7 +309,9 @@ function resolveLtvBandFromDeposit(
     const price = propertyTax
       ? propertyPriceFor(highLoan, depositGbp, buyingCostsGbp, netDepositGbp, propertyTax).priceGbp
       : highLoan + netDepositGbp;
-    if (price === null) continue;
+    if (price === null) {
+      continue;
+    }
     const ltvPct = (highLoan / price) * 100;
     if (ltvPct <= band.maxLtvPct) {
       return band;

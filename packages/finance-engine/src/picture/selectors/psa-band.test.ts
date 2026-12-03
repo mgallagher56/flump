@@ -4,7 +4,7 @@ import * as psaBand from "./psa-band.js";
 import { selectPsaBand } from "./psa-band.js";
 
 const FACTS: ProfileFacts = {
-  annualSalary: 32000,
+  annualSalary: 32_000,
   employmentType: "employed",
   taxRegion: "ENGLAND",
   studentLoanPlans: [],
@@ -20,13 +20,13 @@ describe("selectPsaBand", () => {
   });
 
   it("is higher for £70,000 and additional above £125,140", () => {
-    expect(selectPsaBand({ ...FACTS, annualSalary: 70000 }, opts)).toBe("higher");
-    expect(selectPsaBand({ ...FACTS, annualSalary: 200000 }, opts)).toBe("additional");
+    expect(selectPsaBand({ ...FACTS, annualSalary: 70_000 }, opts)).toBe("higher");
+    expect(selectPsaBand({ ...FACTS, annualSalary: 200_000 }, opts)).toBe("additional");
   });
 
   it("maps Scottish bands to the PSA bands", () => {
     expect(selectPsaBand({ ...FACTS, taxRegion: "SCOTLAND" }, opts)).toBe("basic");
-    expect(selectPsaBand({ ...FACTS, taxRegion: "SCOTLAND", annualSalary: 70000 }, opts)).toBe(
+    expect(selectPsaBand({ ...FACTS, taxRegion: "SCOTLAND", annualSalary: 70_000 }, opts)).toBe(
       "higher",
     );
   });
@@ -39,9 +39,9 @@ describe("selectPsaBand", () => {
   it("counts other income: £45,000 salary plus £10,000 other income is higher rate", () => {
     // £45,000 is below the £50,270 higher-rate threshold. With £10,000 more it is £55,000, still
     // above it after the 5% pension (£2,250) either reduces the income or extends the basic band.
-    const salaryOnly = { ...FACTS, annualSalary: 45000 };
+    const salaryOnly = { ...FACTS, annualSalary: 45_000 };
     expect(selectPsaBand(salaryOnly, opts)).toBe("basic");
-    expect(selectPsaBand(salaryOnly, { ...opts, otherAnnualIncome: 10000 })).toBe("higher");
+    expect(selectPsaBand(salaryOnly, { ...opts, otherAnnualIncome: 10_000 })).toBe("higher");
   });
 });
 
@@ -66,7 +66,7 @@ describe("selectPsaBand: facts it needs and the year it uses", () => {
     // 50,000: taxable 37,500, not over the band: basic. 50,100: taxable 37,600: higher.
     const y2020 = { taxYear: "2020/21" } as const;
     const eng = { ...FACTS, pensionPercent: 0 };
-    expect(selectPsaBand({ ...eng, annualSalary: 50000 }, y2020)).toBe("basic");
-    expect(selectPsaBand({ ...eng, annualSalary: 50100 }, y2020)).toBe("higher");
+    expect(selectPsaBand({ ...eng, annualSalary: 50_000 }, y2020)).toBe("basic");
+    expect(selectPsaBand({ ...eng, annualSalary: 50_100 }, y2020)).toBe("higher");
   });
 });

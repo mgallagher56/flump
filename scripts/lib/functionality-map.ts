@@ -30,8 +30,8 @@ const FM_SECTION_KEYS = ["id", "component", "facts_read", "figures_shown"] as co
 interface FmSection {
   id: string;
   component: string;
-  facts_read?: string[];
-  figures_shown?: string[];
+  facts_read?: Array<string>;
+  figures_shown?: Array<string>;
 }
 
 export interface FmPage {
@@ -42,9 +42,9 @@ export interface FmPage {
   auth: FmAuthMode;
   purpose: string;
   route_file: string;
-  sections: FmSection[];
+  sections: Array<FmSection>;
   /** Top-level keys in the YAML that the schema does not allow (for example retired per-control keys). */
-  unknown_keys?: string[];
+  unknown_keys?: Array<string>;
 }
 
 interface FmExcludedRoute {
@@ -54,8 +54,8 @@ interface FmExcludedRoute {
 
 export interface FmIndex {
   version: number;
-  excluded_routes: FmExcludedRoute[];
-  unmapped_allowlist?: string[];
+  excluded_routes: Array<FmExcludedRoute>;
+  unmapped_allowlist?: Array<string>;
 }
 
 export interface FmPageEntry {
@@ -102,8 +102,8 @@ const VIEW_HEADER =
 
 const isNonEmptyString = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
 
-function isOneOf<T extends readonly string[]>(value: unknown, allowed: T): value is T[number] {
-  return typeof value === "string" && (allowed as readonly string[]).includes(value);
+function isOneOf<T extends ReadonlyArray<string>>(value: unknown, allowed: T): value is T[number] {
+  return typeof value === "string" && (allowed as ReadonlyArray<string>).includes(value);
 }
 
 /** Parses `docs/system/functionality-map/index.yaml`. */
@@ -112,12 +112,12 @@ export function parseFmIndex(text: string): FmIndex {
   return {
     version: typeof parsed.version === "number" ? parsed.version : 0,
     excluded_routes: Array.isArray(parsed.excluded_routes)
-      ? (parsed.excluded_routes as FmExcludedRoute[])
+      ? (parsed.excluded_routes as Array<FmExcludedRoute>)
       : [],
     ...(parsed.unmapped_allowlist !== undefined
       ? {
           unmapped_allowlist: Array.isArray(parsed.unmapped_allowlist)
-            ? (parsed.unmapped_allowlist as string[])
+            ? (parsed.unmapped_allowlist as Array<string>)
             : [],
         }
       : {}),
@@ -128,7 +128,7 @@ export function parseFmIndex(text: string): FmIndex {
 export function parseFmPage(text: string): FmPage {
   const parsed = (Bun.YAML.parse(text) ?? {}) as Partial<FmPage> & Record<string, unknown>;
   const unknownKeys = Object.keys(parsed).filter(
-    (k) => !(FM_PAGE_KEYS as readonly string[]).includes(k),
+    (k) => !(FM_PAGE_KEYS as ReadonlyArray<string>).includes(k),
   );
   return {
     id: (parsed.id ?? "") as string,
@@ -152,10 +152,14 @@ export function parseValueMapRefs(yamlText: string): ValueMapRefs {
   const factIds = new Set<string>();
   const figureIds = new Set<string>();
   for (const f of parsed.facts ?? []) {
-    if (isNonEmptyString(f?.id)) factIds.add(f.id);
+    if (isNonEmptyString(f?.id)) {
+      factIds.add(f.id);
+    }
   }
   for (const g of parsed.figures ?? []) {
-    if (isNonEmptyString(g?.id)) figureIds.add(g.id);
+    if (isNonEmptyString(g?.id)) {
+      figureIds.add(g.id);
+    }
   }
   return { factIds, figureIds };
 }
@@ -164,10 +168,12 @@ export function parseValueMapRefs(yamlText: string): ValueMapRefs {
  * Discovers marketing page component files referenced by `apps/marketing/src/App.tsx`.
  * Resolves `./pages/<Name>` imports to `apps/marketing/src/pages/<Name>/<Name>.tsx` (or `index.ts`).
  */
-export function discoverMarketingRoutes(repo: FmRepoView): string[] {
+export function discoverMarketingRoutes(repo: FmRepoView): Array<string> {
   const appPath = "apps/marketing/src/App.tsx";
   const text = repo.read(appPath);
-  if (!text) return [];
+  if (!text) {
+    return [];
+  }
 
   const importMap = new Map<string, string>();
   const importRe = /import\s+\{\s*([^}]+)\s*\}\s+from\s+["']\.\/pages\/([^"']+)["']/g;
@@ -175,7 +181,9 @@ export function discoverMarketingRoutes(repo: FmRepoView): string[] {
     const names = match[1].split(",").map((s) => s.trim());
     const pageDir = match[2].trim();
     for (const name of names) {
-      if (name) importMap.set(name, pageDir);
+      if (name) {
+        importMap.set(name, pageDir);
+      }
     }
   }
 
@@ -184,7 +192,9 @@ export function discoverMarketingRoutes(repo: FmRepoView): string[] {
   for (const match of text.matchAll(routeElementRe)) {
     const componentName = match[1];
     const pageDir = importMap.get(componentName);
-    if (!pageDir) continue;
+    if (!pageDir) {
+      continue;
+    }
     const candidates = [
       `apps/marketing/src/pages/${pageDir}/${pageDir}.tsx`,
       `apps/marketing/src/pages/${pageDir}/index.ts`,
@@ -199,13 +209,13 @@ export function discoverMarketingRoutes(repo: FmRepoView): string[] {
 /** Validates index.yaml, all page YAML entries, value-map refs, and route coverage. */
 export function validateFunctionalityMap(opts: {
   index: FmIndex;
-  pages: FmPageEntry[];
+  pages: Array<FmPageEntry>;
   repo: FmRepoView;
   valueMap: ValueMapRefs;
-  discoveredRoutes: string[];
-}): FmProblem[] {
+  discoveredRoutes: Array<string>;
+}): Array<FmProblem> {
   const { index, pages, repo, valueMap, discoveredRoutes } = opts;
-  const problems: FmProblem[] = [];
+  const problems: Array<FmProblem> = [];
 
   const add = (
     rule: FmRule,
@@ -355,7 +365,7 @@ export function validateFunctionalityMap(opts: {
       }
 
       const unknownSectionKeys = Object.keys(section).filter(
-        (k) => !(FM_SECTION_KEYS as readonly string[]).includes(k),
+        (k) => !(FM_SECTION_KEYS as ReadonlyArray<string>).includes(k),
       );
       if (unknownSectionKeys.length > 0) {
         add(
@@ -394,7 +404,9 @@ export function validateFunctionalityMap(opts: {
       ];
       for (const { key, kind, validIds } of refFields) {
         const raw = section[key];
-        if (raw === undefined) continue;
+        if (raw === undefined) {
+          continue;
+        }
         if (!Array.isArray(raw)) {
           add(FM_RULES.malformed, `${sOwner}.${key}`, `${sOwner}: ${key} must be an array`);
           continue;
@@ -430,10 +442,10 @@ export function validateFunctionalityMap(opts: {
   return problems;
 }
 
-const list = (items: string[] | undefined): string =>
+const list = (items: Array<string> | undefined): string =>
   items && items.length > 0 ? items.map((i) => `\`${i}\``).join(", ") : "-";
 
-function renderOverview(pages: FmPage[], index: FmIndex): string {
+function renderOverview(pages: Array<FmPage>, index: FmIndex): string {
   const sorted = [...pages].sort((a, b) => `${a.app}/${a.id}`.localeCompare(`${b.app}/${b.id}`));
   const sectionCount = sorted.reduce((sum, p) => sum + p.sections.length, 0);
 
@@ -461,7 +473,7 @@ function renderOverview(pages: FmPage[], index: FmIndex): string {
   return out;
 }
 
-function renderByFact(pages: FmPage[]): string {
+function renderByFact(pages: Array<FmPage>): string {
   interface SectionRef {
     fullSectionId: string;
     app: string;
@@ -469,10 +481,10 @@ function renderByFact(pages: FmPage[]): string {
     route: string;
   }
 
-  const factReaders = new Map<string, SectionRef[]>();
-  const figureViewers = new Map<string, SectionRef[]>();
+  const factReaders = new Map<string, Array<SectionRef>>();
+  const figureViewers = new Map<string, Array<SectionRef>>();
 
-  const pushRef = (map: Map<string, SectionRef[]>, key: string, ref: SectionRef) => {
+  const pushRef = (map: Map<string, Array<SectionRef>>, key: string, ref: SectionRef) => {
     const existing = map.get(key) ?? [];
     existing.push(ref);
     map.set(key, existing);
@@ -486,12 +498,16 @@ function renderByFact(pages: FmPage[]): string {
         page: page.id,
         route: page.route,
       };
-      for (const f of sec.facts_read ?? []) pushRef(factReaders, f, ref);
-      for (const g of sec.figures_shown ?? []) pushRef(figureViewers, g, ref);
+      for (const f of sec.facts_read ?? []) {
+        pushRef(factReaders, f, ref);
+      }
+      for (const g of sec.figures_shown ?? []) {
+        pushRef(figureViewers, g, ref);
+      }
     }
   }
 
-  const sortRefs = (refs: SectionRef[]) =>
+  const sortRefs = (refs: Array<SectionRef>) =>
     [...refs].sort((a, b) => a.fullSectionId.localeCompare(b.fullSectionId));
 
   let out = `${VIEW_HEADER}# Functionality map: by value-map fact and figure\n\n`;
@@ -526,7 +542,10 @@ function renderByFact(pages: FmPage[]): string {
 }
 
 /** Renders the generated Markdown views before Biome formatting. */
-export function renderFunctionalityViews(pages: FmPage[], index: FmIndex): Record<string, string> {
+export function renderFunctionalityViews(
+  pages: Array<FmPage>,
+  index: FmIndex,
+): Record<string, string> {
   return {
     "overview.md": renderOverview(pages, index),
     "by-fact.md": renderByFact(pages),
@@ -535,11 +554,11 @@ export function renderFunctionalityViews(pages: FmPage[], index: FmIndex): Recor
 
 /** Returns view filenames whose committed content differs from a freshly formatted render. */
 export function staleFunctionalityViews(
-  pages: FmPage[],
+  pages: Array<FmPage>,
   index: FmIndex,
   committed: (name: string) => string | null,
   format: (name: string, text: string) => string,
-): string[] {
+): Array<string> {
   return Object.entries(renderFunctionalityViews(pages, index))
     .filter(([name, text]) => format(name, text) !== committed(name))
     .map(([name]) => name);

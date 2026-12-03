@@ -1,9 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { evaluateSignoff } from "../packages/finance-engine/src/test-vectors/signoff";
-import {
-  UK_TAX_VECTORS,
-  type UkTaxVector,
-} from "../packages/finance-engine/src/test-vectors/uk-tax.vectors";
+import { UK_TAX_VECTORS } from "../packages/finance-engine/src/test-vectors/uk-tax.vectors";
+import type { UkTaxVector } from "../packages/finance-engine/src/test-vectors/uk-tax.vectors";
 import { UK_WHATIF_VECTORS } from "../packages/finance-engine/src/test-vectors/uk-whatif.vectors";
 import { applySignoff, generateSheet, parseTicked } from "./lib/tax-signoff";
 
@@ -112,7 +110,7 @@ describe("applySignoff", () => {
 });
 
 describe("CLI guards", () => {
-  const run = (args: string[], env: Record<string, string> = {}) =>
+  const run = (args: Array<string>, env: Record<string, string> = {}) =>
     Bun.spawnSync(["bun", "scripts/tax-signoff.ts", ...args], {
       cwd: `${import.meta.dir}/..`,
       env: { ...process.env, ...env },

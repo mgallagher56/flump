@@ -1,4 +1,5 @@
-import { type ReactNode, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Icon } from "../Icon";

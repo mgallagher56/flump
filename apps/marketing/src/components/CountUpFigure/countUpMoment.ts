@@ -15,7 +15,9 @@ export function countUpMoment(
   at: number,
   duration: number,
 ): void {
-  if (!el) return;
+  if (!el) {
+    return;
+  }
   const value = Number(el.dataset.count);
   const from = Number(el.dataset.countFrom ?? 0);
   const format = figureFormat(el.dataset.format);

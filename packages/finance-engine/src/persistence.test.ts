@@ -27,7 +27,7 @@ describe("Profile Persistence", () => {
     setStorageDriver(memoryDriver);
 
     try {
-      const testSeed = { salary: 65000, age: 30 };
+      const testSeed = { salary: 65_000, age: 30 };
       persistOnboardingSeed(testSeed);
 
       const read = readOnboardingSeed();
@@ -103,7 +103,7 @@ describe("Profile Persistence", () => {
     });
 
     const samplePayload: OnboardingSeedPayload = {
-      salary: 50000,
+      salary: 50_000,
       stage: "STAGE_2_BUFFER_BUILD",
     };
 
@@ -117,7 +117,7 @@ describe("Profile Persistence", () => {
     });
 
     it("writes the seed cookie for one hour and adds Secure only on https", () => {
-      const writes: string[] = [];
+      const writes: Array<string> = [];
       const doc = (globalThis as any).document;
       const original = Object.getOwnPropertyDescriptor(doc, "cookie") as PropertyDescriptor;
       Object.defineProperty(doc, "cookie", {
@@ -191,7 +191,7 @@ describe("Profile Persistence", () => {
       taxYear: "2025/26",
       ukRegion: "ENGLAND_NI_WALES",
       employmentStatus: "PAYE",
-      annualGrossSalary: 60000,
+      annualGrossSalary: 60_000,
       annualBonusOrSideIncome: 0,
       pensionContributionPct: 5,
       employerPensionMatchPct: 3,
@@ -209,7 +209,7 @@ describe("Profile Persistence", () => {
   it("InMemoryProfileAdapter round-trips baseline and seed", () => {
     const adapter = new InMemoryProfileAdapter();
     const seed: OnboardingSeedPayload = {
-      salary: 50000,
+      salary: 50_000,
       stage: "STAGE_2_BUFFER_BUILD",
     };
 
@@ -256,7 +256,7 @@ describe("InMemoryStorageDriver", () => {
 });
 
 describe("BrowserStorageDriver cookies", () => {
-  let writes: string[] = [];
+  let writes: Array<string> = [];
 
   beforeEach(() => {
     writes = [];
@@ -380,7 +380,7 @@ describe("storage driver selection", () => {
     const driver = new InMemoryStorageDriver();
     setStorageDriver(driver);
     expect(getStorageDriver()).toBe(driver);
-    persistOnboardingSeed({ salary: 40000 });
+    persistOnboardingSeed({ salary: 40_000 });
     expect(driver.getItem(ONBOARDING_SEED_STORAGE_KEY)).not.toBeNull();
     expect(driver.getCookie(ONBOARDING_SEED_STORAGE_KEY)).not.toBeNull();
   });

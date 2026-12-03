@@ -22,12 +22,12 @@ const meta: Meta<typeof CheckInSummary> = {
         {
           accountId: "b",
           name: "Residential mortgage",
-          value: 185999.56,
-          previous: 186550,
+          value: 185_999.56,
+          previous: 186_550,
           calculated: true,
         },
       ],
-      netWorth: 231400,
+      netWorth: 231_400,
       change: 1250,
       previousMonth: "2026-10",
       debtsChange: -320,
@@ -54,7 +54,7 @@ export const SavedDark: Story = { ...Saved, globals: { theme: "dark" } };
 
 export const NothingChanged: Story = {
   args: {
-    summary: { changed: [], netWorth: 231400, change: 0, previousMonth: "2026-10" },
+    summary: { changed: [], netWorth: 231_400, change: 0, previousMonth: "2026-10" },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

@@ -49,7 +49,9 @@ describe("selectBudgetByCategory", () => {
     expect(sum("discretionary")).toBe(115);
     expect(sum("savings")).toBe(200);
     const totals = selectBudgetTotals(budget);
-    if (!isFigureKnown(totals)) throw new Error("expected known");
+    if (!isFigureKnown(totals)) {
+      throw new Error("expected known");
+    }
     expect(totals.value).toMatchObject({
       essentials: 1300,
       discretionary: 115,

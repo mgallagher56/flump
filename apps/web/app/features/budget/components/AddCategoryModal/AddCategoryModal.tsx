@@ -1,5 +1,6 @@
 import { Button, controlProps, Dialog, FormField, TextInput } from "@repo/ui";
-import { type FC, type FormEvent, useState } from "react";
+import { useState } from "react";
+import type { FC, FormEvent } from "react";
 import {
   modalActions,
   modalForm,
@@ -12,7 +13,7 @@ export interface AddCategoryModalProps {
   open: boolean;
   onClose: () => void;
   onAddCategory: (categoryName: string) => Promise<void> | void;
-  existingCategories?: string[];
+  existingCategories?: Array<string>;
 }
 
 const SUGGESTIONS = [
@@ -72,7 +73,9 @@ export const AddCategoryModal: FC<AddCategoryModalProps> = ({
       open={open}
       title="Add budget category"
       onOpenChange={(isOpen) => {
-        if (!isOpen) onClose();
+        if (!isOpen) {
+          onClose();
+        }
       }}
     >
       <form className={modalForm()} onSubmit={handleSubmit}>
@@ -89,7 +92,9 @@ export const AddCategoryModal: FC<AddCategoryModalProps> = ({
               value={categoryName}
               onChange={(e) => {
                 setCategoryName(e.target.value);
-                if (error) setError(null);
+                if (error) {
+                  setError(null);
+                }
               }}
             />
           )}

@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { connectTestClient, type TestHarness } from "../../testing/client.js";
+import { connectTestClient } from "../../testing/client.js";
+import type { TestHarness } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
-import { MCP_IMPORT_STATUSES, type McpImportBatch } from "../../types.js";
+import { MCP_IMPORT_STATUSES } from "../../types.js";
+import type { McpImportBatch } from "../../types.js";
 import { importMonth, importRef, STAGING_NOTE, toBatchResult } from "./common.js";
 
 const batch = (status: McpImportBatch["status"]): McpImportBatch => ({

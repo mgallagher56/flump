@@ -9,7 +9,7 @@ import { join } from "node:path";
 // One reviewed exception (BE-07): the per-request server span in that file. Transactions do have
 // a hook, beforeSendTransaction rebuilds them from an allow-list there, and
 // apps/backend/test/observability/sentry-trace-envelope.spec.ts checks the envelope on the wire.
-const ALLOWED: Record<string, readonly string[]> = {
+const ALLOWED: Record<string, ReadonlyArray<string>> = {
   "apps/backend/src/observability/sentry.ts": ["Sentry.startSpanManual"],
 };
 const NAMES =
@@ -23,11 +23,13 @@ const root = new URL("../../", import.meta.url).pathname;
 const SKIP_DIRS = new Set(["node_modules", "dist", "build", ".react-router", "coverage", ".turbo"]);
 const TEST_FILE = /\.(test|spec|stories)\.(ts|tsx)$/;
 
-function sources(dir: string): string[] {
-  const out: string[] = [];
+function sources(dir: string): Array<string> {
+  const out: Array<string> = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.isDirectory()) {
-      if (!SKIP_DIRS.has(entry.name)) out.push(...sources(join(dir, entry.name)));
+      if (!SKIP_DIRS.has(entry.name)) {
+        out.push(...sources(join(dir, entry.name)));
+      }
     } else if (/\.(ts|tsx)$/.test(entry.name) && !TEST_FILE.test(entry.name)) {
       out.push(join(dir, entry.name));
     }
@@ -35,20 +37,25 @@ function sources(dir: string): string[] {
   return out;
 }
 
-const strip = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+const strip = (src: string) =>
+  src.replaceAll(/\/\*[\s\S]*?\*\//g, "").replaceAll(/^\s*\/\/.*$/gm, "");
 
 test("no source file calls the Sentry logs, metrics, span or scope-data APIs", () => {
-  const offenders: string[] = [];
+  const offenders: Array<string> = [];
   let sentryFiles = 0;
   for (const top of ["apps", "packages"]) {
     for (const file of sources(join(root, top))) {
       const code = strip(readFileSync(file, "utf8"));
-      if (!/@sentry\//.test(code)) continue;
+      if (!/@sentry\//.test(code)) {
+        continue;
+      }
       sentryFiles += 1;
       const rel = file.slice(root.length);
       const allowed = ALLOWED[rel] ?? [];
       for (const hit of code.matchAll(new RegExp(FORBIDDEN.source, "g"))) {
-        if (!allowed.includes(hit[0])) offenders.push(`${rel}: ${hit[0]}`);
+        if (!allowed.includes(hit[0])) {
+          offenders.push(`${rel}: ${hit[0]}`);
+        }
       }
     }
   }

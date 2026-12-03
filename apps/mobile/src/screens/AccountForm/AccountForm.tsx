@@ -4,7 +4,8 @@ import {
   OWNERSHIP_OPTIONS,
   STUDENT_LOAN_PLAN_OPTIONS,
 } from "@flump/finance-engine/account-form";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
@@ -14,7 +15,8 @@ import { ErrorState } from "../../components/ErrorState";
 import { FormField } from "../../components/FormField";
 import { InlineAlert } from "../../components/InlineAlert";
 import { PercentInput } from "../../components/PercentInput";
-import { Screen, type ScreenHandle } from "../../components/Screen";
+import { Screen } from "../../components/Screen";
+import type { ScreenHandle } from "../../components/Screen";
 import { SelectField } from "../../components/SelectField";
 import { Skeleton } from "../../components/Skeleton";
 import { Text } from "../../components/Text";
@@ -28,7 +30,8 @@ import { useAccounts } from "../../data/checkIn";
 import { useProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import type { AccountFormMode, FormAccount } from "../../features/accounts/useAccountForm";
-import { type AccountForm as Form, useAccountForm } from "../../features/accounts/useAccountForm";
+import { useAccountForm } from "../../features/accounts/useAccountForm";
+import type { AccountForm as Form } from "../../features/accounts/useAccountForm";
 
 export interface AccountFormScreenProps extends Omit<
   AccountFormProps,
@@ -54,7 +57,7 @@ export function AccountFormScreen({ open, onBackToAccounts, ...props }: AccountF
   const opened = useRef<FormAccount | null>(null);
   const profile = useProfile();
   const list = useMemo(
-    () => (accounts.data ?? []) as unknown as readonly FormAccount[],
+    () => (accounts.data ?? []) as unknown as ReadonlyArray<FormAccount>,
     [accounts.data],
   );
   const title = open.kind === "edit" ? ACCOUNT_FORM.editTitle : ACCOUNT_FORM.addTitle;
@@ -91,7 +94,9 @@ export function AccountFormScreen({ open, onBackToAccounts, ...props }: AccountF
     (profile.data as { partnerMode?: unknown } | null | undefined)?.partnerMode === true;
   if (open.kind === "edit") {
     const found = list.find((a) => a.id === open.id);
-    if (found) opened.current = found;
+    if (found) {
+      opened.current = found;
+    }
     // Only the account this form opened with, never one from an earlier id.
     const account = found ?? (opened.current?.id === open.id ? opened.current : null);
     if (!account) {
@@ -159,7 +164,7 @@ const REPAID_OPTIONS = [{ value: "", label: ACCOUNT_FORM.notSet }, ...MORTGAGE_R
 
 interface AccountFormProps {
   mode: AccountFormMode;
-  accounts: readonly FormAccount[];
+  accounts: ReadonlyArray<FormAccount>;
   partnerMode: boolean;
   onSaved(notice?: string): void;
   onDeleted(): void;
@@ -193,7 +198,9 @@ function AccountForm({
   const screenRef = useRef<ScreenHandle>(null);
   // A new alert sits at the top while Save is at the bottom: bring it into view.
   useEffect(() => {
-    if (form.alertCount > 0) screenRef.current?.scrollToTop();
+    if (form.alertCount > 0) {
+      screenRef.current?.scrollToTop();
+    }
   }, [form.alertCount]);
   const deleteName = (mode.kind === "edit" && mode.account.name) || DELETE_ACCOUNT.fallbackName;
   return (
@@ -211,7 +218,9 @@ function AccountForm({
           disabled={offline}
           testID="account-form-save"
           onPress={() => {
-            if (!offline) void form.save();
+            if (!offline) {
+              void form.save();
+            }
           }}
         />
         <Button
@@ -241,7 +250,9 @@ function AccountForm({
         tone="destructive"
         onConfirm={() => {
           setConfirming(false);
-          if (!offline) void form.remove();
+          if (!offline) {
+            void form.remove();
+          }
         }}
         onCancel={() => setConfirming(false)}
       />

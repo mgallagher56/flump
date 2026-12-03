@@ -1,4 +1,5 @@
-import { joinNetWorthLeftOut, type NetWorthLeftOut } from "@flump/finance-engine";
+import { joinNetWorthLeftOut } from "@flump/finance-engine";
+import type { NetWorthLeftOut } from "@flump/finance-engine";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { basisLine, basisLink } from "./NetWorthBasisLine.styles";
@@ -14,14 +15,14 @@ export const HOME_VALUE_MISSING_TEXT =
 export const ADD_AN_ESTIMATE = "Add an estimate";
 
 /** "Not counting your property, mortgage or student loan." Empty when nothing is left out. */
-export const leftOutSentence = (leftOut: readonly NetWorthLeftOut[]): string => {
+export const leftOutSentence = (leftOut: ReadonlyArray<NetWorthLeftOut>): string => {
   const items = joinNetWorthLeftOut(leftOut);
   return items ? `Not counting your ${items}.` : "";
 };
 
 export interface NetWorthBasisLineProps {
   /** What the net worth figure leaves out, from the engine (`NetWorthTotals.leftOut`). */
-  leftOut: readonly NetWorthLeftOut[];
+  leftOut: ReadonlyArray<NetWorthLeftOut>;
   /**
    * Show "Change what counts" on its own when nothing is left out, so the choice can be found
    * from the figure. Used once, on the accounts totals, where net worth is explained.
@@ -58,7 +59,9 @@ export const NetWorthBasisLine: FC<NetWorthBasisLineProps> = ({
     );
   }
   const sentence = leftOutSentence(leftOut);
-  if (!sentence && !(alwaysShowLink && choicesAvailable)) return null;
+  if (!sentence && !(alwaysShowLink && choicesAvailable)) {
+    return null;
+  }
   return (
     <p className={basisLine()} data-testid={id} id={id}>
       {sentence ? `${sentence} ` : null}

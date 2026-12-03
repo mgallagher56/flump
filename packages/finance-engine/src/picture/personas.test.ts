@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { DEFAULT_NET_WORTH_BASIS } from "../net-worth-basis.js";
 import { PortfolioSnapshot } from "../portfolio.js";
-import { type SnapshotRow, selectNetWorthSeries } from "../snapshots.js";
+import { selectNetWorthSeries } from "../snapshots.js";
+import type { SnapshotRow } from "../snapshots.js";
 import {
   calculateUKTax,
   getRecordAnnualTotalForTaxYear,
   getTaxYearForRecordDate,
-  type TaxRecord,
 } from "../tax-calculator.js";
+import type { TaxRecord } from "../tax-calculator.js";
 import { calculate100kTaxTrap } from "../uk-tax.js";
 import {
   dan,
@@ -19,17 +20,17 @@ import {
   heavyTaxYearsExpected,
   newUser,
   PERSONAS,
-  type PersonaFixture,
-  type PersonaName,
   priyaTrapExpected,
   trapEdgeTrapExpected,
   trapEdgeVariants,
 } from "./__fixtures__/index.js";
+import type { PersonaFixture, PersonaName } from "./__fixtures__/index.js";
 import { buildFinancialPicture } from "./build.js";
 import { isFigureKnown } from "./figure.js";
 import { profileFactsFromProfile } from "./input.js";
 import { HOME_ESTIMATE_LABEL } from "./selectors/portfolio-totals.js";
-import { selectTakeHome, type TakeHome } from "./selectors/take-home.js";
+import { selectTakeHome } from "./selectors/take-home.js";
+import type { TakeHome } from "./selectors/take-home.js";
 
 /**
  * Engine-level persona tests (E23 section 9.2). Tax amounts are never asserted: no 2026/27 tax
@@ -49,11 +50,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const NAMES = Object.keys(PERSONAS) as PersonaName[];
+const NAMES = Object.keys(PERSONAS) as Array<PersonaName>;
 
 function takeHomeValue(fixture: PersonaFixture): TakeHome {
   const fig = selectTakeHome(fixture.profile, OPTS);
-  if (!isFigureKnown(fig)) throw new Error(`expected known take-home: ${JSON.stringify(fig)}`);
+  if (!isFigureKnown(fig)) {
+    throw new Error(`expected known take-home: ${JSON.stringify(fig)}`);
+  }
   return fig.value;
 }
 
@@ -63,7 +66,11 @@ function snapshot(fixture: PersonaFixture): PortfolioSnapshot {
 
 /** The saved net worth series for a persona's rows, under the default basis. */
 function seriesFor(fixture: PersonaFixture, rows = fixture.details) {
-  return selectNetWorthSeries(fixture.accounts, rows as SnapshotRow[], DEFAULT_NET_WORTH_BASIS);
+  return selectNetWorthSeries(
+    fixture.accounts,
+    rows as Array<SnapshotRow>,
+    DEFAULT_NET_WORTH_BASIS,
+  );
 }
 
 function budgetTotals(fixture: PersonaFixture) {
@@ -95,7 +102,9 @@ describe.each(NAMES)("persona %s: take-home", (name) => {
       expect("value" in fig).toBe(false);
       return;
     }
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     expect(fig.provenance).toBe(th.provenance);
     expect(fig.assumptions ?? []).toEqual(th.assumptions);
     const v = fig.value;
@@ -174,7 +183,7 @@ describe("P1 Sam", () => {
 
 describe("P2 Priya", () => {
   it("names both trap rates: 60 income tax and 62 including NI", () => {
-    const trap = calculate100kTaxTrap(112000, 8, true, "ENGLAND_NI_WALES", TAX_YEAR);
+    const trap = calculate100kTaxTrap(112_000, 8, true, "ENGLAND_NI_WALES", TAX_YEAR);
     const e = priyaTrapExpected;
     expect(trap.isInTaxTrap).toBe(e.isInTaxTrap);
     expect(trap.isNearTaxTrap).toBe(e.isNearTaxTrap);
@@ -225,7 +234,9 @@ describe("trap edges", () => {
   it("gives a known take-home at every edge, and more pay as salary rises", () => {
     const annual = keys.map((k) => {
       const fig = selectTakeHome(trapEdgeVariants[k], OPTS);
-      if (!isFigureKnown(fig)) throw new Error("expected known");
+      if (!isFigureKnown(fig)) {
+        throw new Error("expected known");
+      }
       expect(fig.provenance).toBe("derived");
       return fig.value.annual;
     });
@@ -254,7 +265,7 @@ describe("Scottish 50k 2026/27", () => {
   });
 
   it("has a higher Scottish trap rate: 67.5 income tax and 69.5 including NI", () => {
-    const trap = calculate100kTaxTrap(110000, 0, false, "SCOTLAND", TAX_YEAR);
+    const trap = calculate100kTaxTrap(110_000, 0, false, "SCOTLAND", TAX_YEAR);
     expect(trap.marginalRatePct).toBe(67.5);
     expect(trap.effectiveMarginalRatePct).toBe(69.5);
   });
@@ -300,7 +311,9 @@ describe("P3 Gareth", () => {
       { ...fixture, profile: { ...fixture.profile, housingStatus: "mortgage" } },
       OPTS,
     );
-    if (!isFigureKnown(picture.housingCost)) throw new Error("expected known housing cost");
+    if (!isFigureKnown(picture.housingCost)) {
+      throw new Error("expected known housing cost");
+    }
     const v = picture.housingCost.value;
     expect(v.kind).toBe("mortgage");
     expect(v.monthly).toBe(1150);
@@ -320,7 +333,9 @@ describe.each(NAMES.filter((n) => n !== "homeowner"))("persona %s: housing cost 
   it("is unknown and names the housing status while it is not answered", () => {
     const fig = buildFinancialPicture(fixture, OPTS).housingCost;
     expect(fig.status).toBe("unknown");
-    if (fig.status === "unknown") expect(fig.missing[0]).toBe("housingStatus");
+    if (fig.status === "unknown") {
+      expect(fig.missing[0]).toBe("housingStatus");
+    }
   });
 
   it("uses the saved rent once renting is answered, whatever the budget says", () => {
@@ -334,7 +349,9 @@ describe.each(NAMES.filter((n) => n !== "homeowner"))("persona %s: housing cost 
       expect(fig.status).toBe("unknown");
       return;
     }
-    if (!isFigureKnown(fig)) throw new Error("expected known housing cost");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known housing cost");
+    }
     expect(fig.value.monthly).toBe(875);
     expect(fig.value.sharePct).toBe(Math.round((875 / takeHome.value.monthly) * 1000) / 10);
   });
@@ -344,7 +361,7 @@ describe("P4 Dan: self assessment records over two tax years", () => {
   const expectedYears = Object.keys(danTaxYearsExpected);
 
   it.each(expectedYears)("sums the rental records for %s", (year) => {
-    const r = calculateUKTax(year, dan.taxRecords, 46000, 100);
+    const r = calculateUKTax(year, dan.taxRecords, 46_000, 100);
     const e = danTaxYearsExpected[year];
     expect(r.rentalIncomeGross).toBe(e?.rentalIncomeGross);
     expect(r.rentalExpensesExclInterest).toBe(e?.rentalExpensesExclInterest);
@@ -367,7 +384,7 @@ describe("P4 Dan: self assessment records over two tax years", () => {
 
   it("applies the Section 24 credit at 20% of the finance cost, and owes extra tax on top of PAYE", () => {
     for (const year of ["2025/26", "2026/27"]) {
-      const r = calculateUKTax(year, dan.taxRecords, 46000, 100);
+      const r = calculateUKTax(year, dan.taxRecords, 46_000, 100);
       expect(r.rentalPropertyTaxCredit).toBeCloseTo(
         (danTaxYearsExpected[year]?.rentalMortgageInterest ?? 0) * 0.2,
         2,
@@ -377,12 +394,12 @@ describe("P4 Dan: self assessment records over two tax years", () => {
         2,
       );
       expect(r.netAdditionalTaxToPay).toBeGreaterThan(0);
-      expect(r.effectivePayeSalary).toBe(46000);
+      expect(r.effectivePayeSalary).toBe(46_000);
     }
   });
 
   it("owes nothing extra in a year with no records (2024/25)", () => {
-    const r = calculateUKTax("2024/25", dan.taxRecords, 46000, 100);
+    const r = calculateUKTax("2024/25", dan.taxRecords, 46_000, 100);
     expect(r.rentalIncomeGross).toBe(0);
     expect(r.netAdditionalTaxToPay).toBe(0);
   });
@@ -396,7 +413,7 @@ describe("P6 debt-stressed", () => {
     const current = snap.getAccount("debt-current");
     expect(current?.nominalBalance).toBe(-640);
     expect(current?.overdrawnAmount).toBe(640);
-    expect(snap.getTotalConsumerDebt()).toBe(15010);
+    expect(snap.getTotalConsumerDebt()).toBe(15_010);
   });
 
   it("never invents a rate or payment for a card with none stored", () => {
@@ -430,7 +447,7 @@ describe("new user", () => {
   it("invents nothing when the stored profile only holds a salary", () => {
     const facts = profileFactsFromProfile({ annualSalary: "32000" } as never);
     expect(facts).toEqual({
-      annualSalary: 32000,
+      annualSalary: 32_000,
       employmentType: null,
       taxRegion: null,
       studentLoanPlans: null,
@@ -497,7 +514,7 @@ describe("heavy persona", () => {
   });
 
   it.each(Object.keys(heavyTaxYearsExpected))("sums the records for %s on its own", (year) => {
-    const r = calculateUKTax(year, heavy.taxRecords, 118000, 100);
+    const r = calculateUKTax(year, heavy.taxRecords, 118_000, 100);
     const e = heavyTaxYearsExpected[year];
     expect(r.rentalIncomeGross).toBe(e?.rentalIncomeGross);
     expect(r.rentalExpensesExclInterest).toBe(e?.rentalExpensesExclInterest);
@@ -515,7 +532,7 @@ describe("heavy persona", () => {
   it("files annual records once each in four separate years", () => {
     const years = Object.keys(heavyTaxYearsExpected);
     expect(years).toHaveLength(4);
-    const annual: TaxRecord[] = heavy.taxRecords.filter((t) => t.frequency === "annual");
+    const annual: Array<TaxRecord> = heavy.taxRecords.filter((t) => t.frequency === "annual");
     expect(annual).toHaveLength(24);
     for (const rec of annual) {
       const hits = years.filter((y) => getRecordAnnualTotalForTaxYear(rec, y) > 0);
@@ -523,15 +540,15 @@ describe("heavy persona", () => {
       expect(getRecordAnnualTotalForTaxYear(rec, hits[0] as string)).toBe(Number(rec.amount));
     }
     const interestAcrossYears = years.reduce(
-      (s, y) => s + calculateUKTax(y, heavy.taxRecords, 118000, 100).rentalMortgageInterest,
+      (s, y) => s + calculateUKTax(y, heavy.taxRecords, 118_000, 100).rentalMortgageInterest,
       0,
     );
-    expect(interestAcrossYears).toBe(26000); // 6,000 + 6,250 + 6,750 + 7,000
+    expect(interestAcrossYears).toBe(26_000); // 6,000 + 6,250 + 6,750 + 7,000
   });
 
   it("sits in the trap with the 8% sacrifice and gives one named pair of rates", () => {
-    const trap = calculate100kTaxTrap(118000, 8, true, "ENGLAND_NI_WALES", TAX_YEAR);
-    expect(trap.adjustedNetIncome).toBe(108560); // 118,000 - 9,440
+    const trap = calculate100kTaxTrap(118_000, 8, true, "ENGLAND_NI_WALES", TAX_YEAR);
+    expect(trap.adjustedNetIncome).toBe(108_560); // 118,000 - 9,440
     expect(trap.isInTaxTrap).toBe(true);
     expect(trap.marginalRatePct).toBe(60);
     expect(trap.effectiveMarginalRatePct).toBe(62);
@@ -547,7 +564,9 @@ describe.each(NAMES)("persona %s: financial picture (E23 section 2)", (name) => 
       expect(picture.budget).toEqual({ status: "unknown", missing: ["budget"], reason: "not-set" });
       return;
     }
-    if (!isFigureKnown(picture.budget)) throw new Error("expected known budget");
+    if (!isFigureKnown(picture.budget)) {
+      throw new Error("expected known budget");
+    }
     const { income, essentials, savings, discretionary, surplus, outgoings } = picture.budget.value;
     expect({ income, essentials, savings, discretionary, surplus }).toEqual(expected.budget);
     expect(outgoings).toBe(essentials + discretionary);
@@ -560,7 +579,9 @@ describe.each(NAMES)("persona %s: financial picture (E23 section 2)", (name) => 
     if (c.monthsOfCover === null) {
       expect(cover.status).toBe("unknown");
     } else {
-      if (!isFigureKnown(cover)) throw new Error("expected known months of cover");
+      if (!isFigureKnown(cover)) {
+        throw new Error("expected known months of cover");
+      }
       expect(cover.value.months).toBe(c.monthsOfCover);
       expect(cover.value.monthlyEssentials).toBe(c.essentialCommitments);
       expect(cover.value.liquidCash).toBe(expected.portfolio.liquidCash);
@@ -568,11 +589,15 @@ describe.each(NAMES)("persona %s: financial picture (E23 section 2)", (name) => 
     if (c.safeToSpendMonthly === null) {
       expect(sts.status).toBe("unknown");
     } else {
-      if (!isFigureKnown(sts)) throw new Error("expected known safe to spend");
+      if (!isFigureKnown(sts)) {
+        throw new Error("expected known safe to spend");
+      }
       expect(sts.value.monthly).toBe(c.safeToSpendMonthly);
       expect(sts.value.commitments.total).toBe(c.essentialCommitments);
       // Safe to spend and months of cover divide the same commitments.
-      if (isFigureKnown(cover)) expect(cover.value.commitments).toEqual(sts.value.commitments);
+      if (isFigureKnown(cover)) {
+        expect(cover.value.commitments).toEqual(sts.value.commitments);
+      }
     }
   });
 
@@ -597,16 +622,16 @@ describe("E16 PR 3 homeowner: the home counts once, labelled (D3)", () => {
   // E42 S8 added a 1,800 card and a 7,200 loan: 310,000 + 21,000 + 96,000 - 186,000 - 1,800
   // - 7,200 = 232,000.
   it("net worth is 310,000 + 21,000 + 96,000 - 186,000 - 9,000 = 232,000, the home counted once", () => {
-    expect(picture.netWorth.netWorth).toBe(232000);
-    expect(picture.netWorth.property).toBe(310000);
-    expect(picture.netWorth.homeEstimate).toBe(310000);
+    expect(picture.netWorth.netWorth).toBe(232_000);
+    expect(picture.netWorth.property).toBe(310_000);
+    expect(picture.netWorth.homeEstimate).toBe(310_000);
     expect(HOME_ESTIMATE_LABEL).toBe("Home (your estimate)");
   });
 
   it("loan to value is 186,000 / 310,000 = 60%, from the same home value", () => {
     expect(picture.loanToValue).toEqual({
       status: "known",
-      value: { percent: 60, homeValue: 310000, mortgageBalance: 186000 },
+      value: { percent: 60, homeValue: 310_000, mortgageBalance: 186_000 },
       provenance: "derived",
     });
   });
@@ -614,16 +639,16 @@ describe("E16 PR 3 homeowner: the home counts once, labelled (D3)", () => {
   it("a profile homeValue is never counted: the Property account is the single source", () => {
     const withProfileValue = {
       ...fixture,
-      profile: { ...fixture.profile, homeValue: 500000 } as PersonaFixture["profile"],
+      profile: { ...fixture.profile, homeValue: 500_000 } as PersonaFixture["profile"],
     };
-    expect(buildFinancialPicture(withProfileValue, OPTS).netWorth.netWorth).toBe(232000);
+    expect(buildFinancialPicture(withProfileValue, OPTS).netWorth.netWorth).toBe(232_000);
     // A sold home (account deleted) leaves nothing behind, whatever the profile once said.
     const sold: PersonaFixture = {
       ...withProfileValue,
       accounts: fixture.accounts.filter((a) => a.type !== "Property"),
     };
     const p = buildFinancialPicture(sold, OPTS);
-    expect(p.netWorth.netWorth).toBe(232000 - 310000);
+    expect(p.netWorth.netWorth).toBe(232_000 - 310_000);
     expect(p.netWorth.homeEstimate).toBe(0);
     expect(p.loanToValue.status).toBe("unknown");
   });
@@ -649,7 +674,7 @@ describe("estimated tax due across the personas (C-11)", () => {
 
   it("equals calculateUKTax's tax on top of PAYE for Dan's rental records", () => {
     const fig = buildFinancialPicture(dan, OPTS).estimatedTaxDue;
-    const direct = calculateUKTax(TAX_YEAR, dan.taxRecords, 46000, 100).netAdditionalTaxToPay;
+    const direct = calculateUKTax(TAX_YEAR, dan.taxRecords, 46_000, 100).netAdditionalTaxToPay;
     expect(isFigureKnown(fig) && fig.value.amount).toBe(Math.round(direct));
   });
 });

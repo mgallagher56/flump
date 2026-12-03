@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { deriveOnboardingSummary } from "./deriveOnboardingSummary";
-import { INITIAL_VALUES, type OnboardingValues } from "./types";
+import { INITIAL_VALUES } from "./types";
+import type { OnboardingValues } from "./types";
 
 const v = (patch: Partial<OnboardingValues>): OnboardingValues => ({ ...INITIAL_VALUES, ...patch });
 
@@ -10,13 +11,13 @@ describe("deriveOnboardingSummary", () => {
     expect(deriveOnboardingSummary(v({})).missingForFinish).toBe(
       "Enter your income and choose where you pay tax",
     );
-    expect(deriveOnboardingSummary(v({ grossSalary: 45000 })).missingForFinish).toBe(
+    expect(deriveOnboardingSummary(v({ grossSalary: 45_000 })).missingForFinish).toBe(
       "Choose where you pay tax",
     );
     expect(deriveOnboardingSummary(v({ taxRegion: "ENGLAND" })).missingForFinish).toBe(
       "Enter your income",
     );
-    const ok = deriveOnboardingSummary(v({ grossSalary: 45000, taxRegion: "ENGLAND" }));
+    const ok = deriveOnboardingSummary(v({ grossSalary: 45_000, taxRegion: "ENGLAND" }));
     expect(ok.canFinish).toBe(true);
     expect(ok.missingForFinish).toBeNull();
   });
@@ -32,7 +33,7 @@ describe("deriveOnboardingSummary", () => {
       }),
     );
     expect(s.monthlyTakeHome).toBe(3000);
-    expect(s.annualTakeHome).toBe(36000);
+    expect(s.annualTakeHome).toBe(36_000);
     expect(s.monthlySurplus).toBe(1500);
   });
 
@@ -52,8 +53,8 @@ describe("deriveOnboardingSummary", () => {
   });
 
   it("matches the known £45,000 England take-home and differs for Scotland", () => {
-    const england = deriveOnboardingSummary(v({ grossSalary: 45000, taxRegion: "ENGLAND" }));
-    const scotland = deriveOnboardingSummary(v({ grossSalary: 45000, taxRegion: "SCOTLAND" }));
+    const england = deriveOnboardingSummary(v({ grossSalary: 45_000, taxRegion: "ENGLAND" }));
+    const scotland = deriveOnboardingSummary(v({ grossSalary: 45_000, taxRegion: "SCOTLAND" }));
     expect(england.monthlyTakeHome).not.toBe(scotland.monthlyTakeHome);
   });
 
@@ -64,12 +65,12 @@ describe("deriveOnboardingSummary", () => {
         monthlyTakeHome: 2000,
         housingStatus: "own_outright",
         monthlyHousingCost: 900,
-        propertyValue: 300000,
+        propertyValue: 300_000,
       }),
     );
     expect(own.monthlyHousing).toBe(0);
-    expect(own.homeEquity).toBe(300000);
-    const rent = deriveOnboardingSummary(v({ propertyValue: 300000 }));
+    expect(own.homeEquity).toBe(300_000);
+    const rent = deriveOnboardingSummary(v({ propertyValue: 300_000 }));
     expect(rent.homeEquity).toBe(0);
   });
 
@@ -78,14 +79,14 @@ describe("deriveOnboardingSummary", () => {
     const s = deriveOnboardingSummary(
       v({
         housingStatus: "mortgage",
-        propertyValue: 300000,
-        mortgageBalance: 200000,
+        propertyValue: 300_000,
+        mortgageBalance: 200_000,
         cashSavings: 5000,
-        pensionPot: 15000,
+        pensionPot: 15_000,
         unsecuredDebt: 2000,
       }),
     );
-    expect(s.startingNetWorth).toBe(118000);
+    expect(s.startingNetWorth).toBe(118_000);
     expect(s.hasNetWorthInputs).toBe(true);
   });
 });
@@ -94,11 +95,13 @@ describe("onboarding take-home is the engine's one selector (E16 PR 3)", () => {
   it("equals selectTakeHome on the same facts at every step, with a note once deductions apply", async () => {
     const { selectTakeHome } = await import("@flump/finance-engine");
     const { onboardingTakeHomeFacts } = await import("./deriveOnboardingSummary");
-    const step1 = v({ grossSalary: 45000, taxRegion: "ENGLAND", studentLoanPlan: "PLAN_2" });
+    const step1 = v({ grossSalary: 45_000, taxRegion: "ENGLAND", studentLoanPlan: "PLAN_2" });
     const step3 = { ...step1, pensionPercent: 5 };
     for (const values of [step1, step3]) {
       const fig = selectTakeHome(onboardingTakeHomeFacts(values));
-      if (fig.status !== "known") throw new Error("expected known");
+      if (fig.status !== "known") {
+        throw new Error("expected known");
+      }
       expect(deriveOnboardingSummary(values).monthlyTakeHome).toBe(fig.value.monthly);
     }
     // The pension is still blank at step 1: the figure has none in it, and the note says so.
@@ -108,12 +111,12 @@ describe("onboarding take-home is the engine's one selector (E16 PR 3)", () => {
     expect(deriveOnboardingSummary(step3).takeHomeNote).toBe(
       "Now includes your 5% pension and student loan",
     );
-    expect(deriveOnboardingSummary(v({ grossSalary: 45000 })).takeHomeNote).toBe(
+    expect(deriveOnboardingSummary(v({ grossSalary: 45_000 })).takeHomeNote).toBe(
       "Before any pension contribution",
     );
     // 0% is an answer: no pension, so nothing to note.
     expect(
-      deriveOnboardingSummary(v({ grossSalary: 45000, pensionPercent: 0 })).takeHomeNote,
+      deriveOnboardingSummary(v({ grossSalary: 45_000, pensionPercent: 0 })).takeHomeNote,
     ).toBeNull();
     expect(
       deriveOnboardingSummary(v({ incomeMode: "net", monthlyTakeHome: 2000, pensionPercent: 5 }))
@@ -131,7 +134,7 @@ describe("deriveOnboardingSummary in 2027/28 (refused rates)", () => {
   it("gives a Scottish taxpayer the refusal line, not a take-home figure", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(IN_2027_28);
-    const s = deriveOnboardingSummary(v({ grossSalary: 40000, taxRegion: "SCOTLAND" }));
+    const s = deriveOnboardingSummary(v({ grossSalary: 40_000, taxRegion: "SCOTLAND" }));
     expect(s.takeHomeRefusal).toBe(
       "Scottish Income Tax rates for 2027/28 are not published yet, so there is no estimate for this year.",
     );
@@ -146,7 +149,12 @@ describe("deriveOnboardingSummary in 2027/28 (refused rates)", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(IN_2027_28);
     const s = deriveOnboardingSummary(
-      v({ grossSalary: 40000, taxRegion: "ENGLAND", studentLoanPlan: "PLAN_1", pensionPercent: 0 }),
+      v({
+        grossSalary: 40_000,
+        taxRegion: "ENGLAND",
+        studentLoanPlan: "PLAN_1",
+        pensionPercent: 0,
+      }),
     );
     expect(s.takeHomeRefusal).toBeNull();
     expect(s.monthlyTakeHome).toBeGreaterThan(0);

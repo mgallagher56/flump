@@ -2,9 +2,9 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   calculateTargetFromBudgetLines,
   isHousingBudgetLine,
-  type RetirementBudgetTargetLine,
   resolveRetirementTarget,
 } from "./retirement.js";
+import type { RetirementBudgetTargetLine } from "./retirement.js";
 
 describe("Retirement target: housing lines", () => {
   it("treats a line flagged as housing as housing whatever its category", () => {
@@ -30,11 +30,11 @@ describe("Retirement target: built from budget lines", () => {
     // £50 with no frequency is read as £50 a month.
     // Total £150 a month, £150 × 12 = £1,800 a year.
     const result = calculateTargetFromBudgetLines([
-      { category: "Insurance", amount: 1_200, frequency: "annual", status: "continues" },
+      { category: "Insurance", amount: 1200, frequency: "annual", status: "continues" },
       { category: "Food", amount: 50, status: "continues" },
     ]);
     expect(result.monthlyAmount).toBe(150);
-    expect(result.yearlyAmount).toBe(1_800);
+    expect(result.yearlyAmount).toBe(1800);
     expect(result.includedLineCount).toBe(2);
   });
 
@@ -77,7 +77,7 @@ describe("Retirement target: built from budget lines", () => {
       { category: "Food", monthlyAmount: 100, status: null },
       { category: "Gifts", monthlyAmount: 40, status: { kind: "paused" } },
       { category: "Travel", monthlyAmount: 80, status: "continues" },
-    ] as unknown as RetirementBudgetTargetLine[];
+    ] as unknown as Array<RetirementBudgetTargetLine>;
     const result = calculateTargetFromBudgetLines(lines);
     // Only the £80 travel line is read and counted.
     expect(result.monthlyAmount).toBe(80);
@@ -90,14 +90,14 @@ describe("Retirement target: typed figure", () => {
     // £12,000 a year ÷ 12 = £1,000 a month.
     expect(resolveRetirementTarget(12_000)).toEqual({
       source: "typed",
-      monthlyAmount: 1_000,
+      monthlyAmount: 1000,
       yearlyAmount: 12_000,
       includedLineCount: 0,
       excludedHousingLineCount: 0,
     });
     expect(resolveRetirementTarget({ kind: "typed", yearlyAmount: 12_000 })).toEqual({
       source: "typed",
-      monthlyAmount: 1_000,
+      monthlyAmount: 1000,
       yearlyAmount: 12_000,
       includedLineCount: 0,
       excludedHousingLineCount: 0,

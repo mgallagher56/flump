@@ -3,11 +3,12 @@ import { useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import type { BudgetEntry } from "~/types/budget";
 import { sampleBudgetEntries } from "../../sampleBudgetEntries";
-import { BudgetEditor, type BudgetEditorProps } from "./BudgetEditor";
+import { BudgetEditor } from "./BudgetEditor";
+import type { BudgetEditorProps } from "./BudgetEditor";
 
 /** Holds the entries in story state so saves, adds and removes show on the page. */
 const Stateful = (args: BudgetEditorProps) => {
-  const [entries, setEntries] = useState<BudgetEntry[]>(args.entries);
+  const [entries, setEntries] = useState<Array<BudgetEntry>>(args.entries);
   return (
     <BudgetEditor
       {...args}
@@ -54,7 +55,9 @@ export const Default: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const editor = canvas.getAllByTestId("budget-editor")[0];
-    if (!editor) throw new Error("Editor missing");
+    if (!editor) {
+      throw new Error("Editor missing");
+    }
     const scoped = within(editor);
     const headings = scoped.getAllByRole("heading", { level: 3 });
     await expect(headings[0]).toHaveTextContent("Money in");
@@ -78,7 +81,9 @@ export const AddRowOpen: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const editor = canvas.getAllByTestId("budget-editor")[0];
-    if (!editor) throw new Error("Editor missing");
+    if (!editor) {
+      throw new Error("Editor missing");
+    }
     const scoped = within(editor);
     const opener = scoped.getByRole("button", { name: "Add to housing" });
     await userEvent.click(opener);

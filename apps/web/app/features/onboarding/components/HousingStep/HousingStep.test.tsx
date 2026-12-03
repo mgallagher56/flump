@@ -28,7 +28,7 @@ describe("<HousingStep />", () => {
   it("offers four housing answers with equal weight and none chosen until the person picks", () => {
     setup();
     expect(screen.getByRole("group", { name: "Your housing" })).toBeDefined();
-    const radios = screen.getAllByRole("radio") as HTMLInputElement[];
+    const radios = screen.getAllByRole("radio") as Array<HTMLInputElement>;
     expect(radios.map((r) => r.labels?.[0]?.textContent?.trim())).toEqual([
       "Renting",
       "Paying a mortgage",

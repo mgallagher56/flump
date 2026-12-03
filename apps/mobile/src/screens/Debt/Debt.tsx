@@ -1,16 +1,8 @@
-import {
-  compareAvalancheAndSnowball,
-  debtScenarioOutcome,
-  type PayoffOrder,
-} from "@flump/finance-engine/debt";
+import { compareAvalancheAndSnowball, debtScenarioOutcome } from "@flump/finance-engine/debt";
+import type { PayoffOrder } from "@flump/finance-engine/debt";
 import { useContext, useMemo, useRef, useState } from "react";
-import {
-  AccessibilityInfo,
-  findNodeHandle,
-  Linking,
-  type ScrollViewInstance,
-  View,
-} from "react-native";
+import { AccessibilityInfo, findNodeHandle, Linking, View } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { Button } from "../../components/Button";
 import { DebtHelpLink } from "../../components/DebtHelpLink";
 import { DebtList } from "../../components/DebtList";
@@ -21,7 +13,8 @@ import { KpiStrip } from "../../components/KpiStrip";
 import { PayExtraTool } from "../../components/PayExtraTool";
 import { ScenarioZone } from "../../components/ScenarioZone";
 import { Screen } from "../../components/Screen";
-import { Text, type TextRef } from "../../components/Text";
+import { Text } from "../../components/Text";
+import type { TextRef } from "../../components/Text";
 import { CHECK_IN } from "../../copy/checkIn";
 import {
   acrossDebts,
@@ -44,12 +37,10 @@ import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
-import {
-  type DebtDataState,
-  type DebtPageState,
-  useDebtData,
-} from "../../features/debt/useDebtData";
-import { ShellContext, type WebLink } from "../../navigation/shell";
+import { useDebtData } from "../../features/debt/useDebtData";
+import type { DebtDataState, DebtPageState } from "../../features/debt/useDebtData";
+import { ShellContext } from "../../navigation/shell";
+import type { WebLink } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider";
 import { NotSetUp } from "../NotSetUp";
 import { TermsRequired } from "../TermsRequired";
@@ -124,7 +115,9 @@ export function Debt({
       />
     );
   }
-  if (data.status === "notSetUp") return <NotSetUp setUp={links.setUp} edges={EDGES} />;
+  if (data.status === "notSetUp") {
+    return <NotSetUp setUp={links.setUp} edges={EDGES} />;
+  }
   const hasDebts = data.status === "ready" && data.page.hasDebts;
   return (
     <Screen edges={EDGES} testID="debt" onRefresh={onRefresh} scrollRef={jump.scroll}>
@@ -155,13 +148,20 @@ interface DebtJump {
 }
 
 function showDebts({ scroll, listY, heading }: DebtJump) {
-  if (listY.current !== null) scroll.current?.scrollTo({ y: listY.current, animated: false });
+  if (listY.current !== null) {
+    scroll.current?.scrollTo({ y: listY.current, animated: false });
+  }
   const title = heading.current;
-  if (!title) return;
+  if (!title) {
+    return;
+  }
   // As SelectField: where the new architecture gives no node handle, the focus event goes to the view.
   const node = findNodeHandle(title);
-  if (node != null) AccessibilityInfo.setAccessibilityFocus(node);
-  else AccessibilityInfo.sendAccessibilityEvent(title, "focus");
+  if (node != null) {
+    AccessibilityInfo.setAccessibilityFocus(node);
+  } else {
+    AccessibilityInfo.sendAccessibilityEvent(title, "focus");
+  }
 }
 
 function Body({

@@ -32,16 +32,13 @@ import {
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
-import {
-  type NetWorthHistory as History,
-  MIN_CHART_MONTHS,
-} from "../../features/accounts/accountsModel";
+import { MIN_CHART_MONTHS } from "../../features/accounts/accountsModel";
+import type { NetWorthHistory as History } from "../../features/accounts/accountsModel";
 import { CHART_TILE } from "../../features/accounts/accountTiles";
-import {
-  type NetWorthHistoryState,
-  useNetWorthHistory,
-} from "../../features/accounts/useAccountsData";
-import { ShellContext, type WebLink } from "../../navigation/shell";
+import { useNetWorthHistory } from "../../features/accounts/useAccountsData";
+import type { NetWorthHistoryState } from "../../features/accounts/useAccountsData";
+import { ShellContext } from "../../navigation/shell";
+import type { WebLink } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider";
 import { NotSetUp } from "../NotSetUp";
 import { TermsRequired } from "../TermsRequired";
@@ -94,7 +91,9 @@ export function NetWorthHistory({
       />
     );
   }
-  if (state.status === "notSetUp") return <NotSetUp setUp={links.setUp} edges={EDGES} />;
+  if (state.status === "notSetUp") {
+    return <NotSetUp setUp={links.setUp} edges={EDGES} />;
+  }
   return (
     <Screen edges={EDGES} testID="net-worth-history" onRefresh={refresh}>
       {/* Web's page header: the line under the title, in every state. */}

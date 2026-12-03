@@ -82,9 +82,9 @@ describe("web payloads in enforce mode", () => {
     const retired: Record<string, unknown> = {
       hasBuyToLet: true,
       buyToLetCount: 1,
-      buyToLetPropertyValue: 165000,
+      buyToLetPropertyValue: 165_000,
       buyToLetMonthlyRental: 875,
-      buyToLetMortgageBalance: 92000,
+      buyToLetMortgageBalance: 92_000,
       buyToLetMortgageRate: 5.1,
       buyToLetMortgageType: "interest-only",
       monthlySavingsTarget: 300,
@@ -99,7 +99,7 @@ describe("web payloads in enforce mode", () => {
         BadRequestException,
       );
     }
-    expect(() => passes("PATCH", "/user-profile", { annualSalary: 41000 })).not.toThrow();
+    expect(() => passes("PATCH", "/user-profile", { annualSalary: 41_000 })).not.toThrow();
   });
 
   it("refuses PATCH /user-profile with displayName or hasSecondIncome now the one-release grace is over (system audit slice 9 part three)", () => {
@@ -112,7 +112,7 @@ describe("web payloads in enforce mode", () => {
       );
     }
     expect(() =>
-      passes("PATCH", "/user-profile", { secondIncomeMonthly: 400, annualSalary: 41000 }),
+      passes("PATCH", "/user-profile", { secondIncomeMonthly: 400, annualSalary: 41_000 }),
     ).not.toThrow();
   });
 

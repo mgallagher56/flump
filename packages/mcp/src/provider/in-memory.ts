@@ -1,12 +1,10 @@
 import {
-  type BuildContextPackInput,
   DEFAULT_NET_WORTH_BASIS,
   loadFinancialPicture,
-  type PictureRowSource,
   profileFactsFromProfile,
   profileFromFacts,
-  type TaxRecord,
 } from "@flump/finance-engine";
+import type { BuildContextPackInput, PictureRowSource, TaxRecord } from "@flump/finance-engine";
 import type {
   AccountCoverage,
   AccountSnapshotRow,
@@ -43,7 +41,7 @@ export function inMemoryPictureSource(data: BuildContextPackInput): PictureRowSo
     accountDetails: async () => [...(data.accountDetails ?? [])],
     budgetEntries: async () => [...(data.budgetEntries ?? [])],
     // The picture reads only the tax fields the pack input carries; receipts are never present.
-    taxRecords: async () => [...(data.taxRecords ?? [])] as TaxRecord[],
+    taxRecords: async () => [...(data.taxRecords ?? [])] as Array<TaxRecord>,
   };
 }
 
@@ -56,16 +54,20 @@ export async function withFinancialPicture(
   return { ...data, picture };
 }
 
-function rowsOf(data: BuildContextPackInput): AccountSnapshotRow[] {
+function rowsOf(data: BuildContextPackInput): Array<AccountSnapshotRow> {
   const owned = new Set((data.accounts ?? []).map((a) => String(a.id)));
-  const out: AccountSnapshotRow[] = [];
+  const out: Array<AccountSnapshotRow> = [];
   for (const d of data.accountDetails ?? []) {
     const accountId = String(d.accountId ?? d.account_id ?? "");
     const year = Number(d.year);
     const month = Number(d.month);
     const value = Number(d.value);
-    if (!owned.has(accountId) || !Number.isInteger(year) || !Number.isInteger(month)) continue;
-    if (month < 1 || month > 12 || !Number.isFinite(value)) continue;
+    if (!owned.has(accountId) || !Number.isInteger(year) || !Number.isInteger(month)) {
+      continue;
+    }
+    if (month < 1 || month > 12 || !Number.isFinite(value)) {
+      continue;
+    }
     out.push({ accountId, year, month, value, source: String(d.source ?? "manual") });
   }
   return out.sort(
@@ -93,35 +95,42 @@ export function inMemoryQueries(load: (userId: string) => Promise<BuildContextPa
     async getAccountSnapshots(userId, range) {
       const from = parseMonth(range.from);
       const to = parseMonth(range.to);
-      if (from === null || to === null) return [];
+      if (from === null || to === null) {
+        return [];
+      }
       const wanted = range.accountIds ? new Set(range.accountIds) : null;
       const rows = rowsOf(await load(userId)).filter((r) => !wanted || wanted.has(r.accountId));
       const seeds = new Map<string, AccountSnapshotRow>();
-      const inRange: AccountSnapshotRow[] = [];
+      const inRange: Array<AccountSnapshotRow> = [];
       for (const r of rows) {
         const idx = monthIndex(r.year, r.month);
-        if (idx < from) seeds.set(r.accountId, r);
-        else if (idx <= to) inRange.push(r);
+        if (idx < from) {
+          seeds.set(r.accountId, r);
+        } else if (idx <= to) {
+          inRange.push(r);
+        }
       }
       return [...seeds.values(), ...inRange];
     },
     async getDataCoverage(userId) {
-      const byAccount = new Map<string, AccountSnapshotRow[]>();
+      const byAccount = new Map<string, Array<AccountSnapshotRow>>();
       for (const r of rowsOf(await load(userId))) {
         const list = byAccount.get(r.accountId) ?? [];
         list.push(r);
         byAccount.set(r.accountId, list);
       }
-      const out: AccountCoverage[] = [];
+      const out: Array<AccountCoverage> = [];
       for (const [accountId, list] of byAccount) {
         const months = [...new Set(list.map((r) => monthIndex(r.year, r.month)))].sort(
           (a, b) => a - b,
         );
-        const gaps: MonthRange[] = [];
+        const gaps: Array<MonthRange> = [];
         for (let i = 1; i < months.length; i++) {
           const prev = months[i - 1] as number;
           const cur = months[i] as number;
-          if (cur - prev > 1) gaps.push({ from: monthLabel(prev + 1), to: monthLabel(cur - 1) });
+          if (cur - prev > 1) {
+            gaps.push({ from: monthLabel(prev + 1), to: monthLabel(cur - 1) });
+          }
         }
         out.push({
           accountId,
@@ -135,12 +144,14 @@ export function inMemoryQueries(load: (userId: string) => Promise<BuildContextPa
       return out;
     },
     async getTaxRecords(userId, { fromDate, toDate }) {
-      const records = ((await load(userId)).taxRecords ?? []) as unknown as McpTaxRecord[];
+      const records = ((await load(userId)).taxRecords ?? []) as unknown as Array<McpTaxRecord>;
       // Compare the date part only, so a timestamp form ("2026-03-31T00:00:00Z") still matches.
       const day = (d: string | null | undefined) => (d ? String(d).slice(0, 10) : null);
       return records.filter((r) => {
         const date = day(r.date) as string;
-        if (date > toDate) return false;
+        if (date > toDate) {
+          return false;
+        }
         if (r.frequency === "monthly") {
           const end = day(r.endDate);
           return !end || end >= fromDate;

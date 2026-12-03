@@ -2,29 +2,24 @@ import {
   ACCOUNT_SUBTYPES,
   ACCOUNT_SUBTYPES_BY_TYPE,
   ACCOUNT_TYPES,
-  type AccountDetailsOption,
   CREDIT_FIELD_ACCOUNT_TYPES,
   MORTGAGE_REPAYMENT_TYPES,
-  type MortgageRepaymentType,
 } from "@flump/api-contract";
+import type { AccountDetailsOption, MortgageRepaymentType } from "@flump/api-contract";
 import {
-  type AccountOwnership,
   BUY_TO_LET_PROPERTY_LABEL,
   canAccountBeJoint,
   DEFAULT_JOINT_SHARE_PERCENT,
   HOME_ESTIMATE_LABEL,
 } from "@flump/finance-engine";
+import type { AccountOwnership } from "@flump/finance-engine";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { In, Repository } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
-import {
-  type KeysetOrder,
-  keysetPage,
-  type Page,
-  type PageRequest,
-} from "../../contract/pagination";
+import { keysetPage } from "../../contract/pagination";
+import type { KeysetOrder, Page, PageRequest } from "../../contract/pagination";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
@@ -39,7 +34,7 @@ type AccountSubtype = (typeof ACCOUNT_SUBTYPES)[number];
 const STUDENT_LOAN_PLANS = ["PLAN_1", "PLAN_2", "PLAN_4", "PLAN_5", "POSTGRAD"] as const;
 
 export interface AccountWithDetails extends Account {
-  details: AccountDetail[];
+  details: Array<AccountDetail>;
 }
 
 export interface CreateAccountDto {
@@ -97,7 +92,9 @@ const MIN_TERM_MONTHS = 1;
 const MAX_TERM_MONTHS = 600;
 
 function validateTermMonths(value: unknown): number | null | undefined {
-  if (value === undefined || value === null) return value;
+  if (value === undefined || value === null) {
+    return value;
+  }
   if (
     typeof value !== "number" ||
     !Number.isInteger(value) ||
@@ -112,7 +109,9 @@ function validateTermMonths(value: unknown): number | null | undefined {
 }
 
 function validateIsoDate(value: unknown, fieldName: string): string | null | undefined {
-  if (value === undefined || value === null) return value;
+  if (value === undefined || value === null) {
+    return value;
+  }
   // No regex on user input: a 10-character string that survives the UTC round trip unchanged is
   // exactly a real YYYY-MM-DD date (toISOString always writes that form for years 0000-9999).
   if (typeof value === "string" && value.length === 10) {
@@ -129,8 +128,10 @@ function validateIsoDate(value: unknown, fieldName: string): string | null | und
 }
 
 function validateAccountSubtype(value: unknown): AccountSubtype | null | undefined {
-  if (value === undefined || value === null) return value;
-  if (typeof value === "string" && (ACCOUNT_SUBTYPES as readonly string[]).includes(value)) {
+  if (value === undefined || value === null) {
+    return value;
+  }
+  if (typeof value === "string" && (ACCOUNT_SUBTYPES as ReadonlyArray<string>).includes(value)) {
     return value as AccountSubtype;
   }
   throw new BadRequestException(
@@ -141,11 +142,11 @@ function validateAccountSubtype(value: unknown): AccountSubtype | null | undefin
 /** True when `type` takes the subtype (`ACCOUNT_SUBTYPES_BY_TYPE`). */
 function subtypeAppliesTo(type: string | undefined, subtype: string): boolean {
   const allowed = type ? ACCOUNT_SUBTYPES_BY_TYPE[type as AccountType] : undefined;
-  return Boolean(allowed && (allowed as readonly string[]).includes(subtype));
+  return Boolean(allowed && (allowed as ReadonlyArray<string>).includes(subtype));
 }
 
 function takesCreditFields(type: string | undefined): boolean {
-  return Boolean(type && (CREDIT_FIELD_ACCOUNT_TYPES as readonly string[]).includes(type));
+  return Boolean(type && (CREDIT_FIELD_ACCOUNT_TYPES as ReadonlyArray<string>).includes(type));
 }
 
 /** The link to a property and the repayment type apply to Mortgage accounts only. */
@@ -188,16 +189,22 @@ function assertTypeScopedFields(type: string | undefined, fields: Partial<Accoun
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function validateLinkedAccountId(value: unknown): string | null | undefined {
-  if (value === undefined || value === null) return value;
-  if (typeof value === "string" && UUID_PATTERN.test(value)) return value.toLowerCase();
+  if (value === undefined || value === null) {
+    return value;
+  }
+  if (typeof value === "string" && UUID_PATTERN.test(value)) {
+    return value.toLowerCase();
+  }
   throw new BadRequestException("linkedAccountId must be an account id, or null");
 }
 
 function validateRepaymentType(value: unknown): MortgageRepaymentType | null | undefined {
-  if (value === undefined || value === null) return value;
+  if (value === undefined || value === null) {
+    return value;
+  }
   if (
     typeof value === "string" &&
-    (MORTGAGE_REPAYMENT_TYPES as readonly string[]).includes(value)
+    (MORTGAGE_REPAYMENT_TYPES as ReadonlyArray<string>).includes(value)
   ) {
     return value as MortgageRepaymentType;
   }
@@ -217,7 +224,9 @@ async function assertLinkTarget(
   linkedAccountId: string | null | undefined,
   selfId?: string,
 ): Promise<void> {
-  if (linkedAccountId === undefined || linkedAccountId === null) return;
+  if (linkedAccountId === undefined || linkedAccountId === null) {
+    return;
+  }
   const target =
     linkedAccountId === selfId
       ? null
@@ -233,7 +242,9 @@ async function assertLinkTarget(
 }
 
 function validateCreditLimit(value: unknown): number | null | undefined {
-  if (value === undefined || value === null) return value;
+  if (value === undefined || value === null) {
+    return value;
+  }
   if (
     typeof value !== "number" ||
     !Number.isFinite(value) ||
@@ -254,8 +265,10 @@ function validateCreditLimit(value: unknown): number | null | undefined {
  * but the contract can be switched to shadow or off, so the service re-checks it here.
  */
 function validateAccountType(value: unknown): AccountType | undefined {
-  if (value === undefined) return undefined;
-  if (typeof value === "string" && (ACCOUNT_TYPES as readonly string[]).includes(value)) {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (typeof value === "string" && (ACCOUNT_TYPES as ReadonlyArray<string>).includes(value)) {
     return value as AccountType;
   }
   throw new BadRequestException(`type must be one of ${ACCOUNT_TYPES.join(", ")}`);
@@ -325,8 +338,10 @@ const DETAIL_ORDER: KeysetOrder = {
 };
 
 function validateStudentLoanPlan(value: unknown): string | null | undefined {
-  if (value === undefined || value === null) return value;
-  if (typeof value === "string" && (STUDENT_LOAN_PLANS as readonly string[]).includes(value)) {
+  if (value === undefined || value === null) {
+    return value;
+  }
+  if (typeof value === "string" && (STUDENT_LOAN_PLANS as ReadonlyArray<string>).includes(value)) {
     return value;
   }
   throw new BadRequestException(
@@ -337,15 +352,19 @@ function validateStudentLoanPlan(value: unknown): string | null | undefined {
 const ACCOUNT_OWNERSHIPS = ["sole", "joint"] as const;
 
 function validateOwnership(value: unknown): AccountOwnership | undefined {
-  if (value === undefined) return undefined;
-  if (typeof value === "string" && (ACCOUNT_OWNERSHIPS as readonly string[]).includes(value)) {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (typeof value === "string" && (ACCOUNT_OWNERSHIPS as ReadonlyArray<string>).includes(value)) {
     return value as AccountOwnership;
   }
   throw new BadRequestException(`ownership must be one of ${ACCOUNT_OWNERSHIPS.join(", ")}`);
 }
 
 function validateSharePercent(value: unknown): number | null | undefined {
-  if (value === undefined || value === null) return value;
+  if (value === undefined || value === null) {
+    return value;
+  }
   if (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 99) {
     return value;
   }
@@ -354,7 +373,9 @@ function validateSharePercent(value: unknown): number | null | undefined {
 
 /** A balance must be a finite number below 10 billion in magnitude (numeric(12,2) column). */
 function validateBalance(value: unknown): number | undefined {
-  if (value === undefined) return undefined;
+  if (value === undefined) {
+    return undefined;
+  }
   if (typeof value !== "number" || !Number.isFinite(value) || Math.abs(value) >= 1e10) {
     throw new BadRequestException("balance must be a finite number below 10 billion");
   }
@@ -467,9 +488,9 @@ export function newAccountFields(body: CreateAccountDto): Partial<Account> {
 }
 
 interface IAccountIntake {
-  getAccounts(userId: string): Promise<AccountWithDetails[]>;
+  getAccounts(userId: string): Promise<Array<AccountWithDetails>>;
   getAccount(userId: string, id: string): Promise<AccountWithDetails>;
-  getAccountDetails(userId: string, accountId?: string): Promise<AccountDetail[]>;
+  getAccountDetails(userId: string, accountId?: string): Promise<Array<AccountDetail>>;
   createAccount(userId: string, body: CreateAccountDto): Promise<Account>;
   updateAccount(
     userId: string,
@@ -502,14 +523,14 @@ export class AccountIntakeService implements IAccountIntake {
     return pickAccountFields(body, isCreate);
   }
 
-  async getAccounts(userId: string): Promise<AccountWithDetails[]> {
+  async getAccounts(userId: string): Promise<Array<AccountWithDetails>> {
     const accounts = await this.accountRepository.find({
       where: { userId },
       order: { createdAt: "ASC" },
     });
 
     const accountIds = accounts.map((a) => a.id);
-    let details: AccountDetail[] = [];
+    let details: Array<AccountDetail> = [];
     if (accountIds.length > 0) {
       details = await this.accountDetailRepository.find({
         where: { accountId: In(accountIds) },
@@ -524,7 +545,7 @@ export class AccountIntakeService implements IAccountIntake {
         acc[d.accountId] = list;
         return acc;
       },
-      {} as Record<string, AccountDetail[]>,
+      {} as Record<string, Array<AccountDetail>>,
     );
 
     return accounts.map((acc) => ({
@@ -551,8 +572,10 @@ export class AccountIntakeService implements IAccountIntake {
       items.map((a) => a.id),
       details,
     );
-    const byAccount = new Map<string, AccountDetail[]>();
-    for (const d of rows) byAccount.set(d.accountId, [...(byAccount.get(d.accountId) ?? []), d]);
+    const byAccount = new Map<string, Array<AccountDetail>>();
+    for (const d of rows) {
+      byAccount.set(d.accountId, [...(byAccount.get(d.accountId) ?? []), d]);
+    }
     return {
       items: items.map((a) => ({ ...toAccountResponse(a), details: byAccount.get(a.id) ?? [] })),
       nextCursor,
@@ -565,10 +588,12 @@ export class AccountIntakeService implements IAccountIntake {
    * and month (unique per account), chosen by the database.
    */
   private async historyFor(
-    accountIds: string[],
+    accountIds: Array<string>,
     details: AccountDetailsOption,
-  ): Promise<AccountDetail[]> {
-    if (accountIds.length === 0 || details === "none") return [];
+  ): Promise<Array<AccountDetail>> {
+    if (accountIds.length === 0 || details === "none") {
+      return [];
+    }
     if (details === "all") {
       return this.accountDetailRepository.find({
         where: { accountId: In(accountIds) },
@@ -597,13 +622,17 @@ export class AccountIntakeService implements IAccountIntake {
   ): Promise<Page<AccountDetail>> {
     if (accountId) {
       const account = await this.accountRepository.findOne({ where: { id: accountId, userId } });
-      if (!account) throw new NotFoundException("Account not found");
+      if (!account) {
+        throw new NotFoundException("Account not found");
+      }
     }
     const qb = this.accountDetailRepository
       .createQueryBuilder("d")
       .innerJoin(Account, "owner", '"owner"."id" = "d"."account_id"')
       .where('"owner"."user_id" = :userId', { userId });
-    if (accountId) qb.andWhere('"d"."account_id" = :accountId', { accountId });
+    if (accountId) {
+      qb.andWhere('"d"."account_id" = :accountId', { accountId });
+    }
     return keysetPage(qb, DETAIL_ORDER, page);
   }
 
@@ -623,7 +652,7 @@ export class AccountIntakeService implements IAccountIntake {
     return { ...toAccountResponse(account), details };
   }
 
-  async getAccountDetails(userId: string, accountId?: string): Promise<AccountDetail[]> {
+  async getAccountDetails(userId: string, accountId?: string): Promise<Array<AccountDetail>> {
     if (accountId) {
       // Verify account belongs to user
       const account = await this.accountRepository.findOne({
@@ -731,7 +760,9 @@ export class AccountIntakeService implements IAccountIntake {
     userId: string,
     account: Account,
   ): Promise<void> {
-    if (account.connectionId) return;
+    if (account.connectionId) {
+      return;
+    }
     // Source `backfill`: the balance the account was added with, not a check-in answer, so the
     // monthly check-in still asks for it this month (CH-3; slice 2's rule, L70).
     await this.upsertCurrentMonthHistory(
@@ -753,7 +784,9 @@ export class AccountIntakeService implements IAccountIntake {
     userId: string,
     account: Account,
   ): Promise<void> {
-    if (!accounts.manager?.getRepository) return;
+    if (!accounts.manager?.getRepository) {
+      return;
+    }
     await writeStudentLoanPlanToProfile(accounts.manager, userId, account);
   }
 
@@ -808,8 +841,12 @@ export class AccountIntakeService implements IAccountIntake {
     return this.runInTransaction(async (accounts, details) => {
       if (expectedVersion) {
         const claim = await claimVersion(accounts, { id, user_id: userId }, expectedVersion);
-        if (claim === "missing") throw new NotFoundException("Account not found");
-        if (claim === "stale") throw preconditionFailed();
+        if (claim === "missing") {
+          throw new NotFoundException("Account not found");
+        }
+        if (claim === "stale") {
+          throw preconditionFailed();
+        }
       }
       const account = await accounts.findOne({ where: { id, userId } });
       if (!account) {

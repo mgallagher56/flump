@@ -7,7 +7,7 @@ const accounts = [
     id: "a1",
     name: "Easy access saver",
     type: "Saving",
-    balance: 12400,
+    balance: 12_400,
     interestRate: 4.5,
     monthlyContribution: 250,
   },
@@ -15,11 +15,11 @@ const accounts = [
     id: "a2",
     name: "Stocks and Shares ISA",
     type: "Investment",
-    balance: 18650,
+    balance: 18_650,
     interestRate: 6.5,
     monthlyContribution: 300,
   },
-] as never[];
+] as Array<never>;
 
 const meta: Meta<typeof SavingsAccountsList> = {
   title: "3. Patterns/Savings/SavingsAccountsList",

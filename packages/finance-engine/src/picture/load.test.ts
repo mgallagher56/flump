@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import { DEFAULT_NET_WORTH_BASIS, netWorthBasisFromProfile } from "../net-worth-basis.js";
 import { isFigureKnown } from "./figure.js";
-import { type ProfileFacts, profileFactsFromProfile } from "./input.js";
-import { loadFinancialPicture, type PictureRowSource, profileFromFacts } from "./load.js";
+import { profileFactsFromProfile } from "./input.js";
+import type { ProfileFacts } from "./input.js";
+import { loadFinancialPicture, profileFromFacts } from "./load.js";
+import type { PictureRowSource } from "./load.js";
 
 const AS_OF = new Date("2026-11-15T12:00:00Z");
 
@@ -15,13 +17,13 @@ function memorySource(): PictureRowSource & { calls: Record<string, number> } {
     calls,
     async profile() {
       hit("profile");
-      return { annualSalary: 36000, pensionPercent: 5, netWorthCountsProperty: false };
+      return { annualSalary: 36_000, pensionPercent: 5, netWorthCountsProperty: false };
     },
     async accounts() {
       hit("accounts");
       return [
         { id: "cur", name: "Current", type: "Current", balance: 6000 },
-        { id: "home", name: "Home", type: "Property", balance: 300000 },
+        { id: "home", name: "Home", type: "Property", balance: 300_000 },
         { id: "card", name: "Card", type: "Credit Card", balance: -1000, interestRate: 20 },
       ];
     },
@@ -61,10 +63,14 @@ describe("loadFinancialPicture", () => {
     expect(loaded.picture.netWorth.netWorth).toBe(5000);
     expect(loaded.picture.debt.consumerDebt).toBe(1000);
     const budget = loaded.picture.budget;
-    if (!isFigureKnown(budget)) throw new Error("expected known");
+    if (!isFigureKnown(budget)) {
+      throw new Error("expected known");
+    }
     expect(budget.value.surplus).toBe(1600);
     const cover = loaded.picture.monthsOfCover;
-    if (!isFigureKnown(cover)) throw new Error("expected known");
+    if (!isFigureKnown(cover)) {
+      throw new Error("expected known");
+    }
     expect(cover.value.months).toBe(6.5);
     // 36,000 x 5 / 100 / 12 = 150.
     expect(loaded.picture.pensionContributionMonthly).toBe(150);
@@ -93,7 +99,7 @@ describe("loadFinancialPicture", () => {
 describe("profileFromFacts", () => {
   it("maps back to the same facts and basis", () => {
     const facts: ProfileFacts = {
-      annualSalary: 52000,
+      annualSalary: 52_000,
       employmentType: "employed",
       taxRegion: "SCOTLAND",
       studentLoanPlans: ["PLAN_2"],

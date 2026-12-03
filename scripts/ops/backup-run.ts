@@ -32,7 +32,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SQL } from "bun";
 import {
-  type BackupConfig,
   backupBaseName,
   ConfigError,
   cleanUpOnSignal,
@@ -41,7 +40,6 @@ import {
   errorTail,
   fingerprintInTransaction,
   MANIFEST_FORMAT,
-  type Manifest,
   manifestObject,
   openStore,
   parseBackupEnv,
@@ -52,6 +50,7 @@ import {
   toolCommand,
   withoutPassword,
 } from "./backup-lib";
+import type { BackupConfig, Manifest } from "./backup-lib";
 
 class StepError extends Error {}
 
@@ -83,7 +82,7 @@ export async function runBackup(
         const fp = await fingerprintInTransaction(tx);
         // Partitioned parents (relkind p) hold no rows of their own and get no TABLE DATA entry.
         const [{ n }] = await tx.unsafe(
-          "SELECT count(*)::int AS n FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace s ON s.oid = c.relnamespace WHERE c.relkind = 'r' AND s.nspname NOT IN ('pg_catalog', 'information_schema') AND s.nspname NOT LIKE 'pg\\_%'",
+          String.raw`SELECT count(*)::int AS n FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace s ON s.oid = c.relnamespace WHERE c.relkind = 'r' AND s.nspname NOT IN ('pg_catalog', 'information_schema') AND s.nspname NOT LIKE 'pg\_%'`,
         );
         plainTables = Number(n);
         log(`backup: fingerprinted ${fp.tables.length} tables; dumping ${base}`);
@@ -91,7 +90,9 @@ export async function runBackup(
           [...pgDump, "--format=custom", "--no-owner", `--snapshot=${snapshot}`, conn.url],
           { stdoutPath: dumpPath, secrets, env: conn.env },
         );
-        if (dump.exitCode !== 0) throw new StepError(`pg_dump failed\n${errorTail(dump.stderr)}`);
+        if (dump.exitCode !== 0) {
+          throw new StepError(`pg_dump failed\n${errorTail(dump.stderr)}`);
+        }
         return fp;
       });
     } finally {
@@ -126,8 +127,9 @@ export async function runBackup(
     const recipientArgs = cfg.ageRecipients.flatMap((r) => ["-r", r]);
     for (const path of [dumpPath, manifestPath]) {
       const enc = await run([...age, ...recipientArgs, "-o", `${path}.age`, path], { secrets });
-      if (enc.exitCode !== 0)
+      if (enc.exitCode !== 0) {
         throw new StepError(`age encryption failed\n${errorTail(enc.stderr)}`);
+      }
     }
 
     const store = openStore(cfg.destination);
@@ -158,7 +160,9 @@ async function main(): Promise<number> {
     if (error instanceof ConfigError) {
       console.error(`ERROR: ${error.message}`);
       const failUrl = process.env.BACKUP_HEARTBEAT_FAIL_URL?.trim();
-      if (failUrl?.startsWith("https://")) await ping(failUrl, `config: ${error.message}`);
+      if (failUrl?.startsWith("https://")) {
+        await ping(failUrl, `config: ${error.message}`);
+      }
       return 2;
     }
     throw error;
@@ -180,4 +184,6 @@ async function main(): Promise<number> {
   return 0;
 }
 
-if (import.meta.main) process.exit(await main());
+if (import.meta.main) {
+  process.exit(await main());
+}

@@ -12,12 +12,8 @@ vi.mock("recharts", async () => {
   };
 });
 
-import {
-  FORECAST_PROMPT,
-  forecastOutcomeText,
-  SavingsForecast,
-  type SavingsForecastValues,
-} from "./SavingsForecast";
+import { FORECAST_PROMPT, forecastOutcomeText, SavingsForecast } from "./SavingsForecast";
+import type { SavingsForecastValues } from "./SavingsForecast";
 
 const filled: SavingsForecastValues = {
   monthly: 300,
@@ -32,7 +28,7 @@ const Harness = ({ initial }: { initial: SavingsForecastValues }) => {
   return (
     <SavingsForecast
       startYear={2026}
-      startingBalance={21000}
+      startingBalance={21_000}
       values={values}
       onChange={(key, value) => setValues((prev) => ({ ...prev, [key]: value }))}
     />
@@ -70,7 +66,7 @@ describe("SavingsForecast", () => {
   });
 
   it("shows the time to a goal from Goal and inflation options", () => {
-    render(<Harness initial={{ ...filled, goal: 30000 }} />);
+    render(<Harness initial={{ ...filled, goal: 30_000 }} />);
     expect(screen.getByTestId("savings-forecast-goal").textContent).toMatch(
       /^Estimated time to reach your goal: /,
     );
@@ -79,7 +75,9 @@ describe("SavingsForecast", () => {
   it("explains today's money and the goal in info icons the controls name", () => {
     render(<Harness initial={filled} />);
     const toggle = screen.queryByRole("button", { name: /Goal and inflation options/ });
-    if (toggle && toggle.getAttribute("aria-expanded") === "false") fireEvent.click(toggle);
+    if (toggle && toggle.getAttribute("aria-expanded") === "false") {
+      fireEvent.click(toggle);
+    }
     expect(screen.getByRole("button", { name: "About Today's money" })).toBeDefined();
     expect(screen.getByRole("button", { name: "About Your own goal" })).toBeDefined();
     expect(screen.getByLabelText("Show in today's money").getAttribute("aria-describedby")).toBe(
@@ -97,8 +95,8 @@ describe("SavingsForecast", () => {
   });
 
   it("builds the announcement text", () => {
-    expect(forecastOutcomeText(filled, 21000)).toMatch(/^~£[\d,]+ in 5 years$/);
-    expect(forecastOutcomeText({ ...filled, monthly: null, rate: null }, 21000)).toBe(
+    expect(forecastOutcomeText(filled, 21_000)).toMatch(/^~£[\d,]+ in 5 years$/);
+    expect(forecastOutcomeText({ ...filled, monthly: null, rate: null }, 21_000)).toBe(
       FORECAST_PROMPT,
     );
   });

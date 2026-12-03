@@ -21,7 +21,8 @@ describe("feedbackMailto", () => {
 
   it("reads the mailbox from the business details config", () => {
     expect(SUPPORT_EMAIL).toBe(BUSINESS_DETAILS.supportEmail.value);
-    if (BUSINESS_DETAILS.supportEmail.isPlaceholder)
+    if (BUSINESS_DETAILS.supportEmail.isPlaceholder) {
       expect(SUPPORT_EMAIL.endsWith(".invalid")).toBe(true);
+    }
   });
 });

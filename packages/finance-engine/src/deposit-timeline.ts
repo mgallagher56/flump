@@ -21,8 +21,14 @@ export function monthsToTarget({
   starting,
   monthly,
 }: DepositTimelineInput): DepositTimelineResult {
-  if (!Number.isFinite(target) || !Number.isFinite(starting)) return { status: "not-reachable" };
-  if (starting >= target) return { status: "reached" };
-  if (!Number.isFinite(monthly) || monthly <= 0) return { status: "not-reachable" };
+  if (!Number.isFinite(target) || !Number.isFinite(starting)) {
+    return { status: "not-reachable" };
+  }
+  if (starting >= target) {
+    return { status: "reached" };
+  }
+  if (!Number.isFinite(monthly) || monthly <= 0) {
+    return { status: "not-reachable" };
+  }
   return { status: "months", months: Math.ceil((target - starting) / monthly) };
 }

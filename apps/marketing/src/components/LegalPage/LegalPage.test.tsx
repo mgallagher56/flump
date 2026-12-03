@@ -49,8 +49,11 @@ describe("LegalPage", () => {
         BUSINESS_DETAILS.registeredOffice.isPlaceholder ||
         BUSINESS_DETAILS.supportEmail.isPlaceholder,
     );
-    if (hasPlaceholderDetails()) expect(flagged?.textContent).toBe(PLACEHOLDER_DETAILS_NOTE);
-    else expect(flagged).toBeNull();
+    if (hasPlaceholderDetails()) {
+      expect(flagged?.textContent).toBe(PLACEHOLDER_DETAILS_NOTE);
+    } else {
+      expect(flagged).toBeNull();
+    }
   });
 
   it("gives each section an anchor and a heading that labels it", () => {

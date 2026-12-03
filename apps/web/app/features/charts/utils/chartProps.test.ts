@@ -32,7 +32,7 @@ describe("chartProps", () => {
   });
 
   it("formats y ticks as compact en-GB currency", () => {
-    expect(chartYAxisProps.tickFormatter(25000)).toBe("£25k");
+    expect(chartYAxisProps.tickFormatter(25_000)).toBe("£25k");
     expect(chartYAxisProps.tickFormatter(0)).toBe("£0");
     expect(chartYAxisProps.tickFormatter(1_200_000)).toBe("£1.2m");
     expect(chartYAxisProps.tickFormatter(-3400)).toBe("-£3.4k");

@@ -14,9 +14,11 @@ import {
 // E41: the e2e seeding helpers retry once after a 429 within one window, and the run fails when
 // retries exceed a small allowance (apps/e2e/support/rate-limit-retry.ts, rate-limit-teardown.ts).
 
-const dirs: string[] = [];
+const dirs: Array<string> = [];
 afterEach(() => {
-  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  for (const dir of dirs.splice(0)) {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("a Retry-After within one window is waited out, with half a second to spare", () => {

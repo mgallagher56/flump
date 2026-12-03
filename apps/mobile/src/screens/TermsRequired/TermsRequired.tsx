@@ -23,7 +23,7 @@ export interface TermsRequiredProps {
   /** Opens "Delete your account" (E12 S9); with it, "Download your data" shows too. */
   onDeleteAccount?: () => void;
   /** Safe-area edges; inside a tab, the header and tab bar pad the top and bottom. */
-  edges?: readonly Edge[];
+  edges?: ReadonlyArray<Edge>;
 }
 
 /**

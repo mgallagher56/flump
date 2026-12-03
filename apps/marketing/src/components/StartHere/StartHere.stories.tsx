@@ -14,7 +14,9 @@ type Story = StoryObj<typeof StartHere>;
 const assertGoals: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   const nav = canvas.getByRole("navigation", { name: "Start here" });
-  for (const entry of START_HERE) await expect(within(nav).getByText(entry.goal)).toBeVisible();
+  for (const entry of START_HERE) {
+    await expect(within(nav).getByText(entry.goal)).toBeVisible();
+  }
   await expect(within(nav).getByRole("link", { name: "Breathing room" })).toHaveAttribute(
     "href",
     "#breathing-room",

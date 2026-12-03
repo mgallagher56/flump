@@ -117,7 +117,9 @@ describe("DebtSnowballCalculator", () => {
       Number(h.tagName[1]),
     );
     // The explainer is a drawer now, so the embedded body may hold no heading at all.
-    if (levels.length > 0) expect(levels[0]).toBe(2);
+    if (levels.length > 0) {
+      expect(levels[0]).toBe(2);
+    }
     for (let i = 1; i < levels.length; i++) {
       expect((levels[i] ?? 0) - (levels[i - 1] ?? 0)).toBeLessThanOrEqual(1);
     }

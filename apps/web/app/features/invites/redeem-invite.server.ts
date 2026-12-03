@@ -31,7 +31,9 @@ export async function redeemInvite(
     if (error instanceof BackendError && error.status === 410 && error.code === "invite_unusable") {
       return "unusable";
     }
-    if (error instanceof BackendError && error.status === 429) return "busy";
+    if (error instanceof BackendError && error.status === 429) {
+      return "busy";
+    }
     throw error;
   }
 }

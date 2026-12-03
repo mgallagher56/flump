@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { AUTH_STATE } from "../../support/auth";
 import { linkSpecHeaders } from "../../support/client-address";
 import { applyPersona, RENTER } from "../../support/personas";
@@ -18,7 +19,9 @@ const api = (page: Page, path: string, method = "GET", body?: unknown) =>
         headers: { "Content-Type": "application/json", "x-flump-request": "1" },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-      if (!response.ok) throw new Error(`${method} ${path} ${response.status}`);
+      if (!response.ok) {
+        throw new Error(`${method} ${path} ${response.status}`);
+      }
       const text = await response.text();
       return (text ? JSON.parse(text) : null) as unknown;
     },
@@ -54,7 +57,9 @@ const dashboardTakeHome = async (page: Page): Promise<number | null> => {
       }
     ).__reactRouterDataRouter;
     const data = router.state.loaderData["routes/_index"] as DashboardData | undefined;
-    if (!data) throw new Error("no Dashboard route data");
+    if (!data) {
+      throw new Error("no Dashboard route data");
+    }
     return data.forecastData.estimatedTakeHome;
   });
 };
@@ -89,7 +94,9 @@ test.describe("L31 take-home agrees on the Dashboard and Take-home", () => {
     const { text } = await heroPounds(page);
     const now = new Date();
     const in2026to27 = now >= new Date("2026-04-06") && now < new Date("2027-04-06");
-    if (in2026to27) expect(text).toBe("£2,087");
+    if (in2026to27) {
+      expect(text).toBe("£2,087");
+    }
 
     const dashboard = await dashboardTakeHome(page);
     expect(dashboard).not.toBeNull();

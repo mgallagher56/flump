@@ -3,7 +3,8 @@
  * client sends the access token from memory, and on a 401 asks the session for one shared refresh,
  * then retries once; a second 401 is `unauthorised`.
  */
-import { type ApiClient, type ClientPlatform, createApiClient } from "@flump/api-client";
+import { createApiClient } from "@flump/api-client";
+import type { ApiClient, ClientPlatform } from "@flump/api-client";
 
 export type { ApiClient };
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
-import { PortfolioSnapshot, type RawAccount } from "../../portfolio.js";
+import { PortfolioSnapshot } from "../../portfolio.js";
+import type { RawAccount } from "../../portfolio.js";
 import { findBudgetAccountLinkOffers } from "./account-link-offers.js";
 
 let nextId = 0;
@@ -34,7 +35,7 @@ const account = (
   ...over,
 });
 
-const offersFor = (budget: BudgetEntryItem[], accounts: RawAccount[]) =>
+const offersFor = (budget: Array<BudgetEntryItem>, accounts: Array<RawAccount>) =>
   findBudgetAccountLinkOffers(budget, new PortfolioSnapshot(accounts));
 
 describe("findBudgetAccountLinkOffers (audit slice 5)", () => {

@@ -20,7 +20,7 @@ export interface SavingsKind {
 
 export interface SavingsKindGroup {
   label: string;
-  kinds: readonly SavingsKind[];
+  kinds: ReadonlyArray<SavingsKind>;
 }
 
 const kind = (type: SavingsAccountType, subtype: string, label: string): SavingsKind => ({
@@ -38,7 +38,7 @@ const saving = (subtype: string) =>
 const investment = (subtype: string) =>
   kind("Investment", subtype, labelOf(INVESTMENT_SUBTYPE_OPTIONS, subtype));
 
-export const SAVINGS_KIND_GROUPS: readonly SavingsKindGroup[] = [
+export const SAVINGS_KIND_GROUPS: ReadonlyArray<SavingsKindGroup> = [
   {
     label: "Savings",
     kinds: [

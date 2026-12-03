@@ -1,7 +1,9 @@
-import { type BuildContextPackInput, profileFactsFromProfile } from "@flump/finance-engine";
+import { profileFactsFromProfile } from "@flump/finance-engine";
+import type { BuildContextPackInput } from "@flump/finance-engine";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { collectToolOutputViolations } from "../../policy/output-policy.js";
-import { connectTestClient, TEST_TOKEN, type TestHarness } from "../../testing/client.js";
+import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
+import type { TestHarness } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 
 type Band = { lower: number; middle: number; higher: number };
@@ -108,19 +110,19 @@ describe("retirement MCP tools read the saved plan", () => {
     // tax. From 67: 3,750 + 11,000 = 14,750; (14,750 - 12,570) x 20% = 436; 16,000 - 436 = 15,564.
     // Target £20,000: differences after tax 5,000 - 20,000 = −15,000 and 15,564 - 20,000 = −4,436.
     expect(e.result.currentCountedPotGbp).toBe(100_000);
-    expect(e.result.estimatedYearlyIncomeGbp.middle).toBe(5_000);
-    expect(e.result.incomeBeforeStatePensionAgeGbp.middle).toBe(5_000);
+    expect(e.result.estimatedYearlyIncomeGbp.middle).toBe(5000);
+    expect(e.result.incomeBeforeStatePensionAgeGbp.middle).toBe(5000);
     expect(e.result.incomeFromStatePensionAgeGbp.middle).toBe(16_000);
-    expect(e.result.estimatedYearlyIncomeAfterTaxGbp.middle).toBe(5_000);
+    expect(e.result.estimatedYearlyIncomeAfterTaxGbp.middle).toBe(5000);
     expect(e.result.estimatedIncomeTaxYearlyGbp.middle).toBe(0);
-    expect(e.result.incomeBeforeStatePensionAgeAfterTaxGbp.middle).toBe(5_000);
+    expect(e.result.incomeBeforeStatePensionAgeAfterTaxGbp.middle).toBe(5000);
     expect(e.result.incomeFromStatePensionAgeAfterTaxGbp.middle).toBe(15_564);
     expect(e.result.taxFreeLumpSumGbp).toBeNull();
     // The old difference fields stay before tax: 5,000 - 20,000 and 16,000 - 20,000.
     expect(e.result.differenceBeforeStatePensionAgeGbp.middle).toBe(-15_000);
-    expect(e.result.differenceFromStatePensionAgeGbp.middle).toBe(-4_000);
+    expect(e.result.differenceFromStatePensionAgeGbp.middle).toBe(-4000);
     expect((e.result.differenceBeforeStatePensionAgeAfterTaxGbp as Band).middle).toBe(-15_000);
-    expect((e.result.differenceFromStatePensionAgeAfterTaxGbp as Band).middle).toBe(-4_436);
+    expect((e.result.differenceFromStatePensionAgeAfterTaxGbp as Band).middle).toBe(-4436);
     expect(e.result.incomeTaxNotice).toBeNull();
     expect(e.result.assumptions.withdrawalMethod).toBe("ufpls");
     expect(e.result.assumptions.taxRegionAssumed).toBe(true);
@@ -151,7 +153,7 @@ describe("retirement MCP tools read the saved plan", () => {
     // Lump sum 25% x 100,000 = 25,000; 75,000 ÷ 20 = 3,750 a year, all taxed but under the
     // allowance. From 67: 3,750 + 11,000 = 14,750; (14,750 - 12,570) x 20% = 436; 14,314.
     expect(e.result.taxFreeLumpSumGbp.middle).toBe(25_000);
-    expect(e.result.estimatedYearlyIncomeGbp.middle).toBe(3_750);
+    expect(e.result.estimatedYearlyIncomeGbp.middle).toBe(3750);
     expect(e.result.incomeFromStatePensionAgeAfterTaxGbp.middle).toBe(14_314);
     expect(e.result.assumptions.withdrawalMethod).toBe("lumpSum");
     // Saves nothing: a read afterwards uses UFPLS again.
@@ -170,7 +172,7 @@ describe("retirement MCP tools read the saved plan", () => {
     const e = await call("get_retirement_picture");
     expect(e.result.statePensionIncluded).toBe(false);
     expect(e.result.incomeFromStatePensionAgeGbp).toBeNull();
-    expect(e.result.estimatedYearlyIncomeGbp.middle).toBe(5_000);
+    expect(e.result.estimatedYearlyIncomeGbp.middle).toBe(5000);
     const ask = e.missing.find((m) => m.field === "statePensionAge");
     expect(ask?.askUser).toContain("https://www.gov.uk/state-pension-age");
   });
@@ -201,7 +203,7 @@ describe("get_retirement_picture and a pension rate with no salary (leftovers, i
     };
     const [ask] = await asks(facts({ pensionPercent: 5, annualSalary: null }));
     expect(ask?.askUser).toMatch(/salary before tax/);
-    expect(await asks(facts({ pensionPercent: 5, annualSalary: 30000 }))).toHaveLength(0);
+    expect(await asks(facts({ pensionPercent: 5, annualSalary: 30_000 }))).toHaveLength(0);
     expect(await asks(facts({ pensionPercent: null, annualSalary: null }))).toHaveLength(0);
   });
 });

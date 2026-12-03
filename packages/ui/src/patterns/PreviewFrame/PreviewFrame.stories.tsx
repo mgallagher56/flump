@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, within } from "@storybook/test";
 import { useState } from "react";
 import { css } from "../../../styled-system/css";
-import { DEFAULT_PREVIEW_CAPTION, PreviewFrame, type SampleHouseholdKey } from "./PreviewFrame";
+import { DEFAULT_PREVIEW_CAPTION, PreviewFrame } from "./PreviewFrame";
+import type { SampleHouseholdKey } from "./PreviewFrame";
 
 const meta: Meta<typeof PreviewFrame> = {
   title: "3. Patterns/PreviewFrame",

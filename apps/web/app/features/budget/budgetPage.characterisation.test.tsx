@@ -55,7 +55,7 @@ const DINING = entry({ id: "dining", category: "expenses", name: "Dining", amoun
 const ISA = entry({ id: "isa", category: "savings", name: "ISA", amount: 200 });
 
 const EMPLOYEE = {
-  annualSalary: 36000,
+  annualSalary: 36_000,
   employmentType: "employed",
   taxRegion: "ENGLAND",
   studentLoanPlans: [],
@@ -67,7 +67,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function overview(entries: BudgetEntry[], userProfile?: unknown) {
+function overview(entries: Array<BudgetEntry>, userProfile?: unknown) {
   const picture = buildWorkspacePicture({ budgetEntries: entries, userProfile });
   const view = render(<BudgetOverview entries={entries} picture={picture} />);
   const hero = view.container.querySelector('[data-figure="budget.surplus"]');
@@ -337,8 +337,8 @@ describe("the breathing room illustration (characterisation)", () => {
   const accounts = [
     { id: "cur", name: "Current", type: "Current", balance: 2000, currency: "GBP" },
     { id: "sav", name: "Saver", type: "Saving", balance: 8000, currency: "GBP" },
-    { id: "isa", name: "Stocks ISA", type: "Investment", balance: 15000, currency: "GBP" },
-    { id: "pen", name: "Pension", type: "Pension", balance: 50000, currency: "GBP" },
+    { id: "isa", name: "Stocks ISA", type: "Investment", balance: 15_000, currency: "GBP" },
+    { id: "pen", name: "Pension", type: "Pension", balance: 50_000, currency: "GBP" },
   ];
   const entries = [
     entry({ id: "rent", category: "housing", name: "Rent", amount: 1000, isEssential: true }),

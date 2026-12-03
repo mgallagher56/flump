@@ -72,7 +72,7 @@ describe("account list rows (balance, change and favourable)", () => {
         id: "j2",
         name: "Joint mortgage",
         type: "Mortgage",
-        balance: -200000,
+        balance: -200_000,
         ownership: "joint",
         sharePercent: 40,
       },
@@ -93,7 +93,7 @@ describe("account list rows (balance, change and favourable)", () => {
       { account_id: "s1", month: 10, year: 2026, value: 1000 },
       { account_id: "s2", month: 10, year: 2026, value: 0 },
       { accountId: "j1", month: 10, year: 2026, value: 1500 },
-      { account_id: "j2", month: 10, year: 2026, value: -205000 },
+      { account_id: "j2", month: 10, year: 2026, value: -205_000 },
     ],
     NOW,
   );
@@ -156,7 +156,7 @@ describe("account list rows (balance, change and favourable)", () => {
     // 200,000 owed x 40% = 80,000; October 205,000 x 40% = 82,000.
     // (80,000 - 82,000) / 82,000 = -2.44%, rounded -2. Owing less is good news.
     expect(byId("j2")).toMatchObject({
-      balance: 80000,
+      balance: 80_000,
       changePercent: -2,
       favourable: true,
       ownership: "joint",
@@ -184,10 +184,10 @@ describe("the accounts list groups (own, owe and not counted)", () => {
   const accounts = [
     { id: "c1", name: "Monzo", type: "Current", balance: 5000 },
     { id: "c2", name: "Starling", type: "Current", balance: -400 },
-    { id: "h1", name: "Home (your estimate)", type: "Property", balance: 250000 },
+    { id: "h1", name: "Home (your estimate)", type: "Property", balance: 250_000 },
     { id: "k1", name: "Barclaycard", type: "Credit Card", balance: -1200 },
-    { id: "m1", name: "Nationwide", type: "Mortgage", balance: -180000 },
-    { id: "s1", name: "Plan 2", type: "Student Loan", balance: -20000 },
+    { id: "m1", name: "Nationwide", type: "Mortgage", balance: -180_000 },
+    { id: "s1", name: "Plan 2", type: "Student Loan", balance: -20_000 },
   ];
 
   const renderList = () => {

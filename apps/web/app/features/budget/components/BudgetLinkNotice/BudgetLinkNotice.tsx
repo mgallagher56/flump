@@ -1,12 +1,13 @@
 import type { BudgetLinkOffer } from "@flump/finance-engine";
 import { Button, Card } from "@repo/ui";
-import { type FC, useState } from "react";
+import { useState } from "react";
+import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { budgetLinkNotice } from "./BudgetLinkNotice.styles";
 
 export interface BudgetLinkNoticeProps {
   /** Saved figures not in the budget yet (the engine's `budgetLinkOffers`). Nothing shows when empty. */
-  offers: readonly BudgetLinkOffer[];
+  offers: ReadonlyArray<BudgetLinkOffer>;
   /** Adds the saved figure as its own linked entry. Rejects when the save failed; the page says why. */
   onAdd: (offer: BudgetLinkOffer) => Promise<void>;
   /**
@@ -50,10 +51,14 @@ export const BudgetLinkNotice: FC<BudgetLinkNoticeProps> = ({ offers, onAdd, onC
   const slots = budgetLinkNotice();
   const { formatCurrency } = useFormatCurrency();
   const [adding, setAdding] = useState<BudgetLinkOffer["link"] | null>(null);
-  if (offers.length === 0) return null;
+  if (offers.length === 0) {
+    return null;
+  }
 
   const add = async (offer: BudgetLinkOffer) => {
-    if (adding) return;
+    if (adding) {
+      return;
+    }
     setAdding(offer.link);
     try {
       await onAdd(offer);

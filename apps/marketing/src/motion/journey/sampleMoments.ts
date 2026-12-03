@@ -2,7 +2,8 @@ import { dealInMoment } from "../../components/AccountTiles/dealInMoment";
 import { countUpMoment } from "../../components/CountUpFigure/countUpMoment";
 import { drawChartMoment } from "../../components/DrawnLineChart/drawChartMoment";
 import { unfoldMoment } from "../../components/Payslip/unfoldMoment";
-import { MOMENT_START, type SampleMoment } from "../moments/arrive";
+import { MOMENT_START } from "../moments/arrive";
+import type { SampleMoment } from "../moments/arrive";
 
 /*
  * Each journey sample's own moment, added to its stop's arrive timeline (`pairArrive`), in arrive
@@ -80,7 +81,7 @@ const debt: SampleMoment = (_kit, tl, root) => {
 
 /** The picture: the Home page's tiles arrive in turn, each figure counting as it comes. */
 const tiles: SampleMoment = (_kit, tl, root) => {
-  const items = all(root, "[data-tile]") as HTMLElement[];
+  const items = all(root, "[data-tile]") as Array<HTMLElement>;
   items.forEach((tile, i) => {
     tl.fromTo(
       tile,

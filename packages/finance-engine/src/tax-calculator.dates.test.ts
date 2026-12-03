@@ -5,8 +5,8 @@ import {
   getPreviousTaxYear,
   getRecordAnnualTotalForTaxYear,
   getTaxYearForDate,
-  type TaxRecord,
 } from "./tax-calculator.js";
+import type { TaxRecord } from "./tax-calculator.js";
 
 /**
  * Tax year labels, record values and copying a record to another year. The UK tax year runs

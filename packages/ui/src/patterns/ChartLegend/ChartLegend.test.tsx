@@ -50,7 +50,7 @@ describe("ChartLegend", () => {
     render(
       <ChartLegend
         items={[
-          { id: "a", label: "Net worth", color: "primary", value: 1234567 },
+          { id: "a", label: "Net worth", color: "primary", value: 1_234_567 },
           { id: "b", label: "Debt", color: "debt", value: null },
         ]}
       />,

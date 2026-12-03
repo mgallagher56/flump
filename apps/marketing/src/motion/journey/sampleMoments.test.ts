@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { GsapKit } from "../loadGsapKit";
-import { MOMENT_END, type MomentTimeline, type SampleMoment } from "../moments/arrive";
+import { MOMENT_END } from "../moments/arrive";
+import type { MomentTimeline, SampleMoment } from "../moments/arrive";
 import { SAMPLE_MOMENTS } from "./sampleMoments";
 
 type Call = [
@@ -22,11 +23,11 @@ const run = (name: string, root: HTMLElement) => {
   const fromTo = vi.fn();
   const moment = SAMPLE_MOMENTS[name] as SampleMoment;
   const moved = moment(kit, { fromTo } as unknown as MomentTimeline, root);
-  return { moved, calls: fromTo.mock.calls as Call[] };
+  return { moved, calls: fromTo.mock.calls as Array<Call> };
 };
 
 /** Where each call ends, in arrive units. */
-const ends = (calls: Call[]) =>
+const ends = (calls: Array<Call>) =>
   calls.map(([target, , to, at]) => {
     const count = Array.isArray(target) ? target.length : 1;
     return at + Number(to.duration ?? 0) + Number(to.stagger ?? 0) * Math.max(0, count - 1);

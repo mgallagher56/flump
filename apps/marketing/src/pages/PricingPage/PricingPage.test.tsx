@@ -37,8 +37,9 @@ describe("PricingPage (D10 b)", () => {
     const text = container.textContent ?? "";
     expect(text).not.toMatch(/not been announced|Free today|free, invite-only/i);
     // "Free" only ever appears as "free during the beta" (ruling 4).
-    for (const match of text.matchAll(/free[^.]*/gi))
+    for (const match of text.matchAll(/free[^.]*/gi)) {
       expect(match[0]).toMatch(/free during the beta/i);
+    }
   });
 
   it("puts the beta plan first and the paid plan as one quiet card", () => {
@@ -58,7 +59,9 @@ describe("PricingPage (D10 b)", () => {
     const { container } = renderPage();
     expect(screen.queryByRole("switch")).toBeNull();
     const text = container.textContent ?? "";
-    for (const figure of placeholderFigures) expect(text).not.toContain(figure);
+    for (const figure of placeholderFigures) {
+      expect(text).not.toContain(figure);
+    }
     expect(text).not.toMatch(/per month|per year|billed annually|Example figure only/i);
   });
 
@@ -96,7 +99,9 @@ describe("PricingPage (D10 b)", () => {
     expect(text).not.toMatch(/CSV|auto-categorisation|FCA|real-time|trial|Pro\b|No credit card/i);
     expect(text).not.toMatch(/bank connection|bank feed|coming soon|planned/i);
     // No calculator is listed: the marketing site has none of its own (D9).
-    for (const tool of TOOL_CATALOGUE) expect(screen.queryByText(tool.title)).toBeNull();
+    for (const tool of TOOL_CATALOGUE) {
+      expect(screen.queryByText(tool.title)).toBeNull();
+    }
   });
 
   it("has no FCA or Open Banking claim in title or meta", async () => {

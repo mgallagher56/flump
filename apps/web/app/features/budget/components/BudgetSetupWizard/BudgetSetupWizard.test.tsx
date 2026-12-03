@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { BudgetEntry } from "~/types/budget";
 import { BudgetSetupWizard } from "./BudgetSetupWizard";
 
-const mockEntries: BudgetEntry[] = [
+const mockEntries: Array<BudgetEntry> = [
   {
     id: "entry-1",
     userId: "user-1",
@@ -164,7 +164,9 @@ describe("BudgetSetupWizard: savings and debt lines linked to an account (audit 
   const stepTo = async (target: string) => {
     for (const step of ["Income", "Housing", "Bills", "Expenses", "Savings"]) {
       await screen.findByRole("heading", { name: new RegExp(step, "i") });
-      if (step === target) return;
+      if (step === target) {
+        return;
+      }
       fireEvent.click(screen.getByRole("button", { name: /next/i }));
     }
   };
@@ -621,7 +623,7 @@ describe("BudgetSetupWizard", () => {
       { ...savedEntry("Rent Payment", "housing"), amount: 900 },
       { ...savedEntry("General living and outgoings", "living"), amount: 400 },
     ];
-    const renderAdd = (entries: BudgetEntry[]) => {
+    const renderAdd = (entries: Array<BudgetEntry>) => {
       const handlers = {
         onAddEntry: vi.fn().mockResolvedValue(undefined),
         onUpdateEntry: vi.fn().mockResolvedValue(undefined),

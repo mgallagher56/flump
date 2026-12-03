@@ -46,11 +46,11 @@ const pack = {
     isAnonymized: true,
     currency: "GBP",
   },
-  baseline: { userId: "anonymous-user", annualGrossSalary: 42000 },
+  baseline: { userId: "anonymous-user", annualGrossSalary: 42_000 },
   observations: ["Cash covers 2.7 months of essential spending."],
   portfolio: {
-    netWorth: 12500.5,
-    totalAssets: 15000,
+    netWorth: 12_500.5,
+    totalAssets: 15_000,
     homeEstimate: 0,
     totalLiabilities: 2499.5,
     totalLiquidCash: 4000,
@@ -125,8 +125,8 @@ const pack = {
       },
     ],
   },
-  taxSummary: { currentTaxYear: "2026/27", ukTaxCalculation: { adjustedNetIncomeGbp: 39900 } },
-  isaAllowance: { allowanceGbp: 20000, usedGbp: null, remainingGbp: null },
+  taxSummary: { currentTaxYear: "2026/27", ukTaxCalculation: { adjustedNetIncomeGbp: 39_900 } },
+  isaAllowance: { allowanceGbp: 20_000, usedGbp: null, remainingGbp: null },
 };
 
 describe("mcp-tokens response schemas", () => {
@@ -185,7 +185,7 @@ describe("mcp-tokens response schemas", () => {
 
   it("ContextPackResponse accepts saved facts not in the budget, without the row ids", () => {
     const fact = { link: "housing", monthly: 950, kind: "rent", paymentEstimated: false };
-    const withFacts = (facts: unknown[]) => ({
+    const withFacts = (facts: Array<unknown>) => ({
       pack: { ...pack, budgetSummary: { ...pack.budgetSummary, savedFactsNotInBudget: facts } },
       markdown: "",
     });
@@ -283,7 +283,7 @@ describe("mcp-tokens response schemas", () => {
 describe("McpInputWorkplacePension (slice 6)", () => {
   it("parses a payload from before slice 6 that still carries ratesAssumed, and drops it", () => {
     const older = {
-      annualSalary: 40000,
+      annualSalary: 40_000,
       employeePercent: 5,
       employerPercent: 3,
       isSalarySacrifice: false,
@@ -291,7 +291,7 @@ describe("McpInputWorkplacePension (slice 6)", () => {
     };
     const parsed = McpInputWorkplacePension.parse(older);
     expect(parsed).toEqual({
-      annualSalary: 40000,
+      annualSalary: 40_000,
       employeePercent: 5,
       employerPercent: 3,
       isSalarySacrifice: false,
@@ -301,7 +301,7 @@ describe("McpInputWorkplacePension (slice 6)", () => {
   it("parses the new notSet list", () => {
     expect(
       McpInputWorkplacePension.parse({
-        annualSalary: 40000,
+        annualSalary: 40_000,
         employeePercent: 0,
         employerPercent: 3,
         notSet: ["pensionPercent"],

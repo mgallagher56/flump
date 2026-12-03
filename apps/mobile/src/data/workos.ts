@@ -45,7 +45,9 @@ const DEFAULT_TIMEOUT_MS = 15_000;
 const UNAVAILABLE: TokenResult = { ok: false, reason: "unavailable" };
 
 function field(body: unknown, key: string): string | undefined {
-  if (typeof body !== "object" || body === null) return undefined;
+  if (typeof body !== "object" || body === null) {
+    return undefined;
+  }
   const value: unknown = Reflect.get(body, key);
   return typeof value === "string" && value.length > 0 ? value : undefined;
 }

@@ -48,7 +48,7 @@ const mortgage = {
   id: "a2b3c4d5-e6f7-4a8b-9c0d-1e2f3a4b5c6d",
   name: "Home",
   type: "Mortgage",
-  balance: -182500.75,
+  balance: -182_500.75,
   interestRate: 4.29,
   monthlyContribution: 1150,
   termMonths: 300,
@@ -135,12 +135,12 @@ describe("accounts responses", () => {
       id: "c3d4e5f6-a7b8-4c9d-8e0f-2a3b4c5d6e7f",
       name: "Student loan",
       type: "Student Loan",
-      balance: -42000,
+      balance: -42_000,
       studentLoanPlan: "PLAN_2",
     };
     ok(AccountResponse, {
       ...studentLoan,
-      details: [{ ...detail, accountId: studentLoan.id, value: -41500 }],
+      details: [{ ...detail, accountId: studentLoan.id, value: -41_500 }],
     });
     ok(AccountListResponse, [
       { ...mortgage, details: [] },

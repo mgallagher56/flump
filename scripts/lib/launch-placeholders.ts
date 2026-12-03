@@ -2,11 +2,10 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import {
   BUSINESS_DETAILS,
-  type BusinessDetails,
   isPublicLaunch,
-  type PlaceholderField,
   placeholderFields,
 } from "../../packages/business-details/src/index";
+import type { BusinessDetails, PlaceholderField } from "../../packages/business-details/src/index";
 
 export interface PlaceholderPattern {
   id: string;
@@ -18,16 +17,17 @@ export interface PlaceholderPattern {
  * placeholders are all upper case. The pound sign appears literally and as a JS escape
  * because a minifier may rewrite it.
  */
-const BASE_PATTERNS: PlaceholderPattern[] = [
+const BASE_PATTERNS: Array<PlaceholderPattern> = [
   { id: "PLACEHOLDER", regex: /PLACEHOLDER/ },
   { id: "example.invalid", regex: /example\.invalid/ },
   { id: "£X/£Y price", regex: /£[XY]\b/ },
-  { id: "\\u00a3X/\\u00a3Y price", regex: /\\u00a3[XY]\b/i },
+  { id: String.raw`\u00a3X/\u00a3Y price`, regex: /\\u00a3[XY]\b/i },
   { id: "unowned domain flump.app", regex: /(?<![\w.-])flump\.app/ },
   { id: "unowned domain flump.co.uk", regex: /(?<![\w.-])flump\.co\.uk/ },
 ];
 
-const escapeRegex = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapeRegex = (text: string): string =>
+  text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
 /**
  * Patterns for the business-details values that are still placeholders (packages/business-details).
@@ -36,7 +36,7 @@ const escapeRegex = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g
  */
 export function businessDetailPatterns(
   details: BusinessDetails = BUSINESS_DETAILS,
-): PlaceholderPattern[] {
+): Array<PlaceholderPattern> {
   return placeholderFields(details).flatMap((field) =>
     field.strings
       .filter((text) => /[A-Za-z]{3}/.test(text) && text.length >= 9)
@@ -50,14 +50,17 @@ export function businessDetailPatterns(
 /** Placeholder fields in the config itself. Empty means the config is launch-ready. */
 export function placeholderConfigFields(
   details: BusinessDetails = BUSINESS_DETAILS,
-): PlaceholderField[] {
+): Array<PlaceholderField> {
   return placeholderFields(details);
 }
 
 /** The guard is active for a public launch (ALLOW_INDEXING or FLUMP_LAUNCH exactly "true"). */
 export const isLaunchGuardActive = isPublicLaunch;
 
-const PLACEHOLDER_PATTERNS: PlaceholderPattern[] = [...BASE_PATTERNS, ...businessDetailPatterns()];
+const PLACEHOLDER_PATTERNS: Array<PlaceholderPattern> = [
+  ...BASE_PATTERNS,
+  ...businessDetailPatterns(),
+];
 
 export interface AllowEntry {
   /** Matched against the scanned file path. */
@@ -72,7 +75,7 @@ export interface AllowEntry {
  * Allow-list by file and pattern only, each with a reason. Font binaries are handled by
  * SKIP_FILE instead.
  */
-const ALLOW_LIST: AllowEntry[] = [
+const ALLOW_LIST: Array<AllowEntry> = [
   {
     file: /(?:^|\/)build\/(?:client|server)\/stats\.html$/,
     pattern: "PLACEHOLDER",
@@ -91,13 +94,17 @@ export interface PlaceholderHit {
 export function scanText(
   file: string,
   text: string,
-  allow: AllowEntry[] = ALLOW_LIST,
-): PlaceholderHit[] {
-  const hits: PlaceholderHit[] = [];
+  allow: Array<AllowEntry> = ALLOW_LIST,
+): Array<PlaceholderHit> {
+  const hits: Array<PlaceholderHit> = [];
   for (const { id, regex } of PLACEHOLDER_PATTERNS) {
-    if (allow.some((a) => a.pattern === id && a.file.test(file))) continue;
+    if (allow.some((a) => a.pattern === id && a.file.test(file))) {
+      continue;
+    }
     const m = regex.exec(text);
-    if (!m) continue;
+    if (!m) {
+      continue;
+    }
     const line = text.slice(0, m.index).split("\n").length;
     const start = Math.max(0, m.index - 30);
     hits.push({
@@ -106,7 +113,7 @@ export function scanText(
       line,
       excerpt: text
         .slice(start, m.index + m[0].length + 30)
-        .replace(/\s+/g, " ")
+        .replaceAll(/\s+/g, " ")
         .trim(),
     });
   }
@@ -119,13 +126,16 @@ export function scanText(
  */
 const SKIP_FILE = /\.(?:map|woff2?|ttf|otf|eot|png|jpe?g|gif|webp|avif|ico|mp4|webm|pdf)$/i;
 
-export function collectBuildFiles(dir: string): string[] {
-  const out: string[] = [];
+export function collectBuildFiles(dir: string): Array<string> {
+  const out: Array<string> = [];
   const walk = (d: string) => {
     for (const name of readdirSync(d)) {
       const full = join(d, name);
-      if (statSync(full).isDirectory()) walk(full);
-      else if (!SKIP_FILE.test(name)) out.push(full);
+      if (statSync(full).isDirectory()) {
+        walk(full);
+      } else if (!SKIP_FILE.test(name)) {
+        out.push(full);
+      }
     }
   };
   walk(dir);
@@ -134,10 +144,10 @@ export function collectBuildFiles(dir: string): string[] {
 
 /** Scans every non-.map file under each directory. Throws if a directory is missing. */
 export function scanDirectories(
-  dirs: string[],
-  allow: AllowEntry[] = ALLOW_LIST,
-): PlaceholderHit[] {
-  const hits: PlaceholderHit[] = [];
+  dirs: Array<string>,
+  allow: Array<AllowEntry> = ALLOW_LIST,
+): Array<PlaceholderHit> {
+  const hits: Array<PlaceholderHit> = [];
   for (const dir of dirs) {
     for (const file of collectBuildFiles(dir)) {
       const rel = relative(process.cwd(), file).split("\\").join("/");

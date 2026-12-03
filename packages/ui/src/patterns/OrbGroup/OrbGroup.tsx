@@ -1,7 +1,9 @@
-import { createContext, type FC, useContext, useRef } from "react";
+import { createContext, useContext, useRef } from "react";
+import type { FC } from "react";
 import { useAmbientMotion } from "../../hooks/useAmbientMotion";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
-import { OrbImage, type OrbTone } from "../../primitives/OrbImage/OrbImage";
+import { OrbImage } from "../../primitives/OrbImage/OrbImage";
+import type { OrbTone } from "../../primitives/OrbImage/OrbImage";
 
 /** The app's areas, as the web app's `areaFor(pathname)` names them. */
 export type OrbArea =

@@ -1,5 +1,6 @@
 import { SlidersHorizontal } from "lucide-react";
-import { type FC, type ReactNode, useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { Icon } from "../../primitives/Icon";
 import {
@@ -14,7 +15,9 @@ import {
 const DESKTOP_QUERY = "(min-width: 64em)";
 
 const subscribeDesktop = (notify: () => void) => {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => {};
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => {};
+  }
   const mql = window.matchMedia(DESKTOP_QUERY);
   mql.addEventListener("change", notify);
   return () => mql.removeEventListener("change", notify);
@@ -44,7 +47,9 @@ const readHeaderOffset = (el: HTMLElement): number => {
 const useFitsViewport = (el: HTMLElement | null): boolean => {
   const [fits, setFits] = useState(true);
   useEffect(() => {
-    if (!el || typeof window === "undefined") return;
+    if (!el || typeof window === "undefined") {
+      return;
+    }
     const measure = () => {
       const available = window.innerHeight - readHeaderOffset(el) - STICKY_GAP_PX;
       setFits(el.getBoundingClientRect().height <= available);

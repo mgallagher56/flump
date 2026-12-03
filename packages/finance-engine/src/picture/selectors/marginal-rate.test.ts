@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { getUkIncomeThresholds, type UkIncomeThreshold } from "../../uk-tax-thresholds.js";
+import { getUkIncomeThresholds } from "../../uk-tax-thresholds.js";
+import type { UkIncomeThreshold } from "../../uk-tax-thresholds.js";
 import { getUkTaxYearRules } from "../../uk-tax-year.js";
 import { whatIfGrossChange } from "../../uk-what-if.js";
 import { isFigureKnown } from "../figure.js";
@@ -78,7 +79,9 @@ describe("incomeScenarioFromFacts", () => {
 describe("selectMarginalRate", () => {
   it("equals the engine's whatIfGrossChange on the next £1,000", () => {
     const fig = selectMarginalRate(FACTS, opts);
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     const { scenario } = incomeScenarioFromFacts(FACTS, opts);
     const expected = whatIfGrossChange(scenario, 1000);
     expect(fig.value.nextThousandDeductedPct).toBe(expected.effectiveMarginalRatePct);
@@ -89,7 +92,9 @@ describe("selectMarginalRate", () => {
 
   it("gives the first threshold above current pay, with the distance to it", () => {
     const fig = selectMarginalRate(FACTS, opts);
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     const next = fig.value.nextThreshold;
     expect(next).not.toBeNull();
     expect(next?.grossAt).toBeGreaterThan(48_000);
@@ -124,7 +129,9 @@ describe("taper thresholds (E31)", () => {
       { ...FACTS, annualSalary: salary, studentLoanPlans: [], pensionPercent: 0 },
       opts,
     );
-    if (!isFigureKnown(fig)) throw new Error("expected known");
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
     return fig.value.nextThreshold;
   };
 
@@ -236,7 +243,7 @@ describe("nextThresholdAbove: which threshold is next", () => {
   });
 
   it("skips thresholds below pay and ones never crossed", () => {
-    expect(nextThresholdAbove([th("higherRate", 5_000), th("taperEnd", null)], 10_000)).toBeNull();
+    expect(nextThresholdAbove([th("higherRate", 5000), th("taperEnd", null)], 10_000)).toBeNull();
   });
 
   it("picks the nearest above pay in any order, and the first listed on a tie", () => {

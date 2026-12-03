@@ -12,7 +12,7 @@ type Env = {
   result: {
     estimate: unknown;
     incomeTaxBands: { bands: Array<{ name: string; ratePct: number }> };
-    notes: string[];
+    notes: Array<string>;
   };
   missing: Array<{ field: string; why: string; askUser: string }>;
   assumptions: Array<{ field: string; source: string; reason?: string }>;
@@ -47,7 +47,7 @@ const rent = (r: Partial<TaxRecord> = {}): TaxRecord =>
     ...r,
   }) as TaxRecord;
 
-async function position(profileFacts: ProfileFacts, taxRecords: TaxRecord[] = []) {
+async function position(profileFacts: ProfileFacts, taxRecords: Array<TaxRecord> = []) {
   const data: BuildContextPackInput = {
     ...emptyUser,
     profileFacts,
@@ -84,7 +84,7 @@ describe("get_tax_year_position missing data", () => {
   });
 
   it("asks a self-employed person for trading records when none are kept", async () => {
-    const e = await position(facts({ employmentType: "self-employed", annualSalary: 30000 }), [
+    const e = await position(facts({ employmentType: "self-employed", annualSalary: 30_000 }), [
       rent(),
     ]);
     expect(e.missing.map((m) => m.field)).toEqual(["selfEmploymentRecords", "childBenefit"]);
@@ -93,7 +93,7 @@ describe("get_tax_year_position missing data", () => {
   });
 
   it("asks about income outside PAYE when only a salary is saved", async () => {
-    const e = await position(facts({ employmentType: "employed", annualSalary: 40000 }));
+    const e = await position(facts({ employmentType: "employed", annualSalary: 40_000 }));
     expect(e.missing.map((m) => m.field)).toEqual(["untaxedIncomeRecords", "childBenefit"]);
     expect(e.result.estimate).toBeNull();
     expectAsked(e);
@@ -108,7 +108,7 @@ describe("get_tax_year_position missing data", () => {
   });
 
   it("asks only about Child Benefit when every fact the estimate needs is saved", async () => {
-    const e = await position(facts({ employmentType: "employed", annualSalary: 40000 }), [rent()]);
+    const e = await position(facts({ employmentType: "employed", annualSalary: 40_000 }), [rent()]);
     expect(e.result.estimate).not.toBeNull();
     expect(e.missing.map((m) => m.field)).toEqual(["childBenefit"]);
     expectAsked(e);
@@ -117,7 +117,7 @@ describe("get_tax_year_position missing data", () => {
 
 describe("get_tax_year_position notes, provenance and bands", () => {
   it("explains an assumed region and names where the figures come from", async () => {
-    const e = await position(facts({ employmentType: "employed", annualSalary: 40000 }), [rent()]);
+    const e = await position(facts({ employmentType: "employed", annualSalary: 40_000 }), [rent()]);
     const region = e.assumptions.find((a) => a.field === "region");
     expect(region?.source).toBe("default");
     expect(region?.reason?.length).toBeGreaterThan(0);
@@ -128,9 +128,11 @@ describe("get_tax_year_position notes, provenance and bands", () => {
   });
 
   it("outside Scotland has the three general notes and nothing about Scottish rates", async () => {
-    const e = await position(facts({ employmentType: "employed", annualSalary: 40000 }), [rent()]);
+    const e = await position(facts({ employmentType: "employed", annualSalary: 40_000 }), [rent()]);
     expect(e.result.notes).toHaveLength(3);
-    for (const n of e.result.notes) expect(n.length).toBeGreaterThan(0);
+    for (const n of e.result.notes) {
+      expect(n.length).toBeGreaterThan(0);
+    }
     expect(e.result.notes.join(" ")).not.toMatch(/Scottish/);
   });
 
@@ -150,18 +152,18 @@ describe("get_tax_year_position notes, provenance and bands", () => {
       id: "div1",
       source: "savings",
       category: "dividend_income",
-      amount: 10000,
+      amount: 10_000,
       frequency: "annual",
       date: "2025-06-06",
     } as Partial<TaxRecord>);
-    const e = (await position(facts({ employmentType: "employed", annualSalary: 50000 }), [
+    const e = (await position(facts({ employmentType: "employed", annualSalary: 50_000 }), [
       dividends,
     ])) as Env & { result: { incomeTaxBands: { taxableGbp: number } } };
-    expect(e.result.incomeTaxBands.taxableGbp).toBe(37700);
+    expect(e.result.incomeTaxBands.taxableGbp).toBe(37_700);
   });
 
   it("lists the bands from the lowest rate up", async () => {
-    const e = await position(facts({ employmentType: "employed", annualSalary: 40000 }), [rent()]);
+    const e = await position(facts({ employmentType: "employed", annualSalary: 40_000 }), [rent()]);
     const rates = e.result.incomeTaxBands.bands.map((b) => b.ratePct);
     expect(rates.length).toBeGreaterThan(1);
     expect(rates).toEqual([...rates].sort((a, b) => a - b));
@@ -178,7 +180,7 @@ describe("get_tax_year_position bands for 2027/28 property income (ITA 2007 s.16
     // Total property tax 7,746, the ledger's rental tax before the credit.
     const at = { date: "2027-06-06", frequency: "annual" } as Partial<TaxRecord>;
     const records = [
-      rent({ ...at, amount: 25000 }),
+      rent({ ...at, amount: 25_000 }),
       rent({
         ...at,
         id: "rep1",
@@ -198,7 +200,7 @@ describe("get_tax_year_position bands for 2027/28 property income (ITA 2007 s.16
       ...emptyUser,
       profileFacts: facts({
         employmentType: "employed",
-        annualSalary: 45000,
+        annualSalary: 45_000,
         taxRegion: "ENGLAND_NI_WALES",
       }),
       taxRecords: records as never,
@@ -215,13 +217,13 @@ describe("get_tax_year_position bands for 2027/28 property income (ITA 2007 s.16
         };
       };
       const { incomeTaxBands, section24 } = e.result;
-      expect(incomeTaxBands.taxableGbp).toBe(52430);
+      expect(incomeTaxBands.taxableGbp).toBe(52_430);
       expect(incomeTaxBands.bands).toEqual([
-        { name: "Basic", ratePct: 20, taxableGbp: 32430, taxGbp: 6486 },
+        { name: "Basic", ratePct: 20, taxableGbp: 32_430, taxGbp: 6486 },
         { name: "Higher", ratePct: 40, taxableGbp: 0, taxGbp: 0 },
         { name: "Additional", ratePct: 45, taxableGbp: 0, taxGbp: 0 },
         { name: "Property basic", ratePct: 24, taxableGbp: 5270, taxGbp: 1264.8 },
-        { name: "Property higher", ratePct: 44, taxableGbp: 14730, taxGbp: 6481.2 },
+        { name: "Property higher", ratePct: 44, taxableGbp: 14_730, taxGbp: 6481.2 },
         { name: "Property additional", ratePct: 49, taxableGbp: 0, taxGbp: 0 },
       ]);
       expect(incomeTaxBands.topBand).toBe("Property higher");

@@ -10,7 +10,7 @@ vi.mock("@flump/business-details", async (orig) => ({
 const getAuthSession = vi.fn();
 vi.mock("~/utils/auth.server", async (orig) => ({
   ...(await orig<typeof import("~/utils/auth.server")>()),
-  getAuthSession: (...a: unknown[]) => getAuthSession(...a),
+  getAuthSession: (...a: Array<unknown>) => getAuthSession(...a),
 }));
 vi.mock("./services/root-profile.server", () => ({
   loadRootProfile: async () => ({ id: "p1", onboardingCompleted: true }),
@@ -18,7 +18,7 @@ vi.mock("./services/root-profile.server", () => ({
 vi.mock("./services/beta-mode.server", () => ({ isInviteOnly: async () => false }));
 const backendFetch = vi.fn();
 vi.mock("~/services/backend-client.server", () => ({
-  backendFetch: (...a: unknown[]) => backendFetch(...a),
+  backendFetch: (...a: Array<unknown>) => backendFetch(...a),
 }));
 
 import { loader } from "./root";

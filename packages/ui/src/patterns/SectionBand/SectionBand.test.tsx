@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { APP_LOOK_CSS } from "../../testing/appLookRules";
-import { SectionBand, type SectionBandTone } from "./SectionBand";
+import { SectionBand } from "./SectionBand";
+import type { SectionBandTone } from "./SectionBand";
 import { sectionBandRecipe } from "./SectionBand.styles";
 
 describe("SectionBand", () => {

@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react-native";
 import type { ReactElement } from "react";
-import { StyleSheet, type TextStyle } from "react-native";
+import { StyleSheet } from "react-native";
+import type { TextStyle } from "react-native";
 import { SHRINK_FLOOR } from "../theme/textStyle";
 import { ThemeProvider } from "../theme/ThemeProvider";
 
@@ -8,31 +9,39 @@ import { ThemeProvider } from "../theme/ThemeProvider";
 interface HostNode {
   type: string;
   props: Record<string, unknown>;
-  children: (HostNode | string)[] | null;
+  children: Array<HostNode | string> | null;
 }
 
 interface TextNode {
   readonly node: HostNode;
   /** Host nodes from the root down to (not including) the text node. */
-  readonly ancestors: readonly HostNode[];
+  readonly ancestors: ReadonlyArray<HostNode>;
 }
 
-function textNodes(tree: unknown): TextNode[] {
-  const out: TextNode[] = [];
-  const walk = (node: HostNode | string, ancestors: HostNode[]) => {
-    if (typeof node === "string") return;
-    if (node.type === "Text") out.push({ node, ancestors });
-    for (const child of node.children ?? []) walk(child, [...ancestors, node]);
+function textNodes(tree: unknown): Array<TextNode> {
+  const out: Array<TextNode> = [];
+  const walk = (node: HostNode | string, ancestors: Array<HostNode>) => {
+    if (typeof node === "string") {
+      return;
+    }
+    if (node.type === "Text") {
+      out.push({ node, ancestors });
+    }
+    for (const child of node.children ?? []) {
+      walk(child, [...ancestors, node]);
+    }
   };
   const roots = Array.isArray(tree) ? tree : tree ? [tree] : [];
-  for (const root of roots as HostNode[]) walk(root, []);
+  for (const root of roots as Array<HostNode>) {
+    walk(root, []);
+  }
   return out;
 }
 
 const styleOf = (node: HostNode): TextStyle =>
   (StyleSheet.flatten(node.props.style as TextStyle) ?? {}) as TextStyle;
 
-async function textAt(ui: ReactElement, textScale: number): Promise<TextNode[]> {
+async function textAt(ui: ReactElement, textScale: number): Promise<Array<TextNode>> {
   const view = await render(
     <ThemeProvider scheme="light" textScale={textScale}>
       {ui}
@@ -63,7 +72,9 @@ export function lineLimitHolds(props: {
   adjustsFontSizeToFit?: boolean;
   minimumFontScale?: number;
 }): boolean {
-  if ((props.numberOfLines ?? 0) === 0) return true;
+  if ((props.numberOfLines ?? 0) === 0) {
+    return true;
+  }
   return (
     props.adjustsFontSizeToFit === true &&
     typeof props.minimumFontScale === "number" &&
@@ -84,15 +95,21 @@ export async function expectHoldsAtDoubleText(
   for (const { node } of normal) {
     expect(node.props.allowFontScaling).not.toBe(false);
     const cap = node.props.maxFontSizeMultiplier;
-    if (typeof cap === "number" && cap !== 0) expect(cap).toBeGreaterThanOrEqual(2);
+    if (typeof cap === "number" && cap !== 0) {
+      expect(cap).toBeGreaterThanOrEqual(2);
+    }
   }
 
   doubled.forEach(({ node, ancestors }, i) => {
     const before = styleOf((normal[i] as TextNode).node);
     const after = styleOf(node);
     expect(after.fontSize).toBe((before.fontSize as number) * 2);
-    if (before.lineHeight !== undefined) expect(after.lineHeight).toBe(before.lineHeight * 2);
-    if (!truncates) expect(lineLimitHolds(node.props)).toBe(true);
+    if (before.lineHeight !== undefined) {
+      expect(after.lineHeight).toBe(before.lineHeight * 2);
+    }
+    if (!truncates) {
+      expect(lineLimitHolds(node.props)).toBe(true);
+    }
     for (const ancestor of ancestors) {
       const box = styleOf(ancestor);
       expect({ type: ancestor.type, height: box.height, maxHeight: box.maxHeight }).toEqual({

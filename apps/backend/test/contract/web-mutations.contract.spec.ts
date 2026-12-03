@@ -1,5 +1,6 @@
 import "reflect-metadata";
-import { type INestApplication, Logger } from "@nestjs/common";
+import { Logger } from "@nestjs/common";
+import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { DataSource } from "typeorm";
@@ -96,7 +97,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const target = new URL(TEST_DATABASE_URL as string);
       const reset = new DataSource({
         type: "postgres",
-        host: target.hostname.replace(/^\[|\]$/g, ""),
+        host: target.hostname.replaceAll(/^\[|\]$/g, ""),
         port: target.port ? Number(target.port) : 5432,
         username: decodeURIComponent(target.username),
         password: decodeURIComponent(target.password),
@@ -110,7 +111,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
       const warn = Logger.prototype.warn;
       vi.spyOn(Logger.prototype, "warn").mockImplementation(function (this: Logger, ...args) {
-        for (const line of parseResponseViolation(args[0])) responseViolations.add(line);
+        for (const line of parseResponseViolation(args[0])) {
+          responseViolations.add(line);
+        }
         try {
           const entry = JSON.parse(String(args[0]));
           if (entry.event === "contract_violation") {
@@ -144,7 +147,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       ]);
       await app?.close();
       for (const key of Object.keys(process.env)) {
-        if (!(key in savedEnv)) delete process.env[key];
+        if (!(key in savedEnv)) {
+          delete process.env[key];
+        }
       }
       Object.assign(process.env, savedEnv);
     });
@@ -188,7 +193,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(updated.body.balance).toBe(10.1);
 
         const detailsRows = (await get("/account-details")).body as Array<Record<string, unknown>>;
-        for (const row of detailsRows) expect(typeof row.value).toBe("number");
+        for (const row of detailsRows) {
+          expect(typeof row.value).toBe("number");
+        }
 
         const tax = await send("post", "/tax-records", {
           type: "income",
@@ -303,7 +310,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           expect2xx(stored, `GET /accounts/${id}`);
           expect(stored.body).toMatchObject(asStored(createBody));
           expect(typeof stored.body.balance).toBe("number");
-          if ("interestRate" in createBody) expect(typeof stored.body.interestRate).toBe("number");
+          if ("interestRate" in createBody) {
+            expect(typeof stored.body.interestRate).toBe("number");
+          }
 
           const updateBody = ACCOUNT_UPDATE_PAYLOADS[page as keyof typeof ACCOUNT_UPDATE_PAYLOADS];
           expect2xx(await send("patch", `/accounts/${id}`, updateBody), `PATCH /accounts/${id}`);
@@ -333,7 +342,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     describe("history rows from account writes (E23 D22; system audit slice 4)", () => {
       const createCheckInAccounts = async () => {
-        const ids: string[] = [];
+        const ids: Array<string> = [];
         for (const account of CHECK_IN_ACCOUNTS) {
           const created = await send("post", "/accounts", account);
           expect2xx(created, "POST /accounts");
@@ -389,7 +398,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect2xx(res, "POST /accounts/mortgage-with-property");
         expect(res.body.mortgage).toMatchObject({
           type: "Mortgage",
-          balance: -186000,
+          balance: -186_000,
           linkedAccountId: res.body.property.id,
           repaymentType: "repayment",
           sharePercent: 40,
@@ -397,12 +406,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(res.body.property).toMatchObject({
           type: "Property",
           accountSubtype: "home",
-          balance: 310000,
+          balance: 310_000,
           ownership: "joint",
           sharePercent: 40,
         });
         expect((await history()).map((r: { value: number }) => r.value).sort()).toEqual(
-          [-186000, 310000].sort(),
+          [-186_000, 310_000].sort(),
         );
       });
     });

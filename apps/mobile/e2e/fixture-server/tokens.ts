@@ -2,7 +2,8 @@
  * Test tokens for the WorkOS stand-in (E12 S2c). The signing key is made fresh each time the
  * server starts and lives only in memory, so no key or token is ever written to the repo.
  */
-import { generateKeyPairSync, type KeyObject, randomBytes, sign, verify } from "node:crypto";
+import { generateKeyPairSync, randomBytes, sign, verify } from "node:crypto";
+import type { KeyObject } from "node:crypto";
 
 export interface SigningKey {
   readonly kid: string;
@@ -35,18 +36,24 @@ export function signJwt(key: SigningKey, claims: Claims): string {
 /** The claims of a token this key signed, or undefined for anything else. Expiry is checked by the caller. */
 export function verifyJwt(key: SigningKey, token: string): Claims | undefined {
   const parts = token.split(".");
-  if (parts.length !== 3) return undefined;
+  if (parts.length !== 3) {
+    return undefined;
+  }
   const [head, body, signature] = parts as [string, string, string];
   try {
     const header = JSON.parse(Buffer.from(head, "base64url").toString()) as Record<string, unknown>;
-    if (header.alg !== "RS256" || header.kid !== key.kid) return undefined;
+    if (header.alg !== "RS256" || header.kid !== key.kid) {
+      return undefined;
+    }
     const ok = verify(
       "RSA-SHA256",
       Buffer.from(`${head}.${body}`),
       key.publicKey,
       Buffer.from(signature, "base64url"),
     );
-    if (!ok) return undefined;
+    if (!ok) {
+      return undefined;
+    }
     return JSON.parse(Buffer.from(body, "base64url").toString()) as Claims;
   } catch {
     return undefined;

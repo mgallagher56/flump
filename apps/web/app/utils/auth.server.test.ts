@@ -13,7 +13,7 @@ import {
 const mockAuthkitLoader = vi.fn();
 
 vi.mock("@workos-inc/authkit-react-router", () => ({
-  authkitLoader: (...args: any[]) => mockAuthkitLoader(...args),
+  authkitLoader: (...args: Array<any>) => mockAuthkitLoader(...args),
 }));
 
 describe("isDevBypass", () => {
@@ -156,7 +156,7 @@ describe("ensureSessionStorage", () => {
         headers: { cookie: "wos-session=sealed" },
       }),
     );
-    const [args, options] = mockAuthkitLoader.mock.calls.at(-1) as any[];
+    const [args, options] = mockAuthkitLoader.mock.calls.at(-1) as Array<any>;
     expect(args.request.headers.get("cookie")).toBeNull();
     expect(options).toEqual({ ensureSignedIn: false });
   });

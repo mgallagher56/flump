@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { checkFreshness, type DrillEntry, parseDrillLog } from "./check-restore-drill";
+import { checkFreshness, parseDrillLog } from "./check-restore-drill";
+import type { DrillEntry } from "./check-restore-drill";
 
 const LOG = (entries: string) => `# Restore drill log
 

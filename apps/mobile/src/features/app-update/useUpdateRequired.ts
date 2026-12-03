@@ -15,18 +15,24 @@ export function useUpdateRequired(check: UpdateCheck | undefined): {
   const latest = useRef(0);
 
   const recheck = useCallback(() => {
-    if (!check) return;
+    if (!check) {
+      return;
+    }
     latest.current += 1;
     const mine = latest.current;
     void check().then((answer) => {
-      if (mine === latest.current) setRequired(answer);
+      if (mine === latest.current) {
+        setRequired(answer);
+      }
     });
   }, [check]);
 
   useEffect(() => {
     recheck();
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") recheck();
+      if (state === "active") {
+        recheck();
+      }
     });
     return () => {
       subscription.remove();

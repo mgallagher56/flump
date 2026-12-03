@@ -1,6 +1,9 @@
-import React, { type ReactNode } from "react";
+import React from "react";
+import type { ReactNode } from "react";
 
-if (!global.window) global.window = {} as any;
+if (!global.window) {
+  global.window = {} as any;
+}
 
 beforeAll(() => {
   if (

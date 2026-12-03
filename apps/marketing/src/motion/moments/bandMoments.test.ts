@@ -25,7 +25,7 @@ const fakeKit = () => {
   return { kit: { gsap, ScrollTrigger } as unknown as GsapKit, gsap, tl, ScrollTrigger };
 };
 
-const rootWith = (items: unknown[]) =>
+const rootWith = (items: Array<unknown>) =>
   ({ querySelectorAll: vi.fn(() => items) }) as unknown as HTMLElement;
 
 describe("arriveMoment", () => {
@@ -107,7 +107,7 @@ describe("unstackMoment (prototype 10's cascade)", () => {
     const sheets = [sheet(0), sheet(80), sheet(160)];
     unstackMoment("li")(kit, rootWith(sheets));
     const [targets, from] = gsap.set.mock.calls[0] as unknown as [
-      unknown[],
+      Array<unknown>,
       Record<string, unknown>,
     ];
     expect(targets).toEqual(sheets);
@@ -159,7 +159,7 @@ describe("unstackMoment (prototype 10's cascade)", () => {
     const { kit, gsap, done } = unstackKit(0.5);
     const cards = ["card a", "card b"];
     unstackMoment("li", ":scope > *")(kit, rootWith([sheet(0, cards[0]), sheet(50, cards[1])]));
-    expect((gsap.set.mock.calls[0] as unknown as [unknown[]])[0]).toEqual(cards);
+    expect((gsap.set.mock.calls[0] as unknown as [Array<unknown>])[0]).toEqual(cards);
     done();
     expect(gsap.set).toHaveBeenLastCalledWith(cards, {
       clearProps: "transform,transformOrigin,opacity",

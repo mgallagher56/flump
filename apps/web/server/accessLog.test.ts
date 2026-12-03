@@ -126,7 +126,7 @@ describe("accessLog middleware", () => {
   afterEach(() => server?.close());
 
   async function run(path: string, headers: Record<string, string> = {}, status = 200) {
-    const lines: string[] = [];
+    const lines: Array<string> = [];
     const app = express();
     app.use(accessLog({ json: true, write: (l) => lines.push(l) }));
     app.use((_req, res) => {

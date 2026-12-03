@@ -77,7 +77,9 @@ describe("CoachCard Pattern", () => {
       "Not now",
       "Dismiss",
     ]);
-    for (const b of buttons) expect(Number(b.getAttribute("tabindex") ?? 0)).toBeLessThanOrEqual(0);
+    for (const b of buttons) {
+      expect(Number(b.getAttribute("tabindex") ?? 0)).toBeLessThanOrEqual(0);
+    }
   });
 
   it("pairs id and data-testid", () => {

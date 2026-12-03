@@ -1,13 +1,14 @@
 import type { BuildContextPackInput } from "@flump/finance-engine";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { connectTestClient, type TestHarness } from "../../testing/client.js";
+import { connectTestClient } from "../../testing/client.js";
+import type { TestHarness } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 
 type Env = {
   result: {
     mortgageAccountId: string | null;
     comparison: Record<string, unknown> | null;
-    notes: string[];
+    notes: Array<string>;
   };
   provenance: Record<string, string>;
   assumptions: Array<{ field: string; value?: unknown; source: string }>;
@@ -23,7 +24,7 @@ const mortgage = (id: string, over: Record<string, unknown> = {}) => ({
   id,
   name: `Test Mortgage ${id}`,
   type: "Mortgage",
-  balance: 100000,
+  balance: 100_000,
   interestRate: 4,
   termMonths: 240,
   ...over,

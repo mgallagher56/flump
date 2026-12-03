@@ -23,7 +23,7 @@ import {
  */
 export type RetirementWithdrawalMethod = "ufpls" | "lumpSum";
 
-export const RETIREMENT_WITHDRAWAL_METHODS: readonly RetirementWithdrawalMethod[] = [
+export const RETIREMENT_WITHDRAWAL_METHODS: ReadonlyArray<RetirementWithdrawalMethod> = [
   "ufpls",
   "lumpSum",
 ];

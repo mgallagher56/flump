@@ -1,7 +1,8 @@
 import { Button, Card, PageSection } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { Download } from "lucide-react";
-import { type FC, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import type { FC } from "react";
 import {
   AccountExportError,
   downloadAccountExport as defaultDownload,
@@ -28,7 +29,9 @@ export const DataExportSection: FC<DataExportSectionProps> = ({ download = defau
   const inFlight = useRef(false);
 
   const handleDownload = async () => {
-    if (inFlight.current) return;
+    if (inFlight.current) {
+      return;
+    }
     inFlight.current = true;
     setState("pending");
     try {

@@ -15,7 +15,9 @@ export const DEV_SESSION_USER = { id: "dev_user_123", email: "dev@flump.com" };
  * Throws if the flag is set in production; any other NODE_ENV ignores the flag (fail closed).
  */
 export function isDevBypass(env: Record<string, string | undefined>): boolean {
-  if (env.AUTH_DEV_BYPASS !== "true") return false;
+  if (env.AUTH_DEV_BYPASS !== "true") {
+    return false;
+  }
   if (env.NODE_ENV === "production") {
     throw new Error("AUTH_DEV_BYPASS must not be enabled in production");
   }
@@ -100,7 +102,9 @@ function loadSessionOnce(args: LoaderFunctionArgs | ActionFunctionArgs): Promise
     inFlight.set(key, pending);
     // A rejected attempt (redirect, refresh failure) must not poison later calls.
     pending.catch(() => {
-      if (inFlight.get(key) === pending) inFlight.delete(key);
+      if (inFlight.get(key) === pending) {
+        inFlight.delete(key);
+      }
     });
   }
   return pending;
@@ -115,12 +119,16 @@ export async function getAuthSession(
     if (hasDevSessionCookie(args.request)) {
       return { user: DEV_SESSION_USER, accessToken: DEV_ACCESS_TOKEN, headers: undefined };
     }
-    if (options.ensureSignedIn) throw redirect("/login");
+    if (options.ensureSignedIn) {
+      throw redirect("/login");
+    }
     return { user: null, accessToken: null, headers: undefined };
   }
   try {
     const session = await loadSessionOnce(args);
-    if (session.user || !options.ensureSignedIn) return { ...session };
+    if (session.user || !options.ensureSignedIn) {
+      return { ...session };
+    }
     // No session: nothing was refreshed, so the real ensureSignedIn redirect is safe to run.
     const response = await authkitLoader(args, async () => ({ accessToken: null }), {
       ensureSignedIn: true,

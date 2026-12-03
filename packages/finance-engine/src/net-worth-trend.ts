@@ -40,7 +40,7 @@ export interface NetWorthTrendBar {
 
 export interface NetWorthTrend {
   /** Oldest first, at most `NET_WORTH_TREND_MAX_BARS`. */
-  bars: NetWorthTrendBar[];
+  bars: Array<NetWorthTrendBar>;
   /** Distance from the top of the plot to the zero line, as a percentage of the plot height. */
   zeroLine: number;
 }
@@ -66,22 +66,28 @@ function monthIndex(month: string): number | null {
  *   same (E7: no flat series), which includes every month at zero.
  */
 export function selectNetWorthTrend(
-  series: readonly RecordedMonthPoint[],
+  series: ReadonlyArray<RecordedMonthPoint>,
   maxBars: number = NET_WORTH_TREND_MAX_BARS,
 ): NetWorthTrend | null {
   const byMonth = new Map<number, RecordedMonthPoint>();
   for (const p of series) {
     const idx = monthIndex(p.month);
-    if (idx === null || p.allCarried || !Number.isFinite(p.netWorth)) continue;
+    if (idx === null || p.allCarried || !Number.isFinite(p.netWorth)) {
+      continue;
+    }
     byMonth.set(idx, p);
   }
   const months = [...byMonth.entries()].sort((a, b) => a[0] - b[0]).slice(-maxBars);
-  if (months.length < NET_WORTH_TREND_MIN_BARS) return null;
+  if (months.length < NET_WORTH_TREND_MIN_BARS) {
+    return null;
+  }
 
   const values = months.map(([, p]) => p.netWorth);
   const high = Math.max(0, ...values);
   const low = Math.min(0, ...values);
-  if (values.every((v) => v === values[0])) return null;
+  if (values.every((v) => v === values[0])) {
+    return null;
+  }
   const span = high - low;
   const percent = (amount: number) => round2((amount / span) * 100);
 

@@ -42,8 +42,8 @@ describe("pairArrive", () => {
     const lines = ["kicker", "title"];
     const moment = vi.fn(() => ["card"]);
     pairArrive(kit, {
-      sides: sides as unknown as Element[],
-      lines: lines as unknown as Element[],
+      sides: sides as unknown as Array<Element>,
+      lines: lines as unknown as Array<Element>,
       sample: { root: {} as HTMLElement, moment },
     });
     expect(gsap.timeline).toHaveBeenCalledWith({ defaults: { ease: "calm" } });
@@ -73,8 +73,8 @@ describe("pairArrive", () => {
   ])("plays only the pair with %s, and clears only the pair's transforms", (_name, sample) => {
     const { kit, tl, gsap } = fakeKit();
     pairArrive(kit, {
-      sides: ["text"] as unknown as Element[],
-      lines: ["title"] as unknown as Element[],
+      sides: ["text"] as unknown as Array<Element>,
+      lines: ["title"] as unknown as Array<Element>,
       ...(sample ? { sample } : {}),
     });
     // The sides and the lines only: no moment's calls.

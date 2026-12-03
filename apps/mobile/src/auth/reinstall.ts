@@ -42,10 +42,14 @@ export async function wipeAfterReinstall(
   others?: Clearable,
 ): Promise<void> {
   try {
-    if (preferences.get(INSTALL_MARKER_KEY) === INSTALL_MARKER_VALUE) return;
+    if (preferences.get(INSTALL_MARKER_KEY) === INSTALL_MARKER_VALUE) {
+      return;
+    }
     const tokensCleared = await tokens.clear();
     const othersCleared = others ? await others.clear() : true;
-    if (!tokensCleared || !othersCleared) return;
+    if (!tokensCleared || !othersCleared) {
+      return;
+    }
     preferences.set({ [INSTALL_MARKER_KEY]: INSTALL_MARKER_VALUE });
   } catch {
     // Preferences unreadable: change nothing.

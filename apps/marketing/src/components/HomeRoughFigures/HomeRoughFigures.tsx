@@ -1,5 +1,6 @@
 import { Illustration } from "@repo/ui";
-import { type FC, useRef } from "react";
+import { useRef } from "react";
+import type { FC } from "react";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { MarketingBand } from "../MarketingBand";
@@ -62,7 +63,9 @@ export const momentScroll = (trigger: Element, screens: number) => ({
 export function roughFiguresMoment({ gsap }: GsapKit, root: HTMLElement): undefined {
   const line = root.querySelector("[data-steps-line]");
   const steps = root.querySelector("[data-steps]");
-  if (!line || !steps) return;
+  if (!line || !steps) {
+    return;
+  }
   const items = Array.from(root.querySelectorAll("[data-step]"));
   const timeline = gsap.timeline({
     scrollTrigger: momentScroll(steps, MOMENT_SCREENS * 1.4),
@@ -72,11 +75,15 @@ export function roughFiguresMoment({ gsap }: GsapKit, root: HTMLElement): undefi
   items.forEach((item, index) => {
     const at = index * 1.1;
     const node = item.querySelector("[data-step-node]");
-    if (node) timeline.fromTo(node, { "--lit": 0 }, { "--lit": 1, duration: 0.5 }, at);
+    if (node) {
+      timeline.fromTo(node, { "--lit": 0 }, { "--lit": 1, duration: 0.5 }, at);
+    }
     timeline.fromTo(item, { x: 12 }, { x: 0, duration: 0.9, ease: "calm" }, at);
   });
   const picture = root.querySelector("[data-steps-picture]");
-  if (!picture) return;
+  if (!picture) {
+    return;
+  }
   gsap
     .timeline({
       scrollTrigger: momentScroll(picture, MOMENT_SCREENS * 1.6),

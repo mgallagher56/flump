@@ -5,12 +5,11 @@ import {
   DEFAULT_RETIREMENT_INFLATION_RATE,
   doesAccountCountTowardsRetirement,
   MCP_NOTICE,
-  type RetirementGrowthBand,
-  type RetirementInputOverrides,
   retirementArgsFromContextInput,
   selectRetirementCountedSeries,
   toSnapshotRows,
 } from "@flump/finance-engine";
+import type { RetirementGrowthBand, RetirementInputOverrides } from "@flump/finance-engine";
 import { z } from "zod";
 import { defineFlumpTool } from "../../define-tool.js";
 import type { ToolOutput } from "../../envelope.js";
@@ -19,9 +18,9 @@ import {
   askSalaryForPension,
   capMissing,
   loadReadModel,
-  type Missing,
   round2,
 } from "./common.js";
+import type { Missing } from "./common.js";
 
 type Assumption = NonNullable<ToolOutput<unknown>["assumptions"]>[number];
 
@@ -145,13 +144,17 @@ export async function runRetirementPlan(
 ) {
   const m = await loadReadModel(ctx);
   const built = buildRetirementPlanInput(retirementArgsFromContextInput(m.raw, now, overrides));
-  const missing: Missing[] = [];
-  const assumptions: Assumption[] = [];
-  if (m.accounts.length === 0) missing.push(ASK_NO_ACCOUNTS);
+  const missing: Array<Missing> = [];
+  const assumptions: Array<Assumption> = [];
+  if (m.accounts.length === 0) {
+    missing.push(ASK_NO_ACCOUNTS);
+  }
   // A saved workplace rate with no salary: the contribution is left out of the estimate, and the
   // agent is told so, never a silent £0 (system audit leftovers, item 1).
   const salaryAsk = askSalaryForPension(m.raw);
-  if (salaryAsk) missing.push(salaryAsk);
+  if (salaryAsk) {
+    missing.push(salaryAsk);
+  }
 
   const counted = built.accounts.filter((a) => doesAccountCountTowardsRetirement(a));
   const currentCountedPotGbp = round2(counted.reduce((sum, a) => sum + a.balanceGbp, 0));
@@ -164,13 +167,19 @@ export async function runRetirementPlan(
   };
 
   if (!built.ok) {
-    for (const field of built.missing) missing.push(ASK[field] as Missing);
+    for (const field of built.missing) {
+      missing.push(ASK[field] as Missing);
+    }
   } else {
-    for (const field of built.statePensionMissing) missing.push(ASK[field] as Missing);
+    for (const field of built.statePensionMissing) {
+      missing.push(ASK[field] as Missing);
+    }
   }
 
   const plan = built.ok ? calculateRetirementPlan(built.input) : null;
-  if (plan && plan.targetYearlyIncome === null) missing.push(ASK.targetYearlyGbp as Missing);
+  if (plan && plan.targetYearlyIncome === null) {
+    missing.push(ASK.targetYearlyGbp as Missing);
+  }
 
   const rates = plan?.assumptions.growthRates ?? {
     lower: growthRates.lower ?? DEFAULT_RETIREMENT_GROWTH_CASES.lower,

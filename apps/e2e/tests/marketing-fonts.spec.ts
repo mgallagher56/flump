@@ -36,26 +36,28 @@ for (const path of ["/", "/pricing"]) {
     await page.addInitScript(() => {
       const w = window as unknown as Record<string, unknown>;
       w.__shift = 0;
-      w.__shiftSources = [] as string[];
+      w.__shiftSources = [] as Array<string>;
       // Kept on the window, so the reading below can take records not yet delivered.
       const observer = new PerformanceObserver((list) => {
-        for (const entry of list.getEntries() as unknown as {
+        for (const entry of list.getEntries() as unknown as Array<{
           value: number;
           hadRecentInput: boolean;
           startTime: number;
-          sources: {
+          sources: Array<{
             node: Node | null;
             previousRect: DOMRectReadOnly;
             currentRect: DOMRectReadOnly;
-          }[];
-        }[]) {
-          if (entry.hadRecentInput) continue;
+          }>;
+        }>) {
+          if (entry.hadRecentInput) {
+            continue;
+          }
           w.__shift = (w.__shift as number) + entry.value;
           for (const { node, previousRect: a, currentRect: b } of entry.sources) {
             const el = node instanceof Element ? node : node?.parentElement;
             const box = (r: DOMRectReadOnly) =>
               `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)}`;
-            (w.__shiftSources as string[]).push(
+            (w.__shiftSources as Array<string>).push(
               `${Math.round(entry.startTime)}ms ${el?.tagName ?? "?"}${el?.id ? `#${el.id}` : ""} ${el?.className.toString().slice(0, 40) ?? ""} ${box(a)} to ${box(b)}`,
             );
           }
@@ -84,11 +86,16 @@ for (const path of ["/", "/pricing"]) {
     const { shift, sources } = await page.evaluate(() => {
       const w = window as unknown as Record<string, unknown>;
       // Shifts recorded but not yet delivered to the callback count too.
-      for (const entry of (w.__shiftObserver as PerformanceObserver).takeRecords() as unknown as {
+      for (const entry of (
+        w.__shiftObserver as PerformanceObserver
+      ).takeRecords() as unknown as Array<{
         value: number;
         hadRecentInput: boolean;
-      }[])
-        if (!entry.hadRecentInput) w.__shift = (w.__shift as number) + entry.value;
+      }>) {
+        if (!entry.hadRecentInput) {
+          w.__shift = (w.__shift as number) + entry.value;
+        }
+      }
       return { shift: w.__shift, sources: w.__shiftSources };
     });
     // The measured value, for setting the bound from CI's rendering.

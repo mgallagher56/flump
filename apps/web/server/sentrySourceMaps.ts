@@ -9,7 +9,7 @@ const CLIENT_BUILD_DIR = "build/client";
 export interface SentrySourceMapSettings {
   /** Vite `build.sourcemap` for this build. */
   sourcemap: boolean | "hidden";
-  plugins: PluginOption[];
+  plugins: Array<PluginOption>;
 }
 
 /**
@@ -32,7 +32,9 @@ export function sentryUploadConfigured(env: Env): boolean {
  * Otherwise no maps are generated and no plugin runs.
  */
 export function sentrySourceMaps(env: Env, isSsrBuild: boolean): SentrySourceMapSettings {
-  if (isSsrBuild || !sentryUploadConfigured(env)) return { sourcemap: false, plugins: [] };
+  if (isSsrBuild || !sentryUploadConfigured(env)) {
+    return { sourcemap: false, plugins: [] };
+  }
   const release = env.SENTRY_RELEASE?.trim();
   return {
     sourcemap: "hidden",

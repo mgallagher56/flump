@@ -29,7 +29,9 @@ export const CONFLICT_TOAST = {
 
 /** The `If-Match` value for a record last changed at `updatedAt`, or undefined when unknown. */
 export function versionEtag(updatedAt: unknown): string | undefined {
-  if (typeof updatedAt !== "string" || Number.isNaN(Date.parse(updatedAt))) return undefined;
+  if (typeof updatedAt !== "string" || Number.isNaN(Date.parse(updatedAt))) {
+    return undefined;
+  }
   return etagFor(updatedAt);
 }
 
@@ -86,7 +88,9 @@ export const revalidateOnConflict: ShouldRevalidateFunction = ({
  * as If-Match, from an older copy. A new query or hash on the same page is not a page change.
  */
 export const revalidateRootData: ShouldRevalidateFunction = (args) => {
-  if (revalidateOnConflict(args)) return true;
+  if (revalidateOnConflict(args)) {
+    return true;
+  }
   const { currentUrl, nextUrl } = args;
   return Boolean(currentUrl && nextUrl && currentUrl.pathname !== nextUrl.pathname);
 };

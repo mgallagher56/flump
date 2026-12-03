@@ -60,7 +60,9 @@ const largeTextPlay: Story["play"] = async ({ canvasElement }) => {
     }
     for (const el of header.querySelectorAll("*")) {
       const box = el.getBoundingClientRect();
-      if (box.width > 0) await expect(box.right).toBeLessThanOrEqual(window.innerWidth + 1);
+      if (box.width > 0) {
+        await expect(box.right).toBeLessThanOrEqual(window.innerWidth + 1);
+      }
     }
   } finally {
     root.style.fontSize = before;

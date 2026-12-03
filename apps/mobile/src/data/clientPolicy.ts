@@ -3,7 +3,8 @@
  * version. It fails open: if the check cannot be made, the app carries on, so an outage of the
  * policy route never locks anyone out.
  */
-import { type ApiClient, isBelowMin } from "@flump/api-client";
+import { isBelowMin } from "@flump/api-client";
+import type { ApiClient } from "@flump/api-client";
 
 export type UpdateCheck = () => Promise<boolean>;
 

@@ -9,13 +9,10 @@ import {
   formatRate,
   isJointAccount,
   ltvFractionDigits,
-  type MortgagePageInput,
-  type MortgagePageRow,
   monthlyMortgagePayment,
   mortgageAccountFigures,
   mortgageLastUpdated,
   propertyForMortgage,
-  type RateChange,
   rateChangeTermMonths,
   roundRateChange,
   savedMortgageFigures,
@@ -24,6 +21,7 @@ import {
   selectRateChange,
   storedMonthlyPayment,
 } from "./mortgage-page.js";
+import type { MortgagePageInput, MortgagePageRow, RateChange } from "./mortgage-page.js";
 
 /**
  * The Mortgage page's sums and rules (E12 S11). Every expected value is worked out by hand beside
@@ -92,13 +90,13 @@ describe("formats", () => {
 
 describe("monthlyMortgagePayment", () => {
   it("a rate of 0 is not entered: 0, even interest-only", () => {
-    expect(monthlyMortgagePayment(120000, 0, 10, "interest-only")).toBe(0);
-    expect(monthlyMortgagePayment(120000, 0, 10)).toBe(0);
+    expect(monthlyMortgagePayment(120_000, 0, 10, "interest-only")).toBe(0);
+    expect(monthlyMortgagePayment(120_000, 0, 10)).toBe(0);
   });
 
   it("interest-only: 120,000 x 5% / 12 = 500; repayment: 200,000 at 4% over 20 years = 1,211.96", () => {
-    expect(monthlyMortgagePayment(120000, 5, 10, "interest-only")).toBe(500);
-    expect(monthlyMortgagePayment(200000, 4, 20)).toBeCloseTo(1211.96, 2);
+    expect(monthlyMortgagePayment(120_000, 5, 10, "interest-only")).toBe(500);
+    expect(monthlyMortgagePayment(200_000, 4, 20)).toBeCloseTo(1211.96, 2);
   });
 });
 
@@ -141,14 +139,14 @@ const mortgage = (over: Partial<MortgagePageRow>): MortgagePageRow => ({
   id: "m1",
   name: "Mortgage",
   type: "Mortgage",
-  balance: -100000,
+  balance: -100_000,
   ...over,
 });
 const property = (over: Partial<MortgagePageRow>): MortgagePageRow => ({
   id: "h1",
   name: "Home",
   type: "Property",
-  balance: 300000,
+  balance: 300_000,
   ...over,
 });
 
@@ -233,7 +231,7 @@ describe("saved figures", () => {
   it("savedMortgageFigures: the whole loan, the rate and the term in years; null when unset", () => {
     // Joint at 50%, but the page reads the whole 100,000. 222 months = 18.5 years.
     expect(savedMortgageFigures(rows as never, [], "m1")).toEqual({
-      balance: 100000,
+      balance: 100_000,
       rate: 4.5,
       termYears: 18.5,
     });
@@ -256,7 +254,7 @@ describe("saved figures", () => {
 
   it("mortgageAccountFigures: unset figures read 0", () => {
     expect(mortgageAccountFigures(rows as never, [], "m1")).toEqual({
-      balance: 100000,
+      balance: 100_000,
       rate: 4.5,
       term: 18.5,
     });
@@ -282,12 +280,12 @@ describe("saved figures", () => {
           mortgage({ id: undefined, balance: -1 }),
           mortgage({ id: "b", accountSubtype: "btl_mortgage", balance: -2 }),
           { id: "p", type: "Property", balance: 3 },
-          mortgage({ id: "r", balance: -70000, interestRate: 3, termMonths: 60 }),
+          mortgage({ id: "r", balance: -70_000, interestRate: 3, termMonths: 60 }),
         ] as never,
         [],
         9,
       ),
-    ).toEqual({ accountId: "r", loanAmount: 70000, interestRate: 3, remainingTerm: 5 });
+    ).toEqual({ accountId: "r", loanAmount: 70_000, interestRate: 3, remainingTerm: 5 });
   });
 
   it("btlAccountTerm: the one buy-to-let mortgage's term, else 0", () => {
@@ -390,7 +388,7 @@ const input = (over: Partial<MortgagePageInput>): MortgagePageInput => ({
 
 describe("selectMortgagePage", () => {
   const jointMortgage = mortgage({
-    balance: -200000,
+    balance: -200_000,
     interestRate: 4,
     termMonths: 240,
     monthlyContribution: 1200,
@@ -398,12 +396,12 @@ describe("selectMortgagePage", () => {
     sharePercent: 50,
     linkedAccountId: "h1",
   });
-  const jointHome = property({ balance: 400000, ownership: "joint", sharePercent: 50 });
+  const jointHome = property({ balance: 400_000, ownership: "joint", sharePercent: 50 });
   const complete = input({
     accounts: [jointMortgage, jointHome],
     profile: { updatedAt: "2026-11-20T12:00:00Z" },
     selectedAccountId: "m1",
-    loanAmount: 200000,
+    loanAmount: 200_000,
     interestRate: 4,
     remainingTerm: 20,
     fixedRateEnds: [{ accountId: "m1", date: "2027-04-30", monthsRemaining: 4, ended: false }],
@@ -420,13 +418,13 @@ describe("selectMortgagePage", () => {
       // Whole loan over whole value: 200,000 / 400,000 = 50%.
       loanToValue: { percent: 50, fractionDigits: 0 },
       loanToValueGap: null,
-      savedPropertyValue: 400000,
+      savedPropertyValue: 400_000,
       mortgageSharePercent: 50,
       homeSharePercent: 50,
       homeEquity: {
-        homeValue: 400000,
+        homeValue: 400_000,
         homeSharePercent: 50,
-        mortgageBalance: 200000,
+        mortgageBalance: 200_000,
         mortgageSharePercent: 50,
       },
       jointBalance: true,
@@ -445,7 +443,7 @@ describe("selectMortgagePage", () => {
     expect(page.currentMonthlyPayment).toBeCloseTo(1211.96, 2);
     expect(page.knownMonthlyPayment).toBeCloseTo(1211.96, 2);
     expect(page.partialFigures).toEqual([
-      { kind: "balance", value: 200000 },
+      { kind: "balance", value: 200_000 },
       { kind: "payment", value: 1212 },
     ]);
     expect(page.homeRow).toBe(jointHome);
@@ -497,11 +495,11 @@ describe("selectMortgagePage", () => {
     const page = selectMortgagePage(
       input({
         accounts: [
-          mortgage({ balance: -150000, repaymentType: "interest-only" }),
-          property({ balance: 400000 }),
+          mortgage({ balance: -150_000, repaymentType: "interest-only" }),
+          property({ balance: 400_000 }),
         ],
         selectedAccountId: "m1",
-        loanAmount: 150000,
+        loanAmount: 150_000,
         interestRate: 4.8,
         remainingTerm: 15,
       }),
@@ -525,9 +523,9 @@ describe("selectMortgagePage", () => {
     // 100,000 / 300,000 = 33.33...% -> 33.3%. With both mortgages it would be 120,000 (40%).
     const page = selectMortgagePage(
       input({
-        accounts: [mortgage({}), mortgage({ id: "m2", balance: -20000 }), property({})],
+        accounts: [mortgage({}), mortgage({ id: "m2", balance: -20_000 }), property({})],
         selectedAccountId: "m1",
-        loanAmount: 100000,
+        loanAmount: 100_000,
         interestRate: 4,
         remainingTerm: 10,
       }),
@@ -545,14 +543,14 @@ describe("selectMortgagePage", () => {
           mortgage({
             id: "b1",
             accountSubtype: "btl_mortgage",
-            balance: -150000,
+            balance: -150_000,
             linkedAccountId: "r1",
           }),
-          property({ id: "r1", accountSubtype: "rental", balance: 250000 }),
+          property({ id: "r1", accountSubtype: "rental", balance: 250_000 }),
         ],
         category: "btl",
         selectedAccountId: "b1",
-        loanAmount: 150000,
+        loanAmount: 150_000,
         interestRate: 5,
       }),
     );
@@ -564,7 +562,7 @@ describe("selectMortgagePage", () => {
       input({
         accounts: [
           mortgage({ id: "b1", accountSubtype: "btl_mortgage", linkedAccountId: "r1" }),
-          property({ id: "r1", accountSubtype: "rental", balance: 250000 }),
+          property({ id: "r1", accountSubtype: "rental", balance: 250_000 }),
         ],
         category: "btl",
         selectedAccountId: "b1",
@@ -573,7 +571,7 @@ describe("selectMortgagePage", () => {
       }),
     );
     expect(page.loanToValue).toBeNull();
-    expect(page.savedPropertyValue).toBe(250000);
+    expect(page.savedPropertyValue).toBe(250_000);
   });
 
   it("no home value: loan to value left out, the reason named; no equity row", () => {
@@ -581,7 +579,7 @@ describe("selectMortgagePage", () => {
       input({
         accounts: [mortgage({ ownership: "joint", sharePercent: 40 })],
         selectedAccountId: "m1",
-        loanAmount: 100000,
+        loanAmount: 100_000,
         interestRate: 4,
         remainingTerm: 10,
       }),
@@ -601,7 +599,7 @@ describe("selectMortgagePage", () => {
       input({
         accounts: [mortgage({}), property({}), property({ id: "h2" })],
         selectedAccountId: "m1",
-        loanAmount: 100000,
+        loanAmount: 100_000,
         interestRate: 4,
         remainingTerm: 10,
       }),
@@ -619,17 +617,17 @@ describe("selectMortgagePage", () => {
     const btl = mortgage({
       id: "b1",
       accountSubtype: "btl_mortgage",
-      balance: -150000,
+      balance: -150_000,
       monthlyContribution: 700,
       linkedAccountId: "r1",
     });
-    const rental = property({ id: "r1", accountSubtype: "rental", balance: 250000 });
+    const rental = property({ id: "r1", accountSubtype: "rental", balance: 250_000 });
     const page = selectMortgagePage(
       input({
         accounts: [btl, rental, mortgage({ id: "m1" })],
         category: "btl",
         selectedAccountId: "b1",
-        loanAmount: 150000,
+        loanAmount: 150_000,
         interestRate: 5,
         remainingTerm: 0,
         fixedRateEnds: [{ accountId: "b1", date: "2027-01-31", monthsRemaining: 1, ended: false }],
@@ -655,7 +653,7 @@ describe("selectMortgagePage", () => {
     expect(page.categoryAccounts).toEqual([btl]);
     expect(page.rentalProperties).toEqual([rental]);
     expect(page.partialFigures).toEqual([
-      { kind: "balance", value: 150000 },
+      { kind: "balance", value: 150_000 },
       { kind: "payment", value: 625 },
     ]);
   });
@@ -665,7 +663,7 @@ describe("selectMortgagePage", () => {
     const base = input({
       category: "btl",
       selectedAccountId: "b1",
-      loanAmount: 100000,
+      loanAmount: 100_000,
       interestRate: 5,
     });
     expect(selectMortgagePage({ ...base, accounts: [btl] })).toMatchObject({
@@ -790,22 +788,22 @@ describe("selectMortgagePageFromRows", () => {
           id: "m1",
           name: "Mortgage",
           type: "Mortgage",
-          balance: -186000,
+          balance: -186_000,
           interestRate: 4.5,
           termMonths: 218,
           monthlyContribution: 1250,
           fixedRateEndDate: "2027-04-30",
         },
-        { id: "h1", name: "Home", type: "Property", balance: 310000 },
+        { id: "h1", name: "Home", type: "Property", balance: 310_000 },
       ],
-      details: [{ accountId: "m1", year: 2026, month: 11, value: -186000 }],
+      details: [{ accountId: "m1", year: 2026, month: 11, value: -186_000 }],
       profile: { hasMortgage: true },
       today,
     });
     expect(page).toMatchObject({
       category: "residential",
       selectedAccountId: "m1",
-      loanAmount: 186000,
+      loanAmount: 186_000,
       interestRate: 4.5,
       remainingTerm: 218 / 12,
       heroIsPayment: true,
@@ -821,10 +819,10 @@ describe("selectMortgagePageFromRows", () => {
   it("no balance saved: the profile's mortgage balance stands in", () => {
     const page = selectMortgagePageFromRows({
       accounts: [{ id: "m1", name: "Mortgage", type: "Mortgage", balance: 0 }],
-      profile: { mortgageBalance: 90000 },
+      profile: { mortgageBalance: 90_000 },
       today,
     });
-    expect(page.loanAmount).toBe(90000);
+    expect(page.loanAmount).toBe(90_000);
     expect(page.missingMortgageDetails).toEqual(["interest rate", "years left"]);
   });
 
@@ -836,7 +834,7 @@ describe("selectMortgagePageFromRows", () => {
           name: "Flat",
           type: "Mortgage",
           accountSubtype: "btl_mortgage",
-          balance: -150000,
+          balance: -150_000,
           interestRate: 5,
           termMonths: 120,
         },
@@ -847,7 +845,7 @@ describe("selectMortgagePageFromRows", () => {
     expect(page).toMatchObject({
       category: "btl",
       selectedAccountId: "b1",
-      loanAmount: 150000,
+      loanAmount: 150_000,
       interestRate: 5,
       remainingTerm: 10,
       isBtl: true,
@@ -888,7 +886,9 @@ describe("selectMortgagePageFromRows", () => {
 
 /** The comparison, failing the test when there is none. */
 const known = (change: RateChange | null): RateChange => {
-  if (!change) throw new Error("expected a rate change");
+  if (!change) {
+    throw new Error("expected a rate change");
+  }
   return change;
 };
 
@@ -902,7 +902,7 @@ describe("the rate change tool", () => {
   });
 
   const base = {
-    loanGbp: 120000,
+    loanGbp: 120_000,
     annualRatePct: 5,
     termYears: 10,
     deltaPct: 1,
@@ -939,7 +939,7 @@ describe("the rate change tool", () => {
       ...base,
       fixEnd: { date: "2027-11-30", monthsRemaining: 11, ended: false },
     });
-    expect(change?.balanceAtFixEndGbp).toBe(120000);
+    expect(change?.balanceAtFixEndGbp).toBe(120_000);
     expect(change?.fixEndDate).toBe("2027-11-30");
   });
 

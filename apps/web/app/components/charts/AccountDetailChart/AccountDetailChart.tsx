@@ -10,7 +10,8 @@ import {
   useTableFilter,
   useTableSort,
 } from "@repo/ui";
-import { type FC, useMemo } from "react";
+import { useMemo } from "react";
+import type { FC } from "react";
 import { ChartDataRow } from "~/components/charts/ChartDataRow";
 import { MonthLinePlot } from "~/components/charts/MonthLinePlot";
 import { changeSinceSentence, formatMonth, toLinePoints } from "~/features/snapshot/snapshotModel";
@@ -30,7 +31,7 @@ export interface AccountChartRow {
 }
 
 interface AccountDetailChartProps {
-  accountDetails: readonly AccountChartRow[];
+  accountDetails: ReadonlyArray<AccountChartRow>;
   /** Accessible name for the chart (for example "Mortgage balance history"). */
   title?: string;
 }
@@ -46,9 +47,15 @@ const monthKey = (r: AccountChartRow): string => `${r.year}-${String(r.month).pa
 
 /** How the figure was given, for the "Show data" table's Source column. */
 export const accountSourceLabel = (row: AccountChartRow): string => {
-  if (row.carried) return "Saved balance";
-  if (row.source === "calculated") return "Calculated";
-  if (row.source === "confirmed") return "Confirmed";
+  if (row.carried) {
+    return "Saved balance";
+  }
+  if (row.source === "calculated") {
+    return "Calculated";
+  }
+  if (row.source === "confirmed") {
+    return "Confirmed";
+  }
   return "Recorded";
 };
 
@@ -57,7 +64,7 @@ export const accountSourceLabel = (row: AccountChartRow): string => {
  * not recorded, one clause for the dashed end. Matches the net worth history summary.
  */
 export const accountChartSummary = (
-  rows: readonly AccountChartRow[],
+  rows: ReadonlyArray<AccountChartRow>,
   format: (value: number) => string,
 ): string => {
   const takeaway = changeSinceSentence(
@@ -82,7 +89,7 @@ const SOURCE_FILTER_OPTIONS = ["Recorded", "Confirmed", "Calculated", "Saved bal
  * filter narrows it to the months given one way (recorded, confirmed, calculated).
  */
 const AccountMonthTable: FC<{
-  rows: readonly AccountChartRow[];
+  rows: ReadonlyArray<AccountChartRow>;
   title: string;
   formatCurrency: (value: number) => string;
 }> = ({ rows, title, formatCurrency }) => {

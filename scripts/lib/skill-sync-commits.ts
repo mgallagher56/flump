@@ -14,29 +14,38 @@ const isWordChar = (c: string) =>
 
 /** A commit hash: a whole word of 7 to 40 lowercase hex characters, with a digit and a letter. */
 function isHash(word: string): boolean {
-  if (word.length < 7 || word.length > 40) return false;
+  if (word.length < 7 || word.length > 40) {
+    return false;
+  }
   let digit = false;
   let letter = false;
   for (const c of word) {
-    if (c >= "0" && c <= "9") digit = true;
-    else if (c >= "a" && c <= "f") letter = true;
-    else return false;
+    if (c >= "0" && c <= "9") {
+      digit = true;
+    } else if (c >= "a" && c <= "f") {
+      letter = true;
+    } else {
+      return false;
+    }
   }
   return digit && letter;
 }
 
 /** The words of a line, split by hand rather than with a pattern. */
-function words(text: string): string[] {
-  const out: string[] = [];
+function words(text: string): Array<string> {
+  const out: Array<string> = [];
   let current = "";
   for (const c of text) {
-    if (isWordChar(c)) current += c;
-    else if (current) {
+    if (isWordChar(c)) {
+      current += c;
+    } else if (current) {
       out.push(current);
       current = "";
     }
   }
-  if (current) out.push(current);
+  if (current) {
+    out.push(current);
+  }
   return out;
 }
 
@@ -45,9 +54,11 @@ export interface SyncHashHit {
   hash: string;
 }
 
-export function findSyncHashes(markdown: string): SyncHashHit[] {
+export function findSyncHashes(markdown: string): Array<SyncHashHit> {
   return markdown.split("\n").flatMap((text, i) => {
-    if (!isSyncLine(text)) return [];
+    if (!isSyncLine(text)) {
+      return [];
+    }
     const hash = words(text).find(isHash);
     return hash ? [{ line: i + 1, hash }] : [];
   });

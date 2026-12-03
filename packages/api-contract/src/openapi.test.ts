@@ -18,8 +18,8 @@ type Doc = {
       {
         operationId: string;
         requestBody?: unknown;
-        parameters?: { name: string; in: string }[];
-        security: unknown[];
+        parameters?: Array<{ name: string; in: string }>;
+        security: Array<unknown>;
       }
     >
   >;
@@ -36,7 +36,9 @@ describe("OpenAPI document", () => {
 
   it("converts path params and documents them", () => {
     const route = allRoutes.find((r) => r.path === "accounts/:id" && r.method === "GET");
-    if (!route) throw new Error("route missing");
+    if (!route) {
+      throw new Error("route missing");
+    }
     expect(openApiPath(route)).toBe("/v1/accounts/{id}");
     const op = doc.paths["/v1/accounts/{id}"]?.get;
     expect(op?.parameters).toEqual([
@@ -68,9 +70,13 @@ describe("OpenAPI status codes, errors, money and deprecation (BE-09)", () => {
   };
   const op = (id: string): Op => {
     const route = allRoutes.find((r) => r.id === id);
-    if (!route) throw new Error(`no route ${id}`);
+    if (!route) {
+      throw new Error(`no route ${id}`);
+    }
     const found = doc.paths[openApiPath(route)]?.[route.method.toLowerCase()];
-    if (!found) throw new Error(`no operation ${id}`);
+    if (!found) {
+      throw new Error(`no operation ${id}`);
+    }
     return found;
   };
   const successCodes = (o: Op) => Object.keys(o.responses).filter((c) => c.startsWith("2"));
@@ -101,10 +107,17 @@ describe("OpenAPI status codes, errors, money and deprecation (BE-09)", () => {
           $ref: ERROR_RESPONSE_REF,
         });
       }
-      if (route.params || route.query || route.body) expect(errorCodes).toContain("400");
-      if (route.auth !== "public") expect(errorCodes).toContain("401");
-      else expect(errorCodes).not.toContain("401");
-      if (route.params) expect(errorCodes).toContain("404");
+      if (route.params || route.query || route.body) {
+        expect(errorCodes).toContain("400");
+      }
+      if (route.auth !== "public") {
+        expect(errorCodes).toContain("401");
+      } else {
+        expect(errorCodes).not.toContain("401");
+      }
+      if (route.params) {
+        expect(errorCodes).toContain("404");
+      }
     }
     expect(Object.keys(op("app.health").responses)).not.toContain("429");
     expect(Object.keys(op("accounts.list").responses)).toContain("429");

@@ -63,9 +63,9 @@ export const normaliseEntryName = (name: string): string =>
   name
     .trim()
     .toLowerCase()
-    .replace(/\//g, " or ")
-    .replace(/&/g, " and ")
-    .replace(/\s+/g, " ")
+    .replaceAll("/", " or ")
+    .replaceAll("&", " and ")
+    .replaceAll(/\s+/g, " ")
     .trim();
 
 /** The category the linked housing row sits in. Every spending row in it is a payment row. */

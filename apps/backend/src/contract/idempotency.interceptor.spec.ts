@@ -73,12 +73,14 @@ describe("IdempotencyInterceptor", () => {
   });
 
   it("stores ETag and Location with the result, replays them, and sweeps the user's expired keys", async () => {
-    const queries: [string, unknown[]][] = [];
+    const queries: Array<[string, Array<unknown>]> = [];
     let stored: Record<string, unknown> | undefined;
     const dataSource = {
-      query: vi.fn(async (sql: string, params: unknown[]) => {
+      query: vi.fn(async (sql: string, params: Array<unknown>) => {
         queries.push([sql, params]);
-        if (sql.includes("INSERT")) return stored ? [] : [{ id: "row" }];
+        if (sql.includes("INSERT")) {
+          return stored ? [] : [{ id: "row" }];
+        }
         if (sql.includes("UPDATE")) {
           stored = {
             request_hash: requestHash({}),
@@ -88,7 +90,9 @@ describe("IdempotencyInterceptor", () => {
           };
           return [];
         }
-        if (sql.includes("SELECT")) return stored ? [stored] : [];
+        if (sql.includes("SELECT")) {
+          return stored ? [stored] : [];
+        }
         return [];
       }),
       transaction: async (fn: (m: unknown) => unknown) => fn(dataSource),
@@ -109,7 +113,7 @@ describe("IdempotencyInterceptor", () => {
     expect(stored?.response_headers).toEqual({ etag: '"2026-11-14T09:30:00.123Z"' });
 
     // The first DELETE of a claim sweeps every expired key of this user, not only this one.
-    const sweep = queries[0] as [string, unknown[]];
+    const sweep = queries[0] as [string, Array<unknown>];
     expect(sweep[0]).toMatch(
       /DELETE FROM "idempotency_keys"\s+WHERE "user_id" = \$1\s+AND \("created_at" </,
     );
@@ -156,9 +160,11 @@ const tableFake = (options: { failUpdate?: boolean } = {}) => {
         response_headers: Record<string, string> | null;
       }
     | undefined;
-  const query = vi.fn(async (sql: string, params: unknown[]) => {
+  const query = vi.fn(async (sql: string, params: Array<unknown>) => {
     if (sql.includes("INSERT")) {
-      if (row) return [];
+      if (row) {
+        return [];
+      }
       row = {
         request_hash: params[3] as string,
         status_code: null,
@@ -168,7 +174,9 @@ const tableFake = (options: { failUpdate?: boolean } = {}) => {
       return [{ id: "row" }];
     }
     if (sql.includes("UPDATE")) {
-      if (options.failUpdate) throw new Error("database unavailable");
+      if (options.failUpdate) {
+        throw new Error("database unavailable");
+      }
       if (row) {
         row = {
           ...row,
@@ -179,7 +187,9 @@ const tableFake = (options: { failUpdate?: boolean } = {}) => {
       }
       return [];
     }
-    if (sql.includes("SELECT")) return row ? [row] : [];
+    if (sql.includes("SELECT")) {
+      return row ? [row] : [];
+    }
     // The release DELETE frees a pending row; the claim's expiry sweep has nothing to expire here.
     if (sql.includes("DELETE") && !sql.includes("make_interval") && row?.status_code === null) {
       row = undefined;

@@ -22,9 +22,9 @@ describe("RunwayCalculator", () => {
   const mockAccounts = [
     { id: "acc-1", name: "Main Current", type: "Current", balance: 2000, currency: "GBP" },
     { id: "acc-2", name: "Emergency Fund", type: "Saving", balance: 8000, currency: "GBP" },
-    { id: "acc-3", name: "Vanguard S&S ISA", type: "Investment", balance: 15000, currency: "GBP" },
-    { id: "acc-4", name: "Workplace Pension", type: "Pension", balance: 50000, currency: "GBP" },
-    { id: "acc-5", name: "Home Mortgage", type: "Mortgage", balance: -200000, currency: "GBP" },
+    { id: "acc-3", name: "Vanguard S&S ISA", type: "Investment", balance: 15_000, currency: "GBP" },
+    { id: "acc-4", name: "Workplace Pension", type: "Pension", balance: 50_000, currency: "GBP" },
+    { id: "acc-5", name: "Home Mortgage", type: "Mortgage", balance: -200_000, currency: "GBP" },
   ];
 
   const mockEntries = [
@@ -109,7 +109,7 @@ describe("RunwayCalculator", () => {
           provenance: "derived",
           value: {
             months: 6.3,
-            liquidCash: 10000,
+            liquidCash: 10_000,
             monthlyEssentials: 1600,
             commitments: {
               essentialsExcludingDebt: 1500,

@@ -1,8 +1,10 @@
 import path from "node:path";
 import { createRequestHandler } from "@react-router/express";
 import compression from "compression";
-import express, { type Express } from "express";
-import { RouterContextProvider, type ServerBuild } from "react-router";
+import express from "express";
+import type { Express } from "express";
+import { RouterContextProvider } from "react-router";
+import type { ServerBuild } from "react-router";
 import { accessLog } from "./accessLog";
 import { noSourceMaps } from "./noSourceMaps";
 import { securityHeaders } from "./securityHeaders";

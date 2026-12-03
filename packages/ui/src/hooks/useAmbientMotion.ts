@@ -1,4 +1,5 @@
-import { type RefObject, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { RefObject } from "react";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 
 /**
@@ -34,7 +35,9 @@ export function useAmbientMotion(target: RefObject<Element | null>): boolean {
     } else {
       observer = new IntersectionObserver((entries) => {
         const last = entries[entries.length - 1];
-        if (last) setOnScreen(last.isIntersecting);
+        if (last) {
+          setOnScreen(last.isIntersecting);
+        }
       });
       observer.observe(element);
     }

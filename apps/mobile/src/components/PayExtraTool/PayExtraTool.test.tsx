@@ -2,7 +2,8 @@ import { compareAvalancheAndSnowball } from "@flump/finance-engine/debt";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { PayExtraTool, type PayExtraToolProps } from "./PayExtraTool";
+import { PayExtraTool } from "./PayExtraTool";
+import type { PayExtraToolProps } from "./PayExtraTool";
 import { OWNER_DEBTS, payExtraToolStates } from "./PayExtraTool.states";
 
 const draw = (props: PayExtraToolProps) =>

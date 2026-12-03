@@ -1,18 +1,17 @@
 import { dark, light } from "@flump/tokens/native";
 import { act, render, screen } from "@testing-library/react-native";
-import { Appearance, AppState, type AppStateStatus } from "react-native";
+import { Appearance, AppState } from "react-native";
+import type { AppStateStatus } from "react-native";
 import { Text } from "../../components/Text";
-import {
-  memoryThemePreferenceStore,
-  type ThemePreference,
-  type ThemePreferenceStore,
-} from "../../device/themePreference";
-import { type ThemeChoice, ThemeProvider, useTheme, useThemeChoice } from "./ThemeProvider";
+import { memoryThemePreferenceStore } from "../../device/themePreference";
+import type { ThemePreference, ThemePreferenceStore } from "../../device/themePreference";
+import { ThemeProvider, useTheme, useThemeChoice } from "./ThemeProvider";
+import type { ThemeChoice } from "./ThemeProvider";
 
 /** The system setting as React Native reports it, and the two ways the app hears it change. */
 let systemScheme: "light" | "dark" | null = "light";
-let appearanceListeners: ((p: { colorScheme: "light" | "dark" | null }) => void)[] = [];
-let appStateListeners: ((state: AppStateStatus) => void)[] = [];
+let appearanceListeners: Array<(p: { colorScheme: "light" | "dark" | null }) => void> = [];
+let appStateListeners: Array<(state: AppStateStatus) => void> = [];
 beforeEach(() => {
   systemScheme = "light";
   appearanceListeners = [];
@@ -47,7 +46,7 @@ function ChoiceProbe() {
 }
 
 /** The scheme of every render, the first frame first. */
-const frames: string[] = [];
+const frames: Array<string> = [];
 function FirstFrame() {
   frames.push(useTheme().scheme);
   return null;
@@ -86,7 +85,9 @@ describe("ThemeProvider", () => {
       </ThemeProvider>,
     );
     await act(async () => {
-      for (const listener of appearanceListeners) listener({ colorScheme: "dark" });
+      for (const listener of appearanceListeners) {
+        listener({ colorScheme: "dark" });
+      }
     });
     expect(screen.getByTestId("probe")).toHaveTextContent(canvasOf("dark"));
   });
@@ -101,13 +102,17 @@ describe("ThemeProvider", () => {
     // Switched to dark in the phone's settings while the app was in the background, unheard.
     systemScheme = "dark";
     await act(async () => {
-      for (const listener of appStateListeners) listener("active");
+      for (const listener of appStateListeners) {
+        listener("active");
+      }
     });
     expect(screen.getByTestId("probe")).toHaveTextContent(canvasOf("dark"));
     // Back to light from quick settings with the app open: heard, even though light was the
     // value the app last heard from that listener.
     await act(async () => {
-      for (const listener of appearanceListeners) listener({ colorScheme: "light" });
+      for (const listener of appearanceListeners) {
+        listener({ colorScheme: "light" });
+      }
     });
     expect(screen.getByTestId("probe")).toHaveTextContent(canvasOf("light"));
   });
@@ -163,9 +168,11 @@ describe("ThemeProvider", () => {
 
   describe("the stored choice (E12 S9)", () => {
     /** A store that records reads and writes. */
-    function recordingStore(initial: ThemePreference): ThemePreferenceStore & { writes: string[] } {
+    function recordingStore(
+      initial: ThemePreference,
+    ): ThemePreferenceStore & { writes: Array<string> } {
       const inner = memoryThemePreferenceStore(initial);
-      const writes: string[] = [];
+      const writes: Array<string> = [];
       return {
         writes,
         read: jest.fn(() => inner.read()),
@@ -225,13 +232,17 @@ describe("ThemeProvider", () => {
       );
       expect(screen.getByTestId("probe")).toHaveTextContent(canvasOf("light"));
       await act(async () => {
-        for (const listener of appearanceListeners) listener({ colorScheme: "dark" });
+        for (const listener of appearanceListeners) {
+          listener({ colorScheme: "dark" });
+        }
       });
       expect(screen.getByTestId("probe")).toHaveTextContent(canvasOf("light"));
       await act(async () => choice?.setPreference("system"));
       expect(screen.getByTestId("probe")).toHaveTextContent(canvasOf("dark"));
       await act(async () => {
-        for (const listener of appearanceListeners) listener({ colorScheme: "light" });
+        for (const listener of appearanceListeners) {
+          listener({ colorScheme: "light" });
+        }
       });
       expect(screen.getByTestId("probe")).toHaveTextContent(canvasOf("light"));
     });

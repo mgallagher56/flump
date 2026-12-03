@@ -9,7 +9,7 @@ import { createStyles } from "./NetWorthBasisLine.styles";
 
 export interface NetWorthBasisLineProps {
   /** What the net worth figure leaves out, from the engine (`NetWorthTotals.leftOut`). */
-  leftOut: readonly NetWorthLeftOut[];
+  leftOut: ReadonlyArray<NetWorthLeftOut>;
   /** Opens the app's net worth choices (Settings, Profile, E12 S9). */
   onChangeWhatCounts(): void;
   /**
@@ -45,7 +45,9 @@ export function NetWorthBasisLine({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const missingHome = leftOut.includes("homeValueMissing");
   const sentence = missingHome ? HOME.homeValueMissing : leftOutSentence(leftOut);
-  if (!sentence && !(alwaysShowLink && choicesAvailable)) return null;
+  if (!sentence && !(alwaysShowLink && choicesAvailable)) {
+    return null;
+  }
   return (
     <View style={styles.base} testID={testID}>
       {sentence ? (

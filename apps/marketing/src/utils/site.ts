@@ -44,7 +44,9 @@ export function signupCta(
   mode: SignupMode = SIGNUP_MODE,
   appUrl: string = getAppUrl(),
 ): SignupCta | null {
-  if (mode !== "open") return null;
+  if (mode !== "open") {
+    return null;
+  }
   return {
     href: `${appUrl}/signup`,
     label: "Get started",

@@ -27,7 +27,9 @@ export const meta: MetaFunction = () => [{ title: "Invites | Flump" }];
  */
 export const loader = async (args: LoaderFunctionArgs) => {
   const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
-  if (!accessToken) throwRouteError(new BackendError("unauthorised", "/beta/admin"));
+  if (!accessToken) {
+    throwRouteError(new BackendError("unauthorised", "/beta/admin"));
+  }
   try {
     const [invites, members] = await Promise.all([
       backendFetch("/beta/admin/invites", {
@@ -54,7 +56,9 @@ export type InvitesActionData =
 
 export const action = async (args: ActionFunctionArgs) => {
   const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
-  if (!accessToken) throwRouteError(new BackendError("unauthorised", "/beta/admin"));
+  if (!accessToken) {
+    throwRouteError(new BackendError("unauthorised", "/beta/admin"));
+  }
   const form = await args.request.formData();
   const intent = form.get("intent");
   try {

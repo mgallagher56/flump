@@ -19,7 +19,7 @@ import { selectConsumerDebtTotal, selectNetWorth } from "./picture/selectors/por
 import { PortfolioSnapshot } from "./portfolio.js";
 
 type Row = Record<string, unknown>;
-const snap = (accounts: Row[]) => new PortfolioSnapshot(accounts as never, []);
+const snap = (accounts: Array<Row>) => new PortfolioSnapshot(accounts as never, []);
 const TODAY = new Date("2026-11-27T12:00:00Z");
 
 const CARD = { id: "card", name: "Card", type: "Credit Card", balance: 1800 };
@@ -32,7 +32,7 @@ const current = (balance: number, extra: Row = {}) => ({
 });
 
 /** Home's second card on web (the picture's figure) and on mobile (from the rows). */
-function ownedCards(accounts: Row[]) {
+function ownedCards(accounts: Array<Row>) {
   const picture = buildFinancialPicture(
     financialPictureInputFromRows({
       profile: null,

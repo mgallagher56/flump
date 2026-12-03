@@ -10,7 +10,9 @@ let trackingPointer = false;
  * so focus can still be returned to it.
  */
 const trackPointerTarget = () => {
-  if (trackingPointer || typeof document === "undefined") return;
+  if (trackingPointer || typeof document === "undefined") {
+    return;
+  }
   trackingPointer = true;
   const record = (event: Event) => {
     lastPointerTarget = event.target;
@@ -21,10 +23,14 @@ const trackPointerTarget = () => {
 
 const resolveOpener = (): HTMLElement | null => {
   const active = document.activeElement;
-  if (active instanceof HTMLElement && active !== document.body) return active;
+  if (active instanceof HTMLElement && active !== document.body) {
+    return active;
+  }
   if (lastPointerTarget instanceof Element) {
     const el = lastPointerTarget.closest<HTMLElement>(FOCUSABLE);
-    if (el?.isConnected) return el;
+    if (el?.isConnected) {
+      return el;
+    }
   }
   return null;
 };
@@ -37,24 +43,36 @@ const resolveOpener = (): HTMLElement | null => {
  */
 export const focusWithoutJump = (element: HTMLElement) => {
   element.focus({ preventScroll: true });
-  if (typeof window === "undefined" || typeof element.scrollIntoView !== "function") return;
+  if (typeof window === "undefined" || typeof element.scrollIntoView !== "function") {
+    return;
+  }
   const box = element.getBoundingClientRect();
   // Not laid out (hidden, or a test DOM): there is nothing to scroll to.
-  if (box.width === 0 && box.height === 0) return;
+  if (box.width === 0 && box.height === 0) {
+    return;
+  }
   const height = window.innerHeight || document.documentElement.clientHeight;
   const width = window.innerWidth || document.documentElement.clientWidth;
   const inView = box.top >= 0 && box.left >= 0 && box.bottom <= height && box.right <= width;
-  if (!inView) element.scrollIntoView({ block: "nearest", inline: "nearest" });
+  if (!inView) {
+    element.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
 };
 
 /** Opener is gone (for example it unmounted): land on the main landmark rather than `body`. */
 const focusMainLandmark = () => {
   const main = document.querySelector<HTMLElement>("main");
-  if (!main) return;
+  if (!main) {
+    return;
+  }
   const hadTabIndex = main.hasAttribute("tabindex");
-  if (!hadTabIndex) main.setAttribute("tabindex", "-1");
+  if (!hadTabIndex) {
+    main.setAttribute("tabindex", "-1");
+  }
   main.focus({ preventScroll: true });
-  if (!hadTabIndex) main.removeAttribute("tabindex");
+  if (!hadTabIndex) {
+    main.removeAttribute("tabindex");
+  }
 };
 
 /**
@@ -76,7 +94,9 @@ export const useDialogFocusReturn = (returnFocusTo?: () => HTMLElement | null) =
       // Only restore when focus has nowhere better to be (body), so a late close can never
       // steal focus from something the user has already moved to.
       const active = document.activeElement;
-      if (active && active !== document.body) return;
+      if (active && active !== document.body) {
+        return;
+      }
       event.preventDefault();
       if (target?.isConnected) {
         focusWithoutJump(target);
@@ -84,8 +104,11 @@ export const useDialogFocusReturn = (returnFocusTo?: () => HTMLElement | null) =
       }
       // Opened with nothing focused (for example from a URL): the page names its own control.
       const fallback = returnFocusTo?.();
-      if (fallback?.isConnected) focusWithoutJump(fallback);
-      else if (target) focusMainLandmark();
+      if (fallback?.isConnected) {
+        focusWithoutJump(fallback);
+      } else if (target) {
+        focusMainLandmark();
+      }
     },
   };
 };

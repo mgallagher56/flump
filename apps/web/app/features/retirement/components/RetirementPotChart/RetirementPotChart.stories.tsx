@@ -13,8 +13,8 @@ const meta: Meta<typeof RetirementPotChart> = {
 export default meta;
 type Story = StoryObj<typeof RetirementPotChart>;
 
-const points: RetirementAccumulationPoint[] = Array.from({ length: 23 }, (_, y) => {
-  const paidIn = 95_000 + y * 7_800;
+const points: Array<RetirementAccumulationPoint> = Array.from({ length: 23 }, (_, y) => {
+  const paidIn = 95_000 + y * 7800;
   return {
     age: 42 + y,
     yearIndex: y,
@@ -34,7 +34,9 @@ export const Default: Story = {
     const figures = canvas.getAllByRole("figure", { name: "Pot each year" });
     await expect(figures.length).toBeGreaterThan(0);
     const toggles = canvas.getAllByRole("button", { name: /Show data/ });
-    if (toggles[0]) await userEvent.click(toggles[0]);
+    if (toggles[0]) {
+      await userEvent.click(toggles[0]);
+    }
     const tables = canvas.getAllByRole("table");
     await expect(within(tables[0] as HTMLElement).getByText("42")).toBeTruthy();
   },

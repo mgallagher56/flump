@@ -6,7 +6,7 @@
 const FAKE_THEN_REAL =
   /PATH:\s*`[^`]*\$\{[^}]+\}:(?:\$\{process\.env\.PATH|\/usr\/|\/bin\b|\/opt\/|\/sbin\b)/g;
 
-export function findFakeThenRealPaths(source: string): number[] {
+export function findFakeThenRealPaths(source: string): Array<number> {
   return [...source.matchAll(FAKE_THEN_REAL)].map(
     (m) => source.slice(0, m.index).split("\n").length,
   );

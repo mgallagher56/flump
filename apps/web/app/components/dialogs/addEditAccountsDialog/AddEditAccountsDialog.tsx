@@ -1,8 +1,5 @@
 import {
   ACCOUNT_FORM_TYPES,
-  type AccountFormPrefill,
-  type AccountFormState,
-  type AccountOwnership,
   accountFieldSet,
   accountFormFromSaved,
   accountFormNeedsPlan,
@@ -14,9 +11,14 @@ import {
   MORTGAGE_REPAYMENT_OPTIONS,
   mortgageLinkChoices,
   newAccountForm,
-  type SavedAccountForForm,
   STUDENT_LOAN_PLAN_OPTIONS,
   typeChangeFlipsSign,
+} from "@flump/finance-engine";
+import type {
+  AccountFormPrefill,
+  AccountFormState,
+  AccountOwnership,
+  SavedAccountForForm,
 } from "@flump/finance-engine";
 import {
   Button,
@@ -34,10 +36,12 @@ import {
   WholeNumberInput,
 } from "@repo/ui";
 import { Pencil } from "lucide-react";
-import { type FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { useFetcher, useLoaderData } from "react-router";
-import { type AccountType, AccountTypeEnum, isLiabilityType } from "~/containers/accounts/utils";
+import { AccountTypeEnum, isLiabilityType } from "~/containers/accounts/utils";
+import type { AccountType } from "~/containers/accounts/utils";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList";
 import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
@@ -72,7 +76,9 @@ const HOME_VALUE_NOTE_ID = "account-home-value-note";
  * `getRandomValues`, which works in any context.
  */
 const newRequestId = (): string => {
-  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  if (typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 };
@@ -153,7 +159,8 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
   openRequestKey = 0,
   partnerMode = false,
 }) => {
-  const { accounts = [] }: { accounts?: AccountOption[] } = useLoaderData<typeof loader>() ?? {};
+  const { accounts = [] }: { accounts?: Array<AccountOption> } =
+    useLoaderData<typeof loader>() ?? {};
   const { t } = useTranslation();
   const fetcher = useFetcher();
   const [modalOpen, setModalOpen] = useState(defaultOpen);
@@ -194,7 +201,9 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
   // `notice`: the dialog closes, since what saved is kept, and the notice shows.
   const handleSaved = useCallback(() => {
     const notice = (fetcher.data as { notice?: unknown } | undefined)?.notice;
-    if (typeof notice === "string" && notice !== "") toastApi?.toast({ title: notice });
+    if (typeof notice === "string" && notice !== "") {
+      toastApi?.toast({ title: notice });
+    }
     handleCloseModal();
   }, [fetcher.data, toastApi, handleCloseModal]);
 
@@ -344,7 +353,9 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
   }, [accountId, fetcher, deleteOutcome.begin]);
 
   const cancelDelete = useCallback(() => {
-    if (deleteOutcome.pending) return;
+    if (deleteOutcome.pending) {
+      return;
+    }
     setConfirmDeleteOpen(false);
     dismissDelete();
   }, [deleteOutcome.pending, dismissDelete]);
@@ -460,10 +471,15 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
           confirming ? `Delete ${deleteName}?` : t(isEditAccount ? "editAccount" : "addAccount")
         }
         onOpenChange={(open) => {
-          if (open) return;
+          if (open) {
+            return;
+          }
           // Escape or Close on the question goes back to the form; on the form it closes.
-          if (confirming) cancelDelete();
-          else handleDismiss();
+          if (confirming) {
+            cancelDelete();
+          } else {
+            handleDismiss();
+          }
         }}
       >
         {confirming ? (

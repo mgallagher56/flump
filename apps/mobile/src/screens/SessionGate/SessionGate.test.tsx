@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
-import { Alert, type AlertButton, Platform } from "react-native";
+import { Alert, Platform } from "react-native";
+import type { AlertButton } from "react-native";
 import type { Session } from "../../auth/session";
 import type { SessionState } from "../../auth/sessionMachine";
 import { SessionProvider } from "../../auth/SessionProvider";
@@ -55,7 +56,9 @@ function fakeSession(initial: SessionState) {
   };
   const set = (next: SessionState) => {
     state = next;
-    for (const l of listeners) l(state);
+    for (const l of listeners) {
+      l(state);
+    }
   };
   return { session: session as unknown as Session & typeof session, set };
 }
@@ -87,9 +90,11 @@ async function gate(app: ReturnType<typeof fakeSession> | null) {
 
 /** The platform alert's answer: presses the named button of the last alert shown. */
 function answerAlert(alert: jest.SpyInstance, label: string) {
-  const buttons = (alert.mock.calls.at(-1)?.[2] ?? []) as AlertButton[];
+  const buttons = (alert.mock.calls.at(-1)?.[2] ?? []) as Array<AlertButton>;
   const button = buttons.find((b) => b.text === label);
-  if (!button) throw new Error(`No ${label} button in the alert`);
+  if (!button) {
+    throw new Error(`No ${label} button in the alert`);
+  }
   button.onPress?.();
 }
 
@@ -181,8 +186,11 @@ describe("SessionGate", () => {
     [{ status: "termsRequired" }, null],
   ])("%j: the signed-in shell shows only while signed in (%s)", async (state, shell) => {
     await gate(fakeSession(state));
-    if (shell === null) expect(screen.queryByTestId("shell")).toBeNull();
-    else expect(screen.getByTestId("shell")).toHaveTextContent(shell);
+    if (shell === null) {
+      expect(screen.queryByTestId("shell")).toBeNull();
+    } else {
+      expect(screen.getByTestId("shell")).toHaveTextContent(shell);
+    }
   });
 
   it("an ended session takes the shell away and shows the session-ended screen", async () => {

@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { SavedFiguresFrame } from "../../components/SavedFiguresFrame";
 import { useShownOnline } from "../../features/offline/useShownOnline";
 import { useShell } from "../../navigation/shell";
@@ -34,13 +35,19 @@ export function OfflineReading({
   // is read.
   const shownOnline = useShownOnline(shell.offline);
   useEffect(() => {
-    if (!showing) return;
+    if (!showing) {
+      return;
+    }
     const timer = setInterval(() => setTick((n) => n + 1), AGE_REFRESH_MS);
     return () => clearInterval(timer);
   }, [showing]);
   if (shell.offline && !shell.saved) {
-    if (!shell.restoringSaved) return <Offline onRetry={shell.retry} onSignOut={shell.signOut} />;
-    if (!shownOnline) return <Loading />;
+    if (!shell.restoringSaved) {
+      return <Offline onRetry={shell.retry} onSignOut={shell.signOut} />;
+    }
+    if (!shownOnline) {
+      return <Loading />;
+    }
   }
   return (
     <SavedFiguresFrame

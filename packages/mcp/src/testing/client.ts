@@ -4,12 +4,10 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { VerifiedToken } from "../auth/token-verifier.js";
 import { createFlumpMcpServer } from "../server.js";
 import type { McpAuditEvent } from "../types.js";
-import { createFakeImports, type FakeImports } from "./fake-imports.js";
-import {
-  createFakeProvider,
-  type FakeProvider,
-  type FakeProviderOptions,
-} from "./fake-provider.js";
+import { createFakeImports } from "./fake-imports.js";
+import type { FakeImports } from "./fake-imports.js";
+import { createFakeProvider } from "./fake-provider.js";
+import type { FakeProvider, FakeProviderOptions } from "./fake-provider.js";
 
 export const TEST_TOKEN: VerifiedToken = {
   userId: "user_test",
@@ -24,7 +22,7 @@ export interface TestHarness {
   /** The staging double the write tools call. */
   imports: FakeImports;
   /** Every audit event the server emitted. */
-  auditEvents: McpAuditEvent[];
+  auditEvents: Array<McpAuditEvent>;
   /** Calls a tool and returns the parsed JSON of its first text block. */
   callJson(name: string, args?: Record<string, unknown>): Promise<unknown>;
   /** Calls a tool and returns the raw text of its first text block. */
@@ -46,7 +44,7 @@ export async function connectTestClient(
 ): Promise<TestHarness> {
   const provider = createFakeProvider(data, options);
   const imports = options.imports ?? createFakeImports();
-  const auditEvents: McpAuditEvent[] = [];
+  const auditEvents: Array<McpAuditEvent> = [];
   const server = createFlumpMcpServer({
     token: options.token ?? TEST_TOKEN,
     dataProvider: provider,
@@ -82,20 +80,28 @@ export async function connectTestClient(
 
 /** Collects every number and string value in a JSON tree. */
 function walk(value: unknown, out: Array<number | string>): void {
-  if (typeof value === "number" || typeof value === "string") out.push(value);
-  else if (Array.isArray(value)) for (const v of value) walk(v, out);
-  else if (value && typeof value === "object") for (const v of Object.values(value)) walk(v, out);
+  if (typeof value === "number" || typeof value === "string") {
+    out.push(value);
+  } else if (Array.isArray(value)) {
+    for (const v of value) {
+      walk(v, out);
+    }
+  } else if (value && typeof value === "object") {
+    for (const v of Object.values(value)) {
+      walk(v, out);
+    }
+  }
 }
 
 /** Default values the tools substitute silently when the user's data is missing. */
 const KNOWN_DEFAULTS: ReadonlyArray<number | string> = [
-  45000,
+  45_000,
   5000,
-  15000,
+  15_000,
   19.9,
   0.72,
-  350000,
-  220000,
+  350_000,
+  220_000,
   4.5,
   240,
   "PLAN_2",
@@ -110,7 +116,7 @@ export function detectDefaultLeaks(output: unknown): Array<number | string> {
   const values: Array<number | string> = [];
   walk(output, values);
   const norm = (v: number | string) =>
-    typeof v === "string" ? v.toLowerCase().replace(/_/g, "") : v;
+    typeof v === "string" ? v.toLowerCase().replaceAll("_", "") : v;
   const seen = values.map(norm);
   return KNOWN_DEFAULTS.filter((d) => seen.includes(norm(d)));
 }

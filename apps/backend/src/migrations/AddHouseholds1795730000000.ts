@@ -78,7 +78,9 @@ export class AddHouseholds1795730000000 implements MigrationInterface {
                  OR EXISTS (SELECT 1 FROM "household_members")
                  OR EXISTS (SELECT 1 FROM "household_invitations")) AS "found"`,
       );
-      if (rows[0]?.found) throw new Error(HOUSEHOLD_DOWN_REFUSAL);
+      if (rows[0]?.found) {
+        throw new Error(HOUSEHOLD_DOWN_REFUSAL);
+      }
     }
     await queryRunner.query(`DROP TABLE IF EXISTS "household_members"`);
     await queryRunner.query(`DROP TABLE IF EXISTS "households"`);

@@ -8,13 +8,12 @@ import { ProjectionNotice } from "../ProjectionNotice/ProjectionNotice";
 import { TaxRatesStatusBanner } from "../TaxRatesStatusBanner/TaxRatesStatusBanner";
 import {
   ASSUMPTION_COPY,
-  type AssumptionCode,
   asAtTaxYear,
   DELTA_PANEL_COPY,
   DELTA_TABLE_ROWS,
-  type DeltaComponentKey,
   pensionPreviewSentence,
 } from "./copy";
+import type { AssumptionCode, DeltaComponentKey } from "./copy";
 import {
   deltaPanelAssumptions,
   deltaPanelAssumptionsList,
@@ -43,7 +42,7 @@ export interface TakeHomeDeltaPanelProps {
   /** Tax year the calendar is in, for the fallback banner. */
   calendarYear: string;
   isUnverifiedEstimate: boolean;
-  assumptions: readonly { code: string; unverified: boolean }[];
+  assumptions: ReadonlyArray<{ code: string; unverified: boolean }>;
   /** "An extra £X a year into your pension…" line. */
   pensionPreview?: { contribution: number; takeHomeChange: number; reachesPension: number };
   headingLevel?: "h2" | "h3" | "h4";

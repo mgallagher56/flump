@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { Banner, InlineAlert, type InlineAlertTone } from "./InlineAlert";
+import { Banner, InlineAlert } from "./InlineAlert";
+import type { InlineAlertTone } from "./InlineAlert";
 
 describe("InlineAlert", () => {
   it("uses role=alert for errors", () => {

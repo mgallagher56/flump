@@ -152,7 +152,7 @@ describe("useThemePreference", () => {
 
   test("first render uses the server default, then syncs the stored preference", () => {
     localStorage.setItem("flump-theme", "light");
-    const themes: string[] = [];
+    const themes: Array<string> = [];
     const { result } = renderHook(() => {
       const value = useTheme();
       themes.push(value.theme);

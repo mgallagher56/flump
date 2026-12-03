@@ -1,6 +1,7 @@
 import { dark, light, radii } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
-import { StyleSheet, type TextStyle, type ViewStyle } from "react-native";
+import { StyleSheet } from "react-native";
+import type { TextStyle, ViewStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { StatusBadge } from "./StatusBadge";

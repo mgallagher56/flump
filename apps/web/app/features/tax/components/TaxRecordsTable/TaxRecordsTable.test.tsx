@@ -102,9 +102,13 @@ describe("TaxRecordsTable", () => {
     const user = userEvent.setup();
     const { onEdit } = setup();
     const laptopRow = screen.getByRole("button", { name: "Laptop" }).closest("tr");
-    if (!laptopRow) throw new Error("no row");
+    if (!laptopRow) {
+      throw new Error("no row");
+    }
     const amountCell = within(laptopRow).getAllByRole("cell")[3];
-    if (!amountCell) throw new Error("no amount cell");
+    if (!amountCell) {
+      throw new Error("no amount cell");
+    }
     await user.click(amountCell);
     expect(onEdit).toHaveBeenCalledTimes(1);
     expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ id: "r4" }));

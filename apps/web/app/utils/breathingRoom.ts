@@ -5,11 +5,11 @@
  */
 
 import {
-  type BreathingRoomWording,
   describeBreathingRoom as describeWording,
   formatBreathingRoomFigure,
   breathingRoomPhrase as phrase,
 } from "@flump/finance-engine";
+import type { BreathingRoomWording } from "@flump/finance-engine";
 
 export const BREATHING_ROOM_LABEL = "Breathing room";
 export const BREATHING_ROOM_DESCRIPTION = "How long your savings would cover the essentials.";

@@ -24,7 +24,7 @@ import {
 type Leaf = { path: string; value: Record<string, string> };
 
 /** Flatten a textStyles tree into `display`, `heading.xl`, ... leaves. */
-function textStyleLeaves(node: Record<string, any>, trail: string[] = []): Leaf[] {
+function textStyleLeaves(node: Record<string, any>, trail: Array<string> = []): Array<Leaf> {
   return Object.entries(node).flatMap(([key, child]) =>
     "value" in child
       ? [{ path: [...trail, key].join("."), value: child.value as Record<string, string> }]
@@ -64,13 +64,17 @@ describe("E15 textStyles", () => {
   it("every numeric style carries tabular-nums", () => {
     const numeric = leaves.filter((l) => l.path.startsWith("numeric."));
     expect(numeric).toHaveLength(7);
-    for (const l of numeric) expect(l.value.fontVariantNumeric, l.path).toBe("tabular-nums");
+    for (const l of numeric) {
+      expect(l.value.fontVariantNumeric, l.path).toBe("tabular-nums");
+    }
   });
 
   it("keeps a 12px floor and 1.2 to 1.6 line heights, the page title's approved 1.15 aside", () => {
     for (const l of leaves) {
       const size = l.value.fontSize;
-      if (!size.startsWith("clamp(")) expect(remOf(size), l.path).toBeGreaterThanOrEqual(0.75);
+      if (!size.startsWith("clamp(")) {
+        expect(remOf(size), l.path).toBeGreaterThanOrEqual(0.75);
+      }
       const lh = Number(l.value.lineHeight);
       // The page title (W1 spec 4, approved with the look on 2 Dec 2026): 1.15 at 32 to 48px.
       expect(lh, l.path).toBeGreaterThanOrEqual(l.path === "pageTitle" ? 1.15 : 1.2);
@@ -99,7 +103,9 @@ describe("E15 textStyles", () => {
 
 describe("E16 type scale (PR 1, plan 4.2)", () => {
   it("every textStyle and fontWeights token stays at or below 700", () => {
-    for (const l of leaves) expect(Number(l.value.fontWeight), l.path).toBeLessThanOrEqual(700);
+    for (const l of leaves) {
+      expect(Number(l.value.fontWeight), l.path).toBeLessThanOrEqual(700);
+    }
     for (const [key, t] of Object.entries(fontWeights)) {
       expect(Number(t.value), key).toBeLessThanOrEqual(700);
     }
@@ -108,7 +114,9 @@ describe("E16 type scale (PR 1, plan 4.2)", () => {
   it("no textStyle sets uppercase or caps tracking (sentence case, P7.3)", () => {
     for (const l of leaves) {
       expect(l.value, l.path).not.toHaveProperty("textTransform");
-      if (l.path.startsWith("label.")) expect(l.value, l.path).not.toHaveProperty("letterSpacing");
+      if (l.path.startsWith("label.")) {
+        expect(l.value, l.path).not.toHaveProperty("letterSpacing");
+      }
     }
   });
 
@@ -139,7 +147,7 @@ describe("E15 font roles come from one place", () => {
 });
 
 /** The W1 medium depth set has its own rules (below), from the approved prototype. */
-const isMediumDepth = (key: string) => (MEDIUM_DEPTH_KEYS as readonly string[]).includes(key);
+const isMediumDepth = (key: string) => (MEDIUM_DEPTH_KEYS as ReadonlyArray<string>).includes(key);
 
 describe("E15 elevation", () => {
   it("every elevation shadow, and every semantic shadow, defines base and _dark", () => {
@@ -188,7 +196,9 @@ describe("E15 elevation", () => {
 
   it("every dark elevation key (except focus and the medium depth set) has the 1px hairline ring", () => {
     for (const [key, token] of Object.entries(elevationShadows)) {
-      if (key === "focus" || isMediumDepth(key)) continue;
+      if (key === "focus" || isMediumDepth(key)) {
+        continue;
+      }
       expect((token.value as Record<string, string>)._dark, key).toContain(
         "0 0 0 1px rgba(255, 255, 255",
       );
@@ -197,7 +207,9 @@ describe("E15 elevation", () => {
 
   it("dark elevation is a hairline highlight, not a heavy black shadow", () => {
     for (const [key, token] of Object.entries(elevationShadows)) {
-      if (key === "focus" || isMediumDepth(key)) continue;
+      if (key === "focus" || isMediumDepth(key)) {
+        continue;
+      }
       const dark = (token.value as Record<string, string>)._dark;
       expect(dark, key).toContain("inset 0 1px 0 rgba(255, 255, 255");
       for (const m of dark.matchAll(/rgba\(0, 0, 0, ([\d.]+)\)/g)) {
@@ -283,7 +295,9 @@ describe("W1 medium depth (app redesign 2.1 to 2.11)", () => {
           m.slice(1, 4).join(","),
         );
         const allowed = theme === "light" ? ["15,42,42", "255,255,255"] : ["0,0,0", "255,255,255"];
-        for (const ink of inks) expect(allowed, `${key} ${theme} ${ink}`).toContain(ink);
+        for (const ink of inks) {
+          expect(allowed, `${key} ${theme} ${ink}`).toContain(ink);
+        }
         // A white layer is always a lit edge drawn inside the element, never a glow around it.
         for (const m of value.matchAll(/(?:^|, )(inset )?[^,(]*rgba\(255, 255, 255/g)) {
           expect(m[1], `${key} ${theme} white layer is inset`).toBe("inset ");
@@ -299,7 +313,7 @@ describe("E15 radii (round 5, tied to density)", () => {
   const pair = (k: keyof typeof sem) => sem[k].value as { base: string; _compact: string };
 
   it("every semantic radius has a compact value no larger than its comfortable base", () => {
-    for (const k of Object.keys(sem) as (keyof typeof sem)[]) {
+    for (const k of Object.keys(sem) as Array<keyof typeof sem>) {
       expect(px(pair(k)._compact), k).toBeLessThanOrEqual(px(pair(k).base));
     }
   });
@@ -342,7 +356,9 @@ describe("E15 radii (round 5, tied to density)", () => {
 
 describe("E15 motion", () => {
   it("durations and easings are plain strings (reduced-motion handling is the consumer's)", () => {
-    for (const d of Object.values(durations)) expect(typeof d.value).toBe("string");
+    for (const d of Object.values(durations)) {
+      expect(typeof d.value).toBe("string");
+    }
     expect(Object.fromEntries(Object.entries(durations).map(([k, v]) => [k, v.value]))).toEqual({
       instant: "0ms",
       fast: "120ms",
@@ -356,7 +372,9 @@ describe("E15 motion", () => {
       scene: "900ms",
       drift: "16000ms",
     });
-    for (const e of Object.values(easings)) expect(e.value).toMatch(/^cubic-bezier\(/);
+    for (const e of Object.values(easings)) {
+      expect(e.value).toMatch(/^cubic-bezier\(/);
+    }
     expect(Object.keys(easings).sort()).toEqual(["drift", "enter", "exit", "settle", "standard"]);
   });
 
@@ -414,11 +432,15 @@ describe("E15 layout", () => {
       "skipLink",
     ] as const;
     // every key preset-panda defines must be overridden so none leaks through with a stale value
-    for (const key of order) expect(zIndex, key).toHaveProperty(key);
+    for (const key of order) {
+      expect(zIndex, key).toHaveProperty(key);
+    }
     expect(Object.keys(zIndex).sort()).toEqual([...order].sort());
     const values = order.map((k) => Number(zIndex[k].value));
     expect(values).toEqual([-1, 0, 5, 10, 20, 25, 30, 40, 50, 55, 60, 65, 70]);
-    for (let i = 1; i < values.length; i++) expect(values[i]).toBeGreaterThan(values[i - 1]);
+    for (let i = 1; i < values.length; i++) {
+      expect(values[i]).toBeGreaterThan(values[i - 1]);
+    }
   });
 
   it("E16 P13 page template: 1200px content, 16/24/40 gutters, 20/32 top, 36 section gap (E17 5A)", () => {

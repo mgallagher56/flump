@@ -14,19 +14,21 @@ import {
   useTableFilter,
   useTableSort,
 } from "@repo/ui";
-import { type FC, type ReactNode, useId } from "react";
+import { useId } from "react";
+import type { FC, ReactNode } from "react";
 import { formatMonth } from "~/features/snapshot/snapshotModel";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { FLAGGED_HELP, replaceLabel, rowStatusLabel } from "../../importCopy";
-import { groupByMonth, type PreviewAccount, type PreviewRow } from "../../importModel";
+import { groupByMonth } from "../../importModel";
+import type { PreviewAccount, PreviewRow } from "../../importModel";
 import { flaggedList, heading, note, section, tableCard } from "./ImportDiffTable.styles";
 
 /** Tables longer than this go inside a CollapsibleDrawer (AGENTS.md section 3). */
 export const MAX_OPEN_ROWS = 8;
 
 export interface ImportDiffTableProps {
-  accounts: readonly PreviewAccount[];
-  rows: readonly PreviewRow[];
+  accounts: ReadonlyArray<PreviewAccount>;
+  rows: ReadonlyArray<PreviewRow>;
   /** Keys of flagged rows the user has ticked to replace. */
   ticked: ReadonlySet<string>;
   onToggle: (key: string, checked: boolean) => void;

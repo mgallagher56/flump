@@ -172,7 +172,7 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
 };
 
 /** Routes allowed to carry no AuthGuard. Anything else without one fails the meta-test. */
-export const UNGUARDED_ALLOWLIST: readonly string[] = [
+export const UNGUARDED_ALLOWLIST: ReadonlyArray<string> = [
   "GET /",
   "GET /health",
   "GET /health/ready",

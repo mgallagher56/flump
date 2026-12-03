@@ -44,7 +44,7 @@ describe("HomeMoreDetail", () => {
     const create = vi.fn();
     const kit = { gsap: { timeline: vi.fn(() => tl), set }, ScrollTrigger: { create } };
     moreDetailMoment(kit as unknown as GsapKit, list);
-    const [targets] = set.mock.calls[0] as unknown as [Element[]];
+    const [targets] = set.mock.calls[0] as unknown as [Array<Element>];
     const items = within(list).getAllByRole("listitem");
     expect(targets.length).toBe(4);
     expect(targets.every((card, i) => card.parentElement === items[i])).toBe(true);

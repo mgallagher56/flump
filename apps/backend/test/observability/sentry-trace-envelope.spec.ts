@@ -1,4 +1,5 @@
-import { Controller, Get, type INestApplication, Logger, type LoggerService } from "@nestjs/common";
+import { Controller, Get, Logger } from "@nestjs/common";
+import type { INestApplication, LoggerService } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import * as Sentry from "@sentry/node";
 import request from "supertest";
@@ -21,7 +22,7 @@ Get(":id")(
   Object.getOwnPropertyDescriptor(TraceController.prototype, "get") as PropertyDescriptor,
 );
 
-async function runTrace(env: Record<string, string>): Promise<string[]> {
+async function runTrace(env: Record<string, string>): Promise<Array<string>> {
   const { envelopes, sink, port } = await startSink();
   const previousLogger = (Logger as unknown as { staticInstanceRef?: LoggerService })
     .staticInstanceRef;
@@ -42,7 +43,9 @@ async function runTrace(env: Record<string, string>): Promise<string[]> {
     return envelopes;
   } finally {
     await app?.close();
-    if (previousLogger) Logger.overrideLogger(previousLogger);
+    if (previousLogger) {
+      Logger.overrideLogger(previousLogger);
+    }
     await Sentry.close(2000);
     registerReporter(undefined);
     await new Promise<void>((resolve) => sink.close(() => resolve()));
@@ -56,7 +59,9 @@ describe("Sentry request trace envelope (real SDK, local sink)", () => {
     expect(body).toContain('"type":"transaction"');
     expect(body).toContain('"transaction":"GET /trace/:id"');
     expect(body).toContain('"request_id":"req-trace-0001"');
-    for (const sentinel of Object.values(SENTINELS)) expect(body).not.toContain(sentinel);
+    for (const sentinel of Object.values(SENTINELS)) {
+      expect(body).not.toContain(sentinel);
+    }
     expect(body).not.toContain('"request"');
   });
 

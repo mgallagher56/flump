@@ -17,7 +17,9 @@ import {
  */
 export default async function globalTeardown(): Promise<void> {
   const fragments = readFragments();
-  if (fragments.length === 0) return;
+  if (fragments.length === 0) {
+    return;
+  }
   const previous = readBaseline();
   const next = mergeBaseline(previous, fragments, new Set(VISUAL_ROUTES.map((r) => r.name)));
   const text = serializeBaseline(next);
@@ -41,7 +43,9 @@ export default async function globalTeardown(): Promise<void> {
   );
   if (improvements.length) {
     console.log(`[a11y] ${improvements.length} improvement(s) on the baseline:`);
-    for (const line of improvements) console.log(`  IMPROVED ${line}`);
+    for (const line of improvements) {
+      console.log(`  IMPROVED ${line}`);
+    }
     console.log(`[a11y] Lock them in: ${UPDATE_HINT}`);
   }
   console.log(`[a11y] generated baseline: ${GENERATED_BASELINE_PATH}`);

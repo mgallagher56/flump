@@ -28,7 +28,6 @@ import {
 } from "../../packages/tokens/src/motion";
 import {
   breakpoints,
-  type ColorKey,
   dark,
   durations,
   easings,
@@ -36,11 +35,11 @@ import {
   light,
   textStyles as nativeTextStyles,
   radii,
-  type ShadowKey,
   sizes,
   spacing,
   zIndex,
 } from "../../packages/tokens/src/native.generated";
+import type { ColorKey, ShadowKey } from "../../packages/tokens/src/native.generated";
 import {
   fontFamilies,
   fonts,
@@ -77,7 +76,9 @@ function resolveFontPath(pkg: string, file: string): string {
     resolve(REPO_ROOT, "node_modules", pkg, "files", file),
   ];
   for (const candidate of candidates) {
-    if (existsSync(candidate)) return candidate;
+    if (existsSync(candidate)) {
+      return candidate;
+    }
   }
   throw new Error(`Missing font file ${file} in ${pkg}`);
 }
@@ -334,9 +335,9 @@ export function loadBrandTokens(): BrandTokens {
 
 export function toCssIdent(path: string): string {
   return path
-    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
+    .replaceAll(/([a-z0-9])([A-Z])/g, "$1-$2")
+    .replaceAll(/[^a-zA-Z0-9]+/g, "-")
+    .replaceAll(/^-|-$/g, "")
     .toLowerCase();
 }
 
@@ -350,9 +351,9 @@ export function shadowVar(key: ShadowKey): string {
 
 export function escapeHtml(text: string): string {
   return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
 }

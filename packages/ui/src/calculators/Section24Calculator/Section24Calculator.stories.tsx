@@ -37,7 +37,7 @@ const play: Story["play"] = async ({ canvasElement, args }) => {
 
   await userEvent.click(canvas.getByRole("button", { name: /Continue to sign up/ }));
   await expect(args.onSaveAndContinue).toHaveBeenCalledWith(
-    expect.objectContaining({ annualIncome: 60000 }),
+    expect.objectContaining({ annualIncome: 60_000 }),
   );
 };
 
@@ -93,8 +93,8 @@ export const SmallRent: Story = {
 export const CarriedForward: Story = {
   args: {
     initialRentalIncome: 18_000,
-    initialAllowableExpenses: 2_000,
-    initialMortgageInterest: 5_000,
+    initialAllowableExpenses: 2000,
+    initialMortgageInterest: 5000,
     initialOtherIncome: 0,
   },
   play: async ({ canvasElement }) => {

@@ -32,17 +32,25 @@ const FINGERPRINT_SQL = resolve(HERE, "restore-fingerprint.sql");
 const env: Record<string, string | undefined> = process.env;
 
 function major(cmd: string): number {
-  if (!Bun.which(cmd)) return 0;
+  if (!Bun.which(cmd)) {
+    return 0;
+  }
   const out = Bun.spawnSync([cmd, "--version"]).stdout.toString();
   return Number(out.match(/(\d+)/)?.[1] ?? 0);
 }
 
-function missingTools(): string[] {
-  const missing: string[] = [];
+function missingTools(): Array<string> {
+  const missing: Array<string> = [];
   for (const tool of ["pg_dump", "pg_restore", "psql"]) {
-    if (major(tool) < 18) missing.push(`${tool} >= 18`);
+    if (major(tool) < 18) {
+      missing.push(`${tool} >= 18`);
+    }
   }
-  for (const tool of ["age", "age-keygen"]) if (!Bun.which(tool)) missing.push(tool);
+  for (const tool of ["age", "age-keygen"]) {
+    if (!Bun.which(tool)) {
+      missing.push(tool);
+    }
+  }
   return missing;
 }
 
@@ -68,7 +76,7 @@ interface Proc {
   stderr: string;
 }
 
-function spawn(argv: string[], extraEnv: Record<string, string>): Proc {
+function spawn(argv: Array<string>, extraEnv: Record<string, string>): Proc {
   const proc = Bun.spawnSync(argv, {
     env: { ...process.env, DATABASE_URL: "", ...extraEnv },
     stdout: "pipe",
@@ -81,7 +89,7 @@ function spawn(argv: string[], extraEnv: Record<string, string>): Proc {
   };
 }
 
-function psql(url: string, file: string, vars: string[] = []): Proc {
+function psql(url: string, file: string, vars: Array<string> = []): Proc {
   return spawn(["psql", url, "-X", ...vars.flatMap((v) => ["-v", v]), "-f", file], {});
 }
 
@@ -109,7 +117,7 @@ describe.skipIf(!ENABLED)("backup and restore roundtrip (real Postgres)", () => 
     BACKUP_DESTINATION: `file://${dest}`,
     BACKUP_AGE_IDENTITY_FILE: identityFile,
   });
-  const restore = (args: string[], identityFile?: string) =>
+  const restore = (args: Array<string>, identityFile?: string) =>
     spawn(["bun", RESTORE, ...args, "--label", "roundtrip"], restoreEnv(identityFile));
 
   async function setComment(client: Client, comment: string | null) {

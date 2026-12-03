@@ -12,14 +12,8 @@ import {
   toNumber,
   toSize,
 } from "../scripts/native-theme.js";
-import {
-  BOTH,
-  KNOWN_FAILURES,
-  PASSING_PAIRS,
-  pairContrast,
-  pairLabel,
-  type Theme,
-} from "./contrast.js";
+import { BOTH, KNOWN_FAILURES, PASSING_PAIRS, pairContrast, pairLabel } from "./contrast.js";
+import type { Theme } from "./contrast.js";
 import { colors, semanticTokens, textStyles } from "./index.js";
 import * as native from "./native.generated.js";
 
@@ -75,7 +69,9 @@ describe("native.generated.ts", () => {
       for (const [key, value] of Object.entries(theme.colors)) {
         expect(value, key).toMatch(/^(#[0-9a-f]{6}|rgba\(\d+, \d+, \d+, [\d.]+\))$/i);
       }
-      for (const value of Object.values(theme.shadows)) expect(value).not.toContain("{");
+      for (const value of Object.values(theme.shadows)) {
+        expect(value).not.toContain("{");
+      }
       for (const [key, gradient] of Object.entries(theme.gradients)) {
         for (const stop of gradient.stops) {
           expect(stop.color, key).toMatch(/^(#[0-9a-f]{6}|rgba\(\d+, \d+, \d+, [\d.]+\))$/i);
@@ -206,7 +202,7 @@ describe("native.generated.ts", () => {
     expect(native.durations).toEqual({
       base: 200,
       draw: 600,
-      drift: 16000,
+      drift: 16_000,
       fast: 120,
       instant: 0,
       loop: 800,
@@ -274,7 +270,9 @@ describe("generator helpers reject what they cannot translate", () => {
 const nativeColor = (path: string, theme: Theme): string => {
   const key = path.replace(/\.DEFAULT$/, "");
   const value = themes[theme].colors[key as native.ColorKey];
-  if (value === undefined) throw new Error(`No native colour for ${path}`);
+  if (value === undefined) {
+    throw new Error(`No native colour for ${path}`);
+  }
   return value;
 };
 
@@ -288,7 +286,9 @@ describe("contrast matrix on the generated native theme", () => {
   });
 
   it.each(KNOWN_FAILURES.length ? KNOWN_FAILURES : [null])("known failure %#", (row) => {
-    if (!row) return;
+    if (!row) {
+      return;
+    }
     const worst = Math.min(...row.pair.themes.map((t) => pairContrast(row.pair, t, nativeColor)));
     expect(worst, row.finding).toBeLessThan(row.pair.min);
   });
@@ -296,6 +296,8 @@ describe("contrast matrix on the generated native theme", () => {
   it("resolves the same pairs on both outputs for both themes", () => {
     expect(PASSING_PAIRS.length).toBeGreaterThan(100);
     expect(() => nativeColor("surface.nope", "light")).toThrow(/No native colour/);
-    for (const theme of BOTH) expect(nativeColor("surface.DEFAULT", theme)).toBeTruthy();
+    for (const theme of BOTH) {
+      expect(nativeColor("surface.DEFAULT", theme)).toBeTruthy();
+    }
   });
 });

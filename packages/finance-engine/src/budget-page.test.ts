@@ -2,7 +2,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "./ai-context-pack.js";
 import {
-  type BudgetPageEntry,
   breathingRoomFixedReason,
   budgetCategoryEntries,
   budgetEntryShownMonthly,
@@ -23,6 +22,7 @@ import {
   selectBudgetPageFromRows,
   selectRunwayIllustration,
 } from "./budget-page.js";
+import type { BudgetPageEntry } from "./budget-page.js";
 import { figureKnown, figureRefused, figureUnknown } from "./picture/figure.js";
 import type { MonthsOfCover } from "./picture/selectors/months-of-cover.js";
 
@@ -66,7 +66,7 @@ const LINKED_PAY = {
 };
 
 const EMPLOYEE = {
-  annualSalary: 36000,
+  annualSalary: 36_000,
   employmentType: "employed",
   taxRegion: "ENGLAND",
   studentLoanPlans: [],
@@ -75,10 +75,10 @@ const EMPLOYEE = {
 };
 
 function page(
-  budgetEntries: Record<string, unknown>[],
+  budgetEntries: Array<Record<string, unknown>>,
   extra: {
     profile?: Record<string, unknown>;
-    accounts?: Record<string, unknown>[];
+    accounts?: Array<Record<string, unknown>>;
     today?: Date;
   } = {},
 ) {
@@ -623,8 +623,8 @@ describe("the breathing room illustration", () => {
   const accounts = [
     { id: "cur", name: "Current", type: "Current", balance: 2000 },
     { id: "sav", name: "Saver", type: "Saving", balance: 8000 },
-    { id: "isa", name: "Stocks ISA", type: "Investment", balance: 15000 },
-    { id: "pen", name: "Pension", type: "Pension", balance: 50000 },
+    { id: "isa", name: "Stocks ISA", type: "Investment", balance: 15_000 },
+    { id: "pen", name: "Pension", type: "Pension", balance: 50_000 },
   ];
   const rent = row({ id: "rent", category: "housing", amount: 1000, isEssential: true });
   const food = row({ id: "food", category: "expenses", amount: 500, isEssential: true });
@@ -654,7 +654,7 @@ describe("the breathing room illustration", () => {
     expect(setup.poolAccounts.map((p) => [p.account.id, p.balance])).toEqual([
       ["cur", 2000],
       ["sav", 8000],
-      ["isa", 15000],
+      ["isa", 15_000],
     ]);
     expect(setup.defaultAccounts).toEqual({ cur: true, sav: true, isa: false });
     // The linked pay line stops with the income, so only the side income is offered, off.
@@ -663,10 +663,10 @@ describe("the breathing room illustration", () => {
     expect(setup.expenses.map((e) => e.entry.id)).toEqual(["rent", "food", "out", "car"]);
     expect(setup.defaultExpenses).toEqual({ rent: true, food: true, out: false, car: true });
     expect(runwayIllustration(setup)).toEqual({
-      totalPool: 10000,
+      totalPool: 10_000,
       totalKeptIncome: 0,
       totalSelectedExpenses: 1750,
-      pool: 10000,
+      pool: 10_000,
       monthlyBurn: 1750,
       months: 5.7,
       isModified: false,
@@ -675,23 +675,23 @@ describe("the breathing room illustration", () => {
 
   it.each([
     // 10,000 + 5,000 = 15,000; 15,000 / 1,750 = 8.571..., 8.6.
-    [{ severanceLump: 5000 }, 15000, 1750, 8.6],
+    [{ severanceLump: 5000 }, 15_000, 1750, 8.6],
     // Held at 100,000: 110,000 / 1,750 = 62.857..., 62.9.
-    [{ severanceLump: 250000 }, 110000, 1750, 62.9],
+    [{ severanceLump: 250_000 }, 110_000, 1750, 62.9],
     // A negative sum is held at 0.
-    [{ severanceLump: -500 }, 10000, 1750, 5.7],
+    [{ severanceLump: -500 }, 10_000, 1750, 5.7],
     // 1,750 - 250 = 1,500; 10,000 / 1,500 = 6.666..., 6.7.
-    [{ extraMonthlyCut: 250 }, 10000, 1500, 6.7],
+    [{ extraMonthlyCut: 250 }, 10_000, 1500, 6.7],
     // A negative cut is held at 0.
-    [{ extraMonthlyCut: -100 }, 10000, 1750, 5.7],
+    [{ extraMonthlyCut: -100 }, 10_000, 1750, 5.7],
     // A cut past the essentials: nothing to pay, so no figure.
-    [{ extraMonthlyCut: 2000 }, 10000, 0, null],
+    [{ extraMonthlyCut: 2000 }, 10_000, 0, null],
     // Investments on: 10,000 + 15,000 = 25,000; 25,000 / 1,750 = 14.285..., 14.3.
-    [{ includedAccounts: { isa: true } }, 25000, 1750, 14.3],
+    [{ includedAccounts: { isa: true } }, 25_000, 1750, 14.3],
     // Savings off: 10,000 - 8,000 = 2,000; 2,000 / 1,750 = 1.142..., 1.1.
     [{ includedAccounts: { sav: false } }, 2000, 1750, 1.1],
     // Side income kept: 1,750 - 400 = 1,350; 10,000 / 1,350 = 7.407..., 7.4.
-    [{ keptIncome: { side: true } }, 10000, 1350, 7.4],
+    [{ keptIncome: { side: true } }, 10_000, 1350, 7.4],
   ])("%o gives a pool of %d, %d a month, %s months", (inputs, pool, burn, months) => {
     const result = selectRunwayIllustration({
       baseline: saved,
@@ -735,7 +735,7 @@ describe("the breathing room illustration", () => {
     });
     expect(result.saved).toBeNull();
     expect(result.debtNotInBudget).toBe(0);
-    expect([result.pool, result.monthlyBurn, result.months]).toEqual([12000, 1300, 9.2]);
+    expect([result.pool, result.monthlyBurn, result.months]).toEqual([12_000, 1300, 9.2]);
     // Nothing essential: nothing to pay, no figure; the pool is the default 10,000.
     const none = selectRunwayIllustration({
       baseline: unknown,
@@ -743,7 +743,7 @@ describe("the breathing room illustration", () => {
       accounts,
       details: [],
     });
-    expect([none.pool, none.monthlyBurn, none.months]).toEqual([10000, 0, null]);
+    expect([none.pool, none.monthlyBurn, none.months]).toEqual([10_000, 0, null]);
   });
 
   it("names the debt minimums the saved figure counts beyond the budget's debt rows", () => {
@@ -798,9 +798,9 @@ describe("the breathing room illustration", () => {
     expect([
       clampRunwayLump(-1),
       clampRunwayLump(0),
-      clampRunwayLump(100000),
-      clampRunwayLump(100001),
-    ]).toEqual([0, 0, 100000, 100000]);
+      clampRunwayLump(100_000),
+      clampRunwayLump(100_001),
+    ]).toEqual([0, 0, 100_000, 100_000]);
     expect([clampRunwayCut(-0.01), clampRunwayCut(0), clampRunwayCut(250)]).toEqual([0, 0, 250]);
   });
 });

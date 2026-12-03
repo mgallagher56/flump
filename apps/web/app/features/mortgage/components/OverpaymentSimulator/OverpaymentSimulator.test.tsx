@@ -8,7 +8,7 @@ import {
 } from "./OverpaymentSimulator";
 
 const props = {
-  loanAmount: 200000,
+  loanAmount: 200_000,
   interestRate: 4,
   remainingTerm: 25,
   overpayment: 200,
@@ -37,7 +37,7 @@ describe("<OverpaymentSimulator />", () => {
       getByText(
         /^Less interest in total \(estimate\): ~£[\d,]+\. Assumes the rate stays at 4% for the whole term\.$/,
       ).textContent ?? "";
-    const digits = (note.match(/~£([\d,]+)/)?.[1] ?? "").replace(/\D/g, "");
+    const digits = (note.match(/~£([\d,]+)/)?.[1] ?? "").replaceAll(/\D/g, "");
     expect(digits.length <= 3 || /^\d{3}0+$/.test(digits)).toBe(true);
     expect(container.querySelectorAll("#overpayment-outcome dt")).toHaveLength(1);
     // The payment summary under the slider is gone: it repeated the figure beside the outcome.
@@ -160,7 +160,7 @@ describe("<OverpaymentSimulator />", () => {
 
   test("names only the figures that are missing", () => {
     // Every figure present: no list of missing figures to name.
-    expect(overpayEmptyPrompt(150000, 4.5, 20)).toBe(
+    expect(overpayEmptyPrompt(150_000, 4.5, 20)).toBe(
       "Check your starting figures to see what overpaying would change.",
     );
     expect(overpayEmptyPrompt(0, 5, 20)).toBe(

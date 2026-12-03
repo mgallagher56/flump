@@ -1,10 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import {
-  EntryOwnershipField,
-  type EntryOwnershipFieldProps,
-  jointShareLabel,
-} from "./EntryOwnershipField";
+import { EntryOwnershipField, jointShareLabel } from "./EntryOwnershipField";
+import type { EntryOwnershipFieldProps } from "./EntryOwnershipField";
 
 const setup = (over: Partial<EntryOwnershipFieldProps> = {}) => {
   const props: EntryOwnershipFieldProps = {

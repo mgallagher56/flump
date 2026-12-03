@@ -6,13 +6,8 @@ import { EnvValidationError } from "../src/config/env.schema";
 import { AuditEvent } from "../src/entities/audit-event.entity";
 import { BudgetEntry } from "../src/entities/budget-entry.entity";
 import { resolveDbTestMode } from "../src/testing/dbTestMode";
-import {
-  type AuthzHarness,
-  bootAuthzHarness,
-  type HttpMethod,
-  USER_A,
-  USER_B,
-} from "./authz/support";
+import { bootAuthzHarness, USER_A, USER_B } from "./authz/support";
+import type { AuthzHarness, HttpMethod } from "./authz/support";
 
 // Migrations run on boot; see test/authz/support.ts.
 vi.mock("../src/config/typeorm.options", async (importOriginal) =>
@@ -70,17 +65,17 @@ const BUCKET_KEY = /^rl1:[0-9a-f]{32}$/;
 describe.skipIf(dbMode === "skip")("production-shaped environment (real Postgres)", () => {
   let h: AuthzHarness;
   const savedEnv = { ...process.env };
-  const statuses: string[] = [];
+  const statuses: Array<string> = [];
 
   const call = async (method: HttpMethod, path: string, body?: object) => {
     const res = await h.call(method, path, h.tokens.a, body);
     statuses.push(`${res.status} ${method.toUpperCase()} ${path}`);
     return res;
   };
-  const bucketKeys = async (): Promise<string[]> =>
-    ((await h.dataSource.query(`SELECT key FROM rate_limit_buckets`)) as { key: string }[]).map(
-      (row) => row.key,
-    );
+  const bucketKeys = async (): Promise<Array<string>> =>
+    (
+      (await h.dataSource.query(`SELECT key FROM rate_limit_buckets`)) as Array<{ key: string }>
+    ).map((row) => row.key);
   const budgetRows = () => h.dataSource.getRepository(BudgetEntry).countBy({ userId: USER_A });
 
   beforeAll(async () => {
@@ -91,7 +86,9 @@ describe.skipIf(dbMode === "skip")("production-shaped environment (real Postgres
     await h?.close();
     // close() restores the environment; also restore it if boot itself failed.
     for (const name of Object.keys(process.env)) {
-      if (!(name in savedEnv)) delete process.env[name];
+      if (!(name in savedEnv)) {
+        delete process.env[name];
+      }
     }
     Object.assign(process.env, savedEnv);
   });
@@ -120,7 +117,9 @@ describe.skipIf(dbMode === "skip")("production-shaped environment (real Postgres
     expect(error.message).toBe(`Invalid environment: ${name} is required in production`);
     for (const other of SEC_A_REQUIRED) {
       const value = process.env[other];
-      if (value) expect(error.message).not.toContain(value);
+      if (value) {
+        expect(error.message).not.toContain(value);
+      }
     }
   });
 
@@ -224,7 +223,9 @@ describe.skipIf(dbMode === "skip")("production-shaped environment (real Postgres
       // A new bucket under the per-process root (the configured key's bucket for this user and
       // class already exists, so a new row means a different root was used).
       expect(added.length).toBeGreaterThan(0);
-      for (const key of added) expect(key).toMatch(BUCKET_KEY);
+      for (const key of added) {
+        expect(key).toMatch(BUCKET_KEY);
+      }
       const keyedRefErrors = errors.mock.calls.filter((args) =>
         String(args[0]).includes("MCP_AUDIT_HMAC_KEY"),
       );
@@ -271,7 +272,9 @@ describe.skipIf(dbMode === "skip")(
     afterAll(async () => {
       await h?.close();
       for (const name of Object.keys(process.env)) {
-        if (!(name in savedEnv)) delete process.env[name];
+        if (!(name in savedEnv)) {
+          delete process.env[name];
+        }
       }
       Object.assign(process.env, savedEnv);
     });

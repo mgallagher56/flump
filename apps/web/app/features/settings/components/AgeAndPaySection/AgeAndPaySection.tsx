@@ -9,7 +9,6 @@ import {
   CurrencyInput,
   controlProps,
   FormField,
-  type FormFieldControlState,
   PageSection,
   PercentInput,
   Select,
@@ -17,22 +16,25 @@ import {
   useOptionalToast,
   WholeNumberInput,
 } from "@repo/ui";
+import type { FormFieldControlState } from "@repo/ui";
 import { CalendarDays } from "lucide-react";
-import { type FC, type FocusEvent, type KeyboardEvent, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import type { FC, FocusEvent, KeyboardEvent } from "react";
 import { Link, useInRouterContext } from "react-router";
 import {
   CONTRIBUTION_UNIT_ITEMS,
   CONTRIBUTION_UNIT_LABEL,
-  type ContributionUnit,
   contributionMonthlyHint,
   contributionPercentHint,
   NO_SALARY_FOR_MONTHLY,
   NOT_SET,
   savedPensionRate,
 } from "~/features/pension/contribution";
+import type { ContributionUnit } from "~/features/pension/contribution";
 import { fieldGrid, sectionCard, statusText } from "~/features/settings/settings.styles";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
-import { type UserProfile, type UserProfileUpdate, useUserProfile } from "~/hooks/useUserProfile";
+import { useUserProfile } from "~/hooks/useUserProfile";
+import type { UserProfile, UserProfileUpdate } from "~/hooks/useUserProfile";
 import {
   ageAndPayAnchor,
   numericField,
@@ -65,8 +67,12 @@ export const ukCalendarYear = (now: Date = new Date()): number =>
 /** The year typed, or null for an empty field, or "invalid" for anything else. */
 export const parseBirthYear = (text: string, currentYear: number): number | null | "invalid" => {
   const trimmed = text.trim();
-  if (trimmed === "") return null;
-  if (!/^\d{4}$/.test(trimmed)) return "invalid";
+  if (trimmed === "") {
+    return null;
+  }
+  if (!/^\d{4}$/.test(trimmed)) {
+    return "invalid";
+  }
   const year = Number(trimmed);
   return year >= EARLIEST_BIRTH_YEAR && year <= currentYear ? year : "invalid";
 };
@@ -145,8 +151,12 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
         employer: "pensionEmployerPercent" in patch ? undefined : typed.employer,
       }));
     }
-    if ("birthYear" in patch) setYearText(patch.birthYear?.toString() ?? "");
-    if ("employmentType" in patch) setEmploymentType(patch.employmentType ?? null);
+    if ("birthYear" in patch) {
+      setYearText(patch.birthYear?.toString() ?? "");
+    }
+    if ("employmentType" in patch) {
+      setEmploymentType(patch.employmentType ?? null);
+    }
     if ("annualSalary" in patch) {
       setSalary(patch.annualSalary ?? null);
       draft.current.salary = patch.annualSalary ?? null;
@@ -166,7 +176,7 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
    * ends (Enter then leaving the field) is not repeated. On failure only this change goes back.
    */
   const saveFields = async (patch: Partial<AgeAndPayValues>) => {
-    const keys = Object.keys(patch) as (keyof AgeAndPayValues)[];
+    const keys = Object.keys(patch) as Array<keyof AgeAndPayValues>;
     const previous = Object.fromEntries(
       keys.map((key) => [key, saved.current[key]]),
     ) as Partial<AgeAndPayValues>;
@@ -192,18 +202,24 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
       return;
     }
     setYearError(null);
-    if (parsed === saved.current.birthYear) return;
+    if (parsed === saved.current.birthYear) {
+      return;
+    }
     void saveFields({ birthYear: parsed });
   };
 
   const commitSalary = () => {
     const value = draft.current.salary;
-    if (value === saved.current.annualSalary) return;
+    if (value === saved.current.annualSalary) {
+      return;
+    }
     void saveFields({ annualSalary: value });
   };
 
   const commitEmploymentType = (value: EmploymentType | null) => {
-    if (value === saved.current.employmentType) return;
+    if (value === saved.current.employmentType) {
+      return;
+    }
     void saveFields({ employmentType: value });
   };
 
@@ -230,12 +246,16 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
   /** Moving between the two rate fields is not leaving them: the pair saves once focus goes. */
   const leavePension = (event: FocusEvent<HTMLInputElement>) => {
     const next = event.relatedTarget as HTMLElement | null;
-    if (next && PENSION_FIELD_IDS.includes(next.id)) return;
+    if (next && PENSION_FIELD_IDS.includes(next.id)) {
+      return;
+    }
     commitPension();
   };
 
   const onEnter = (commit: () => void) => (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") commit();
+    if (event.key === "Enter") {
+      commit();
+    }
   };
 
   const typedYear = parseBirthYear(yearText, currentYear);
@@ -251,7 +271,9 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
   const unit: ContributionUnit = canUseMonthly ? unitChoice : "percent";
   const monthlyShown = (key: "employee" | "employer", percent: number | null) => {
     const typed = typedMonthly[key];
-    if (typed !== undefined) return typed;
+    if (typed !== undefined) {
+      return typed;
+    }
     const monthly = contributionMonthlyFromPercent(percent, basis);
     return monthly === null ? null : Math.round(monthly * 100) / 100;
   };
@@ -261,8 +283,12 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
   };
   /** The other form beside the one being entered, or "Not set" while the rate is not answered. */
   const contributionHint = (notSet: boolean, percent: number | null) => {
-    if (notSet) return NOT_SET;
-    if (unit === "monthly") return contributionPercentHint(percent);
+    if (notSet) {
+      return NOT_SET;
+    }
+    if (unit === "monthly") {
+      return contributionPercentHint(percent);
+    }
     return contributionMonthlyHint(contributionMonthlyFromPercent(percent, basis), formatPounds);
   };
 
@@ -338,7 +364,9 @@ export const AgeAndPaySection: FC<AgeAndPaySectionProps> = ({ profile, onSave, n
                 onBlur={commitYear}
                 onValueChange={(year) => {
                   setYearText(year === null ? "" : String(year));
-                  if (yearError) setYearError(null);
+                  if (yearError) {
+                    setYearError(null);
+                  }
                 }}
                 onKeyDown={onEnter(commitYear)}
               />

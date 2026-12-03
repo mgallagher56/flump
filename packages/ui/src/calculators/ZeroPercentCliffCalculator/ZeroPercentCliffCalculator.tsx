@@ -1,8 +1,5 @@
-import {
-  calculateZeroPercentCliff,
-  type OnboardingSeedPayload,
-  persistOnboardingSeed,
-} from "@flump/finance-engine";
+import { calculateZeroPercentCliff, persistOnboardingSeed } from "@flump/finance-engine";
+import type { OnboardingSeedPayload } from "@flump/finance-engine";
 import { ArrowRight } from "lucide-react";
 import type { FC } from "react";
 import { useMemo, useState } from "react";
@@ -133,7 +130,9 @@ export const ZeroPercentCliffCalculator: FC<ZeroPercentCliffCalculatorProps> = (
       inferredModules: ["accounts", "debt", "budget"],
       timestamp: Date.now(),
     };
-    if (persistSeed) persistOnboardingSeed(payload);
+    if (persistSeed) {
+      persistOnboardingSeed(payload);
+    }
     if (onSaveAndContinue) {
       onSaveAndContinue(payload);
     } else if (typeof window !== "undefined") {

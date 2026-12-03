@@ -5,7 +5,7 @@ import { glassOrb, orbDot } from "./GlassOrb.styles";
 /** The four orb colours (STYLE-GUIDE 2.7): set A sky and teal, set B violet and rose. */
 export type OrbTone = "sky" | "teal" | "violet" | "rose";
 
-export const ORB_TONES: readonly OrbTone[] = ["sky", "violet", "teal", "rose"];
+export const ORB_TONES: ReadonlyArray<OrbTone> = ["sky", "violet", "teal", "rose"];
 
 export interface GlassOrbProps {
   tone: OrbTone;

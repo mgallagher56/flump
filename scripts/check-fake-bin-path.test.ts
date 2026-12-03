@@ -87,7 +87,9 @@ describe("one isolatedPath for Bun and Node", () => {
       const [plain, folder, exec, later] = ["plain", "folder", "exec", "later"].map((d) =>
         join(dir, d),
       );
-      for (const d of [plain, folder, exec, later]) mkdirSync(d);
+      for (const d of [plain, folder, exec, later]) {
+        mkdirSync(d);
+      }
       writeFileSync(join(plain, "tool"), "not executable");
       mkdirSync(join(folder, "tool"));
       for (const d of [exec, later]) {

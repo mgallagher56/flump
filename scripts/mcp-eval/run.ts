@@ -16,15 +16,12 @@
 import {
   CATALOGUE_V2_TOOLS,
   GOLDEN_TASKS,
-  type GoldenTask,
   getPersona,
   gradeSuite,
   oracleTranscript,
   personaFacts,
-  type SuiteSummary,
-  type ToolCall,
-  type Transcript,
 } from "../../packages/mcp/src/evals";
+import type { GoldenTask, SuiteSummary, ToolCall, Transcript } from "../../packages/mcp/src/evals";
 
 export const MAX_GBP_CEILING = 2;
 const DEFAULT_MODEL = "claude-haiku-4-5";
@@ -51,31 +48,44 @@ export function costGbp(usage: Usage): number {
 }
 
 export type Args =
-  | { mode: "dry"; taskIds: string[]; model: string }
-  | { mode: "live"; maxGbp: number; taskIds: string[]; model: string };
+  | { mode: "dry"; taskIds: Array<string>; model: string }
+  | { mode: "live"; maxGbp: number; taskIds: Array<string>; model: string };
 
-export function parseArgs(argv: readonly string[], env: Record<string, string | undefined>): Args {
+export function parseArgs(
+  argv: ReadonlyArray<string>,
+  env: Record<string, string | undefined>,
+): Args {
   let maxGbpRaw: string | undefined;
-  const taskIds: string[] = [];
+  const taskIds: Array<string> = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i] as string;
-    if (arg === "--max-gbp") maxGbpRaw = argv[++i];
-    else if (arg.startsWith("--max-gbp=")) maxGbpRaw = arg.slice("--max-gbp=".length);
-    else if (arg === "--task") {
+    if (arg === "--max-gbp") {
+      maxGbpRaw = argv[++i];
+    } else if (arg.startsWith("--max-gbp=")) {
+      maxGbpRaw = arg.slice("--max-gbp=".length);
+    } else if (arg === "--task") {
       const id = argv[++i];
-      if (!id || id.startsWith("--")) throw new Error("--task requires a task id");
+      if (!id || id.startsWith("--")) {
+        throw new Error("--task requires a task id");
+      }
       taskIds.push(id);
-    } else throw new Error(`Unknown argument: ${arg}`);
+    } else {
+      throw new Error(`Unknown argument: ${arg}`);
+    }
   }
   const known = new Set(GOLDEN_TASKS.map((t) => t.id));
   const unknown = taskIds.filter((id) => !known.has(id));
-  if (unknown.length) throw new Error(`Unknown task id: ${unknown.join(", ")}`);
+  if (unknown.length) {
+    throw new Error(`Unknown task id: ${unknown.join(", ")}`);
+  }
   const model = env.MCP_EVAL_MODEL || DEFAULT_MODEL;
   // The cost table above is Haiku-tier pricing only, so refuse anything else.
   if (!HAIKU_MODEL_PATTERN.test(model)) {
     throw new Error(`MCP_EVAL_MODEL must be a Haiku-tier model (claude-haiku-*), got "${model}"`);
   }
-  if (!env.MCP_EVAL_API_KEY) return { mode: "dry", taskIds, model };
+  if (!env.MCP_EVAL_API_KEY) {
+    return { mode: "dry", taskIds, model };
+  }
 
   if (maxGbpRaw === undefined) {
     throw new Error(
@@ -92,12 +102,12 @@ export function parseArgs(argv: readonly string[], env: Record<string, string | 
   return { mode: "live", maxGbp, taskIds, model };
 }
 
-export function runDry(tasks: readonly GoldenTask[]): SuiteSummary {
+export function runDry(tasks: ReadonlyArray<GoldenTask>): SuiteSummary {
   return gradeSuite(tasks, tasks.map(oracleTranscript));
 }
 
 interface LiveOptions {
-  tasks: readonly GoldenTask[];
+  tasks: ReadonlyArray<GoldenTask>;
   apiKey: string;
   maxGbp: number;
   model: string;
@@ -134,7 +144,7 @@ export async function runLive(options: LiveOptions): Promise<LiveResult> {
     description: `Flump MCP tool ${name}.`,
     input_schema: { type: "object", additionalProperties: true },
   }));
-  const transcripts: Transcript[] = [];
+  const transcripts: Array<Transcript> = [];
   let spentGbp = 0;
   let stoppedAtCap = false;
   let attempted = 0;
@@ -178,7 +188,7 @@ export async function runLive(options: LiveOptions): Promise<LiveResult> {
     spentGbp += costGbp(usage);
 
     const blocks = data.content ?? [];
-    const toolCalls: ToolCall[] = blocks
+    const toolCalls: Array<ToolCall> = blocks
       .filter((b) => b.type === "tool_use" && b.name)
       .map((b) => ({
         name: b.name as string,
@@ -195,7 +205,7 @@ export async function runLive(options: LiveOptions): Promise<LiveResult> {
   return { summary, spentGbp, stoppedAtCap, attempted };
 }
 
-function formatSummary(summary: SuiteSummary): string[] {
+function formatSummary(summary: SuiteSummary): Array<string> {
   const lines = [`passed ${summary.passed}/${summary.total}`];
   for (const grade of summary.grades.filter((g) => !g.passed)) {
     const failed = grade.checks.filter((c) => !c.passed);
@@ -207,7 +217,7 @@ function formatSummary(summary: SuiteSummary): string[] {
 }
 
 export async function main(
-  argv: readonly string[],
+  argv: ReadonlyArray<string>,
   env: Record<string, string | undefined>,
   io: { log: (message: string) => void } = { log: console.log },
 ): Promise<number> {
@@ -230,7 +240,9 @@ export async function main(
   if (args.mode === "dry") {
     io.log("mcp-eval dry run (no MCP_EVAL_API_KEY): oracle transcripts through the graders");
     const summary = runDry(tasks);
-    for (const line of formatSummary(summary)) io.log(line);
+    for (const line of formatSummary(summary)) {
+      io.log(line);
+    }
     return summary.failed === 0 ? 0 : 1;
   }
 
@@ -243,9 +255,13 @@ export async function main(
     maxGbp: args.maxGbp,
     model: args.model,
   });
-  for (const line of formatSummary(result.summary)) io.log(line);
+  for (const line of formatSummary(result.summary)) {
+    io.log(line);
+  }
   io.log(`spent about £${result.spentGbp.toFixed(4)} across ${result.attempted} task(s)`);
-  if (result.stoppedAtCap) io.log("stopped at the spend cap; remaining tasks were not run");
+  if (result.stoppedAtCap) {
+    io.log("stopped at the spend cap; remaining tasks were not run");
+  }
   return result.summary.failed === 0 && !result.stoppedAtCap ? 0 : 1;
 }
 

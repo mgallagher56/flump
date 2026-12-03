@@ -16,7 +16,7 @@ type Story = StoryObj<typeof RecordedReturn>;
 const twoYears = Array.from({ length: 25 }, (_, i) => ({
   year: 2024 + Math.floor(i / 12),
   month: (i % 12) + 1,
-  value: Math.round(10000 * 1.01 ** Math.min(i, 12) + 200 * i),
+  value: Math.round(10_000 * 1.01 ** Math.min(i, 12) + 200 * i),
 }));
 
 export const WithHistory: Story = {
@@ -34,7 +34,7 @@ export const WithHistory: Story = {
 export const AFall: Story = {
   args: {
     balances: [
-      { year: 2026, month: 3, value: 10000 },
+      { year: 2026, month: 3, value: 10_000 },
       { year: 2026, month: 4, value: 9500 },
       { year: 2026, month: 5, value: 9025 },
     ],
@@ -46,8 +46,8 @@ export const AFall: Story = {
 export const NotEnoughHistory: Story = {
   args: {
     balances: [
-      { year: 2026, month: 9, value: 10000 },
-      { year: 2026, month: 10, value: 10100 },
+      { year: 2026, month: 9, value: 10_000 },
+      { year: 2026, month: 10, value: 10_100 },
     ],
     monthlyContribution: 200,
     assumedAnnualReturn: 5,

@@ -2,12 +2,11 @@ import { data, redirect } from "react-router";
 import {
   ACCOUNT_ERASED_PATH,
   BackendError,
-  type BackendErrorKind,
   isAccountErased,
   isTermsNotAccepted,
-  type RouteErrorPayload,
   TERMS_ACCEPTANCE_REDIRECT_PATH,
 } from "./backend-error";
+import type { BackendErrorKind, RouteErrorPayload } from "./backend-error";
 import { CONFLICT_MESSAGE, CONFLICT_STATUS, isConflict } from "./conflict";
 
 const STATUS_BY_KIND: Record<BackendErrorKind, number> = {
@@ -34,12 +33,18 @@ export function throwRouteError(
   err: unknown,
   extra: Pick<RouteErrorPayload, "offerDataDownload"> = {},
 ): never {
-  if (!(err instanceof BackendError)) throw err;
+  if (!(err instanceof BackendError)) {
+    throw err;
+  }
   // An erased account (410) is not an error page: send the person to finish the deletion.
-  if (isAccountErased(err)) throw redirect(ACCOUNT_ERASED_PATH);
+  if (isAccountErased(err)) {
+    throw redirect(ACCOUNT_ERASED_PATH);
+  }
   // Not agreed to the terms in force (a version came into force while the app was open): the
   // acceptance page, not an error page.
-  if (isTermsNotAccepted(err)) throw redirect(TERMS_ACCEPTANCE_REDIRECT_PATH);
+  if (isTermsNotAccepted(err)) {
+    throw redirect(TERMS_ACCEPTANCE_REDIRECT_PATH);
+  }
   const payload: RouteErrorPayload = { kind: err.kind, endpoint: err.endpoint, ...extra };
   throw data(payload, { status: STATUS_BY_KIND[err.kind] });
 }
@@ -64,9 +69,13 @@ const ACTION_MESSAGE_BY_KIND: Record<BackendErrorKind, string> = {
  * such as an authkit redirect Response, is rethrown by identity.
  */
 export function actionErrorResponse(err: unknown) {
-  if (!(err instanceof BackendError)) throw err;
+  if (!(err instanceof BackendError)) {
+    throw err;
+  }
   // Not agreed to the terms in force: the acceptance page, not "no permission".
-  if (isTermsNotAccepted(err)) throw redirect(TERMS_ACCEPTANCE_REDIRECT_PATH);
+  if (isTermsNotAccepted(err)) {
+    throw redirect(TERMS_ACCEPTANCE_REDIRECT_PATH);
+  }
   // 412: the record changed since the form loaded it. The route reloads its saved data
   // (`revalidateOnConflict`) and the form keeps what was typed.
   if (isConflict(err)) {

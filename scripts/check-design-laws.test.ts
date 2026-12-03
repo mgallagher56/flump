@@ -130,8 +130,9 @@ describe("shouldSkip", () => {
       "a/x.d.ts",
       "packages/tokens/src/index.ts",
       "a/x.css",
-    ])
+    ]) {
       expect(shouldSkip(f)).toBe(true);
+    }
     expect(shouldSkip("a/Foo.tsx")).toBe(false);
   });
 });

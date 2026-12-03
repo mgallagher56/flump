@@ -13,21 +13,21 @@ describe("analyzeTaxTrap band edges", () => {
   it("keeps the Scottish basic rate on the last pound of the basic band", () => {
     // Scottish basic rate 20% on 15,398 to 27,491. 27,491 - 12,570 = 14,921 taxable, the top of
     // the band; one pound more is in the 21% intermediate band.
-    expect(analyzeTaxTrap(27491, "SCOTLAND", "2025/26").marginalRatePct).toBe(20);
-    expect(analyzeTaxTrap(27492, "SCOTLAND", "2025/26").marginalRatePct).toBe(21);
+    expect(analyzeTaxTrap(27_491, "SCOTLAND", "2025/26").marginalRatePct).toBe(20);
+    expect(analyzeTaxTrap(27_492, "SCOTLAND", "2025/26").marginalRatePct).toBe(21);
   });
 
   it("charges no NI on the marginal pound at exactly the primary threshold", () => {
     // Class 1 at 8% is on pay above 12,570. At 12,570 the marginal pound carries no income tax
     // (inside the allowance) and no NI; at 12,571 it carries 20% + 8% = 28%.
-    expect(analyzeTaxTrap(12570, "ENGLAND_NI_WALES", "2025/26").effectiveMarginalRatePct).toBe(0);
-    expect(analyzeTaxTrap(12571, "ENGLAND_NI_WALES", "2025/26").effectiveMarginalRatePct).toBe(28);
+    expect(analyzeTaxTrap(12_570, "ENGLAND_NI_WALES", "2025/26").effectiveMarginalRatePct).toBe(0);
+    expect(analyzeTaxTrap(12_571, "ENGLAND_NI_WALES", "2025/26").effectiveMarginalRatePct).toBe(28);
   });
 
   it("estimates no saving from escaping the taper when income is already below it", () => {
     // 80,000 is under the 100,000 taper start: nothing to escape, so the saving is 0, not the
     // (negative) tax difference between 80,000 and 100,000.
-    const t = analyzeTaxTrap(80000, "ENGLAND_NI_WALES", "2025/26");
+    const t = analyzeTaxTrap(80_000, "ENGLAND_NI_WALES", "2025/26");
     expect(t.estimatedTaxSavedByEscapingGbp).toBe(0);
     expect(t.estimatedTaxSaved).toBe(0);
   });
@@ -38,7 +38,7 @@ describe("calculate100kTaxTrap", () => {
     // 52,000 with 5% sacrificed: 2,600, so pay is 49,400. Taxable 49,400 - 12,570 = 36,830, basic
     // rate 20%. NI pay 49,400 is under the 50,270 upper earnings limit, so 8%: 20 + 8 = 28.
     // (Net pay would leave NI on 52,000, over the limit, at 2%.)
-    const t = calculate100kTaxTrap(52000, 5, undefined, "ENGLAND_NI_WALES", "2025/26");
+    const t = calculate100kTaxTrap(52_000, 5, undefined, "ENGLAND_NI_WALES", "2025/26");
     expect(t.effectiveMarginalRatePct).toBe(28);
   });
 });
@@ -48,7 +48,7 @@ describe("calculateEwniIncomeTax", () => {
     // ITA 2007 s.414: grossed-up Gift Aid of 5,000 lifts the basic rate limit from 37,700 to
     // 42,700. Taxable 60,000 - 12,570 = 47,430: 42,700 x 20% = 8,540 plus
     // (47,430 - 42,700) x 40% = 4,730 x 0.4 = 1,892, total 10,432.
-    expect(calculateEwniIncomeTax(60000, 12570, 5000, "2025/26")).toBe(10432);
+    expect(calculateEwniIncomeTax(60_000, 12_570, 5000, "2025/26")).toBe(10_432);
   });
 });
 

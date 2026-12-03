@@ -17,16 +17,17 @@ import {
   TaxRatesStatusBanner,
 } from "@repo/ui";
 import { Plus } from "lucide-react";
-import { type FC, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { FC } from "react";
 import { Link, useLoaderData, useLocation, useNavigate } from "react-router";
 import type { Account } from "~/containers/accounts/types";
 import { AddSavingsAccountDialog } from "~/features/savings/components/AddSavingsAccountDialog";
 import {
   DepositTimeline,
-  type DepositTimelineValues,
   defaultDepositTarget,
   depositOutcomeText,
 } from "~/features/savings/components/DepositTimeline";
+import type { DepositTimelineValues } from "~/features/savings/components/DepositTimeline";
 import { InvestmentReturns } from "~/features/savings/components/InvestmentReturns";
 import { PayRiseScenario } from "~/features/savings/components/PayRiseScenario";
 import {
@@ -37,8 +38,8 @@ import {
   DEFAULT_FORECAST_YEARS,
   forecastOutcomeText,
   SavingsForecast,
-  type SavingsForecastValues,
 } from "~/features/savings/components/SavingsForecast";
+import type { SavingsForecastValues } from "~/features/savings/components/SavingsForecast";
 import { SavingsSummaryCards } from "~/features/savings/components/SavingsSummaryCards";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useScenarioState } from "~/hooks/useScenarioState";
@@ -69,8 +70,8 @@ const SavingsContainer: FC = () => {
   const { formatCurrency } = useFormatCurrency();
   const { profile } = useUserProfile();
   const partnerMode = Boolean(profile?.partnerMode);
-  const accounts: Account[] = loaderData?.accounts || [];
-  const accountDetails: any[] = loaderData?.accountDetails || [];
+  const accounts: Array<Account> = loaderData?.accounts || [];
+  const accountDetails: Array<any> = loaderData?.accountDetails || [];
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [tool, setTool] = useState<Tool>("forecast");
@@ -92,14 +93,20 @@ const SavingsContainer: FC = () => {
   };
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined") {
+      return;
+    }
     // Take-home pay moved to its own page (T-IA-3): old #takehome links go there.
-    if (window.location.hash === "#takehome") navigate("/app/take-home", { replace: true });
+    if (window.location.hash === "#takehome") {
+      navigate("/app/take-home", { replace: true });
+    }
   }, [navigate]);
 
   useEffect(() => {
     const payRise = parsePayRise(location?.state);
-    if (payRise > 0) setPayRiseMonthly(payRise);
+    if (payRise > 0) {
+      setPayRiseMonthly(payRise);
+    }
   }, [location?.state]);
 
   // Saved figures only: these feed the hero and the KPI strip, and seed the scenario inputs.
@@ -164,7 +171,9 @@ const SavingsContainer: FC = () => {
   const resetScenario = () => {
     forecast.reset();
     deposit.reset();
-    if (payRiseMonthly > 0) removePayRise();
+    if (payRiseMonthly > 0) {
+      removePayRise();
+    }
   };
   const announcement =
     tool === "forecast"

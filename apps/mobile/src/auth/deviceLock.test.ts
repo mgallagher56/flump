@@ -1,5 +1,6 @@
 import { DEVICE_LOCK_KEY } from "../device/storageKeys";
-import { type AppLockDeps, type Authenticator, createAppLock, LOCK_AFTER_MS } from "./deviceLock";
+import { createAppLock, LOCK_AFTER_MS } from "./deviceLock";
+import type { AppLockDeps, Authenticator } from "./deviceLock";
 import type { SecureStoreLike } from "./tokenStore";
 
 // expo-local-authentication's SecurityLevel: NONE 0, SECRET 1 (passcode only), BIOMETRIC_STRONG 3.
@@ -316,7 +317,7 @@ describe("clear (sign-out, session end, deletion)", () => {
 
   it("tells subscribers about each change", async () => {
     const h = harness({ flag: "on" });
-    const seen: string[] = [];
+    const seen: Array<string> = [];
     h.lock.subscribe((phase) => seen.push(phase));
     await h.lock.start();
     await h.lock.unlock();
@@ -377,7 +378,7 @@ describe("screenshots and the recents card (Android's FLAG_SECURE) follow the lo
 
   it("a cold start with the flag on blocks them before the phase leaves checking", async () => {
     const h = harness({ flag: "on" });
-    const seenWhenLocked: number[] = [];
+    const seenWhenLocked: Array<number> = [];
     h.lock.subscribe(() => seenWhenLocked.push(h.screenCapture.prevent.mock.calls.length));
     expect(calls(h)).toEqual([]);
     await h.lock.start();
@@ -392,7 +393,9 @@ describe("screenshots and the recents card (Android's FLAG_SECURE) follow the lo
     ["the phone has no screen lock left", { flag: "on", level: NONE }, false],
   ])("a cold start where %s blocks them too", async (_name, over, unreadable) => {
     const h = harness(over);
-    if (unreadable) (h.store.getItemAsync as jest.Mock).mockRejectedValueOnce(new Error("busy"));
+    if (unreadable) {
+      (h.store.getItemAsync as jest.Mock).mockRejectedValueOnce(new Error("busy"));
+    }
     await h.lock.start();
     expect(calls(h)).toEqual(["prevent"]);
   });
@@ -440,7 +443,9 @@ describe("screenshots and the recents card (Android's FLAG_SECURE) follow the lo
   ])("clear (sign-out, session end, deletion) allows them again from %s", async (_p, unlock) => {
     const h = harness({ flag: "on" });
     await h.lock.start();
-    if (unlock) await h.lock.unlock();
+    if (unlock) {
+      await h.lock.unlock();
+    }
     await h.lock.clear();
     expect(calls(h)).toEqual(["prevent", "allow"]);
   });

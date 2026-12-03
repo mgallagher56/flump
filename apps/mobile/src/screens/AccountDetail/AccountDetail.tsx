@@ -7,7 +7,8 @@ import {
   describeJointShareOfWhole,
   describeJointWholeHistory,
 } from "@flump/finance-engine/accounts";
-import { type ReactNode, useContext, useMemo } from "react";
+import { useContext, useMemo } from "react";
+import type { ReactNode } from "react";
 import { Linking } from "react-native";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
@@ -42,8 +43,10 @@ import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
 import type { AccountDetail as Detail } from "../../features/accounts/accountsModel";
 import { HISTORY_TILE } from "../../features/accounts/accountTiles";
-import { type AccountDetailState, useAccountDetail } from "../../features/accounts/useAccountsData";
-import { ShellContext, type WebLink } from "../../navigation/shell";
+import { useAccountDetail } from "../../features/accounts/useAccountsData";
+import type { AccountDetailState } from "../../features/accounts/useAccountsData";
+import { ShellContext } from "../../navigation/shell";
+import type { WebLink } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider";
 import { NotSetUp } from "../NotSetUp";
 import { TermsRequired } from "../TermsRequired";
@@ -261,8 +264,12 @@ function Loaded({
           // Stored as minus the amount owed for a debt, as the edit form sends it.
           const balance = Number(accountBalanceStored(account.type, String(shown)));
           const result = await writes.update(account.id, { balance }, account.updatedAt);
-          if (result.status === "saved") return null;
-          if (result.status === "conflict") return ACCOUNT_FORM.conflict;
+          if (result.status === "saved") {
+            return null;
+          }
+          if (result.status === "conflict") {
+            return ACCOUNT_FORM.conflict;
+          }
           return saveFailedMessage(result.status === "failed" ? result.kind : "client");
         }}
       />
@@ -343,7 +350,11 @@ function Loaded({
 /** Web's owner page link for this type, with its words: the page is in the app (E12 S11). */
 function ownerLink(type: string) {
   const page = ownerPageFor(type);
-  if (page === "mortgage") return { label: ACCOUNT.seeMortgage, page };
-  if (page === "debts") return { label: ACCOUNT.seeDebts, page };
+  if (page === "mortgage") {
+    return { label: ACCOUNT.seeMortgage, page };
+  }
+  if (page === "debts") {
+    return { label: ACCOUNT.seeDebts, page };
+  }
   return null;
 }

@@ -23,12 +23,18 @@ function round2(n: number): number {
  * essentials or discretionary by their flag), so the categories of each group add up to that
  * group's total, give or take a penny of rounding per category.
  */
-export function selectBudgetByCategory(budget: readonly BudgetEntryItem[]): BudgetCategoryTotal[] {
+export function selectBudgetByCategory(
+  budget: ReadonlyArray<BudgetEntryItem>,
+): Array<BudgetCategoryTotal> {
   const totals = new Map<string, { category: string; monthly: number; group: BudgetGroup }>();
   for (const row of budget) {
-    if (row.isIncome) continue;
+    if (row.isIncome) {
+      continue;
+    }
     // A linked line whose saved fact is not set has no figure: left out, never counted as £0.
-    if (row.notSet) continue;
+    if (row.notSet) {
+      continue;
+    }
     const group: BudgetGroup =
       row.category === SAVINGS_CATEGORY
         ? "savings"

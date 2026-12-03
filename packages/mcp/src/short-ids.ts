@@ -35,7 +35,7 @@ export function shortId(key: string, kind: ShortIdKind, uuid: string): string {
 export function resolveShortId<T extends { id: string }>(
   key: string,
   kind: ShortIdKind,
-  records: readonly T[],
+  records: ReadonlyArray<T>,
   id: string,
 ): T | undefined {
   const matches = records.filter((r) => shortId(key, kind, r.id) === id);

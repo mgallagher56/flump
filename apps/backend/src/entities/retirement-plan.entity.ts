@@ -93,7 +93,7 @@ export class RetirementPlan {
     type: "jsonb",
     default: () => `'[]'::jsonb`,
   })
-  excludedAccountIds: string[];
+  excludedAccountIds: Array<string>;
 
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;

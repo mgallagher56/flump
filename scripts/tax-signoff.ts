@@ -47,7 +47,9 @@ const die = (msg: string): never => {
   process.exit(2);
 };
 
-if (!year || !/^\d{4}\/\d{2}$/.test(year)) die("--year YYYY/YY is required");
+if (!year || !/^\d{4}\/\d{2}$/.test(year)) {
+  die("--year YYYY/YY is required");
+}
 
 if (cmd === "sheet") {
   const out =
@@ -84,10 +86,14 @@ if (cmd === "sheet") {
     writeFileSync(file, result.text);
     signed += result.signed.length;
     skipped += result.skipped.length;
-    for (const s of result.skipped) console.log(`  skipped ${s.id}: ${s.reason}`);
+    for (const s of result.skipped) {
+      console.log(`  skipped ${s.id}: ${s.reason}`);
+    }
   }
   for (const t of ticked) {
-    if (!allVectors.some((v) => v.id === t.id)) console.log(`  skipped ${t.id}: unknown vector id`);
+    if (!allVectors.some((v) => v.id === t.id)) {
+      console.log(`  skipped ${t.id}: unknown vector id`);
+    }
   }
   console.log(`Signed ${signed}. Skipped ${skipped}.`);
 } else {

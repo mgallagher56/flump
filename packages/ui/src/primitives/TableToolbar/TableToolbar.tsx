@@ -61,7 +61,7 @@ export interface TableFilterSelectProps {
   onChange: (value: string) => void;
   /** The first option, which shows every row ("All accounts"). */
   allLabel: string;
-  options: readonly TableFilterOption[];
+  options: ReadonlyArray<TableFilterOption>;
   /** A short line under the select, linked to it with `aria-describedby`. */
   hint?: string;
 }

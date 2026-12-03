@@ -15,7 +15,7 @@ export const DEFAULT_FINANCIAL_BASELINE: FinancialBaseline = {
   taxYear: "2025/26",
   ukRegion: "ENGLAND_NI_WALES",
   employmentStatus: "PAYE",
-  annualGrossSalary: 45000,
+  annualGrossSalary: 45_000,
   monthlyTakeHomeOverride: undefined,
   annualBonusOrSideIncome: 0,
   // No housing status: an unanswered question is never presumed to be renting.
@@ -23,7 +23,7 @@ export const DEFAULT_FINANCIAL_BASELINE: FinancialBaseline = {
   propertyValue: 0,
   mortgageBalance: 0,
   totalCashSavings: 5000,
-  totalPensionPot: 15000,
+  totalPensionPot: 15_000,
   totalUnsecuredDebt: 0,
   pensionContributionPct: 5,
   employerPensionMatchPct: 3,
@@ -50,7 +50,7 @@ export interface UserProfileData {
   /** E23 D06: the four UK nations; null means not set. */
   taxRegion?: "ENGLAND" | "WALES" | "SCOTLAND" | "NORTHERN_IRELAND" | null;
   /** E23 D07: [] means "no student loan"; null means not answered. */
-  studentLoanPlans?: string[] | null;
+  studentLoanPlans?: Array<string> | null;
   employmentType?: "employed" | "self-employed" | "other" | null;
   annualSalary?: number | null;
   monthlyTakeHome?: number | null;
@@ -75,11 +75,11 @@ export interface UserProfileData {
   pensionEmployerPercent?: number | null;
   isSalarySacrifice?: boolean | null;
   isSalarySacrificeEmployerNi?: boolean;
-  setupChecklistCompletedSteps?: string[];
-  enabledPages?: string[];
-  dashboardWidgets?: string[];
-  dashboardWidgetOrder?: string[];
-  customBudgetCategories?: string[];
+  setupChecklistCompletedSteps?: Array<string>;
+  enabledPages?: Array<string>;
+  dashboardWidgets?: Array<string>;
+  dashboardWidgetOrder?: Array<string>;
+  customBudgetCategories?: Array<string>;
   hasResetFinancialData?: boolean;
   onboardingCompleted?: boolean;
   /** Net worth choice: count Property values and Mortgage balances (default true). */
@@ -96,13 +96,25 @@ export type AnySeedPayload = OnboardingSeedPayload | Record<string, any>;
  * Normalizes string student loan plan to canonical UkStudentLoanPlan
  */
 export function normalizeStudentLoanPlan(plan?: string | null): UkStudentLoanPlan {
-  if (!plan) return "NONE";
-  const p = plan.toUpperCase().replace(/\s+/g, "_");
-  if (p === "PLAN_1" || p === "PLAN1") return "PLAN_1";
-  if (p === "PLAN_2" || p === "PLAN2") return "PLAN_2";
-  if (p === "PLAN_4" || p === "PLAN4") return "PLAN_4";
-  if (p === "PLAN_5" || p === "PLAN5") return "PLAN_5";
-  if (p === "POSTGRAD" || p === "POSTGRADUATE") return "POSTGRAD";
+  if (!plan) {
+    return "NONE";
+  }
+  const p = plan.toUpperCase().replaceAll(/\s+/g, "_");
+  if (p === "PLAN_1" || p === "PLAN1") {
+    return "PLAN_1";
+  }
+  if (p === "PLAN_2" || p === "PLAN2") {
+    return "PLAN_2";
+  }
+  if (p === "PLAN_4" || p === "PLAN4") {
+    return "PLAN_4";
+  }
+  if (p === "PLAN_5" || p === "PLAN5") {
+    return "PLAN_5";
+  }
+  if (p === "POSTGRAD" || p === "POSTGRADUATE") {
+    return "POSTGRAD";
+  }
   return "NONE";
 }
 
@@ -110,7 +122,7 @@ export function normalizeStudentLoanPlan(plan?: string | null): UkStudentLoanPla
  * The engine applies one plan. A postgraduate loan repays alongside an undergraduate plan, so
  * the undergraduate plan wins until the engine sums concurrent plans (E23 D07 follow-up).
  */
-export function pickEnginePlan(plans: string[]): string | null {
+export function pickEnginePlan(plans: Array<string>): string | null {
   return plans.find((plan) => normalizeStudentLoanPlan(plan) !== "POSTGRAD") ?? plans[0] ?? null;
 }
 
@@ -121,12 +133,22 @@ export function normalizeEmploymentStatus(
   status?: string | null,
   isSelfEmployed?: boolean,
 ): UkEmploymentStatus {
-  if (isSelfEmployed) return "SELF_EMPLOYED";
-  if (!status) return "PAYE";
+  if (isSelfEmployed) {
+    return "SELF_EMPLOYED";
+  }
+  if (!status) {
+    return "PAYE";
+  }
   const s = status.toLowerCase();
-  if (s === "self-employed" || s === "self_employed") return "SELF_EMPLOYED";
-  if (s === "employed" || s === "paye") return "PAYE";
-  if (s === "director") return "OTHER";
+  if (s === "self-employed" || s === "self_employed") {
+    return "SELF_EMPLOYED";
+  }
+  if (s === "employed" || s === "paye") {
+    return "PAYE";
+  }
+  if (s === "director") {
+    return "OTHER";
+  }
   return "OTHER";
 }
 
@@ -139,10 +161,18 @@ export function normalizeHousingStatus(
   mortgageBalance = 0,
 ): HousingStatus | undefined {
   const s = status ? status.toUpperCase() : "";
-  if (s === "RENTING") return "RENTING";
-  if (s === "MORTGAGE") return "MORTGAGE";
-  if (s === "OWN_OUTRIGHT" || s === "OWNOUTRIGHT" || s === "OWNED") return "OWN_OUTRIGHT";
-  if (s === "LIVING_WITH_FAMILY") return "LIVING_WITH_FAMILY";
+  if (s === "RENTING") {
+    return "RENTING";
+  }
+  if (s === "MORTGAGE") {
+    return "MORTGAGE";
+  }
+  if (s === "OWN_OUTRIGHT" || s === "OWNOUTRIGHT" || s === "OWNED") {
+    return "OWN_OUTRIGHT";
+  }
+  if (s === "LIVING_WITH_FAMILY") {
+    return "LIVING_WITH_FAMILY";
+  }
   return mortgageBalance > 0 ? "MORTGAGE" : undefined;
 }
 
@@ -175,7 +205,7 @@ export function userProfileToFinancialBaseline(
   let financialStage: FinancialStage;
   if (totalUnsecuredDebt > 0) {
     financialStage = "STAGE_1_DEBT_RECOVERY";
-  } else if (annualGrossSalary >= 100000) {
+  } else if (annualGrossSalary >= 100_000) {
     financialStage = "STAGE_3_WEALTH_OPTIMIZE";
   } else {
     financialStage = "STAGE_2_BUFFER_BUILD";
@@ -185,7 +215,7 @@ export function userProfileToFinancialBaseline(
   const rawPages = Array.isArray(profile.enabledPages)
     ? profile.enabledPages
     : DEFAULT_FINANCIAL_BASELINE.enabledModules;
-  const enabledModules: ActiveModule[] = Array.from(
+  const enabledModules: Array<ActiveModule> = Array.from(
     new Set(
       rawPages
         .map((p) => (p === "savings" ? "accounts" : p))
@@ -278,7 +308,7 @@ export type UnsavedBaselineField =
  * value. Consumers that pass figures on as fact (the AI context pack) leave those out.
  */
 export type SavedFinancialBaseline = FinancialBaseline & {
-  notSet?: UnsavedBaselineField[];
+  notSet?: Array<UnsavedBaselineField>;
 };
 
 /**
@@ -302,11 +332,19 @@ export function userProfileToSavedBaseline(
   const pensionSaved = isSaved(profile.pensionPercent);
   const employerSaved = isSaved(profile.pensionEmployerPercent);
   const methodSaved = typeof profile.isSalarySacrifice === "boolean";
-  const notSet: UnsavedBaselineField[] = [];
-  if (!salarySaved) notSet.push("annualGrossSalary");
-  if (!pensionSaved) notSet.push("pensionContributionPct");
-  if (!employerSaved) notSet.push("employerPensionMatchPct");
-  if (!methodSaved) notSet.push("isSalarySacrifice");
+  const notSet: Array<UnsavedBaselineField> = [];
+  if (!salarySaved) {
+    notSet.push("annualGrossSalary");
+  }
+  if (!pensionSaved) {
+    notSet.push("pensionContributionPct");
+  }
+  if (!employerSaved) {
+    notSet.push("employerPensionMatchPct");
+  }
+  if (!methodSaved) {
+    notSet.push("isSalarySacrifice");
+  }
   return {
     ...baseline,
     annualGrossSalary: salarySaved ? salary : 0,
@@ -378,7 +416,7 @@ export function hydrateBaselineFromSeed(seed: AnySeedPayload, userId = ""): Fina
   const annualGrossSalary =
     seedAny.annualGrossSalary ??
     seedAny.annualIncome ??
-    (seedAny.mode === "WEALTH" ? 65000 : 38000);
+    (seedAny.mode === "WEALTH" ? 65_000 : 38_000);
   const pensionContributionPct = seedAny.pensionContributionPct ?? 5;
   const isSalarySacrifice = seedAny.isSalarySacrifice ?? seedAny.salarySacrifice ?? false;
   const totalUnsecuredDebt =
@@ -390,7 +428,7 @@ export function hydrateBaselineFromSeed(seed: AnySeedPayload, userId = ""): Fina
   const monthlyHousingCost =
     seedAny.monthlyHousingCost ?? (noRentOrMortgage(housingStatus) ? 0 : 900);
   const monthlyOtherOutgoings = seedAny.monthlyOtherOutgoings ?? 1100;
-  const totalPensionPot = seedAny.totalPensionPot ?? seedAny.initialInvestments ?? 15000;
+  const totalPensionPot = seedAny.totalPensionPot ?? seedAny.initialInvestments ?? 15_000;
   const age = seedAny.age ?? 32;
   const studentLoanPlan = normalizeStudentLoanPlan(seedAny.studentLoanPlan);
   const employmentStatus = normalizeEmploymentStatus(
@@ -403,7 +441,7 @@ export function hydrateBaselineFromSeed(seed: AnySeedPayload, userId = ""): Fina
   if (!stage) {
     if (seedAny.mode === "DEBT" || totalUnsecuredDebt > 0) {
       stage = "STAGE_1_DEBT_RECOVERY";
-    } else if (annualGrossSalary >= 100000) {
+    } else if (annualGrossSalary >= 100_000) {
       stage = "STAGE_3_WEALTH_OPTIMIZE";
     } else {
       stage = "STAGE_2_BUFFER_BUILD";
@@ -411,10 +449,10 @@ export function hydrateBaselineFromSeed(seed: AnySeedPayload, userId = ""): Fina
   }
 
   // Determine enabled modules (mapping legacy 'savings' -> 'accounts')
-  const rawModules: string[] = Array.isArray(seedAny.inferredModules)
+  const rawModules: Array<string> = Array.isArray(seedAny.inferredModules)
     ? seedAny.inferredModules
     : [];
-  let enabledModules: ActiveModule[] = rawModules
+  let enabledModules: Array<ActiveModule> = rawModules
     .map((m) => (m === "savings" ? "accounts" : m))
     .filter((m): m is ActiveModule =>
       ["accounts", "debt", "budget", "pension", "mortgage", "forecast", "tax"].includes(m),
@@ -471,7 +509,7 @@ export function hydrateBaselineFromSeed(seed: AnySeedPayload, userId = ""): Fina
 function utf8ToBase64(str: string): string {
   const g = globalThis as any;
   if (typeof g.Buffer !== "undefined") {
-    return g.Buffer.from(str, "utf-8").toString("base64");
+    return g.Buffer.from(str, "utf8").toString("base64");
   }
   if (typeof btoa === "function") {
     const bytes = new TextEncoder().encode(str);
@@ -487,7 +525,7 @@ function utf8ToBase64(str: string): string {
 function base64ToUtf8(b64: string): string {
   const g = globalThis as any;
   if (typeof g.Buffer !== "undefined") {
-    return g.Buffer.from(b64, "base64").toString("utf-8");
+    return g.Buffer.from(b64, "base64").toString("utf8");
   }
   if (typeof atob === "function") {
     const binary = atob(b64);
@@ -544,7 +582,7 @@ export function unscrambleSeedLegacy(b64: string): string {
 export function encodeSeedPayload(payload: OnboardingSeedPayload | Record<string, any>): string {
   const jsonStr = JSON.stringify(payload);
   const base64 = utf8ToBase64(jsonStr);
-  return base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return base64.replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }
 
 /**
@@ -552,9 +590,13 @@ export function encodeSeedPayload(payload: OnboardingSeedPayload | Record<string
  * legacy XOR-scrambled Base64, raw JSON, and URL-encoded strings.
  */
 export function decodeSeedPayload(raw: string | null | undefined): OnboardingSeedPayload | null {
-  if (!raw) return null;
+  if (!raw) {
+    return null;
+  }
   const trimmed = raw.trim();
-  if (!trimmed) return null;
+  if (!trimmed) {
+    return null;
+  }
 
   // 1. Try URL-encoded JSON (starts with %7B or contains %22)
   if (trimmed.startsWith("%7B") || trimmed.includes("%22")) {
@@ -576,7 +618,7 @@ export function decodeSeedPayload(raw: string | null | undefined): OnboardingSee
   }
 
   // 3. Try URL-safe Base64 / Standard Base64
-  const standardBase64 = trimmed.replace(/-/g, "+").replace(/_/g, "/");
+  const standardBase64 = trimmed.replaceAll("-", "+").replaceAll("_", "/");
   const paddedBase64 = standardBase64.padEnd(
     standardBase64.length + ((4 - (standardBase64.length % 4)) % 4),
     "=",
@@ -621,8 +663,12 @@ export class InMemoryProfileAdapter implements ProfilePersistenceAdapter {
   private seed: OnboardingSeedPayload | null = null;
 
   constructor(initialBaseline?: FinancialBaseline, initialSeed?: OnboardingSeedPayload) {
-    if (initialBaseline) this.baseline = { ...initialBaseline };
-    if (initialSeed) this.seed = { ...initialSeed };
+    if (initialBaseline) {
+      this.baseline = { ...initialBaseline };
+    }
+    if (initialSeed) {
+      this.seed = { ...initialSeed };
+    }
   }
 
   getBaseline(): FinancialBaseline | null {

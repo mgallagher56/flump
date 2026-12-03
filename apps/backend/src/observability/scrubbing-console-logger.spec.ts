@@ -1,11 +1,5 @@
-import {
-  ConsoleLogger,
-  Controller,
-  Get,
-  type INestApplication,
-  Logger,
-  Param,
-} from "@nestjs/common";
+import { ConsoleLogger, Controller, Get, Logger, Param } from "@nestjs/common";
+import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -20,9 +14,9 @@ import {
 
 /** The logger's protected print seams, reached directly by the tests below. */
 type ProtectedSeams = {
-  printFailure(...args: unknown[]): void;
+  printFailure(...args: Array<unknown>): void;
   printStackTrace(stack: string): void;
-  printMessages(...args: unknown[]): void;
+  printMessages(...args: Array<unknown>): void;
 };
 
 const EMAIL = "sentinel.person@pii-example.com";
@@ -51,7 +45,7 @@ class BoomController {
 }
 
 function capture() {
-  const chunks: string[] = [];
+  const chunks: Array<string> = [];
   const sink = (chunk: unknown): boolean => {
     chunks.push(String(chunk));
     return true;
@@ -92,7 +86,9 @@ describe("ScrubbingConsoleLogger through a Nest app", () => {
       const text = out();
       expect(text).toContain("ExceptionsHandler");
       expect(text.toLowerCase()).toContain("error");
-      for (const s of SENTINELS) expect(text).not.toContain(s);
+      for (const s of SENTINELS) {
+        expect(text).not.toContain(s);
+      }
     });
 
     it("scrubs a provider-style Error built from an upstream body", async () => {
@@ -102,7 +98,9 @@ describe("ScrubbingConsoleLogger through a Nest app", () => {
       await app.close();
       const text = out();
       expect(text).toContain("failed:");
-      for (const s of SENTINELS) expect(text).not.toContain(s);
+      for (const s of SENTINELS) {
+        expect(text).not.toContain(s);
+      }
     });
 
     it("scrubs connection URL credentials", async () => {
@@ -150,7 +148,9 @@ describe("ScrubbingConsoleLogger through a Nest app", () => {
       expect(parsed.context).toBe("Ctx");
       expect(parsed.level).toBe("log");
       expect(parsed.message.ok).toBe("fine");
-      for (const s of SENTINELS) expect(out()).not.toContain(s);
+      for (const s of SENTINELS) {
+        expect(out()).not.toContain(s);
+      }
     });
 
     it("scrubs error() with an Error object, its cause and own fields", () => {
@@ -163,7 +163,9 @@ describe("ScrubbingConsoleLogger through a Nest app", () => {
       });
       createAppLogger({ LOG_FORMAT: "json" }).error(err, "Ctx");
       const text = out();
-      for (const s of SENTINELS) expect(text).not.toContain(s);
+      for (const s of SENTINELS) {
+        expect(text).not.toContain(s);
+      }
       expect(text).toContain("ECONNREFUSED");
       expect(text).toContain("inner");
     });
@@ -178,7 +180,9 @@ describe("ScrubbingConsoleLogger through a Nest app", () => {
       );
       logger.warn("with params", { apiKey: TOKEN, requestId: "x", count: 3 });
       const text = out();
-      for (const s of SENTINELS) expect(text).not.toContain(s);
+      for (const s of SENTINELS) {
+        expect(text).not.toContain(s);
+      }
       expect(text).toContain("src/a.ts:10:5");
       expect(text).not.toContain("someone");
       expect(text).toContain("[Ctx]");
@@ -225,7 +229,9 @@ describe("ScrubbingConsoleLogger through a Nest app", () => {
 
     it("truncates deep cause chains and AggregateError members", () => {
       let e: Error = new Error("leaf");
-      for (let i = 0; i < 10; i++) e = new Error(`l${i}`, { cause: e });
+      for (let i = 0; i < 10; i++) {
+        e = new Error(`l${i}`, { cause: e });
+      }
       let depth = 0;
       let cur: unknown = sanitizeLogValue(e);
       while (cur instanceof Error) {
@@ -235,7 +241,7 @@ describe("ScrubbingConsoleLogger through a Nest app", () => {
       expect(depth).toBeLessThanOrEqual(7);
       expect(cur).toBe("[truncated]");
       const agg = new AggregateError([new Error(`a ${EMAIL}`), "plain"], "agg");
-      const cleaned = sanitizeLogValue(agg) as Error & { errors: unknown[] };
+      const cleaned = sanitizeLogValue(agg) as Error & { errors: Array<unknown> };
       expect(String((cleaned.errors[0] as Error).message)).not.toContain(EMAIL);
       expect(cleaned.errors).toHaveLength(2);
     });
@@ -283,7 +289,7 @@ describe("ScrubbingConsoleLogger through a Nest app", () => {
         requestId: TOKEN.repeat(3),
         method: EMAIL,
         route: `/x?token=${TOKEN}`,
-        status: 123456,
+        status: 123_456,
         durationMs: -1,
         aborted: "yes",
         other: 1,
@@ -442,7 +448,7 @@ describe("ScrubbingConsoleLogger through a Nest app", () => {
       const err = new Error(`bad\n    at x (a.js:1:1) ${EMAIL} 4111 1111 1111 1111`);
       createAppLogger({ LOG_FORMAT: "text" }).error(err);
       // Drop Nest's "[Nest] <pid>" prefix first: a process ID of 4111 is not a leaked card number.
-      const text = out().replace(/\[Nest\] \d+/g, "[Nest]");
+      const text = out().replaceAll(/\[Nest\] \d+/g, "[Nest]");
       expect(text).not.toContain(EMAIL);
       expect(text).not.toContain("4111");
     });
@@ -483,7 +489,9 @@ describe("ScrubbingConsoleLogger through a Nest app", () => {
       ["an email in the path", "x\n    at f (/srv/jane@mail.com/a.js:1:1)", ["jane@mail.com"]],
     ])("replaces %s", (_label, stack, leaked) => {
       const out = sanitizeStack(stack);
-      for (const l of leaked) expect(out).not.toContain(l);
+      for (const l of leaked) {
+        expect(out).not.toContain(l);
+      }
       expect(out).toContain("at [redacted]");
     });
 
@@ -529,44 +537,44 @@ describe("ScrubbingConsoleLogger through a Nest app", () => {
     it("text mode escapes line breaks and control characters in messages", () => {
       const out = capture();
       new ScrubbingConsoleLogger({ colors: false }).log(
-        "a\n[Nest] 1  - x     LOG [Fake] forged\r\x1b[2Jb c\x07",
+        "a\n[Nest] 1  - x     LOG [Fake] forged\r\u001b[2Jb c\u0007",
       );
       const text = out();
       expect(text.split("\n")).toHaveLength(2);
-      expect(text).not.toContain("\x1b");
+      expect(text).not.toContain("\u001b");
       expect(text).not.toContain("\r");
       expect(text).not.toContain(" ");
-      expect(text).not.toContain("\x07");
-      expect(text).toContain("\\n[Nest]");
-      expect(text).toContain("\\x1b[2J");
+      expect(text).not.toContain("\u0007");
+      expect(text).toContain(String.raw`\n[Nest]`);
+      expect(text).toContain(String.raw`\x1b[2J`);
     });
 
     it("text mode escapes a multi-line Error message in the stack line", () => {
       const out = capture();
       new ScrubbingConsoleLogger({ colors: false }).error(
-        new Error("a\n[Nest] 1  - x    LOG forged\x1b[2J"),
+        new Error("a\n[Nest] 1  - x    LOG forged\u001b[2J"),
       );
       const text = out();
-      expect(text).not.toContain("\x1b");
+      expect(text).not.toContain("\u001b");
       expect(text).not.toMatch(/^\[Nest\] 1 {2}- x/m);
     });
 
     it("text mode escapes control characters in the context and stack output", () => {
       const out = capture();
       const logger = new ScrubbingConsoleLogger({ colors: false });
-      logger.error("m", "Error: x\n    at f (/a.js:1:1)\x1b[2J", "bad\x1bctx has spaces");
-      expect(out()).not.toContain("\x1b");
+      logger.error("m", "Error: x\n    at f (/a.js:1:1)\u001b[2J", "bad\u001bctx has spaces");
+      expect(out()).not.toContain("\u001b");
     });
 
     it("JSON mode stays valid JSON for hostile text", () => {
       const out = capture();
-      createAppLogger({ LOG_FORMAT: "json" }).log("a\n\r\x1b[2J b");
+      createAppLogger({ LOG_FORMAT: "json" }).log("a\n\r\u001b[2J b");
       expect(() => JSON.parse(out())).not.toThrow();
     });
 
     it("escapeControl handles high code points and plain text", () => {
       expect(escapeControl("ok\ttab")).toBe("ok\ttab");
-      expect(escapeControl("\u0085\r\n\x01\u2028")).toBe("\\x85\\r\\n\\x01\\u2028");
+      expect(escapeControl("\u0085\r\n\u0001\u2028")).toBe(String.raw`\x85\r\n\x01\u2028`);
     });
   });
 
@@ -629,7 +637,7 @@ describe("ScrubbingConsoleLogger through a Nest app", () => {
     });
 
     it("scrubs anything outside the exact shape, including any user id", () => {
-      const cases: Record<string, unknown>[] = [
+      const cases: Array<Record<string, unknown>> = [
         { ...event, userId },
         { ...event, email: EMAIL },
         { ...event, event: "something_else" },
@@ -661,7 +669,7 @@ describe("ScrubbingConsoleLogger through a Nest app", () => {
       // a made-up test id, not a credential
       // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username
       const userId = "223e4567-e89b-12d3-a456-426614174999";
-      const cases: Record<string, unknown>[] = [
+      const cases: Array<Record<string, unknown>> = [
         { ...event, userId },
         { event: "account_deleted", userId, removed: event.removed },
         { ...event, tombstoneId: "user_01HZX3Q9V7C2M8N4P6R0S5T1WY", note: userId },
@@ -706,7 +714,7 @@ describe("ScrubbingConsoleLogger through a Nest app", () => {
     it("redacts unsafe shapes of those fields", () => {
       const e = Object.assign(new Error("x"), {
         code: `has spaces ${EMAIL}`,
-        statusCode: 123456,
+        statusCode: 123_456,
         severity: EMAIL,
       });
       expect(JSON.stringify(sanitizeLogValue(e))).not.toContain(EMAIL);

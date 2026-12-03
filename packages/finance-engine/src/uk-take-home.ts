@@ -6,14 +6,15 @@
  * check from the same vectors (E12 S5b split the core out so the mobile app need not bundle them).
  */
 
-import { getTaxFeatureVerification, type UkTaxFeature } from "./tax-year-verification.js";
+import { getTaxFeatureVerification } from "./tax-year-verification.js";
+import type { UkTaxFeature } from "./tax-year-verification.js";
 import type { UkTaxYear } from "./types.js";
-import {
-  computeUkTakeHomeCore,
-  type UkIncomeScenario,
-  type UkTakeHomeCoreBreakdown,
-  type UkTakeHomeFeature,
-  type UkTakeHomeOptions,
+import { computeUkTakeHomeCore } from "./uk-take-home-core.js";
+import type {
+  UkIncomeScenario,
+  UkTakeHomeCoreBreakdown,
+  UkTakeHomeFeature,
+  UkTakeHomeOptions,
 } from "./uk-take-home-core.js";
 
 export * from "./uk-take-home-core.js";
@@ -49,7 +50,9 @@ export function computeUkTakeHome(
 ): UkTakeHomeBreakdown {
   const { features, isUnverifiedEstimate, ...core } = computeUkTakeHomeCore(s, opts);
   const verification: UkFeatureVerification = {};
-  for (const f of features) verification[f] = featureVerification(core.ratesYear, f);
+  for (const f of features) {
+    verification[f] = featureVerification(core.ratesYear, f);
+  }
   return {
     ...core,
     verification,

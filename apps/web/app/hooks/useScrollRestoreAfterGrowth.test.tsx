@@ -32,7 +32,9 @@ class FakeResizeObserver {
 function pageGrowsTo(height: number) {
   maxScroll = height;
   act(() => {
-    for (const cb of [...resizeCallbacks]) cb();
+    for (const cb of [...resizeCallbacks]) {
+      cb();
+    }
   });
 }
 

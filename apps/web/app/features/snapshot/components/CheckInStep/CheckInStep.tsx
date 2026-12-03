@@ -1,13 +1,8 @@
 import { Button, CurrencyInput, InlineAlert, StatusBadge, VisuallyHidden } from "@repo/ui";
 import type { FC, KeyboardEvent } from "react";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList";
-import {
-  type CheckInAnswer,
-  type CheckInStep as CheckInStepModel,
-  calculatedExplain,
-  doneKind,
-  statementPromptText,
-} from "../../checkInModel";
+import { calculatedExplain, doneKind, statementPromptText } from "../../checkInModel";
+import type { CheckInAnswer, CheckInStep as CheckInStepModel } from "../../checkInModel";
 import { CHECK_IN_COPY, checkInWholePounds, doneText, lastFigureText } from "../../snapshotCopy";
 import type { CheckInController } from "../../useCheckIn";
 import {
@@ -196,7 +191,9 @@ export const CheckInStep: FC<CheckInStepProps> = ({
             disabled={draft === null}
             id={`checkin-update-${id}`}
             onClick={() => {
-              if (draft !== null) onAnswer(step, { kind: "update", value: draft });
+              if (draft !== null) {
+                onAnswer(step, { kind: "update", value: draft });
+              }
             }}
             pending={saving}
             size="sm"

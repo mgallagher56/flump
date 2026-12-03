@@ -13,7 +13,9 @@ function tax(over: { taxRegion?: string | null; withdrawalMethod?: "ufpls" | "lu
     taxRegion: over.taxRegion,
     overrides: over.withdrawalMethod ? { withdrawalMethod: over.withdrawalMethod } : undefined,
   });
-  if (!result.ok) throw new Error("expected a built input");
+  if (!result.ok) {
+    throw new Error("expected a built input");
+  }
   return result.input.tax;
 }
 
@@ -65,7 +67,9 @@ describe("buildRetirementPlanInput: income tax", () => {
       now: new Date("2027-06-01T12:00:00Z"),
       accounts: [],
     });
-    if (!result.ok) throw new Error("expected a built input");
+    if (!result.ok) {
+      throw new Error("expected a built input");
+    }
     expect(result.input.tax?.taxYear).toBe("2027/28");
   });
 });

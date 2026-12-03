@@ -1,9 +1,11 @@
 import { dark, light, textStyles } from "@flump/tokens/native";
 import { act, render, screen } from "@testing-library/react-native";
-import { StyleSheet, type TextStyle } from "react-native";
+import { StyleSheet } from "react-native";
+import type { TextStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { Text, type TextProps } from "./Text";
+import { Text } from "./Text";
+import type { TextProps } from "./Text";
 import { textStates } from "./Text.states";
 import { breaksInsideWord, wholeWordsFloor } from "./Text.styles";
 
@@ -85,7 +87,7 @@ describe("Text", () => {
     expect(title().props.numberOfLines).toBeUndefined();
     expect(title().props.adjustsFontSizeToFit).toBeUndefined();
     expect(size()).toBe(32);
-    const layout = (lines: string[]) =>
+    const layout = (lines: Array<string>) =>
       act(() => {
         title().props.onTextLayout({ nativeEvent: { lines: lines.map((text) => ({ text })) } });
       });
@@ -96,7 +98,9 @@ describe("Text", () => {
     await layout(["Persona", "l current ", "account"]);
     expect(size()).toBeCloseTo(28.8, 6);
     // Never below the floor: 14 over 32 is under 0.5, so 0.5, 16 points.
-    for (let i = 0; i < 20; i += 1) await layout(["Persona", "l current ", "account"]);
+    for (let i = 0; i < 20; i += 1) {
+      await layout(["Persona", "l current ", "account"]);
+    }
     expect(size()).toBe(16);
   });
 
@@ -136,7 +140,7 @@ describe("Text", () => {
     expect(screen.getByRole("header", { name: "Title" })).toBeOnTheScreen();
   });
 
-  it.each(Object.entries(textStates) as [string, TextProps][])(
+  it.each(Object.entries(textStates) as Array<[string, TextProps]>)(
     "%s holds at 200%% text",
     async (_name, props) => {
       await expectHoldsAtDoubleText(<Text {...props} />, {

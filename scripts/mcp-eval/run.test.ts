@@ -69,7 +69,7 @@ describe("runLive", () => {
   const task = GOLDEN_TASKS[0];
 
   test("grades tool_use blocks from the Messages API in selection mode", async () => {
-    const calls: unknown[] = [];
+    const calls: Array<unknown> = [];
     const fetchImpl = (async (_url: string, init: RequestInit) => {
       calls.push(JSON.parse(String(init.body)));
       return json({
@@ -97,7 +97,9 @@ describe("runLive", () => {
       return json({ content: [], usage: { input_tokens: 10, output_tokens: 1 } });
     }) as unknown as typeof fetch;
     const retirementTask = GOLDEN_TASKS.find((t) => t.id === "J11-01");
-    if (!retirementTask) throw new Error("J11-01 missing");
+    if (!retirementTask) {
+      throw new Error("J11-01 missing");
+    }
     await runLive({ tasks: [retirementTask], apiKey: "k", maxGbp: 1, model: "m", fetchImpl });
     expect(bodies[0]?.system).toContain(
       '"retirementPlan":{"birthYear":1984,"retirementAge":65,"planToAge":90,"targetYearlyGbp":24000}',
@@ -153,7 +155,7 @@ describe("runLive", () => {
 
 describe("main", () => {
   test("dry run exits 0 and reports without needing a key", async () => {
-    const out: string[] = [];
+    const out: Array<string> = [];
     const code = await main([], {}, { log: (m) => out.push(m) });
     expect(code).toBe(0);
     expect(out.join("\n")).toContain("dry run");
@@ -161,7 +163,7 @@ describe("main", () => {
   });
 
   test("a bad cap exits non-zero", async () => {
-    const out: string[] = [];
+    const out: Array<string> = [];
     const code = await main(
       ["--max-gbp", "9"],
       { MCP_EVAL_API_KEY: "k" },

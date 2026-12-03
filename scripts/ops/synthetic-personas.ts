@@ -58,11 +58,11 @@ export interface SyntheticPersona {
     isSalarySacrifice?: boolean;
     hasRentalIncome?: boolean;
     rentalIncomeMonthly?: number;
-    enabledPages: string[];
+    enabledPages: Array<string>;
   };
-  accounts: SyntheticAccount[];
-  budget: SyntheticBudgetEntry[];
-  tax: SyntheticTaxRecord[];
+  accounts: Array<SyntheticAccount>;
+  budget: Array<SyntheticBudgetEntry>;
+  tax: Array<SyntheticTaxRecord>;
 }
 
 const ALL_PAGES = ["accounts", "budget", "savings", "forecast", "debt", "pension", "mortgage"];
@@ -91,7 +91,7 @@ export const SYNTHETIC_PERSONAS: Record<PersonaKey, SyntheticPersona> = {
       firstName: "Synthetic",
       lastName: "P1",
       employmentType: "employed",
-      annualSalary: 38000,
+      annualSalary: 38_000,
       monthlyTakeHome: 2380,
       pensionPercent: 5,
       pensionEmployerPercent: 3,
@@ -107,7 +107,7 @@ export const SYNTHETIC_PERSONAS: Record<PersonaKey, SyntheticPersona> = {
         monthlyContribution: 250,
         history: history(5900, 250),
       },
-      { name: "Synthetic P1 Student Loan", type: "Loan", balance: -32000, interestRate: 4.3 },
+      { name: "Synthetic P1 Student Loan", type: "Loan", balance: -32_000, interestRate: 4.3 },
     ],
     budget: [
       income(2380),
@@ -126,7 +126,7 @@ export const SYNTHETIC_PERSONAS: Record<PersonaKey, SyntheticPersona> = {
       firstName: "Synthetic",
       lastName: "P2",
       employmentType: "employed",
-      annualSalary: 112000,
+      annualSalary: 112_000,
       monthlyTakeHome: 6200,
       hasMortgage: true,
       pensionPercent: 8,
@@ -139,7 +139,7 @@ export const SYNTHETIC_PERSONAS: Record<PersonaKey, SyntheticPersona> = {
       {
         name: "Synthetic P2 Mortgage",
         type: "Mortgage",
-        balance: -240000, // every liability is stored negative (BE-05 stored-balance rule)
+        balance: -240_000, // every liability is stored negative (BE-05 stored-balance rule)
         interestRate: 4.1,
         termMonths: 240,
         fixedRateEndDate: "2028-03-31",
@@ -148,11 +148,11 @@ export const SYNTHETIC_PERSONAS: Record<PersonaKey, SyntheticPersona> = {
       {
         name: "Synthetic P2 Workplace Pension",
         type: "Pension",
-        balance: 98000,
+        balance: 98_000,
         interestRate: 5,
         // No monthlyContribution: the salary percentages already pay into this pot, and the
         // pension page adds a pot's own contribution on top (it would count twice).
-        history: history(96000, 700),
+        history: history(96_000, 700),
       },
       {
         name: "Synthetic P2 Store Card",
@@ -178,7 +178,7 @@ export const SYNTHETIC_PERSONAS: Record<PersonaKey, SyntheticPersona> = {
       firstName: "Synthetic",
       lastName: "P3",
       employmentType: "employed",
-      annualSalary: 64000,
+      annualSalary: 64_000,
       monthlyTakeHome: 3900,
       hasMortgage: true,
       pensionPercent: 10,
@@ -190,29 +190,29 @@ export const SYNTHETIC_PERSONAS: Record<PersonaKey, SyntheticPersona> = {
       {
         name: "Synthetic P3 Cash ISA",
         type: "Saving",
-        balance: 42000,
+        balance: 42_000,
         interestRate: 4.5,
         monthlyContribution: 400,
-        history: history(41000, 500),
+        history: history(41_000, 500),
       },
       {
         name: "Synthetic P3 SIPP",
         type: "Pension",
-        balance: 310000,
+        balance: 310_000,
         interestRate: 5,
         monthlyContribution: 1000,
-        history: history(305000, 1500),
+        history: history(305_000, 1500),
       },
       {
         name: "Synthetic P3 Stocks and Shares ISA",
         type: "Investment",
-        balance: 58000,
+        balance: 58_000,
         monthlyContribution: 300,
       },
       {
         name: "Synthetic P3 Mortgage",
         type: "Mortgage",
-        balance: -28000,
+        balance: -28_000,
         interestRate: 3.2,
         termMonths: 36,
         fixedRateEndDate: "2027-09-30",
@@ -235,7 +235,7 @@ export const SYNTHETIC_PERSONAS: Record<PersonaKey, SyntheticPersona> = {
       firstName: "Synthetic",
       lastName: "P5",
       employmentType: "self-employed",
-      annualSalary: 72000,
+      annualSalary: 72_000,
       monthlyTakeHome: 4300,
       hasRentalIncome: true,
       rentalIncomeMonthly: 650,
@@ -246,14 +246,14 @@ export const SYNTHETIC_PERSONAS: Record<PersonaKey, SyntheticPersona> = {
       {
         name: "Synthetic P5 Easy Access Saver",
         type: "Saving",
-        balance: 12000,
+        balance: 12_000,
         interestRate: 4.25,
         monthlyContribution: 200,
       },
       {
         name: "Synthetic P5 Personal Pension",
         type: "Pension",
-        balance: 27000,
+        balance: 27_000,
         interestRate: 5,
         monthlyContribution: 300,
       },

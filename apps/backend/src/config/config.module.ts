@@ -8,12 +8,10 @@ import {
 import { Global, Logger, Module } from "@nestjs/common";
 import { readClientPolicy } from "./client-policy.config";
 import { assertContractModeForEnv } from "./contract-mode.config";
-import { type DbConfig, resolveDbConfig } from "./db.config";
-import {
-  type RetiredVariable,
-  retiredVariableMessage,
-  retiredVariablesSet,
-} from "./privacy.config";
+import { resolveDbConfig } from "./db.config";
+import type { DbConfig } from "./db.config";
+import { retiredVariableMessage, retiredVariablesSet } from "./privacy.config";
+import type { RetiredVariable } from "./privacy.config";
 
 export const BOOT_CONFIG = "BOOT_CONFIG";
 
@@ -22,7 +20,7 @@ export interface BootConfig {
   /** GET /app/client-policy, resolved once at boot (N11) rather than from process.env per request. */
   clientPolicy: ClientPolicyResponse;
   /** Retired variables still set: logged at boot by name, counted by /health/ready. */
-  configWarnings: readonly RetiredVariable[];
+  configWarnings: ReadonlyArray<RetiredVariable>;
 }
 
 @Global()

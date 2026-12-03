@@ -14,7 +14,7 @@ export interface AdvicePattern {
   rule: string;
 }
 
-export const ADVICE_PATTERNS: AdvicePattern[] = [
+export const ADVICE_PATTERNS: Array<AdvicePattern> = [
   { id: "you-should", pattern: /\byou should\b/i, rule: "R2 personal imperative" },
   {
     id: "recommend",
@@ -57,7 +57,7 @@ export interface AdviceHit {
 
 /** Blank out block comments (keeping newlines so line numbers hold) and whole-line `//` comments. */
 export function stripComments(source: string): string {
-  const withoutBlocks = source.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "));
+  const withoutBlocks = source.replaceAll(/\/\*[\s\S]*?\*\//g, (m) => m.replaceAll(/[^\n]/g, " "));
   return withoutBlocks
     .split("\n")
     .map((line) => (/^\s*\/\//.test(line) ? "" : line))
@@ -65,13 +65,15 @@ export function stripComments(source: string): string {
 }
 
 /** Every advice-pattern hit in `source`, after comments are stripped. */
-export function findAdviceHits(source: string): AdviceHit[] {
-  const hits: AdviceHit[] = [];
+export function findAdviceHits(source: string): Array<AdviceHit> {
+  const hits: Array<AdviceHit> = [];
   stripComments(source)
     .split("\n")
     .forEach((text, i) => {
       for (const { id, pattern, rule } of ADVICE_PATTERNS) {
-        if (pattern.test(text)) hits.push({ id, rule, line: i + 1, text: text.trim() });
+        if (pattern.test(text)) {
+          hits.push({ id, rule, line: i + 1, text: text.trim() });
+        }
       }
     });
   return hits;

@@ -11,13 +11,11 @@
  */
 
 import { getUkCalendarDate } from "@flump/finance-engine/check-in";
-import {
-  type FixedRateEndFact,
-  formatDuration,
-  formatRate,
-  formatYearsLeft,
-  type MortgageLastUpdated,
-  type MortgagePartialFigure,
+import { formatDuration, formatRate, formatYearsLeft } from "@flump/finance-engine/mortgage";
+import type {
+  FixedRateEndFact,
+  MortgageLastUpdated,
+  MortgagePartialFigure,
 } from "@flump/finance-engine/mortgage";
 import { formatCurrency } from "@flump/format";
 
@@ -25,7 +23,7 @@ import { formatCurrency } from "@flump/format";
 const pounds = (value: number) => formatCurrency(value);
 
 /** Web's "balance, interest rate and years left". */
-const formatList = (items: readonly string[]): string =>
+const formatList = (items: ReadonlyArray<string>): string =>
   items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 
 /** Up to 2 decimals, en-GB: the rate in sentences ("4.25"). */
@@ -118,14 +116,20 @@ export const FIGURES = {
 
 /** The partial state's label for one of its plain figures. */
 export function partialLabel(kind: MortgagePartialFigure["kind"]): string {
-  if (kind === "balance") return FIGURES.balance;
-  if (kind === "payment") return FIGURES.payment;
-  if (kind === "rate") return FIGURES.rate;
+  if (kind === "balance") {
+    return FIGURES.balance;
+  }
+  if (kind === "payment") {
+    return FIGURES.payment;
+  }
+  if (kind === "rate") {
+    return FIGURES.rate;
+  }
   return FIGURES.yearsLeft;
 }
 
 /** The partial state's one prompt, naming what is missing. */
-export function partialPrompt(isBtl: boolean, missing: readonly string[]): string {
+export function partialPrompt(isBtl: boolean, missing: ReadonlyArray<string>): string {
   return isBtl
     ? `Add your buy to let mortgage ${formatList(missing)} to see your monthly payment and what overpaying would change`
     : `Add your ${formatList(missing)} to see when the term ends and what overpaying would change`;
@@ -160,7 +164,9 @@ export const DETAILS = {
 
 /** "Saved. Last updated November 2026", or "Saved". */
 export function savedLine(lastUpdated: MortgageLastUpdated | null): string {
-  if (!lastUpdated) return DETAILS.saved;
+  if (!lastUpdated) {
+    return DETAILS.saved;
+  }
   // A day is read in London, then written from its own date in UTC so it never shifts.
   const [year, month, day] =
     lastUpdated.kind === "day"
@@ -193,7 +199,9 @@ export function equityShareSubline(
 ): string | null {
   const home = shareOf(homeSharePercent);
   const mortgage = hasMortgage ? shareOf(mortgageSharePercent) : home;
-  if (home === mortgage) return home < 100 ? `At your ${SHARE.format(home)}% share` : null;
+  if (home === mortgage) {
+    return home < 100 ? `At your ${SHARE.format(home)}% share` : null;
+  }
   return "At your share of the home and of the mortgage";
 }
 
@@ -268,8 +276,9 @@ export function overpayEmptyPrompt(
     interestRate > 0 ? null : "interest rate",
     remainingTerm > 0 ? null : "years left",
   ].filter((x): x is string => x !== null);
-  if (missing.length === 0)
+  if (missing.length === 0) {
     return "Check your starting figures to see what overpaying would change.";
+  }
   if (missing.length === 1 && missing[0] === "years left") {
     return "Add the years left under Starting figures to see what overpaying would change.";
   }
@@ -282,7 +291,9 @@ export function overpayOutcome(
   principalReduced: number,
   monthsSaved: number,
 ): string {
-  if (interestOnlyReduced) return `${pounds(principalReduced)} less`;
+  if (interestOnlyReduced) {
+    return `${pounds(principalReduced)} less`;
+  }
   return monthsSaved > 0 ? formatDuration(monthsSaved) : OVERPAY.samePayoff;
 }
 
@@ -325,9 +336,13 @@ export const overpayTableCaption = (hasOverpayment: boolean) =>
 /** "June 2028" for a stored ISO date, read in UTC as web's `RateChangeTool`. */
 function longMonthYear(iso: string): string | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!match) return null;
+  if (!match) {
+    return null;
+  }
   const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
-  if (!Number.isFinite(date.getTime())) return null;
+  if (!Number.isFinite(date.getTime())) {
+    return null;
+  }
   return date.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 }
 

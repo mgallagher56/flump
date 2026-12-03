@@ -9,7 +9,7 @@ const meta: Meta<typeof DashboardKpiStrip> = {
   args: {
     monthlySurplus: 1500,
     totalOwed: null,
-    pensionPot: 30000,
+    pensionPot: 30_000,
   },
 };
 

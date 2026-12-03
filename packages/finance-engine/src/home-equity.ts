@@ -69,7 +69,7 @@ export function isResidentialHomeAccount(account: {
 export type HomeProperty<T> =
   | { status: "none" }
   | { status: "one"; account: T }
-  | { status: "ambiguous"; accounts: T[] };
+  | { status: "ambiguous"; accounts: Array<T> };
 
 /**
  * Picks the home from a user's accounts. A property saved as the home (`account_subtype` `home`)
@@ -81,12 +81,16 @@ export type HomeProperty<T> =
  */
 export function pickHomeProperty<
   T extends { type?: string | null; name?: string | null; accountSubtype?: string | null },
->(accounts: readonly T[]): HomeProperty<T> {
+>(accounts: ReadonlyArray<T>): HomeProperty<T> {
   const saved = accounts.filter(
     (a) => categorizeAccountType(a.type) === "property" && a.accountSubtype === "home",
   );
   const homes = saved.length > 0 ? saved : accounts.filter(isResidentialHomeAccount);
-  if (homes.length === 0) return { status: "none" };
-  if (homes.length === 1) return { status: "one", account: homes[0] as T };
+  if (homes.length === 0) {
+    return { status: "none" };
+  }
+  if (homes.length === 1) {
+    return { status: "one", account: homes[0] as T };
+  }
   return { status: "ambiguous", accounts: homes };
 }

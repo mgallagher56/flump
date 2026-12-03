@@ -1,10 +1,5 @@
-import {
-  createExportData,
-  EXPORT_FOLDER,
-  type ExportFiles,
-  type ShareSheet,
-  sweepExports,
-} from "./exportData";
+import { createExportData, EXPORT_FOLDER, sweepExports } from "./exportData";
+import type { ExportFiles, ShareSheet } from "./exportData";
 
 const CACHE = "file:///data/app/cache/";
 const FOLDER = `${CACHE}${EXPORT_FOLDER}/`;
@@ -20,17 +15,19 @@ interface Answer {
 }
 
 /** An in-memory cache folder: every path written, moved and removed is recorded. */
-function memoryFiles(answers: (Answer | Error)[]) {
+function memoryFiles(answers: Array<Answer | Error>) {
   const files = new Set<string>();
   const bodies = new Map<string, string>();
-  const downloads: { url: string; to: string; headers: Record<string, string> }[] = [];
+  const downloads: Array<{ url: string; to: string; headers: Record<string, string> }> = [];
   const fs: ExportFiles & { files: Set<string>; downloads: typeof downloads } = {
     cacheDirectory: CACHE,
     makeDirectory: jest.fn(async () => {}),
     download: jest.fn(async (url: string, to: string, headers: Record<string, string>) => {
       downloads.push({ url, to, headers });
       const answer = answers.shift() ?? { status: 500 };
-      if (answer instanceof Error) throw answer;
+      if (answer instanceof Error) {
+        throw answer;
+      }
       answer.during?.();
       // As expo-file-system's legacy download: the body is written whatever the status.
       files.add(to);
@@ -38,7 +35,9 @@ function memoryFiles(answers: (Answer | Error)[]) {
       return { status: answer.status, headers: answer.headers ?? {} };
     }),
     readText: jest.fn(async (uri: string) => {
-      if (!files.has(uri)) throw new Error("no such file");
+      if (!files.has(uri)) {
+        throw new Error("no such file");
+      }
       return bodies.get(uri) ?? "";
     }),
     move: jest.fn(async (from: string, to: string) => {
@@ -46,7 +45,11 @@ function memoryFiles(answers: (Answer | Error)[]) {
       files.add(to);
     }),
     remove: jest.fn(async (uri: string) => {
-      for (const file of [...files]) if (file === uri || file.startsWith(uri)) files.delete(file);
+      for (const file of [...files]) {
+        if (file === uri || file.startsWith(uri)) {
+          files.delete(file);
+        }
+      }
     }),
     files,
     downloads,
@@ -55,7 +58,7 @@ function memoryFiles(answers: (Answer | Error)[]) {
 }
 
 function shareSheet(over: Partial<ShareSheet> = {}) {
-  const seen: { uri: string; filesAtShare: string[] }[] = [];
+  const seen: Array<{ uri: string; filesAtShare: Array<string> }> = [];
   return {
     seen,
     sheet: {
@@ -71,7 +74,7 @@ function shareSheet(over: Partial<ShareSheet> = {}) {
 const ATTACHMENT = { "Content-Disposition": 'attachment; filename="flump-export-2026-11-27.json"' };
 
 function setUp(
-  answers: (Answer | Error)[],
+  answers: Array<Answer | Error>,
   over: { refresh?: string; token?: string | null } = {},
 ) {
   const fs = memoryFiles(answers);
@@ -83,7 +86,9 @@ function setUp(
   const session = {
     getAccessToken: jest.fn(() => token),
     refresh: jest.fn(async () => {
-      if ((over.refresh ?? "refreshed") === "refreshed") token = "access_2";
+      if ((over.refresh ?? "refreshed") === "refreshed") {
+        token = "access_2";
+      }
       return (over.refresh ?? "refreshed") as "refreshed" | "ended" | "retryable";
     }),
   };
@@ -217,7 +222,7 @@ describe("exportData", () => {
   );
 
   it("a sign-out while the file downloads: ended, the file deleted and no share sheet", async () => {
-    const answers: Answer[] = [{ status: 200, headers: ATTACHMENT }];
+    const answers: Array<Answer> = [{ status: 200, headers: ATTACHMENT }];
     const { fs, share, run, setToken } = setUp(answers);
     answers[0] = { ...answers[0], status: 200, during: () => setToken(null) };
     expect(await run()).toBe("ended");
@@ -227,7 +232,7 @@ describe("exportData", () => {
   });
 
   it("a different session by the time the file is in: failed, the file deleted and no share sheet", async () => {
-    const answers: Answer[] = [{ status: 200, headers: ATTACHMENT }];
+    const answers: Array<Answer> = [{ status: 200, headers: ATTACHMENT }];
     const { fs, share, run, setToken } = setUp(answers);
     answers[0] = { ...answers[0], status: 200, during: () => setToken("access_other") };
     expect(await run()).toBe("failed");

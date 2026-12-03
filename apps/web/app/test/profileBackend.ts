@@ -8,10 +8,12 @@ import { profileFixture } from "~/test/fixtures/contractResponses";
  */
 export function profileBackend(initial: Record<string, unknown> = {}) {
   const state = { saved: { ...profileFixture, ...initial } as Record<string, unknown> };
-  const answers: (() => Response | Promise<Response>)[] = [];
+  const answers: Array<() => Response | Promise<Response>> = [];
   const fetchMock = vi.fn(async (_url: string, _init?: RequestInit): Promise<Response> => {
     const answer = answers.shift();
-    if (!answer) throw new Error("profileBackend: no answer queued");
+    if (!answer) {
+      throw new Error("profileBackend: no answer queued");
+    }
     const res = await answer();
     if (res.status === 200) {
       const body = await res
@@ -19,7 +21,9 @@ export function profileBackend(initial: Record<string, unknown> = {}) {
         .json()
         .catch(() => undefined);
       const profile = body?.profile ?? body;
-      if (profile?.id) state.saved = profile;
+      if (profile?.id) {
+        state.saved = profile;
+      }
     }
     return res;
   });

@@ -9,12 +9,8 @@
  * whichever way it went, a debt is an amount owed, and nothing grades the figure or the person
  * (advice policy R1). Every figure comes from the engine; these functions only format it.
  */
-import {
-  categorizeAccountType,
-  jointShareLabel,
-  type NetWorthLeftOut,
-  type RecordedMonthComparison,
-} from "@flump/finance-engine/accounts";
+import { categorizeAccountType, jointShareLabel } from "@flump/finance-engine/accounts";
+import type { NetWorthLeftOut, RecordedMonthComparison } from "@flump/finance-engine/accounts";
 import { formatCurrency, formatMonthYear } from "@flump/format";
 import { HOME, leftOutSentence } from "./home";
 
@@ -128,7 +124,9 @@ export function typeLine(row: TypeLineInput): string | null {
   const label = typeLabel(row);
   const baseType = label.trim().toLowerCase() === row.name.trim().toLowerCase() ? null : label;
   const jointLabel = jointShareLabel(row);
-  if (baseType && jointLabel) return `${baseType} · ${jointLabel}`;
+  if (baseType && jointLabel) {
+    return `${baseType} · ${jointLabel}`;
+  }
   return baseType || jointLabel;
 }
 
@@ -175,8 +173,12 @@ export const ACCOUNT = {
  */
 export function ownerPageFor(type: string): "mortgage" | "debts" | null {
   const category = categorizeAccountType(type);
-  if (category === "mortgages") return "mortgage";
-  if (category === "debt" || category === "studentLoans") return "debts";
+  if (category === "mortgages") {
+    return "mortgage";
+  }
+  if (category === "debt" || category === "studentLoans") {
+    return "debts";
+  }
   return null;
 }
 
@@ -210,19 +212,27 @@ export function balanceDateLine(
   current: { month: number; year: number },
   latest: { month: number; year: number; source?: string | null } | null,
 ): string | null {
-  if (!latest) return "No monthly balances recorded yet";
+  if (!latest) {
+    return "No monthly balances recorded yet";
+  }
   const name = monthName(key(latest.month, latest.year));
   const words = latest.year === current.year ? name : `${name} ${latest.year}`;
-  if (latest.source === "calculated") return `Calculated for ${words}`;
+  if (latest.source === "calculated") {
+    return `Calculated for ${words}`;
+  }
   const isCurrent = latest.month === current.month && latest.year === current.year;
   return isCurrent ? null : `As of ${words}`;
 }
 
 /** Web's `sentences` under the account hero: a full stop between sentences; null with none. */
-export function heroSentences(...parts: (string | null)[]): string | null {
+export function heroSentences(...parts: Array<string | null>): string | null {
   const said = parts.filter((part): part is string => Boolean(part));
-  if (said.length === 0) return null;
-  if (said.length === 1) return said[0] ?? null;
+  if (said.length === 0) {
+    return null;
+  }
+  if (said.length === 1) {
+    return said[0] ?? null;
+  }
   return said.map((part) => (part.endsWith(".") ? part : `${part}.`)).join(" ");
 }
 
@@ -231,9 +241,15 @@ export function heroSentences(...parts: (string | null)[]): string | null {
  * "Show data" table's Source column. A month typed by hand is "Recorded".
  */
 export function accountMonthNote(point: { source?: string | null; carried?: true }): string {
-  if (point.carried) return ACCOUNT.savedBalance;
-  if (point.source === "calculated") return ACCOUNT.calculated;
-  if (point.source === "confirmed") return ACCOUNT.confirmed;
+  if (point.carried) {
+    return ACCOUNT.savedBalance;
+  }
+  if (point.source === "calculated") {
+    return ACCOUNT.calculated;
+  }
+  if (point.source === "confirmed") {
+    return ACCOUNT.confirmed;
+  }
   return ACCOUNT.recorded;
 }
 
@@ -242,9 +258,13 @@ export function accountMonthNote(point: { source?: string | null; carried?: true
  * 2026.", "Down £1,200 since May 2026." or "No change since May 2026.". Empty with no change.
  */
 function changeSinceSentence(firstMonth: string | null, change: number | null): string {
-  if (firstMonth === null || change === null) return "";
+  if (firstMonth === null || change === null) {
+    return "";
+  }
   const since = `since ${monthLabel(firstMonth)}.`;
-  if (change === 0) return `No change ${since}`;
+  if (change === 0) {
+    return `No change ${since}`;
+  }
   return `${change > 0 ? "Up" : "Down"} ${size(change)} ${since}`;
 }
 
@@ -321,11 +341,11 @@ export const notRecordedPrompt = (currentMonthName: string): string =>
   `${currentMonthName} check-in not done yet`;
 
 /** Web's `basisSentence`: what net worth leaves out, or the missing home value in its place. */
-export const basisSentence = (leftOut: readonly NetWorthLeftOut[]): string =>
+export const basisSentence = (leftOut: ReadonlyArray<NetWorthLeftOut>): string =>
   leftOut.includes("homeValueMissing") ? HOME.homeValueMissing : leftOutSentence(leftOut);
 
 /** Web's history `sentences`: one space between, a full stop added where one is missing. */
-export const sentences = (...parts: readonly string[]): string => {
+export const sentences = (...parts: ReadonlyArray<string>): string => {
   const kept = parts.filter(Boolean);
   return kept
     .map((p, i) => (i < kept.length - 1 && !(p.endsWith(".") || p.endsWith("?")) ? `${p}.` : p))
@@ -366,20 +386,28 @@ export const changeByAccountCaption = (previousMonth: string, month: string): st
 /** Web's `formatSignedChange`: "+£1,200", "−£300" (a true minus sign) or "£0". */
 export function formatSignedChange(change: number): string {
   const text = pounds(change);
-  if (text === "£0") return "£0";
+  if (text === "£0") {
+    return "£0";
+  }
   return text.startsWith("-") ? `−${text.slice(1)}` : `+${text}`;
 }
 
 /** Web's `spokenChange`: "up £1,200", "down £300" or "no change". */
 export function spokenChange(change: number): string {
   const text = pounds(change);
-  if (text === "£0") return "no change";
+  if (text === "£0") {
+    return "no change";
+  }
   return `${text.startsWith("-") ? "down" : "up"} ${size(change)}`;
 }
 
 /** Web's `historySourceLabel`: how this month's figure was given, when not typed. */
 export function historySourceLabel(source: string | null | undefined): string | undefined {
-  if (source === "calculated") return "Calculated";
-  if (source === "confirmed") return "Confirmed";
+  if (source === "calculated") {
+    return "Calculated";
+  }
+  if (source === "confirmed") {
+    return "Confirmed";
+  }
   return undefined;
 }

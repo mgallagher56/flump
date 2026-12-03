@@ -6,10 +6,10 @@ import { emptyUser, mixedAccountsWithHistory } from "../../testing/personas.js";
 type Debt = { id: string; label: string; type: string; aprPct: number | null };
 type Env = {
   result: {
-    debts: Debt[];
+    debts: Array<Debt>;
     overdrawnGbp: number;
     debtFreeDateOnMinimums: string | null;
-    notes: string[];
+    notes: Array<string>;
   };
   missing: Array<{ field: string; why: string; askUser: string }>;
   provenance: Record<string, string>;

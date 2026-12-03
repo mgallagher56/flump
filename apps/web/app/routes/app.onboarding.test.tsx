@@ -124,21 +124,21 @@ describe("OnboardingRoute (4-step flow)", () => {
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/app/accounts"));
     // How the person earns was not touched, so a saved answer is left as it is.
     expect(mockUpdateProfile).toHaveBeenCalledWith({
-      annualSalary: 45000,
+      annualSalary: 45_000,
       taxRegion: "ENGLAND",
     });
   });
 
   it("picks up saved answers after Save and exit, leaving housing unanswered", () => {
     mockLoaderData = {
-      userProfile: { onboardingCompleted: false, annualSalary: 52000, taxRegion: "WALES" },
+      userProfile: { onboardingCompleted: false, annualSalary: 52_000, taxRegion: "WALES" },
     };
     render(<OnboardingRoute />);
     expect((screen.getByLabelText(/yearly salary before tax/i) as HTMLInputElement).value).toBe(
       "52,000",
     );
     next();
-    for (const radio of screen.getAllByRole("radio") as HTMLInputElement[]) {
+    for (const radio of screen.getAllByRole("radio") as Array<HTMLInputElement>) {
       expect(radio.checked).toBe(false);
     }
   });
@@ -233,10 +233,10 @@ describe("OnboardingRoute (4-step flow)", () => {
 
   it("hydrates a pre-loaded seed from tools and allows launching with it", async () => {
     persistOnboardingSeed({
-      annualIncome: 75000,
+      annualIncome: 75_000,
       pensionContributionPct: 7,
-      initialCashSavings: 18000,
-      initialInvestments: 25000,
+      initialCashSavings: 18_000,
+      initialInvestments: 25_000,
       inferredModules: ["accounts", "budget", "pension", "savings"],
       timestamp: Date.now(),
     } as any);
@@ -344,8 +344,12 @@ describe("OnboardingRoute (4-step flow)", () => {
     chooseRegion();
     next();
     next();
-    if (opts.cash) typeInto(/cash and isa savings/i, opts.cash);
-    if (opts.pot) typeInto(/^pension pot/i, opts.pot);
+    if (opts.cash) {
+      typeInto(/cash and isa savings/i, opts.cash);
+    }
+    if (opts.pot) {
+      typeInto(/^pension pot/i, opts.pot);
+    }
     next();
     clickFinish();
   };
@@ -405,7 +409,9 @@ describe("OnboardingRoute (4-step flow)", () => {
 
   it("skips accounts and budget entries that already exist on the backend", async () => {
     const fetchMock = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
-      if (init?.method === "POST") return okFetch(url, init);
+      if (init?.method === "POST") {
+        return okFetch(url, init);
+      }
       if (String(url).endsWith("/accounts")) {
         return jsonResponse([
           { ...accountWithDetailsFixture, name: "Cash and emergency savings" },
@@ -625,7 +631,7 @@ describe("OnboardingRoute (4-step flow)", () => {
       posts(fetchMock, suffix).map(([, init]) => JSON.parse((init as RequestInit).body as string));
     expect(body("/accounts")).toEqual([
       { name: "Cash and emergency savings", type: "Saving", balance: 5000, isCurrent: true },
-      { name: "Workplace and personal pension", type: "Pension", balance: 15000, isCurrent: true },
+      { name: "Workplace and personal pension", type: "Pension", balance: 15_000, isCurrent: true },
       { name: "Cards and loans", type: "Credit Card", balance: 2000, isCurrent: true },
     ]);
     // The mortgage and its home: one call, through the onboarding route action (system audit
@@ -637,10 +643,10 @@ describe("OnboardingRoute (4-step flow)", () => {
           mortgage: {
             name: "Residential Mortgage",
             accountSubtype: "residential_mortgage",
-            balance: 200000,
+            balance: 200_000,
             isCurrent: true,
           },
-          property: { name: "Home (your estimate)", balance: 300000 },
+          property: { name: "Home (your estimate)", balance: 300_000 },
         },
       },
     ]);
@@ -673,7 +679,7 @@ describe("OnboardingRoute (4-step flow)", () => {
     // JSON round trip: undefined fields are dropped on the wire, exactly as the backend sees them.
     expect(JSON.parse(JSON.stringify(mockUpdateProfile.mock.calls[0][0]))).toEqual({
       birthYear: new Date().getFullYear() - 32,
-      annualSalary: 45000,
+      annualSalary: 45_000,
       // Salary mode: no typed take-home is saved; the engine works it out from the salary.
       monthlyTakeHome: null,
       employmentType: "employed",

@@ -9,7 +9,8 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { findImportCycles, importCycleMessage } from "./lib/import-cycles";
-import { checkFile, type OneTaxEngineViolation } from "./lib/one-tax-engine";
+import { checkFile } from "./lib/one-tax-engine";
+import type { OneTaxEngineViolation } from "./lib/one-tax-engine";
 import { MOBILE_SCAN_DIRS } from "./lib/scan";
 
 const repoRoot = resolve(import.meta.dir, "..");
@@ -28,7 +29,7 @@ const SKIP_DIR = new Set(["node_modules", "dist", "build", "styled-system", "__f
 const SKIP_FILE = /\.(test|spec|stories|vectors|fixtures)\.tsx?$/;
 
 function* sourceFiles(dir: string): Generator<string> {
-  let entries: string[];
+  let entries: Array<string>;
   try {
     entries = readdirSync(dir);
   } catch {
@@ -37,14 +38,16 @@ function* sourceFiles(dir: string): Generator<string> {
   for (const entry of entries) {
     const path = join(dir, entry);
     if (statSync(path).isDirectory()) {
-      if (!SKIP_DIR.has(entry)) yield* sourceFiles(path);
+      if (!SKIP_DIR.has(entry)) {
+        yield* sourceFiles(path);
+      }
     } else if (/\.tsx?$/.test(entry) && !SKIP_FILE.test(entry)) {
       yield path;
     }
   }
 }
 
-const violations: OneTaxEngineViolation[] = [];
+const violations: Array<OneTaxEngineViolation> = [];
 let checked = 0;
 for (const root of ROOTS) {
   for (const path of sourceFiles(resolve(repoRoot, root))) {
@@ -60,7 +63,9 @@ function* engineModules(dir: string): Generator<string> {
   for (const entry of readdirSync(dir)) {
     const path = join(dir, entry);
     if (statSync(path).isDirectory()) {
-      if (entry !== "node_modules" && entry !== "dist") yield* engineModules(path);
+      if (entry !== "node_modules" && entry !== "dist") {
+        yield* engineModules(path);
+      }
     } else if (/\.tsx?$/.test(entry)) {
       yield path;
     }
@@ -82,8 +87,12 @@ for (const cycle of findImportCycles(engineFiles, { keepTypeSpecifierImports }))
   violations.push({ file: ENGINE_SRC, message: importCycleMessage(cycle) });
 }
 
-for (const v of violations) console.error(`FAIL ${v.file}: ${v.message}`);
-if (violations.length > 0) process.exit(1);
+for (const v of violations) {
+  console.error(`FAIL ${v.file}: ${v.message}`);
+}
+if (violations.length > 0) {
+  process.exit(1);
+}
 console.log(
   `check-one-tax-engine: OK (${checked} files, one tax engine; ${engineFiles.size} engine modules, no import cycles)`,
 );

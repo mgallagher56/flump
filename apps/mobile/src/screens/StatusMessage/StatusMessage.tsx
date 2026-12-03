@@ -10,7 +10,7 @@ export interface StatusMessageProps {
   /** The way on: one or two buttons. */
   children?: ReactNode;
   /** Safe-area edges to pad; a screen under a header and above the tab bar pads only the sides. */
-  edges?: readonly Edge[];
+  edges?: ReadonlyArray<Edge>;
 }
 
 /** The shared layout of the signed-in placeholder and the sign-in status screens. */

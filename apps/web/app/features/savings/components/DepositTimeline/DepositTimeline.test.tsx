@@ -5,12 +5,12 @@ import {
   DEPOSIT_EMPTY_TEXT,
   DEPOSIT_OUTCOME_LABEL,
   DepositTimeline,
-  type DepositTimelineValues,
   defaultDepositTarget,
   depositOutcomeText,
   depositRanges,
   reachedByMonth,
 } from "./DepositTimeline";
+import type { DepositTimelineValues } from "./DepositTimeline";
 
 const values = (over: Partial<DepositTimelineValues> = {}): DepositTimelineValues => ({
   targetDeposit: null,
@@ -25,7 +25,7 @@ describe("depositOutcomeText", () => {
   });
 
   it("gives months, and years and months over 24 months", () => {
-    expect(depositOutcomeText(values({ targetDeposit: 20000 }))).toBe(
+    expect(depositOutcomeText(values({ targetDeposit: 20_000 }))).toBe(
       "Estimated time to reach target: 3 years 2 months",
     );
     expect(depositOutcomeText(values({ targetDeposit: 9800, monthlySaving: 400 }))).toBe(
@@ -44,7 +44,7 @@ describe("depositOutcomeText", () => {
 
   it("says the target is not reached with no monthly saving", () => {
     for (const monthlySaving of [null, 0]) {
-      expect(depositOutcomeText(values({ targetDeposit: 20000, monthlySaving }))).toBe(
+      expect(depositOutcomeText(values({ targetDeposit: 20_000, monthlySaving }))).toBe(
         "With no monthly saving, this target is not reached in this estimate.",
       );
     }
@@ -54,13 +54,13 @@ describe("depositOutcomeText", () => {
 describe("defaults and ranges", () => {
   it("opens on the next round £5,000 above the starting amount", () => {
     expect(defaultDepositTarget(3200)).toBe(5000);
-    expect(defaultDepositTarget(5000)).toBe(10000);
+    expect(defaultDepositTarget(5000)).toBe(10_000);
     expect(defaultDepositTarget(null)).toBe(5000);
   });
 
   it("sets slider ranges from the saved figures that hold them", () => {
-    const ranges = depositRanges(values({ targetDeposit: 25000, startingAmount: 38000 }));
-    expect(ranges.target.max).toBeGreaterThanOrEqual(76000);
+    const ranges = depositRanges(values({ targetDeposit: 25_000, startingAmount: 38_000 }));
+    expect(ranges.target.max).toBeGreaterThanOrEqual(76_000);
     expect(ranges.monthly.max).toBe(2000);
     expect(ranges.monthly.step).toBe(25);
   });

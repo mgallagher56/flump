@@ -1,5 +1,7 @@
-import { StyleSheet, type TextStyle } from "react-native";
-import { SHRINK_FLOOR, type TextStyleKey, textStyle } from "../../theme/textStyle";
+import { StyleSheet } from "react-native";
+import type { TextStyle } from "react-native";
+import { SHRINK_FLOOR, textStyle } from "../../theme/textStyle";
+import type { TextStyleKey } from "../../theme/textStyle";
 import type { Theme } from "../../theme/ThemeProvider";
 
 /**

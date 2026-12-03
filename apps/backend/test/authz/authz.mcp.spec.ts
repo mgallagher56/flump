@@ -12,7 +12,8 @@ import { AgentDataService } from "../../src/modules/agent/agent-data.service";
 import { McpService } from "../../src/modules/agent/mcp.service";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { ROUTE_MATRIX } from "./matrix";
-import { type AuthzHarness, bootAuthzHarness, truncateAll, USER_A, USER_B } from "./support";
+import { bootAuthzHarness, truncateAll, USER_A, USER_B } from "./support";
+import type { AuthzHarness } from "./support";
 
 // Migrations run on boot; see support.ts.
 vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
@@ -47,8 +48,12 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
     let req = request(h.app.getHttpServer())
       [verb]("/mcp")
       .set("Accept", "application/json, text/event-stream");
-    if (authorization !== undefined) req = req.set("Authorization", authorization);
-    if (verb === "post") req = req.set("Content-Type", "application/json").send(body);
+    if (authorization !== undefined) {
+      req = req.set("Authorization", authorization);
+    }
+    if (verb === "post") {
+      req = req.set("Content-Type", "application/json").send(body);
+    }
     return req;
   };
 
@@ -577,7 +582,7 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
         }
       ).rateLimiter;
       const real = limiter.checkLimit.bind(limiter);
-      const keys: string[] = [];
+      const keys: Array<string> = [];
       const spy = vi.spyOn(limiter, "checkLimit").mockImplementation(async (key: string) => {
         keys.push(key);
         return key === `tok:${patA.id}`
@@ -715,7 +720,9 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
       });
       const ids = rows.map((r) => r.id).sort();
       expect(ids).toEqual([monthlyFromBefore, oneOffIn, annualIn].sort());
-      for (const gone of [monthlyEndedBefore, oneOffBefore, after]) expect(ids).not.toContain(gone);
+      for (const gone of [monthlyEndedBefore, oneOffBefore, after]) {
+        expect(ids).not.toContain(gone);
+      }
       for (const r of rows) {
         expect(
           Object.keys(r).filter((k) => k.startsWith("receipt") || k === "notes" || k === "userId"),
@@ -792,7 +799,9 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
     const waitForAudit = async (tokenId: string, n: number) => {
       for (let i = 0; i < 50; i++) {
         const rows = await auditRows(tokenId);
-        if (rows.length >= n) return rows;
+        if (rows.length >= n) {
+          return rows;
+        }
         await new Promise((r) => setTimeout(r, 20));
       }
       return auditRows(tokenId);

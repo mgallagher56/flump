@@ -4,7 +4,8 @@ import { Text } from "../../components/Text";
 import { TextField } from "../../components/TextField";
 import { OFFLINE_HEADING } from "../../copy/auth";
 import { SAVED_FIGURES } from "../../copy/offline";
-import { type Shell, ShellContext } from "../../navigation/shell";
+import { ShellContext } from "../../navigation/shell";
+import type { Shell } from "../../navigation/shell";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { OfflineReading } from "./OfflineReading";
 

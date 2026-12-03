@@ -15,7 +15,7 @@ vi.mock("react-router", () => ({
 vi.mock("~/hooks/useUserProfile", () => ({ useUserProfile: () => ({ updateProfile: vi.fn() }) }));
 vi.mock("../../useSeedHydration", () => ({
   useSeedHydration: () => ({
-    seed: seedState.showBanner ? { annualIncome: 50000, timestamp: Date.now() } : null,
+    seed: seedState.showBanner ? { annualIncome: 50_000, timestamp: Date.now() } : null,
     showBanner: seedState.showBanner,
     dismissBanner: seedState.dismissBanner,
     seedHasNumbers: seedState.showBanner,
@@ -111,7 +111,9 @@ describe("<OnboardingFlow />", () => {
   it("shows the take-home figure once on every step, the review included", () => {
     render(<OnboardingFlow />);
     expect(screen.getAllByTestId("onboarding-take-home")).toHaveLength(1);
-    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole("button", { name: /^next/i }));
+    for (let i = 0; i < 3; i++) {
+      fireEvent.click(screen.getByRole("button", { name: /^next/i }));
+    }
     expect(screen.getByRole("heading", { name: "Review what will be saved" })).toBeDefined();
     expect(screen.getAllByTestId("onboarding-take-home")).toHaveLength(1);
   });

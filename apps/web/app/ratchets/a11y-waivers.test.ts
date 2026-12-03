@@ -26,17 +26,21 @@ const ROOTS = [
 const WAIVER = /a11y:\s*\{\s*test:\s*["']todo["']\s*\}|tags:\s*\[\s*["']!test["']\s*\]/g;
 const COMMENTED_WAIVER = /\/\/ E8 waiver: \S/g;
 
-const walk = (dir: string, files: string[] = []): string[] => {
+const walk = (dir: string, files: Array<string> = []): Array<string> => {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (
       entry.name === "node_modules" ||
       entry.name === "build" ||
       entry.name === "storybook-static"
-    )
+    ) {
       continue;
+    }
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) walk(full, files);
-    else if (/\.stories\.tsx?$/.test(entry.name)) files.push(full);
+    if (entry.isDirectory()) {
+      walk(full, files);
+    } else if (/\.stories\.tsx?$/.test(entry.name)) {
+      files.push(full);
+    }
   }
   return files;
 };
@@ -44,8 +48,8 @@ const walk = (dir: string, files: string[] = []): string[] => {
 interface Waiver {
   line: number;
   statement: string;
-  commentRules: string[] | null;
-  scopedRules: string[] | null;
+  commentRules: Array<string> | null;
+  scopedRules: Array<string> | null;
 }
 
 const OK_OVERRIDE = /a11y:\s*\{\s*test:\s*["']error["']\s*\}/;
@@ -56,21 +60,28 @@ const NON_SCOPING_KEY = /\b(test|disable|context|options|manual)\s*:/;
 const depthDelta = (text: string): number => {
   let depth = 0;
   for (const ch of text) {
-    if (ch === "{" || ch === "[" || ch === "(") depth += 1;
-    else if (ch === "}" || ch === "]" || ch === ")") depth -= 1;
+    if (ch === "{" || ch === "[" || ch === "(") {
+      depth += 1;
+    } else if (ch === "}" || ch === "]" || ch === ")") {
+      depth -= 1;
+    }
   }
   return depth;
 };
 
 /** Every a11y override (anything other than `test: "error"`) and `!test` tag in a story source. */
-const findWaivers = (source: string): Waiver[] => {
+const findWaivers = (source: string): Array<Waiver> => {
   const lines = source.split("\n");
-  const waivers: Waiver[] = [];
+  const waivers: Array<Waiver> = [];
   lines.forEach((text, index) => {
-    if (COMMENT_ONLY.test(text)) return;
+    if (COMMENT_ONLY.test(text)) {
+      return;
+    }
     const isA11y = /a11y/.test(text) && !OK_OVERRIDE.test(text);
     const isSkip = /tags:\s*\[[^\]]*["']!test["']/.test(text);
-    if (!isA11y && !isSkip) return;
+    if (!isA11y && !isSkip) {
+      return;
+    }
 
     // Gather the statement: from this line until its brackets balance (a11y: { ... } may span lines).
     let statement = text.slice(Math.max(text.search(/a11y|tags/), 0));
@@ -81,7 +92,9 @@ const findWaivers = (source: string): Waiver[] => {
     }
 
     let prev = index - 1;
-    while (prev >= 0 && (lines[prev] ?? "").trim() === "") prev -= 1;
+    while (prev >= 0 && (lines[prev] ?? "").trim() === "") {
+      prev -= 1;
+    }
     const comment = prev >= 0 ? COMMENT.exec(lines[prev] ?? "") : null;
     const commentRules = comment?.[1] ? comment[1].split(",").map((rule) => rule.trim()) : null;
 
@@ -163,8 +176,12 @@ describe("a11y waivers only go down", () => {
   test("every waiver has an adjacent E8 waiver comment naming exactly its rules", () => {
     const bad = allWaivers
       .filter((waiver) => {
-        if (waiver.commentRules === null) return true;
-        if (waiver.scopedRules === null) return false;
+        if (waiver.commentRules === null) {
+          return true;
+        }
+        if (waiver.scopedRules === null) {
+          return false;
+        }
         return [...waiver.commentRules].sort().join() !== [...waiver.scopedRules].sort().join();
       })
       .map((waiver) => waiver.where);

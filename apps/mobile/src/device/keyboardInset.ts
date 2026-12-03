@@ -54,9 +54,13 @@ export function scrollToShowField({
   const visibleTop = scrollY;
   const visibleBottom = scrollY + viewport - inset;
   const fieldBottom = fieldY + fieldHeight + margin;
-  if (fieldY >= visibleTop && fieldBottom <= visibleBottom) return null;
+  if (fieldY >= visibleTop && fieldBottom <= visibleBottom) {
+    return null;
+  }
   const room = viewport - inset;
-  if (fieldHeight + margin > room || fieldY < visibleTop) return Math.max(0, fieldY - margin);
+  if (fieldHeight + margin > room || fieldY < visibleTop) {
+    return Math.max(0, fieldY - margin);
+  }
   return Math.max(0, fieldBottom - room);
 }
 

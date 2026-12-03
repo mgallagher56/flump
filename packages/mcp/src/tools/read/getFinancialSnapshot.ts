@@ -17,12 +17,12 @@ import {
   indexAccounts,
   loadReadModel,
   MISSING_INCOME,
-  type Missing,
   missingLinkedLines,
   NET_WORTH_LEFT_OUT_VALUES,
   netWorthBasisNotes,
   round2,
 } from "./common.js";
+import type { Missing } from "./common.js";
 
 const result = z.object({
   netWorthGbp: z.number(),
@@ -81,7 +81,9 @@ export const getFinancialSnapshot = defineFlumpTool({
   maxTokens: 1500,
   async handler({ asOfMonth }, ctx) {
     // A past month needs only the accounts and that month's rows, never the whole history.
-    if (asOfMonth) return historicalSnapshot(ctx, asOfMonth);
+    if (asOfMonth) {
+      return historicalSnapshot(ctx, asOfMonth);
+    }
     const m = await loadReadModel(ctx);
     const { netWorth } = m.picture;
     const budget = isFigureKnown(m.picture.budget) ? m.picture.budget.value : null;
@@ -90,13 +92,15 @@ export const getFinancialSnapshot = defineFlumpTool({
     const notSet = new Set(
       m.picture.budgetRows.filter((row) => row.notSet && row.linked).map((row) => row.linked),
     );
-    const missing: Missing[] = [];
+    const missing: Array<Missing> = [];
     const provenance: Record<string, string> = {
       netWorthGbp: "account_balances",
       debtCount: "account_balances",
     };
 
-    if (m.accounts.length === 0) missing.push(ASK_NO_ACCOUNTS);
+    if (m.accounts.length === 0) {
+      missing.push(ASK_NO_ACCOUNTS);
+    }
 
     // Income and left over are null without an income entry, or with a linked line not set (the
     // picture's totals are then unknown): no salary-based guess, never a £0 line counted.
@@ -104,7 +108,9 @@ export const getFinancialSnapshot = defineFlumpTool({
     const income = budget?.hasIncome ? budget.income : null;
     const surplus = budget?.hasIncome ? budget.surplus : null;
     if (income === null) {
-      if (notSet.size === 0) missing.push(MISSING_INCOME);
+      if (notSet.size === 0) {
+        missing.push(MISSING_INCOME);
+      }
       provenance.monthlyIncomeGbp = "not_available";
       provenance.monthlySurplusAfterStoredMinimumsGbp = "not_available";
     } else {
@@ -220,9 +226,10 @@ async function historicalSnapshot(ctx: McpServerContext, asOfMonth: string) {
     raw.map((a) => ({ ...a, balance: values.get(String(a.id)) })),
     [],
   );
-  const missing: Missing[] = [];
-  if (m.accounts.length === 0) missing.push(ASK_NO_ACCOUNTS);
-  else if (values.size === 0) {
+  const missing: Array<Missing> = [];
+  if (m.accounts.length === 0) {
+    missing.push(ASK_NO_ACCOUNTS);
+  } else if (values.size === 0) {
     missing.push({
       field: "accountHistory",
       why: `No month-end balance is recorded on or before ${asOfMonth}.`,

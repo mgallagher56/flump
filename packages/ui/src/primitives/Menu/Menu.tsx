@@ -44,7 +44,7 @@ export type MenuEntry = MenuActionItem | MenuSeparatorItem | MenuLabelItem;
 export interface MenuProps {
   /** The element that opens the menu. Rendered as-is (`asChild`), so pass a button. */
   trigger: ReactElement;
-  items: MenuEntry[];
+  items: Array<MenuEntry>;
   /** Accessible name for the menu. */
   "aria-label"?: string;
   side?: "top" | "right" | "bottom" | "left";

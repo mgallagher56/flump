@@ -3,7 +3,8 @@ import { settle, syncBrowserClock, waitForHydration } from "../support/page";
 import { Actor } from "./actor";
 import { InteractionCounter } from "./counter";
 import { FLOWS } from "./flows";
-import { RUN_MODES, type RunMode } from "./report";
+import { RUN_MODES } from "./report";
+import type { RunMode } from "./report";
 import { writeFragment } from "./store";
 
 /**

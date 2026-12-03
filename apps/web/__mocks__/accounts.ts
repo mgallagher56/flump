@@ -102,4 +102,4 @@ export default [
     type: "Current",
     user_id,
   },
-] as Account[];
+] as Array<Account>;

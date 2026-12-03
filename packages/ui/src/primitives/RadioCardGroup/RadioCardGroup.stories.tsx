@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, within } from "@storybook/test";
-import { RadioCardGroup, type RadioCardOption } from "./RadioCardGroup";
+import { RadioCardGroup } from "./RadioCardGroup";
+import type { RadioCardOption } from "./RadioCardGroup";
 
 const meta: Meta<typeof RadioCardGroup> = {
   title: "2. Primitives/RadioCardGroup",
@@ -80,7 +81,7 @@ export const ErrorDark: Story = {
   globals: { theme: "dark" },
 };
 
-const longOptions: RadioCardOption[] = [
+const longOptions: Array<RadioCardOption> = [
   {
     value: "avalanche",
     label: "Avalanche, highest interest rate first across all four cards",

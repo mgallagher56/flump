@@ -24,12 +24,16 @@ export const loader = async (args: LoaderFunctionArgs) => {
   const { request } = args;
   const token = readInviteCookie(request);
   const headers = { "Set-Cookie": clearInviteCookie(request), "Cache-Control": "no-store" };
-  if (!token) return data({ outcome: "unusable" as InviteOutcome }, { headers });
+  if (!token) {
+    return data({ outcome: "unusable" as InviteOutcome }, { headers });
+  }
 
   const session = await getAuthSession(args, { ensureSignedIn: false });
   if (!session.accessToken) {
     // Keep the cookie: it is needed again when sign-up comes back here.
-    if (isDevSessionEnabled(process.env)) return redirect("/login");
+    if (isDevSessionEnabled(process.env)) {
+      return redirect("/login");
+    }
     const url = new URL(request.url);
     if (
       process.env.NODE_ENV === "development" &&
@@ -49,7 +53,9 @@ export const loader = async (args: LoaderFunctionArgs) => {
   } catch (error) {
     throwRouteError(error);
   }
-  if (outcome === "joined") return redirect("/app", { headers });
+  if (outcome === "joined") {
+    return redirect("/app", { headers });
+  }
   return data({ outcome: outcome as InviteOutcome }, { headers });
 };
 

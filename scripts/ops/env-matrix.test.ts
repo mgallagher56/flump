@@ -20,7 +20,7 @@ const IGNORED: Record<string, string> = {
 };
 
 /** Read indirectly (configService, libraries, the platform), so a source grep misses them. */
-const INDIRECT: Record<string, (typeof APPS)[number][]> = {
+const INDIRECT: Record<string, Array<(typeof APPS)[number]>> = {
   PORT: ["backend", "marketing"],
   BANKING_TOKEN_ENCRYPTION_KEY: ["backend"],
   WORKOS_COOKIE_PASSWORD: ["web"],
@@ -71,7 +71,9 @@ function* walk(dir: string): Generator<string> {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) {
-      if (!SKIP_DIRS.has(name)) yield* walk(path);
+      if (!SKIP_DIRS.has(name)) {
+        yield* walk(path);
+      }
     } else if (SOURCE.test(name) && !TEST_FILE.test(name)) {
       yield path;
     }
@@ -86,7 +88,9 @@ function collectNames(): Map<string, Set<string>> {
       for (const pattern of PATTERNS) {
         for (const match of text.matchAll(pattern)) {
           const name = match[1] as string;
-          if (!found.has(name)) found.set(name, new Set());
+          if (!found.has(name)) {
+            found.set(name, new Set());
+          }
           found.get(name)?.add(app);
         }
       }
@@ -94,7 +98,9 @@ function collectNames(): Map<string, Set<string>> {
   }
   for (const [name, apps] of Object.entries(INDIRECT)) {
     for (const app of apps) {
-      if (!found.has(name)) found.set(name, new Set());
+      if (!found.has(name)) {
+        found.set(name, new Set());
+      }
       found.get(name)?.add(app);
     }
   }
@@ -104,7 +110,9 @@ function collectNames(): Map<string, Set<string>> {
 /** The table rows of one service's section (its heading up to the next heading). */
 function sectionRows(doc: string, app: (typeof APPS)[number]): string {
   const start = doc.indexOf(SECTION_HEADING[app]);
-  if (start === -1) throw new Error(`staging.md has no "${SECTION_HEADING[app]}" heading`);
+  if (start === -1) {
+    throw new Error(`staging.md has no "${SECTION_HEADING[app]}" heading`);
+  }
   const rest = doc.slice(start + 1);
   const next = rest.search(/\n#{2,3} /);
   const section = next === -1 ? rest : rest.slice(0, next);
@@ -115,10 +123,12 @@ function sectionRows(doc: string, app: (typeof APPS)[number]): string {
 }
 
 /** Names (with the app that reads them) missing from that app's table. */
-function missingFrom(doc: string, names: Map<string, Set<string>>): string[] {
-  const missing: string[] = [];
+function missingFrom(doc: string, names: Map<string, Set<string>>): Array<string> {
+  const missing: Array<string> = [];
   for (const [name, apps] of names) {
-    if (name in IGNORED) continue;
+    if (name in IGNORED) {
+      continue;
+    }
     for (const app of apps) {
       if (!sectionRows(doc, app as (typeof APPS)[number]).includes(`\`${name}\``)) {
         missing.push(`${name} (${app})`);

@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
 import { StatusBadge } from "../StatusBadge";
-import { DataList, type DataListItem } from "./DataList";
+import { DataList } from "./DataList";
+import type { DataListItem } from "./DataList";
 
 const panel = css({
   backgroundColor: "surface.card",
@@ -29,7 +30,7 @@ const BANKS = [
   "First Direct",
 ];
 
-const accounts: DataListItem[] = BANKS.map((bank, i) => ({
+const accounts: Array<DataListItem> = BANKS.map((bank, i) => ({
   id: bank,
   label: `${bank} ${i % 3 === 0 ? "joint current account" : i % 3 === 1 ? "easy access saver" : "cash ISA"}`,
   secondary: i % 4 === 0 ? "Updated 3 days ago" : "Updated today",
@@ -132,7 +133,7 @@ export const LongContent: Story = {
           "Vanguard LifeStrategy 80% Equity Fund accumulation units held in a stocks and shares ISA",
         secondary:
           "Updated 3 days ago from your linked provider, balance is an estimate until the next sync",
-        value: 1234567.89,
+        value: 1_234_567.89,
         valueProps: { fractionDigits: 2 },
       },
       { id: "2", label: "Emergency fund", secondary: "Marcus easy access saver", value: 6200 },

@@ -4,7 +4,8 @@ import {
   calculatedSavingsInterest,
   grossRentalYieldPct,
 } from "./calculated-tax-figures.js";
-import { calculateUKTax, type TaxRecordFields } from "./tax-calculator.js";
+import { calculateUKTax } from "./tax-calculator.js";
+import type { TaxRecordFields } from "./tax-calculator.js";
 
 /**
  * "Calculated" figures offered for the user to confirm into a tax record (owner decision 5,
@@ -35,7 +36,7 @@ describe("calculatedMortgageInterest", () => {
       calculatedMortgageInterest({
         taxYear: TAX_YEAR,
         ratePct: 4.5,
-        balances: everyMonth(-150000),
+        balances: everyMonth(-150_000),
       }),
     ).toEqual({ amount: 6750, monthsCounted: 12 });
   });
@@ -44,7 +45,7 @@ describe("calculatedMortgageInterest", () => {
     // 200,000 in April, 500 less each month: 200,000, 199,500, ..., 194,500.
     // Sum of balances: 12 x 200,000 - 500 x (0 + 1 + ... + 11) = 2,400,000 - 33,000 = 2,367,000.
     // At 5%: 2,367,000 x 5% / 12 = 9,862.50. The capital repaid (6,000) does not count.
-    const balances = everyMonth(0).map((b, i) => ({ ...b, value: -(200000 - 500 * i) }));
+    const balances = everyMonth(0).map((b, i) => ({ ...b, value: -(200_000 - 500 * i) }));
     expect(calculatedMortgageInterest({ taxYear: TAX_YEAR, ratePct: 5, balances })).toEqual({
       amount: 9862.5,
       monthsCounted: 12,
@@ -54,7 +55,7 @@ describe("calculatedMortgageInterest", () => {
   it("a loan taken out in October counts six months", () => {
     // Interest-only 120,000 at 6%, first recorded in October 2026: October to March is 6 months
     // of 120,000 x 6% / 12 = 600, so 3,600.
-    const balances = [{ year: 2026, month: 10, value: -120000 }];
+    const balances = [{ year: 2026, month: 10, value: -120_000 }];
     expect(calculatedMortgageInterest({ taxYear: TAX_YEAR, ratePct: 6, balances })).toEqual({
       amount: 3600,
       monthsCounted: 6,
@@ -63,7 +64,7 @@ describe("calculatedMortgageInterest", () => {
 
   it("carries the latest balance into months with no record, including one from before the year", () => {
     // One record in March 2026 (the year before) of 150,000: every month of 2026/27 uses it.
-    const balances = [{ year: 2026, month: 3, value: -150000 }];
+    const balances = [{ year: 2026, month: 3, value: -150_000 }];
     expect(calculatedMortgageInterest({ taxYear: TAX_YEAR, ratePct: 4.5, balances }).amount).toBe(
       6750,
     );
@@ -94,22 +95,22 @@ describe("calculatedMortgageInterest", () => {
     const interest = calculatedMortgageInterest({
       taxYear: TAX_YEAR,
       ratePct: 4.5,
-      balances: everyMonth(-150000),
+      balances: everyMonth(-150_000),
     });
     const records = [
-      rec("rental_income", 20000),
+      rec("rental_income", 20_000),
       rec("repairs_maintenance", 2000),
       rec("mortgage_interest", interest?.amount ?? 0),
     ];
-    expect(calculateUKTax(TAX_YEAR, records, 30000, 100).rentalPropertyTaxCredit).toBe(1350);
-    expect(calculateUKTax(TAX_YEAR, records, 30000, 50).rentalPropertyTaxCredit).toBe(675);
+    expect(calculateUKTax(TAX_YEAR, records, 30_000, 100).rentalPropertyTaxCredit).toBe(1350);
+    expect(calculateUKTax(TAX_YEAR, records, 30_000, 50).rentalPropertyTaxCredit).toBe(675);
   });
 
   it("gives no credit when the property allowance beats claiming costs", () => {
     // Rent 900 with 300 of calculated interest: rent of 1,000 or less is covered by the property
     // allowance (ITTOIA 2005 s.783B(3)), which cannot be combined with the credit (s.783BL).
     // Salary 30,000. Tax on the rent 0, credit 0.
-    const records: TaxRecordFields[] = [
+    const records: Array<TaxRecordFields> = [
       {
         id: "r",
         type: "income",
@@ -135,7 +136,7 @@ describe("calculatedMortgageInterest", () => {
         notes: null,
       },
     ];
-    const r = calculateUKTax(TAX_YEAR, records, 30000, 100);
+    const r = calculateUKTax(TAX_YEAR, records, 30_000, 100);
     expect(r.rentalPropertyTaxCredit).toBe(0);
     expect(r.rentalPropertyTaxDueAfterCredit).toBe(0);
   });
@@ -159,7 +160,7 @@ describe("calculatedMortgageInterest", () => {
     const r = calculateUKTax(
       TAX_YEAR,
       [
-        rec("rental_income", 18000),
+        rec("rental_income", 18_000),
         rec("repairs_maintenance", 2000),
         rec("mortgage_interest", 5000),
       ],
@@ -179,7 +180,7 @@ describe("calculatedSavingsInterest", () => {
       calculatedSavingsInterest({
         taxYear: TAX_YEAR,
         aerPct: 4,
-        balances: everyMonth(20000),
+        balances: everyMonth(20_000),
         sharePercent: 100,
       }),
     ).toEqual({ amount: 785.7, monthsCounted: 12 });
@@ -190,7 +191,7 @@ describe("calculatedSavingsInterest", () => {
       calculatedSavingsInterest({
         taxYear: TAX_YEAR,
         aerPct: 4,
-        balances: everyMonth(20000),
+        balances: everyMonth(20_000),
         sharePercent: 50,
       })?.amount,
     ).toBe(392.85);
@@ -201,7 +202,7 @@ describe("calculatedSavingsInterest", () => {
       calculatedSavingsInterest({
         taxYear: TAX_YEAR,
         aerPct: null,
-        balances: everyMonth(20000),
+        balances: everyMonth(20_000),
         sharePercent: 100,
       }),
     ).toBeNull();
@@ -211,11 +212,11 @@ describe("calculatedSavingsInterest", () => {
 describe("grossRentalYieldPct", () => {
   it("rent for the year over the property's value", () => {
     // 1,150 a month for the year is 13,800; 13,800 / 230,000 = 6.0%.
-    expect(grossRentalYieldPct({ rentForYear: 13800, propertyValue: 230000 })).toBeCloseTo(6, 6);
+    expect(grossRentalYieldPct({ rentForYear: 13_800, propertyValue: 230_000 })).toBeCloseTo(6, 6);
   });
 
   it("is not shown with no rent or no value", () => {
-    expect(grossRentalYieldPct({ rentForYear: 0, propertyValue: 230000 })).toBeNull();
-    expect(grossRentalYieldPct({ rentForYear: 13800, propertyValue: 0 })).toBeNull();
+    expect(grossRentalYieldPct({ rentForYear: 0, propertyValue: 230_000 })).toBeNull();
+    expect(grossRentalYieldPct({ rentForYear: 13_800, propertyValue: 0 })).toBeNull();
   });
 });

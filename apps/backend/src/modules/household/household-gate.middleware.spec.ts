@@ -7,8 +7,11 @@ import { HouseholdGateMiddleware } from "./household-gate.middleware";
 describe("HouseholdGateMiddleware (E34 C3)", () => {
   const saved = process.env.HOUSEHOLD_ENABLED;
   afterEach(() => {
-    if (saved === undefined) delete process.env.HOUSEHOLD_ENABLED;
-    else process.env.HOUSEHOLD_ENABLED = saved;
+    if (saved === undefined) {
+      delete process.env.HOUSEHOLD_ENABLED;
+    } else {
+      process.env.HOUSEHOLD_ENABLED = saved;
+    }
   });
 
   const run = (method: string, originalUrl: string) => {
@@ -26,8 +29,11 @@ describe("HouseholdGateMiddleware (E34 C3)", () => {
   it.each([undefined, "", "false", "1", "yes", "on", "truthy"])(
     "with HOUSEHOLD_ENABLED=%s, answers like a route that does not exist and stops",
     (value) => {
-      if (value === undefined) delete process.env.HOUSEHOLD_ENABLED;
-      else process.env.HOUSEHOLD_ENABLED = value;
+      if (value === undefined) {
+        delete process.env.HOUSEHOLD_ENABLED;
+      } else {
+        process.env.HOUSEHOLD_ENABLED = value;
+      }
       const { next, thrown } = run("POST", "/v1/household/invitations?x=1");
       expect(next).not.toHaveBeenCalled();
       expect(thrown).toBeInstanceOf(NotFoundException);

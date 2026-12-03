@@ -1,20 +1,14 @@
-import {
-  type AccountCategory,
-  categorizeAccountType,
-  isLiabilityCategory,
-} from "./account-category.js";
+import { categorizeAccountType, isLiabilityCategory } from "./account-category.js";
+import type { AccountCategory } from "./account-category.js";
 import type { BudgetEntryItem } from "./ai-context-pack.js";
 import type { AccountShareInput } from "./joint-share.js";
 import { amortiseOneMonth, calculateMonthlyMortgagePayment } from "./mortgage.js";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
 import { budgetRowMonthly, SAVINGS_CATEGORY } from "./picture/selectors/budget-totals.js";
-import {
-  type RetirementWithdrawalMethod,
-  retirementYearIncomeTax,
-  taxFreeLumpSum,
-  ufplsTaxFreePart,
-} from "./retirement-tax.js";
-import { type SnapshotRow, selectNetWorthSeries } from "./snapshots.js";
+import { retirementYearIncomeTax, taxFreeLumpSum, ufplsTaxFreePart } from "./retirement-tax.js";
+import type { RetirementWithdrawalMethod } from "./retirement-tax.js";
+import { selectNetWorthSeries } from "./snapshots.js";
+import type { SnapshotRow } from "./snapshots.js";
 import type { UkTaxRegion, UkTaxYear } from "./types.js";
 import {
   getUkPensionAllowances,
@@ -23,13 +17,10 @@ import {
   resolveUkTaxYear,
   roundPence,
   scottishRatesRefusal,
-  type UkRefusal,
 } from "./uk-tax-year.js";
-import {
-  calculateWorkplacePensionContributions,
-  type WorkplacePensionContributions,
-  type WorkplacePensionInput,
-} from "./workplace-pension.js";
+import type { UkRefusal } from "./uk-tax-year.js";
+import { calculateWorkplacePensionContributions } from "./workplace-pension.js";
+import type { WorkplacePensionContributions, WorkplacePensionInput } from "./workplace-pension.js";
 
 /**
  * Retirement plan model in today's prices (E33 Slices S0-S1).
@@ -155,9 +146,9 @@ export interface RealPotProjectionResult {
   endBalanceRounded: number;
   realGrowth: number;
   /** Balance at the end of each whole year (index 0 is the end of year 1), in today's prices. */
-  yearEndBalances: number[];
+  yearEndBalances: Array<number>;
   /** Contributions paid in by the end of each whole year (same indexing). */
-  yearEndContributions: number[];
+  yearEndContributions: Array<number>;
 }
 
 /**
@@ -187,8 +178,8 @@ export function projectRealPotBalance(input: RealPotProjectionInput): RealPotPro
 
   let balance = initialBalance;
   let contributed = 0;
-  const yearEndBalances: number[] = [];
-  const yearEndContributions: number[] = [];
+  const yearEndBalances: Array<number> = [];
+  const yearEndContributions: Array<number> = [];
 
   if (monthlyContribution === 0 && Number.isInteger(years)) {
     for (let y = 1; y <= years; y++) {
@@ -255,7 +246,7 @@ export interface RetirementBudgetTargetLine {
 
 export type RetirementTargetInput =
   | { kind: "typed"; yearlyAmount: number }
-  | { kind: "budget"; lines: readonly RetirementBudgetTargetLine[] };
+  | { kind: "budget"; lines: ReadonlyArray<RetirementBudgetTargetLine> };
 
 export interface RetirementTargetResult {
   source: "typed" | "budget";
@@ -270,8 +261,12 @@ const HOUSING_CATEGORIES = new Set(["housing", "rent", "mortgage"]);
 export function isHousingBudgetLine(
   line: Pick<RetirementBudgetTargetLine, "category" | "isHousing">,
 ): boolean {
-  if (line.isHousing === true) return true;
-  if (!line.category) return false;
+  if (line.isHousing === true) {
+    return true;
+  }
+  if (!line.category) {
+    return false;
+  }
   return HOUSING_CATEGORIES.has(line.category.trim().toLowerCase());
 }
 
@@ -296,14 +291,16 @@ function resolveLineMonthlyAmount(line: RetirementBudgetTargetLine): number {
  * modelled on its own.
  */
 export function calculateTargetFromBudgetLines(
-  lines: readonly RetirementBudgetTargetLine[],
+  lines: ReadonlyArray<RetirementBudgetTargetLine>,
 ): RetirementTargetResult {
   let monthlyTotal = 0;
   let includedLineCount = 0;
   let excludedHousingLineCount = 0;
 
   for (const line of lines) {
-    if (line.isIncome) continue;
+    if (line.isIncome) {
+      continue;
+    }
     if (isHousingBudgetLine(line)) {
       excludedHousingLineCount++;
       continue;
@@ -349,9 +346,13 @@ export function calculateTargetFromBudgetLines(
 export function resolveRetirementTarget(
   target: RetirementTargetInput | number | null | undefined,
 ): RetirementTargetResult | null {
-  if (target === null || target === undefined) return null;
+  if (target === null || target === undefined) {
+    return null;
+  }
   if (typeof target === "number") {
-    if (!Number.isFinite(target) || target < 0) return null;
+    if (!Number.isFinite(target) || target < 0) {
+      return null;
+    }
     const yearlyAmount = roundPence(target);
     return {
       source: "typed",
@@ -362,7 +363,9 @@ export function resolveRetirementTarget(
     };
   }
   if (target.kind === "typed") {
-    if (!Number.isFinite(target.yearlyAmount) || target.yearlyAmount < 0) return null;
+    if (!Number.isFinite(target.yearlyAmount) || target.yearlyAmount < 0) {
+      return null;
+    }
     const yearlyAmount = roundPence(target.yearlyAmount);
     return {
       source: "typed",
@@ -447,7 +450,7 @@ export interface RetirementHousingResult {
   /** Years of mortgage payments falling inside retirement (`0` when it ends before retirement). */
   mortgageYearsInRetirement: number;
   /** Year-by-year housing cost schedule from `retirementAge` to `planToAge - 1`. */
-  yearlySchedule: RetirementHousingYearPoint[];
+  yearlySchedule: Array<RetirementHousingYearPoint>;
 }
 
 function resolveMortgageTermAndPayment(mortgage: RetirementMortgageDetailsInput): {
@@ -543,7 +546,7 @@ export function resolveRetirementHousing(input: RetirementHousingInput): Retirem
     overridden: boolean,
   ): RetirementHousingResult => {
     const baseMonthly = Math.max(0, monthlyRent);
-    const yearlySchedule: RetirementHousingYearPoint[] = [];
+    const yearlySchedule: Array<RetirementHousingYearPoint> = [];
     let totalCost = 0;
 
     for (let i = 0; i < retirementYears; i++) {
@@ -578,7 +581,7 @@ export function resolveRetirementHousing(input: RetirementHousingInput): Retirem
   ): RetirementHousingResult => {
     const monthly = roundPence(Math.max(0, monthlyAmount));
     const annual = roundPence(monthly * 12);
-    const yearlySchedule: RetirementHousingYearPoint[] = Array.from(
+    const yearlySchedule: Array<RetirementHousingYearPoint> = Array.from(
       { length: retirementYears },
       (_, i) => ({
         age: retirementAge + i,
@@ -610,7 +613,7 @@ export function resolveRetirementHousing(input: RetirementHousingInput): Retirem
     const nominalMonthly = roundPence(Math.max(0, monthlyPayment));
     const deflator = (yearsAway: number) => (1 + inflationRate) ** yearsAway;
     const monthly = roundPence(nominalMonthly / deflator(yearsUntilRetirement));
-    const yearlySchedule: RetirementHousingYearPoint[] = [];
+    const yearlySchedule: Array<RetirementHousingYearPoint> = [];
     let totalCost = 0;
 
     for (let i = 0; i < retirementYears; i++) {
@@ -826,7 +829,9 @@ export function statePensionAnnualAtAge(
   age: number,
   statePension: Pick<RetirementStatePensionResult, "statePensionAge" | "annualAmountGbp">,
 ): number {
-  if (statePension.statePensionAge === null) return 0;
+  if (statePension.statePensionAge === null) {
+    return 0;
+  }
   return age >= statePension.statePensionAge ? statePension.annualAmountGbp : 0;
 }
 
@@ -878,9 +883,13 @@ export function doesAccountCountTowardsRetirement(
 ): boolean {
   const category = categorizeAccountType(account.type);
   // Property never counts (decision RD8): selling or downsizing a home is a what-if only.
-  if (category === "property") return false;
+  if (category === "property") {
+    return false;
+  }
   if (typeof account.countsTowardsRetirement === "boolean") {
-    if (isLiabilityCategory(category) || category === "studentLoans") return false;
+    if (isLiabilityCategory(category) || category === "studentLoans") {
+      return false;
+    }
     return account.countsTowardsRetirement;
   }
   return defaultCountsTowardsRetirement(account.type);
@@ -890,7 +899,7 @@ export interface RetirementPlanInput {
   currentAge: number;
   retirementAge: number;
   planToAge: number;
-  accounts: readonly RetirementPotAccountInput[];
+  accounts: ReadonlyArray<RetirementPotAccountInput>;
   /** Extra monthly pension contribution (for example workplace salary-based contribution not on an account row). */
   additionalMonthlyPensionContributionGbp?: number;
   /** Extra monthly savings/investment contribution not already attached to an account row. */
@@ -1092,9 +1101,9 @@ export interface RetirementPlanResult {
   /** `estimatedYearlyIncomeFromStatePensionAgeAfterTaxGbp - target`, or `null`. */
   differenceFromStatePensionAgeYearlyAfterTax: RetirementGrowthBand<number> | null;
   /** Year-by-year retirement schedule from `retirementAge` to `planToAge - 1`. */
-  yearlySchedule: RetirementYearProjectionPoint[];
+  yearlySchedule: Array<RetirementYearProjectionPoint>;
   /** Year-by-year counted pots from `currentAge` (index 0, today) to `retirementAge`. */
-  accumulation: RetirementAccumulationPoint[];
+  accumulation: Array<RetirementAccumulationPoint>;
   /** Workplace contributions taken from salary, or null when none are saved. */
   workplacePension: WorkplacePensionContributions | null;
   /**
@@ -1122,7 +1131,9 @@ export function calculateEvenRealDrawdown(
   realAnnualRate: number,
   years: number,
 ): number {
-  if (!(potGbp > 0) || !(years > 0)) return 0;
+  if (!(potGbp > 0) || !(years > 0)) {
+    return 0;
+  }
   if (Math.abs(realAnnualRate) < 1e-12 || 1 + realAnnualRate <= 0) {
     return potGbp / years;
   }
@@ -1186,23 +1197,25 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
   let savingsAtRetirement = 0;
   let savingsDrawdownAnnual = 0;
 
-  const cases: readonly RetirementGrowthCase[] = ["lower", "middle", "higher"];
+  const cases: ReadonlyArray<RetirementGrowthCase> = ["lower", "middle", "higher"];
 
   // Year-by-year path to retirement, summed from the same per-pot projections.
-  const pathPot: RetirementGrowthBand<number[]> = {
+  const pathPot: RetirementGrowthBand<Array<number>> = {
     lower: new Array(yearsToRetirement + 1).fill(0),
     middle: new Array(yearsToRetirement + 1).fill(0),
     higher: new Array(yearsToRetirement + 1).fill(0),
   };
-  const pathPaidIn: number[] = new Array(yearsToRetirement + 1).fill(0);
+  const pathPaidIn: Array<number> = new Array(yearsToRetirement + 1).fill(0);
   const addToPath = (
     projected: RealPotProjectionResult,
-    forCases: readonly RetirementGrowthCase[],
+    forCases: ReadonlyArray<RetirementGrowthCase>,
     countPaidIn: boolean,
   ) => {
     for (let y = 0; y <= yearsToRetirement; y++) {
       const value = y === 0 ? projected.initialBalance : (projected.yearEndBalances[y - 1] ?? 0);
-      for (const c of forCases) pathPot[c][y] = (pathPot[c][y] ?? 0) + value;
+      for (const c of forCases) {
+        pathPot[c][y] = (pathPot[c][y] ?? 0) + value;
+      }
       if (countPaidIn) {
         const paid =
           projected.initialBalance + (y === 0 ? 0 : (projected.yearEndContributions[y - 1] ?? 0));
@@ -1231,13 +1244,17 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
   let pensionMonthlyFromAccounts = 0;
 
   for (const account of input.accounts) {
-    if (!doesAccountCountTowardsRetirement(account)) continue;
+    if (!doesAccountCountTowardsRetirement(account)) {
+      continue;
+    }
     const balance = Math.max(0, Number(account.balanceGbp) || 0);
     const monthly = Math.max(0, Number(account.monthlyContributionGbp) || 0);
     currentCountedPotGbp += balance;
 
     const category = categorizeAccountType(account.type);
-    if (category === "pensions") pensionMonthlyFromAccounts += monthly;
+    if (category === "pensions") {
+      pensionMonthlyFromAccounts += monthly;
+    }
     if (category === "savings" || category === "cash") {
       const savedNominalRate =
         assumptions.cashSavingsNominalRate !== null
@@ -1300,7 +1317,7 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
     addToPath(projected, cases, true);
   }
 
-  const accumulation: RetirementAccumulationPoint[] = pathPaidIn.map((paid, y) => ({
+  const accumulation: Array<RetirementAccumulationPoint> = pathPaidIn.map((paid, y) => ({
     age: currentAge + y,
     yearIndex: y,
     potGbp: {
@@ -1407,9 +1424,13 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
     useAllowance: boolean,
   ): YearTax => {
     const taxFree = mapBand((c) => {
-      if (withdrawalMethod !== "ufpls") return 0;
+      if (withdrawalMethod !== "ufpls") {
+        return 0;
+      }
       const part = ufplsTaxFreePart(annualPensionWithdrawalGbp[c], allowance[c]);
-      if (useAllowance) allowance[c] = roundPence(allowance[c] - part);
+      if (useAllowance) {
+        allowance[c] = roundPence(allowance[c] - part);
+      }
       return part;
     });
     return {
@@ -1427,7 +1448,7 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
   };
   // UFPLS: 25% of each withdrawal is tax-free until the lump sum allowance is used up (D2).
   const allowanceLeft = mapBand(() => lumpSumAllowanceGbp);
-  const yearTaxes: YearTax[] = [];
+  const yearTaxes: Array<YearTax> = [];
   if (taxRefusal === null) {
     for (let i = 0; i < yearsInRetirement; i++) {
       yearTaxes.push(yearTax(statePensionInYear(i), allowanceLeft, true));
@@ -1439,11 +1460,13 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
    * left at the end of the plan, without using it.
    */
   const taxForYear = (i: number): YearTax | null => {
-    if (taxRefusal !== null) return null;
+    if (taxRefusal !== null) {
+      return null;
+    }
     return yearTaxes[i] ?? yearTax(statePensionInYear(i), allowanceLeft, false);
   };
 
-  const yearlySchedule: RetirementYearProjectionPoint[] = [];
+  const yearlySchedule: Array<RetirementYearProjectionPoint> = [];
 
   for (let i = 0; i < yearsInRetirement; i++) {
     const age = retirementAge + i;
@@ -1635,10 +1658,10 @@ export interface RetirementCountedPoint {
  * Carried-forward months are computed at read time and flagged (`carried: true`), never stored.
  */
 export function selectRetirementCountedSeries(
-  accounts: readonly (RetirementPotAccountInput & { id: string })[],
-  rows: readonly SnapshotRow[],
+  accounts: ReadonlyArray<RetirementPotAccountInput & { id: string }>,
+  rows: ReadonlyArray<SnapshotRow>,
   options: { through?: string; currentBalances?: ReadonlyMap<string, number> } = {},
-): RetirementCountedPoint[] {
+): Array<RetirementCountedPoint> {
   const countedAccounts = accounts
     .filter((a) => Boolean(a.id) && doesAccountCountTowardsRetirement(a))
     .map((a) => ({
@@ -1650,7 +1673,9 @@ export function selectRetirementCountedSeries(
       ...(a.sharePercent !== undefined ? { sharePercent: a.sharePercent } : {}),
     }));
 
-  if (countedAccounts.length === 0) return [];
+  if (countedAccounts.length === 0) {
+    return [];
+  }
 
   const points = selectNetWorthSeries(countedAccounts, rows, DEFAULT_NET_WORTH_BASIS, options);
 

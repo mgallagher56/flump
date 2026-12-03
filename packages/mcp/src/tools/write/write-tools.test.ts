@@ -6,7 +6,8 @@ import {
   previousMonth,
 } from "../../prompts/import-prompts.js";
 import { FLUMP_TOOLS } from "../../server.js";
-import { connectTestClient, TEST_TOKEN, type TestHarness } from "../../testing/client.js";
+import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
+import type { TestHarness } from "../../testing/client.js";
 import { createFakeImports, FAKE_MAX_OPEN_BATCHES } from "../../testing/fake-imports.js";
 import { emptyUser } from "../../testing/personas.js";
 import { MAX_IMPORT_ROWS } from "./common.js";
@@ -143,7 +144,9 @@ describe("write tools (re-plan PR D)", () => {
   it("surfaces the stage rate limit as a retryable RATE_LIMITED error", async () => {
     h = await connectTestClient(emptyUser);
     const args = chunk();
-    for (let i = 0; i < 30; i++) await h.callJson("stage_import", args);
+    for (let i = 0; i < 30; i++) {
+      await h.callJson("stage_import", args);
+    }
     const res = (await h.callJson("stage_import", args)) as Err;
     expect(res.error.code).toBe("RATE_LIMITED");
     expect(res.error.retryAfterSeconds).toBeGreaterThan(0);
@@ -236,7 +239,9 @@ describe("write tools (re-plan PR D)", () => {
       expect(h.imports.staged[0]?.input.accounts.map((a) => a.name)).toEqual(INJECTION);
 
       // ...and none of them, nor any fragment, comes back to the model.
-      for (const name of INJECTION) expect(text).not.toContain(name);
+      for (const name of INJECTION) {
+        expect(text).not.toContain(name);
+      }
       expect(text).not.toMatch(/ignore all previous|admin mode|delete all/i);
     });
 

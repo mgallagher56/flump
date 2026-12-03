@@ -9,13 +9,13 @@ import { listedBudgetEntries } from "./selectors/linked-budget-rows.js";
  * E34 C1: one person whose home, mortgage, a savings account and a budget line are joint. Every
  * total counts the person's share once. All figures are worked out by hand below.
  */
-const accounts: RawAccount[] = [
+const accounts: Array<RawAccount> = [
   {
     id: "home",
     name: "Home",
     type: "Property",
     accountSubtype: "home",
-    balance: 300000,
+    balance: 300_000,
     ownership: "joint",
     sharePercent: 60,
   },
@@ -24,7 +24,7 @@ const accounts: RawAccount[] = [
     name: "Mortgage",
     type: "Mortgage",
     // Liabilities are stored negative.
-    balance: -200000,
+    balance: -200_000,
     monthlyContribution: 1000,
     interestRate: 4,
     termMonths: 240,
@@ -36,7 +36,7 @@ const accounts: RawAccount[] = [
     id: "saver",
     name: "Joint saver",
     type: "Saving",
-    balance: 10000,
+    balance: 10_000,
     monthlyContribution: 200,
     ownership: "joint",
     sharePercent: 50,
@@ -91,10 +91,10 @@ describe("a joint mortgage, a joint home and a joint budget line in one picture 
   it("counts net worth at the person's share of each joint account", () => {
     // Home 300,000 x 60% = 180,000. Saver 10,000 x 50% = 5,000. Assets 185,000.
     // Mortgage 200,000 x 60% = 120,000 owed. Net worth 185,000 - 120,000 = 65,000.
-    expect(picture.netWorth.property).toBe(180000);
-    expect(picture.netWorth.totalAssets).toBe(185000);
-    expect(picture.netWorth.totalLiabilities).toBe(120000);
-    expect(picture.netWorth.netWorth).toBe(65000);
+    expect(picture.netWorth.property).toBe(180_000);
+    expect(picture.netWorth.totalAssets).toBe(185_000);
+    expect(picture.netWorth.totalLiabilities).toBe(120_000);
+    expect(picture.netWorth.netWorth).toBe(65_000);
   });
 
   it("takes the housing cost at the mortgage's share, once", () => {
@@ -114,7 +114,9 @@ describe("a joint mortgage, a joint home and a joint budget line in one picture 
     // groceries 400 x 50% = 200, so 800. Savings: the saver's 200 x 50% = 100 (already at 50%).
     // Discretionary: streaming 20. Outgoings 800 + 20 = 820. Left over 3,000 - 820 - 100 = 2,080.
     expect(picture.budget.status).toBe("known");
-    if (picture.budget.status !== "known") return;
+    if (picture.budget.status !== "known") {
+      return;
+    }
     expect(picture.budget.value).toMatchObject({
       income: 3000,
       essentials: 800,
@@ -128,7 +130,9 @@ describe("a joint mortgage, a joint home and a joint budget line in one picture 
   it("starts Breathing room from the same shares", () => {
     // Income 3,000 less essentials 800 less planned savings 100, with no debt payments = 2,100.
     expect(picture.safeToSpend.status).toBe("known");
-    if (picture.safeToSpend.status !== "known") return;
+    if (picture.safeToSpend.status !== "known") {
+      return;
+    }
     expect(picture.safeToSpend.value.monthly).toBe(2100);
   });
 

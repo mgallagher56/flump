@@ -24,16 +24,22 @@ export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     const note = canvas.getAllByRole("note")[0];
-    if (!note) throw new Error("Note missing");
+    if (!note) {
+      throw new Error("Note missing");
+    }
     await expect(note).toHaveTextContent("Your rent of £1,200 from your housing details");
     const add = canvas.getAllByRole("button", { name: "Add your rent of £1,200" })[0];
-    if (!add) throw new Error("Add button missing");
+    if (!add) {
+      throw new Error("Add button missing");
+    }
     await userEvent.click(add);
     await expect(args.onAdd).toHaveBeenCalled();
     const choose = canvas.getAllByRole("button", {
       name: "Replace one of your entries instead",
     })[0];
-    if (!choose) throw new Error("Choose button missing");
+    if (!choose) {
+      throw new Error("Choose button missing");
+    }
     await userEvent.click(choose);
     await expect(args.onChooseEntry).toHaveBeenCalled();
   },

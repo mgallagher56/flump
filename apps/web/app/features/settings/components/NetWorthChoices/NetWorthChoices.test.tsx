@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vite-plus/test";
-import { NetWorthChoices, type NetWorthChoicesProps } from "./NetWorthChoices";
+import { NetWorthChoices } from "./NetWorthChoices";
+import type { NetWorthChoicesProps } from "./NetWorthChoices";
 
 const setup = (props: Partial<NetWorthChoicesProps> = {}) => {
   const onSave = props.onSave ?? vi.fn().mockResolvedValue(undefined);

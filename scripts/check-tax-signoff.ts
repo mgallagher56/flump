@@ -30,13 +30,17 @@ if (process.argv.includes("--write-baseline")) {
   process.exit(0);
 }
 
-const baseline: string[] = existsSync(baselinePath)
+const baseline: Array<string> = existsSync(baselinePath)
   ? JSON.parse(readFileSync(baselinePath, "utf8"))
   : [];
 const { added, stale } = compareUnsignedToBaseline(unsigned, baseline);
-for (const id of added)
+for (const id of added) {
   console.error(`FAIL ${id}: new tax vector without sign-off (bun run tax:signoff)`);
-for (const id of stale)
+}
+for (const id of stale) {
   console.error(`STALE ${id} (run: bun scripts/check-tax-signoff.ts --write-baseline)`);
-if (added.length || stale.length) process.exit(1);
+}
+if (added.length || stale.length) {
+  process.exit(1);
+}
 console.log(`check-tax-signoff: OK (${unsigned.length} unsigned, baseline ${baseline.length})`);

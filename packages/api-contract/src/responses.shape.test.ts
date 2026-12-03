@@ -8,7 +8,7 @@ import { UserProfileResponse } from "./domains/profile.js";
  * column the plan drops leaves these lists in its own pull request, so a field disappearing (or a
  * new one appearing) is a reviewed change to this snapshot, never a side effect.
  */
-const keys = (schema: { shape: z.ZodRawShape }): string[] => Object.keys(schema.shape).sort();
+const keys = (schema: { shape: z.ZodRawShape }): Array<string> => Object.keys(schema.shape).sort();
 
 describe("response shapes", () => {
   it("GET /user-profile", () => {

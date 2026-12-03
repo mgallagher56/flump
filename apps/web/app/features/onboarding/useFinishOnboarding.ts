@@ -7,7 +7,8 @@ import {
 import { clearOnboardingSeed } from "@flump/finance-engine";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { type UserProfileUpdate, useUserProfile } from "~/hooks/useUserProfile";
+import { useUserProfile } from "~/hooks/useUserProfile";
+import type { UserProfileUpdate } from "~/hooks/useUserProfile";
 import { apiFetch, apiFetchAll } from "~/services/api-client";
 import { buildOnboardingSeedJobs } from "~/services/onboarding-seed";
 import type { DashboardWidgetKey } from "~/utils/pageConfig";
@@ -119,12 +120,14 @@ export function useFinishOnboarding(values: OnboardingValues, summary: Onboardin
   };
 
   const finish = async (destination: FinishDestination = "dashboard") => {
-    if (!summary.canFinish || submittingRef.current) return;
+    if (!summary.canFinish || submittingRef.current) {
+      return;
+    }
     submittingRef.current = true;
     setIsSubmitting(true);
     setError(null);
     const pagesToSave = inferModules(values);
-    const dashboardWidgets: DashboardWidgetKey[] = [...pagesToSave];
+    const dashboardWidgets: Array<DashboardWidgetKey> = [...pagesToSave];
     // No dashboardWidgetOrder: the section order is the user's own, set on the dashboard.
     const cash = values.cashSavings ?? 0;
     const pot = values.pensionPot ?? 0;
@@ -152,8 +155,12 @@ export function useFinishOnboarding(values: OnboardingValues, summary: Onboardin
         apiFetchAll("/accounts", { schema: AccountListResponse }),
         apiFetchAll("/budget-entries", { schema: BudgetEntryListResponse }),
       ]);
-      for (const name of names(existingAccounts)) seededRef.current.add(`account:${name}`);
-      for (const name of names(existingEntries)) seededRef.current.add(`entry:${name}`);
+      for (const name of names(existingAccounts)) {
+        seededRef.current.add(`account:${name}`);
+      }
+      for (const name of names(existingEntries)) {
+        seededRef.current.add(`entry:${name}`);
+      }
       // Any saved Property account already holds the home (whatever it is called), so a re-run
       // never seeds a second one and counts the home twice.
       const hasProperty = existingAccounts.some((row) => row.type === "Property");
@@ -173,13 +180,17 @@ export function useFinishOnboarding(values: OnboardingValues, summary: Onboardin
       // Every enabled job runs even if one fails, so a retry only repeats what is missing.
       const seedResults = await Promise.allSettled(
         seedJobs.map(async (job) => {
-          if (!job.enabled) return;
+          if (!job.enabled) {
+            return;
+          }
           if (job.endpoint === "/accounts/mortgage-with-property") {
             // The mortgage and its home in one transaction. An earlier attempt may have saved
             // either one already (by its name, or any Property for the home): then only the
             // missing one is added, on its own.
             const mortgageSaved = seededRef.current.has(job.key);
-            if (mortgageSaved && hasProperty) return;
+            if (mortgageSaved && hasProperty) {
+              return;
+            }
             // Built outside the calls, so the conditional-writes law can read each call.
             const homeOnly = {
               ...job.payload.property,
@@ -209,13 +220,19 @@ export function useFinishOnboarding(values: OnboardingValues, summary: Onboardin
                 credentials: "same-origin",
                 body: JSON.stringify({ payload: job.payload, key: pairKeyRef.current }),
               });
-              if (!response.ok) throw new Error(`mortgage with property ${response.status}`);
+              if (!response.ok) {
+                throw new Error(`mortgage with property ${response.status}`);
+              }
             }
             seededRef.current.add(job.key);
             return;
           }
-          if (seededRef.current.has(job.key)) return;
-          if (hasProperty && job.payload.type === "Property") return;
+          if (seededRef.current.has(job.key)) {
+            return;
+          }
+          if (hasProperty && job.payload.type === "Property") {
+            return;
+          }
           // The method is written out in each call, so the conditional-writes law can read it.
           if (job.endpoint === "/accounts") {
             await apiFetch(job.endpoint, {

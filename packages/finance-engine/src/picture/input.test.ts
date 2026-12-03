@@ -6,7 +6,7 @@ describe("profileFactsFromProfile", () => {
     expect(profileFactsFromProfile({ annualSalary: "   " as never }).annualSalary).toBeNull();
     expect(profileFactsFromProfile({ annualSalary: "" as never }).annualSalary).toBeNull();
     // A number written as text is still read.
-    expect(profileFactsFromProfile({ annualSalary: "36000" as never }).annualSalary).toBe(36000);
+    expect(profileFactsFromProfile({ annualSalary: "36000" as never }).annualSalary).toBe(36_000);
   });
 
   it("keeps only the named student loan plans, dropping blanks and non-text", () => {

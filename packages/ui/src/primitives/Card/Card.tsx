@@ -1,5 +1,6 @@
 import type { ElementType, HTMLAttributes } from "react";
-import { cx, type RecipeVariantProps } from "../../../styled-system/css";
+import { cx } from "../../../styled-system/css";
+import type { RecipeVariantProps } from "../../../styled-system/css";
 import { cardRecipe } from "./Card.styles";
 
 export type CardVariants = RecipeVariantProps<typeof cardRecipe> & {

@@ -16,7 +16,9 @@ const UNITS = [
  * Callers that show a standalone value should render "Not set" instead (see the data-viz docs).
  */
 export function formatAxisCurrency(value: number, opts: FormatAxisCurrencyOptions = {}): string {
-  if (!Number.isFinite(value)) return "";
+  if (!Number.isFinite(value)) {
+    return "";
+  }
   const abs = Math.abs(value);
   const maxDigits = Math.max(
     0,
@@ -27,7 +29,9 @@ export function formatAxisCurrency(value: number, opts: FormatAxisCurrencyOption
   );
 
   let index = UNITS.findIndex((u) => abs >= u.divisor);
-  if (index === -1) index = UNITS.length - 1;
+  if (index === -1) {
+    index = UNITS.length - 1;
+  }
 
   const round = (i: number) => {
     const unit = UNITS[i] as (typeof UNITS)[number];

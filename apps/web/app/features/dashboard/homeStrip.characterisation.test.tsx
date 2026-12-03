@@ -68,7 +68,7 @@ const SPENDING = [RENT, GROCERIES, EATING_OUT, SAVINGS];
 
 const EMPLOYEE = {
   onboardingCompleted: true,
-  annualSalary: 36000,
+  annualSalary: 36_000,
   employmentType: "employed",
   taxRegion: "ENGLAND",
   studentLoanPlans: [],
@@ -78,12 +78,12 @@ const EMPLOYEE = {
 
 const CURRENT = { id: "acc-current", name: "Current account", type: "Current", balance: 1200 };
 const CARD = { id: "acc-card", name: "Credit card", type: "Credit Card", balance: 1800 };
-const PENSION = { id: "acc-pension", name: "Workplace pension", type: "Pension", balance: 24000 };
+const PENSION = { id: "acc-pension", name: "Workplace pension", type: "Pension", balance: 24_000 };
 
 interface Case {
   profile?: Record<string, unknown>;
-  budgetEntries?: Record<string, unknown>[];
-  accounts?: Record<string, unknown>[];
+  budgetEntries?: Array<Record<string, unknown>>;
+  accounts?: Array<Record<string, unknown>>;
   today?: string;
 }
 

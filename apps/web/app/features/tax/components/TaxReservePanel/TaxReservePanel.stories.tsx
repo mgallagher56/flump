@@ -27,7 +27,7 @@ const rentalRecord = (
 const repaymentResult = calculateUKTax(
   "2026/27",
   [rentalRecord("rental_income", 3000), rentalRecord("mortgage_interest", 3000)],
-  13000,
+  13_000,
   100,
   { region: "SCOTLAND" },
 );
@@ -40,7 +40,7 @@ const meta: Meta<typeof TaxReservePanel> = {
     taxYear: "2026/27",
     result: taxResultFixture,
     totalIncome: 60_000,
-    payeSalary: 52000,
+    payeSalary: 52_000,
     rentalShares: [{ accountId: "p1", name: "Flat 2", sharePercent: 50 }],
     onPayeSalaryChange: fn(),
     onSave: fn(),
@@ -60,7 +60,7 @@ const sharePlay: Story["play"] = async ({ canvasElement }) => {
 const repaymentArgs = {
   result: repaymentResult,
   totalIncome: 16_000,
-  payeSalary: 13000,
+  payeSalary: 13_000,
   rentalShares: [{ accountId: "p1", name: "Flat 2", sharePercent: 100 }],
 };
 

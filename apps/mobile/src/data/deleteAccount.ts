@@ -6,7 +6,8 @@
  *
  * The client passed in is built with `DELETE_TIMEOUT_MS` (`authDeps.ts`), as web waits.
  */
-import { type ApiClient, BackendError } from "@flump/api-client";
+import { BackendError } from "@flump/api-client";
+import type { ApiClient } from "@flump/api-client";
 import { DELETE_USER_CONFIRMATION, DeleteUserResponse } from "@flump/api-contract";
 import { ACCOUNT_DELETED_CODE } from "./account";
 
@@ -49,14 +50,24 @@ export function createDeleteAccount(client: ApiClient): () => Promise<DeleteOutc
       });
       return result.status === "deleted" ? "deleted" : "identityPending";
     } catch (error) {
-      if (!(error instanceof BackendError)) return "failed";
-      if (error.status === 410 && error.code === ACCOUNT_DELETED_CODE) return "accountDeleted";
+      if (!(error instanceof BackendError)) {
+        return "failed";
+      }
+      if (error.status === 410 && error.code === ACCOUNT_DELETED_CODE) {
+        return "accountDeleted";
+      }
       if (error.status === 403 && error.code === RECENT_LOGIN_REQUIRED_CODE) {
         return "recentLoginRequired";
       }
-      if (error.status === 503 && error.code === DELETION_UNAVAILABLE_CODE) return "unavailable";
-      if (error.status === 429) return "rateLimited";
-      if (error.kind === "unavailable") return "noAnswer";
+      if (error.status === 503 && error.code === DELETION_UNAVAILABLE_CODE) {
+        return "unavailable";
+      }
+      if (error.status === 429) {
+        return "rateLimited";
+      }
+      if (error.kind === "unavailable") {
+        return "noAnswer";
+      }
       return "failed";
     }
   };

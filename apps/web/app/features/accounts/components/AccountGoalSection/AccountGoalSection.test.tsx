@@ -57,7 +57,7 @@ describe("AccountGoalSection", () => {
     rerender(
       <AccountGoalSection
         currentBalance={20}
-        goal={makeGoal({ targetAmount: 50000, targetDate: "2027-06-01" })}
+        goal={makeGoal({ targetAmount: 50_000, targetDate: "2027-06-01" })}
         isLiability={false}
         onRemove={vi.fn()}
         onSave={vi.fn()}

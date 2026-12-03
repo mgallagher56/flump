@@ -3,7 +3,8 @@ import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { IconButton } from "../Button";
 import { Icon } from "../Icon";
-import { Popover, type PopoverProps } from "../Popover";
+import { Popover } from "../Popover";
+import type { PopoverProps } from "../Popover";
 import { VisuallyHidden } from "../VisuallyHidden";
 import { infoTipDefinitionRecipe, infoTipTriggerRecipe } from "./InfoTip.styles";
 

@@ -33,9 +33,9 @@ describe("isOwedAccountType and toShownBalance", () => {
 
   it("shows an amount owed as positive and leaves anything else as it is", () => {
     // Stored -40,000 and -300 are owed 40,000 and 300.
-    expect(toShownBalance("Student Loan", -40000)).toBe(40000);
+    expect(toShownBalance("Student Loan", -40_000)).toBe(40_000);
     expect(toShownBalance("Overdraft", -300)).toBe(300);
-    expect(toShownBalance("Property", 250000)).toBe(250000);
+    expect(toShownBalance("Property", 250_000)).toBe(250_000);
     // An overdrawn current account is not a debt type: it stays negative here.
     expect(toShownBalance("Current", -400)).toBe(-400);
     expect(toShownBalance("Student Loan", undefined)).toBeUndefined();
@@ -347,14 +347,14 @@ describe("selectAccountBalance: joint accounts", () => {
         id: "a1",
         name: "Joint mortgage",
         type: "Mortgage",
-        balance: -200000,
+        balance: -200_000,
         ownership: "joint",
         sharePercent: "40",
       },
-      [row(10, 2026, -205000)],
+      [row(10, 2026, -205_000)],
       NOV,
     );
-    expect(result).toMatchObject({ balance: 80000, changePercent: -2, favourable: true });
+    expect(result).toMatchObject({ balance: 80_000, changePercent: -2, favourable: true });
   });
 
   it("keeps an ISA whole, whatever its ownership says", () => {
@@ -364,20 +364,20 @@ describe("selectAccountBalance: joint accounts", () => {
         name: "Saver",
         type: "Saving",
         accountSubtype: "cash_isa",
-        balance: 20000,
+        balance: 20_000,
         ownership: "joint",
         sharePercent: 50,
       },
       [],
       NOV,
     );
-    expect(result.balance).toBe(20000);
+    expect(result.balance).toBe(20_000);
   });
 });
 
 describe("selectAccountBalance: the account page's hero", () => {
-  const hero = (account: Record<string, unknown>, details: unknown[], month = NOV) =>
-    selectAccountBalance({ id: "a1", ...account }, details as never[], month, {
+  const hero = (account: Record<string, unknown>, details: Array<unknown>, month = NOV) =>
+    selectAccountBalance({ id: "a1", ...account }, details as Array<never>, month, {
       detailsAreThisAccounts: true,
     }).hero;
 
@@ -513,14 +513,14 @@ describe("selectAccountBalance: the account page's hero", () => {
       {
         type: "Mortgage",
         name: "Home loan",
-        balance: -200000,
+        balance: -200_000,
         ownership: "joint",
         sharePercent: 40,
       },
       [],
     );
-    expect(result.balance).toBe(80000);
-    expect(result.whole).toBe(200000);
+    expect(result.balance).toBe(80_000);
+    expect(result.whole).toBe(200_000);
   });
 
   it("after a future-month row gives the whole of the latest month up to now", () => {
@@ -553,7 +553,7 @@ describe("selectAccountBalance: the account page's hero", () => {
         { month: 1, year: 2026, value: "-10000" },
         { month: 12, year: 2026, value: -1 },
       ]).earliest,
-    ).toEqual({ value: 10000, month: 1, year: 2026 });
+    ).toEqual({ value: 10_000, month: 1, year: 2026 });
   });
 
   it("orders the earliest month by year before month", () => {
@@ -595,18 +595,18 @@ describe("selectAccountBalanceSeries", () => {
     // future and left out.
     expect(
       selectAccountBalanceSeries(
-        { type: "Mortgage", balance: -180000 },
+        { type: "Mortgage", balance: -180_000 },
         [
-          { month: 10, year: 2026, value: -180500, source: "calculated" },
-          { month: 9, year: 2026, value: -181000 },
-          { month: 12, year: 2026, value: -179000 },
+          { month: 10, year: 2026, value: -180_500, source: "calculated" },
+          { month: 9, year: 2026, value: -181_000 },
+          { month: 12, year: 2026, value: -179_000 },
         ],
         NOV,
       ),
     ).toEqual([
-      { month: 9, year: 2026, value: 181000, source: undefined },
-      { month: 10, year: 2026, value: 180500, source: "calculated" },
-      { month: 11, year: 2026, value: 180000, carried: true },
+      { month: 9, year: 2026, value: 181_000, source: undefined },
+      { month: 10, year: 2026, value: 180_500, source: "calculated" },
+      { month: 11, year: 2026, value: 180_000, carried: true },
     ]);
   });
 
@@ -672,7 +672,7 @@ describe("selectAccountBalanceSeries", () => {
 });
 
 describe("selectSeriesChange", () => {
-  const points = (...values: number[]) => values.map((value) => ({ value }));
+  const points = (...values: Array<number>) => values.map((value) => ({ value }));
 
   it.each([
     // 1,250.60 - 1,000.40 = 250.20, whole pounds 250.
@@ -728,11 +728,11 @@ describe("selectAccountGroups", () => {
   it("splits rows into own, owe and not counted, each in type order", () => {
     const groups = selectAccountGroups(
       [
-        r("h1", "Property", 250000),
+        r("h1", "Property", 250_000),
         r("k1", "Credit Card", 1200),
         r("c1", "Current", 5000),
-        r("m1", "Mortgage", 180000),
-        r("s1", "Student Loan", 20000),
+        r("m1", "Mortgage", 180_000),
+        r("s1", "Student Loan", 20_000),
         r("x1", "Crypto", 10),
         r("v1", "Saving", 300),
       ],
@@ -746,10 +746,10 @@ describe("selectAccountGroups", () => {
   it("moves an overdrawn account under what you owe as the positive amount owed", () => {
     // Starling is a current account at -400: 400 owed, first by type.
     const groups = selectAccountGroups(
-      [r("m1", "Mortgage", 180000), r("c2", "Current", -400), r("c1", "Current", 0)],
+      [r("m1", "Mortgage", 180_000), r("c2", "Current", -400), r("c1", "Current", 0)],
       [],
     );
-    expect(groups.owe).toEqual([r("c2", "Current", 400), r("m1", "Mortgage", 180000)]);
+    expect(groups.owe).toEqual([r("c2", "Current", 400), r("m1", "Mortgage", 180_000)]);
     // At 0 an account is not overdrawn.
     expect(groups.own).toEqual([r("c1", "Current", 0)]);
   });

@@ -3,18 +3,18 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
   DashboardKpiStrip,
-  type DashboardKpiStripProps,
   LEFT_OVER_CAPTION,
   LEFT_OVER_EXPLAIN,
   stripShowsDebt,
 } from "./DashboardKpiStrip";
+import type { DashboardKpiStripProps } from "./DashboardKpiStrip";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
 const base: DashboardKpiStripProps = {
   monthlySurplus: 1500,
   totalOwed: null,
-  pensionPot: 30000,
+  pensionPot: 30_000,
 };
 
 const renderStrip = (overrides: Partial<DashboardKpiStripProps> = {}) =>

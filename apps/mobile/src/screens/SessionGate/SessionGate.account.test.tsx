@@ -4,8 +4,10 @@
  */
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { useEffect } from "react";
-import { Alert, type AlertButton, AppState, type AppStateStatus, Platform } from "react-native";
-import { type AppLock, createAppLock } from "../../auth/deviceLock";
+import { Alert, AppState, Platform } from "react-native";
+import type { AlertButton, AppStateStatus } from "react-native";
+import { createAppLock } from "../../auth/deviceLock";
+import type { AppLock } from "../../auth/deviceLock";
 import { SessionProvider } from "../../auth/SessionProvider";
 import { Text } from "../../components/Text";
 import {
@@ -18,7 +20,8 @@ import {
 } from "../../copy/accountData";
 import { SIGN_OUT } from "../../copy/auth";
 import { DEVICE_LOCK_KEY } from "../../device/storageKeys";
-import { type FakeApp, fakeApp } from "../../testing/fakeAppSession";
+import { fakeApp } from "../../testing/fakeAppSession";
+import type { FakeApp } from "../../testing/fakeAppSession";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { SessionGate } from "./SessionGate";
 
@@ -48,7 +51,7 @@ async function gate(app: FakeApp) {
 
 /** Presses the confirm button of the platform alert the last Alert.alert call opened. */
 async function confirmAlert(alert: jest.SpyInstance, label: string) {
-  const buttons = (alert.mock.calls.at(-1)?.[2] ?? []) as AlertButton[];
+  const buttons = (alert.mock.calls.at(-1)?.[2] ?? []) as Array<AlertButton>;
   await act(async () => buttons.find((b) => b.text === label)?.onPress?.());
 }
 
@@ -106,7 +109,7 @@ describe.each([
 });
 
 describe("the app lock over the shell", () => {
-  let appStateListeners: ((next: AppStateStatus) => void)[] = [];
+  let appStateListeners: Array<(next: AppStateStatus) => void> = [];
   beforeEach(() => {
     appStateListeners = [];
     jest.spyOn(AppState, "addEventListener").mockImplementation((_type, handler) => {
@@ -163,8 +166,11 @@ describe("the app lock over the shell", () => {
     const { lock } = lockWith(over);
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
     expect(lock.getPhase()).toBe(phase);
-    if (heading) expect(screen.getByRole("header")).toHaveTextContent(heading);
-    else expect(screen.getByTestId("locked")).toBeOnTheScreen();
+    if (heading) {
+      expect(screen.getByRole("header")).toHaveTextContent(heading);
+    } else {
+      expect(screen.getByTestId("locked")).toBeOnTheScreen();
+    }
     expect(shellHidden()).toBe(true);
   });
 
@@ -216,12 +222,16 @@ describe("the app lock over the shell", () => {
     expect(cover()).toBeNull();
     for (const state of ["inactive", "background"] as const) {
       await act(async () => {
-        for (const listener of appStateListeners) listener(state);
+        for (const listener of appStateListeners) {
+          listener(state);
+        }
       });
       expect(cover()).toBeOnTheScreen();
       expect(screen.getByTestId("shell")).toBeOnTheScreen();
       await act(async () => {
-        for (const listener of appStateListeners) listener("active");
+        for (const listener of appStateListeners) {
+          listener("active");
+        }
       });
       expect(cover()).toBeNull();
     }
@@ -235,7 +245,9 @@ describe("the app lock over the shell", () => {
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
     await act(async () => lock.unlock());
     await act(async () => {
-      for (const listener of appStateListeners) listener("background");
+      for (const listener of appStateListeners) {
+        listener("background");
+      }
     });
     expect(cover()).toBeNull();
     expect(screen.getByTestId("shell")).toBeOnTheScreen();
@@ -255,11 +267,15 @@ describe("the app lock over the shell", () => {
       turnedOff = lock.turnOff();
     });
     await act(async () => {
-      for (const listener of appStateListeners) listener("inactive");
+      for (const listener of appStateListeners) {
+        listener("inactive");
+      }
     });
     expect(cover()).toBeNull();
     await act(async () => {
-      for (const listener of appStateListeners) listener("active");
+      for (const listener of appStateListeners) {
+        listener("active");
+      }
       answer({ success: true });
       await turnedOff;
     });
@@ -273,7 +289,9 @@ describe("the app lock over the shell", () => {
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
     await fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock }));
     await act(async () => {
-      for (const listener of appStateListeners) listener("background");
+      for (const listener of appStateListeners) {
+        listener("background");
+      }
     });
     expect(screen.getByTestId("shell")).toBeOnTheScreen();
   });

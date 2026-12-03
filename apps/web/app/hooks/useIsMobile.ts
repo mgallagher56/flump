@@ -14,7 +14,9 @@ const useIsMobile = () => {
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
+    if (typeof window === "undefined" || !window.matchMedia) {
+      return;
+    }
     const media = window.matchMedia(NAV_COLLAPSED_MEDIA_QUERY);
     const listener = () => setIsMobile(media.matches);
     listener();

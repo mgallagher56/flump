@@ -2,7 +2,8 @@ import type { BuildContextPackInput } from "@flump/finance-engine";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import type { VerifiedToken } from "../auth/token-verifier.js";
 import { FLUMP_TOOLS } from "../server.js";
-import { connectTestClient, TEST_TOKEN, type TestHarness } from "../testing/client.js";
+import { connectTestClient, TEST_TOKEN } from "../testing/client.js";
+import type { TestHarness } from "../testing/client.js";
 import { emptyUser } from "../testing/personas.js";
 import { MINIMAL_TOOL_ARGS } from "../testing/tool-args.js";
 
@@ -70,7 +71,7 @@ const taxRecord = (
 
 const DATA: BuildContextPackInput = {
   ...emptyUser,
-  baseline: { ...emptyUser.baseline, annualGrossSalary: 42000, taxYear: "2025/26" },
+  baseline: { ...emptyUser.baseline, annualGrossSalary: 42_000, taxYear: "2025/26" },
   accounts: [
     { id: "acc-1", name: "Barclays Joint 4471", type: "Current", balance: 2400 },
     { id: "acc-2", name: "Marc Gallagher ISA", type: "Saving", balance: 9000 },
@@ -135,18 +136,27 @@ async function callOk(
   const result = (JSON.parse(text) as { result?: unknown }).result;
   expect(result, label).toBeDefined();
   expect(result, label).not.toBeNull();
-  if (Array.isArray(result)) expect(result.length, label).toBeGreaterThan(0);
-  else if (typeof result === "object")
+  if (Array.isArray(result)) {
+    expect(result.length, label).toBeGreaterThan(0);
+  } else if (typeof result === "object") {
     expect(Object.keys(result as object).length, label).toBeGreaterThan(0);
+  }
   return { text, result };
 }
 
 /** Every number in a JSON tree, in order. */
-function numbers(value: unknown, out: number[] = []): number[] {
-  if (typeof value === "number") out.push(value);
-  else if (Array.isArray(value)) for (const v of value) numbers(v, out);
-  else if (value && typeof value === "object")
-    for (const v of Object.values(value)) numbers(v, out);
+function numbers(value: unknown, out: Array<number> = []): Array<number> {
+  if (typeof value === "number") {
+    out.push(value);
+  } else if (Array.isArray(value)) {
+    for (const v of value) {
+      numbers(v, out);
+    }
+  } else if (value && typeof value === "object") {
+    for (const v of Object.values(value)) {
+      numbers(v, out);
+    }
+  }
   return out;
 }
 
@@ -165,7 +175,9 @@ describe("ruling 7: anonymised tokens never see typed budget or tax names", () =
   it("covers every registered tool", async () => {
     const { tools } = await anon.client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(FLUMP_TOOLS.map((t) => t.name).sort());
-    for (const t of FLUMP_TOOLS) expect(MINIMAL_TOOL_ARGS[t.name], t.name).toBeDefined();
+    for (const t of FLUMP_TOOLS) {
+      expect(MINIMAL_TOOL_ARGS[t.name], t.name).toBeDefined();
+    }
   });
 
   it.each(FLUMP_TOOLS.map((t) => t.name))("%s leaves no sentinel in its output", async (name) => {
@@ -182,7 +194,9 @@ describe("ruling 7: anonymised tokens never see typed budget or tax names", () =
     async (name) => {
       // stage_import's batch id and timestamps differ per call, so only the read and simulate
       // tools are compared figure by figure.
-      if (name === "stage_import" || name === "get_import_status") return;
+      if (name === "stage_import" || name === "get_import_status") {
+        return;
+      }
       for (const args of callsFor(name)) {
         const a = await callOk(anon, name, args);
         const f = await callOk(full, name, args);
@@ -195,14 +209,16 @@ describe("ruling 7: anonymised tokens never see typed budget or tax names", () =
     const { resources } = await anon.client.listResources();
     for (const r of resources) {
       const text = JSON.stringify(await anon.client.readResource({ uri: r.uri }));
-      for (const sentinel of SENTINELS)
+      for (const sentinel of SENTINELS) {
         expect(text, `${r.uri}: ${sentinel}`).not.toContain(sentinel);
+      }
     }
     const { prompts } = await anon.client.listPrompts();
     for (const p of prompts) {
       const text = JSON.stringify(await anon.client.getPrompt({ name: p.name, arguments: {} }));
-      for (const sentinel of SENTINELS)
+      for (const sentinel of SENTINELS) {
         expect(text, `${p.name}: ${sentinel}`).not.toContain(sentinel);
+      }
     }
   });
 

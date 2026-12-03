@@ -17,7 +17,7 @@ export const DUPLICATE_NOTE = "If you have both added the same account, it appea
 
 export interface JointSummaryListProps {
   /** The shared joint accounts in the backend's order; null when they could not be read. */
-  items: HouseholdJointSummaryItem[] | null;
+  items: Array<HouseholdJointSummaryItem> | null;
   /** The other person's first name, or null. */
   otherName: string | null;
 }

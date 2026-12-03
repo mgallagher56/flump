@@ -3,9 +3,8 @@ import {
   getCurrentUkTaxYear,
   getLatestSupportedUkTaxYear,
   getTaxYearVerification,
-  type TaxVerification,
-  type UkTaxYear,
 } from "@flump/finance-engine";
+import type { TaxVerification, UkTaxYear } from "@flump/finance-engine";
 
 /**
  * E17-N5 (interim, D6-A): a default a tool substituted because the user's data or the caller's
@@ -41,7 +40,7 @@ export function taxVerificationFields(taxYear: string): {
 
 /** Per-type labels, numbered over all accounts as in the AI context pack; generic when anonymised. */
 export function accountLabels<T extends { type?: string | null; name?: string | null }>(
-  accounts: readonly T[],
+  accounts: ReadonlyArray<T>,
   anonymise: boolean,
 ): Map<T, string> {
   const counters: Record<string, number> = {};
@@ -58,7 +57,7 @@ export function accountLabels<T extends { type?: string | null; name?: string | 
 }
 
 /** Current UK tax year, or the latest supported year (with an assumption) once the engine lags. */
-export function defaultTaxYear(): { taxYear: UkTaxYear; assumptions: Assumption[] } {
+export function defaultTaxYear(): { taxYear: UkTaxYear; assumptions: Array<Assumption> } {
   try {
     return { taxYear: getCurrentUkTaxYear(), assumptions: [] };
   } catch {

@@ -27,7 +27,8 @@ import {
   PageHeader,
   Tabs,
 } from "@repo/ui";
-import { type FC, type FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { FC, FormEvent, ReactNode } from "react";
 import {
   actionRow,
   buttonGroup,
@@ -64,8 +65,8 @@ import {
 export interface InvoicingWorkspaceProps {
   settings: InvoicingSettingsDto;
   settingsEtag: string | null;
-  workLogs: readonly WorkLogEntryDto[];
-  invoices: readonly InvoiceDto[];
+  workLogs: ReadonlyArray<WorkLogEntryDto>;
+  invoices: ReadonlyArray<InvoiceDto>;
   /** Today in Europe/London, "YYYY-MM-DD": the default work, issue and paid date. */
   todayIso: string;
   initialTab?: "work-log" | "invoices" | "settings";
@@ -94,9 +95,13 @@ const STATUS_LABELS: Record<InvoiceDto["status"], string> = {
 
 function parseNonNegativeDecimal(raw: string): number | null {
   const trimmed = raw.trim();
-  if (trimmed === "") return null;
+  if (trimmed === "") {
+    return null;
+  }
   const parsed = Number(trimmed);
-  if (!Number.isFinite(parsed) || parsed < 0) return null;
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return null;
+  }
   return parsed;
 }
 
@@ -159,7 +164,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   // Work log filters & multi-select
   const [billedFilter, setBilledFilter] = useState<"all" | "unbilled" | "billed">("all");
   const [searchText, setSearchText] = useState<string>("");
-  const [selectedEntryIds, setSelectedEntryIds] = useState<string[]>([]);
+  const [selectedEntryIds, setSelectedEntryIds] = useState<Array<string>>([]);
 
   // New draft invoice builder state (never defaults or suggests a VAT rate)
   const [newClientName, setNewClientName] = useState<string>("");
@@ -205,18 +210,26 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   const liveEntryAmount = useMemo(() => {
     const hours = parseNonNegativeDecimal(entryHours);
     const rate = parseNonNegativeDecimal(entryRate);
-    if (hours === null || rate === null) return 0;
+    if (hours === null || rate === null) {
+      return 0;
+    }
     return calculateWorkLogAmount(hours, rate);
   }, [entryHours, entryRate]);
 
   const filteredWorkLogs = useMemo(() => {
     const needle = searchText.trim().toLowerCase();
     return workLogs.filter((entry) => {
-      if (billedFilter === "unbilled" && entry.invoiceId !== null) return false;
-      if (billedFilter === "billed" && entry.invoiceId === null) return false;
+      if (billedFilter === "unbilled" && entry.invoiceId !== null) {
+        return false;
+      }
+      if (billedFilter === "billed" && entry.invoiceId === null) {
+        return false;
+      }
       if (needle !== "") {
         const hay = `${entry.description} ${entry.clientName ?? ""}`.toLowerCase();
-        if (!hay.includes(needle)) return false;
+        if (!hay.includes(needle)) {
+          return false;
+        }
       }
       return true;
     });
@@ -312,7 +325,9 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     event.preventDefault();
     const hours = parseNonNegativeDecimal(entryHours);
     const rate = parseNonNegativeDecimal(entryRate);
-    if (!entryDescription.trim() || hours === null || rate === null) return;
+    if (!entryDescription.trim() || hours === null || rate === null) {
+      return;
+    }
     onCreateWorkLog?.({
       date: entryDate,
       description: entryDescription.trim(),
@@ -334,7 +349,9 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   const handleSaveEditWorkLog = (entry: WorkLogEntryDto) => {
     const hours = parseNonNegativeDecimal(editHours);
     const rate = parseNonNegativeDecimal(editRate);
-    if (!editDescription.trim() || hours === null || rate === null) return;
+    if (!editDescription.trim() || hours === null || rate === null) {
+      return;
+    }
     onUpdateWorkLog?.(
       entry.id,
       {
@@ -349,7 +366,9 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
   const handleCreateInvoiceSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (selectedUnbilledEntries.length === 0 || !newClientName.trim()) return;
+    if (selectedUnbilledEntries.length === 0 || !newClientName.trim()) {
+      return;
+    }
     const vatRate = parseNonNegativeDecimal(newVatRateText);
     onCreateInvoice?.({
       workLogEntryIds: selectedUnbilledEntries.map((entry) => entry.id),
@@ -377,7 +396,9 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   };
 
   const handleSaveEditInvoice = (invoice: InvoiceDto) => {
-    if (!editInvoiceClientName.trim()) return;
+    if (!editInvoiceClientName.trim()) {
+      return;
+    }
     const vatRate = parseNonNegativeDecimal(editInvoiceVatRateText);
     onUpdateInvoice?.(
       invoice.id,
@@ -411,7 +432,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     );
   };
 
-  const renderWorkLogRows = (entries: readonly WorkLogEntryDto[]) => (
+  const renderWorkLogRows = (entries: ReadonlyArray<WorkLogEntryDto>) => (
     <div className={dataTableWrapper()}>
       <table className={dataTable()}>
         <thead>

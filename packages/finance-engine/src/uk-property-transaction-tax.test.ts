@@ -33,16 +33,16 @@ describe("UK property transaction tax engine (E39 S1b, MA7)", () => {
       // Just above £125,000: £100 * 2% = £2.00
       { price: 125_100, expectedTax: 2, expectedEffectiveRate: 0 },
       // Band 2 boundary £250,000: (£250,000 - £125,000) * 2% = £2,500
-      { price: 250_000, expectedTax: 2_500, expectedEffectiveRate: 1 },
+      { price: 250_000, expectedTax: 2500, expectedEffectiveRate: 1 },
       // Just above £250,000: £2,500 + £100 * 5% = £2,505
-      { price: 250_100, expectedTax: 2_505, expectedEffectiveRate: 1 },
+      { price: 250_100, expectedTax: 2505, expectedEffectiveRate: 1 },
       // Floor edge (SDLT total rounds down to the pound, SDLTM00050):
       // £250,019: £2,500 + £19 * 5% (£0.95) = £2,500.95 -> £2,500; 2,500 / 250,019 = 0.99992% -> 1
-      { price: 250_019, expectedTax: 2_500, expectedEffectiveRate: 1 },
+      { price: 250_019, expectedTax: 2500, expectedEffectiveRate: 1 },
       // £250,020: £2,500 + £20 * 5% (£1.00) = £2,501.00 exactly -> £2,501; 2,501 / 250,020 = 1.0003% -> 1
-      { price: 250_020, expectedTax: 2_501, expectedEffectiveRate: 1 },
+      { price: 250_020, expectedTax: 2501, expectedEffectiveRate: 1 },
       // Mid-band £350,000: £125,000 * 2% (£2,500) + £100,000 * 5% (£5,000) = £7,500
-      { price: 350_000, expectedTax: 7_500, expectedEffectiveRate: 2.14 },
+      { price: 350_000, expectedTax: 7500, expectedEffectiveRate: 2.14 },
       // Band 3 boundary £925,000: £2,500 + £675,000 * 5% (£33,750) = £36,250
       { price: 925_000, expectedTax: 36_250, expectedEffectiveRate: 3.92 },
       // Just above £925,000: £36,250 + £100 * 10% = £36,260
@@ -93,12 +93,12 @@ describe("UK property transaction tax engine (E39 S1b, MA7)", () => {
         jurisdiction: "ENGLAND_NI",
         isFirstTimeBuyer: true,
       });
-      expect(at400k.taxGbp).toBe(5_000);
+      expect(at400k.taxGbp).toBe(5000);
       expect(at400k.effectiveRatePct).toBe(1.25);
       expect(at400k.firstTimeBuyerReliefApplied).toBe(true);
       expect(at400k.bands).toEqual([
         { fromGbp: 0, toGbp: 300_000, ratePct: 0, taxableSliceGbp: 300_000, taxGbp: 0 },
-        { fromGbp: 300_000, toGbp: 500_000, ratePct: 5, taxableSliceGbp: 100_000, taxGbp: 5_000 },
+        { fromGbp: 300_000, toGbp: 500_000, ratePct: 5, taxableSliceGbp: 100_000, taxGbp: 5000 },
       ]);
 
       // Exactly £500,000 (inclusive cap): £200,000 * 5% = £10,000
@@ -136,13 +136,13 @@ describe("UK property transaction tax engine (E39 S1b, MA7)", () => {
       // £175,000 (standard): £30,000 * 2% = £600
       { price: 175_000, expectedTax: 600 },
       // Band 2 boundary £250,000: £105,000 * 2% = £2,100
-      { price: 250_000, expectedTax: 2_100 },
+      { price: 250_000, expectedTax: 2100 },
       // Just above £250,000 (£250,100): £2,100 + £100 * 5% = £2,105
-      { price: 250_100, expectedTax: 2_105 },
+      { price: 250_100, expectedTax: 2105 },
       // Band 3 boundary £325,000: £2,100 + £75,000 * 5% (£3,750) = £5,850
-      { price: 325_000, expectedTax: 5_850 },
+      { price: 325_000, expectedTax: 5850 },
       // Just above £325,000 (£325,100): £5,850 + £100 * 10% = £5,860
-      { price: 325_100, expectedTax: 5_860 },
+      { price: 325_100, expectedTax: 5860 },
       // Band 4 boundary £750,000: £5,850 + £425,000 * 10% (£42,500) = £48,350
       { price: 750_000, expectedTax: 48_350 },
       // Above £750,000 (£1,000,000): £48,350 + £250,000 * 12% (£30,000) = £78,350
@@ -188,7 +188,7 @@ describe("UK property transaction tax engine (E39 S1b, MA7)", () => {
         jurisdiction: "SCOTLAND",
         isFirstTimeBuyer: true,
       });
-      expect(at250k.taxGbp).toBe(1_500);
+      expect(at250k.taxGbp).toBe(1500);
       expect(at250k.firstTimeBuyerReliefApplied).toBe(true);
 
       // £600,000 (above England's £500k cap, still eligible in Scotland):
@@ -251,7 +251,7 @@ describe("UK property transaction tax engine (E39 S1b, MA7)", () => {
       });
       expect(res.isFirstTimeBuyer).toBe(true);
       expect(res.firstTimeBuyerReliefApplied).toBe(false);
-      expect(res.taxGbp).toBe(4_500);
+      expect(res.taxGbp).toBe(4500);
     });
   });
 

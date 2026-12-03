@@ -12,10 +12,10 @@ const meta: Meta<typeof MortgageEditDialog> = {
     propertyCategory: "residential",
     canSaveFigures: true,
     canSaveTerm: true,
-    mortgageAccounts: [{ id: "m1", name: "HSBC Fixed Mortgage", balance: -150000 }],
+    mortgageAccounts: [{ id: "m1", name: "HSBC Fixed Mortgage", balance: -150_000 }],
     selectedAccountId: "m1",
     onSelectAccount: fn(),
-    editLoanAmount: 150000,
+    editLoanAmount: 150_000,
     editInterestRate: "4.5",
     editTermYears: "25",
     editTermMonths: "0",
@@ -44,7 +44,9 @@ export const Residential: Story = {
   play: async ({ canvasElement, args }) => {
     const body = within(canvasElement.ownerDocument.body);
     const save = body.getAllByRole("button", { name: "Save" })[0];
-    if (!save) throw new Error("Save button missing");
+    if (!save) {
+      throw new Error("Save button missing");
+    }
     await userEvent.click(save);
     await expect(args.onSave).toHaveBeenCalled();
   },

@@ -1,13 +1,13 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
-  type ChangeoverState,
   changeoverReducer,
   DEFAULT_CHANGEOVER_DURATIONS,
   initialChangeover,
   phaseDuration,
   useChangeover,
 } from "./useChangeover";
+import type { ChangeoverState } from "./useChangeover";
 
 function mockReducedMotion(initial: boolean) {
   let matches = initial;
@@ -22,7 +22,9 @@ function mockReducedMotion(initial: boolean) {
   Object.defineProperty(window, "matchMedia", { value: () => mql, configurable: true });
   return (value: boolean) => {
     matches = value;
-    for (const l of [...listeners]) l();
+    for (const l of [...listeners]) {
+      l();
+    }
   };
 }
 
@@ -51,7 +53,9 @@ describe("changeoverReducer", () => {
   it("queues a trigger during each moving phase without changing the phase or the content", () => {
     for (const steps of [0, 1, 2]) {
       let s = trigger(initialChangeover("a"), "b");
-      for (let i = 0; i < steps; i++) s = end(s);
+      for (let i = 0; i < steps; i++) {
+        s = end(s);
+      }
       const queued = trigger(s, "c");
       expect(queued).toEqual({ ...s, queued: "c" });
     }

@@ -80,7 +80,7 @@ describe("FinanceService", () => {
       expect(auditInsert).toHaveBeenCalledWith(
         expect.objectContaining({ userId: "userA", action: "account.deleted" }),
       );
-      const order = (fn: { mock: { invocationCallOrder: number[] } }) =>
+      const order = (fn: { mock: { invocationCallOrder: Array<number> } }) =>
         fn.mock.invocationCallOrder[0] ?? 0;
       expect(order(accountRepo.findOne)).toBeLessThan(order(transactionRepo.delete));
       expect(order(transactionRepo.delete)).toBeLessThan(order(accountRepo.remove));
@@ -103,7 +103,7 @@ describe("FinanceService", () => {
       updatedAt: new Date(),
       ...over,
     });
-    const createBankService = (seed: Record<string, unknown>[]) => {
+    const createBankService = (seed: Array<Record<string, unknown>>) => {
       const bankRepo = createInMemoryRepository(seed);
       const provider = { fetchAccounts: vi.fn().mockResolvedValue([]) };
       const service = financeServiceWithIntake(
@@ -126,7 +126,9 @@ describe("FinanceService", () => {
       const result = await service.getBankConnections("userA");
 
       expect(result.map((c) => c.id)).toEqual(["a1"]);
-      for (const field of TOKEN_FIELDS) expect(Object.keys(at(result, 0))).not.toContain(field);
+      for (const field of TOKEN_FIELDS) {
+        expect(Object.keys(at(result, 0))).not.toContain(field);
+      }
     });
   });
 });

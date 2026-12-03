@@ -4,7 +4,7 @@ import { monthsToTarget } from "./deposit-timeline.js";
 
 describe("monthsToTarget", () => {
   it("rounds up to whole months", () => {
-    expect(monthsToTarget({ target: 20000, starting: 5000, monthly: 400 })).toEqual({
+    expect(monthsToTarget({ target: 20_000, starting: 5000, monthly: 400 })).toEqual({
       status: "months",
       months: 38,
     });
@@ -15,17 +15,17 @@ describe("monthsToTarget", () => {
   });
 
   it("is reached when the starting amount already meets the target", () => {
-    expect(monthsToTarget({ target: 10000, starting: 10000, monthly: 0 })).toEqual({
+    expect(monthsToTarget({ target: 10_000, starting: 10_000, monthly: 0 })).toEqual({
       status: "reached",
     });
-    expect(monthsToTarget({ target: 10000, starting: 12000, monthly: 200 })).toEqual({
+    expect(monthsToTarget({ target: 10_000, starting: 12_000, monthly: 200 })).toEqual({
       status: "reached",
     });
   });
 
   it("is not reachable with no monthly saving or a non-finite input", () => {
     for (const monthly of [0, -50, Number.NaN, Number.POSITIVE_INFINITY]) {
-      expect(monthsToTarget({ target: 10000, starting: 0, monthly })).toEqual({
+      expect(monthsToTarget({ target: 10_000, starting: 0, monthly })).toEqual({
         status: "not-reachable",
       });
     }
@@ -42,14 +42,18 @@ describe("monthsToTarget", () => {
         fc.integer({ min: 1, max: 50_000 }),
         (target, starting, monthly) => {
           const r = monthsToTarget({ target, starting, monthly });
-          if (starting >= target) return r.status === "reached";
-          if (r.status !== "months") return false;
+          if (starting >= target) {
+            return r.status === "reached";
+          }
+          if (r.status !== "months") {
+            return false;
+          }
           return (
             starting + r.months * monthly >= target && starting + (r.months - 1) * monthly < target
           );
         },
       ),
-      { seed: 20261114, numRuns: 300 },
+      { seed: 20_261_114, numRuns: 300 },
     );
   });
 });

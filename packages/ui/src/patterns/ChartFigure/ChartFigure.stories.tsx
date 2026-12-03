@@ -70,8 +70,8 @@ const MONTHS = Array.from({ length: 37 }, (_, i) => {
   const date = new Date(Date.UTC(2026, 8 + i, 1));
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
 });
-const POT = MONTHS.map((_, i) => 182_000 + i * 1_500 + Math.round(Math.sin(i / 3) * 2_000));
-const CONTRIBUTIONS = MONTHS.map((_, i) => 176_000 + i * 1_100);
+const POT = MONTHS.map((_, i) => 182_000 + i * 1500 + Math.round(Math.sin(i / 3) * 2000));
+const CONTRIBUTIONS = MONTHS.map((_, i) => 176_000 + i * 1100);
 
 const W = 600;
 const H = 200;
@@ -91,7 +91,7 @@ const ConventionChart = () => {
   const [lo, hi] = niceYDomain([...POT, ...CONTRIBUTIONS]);
   const x = (i: number) => LEFT + (i / (MONTHS.length - 1)) * (right - LEFT);
   const y = (v: number) => TOP + (1 - (v - lo) / (hi - lo)) * (H - TOP - BOTTOM);
-  const path = (values: readonly number[]) => values.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+  const path = (values: ReadonlyArray<number>) => values.map((v, i) => `${x(i)},${y(v)}`).join(" ");
   const ticks = pickTicks(
     MONTHS.map((_, i) => i),
     maxTicks,

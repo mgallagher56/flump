@@ -28,7 +28,7 @@ const base: TaxRecord = {
 };
 const cost: TaxRecord = { ...base, id: "rec-2", name: "Software", type: "expense", amount: 100 };
 
-const renderRow = (records: TaxRecord[]) =>
+const renderRow = (records: Array<TaxRecord>) =>
   render(
     <MemoryRouter>
       <ul>

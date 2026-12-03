@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { AXE_TAGS } from "../a11y/checks";
 import { clearToNewUser } from "../support/personas";
 import { paceReads } from "../support/read-budget";

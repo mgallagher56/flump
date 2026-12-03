@@ -5,8 +5,8 @@ import {
   getMarginalRateExplorerDefaults,
   MarginalRateExplorer,
   MarginalRateExplorerStandalone,
-  type MarginalRateExplorerValues,
 } from "./MarginalRateExplorer";
+import type { MarginalRateExplorerValues } from "./MarginalRateExplorer";
 
 /** Controlled explorer as the signed-in take-home ScenarioZone renders it. */
 const InZone = () => {

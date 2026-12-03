@@ -17,10 +17,10 @@ describe("Plan 5 repayments start in 2026/27 (SI 2009/470 reg 15(2BA))", () => {
   it("charges nothing on Plan 5 before 2026/27, and 9% over 25,000 from 2026/27", () => {
     for (const year of ["2023/24", "2024/25", "2025/26"]) {
       // Nothing is due in the year, whatever the pay.
-      expect(calculateStudentLoanRepayment(35000, "plan5", getUkTaxYearRules(year)), year).toBe(0);
+      expect(calculateStudentLoanRepayment(35_000, "plan5", getUkTaxYearRules(year)), year).toBe(0);
     }
     // 2026/27: (35,000 - 25,000) x 9% = 900.
-    expect(calculateStudentLoanRepayment(35000, "plan5", getUkTaxYearRules("2026/27"))).toBe(900);
+    expect(calculateStudentLoanRepayment(35_000, "plan5", getUkTaxYearRules("2026/27"))).toBe(900);
   });
 
   it("with Plan 2 and Plan 5 in 2025/26, only Plan 2 is charged", () => {
@@ -29,7 +29,7 @@ describe("Plan 5 repayments start in 2026/27 (SI 2009/470 reg 15(2BA))", () => {
     const b = computeUkTakeHome({
       taxYear: "2025/26",
       region: "ENGLAND_NI_WALES",
-      salary: 35000,
+      salary: 35_000,
       studentLoans: ["plan2", "plan5"],
     });
     expect(b.studentLoan).toBeCloseTo(587.7, 2);
@@ -39,7 +39,7 @@ describe("Plan 5 repayments start in 2026/27 (SI 2009/470 reg 15(2BA))", () => {
   it("shows no Plan 5 repayment threshold before 2026/27", () => {
     const scenario = {
       region: "ENGLAND_NI_WALES" as const,
-      salary: 35000,
+      salary: 35_000,
       studentLoans: ["plan5" as const],
     };
     const loanEdges = (year: string) =>
@@ -48,7 +48,7 @@ describe("Plan 5 repayments start in 2026/27 (SI 2009/470 reg 15(2BA))", () => {
       );
     expect(loanEdges("2025/26")).toEqual([]);
     // 2026/27: one edge, at Plan 5's 25,000.
-    expect(loanEdges("2026/27").map((t) => [t.plan, t.grossAt])).toEqual([["plan5", 25000]]);
+    expect(loanEdges("2026/27").map((t) => [t.plan, t.grossAt])).toEqual([["plan5", 25_000]]);
   });
 
   it("refuses a plan the year does not list with the engine's error (Plan 1 in 2027/28)", () => {
@@ -57,7 +57,7 @@ describe("Plan 5 repayments start in 2026/27 (SI 2009/470 reg 15(2BA))", () => {
     expect(() =>
       getUkIncomeThresholds(getUkTaxYearRules("2027/28"), {
         region: "ENGLAND_NI_WALES",
-        salary: 35000,
+        salary: 35_000,
         studentLoans: ["plan1", "plan2"],
       }),
     ).toThrow(UnsupportedUkTaxYearError);
@@ -66,7 +66,7 @@ describe("Plan 5 repayments start in 2026/27 (SI 2009/470 reg 15(2BA))", () => {
 
 describe("evaluateUkStudentLoan says when no repayment was due (Plan 5 before 2026/27)", () => {
   it("2025/26 Plan 5: nothing due, and the line says so with no threshold working", () => {
-    const e = evaluateUkStudentLoan("plan5", 35000, 40000, "2025/26");
+    const e = evaluateUkStudentLoan("plan5", 35_000, 40_000, "2025/26");
     expect(e.noRepaymentDue).toBe(true);
     expect(e.annualRepayment).toBe(0);
     expect(e.monthlyRepayment).toBe(0);
@@ -74,7 +74,7 @@ describe("evaluateUkStudentLoan says when no repayment was due (Plan 5 before 20
   });
 
   it("2026/27 Plan 5: repayments due, (35,000 - 25,000) x 9% = 900 a year", () => {
-    const e = evaluateUkStudentLoan("plan5", 35000, 40000, "2026/27");
+    const e = evaluateUkStudentLoan("plan5", 35_000, 40_000, "2026/27");
     expect(e.noRepaymentDue).toBe(false);
     expect(e.annualRepayment).toBe(900);
     expect(e.reasoning).not.toContain("were due");

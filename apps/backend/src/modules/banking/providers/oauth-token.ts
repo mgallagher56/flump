@@ -1,10 +1,5 @@
-import {
-  asRecord,
-  BankMalformedResponseError,
-  type ProviderCallContext,
-  providerFetchJson,
-  type TokenResponse,
-} from "@flump/banking/server";
+import { asRecord, BankMalformedResponseError, providerFetchJson } from "@flump/banking/server";
+import type { ProviderCallContext, TokenResponse } from "@flump/banking/server";
 
 /**
  * Posts an OAuth 2 token request (authorisation-code exchange or refresh) and reads the token

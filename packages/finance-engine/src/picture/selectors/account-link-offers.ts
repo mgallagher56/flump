@@ -1,11 +1,8 @@
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
 import type { PortfolioSnapshot } from "../../portfolio.js";
 import { budgetRowMonthly, DEBT_CATEGORY, SAVINGS_CATEGORY } from "./budget-totals.js";
-import {
-  accountFitsBudgetLink,
-  type BudgetAccountLink,
-  budgetLinkAccountMonthly,
-} from "./linked-budget-rows.js";
+import { accountFitsBudgetLink, budgetLinkAccountMonthly } from "./linked-budget-rows.js";
+import type { BudgetAccountLink } from "./linked-budget-rows.js";
 
 /**
  * A budget row that looks like a copy of one account's monthly amount, so the page offers to link
@@ -24,7 +21,7 @@ export interface BudgetAccountLinkOffer {
 }
 
 /** Lower-case words of letters and digits, so "Car loan (HSBC)" is ["car", "loan", "hsbc"]. */
-function words(text: string): string[] {
+function words(text: string): Array<string> {
   return text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 }
 
@@ -55,12 +52,18 @@ const PAYMENT_WORDS = new Set([
  * payment word. So "Car loan payment" names the account "Car loan", and "Car insurance" does not
  * name an account called "Car".
  */
-function namesAccount(haystack: readonly string[], needle: readonly string[]): boolean {
-  if (needle.length === 0 || needle.length > haystack.length) return false;
+function namesAccount(haystack: ReadonlyArray<string>, needle: ReadonlyArray<string>): boolean {
+  if (needle.length === 0 || needle.length > haystack.length) {
+    return false;
+  }
   for (let start = 0; start + needle.length <= haystack.length; start++) {
-    if (!needle.every((word, i) => haystack[start + i] === word)) continue;
+    if (!needle.every((word, i) => haystack[start + i] === word)) {
+      continue;
+    }
     const rest = [...haystack.slice(0, start), ...haystack.slice(start + needle.length)];
-    if (rest.every((word) => PAYMENT_WORDS.has(word))) return true;
+    if (rest.every((word) => PAYMENT_WORDS.has(word))) {
+      return true;
+    }
   }
   return false;
 }
@@ -82,7 +85,7 @@ const pence = (n: number): number => Math.round(n * 100);
 interface Candidate {
   id: string;
   name: string;
-  words: string[];
+  words: Array<string>;
   link: BudgetAccountLink;
   monthly: number;
 }
@@ -106,22 +109,26 @@ interface Candidate {
  * again. Linking moves the row into the kind's category, so the figures count it once.
  */
 export function findBudgetAccountLinkOffers(
-  budget: readonly BudgetEntryItem[],
+  budget: ReadonlyArray<BudgetEntryItem>,
   snapshot: Pick<PortfolioSnapshot, "getResolvedAccounts">,
-): BudgetAccountLinkOffer[] {
+): Array<BudgetAccountLinkOffer> {
   const linkedAccountIds = new Set(
     budget.map((row) => row.linkAccountId).filter((id): id is string => typeof id === "string"),
   );
-  const candidates: Candidate[] = [];
+  const candidates: Array<Candidate> = [];
   for (const account of snapshot.getResolvedAccounts()) {
-    if (linkedAccountIds.has(account.id)) continue;
+    if (linkedAccountIds.has(account.id)) {
+      continue;
+    }
     const link: BudgetAccountLink | null = accountFitsBudgetLink("savings", account.rawType)
       ? "savings"
       : accountFitsBudgetLink("debt", account.rawType)
         ? "debt"
         : null;
     const monthly = budgetLinkAccountMonthly(account);
-    if (!link || monthly === null || !(monthly > 0)) continue;
+    if (!link || monthly === null || !(monthly > 0)) {
+      continue;
+    }
     candidates.push({
       id: account.id,
       name: account.name,
@@ -132,14 +139,20 @@ export function findBudgetAccountLinkOffers(
   }
 
   const taken = new Set<string>();
-  const offers: BudgetAccountLinkOffer[] = [];
+  const offers: Array<BudgetAccountLinkOffer> = [];
   for (const row of budget) {
-    if (row.isIncome || row.linked || row.linkKind) continue;
+    if (row.isIncome || row.linked || row.linkKind) {
+      continue;
+    }
     const monthly = budgetRowMonthly(row);
-    if (!(monthly > 0)) continue;
+    if (!(monthly > 0)) {
+      continue;
+    }
     const rowWords = words(row.name);
     const matches = candidates.filter((c) => {
-      if (taken.has(c.id) || pence(c.monthly) !== pence(monthly)) return false;
+      if (taken.has(c.id) || pence(c.monthly) !== pence(monthly)) {
+        return false;
+      }
       // A savings row must name the account, or be a plain "Savings" or "Monthly saving" row:
       // "Holiday fund" at the ISA's £100 is a different pot, never offered.
       if (c.link === "savings") {
@@ -149,13 +162,17 @@ export function findBudgetAccountLinkOffers(
             (rowWords.length > 0 && rowWords.every((word) => PLAIN_SAVING_WORDS.has(word))))
         );
       }
-      if (row.category === DEBT_CATEGORY) return true;
+      if (row.category === DEBT_CATEGORY) {
+        return true;
+      }
       return row.category !== SAVINGS_CATEGORY && namesAccount(rowWords, c.words);
     });
     const named =
       matches.length > 1 ? matches.filter((c) => namesAccount(rowWords, c.words)) : matches;
     const account = named.length === 1 ? named[0] : undefined;
-    if (!account) continue;
+    if (!account) {
+      continue;
+    }
     taken.add(account.id);
     offers.push({
       rowId: row.id,

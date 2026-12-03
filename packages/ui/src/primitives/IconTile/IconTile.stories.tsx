@@ -47,7 +47,6 @@ import {
   ListPlus,
   Lock,
   LogOut,
-  type LucideIcon,
   Mail,
   Menu,
   MessageSquare,
@@ -78,8 +77,10 @@ import {
   WalletCards,
   Zap,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { css, cx } from "../../../styled-system/css";
-import { ICON_TILE_SIZES, IconTile, type IconTileDomain, type IconTileTone } from "./IconTile";
+import { ICON_TILE_SIZES, IconTile } from "./IconTile";
+import type { IconTileDomain, IconTileTone } from "./IconTile";
 
 const meta: Meta<typeof IconTile> = {
   title: "2. Primitives/IconTile",
@@ -91,7 +92,7 @@ const meta: Meta<typeof IconTile> = {
 export default meta;
 type Story = StoryObj<typeof IconTile>;
 
-const DOMAINS: { domain: IconTileDomain; icon: LucideIcon; label: string }[] = [
+const DOMAINS: Array<{ domain: IconTileDomain; icon: LucideIcon; label: string }> = [
   { domain: "net-worth", icon: TrendingUp, label: "Net worth" },
   { domain: "mortgage", icon: House, label: "Mortgage" },
   { domain: "pension", icon: Landmark, label: "Pension" },
@@ -197,7 +198,7 @@ export const TonesColouredDark: Story = {
 // `primary` here: the sheet has no page area.
 type SheetEntry = readonly [icon: LucideIcon, label: string, tone: IconTileTone];
 
-const SHEET: ReadonlyArray<{ title: string; note: string; items: readonly SheetEntry[] }> = [
+const SHEET: ReadonlyArray<{ title: string; note: string; items: ReadonlyArray<SheetEntry> }> = [
   {
     title: "Navigation and areas",
     note: "Top bar, bottom bar, drawer and section headers.",
@@ -330,7 +331,7 @@ const sheetTable = css({
   "& tbody th": { fontWeight: "normal" },
 });
 
-const SheetPanel = ({ items, dark }: { items: readonly SheetEntry[]; dark: boolean }) => (
+const SheetPanel = ({ items, dark }: { items: ReadonlyArray<SheetEntry>; dark: boolean }) => (
   <div className={cx(sheetPanel, dark ? "dark" : undefined)} data-theme={dark ? "dark" : "light"}>
     <p className={css({ textStyle: "label.md", fontWeight: "semibold", mb: "2" })}>
       {dark ? "Dark (Midnight)" : "Light (mint)"}

@@ -34,7 +34,7 @@ const TOKEN_REFRESH_MARGIN_MS = 300_000;
  * The stored access token ciphertexts a verdict is about (B1). Empty means no token was stored.
  * A needs_reconnect or error status is written only while one of them is still the stored token.
  */
-export type JudgedToken = readonly string[];
+export type JudgedToken = ReadonlyArray<string>;
 
 /** A taken sync lease. */
 export interface SyncLease {
@@ -75,9 +75,11 @@ export interface OAuthClientCredentials {
 }
 
 /** Rows from a DML RETURNING through query(): pg yields [rows, count] for UPDATE and DELETE. */
-function returnedRows<T>(result: unknown): T[] {
-  if (Array.isArray(result) && Array.isArray(result[0])) return result[0] as T[];
-  return (Array.isArray(result) ? result : []) as T[];
+function returnedRows<T>(result: unknown): Array<T> {
+  if (Array.isArray(result) && Array.isArray(result[0])) {
+    return result[0] as Array<T>;
+  }
+  return (Array.isArray(result) ? result : []) as Array<T>;
 }
 
 function isUsableProviderAccount(pa: ProviderAccount): boolean {
@@ -138,7 +140,9 @@ export class BankConnectionSync {
       [connectionId, userId, SYNC_LEASE_MS / 1000],
     );
     const row = returnedRows<{ lease: string; accessToken: string | null }>(result)[0];
-    if (!row) return null;
+    if (!row) {
+      return null;
+    }
     return { id: row.lease, storedAccess: row.accessToken ? [row.accessToken] : [] };
   }
 
@@ -204,7 +208,9 @@ export class BankConnectionSync {
     credentials: OAuthClientCredentials,
   ): Promise<ActiveAccessToken> {
     const existing = this.inFlightRefreshes.get(connectionId);
-    if (existing) return existing;
+    if (existing) {
+      return existing;
+    }
 
     const work = this.resolveActiveAccessToken(connectionId, provider, credentials).finally(() => {
       this.inFlightRefreshes.delete(connectionId);
@@ -220,7 +226,9 @@ export class BankConnectionSync {
   ): Promise<ActiveAccessToken> {
     const repo = this.dataSource.getRepository(BankConnection);
     const conn = await repo.findOne({ where: { id: connectionId } });
-    if (!conn?.accessToken) throw new ConnectionNeedsReconnectError("no stored access token", []);
+    if (!conn?.accessToken) {
+      throw new ConnectionNeedsReconnectError("no stored access token", []);
+    }
     const judged: JudgedToken = [conn.accessToken];
 
     let access: string;
@@ -276,7 +284,9 @@ export class BankConnectionSync {
       }
 
       access = tokens.accessToken;
-      if (tokens.refreshToken) refresh = tokens.refreshToken;
+      if (tokens.refreshToken) {
+        refresh = tokens.refreshToken;
+      }
       const nextAccessCipher = BankSyncOrchestrator.encryptToken(access, accessTokenAad(conn.id));
       const nextRefreshCipher = refresh
         ? BankSyncOrchestrator.encryptToken(refresh, refreshTokenAad(conn.id))
@@ -307,7 +317,9 @@ export class BankConnectionSync {
             ],
           ),
         );
-        if (updated.length > 0) return { token: access, storedAs: [nextAccessCipher] };
+        if (updated.length > 0) {
+          return { token: access, storedAs: [nextAccessCipher] };
+        }
 
         const latest = await repo.findOne({ where: { id: connectionId } });
         if (!latest?.accessToken) {
@@ -364,7 +376,9 @@ export class BankConnectionSync {
   }
 
   private storedAccessToken(conn: Pick<BankConnection, "id" | "accessToken">): ActiveAccessToken {
-    if (!conn.accessToken) throw new ConnectionNeedsReconnectError("no stored access token", []);
+    if (!conn.accessToken) {
+      throw new ConnectionNeedsReconnectError("no stored access token", []);
+    }
     const judged = [conn.accessToken];
     try {
       const token = BankSyncOrchestrator.decryptToken(conn.accessToken, accessTokenAad(conn.id));
@@ -394,7 +408,7 @@ export class BankConnectionSync {
   async writeAccounts(
     connectionId: string,
     userId: string,
-    providerAccounts: ProviderAccount[],
+    providerAccounts: Array<ProviderAccount>,
   ): Promise<SyncOutcome> {
     // One clock reading for year, month and date (E30 D3).
     const today = londonDate();
@@ -408,7 +422,9 @@ export class BankConnectionSync {
         `SELECT 1 FROM "bank_connections" WHERE "id" = $1 AND "user_id" = $2 FOR SHARE`,
         [connectionId, userId],
       );
-      if (returnedRows(live).length === 0) throw new ConnectionGoneError();
+      if (returnedRows(live).length === 0) {
+        throw new ConnectionGoneError();
+      }
       for (const [index, pa] of providerAccounts.entries()) {
         if (!isUsableProviderAccount(pa)) {
           outcome.skipped += 1;
@@ -468,7 +484,9 @@ export class BankConnectionSync {
           [userId, connectionId, pa.externalAccountId],
         ),
       );
-      if (!existing) throw new Error("account vanished between insert and select");
+      if (!existing) {
+        throw new Error("account vanished between insert and select");
+      }
       accountId = existing.id;
       if (existing.type !== pa.type) {
         // A reclassified account follows the new type's sign rule (BE-05): history first, while

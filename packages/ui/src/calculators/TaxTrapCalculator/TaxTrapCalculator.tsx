@@ -5,11 +5,10 @@ import {
   ratesContextForYear,
   SUPPORTED_UK_TAX_YEARS,
   scenarioWithPublishedRates,
-  type UkIncomeScenario,
-  type UkTaxYear,
   whatIfGrossChange,
   whatIfSacrificeChange,
 } from "@flump/finance-engine";
+import type { UkIncomeScenario, UkTaxYear } from "@flump/finance-engine";
 import { ArrowRight } from "lucide-react";
 import type { FC } from "react";
 import { useMemo, useState } from "react";
@@ -17,11 +16,11 @@ import { ProjectionNotice } from "../../patterns/ProjectionNotice/ProjectionNoti
 import { SimulatorSplitLayout } from "../../patterns/SimulatorSplitLayout/SimulatorSplitLayout";
 import {
   ASSUMPTION_COPY,
-  type AssumptionCode,
   asAtTaxYear,
   DELTA_PANEL_COPY,
   pensionPreviewSentence,
 } from "../../patterns/TakeHomeDeltaPanel/copy";
+import type { AssumptionCode } from "../../patterns/TakeHomeDeltaPanel/copy";
 import { TaxRatesStatusBanner } from "../../patterns/TaxRatesStatusBanner/TaxRatesStatusBanner";
 import { Button } from "../../primitives/Button/Button";
 import { CollapsibleDrawer } from "../../primitives/CollapsibleDrawer/CollapsibleDrawer";
@@ -85,7 +84,7 @@ export interface TaxTrapCalculatorProps {
 /** What the CTA pre-fills for sign-up. Only the figure the visitor entered; nothing invented. */
 export interface TaxTrapSeedPayload {
   annualIncome: number;
-  inferredModules: string[];
+  inferredModules: Array<string>;
   timestamp: number;
 }
 
@@ -96,7 +95,7 @@ const NEXT = 1000;
 const CHILDCARE_URL = "https://www.gov.uk/tax-free-childcare";
 
 const resolveYear = (year: string | undefined, fallback: UkTaxYear): UkTaxYear =>
-  year && (SUPPORTED_UK_TAX_YEARS as readonly string[]).includes(year)
+  year && (SUPPORTED_UK_TAX_YEARS as ReadonlyArray<string>).includes(year)
     ? (year as UkTaxYear)
     : fallback;
 
@@ -197,7 +196,9 @@ export const TaxTrapCalculator: FC<TaxTrapCalculatorProps> = ({
       inferredModules: ["tax", "pension"],
       timestamp: Date.now(),
     };
-    if (persistSeed) persistOnboardingSeed(payload);
+    if (persistSeed) {
+      persistOnboardingSeed(payload);
+    }
     if (onSaveAndContinue) {
       onSaveAndContinue(payload);
     } else if (typeof window !== "undefined") {
@@ -243,7 +244,7 @@ export const TaxTrapCalculator: FC<TaxTrapCalculatorProps> = ({
     </div>
   );
 
-  const factRows: { label: string; before: string; after: string }[] = [
+  const factRows: Array<{ label: string; before: string; after: string }> = [
     {
       label: TAX_TRAP_COPY.factAdjustedNetIncome,
       before: money(before.adjustedNetIncome),

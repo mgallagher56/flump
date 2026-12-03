@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import { SUPPORTED_UK_TAX_YEARS } from "./types.js";
 import { UK_RULE_SOURCES } from "./uk-rule-sources.js";
-import { getUkIncomeThresholds, type UkThresholdKind } from "./uk-tax-thresholds.js";
+import { getUkIncomeThresholds } from "./uk-tax-thresholds.js";
+import type { UkThresholdKind } from "./uk-tax-thresholds.js";
 import { getUkTaxYearRules } from "./uk-tax-year.js";
 
 const byKind = (ts: ReturnType<typeof getUkIncomeThresholds>, kind: UkThresholdKind) =>
@@ -51,7 +52,7 @@ describe("getUkIncomeThresholds", () => {
 
   it("the 2020/21 taper ends at 125,000 (12,500 allowance), not 125,140", () => {
     const ts = getUkIncomeThresholds(getUkTaxYearRules("2020/21"), { salary: 0 });
-    expect(byKind(ts, "taperEnd")[0]?.grossAt).toBe(125000);
+    expect(byKind(ts, "taperEnd")[0]?.grossAt).toBe(125_000);
   });
 
   it("solves gross pay for the pension method", () => {
@@ -61,16 +62,16 @@ describe("getUkIncomeThresholds", () => {
       pension: { method: "salary-sacrifice", pct: 10 },
     });
     // ANI = 0.9 x gross, so the taper starts at 100,000 / 0.9; NI pay is also 0.9 x gross.
-    expect(byKind(ss, "taperStart")[0]?.grossAt).toBeCloseTo(100000 / 0.9, 1);
-    expect(byKind(ss, "niPrimaryThreshold")[0]?.grossAt).toBeCloseTo(12570 / 0.9, 1);
+    expect(byKind(ss, "taperStart")[0]?.grossAt).toBeCloseTo(100_000 / 0.9, 1);
+    expect(byKind(ss, "niPrimaryThreshold")[0]?.grossAt).toBeCloseTo(12_570 / 0.9, 1);
 
     const np = getUkIncomeThresholds(rules, {
       salary: 0,
       pension: { method: "net-pay", amount: 5000 },
     });
     // Net pay lowers taxable pay but not NI pay.
-    expect(byKind(np, "taperStart")[0]?.grossAt).toBe(105000);
-    expect(byKind(np, "niPrimaryThreshold")[0]?.grossAt).toBe(12570);
+    expect(byKind(np, "taperStart")[0]?.grossAt).toBe(105_000);
+    expect(byKind(np, "niPrimaryThreshold")[0]?.grossAt).toBe(12_570);
 
     const ras = getUkIncomeThresholds(rules, {
       salary: 0,
@@ -78,9 +79,9 @@ describe("getUkIncomeThresholds", () => {
     });
     // Gross 5,000 extends the basic band and lowers ANI; NI pay unchanged.
     const higher = byKind(ras, "higherRate")[0];
-    expect(higher?.grossAt).toBe(50270 + 5000);
+    expect(higher?.grossAt).toBe(50_270 + 5000);
     expect(higher?.bandExtension).toBe(5000);
-    expect(byKind(ras, "taperStart")[0]?.grossAt).toBe(105000);
+    expect(byKind(ras, "taperStart")[0]?.grossAt).toBe(105_000);
   });
 
   it("lists every Scottish band start and no HICBC without Child Benefit", () => {
@@ -90,7 +91,7 @@ describe("getUkIncomeThresholds", () => {
     expect(bands.map((t) => t.band?.name)).toEqual(
       rules.scotland.bands.slice(1).map((b) => b.name),
     );
-    expect(bands[0]?.grossAt).toBe(12570 + (rules.scotland.bands[1]?.from ?? 0));
+    expect(bands[0]?.grossAt).toBe(12_570 + (rules.scotland.bands[1]?.from ?? 0));
     expect(byKind(ts, "hicbcStart")).toEqual([]);
     expect(byKind(ts, "higherRate")).toEqual([]);
   });
@@ -112,6 +113,6 @@ describe("getUkIncomeThresholds", () => {
       salary: 0,
       giftAidNet: Number.NaN,
     });
-    expect(byKind(ts, "higherRate")[0]?.grossAt).toBe(50270);
+    expect(byKind(ts, "higherRate")[0]?.grossAt).toBe(50_270);
   });
 });

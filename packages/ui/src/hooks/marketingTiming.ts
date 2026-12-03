@@ -24,22 +24,33 @@ export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t:
   const yAt = (s: number) => ((ay * s + by) * s + cy) * s;
   const slopeX = (s: number) => (3 * ax * s + 2 * bx) * s + cx;
   return (t) => {
-    if (t <= 0) return 0;
-    if (t >= 1) return 1;
+    if (t <= 0) {
+      return 0;
+    }
+    if (t >= 1) {
+      return 1;
+    }
     let s = t;
     for (let i = 0; i < 8; i++) {
       const error = xAt(s) - t;
-      if (Math.abs(error) < 1e-6) return yAt(s);
+      if (Math.abs(error) < 1e-6) {
+        return yAt(s);
+      }
       const slope = slopeX(s);
-      if (Math.abs(slope) < 1e-6) break;
+      if (Math.abs(slope) < 1e-6) {
+        break;
+      }
       s -= error / slope;
     }
     let low = 0;
     let high = 1;
     s = t;
     while (high - low > 1e-6) {
-      if (xAt(s) < t) low = s;
-      else high = s;
+      if (xAt(s) < t) {
+        low = s;
+      } else {
+        high = s;
+      }
       s = (low + high) / 2;
     }
     return yAt(s);

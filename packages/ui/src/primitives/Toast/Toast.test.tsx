@@ -1,13 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import {
-  TOAST_ANNOUNCE_SLOT_MS,
-  type ToastApi,
-  type ToastOptions,
-  ToastProvider,
-  useOptionalToast,
-  useToast,
-} from "./Toast";
+import { TOAST_ANNOUNCE_SLOT_MS, ToastProvider, useOptionalToast, useToast } from "./Toast";
+import type { ToastApi, ToastOptions } from "./Toast";
 
 const Trigger = ({
   options,

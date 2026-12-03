@@ -5,7 +5,6 @@ import {
   DatePicker,
   Dialog,
   FormField,
-  type FormFieldControlState,
   InfoTip,
   InlineAlert,
   Money,
@@ -14,6 +13,7 @@ import {
   Select,
   WholeNumberInput,
 } from "@repo/ui";
+import type { FormFieldControlState } from "@repo/ui";
 import type { FC } from "react";
 import { HomeEquityLine } from "~/features/mortgage/components/HomeEquityLine";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
@@ -47,7 +47,7 @@ export interface MortgageEditDialogProps {
    * Residential mortgage accounts the page can read from. The choice is not stored. There is no
    * "none" option: unlinking would blank the form and risk clearing stored figures on save.
    */
-  mortgageAccounts?: readonly MortgageAccountOption[];
+  mortgageAccounts?: ReadonlyArray<MortgageAccountOption>;
   selectedAccountId?: string | null;
   onSelectAccount?: (id: string | null) => void;
   editLoanAmount: number;
@@ -108,7 +108,9 @@ const SAVED_ON_ACCOUNT = "Saved on your mortgage account";
 
 /** A typed whole number as the dialog holds it: a string, "" when empty (never "0"). */
 const wholeOrNull = (text: string): number | null => {
-  if (text.trim() === "") return null;
+  if (text.trim() === "") {
+    return null;
+  }
   const n = Number(text);
   return Number.isFinite(n) ? n : null;
 };

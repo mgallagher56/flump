@@ -46,7 +46,9 @@ export function generateNonce(): string {
 const SAFE_ORIGIN = /^https?:\/\/[A-Za-z0-9.-]+(:\d+)?$/;
 
 function toOrigin(value: string | undefined): string | null {
-  if (!value) return null;
+  if (!value) {
+    return null;
+  }
   try {
     const origin = new URL(value).origin;
     return SAFE_ORIGIN.test(origin) ? origin : null;
@@ -63,7 +65,9 @@ function toOrigin(value: string | undefined): string | null {
  */
 export function sentryConnectOrigin(env: Env): string | null {
   const dsn = env.SENTRY_DSN?.trim();
-  if (!dsn) return null;
+  if (!dsn) {
+    return null;
+  }
   try {
     const url = new URL(dsn);
     return url.protocol === "https:" ? toOrigin(`${url.protocol}//${url.host}`) : null;
@@ -78,7 +82,7 @@ export function sentryConnectOrigin(env: Env): string | null {
  * site) and the marketing site. No wildcards. `WORKOS_API_HOSTNAME` is the same variable authkit
  * reads for a non-default API host.
  */
-export function formActionOrigins(env: Env, marketingUrl: string): string[] {
+export function formActionOrigins(env: Env, marketingUrl: string): Array<string> {
   const workos = toOrigin(`https://${env.WORKOS_API_HOSTNAME?.trim() || "api.workos.com"}`);
   const origins = [workos, toOrigin(marketingUrl)].filter((o): o is string => o !== null);
   return [...new Set(origins)];
@@ -87,9 +91,9 @@ export function formActionOrigins(env: Env, marketingUrl: string): string[] {
 export interface CspOptions {
   nonce: string;
   /** Extra exact origins for `form-action`, after `'self'`. */
-  formActionOrigins: readonly string[];
+  formActionOrigins: ReadonlyArray<string>;
   /** Extra exact origins for `connect-src` (the Sentry ingest origin, when configured). */
-  connectOrigins?: readonly string[];
+  connectOrigins?: ReadonlyArray<string>;
   /** Adds `upgrade-insecure-requests` (production only: local http would be upgraded too). */
   upgradeInsecureRequests?: boolean;
 }

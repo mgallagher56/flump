@@ -1,9 +1,11 @@
 import { dark, light, sizes } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
-import { AccessibilityInfo, Platform, StyleSheet, type ViewStyle } from "react-native";
+import { AccessibilityInfo, Platform, StyleSheet } from "react-native";
+import type { ViewStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { SelectField, type SelectFieldProps } from "./SelectField";
+import { SelectField } from "./SelectField";
+import type { SelectFieldProps } from "./SelectField";
 import { selectFieldStates } from "./SelectField.states";
 
 type Ownership = "sole" | "joint";
@@ -188,11 +190,11 @@ describe("SelectField", () => {
     await render(ui);
     await fireEvent.press(row());
     expect(sheet()).not.toBeNull();
-    type Node = { type?: unknown; props: Record<string, unknown>; children?: unknown[] };
+    type Node = { type?: unknown; props: Record<string, unknown>; children?: Array<unknown> };
     const findScroller = (n: Node): Node | null =>
       n.type === "RCTScrollView"
         ? n
-        : ((n.children ?? []) as Node[]).reduce<Node | null>(
+        : ((n.children ?? []) as Array<Node>).reduce<Node | null>(
             (hit, c) => hit ?? (typeof c === "object" && c ? findScroller(c) : null),
             null,
           );

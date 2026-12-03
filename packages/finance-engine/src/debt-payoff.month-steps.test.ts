@@ -23,7 +23,7 @@ const CARD: DebtItem = {
   minimumPaymentGbp: 100,
 };
 
-function schedule(referenceDate: Date, debts: DebtItem[] = [CARD]) {
+function schedule(referenceDate: Date, debts: Array<DebtItem> = [CARD]) {
   return calculateDebtSchedule(debts, 0, "AVALANCHE", { referenceDate });
 }
 
@@ -34,7 +34,7 @@ function londonNoon(isoDate: string): Date {
 
 describe("debt schedule month steps from London days 29 to 31", () => {
   // Each case: London start date, the 6 schedule months worked by hand, the payoff month.
-  const cases: Array<[string, string[], string]> = [
+  const cases: Array<[string, Array<string>, string]> = [
     // January into a 28-day February (2026 is not a leap year).
     ["2026-01-29", ["2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07"], "July 2026"],
     ["2026-01-30", ["2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07"], "July 2026"],
@@ -90,7 +90,7 @@ describe("debt schedule month steps from London days 29 to 31", () => {
 
   // Starts at London midnight either side of a clock change. BST began at 01:00 GMT on
   // 29 March 2026 and ends at 01:00 GMT (02:00 BST) on 31 October 2027.
-  const clockChangeCases: Array<[string, string, string[], string]> = [
+  const clockChangeCases: Array<[string, string, Array<string>, string]> = [
     // 00:00 London on 29 March 2026 is 00:00 GMT, before the change.
     [
       "2026-03-29T00:00:00Z",
@@ -249,10 +249,12 @@ describe("schedules starting on London days 1 to 28 are unchanged", () => {
   // A month in each season, at three times of day (00:30 London, noon, 23:30 London). BST runs
   // from 29 March to 25 October 2026, so October stops at day 24: every October start below is
   // wholly in BST and every January start wholly in GMT.
-  const starts: string[] = [];
+  const starts: Array<string> = [];
   for (const ym of ["2026-01", "2026-04", "2026-07", "2026-10"]) {
     const lastDay = ym === "2026-10" ? 24 : 28;
-    for (let d = 1; d <= lastDay; d++) starts.push(`${ym}-${String(d).padStart(2, "0")}`);
+    for (let d = 1; d <= lastDay; d++) {
+      starts.push(`${ym}-${String(d).padStart(2, "0")}`);
+    }
   }
 
   it.each(starts)("starting %s: labels and the deal-end month follow the start day", (start) => {
@@ -267,7 +269,7 @@ describe("schedules starting on London days 1 to 28 are unchanged", () => {
       // day before.
       const bst = m !== 1;
       const london = new Date(`${start}T${time}:00Z`);
-      const instant = bst ? new Date(london.getTime() - 3600_000) : london;
+      const instant = bst ? new Date(london.getTime() - 3_600_000) : london;
       const res = schedule(instant, [{ ...PROMO, promoAprExpiryDate: expiry }]);
       expect(res.schedule.map((s) => s.calendarDate)).toEqual(
         Array.from({ length: res.schedule.length }, (_, i) => monthKey(i + 1)),

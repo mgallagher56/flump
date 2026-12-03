@@ -9,7 +9,7 @@ const meta: Meta<typeof OverpaymentSimulator> = {
     layout: "padded",
   },
   args: {
-    loanAmount: 200000,
+    loanAmount: 200_000,
     interestRate: 4,
     remainingTerm: 25,
     overpayment: 200,
@@ -61,7 +61,7 @@ export const NotSet: Story = {
 
 /** The seeded homeowner: 218 months left, so the last point is the year the term ends. */
 export const SeededHomeowner: Story = {
-  args: { loanAmount: 186000, interestRate: 4.5, remainingTerm: 218 / 12, overpayment: 100 },
+  args: { loanAmount: 186_000, interestRate: 4.5, remainingTerm: 218 / 12, overpayment: 100 },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.textContent).toContain("Paid off sooner by");
     // One outcome: no sentence under it restates the new term.

@@ -54,7 +54,9 @@ export function connectionTarget(url: string): string {
     }
   }
   const database = decodeURIComponent(parsed.pathname.replace(/^\//, ""));
-  if (!parsed.hostname || !database) throw new Error("The URL needs a host and a database.");
+  if (!parsed.hostname || !database) {
+    throw new Error("The URL needs a host and a database.");
+  }
   const lower = parsed.hostname.toLowerCase();
   const host = ["localhost", "[::1]", "::1", "127.0.0.1"].includes(lower) ? "127.0.0.1" : lower;
   return `${host}:${parsed.port || "5432"}/${database}`;

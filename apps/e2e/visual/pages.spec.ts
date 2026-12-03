@@ -1,8 +1,10 @@
-import { expect, type Page, type TestInfo, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page, TestInfo } from "@playwright/test";
 import { AUTH_STATE } from "../support/auth";
 import { MARKETING_URL, WEB_URL } from "../support/env";
 import { horizontalOverflow, settle, syncBrowserClock } from "../support/page";
-import { RENTER_ROUTES, VISUAL_ROUTES, type VisualRoute } from "./routes";
+import { RENTER_ROUTES, VISUAL_ROUTES } from "./routes";
+import type { VisualRoute } from "./routes";
 
 /** Elements whose content depends on the wall clock or the run, hidden from the pixel diff. */
 const MASK_SELECTOR = "[data-visual-mask]";
@@ -12,7 +14,7 @@ function blackGradientStops(page: Page) {
   return page.evaluate(() =>
     [...document.querySelectorAll("stop")]
       .filter((stop) => {
-        const colour = getComputedStyle(stop).stopColor.replace(/\s/g, "");
+        const colour = getComputedStyle(stop).stopColor.replaceAll(/\s/g, "");
         return colour === "rgb(0,0,0)" || colour === "rgba(0,0,0,1)" || colour === "#000000";
       })
       .map((stop) => {
@@ -30,7 +32,9 @@ async function shoot(page: Page, testInfo: TestInfo, route: VisualRoute, snapsho
   } else {
     expect(response?.status(), `${route.url} status`).toBeLessThan(400);
   }
-  if (route.signedIn) await expect(page).not.toHaveURL(/\/login|\/sandbox/);
+  if (route.signedIn) {
+    await expect(page).not.toHaveURL(/\/login|\/sandbox/);
+  }
   await settle(page);
   if (route.prepare) {
     await route.prepare(page);
@@ -62,7 +66,9 @@ async function shoot(page: Page, testInfo: TestInfo, route: VisualRoute, snapsho
 
 for (const route of VISUAL_ROUTES) {
   test.describe(route.name, () => {
-    if (route.signedIn) test.use({ storageState: AUTH_STATE });
+    if (route.signedIn) {
+      test.use({ storageState: AUTH_STATE });
+    }
 
     test(`${route.name} renders as the baseline`, async ({ page }, testInfo) => {
       await shoot(page, testInfo, route, route.name);
@@ -97,7 +103,9 @@ const HEADER_CASES = [
 
 for (const header of HEADER_CASES) {
   test.describe(header.name, () => {
-    if (header.signedIn) test.use({ storageState: AUTH_STATE });
+    if (header.signedIn) {
+      test.use({ storageState: AUTH_STATE });
+    }
 
     for (const width of [768, 1024]) {
       test(`${header.name} fits at ${width}px`, async ({ page }, testInfo) => {
@@ -129,7 +137,9 @@ for (const header of HEADER_CASES) {
  */
 for (const header of HEADER_CASES) {
   test.describe(`${header.name} current page`, () => {
-    if (header.signedIn) test.use({ storageState: AUTH_STATE });
+    if (header.signedIn) {
+      test.use({ storageState: AUTH_STATE });
+    }
 
     for (const width of [768, 900, 1024]) {
       test(`${header.name} marks the current page at ${width}px`, async ({ page }, testInfo) => {

@@ -1,4 +1,5 @@
-import { type Ref, useMemo } from "react";
+import { useMemo } from "react";
+import type { Ref } from "react";
 import { View } from "react-native";
 import { editDebt, LIST } from "../../copy/debt";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -20,7 +21,7 @@ export interface DebtListRow {
 }
 
 export interface DebtListProps {
-  debts: readonly DebtListRow[];
+  debts: ReadonlyArray<DebtListRow>;
   /** Opens a debt's edit form (S8's account form, delete inside it). Left out offline. */
   onEdit?: (id: string) => void;
   /** The "Your debts" heading, for the what-if's "Update your details" to move focus to. */

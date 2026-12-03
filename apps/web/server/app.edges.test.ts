@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { createServer, type IncomingHttpHeaders, request, type Server } from "node:http";
+import { createServer, request } from "node:http";
+import type { IncomingHttpHeaders, Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -9,14 +10,16 @@ import { afterAll, afterEach, describe, expect, it } from "vite-plus/test";
 import { createApp } from "./app";
 import { installShutdown, resetDrainStateForTests } from "./shutdown";
 
-const tmpDirs: string[] = [];
+const tmpDirs: Array<string> = [];
 const makeTmpDir = () => {
   const dir = mkdtempSync(path.join(tmpdir(), "flump-app-edges-"));
   tmpDirs.push(dir);
   return dir;
 };
 afterAll(() => {
-  for (const dir of tmpDirs) rmSync(dir, { recursive: true, force: true });
+  for (const dir of tmpDirs) {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 const baseBuild = {
@@ -85,7 +88,7 @@ const makeDirs = () => {
 const appWith = (
   overrides: Record<string, unknown> = {},
   mode: "production" | "development" = "production",
-  lines: string[] = [],
+  lines: Array<string> = [],
 ) => {
   const dirs = makeDirs();
   return createApp({
@@ -144,7 +147,7 @@ describe("createApp static files and headers", () => {
 
 describe("createApp access log format", () => {
   it("writes plain text lines outside production", async () => {
-    const lines: string[] = [];
+    const lines: Array<string> = [];
     const port = await start(appWith({}, "development", lines));
     await get(port, "/robots.txt");
     await new Promise((r) => setTimeout(r, 20));
@@ -153,7 +156,7 @@ describe("createApp access log format", () => {
   });
 
   it("writes JSON lines in production", async () => {
-    const lines: string[] = [];
+    const lines: Array<string> = [];
     const port = await start(appWith({}, "production", lines));
     await get(port, "/robots.txt");
     await new Promise((r) => setTimeout(r, 20));

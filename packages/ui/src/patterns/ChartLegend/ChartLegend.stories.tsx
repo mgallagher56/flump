@@ -34,8 +34,8 @@ export const Default: Story = {
 export const WithValues: Story = {
   args: {
     items: [
-      { id: "assets", label: "Net worth", color: "primary", value: 48250 },
-      { id: "savings", label: "Savings", color: "wealth", swatch: "area", value: 14300 },
+      { id: "assets", label: "Net worth", color: "primary", value: 48_250 },
+      { id: "savings", label: "Savings", color: "wealth", swatch: "area", value: 14_300 },
       { id: "debt", label: "Debt", color: "debt", value: -6200.5 },
       { id: "pension", label: "Pension", color: "accentPurple", value: null },
     ],

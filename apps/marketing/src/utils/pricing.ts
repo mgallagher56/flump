@@ -25,7 +25,9 @@ export const PRICE_NOT_SET = "Price not set";
 
 /** Builds the page's price text from business details. Exported for the guard tests. */
 export function pricingFrom(price: typeof BUSINESS_DETAILS.price): Pricing {
-  if (price.isPlaceholder) return { status: "not-set", display: PRICE_NOT_SET };
+  if (price.isPlaceholder) {
+    return { status: "not-set", display: PRICE_NOT_SET };
+  }
   return { status: "set", display: `${formatPrice(price.value.monthly)} a month` };
 }
 

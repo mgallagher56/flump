@@ -62,7 +62,7 @@ describe("scrubInstitutionNames (E17-N4)", () => {
   });
 
   it("is linear on adversarial input", () => {
-    const hostile = `${"m- ".repeat(20000)}x`;
+    const hostile = `${"m- ".repeat(20_000)}x`;
     const start = performance.now();
     scrubInstitutionNames(hostile);
     expect(performance.now() - start).toBeLessThan(1000);
@@ -130,7 +130,9 @@ describe("neutral category and tax labels (ruling 7)", () => {
     const loose = ["B​ills", "BILLS", "  bills  ", "вills", "bil'ls", "Savings"];
     const out = loose.map(label);
     expect(out).toEqual(["Bills", "Bills", "Bills", "Bills", "Bills", "Savings"]);
-    for (const stored of loose.slice(0, 5)) expect(out).not.toContain(stored);
+    for (const stored of loose.slice(0, 5)) {
+      expect(out).not.toContain(stored);
+    }
     // Stored exactly as a key, the key stays (the engine matches "savings" and "debt" exactly).
     expect(["savings", "debt", "bills"].map(label)).toEqual(["savings", "debt", "bills"]);
     // A display label never equals a key, so a loose "Savings" is not read as the savings key.

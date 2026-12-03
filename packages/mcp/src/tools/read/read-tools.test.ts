@@ -2,7 +2,8 @@ import { profileFactsFromProfile } from "@flump/finance-engine";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { estimateTokens } from "../../envelope.js";
 import { resolveShortId, shortId } from "../../short-ids.js";
-import { connectTestClient, detectDefaultLeaks, type TestHarness } from "../../testing/client.js";
+import { connectTestClient, detectDefaultLeaks } from "../../testing/client.js";
+import type { TestHarness } from "../../testing/client.js";
 import {
   emptyUser,
   mixedAccountsWithHistory,
@@ -22,7 +23,7 @@ type Env = {
   schemaVersion: string;
   result: Record<string, any>;
   missing: Array<{ field: string; askUser: string }>;
-  assumptions: unknown[];
+  assumptions: Array<unknown>;
   truncated: boolean;
 };
 
@@ -32,7 +33,7 @@ const call = async (h: TestHarness, name: string, args: Record<string, unknown> 
 /** Salary £36,000 (employed, no pension) and rent £1,000 saved. */
 const savedPayAndRent = {
   ...profileFactsFromProfile(null),
-  annualSalary: 36000,
+  annualSalary: 36_000,
   employmentType: "employed" as const,
   pensionPercent: 0,
   isSalarySacrifice: false,
@@ -68,9 +69,9 @@ describe("read tools v2: mixed persona golden outputs", () => {
     expect(e.schemaVersion).toBe("2.0");
     expect(e.result).toEqual({
       netWorthGbp: 1100,
-      assetsGbp: 10100,
+      assetsGbp: 10_100,
       liabilitiesGbp: 9000,
-      liquidCashGbp: 10100,
+      liquidCashGbp: 10_100,
       investmentsGbp: 0,
       pensionsGbp: 0,
       propertyGbp: 0,
@@ -160,7 +161,9 @@ describe("read tools v2: mixed persona golden outputs", () => {
 
   it("never exposes institution names or raw UUIDs", async () => {
     let all = "";
-    for (const name of NAMES) all += await h.callText(name, { responseFormat: "detailed" });
+    for (const name of NAMES) {
+      all += await h.callText(name, { responseFormat: "detailed" });
+    }
     expect(all).not.toMatch(/Monzo|Barclays|Amex|Santander|aaaa-4aaa/);
   });
 });
@@ -286,7 +289,9 @@ describe("read tools v2: oversized fixtures", () => {
     try {
       for (const responseFormat of ["concise", "detailed"] as const) {
         const text = await anon.callText("get_budget_summary", { responseFormat });
-        for (const name of names) expect(text, responseFormat).not.toContain(name);
+        for (const name of names) {
+          expect(text, responseFormat).not.toContain(name);
+        }
         expect(text).not.toMatch(/Smith|Ella|Acme|High St/);
       }
       const e = await call(anon, "get_budget_summary", { responseFormat: "detailed" });
@@ -505,7 +510,7 @@ describe("read tools v2: oversized fixtures", () => {
         id: "saver",
         name: "Joint saver",
         type: "Saving",
-        balance: 10000,
+        balance: 10_000,
         monthlyContribution: 250,
         ownership: "joint",
         sharePercent: 40,

@@ -3,7 +3,8 @@ import { LOCKED } from "../../copy/accountData";
 import { SIGN_OUT } from "../../copy/auth";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { Locked, type LockedProps } from "./Locked";
+import { Locked } from "./Locked";
+import type { LockedProps } from "./Locked";
 
 async function show(props: Partial<LockedProps> = {}) {
   const onUnlock = jest.fn();

@@ -1,8 +1,8 @@
-import {
-  type ImportBatch,
-  type ImportCounts,
-  type StagedAccount,
-  type StagedBalance,
+import type {
+  ImportBatch,
+  ImportCounts,
+  StagedAccount,
+  StagedBalance,
 } from "../../entities/import-batch.entity";
 
 /** E17 re-plan section 7 caps. */
@@ -46,13 +46,13 @@ export interface ImportValidationError {
 export interface StageImportInput {
   batchId?: string;
   idempotencyKey: string;
-  accounts: StagedAccount[];
-  balances: StagedBalance[];
+  accounts: Array<StagedAccount>;
+  balances: Array<StagedBalance>;
 }
 
 export interface CommitImportInput {
   accountMap?: Record<string, string | null>;
-  overwriteManual?: string[];
+  overwriteManual?: Array<string>;
 }
 
 /** The one response shape of every import route: refs, row keys and counts, never names. */
@@ -61,8 +61,8 @@ export interface ImportBatchView {
   status: ImportBatch["status"];
   counts: Omit<ImportCounts, "rows">;
   rows: number;
-  validationErrors: ImportValidationError[];
-  skippedManual: string[];
+  validationErrors: Array<ImportValidationError>;
+  skippedManual: Array<string>;
   revert: { restored: number; removed: number; kept: number } | null;
   createdAt: string;
   expiresAt: string;

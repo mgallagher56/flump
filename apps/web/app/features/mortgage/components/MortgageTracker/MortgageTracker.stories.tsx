@@ -6,7 +6,7 @@ const meta: Meta<typeof MortgageTracker> = {
   title: "3. Patterns/Mortgage/MortgageTracker",
   component: MortgageTracker,
   parameters: { layout: "padded" },
-  args: { loanAmount: 150000, interestRate: 4.5, remainingTerm: 25 },
+  args: { loanAmount: 150_000, interestRate: 4.5, remainingTerm: 25 },
 };
 
 export default meta;

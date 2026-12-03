@@ -18,7 +18,7 @@ describe("LoanFromPaymentTool", () => {
       <LoanFromPaymentTool
         annualRatePct={4.5}
         buyingCostsGbp={null}
-        depositGbp={30000}
+        depositGbp={30_000}
         monthlyPaymentGbp={1000}
         referenceDate={new Date("2026-11-21T00:00:00Z")}
         termYears={25}
@@ -58,7 +58,7 @@ describe("LoanFromPaymentTool", () => {
       <LoanFromPaymentTool
         annualRatePct={null}
         buyingCostsGbp={null}
-        depositGbp={50000}
+        depositGbp={50_000}
         monthlyPaymentGbp={1000}
         referenceDate={new Date("2026-11-21T00:00:00Z")}
         termYears={25}
@@ -78,7 +78,7 @@ describe("LoanFromPaymentTool", () => {
       <LoanFromPaymentTool
         annualRatePct={null}
         buyingCostsGbp={null}
-        depositGbp={50000}
+        depositGbp={50_000}
         monthlyPaymentGbp={1000}
         referenceDate={new Date("2027-07-01T00:00:00Z")}
         termYears={25}
@@ -96,7 +96,7 @@ describe("LoanFromPaymentTool", () => {
       <LoanFromPaymentTool
         annualRatePct={4.5}
         buyingCostsGbp={5000}
-        depositGbp={35000}
+        depositGbp={35_000}
         monthlyPaymentGbp={1000}
         referenceDate={new Date("2026-11-21T00:00:00Z")}
         termYears={25}

@@ -1,10 +1,5 @@
-import {
-  type CanActivate,
-  type ExecutionContext,
-  Inject,
-  Injectable,
-  Logger,
-} from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
+import type { CanActivate, ExecutionContext } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { clientKey } from "./client-key";
 import { IP_RATE_LIMIT, isExemptPath, RATE_LIMIT_SKIP } from "./rate-limit.decorator";
@@ -31,11 +26,15 @@ export class IpRateLimitGuard implements CanActivate {
   ) {
     const { key, warning } = resolveClientIpHmacKey(process.env);
     this.clientIpKey = key;
-    if (warning && process.env.NODE_ENV === "production") new Logger("RateLimit").warn(warning);
+    if (warning && process.env.NODE_ENV === "production") {
+      new Logger("RateLimit").warn(warning);
+    }
   }
 
   canActivate(context: ExecutionContext): boolean {
-    if (context.getType() !== "http") return true;
+    if (context.getType() !== "http") {
+      return true;
+    }
     if (
       this.reflector.getAllAndOverride<boolean>(RATE_LIMIT_SKIP, [
         context.getHandler(),
@@ -46,7 +45,9 @@ export class IpRateLimitGuard implements CanActivate {
     }
     const http = context.switchToHttp();
     const req = http.getRequest();
-    if (isExemptPath(req.path ?? req.url)) return true;
+    if (isExemptPath(req.path ?? req.url)) {
+      return true;
+    }
 
     const ip = verifiedClientIp(req.headers, this.clientIpKey) ?? req.ip;
     const decision = this.store.hit(`ip:${clientKey(ip)}`, IP_RATE_LIMIT);

@@ -1,4 +1,5 @@
-import { calculateUKTax, type TaxRecordFields } from "./tax-calculator.js";
+import { calculateUKTax } from "./tax-calculator.js";
+import type { TaxRecordFields } from "./tax-calculator.js";
 import type { Section24Input, Section24Result, UkTaxYear } from "./types.js";
 import { getUkTaxYearRules, resolveUkTaxYear } from "./uk-tax-year.js";
 

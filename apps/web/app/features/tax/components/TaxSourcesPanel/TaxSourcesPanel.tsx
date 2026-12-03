@@ -1,6 +1,8 @@
-import { isRecordActiveInTaxYear, type TaxRecord } from "@flump/finance-engine";
+import { isRecordActiveInTaxYear } from "@flump/finance-engine";
+import type { TaxRecord } from "@flump/finance-engine";
 import { IconTile, PageSection } from "@repo/ui";
-import { Briefcase, Home, Laptop, Layers, type LucideIcon, PiggyBank } from "lucide-react";
+import { Briefcase, Home, Laptop, Layers, PiggyBank } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { SOURCE_OPTIONS } from "../../tax-labels";
 import TaxIncomeSectionCard from "../TaxIncomeSectionCard";
@@ -30,12 +32,12 @@ interface BtlSourceAccount {
 }
 
 export interface TaxSourcesPanelProps {
-  records: TaxRecord[];
+  records: Array<TaxRecord>;
   taxYear: string;
   /** The page's one "Add income" menu, shown under the list of sources. */
   action?: ReactNode;
   /** Buy-to-let mortgage accounts, surfaced automatically as a rental income source. */
-  btlAccounts?: readonly BtlSourceAccount[];
+  btlAccounts?: ReadonlyArray<BtlSourceAccount>;
 }
 
 /**
@@ -53,7 +55,9 @@ export const TaxSourcesPanel: FC<TaxSourcesPanelProps> = ({
   const hasRentalRecords = records.some(
     (r) => r.source === "rental" && isRecordActiveInTaxYear(r, taxYear),
   );
-  if (!hasRecords && btlAccounts.length === 0) return null;
+  if (!hasRecords && btlAccounts.length === 0) {
+    return null;
+  }
   const labels = Object.fromEntries(SOURCE_OPTIONS.map((o) => [o.value, o.label]));
   // With one source outside PAYE, its income less expenses is the strip's "Income after expenses": the
   // row keeps its name and count and leaves the figure to the strip, beside the bill it sets.

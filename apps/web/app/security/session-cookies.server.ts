@@ -16,8 +16,10 @@ export function cookieName(setCookie: string): string {
 }
 
 /** Every Set-Cookie value in `headers` (a Headers, record or tuple list). */
-export function readSetCookies(headers: unknown): string[] {
-  if (!headers) return [];
+export function readSetCookies(headers: unknown): Array<string> {
+  if (!headers) {
+    return [];
+  }
   return new Headers(headers as HeadersInit).getSetCookie();
 }
 
@@ -26,11 +28,17 @@ export function readSetCookies(headers: unknown): string[] {
  * each refresh in the same request still produce a single Set-Cookie per name (the last one wins).
  */
 export function recordRefreshedCookies(key: object | undefined, headers: unknown): void {
-  if (!key || typeof key !== "object") return;
+  if (!key || typeof key !== "object") {
+    return;
+  }
   const cookies = readSetCookies(headers);
-  if (cookies.length === 0) return;
+  if (cookies.length === 0) {
+    return;
+  }
   const store = pending.get(key) ?? new Map<string, string>();
-  for (const cookie of cookies) store.set(cookieName(cookie), cookie);
+  for (const cookie of cookies) {
+    store.set(cookieName(cookie), cookie);
+  }
   pending.set(key, store);
 }
 
@@ -42,13 +50,19 @@ export function recordRefreshedCookies(key: object | undefined, headers: unknown
  */
 export function applyRefreshedCookies(key: object, response: Response): Response {
   const store = pending.get(key);
-  if (!store) return response;
+  if (!store) {
+    return response;
+  }
   pending.delete(key);
   const present = new Set(readSetCookies(response.headers).map(cookieName));
   const toAdd = [...store].filter(([name]) => !present.has(name)).map(([, cookie]) => cookie);
-  if (toAdd.length === 0) return response;
+  if (toAdd.length === 0) {
+    return response;
+  }
   const headers = new Headers(response.headers);
-  for (const cookie of toAdd) headers.append("Set-Cookie", cookie);
+  for (const cookie of toAdd) {
+    headers.append("Set-Cookie", cookie);
+  }
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -63,7 +77,9 @@ const PRESENCE_COOKIE_NAME = "flump_has_session";
 
 /** True when the request reached us over https, directly or through the trusted proxy. */
 function isHttpsRequest(request: Request): boolean {
-  if (new URL(request.url).protocol === "https:") return true;
+  if (new URL(request.url).protocol === "https:") {
+    return true;
+  }
   return request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase() === "https";
 }
 
@@ -74,7 +90,7 @@ function isHttpsRequest(request: Request): boolean {
  * dev-session mode, the dev session cookie and the presence cookie. The WorkOS session itself is
  * ended separately by `/logout` (authkit `signOut`), not here.
  */
-export function sessionClearCookies(request: Request, env: Env = process.env): string[] {
+export function sessionClearCookies(request: Request, env: Env = process.env): Array<string> {
   if (isDevSessionEnabled(env)) {
     return [devSessionClearCookie, `${PRESENCE_COOKIE_NAME}=; Path=/; SameSite=Lax; Max-Age=0`];
   }
@@ -84,7 +100,9 @@ export function sessionClearCookies(request: Request, env: Env = process.env): s
     `${PRESENCE_COOKIE_NAME}=; Path=/; SameSite=Lax; Max-Age=0${secure}`,
   ];
   const legacy = legacySessionCookieClear(env);
-  if (legacy) cookies.push(legacy);
+  if (legacy) {
+    cookies.push(legacy);
+  }
   return cookies;
 }
 
@@ -99,7 +117,9 @@ export function appendSessionClearCookies(
 ): Headers {
   const present = new Set(headers.getSetCookie().map(cookieName));
   for (const cookie of sessionClearCookies(request, env)) {
-    if (!present.has(cookieName(cookie))) headers.append("Set-Cookie", cookie);
+    if (!present.has(cookieName(cookie))) {
+      headers.append("Set-Cookie", cookie);
+    }
   }
   return headers;
 }

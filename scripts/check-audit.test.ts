@@ -3,7 +3,8 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { run } from "./check-audit";
-import { type AllowEntry, evaluateAudit } from "./lib/audit";
+import { evaluateAudit } from "./lib/audit";
+import type { AllowEntry } from "./lib/audit";
 
 const here = import.meta.dir;
 const today = "2026-11-11";
@@ -88,7 +89,7 @@ describe("check-audit CLI", () => {
   };
   const allowFile = write("allow.json", []);
   const cli = (stdout: string, allow = allowFile, error?: string) => {
-    const logs: string[] = [];
+    const logs: Array<string> = [];
     const code = run({
       runner: () => ({ stdout, error }),
       allowFile: allow,
@@ -112,7 +113,7 @@ describe("check-audit CLI", () => {
   });
   test("retries once: first call no JSON, second succeeds -> evaluated", () => {
     const outputs = [{ stdout: "" }, { stdout: JSON.stringify({ foo: [adv("high")] }) }];
-    const sleeps: number[] = [];
+    const sleeps: Array<number> = [];
     let calls = 0;
     const code = run({
       runner: () => outputs[calls++],

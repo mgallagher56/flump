@@ -38,14 +38,21 @@ export function ConfirmDialog({
   const handlers = useRef({ onConfirm, onCancel });
   handlers.current = { onConfirm, onCancel };
   useEffect(() => {
-    if (!visible) return;
+    if (!visible) {
+      return;
+    }
     // One answer per showing: a second callback (dismiss after a press) is ignored.
     let answered = false;
     const answer = (confirmed: boolean) => {
-      if (answered) return;
+      if (answered) {
+        return;
+      }
       answered = true;
-      if (confirmed) handlers.current.onConfirm();
-      else handlers.current.onCancel();
+      if (confirmed) {
+        handlers.current.onConfirm();
+      } else {
+        handlers.current.onCancel();
+      }
     };
     Alert.alert(
       title,

@@ -1,7 +1,8 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
-import { MortgageEditDialog, type MortgageEditDialogProps } from "./MortgageEditDialog";
+import { MortgageEditDialog } from "./MortgageEditDialog";
+import type { MortgageEditDialogProps } from "./MortgageEditDialog";
 
 const baseProps = (): MortgageEditDialogProps => ({
   open: true,
@@ -9,10 +10,10 @@ const baseProps = (): MortgageEditDialogProps => ({
   propertyCategory: "residential",
   canSaveFigures: true,
   canSaveTerm: true,
-  mortgageAccounts: [{ id: "m1", name: "HSBC Fixed Mortgage", balance: -135400 }],
+  mortgageAccounts: [{ id: "m1", name: "HSBC Fixed Mortgage", balance: -135_400 }],
   selectedAccountId: "m1",
   onSelectAccount: vi.fn(),
-  editLoanAmount: 135400,
+  editLoanAmount: 135_400,
   editInterestRate: "",
   editTermYears: "",
   editTermMonths: "",
@@ -206,14 +207,14 @@ describe("<MortgageEditDialog />", () => {
       fireEvent.change(screen.getByLabelText(/^What your home is worth/), {
         target: { value: "300000" },
       });
-      expect(onEditHomeValueChange).toHaveBeenCalledWith(300000);
+      expect(onEditHomeValueChange).toHaveBeenCalledWith(300_000);
     });
 
     it("shows the equity at the user's share for a joint mortgage", () => {
       customRender(
         <MortgageEditDialog
           {...baseProps()}
-          editHomeValue={300000}
+          editHomeValue={300_000}
           homeSharePercent={50}
           homeValueMode="input"
           mortgageSharePercent={50}
@@ -228,7 +229,11 @@ describe("<MortgageEditDialog />", () => {
 
     it("with two or more homes shows where the value comes from instead of the field", () => {
       customRender(
-        <MortgageEditDialog {...baseProps()} editHomeValue={450000} homeValueMode="fromAccounts" />,
+        <MortgageEditDialog
+          {...baseProps()}
+          editHomeValue={450_000}
+          homeValueMode="fromAccounts"
+        />,
       );
       expect(screen.queryByLabelText(/What your home is worth/)).toBeNull();
       expect(
@@ -271,8 +276,8 @@ describe("<MortgageEditDialog />", () => {
         <MortgageEditDialog
           {...baseProps()}
           mortgageAccounts={[
-            { id: "b1", name: "Flat 2 mortgage", balance: -150000 },
-            { id: "b2", name: "Harbour Street mortgage", balance: -90000 },
+            { id: "b1", name: "Flat 2 mortgage", balance: -150_000 },
+            { id: "b2", name: "Harbour Street mortgage", balance: -90_000 },
           ]}
           propertyCategory="btl"
           selectedAccountId="b1"

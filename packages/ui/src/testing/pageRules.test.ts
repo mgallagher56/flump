@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { visuallyHiddenRecipe } from "../primitives/VisuallyHidden/VisuallyHidden.styles";
 import { countFigures, countNotSet, expectPageRules, findFigures } from "./pageRules";
 
-const roots: HTMLElement[] = [];
+const roots: Array<HTMLElement> = [];
 const dom = (html: string): HTMLElement => {
   const root = document.createElement("div");
   root.innerHTML = html;
@@ -12,7 +12,9 @@ const dom = (html: string): HTMLElement => {
 };
 
 afterEach(() => {
-  for (const root of roots.splice(0)) root.remove();
+  for (const root of roots.splice(0)) {
+    root.remove();
+  }
 });
 
 describe("countFigures", () => {

@@ -111,7 +111,7 @@ describe("before hydration (#701)", () => {
 });
 
 describe("adding a mortgage with the home's value", () => {
-  const openAsMortgage = async (accounts: unknown[] = []) => {
+  const openAsMortgage = async (accounts: Array<unknown> = []) => {
     mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, accounts });
     const utils = customRender(<AddEditAccountsDialogBtn />);
     await utils.user.click(utils.getByText("addAccount"));
@@ -148,7 +148,7 @@ describe("adding a mortgage with the home's value", () => {
 
   test("is not offered when a residential property is already saved", async () => {
     const { queryByLabelText, queryByText } = await openAsMortgage([
-      { id: "h1", name: "Home (your estimate)", type: "Property", balance: 300000 },
+      { id: "h1", name: "Home (your estimate)", type: "Property", balance: 300_000 },
     ]);
     expect(queryByLabelText(/What your home is worth/)).toBeNull();
     expect(queryByText(/separate property account/)).toBeNull();
@@ -156,7 +156,7 @@ describe("adding a mortgage with the home's value", () => {
 
   test("offers the link instead when a property with no kind saved is there, and preselects it", async () => {
     const { getByLabelText, queryByLabelText } = await openAsMortgage([
-      { id: "b1", name: "Buy to let flat", type: "Property", balance: 200000 },
+      { id: "b1", name: "Buy to let flat", type: "Property", balance: 200_000 },
     ]);
     expect(queryByLabelText(/^What your home is worth/)).toBeNull();
     const link = getByLabelText("Which property is this mortgage on") as HTMLSelectElement;
@@ -197,7 +197,7 @@ describe("adding a mortgage with the home's value", () => {
   test("is not offered when editing a mortgage", async () => {
     mocks.mockUseLoaderData.mockReturnValue({
       user: mockUser,
-      accounts: [{ id: "m1", name: "Mortgage", type: "Mortgage", balance: -200000 }],
+      accounts: [{ id: "m1", name: "Mortgage", type: "Mortgage", balance: -200_000 }],
     });
     const { getByRole, queryByLabelText, user } = customRender(
       <AddEditAccountsDialogBtn accountId="m1" isEditAccount isIconButton />,

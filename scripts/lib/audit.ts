@@ -11,12 +11,12 @@ export type AllowEntry = {
   expires: string;
 };
 
-export type AuditResult = { failures: string[]; warnings: string[] };
+export type AuditResult = { failures: Array<string>; warnings: Array<string> };
 
 const MAX_ALLOW_DAYS = 90;
 
 type Advisory = {
-  ids: string[];
+  ids: Array<string>;
   label: string;
   package: string;
   severity: Severity;
@@ -27,22 +27,26 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MS = 86_400_000;
 
 function parseDate(value: unknown): number | null {
-  if (typeof value !== "string" || !ISO_DATE.test(value)) return null;
+  if (typeof value !== "string" || !ISO_DATE.test(value)) {
+    return null;
+  }
   const ms = Date.parse(`${value}T00:00:00Z`);
-  if (Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== value) return null;
+  if (Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== value) {
+    return null;
+  }
   return ms;
 }
 
 function isSeverity(value: unknown): value is Severity {
-  return typeof value === "string" && (SEVERITIES as readonly string[]).includes(value);
+  return typeof value === "string" && (SEVERITIES as ReadonlyArray<string>).includes(value);
 }
 
 /** Parses the `bun audit --json` shape (package name -> advisory[]); throws on anything else. */
-function parseReport(report: unknown): Advisory[] {
+function parseReport(report: unknown): Array<Advisory> {
   if (typeof report !== "object" || report === null || Array.isArray(report)) {
     throw new Error("Unrecognised audit report: expected an object keyed by package name");
   }
-  const advisories: Advisory[] = [];
+  const advisories: Array<Advisory> = [];
   for (const [pkg, list] of Object.entries(report)) {
     if (!Array.isArray(list)) {
       throw new Error(`Unrecognised audit report: entry for "${pkg}" is not an array`);
@@ -74,17 +78,19 @@ function parseReport(report: unknown): Advisory[] {
 
 export function evaluateAudit(
   report: unknown,
-  allow: AllowEntry[],
+  allow: Array<AllowEntry>,
   opts: { threshold: Severity; today: string },
 ): AuditResult {
   const todayMs = parseDate(opts.today);
-  if (todayMs === null) throw new Error(`Invalid today date: ${opts.today}`);
+  if (todayMs === null) {
+    throw new Error(`Invalid today date: ${opts.today}`);
+  }
   const rank = (s: Severity) => SEVERITIES.indexOf(s);
   const advisories = parseReport(report);
-  const failures: string[] = [];
-  const warnings: string[] = [];
+  const failures: Array<string> = [];
+  const warnings: Array<string> = [];
 
-  const active: AllowEntry[] = [];
+  const active: Array<AllowEntry> = [];
   for (const entry of allow) {
     const name = `${entry.package}/${entry.id}`;
     const expiresMs = parseDate(entry.expires);
@@ -103,7 +109,9 @@ export function evaluateAudit(
     } else {
       active.push(entry);
     }
-    if (!entry.reason?.trim()) failures.push(`Allow-list entry ${name} has no reason`);
+    if (!entry.reason?.trim()) {
+      failures.push(`Allow-list entry ${name} has no reason`);
+    }
     const present = advisories.some((a) => a.package === entry.package && a.ids.includes(entry.id));
     if (!present) {
       warnings.push(`Allow-list entry ${name} no longer appears in the audit report: remove it`);
@@ -111,7 +119,9 @@ export function evaluateAudit(
   }
 
   for (const adv of advisories) {
-    if (rank(adv.severity) < rank(opts.threshold)) continue;
+    if (rank(adv.severity) < rank(opts.threshold)) {
+      continue;
+    }
     const allowed = active.some((e) => e.package === adv.package && adv.ids.includes(e.id));
     if (!allowed) {
       failures.push(`${adv.severity} advisory ${adv.label} in ${adv.package}: ${adv.title}`);

@@ -8,17 +8,20 @@
 import {
   buildFinancialPicture,
   buildFlumpAiContextPack,
-  type FinancialBaseline,
-  type FinancialPicture,
   isFigureKnown,
   loadFinancialPicture,
-  type NetWorthBasis,
   PortfolioSnapshot,
   resolveSnapshotNetWorthScope,
-  type SnapshotRow,
   selectNetWorthSeries,
 } from "@flump/finance-engine";
-import { PERSONAS, type PersonaName } from "@flump/finance-engine/testing";
+import type {
+  FinancialBaseline,
+  FinancialPicture,
+  NetWorthBasis,
+  SnapshotRow,
+} from "@flump/finance-engine";
+import { PERSONAS } from "@flump/finance-engine/testing";
+import type { PersonaName } from "@flump/finance-engine/testing";
 import {
   afterAll,
   afterEach,
@@ -30,7 +33,8 @@ import {
   vi,
 } from "vite-plus/test";
 import { inMemoryPictureSource } from "../provider/in-memory.js";
-import { connectTestClient, type TestHarness } from "../testing/client.js";
+import { connectTestClient } from "../testing/client.js";
+import type { TestHarness } from "../testing/client.js";
 
 const BASELINE: FinancialBaseline = {
   userId: "persona",
@@ -56,7 +60,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const NAMES = Object.keys(PERSONAS) as PersonaName[];
+const NAMES = Object.keys(PERSONAS) as Array<PersonaName>;
 
 describe.each(NAMES)("persona %s: MCP resources match the financial picture", (name) => {
   const { fixture } = PERSONAS[name];
@@ -110,7 +114,9 @@ describe.each(NAMES)("persona %s: MCP resources match the financial picture", (n
   });
 
   it("budget resource (if registered): totals, safe to spend and months of cover", async () => {
-    if (!(await registered("flump://context/budget"))) return;
+    if (!(await registered("flump://context/budget"))) {
+      return;
+    }
     const picture = buildFinancialPicture(fixture);
     const budget = await read("flump://context/budget");
     const totals = isFigureKnown(picture.budget) ? picture.budget.value : null;
@@ -127,7 +133,9 @@ describe.each(NAMES)("persona %s: MCP resources match the financial picture", (n
   });
 
   it("accounts resource (if registered): net worth and total debt", async () => {
-    if (!(await registered("flump://context/accounts"))) return;
+    if (!(await registered("flump://context/accounts"))) {
+      return;
+    }
     const picture = buildFinancialPicture(fixture);
     const accounts = await read("flump://context/accounts");
     expect(accounts.netWorthGbp).toBe(picture.netWorth.netWorth);
@@ -136,7 +144,7 @@ describe.each(NAMES)("persona %s: MCP resources match the financial picture", (n
   });
 });
 
-const BASES: NetWorthBasis[] = [
+const BASES: Array<NetWorthBasis> = [
   { countProperty: true, countStudentLoan: false },
   { countProperty: true, countStudentLoan: true },
   { countProperty: false, countStudentLoan: false },
@@ -194,7 +202,7 @@ describe.each(NAMES.flatMap((name) => BASES.map((basis) => [name, basis] as cons
         netWorthGbp: number;
         assetsGbp: number;
         liabilitiesGbp: number;
-        netWorthLeavesOut: string[];
+        netWorthLeavesOut: Array<string>;
       }>;
       expect(e.result.netWorthGbp).toBe(round2(p.netWorth.netWorth));
       expect(e.result.assetsGbp).toBe(round2(p.netWorth.totalAssets));
@@ -205,7 +213,7 @@ describe.each(NAMES.flatMap((name) => BASES.map((basis) => [name, basis] as cons
     it("get_balance_history total: every month matches the engine history", async () => {
       const history = selectNetWorthSeries(
         fixture.accounts,
-        fixture.details as SnapshotRow[],
+        fixture.details as Array<SnapshotRow>,
         basis,
       );
       const leftOut = resolveSnapshotNetWorthScope(
@@ -214,7 +222,9 @@ describe.each(NAMES.flatMap((name) => BASES.map((basis) => [name, basis] as cons
       ).leftOut;
       const first = history[0];
       const last = history[history.length - 1];
-      if (!first || !last) return;
+      if (!first || !last) {
+        return;
+      }
       const month = (p: { month: string }) => p.month;
       const e = (await h.callJson("get_balance_history", {
         from: month(first),
@@ -222,7 +232,7 @@ describe.each(NAMES.flatMap((name) => BASES.map((basis) => [name, basis] as cons
         groupBy: "total",
       })) as Envelope<{
         series: Array<{ points: Array<{ period: string; value: number }> }>;
-        netWorthLeavesOut: string[];
+        netWorthLeavesOut: Array<string>;
       }>;
       expect(e.result.netWorthLeavesOut).toEqual(leftOut);
       const points = e.result.series[0]?.points ?? [];
@@ -359,7 +369,9 @@ describe.each(NAMES)("persona %s: AI read tools match the loaded picture", (name
     expect(pack.portfolio.weightedSavingsRate).toBe(picture.savings.weightedRate);
     // The last history month is the current month at the picture's net worth.
     const lastPoint = pack.portfolio.monthlyHistory.at(-1);
-    if (lastPoint) expect(lastPoint.netWorth).toBeCloseTo(picture.netWorth.netWorth, 6);
+    if (lastPoint) {
+      expect(lastPoint.netWorth).toBeCloseTo(picture.netWorth.netWorth, 6);
+    }
 
     const e = (await h.callJson("project_net_worth", { expectedReturnPct: 5 })) as Envelope<{
       startingNetWorthGbp: number;
@@ -385,7 +397,9 @@ describe.each(NAMES)("persona %s: AI read tools match the loaded picture", (name
     } else {
       // Unknown on the Dashboard: the tool names the same missing fact rather than a bare figure.
       const fields = (e.missing ?? []).map((m) => m.field);
-      for (const key of due.missing) expect(fields).toContain(key);
+      for (const key of due.missing) {
+        expect(fields).toContain(key);
+      }
     }
   });
 });
@@ -578,7 +592,7 @@ describe("linked budget lines: the AI tools count the saved fact, never the stor
   afterEach(async () => h?.close());
 
   it("salary and rent saved: the tools give the hand-worked figures and match the picture", async () => {
-    const input = linkedInput(12570);
+    const input = linkedInput(12_570);
     h = await connectTestClient(input);
     // Income 1,048 (take-home). Essentials: rent 850 (saved) + groceries 300 = 1,150.
     // Discretionary 100. Left over = 1,048 - 1,150 - 100 = -202.
@@ -604,8 +618,8 @@ describe("linked budget lines: the AI tools count the saved fact, never the stor
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2027-05-01T12:00:00Z"));
     try {
-      const input = linkedInput(40000);
-      (input.profileFacts as { studentLoanPlans: string[] }).studentLoanPlans = ["PLAN_1"];
+      const input = linkedInput(40_000);
+      (input.profileFacts as { studentLoanPlans: Array<string> }).studentLoanPlans = ["PLAN_1"];
       h = await connectTestClient(input);
       const notice =
         "The 2027/28 repayment threshold for this student loan plan is not published yet, so repayments are not included.";

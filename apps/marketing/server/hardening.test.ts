@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { applyServerHardening } from "./hardening";
 
 type Closeable = { close: (cb: () => void) => void };
-const open: Closeable[] = [];
+const open: Array<Closeable> = [];
 
 afterEach(async () => {
   await Promise.all(open.splice(0).map((s) => new Promise<void>((r) => s.close(r))));

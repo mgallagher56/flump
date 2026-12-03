@@ -15,10 +15,10 @@ import {
 type Env = Record<string, string | undefined>;
 const ON: Env = { ANALYTICS_MODE: "log", ANALYTICS_NOTICE_URL: "https://flump.example/cookies" };
 const BROWSER = "Mozilla/5.0 (Macintosh) AppleWebKit/537.36 Chrome/120 Safari/537.36";
-const servers: { close: () => void }[] = [];
+const servers: Array<{ close: () => void }> = [];
 
 async function start(env: Env, allow?: () => boolean, status = 200) {
-  const lines: string[] = [];
+  const lines: Array<string> = [];
   let notify: () => void = () => {};
   const app = express();
   // A stand-in for sirv: serves assets before the middleware is reached.
@@ -51,7 +51,9 @@ const nav = (extra: Record<string, string> = {}) => ({
 const settle = () => new Promise((r) => setImmediate(r));
 
 afterEach(() => {
-  for (const s of servers.splice(0)) s.close();
+  for (const s of servers.splice(0)) {
+    s.close();
+  }
 });
 
 describe("analytics gate", () => {
@@ -184,7 +186,9 @@ describe("analyticsMiddleware", () => {
       ON,
       createRateLimiter(2, () => 0),
     );
-    for (let i = 0; i < 4; i++) await (await fetch(`${base}/`, nav())).text();
+    for (let i = 0; i < 4; i++) {
+      await (await fetch(`${base}/`, nav())).text();
+    }
     await settle();
     expect(lines).toHaveLength(2);
   });

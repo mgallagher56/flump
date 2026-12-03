@@ -1,9 +1,5 @@
-import {
-  getCurrentUKTaxYear,
-  getNextTaxYear,
-  getPreviousTaxYear,
-  type TaxRecord,
-} from "@flump/finance-engine";
+import { getCurrentUKTaxYear, getNextTaxYear, getPreviousTaxYear } from "@flump/finance-engine";
+import type { TaxRecord } from "@flump/finance-engine";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
@@ -34,7 +30,7 @@ const rec = (over: Partial<TaxRecord>): TaxRecord =>
     ...over,
   }) as TaxRecord;
 
-const records: TaxRecord[] = [
+const records: Array<TaxRecord> = [
   rec({ id: "s1", name: "Design work", amount: 900 }),
   rec({ id: "s2", name: "Software", type: "expense", category: "office_costs", amount: 10 }),
   rec({ id: "r1", name: "Flat rent", source: "rental", category: "rental_income", amount: 1000 }),
@@ -57,8 +53,8 @@ const records: TaxRecord[] = [
 
 let mockSource = "self-employed";
 // The profile's share is no longer read for tax (owner decision 6): the rental property's is.
-const baseProfile = { annualSalary: 40000, propertyOwnershipShare: 100, enabledPages: ["tax"] };
-const baseAccounts: Record<string, unknown>[] = [
+const baseProfile = { annualSalary: 40_000, propertyOwnershipShare: 100, enabledPages: ["tax"] };
+const baseAccounts: Array<Record<string, unknown>> = [
   {
     id: "flat",
     name: "Flat 2",
@@ -68,9 +64,9 @@ const baseAccounts: Record<string, unknown>[] = [
     sharePercent: 50,
   },
 ];
-let mockAccounts: Record<string, unknown>[] | undefined = baseAccounts;
+let mockAccounts: Array<Record<string, unknown>> | undefined = baseAccounts;
 let mockProfile: Record<string, unknown> | undefined = baseProfile;
-let mockRecords: TaxRecord[] | undefined = records;
+let mockRecords: Array<TaxRecord> | undefined = records;
 let mockSearch = "";
 const mockSetSearchParams = vi.fn();
 const mockSubmit = vi.fn();
@@ -296,16 +292,16 @@ describe("TaxSourceContainer, what the page decides (E41 M5)", () => {
     type: "Mortgage",
     accountSubtype: "btl_mortgage",
     interestRate: 4.5,
-    balance: -150000,
-    details: yearOfBalances(-150000),
+    balance: -150_000,
+    details: yearOfBalances(-150_000),
   };
   const saver = {
     id: "s1",
     name: "Easy saver",
     type: "Saving",
     interestRate: 4,
-    balance: 10000,
-    details: yearOfBalances(10000),
+    balance: 10_000,
+    details: yearOfBalances(10_000),
   };
 
   it("offers mortgage interest on the rental page and savings interest on the savings page only", () => {
@@ -369,7 +365,7 @@ describe("TaxSourceContainer, what the page decides (E41 M5)", () => {
         id: "rent-next",
         source: "rental",
         category: "rental_income",
-        amount: 12000,
+        amount: 12_000,
         frequency: "one-off",
         date: `${next.slice(0, 4)}-05-01`,
       }),
@@ -455,7 +451,7 @@ describe("TaxSourceContainer, what the page decides (E41 M5)", () => {
           id: "rent",
           source: "rental",
           category: "rental_income",
-          amount: 10000,
+          amount: 10_000,
           frequency: "one-off",
         }),
         rec({

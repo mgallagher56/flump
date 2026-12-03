@@ -2,17 +2,14 @@ import { describe, expect, test } from "bun:test";
 import {
   discoverMarketingRoutes,
   FM_RULES,
-  type FmIndex,
-  type FmPageEntry,
-  type FmRepoView,
   parseFmIndex,
   parseFmPage,
   parseValueMapRefs,
   renderFunctionalityViews,
   staleFunctionalityViews,
-  type ValueMapRefs,
   validateFunctionalityMap,
 } from "./functionality-map";
+import type { FmIndex, FmPageEntry, FmRepoView, ValueMapRefs } from "./functionality-map";
 
 const VALID_INDEX_YAML = `
 version: 1

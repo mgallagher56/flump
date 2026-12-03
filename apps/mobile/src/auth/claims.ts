@@ -8,10 +8,12 @@ const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
 function decodeBase64Url(text: string): string | undefined {
   let bits = 0;
   let value = 0;
-  const bytes: number[] = [];
+  const bytes: Array<number> = [];
   for (const char of text) {
     const index = ALPHABET.indexOf(char);
-    if (index === -1) return undefined;
+    if (index === -1) {
+      return undefined;
+    }
     value = (value << 6) | index;
     bits += 6;
     if (bits >= 8) {
@@ -29,9 +31,13 @@ function decodeBase64Url(text: string): string | undefined {
 
 export function readClaims(accessToken: string): Record<string, unknown> | undefined {
   const parts = accessToken.split(".");
-  if (parts.length !== 3 || !parts[1]) return undefined;
+  if (parts.length !== 3 || !parts[1]) {
+    return undefined;
+  }
   const json = decodeBase64Url(parts[1]);
-  if (json === undefined) return undefined;
+  if (json === undefined) {
+    return undefined;
+  }
   try {
     const parsed: unknown = JSON.parse(json);
     return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)

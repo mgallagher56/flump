@@ -26,7 +26,7 @@ const snapshot = new PortfolioSnapshot([
 describe("selectNetWorth", () => {
   it("is assets less liabilities, with an overdraft as a liability, not netted cash", () => {
     const nw = selectNetWorth(snapshot, DEFAULT_NET_WORTH_BASIS);
-    expect(nw.totalAssets).toBe(13000);
+    expect(nw.totalAssets).toBe(13_000);
     expect(nw.totalLiabilities).toBe(5500);
     expect(nw.netWorth).toBe(7500);
     expect(nw.liquidCash).toBe(5000);
@@ -41,24 +41,24 @@ describe("selectNetWorth", () => {
 describe("home estimate in net worth (E16 D3, option a)", () => {
   const seeded = new PortfolioSnapshot([
     { id: "sav", name: "Saver", type: "Saving", balance: 5000 },
-    { id: "home", name: HOME_ESTIMATE_LABEL, type: "Property", balance: 310000 },
+    { id: "home", name: HOME_ESTIMATE_LABEL, type: "Property", balance: 310_000 },
   ]);
 
   it("is the seeded Property account, counted once inside property, assets and net worth", () => {
     const nw = selectNetWorth(seeded, DEFAULT_NET_WORTH_BASIS);
-    expect(nw.homeEstimate).toBe(310000);
-    expect(nw.property).toBe(310000);
-    expect(nw.totalAssets).toBe(315000);
-    expect(nw.netWorth).toBe(315000);
+    expect(nw.homeEstimate).toBe(310_000);
+    expect(nw.property).toBe(310_000);
+    expect(nw.totalAssets).toBe(315_000);
+    expect(nw.netWorth).toBe(315_000);
     expect(nw.totalAssets - nw.totalLiabilities).toBe(nw.netWorth);
   });
 
   it("only the account labelled with the home estimate is labelled; other property is not", () => {
     const other = new PortfolioSnapshot([
-      { id: "flat", name: "Buy-to-let flat", type: "Property", balance: 200000 },
+      { id: "flat", name: "Buy-to-let flat", type: "Property", balance: 200_000 },
     ]);
     expect(selectHomeEstimate(other)).toBe(0);
-    expect(selectNetWorth(other, DEFAULT_NET_WORTH_BASIS).property).toBe(200000);
+    expect(selectNetWorth(other, DEFAULT_NET_WORTH_BASIS).property).toBe(200_000);
   });
 
   it("is 0 with no home account", () => {

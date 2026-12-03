@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { AUTH_STATE } from "../../support/auth";
 import { linkSpecHeaders } from "../../support/client-address";
 import { applyPersona, RENTER } from "../../support/personas";
@@ -29,7 +30,9 @@ const api = (page: Page, path: string, method = "GET", body?: unknown) =>
         headers: { "Content-Type": "application/json", "x-flump-request": "1" },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-      if (!response.ok) throw new Error(`${method} ${path} ${response.status}`);
+      if (!response.ok) {
+        throw new Error(`${method} ${path} ${response.status}`);
+      }
       const text = await response.text();
       return (text ? JSON.parse(text) : null) as unknown;
     },
@@ -60,7 +63,9 @@ const dashboardData = async (page: Page): Promise<DashboardData> => {
       }
     ).__reactRouterDataRouter;
     const data = router.state.loaderData["routes/_index"];
-    if (!data) throw new Error("no Dashboard route data");
+    if (!data) {
+      throw new Error("no Dashboard route data");
+    }
     return data as DashboardData;
   });
 };

@@ -1,6 +1,7 @@
 import { router as appRouter, Stack } from "expo-router";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
-import { AppState, type AppStateStatus } from "react-native";
+import { AppState } from "react-native";
+import type { AppStateStatus } from "react-native";
 import TabsLayout from "../../app/(app)/(tabs)/_layout";
 import HomeTab from "../../app/(app)/(tabs)/index";
 import MoreTab from "../../app/(app)/(tabs)/more";
@@ -8,14 +9,16 @@ import * as signedInLayout from "../../app/(app)/_layout";
 import SettingsDataRoute from "../../app/(app)/settings/data";
 import SettingsRoute from "../../app/(app)/settings/index";
 import SettingsPhoneRoute from "../../app/(app)/settings/phone";
-import { type AppLock, createAppLock, LOCK_AFTER_MS } from "../auth/deviceLock";
+import { createAppLock, LOCK_AFTER_MS } from "../auth/deviceLock";
+import type { AppLock } from "../auth/deviceLock";
 import { SessionProvider } from "../auth/SessionProvider";
 import { EXPORT, LOCKED, WEB_EXPORT } from "../copy/accountData";
 import { ApiProvider } from "../data/ApiProvider";
 import { fakeApi, testQueryClient } from "../data/fakeApi";
 import { DEVICE_LOCK_KEY } from "../device/storageKeys";
 import { household, routes } from "../features/check-in/checkInTestData";
-import { type FakeApp, fakeApp } from "../testing/fakeAppSession";
+import { fakeApp } from "../testing/fakeAppSession";
+import type { FakeApp } from "../testing/fakeAppSession";
 import { ThemeProvider } from "../theme/ThemeProvider";
 
 /**
@@ -23,12 +26,14 @@ import { ThemeProvider } from "../theme/ThemeProvider";
  * unlocked leaves the person where they were, and unlocking after a timed lock brings them back to
  * the page they were on, although the shell is not rendered at all while locked.
  */
-let appStateListeners: ((next: AppStateStatus) => void)[] = [];
+let appStateListeners: Array<(next: AppStateStatus) => void> = [];
 let clock = 1_000_000;
 
 async function appState(next: AppStateStatus) {
   await act(async () => {
-    for (const listener of appStateListeners) listener(next);
+    for (const listener of appStateListeners) {
+      listener(next);
+    }
   });
 }
 
@@ -105,7 +110,7 @@ describe("app lock with the signed-in routes", () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
-  it.each<AppStateStatus[]>([
+  it.each<Array<AppStateStatus>>([
     ["inactive", "active"],
     ["inactive", "background", "active"],
   ])("an export whose share sheet takes the app %s finishes on Data", async (...trip) => {
@@ -117,7 +122,9 @@ describe("app lock with the signed-in routes", () => {
     );
     await act(async () => fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.button })));
     // The share sheet is up: the app leaves the foreground, then comes back when it closes.
-    for (const next of trip) await appState(next);
+    for (const next of trip) {
+      await appState(next);
+    }
     await act(async () => share("shared"));
     expect(router.getPathname()).toBe("/settings/data");
     expect(screen.getByText(EXPORT.shared)).toBeOnTheScreen();

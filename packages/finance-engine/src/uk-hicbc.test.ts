@@ -2,13 +2,13 @@ import { describe, expect, it } from "vite-plus/test";
 import { selectUkWhatIfVectors } from "./test-vectors/uk-whatif.vectors.js";
 import type { UkTaxYear } from "./types.js";
 import {
-  type CouplePerson,
   calculateChildBenefitAnnual,
   calculateCoupleHicbc,
   calculateHicbc,
   calculateHicbcPercent,
   childBenefitWeeksInTaxYear,
 } from "./uk-hicbc.js";
+import type { CouplePerson } from "./uk-hicbc.js";
 import { getUkTaxYearRules } from "./uk-tax-year.js";
 
 const rules = (y: UkTaxYear) => getUkTaxYearRules(y);
@@ -84,22 +84,22 @@ describe("Child Benefit annual amount", () => {
 describe("HICBC boundaries, 100-step regime (2023/24)", () => {
   const r = rules("2023/24");
   it("threshold minus 1, at, and plus 1", () => {
-    expect(calculateHicbcPercent(49999, r)).toBe(0);
-    expect(calculateHicbcPercent(50000, r)).toBe(0);
-    expect(calculateHicbcPercent(50001, r)).toBe(0);
+    expect(calculateHicbcPercent(49_999, r)).toBe(0);
+    expect(calculateHicbcPercent(50_000, r)).toBe(0);
+    expect(calculateHicbcPercent(50_001, r)).toBe(0);
   });
   it("steps up on each full 100", () => {
-    expect(calculateHicbcPercent(50099, r)).toBe(0);
-    expect(calculateHicbcPercent(50100, r)).toBe(1);
-    expect(calculateHicbcPercent(50199, r)).toBe(1);
-    expect(calculateHicbcPercent(50200, r)).toBe(2);
-    expect(calculateHicbcPercent(55000, r)).toBe(50);
+    expect(calculateHicbcPercent(50_099, r)).toBe(0);
+    expect(calculateHicbcPercent(50_100, r)).toBe(1);
+    expect(calculateHicbcPercent(50_199, r)).toBe(1);
+    expect(calculateHicbcPercent(50_200, r)).toBe(2);
+    expect(calculateHicbcPercent(55_000, r)).toBe(50);
   });
   it("reaches 100% at 60,000 and stays capped", () => {
-    expect(calculateHicbcPercent(59999, r)).toBe(99);
-    expect(calculateHicbcPercent(60000, r)).toBe(100);
-    expect(calculateHicbcPercent(60001, r)).toBe(100);
-    expect(calculateHicbcPercent(500000, r)).toBe(100);
+    expect(calculateHicbcPercent(59_999, r)).toBe(99);
+    expect(calculateHicbcPercent(60_000, r)).toBe(100);
+    expect(calculateHicbcPercent(60_001, r)).toBe(100);
+    expect(calculateHicbcPercent(500_000, r)).toBe(100);
   });
 });
 
@@ -107,19 +107,19 @@ describe("HICBC boundaries, 200-step regime (2024/25 onwards)", () => {
   for (const year of ["2024/25", "2025/26", "2026/27"] as const) {
     const r = rules(year);
     it(`${year} threshold, steps and cap`, () => {
-      expect(calculateHicbcPercent(59999, r)).toBe(0);
-      expect(calculateHicbcPercent(60000, r)).toBe(0);
-      expect(calculateHicbcPercent(60001, r)).toBe(0);
-      expect(calculateHicbcPercent(60199, r)).toBe(0);
-      expect(calculateHicbcPercent(60200, r)).toBe(1);
-      expect(calculateHicbcPercent(60399, r)).toBe(1);
-      expect(calculateHicbcPercent(60400, r)).toBe(2);
-      expect(calculateHicbcPercent(70000, r)).toBe(50);
-      expect(calculateHicbcPercent(79799, r)).toBe(98);
-      expect(calculateHicbcPercent(79800, r)).toBe(99);
-      expect(calculateHicbcPercent(79999, r)).toBe(99);
-      expect(calculateHicbcPercent(80000, r)).toBe(100);
-      expect(calculateHicbcPercent(80001, r)).toBe(100);
+      expect(calculateHicbcPercent(59_999, r)).toBe(0);
+      expect(calculateHicbcPercent(60_000, r)).toBe(0);
+      expect(calculateHicbcPercent(60_001, r)).toBe(0);
+      expect(calculateHicbcPercent(60_199, r)).toBe(0);
+      expect(calculateHicbcPercent(60_200, r)).toBe(1);
+      expect(calculateHicbcPercent(60_399, r)).toBe(1);
+      expect(calculateHicbcPercent(60_400, r)).toBe(2);
+      expect(calculateHicbcPercent(70_000, r)).toBe(50);
+      expect(calculateHicbcPercent(79_799, r)).toBe(98);
+      expect(calculateHicbcPercent(79_800, r)).toBe(99);
+      expect(calculateHicbcPercent(79_999, r)).toBe(99);
+      expect(calculateHicbcPercent(80_000, r)).toBe(100);
+      expect(calculateHicbcPercent(80_001, r)).toBe(100);
     });
   }
 });
@@ -127,7 +127,7 @@ describe("HICBC boundaries, 200-step regime (2024/25 onwards)", () => {
 describe("calculateHicbc result and edge cases", () => {
   const r = rules("2025/26");
   it("splits Child Benefit into charge and net", () => {
-    expect(calculateHicbc(70000, 2000, r)).toEqual({
+    expect(calculateHicbc(70_000, 2000, r)).toEqual({
       childBenefitAnnual: 2000,
       chargePercent: 50,
       charge: 1000,
@@ -135,12 +135,12 @@ describe("calculateHicbc result and edge cases", () => {
     });
   });
   it("charges nothing with no Child Benefit", () => {
-    expect(calculateHicbc(90000, 0, r).charge).toBe(0);
+    expect(calculateHicbc(90_000, 0, r).charge).toBe(0);
   });
   it("treats negative or non-finite inputs as zero", () => {
     expect(calculateHicbc(Number.NaN, 1000, r).charge).toBe(0);
-    expect(calculateHicbc(90000, -5, r).charge).toBe(0);
-    expect(calculateHicbc(90000, Number.NaN, r).charge).toBe(0);
+    expect(calculateHicbc(90_000, -5, r).charge).toBe(0);
+    expect(calculateHicbc(90_000, Number.NaN, r).charge).toBe(0);
   });
   it("never charges more than the Child Benefit", () => {
     // 100% of the total rounded down: 1,406.60 -> 1,406; 1,406 x 100% = 1,406. Net 0.60.
@@ -159,7 +159,7 @@ describe("HICBC rounding (ITEPA 2003 s.681C(3))", () => {
   const r = rules("2025/26");
   it("rounds the total Child Benefit down to whole pounds before the percentage", () => {
     // Total 1,354.60 -> 1,354. 50% of 1,354 = 677 (not 50% of 1,354.60 = 677.30).
-    const res = calculateHicbc(70000, 1354.6, r);
+    const res = calculateHicbc(70_000, 1354.6, r);
     expect(res.charge).toBe(677);
     expect(res.childBenefitAnnual).toBe(1354.6);
     expect(res.netChildBenefit).toBe(677.6);
@@ -167,24 +167,24 @@ describe("HICBC rounding (ITEPA 2003 s.681C(3))", () => {
   it("rounds the charge down to whole pounds", () => {
     // Total 1,354.60 -> 1,354; 99% at ANI 79,800 (floor(19,800 / 200) = 99);
     // 1,354 x 99% = 1,340.46 -> 1,340.
-    expect(calculateHicbc(79800, 1354.6, r).charge).toBe(1340);
+    expect(calculateHicbc(79_800, 1354.6, r).charge).toBe(1340);
     // Total 1,354; 1% at ANI 60,200; 13.54 -> 13.
-    expect(calculateHicbc(60200, 1354.6, r).charge).toBe(13);
+    expect(calculateHicbc(60_200, 1354.6, r).charge).toBe(13);
   });
   it("rounds a total of 0.99 down to 0, so no charge", () => {
     // floor(0.99) = 0; 0 x 100% = 0.
-    expect(calculateHicbc(90000, 0.99, r).charge).toBe(0);
+    expect(calculateHicbc(90_000, 0.99, r).charge).toBe(0);
   });
   it("leaves a whole-pound total and charge unchanged", () => {
     // 2,000 x 50% = 1,000, already whole.
-    expect(calculateHicbc(70000, 2000, r).charge).toBe(1000);
+    expect(calculateHicbc(70_000, 2000, r).charge).toBe(1000);
   });
 });
 
 describe("HICBC result fields", () => {
   const r = rules("2025/26");
   it("charges 0 when the percentage is 0", () => {
-    expect(calculateHicbc(60000, 1354.6, r)).toEqual({
+    expect(calculateHicbc(60_000, 1354.6, r)).toEqual({
       childBenefitAnnual: 1354.6,
       chargePercent: 0,
       charge: 0,
@@ -192,7 +192,7 @@ describe("HICBC result fields", () => {
     });
   });
   it("exposes the thresholds on the year rules", () => {
-    expect(rules("2024/25").hicbc.hicbcThresholdStart).toBe(60000);
+    expect(rules("2024/25").hicbc.hicbcThresholdStart).toBe(60_000);
     expect(rules("2023/24").hicbc.hicbcStepWidth).toBe(100);
   });
 });
@@ -231,28 +231,28 @@ describe("calculateCoupleHicbc (E34 C2)", () => {
   it("charges the higher-income partner, whoever claims", () => {
     // 70,000: floor(10,000 / 200) = 50%; 2,382 x 50% = 1,191.
     for (const claimant of ["a", "b"] as const) {
-      const r = couple(70000, 65000, claimant);
+      const r = couple(70_000, 65_000, claimant);
       expect(r?.chargedPerson, claimant).toBe("a");
       expect(r?.charge, claimant).toEqual({ a: 1191, b: 0 });
       expect(r?.chargePercent).toBe(50);
     }
-    expect(couple(65000, 70000, "a")?.charge).toEqual({ a: 0, b: 1191 });
+    expect(couple(65_000, 70_000, "a")?.charge).toEqual({ a: 0, b: 1191 });
   });
 
   it("charges the claimant when the incomes are equal", () => {
-    expect(couple(70000, 70000, "a")?.charge).toEqual({ a: 1191, b: 0 });
-    expect(couple(70000, 70000, "b")?.charge).toEqual({ a: 0, b: 1191 });
-    expect(couple(70000, 70000, "b")?.chargedPerson).toBe("b");
+    expect(couple(70_000, 70_000, "a")?.charge).toEqual({ a: 1191, b: 0 });
+    expect(couple(70_000, 70_000, "b")?.charge).toEqual({ a: 0, b: 1191 });
+    expect(couple(70_000, 70_000, "b")?.chargedPerson).toBe("b");
   });
 
   it("decides on a difference of one pound", () => {
     // 70,001 exceeds 70,000; floor(10,001 / 200) = 50%.
-    expect(couple(70000, 70001, "a")?.charge).toEqual({ a: 0, b: 1191 });
-    expect(couple(70001, 70000, "b")?.charge).toEqual({ a: 1191, b: 0 });
+    expect(couple(70_000, 70_001, "a")?.charge).toEqual({ a: 0, b: 1191 });
+    expect(couple(70_001, 70_000, "b")?.charge).toEqual({ a: 1191, b: 0 });
   });
 
   it("charges nobody when the higher income is not over the threshold", () => {
-    const r = couple(60000, 40000, "b");
+    const r = couple(60_000, 40_000, "b");
     expect(r?.chargedPerson).toBeNull();
     expect(r?.charge).toEqual({ a: 0, b: 0 });
     expect(r?.netChildBenefit).toBe(2382.35);
@@ -260,18 +260,18 @@ describe("calculateCoupleHicbc (E34 C2)", () => {
 
   it("never adds the two incomes", () => {
     // 40,000 + 40,000 = 80,000 would be a 100% charge; each is under 60,000, so none is due.
-    expect(couple(40000, 40000, "a")?.charge).toEqual({ a: 0, b: 0 });
+    expect(couple(40_000, 40_000, "a")?.charge).toEqual({ a: 0, b: 0 });
   });
 
   it("reports the Child Benefit and what is left after the charge", () => {
-    const r = couple(70000, 65000, "b");
+    const r = couple(70_000, 65_000, "b");
     expect(r?.childBenefitAnnual).toBe(2382.35);
     // 2,382.35 - 1,191.
     expect(r?.netChildBenefit).toBe(1191.35);
   });
 
   it("is null when either income is not a number", () => {
-    expect(couple(Number.NaN, 70000, "a")).toBeNull();
-    expect(couple(70000, Number.POSITIVE_INFINITY, "a")).toBeNull();
+    expect(couple(Number.NaN, 70_000, "a")).toBeNull();
+    expect(couple(70_000, Number.POSITIVE_INFINITY, "a")).toBeNull();
   });
 });

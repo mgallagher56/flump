@@ -339,7 +339,7 @@ describe("AddSavingsAccountDialog", () => {
       id: "acc-1",
       name: "Vanguard ISA",
       type: "Investment",
-      balance: 15000,
+      balance: 15_000,
       updatedAt: "2026-11-14T09:30:00.123Z",
     };
     const dialog = (accountToEdit: typeof account) => (
@@ -361,7 +361,7 @@ describe("AddSavingsAccountDialog", () => {
 
     // The account changed somewhere else: the action answers 412 and the loader runs again.
     answer.data = { success: false, conflict: true, error: CONFLICT };
-    const latest = { ...account, balance: 15200, updatedAt: "2026-11-15T10:00:00.000Z" };
+    const latest = { ...account, balance: 15_200, updatedAt: "2026-11-15T10:00:00.000Z" };
     rerender(dialog(latest));
     expect(screen.getByRole("alert").textContent).toContain(CONFLICT);
     expect(onClose).not.toHaveBeenCalled();
@@ -383,7 +383,7 @@ describe("AddSavingsAccountDialog", () => {
             id: "acc-1",
             name: "Vanguard ISA",
             type: "Investment",
-            balance: 15000,
+            balance: 15_000,
             interestRate: 7,
             monthlyContribution: 300,
           } as never
@@ -428,7 +428,7 @@ describe("AddSavingsAccountDialog", () => {
         />,
       );
       const balance = screen.getByLabelText("Current balance") as HTMLInputElement;
-      expect(balance.value.replace(/[^0-9.]/g, "")).toBe("7600");
+      expect(balance.value.replaceAll(/[^0-9.]/g, "")).toBe("7600");
       expect(screen.getByText("This is the whole balance. Your share is 40% of it.")).toBeDefined();
     });
 

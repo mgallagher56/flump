@@ -3,10 +3,10 @@ import {
   INVESTMENT_RISK_NOTICE,
   MAX_PLAUSIBLE_MONTHLY_RETURN,
   MIN_RECORDED_RETURN_MONTHS,
-  type RecordedBalance,
-  type RecordedReturnResult,
 } from "@flump/finance-engine";
-import { type FC, useMemo } from "react";
+import type { RecordedBalance, RecordedReturnResult } from "@flump/finance-engine";
+import { useMemo } from "react";
+import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { isFutureMonth } from "~/utils/accounts";
 import {
@@ -23,7 +23,7 @@ import {
 
 interface RecordedReturnProps {
   /** Recorded monthly balances (any order). Leave out any month that is not recorded yet. */
-  balances: readonly RecordedBalance[];
+  balances: ReadonlyArray<RecordedBalance>;
   /** The account's monthly contribution setting, assumed paid in every month. */
   monthlyContribution?: number | null;
   /**
@@ -45,8 +45,8 @@ interface RecordedReturnProps {
  * out: counted, it would read as a month of 0% growth. The estimate skips the gap it leaves.
  */
 export const recordedReturnBalances = (
-  details: readonly { month?: unknown; year?: unknown; value?: unknown; source?: unknown }[],
-): { year: number; month: number; value: number }[] =>
+  details: ReadonlyArray<{ month?: unknown; year?: unknown; value?: unknown; source?: unknown }>,
+): Array<{ year: number; month: number; value: number }> =>
   details
     .filter((d) => d.source !== "confirmed")
     .map((d) => ({ month: Number(d.month), year: Number(d.year), value: Number(d.value) }))

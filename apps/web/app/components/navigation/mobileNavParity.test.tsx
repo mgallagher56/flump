@@ -13,8 +13,8 @@ import {
   BOTTOM_BAR_TABS,
   DRAWER_FOOTER_ROUTES,
   filterNavRoutes,
-  type NavRouteItem,
 } from "./navConfig";
+import type { NavRouteItem } from "./navConfig";
 
 /**
  * The mobile app's tab bar and More list mirror web's navigation (E12 S4, plan 9.7). The app keeps
@@ -38,15 +38,15 @@ interface MobilePage {
   webRoute: string;
 }
 interface MobileNav {
-  TABS: readonly MobileTab[];
-  MORE_FOOTER: readonly MobilePage[];
+  TABS: ReadonlyArray<MobileTab>;
+  MORE_FOOTER: ReadonlyArray<MobilePage>;
 }
 type MobileEntry =
-  | { kind: "group"; key: string; label: string; pages: readonly MobilePage[] }
+  | { kind: "group"; key: string; label: string; pages: ReadonlyArray<MobilePage> }
   | { kind: "row"; key: string; label: string; icon: string; webRoute: string; pageKey: string };
 interface MobileSwitches {
-  moreEntries(enabledPages: readonly string[] | null | undefined): MobileEntry[];
-  isPageEnabled(enabledPages: readonly string[] | null | undefined, key: string): boolean;
+  moreEntries(enabledPages: ReadonlyArray<string> | null | undefined): Array<MobileEntry>;
+  isPageEnabled(enabledPages: ReadonlyArray<string> | null | undefined, key: string): boolean;
 }
 
 const loadMobile = async () => {
@@ -56,7 +56,7 @@ const loadMobile = async () => {
   const icons = (await import(
     /* @vite-ignore */ fileURLToPath(new URL("iconShapes.ts", MOBILE_NAV))
   )) as {
-    ICON_SHAPES: Record<string, readonly IconShape[]>;
+    ICON_SHAPES: Record<string, ReadonlyArray<IconShape>>;
   };
   const switches = (await import(
     /* @vite-ignore */ fileURLToPath(new URL("pageSwitches.ts", MOBILE_NAV))
@@ -75,7 +75,7 @@ const ICON_EXCEPTIONS: Readonly<Record<string, unknown>> = { taxAndPay: lucide.B
 
 /** "piggy-bank" -> lucide's PiggyBank component. */
 const lucideIcon = (name: string) => {
-  const pascal = name.replace(/(^|-)(\w)/g, (_m, _dash, c: string) => c.toUpperCase());
+  const pascal = name.replaceAll(/(^|-)(\w)/g, (_m, _dash, c: string) => c.toUpperCase());
   return (lucide as unknown as Record<string, unknown>)[pascal];
 };
 
@@ -105,14 +105,14 @@ describe("the mobile More list mirrors the phone drawer", () => {
   });
 
   /** Web's phone drawer for a stored page list, as `MobileNavDrawer` builds it when signed in. */
-  const drawerFor = (enabled: string[]) =>
+  const drawerFor = (enabled: Array<string>) =>
     withoutBarPages(filterNavRoutes(AUTH_NAV_ROUTES, enabled, isPageEnabled)).map((route) =>
       route.children
         ? { kind: "group", key: route.key, label: EN[route.key], pages: route.children.map(pageOf) }
         : { kind: "row", ...pageOf(route) },
     );
 
-  const mobileFor = (entries: MobileEntry[]) =>
+  const mobileFor = (entries: Array<MobileEntry>) =>
     entries.map((entry) =>
       entry.kind === "group"
         ? {
@@ -136,13 +136,14 @@ describe("the mobile More list mirrors the phone drawer", () => {
    * the list. 2^7 lists, the empty one included.
    */
   const SWITCHABLE = ALL_PAGE_KEYS.filter((key) => !(key in FOLLOWING_PAGE_KEYS));
-  const ALL_LISTS: string[][] = Array.from({ length: 2 ** SWITCHABLE.length }, (_, mask) =>
-    SWITCHABLE.filter((_key, bit) => (mask >> bit) & 1),
+  const ALL_LISTS: Array<Array<string>> = Array.from(
+    { length: 2 ** SWITCHABLE.length },
+    (_, mask) => SWITCHABLE.filter((_key, bit) => (mask >> bit) & 1),
   );
 
   it("lists every switchable page of web's (and no other) in its pages and footer", async () => {
     const { moreEntries } = await loadMobile();
-    const pageKeys = (entries: MobileEntry[]) =>
+    const pageKeys = (entries: Array<MobileEntry>) =>
       entries.flatMap((e) => (e.kind === "group" ? e.pages.map((p) => p.key) : [e.pageKey]));
     // With every page on, More reaches every switchable page the tab bar does not.
     expect(pageKeys(moreEntries(SWITCHABLE)).sort()).toEqual(

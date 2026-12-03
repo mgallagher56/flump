@@ -30,19 +30,23 @@ type Step =
   | "slow-body";
 
 /** A fetch that answers with the given steps in order and records each call. */
-function scripted(steps: Step[]) {
-  const calls: { url: string; init?: RequestInit }[] = [];
+function scripted(steps: Array<Step>) {
+  const calls: Array<{ url: string; init?: RequestInit }> = [];
   const impl = (url: string | URL | Request, init?: RequestInit): Promise<Response> => {
     calls.push({ url: String(url), init });
     const step = steps[Math.min(calls.length - 1, steps.length - 1)] as Step;
-    if (step === "network") return Promise.reject(new TypeError("fetch failed"));
+    if (step === "network") {
+      return Promise.reject(new TypeError("fetch failed"));
+    }
     const hang = () =>
       new Promise<never>((_resolve, reject) => {
         init?.signal?.addEventListener("abort", () =>
           reject(new DOMException("aborted", "AbortError")),
         );
       });
-    if (step === "hang") return hang();
+    if (step === "hang") {
+      return hang();
+    }
     if (step === "slow-body") {
       return Promise.resolve({
         ok: true,
@@ -143,7 +147,7 @@ describe("providerFetch", () => {
   });
 
   it("never retries a POST", async () => {
-    for (const step of [{ status: 503 }, "network", "hang"] as Step[]) {
+    for (const step of [{ status: 503 }, "network", "hang"] as Array<Step>) {
       const { impl, calls } = scripted([step]);
       const out = await settle(
         providerFetch("https://bank/token", { method: "POST" }, { ...ctx, fetchImpl: impl }),
@@ -240,7 +244,7 @@ describe("providerFetch", () => {
   it("an overall deadline stops the call and blocks the retry", async () => {
     const { impl, calls } = scripted(["hang"]);
     const deadline = new AbortController();
-    setTimeout(() => deadline.abort(), 1_000);
+    setTimeout(() => deadline.abort(), 1000);
     const started = Date.now();
     const out = await settle(
       providerFetch("https://bank/x", {}, { ...ctx, fetchImpl: impl, deadline: deadline.signal }),
@@ -249,7 +253,7 @@ describe("providerFetch", () => {
     expect(error).toBeInstanceOf(BankUnavailableError);
     expect(error.reason).toBe("timeout");
     expect(calls).toHaveLength(1);
-    expect(Date.now() - started).toBe(1_000);
+    expect(Date.now() - started).toBe(1000);
   });
 
   it("an already-expired deadline makes no call", async () => {
@@ -365,7 +369,7 @@ describe("body readers never default", () => {
   });
 
   it("minorUnitsToMajor needs whole pence", () => {
-    expect(minorUnitsToMajor(12345, "f", ctx)).toBe(123.45);
+    expect(minorUnitsToMajor(12_345, "f", ctx)).toBe(123.45);
     expect(minorUnitsToMajor(-5, "f", ctx)).toBe(-0.05);
     expect(() => minorUnitsToMajor(1.5, "f", ctx)).toThrow(BankMalformedResponseError);
     expect(() => minorUnitsToMajor(undefined, "f", ctx)).toThrow(BankMalformedResponseError);
@@ -520,7 +524,7 @@ describe("body readers, more shapes", () => {
 
 describe("BankProviderError codes", () => {
   it("gives each error class its code and names provider and operation in the message", () => {
-    const cases: [BankProviderError, string][] = [
+    const cases: Array<[BankProviderError, string]> = [
       [new BankAuthExpiredError({ ...ctx, status: 401 }), "AUTH_EXPIRED"],
       [new BankRateLimitedError(ctx), "RATE_LIMITED"],
       [new BankUnavailableError({ ...ctx, reason: "network" }), "UNAVAILABLE"],
@@ -540,7 +544,7 @@ describe("providerFetch retry limit", () => {
   afterEach(() => vi.useRealTimers());
 
   // A third call would succeed, so only the one-retry limit can make these fail.
-  it.each<[string, Step[], unknown]>([
+  it.each<[string, Array<Step>, unknown]>([
     ["5xx", [{ status: 503 }, { status: 503 }, { status: 200 }], BankUnavailableError],
     ["network failure", ["network", "network", { status: 200 }], BankUnavailableError],
     [

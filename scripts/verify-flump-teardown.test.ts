@@ -115,7 +115,9 @@ describe("verify-flump up", () => {
   ] as const)("an up interrupted by %s tears its run down", async (signal, code) => {
     // Postgres never answers, so up sits in its readiness loop until the signal.
     const proc = start({ FAKE_EXEC_EXIT: "1" });
-    while (!calls().some((c) => c.startsWith("exec "))) await Bun.sleep(50);
+    while (!calls().some((c) => c.startsWith("exec "))) {
+      await Bun.sleep(50);
+    }
     proc.kill(signal);
     expect(await proc.exited).toBe(code);
 

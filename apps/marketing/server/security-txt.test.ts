@@ -11,8 +11,8 @@ import { buildSecurityTxt, normaliseSecurityContact } from "./security";
 
 type Env = Record<string, string | undefined>;
 
-const servers: { close: () => void }[] = [];
-const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../public");
+const servers: Array<{ close: () => void }> = [];
+const publicDir = path.resolve(import.meta.dirname, "../public");
 
 async function start(env: Env, now?: () => Date) {
   const app = express();
@@ -29,12 +29,14 @@ async function start(env: Env, now?: () => Date) {
 }
 
 afterEach(() => {
-  for (const s of servers.splice(0)) s.close();
+  for (const s of servers.splice(0)) {
+    s.close();
+  }
 });
 
 describe("static security.txt", () => {
   it("ships a valid RFC 9116 security.txt with no placeholder contact (E36)", () => {
-    const dir = path.dirname(fileURLToPath(import.meta.url));
+    const dir = import.meta.dirname;
     const file = path.resolve(dir, "../public/.well-known/security.txt");
     expect(existsSync(file)).toBe(true);
     const text = readFileSync(file, "utf8");

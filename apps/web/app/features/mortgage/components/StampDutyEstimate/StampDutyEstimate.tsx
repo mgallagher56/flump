@@ -1,10 +1,9 @@
-import {
-  calculatePropertyTransactionTax,
-  PROPERTY_TAX_REGIME_META,
-  type PropertyPriceSolution,
-  type PropertyPriceTaxAnswers,
-  type PropertyTransactionTaxResult,
-  type UkPropertyTaxJurisdiction,
+import { calculatePropertyTransactionTax, PROPERTY_TAX_REGIME_META } from "@flump/finance-engine";
+import type {
+  PropertyPriceSolution,
+  PropertyPriceTaxAnswers,
+  PropertyTransactionTaxResult,
+  UkPropertyTaxJurisdiction,
 } from "@flump/finance-engine";
 import {
   Button,
@@ -16,7 +15,8 @@ import {
   RadioCardGroup,
 } from "@repo/ui";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { type FC, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import type { FC } from "react";
 import {
   stampDutyFigure,
   stampDutyLine,
@@ -65,7 +65,7 @@ const LOCATION_OPTIONS = [
   { value: "ENGLAND_NI", label: "England or Northern Ireland" },
   { value: "SCOTLAND", label: "Scotland" },
   { value: "WALES", label: "Wales" },
-] as const satisfies readonly { value: UkPropertyTaxJurisdiction; label: string }[];
+] as const satisfies ReadonlyArray<{ value: UkPropertyTaxJurisdiction; label: string }>;
 
 const YES_NO_OPTIONS = [
   { value: "yes", label: "Yes" },
@@ -89,9 +89,13 @@ export const stampDutyTaxAnswers = ({
   StampDutyInputs,
   "jurisdiction" | "allFirstTimeBuyersMainHome"
 >): PropertyPriceTaxAnswers | null => {
-  if (jurisdiction === null) return null;
+  if (jurisdiction === null) {
+    return null;
+  }
   const asksFtb = asksFirstTimeBuyerQuestion(jurisdiction);
-  if (asksFtb && allFirstTimeBuyersMainHome === null) return null;
+  if (asksFtb && allFirstTimeBuyersMainHome === null) {
+    return null;
+  }
   return { jurisdiction, isFirstTimeBuyer: asksFtb ? allFirstTimeBuyersMainHome === true : false };
 };
 
@@ -99,8 +103,12 @@ export const stampDutyTaxAnswers = ({
 const solutionTax = (
   solution: PropertyPriceSolution | null,
 ): PropertyTransactionTaxResult | null => {
-  if (solution?.status === "solved") return solution.propertyTax;
-  if (solution?.status === "deposit-short") return solution.propertyTaxAtLoan;
+  if (solution?.status === "solved") {
+    return solution.propertyTax;
+  }
+  if (solution?.status === "deposit-short") {
+    return solution.propertyTaxAtLoan;
+  }
   return null;
 };
 
@@ -113,9 +121,13 @@ export const estimateStampDuty = ({
   jurisdiction,
   allFirstTimeBuyersMainHome,
 }: StampDutyInputs): PropertyTransactionTaxResult | null => {
-  if (propertyPriceGbp === null || !(propertyPriceGbp > 0)) return null;
+  if (propertyPriceGbp === null || !(propertyPriceGbp > 0)) {
+    return null;
+  }
   const answers = stampDutyTaxAnswers({ jurisdiction, allFirstTimeBuyersMainHome });
-  if (answers === null) return null;
+  if (answers === null) {
+    return null;
+  }
   return calculatePropertyTransactionTax({ propertyPriceGbp, ...answers });
 };
 
@@ -135,7 +147,9 @@ export const stampDutyFromEstimateFigures = (
 } | null => {
   const low = solutionTax(fromEstimate.low);
   const high = solutionTax(fromEstimate.high);
-  if (low === null || high === null) return null;
+  if (low === null || high === null) {
+    return null;
+  }
   return {
     low,
     high,

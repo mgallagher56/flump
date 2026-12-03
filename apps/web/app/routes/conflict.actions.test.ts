@@ -5,7 +5,7 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 
 const getAuthSession = vi.fn();
 vi.mock("~/utils/auth.server", () => ({
-  getAuthSession: (...a: unknown[]) => getAuthSession(...a),
+  getAuthSession: (...a: Array<unknown>) => getAuthSession(...a),
   authHeader: ({ accessToken }: { accessToken?: string }) => ({
     Authorization: `Bearer ${accessToken}`,
   }),
@@ -42,7 +42,7 @@ interface Case {
  * Every server action that edits a saved record (BE-16, audit M7): accounts from the accounts,
  * debt, savings and pension pages, tax records, and the profile fields the tax page saves.
  */
-const cases: Case[] = [
+const cases: Array<Case> = [
   {
     name: "accounts: update",
     action: accountsRoute.action,
@@ -112,7 +112,9 @@ const cases: Case[] = [
 
 const makeArgs = (fields: Record<string, string>): any => {
   const form = new FormData();
-  for (const [k, v] of Object.entries(fields)) form.set(k, v);
+  for (const [k, v] of Object.entries(fields)) {
+    form.set(k, v);
+  }
   return {
     request: new Request("http://localhost/app", { method: "POST", body: form }),
     params: {},
@@ -170,7 +172,9 @@ describe.each(cases)("conditional write, $name", (c) => {
   });
 
   it("reloads the route's saved data after a 412", () => {
-    if (c.shouldRevalidate === undefined) return;
+    if (c.shouldRevalidate === undefined) {
+      return;
+    }
     const shouldRevalidate = c.shouldRevalidate as (args: unknown) => boolean;
     expect(shouldRevalidate({ actionStatus: 412, defaultShouldRevalidate: false })).toBe(true);
     expect(shouldRevalidate({ actionStatus: 400, defaultShouldRevalidate: false })).toBe(false);

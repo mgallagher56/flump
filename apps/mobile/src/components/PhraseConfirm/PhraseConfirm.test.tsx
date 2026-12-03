@@ -1,9 +1,11 @@
 import { light } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet, type ViewStyle } from "react-native";
+import { StyleSheet } from "react-native";
+import type { ViewStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { PhraseConfirm, type PhraseConfirmProps, phraseMatches } from "./PhraseConfirm";
+import { PhraseConfirm, phraseMatches } from "./PhraseConfirm";
+import type { PhraseConfirmProps } from "./PhraseConfirm";
 import { phraseConfirmStates } from "./PhraseConfirm.states";
 
 const base: PhraseConfirmProps = {

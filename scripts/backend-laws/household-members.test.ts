@@ -60,6 +60,8 @@ describe("household membership law (E34 C3)", () => {
   });
 
   test("every allowed file names its reason", () => {
-    for (const reason of Object.values(ALLOWED_FILES)) expect(reason.length).toBeGreaterThan(10);
+    for (const reason of Object.values(ALLOWED_FILES)) {
+      expect(reason.length).toBeGreaterThan(10);
+    }
   });
 });

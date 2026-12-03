@@ -1,14 +1,17 @@
 import { contrast, parseColor } from "@flump/tokens/contrast";
 import { dark, durations, light } from "@flump/tokens/native";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
-import { Platform, StyleSheet, type ViewStyle } from "react-native";
+import { Platform, StyleSheet } from "react-native";
+import type { ViewStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Switch } from "./Switch";
 import { switchStates } from "./Switch.states";
 
 function withOpacity(color: string, opacity: number): string {
-  if (opacity >= 1) return color;
+  if (opacity >= 1) {
+    return color;
+  }
   const { rgb, alpha } = parseColor(color);
   return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha * opacity})`;
 }
@@ -68,16 +71,20 @@ function switchGeometry(trackStyle: ViewStyle, thumbStyle: ViewStyle) {
 interface HostNode {
   type: string;
   props?: Record<string, unknown>;
-  children: (HostNode | string)[] | null;
+  children: Array<HostNode | string> | null;
 }
 
-function layoutSnapshot(tree: HostNode | HostNode[] | null) {
+function layoutSnapshot(tree: HostNode | Array<HostNode> | null) {
   const root = Array.isArray(tree) ? tree[0] : tree;
-  if (!root) throw new Error("Expected Switch root host node");
+  if (!root) {
+    throw new Error("Expected Switch root host node");
+  }
   const children = (root.children ?? []).filter((c): c is HostNode => typeof c !== "string");
   const words = children[0];
   const control = children[1];
-  if (!words || !control) throw new Error("Expected words and control columns inside Switch row");
+  if (!words || !control) {
+    throw new Error("Expected words and control columns inside Switch row");
+  }
   const rowStyle = (StyleSheet.flatten(root.props?.style as ViewStyle) ?? {}) as ViewStyle;
   const wordsStyle = (StyleSheet.flatten(words.props?.style as ViewStyle) ?? {}) as ViewStyle;
   const controlStyle = (StyleSheet.flatten(control.props?.style as ViewStyle) ?? {}) as ViewStyle;
@@ -242,14 +249,20 @@ describe("Switch", () => {
     // focusable Switch node whatever its props said, so the switch is drawn with plain views. React
     // Native's switch renders as RCTSwitch on iOS and AndroidSwitch on Android.
     const hostTypes = new Set<string>();
-    const walk = (node: HostNode | HostNode[] | null) => {
-      if (node === null) return;
+    const walk = (node: HostNode | Array<HostNode> | null) => {
+      if (node === null) {
+        return;
+      }
       for (const n of Array.isArray(node) ? node : [node]) {
         hostTypes.add(n.type);
-        for (const child of n.children ?? []) if (typeof child !== "string") walk(child);
+        for (const child of n.children ?? []) {
+          if (typeof child !== "string") {
+            walk(child);
+          }
+        }
       }
     };
-    walk(view.toJSON() as HostNode | HostNode[] | null);
+    walk(view.toJSON() as HostNode | Array<HostNode> | null);
     expect([...hostTypes].filter((type) => /switch/i.test(type))).toEqual([]);
     const switches = screen.getAllByRole("switch", { includeHiddenElements: true });
     expect(switches).toHaveLength(1);
@@ -504,7 +517,7 @@ describe("Switch", () => {
         </ThemeProvider>,
       );
 
-      const idleLayout = layoutSnapshot(view.toJSON() as HostNode | HostNode[] | null);
+      const idleLayout = layoutSnapshot(view.toJSON() as HostNode | Array<HostNode> | null);
       expect(idleLayout.controlChildren).toHaveLength(2);
       for (const child of idleLayout.controlChildren) {
         expect(typeof child.width).toBe("number");
@@ -519,11 +532,15 @@ describe("Switch", () => {
         </ThemeProvider>,
       );
       expect(busySpinner()).toBeNull();
-      expect(layoutSnapshot(view.toJSON() as HostNode | HostNode[] | null)).toEqual(idleLayout);
+      expect(layoutSnapshot(view.toJSON() as HostNode | Array<HostNode> | null)).toEqual(
+        idleLayout,
+      );
 
       await act(async () => jest.advanceTimersByTime(durations.pendingDelay));
       expect(busySpinner()).not.toBeNull();
-      expect(layoutSnapshot(view.toJSON() as HostNode | HostNode[] | null)).toEqual(idleLayout);
+      expect(layoutSnapshot(view.toJSON() as HostNode | Array<HostNode> | null)).toEqual(
+        idleLayout,
+      );
 
       await view.rerender(
         <ThemeProvider scheme="light">
@@ -532,7 +549,9 @@ describe("Switch", () => {
       );
       await act(async () => jest.advanceTimersByTime(durations.pendingMinimum));
       expect(busySpinner()).toBeNull();
-      expect(layoutSnapshot(view.toJSON() as HostNode | HostNode[] | null)).toEqual(idleLayout);
+      expect(layoutSnapshot(view.toJSON() as HostNode | Array<HostNode> | null)).toEqual(
+        idleLayout,
+      );
     },
   );
 

@@ -11,7 +11,7 @@ export interface PayslipProps {
   /** Pay this month, before deductions. */
   gross: number;
   /** The month's deductions, in order. */
-  rows: readonly { readonly id: string; readonly label: string; readonly amount: number }[];
+  rows: ReadonlyArray<{ readonly id: string; readonly label: string; readonly amount: number }>;
   /** Take-home pay this month. */
   net: number;
 }

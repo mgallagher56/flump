@@ -26,7 +26,9 @@ describe("D30: dark mode with JavaScript off", () => {
 
   it("covers every dark semantic token", () => {
     const count = (node: unknown, key: string): number => {
-      if (typeof node !== "object" || node === null) return 0;
+      if (typeof node !== "object" || node === null) {
+        return 0;
+      }
       return Object.entries(node).reduce((n, [k, v]) => n + (k === key ? 1 : 0) + count(v, key), 0);
     };
     const out = withSystemDark(semanticTokens);

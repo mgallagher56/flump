@@ -7,7 +7,8 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { ErrorResponse } from "@flump/api-contract";
-import { type FixtureServer, startFixtureServer } from "./server";
+import { startFixtureServer } from "./server";
+import type { FixtureServer } from "./server";
 import { newSigningKey } from "./tokens";
 
 const signingKey = newSigningKey();

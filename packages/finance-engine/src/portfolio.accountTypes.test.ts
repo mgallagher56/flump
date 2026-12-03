@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
-import { categorizeAccountType, PortfolioSnapshot, type RawAccount } from "./portfolio.js";
+import { categorizeAccountType, PortfolioSnapshot } from "./portfolio.js";
+import type { RawAccount } from "./portfolio.js";
 
-const accounts: RawAccount[] = [
+const accounts: Array<RawAccount> = [
   { id: "c", name: "Current", type: "Current", balance: 2000 },
-  { id: "p", name: "Home", type: "Property", balance: 260000 },
-  { id: "m", name: "Mortgage", type: "Mortgage", balance: 180000 },
-  { id: "s", name: "Plan 2", type: "Student Loan", balance: 45000 },
+  { id: "p", name: "Home", type: "Property", balance: 260_000 },
+  { id: "m", name: "Mortgage", type: "Mortgage", balance: 180_000 },
+  { id: "s", name: "Plan 2", type: "Student Loan", balance: 45_000 },
   { id: "o", name: "Overdraft", type: "Overdraft", balance: 1500 },
 ];
 
@@ -20,16 +21,16 @@ describe("E23 account types", () => {
 
   it("counts property as an asset in net worth but not as liquid cash", () => {
     const snap = new PortfolioSnapshot(accounts);
-    expect(snap.getTotalProperty()).toBe(260000);
+    expect(snap.getTotalProperty()).toBe(260_000);
     expect(snap.getTotalLiquidCash()).toBe(2000);
-    expect(snap.getTotalAssets(DEFAULT_NET_WORTH_BASIS)).toBe(262000);
+    expect(snap.getTotalAssets(DEFAULT_NET_WORTH_BASIS)).toBe(262_000);
   });
 
   it("excludes student loans from net worth, liabilities and debt items but reports them", () => {
     const snap = new PortfolioSnapshot(accounts);
-    expect(snap.getTotalStudentLoans()).toBe(45000);
-    expect(snap.getTotalLiabilities(DEFAULT_NET_WORTH_BASIS)).toBe(181500);
-    expect(snap.getTotalNetWorth(DEFAULT_NET_WORTH_BASIS)).toBe(262000 - 181500);
+    expect(snap.getTotalStudentLoans()).toBe(45_000);
+    expect(snap.getTotalLiabilities(DEFAULT_NET_WORTH_BASIS)).toBe(181_500);
+    expect(snap.getTotalNetWorth(DEFAULT_NET_WORTH_BASIS)).toBe(262_000 - 181_500);
     expect(snap.toDebtItems().map((d) => d.id)).toEqual(["o"]);
   });
 

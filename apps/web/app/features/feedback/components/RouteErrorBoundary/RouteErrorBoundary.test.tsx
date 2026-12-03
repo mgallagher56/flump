@@ -93,7 +93,9 @@ describe("RouteErrorBoundary", () => {
     renderWithLoader(async () => {
       calls += 1;
       await new Promise((resolve) => setTimeout(resolve, 20));
-      if (calls === 1) throw data({ kind: "unavailable" }, { status: 503 });
+      if (calls === 1) {
+        throw data({ kind: "unavailable" }, { status: 503 });
+      }
       return null;
     });
     const button = await screen.findByRole("button", { name: "Try again" });
@@ -284,7 +286,7 @@ describe("route modules", () => {
 describe("routeKeyFor covers every dynamic route", () => {
   // One example path per dynamic route file in app/routes, with the subject key it must produce.
   // Adding a `$` route without a row here fails the coverage test below.
-  const DYNAMIC_ROUTES: Record<string, readonly (readonly [string, string])[]> = {
+  const DYNAMIC_ROUTES: Record<string, ReadonlyArray<readonly [string, string]>> = {
     $: [
       ["/no/such/page", "/no/such/page"],
       ["/old/links/abc12345def", "/old/links/:id"],

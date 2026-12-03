@@ -7,7 +7,7 @@ const meta: Meta<typeof PensionSummary> = {
   component: PensionSummary,
   parameters: { layout: "padded" },
   args: {
-    totalValue: 96000,
+    totalValue: 96_000,
     potsCount: 1,
     monthlyTotal: 532,
     onAddPot: fn(),

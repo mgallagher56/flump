@@ -10,9 +10,13 @@ const STORAGE_PREFIX = "flump.scene-settled.";
 const memorySettled = new Set<string>();
 
 export function isSceneSettled(key: string): boolean {
-  if (memorySettled.has(key)) return true;
+  if (memorySettled.has(key)) {
+    return true;
+  }
   const storage = optionalSessionStorage();
-  if (!storage) return false;
+  if (!storage) {
+    return false;
+  }
   try {
     return storage.getItem(STORAGE_PREFIX + key) !== null;
   } catch {
@@ -36,12 +40,16 @@ export function clearSceneSettled(): void {
   memorySettled.clear();
   if (typeof window !== "undefined" && typeof window.sessionStorage !== "undefined") {
     try {
-      const keysToRemove: string[] = [];
+      const keysToRemove: Array<string> = [];
       for (let i = 0; i < window.sessionStorage.length; i++) {
         const k = window.sessionStorage.key(i);
-        if (k?.startsWith(STORAGE_PREFIX)) keysToRemove.push(k);
+        if (k?.startsWith(STORAGE_PREFIX)) {
+          keysToRemove.push(k);
+        }
       }
-      for (const k of keysToRemove) window.sessionStorage.removeItem(k);
+      for (const k of keysToRemove) {
+        window.sessionStorage.removeItem(k);
+      }
     } catch {
       // Ignored
     }

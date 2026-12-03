@@ -20,7 +20,7 @@ const meta: Meta<typeof AccountsGroupList> = {
         id: "a2",
         name: "Marcus easy access",
         type: "Saving",
-        balance: 12400,
+        balance: 12_400,
         changePercent: 1,
         favourable: true,
       },
@@ -36,14 +36,14 @@ const meta: Meta<typeof AccountsGroupList> = {
         id: "a4",
         name: "Nationwide mortgage",
         type: "Mortgage",
-        balance: 182000,
+        balance: 182_000,
         changePercent: 0,
         favourable: true,
       },
     ],
-    totalOwn: 14850,
-    totalOwe: 182640,
-    netWorth: -167790,
+    totalOwn: 14_850,
+    totalOwe: 182_640,
+    netWorth: -167_790,
     leftOut: [],
   },
 };
@@ -64,9 +64,9 @@ export const Default: Story = {
 export const NotCountedInNetWorth: Story = {
   args: {
     leftOut: ["property", "mortgage"],
-    totalOwn: 14850,
+    totalOwn: 14_850,
     totalOwe: 640,
-    netWorth: 14210,
+    netWorth: 14_210,
     rows: [
       {
         id: "a1",
@@ -88,7 +88,7 @@ export const NotCountedInNetWorth: Story = {
         id: "a4",
         name: "Nationwide mortgage",
         type: "Mortgage",
-        balance: 182000,
+        balance: 182_000,
         changePercent: 0,
         favourable: true,
       },

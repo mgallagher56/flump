@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { AppBottomBar } from "~/components/navigation/AppBottomBar/AppBottomBar";
-import { TaxRecordDialog, type TaxRecordDraft } from "./TaxRecordDialog";
+import { TaxRecordDialog } from "./TaxRecordDialog";
+import type { TaxRecordDraft } from "./TaxRecordDialog";
 
 const draft: TaxRecordDraft = {
   name: "",

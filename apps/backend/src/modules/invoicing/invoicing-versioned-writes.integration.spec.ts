@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import { PreconditionFailedException } from "@nestjs/common";
-import { DataSource, type DataSourceOptions } from "typeorm";
+import { DataSource } from "typeorm";
+import type { DataSourceOptions } from "typeorm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { Invoice } from "../../entities/invoice.entity";
@@ -8,7 +9,8 @@ import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations, type MigrationClass } from "../../testing/discoverMigrations";
+import { discoverMigrations } from "../../testing/discoverMigrations";
+import type { MigrationClass } from "../../testing/discoverMigrations";
 import { InvoicingService } from "./invoicing.service";
 
 // Versioned invoicing writes (If-Match) against real Postgres. The web app sends the ETag on
@@ -25,7 +27,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   () => {
     let ds: DataSource;
     let service: InvoicingService;
-    let migrations: MigrationClass[] = [];
+    let migrations: Array<MigrationClass> = [];
 
     beforeAll(async () => {
       migrations = await discoverMigrations();
@@ -51,7 +53,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     afterEach(async () => {
-      if (ds?.isInitialized) await ds.destroy();
+      if (ds?.isInitialized) {
+        await ds.destroy();
+      }
     });
 
     /** A draft invoice for one 2-hour entry at £50, with the version the web app would hold. */
@@ -70,7 +74,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       return { id: created.invoice.id, version: created.updatedAt as Date, entryId: entry.id };
     };
 
-    const statusOf = async (id: string): Promise<string[]> => {
+    const statusOf = async (id: string): Promise<Array<string>> => {
       const rows: Array<{ status: string }> = await ds.query(
         "SELECT status FROM invoices WHERE id = $1",
         [id],

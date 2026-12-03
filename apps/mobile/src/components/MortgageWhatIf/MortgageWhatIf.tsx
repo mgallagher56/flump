@@ -1,10 +1,12 @@
 import {
-  type FixedRateEndFact,
-  type MortgageScenarioValues,
-  type RepaymentType,
   roundRateChange,
   selectOverpayment,
   selectRateChange,
+} from "@flump/finance-engine/mortgage";
+import type {
+  FixedRateEndFact,
+  MortgageScenarioValues,
+  RepaymentType,
 } from "@flump/finance-engine/mortgage";
 import { useMemo } from "react";
 import { View } from "react-native";

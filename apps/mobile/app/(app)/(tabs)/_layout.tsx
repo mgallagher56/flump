@@ -46,7 +46,9 @@ export default function TabsLayout() {
           onSelect={(key) => {
             const name = TABS.find((t) => t.key === key)?.routeName;
             const route = state.routes.find((r) => r.name === name);
-            if (route) navigateToTab(route.key);
+            if (route) {
+              navigateToTab(route.key);
+            }
           }}
         />
       )}

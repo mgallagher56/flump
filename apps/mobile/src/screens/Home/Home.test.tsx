@@ -1,17 +1,14 @@
 import { light } from "@flump/tokens/native";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
-import { AccessibilityInfo, Linking, StyleSheet, type TextStyle } from "react-native";
+import { AccessibilityInfo, Linking, StyleSheet } from "react-native";
+import type { TextStyle } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
-import {
-  type BudgetSeed,
-  household,
-  MONTH,
-  NOW,
-  routes,
-} from "../../features/check-in/checkInTestData";
+import { household, MONTH, NOW, routes } from "../../features/check-in/checkInTestData";
+import type { BudgetSeed } from "../../features/check-in/checkInTestData";
 import { ShellContext } from "../../navigation/shell";
 import { refreshControl } from "../../testing/refresh";
-import { Home, type HomeWebLinks } from "./Home";
+import { Home } from "./Home";
+import type { HomeWebLinks } from "./Home";
 
 /** The website's pages (placeholder addresses). */
 const LINKS: HomeWebLinks = {
@@ -26,10 +23,10 @@ const RISING = [
   {
     name: "Easy access savings",
     type: "Saving",
-    balance: 50000,
-    sep: 49000,
-    oct: 49880,
-    nov: 50000,
+    balance: 50_000,
+    sep: 49_000,
+    oct: 49_880,
+    nov: 50_000,
   },
 ] as const;
 
@@ -129,7 +126,7 @@ describe("Home", () => {
       fakeApi(
         routes(
           household([
-            { name: "Mortgage", type: "Mortgage", balance: -185000, oct: -184500, sep: -185400 },
+            { name: "Mortgage", type: "Mortgage", balance: -185_000, oct: -184_500, sep: -185_400 },
             { name: "Current account", type: "Current", balance: 1204, oct: 1204 },
           ]),
         ),
@@ -167,7 +164,7 @@ describe("Home", () => {
         routes(
           household([
             { name: "Current account", type: "Current", balance: 3000, oct: 2800 },
-            { name: "Student loan", type: "Student Loan", balance: -38500, oct: -38620 },
+            { name: "Student loan", type: "Student Loan", balance: -38_500, oct: -38_620 },
           ]),
         ),
       ),
@@ -183,8 +180,8 @@ describe("Home", () => {
 
   it("property not counted: the home and its mortgage are left out, figure and change alike", async () => {
     const h = household([
-      { name: "Home", type: "Property", balance: 310000, oct: 309500 },
-      { name: "Mortgage", type: "Mortgage", balance: -186000, oct: -186550 },
+      { name: "Home", type: "Property", balance: 310_000, oct: 309_500 },
+      { name: "Mortgage", type: "Mortgage", balance: -186_000, oct: -186_550 },
       { name: "Current account", type: "Current", balance: 3400, oct: 3360 },
     ]);
     await home(
@@ -205,7 +202,7 @@ describe("Home", () => {
       fakeApi(
         routes(
           household([
-            { name: "Home (your estimate)", type: "Property", balance: 250000 },
+            { name: "Home (your estimate)", type: "Property", balance: 250_000 },
             { name: "Current account", type: "Current", balance: 1000 },
           ]),
         ),
@@ -217,7 +214,7 @@ describe("Home", () => {
 
   it("a home estimate that is not counted leaves the plain label", async () => {
     const h = household([
-      { name: "Home (your estimate)", type: "Property", balance: 250000 },
+      { name: "Home (your estimate)", type: "Property", balance: 250_000 },
       { name: "Current account", type: "Current", balance: 1000 },
     ]);
     await home(
@@ -502,7 +499,7 @@ const RENTER = [
   { name: "Easy access savings", type: "Saving", balance: 3200, oct: 3050 },
   { name: "Workplace pension", type: "Pension", balance: 9000, oct: 8740 },
   { name: "Credit card", type: "Credit Card", balance: -1800, oct: -1835 },
-  { name: "Student loan", type: "Student Loan", balance: -38500, oct: -38380 },
+  { name: "Student loan", type: "Student Loan", balance: -38_500, oct: -38_380 },
 ] as const;
 const NO_DEBT = RENTER.slice(0, 3);
 
@@ -513,7 +510,7 @@ const SALARY: BudgetSeed = {
   amount: 2085,
   isIncome: true,
 };
-const SPENDING: readonly BudgetSeed[] = [
+const SPENDING: ReadonlyArray<BudgetSeed> = [
   { name: "Rent", category: "housing", amount: 950, isEssential: true },
   { name: "Council tax", category: "bills", amount: 115, isEssential: true },
   { name: "Energy", category: "bills", amount: 80, isEssential: true },
@@ -532,7 +529,7 @@ const LINKED_BUDGET = [{ ...SALARY, linkKind: "take_home" } as BudgetSeed, ...SP
 /** personas.ts's renter profile facts: what a linked take-home line is worked out from. */
 const RENTER_FACTS = {
   employmentType: "employed",
-  annualSalary: 32000,
+  annualSalary: 32_000,
   taxRegion: "ENGLAND",
   studentLoanPlans: ["PLAN_2"],
   pensionPercent: 5,
@@ -547,14 +544,20 @@ const JUNE_2028 = () => new Date("2028-06-01T12:00:00Z");
 const LEFT_OVER_EXPLAINED = "Left over each month, £125, From your budget";
 
 /** The given test ids in the order they are drawn, top to bottom. */
-function testIdOrder(ids: readonly string[]): string[] {
-  const found: string[] = [];
+function testIdOrder(ids: ReadonlyArray<string>): Array<string> {
+  const found: Array<string> = [];
   const walk = (node: unknown) => {
-    if (!node || typeof node !== "object") return;
-    if (Array.isArray(node)) return node.forEach(walk);
+    if (!node || typeof node !== "object") {
+      return;
+    }
+    if (Array.isArray(node)) {
+      return node.forEach(walk);
+    }
     const { props, children } = node as { props?: { testID?: string }; children?: unknown };
     const id = props?.testID;
-    if (id && ids.includes(id) && !found.includes(id)) found.push(id);
+    if (id && ids.includes(id) && !found.includes(id)) {
+      found.push(id);
+    }
     walk(children);
   };
   walk(screen.toJSON());

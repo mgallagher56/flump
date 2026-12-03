@@ -1,15 +1,9 @@
-import {
-  Children,
-  type FC,
-  Fragment,
-  isValidElement,
-  type ReactElement,
-  type ReactNode,
-  useEffect,
-  useId,
-} from "react";
-import { cx, type RecipeVariantProps } from "../../../styled-system/css";
-import { isKpiCardUnset, KpiCard, type KpiCardProps } from "../../primitives/KpiCard/KpiCard";
+import { Children, Fragment, isValidElement, useEffect, useId } from "react";
+import type { FC, ReactElement, ReactNode } from "react";
+import { cx } from "../../../styled-system/css";
+import type { RecipeVariantProps } from "../../../styled-system/css";
+import { isKpiCardUnset, KpiCard } from "../../primitives/KpiCard/KpiCard";
+import type { KpiCardProps } from "../../primitives/KpiCard/KpiCard";
 import { EmptyState } from "../EmptyState/EmptyState";
 import { kpiStripGrid } from "./KpiStrip.styles";
 
@@ -53,16 +47,22 @@ export type KpiStripProps = KpiStripBaseProps &
   ({ children: ReactNode; items?: never } | { items: KpiStripItems; children?: never });
 
 const isUnsetChild = (child: ReactNode): boolean => {
-  if (!isValidElement<Partial<KpiCardProps>>(child)) return false;
+  if (!isValidElement<Partial<KpiCardProps>>(child)) {
+    return false;
+  }
   const { props } = child;
-  if (typeof props.unset === "boolean") return props.unset;
+  if (typeof props.unset === "boolean") {
+    return props.unset;
+  }
   return child.type === KpiCard ? isKpiCardUnset(props) : false;
 };
 
 /** The strip's card elements, with Fragments (at any depth) flattened into their children. */
-const flattenCards = (content: ReactNode): ReactElement[] =>
+const flattenCards = (content: ReactNode): Array<ReactElement> =>
   Children.toArray(content).flatMap((child) => {
-    if (!isValidElement<{ children?: ReactNode }>(child)) return [];
+    if (!isValidElement<{ children?: ReactNode }>(child)) {
+      return [];
+    }
     return child.type === Fragment ? flattenCards(child.props.children) : [child];
   });
 

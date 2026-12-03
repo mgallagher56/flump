@@ -31,7 +31,7 @@ export interface BudgetEntryFormProps {
   mode: "add" | "edit";
   initial: EntryValues;
   /** The existing categories an entry may sit in, in the editor's order. */
-  categories: readonly string[];
+  categories: ReadonlyArray<string>;
   /** A save or delete is running: the buttons say so and ignore presses. */
   saving?: boolean;
   /** What went wrong with the last save or delete, in web's words. */
@@ -107,7 +107,9 @@ export function BudgetEntryForm({
   const options = categories.map((c) => ({ value: c, label: categoryLabel(c) }));
 
   const submit = () => {
-    if (offline) return;
+    if (offline) {
+      return;
+    }
     onTry?.();
     setTried(true);
     const name = values.name.trim();

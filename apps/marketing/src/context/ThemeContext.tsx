@@ -1,5 +1,7 @@
-import { type ThemePreferenceState, useThemePreference } from "@repo/ui";
-import { createContext, type FC, type ReactNode, useContext } from "react";
+import { useThemePreference } from "@repo/ui";
+import type { ThemePreferenceState } from "@repo/ui";
+import { createContext, useContext } from "react";
+import type { FC, ReactNode } from "react";
 
 export type ThemeContextValue = ThemePreferenceState;
 

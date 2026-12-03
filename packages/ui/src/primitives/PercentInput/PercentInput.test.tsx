@@ -75,7 +75,7 @@ describe("per-field characters", () => {
 
 describe("formatEnGbNumber", () => {
   it.each([
-    [1234567.891, 2, "1,234,567.89"],
+    [1_234_567.891, 2, "1,234,567.89"],
     [4.5, 2, "4.5"],
     [4, 2, "4"],
     [4.567, 1, "4.6"],
@@ -171,7 +171,7 @@ describe("PercentInput", () => {
 
 describe("PercentInput with no callbacks supplied", () => {
   it("handles typing and blur without an error", () => {
-    const errors: unknown[] = [];
+    const errors: Array<unknown> = [];
     const onError = (event: ErrorEvent) => {
       errors.push(event.error);
       event.preventDefault();

@@ -9,7 +9,7 @@ const meta: Meta<typeof OverpayVsSaveCompare> = {
     layout: "padded",
   },
   args: {
-    loanAmount: 250000,
+    loanAmount: 250_000,
     interestRate: 5,
     remainingTerm: 25,
     overpayment: 300,

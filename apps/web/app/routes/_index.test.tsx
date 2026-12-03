@@ -137,7 +137,7 @@ describe("_index route", () => {
   });
 
   it("marks the budget step from saved rows or the finished wizard, never the stored default flag", async () => {
-    const run = async (budgetEntries: unknown[], steps: string[] = []) => {
+    const run = async (budgetEntries: Array<unknown>, steps: Array<string> = []) => {
       mockWorkspace({
         user: { id: "u1", email: "real@example.com" },
         accounts: [],
@@ -164,7 +164,7 @@ describe("_index route", () => {
       accounts: [],
       accountDetails: [],
       budgetEntries: [],
-      taxRecords: [{ type: "income", amount: 100000, date: "2019-05-01", frequency: "annual" }],
+      taxRecords: [{ type: "income", amount: 100_000, date: "2019-05-01", frequency: "annual" }],
       userProfile: { onboardingCompleted: true },
     } as any);
     const request = new Request("http://localhost/");
@@ -193,12 +193,12 @@ describe("_index route", () => {
       accountDetails: [],
       budgetEntries: [],
       taxRecords: [
-        record("r1", "income", "rental_income", 12000),
+        record("r1", "income", "rental_income", 12_000),
         record("r2", "expense", "repairs_maintenance", 2000),
       ],
       userProfile: {
         onboardingCompleted: true,
-        annualSalary: 30000,
+        annualSalary: 30_000,
         employmentType: "employed",
         taxRegion: "SCOTLAND",
       },
@@ -222,25 +222,25 @@ describe("_index route", () => {
     mockWorkspace({
       user: { id: "u1", email: "real@example.com" },
       accounts: [
-        { id: "c", name: "Cash", type: "Saving", balance: 21000 },
-        { id: "p", name: "Pension", type: "Pension", balance: 96000 },
-        { id: "m", name: "Mortgage", type: "Mortgage", balance: 186000 },
-        { id: "h", name: "Home (your estimate)", type: "Property", balance: 310000 },
+        { id: "c", name: "Cash", type: "Saving", balance: 21_000 },
+        { id: "p", name: "Pension", type: "Pension", balance: 96_000 },
+        { id: "m", name: "Mortgage", type: "Mortgage", balance: 186_000 },
+        { id: "h", name: "Home (your estimate)", type: "Property", balance: 310_000 },
       ],
       accountDetails: [],
       budgetEntries: [],
       taxRecords: [],
       // A profile homeValue (never stored by the backend) is not added on top.
-      userProfile: { onboardingCompleted: true, housingStatus: "mortgage", homeValue: 500000 },
+      userProfile: { onboardingCompleted: true, housingStatus: "mortgage", homeValue: 500_000 },
     } as any);
     const data = (await loader({
       request: new Request("http://localhost/"),
       params: {},
       context: {},
     } as any)) as any;
-    expect(data.accountsData.netWorth).toBe(241000);
-    expect(data.accountsData.totalAssets).toBe(427000);
-    expect(data.accountsData.homeEstimate).toBe(310000);
+    expect(data.accountsData.netWorth).toBe(241_000);
+    expect(data.accountsData.totalAssets).toBe(427_000);
+    expect(data.accountsData.homeEstimate).toBe(310_000);
   });
 
   it("passes the latest earlier recorded month for the hero delta, and nothing else", async () => {
@@ -370,7 +370,7 @@ describe("_index route", () => {
   it("signed-in loader returns debtData null when the only liability is a mortgage", async () => {
     mockWorkspace(
       signedInSnapshot({
-        accounts: [{ id: "m", name: "Home", type: "Mortgage", balance: -200000 }],
+        accounts: [{ id: "m", name: "Home", type: "Mortgage", balance: -200_000 }],
       }) as any,
     );
     const request = new Request("http://localhost/");
@@ -434,7 +434,7 @@ describe("_index route", () => {
       const data = await loadSignedIn({
         userProfile: {
           onboardingCompleted: true,
-          annualSalary: 60000,
+          annualSalary: 60_000,
           employmentType,
           pensionPercent: 5,
           isSalarySacrifice: true,
@@ -447,7 +447,7 @@ describe("_index route", () => {
 
   it("names the missing pension details when salary and employment type are known", async () => {
     const data = await loadSignedIn({
-      userProfile: { onboardingCompleted: true, annualSalary: 60000, employmentType: "employed" },
+      userProfile: { onboardingCompleted: true, annualSalary: 60_000, employmentType: "employed" },
     });
     expect(data.forecastData.estimatedTakeHome).toBeNull();
     expect(data.forecastData.takeHomeMissing).toBe(
@@ -469,7 +469,7 @@ describe("_index route", () => {
 
   it("lists every missing take-home input at once", async () => {
     const data = await loadSignedIn({
-      userProfile: { onboardingCompleted: true, annualSalary: 60000 },
+      userProfile: { onboardingCompleted: true, annualSalary: 60_000 },
     });
     expect(data.forecastData.takeHomeMissing).toBe(
       "Add employment type, pension percentage and salary sacrifice status",
@@ -480,7 +480,7 @@ describe("_index route", () => {
     const data = await loadSignedIn({
       userProfile: {
         onboardingCompleted: true,
-        annualSalary: 60000,
+        annualSalary: 60_000,
         employmentType: "",
         pensionPercent: "",
       },
@@ -496,15 +496,15 @@ describe("_index route", () => {
     const startYear = Number(currentYear.slice(0, 4));
     const data = await loadSignedIn({
       taxRecords: [
-        { type: "income", amount: 20000, date: `${startYear}-06-01`, frequency: "one-off" },
+        { type: "income", amount: 20_000, date: `${startYear}-06-01`, frequency: "one-off" },
         { type: "expense", amount: 5000, date: `${startYear}-07-01`, frequency: "one-off" },
-        { type: "income", amount: 90000, date: "2019-05-01", frequency: "annual" },
-        { type: "income", amount: 11000, date: `${startYear - 1}-06-01`, frequency: "one-off" },
+        { type: "income", amount: 90_000, date: "2019-05-01", frequency: "annual" },
+        { type: "income", amount: 11_000, date: `${startYear - 1}-06-01`, frequency: "one-off" },
       ],
     });
-    expect(data.taxData.totalIncome).toBe(20000);
+    expect(data.taxData.totalIncome).toBe(20_000);
     expect(data.taxData.totalExpenses).toBe(5000);
-    expect(data.taxData.netProfit).toBe(15000);
+    expect(data.taxData.netProfit).toBe(15_000);
     expect(data.taxData.recordsCount).toBe(2);
   });
 
@@ -512,7 +512,7 @@ describe("_index route", () => {
     const data = await loadSignedIn({
       userProfile: {
         onboardingCompleted: true,
-        annualSalary: 60000,
+        annualSalary: 60_000,
         employmentType: "employed",
         pensionPercent: 5,
         isSalarySacrifice: true,
@@ -531,7 +531,7 @@ describe("_index route", () => {
 
   it("mortgage rate comes from the account, term is null", async () => {
     const data = await loadSignedIn({
-      accounts: [{ id: "m", name: "Home", type: "Mortgage", balance: -200000, interestRate: 3.9 }],
+      accounts: [{ id: "m", name: "Home", type: "Mortgage", balance: -200_000, interestRate: 3.9 }],
     });
     expect(data.mortgageData.interestRate).toBe(3.9);
     expect(data.mortgageData.remainingTermYears).toBeNull();
@@ -540,7 +540,7 @@ describe("_index route", () => {
   it("mortgage rate comes only from the account; the term is never stored", async () => {
     const data = await loadSignedIn({
       userProfile: { onboardingCompleted: true },
-      accounts: [{ id: "m", name: "Home", type: "Mortgage", balance: -200000 }],
+      accounts: [{ id: "m", name: "Home", type: "Mortgage", balance: -200_000 }],
     });
     expect(data.mortgageData.interestRate).toBeNull();
     expect(data.mortgageData.remainingTermYears).toBeNull();
@@ -554,10 +554,10 @@ describe("_index route", () => {
           name: "Flat 2",
           type: "Mortgage",
           accountSubtype: "btl_mortgage",
-          balance: -150000,
+          balance: -150_000,
           interestRate: 5.9,
         },
-        { id: "m", name: "Nationwide", type: "Mortgage", balance: -200000, interestRate: 3.9 },
+        { id: "m", name: "Nationwide", type: "Mortgage", balance: -200_000, interestRate: 3.9 },
       ],
     });
     expect(data.mortgageData.interestRate).toBe(3.9);
@@ -611,7 +611,7 @@ describe("_index route", () => {
 
   it("mortgage rate is null when the account has none", async () => {
     const data = await loadSignedIn({
-      accounts: [{ id: "m", name: "Home", type: "Mortgage", balance: -200000 }],
+      accounts: [{ id: "m", name: "Home", type: "Mortgage", balance: -200_000 }],
     });
     expect(data.mortgageData.interestRate).toBeNull();
   });
@@ -623,7 +623,7 @@ describe("_index route", () => {
 
   it("take-home is null when salary is known but pension percent is unknown", async () => {
     const data = await loadSignedIn({
-      userProfile: { onboardingCompleted: true, annualSalary: 50000, isSalarySacrifice: true },
+      userProfile: { onboardingCompleted: true, annualSalary: 50_000, isSalarySacrifice: true },
     });
     expect(data.forecastData.estimatedTakeHome).toBeNull();
     expect(data.pensionData.monthlyContributionEst).toBeNull();
@@ -631,7 +631,7 @@ describe("_index route", () => {
 
   it("take-home is null when salary-sacrifice status is unknown", async () => {
     const data = await loadSignedIn({
-      userProfile: { onboardingCompleted: true, annualSalary: 50000, pensionPercent: 5 },
+      userProfile: { onboardingCompleted: true, annualSalary: 50_000, pensionPercent: 5 },
     });
     expect(data.forecastData.estimatedTakeHome).toBeNull();
     expect(data.pensionData.isSalarySacrifice).toBeNull();
@@ -641,7 +641,7 @@ describe("_index route", () => {
     const data = await loadSignedIn({
       userProfile: {
         onboardingCompleted: true,
-        annualSalary: 60000,
+        annualSalary: 60_000,
         employmentType: "employed",
         pensionPercent: 5,
         isSalarySacrifice: true,
@@ -656,7 +656,7 @@ describe("_index route", () => {
     const data = await loadSignedIn({
       userProfile: {
         onboardingCompleted: true,
-        annualSalary: 60000,
+        annualSalary: 60_000,
         employmentType: "employed",
         pensionPercent: 0,
         isSalarySacrifice: false,
@@ -677,13 +677,13 @@ describe("_index route", () => {
           id: "joint",
           name: "Joint saver",
           type: "Saving",
-          balance: 10000,
+          balance: 10_000,
           ownership: "joint",
           sharePercent: 50,
         },
       ],
     });
-    expect(data.savingsData.totalSavingsBalance).toBe(13000);
+    expect(data.savingsData.totalSavingsBalance).toBe(13_000);
     expect(data.savingsData.accountsCount).toBe(2);
   });
 

@@ -76,7 +76,7 @@ export interface UkTaxVector {
   source: string;
   /** Archived capture of the source page, where the live page lacks the year. */
   archiveUrl?: string;
-  additionalSources?: readonly string[];
+  additionalSources?: ReadonlyArray<string>;
   /** Band-by-band hand arithmetic. */
   derivation: string;
   confidence: "high" | "medium";
@@ -112,7 +112,7 @@ interface UkTaxVectorFailure {
 
 export interface UkTaxVectorRunResult {
   checked: number;
-  failures: UkTaxVectorFailure[];
+  failures: Array<UkTaxVectorFailure>;
 }
 
 /** Half a penny: engine results are rounded to pence at public boundaries. */
@@ -120,8 +120,8 @@ const UK_TAX_VECTOR_TOLERANCE = 0.005;
 
 export function selectUkTaxVectors(
   filter: UkTaxVectorFilter = {},
-  vectors: readonly UkTaxVector[] = UK_TAX_VECTORS,
-): UkTaxVector[] {
+  vectors: ReadonlyArray<UkTaxVector> = UK_TAX_VECTORS,
+): Array<UkTaxVector> {
   return vectors.filter(
     (v) =>
       (filter.taxYear === undefined || v.taxYear === filter.taxYear) &&
@@ -137,11 +137,11 @@ export function selectUkTaxVectors(
  * kinds/years their fix covers.
  */
 export function runUkTaxVectors(
-  vectors: readonly UkTaxVector[],
+  vectors: ReadonlyArray<UkTaxVector>,
   evaluate: (vector: UkTaxVector) => number,
   tolerance: number = UK_TAX_VECTOR_TOLERANCE,
 ): UkTaxVectorRunResult {
-  const failures: UkTaxVectorFailure[] = [];
+  const failures: Array<UkTaxVectorFailure> = [];
   for (const vector of vectors) {
     const actual = evaluate(vector);
     if (!(Math.abs(actual - vector.expected) <= tolerance)) {
@@ -151,14 +151,14 @@ export function runUkTaxVectors(
   return { checked: vectors.length, failures };
 }
 
-export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
+export const UK_TAX_VECTORS: ReadonlyArray<UkTaxVector> = [
   {
     id: "ewni.incomeTax.2020-21.30000",
     taxYear: "2020/21",
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 30000,
+      grossIncome: 30_000,
     },
     expected: 3500,
     source: "https://www.gov.uk/income-tax-rates",
@@ -178,9 +178,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 60000,
+      grossIncome: 60_000,
     },
-    expected: 11500,
+    expected: 11_500,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20200901000000mp_/https://www.gov.uk/income-tax-rates",
@@ -198,9 +198,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 100000,
+      grossIncome: 100_000,
     },
-    expected: 27500,
+    expected: 27_500,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20200901000000mp_/https://www.gov.uk/income-tax-rates",
@@ -218,9 +218,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
     },
-    expected: 33500,
+    expected: 33_500,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20200901000000mp_/https://www.gov.uk/income-tax-rates",
@@ -239,9 +239,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 125140,
+      grossIncome: 125_140,
     },
-    expected: 42556,
+    expected: 42_556,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20200901000000mp_/https://www.gov.uk/income-tax-rates",
@@ -259,9 +259,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 150000,
+      grossIncome: 150_000,
     },
-    expected: 52500,
+    expected: 52_500,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20200901000000mp_/https://www.gov.uk/income-tax-rates",
@@ -279,9 +279,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 160000,
+      grossIncome: 160_000,
     },
-    expected: 57000,
+    expected: 57_000,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20200901000000mp_/https://www.gov.uk/income-tax-rates",
@@ -299,10 +299,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "giftAid",
     input: {
-      grossIncome: 60000,
+      grossIncome: 60_000,
       giftAidNet: 1000,
     },
-    expected: 11250,
+    expected: 11_250,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20200901000000mp_/https://www.gov.uk/income-tax-rates",
@@ -324,10 +324,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "giftAid",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
       giftAidNet: 1000,
     },
-    expected: 33000,
+    expected: 33_000,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20200901000000mp_/https://www.gov.uk/income-tax-rates",
@@ -350,7 +350,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 30000,
+      grossIncome: 30_000,
     },
     expected: 3486,
     source: "https://www.gov.uk/income-tax-rates",
@@ -370,9 +370,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 60000,
+      grossIncome: 60_000,
     },
-    expected: 11432,
+    expected: 11_432,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20211001000000mp_/https://www.gov.uk/income-tax-rates",
@@ -390,9 +390,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 100000,
+      grossIncome: 100_000,
     },
-    expected: 27432,
+    expected: 27_432,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20211001000000mp_/https://www.gov.uk/income-tax-rates",
@@ -410,9 +410,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
     },
-    expected: 33432,
+    expected: 33_432,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20211001000000mp_/https://www.gov.uk/income-tax-rates",
@@ -431,9 +431,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 125140,
+      grossIncome: 125_140,
     },
-    expected: 42516,
+    expected: 42_516,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20211001000000mp_/https://www.gov.uk/income-tax-rates",
@@ -451,9 +451,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 150000,
+      grossIncome: 150_000,
     },
-    expected: 52460,
+    expected: 52_460,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20211001000000mp_/https://www.gov.uk/income-tax-rates",
@@ -471,9 +471,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 160000,
+      grossIncome: 160_000,
     },
-    expected: 56960,
+    expected: 56_960,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20211001000000mp_/https://www.gov.uk/income-tax-rates",
@@ -491,10 +491,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "giftAid",
     input: {
-      grossIncome: 60000,
+      grossIncome: 60_000,
       giftAidNet: 1000,
     },
-    expected: 11182,
+    expected: 11_182,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20211001000000mp_/https://www.gov.uk/income-tax-rates",
@@ -516,10 +516,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "giftAid",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
       giftAidNet: 1000,
     },
-    expected: 32932,
+    expected: 32_932,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20211001000000mp_/https://www.gov.uk/income-tax-rates",
@@ -542,7 +542,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 30000,
+      grossIncome: 30_000,
     },
     expected: 3486,
     source: "https://www.gov.uk/income-tax-rates",
@@ -562,9 +562,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 60000,
+      grossIncome: 60_000,
     },
-    expected: 11432,
+    expected: 11_432,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20220801195953mp_/https://www.gov.uk/income-tax-rates",
@@ -582,9 +582,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 100000,
+      grossIncome: 100_000,
     },
-    expected: 27432,
+    expected: 27_432,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20220801195953mp_/https://www.gov.uk/income-tax-rates",
@@ -602,9 +602,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
     },
-    expected: 33432,
+    expected: 33_432,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20220801195953mp_/https://www.gov.uk/income-tax-rates",
@@ -623,9 +623,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 125140,
+      grossIncome: 125_140,
     },
-    expected: 42516,
+    expected: 42_516,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20220801195953mp_/https://www.gov.uk/income-tax-rates",
@@ -643,9 +643,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 150000,
+      grossIncome: 150_000,
     },
-    expected: 52460,
+    expected: 52_460,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20220801195953mp_/https://www.gov.uk/income-tax-rates",
@@ -663,9 +663,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 160000,
+      grossIncome: 160_000,
     },
-    expected: 56960,
+    expected: 56_960,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20220801195953mp_/https://www.gov.uk/income-tax-rates",
@@ -683,10 +683,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "giftAid",
     input: {
-      grossIncome: 60000,
+      grossIncome: 60_000,
       giftAidNet: 1000,
     },
-    expected: 11182,
+    expected: 11_182,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20220801195953mp_/https://www.gov.uk/income-tax-rates",
@@ -708,10 +708,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "giftAid",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
       giftAidNet: 1000,
     },
-    expected: 32932,
+    expected: 32_932,
     source: "https://www.gov.uk/income-tax-rates",
     archiveUrl:
       "https://webarchive.nationalarchives.gov.uk/ukgwa/20220801195953mp_/https://www.gov.uk/income-tax-rates",
@@ -734,7 +734,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 30000,
+      grossIncome: 30_000,
     },
     expected: 3486,
     source:
@@ -753,9 +753,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 60000,
+      grossIncome: 60_000,
     },
-    expected: 11432,
+    expected: 11_432,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     derivation:
@@ -772,9 +772,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 100000,
+      grossIncome: 100_000,
     },
-    expected: 27432,
+    expected: 27_432,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     derivation:
@@ -791,9 +791,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
     },
-    expected: 33432,
+    expected: 33_432,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     derivation:
@@ -810,9 +810,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 125140,
+      grossIncome: 125_140,
     },
-    expected: 42516,
+    expected: 42_516,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     derivation:
@@ -829,9 +829,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 150000,
+      grossIncome: 150_000,
     },
-    expected: 53703,
+    expected: 53_703,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     derivation:
@@ -848,10 +848,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "giftAid",
     input: {
-      grossIncome: 60000,
+      grossIncome: 60_000,
       giftAidNet: 1000,
     },
-    expected: 11182,
+    expected: 11_182,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     additionalSources: [
@@ -872,10 +872,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "giftAid",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
       giftAidNet: 1000,
     },
-    expected: 32932,
+    expected: 32_932,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     additionalSources: [
@@ -896,7 +896,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 30000,
+      grossIncome: 30_000,
     },
     expected: 3486,
     source:
@@ -915,9 +915,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 60000,
+      grossIncome: 60_000,
     },
-    expected: 11432,
+    expected: 11_432,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     derivation:
@@ -934,9 +934,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 100000,
+      grossIncome: 100_000,
     },
-    expected: 27432,
+    expected: 27_432,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     derivation:
@@ -953,9 +953,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
     },
-    expected: 33432,
+    expected: 33_432,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     derivation:
@@ -972,9 +972,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 125140,
+      grossIncome: 125_140,
     },
-    expected: 42516,
+    expected: 42_516,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     derivation:
@@ -991,9 +991,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 150000,
+      grossIncome: 150_000,
     },
-    expected: 53703,
+    expected: 53_703,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     derivation:
@@ -1010,10 +1010,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "giftAid",
     input: {
-      grossIncome: 60000,
+      grossIncome: 60_000,
       giftAidNet: 1000,
     },
-    expected: 11182,
+    expected: 11_182,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     additionalSources: [
@@ -1034,10 +1034,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "giftAid",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
       giftAidNet: 1000,
     },
-    expected: 32932,
+    expected: 32_932,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     additionalSources: [
@@ -1058,7 +1058,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 30000,
+      grossIncome: 30_000,
     },
     expected: 3486,
     source:
@@ -1077,9 +1077,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 60000,
+      grossIncome: 60_000,
     },
-    expected: 11432,
+    expected: 11_432,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     derivation:
@@ -1096,9 +1096,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 100000,
+      grossIncome: 100_000,
     },
-    expected: 27432,
+    expected: 27_432,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     derivation:
@@ -1115,9 +1115,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
     },
-    expected: 33432,
+    expected: 33_432,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     derivation:
@@ -1134,9 +1134,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 125140,
+      grossIncome: 125_140,
     },
-    expected: 42516,
+    expected: 42_516,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     derivation:
@@ -1153,9 +1153,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 150000,
+      grossIncome: 150_000,
     },
-    expected: 53703,
+    expected: 53_703,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     derivation:
@@ -1172,10 +1172,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "giftAid",
     input: {
-      grossIncome: 60000,
+      grossIncome: 60_000,
       giftAidNet: 1000,
     },
-    expected: 11182,
+    expected: 11_182,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     additionalSources: [
@@ -1196,10 +1196,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "giftAid",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
       giftAidNet: 1000,
     },
-    expected: 32932,
+    expected: 32_932,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     additionalSources: [
@@ -1220,7 +1220,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 30000,
+      grossIncome: 30_000,
     },
     expected: 3486,
     source:
@@ -1239,9 +1239,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 60000,
+      grossIncome: 60_000,
     },
-    expected: 11432,
+    expected: 11_432,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     derivation:
@@ -1258,9 +1258,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 100000,
+      grossIncome: 100_000,
     },
-    expected: 27432,
+    expected: 27_432,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     derivation:
@@ -1277,9 +1277,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
     },
-    expected: 33432,
+    expected: 33_432,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     derivation:
@@ -1296,9 +1296,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 125140,
+      grossIncome: 125_140,
     },
-    expected: 42516,
+    expected: 42_516,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     derivation:
@@ -1315,9 +1315,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 150000,
+      grossIncome: 150_000,
     },
-    expected: 53703,
+    expected: 53_703,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     derivation:
@@ -1334,10 +1334,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "giftAid",
     input: {
-      grossIncome: 60000,
+      grossIncome: 60_000,
       giftAidNet: 1000,
     },
-    expected: 11182,
+    expected: 11_182,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     additionalSources: [
@@ -1358,10 +1358,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "giftAid",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
       giftAidNet: 1000,
     },
-    expected: 32932,
+    expected: 32_932,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     additionalSources: [
@@ -1382,7 +1382,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 30000,
+      grossIncome: 30_000,
     },
     expected: 3527.57,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2020-to-2021",
@@ -1400,7 +1400,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 50000,
+      grossIncome: 50_000,
     },
     expected: 9041.57,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2020-to-2021",
@@ -1418,9 +1418,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 100000,
+      grossIncome: 100_000,
     },
-    expected: 29541.57,
+    expected: 29_541.57,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2020-to-2021",
     derivation:
       "Gross income 100000. PA 12500. Taxable 100000 - 12500 = 87500. Bands (taxable income above PA, upper bounds 2085/12658/30930/150000): 2085 x 19% = 396.15; 10573 x 20% = 2114.6; 18272 x 21% = 3837.12; 56570 x 41% = 23193.7; top 0 x 46% = 0. Total 29541.57.",
@@ -1436,9 +1436,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
     },
-    expected: 35691.57,
+    expected: 35_691.57,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2020-to-2021",
     additionalSources: ["https://www.legislation.gov.uk/ukpga/2007/3/section/35/2020-04-06"],
     derivation:
@@ -1455,9 +1455,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 150000,
+      grossIncome: 150_000,
     },
-    expected: 55166.57,
+    expected: 55_166.57,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2020-to-2021",
     additionalSources: ["https://www.legislation.gov.uk/ukpga/2007/3/section/35/2020-04-06"],
     derivation:
@@ -1474,7 +1474,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 30000,
+      grossIncome: 30_000,
     },
     expected: 3512.07,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2021-to-2022",
@@ -1492,7 +1492,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 50000,
+      grossIncome: 50_000,
     },
     expected: 8979.67,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2021-to-2022",
@@ -1510,9 +1510,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 100000,
+      grossIncome: 100_000,
     },
-    expected: 29479.67,
+    expected: 29_479.67,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2021-to-2022",
     derivation:
       "Gross income 100000. PA 12570. Taxable 100000 - 12570 = 87430. Bands (taxable income above PA, upper bounds 2097/12726/31092/150000): 2097 x 19% = 398.43; 10629 x 20% = 2125.8; 18366 x 21% = 3856.86; 56338 x 41% = 23098.58; top 0 x 46% = 0. Total 29479.67.",
@@ -1528,9 +1528,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
     },
-    expected: 35629.67,
+    expected: 35_629.67,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2021-to-2022",
     additionalSources: ["https://www.legislation.gov.uk/ukpga/2007/3/section/35/2021-04-06"],
     derivation:
@@ -1547,9 +1547,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 150000,
+      grossIncome: 150_000,
     },
-    expected: 55133.37,
+    expected: 55_133.37,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2021-to-2022",
     additionalSources: ["https://www.legislation.gov.uk/ukpga/2007/3/section/35/2021-04-06"],
     derivation:
@@ -1566,7 +1566,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 30000,
+      grossIncome: 30_000,
     },
     expected: 3507.5,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2022-to-2023",
@@ -1584,7 +1584,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 50000,
+      grossIncome: 50_000,
     },
     expected: 8975.1,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2022-to-2023",
@@ -1602,9 +1602,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 100000,
+      grossIncome: 100_000,
     },
-    expected: 29475.1,
+    expected: 29_475.1,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2022-to-2023",
     derivation:
       "Gross income 100000. PA 12570. Taxable 100000 - 12570 = 87430. Bands (taxable income above PA, upper bounds 2162/13118/31092/150000): 2162 x 19% = 410.78; 10956 x 20% = 2191.2; 17974 x 21% = 3774.54; 56338 x 41% = 23098.58; top 0 x 46% = 0. Total 29475.1.",
@@ -1620,9 +1620,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
     },
-    expected: 35625.1,
+    expected: 35_625.1,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2022-to-2023",
     additionalSources: ["https://www.legislation.gov.uk/ukpga/2007/3/section/35/2022-04-06"],
     derivation:
@@ -1639,9 +1639,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 150000,
+      grossIncome: 150_000,
     },
-    expected: 55128.8,
+    expected: 55_128.8,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2022-to-2023",
     additionalSources: ["https://www.legislation.gov.uk/ukpga/2007/3/section/35/2022-04-06"],
     derivation:
@@ -1658,7 +1658,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 30000,
+      grossIncome: 30_000,
     },
     expected: 3507.5,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2023-to-2024",
@@ -1676,7 +1676,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 50000,
+      grossIncome: 50_000,
     },
     expected: 9038.48,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2023-to-2024",
@@ -1694,9 +1694,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 100000,
+      grossIncome: 100_000,
     },
-    expected: 30038.48,
+    expected: 30_038.48,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2023-to-2024",
     derivation:
       "Gross income 100000. PA 12570. Taxable 100000 - 12570 = 87430. Bands (taxable income above PA, upper bounds 2162/13118/31092/125140): 2162 x 19% = 410.78; 10956 x 20% = 2191.2; 17974 x 21% = 3774.54; 56338 x 42% = 23661.96; top 0 x 47% = 0. Total 30038.48.",
@@ -1712,9 +1712,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
     },
-    expected: 36338.48,
+    expected: 36_338.48,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2023-to-2024",
     additionalSources: ["https://www.legislation.gov.uk/ukpga/2007/3/section/35/2021-04-06"],
     derivation:
@@ -1731,9 +1731,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 150000,
+      grossIncome: 150_000,
     },
-    expected: 57560.88,
+    expected: 57_560.88,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2023-to-2024",
     additionalSources: ["https://www.legislation.gov.uk/ukpga/2007/3/section/35/2021-04-06"],
     derivation:
@@ -1750,7 +1750,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 30000,
+      grossIncome: 30_000,
     },
     expected: 3497.33,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2024-to-2025",
@@ -1768,7 +1768,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 50000,
+      grossIncome: 50_000,
     },
     expected: 9028.31,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2024-to-2025",
@@ -1786,9 +1786,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 100000,
+      grossIncome: 100_000,
     },
-    expected: 30778.31,
+    expected: 30_778.31,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2024-to-2025",
     derivation:
       "Gross income 100000. PA 12570. Taxable 100000 - 12570 = 87430. Bands (taxable income above PA, upper bounds 2306/13991/31092/62430/125140): 2306 x 19% = 438.14; 11685 x 20% = 2337; 17101 x 21% = 3591.21; 31338 x 42% = 13161.96; 25000 x 45% = 11250; top 0 x 48% = 0. Total 30778.31.",
@@ -1804,9 +1804,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
     },
-    expected: 37528.31,
+    expected: 37_528.31,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2024-to-2025",
     additionalSources: ["https://www.legislation.gov.uk/ukpga/2007/3/section/35/2021-04-06"],
     derivation:
@@ -1823,9 +1823,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 150000,
+      grossIncome: 150_000,
     },
-    expected: 59680.61,
+    expected: 59_680.61,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2024-to-2025",
     additionalSources: ["https://www.legislation.gov.uk/ukpga/2007/3/section/35/2021-04-06"],
     derivation:
@@ -1842,7 +1842,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 30000,
+      grossIncome: 30_000,
     },
     expected: 3482.82,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2025-to-2026",
@@ -1860,7 +1860,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 50000,
+      grossIncome: 50_000,
     },
     expected: 9013.8,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2025-to-2026",
@@ -1878,9 +1878,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 100000,
+      grossIncome: 100_000,
     },
-    expected: 30763.8,
+    expected: 30_763.8,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2025-to-2026",
     derivation:
       "Gross income 100000. PA 12570. Taxable 100000 - 12570 = 87430. Bands (taxable income above PA, upper bounds 2827/14921/31092/62430/125140): 2827 x 19% = 537.13; 12094 x 20% = 2418.8; 16171 x 21% = 3395.91; 31338 x 42% = 13161.96; 25000 x 45% = 11250; top 0 x 48% = 0. Total 30763.8.",
@@ -1896,9 +1896,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
     },
-    expected: 37513.8,
+    expected: 37_513.8,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2025-to-2026",
     additionalSources: ["https://www.legislation.gov.uk/ukpga/2007/3/section/35/2021-04-06"],
     derivation:
@@ -1915,9 +1915,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 125140,
+      grossIncome: 125_140,
     },
-    expected: 47733.3,
+    expected: 47_733.3,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2025-to-2026",
     additionalSources: ["https://www.legislation.gov.uk/ukpga/2007/3/section/35/2021-04-06"],
     derivation:
@@ -1934,9 +1934,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 150000,
+      grossIncome: 150_000,
     },
-    expected: 59666.1,
+    expected: 59_666.1,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2025-to-2026",
     additionalSources: ["https://www.legislation.gov.uk/ukpga/2007/3/section/35/2021-04-06"],
     derivation:
@@ -1953,7 +1953,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 30000,
+      grossIncome: 30_000,
     },
     expected: 3451.07,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027",
@@ -1971,7 +1971,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 50000,
+      grossIncome: 50_000,
     },
     expected: 8982.05,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027",
@@ -1989,9 +1989,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 100000,
+      grossIncome: 100_000,
     },
-    expected: 30732.05,
+    expected: 30_732.05,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027",
     derivation:
       "Gross income 100000. PA 12570. Taxable 100000 - 12570 = 87430. Bands (taxable income above PA, upper bounds 3967/16956/31092/62430/125140): 3967 x 19% = 753.73; 12989 x 20% = 2597.8; 14136 x 21% = 2968.56; 31338 x 42% = 13161.96; 25000 x 45% = 11250; top 0 x 48% = 0. Total 30732.05.",
@@ -2007,9 +2007,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
     },
-    expected: 37482.05,
+    expected: 37_482.05,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027",
     additionalSources: ["https://www.legislation.gov.uk/ukpga/2007/3/section/35/2021-04-06"],
     derivation:
@@ -2026,9 +2026,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 125140,
+      grossIncome: 125_140,
     },
-    expected: 47701.55,
+    expected: 47_701.55,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027",
     additionalSources: ["https://www.legislation.gov.uk/ukpga/2007/3/section/35/2021-04-06"],
     derivation:
@@ -2045,9 +2045,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "incomeTax",
     input: {
-      grossIncome: 150000,
+      grossIncome: 150_000,
     },
-    expected: 59634.35,
+    expected: 59_634.35,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027",
     additionalSources: ["https://www.legislation.gov.uk/ukpga/2007/3/section/35/2021-04-06"],
     derivation:
@@ -2064,7 +2064,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employeeNi",
     input: {
-      grossEarnings: 30000,
+      grossEarnings: 30_000,
     },
     expected: 2460,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2020-to-2021",
@@ -2082,7 +2082,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employeeNi",
     input: {
-      grossEarnings: 60000,
+      grossEarnings: 60_000,
     },
     expected: 5060,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2020-to-2021",
@@ -2100,7 +2100,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "class4",
     input: {
-      profits: 60000,
+      profits: 60_000,
     },
     expected: 3845,
     source:
@@ -2123,7 +2123,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employerNiSaving",
     input: {
-      grossSalary: 60000,
+      grossSalary: 60_000,
       salarySacrifice: 3000,
     },
     expected: 414,
@@ -2142,7 +2142,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employeeNi",
     input: {
-      grossEarnings: 30000,
+      grossEarnings: 30_000,
     },
     expected: 2451.84,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2021-to-2022",
@@ -2160,7 +2160,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employeeNi",
     input: {
-      grossEarnings: 60000,
+      grossEarnings: 60_000,
     },
     expected: 5078.84,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2021-to-2022",
@@ -2178,7 +2178,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "class4",
     input: {
-      profits: 60000,
+      profits: 60_000,
     },
     expected: 3857.78,
     source:
@@ -2201,7 +2201,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employerNiSaving",
     input: {
-      grossSalary: 60000,
+      grossSalary: 60_000,
       salarySacrifice: 3000,
     },
     expected: 414,
@@ -2220,7 +2220,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employeeNi",
     input: {
-      grossEarnings: 30000,
+      grossEarnings: 30_000,
     },
     expected: 2303.11,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2022-to-2023",
@@ -2242,7 +2242,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employeeNi",
     input: {
-      grossEarnings: 60000,
+      grossEarnings: 60_000,
     },
     expected: 5149.11,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2022-to-2023",
@@ -2264,7 +2264,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "class4",
     input: {
-      profits: 60000,
+      profits: 60_000,
     },
     expected: 3998.25,
     source:
@@ -2287,7 +2287,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employerNiSaving",
     input: {
-      grossSalary: 60000,
+      grossSalary: 60_000,
       salarySacrifice: 3000,
     },
     expected: 435.9,
@@ -2310,7 +2310,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employeeNi",
     input: {
-      grossEarnings: 30000,
+      grossEarnings: 30_000,
     },
     expected: 2004.45,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2023-to-2024",
@@ -2332,7 +2332,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employeeNi",
     input: {
-      grossEarnings: 60000,
+      grossEarnings: 60_000,
     },
     expected: 4530.1,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2023-to-2024",
@@ -2354,7 +2354,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "class4",
     input: {
-      profits: 60000,
+      profits: 60_000,
     },
     expected: 3587.6,
     source:
@@ -2373,7 +2373,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employerNiSaving",
     input: {
-      grossSalary: 60000,
+      grossSalary: 60_000,
       salarySacrifice: 3000,
     },
     expected: 414,
@@ -2392,7 +2392,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employeeNi",
     input: {
-      grossEarnings: 30000,
+      grossEarnings: 30_000,
     },
     expected: 1394.4,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2024-to-2025",
@@ -2410,7 +2410,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employeeNi",
     input: {
-      grossEarnings: 60000,
+      grossEarnings: 60_000,
     },
     expected: 3210.6,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2024-to-2025",
@@ -2428,7 +2428,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "class4",
     input: {
-      profits: 60000,
+      profits: 60_000,
     },
     expected: 2456.6,
     source:
@@ -2447,7 +2447,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employerNiSaving",
     input: {
-      grossSalary: 60000,
+      grossSalary: 60_000,
       salarySacrifice: 3000,
     },
     expected: 414,
@@ -2466,7 +2466,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employeeNi",
     input: {
-      grossEarnings: 30000,
+      grossEarnings: 30_000,
     },
     expected: 1394.4,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2025-to-2026",
@@ -2484,7 +2484,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employeeNi",
     input: {
-      grossEarnings: 60000,
+      grossEarnings: 60_000,
     },
     expected: 3210.6,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2025-to-2026",
@@ -2502,7 +2502,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "class4",
     input: {
-      profits: 60000,
+      profits: 60_000,
     },
     expected: 2456.6,
     source:
@@ -2521,7 +2521,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employerNiSaving",
     input: {
-      grossSalary: 60000,
+      grossSalary: 60_000,
       salarySacrifice: 3000,
     },
     expected: 450,
@@ -2559,7 +2559,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employeeNi",
     input: {
-      grossEarnings: 30000,
+      grossEarnings: 30_000,
     },
     expected: 1394.4,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027",
@@ -2577,7 +2577,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employeeNi",
     input: {
-      grossEarnings: 60000,
+      grossEarnings: 60_000,
     },
     expected: 3210.6,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027",
@@ -2595,7 +2595,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "class4",
     input: {
-      profits: 60000,
+      profits: 60_000,
     },
     expected: 2456.6,
     source:
@@ -2614,7 +2614,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employerNiSaving",
     input: {
-      grossSalary: 60000,
+      grossSalary: 60_000,
       salarySacrifice: 3000,
     },
     expected: 450,
@@ -2652,7 +2652,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan1",
     },
     expected: 1404.9,
@@ -2670,7 +2670,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan2",
     },
     expected: 758.25,
@@ -2688,7 +2688,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "postgrad",
     },
     expected: 840,
@@ -2706,7 +2706,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 25575,
+      grossIncome: 25_575,
       plan: "plan2",
     },
     expected: 0,
@@ -2724,7 +2724,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan1",
     },
     expected: 1359.45,
@@ -2742,7 +2742,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan2",
     },
     expected: 693.45,
@@ -2760,7 +2760,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan4",
     },
     expected: 900,
@@ -2778,7 +2778,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "postgrad",
     },
     expected: 840,
@@ -2796,7 +2796,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 26295,
+      grossIncome: 26_295,
       plan: "plan2",
     },
     expected: 0,
@@ -2814,7 +2814,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan1",
     },
     expected: 1332.45,
@@ -2832,7 +2832,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan2",
     },
     expected: 693.45,
@@ -2850,7 +2850,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan4",
     },
     expected: 866.25,
@@ -2868,7 +2868,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "postgrad",
     },
     expected: 840,
@@ -2886,7 +2886,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 26295,
+      grossIncome: 26_295,
       plan: "plan2",
     },
     expected: 0,
@@ -2904,7 +2904,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan1",
     },
     expected: 1168.65,
@@ -2922,7 +2922,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan2",
     },
     expected: 693.45,
@@ -2940,7 +2940,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan4",
     },
     expected: 660.6,
@@ -2958,7 +2958,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan5",
     },
     expected: 0,
@@ -2977,7 +2977,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "postgrad",
     },
     expected: 840,
@@ -2995,7 +2995,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 26295,
+      grossIncome: 26_295,
       plan: "plan2",
     },
     expected: 0,
@@ -3013,7 +3013,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan1",
     },
     expected: 900.9,
@@ -3031,7 +3031,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan2",
     },
     expected: 693.45,
@@ -3049,7 +3049,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan4",
     },
     expected: 324.45,
@@ -3067,7 +3067,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan5",
     },
     expected: 0,
@@ -3086,7 +3086,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "postgrad",
     },
     expected: 840,
@@ -3104,7 +3104,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 26295,
+      grossIncome: 26_295,
       plan: "plan2",
     },
     expected: 0,
@@ -3122,7 +3122,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan1",
     },
     expected: 804.15,
@@ -3140,7 +3140,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan2",
     },
     expected: 587.7,
@@ -3158,7 +3158,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan4",
     },
     expected: 202.95,
@@ -3176,7 +3176,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan5",
     },
     expected: 0,
@@ -3195,7 +3195,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "postgrad",
     },
     expected: 840,
@@ -3213,7 +3213,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 27470,
+      grossIncome: 27_470,
       plan: "plan2",
     },
     expected: 0,
@@ -3231,7 +3231,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan1",
     },
     expected: 729,
@@ -3249,7 +3249,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan2",
     },
     expected: 505.35,
@@ -3267,7 +3267,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan4",
     },
     expected: 108.45,
@@ -3285,7 +3285,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan5",
     },
     expected: 900,
@@ -3303,7 +3303,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "postgrad",
     },
     expected: 840,
@@ -3321,7 +3321,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 28385,
+      grossIncome: 28_385,
       plan: "plan2",
     },
     expected: 0,
@@ -3339,7 +3339,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "dividends",
     input: {
-      employmentIncome: 20000,
+      employmentIncome: 20_000,
       dividendIncome: 5000,
     },
     expected: 225,
@@ -3362,7 +3362,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "dividends",
     input: {
-      employmentIncome: 60000,
+      employmentIncome: 60_000,
       dividendIncome: 5000,
     },
     expected: 975,
@@ -3385,7 +3385,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "dividends",
     input: {
-      employmentIncome: 20000,
+      employmentIncome: 20_000,
       dividendIncome: 5000,
     },
     expected: 225,
@@ -3405,7 +3405,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "dividends",
     input: {
-      employmentIncome: 60000,
+      employmentIncome: 60_000,
       dividendIncome: 5000,
     },
     expected: 975,
@@ -3425,7 +3425,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "dividends",
     input: {
-      employmentIncome: 20000,
+      employmentIncome: 20_000,
       dividendIncome: 5000,
     },
     expected: 262.5,
@@ -3445,7 +3445,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "dividends",
     input: {
-      employmentIncome: 60000,
+      employmentIncome: 60_000,
       dividendIncome: 5000,
     },
     expected: 1012.5,
@@ -3465,7 +3465,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "dividends",
     input: {
-      employmentIncome: 20000,
+      employmentIncome: 20_000,
       dividendIncome: 5000,
     },
     expected: 350,
@@ -3486,7 +3486,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "dividends",
     input: {
-      employmentIncome: 60000,
+      employmentIncome: 60_000,
       dividendIncome: 5000,
     },
     expected: 1350,
@@ -3507,7 +3507,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "dividends",
     input: {
-      employmentIncome: 200000,
+      employmentIncome: 200_000,
       dividendIncome: 5000,
     },
     expected: 1574,
@@ -3528,7 +3528,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "dividends",
     input: {
-      employmentIncome: 20000,
+      employmentIncome: 20_000,
       dividendIncome: 5000,
     },
     expected: 393.75,
@@ -3549,7 +3549,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "dividends",
     input: {
-      employmentIncome: 60000,
+      employmentIncome: 60_000,
       dividendIncome: 5000,
     },
     expected: 1518.75,
@@ -3570,7 +3570,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "dividends",
     input: {
-      employmentIncome: 200000,
+      employmentIncome: 200_000,
       dividendIncome: 5000,
     },
     expected: 1770.75,
@@ -3591,7 +3591,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "dividends",
     input: {
-      employmentIncome: 20000,
+      employmentIncome: 20_000,
       dividendIncome: 5000,
     },
     expected: 393.75,
@@ -3612,7 +3612,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "dividends",
     input: {
-      employmentIncome: 60000,
+      employmentIncome: 60_000,
       dividendIncome: 5000,
     },
     expected: 1518.75,
@@ -3633,7 +3633,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "dividends",
     input: {
-      employmentIncome: 200000,
+      employmentIncome: 200_000,
       dividendIncome: 5000,
     },
     expected: 1770.75,
@@ -3654,7 +3654,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "dividends",
     input: {
-      employmentIncome: 20000,
+      employmentIncome: 20_000,
       dividendIncome: 5000,
     },
     expected: 483.75,
@@ -3675,7 +3675,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "dividends",
     input: {
-      employmentIncome: 60000,
+      employmentIncome: 60_000,
       dividendIncome: 5000,
     },
     expected: 1608.75,
@@ -3696,7 +3696,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "dividends",
     input: {
-      employmentIncome: 200000,
+      employmentIncome: 200_000,
       dividendIncome: 5000,
     },
     expected: 1770.75,
@@ -3717,7 +3717,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "giftAid",
     input: {
-      grossIncome: 30000,
+      grossIncome: 30_000,
       giftAidNet: 1000,
     },
     expected: 3470.32,
@@ -3744,7 +3744,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "giftAid",
     input: {
-      grossIncome: 28000,
+      grossIncome: 28_000,
       giftAidNet: 1000,
     },
     expected: 3057.73,
@@ -3771,7 +3771,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "giftAid",
     input: {
-      grossIncome: 29000,
+      grossIncome: 29_000,
       giftAidNet: 1000,
     },
     expected: 3260.32,
@@ -3798,10 +3798,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "giftAid",
     input: {
-      grossIncome: 60000,
+      grossIncome: 60_000,
       giftAidNet: 1000,
     },
-    expected: 12938.8,
+    expected: 12_938.8,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2025-to-2026",
     additionalSources: [
       "https://www.legislation.gov.uk/ukpga/2007/3/section/414",
@@ -3825,10 +3825,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "giftAid",
     input: {
-      grossIncome: 70000,
+      grossIncome: 70_000,
       giftAidNet: 4000,
     },
-    expected: 16313.8,
+    expected: 16_313.8,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2025-to-2026",
     additionalSources: [
       "https://www.legislation.gov.uk/ukpga/2007/3/section/414",
@@ -3852,10 +3852,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "giftAid",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
       giftAidNet: 1000,
     },
-    expected: 36920.05,
+    expected: 36_920.05,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2025-to-2026",
     additionalSources: [
       "https://www.legislation.gov.uk/ukpga/2007/3/section/414",
@@ -3879,10 +3879,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "giftAid",
     input: {
-      grossIncome: 130000,
+      grossIncome: 130_000,
       giftAidNet: 1000,
     },
-    expected: 49716.1,
+    expected: 49_716.1,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2025-to-2026",
     additionalSources: [
       "https://www.legislation.gov.uk/ukpga/2007/3/section/414",
@@ -3906,7 +3906,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "giftAid",
     input: {
-      grossIncome: 30000,
+      grossIncome: 30_000,
       giftAidNet: 1000,
     },
     expected: 3446.33,
@@ -3933,10 +3933,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "giftAid",
     input: {
-      grossIncome: 60000,
+      grossIncome: 60_000,
       giftAidNet: 1000,
     },
-    expected: 12907.05,
+    expected: 12_907.05,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027",
     additionalSources: [
       "https://www.legislation.gov.uk/ukpga/2007/3/section/414",
@@ -3960,10 +3960,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "giftAid",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
       giftAidNet: 1000,
     },
-    expected: 36888.3,
+    expected: 36_888.3,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027",
     additionalSources: [
       "https://www.legislation.gov.uk/ukpga/2007/3/section/414",
@@ -3987,7 +3987,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "giftAid",
     input: {
-      grossIncome: 30000,
+      grossIncome: 30_000,
       giftAidNet: 1000,
     },
     expected: 3515.07,
@@ -4014,7 +4014,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "giftAid",
     input: {
-      grossIncome: 26000,
+      grossIncome: 26_000,
       giftAidNet: 1000,
     },
     expected: 2679.15,
@@ -4041,7 +4041,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "giftAid",
     input: {
-      grossIncome: 27000,
+      grossIncome: 27_000,
       giftAidNet: 1000,
     },
     expected: 2885.07,
@@ -4068,10 +4068,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "giftAid",
     input: {
-      grossIncome: 60000,
+      grossIncome: 60_000,
       giftAidNet: 1000,
     },
-    expected: 12879.07,
+    expected: 12_879.07,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2020-to-2021",
     additionalSources: [
       "https://www.legislation.gov.uk/ukpga/2007/3/section/414",
@@ -4095,10 +4095,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "giftAid",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
       giftAidNet: 1000,
     },
-    expected: 35172.82,
+    expected: 35_172.82,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2020-to-2021",
     additionalSources: [
       "https://www.legislation.gov.uk/ukpga/2007/3/section/414",
@@ -4122,10 +4122,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "SCOTLAND",
     kind: "giftAid",
     input: {
-      grossIncome: 160000,
+      grossIncome: 160_000,
       giftAidNet: 1000,
     },
-    expected: 59441.57,
+    expected: 59_441.57,
     source: "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2020-to-2021",
     additionalSources: [
       "https://www.legislation.gov.uk/ukpga/2007/3/section/414",
@@ -4149,7 +4149,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 30000,
+      grossIncome: 30_000,
     },
     expected: 3486,
     source:
@@ -4172,9 +4172,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 60000,
+      grossIncome: 60_000,
     },
-    expected: 11432,
+    expected: 11_432,
     source:
       "https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances",
     additionalSources: [
@@ -4195,9 +4195,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 100000,
+      grossIncome: 100_000,
     },
-    expected: 27432,
+    expected: 27_432,
     source:
       "https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances",
     additionalSources: [
@@ -4218,9 +4218,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
     },
-    expected: 33432,
+    expected: 33_432,
     source:
       "https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances",
     additionalSources: [
@@ -4241,9 +4241,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 125140,
+      grossIncome: 125_140,
     },
-    expected: 42516,
+    expected: 42_516,
     source:
       "https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances",
     additionalSources: [
@@ -4264,9 +4264,9 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "incomeTax",
     input: {
-      grossIncome: 150000,
+      grossIncome: 150_000,
     },
-    expected: 53703,
+    expected: 53_703,
     source:
       "https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances",
     additionalSources: [
@@ -4287,10 +4287,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "giftAid",
     input: {
-      grossIncome: 60000,
+      grossIncome: 60_000,
       giftAidNet: 1000,
     },
-    expected: 11182,
+    expected: 11_182,
     source:
       "https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances",
     additionalSources: [
@@ -4314,10 +4314,10 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "giftAid",
     input: {
-      grossIncome: 110000,
+      grossIncome: 110_000,
       giftAidNet: 1000,
     },
-    expected: 32932,
+    expected: 32_932,
     source:
       "https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances",
     additionalSources: [
@@ -4341,7 +4341,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employeeNi",
     input: {
-      grossEarnings: 30000,
+      grossEarnings: 30_000,
     },
     expected: 1394.4,
     source:
@@ -4360,7 +4360,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employeeNi",
     input: {
-      grossEarnings: 60000,
+      grossEarnings: 60_000,
     },
     expected: 3210.6,
     source:
@@ -4379,7 +4379,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "class4",
     input: {
-      profits: 60000,
+      profits: 60_000,
     },
     expected: 2456.6,
     source:
@@ -4398,7 +4398,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "employerNiSaving",
     input: {
-      grossSalary: 60000,
+      grossSalary: 60_000,
       salarySacrifice: 3000,
     },
     expected: 450,
@@ -4438,7 +4438,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan2",
     },
     expected: 505.35,
@@ -4457,7 +4457,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "plan5",
     },
     expected: 807.75,
@@ -4476,7 +4476,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 35000,
+      grossIncome: 35_000,
       plan: "postgrad",
     },
     expected: 840,
@@ -4495,7 +4495,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoan",
     input: {
-      grossIncome: 28385,
+      grossIncome: 28_385,
       plan: "plan2",
     },
     expected: 0,
@@ -4514,7 +4514,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "dividends",
     input: {
-      employmentIncome: 20000,
+      employmentIncome: 20_000,
       dividendIncome: 5000,
     },
     expected: 483.75,
@@ -4538,7 +4538,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "dividends",
     input: {
-      employmentIncome: 60000,
+      employmentIncome: 60_000,
       dividendIncome: 5000,
     },
     expected: 1608.75,
@@ -4562,7 +4562,7 @@ export const UK_TAX_VECTORS: readonly UkTaxVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "dividends",
     input: {
-      employmentIncome: 200000,
+      employmentIncome: 200_000,
       dividendIncome: 5000,
     },
     expected: 1770.75,

@@ -2,11 +2,11 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   ANONYMOUS_USER_ID,
   anonymiseContextPackInput,
-  type BuildContextPackInput,
   buildFlumpAiContextPack,
   formatAiContextPackMarkdown,
   isUkTaxCalculated,
 } from "./ai-context-pack.js";
+import type { BuildContextPackInput } from "./ai-context-pack.js";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
 import { DEFAULT_FINANCIAL_BASELINE, userProfileToSavedBaseline } from "./profile.js";
 
@@ -71,7 +71,7 @@ describe("the pack keeps only a saved salary", () => {
     const pack = build({
       baseline: {
         ...DEFAULT_FINANCIAL_BASELINE,
-        annualGrossSalary: 45000,
+        annualGrossSalary: 45_000,
         notSet: ["annualGrossSalary"],
       },
     });
@@ -153,7 +153,7 @@ describe("why the pack gives no debt-free date", () => {
           id: "l1",
           name: "Loan",
           type: "Loan",
-          balance: 10000,
+          balance: 10_000,
           interestRate: 20,
           monthlyContribution: 10,
         },
@@ -216,7 +216,7 @@ describe("debts in the pack", () => {
 });
 
 describe("the student loan check needs a saved salary, a plan and a balance", () => {
-  const studentLoan = [{ id: "sl1", name: "Student loan", type: "Student Loan", balance: 20000 }];
+  const studentLoan = [{ id: "sl1", name: "Student loan", type: "Student Loan", balance: 20_000 }];
 
   it("is left out without a saved salary, even with a plan and a balance", () => {
     const pack = build({
@@ -230,7 +230,7 @@ describe("the student loan check needs a saved salary, a plan and a balance", ()
     const pack = build({
       baseline: {
         ...DEFAULT_FINANCIAL_BASELINE,
-        annualGrossSalary: 45000,
+        annualGrossSalary: 45_000,
         studentLoanPlan: "NONE",
       },
       accounts: studentLoan,
@@ -245,10 +245,10 @@ describe("the tax facts come from the saved profile when the caller has it", () 
       baseline: {
         ...DEFAULT_FINANCIAL_BASELINE,
         employmentStatus: "PAYE",
-        annualGrossSalary: 45000,
+        annualGrossSalary: 45_000,
       },
       profileFacts: {
-        annualSalary: 45000,
+        annualSalary: 45_000,
         employmentType: "self-employed",
         taxRegion: "ENGLAND",
         studentLoanPlans: [],
@@ -261,15 +261,15 @@ describe("the tax facts come from the saved profile when the caller has it", () 
 
   it("works out the same salary tax as net pay when the pension method is not set", () => {
     // The pack states that it assumes net pay, so the figures must be the net pay figures.
-    const baseline = { ...DEFAULT_FINANCIAL_BASELINE, annualGrossSalary: 60000 };
+    const baseline = { ...DEFAULT_FINANCIAL_BASELINE, annualGrossSalary: 60_000 };
     const notSet = build({
       baseline: { ...baseline, isSalarySacrifice: false, notSet: ["isSalarySacrifice"] },
     }).taxSummary.ukTaxCalculation;
     const netPay = build({ baseline: { ...baseline, isSalarySacrifice: false } }).taxSummary
       .ukTaxCalculation;
     expect(isUkTaxCalculated(notSet) && isUkTaxCalculated(netPay)).toBe(true);
-    const { assumptions: _a, ...notSetFigures } = notSet as { assumptions?: string[] };
-    const { assumptions: _b, ...netPayFigures } = netPay as { assumptions?: string[] };
+    const { assumptions: _a, ...notSetFigures } = notSet as { assumptions?: Array<string> };
+    const { assumptions: _b, ...netPayFigures } = netPay as { assumptions?: Array<string> };
     expect(notSetFigures).toEqual(netPayFigures);
   });
 });

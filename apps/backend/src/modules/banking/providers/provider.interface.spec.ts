@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { type ProviderAccount, toNormalizedAccount } from "./provider.interface";
+import { toNormalizedAccount } from "./provider.interface";
+import type { ProviderAccount } from "./provider.interface";
 
 const base = { externalAccountId: "x1", name: "Acct", currency: "GBP" };
 

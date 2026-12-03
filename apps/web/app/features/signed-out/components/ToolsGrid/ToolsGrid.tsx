@@ -1,10 +1,11 @@
-import { TOOL_CATALOGUE, type ToolCatalogueEntry } from "@repo/ui/tools";
+import { TOOL_CATALOGUE } from "@repo/ui/tools";
+import type { ToolCatalogueEntry } from "@repo/ui/tools";
 import type { FC } from "react";
 import { ToolTile } from "../ToolTile";
 import { toolsGrid } from "./ToolsGrid.styles";
 
 export interface ToolsGridProps {
-  tools?: readonly ToolCatalogueEntry[];
+  tools?: ReadonlyArray<ToolCatalogueEntry>;
 }
 
 /** Equal-sized calculator tiles in catalogue order. */

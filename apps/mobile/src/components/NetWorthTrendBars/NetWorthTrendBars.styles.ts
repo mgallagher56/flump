@@ -1,4 +1,5 @@
-import { type DimensionValue, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
+import type { DimensionValue } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider";
 
 /** The plot's height in points: about web's drawn size on a phone. The hero's loading state keeps this much room. */

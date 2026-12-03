@@ -7,7 +7,7 @@ import type { ToolSlug } from "./toolCatalog";
 
 export interface ToolGuideSection {
   heading: string;
-  body: readonly string[];
+  body: ReadonlyArray<string>;
 }
 
 export interface ToolFaq {
@@ -16,8 +16,8 @@ export interface ToolFaq {
 }
 
 export interface ToolGuideContent {
-  guideSections: readonly ToolGuideSection[];
-  faqs: readonly ToolFaq[];
+  guideSections: ReadonlyArray<ToolGuideSection>;
+  faqs: ReadonlyArray<ToolFaq>;
 }
 
 export const TOOL_GUIDES: Readonly<Record<ToolSlug, ToolGuideContent>> = {

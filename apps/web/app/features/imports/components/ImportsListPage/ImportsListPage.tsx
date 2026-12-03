@@ -33,20 +33,24 @@ import { MAX_OPEN_ROWS } from "../ImportDiffTable";
 import { tableCard } from "./ImportsListPage.styles";
 
 export interface ImportsListPageProps {
-  batches: readonly ImportBatch[];
+  batches: ReadonlyArray<ImportBatch>;
 }
 
 function outcome(b: ImportBatch): string {
-  if (b.status === "staged") return `${balancesLabel(b.counts.staged)} to review`;
+  if (b.status === "staged") {
+    return `${balancesLabel(b.counts.staged)} to review`;
+  }
   if (b.status === "committed") {
     return `${(b.counts.new ?? 0) + (b.counts.overwrite ?? 0)} saved`;
   }
-  if (b.status === "reverted") return "Undone";
+  if (b.status === "reverted") {
+    return "Undone";
+  }
   return "Cleared without saving";
 }
 
 /** The user's imports, newest first, with a link to review or revisit each one. */
-const STATUS_FILTER_OPTIONS = (Object.keys(STATUS_LABEL) as ImportBatch["status"][]).map(
+const STATUS_FILTER_OPTIONS = (Object.keys(STATUS_LABEL) as Array<ImportBatch["status"]>).map(
   (value) => ({ value, label: STATUS_LABEL[value] }),
 );
 

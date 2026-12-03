@@ -7,27 +7,24 @@ import {
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
-import {
-  type KeysetOrder,
-  keysetPage,
-  type Page,
-  type PageRequest,
-} from "../../contract/pagination";
+import { keysetPage } from "../../contract/pagination";
+import type { KeysetOrder, Page, PageRequest } from "../../contract/pagination";
 import { Account } from "../../entities/account.entity";
-import {
-  type ImportBatch,
-  ImportBatch as ImportBatchEntity,
-  type ImportCounts,
-  type ImportPayload,
-  type RevertData,
-  type RevertRow,
-  type StagedBalance,
+import { ImportBatch as ImportBatchEntity } from "../../entities/import-batch.entity";
+import type {
+  ImportBatch,
+  ImportCounts,
+  ImportPayload,
+  RevertData,
+  RevertRow,
+  StagedBalance,
 } from "../../entities/import-batch.entity";
 import { newAccountFields } from "../finance/account-intake.service";
 import { syncBalancesToNewestRecord } from "../snapshots/balance-rule";
 import { londonYearMonth } from "../snapshots/london-date";
 import { checkSnapshotMonth, isValidSnapshotValue } from "../snapshots/snapshot-rules";
-import { type SnapshotRowWrite, writeSnapshotRows } from "../snapshots/snapshot-write";
+import { writeSnapshotRows } from "../snapshots/snapshot-write";
+import type { SnapshotRowWrite } from "../snapshots/snapshot-write";
 import { storedBalance } from "../snapshots/stored-balance";
 
 /** E17 re-plan section 7 caps. */
@@ -110,14 +107,18 @@ export class ImportsService {
           throw new ConflictException("idempotencyKey belongs to another import");
         }
         const batch = await m.findOneByOrFail(ImportBatchEntity, { id: prior.id });
-        return toView(batch, (batch.validationErrors[key] ?? []) as ImportValidationError[]);
+        return toView(batch, (batch.validationErrors[key] ?? []) as Array<ImportValidationError>);
       }
 
       let batch: ImportBatch | null = null;
       if (input.batchId !== undefined) {
         batch = await findOwned(m, userId, input.batchId, true);
-        if (!batch) throw new NotFoundException(NOT_FOUND);
-        if (batch.status !== "staged") throw new ConflictException("Import is not open");
+        if (!batch) {
+          throw new NotFoundException(NOT_FOUND);
+        }
+        if (batch.status !== "staged") {
+          throw new ConflictException("Import is not open");
+        }
       } else {
         const open = await m.count(ImportBatchEntity, { where: { userId, status: "staged" } });
         if (open >= MAX_OPEN_BATCHES) {
@@ -126,14 +127,16 @@ export class ImportsService {
       }
 
       const accountByRef = new Map((batch?.payload.accounts ?? []).map((a) => [a.ref, a]));
-      for (const a of accounts) accountByRef.set(a.ref, a);
+      for (const a of accounts) {
+        accountByRef.set(a.ref, a);
+      }
       if (accountByRef.size > MAX_IMPORT_ACCOUNTS) {
         throw new BadRequestException(`At most ${MAX_IMPORT_ACCOUNTS} accounts per import`);
       }
       const balanceByKey = new Map(
         (batch?.payload.balances ?? []).map((b) => [rowKey(b.accountRef, b.month), b]),
       );
-      const errors: ImportValidationError[] = [];
+      const errors: Array<ImportValidationError> = [];
       for (const b of balances) {
         if (!accountByRef.has(b.accountRef)) {
           errors.push({ ref: b.accountRef, month: b.month, code: "unknown_account_ref" });
@@ -213,7 +216,7 @@ export class ImportsService {
    * for a replay); `stage` itself stays the source of truth.
    */
   async isReplay(userId: string, idempotencyKey: string): Promise<boolean> {
-    const rows: unknown[] = await this.dataSource.query(
+    const rows: Array<unknown> = await this.dataSource.query(
       `SELECT 1 FROM "import_batches"
        WHERE "user_id" = $1
          AND ("idempotency_key" = $2 OR "payload"->'chunkKeys' @> jsonb_build_array($2::text))
@@ -225,7 +228,9 @@ export class ImportsService {
 
   async get(userId: string, id: string, now: Date = new Date()): Promise<ImportBatchView> {
     let batch = await findOwned(this.dataSource.manager, userId, id);
-    if (!batch) throw new NotFoundException(NOT_FOUND);
+    if (!batch) {
+      throw new NotFoundException(NOT_FOUND);
+    }
     if (isExpired(batch, now)) {
       await expireStale(this.dataSource.manager, userId, now);
       batch = (await findOwned(this.dataSource.manager, userId, id)) as ImportBatch;
@@ -234,7 +239,7 @@ export class ImportsService {
   }
 
   /** The caller's batches, newest first (at most 50). Expired ones are marked as such first. */
-  async list(userId: string, now: Date = new Date()): Promise<ImportBatchView[]> {
+  async list(userId: string, now: Date = new Date()): Promise<Array<ImportBatchView>> {
     await expireStale(this.dataSource.manager, userId, now);
     const batches = await this.dataSource.manager.find(ImportBatchEntity, {
       where: { userId },
@@ -272,12 +277,16 @@ export class ImportsService {
     const accountMap = parseAccountMap(input?.accountMap);
     const m = this.dataSource.manager;
     const batch = await findOwned(m, userId, id);
-    if (!batch) throw new NotFoundException(NOT_FOUND);
+    if (!batch) {
+      throw new NotFoundException(NOT_FOUND);
+    }
     if (isExpired(batch, now)) {
       await expireStale(m, userId, now);
       throw new ConflictException("Import has expired");
     }
-    if (batch.status !== "staged") throw new ConflictException("Import is not open");
+    if (batch.status !== "staged") {
+      throw new ConflictException("Import is not open");
+    }
 
     const { mappedIds, ownedById } = await resolveAccountMap(m, userId, batch, accountMap);
     const existing = await readExisting(m, mappedIds, false);
@@ -315,7 +324,9 @@ export class ImportsService {
         continue;
       }
       totals[row.status]++;
-      if (row.needsTick) totals.needsTick++;
+      if (row.needsTick) {
+        totals.needsTick++;
+      }
       rows.push({
         key: row.key,
         ref: row.ref,
@@ -352,16 +363,24 @@ export class ImportsService {
     const result = await this.dataSource.transaction(async (m) => {
       await lockUser(m, userId);
       const batch = await findOwned(m, userId, id, true);
-      if (!batch) throw new NotFoundException(NOT_FOUND);
-      if (isExpired(batch, now)) return { expired: true as const };
-      if (batch.status !== "staged") throw new ConflictException("Import is not open");
+      if (!batch) {
+        throw new NotFoundException(NOT_FOUND);
+      }
+      if (isExpired(batch, now)) {
+        return { expired: true as const };
+      }
+      if (batch.status !== "staged") {
+        throw new ConflictException("Import is not open");
+      }
 
       const { mappedIds, ownedById } = await resolveAccountMap(m, userId, batch, accountMap);
 
       const latestByRef = new Map<string, StagedBalance>();
       for (const b of batch.payload.balances) {
         const prev = latestByRef.get(b.accountRef);
-        if (!prev || b.month > prev.month) latestByRef.set(b.accountRef, b);
+        if (!prev || b.month > prev.month) {
+          latestByRef.set(b.accountRef, b);
+        }
       }
 
       const accountByRef = new Map<string, { id: string; type: string; connected: boolean }>();
@@ -411,7 +430,9 @@ export class ImportsService {
       const createdAccountIds = createdAccounts.map((a) => a.id);
       createdAccounts.forEach((created, i) => {
         const entry = toCreate[i];
-        if (!entry) throw new Error("saved accounts out of step with the accounts to create");
+        if (!entry) {
+          throw new Error("saved accounts out of step with the accounts to create");
+        }
         accountByRef.set(entry.ref, { id: created.id, type: created.type, connected: false });
       });
 
@@ -422,7 +443,7 @@ export class ImportsService {
       const current = londonYearMonth(now);
       let errors = batch.counts.errors;
       let unchanged = 0;
-      const skippedManual: string[] = [];
+      const skippedManual: Array<string> = [];
       const planned: Array<{ write: SnapshotRowWrite; key: string; prior: RevertRow["prior"] }> =
         [];
       const force: Array<{ accountId: string; year: number; month: number }> = [];
@@ -441,7 +462,9 @@ export class ImportsService {
           continue;
         }
         const w = row.write;
-        if (isTicked) force.push({ accountId: w.accountId, year: w.year, month: w.month });
+        if (isTicked) {
+          force.push({ accountId: w.accountId, year: w.year, month: w.month });
+        }
         planned.push({ key: row.key, prior: row.prior, write: w });
       }
 
@@ -455,7 +478,7 @@ export class ImportsService {
 
       let created = 0;
       let overwritten = 0;
-      const revertRows: RevertRow[] = [];
+      const revertRows: Array<RevertRow> = [];
       const balances: RevertData["balances"] = [];
       for (const p of planned) {
         const w = p.write;
@@ -464,8 +487,11 @@ export class ImportsService {
           skippedManual.push(p.key);
           continue;
         }
-        if (p.prior) overwritten++;
-        else created++;
+        if (p.prior) {
+          overwritten++;
+        } else {
+          created++;
+        }
         revertRows.push({
           accountId: w.accountId,
           year: w.year,
@@ -519,7 +545,9 @@ export class ImportsService {
     return this.dataSource.transaction(async (m) => {
       await lockUser(m, userId);
       const batch = await findOwned(m, userId, id, true);
-      if (!batch) throw new NotFoundException(NOT_FOUND);
+      if (!batch) {
+        throw new NotFoundException(NOT_FOUND);
+      }
       if (batch.status !== "committed" || !batch.revertData) {
         throw new ConflictException("Only a committed import can be reverted");
       }
@@ -555,15 +583,21 @@ export class ImportsService {
         : [];
       const typeById = new Map(typeRows.map((t) => [t.id, t.type]));
 
-      const removeIds: number[] = [];
+      const removeIds: Array<number> = [];
       const undone = new Set<string>();
       // Each restored cell's prior value, applied in one statement below (audit L13).
-      const restore = { ids: [] as number[], values: [] as number[], asOf: [] as string[] };
-      const restoreMeta = { sources: [] as string[], batchIds: [] as (string | null)[] };
+      const restore = {
+        ids: [] as Array<number>,
+        values: [] as Array<number>,
+        asOf: [] as Array<string>,
+      };
+      const restoreMeta = { sources: [] as Array<string>, batchIds: [] as Array<string | null> };
       for (const r of data.rows) {
         const k = cellKey(r.accountId, r.year, r.month);
         const cur = stampedByKey.get(k);
-        if (!cur || Number(cur.value) !== r.written) continue;
+        if (!cur || Number(cur.value) !== r.written) {
+          continue;
+        }
         undone.add(k);
         if (r.prior === null) {
           removeIds.push(cur.id);

@@ -52,7 +52,9 @@ describe("HomeFeatures: the markup without script (MK1)", () => {
     expect(scenes.map((svg) => svg.getAttribute("data-scene"))).toEqual(
       Object.values(FEATURE_PICTURES),
     );
-    for (const svg of scenes) expect(svg.getAttribute("aria-hidden")).toBe("true");
+    for (const svg of scenes) {
+      expect(svg.getAttribute("aria-hidden")).toBe("true");
+    }
   });
 
   it("has no controls until script measures an overflow, and never a count", () => {
@@ -96,7 +98,9 @@ function stubLayout() {
     scrollTo: { configurable: true, value: scrollTo },
   });
   Element.prototype.getBoundingClientRect = function (this: Element) {
-    if (isList(this)) return { left: 0, right: 600, top: 0, bottom: 400 } as DOMRect;
+    if (isList(this)) {
+      return { left: 0, right: 600, top: 0, bottom: 400 } as DOMRect;
+    }
     if (this.parentElement && isList(this.parentElement)) {
       const left = tileIndex(this) * 300 - scrollX;
       return { left, right: left + 280, top: 0, bottom: 400 } as DOMRect;
@@ -192,7 +196,7 @@ describe("HomeFeatures: the carousel dots (MK9)", () => {
     renderFeatures();
     const list = screen.getByRole("list", { name: "Flump features" });
     const pay = dot("Pay");
-    const changes: (string | null)[] = [];
+    const changes: Array<string | null> = [];
     const observer = new MutationObserver(() => changes.push(pay.getAttribute("aria-current")));
     observer.observe(pay, { attributes: true, attributeFilter: ["aria-current"] });
     pay.focus();
@@ -281,7 +285,9 @@ describe("HomeFeatures: the carousel where the browser has no scrollend (Safari 
     expect("onscrollend" in window).toBe(false);
   });
   afterEach(() => {
-    if (owner && descriptor) Object.defineProperty(owner, "onscrollend", descriptor);
+    if (owner && descriptor) {
+      Object.defineProperty(owner, "onscrollend", descriptor);
+    }
     owner = null;
     unstubLayout();
     vi.useRealTimers();
@@ -312,7 +318,7 @@ describe("HomeFeatures: the carousel where the browser has no scrollend (Safari 
 
 describe("featuresMoment", () => {
   /** A list whose right edge is at 400px, with one tile per left edge given. */
-  const band = (lefts: number[] | null) => {
+  const band = (lefts: Array<number> | null) => {
     const root = document.createElement("section");
     if (lefts) {
       const list = document.createElement("ul");
@@ -335,7 +341,7 @@ describe("featuresMoment", () => {
     const { root, from } = band([0, 375, 376, 600]);
     const tiles = Array.from(root.querySelectorAll("li"));
     expect(from).toHaveBeenCalledTimes(1);
-    const [targets, vars] = from.mock.calls[0] as [Element[], Record<string, unknown>];
+    const [targets, vars] = from.mock.calls[0] as [Array<Element>, Record<string, unknown>];
     expect(targets).toHaveLength(2);
     expect(targets[0]).toBe(tiles[0]);
     expect(targets[1]).toBe(tiles[1]);

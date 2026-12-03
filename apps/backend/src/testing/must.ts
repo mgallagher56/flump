@@ -10,6 +10,6 @@ export function must<T>(value: T | null | undefined, label = "value"): T {
 }
 
 /** The element at `index` (negative counts from the end); throws when absent. */
-export function at<T>(items: readonly T[], index: number): T {
+export function at<T>(items: ReadonlyArray<T>, index: number): T {
   return must(items.at(index), `element at index ${index}`);
 }

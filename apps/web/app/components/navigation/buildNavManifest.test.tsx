@@ -9,7 +9,7 @@ import {
 } from "./buildNavManifest";
 
 const t = (key: string, fallback?: string) => fallback ?? key;
-const base = { enabledPages: [] as string[], isPageEnabled, t };
+const base = { enabledPages: [] as Array<string>, isPageEnabled, t };
 
 describe("buildNavManifest", () => {
   it("signed out: Home only", () => {

@@ -1,5 +1,6 @@
 import { Button, Card, marketingMs } from "@repo/ui";
-import { type FC, type ReactNode, useRef } from "react";
+import { useRef } from "react";
+import type { FC, ReactNode } from "react";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { CloseStack, STACK_SCATTER } from "../CloseStack";
@@ -43,7 +44,9 @@ export function closeMoment({ gsap }: GsapKit, root: HTMLElement): undefined {
     return;
   }
   const picture = root.querySelector("[data-close-picture]");
-  if (picture) timeline.from(picture, { y: 10, opacity: 0 }, stagger * 2);
+  if (picture) {
+    timeline.from(picture, { y: 10, opacity: 0 }, stagger * 2);
+  }
 }
 
 export interface HomeCloseProps {

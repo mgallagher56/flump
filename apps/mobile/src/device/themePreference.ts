@@ -10,7 +10,7 @@ import { THEME_KEY } from "./storageKeys";
 export type ThemePreference = "system" | "light" | "dark";
 
 /** The order web's one header button cycles through (`ThemeToggle`'s `cycle` variant). */
-export const THEME_CYCLE: readonly ThemePreference[] = ["system", "light", "dark"];
+export const THEME_CYCLE: ReadonlyArray<ThemePreference> = ["system", "light", "dark"];
 
 export function nextThemePreference(current: ThemePreference): ThemePreference {
   const index = THEME_CYCLE.indexOf(current);
@@ -49,8 +49,11 @@ export function createThemePreferenceStore(
     },
     async write(preference) {
       try {
-        if (preference === "system") await store.deleteItemAsync(THEME_KEY, options);
-        else await store.setItemAsync(THEME_KEY, preference, options);
+        if (preference === "system") {
+          await store.deleteItemAsync(THEME_KEY, options);
+        } else {
+          await store.setItemAsync(THEME_KEY, preference, options);
+        }
       } catch {
         // Not stored: it still applies until the app is closed.
       }

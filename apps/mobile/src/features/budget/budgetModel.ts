@@ -22,10 +22,16 @@ export function editableRow(
   row: BudgetPageRow,
   saved: ReadonlyMap<string, AppBudgetEntry>,
 ): AppBudgetEntry | null {
-  if ("linked" in row && row.linked) return null;
+  if ("linked" in row && row.linked) {
+    return null;
+  }
   const raw = saved.get(row.id);
-  if (!raw) return null;
-  if (raw.ownership === "joint" || raw.linkKind) return null;
+  if (!raw) {
+    return null;
+  }
+  if (raw.ownership === "joint" || raw.linkKind) {
+    return null;
+  }
   return raw;
 }
 
@@ -33,7 +39,7 @@ export function editableRow(
 export interface EditorSection {
   category: string;
   /** The entries listed under it: income under "Money in", spending under its own category. */
-  rows: BudgetPageRow[];
+  rows: Array<BudgetPageRow>;
 }
 
 /**
@@ -41,9 +47,9 @@ export interface EditorSection {
  * engine, empty categories at the foot so they can be filled in.
  */
 export function editorSections(
-  rows: readonly BudgetPageRow[],
-  customCategories: readonly string[],
-): EditorSection[] {
+  rows: ReadonlyArray<BudgetPageRow>,
+  customCategories: ReadonlyArray<string>,
+): Array<EditorSection> {
   const categories = budgetPageCategories(customCategories, rows);
   const ranked = rankBudgetCategories(categories, [...rows], { keepEmpty: true }).map(
     (r) => r.category,
@@ -66,9 +72,9 @@ export function editorSections(
  * them alike and the list never moves as amounts change (the editor ranks by amount).
  */
 export function categoryChoices(
-  rows: readonly BudgetPageRow[],
-  customCategories: readonly string[],
-): string[] {
+  rows: ReadonlyArray<BudgetPageRow>,
+  customCategories: ReadonlyArray<string>,
+): Array<string> {
   return budgetPageCategories(customCategories, rows);
 }
 
@@ -77,6 +83,8 @@ export function categoryChoices(
  * and savings start off; other spending starts on.
  */
 export function defaultEssential(category: string): boolean {
-  if (category === INCOME_CATEGORY) return true;
+  if (category === INCOME_CATEGORY) {
+    return true;
+  }
   return category !== "expenses" && category !== "savings";
 }

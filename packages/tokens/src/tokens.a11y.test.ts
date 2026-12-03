@@ -7,17 +7,15 @@ import {
   KNOWN_FAILURES,
   luminanceOf,
   PASSING_PAIRS,
-  type Pair,
   PRIMARY_FOREGROUND_OK,
   pairLabel,
   parseColor,
-  type Rgb,
   STATUSES,
   pairContrast as sharedPairContrast,
   TEXTS,
-  type Theme,
   toRgb,
 } from "./contrast.js";
+import type { Pair, Rgb, Theme } from "./contrast.js";
 import { colors, fontSizes, fonts, semanticTokens } from "./index.js";
 
 // Standard WCAG relative luminance calculation
@@ -154,25 +152,33 @@ describe("Tokens & Typography A11y Suite", () => {
 
 const REF = /^\{(.+)\}$/;
 
-function lookup(root: unknown, path: string[]): unknown {
+function lookup(root: unknown, path: Array<string>): unknown {
   let node: any = root;
   for (const key of path) {
-    if (node === null || typeof node !== "object" || !(key in node)) return undefined;
+    if (node === null || typeof node !== "object" || !(key in node)) {
+      return undefined;
+    }
     node = node[key];
   }
   return node;
 }
 
-function resolveRaw(value: unknown, theme: Theme, trail: string[]): string {
+function resolveRaw(value: unknown, theme: Theme, trail: Array<string>): string {
   if (typeof value === "string") {
     const ref = REF.exec(value);
-    if (!ref) return value;
+    if (!ref) {
+      return value;
+    }
     const path = ref[1].split(".");
-    if (trail.includes(ref[1])) throw new Error(`Circular token reference: ${ref[1]}`);
+    if (trail.includes(ref[1])) {
+      throw new Error(`Circular token reference: ${ref[1]}`);
+    }
     // {colors.x.y} refs point at primitives; fall back to semantic tokens.
     const target =
       lookup({ colors }, path) ?? lookup({ colors: semanticTokens.colors }, path) ?? undefined;
-    if (target === undefined) throw new Error(`Unresolved token reference: ${value}`);
+    if (target === undefined) {
+      throw new Error(`Unresolved token reference: ${value}`);
+    }
     return resolveRaw(target, theme, [...trail, ref[1]]);
   }
   if (value && typeof value === "object" && "value" in (value as object)) {
@@ -192,9 +198,13 @@ function resolveRaw(value: unknown, theme: Theme, trail: string[]): string {
 /** Resolve a semantic path such as "surface.card" or "border" (-> border.DEFAULT) to a colour string. */
 function resolveColor(path: string, theme: Theme): string {
   let node: any = lookup(semanticTokens.colors, path.split("."));
-  if (node === undefined) throw new Error(`Unresolved semantic token: ${path}`);
+  if (node === undefined) {
+    throw new Error(`Unresolved semantic token: ${path}`);
+  }
   if (node && typeof node === "object" && !("value" in node)) {
-    if (!("DEFAULT" in node)) throw new Error(`Token group has no DEFAULT: ${path}`);
+    if (!("DEFAULT" in node)) {
+      throw new Error(`Token group has no DEFAULT: ${path}`);
+    }
     node = node.DEFAULT;
   }
   return resolveRaw(node, theme, []);
@@ -214,16 +224,20 @@ function assertPair(pair: Pair) {
 
 describe("Semantic token contrast matrix", () => {
   it("every semanticTokens.colors leaf defines base and _dark", () => {
-    const missing: string[] = [];
-    const walk = (node: any, path: string[]) => {
+    const missing: Array<string> = [];
+    const walk = (node: any, path: Array<string>) => {
       if (node && typeof node === "object" && "value" in node) {
         const key = path.join(".");
         const v = node.value;
         const ok = typeof v === "object" && v !== null && "base" in v && "_dark" in v;
-        if (!ok) missing.push(key);
+        if (!ok) {
+          missing.push(key);
+        }
         return;
       }
-      for (const [k, child] of Object.entries(node)) walk(child, [...path, k]);
+      for (const [k, child] of Object.entries(node)) {
+        walk(child, [...path, k]);
+      }
     };
     walk(semanticTokens.colors, []);
     expect(missing).toEqual([]);
@@ -323,10 +337,12 @@ describe("Semantic token contrast matrix", () => {
   });
 
   it("primary.foreground must NOT be used on forbidden status fills (measured < 4.5:1)", () => {
-    const forbidden: [string, Theme][] = [];
+    const forbidden: Array<[string, Theme]> = [];
     for (const s of STATUSES) {
       for (const theme of BOTH) {
-        if (!PRIMARY_FOREGROUND_OK[s].includes(theme)) forbidden.push([s, theme]);
+        if (!PRIMARY_FOREGROUND_OK[s].includes(theme)) {
+          forbidden.push([s, theme]);
+        }
       }
     }
     // The off-white label fails on the light warning fill, and the dark ink fails on the dark
@@ -411,7 +427,7 @@ describe("E15 chart.band (fill behind lines)", () => {
 });
 
 // Machado, Oliveira & Fernandes (2009) full-severity dichromacy matrices, applied in linear RGB.
-const CVD: Record<string, number[][]> = {
+const CVD: Record<string, Array<Array<number>>> = {
   protanopia: [
     [0.152286, 1.052583, -0.204868],
     [0.114503, 0.786281, 0.099216],
@@ -431,7 +447,7 @@ const CVD: Record<string, number[][]> = {
 
 const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
-function simulate(rgb: Rgb, kind: string): number[] {
+function simulate(rgb: Rgb, kind: string): Array<number> {
   const lin = rgb.map((v) => toLinear(v / 255));
   return CVD[kind].map((row) =>
     Math.min(1, Math.max(0, row[0] * lin[0] + row[1] * lin[1] + row[2] * lin[2])),
@@ -439,11 +455,11 @@ function simulate(rgb: Rgb, kind: string): number[] {
 }
 
 /** Linear sRGB (D65) to CIE L*a*b*. */
-function toLab([r, g, b]: number[]): [number, number, number] {
+function toLab([r, g, b]: Array<number>): [number, number, number] {
   const x = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047;
   const y = 0.2126729 * r + 0.7151522 * g + 0.072175 * b;
   const z = (0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883;
-  const f = (t: number) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116);
+  const f = (t: number) => (t > 216 / 24_389 ? Math.cbrt(t) : ((24_389 / 27) * t + 16) / 116);
   return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))];
 }
 
@@ -536,7 +552,7 @@ function deltaE(a: string, b: string, theme: Theme, under = "surface.card"): num
   return Math.hypot(pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2]);
 }
 
-function simulateIdentity(rgb: Rgb): number[] {
+function simulateIdentity(rgb: Rgb): Array<number> {
   return rgb.map((v) => toLinear(v / 255));
 }
 
@@ -751,7 +767,9 @@ describe("E16 surface tints", () => {
   it.each(TINTS)(
     "%s carries text.primary, text.secondary and text.muted at 4.5:1 in both themes",
     (tint) => {
-      for (const fg of TEXTS) assertPair({ fg, bg: tint, themes: BOTH, min: 4.5, role: "text" });
+      for (const fg of TEXTS) {
+        assertPair({ fg, bg: tint, themes: BOTH, min: 4.5, role: "text" });
+      }
     },
   );
 
@@ -802,7 +820,7 @@ describe("E16 surface tints", () => {
   });
 
   it("each tint's chart series reads at 3:1 as an icon on that tint (home section tiles)", () => {
-    const PAIRS: [string, string][] = [
+    const PAIRS: Array<[string, string]> = [
       ["chart.series1", "surface.tint.teal"],
       ["chart.series2", "surface.tint.sage"],
       ["chart.series3", "surface.tint.apricot"],
@@ -810,22 +828,28 @@ describe("E16 surface tints", () => {
       ["chart.series5", "surface.tint.rose"],
       ["chart.series6", "surface.tint.sky"],
     ];
-    for (const [fg, bg] of PAIRS) assertPair({ fg, bg, themes: BOTH, min: 3, role: "ui" });
+    for (const [fg, bg] of PAIRS) {
+      assertPair({ fg, bg, themes: BOTH, min: 3, role: "ui" });
+    }
   });
 
   it("the home section tints never pass for a status background (C8)", () => {
     const STATUS_BGS = ["positive", "warning", "danger", "info", "neutral"].map(
       (s) => `status.${s}.bg`,
     );
-    for (const theme of BOTH)
-      for (const tint of ["sky", "rose", "violet"].map((t) => `surface.tint.${t}`))
-        for (const bg of STATUS_BGS)
+    for (const theme of BOTH) {
+      for (const tint of ["sky", "rose", "violet"].map((t) => `surface.tint.${t}`)) {
+        for (const bg of STATUS_BGS) {
           expect(deltaE(tint, bg, theme), `${tint} vs ${bg} (${theme})`).toBeGreaterThanOrEqual(5);
+        }
+      }
+    }
   });
 
   it("tints differ between themes", () => {
-    for (const tint of TINTS)
+    for (const tint of TINTS) {
       expect(resolveColor(tint, "light")).not.toBe(resolveColor(tint, "dark"));
+    }
   });
 });
 
@@ -871,8 +895,9 @@ describe("E17 accent namespace", () => {
   });
 
   it("accent.subtle carries text.primary, text.secondary and text.muted at 4.5:1 in both themes", () => {
-    for (const fg of TEXTS)
+    for (const fg of TEXTS) {
       assertPair({ fg, bg: "accent.subtle", themes: BOTH, min: 4.5, role: "text" });
+    }
   });
 
   it("the controls that may sit on an accent.subtle card keep their contrast", () => {
@@ -886,8 +911,9 @@ describe("E17 accent namespace", () => {
   });
 
   it("chart.accent is the accent, and a 3:1 line on a card", () => {
-    for (const theme of BOTH)
+    for (const theme of BOTH) {
       expect(resolveColor("chart.accent", theme)).toBe(resolveColor("accent", theme));
+    }
     assertPair({ fg: "chart.accent", bg: "surface.card", themes: BOTH, min: 3, role: "graphic" });
   });
 
@@ -951,7 +977,9 @@ function hueAndSaturation(value: string): { hue: number; saturation: number } {
   const min = Math.min(r, g, b);
   const delta = max - min;
   const lightness = (max + min) / 2;
-  if (delta === 0) return { hue: 0, saturation: 0 };
+  if (delta === 0) {
+    return { hue: 0, saturation: 0 };
+  }
   const saturation = delta / (1 - Math.abs(2 * lightness - 1));
   const sector =
     max === r ? ((g - b) / delta) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
@@ -1062,7 +1090,9 @@ describe("G4 grain and stamp contrast matrix", () => {
   });
 
   it("is part of the shared matrix, so the native theme runs it too", () => {
-    for (const pair of GRAIN_PAIRS) expect(PASSING_PAIRS).toContain(pair);
+    for (const pair of GRAIN_PAIRS) {
+      expect(PASSING_PAIRS).toContain(pair);
+    }
   });
 
   it("composites the speckle: grain lowers the ratio in both themes", () => {

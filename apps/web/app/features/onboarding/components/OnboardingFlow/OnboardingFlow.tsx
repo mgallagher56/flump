@@ -1,7 +1,8 @@
 import { getUkTaxYearContext } from "@flump/finance-engine";
 import { Card, Icon, Stepper, TaxRatesStatusBanner } from "@repo/ui";
 import { TriangleAlert } from "lucide-react";
-import { type FC, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { FC } from "react";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { deriveOnboardingSummary } from "../../deriveOnboardingSummary";
 import { valuesFromProfile } from "../../draft";
@@ -45,7 +46,7 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
   const exit = useSaveAndExit(values, form.employmentAnswered);
   const [hasMoved, setHasMoved] = useState(false);
   const moved =
-    <A extends unknown[]>(fn: (...args: A) => void) =>
+    <A extends Array<unknown>>(fn: (...args: A) => void) =>
     (...args: A) => {
       setHasMoved(true);
       fn(...args);
@@ -65,7 +66,9 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
   };
 
   useEffect(() => {
-    if (!hasMoved) return;
+    if (!hasMoved) {
+      return;
+    }
     if (step === REVIEW_STEP) {
       document.getElementById("onboarding-review-title")?.focus({ preventScroll: true });
     }

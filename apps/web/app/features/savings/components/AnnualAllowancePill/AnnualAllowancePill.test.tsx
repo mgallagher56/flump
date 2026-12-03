@@ -26,7 +26,7 @@ describe("AnnualAllowancePill", () => {
   });
 
   it("renders the pension allowance with the £60,000 limit", () => {
-    render(<AnnualAllowancePill type="pension" currentAmount={25000} />);
+    render(<AnnualAllowancePill type="pension" currentAmount={25_000} />);
 
     expect(screen.getByText("Pension annual allowance")).toBeDefined();
     expect(screen.getByText(/Limit £60,000 a tax year/)).toBeDefined();
@@ -50,8 +50,8 @@ describe("AnnualAllowancePill", () => {
   it("lists the accounts that count towards the ISA allowance", () => {
     render(
       <AnnualAllowancePill
-        contributingAccounts={[{ name: "Vanguard ISA", balance: 15000 }]}
-        currentAmount={15000}
+        contributingAccounts={[{ name: "Vanguard ISA", balance: 15_000 }]}
+        currentAmount={15_000}
         type="isa"
       />,
     );

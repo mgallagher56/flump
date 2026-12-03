@@ -1,8 +1,5 @@
-import {
-  type NetWorthBasis,
-  type NetWorthLeftOut,
-  resolveNetWorthScope,
-} from "../../net-worth-basis.js";
+import { resolveNetWorthScope } from "../../net-worth-basis.js";
+import type { NetWorthBasis, NetWorthLeftOut } from "../../net-worth-basis.js";
 import type { PortfolioSnapshot } from "../../portfolio.js";
 
 export interface NetWorthTotals {
@@ -28,7 +25,7 @@ export interface NetWorthTotals {
   /** The basis these figures were computed under. */
   basis: NetWorthBasis;
   /** What the figure leaves out, in display order (see NetWorthLeftOut). */
-  leftOut: NetWorthLeftOut[];
+  leftOut: Array<NetWorthLeftOut>;
 }
 
 export interface DebtTotals {

@@ -7,7 +7,7 @@ jest.mock("expo-router", () => {
   return { Link: ({ children }: { children: unknown }) => <Fragment>{children}</Fragment> };
 });
 
-async function more(enabledPages?: readonly string[] | null) {
+async function more(enabledPages?: ReadonlyArray<string> | null) {
   const onOpenPage = jest.fn();
   const onSignOut = jest.fn();
   await render(

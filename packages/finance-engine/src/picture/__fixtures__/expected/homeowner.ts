@@ -11,17 +11,17 @@ export const homeownerExpected: PersonaExpected = {
   },
   portfolio: {
     // 310,000 home estimate + 21,000 + 96,000 - 186,000 mortgage - 1,800 card - 7,200 loan
-    netWorth: 232000,
-    totalAssets: 427000, // 310,000 + 21,000 + 96,000
-    totalLiabilities: 195000, // 186,000 mortgage + 1,800 card + 7,200 loan
+    netWorth: 232_000,
+    totalAssets: 427_000, // 310,000 + 21,000 + 96,000
+    totalLiabilities: 195_000, // 186,000 mortgage + 1,800 card + 7,200 loan
     consumerDebt: 9000, // 1,800 card + 7,200 loan (E42 S8)
-    liquidCash: 21000,
+    liquidCash: 21_000,
     investments: 0,
-    pensions: 96000,
-    property: 310000, // the seeded "Home (your estimate)" Property account
-    homeEstimate: 310000, // that same account, labelled; already inside property
+    pensions: 96_000,
+    property: 310_000, // the seeded "Home (your estimate)" Property account
+    homeEstimate: 310_000, // that same account, labelled; already inside property
     studentLoans: 0,
-    mortgageBalance: 186000,
+    mortgageBalance: 186_000,
     debtItemIds: ["homeowner-card", "homeowner-loan"], // a mortgage is not in the payoff set
   },
   budget: {

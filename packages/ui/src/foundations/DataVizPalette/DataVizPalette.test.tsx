@@ -5,7 +5,9 @@ import { DataVizPalette } from "./DataVizPalette";
 describe("DataVizPalette", () => {
   it("renders swatches for series1-8, projection, band and baseline", () => {
     render(<DataVizPalette />);
-    for (let i = 1; i <= 8; i++) expect(screen.getByTestId(`swatch-series${i}`)).toBeDefined();
+    for (let i = 1; i <= 8; i++) {
+      expect(screen.getByTestId(`swatch-series${i}`)).toBeDefined();
+    }
     for (const role of ["projection", "band", "baseline"]) {
       expect(screen.getByTestId(`swatch-${role}`)).toBeDefined();
     }

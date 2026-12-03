@@ -6,11 +6,11 @@ import {
   AppProfile,
   fetchUserEmail,
   patchProfile,
-  type SaveProfile,
   useProfile,
   useSaveProfile,
   useUserEmail,
 } from "./profile";
+import type { SaveProfile } from "./profile";
 import { queryKeys } from "./queryKeys";
 
 const UPDATED_AT = "2026-11-20T09:15:00.000Z";
@@ -98,7 +98,9 @@ async function mounted(routes: Parameters<typeof fakeApi>[0]) {
   const { ui, queryClient } = withApi(<Harness onSave={(s) => (save = s)} />, api.client);
   await render(ui);
   await waitFor(() => expect(screen.getByTestId("counts")).toHaveTextContent("true"));
-  if (!save) throw new Error("no save function");
+  if (!save) {
+    throw new Error("no save function");
+  }
   return { api, save, queryClient };
 }
 
@@ -140,7 +142,7 @@ describe("useSaveProfile", () => {
     await act(async () => {
       await Promise.all([save({ checkInDay: 4 }), save({ checkInDay: 5 })]);
     });
-    const patches = api.calls.filter((c) => c.method === "PATCH") as { ifMatch?: string }[];
+    const patches = api.calls.filter((c) => c.method === "PATCH") as Array<{ ifMatch?: string }>;
     expect(patches.map((c) => c.ifMatch)).toEqual([
       '"2026-11-20T09:15:00.000Z"',
       '"2026-11-21T10:00:00.000Z"',

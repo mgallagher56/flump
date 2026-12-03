@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
-import { CONFIRM_ARMING_DELAY_MS, ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
+import { CONFIRM_ARMING_DELAY_MS, ConfirmDialog } from "./ConfirmDialog";
+import type { ConfirmDialogProps } from "./ConfirmDialog";
 
 /** Portalled content escapes the preview's themed wrapper, so theme the document root too. */
 const DarkRoot = ({ children }: { children: ReactNode }) => {
@@ -134,7 +136,9 @@ export const OpenCancelConfirm: Story = {
   render: (args) => <Interactive {...args} />,
   play: async ({ canvasElement, args }) => {
     const open = canvasElement.querySelector<HTMLButtonElement>("#open-confirm");
-    if (!open) throw new Error("open button missing");
+    if (!open) {
+      throw new Error("open button missing");
+    }
     await userEvent.click(open);
     await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
@@ -152,7 +156,9 @@ export const EnterConfirms: Story = {
   render: (args) => <Interactive {...args} />,
   play: async ({ args, canvasElement }) => {
     const open = canvasElement.querySelector<HTMLButtonElement>("#open-confirm");
-    if (!open) throw new Error("open button missing");
+    if (!open) {
+      throw new Error("open button missing");
+    }
     await userEvent.click(open);
     await screen.findByRole("alertdialog");
     // Enter waits out the arming delay after opening, so a double press cannot confirm.
@@ -168,7 +174,9 @@ export const EscapeClosesAndReturnsFocus: Story = {
   render: (args) => <Interactive {...args} />,
   play: async ({ canvasElement }) => {
     const open = canvasElement.querySelector<HTMLButtonElement>("#open-confirm");
-    if (!open) throw new Error("open button missing");
+    if (!open) {
+      throw new Error("open button missing");
+    }
     await userEvent.click(open);
     const confirm = await screen.findByRole("button", { name: "Delete year" });
     await expect(confirm).toHaveFocus();

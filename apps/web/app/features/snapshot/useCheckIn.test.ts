@@ -13,7 +13,7 @@ const [everyday, isa, mortgage, card] = CHECK_IN_ACCOUNTS.map((a) => a.id) as [
 ];
 
 const setup = (
-  opts: { details?: AccountDetailInput[]; ok?: boolean[]; checkedIn?: boolean } = {},
+  opts: { details?: Array<AccountDetailInput>; ok?: Array<boolean>; checkedIn?: boolean } = {},
 ) => {
   const results = [...(opts.ok ?? [])];
   const onSave = vi.fn(async (_args: SaveSnapshotArgs) => results.shift() ?? true);
@@ -43,7 +43,9 @@ describe("useCheckIn", () => {
   it("saves each confirmed step at once, quietly, with one PUT", async () => {
     const { result, onSave } = setup();
     const step = result.current.steps[0];
-    if (!step) throw new Error("no step");
+    if (!step) {
+      throw new Error("no step");
+    }
     let ok = false;
     await act(async () => {
       ok = await result.current.confirm(step, { kind: "update", value: 3412.5 });
@@ -70,7 +72,9 @@ describe("useCheckIn", () => {
   it("keeps a failed step open with its error, and saves it on retry", async () => {
     const { result, onSave } = setup({ ok: [false, true] });
     const step = result.current.steps[0];
-    if (!step) throw new Error("no step");
+    if (!step) {
+      throw new Error("no step");
+    }
     await act(async () => {
       await result.current.confirm(step, { kind: "noChange" });
     });
@@ -104,11 +108,13 @@ describe("useCheckIn", () => {
         ...CHECK_IN_DETAILS,
         { accountId: everyday, year: 2026, month: 11, value: 3400 },
         { accountId: card, year: 2026, month: 11, value: -640 },
-        { accountId: isa, year: 2026, month: 11, value: 14200 },
+        { accountId: isa, year: 2026, month: 11, value: 14_200 },
       ],
     });
     const m = result.current.steps[3];
-    if (!m) throw new Error("no step");
+    if (!m) {
+      throw new Error("no step");
+    }
     await act(async () => {
       await result.current.confirm(m, { kind: "keepCalculated" });
     });

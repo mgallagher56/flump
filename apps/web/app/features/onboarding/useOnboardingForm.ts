@@ -1,14 +1,6 @@
 import { useCallback, useState } from "react";
-import {
-  type HousingStatus,
-  INITIAL_VALUES,
-  type OnboardingValues,
-  OPTIONAL_STEPS,
-  ownsHome,
-  REVIEW_STEP,
-  STEP_IDS,
-  type StepId,
-} from "./types";
+import { INITIAL_VALUES, OPTIONAL_STEPS, ownsHome, REVIEW_STEP, STEP_IDS } from "./types";
+import type { HousingStatus, OnboardingValues, StepId } from "./types";
 
 /** How the user last left a step: with Next ("complete") or with "Skip this step" ("skipped"). */
 export type StepOutcome = "complete" | "skipped";
@@ -29,7 +21,9 @@ export function useOnboardingForm(initial: OnboardingValues = INITIAL_VALUES) {
   const [employmentAnswered, setEmploymentAnswered] = useState(false);
 
   const update = useCallback((patch: Partial<OnboardingValues>) => {
-    if ("employmentType" in patch) setEmploymentAnswered(true);
+    if ("employmentType" in patch) {
+      setEmploymentAnswered(true);
+    }
     setValues((current) => ({ ...current, ...patch }));
   }, []);
 
@@ -48,7 +42,9 @@ export function useOnboardingForm(initial: OnboardingValues = INITIAL_VALUES) {
 
   const markAndAdvance = useCallback((stepNumber: number, outcome: StepOutcome) => {
     const id = STEP_IDS[stepNumber - 1];
-    if (id && id !== "review") setOutcomes((current) => ({ ...current, [id]: outcome }));
+    if (id && id !== "review") {
+      setOutcomes((current) => ({ ...current, [id]: outcome }));
+    }
     setShowMissing(false);
     setStep(Math.min(stepNumber + 1, REVIEW_STEP));
   }, []);
@@ -116,15 +112,20 @@ export function stepperStates(
 ): Partial<Record<StepId, StepOutcome>> {
   const states: Partial<Record<StepId, StepOutcome>> = {};
   for (const [index, id] of STEP_IDS.entries()) {
-    if (index + 1 === current) continue;
+    if (index + 1 === current) {
+      continue;
+    }
     const outcome = outcomes[id];
-    if (outcome) states[id] = outcome;
-    else if (index + 1 < current) states[id] = "skipped";
+    if (outcome) {
+      states[id] = outcome;
+    } else if (index + 1 < current) {
+      states[id] = "skipped";
+    }
   }
   return states;
 }
 
-const STEP_FIELDS: Partial<Record<StepId, (keyof OnboardingValues)[]>> = {
+const STEP_FIELDS: Partial<Record<StepId, Array<keyof OnboardingValues>>> = {
   housing: [
     "housingStatus",
     "monthlyHousingCost",
@@ -137,6 +138,8 @@ const STEP_FIELDS: Partial<Record<StepId, (keyof OnboardingValues)[]>> = {
 
 /** True when an optional step holds any answer (a field that is not null). */
 function stepHasEntries(id: StepId | undefined, values: OnboardingValues): boolean {
-  if (!id) return false;
+  if (!id) {
+    return false;
+  }
   return (STEP_FIELDS[id] ?? []).some((field) => values[field] !== null);
 }

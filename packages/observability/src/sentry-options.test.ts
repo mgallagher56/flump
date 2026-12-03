@@ -37,7 +37,9 @@ describe("assertSafeOptions", () => {
     expect(() => {
       (PRIVATE_DATA_COLLECTION as { userInfo: boolean }).userInfo = true;
     }).toThrow(TypeError);
-    expect(() => (PRIVATE_DATA_COLLECTION.httpBodies as string[]).push("x")).toThrow(TypeError);
+    expect(() => (PRIVATE_DATA_COLLECTION.httpBodies as Array<string>).push("x")).toThrow(
+      TypeError,
+    );
   });
 
   it.each([undefined, true, "static2", "stream"])("rejects traceLifecycle %j", (traceLifecycle) => {

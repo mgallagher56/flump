@@ -25,12 +25,12 @@ vi.mock("react-router", async () => {
 });
 
 describe("<SavingsAccountsList />", () => {
-  const mockAccounts: Account[] = [
+  const mockAccounts: Array<Account> = [
     {
       id: "acc-1",
       name: "High Yield Saver",
       type: "Savings",
-      balance: 10000.4,
+      balance: 10_000.4,
       interestRate: 4.75,
       monthlyContribution: 250,
       created_at: "2026-01-01",
@@ -177,6 +177,6 @@ describe("<SavingsAccountsList /> editing a joint account (SD-1, JO-1)", () => {
     customRender(<SavingsAccountsList accounts={[shareRow]} savedAccounts={[saved]} />);
     fireEvent.click(screen.getByRole("button", { name: "Edit Easy access savings" }));
     const balance = screen.getByLabelText("Current balance") as HTMLInputElement;
-    expect(balance.value.replace(/[^0-9.]/g, "")).toBe("7600");
+    expect(balance.value.replaceAll(/[^0-9.]/g, "")).toBe("7600");
   });
 });

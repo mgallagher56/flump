@@ -15,20 +15,24 @@ describe("migration file names", () => {
     // TypeORM orders migrations by timestamp, so two files sharing one run in an order that rests
     // on the class name. The pair below shipped before this check and is applied everywhere, so it
     // is not renamed (that would change the recorded migration names). No new file may join it.
-    const LEGACY_SHARED: Record<string, readonly string[]> = {
+    const LEGACY_SHARED: Record<string, ReadonlyArray<string>> = {
       "1794700000000": [
         "AddLivingWithFamilyHousingStatus1794700000000.ts",
         "AuditEventsAndConsents1794700000000.ts",
       ],
     };
-    const byStamp = new Map<string, string[]>();
+    const byStamp = new Map<string, Array<string>>();
     for (const file of readdirSync(__dirname).filter((f) => !f.endsWith(".spec.ts"))) {
       const stamp = file.match(/(\d{13})\.ts$/)?.[1];
-      if (stamp === undefined) continue;
+      if (stamp === undefined) {
+        continue;
+      }
       byStamp.set(stamp, [...(byStamp.get(stamp) ?? []), file]);
     }
     for (const [stamp, files] of byStamp) {
-      if (files.length === 1) continue;
+      if (files.length === 1) {
+        continue;
+      }
       expect(files.sort(), `timestamp ${stamp} is shared`).toEqual(LEGACY_SHARED[stamp]);
     }
   });
@@ -41,7 +45,9 @@ describe("migration file names", () => {
     for (const file of files) {
       const exported: Record<string, unknown> = await import(join(__dirname, file));
       for (const [name, value] of Object.entries(exported)) {
-        if (typeof value !== "function") continue;
+        if (typeof value !== "function") {
+          continue;
+        }
         const proto = (value as { prototype?: { up?: unknown; down?: unknown } }).prototype;
         expect(typeof proto?.up, `${file} exports ${name}`).toBe("function");
         expect(typeof proto?.down, `${file} exports ${name}`).toBe("function");

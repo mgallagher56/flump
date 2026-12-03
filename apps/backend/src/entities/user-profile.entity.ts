@@ -175,23 +175,23 @@ export class UserProfile {
   isSalarySacrificeEmployerNi: boolean;
 
   @Column({ name: "setup_checklist_completed_steps", type: "simple-array", default: "" })
-  setupChecklistCompletedSteps: string[];
+  setupChecklistCompletedSteps: Array<string>;
 
   /** The person closed the setup checklist on the Dashboard (decision 13); a reset clears it. */
   @Column({ name: "setup_checklist_dismissed", type: "boolean", default: false })
   setupChecklistDismissed: boolean;
 
   @Column({ name: "custom_budget_categories", type: "simple-array", nullable: true })
-  customBudgetCategories: string[] | null;
+  customBudgetCategories: Array<string> | null;
 
   @Column({ name: "enabled_pages", type: "simple-array", nullable: true })
-  enabledPages: string[] | null;
+  enabledPages: Array<string> | null;
 
   @Column({ name: "dashboard_widgets", type: "simple-array", nullable: true })
-  dashboardWidgets: string[] | null;
+  dashboardWidgets: Array<string> | null;
 
   @Column({ name: "dashboard_widget_order", type: "simple-array", nullable: true })
-  dashboardWidgetOrder: string[] | null;
+  dashboardWidgetOrder: Array<string> | null;
 
   @Column({ name: "has_reset_financial_data", default: false })
   hasResetFinancialData: boolean;
@@ -210,7 +210,7 @@ export class UserProfile {
 
   /** Empty array = the user said "no student loan"; null = not answered. */
   @Column({ name: "student_loan_plans", type: "simple-array", nullable: true })
-  studentLoanPlans: StudentLoanPlan[] | null;
+  studentLoanPlans: Array<StudentLoanPlan> | null;
 
   @Column({ name: "housing_status", type: "varchar", nullable: true })
   housingStatus: HousingStatus | null;

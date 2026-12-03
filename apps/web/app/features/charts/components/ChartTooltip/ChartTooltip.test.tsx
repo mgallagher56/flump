@@ -3,11 +3,11 @@ import customRender from "~/testUtils/customRender";
 import { ChartTooltip } from "./ChartTooltip";
 
 const payload = [
-  { dataKey: "netWorth", name: "Net worth", value: 48250, color: "var(--colors-chart-primary)" },
+  { dataKey: "netWorth", name: "Net worth", value: 48_250, color: "var(--colors-chart-primary)" },
   {
     dataKey: "projection",
     name: "Projection",
-    value: 52100,
+    value: 52_100,
     color: "var(--colors-chart-projection)",
     strokeDasharray: "6 6",
   },
@@ -55,7 +55,7 @@ describe("ChartTooltip", () => {
 
   test("passes the payload to labelFormatter and words values through valueFormatter", () => {
     const rows = [
-      { dataKey: "pot", name: "Pot", value: 98765, color: "red", payload: { month: "Jun 2040" } },
+      { dataKey: "pot", name: "Pot", value: 98_765, color: "red", payload: { month: "Jun 2040" } },
     ];
     const { getByText, queryByText } = customRender(
       <ChartTooltip

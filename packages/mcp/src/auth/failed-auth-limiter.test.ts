@@ -4,7 +4,8 @@ import {
   FailedAuthLimiter,
   normalizeIpKey,
 } from "./failed-auth-limiter.js";
-import { type LimitStore, MemoryLimitStore } from "./limit-store.js";
+import { MemoryLimitStore } from "./limit-store.js";
+import type { LimitStore } from "./limit-store.js";
 
 const broken = (code?: string): LimitStore => {
   const fail = () => Promise.reject(Object.assign(new Error("db down"), code ? { code } : {}));
@@ -14,9 +15,11 @@ const broken = (code?: string): LimitStore => {
 describe("FailedAuthLimiter", () => {
   it("blocks an IP once the window holds the maximum attempts, with Retry-After", async () => {
     const l = new FailedAuthLimiter(10, 60_000);
-    const t = 1_000;
-    for (let i = 0; i < 10; i++) expect((await l.attempt("1.1.1.1", t)).blocked).toBe(false);
-    const r = await l.attempt("1.1.1.1", t + 1_000);
+    const t = 1000;
+    for (let i = 0; i < 10; i++) {
+      expect((await l.attempt("1.1.1.1", t)).blocked).toBe(false);
+    }
+    const r = await l.attempt("1.1.1.1", t + 1000);
     expect(r.blocked).toBe(true);
     expect(r.retryAfterSeconds).toBe(59);
     expect((await l.attempt("2.2.2.2", t)).blocked).toBe(false);
@@ -39,7 +42,9 @@ describe("FailedAuthLimiter", () => {
   it("keeps the default store bounded", async () => {
     const store = new MemoryLimitStore(100);
     const l = new FailedAuthLimiter(10, 60_000, store);
-    for (let i = 0; i < 1_000; i++) await l.attempt(`ip-${i}`, i);
+    for (let i = 0; i < 1000; i++) {
+      await l.attempt(`ip-${i}`, i);
+    }
     expect(store.size).toBeLessThanOrEqual(100);
   });
 
@@ -67,7 +72,9 @@ describe("FailedAuthLimiter", () => {
     for (let round = 0; round < 5; round++) {
       await l.attempt("1.1.1.1", round);
       await l.attempt("1.1.1.1", round);
-      if (!(await l.attempt("1.1.1.1", round)).blocked) await l.recordSuccess("1.1.1.1", round);
+      if (!(await l.attempt("1.1.1.1", round)).blocked) {
+        await l.recordSuccess("1.1.1.1", round);
+      }
     }
     expect((await l.attempt("1.1.1.1", 11)).blocked).toBe(true);
   });
@@ -164,7 +171,9 @@ describe("FailedAuthLimiter", () => {
     const store: LimitStore = { ...broken("42P01"), hit };
     const logger = { warn: vi.fn(), error: vi.fn() };
     const l = new FailedAuthLimiter(2, 60_000, store, logger);
-    for (let i = 0; i < 3; i++) await l.attempt("1.1.1.1", 0);
+    for (let i = 0; i < 3; i++) {
+      await l.attempt("1.1.1.1", 0);
+    }
     expect(hit).toHaveBeenCalledTimes(1);
     expect(logger.warn).toHaveBeenCalledTimes(1);
   });
@@ -189,7 +198,9 @@ describe("FailedAuthLimiter", () => {
     await l.attempt("1.1.1.1", 1);
     await l.attempt("1.1.1.1", 1); // the valid one
     await l.recordSuccess("1.1.1.1", 1);
-    for (let i = 0; i < 3; i++) expect((await l.attempt("1.1.1.1", 2)).blocked).toBe(false);
+    for (let i = 0; i < 3; i++) {
+      expect((await l.attempt("1.1.1.1", 2)).blocked).toBe(false);
+    }
   });
 
   it("keeps each IP's once-per-window clearing separate", async () => {
@@ -203,7 +214,9 @@ describe("FailedAuthLimiter", () => {
       await l.recordSuccess(ip, 0);
     }
     for (const ip of ["1.1.1.1", "2.2.2.2"]) {
-      for (let i = 0; i < 3; i++) expect((await l.attempt(ip, 1)).blocked).toBe(false);
+      for (let i = 0; i < 3; i++) {
+        expect((await l.attempt(ip, 1)).blocked).toBe(false);
+      }
     }
   });
 

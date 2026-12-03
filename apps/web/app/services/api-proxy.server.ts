@@ -37,7 +37,7 @@ const PAGE_QUERY: Readonly<Record<string, QueryCheck>> = {
 };
 
 export interface ProxyRule {
-  methods: readonly string[];
+  methods: ReadonlyArray<string>;
   /** Path pattern relative to `/api`, matched against the whole normalised path. */
   pattern: string;
   /** Query parameters this route forwards on GET. Default: the paging parameters. */
@@ -48,7 +48,7 @@ export interface ProxyRule {
  * The browser calls, each a contract route. A snapshot test fails if this changes, and
  * api-proxy.allowlist.test.ts fails when a browser `apiFetch` call is not listed here.
  */
-export const API_ALLOW_LIST: readonly ProxyRule[] = [
+export const API_ALLOW_LIST: ReadonlyArray<ProxyRule> = [
   { methods: ["PATCH"], pattern: "/user-profile" },
   { methods: ["PATCH"], pattern: "/user-profile/checklist" },
   { methods: ["POST"], pattern: "/user-profile/send-password-reset" },
@@ -59,7 +59,7 @@ export const API_ALLOW_LIST: readonly ProxyRule[] = [
   { methods: ["GET", "POST"], pattern: "/accounts" },
   { methods: ["PATCH"], pattern: `/accounts/${UUID}` },
   // E30 monthly check-in and back-fill: one month (YYYY-MM) per request.
-  { methods: ["PUT"], pattern: "/snapshots/\\d{4}-(0[1-9]|1[0-2])" },
+  { methods: ["PUT"], pattern: String.raw`/snapshots/\d{4}-(0[1-9]|1[0-2])` },
   // AI connections (settings): list, create and revoke tokens, and preview the context pack.
   { methods: ["GET", "POST"], pattern: "/mcp-tokens" },
   { methods: ["DELETE"], pattern: `/mcp-tokens/${UUID}` },
@@ -95,12 +95,20 @@ const WRITE_METHODS = new Set(["POST", "PATCH", "PUT", "DELETE"]);
  * smuggling attempt (`..`, `%2e`, `%2f`, `%5c`, `//`, `\`) or is not under `/api/`.
  */
 export function normaliseApiPath(rawPathname: string): string | null {
-  if (!rawPathname.startsWith("/api/")) return null;
+  if (!rawPathname.startsWith("/api/")) {
+    return null;
+  }
   const rest = rawPathname.slice("/api".length);
-  if (/%2e|%2f|%5c/i.test(rest)) return null;
-  if (rest.includes("..") || rest.includes("\\") || rest.includes("//")) return null;
+  if (/%2e|%2f|%5c/i.test(rest)) {
+    return null;
+  }
+  if (rest.includes("..") || rest.includes("\\") || rest.includes("//")) {
+    return null;
+  }
   // biome-ignore lint/suspicious/noControlCharactersInRegex: rejecting control characters is the point
-  if (/[\u0000-\u001f]/.test(rest)) return null;
+  if (/[\u0000-\u001f]/.test(rest)) {
+    return null;
+  }
   return rest.length > 1 && rest.endsWith("/") ? rest.slice(0, -1) : rest;
 }
 
@@ -126,10 +134,15 @@ export function forwardedQuery(
   const allowed = findRule(method, path)?.query ?? PAGE_QUERY;
   const out = new URLSearchParams();
   for (const [key, value] of params) {
-    if (method !== "GET" || out.has(key)) return null;
+    if (method !== "GET" || out.has(key)) {
+      return null;
+    }
     const check = Object.hasOwn(allowed, key) ? allowed[key] : undefined;
-    if (check?.(value)) out.set(key, value);
-    else return null;
+    if (check?.(value)) {
+      out.set(key, value);
+    } else {
+      return null;
+    }
   }
   const text = out.toString();
   return text === "" ? "" : `?${text}`;
@@ -144,14 +157,20 @@ function json(status: number, body: unknown, headers?: Headers): Response {
 
 async function readCappedBody(request: Request): Promise<string | "too-large"> {
   const declared = Number(request.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return "too-large";
-  if (!request.body) return "";
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
+    return "too-large";
+  }
+  if (!request.body) {
+    return "";
+  }
   const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
+  const chunks: Array<Uint8Array> = [];
   let total = 0;
   while (true) {
     const { done, value } = await reader.read();
-    if (done) break;
+    if (done) {
+      break;
+    }
     total += value.byteLength;
     if (total > MAX_BODY_BYTES) {
       await reader.cancel().catch(() => undefined);
@@ -172,7 +191,7 @@ export interface ProxySession {
   userId: string;
   accessToken: string;
   /** Session-refresh Set-Cookie headers from the auth helper, forwarded to the browser. */
-  cookies: string[];
+  cookies: Array<string>;
 }
 
 type SessionResolver = (
@@ -182,7 +201,9 @@ type SessionResolver = (
 /** Default resolver: reuses the loader auth helper. No session means null, never a redirect. */
 const resolveSession: SessionResolver = async (args) => {
   const { user, accessToken, headers } = await getAuthSession(args, { ensureSignedIn: false });
-  if (!user || !accessToken) return null;
+  if (!user || !accessToken) {
+    return null;
+  }
   return { userId: String(user.id), accessToken, cookies: readSetCookies(headers) };
 };
 
@@ -209,11 +230,15 @@ export async function handleApiProxy(
 
   // 1. Path: normalise, then allow-list. Anything else is a 404 (also before any auth work).
   const path = normaliseApiPath(new URL(request.url).pathname);
-  if (path === null || !matchAllowList(method, path)) return json(404, {});
+  if (path === null || !matchAllowList(method, path)) {
+    return json(404, {});
+  }
   const endpoint = path;
 
   // 2. CSRF: custom header always, same-origin Origin on writes (and on any request that sends one).
-  if (request.headers.get("x-flump-request") !== "1") return json(403, {});
+  if (request.headers.get("x-flump-request") !== "1") {
+    return json(403, {});
+  }
   // Defence in depth: a browser that sends Sec-Fetch-Site must say same-origin (or none, GET only).
   const fetchSite = request.headers.get("sec-fetch-site");
   if (
@@ -235,10 +260,14 @@ export async function handleApiProxy(
   } catch {
     return json(401, {});
   }
-  if (!session) return json(401, {});
+  if (!session) {
+    return json(401, {});
+  }
 
   const cookieHeaders = new Headers();
-  for (const cookie of session.cookies) cookieHeaders.append("Set-Cookie", cookie);
+  for (const cookie of session.cookies) {
+    cookieHeaders.append("Set-Cookie", cookie);
+  }
 
   // 4. Body: capped, JSON only.
   let body: string | undefined;
@@ -250,10 +279,14 @@ export async function handleApiProxy(
       // The client aborted or the stream failed mid-body.
       return json(400, {}, cookieHeaders);
     }
-    if (text === "too-large") return json(413, {}, cookieHeaders);
+    if (text === "too-large") {
+      return json(413, {}, cookieHeaders);
+    }
     if (text !== "") {
       const type = request.headers.get("content-type") ?? "";
-      if (!/^application\/json(\s*;|$)/i.test(type)) return json(415, {}, cookieHeaders);
+      if (!/^application\/json(\s*;|$)/i.test(type)) {
+        return json(415, {}, cookieHeaders);
+      }
       body = text;
     }
   }
@@ -265,7 +298,9 @@ export async function handleApiProxy(
     Authorization: `Bearer ${session.accessToken}`,
     ...signedClientIpHeaders(request, deps.env, now()),
   });
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
   const idempotencyKey = request.headers.get(IDEMPOTENCY_KEY_HEADER);
   if (idempotencyKey !== null) {
     if (method !== "POST" || !IdempotencyKey.safeParse(idempotencyKey).success) {
@@ -283,11 +318,16 @@ export async function handleApiProxy(
     headers[IF_MATCH_HEADER] = ifMatch;
   }
   const query = forwardedQuery(new URL(request.url).searchParams, method, endpoint);
-  if (query === null) return json(400, { kind: "client" }, cookieHeaders);
+  if (query === null) {
+    return json(400, { kind: "client" }, cookieHeaders);
+  }
   const controller = new AbortController();
   const onAbort = () => controller.abort(request.signal.reason);
-  if (request.signal.aborted) onAbort();
-  else request.signal.addEventListener("abort", onAbort, { once: true });
+  if (request.signal.aborted) {
+    onAbort();
+  } else {
+    request.signal.addEventListener("abort", onAbort, { once: true });
+  }
   const timer = setTimeout(() => controller.abort(new Error("timeout")), timeoutMs);
 
   try {
@@ -318,12 +358,16 @@ export async function handleApiProxy(
       if (envelope.success) {
         out.code = envelope.data.code;
         out.requestId = envelope.data.requestId;
-        if (res.status !== 401 && res.status !== 403) out.message = envelope.data.message;
+        if (res.status !== 401 && res.status !== 403) {
+          out.message = envelope.data.message;
+        }
       }
       const errorHeaders = new Headers(cookieHeaders);
       // A backend 429 keeps its Retry-After, so the browser knows when to try again.
       const retryAfter = res.status === 429 ? res.headers.get("retry-after") : null;
-      if (retryAfter && /^\d{1,6}$/.test(retryAfter)) errorHeaders.set("Retry-After", retryAfter);
+      if (retryAfter && /^\d{1,6}$/.test(retryAfter)) {
+        errorHeaders.set("Retry-After", retryAfter);
+      }
       return json(res.status, out, errorHeaders);
     }
 
@@ -347,7 +391,9 @@ export async function handleApiProxy(
       out.set(NEXT_CURSOR_HEADER, nextCursor);
     }
     const etag = res.headers.get(ETAG_HEADER);
-    if (etag !== null && parseEtag(etag) !== null) out.set(ETAG_HEADER, etag);
+    if (etag !== null && parseEtag(etag) !== null) {
+      out.set(ETAG_HEADER, etag);
+    }
     return new Response(text, { status: res.status, headers: out });
   } finally {
     clearTimeout(timer);

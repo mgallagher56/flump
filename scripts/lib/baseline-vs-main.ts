@@ -9,7 +9,7 @@ import { repoRoot } from "./scan";
 export function baselineRaises(
   baselineRelPath: string,
   baseline: Record<string, number>,
-): { raises: string[]; skipped?: string } {
+): { raises: Array<string>; skipped?: string } {
   let onMain: Record<string, number>;
   try {
     onMain = JSON.parse(
@@ -28,7 +28,7 @@ export function baselineRaises(
 export function compareBaselines(
   onMain: Record<string, number>,
   baseline: Record<string, number>,
-): string[] {
+): Array<string> {
   return Object.entries(baseline)
     .filter(([file, n]) => n > (onMain[file] ?? 0))
     .map(([file, n]) => `${file}: ${onMain[file] ?? 0} on main, ${n} here`);

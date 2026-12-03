@@ -9,7 +9,7 @@ describe("roundEstimate", () => {
     expect(roundEstimate(101_234)).toBe(101_000);
     expect(roundEstimate(41_512)).toBe(41_500);
     expect(roundEstimate(13_852)).toBe(13_900);
-    expect(roundEstimate(1_652)).toBe(1_650);
+    expect(roundEstimate(1652)).toBe(1650);
     expect(roundEstimate(1_000_499)).toBe(1_000_000);
   });
 

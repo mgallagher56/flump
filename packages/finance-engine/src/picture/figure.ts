@@ -18,13 +18,18 @@ export type FigureUnknownReason =
  * it is missing instead of guessing. This is the shape the MCP server consumes (E17).
  */
 export type Figure<T> =
-  | { status: "known"; value: T; provenance: FigureProvenance; assumptions?: string[] }
-  | { status: "unknown"; missing: MissingKey[]; reason?: FigureUnknownReason; notice?: string };
+  | { status: "known"; value: T; provenance: FigureProvenance; assumptions?: Array<string> }
+  | {
+      status: "unknown";
+      missing: Array<MissingKey>;
+      reason?: FigureUnknownReason;
+      notice?: string;
+    };
 
 export function figureKnown<T>(
   value: T,
   provenance: FigureProvenance = "derived",
-  assumptions?: string[],
+  assumptions?: Array<string>,
 ): Figure<T> {
   return assumptions && assumptions.length > 0
     ? { status: "known", value, provenance, assumptions }
@@ -32,11 +37,13 @@ export function figureKnown<T>(
 }
 
 export function figureUnknown<T = never>(
-  missing: MissingKey[],
+  missing: Array<MissingKey>,
   reason?: FigureUnknownReason,
   notice?: string,
 ): Figure<T> {
-  if (!reason) return { status: "unknown", missing };
+  if (!reason) {
+    return { status: "unknown", missing };
+  }
   return notice
     ? { status: "unknown", missing, reason, notice }
     : { status: "unknown", missing, reason };

@@ -5,11 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 const backendFetch = vi.fn();
 const getAuthSession = vi.fn();
 vi.mock("~/services/backend-client.server", () => ({
-  backendFetch: (...a: unknown[]) => backendFetch(...a),
+  backendFetch: (...a: Array<unknown>) => backendFetch(...a),
   backendFetchAll: async () => [],
 }));
 vi.mock("~/utils/auth.server", () => ({
-  getAuthSession: (...a: unknown[]) => getAuthSession(...a),
+  getAuthSession: (...a: Array<unknown>) => getAuthSession(...a),
 }));
 
 import { BackendError } from "~/services/backend-error";
@@ -40,9 +40,15 @@ describe("settings loader: account email resolution", () => {
       accessToken: "token",
     });
     backendFetch.mockImplementation(async (endpoint: string) => {
-      if (endpoint === "/user-profile") return PROFILE;
-      if (endpoint === "/beta/admin") throw new BackendError("not-found", endpoint, 404);
-      if (endpoint === "/household") throw new BackendError("not-found", endpoint, 404);
+      if (endpoint === "/user-profile") {
+        return PROFILE;
+      }
+      if (endpoint === "/beta/admin") {
+        throw new BackendError("not-found", endpoint, 404);
+      }
+      if (endpoint === "/household") {
+        throw new BackendError("not-found", endpoint, 404);
+      }
       throw new Error(`unexpected ${endpoint}`);
     });
 
@@ -63,10 +69,18 @@ describe("settings loader: account email resolution", () => {
         accessToken: "token",
       });
       backendFetch.mockImplementation(async (endpoint: string) => {
-        if (endpoint === "/user-profile") return PROFILE;
-        if (endpoint === "/user-profile/email") return { email: sampleEmail };
-        if (endpoint === "/beta/admin") throw new BackendError("not-found", endpoint, 404);
-        if (endpoint === "/household") throw new BackendError("not-found", endpoint, 404);
+        if (endpoint === "/user-profile") {
+          return PROFILE;
+        }
+        if (endpoint === "/user-profile/email") {
+          return { email: sampleEmail };
+        }
+        if (endpoint === "/beta/admin") {
+          throw new BackendError("not-found", endpoint, 404);
+        }
+        if (endpoint === "/household") {
+          throw new BackendError("not-found", endpoint, 404);
+        }
         throw new Error(`unexpected ${endpoint}`);
       });
 
@@ -81,10 +95,18 @@ describe("settings loader: account email resolution", () => {
   it("loads the account email from GET /user-profile/email with UserEmailResponse", async () => {
     const sampleEmail = ["person", "example.com"].join("@");
     backendFetch.mockImplementation(async (endpoint: string) => {
-      if (endpoint === "/user-profile") return PROFILE;
-      if (endpoint === "/user-profile/email") return { email: sampleEmail };
-      if (endpoint === "/beta/admin") throw new BackendError("not-found", endpoint, 404);
-      if (endpoint === "/household") throw new BackendError("not-found", endpoint, 404);
+      if (endpoint === "/user-profile") {
+        return PROFILE;
+      }
+      if (endpoint === "/user-profile/email") {
+        return { email: sampleEmail };
+      }
+      if (endpoint === "/beta/admin") {
+        throw new BackendError("not-found", endpoint, 404);
+      }
+      if (endpoint === "/household") {
+        throw new BackendError("not-found", endpoint, 404);
+      }
       throw new Error(`unexpected ${endpoint}`);
     });
 
@@ -99,10 +121,18 @@ describe("settings loader: account email resolution", () => {
 
   it("returns null when GET /user-profile/email returns { email: null }", async () => {
     backendFetch.mockImplementation(async (endpoint: string) => {
-      if (endpoint === "/user-profile") return PROFILE;
-      if (endpoint === "/user-profile/email") return { email: null };
-      if (endpoint === "/beta/admin") throw new BackendError("not-found", endpoint, 404);
-      if (endpoint === "/household") throw new BackendError("not-found", endpoint, 404);
+      if (endpoint === "/user-profile") {
+        return PROFILE;
+      }
+      if (endpoint === "/user-profile/email") {
+        return { email: null };
+      }
+      if (endpoint === "/beta/admin") {
+        throw new BackendError("not-found", endpoint, 404);
+      }
+      if (endpoint === "/household") {
+        throw new BackendError("not-found", endpoint, 404);
+      }
       throw new Error(`unexpected ${endpoint}`);
     });
 
@@ -119,10 +149,18 @@ describe("settings loader: account email resolution", () => {
     "gives null and still renders the page when /user-profile/email fails (%s)",
     async (_label, failure) => {
       backendFetch.mockImplementation(async (endpoint: string) => {
-        if (endpoint === "/user-profile") return PROFILE;
-        if (endpoint === "/user-profile/email") throw failure;
-        if (endpoint === "/beta/admin") throw new BackendError("not-found", endpoint, 404);
-        if (endpoint === "/household") throw new BackendError("not-found", endpoint, 404);
+        if (endpoint === "/user-profile") {
+          return PROFILE;
+        }
+        if (endpoint === "/user-profile/email") {
+          throw failure;
+        }
+        if (endpoint === "/beta/admin") {
+          throw new BackendError("not-found", endpoint, 404);
+        }
+        if (endpoint === "/household") {
+          throw new BackendError("not-found", endpoint, 404);
+        }
         throw new Error(`unexpected ${endpoint}`);
       });
 

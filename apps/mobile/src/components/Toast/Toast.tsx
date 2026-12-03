@@ -23,10 +23,14 @@ export function Toast({ message, placement = "inline", testID }: ToastProps) {
   const styles = useMemo(() => createStyles(theme), [theme]);
 
   useEffect(() => {
-    if (message) AccessibilityInfo.announceForAccessibility(message);
+    if (message) {
+      AccessibilityInfo.announceForAccessibility(message);
+    }
   }, [message]);
 
-  if (!message) return null;
+  if (!message) {
+    return null;
+  }
   return (
     <View
       accessible

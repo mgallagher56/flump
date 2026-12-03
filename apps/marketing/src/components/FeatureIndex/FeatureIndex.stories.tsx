@@ -48,7 +48,9 @@ const getKeyboard = async (): Promise<Keyboard> => {
       tab: () => userEvent.tab(),
       press: async () => {
         const focused = document.activeElement;
-        if (focused instanceof HTMLElement) await userEvent.click(focused);
+        if (focused instanceof HTMLElement) {
+          await userEvent.click(focused);
+        }
       },
     };
   }
@@ -60,7 +62,9 @@ const openWithKeyboard: Story["play"] = async ({ canvasElement }) => {
   await expect(canvas.getAllByRole("heading", { level: 3 })).toHaveLength(FEATURE_GROUPS.length);
   const details = canvasElement.querySelector<HTMLDetailsElement>("#breathing-room");
   const summary = details?.querySelector("summary");
-  if (!details || !summary) throw new Error("breathing-room line missing");
+  if (!details || !summary) {
+    throw new Error("breathing-room line missing");
+  }
 
   const keyboard = await getKeyboard();
   // The a11y job must press real keys; falling back there would hide a keyboard fault.

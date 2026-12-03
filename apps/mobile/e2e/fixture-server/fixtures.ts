@@ -5,25 +5,27 @@
  */
 import { randomUUID } from "node:crypto";
 import {
-  type AccountDetailDto,
   AccountDetailListResponse,
   AccountListResponse,
-  type AccountWithDetailsDto,
   BudgetEntryListResponse,
   ClientPolicyResponse,
   SnapshotCheckInsResponse,
-  type UpsertSnapshotRequest,
   UpsertSnapshotResponse,
-  type UserProfileResponse,
   UserProfileResponse as UserProfileSchema,
+} from "@flump/api-contract";
+import type {
+  AccountDetailDto,
+  AccountWithDetailsDto,
+  UpsertSnapshotRequest,
+  UserProfileResponse,
 } from "@flump/api-contract";
 import {
   addCheckInMonths,
   buildCheckInSteps,
-  type CheckInStep,
   compareCheckInMonths,
   getUkCalendarDate,
 } from "@flump/finance-engine";
+import type { CheckInStep } from "@flump/finance-engine";
 
 /** The person the stand-in signs in. Made up; the address is on the reserved example.com domain. */
 export const FIXTURE_PERSON = {
@@ -110,8 +112,8 @@ export const isLiabilityType = (type: string): boolean => LIABILITY_TYPES.has(ty
 
 /** The check-in's data: accounts (saved order), their monthly rows and the two check-in months. */
 export interface CheckInStore {
-  accounts: AccountWithDetailsDto[];
-  details: AccountDetailDto[];
+  accounts: Array<AccountWithDetailsDto>;
+  details: Array<AccountDetailDto>;
   latestStartedMonth: string | null;
   latestCompletedMonth: string | null;
   nextDetailId: number;
@@ -144,23 +146,23 @@ interface SeedAccount {
  * Saved order, which is not web's check-in order, so the app's sort is exercised. The mortgage's
  * balance equals its previous-month row, so the engine offers a calculated figure for it.
  */
-const SEED: readonly SeedAccount[] = [
+const SEED: ReadonlyArray<SeedAccount> = [
   {
     name: "Mortgage",
     type: "Mortgage",
     subtype: "residential_mortgage",
-    balance: -185000,
-    older: -185400,
+    balance: -185_000,
+    older: -185_400,
     mortgage: { interestRate: 4.5, monthlyContribution: 1100, termMonths: 300 },
   },
-  { name: "Workplace pension", type: "Pension", subtype: null, balance: 48000 },
+  { name: "Workplace pension", type: "Pension", subtype: null, balance: 48_000 },
   { name: "Credit card", type: "Credit Card", subtype: null, balance: -650, older: -820 },
   { name: "Current account", type: "Current", subtype: null, balance: 2400, older: 2100 },
   {
     name: "Stocks and shares ISA",
     type: "Investment",
     subtype: "stocks_and_shares_isa",
-    balance: 15500,
+    balance: 15_500,
   },
   { name: "Easy access savings", type: "Saving", subtype: "easy_access", balance: 8200 },
 ];
@@ -194,7 +196,7 @@ export interface PersonaAccount {
 export const PERSONA_HISTORY_MONTHS = 6;
 
 /** personas.ts `RENTER`: age 29, renting, a Plan 2 student loan and one credit card. */
-export const RENTER_ACCOUNTS: readonly PersonaAccount[] = [
+export const RENTER_ACCOUNTS: ReadonlyArray<PersonaAccount> = [
   { name: "Current account", type: "Current", balance: 1300, monthlyChange: 20 },
   {
     name: "Easy access savings",
@@ -222,7 +224,7 @@ export const RENTER_ACCOUNTS: readonly PersonaAccount[] = [
   {
     name: "Student loan",
     type: "Student Loan",
-    balance: 38500,
+    balance: 38_500,
     interestRate: 6.2,
     studentLoanPlan: "PLAN_2",
     monthlyChange: 120,
@@ -230,7 +232,7 @@ export const RENTER_ACCOUNTS: readonly PersonaAccount[] = [
 ];
 
 /** personas.ts `HOMEOWNER`: age 44, a repayment mortgage, a car loan and a credit card. */
-export const HOMEOWNER_ACCOUNTS: readonly PersonaAccount[] = [
+export const HOMEOWNER_ACCOUNTS: ReadonlyArray<PersonaAccount> = [
   { name: "Current account", type: "Current", balance: 3400, monthlyChange: 40 },
   {
     name: "Easy access savings",
@@ -243,16 +245,16 @@ export const HOMEOWNER_ACCOUNTS: readonly PersonaAccount[] = [
   {
     name: "Cash ISA",
     type: "Saving",
-    balance: 10000,
+    balance: 10_000,
     interestRate: 4.2,
     monthlyContribution: 100,
     monthlyChange: 135,
   },
-  { name: "Home", type: "Property", balance: 310000, monthlyChange: 500 },
+  { name: "Home", type: "Property", balance: 310_000, monthlyChange: 500 },
   {
     name: "Residential mortgage",
     type: "Mortgage",
-    balance: 186000,
+    balance: 186_000,
     interestRate: 4.5,
     termMonths: 218,
     monthlyContribution: 1250,
@@ -262,7 +264,7 @@ export const HOMEOWNER_ACCOUNTS: readonly PersonaAccount[] = [
   {
     name: "Workplace pension",
     type: "Pension",
-    balance: 96000,
+    balance: 96_000,
     interestRate: 5,
     monthlyChange: 900,
   },
@@ -286,7 +288,7 @@ export const HOMEOWNER_ACCOUNTS: readonly PersonaAccount[] = [
 ];
 
 /** personas.ts `EVERYTHING`: age 52, joint home and mortgage, a rental flat, pensions and debts. */
-export const EVERYTHING_ACCOUNTS: readonly PersonaAccount[] = [
+export const EVERYTHING_ACCOUNTS: ReadonlyArray<PersonaAccount> = [
   {
     name: "Joint current account",
     type: "Current",
@@ -300,7 +302,7 @@ export const EVERYTHING_ACCOUNTS: readonly PersonaAccount[] = [
   {
     name: "Easy access savings",
     type: "Saving",
-    balance: 12400,
+    balance: 12_400,
     interestRate: 4.3,
     monthlyContribution: 250,
     monthlyChange: 290,
@@ -308,7 +310,7 @@ export const EVERYTHING_ACCOUNTS: readonly PersonaAccount[] = [
   {
     name: "Cash ISA",
     type: "Saving",
-    balance: 20000,
+    balance: 20_000,
     interestRate: 4.5,
     monthlyContribution: 300,
     monthlyChange: 370,
@@ -316,7 +318,7 @@ export const EVERYTHING_ACCOUNTS: readonly PersonaAccount[] = [
   {
     name: "Stocks and shares ISA",
     type: "Investment",
-    balance: 86500,
+    balance: 86_500,
     interestRate: 5,
     monthlyContribution: 500,
     monthlyChange: 860,
@@ -324,14 +326,14 @@ export const EVERYTHING_ACCOUNTS: readonly PersonaAccount[] = [
   {
     name: "General investment account",
     type: "Investment",
-    balance: 31200,
+    balance: 31_200,
     interestRate: 5,
     monthlyChange: 130,
   },
   {
     name: "Home",
     type: "Property",
-    balance: 525000,
+    balance: 525_000,
     monthlyChange: 900,
     ownership: "joint",
     sharePercent: 50,
@@ -339,7 +341,7 @@ export const EVERYTHING_ACCOUNTS: readonly PersonaAccount[] = [
   {
     name: "Residential mortgage",
     type: "Mortgage",
-    balance: 312000,
+    balance: 312_000,
     interestRate: 4.2,
     termMonths: 240,
     monthlyContribution: 1924,
@@ -348,11 +350,11 @@ export const EVERYTHING_ACCOUNTS: readonly PersonaAccount[] = [
     ownership: "joint",
     sharePercent: 50,
   },
-  { name: "Rental flat", type: "Property", balance: 230000, monthlyChange: 250 },
+  { name: "Rental flat", type: "Property", balance: 230_000, monthlyChange: 250 },
   {
     name: "Buy-to-let mortgage",
     type: "Mortgage",
-    balance: 138000,
+    balance: 138_000,
     interestRate: 5.4,
     termMonths: 204,
     monthlyContribution: 621,
@@ -362,14 +364,14 @@ export const EVERYTHING_ACCOUNTS: readonly PersonaAccount[] = [
   {
     name: "Workplace pension",
     type: "Pension",
-    balance: 241000,
+    balance: 241_000,
     interestRate: 5,
     monthlyChange: 2100,
   },
   {
     name: "Personal pension",
     type: "Pension",
-    balance: 58700,
+    balance: 58_700,
     interestRate: 5,
     monthlyContribution: 250,
     monthlyChange: 480,
@@ -385,7 +387,7 @@ export const EVERYTHING_ACCOUNTS: readonly PersonaAccount[] = [
   {
     name: "Car finance",
     type: "Loan",
-    balance: 14300,
+    balance: 14_300,
     interestRate: 6.9,
     monthlyContribution: 395,
     termMonths: 40,
@@ -402,7 +404,7 @@ export const EVERYTHING_ACCOUNTS: readonly PersonaAccount[] = [
 ];
 
 /** The renter's accounts with no debt: the pension pots take the strip's second card (S5b). */
-const PENSION_ONLY_ACCOUNTS: readonly PersonaAccount[] = RENTER_ACCOUNTS.filter(
+const PENSION_ONLY_ACCOUNTS: ReadonlyArray<PersonaAccount> = RENTER_ACCOUNTS.filter(
   (a) => a.type !== "Credit Card" && a.type !== "Student Loan",
 );
 
@@ -418,7 +420,7 @@ export interface PersonaBudgetRow {
 }
 
 /** personas.ts `RENTER.budget`. None of it is linked: the income is typed. */
-export const RENTER_BUDGET: readonly PersonaBudgetRow[] = [
+export const RENTER_BUDGET: ReadonlyArray<PersonaBudgetRow> = [
   { name: "Salary after tax", category: "income", amount: 2085, isIncome: true },
   { name: "Rent", category: "housing", amount: 950, isEssential: true },
   { name: "Council tax", category: "bills", amount: 115, isEssential: true },
@@ -434,7 +436,7 @@ export const RENTER_BUDGET: readonly PersonaBudgetRow[] = [
 ];
 
 /** personas.ts `HOMEOWNER.budget`. */
-export const HOMEOWNER_BUDGET: readonly PersonaBudgetRow[] = [
+export const HOMEOWNER_BUDGET: ReadonlyArray<PersonaBudgetRow> = [
   { name: "Salary after tax", category: "income", amount: 3450, isIncome: true },
   { name: "Mortgage payment", category: "housing", amount: 1250, isEssential: true },
   { name: "Council tax", category: "bills", amount: 190, isEssential: true },
@@ -453,7 +455,7 @@ export const HOMEOWNER_BUDGET: readonly PersonaBudgetRow[] = [
 ];
 
 /** personas.ts `EVERYTHING.budget`. */
-export const EVERYTHING_BUDGET: readonly PersonaBudgetRow[] = [
+export const EVERYTHING_BUDGET: ReadonlyArray<PersonaBudgetRow> = [
   { name: "Salary after tax", category: "income", amount: 4310, isIncome: true },
   { name: "Self-employed work", category: "income", amount: 1100, isIncome: true },
   { name: "Rent from the flat", category: "income", amount: 1150, isIncome: true },
@@ -519,7 +521,7 @@ export const EVERYTHING_BUDGET: readonly PersonaBudgetRow[] = [
 /** personas.ts `RENTER.profile`'s answers the budget's take-home line is worked out from. */
 export const RENTER_FACTS = {
   employmentType: "employed",
-  annualSalary: 32000,
+  annualSalary: 32_000,
   monthlyTakeHome: 2085,
   taxRegion: "ENGLAND",
   studentLoanPlans: ["PLAN_2"],
@@ -532,7 +534,7 @@ export const RENTER_FACTS = {
 /** personas.ts `HOMEOWNER.profile`'s answers, as `RENTER_FACTS`. */
 export const HOMEOWNER_FACTS = {
   employmentType: "employed",
-  annualSalary: 58000,
+  annualSalary: 58_000,
   monthlyTakeHome: 3450,
   taxRegion: "ENGLAND",
   studentLoanPlans: [],
@@ -545,7 +547,7 @@ export const HOMEOWNER_FACTS = {
 /** personas.ts `EVERYTHING.profile`'s answers, as `RENTER_FACTS`. */
 export const EVERYTHING_FACTS = {
   employmentType: "employed",
-  annualSalary: 74000,
+  annualSalary: 74_000,
   monthlyTakeHome: 4310,
   taxRegion: "ENGLAND",
   studentLoanPlans: ["PLAN_1"],
@@ -568,7 +570,7 @@ export const EVERYTHING_FACTS = {
 export function cannedBudgetEntries(
   userId: string,
   now: Date,
-  rows: readonly PersonaBudgetRow[],
+  rows: ReadonlyArray<PersonaBudgetRow>,
   { linkTakeHome = false }: { linkTakeHome?: boolean } = {},
 ): BudgetEntryListResponse {
   const iso = now.toISOString();
@@ -611,7 +613,7 @@ const stored = (type: string, value: number) =>
 function buildPersonaStore(
   userId: string,
   now: Date,
-  seeds: readonly PersonaAccount[],
+  seeds: ReadonlyArray<PersonaAccount>,
 ): CheckInStore {
   const iso = now.toISOString();
   const current = londonMonth(now);
@@ -644,7 +646,7 @@ function buildPersonaStore(
     })),
   );
   let nextDetailId = 1;
-  const details: AccountDetailDto[] = [];
+  const details: Array<AccountDetailDto> = [];
   for (let back = PERSONA_HISTORY_MONTHS; back >= 1; back -= 1) {
     const month = addCheckInMonths(current, -back);
     const [year, m] = month.split("-").map(Number) as [number, number];
@@ -706,14 +708,14 @@ interface TwoMonthSeed {
  * and 7). Today: own 4,000 + half of 310,000 = 159,000; owe 350 overdrawn + half of 186,000 =
  * 93,350; net worth 65,650. `home-data.test.ts` pins every figure.
  */
-const JOINT_ACCOUNTS: readonly TwoMonthSeed[] = [
+const JOINT_ACCOUNTS: ReadonlyArray<TwoMonthSeed> = [
   {
     name: "Residential mortgage",
     type: "Mortgage",
     subtype: "residential_mortgage",
-    balance: -186000,
-    previous: -186550,
-    older: -187100,
+    balance: -186_000,
+    previous: -186_550,
+    older: -187_100,
     ownership: "joint",
     sharePercent: 50,
   },
@@ -721,9 +723,9 @@ const JOINT_ACCOUNTS: readonly TwoMonthSeed[] = [
     name: "Home",
     type: "Property",
     subtype: "home",
-    balance: 310000,
-    previous: 309500,
-    older: 309000,
+    balance: 310_000,
+    previous: 309_500,
+    older: 309_000,
     ownership: "joint",
     sharePercent: 50,
   },
@@ -750,7 +752,7 @@ const JOINT_ACCOUNTS: readonly TwoMonthSeed[] = [
 ];
 
 /** `twoMonths`: two recorded months only, so history shows its sentence, not a chart. */
-const TWO_MONTH_ACCOUNTS: readonly TwoMonthSeed[] = [
+const TWO_MONTH_ACCOUNTS: ReadonlyArray<TwoMonthSeed> = [
   {
     name: "Current account",
     type: "Current",
@@ -777,7 +779,7 @@ const TWO_MONTH_ACCOUNTS: readonly TwoMonthSeed[] = [
 function buildTwoMonthStore(
   userId: string,
   now: Date,
-  seeds: readonly TwoMonthSeed[],
+  seeds: ReadonlyArray<TwoMonthSeed>,
 ): CheckInStore {
   const iso = now.toISOString();
   const previous = addCheckInMonths(londonMonth(now), -1);
@@ -809,7 +811,7 @@ function buildTwoMonthStore(
     })),
   );
   let nextDetailId = 1;
-  const details: AccountDetailDto[] = [];
+  const details: Array<AccountDetailDto> = [];
   accounts.forEach((account, i) => {
     const seed = seeds[i] as TwoMonthSeed;
     for (const [month, value] of [
@@ -848,12 +850,24 @@ function buildTwoMonthStore(
  * households (S6). Ids are made at runtime, so each reset has new ones.
  */
 export function buildCheckInStore(userId: string, now: Date, kind: CheckInStoreKind): CheckInStore {
-  if (kind === "joint") return buildTwoMonthStore(userId, now, JOINT_ACCOUNTS);
-  if (kind === "twoMonths") return buildTwoMonthStore(userId, now, TWO_MONTH_ACCOUNTS);
-  if (kind === "owner") return buildPersonaStore(userId, now, HOMEOWNER_ACCOUNTS);
-  if (kind === "everything") return buildPersonaStore(userId, now, EVERYTHING_ACCOUNTS);
-  if (kind === "renter") return buildPersonaStore(userId, now, RENTER_ACCOUNTS);
-  if (kind === "pension-only") return buildPersonaStore(userId, now, PENSION_ONLY_ACCOUNTS);
+  if (kind === "joint") {
+    return buildTwoMonthStore(userId, now, JOINT_ACCOUNTS);
+  }
+  if (kind === "twoMonths") {
+    return buildTwoMonthStore(userId, now, TWO_MONTH_ACCOUNTS);
+  }
+  if (kind === "owner") {
+    return buildPersonaStore(userId, now, HOMEOWNER_ACCOUNTS);
+  }
+  if (kind === "everything") {
+    return buildPersonaStore(userId, now, EVERYTHING_ACCOUNTS);
+  }
+  if (kind === "renter") {
+    return buildPersonaStore(userId, now, RENTER_ACCOUNTS);
+  }
+  if (kind === "pension-only") {
+    return buildPersonaStore(userId, now, PENSION_ONLY_ACCOUNTS);
+  }
   if (kind === "empty") {
     return {
       accounts: [],
@@ -908,10 +922,12 @@ export function buildCheckInStore(userId: string, now: Date, kind: CheckInStoreK
       updatedAt: iso,
     };
   };
-  const details: AccountDetailDto[] = [];
+  const details: Array<AccountDetailDto> = [];
   accounts.forEach((account, i) => {
     const seed = SEED[i] as SeedAccount;
-    if (seed.older !== undefined) details.push(row(account.id, older, seed.older));
+    if (seed.older !== undefined) {
+      details.push(row(account.id, older, seed.older));
+    }
     details.push(row(account.id, previous, seed.balance));
   });
   return {
@@ -924,7 +940,7 @@ export function buildCheckInStore(userId: string, now: Date, kind: CheckInStoreK
 }
 
 /** The engine's check-in steps for a store in the London month of `now` (what the app shows). */
-export function checkInStepsFor(store: CheckInStore, now: Date): CheckInStep[] {
+export function checkInStepsFor(store: CheckInStore, now: Date): Array<CheckInStep> {
   return buildCheckInSteps(store.accounts, store.details, londonMonth(now));
 }
 
@@ -936,9 +952,11 @@ export function cannedAccounts(store: CheckInStore): AccountListResponse {
  * The `malformed` answer: the accounts with the first one's balance taken out after parsing, the
  * one field Home cannot do without, so the app must show that it is out of step.
  */
-export function malformedAccounts(store: CheckInStore): unknown[] {
+export function malformedAccounts(store: CheckInStore): Array<unknown> {
   return cannedAccounts(store).map((a, i) => {
-    if (i > 0) return a;
+    if (i > 0) {
+      return a;
+    }
     const { balance: _balance, ...rest } = a;
     return rest;
   });
@@ -1025,7 +1043,9 @@ export function applySnapshot(
         updatedAt: iso,
       });
     }
-    if (month === current) Object.assign(account, { balance: value, updatedAt: iso });
+    if (month === current) {
+      Object.assign(account, { balance: value, updatedAt: iso });
+    }
     return { accountId: account.id, value, asOfDate, source };
   });
 

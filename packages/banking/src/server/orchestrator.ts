@@ -36,7 +36,9 @@ export class BankSyncOrchestrator {
    * Determines whether a token is close to expiry or already expired.
    */
   static isTokenExpiring(expiresAt?: Date | string | null, marginMs = 300_000): boolean {
-    if (!expiresAt) return false;
+    if (!expiresAt) {
+      return false;
+    }
     const expiryTime =
       typeof expiresAt === "string" ? new Date(expiresAt).getTime() : expiresAt.getTime();
     return expiryTime - Date.now() < marginMs;
@@ -46,7 +48,9 @@ export class BankSyncOrchestrator {
    * Calculates a future expiry Date from a TTL in seconds.
    */
   static calculateExpiryDate(expiresInSeconds?: number): Date | undefined {
-    if (!expiresInSeconds) return undefined;
+    if (!expiresInSeconds) {
+      return undefined;
+    }
     return new Date(Date.now() + expiresInSeconds * 1000);
   }
 

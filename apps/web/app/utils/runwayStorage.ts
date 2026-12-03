@@ -18,7 +18,9 @@ export const RUNWAY_STORAGE_KEY = "flump_runway_calculator_settings";
 
 /** Removes the account preference older versions saved in this browser. */
 export function clearRunwaySettings(): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") {
+    return;
+  }
   try {
     window.localStorage.removeItem(RUNWAY_STORAGE_KEY);
   } catch {
@@ -28,7 +30,9 @@ export function clearRunwaySettings(): void {
 
 /** Current and savings accounts: the cash the saved months-of-cover figure counts. */
 export function isCashAccountType(type?: string): boolean {
-  if (!type) return false;
+  if (!type) {
+    return false;
+  }
   const t = type.toLowerCase().trim();
   return t === "current" || t === "saving" || t === "savings";
 }

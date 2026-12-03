@@ -10,7 +10,8 @@ import {
   vi,
 } from "vite-plus/test";
 import { shortId, shortIdKey } from "../../short-ids.js";
-import { connectTestClient, TEST_TOKEN, type TestHarness } from "../../testing/client.js";
+import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
+import type { TestHarness } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 
 type Point = {
@@ -26,15 +27,15 @@ type Series = {
   label: string;
   category?: string;
   isLiability: boolean;
-  points: Point[];
+  points: Array<Point>;
 };
 type Env = {
   result: {
-    series: Series[];
+    series: Array<Series>;
     seriesCount: number;
     page: number;
     totalPages: number;
-    notes: string[];
+    notes: Array<string>;
   };
   missing: Array<{ field: string; why: string; askUser: string }>;
   provenance: Record<string, string>;
@@ -247,7 +248,9 @@ describe("get_balance_history: values, sources and groups", () => {
     expect(perAccount.result.notes).toHaveLength(4);
     expect(total.result.notes).toHaveLength(5);
     expect(total.result.notes.filter((n) => /^The total is/.test(n))).toHaveLength(1);
-    for (const n of total.result.notes) expect(n.length).toBeGreaterThan(0);
+    for (const n of total.result.notes) {
+      expect(n.length).toBeGreaterThan(0);
+    }
     // No student loan and the default basis: neither basis note appears.
     expect(total.result.notes.some((n) => STUDENT_NOTE.test(n) || PROPERTY_NOTE.test(n))).toBe(
       false,
@@ -350,9 +353,9 @@ describe("get_balance_history: pages", () => {
 
 describe("get_balance_history: notes on the user's choices", () => {
   const ACC = {
-    house: { id: "h", name: "Home", type: "Property", balance: 300000 },
-    mortgage: { id: "m", name: "Mortgage", type: "Mortgage", balance: 200000 },
-    loan: { id: "l", name: "SLC", type: "Student Loan", balance: 20000 },
+    house: { id: "h", name: "Home", type: "Property", balance: 300_000 },
+    mortgage: { id: "m", name: "Mortgage", type: "Mortgage", balance: 200_000 },
+    loan: { id: "l", name: "SLC", type: "Student Loan", balance: 20_000 },
     saver: { id: "s", name: "Saver", type: "Saving", balance: 1000 },
   };
   const notesFor = async (
@@ -372,7 +375,7 @@ describe("get_balance_history: notes on the user's choices", () => {
       await h.close();
     }
   };
-  const has = (notes: string[], re: RegExp) => notes.some((n) => re.test(n));
+  const has = (notes: Array<string>, re: RegExp) => notes.some((n) => re.test(n));
 
   it("says student loans are left out only when the user has one and does not count them", async () => {
     expect(

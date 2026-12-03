@@ -1,7 +1,8 @@
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import type { IllustrationScene } from "../../primitives/Illustration/Illustration.scenes";
-import { type OrbArea, OrbGroup, useOrbArea } from "../OrbGroup/OrbGroup";
+import { OrbGroup, useOrbArea } from "../OrbGroup/OrbGroup";
+import type { OrbArea } from "../OrbGroup/OrbGroup";
 import {
   pageHeaderAside,
   pageHeaderBadge,

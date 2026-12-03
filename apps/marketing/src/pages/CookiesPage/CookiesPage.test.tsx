@@ -48,7 +48,7 @@ interface StorageEntry {
 }
 
 /** Every entry under `browser_storage:` in the value map, the one list of what the code writes. */
-function valueMapEntries(yaml: string): StorageEntry[] {
+function valueMapEntries(yaml: string): Array<StorageEntry> {
   const block = yaml.slice(yaml.indexOf("\nbrowser_storage:"));
   return [...block.matchAll(/^\s+key: (\S+?),?\s*\n\s+storage: (\S+?),?$/gm)].map((m) => ({
     key: m[1] as string,
@@ -64,11 +64,11 @@ function readValueMap(): string {
 }
 
 /** The keys the websites write: browser kinds only, unknown kinds refused. */
-function browserKeys(entries: readonly StorageEntry[]): string[] {
+function browserKeys(entries: ReadonlyArray<StorageEntry>): Array<string> {
   const unknown = entries.filter(
     (e) =>
-      !(BROWSER_KINDS as readonly string[]).includes(e.storage) &&
-      !(NOT_BROWSER_KINDS as readonly string[]).includes(e.storage),
+      !(BROWSER_KINDS as ReadonlyArray<string>).includes(e.storage) &&
+      !(NOT_BROWSER_KINDS as ReadonlyArray<string>).includes(e.storage),
   );
   if (unknown.length > 0) {
     throw new Error(
@@ -78,13 +78,13 @@ function browserKeys(entries: readonly StorageEntry[]): string[] {
   return [
     ...new Set(
       entries
-        .filter((e) => (BROWSER_KINDS as readonly string[]).includes(e.storage))
+        .filter((e) => (BROWSER_KINDS as ReadonlyArray<string>).includes(e.storage))
         .map((e) => e.key),
     ),
   ];
 }
 
-function valueMapKeys(): string[] {
+function valueMapKeys(): Array<string> {
   return browserKeys(valueMapEntries(readValueMap()));
 }
 

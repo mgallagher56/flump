@@ -54,10 +54,14 @@ const handleSignOut = async (request: Request, next: FormDataEntryValue | null =
     });
 
   // Test-only: the dev session has no WorkOS session to end.
-  if (isDevSessionEnabled(process.env)) return clearedRedirect();
+  if (isDevSessionEnabled(process.env)) {
+    return clearedRedirect();
+  }
 
   await ensureSessionStorage(request);
-  if (!(await hasSealedSession(request))) return clearedRedirect();
+  if (!(await hasSealedSession(request))) {
+    return clearedRedirect();
+  }
 
   let response: unknown;
   try {

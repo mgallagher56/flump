@@ -5,7 +5,7 @@ import { SignInAgainButton } from "./SignInAgainButton";
 
 const fetcher = vi.hoisted(() => ({
   state: "idle" as "idle" | "submitting" | "loading",
-  submit: (() => undefined) as (...args: unknown[]) => unknown,
+  submit: (() => undefined) as (...args: Array<unknown>) => unknown,
 }));
 vi.mock("react-router", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react-router")>()),

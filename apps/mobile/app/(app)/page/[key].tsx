@@ -34,7 +34,9 @@ const editAccount = (id: string) =>
 export default function MorePageRoute() {
   const { key } = useLocalSearchParams<{ key: string }>();
   const shell = useShell();
-  if (key === "settings") return <Redirect href="/settings" />;
+  if (key === "settings") {
+    return <Redirect href="/settings" />;
+  }
   const page = findMorePage(key ?? "");
   return (
     <>

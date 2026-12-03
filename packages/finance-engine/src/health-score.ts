@@ -32,8 +32,8 @@ export interface HealthScoreInput {
  */
 export function calculateFinancialHealthScore(input: HealthScoreInput): HealthScoreResult {
   const stage = input.stage;
-  const components: HealthScoreComponent[] = [];
-  const observations: string[] = [];
+  const components: Array<HealthScoreComponent> = [];
+  const observations: Array<string> = [];
 
   const netIncome = Math.max(0, input.monthlyNetIncomeGbp ?? 0);
   const essentialBills = Math.max(1, input.monthlyEssentialBillsGbp ?? 1);
@@ -45,10 +45,15 @@ export function calculateFinancialHealthScore(input: HealthScoreInput): HealthSc
   if (stage === "STAGE_1_DEBT_RECOVERY") {
     // 1. High-interest debt load (Weight 0.40)
     let debtScore = 100;
-    if (highInterestDebt > 10000) debtScore = 20;
-    else if (highInterestDebt > 5000) debtScore = 40;
-    else if (highInterestDebt > 1000) debtScore = 65;
-    else if (highInterestDebt > 0) debtScore = 80;
+    if (highInterestDebt > 10_000) {
+      debtScore = 20;
+    } else if (highInterestDebt > 5000) {
+      debtScore = 40;
+    } else if (highInterestDebt > 1000) {
+      debtScore = 65;
+    } else if (highInterestDebt > 0) {
+      debtScore = 80;
+    }
 
     components.push({
       name: "Card, loan and overdraft debt",
@@ -69,10 +74,15 @@ export function calculateFinancialHealthScore(input: HealthScoreInput): HealthSc
     const totalOutflows = essentialBills + (input.monthlyMinimumDebtPaymentGbp ?? 0);
     const surplus = netIncome - totalOutflows;
     let cashFlowScore = 50;
-    if (surplus >= 300) cashFlowScore = 95;
-    else if (surplus > 0) cashFlowScore = 75;
-    else if (surplus === 0) cashFlowScore = 50;
-    else cashFlowScore = Math.max(10, 50 - Math.abs(surplus) / 10);
+    if (surplus >= 300) {
+      cashFlowScore = 95;
+    } else if (surplus > 0) {
+      cashFlowScore = 75;
+    } else if (surplus === 0) {
+      cashFlowScore = 50;
+    } else {
+      cashFlowScore = Math.max(10, 50 - Math.abs(surplus) / 10);
+    }
 
     components.push({
       name: "Income after essential spending and minimum payments",
@@ -103,9 +113,13 @@ export function calculateFinancialHealthScore(input: HealthScoreInput): HealthSc
   } else if (stage === "STAGE_2_BUFFER_BUILD") {
     // 1. Emergency Runway (Weight 0.50) - Target 3-6 months
     let runwayScore = 0;
-    if (runwayMonths >= 6) runwayScore = 100;
-    else if (runwayMonths >= 3) runwayScore = 80 + ((runwayMonths - 3) / 3) * 20;
-    else runwayScore = (runwayMonths / 3) * 80;
+    if (runwayMonths >= 6) {
+      runwayScore = 100;
+    } else if (runwayMonths >= 3) {
+      runwayScore = 80 + ((runwayMonths - 3) / 3) * 20;
+    } else {
+      runwayScore = (runwayMonths / 3) * 80;
+    }
 
     components.push({
       name: "Breathing room",
@@ -122,9 +136,13 @@ export function calculateFinancialHealthScore(input: HealthScoreInput): HealthSc
     // 2. Cash Savings Yield Optimization (Weight 0.25)
     const yieldApr = input.cashSavingsYieldApr ?? 3.5;
     let yieldScore = 50;
-    if (yieldApr >= 4.5) yieldScore = 100;
-    else if (yieldApr >= 3.5) yieldScore = 75;
-    else yieldScore = 40;
+    if (yieldApr >= 4.5) {
+      yieldScore = 100;
+    } else if (yieldApr >= 3.5) {
+      yieldScore = 75;
+    } else {
+      yieldScore = 40;
+    }
 
     components.push({
       name: "Savings rate",
@@ -154,8 +172,8 @@ export function calculateFinancialHealthScore(input: HealthScoreInput): HealthSc
     // 1. ISA & SIPP Allowance Utilization (Weight 0.40)
     const isaUsed = input.annualIsaContributionGbp ?? 0;
     const pensionUsed = input.annualPensionContributionGbp ?? 0;
-    const isaRatio = Math.min(1, isaUsed / 20000);
-    const pensionRatio = Math.min(1, pensionUsed / 60000);
+    const isaRatio = Math.min(1, isaUsed / 20_000);
+    const pensionRatio = Math.min(1, pensionUsed / 60_000);
     const allowanceScore = Math.round((isaRatio * 0.5 + pensionRatio * 0.5) * 100);
 
     components.push({
@@ -166,7 +184,7 @@ export function calculateFinancialHealthScore(input: HealthScoreInput): HealthSc
     });
     if (isaRatio < 0.5) {
       observations.push(
-        `£${Math.round(Math.max(0, 20000 - isaUsed)).toLocaleString("en-GB")} of this tax year's ISA allowance is unused (resets 6 April).`,
+        `£${Math.round(Math.max(0, 20_000 - isaUsed)).toLocaleString("en-GB")} of this tax year's ISA allowance is unused (resets 6 April).`,
       );
     }
 
@@ -210,9 +228,13 @@ export function calculateFinancialHealthScore(input: HealthScoreInput): HealthSc
   const overallScore = Math.round(components.reduce((sum, c) => sum + c.score * c.weight, 0));
 
   let grade: HealthScoreResult["grade"] = "CRITICAL";
-  if (overallScore >= 85) grade = "EXCELLENT";
-  else if (overallScore >= 70) grade = "GOOD";
-  else if (overallScore >= 50) grade = "NEEDS_ATTENTION";
+  if (overallScore >= 85) {
+    grade = "EXCELLENT";
+  } else if (overallScore >= 70) {
+    grade = "GOOD";
+  } else if (overallScore >= 50) {
+    grade = "NEEDS_ATTENTION";
+  }
 
   return {
     overallScore,
@@ -237,7 +259,7 @@ export function isHighInterestDebt(d: DebtItem): boolean {
  * Adaptive Financial Lifecycle Stage Evaluator.
  */
 export function evaluateFinancialStage(params: {
-  debts: DebtItem[];
+  debts: Array<DebtItem>;
   monthlySurplus: number;
   liquidSavings: number;
   monthlyEssentialExpenses: number;

@@ -5,7 +5,8 @@ import { HOMEOWNER, personaHousehold, RENTER } from "../../features/accounts/acc
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
 import { ShellContext } from "../../navigation/shell";
 import { refreshControl } from "../../testing/refresh";
-import { Accounts, type AccountsWebLinks } from "./Accounts";
+import { Accounts } from "./Accounts";
+import type { AccountsWebLinks } from "./Accounts";
 
 /** The website's page (a placeholder address). */
 const LINKS: AccountsWebLinks = {
@@ -98,15 +99,23 @@ describe("Accounts", () => {
     const props = await accounts(fakeApi(routes(personaHousehold(HOMEOWNER))));
     await screen.findByTestId("accounts-hero");
     expect(screen.getByText("Everything you own and owe, in one place.")).toBeOnTheScreen();
-    const ids: string[] = [];
+    const ids: Array<string> = [];
     const walk = (node: unknown) => {
-      if (!node || typeof node !== "object") return;
-      const n = node as { props?: { testID?: string }; children?: unknown[] };
-      if (n.props?.testID) ids.push(n.props.testID);
-      for (const child of n.children ?? []) walk(child);
+      if (!node || typeof node !== "object") {
+        return;
+      }
+      const n = node as { props?: { testID?: string }; children?: Array<unknown> };
+      if (n.props?.testID) {
+        ids.push(n.props.testID);
+      }
+      for (const child of n.children ?? []) {
+        walk(child);
+      }
     };
     const json = screen.toJSON();
-    for (const root of Array.isArray(json) ? json : [json]) walk(root);
+    for (const root of Array.isArray(json) ? json : [json]) {
+      walk(root);
+    }
     const order = ["accounts-intro", "accounts-add-account", "accounts-hero", "accounts-own"];
     expect(ids.filter((id) => order.includes(id))).toEqual(order);
     // One add button on the page, the primary one at the top.
@@ -190,14 +199,14 @@ describe("Accounts", () => {
             {
               name: "Residential mortgage",
               type: "Mortgage",
-              balance: -186000,
+              balance: -186_000,
               ownership: "joint",
               sharePercent: 50,
             },
             {
               name: "Home",
               type: "Property",
-              balance: 310000,
+              balance: 310_000,
               ownership: "joint",
               sharePercent: 50,
             },
@@ -338,7 +347,7 @@ describe("Accounts", () => {
       {
         name: "Mortgage",
         type: "Mortgage",
-        balance: -200000,
+        balance: -200_000,
         ownership: "joint",
         sharePercent: 50,
       },

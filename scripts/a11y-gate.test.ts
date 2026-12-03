@@ -2,13 +2,13 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
-  type A11yBaseline,
   compareFindings,
   mergeBaseline,
   pruneFindings,
   serializeBaseline,
   totalsByCheck,
 } from "../apps/e2e/a11y/baseline";
+import type { A11yBaseline } from "../apps/e2e/a11y/baseline";
 
 const repoRoot = resolve(import.meta.dir, "..");
 
@@ -115,7 +115,9 @@ describe("a11y gate wiring", () => {
     expect(yml).toContain("workflow_dispatch:");
     expect(yml).toContain("A11Y_UPDATE_BASELINE");
     for (const [, ref] of yml.matchAll(/uses:\s*([^\s#]+)/g)) {
-      if (ref?.startsWith("./")) continue;
+      if (ref?.startsWith("./")) {
+        continue;
+      }
       expect(ref).toMatch(/@[0-9a-f]{40}$/);
     }
   });

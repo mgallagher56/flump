@@ -1,9 +1,9 @@
 import {
   BulkCreateTaxRecordsRequest,
   MAX_BULK_TAX_RECORDS as CONTRACT_MAX_BULK_TAX_RECORDS,
-  type TaxRecordCap,
   TaxRecordDto,
 } from "@flump/api-contract";
+import type { TaxRecordCap } from "@flump/api-contract";
 import { decryptReceiptData, encryptReceiptData } from "@flump/banking/server";
 import {
   BadRequestException,
@@ -437,7 +437,9 @@ describe("TaxController receipt validation (E20-N14)", () => {
 
   it("types capPreviousRecordIds as the contract's { id, endDate }[]", () => {
     type BulkBody = Parameters<TaxController["createBulkTaxRecords"]>[1];
-    expectTypeOf<NonNullable<BulkBody["capPreviousRecordIds"]>>().toEqualTypeOf<TaxRecordCap[]>();
+    expectTypeOf<NonNullable<BulkBody["capPreviousRecordIds"]>>().toEqualTypeOf<
+      Array<TaxRecordCap>
+    >();
     expectTypeOf<TaxRecordCap>().toEqualTypeOf<{ id: string; endDate: string }>();
   });
 
@@ -507,8 +509,10 @@ describe("TaxController receipt validation (E20-N14)", () => {
     const userA = { user: { id: "userA" } };
     const userB = { user: { id: "userB" } };
     const read = async (file: StreamableFile): Promise<Buffer> => {
-      const chunks: Buffer[] = [];
-      for await (const chunk of file.getStream()) chunks.push(Buffer.from(chunk));
+      const chunks: Array<Buffer> = [];
+      for await (const chunk of file.getStream()) {
+        chunks.push(Buffer.from(chunk));
+      }
       return Buffer.concat(chunks);
     };
 
@@ -521,7 +525,9 @@ describe("TaxController receipt validation (E20-N14)", () => {
 
       const list = await controller.getTaxRecords(userA);
       expect(list.map((r) => r.hasReceipt).sort()).toEqual([false, true]);
-      for (const r of list) expect(r).not.toHaveProperty("receiptData");
+      for (const r of list) {
+        expect(r).not.toHaveProperty("receiptData");
+      }
 
       const detail = await controller.getTaxRecord(userA, "r-A");
       expect(detail.hasReceipt).toBe(true);
@@ -569,13 +575,16 @@ describe("TaxController receipt validation (E20-N14)", () => {
         "__routeArguments__",
         TaxController,
         "getReceipt",
-      ) as Record<string, { data: string; pipes: unknown[] }>;
+      ) as Record<string, { data: string; pipes: Array<unknown> }>;
       const idArg = Object.values(params).find((a) => a.data === "id");
       expect(idArg?.pipes.some((p) => p instanceof ParseUUIDPipe)).toBe(true);
-      const headers = Reflect.getMetadata("__headers__", TaxController.prototype.getReceipt) as {
+      const headers = Reflect.getMetadata(
+        "__headers__",
+        TaxController.prototype.getReceipt,
+      ) as Array<{
         name: string;
         value: string;
-      }[];
+      }>;
       expect(headers).toContainEqual({
         name: "Content-Security-Policy",
         value: "sandbox; default-src 'none'",

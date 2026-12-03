@@ -42,10 +42,10 @@ const ANSWERS = {
   budgetEntries: h.budgetEntries,
 } as const;
 type Name = keyof typeof ANSWERS;
-const NAMES = Object.keys(ANSWERS) as Name[];
+const NAMES = Object.keys(ANSWERS) as Array<Name>;
 
 /** Each read answered as a live fetch does (not by hand), at the clock time given. */
-async function fetchAll(queryClient: QueryClient, at: number, names: readonly Name[] = NAMES) {
+async function fetchAll(queryClient: QueryClient, at: number, names: ReadonlyArray<Name> = NAMES) {
   jest.setSystemTime(at);
   for (const name of names) {
     await queryClient.fetchQuery({
@@ -302,7 +302,7 @@ describe("restoring", () => {
     expect(
       await createOfflineCache({ store, now: () => NOW, owner: OWNER }).restore(queryClient),
     ).not.toBeNull();
-    const [first] = queryClient.getQueryData<{ id: string; balance: number }[]>(
+    const [first] = queryClient.getQueryData<Array<{ id: string; balance: number }>>(
       queryKeys.accounts(),
     ) ?? [{ id: "", balance: Number.NaN }];
     expect(first?.id).toBe(ANSWERS.accounts[0]?.id);

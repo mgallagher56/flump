@@ -10,7 +10,8 @@ import { meta as profileMeta } from "./app.profile";
 import { meta as selfAssessmentMeta } from "./app.self-assessment";
 
 const titleOf = (meta: MetaFunction) =>
-  (meta({} as Parameters<MetaFunction>[0]) as { title?: string }[]).find((tag) => tag.title)?.title;
+  (meta({} as Parameters<MetaFunction>[0]) as Array<{ title?: string }>).find((tag) => tag.title)
+    ?.title;
 
 // Signed-in pages each name themselves in the browser tab (pre-release defect 11).
 describe("signed-in page titles", () => {

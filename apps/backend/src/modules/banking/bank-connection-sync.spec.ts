@@ -50,12 +50,15 @@ describe("BankConnectionSync.activeAccessToken (N7 / S11, S4, database-free)", (
 
   afterEach(() => {
     process.env.BANKING_TOKEN_ENCRYPTION_KEY = savedKey;
-    if (savedKeys === undefined) delete process.env.BANKING_TOKEN_ENCRYPTION_KEYS;
-    else process.env.BANKING_TOKEN_ENCRYPTION_KEYS = savedKeys;
+    if (savedKeys === undefined) {
+      delete process.env.BANKING_TOKEN_ENCRYPTION_KEYS;
+    } else {
+      process.env.BANKING_TOKEN_ENCRYPTION_KEYS = savedKeys;
+    }
   });
 
   it("calls provider.refreshToken outside transaction() without holding a row lock, then persists with CAS (N7 / S11)", async () => {
-    const events: string[] = [];
+    const events: Array<string> = [];
     const oldAccessCipher = BankSyncOrchestrator.encryptToken(
       "access-old",
       accessTokenAad(CONN_ID),
@@ -76,7 +79,7 @@ describe("BankConnectionSync.activeAccessToken (N7 / S11, S4, database-free)", (
       events.push(opts?.lock ? "db:findOne:locked" : "db:findOne:unlocked");
       return storedRow;
     });
-    const query = vi.fn(async (sql: string, params: unknown[]) => {
+    const query = vi.fn(async (sql: string, params: Array<unknown>) => {
       events.push("db:casUpdate");
       expect(sql).toContain('UPDATE "bank_connections"');
       expect(sql).toContain('AND "access_token" = $5');
@@ -197,7 +200,7 @@ describe("BankConnectionSync.activeAccessToken (N7 / S11, S4, database-free)", (
         id: CONN_ID,
         accessToken: winnerAccessCipher,
         refreshToken: oldRefreshCipher,
-        expiresAt: new Date(Date.now() + 3600_000),
+        expiresAt: new Date(Date.now() + 3_600_000),
       });
     // CAS update returns 0 rows because another process already rotated the ciphertext.
     const query = vi.fn(async () => [[], 0]);
@@ -231,7 +234,7 @@ describe("BankConnectionSync.activeAccessToken (N7 / S11, S4, database-free)", (
       id: CONN_ID,
       accessToken: legacyEncrypt("legacy-access", TEST_KEY),
       refreshToken: null,
-      expiresAt: new Date(Date.now() + 3600_000),
+      expiresAt: new Date(Date.now() + 3_600_000),
     }));
     const ds = {
       getRepository: () => ({ findOne }),
@@ -264,7 +267,7 @@ describe("BankConnectionSync.activeAccessToken (N7 / S11, S4, database-free)", (
     };
 
     const findOne = vi.fn(async () => currentRow);
-    const query = vi.fn(async (_sql: string, params: unknown[]) => {
+    const query = vi.fn(async (_sql: string, params: Array<unknown>) => {
       const [nextAccess, nextRefresh, nextExpires, _id, expectedAccess, expectedRefresh] = params;
       if (
         expectedAccess === currentRow.accessToken &&
@@ -394,7 +397,7 @@ describe("BankConnectionSync.activeAccessToken (N7 / S11, S4, database-free)", (
         id: CONN_ID,
         accessToken: winnerAccessCipher,
         refreshToken: winnerRefreshCipher,
-        expiresAt: new Date(Date.now() + 3600_000),
+        expiresAt: new Date(Date.now() + 3_600_000),
       };
       throw new BankAuthExpiredError({
         provider: "monzo",

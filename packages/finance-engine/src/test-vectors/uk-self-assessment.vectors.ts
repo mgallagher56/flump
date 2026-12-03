@@ -28,7 +28,7 @@ export type UkSelfAssessmentVector = Omit<UkTaxVector, "kind" | "input"> & {
   sourceReadOn: string;
 };
 
-export const UK_SELF_ASSESSMENT_VECTORS: readonly UkSelfAssessmentVector[] = [
+export const UK_SELF_ASSESSMENT_VECTORS: ReadonlyArray<UkSelfAssessmentVector> = [
   {
     id: "tradingAllowance.2020-21.5000.300",
     taxYear: "2020/21",
@@ -1242,8 +1242,8 @@ export const UK_SELF_ASSESSMENT_VECTORS: readonly UkSelfAssessmentVector[] = [
 
 export function selectUkSelfAssessmentVectors(
   filter: { taxYear?: string; kind?: UkSelfAssessmentVectorKind } = {},
-  vectors: readonly UkSelfAssessmentVector[] = UK_SELF_ASSESSMENT_VECTORS,
-): UkSelfAssessmentVector[] {
+  vectors: ReadonlyArray<UkSelfAssessmentVector> = UK_SELF_ASSESSMENT_VECTORS,
+): Array<UkSelfAssessmentVector> {
   return vectors.filter(
     (v) =>
       (filter.taxYear === undefined || v.taxYear === filter.taxYear) &&

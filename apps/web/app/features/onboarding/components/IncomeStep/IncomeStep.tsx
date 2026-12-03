@@ -11,17 +11,13 @@ import type { FC, ReactNode } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import type { TaxRegion } from "~/hooks/useUserProfile";
 import { AGE_ERROR, AGE_MAX, AGE_MIN, isInvalidAge } from "../../age";
-import {
-  type EmploymentType,
-  type IncomeMode,
-  type OnboardingValues,
-  STEP_LABELS,
-} from "../../types";
+import { STEP_LABELS } from "../../types";
+import type { EmploymentType, IncomeMode, OnboardingValues } from "../../types";
 import { StepFrame } from "../StepFrame";
 import { incomeStepRecipe } from "./IncomeStep.styles";
 
 /** Example yearly salaries, offered as shortcuts. Not a recommendation or a comparison. */
-export const SALARY_PRESETS = [32000, 45000, 65000] as const;
+export const SALARY_PRESETS = [32_000, 45_000, 65_000] as const;
 
 export const MISSING_GROSS_ERROR = "Enter your yearly salary before tax";
 export const MISSING_TAKE_HOME_ERROR = "Enter your monthly take-home pay";

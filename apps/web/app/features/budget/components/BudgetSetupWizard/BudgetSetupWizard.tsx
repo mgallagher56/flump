@@ -2,7 +2,6 @@ import {
   accountFitsBudgetLink,
   BUDGET_ACCOUNT_LINK_CATEGORY,
   BUDGET_HOUSING_CATEGORY,
-  type BudgetAccountLink,
   budgetEntryFromRow,
   budgetLinkAccountMonthly,
   budgetRowMonthly,
@@ -10,11 +9,10 @@ import {
   figureKnown,
   figureUnknown,
   HOUSING_ROW_NAME,
-  type HousingPayment,
   isBudgetAccountLink,
-  type PortfolioSnapshot,
   withLinkedBudgetRows,
 } from "@flump/finance-engine";
+import type { BudgetAccountLink, HousingPayment, PortfolioSnapshot } from "@flump/finance-engine";
 import {
   Button,
   Card,
@@ -35,12 +33,14 @@ import {
   Plus,
   Rocket,
 } from "lucide-react";
-import { type FC, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import type { FC } from "react";
 import { Link } from "react-router";
 import { ConfirmDialog } from "~/features/feedback/components/ConfirmDialog";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import type { BudgetCategory, BudgetEntry } from "~/types/budget";
-import { type LinkableAccount, linkedSourceText } from "../../linkedEntries";
+import { linkedSourceText } from "../../linkedEntries";
+import type { LinkableAccount } from "../../linkedEntries";
 import { missingWizardCommonItems, WIZARD_COMMON_ITEMS } from "../../wizardCommonItems";
 import { WizardEntryRow } from "../WizardEntryRow";
 import {
@@ -76,7 +76,7 @@ import {
 } from "./BudgetSetupWizard.styles";
 
 export interface BudgetSetupWizardProps {
-  entries: BudgetEntry[];
+  entries: Array<BudgetEntry>;
   onUpdateEntry: (id: string, update: Partial<BudgetEntry>) => Promise<void>;
   onAddEntry: (
     entry: Omit<BudgetEntry, "id" | "userId" | "createdAt" | "updatedAt">,
@@ -122,7 +122,7 @@ type WizardStep =
   | "expenses"
   | "savings"
   | "summary";
-const STEPS: WizardStep[] = [
+const STEPS: Array<WizardStep> = [
   "welcome",
   "defaults",
   "income",
@@ -134,10 +134,12 @@ const STEPS: WizardStep[] = [
 ];
 
 /** Editing a saved budget skips the welcome and the example figures. */
-const EDIT_STEPS: WizardStep[] = STEPS.filter((step) => step !== "welcome" && step !== "defaults");
+const EDIT_STEPS: Array<WizardStep> = STEPS.filter(
+  (step) => step !== "welcome" && step !== "defaults",
+);
 
 /** Adding to a saved budget skips the welcome and starts at the common entries. */
-const ADD_STEPS: WizardStep[] = STEPS.filter((step) => step !== "welcome");
+const ADD_STEPS: Array<WizardStep> = STEPS.filter((step) => step !== "welcome");
 
 const ADD_TITLE = "Add common budget items";
 const ADD_DESCRIPTION =
@@ -228,7 +230,9 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
   };
 
   const handleAddItem = async () => {
-    if (!newName.trim()) return;
+    if (!newName.trim()) {
+      return;
+    }
     setAdding(true);
     try {
       const isIncome = currentStep === "income";
@@ -297,12 +301,16 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
         setLocalUpdates({});
       }
       const next = steps[stepIndex + 1];
-      if (next) setCurrentStep(next);
+      if (next) {
+        setCurrentStep(next);
+      }
     } catch (err) {
       console.error("Failed to save budget entries during wizard step:", err);
       // Advance even if saving failed so the wizard is not stuck.
       const next = steps[stepIndex + 1];
-      if (next) setCurrentStep(next);
+      if (next) {
+        setCurrentStep(next);
+      }
     } finally {
       setSaving(false);
     }
@@ -311,7 +319,9 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
   const goBack = () => {
     resetAddForm();
     const prev = steps[stepIndex - 1];
-    if (prev) setCurrentStep(prev);
+    if (prev) {
+      setCurrentStep(prev);
+    }
   };
 
   // Idempotent: a common entry the budget already has, under the same or a synonym name (from an
@@ -319,7 +329,9 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
   // ref, not the `saving` state captured by this render, stops a double click adding twice.
   const applyingDefaults = useRef(false);
   const applyDefaults = async () => {
-    if (applyingDefaults.current) return;
+    if (applyingDefaults.current) {
+      return;
+    }
     applyingDefaults.current = true;
     setSaving(true);
     try {
@@ -387,7 +399,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
 
   // Accounts a line can read, named for the linked lines' source text.
   const resolvedAccounts = accounts?.getResolvedAccounts() ?? [];
-  const linkableAccounts: LinkableAccount[] = resolvedAccounts.map((a) => ({
+  const linkableAccounts: Array<LinkableAccount> = resolvedAccounts.map((a) => ({
     id: a.id,
     name: a.name,
     type: a.rawType,
@@ -395,9 +407,13 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
 
   /** What a linked entry shows in place of its stored £0: the resolved figure and its source. */
   const linkedFor = (entry: BudgetEntry): { value: number | null; source: string } | undefined => {
-    if (!entry.linkKind) return undefined;
+    if (!entry.linkKind) {
+      return undefined;
+    }
     const line = resolvedRows.find((r) => r.linked && r.linkedRowId === entry.id);
-    if (!line) return undefined;
+    if (!line) {
+      return undefined;
+    }
     const source = isBudgetAccountLink(line.linked)
       ? (linkedSourceText(line, linkableAccounts) ?? "")
       : line.linked === "take_home"
@@ -421,7 +437,9 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
     });
   const [addingAccount, setAddingAccount] = useState<string | null>(null);
   const addAccountLine = async (link: BudgetAccountLink, account: { id: string; name: string }) => {
-    if (addingAccount) return;
+    if (addingAccount) {
+      return;
+    }
     setAddingAccount(account.id);
     try {
       await onAddEntry({
@@ -447,7 +465,9 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
 
   const renderAccountChoices = (link: BudgetAccountLink) => {
     const choices = accountChoices(link);
-    if (choices.length === 0) return null;
+    if (choices.length === 0) {
+      return null;
+    }
     return (
       <div
         className={callout()}
@@ -509,8 +529,12 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") handleAddItem();
-                  if (e.key === "Escape") resetAddForm();
+                  if (e.key === "Enter") {
+                    handleAddItem();
+                  }
+                  if (e.key === "Escape") {
+                    resetAddForm();
+                  }
                 }}
               />
             )}
@@ -522,8 +546,12 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
                 placeholder="0"
                 value={newAmount}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") handleAddItem();
-                  if (e.key === "Escape") resetAddForm();
+                  if (e.key === "Enter") {
+                    handleAddItem();
+                  }
+                  if (e.key === "Escape") {
+                    resetAddForm();
+                  }
                 }}
                 onValueChange={setNewAmount}
               />
@@ -845,13 +873,17 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
         title={`Delete ${pendingDeleteEntry?.name ?? "entry"}?`}
         tone="danger"
         onConfirm={() => {
-          if (!pendingDeleteId) return;
+          if (!pendingDeleteId) {
+            return;
+          }
           const id = pendingDeleteId;
           setPendingDeleteId(null);
           void handleDeleteItem(id);
         }}
         onOpenChange={(open) => {
-          if (!open) setPendingDeleteId(null);
+          if (!open) {
+            setPendingDeleteId(null);
+          }
         }}
       />
     </div>

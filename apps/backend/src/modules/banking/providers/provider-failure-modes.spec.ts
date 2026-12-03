@@ -13,13 +13,8 @@ import {
   BankUnavailableError,
 } from "@flump/banking/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import {
-  createFakeBank,
-  type FakeBank,
-  json,
-  PROVIDER_ECHO_MARKER,
-  status,
-} from "./__fixtures__/fake-bank";
+import { createFakeBank, json, PROVIDER_ECHO_MARKER, status } from "./__fixtures__/fake-bank";
+import type { FakeBank } from "./__fixtures__/fake-bank";
 import { PROVIDER_CASES } from "./__fixtures__/provider-cases";
 
 type Outcome<T> = { ok: true; value: T } | { ok: false; error: unknown };
@@ -36,10 +31,12 @@ async function settle<T>(promise: Promise<T>): Promise<Outcome<T>> {
 
 function expectFailure<E extends BankProviderError>(
   outcome: Outcome<unknown>,
-  type: new (...args: never[]) => E,
+  type: new (...args: Array<never>) => E,
 ): E {
   expect(outcome.ok).toBe(false);
-  if (outcome.ok) throw new Error("unreachable");
+  if (outcome.ok) {
+    throw new Error("unreachable");
+  }
   expect(outcome.error).toBeInstanceOf(type);
   const error = outcome.error as E;
   // No provider body text (which can echo credentials) reaches the message.
@@ -179,7 +176,7 @@ describe.each(PROVIDER_CASES)("provider failure modes: $name", (providerCase) =>
   it("an overall deadline stops the fetch without a retry", async () => {
     bank.failAlways(providerCase.balanceRouteKey, { kind: "timeout" });
     const deadline = new AbortController();
-    setTimeout(() => deadline.abort(), 1_000);
+    setTimeout(() => deadline.abort(), 1000);
     const error = expectFailure(
       await settle(providerCase.make().fetchAccounts("tok", { signal: deadline.signal })),
       BankUnavailableError,

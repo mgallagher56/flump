@@ -11,7 +11,7 @@ describe("taxTrapCopy", () => {
   });
 
   it("reads both named engine rates for England, Wales and NI", () => {
-    const analysis = calculateTaxTrapRelief(110000);
+    const analysis = calculateTaxTrapRelief(110_000);
     const copy = getTaxTrapCopy(analysis);
 
     expect(copy.incomeTaxRate).toBe(formatTrapRate(analysis.marginalRatePct));
@@ -20,7 +20,7 @@ describe("taxTrapCopy", () => {
   });
 
   it("follows the engine when the rates differ (Scotland)", () => {
-    const analysis = calculateTaxTrapRelief(110000, undefined, "SCOTLAND");
+    const analysis = calculateTaxTrapRelief(110_000, undefined, "SCOTLAND");
     const copy = getTaxTrapCopy(analysis);
 
     expect(copy.incomeTaxRate).toBe("67.5%");

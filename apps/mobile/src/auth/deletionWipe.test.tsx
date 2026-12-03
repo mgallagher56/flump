@@ -9,16 +9,19 @@ import type { QueryClient } from "@tanstack/react-query";
 import { act, render } from "@testing-library/react-native";
 import { useSyncExternalStore } from "react";
 import { ApiProvider } from "../data/ApiProvider";
-import { type ExportFiles, sweepExports } from "../data/exportData";
+import { sweepExports } from "../data/exportData";
+import type { ExportFiles } from "../data/exportData";
 import { testQueryClient } from "../data/fakeApi";
 import type { TokenResult, WorkosClient } from "../data/workos";
 import { DEVICE_LOCK_KEY, THEME_KEY } from "../device/storageKeys";
 import { readQuery } from "./authorizeUrl";
 import { createDeviceHousekeeping } from "./deviceHousekeeping";
 import { createAppLock } from "./deviceLock";
-import { createSession, type Session } from "./session";
+import { createSession } from "./session";
+import type { Session } from "./session";
 import { sessionHoldsData } from "./sessionMachine";
-import { createTokenStore, REFRESH_TOKEN_KEY, type SecureStoreLike } from "./tokenStore";
+import { createTokenStore, REFRESH_TOKEN_KEY } from "./tokenStore";
+import type { SecureStoreLike } from "./tokenStore";
 
 const CACHE = "file:///cache/";
 
@@ -42,7 +45,11 @@ function memoryFiles(): ExportFiles & { files: Set<string> } {
     readText: async () => "",
     move: async () => {},
     remove: async (uri) => {
-      for (const file of [...files]) if (file.startsWith(uri)) files.delete(file);
+      for (const file of [...files]) {
+        if (file.startsWith(uri)) {
+          files.delete(file);
+        }
+      }
     },
   };
 }
@@ -116,7 +123,7 @@ it("a deletion leaves no token, cached answer, lock flag or export file; the the
   secure.values.set(THEME_KEY, "dark");
   files.files.add(`${CACHE}exports/flump-export-2026-11-27.json`);
   const queryClient = testQueryClient();
-  queryClient.setQueryData(["accounts"], [{ balance: 52100 }]);
+  queryClient.setQueryData(["accounts"], [{ balance: 52_100 }]);
   await render(<DataLayer session={session} queryClient={queryClient} />);
   expect(secure.values.get(REFRESH_TOKEN_KEY)).toBe(tokens.refreshToken);
   expect(queryClient.getQueryData(["accounts"])).toBeDefined();

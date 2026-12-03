@@ -1,5 +1,6 @@
 import { Button, Heading, TextInput } from "@repo/ui";
-import { type FC, useId, useState } from "react";
+import { useId, useState } from "react";
+import type { FC } from "react";
 import { formatInviteDate } from "../../inviteFormat";
 import {
   newInviteLinkInput,
@@ -20,7 +21,9 @@ export const NewInviteLink: FC<NewInviteLinkProps> = ({ link, expiresAt, label }
   const inputId = useId();
   const [copied, setCopied] = useState(false);
   const copy = async () => {
-    if (!navigator.clipboard) return;
+    if (!navigator.clipboard) {
+      return;
+    }
     await navigator.clipboard.writeText(link);
     setCopied(true);
   };

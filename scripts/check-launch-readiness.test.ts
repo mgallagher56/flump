@@ -4,9 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
-  type Context,
   defaultContext,
-  type Evidence,
   evaluateAll,
   evaluateEvidence,
   evaluateItem,
@@ -16,6 +14,7 @@ import {
   parseChecklist,
   renderMarkdown,
 } from "./lib/launch-readiness";
+import type { Context, Evidence } from "./lib/launch-readiness";
 
 const repoRoot = resolve(import.meta.dir, "..");
 
@@ -44,7 +43,7 @@ describe("evidence kinds", () => {
         kind: "absent",
         pattern: "PLACEHOLDER",
         paths: ["src"],
-        exclude: "a\\.(test\\.)?ts$",
+        exclude: String.raw`a\.(test\.)?ts$`,
       }),
     ).toBe("pass");
     expect(status({ kind: "absent", pattern: "zzz", paths: ["src", "missing-dir"] })).toBe("pass");
@@ -58,11 +57,16 @@ describe("evidence kinds", () => {
 
   test("flags: default is case-insensitive, empty flags is case-sensitive", () => {
     writeFileSync(join(ctx.root, "src/form.tsx"), '<input placeholder="Search" />\n');
-    expect(status({ kind: "absent", pattern: "\\bPLACEHOLDER\\b", paths: ["src/form.tsx"] })).toBe(
-      "fail",
-    );
     expect(
-      status({ kind: "absent", pattern: "\\bPLACEHOLDER\\b", paths: ["src/form.tsx"], flags: "" }),
+      status({ kind: "absent", pattern: String.raw`\bPLACEHOLDER\b`, paths: ["src/form.tsx"] }),
+    ).toBe("fail");
+    expect(
+      status({
+        kind: "absent",
+        pattern: String.raw`\bPLACEHOLDER\b`,
+        paths: ["src/form.tsx"],
+        flags: "",
+      }),
     ).toBe("pass");
   });
 
@@ -71,9 +75,9 @@ describe("evidence kinds", () => {
       join(ctx.root, "index.html"),
       "<script src='https://plausible.io/js'></script>\n",
     );
-    expect(status({ kind: "absent", pattern: "plausible\\.io", paths: ["index.html"] })).toBe(
-      "fail",
-    );
+    expect(
+      status({ kind: "absent", pattern: String.raw`plausible\.io`, paths: ["index.html"] }),
+    ).toBe("fail");
   });
 
   test("multi-path present passes when any one file matches", () => {
@@ -113,7 +117,7 @@ describe("item status and exit codes", () => {
   const owner: Evidence = { kind: "owner", label: "x", attestation: {} };
 
   test("fail beats unattested beats pass", () => {
-    const item = (evidence: Evidence[]) => ({ id: "i", text: "t", epic: "E", evidence });
+    const item = (evidence: Array<Evidence>) => ({ id: "i", text: "t", epic: "E", evidence });
     expect(evaluateItem(item([file("doc.md")]), ctx).status).toBe("pass");
     expect(evaluateItem(item([file("doc.md"), owner]), ctx).status).toBe("unattested");
     expect(evaluateItem(item([file("nope"), owner]), ctx).status).toBe("fail");
@@ -149,7 +153,7 @@ describe("item status and exit codes", () => {
       ),
     );
     expect(md).toContain("| Status | Id | Epic | Item | Open evidence |");
-    expect(md).toContain("| FAIL | i | E | a \\| b | missing nope |");
+    expect(md).toContain(String.raw`| FAIL | i | E | a \| b | missing nope |`);
     expect(md).toContain("0 pass, 1 fail, 0 unattested of 1");
   });
 });
@@ -175,7 +179,9 @@ describe("docs/launch/readiness.json", () => {
   test("ids are unique and every item has evidence", () => {
     const ids = readiness.items.map((i) => i.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const item of readiness.items) expect(item.evidence.length).toBeGreaterThan(0);
+    for (const item of readiness.items) {
+      expect(item.evidence.length).toBeGreaterThan(0);
+    }
   });
 
   test("no-placeholders catches isPlaceholder business details but not the HTML attribute", () => {
@@ -190,11 +196,13 @@ describe("docs/launch/readiness.json", () => {
   });
 
   test("route and header evidence points at files that exist", () => {
-    for (const item of readiness.items)
-      for (const e of item.evidence)
+    for (const item of readiness.items) {
+      for (const e of item.evidence) {
         if (e.kind === "present" && e.paths.length === 1) {
           expect(existsSync(resolve(repoRoot, e.paths[0]))).toBe(true);
         }
+      }
+    }
   });
 
   // E24: stale paths made the report show false failures. A pattern scan over a path that does
@@ -224,29 +232,42 @@ describe("docs/launch/readiness.json", () => {
   });
 
   test("owner attestations are never pre-filled", () => {
-    for (const item of readiness.items)
-      for (const e of item.evidence) if (e.kind === "owner") expect(e.attestation).toEqual({});
+    for (const item of readiness.items) {
+      for (const e of item.evidence) {
+        if (e.kind === "owner") {
+          expect(e.attestation).toEqual({});
+        }
+      }
+    }
   });
 
   test("command evidence names real root scripts", () => {
     const { scripts } = JSON.parse(readFileSync(resolve(repoRoot, "package.json"), "utf8"));
-    for (const item of readiness.items)
-      for (const e of item.evidence)
-        if (e.kind === "command") expect(scripts[e.script]).toBeDefined();
+    for (const item of readiness.items) {
+      for (const e of item.evidence) {
+        if (e.kind === "command") {
+          expect(scripts[e.script]).toBeDefined();
+        }
+      }
+    }
   });
 
   test("invalid regexes would throw: all patterns compile", () => {
-    for (const item of readiness.items)
-      for (const e of item.evidence)
+    for (const item of readiness.items) {
+      for (const e of item.evidence) {
         if (e.kind === "absent" || e.kind === "present") {
           expect(() => new RegExp(e.pattern, "im")).not.toThrow();
-          if (e.exclude) expect(() => new RegExp(e.exclude)).not.toThrow();
+          if (e.exclude) {
+            expect(() => new RegExp(e.exclude)).not.toThrow();
+          }
         }
+      }
+    }
   });
 });
 
 describe("CLI", () => {
-  const run = (...args: string[]) =>
+  const run = (...args: Array<string>) =>
     spawnSync("bun", ["scripts/check-launch-readiness.ts", ...args], {
       cwd: repoRoot,
       encoding: "utf8",

@@ -21,7 +21,7 @@ const SENTINEL = ["n8", "sentinel", "access", "token", String(Date.now())].join(
 const getAuthSession = vi.fn();
 vi.mock("~/utils/auth.server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~/utils/auth.server")>()),
-  getAuthSession: (...a: unknown[]) => getAuthSession(...a),
+  getAuthSession: (...a: Array<unknown>) => getAuthSession(...a),
 }));
 vi.mock("@workos-inc/authkit-react-router", () => ({
   authLoader: () => async () => new Response(null, { status: 302, headers: { Location: "/app" } }),
@@ -41,13 +41,15 @@ const APP_DIR = path.resolve(__dirname, "..");
  * Browser-reachable files that may still mention `accessToken`. Every entry is debt with an owner.
  * Empty since E16 PR 9 removed the "Bearer token" placeholders from the bank dialogs.
  */
-const ACCESS_TOKEN_ALLOW_LIST: string[] = [];
+const ACCESS_TOKEN_ALLOW_LIST: Array<string> = [];
 
-const walk = (dir: string, files: string[] = []): string[] => {
+const walk = (dir: string, files: Array<string> = []): Array<string> => {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name !== "node_modules") walk(full, files);
+      if (entry.name !== "node_modules") {
+        walk(full, files);
+      }
     } else if (/\.(ts|tsx)$/.test(entry.name)) {
       files.push(full);
     }
@@ -68,7 +70,7 @@ const isServerEntry = (rel: string) => rel === "root.tsx" || rel.startsWith("rou
 /** Token-like identifiers, case-insensitive, so `session.accessToken`-style aliases are caught. */
 const TOKEN_IDENTIFIER = /accessToken|access_token|bearer/i;
 
-const filesMentioningAccessToken = (): string[] =>
+const filesMentioningAccessToken = (): Array<string> =>
   walk(APP_DIR)
     .filter((file) => !isServerOrTest(file))
     .map((file) => path.relative(APP_DIR, file).split(path.sep).join("/"))
@@ -121,7 +123,7 @@ const ERROR_PATH_ONLY: Record<string, string> = {
 
 /** Serialises whatever a loader returned or threw the way a page could expose it. */
 async function serialise(value: unknown): Promise<string> {
-  const parts: string[] = [];
+  const parts: Array<string> = [];
   if (value instanceof Response) {
     parts.push(String(value.status), JSON.stringify([...value.headers.entries()]));
     parts.push(await value.clone().text());
@@ -133,7 +135,9 @@ async function serialise(value: unknown): Promise<string> {
     }
     parts.push(inspect(value, { depth: null, showHidden: false }));
     const init = (value as { init?: { headers?: HeadersInit } } | null)?.init;
-    if (init?.headers) parts.push(JSON.stringify([...new Headers(init.headers).entries()]));
+    if (init?.headers) {
+      parts.push(JSON.stringify([...new Headers(init.headers).entries()]));
+    }
   }
   return parts.join("\n");
 }
@@ -164,14 +168,20 @@ async function runLoader(loader: Loader, url: string): Promise<Outcome> {
 }
 
 const urlFor = (key: string) => {
-  if (key === "root.tsx") return "http://localhost/";
-  if (key.startsWith("routes/api.")) return "http://localhost/api/accounts";
-  if (key === "routes/callback.tsx") return "http://localhost/callback?code=abc";
+  if (key === "root.tsx") {
+    return "http://localhost/";
+  }
+  if (key.startsWith("routes/api.")) {
+    return "http://localhost/api/accounts";
+  }
+  if (key === "routes/callback.tsx") {
+    return "http://localhost/callback?code=abc";
+  }
   const base = key
     .replace(/^routes\//, "")
     .replace(/\.(ts|tsx)$/, "")
     .replace(/\._index$/, "");
-  return `http://localhost/${base.replace(/\./g, "/")}`;
+  return `http://localhost/${base.replaceAll(".", "/")}`;
 };
 
 describe("loader data never contains the access token", () => {
@@ -208,7 +218,9 @@ describe("loader data never contains the access token", () => {
   });
 
   for (const [key, mod] of withLoader) {
-    if (key in NOT_EXERCISED) continue;
+    if (key in NOT_EXERCISED) {
+      continue;
+    }
     it(`${key} does not serialise the token`, async () => {
       const { serialised, threw } = await runLoader(mod.loader as Loader, urlFor(key));
       expect(serialised).not.toContain(SENTINEL);
@@ -271,7 +283,9 @@ describe("positive control", () => {
     const leaking: Loader = async (args) => {
       const { accessToken } = await getAuthSession();
       const { request } = args as { request: Request };
-      if (new URL(request.url).searchParams.has("fail")) throw new Error("clean failure");
+      if (new URL(request.url).searchParams.has("fail")) {
+        throw new Error("clean failure");
+      }
       return { ok: true, nested: { deep: [accessToken] } };
     };
     const failed = await runLoader(leaking, "http://localhost/?fail=1");

@@ -1,4 +1,5 @@
-import { type AccountCategory, categorizeAccountType } from "./account-category.js";
+import { categorizeAccountType } from "./account-category.js";
+import type { AccountCategory } from "./account-category.js";
 import { isBuyToLetAccount } from "./picture/selectors/loan-to-value.js";
 
 /**
@@ -49,8 +50,12 @@ export function netWorthBasisFromProfile(
 
 /** Whether an account of this category counts towards net worth under the basis. */
 export function countsTowardNetWorth(category: AccountCategory, basis: NetWorthBasis): boolean {
-  if (category === "property" || category === "mortgages") return basis.countProperty;
-  if (category === "studentLoans") return basis.countStudentLoan;
+  if (category === "property" || category === "mortgages") {
+    return basis.countProperty;
+  }
+  if (category === "studentLoans") {
+    return basis.countStudentLoan;
+  }
   return true;
 }
 
@@ -65,7 +70,7 @@ export function countsTowardNetWorth(category: AccountCategory, basis: NetWorthB
  */
 export type NetWorthLeftOut = "property" | "mortgage" | "studentLoan" | "homeValueMissing";
 
-export const NET_WORTH_LEFT_OUT_ORDER: readonly NetWorthLeftOut[] = [
+export const NET_WORTH_LEFT_OUT_ORDER: ReadonlyArray<NetWorthLeftOut> = [
   "property",
   "mortgage",
   "studentLoan",
@@ -84,7 +89,7 @@ export interface NetWorthScope {
   basis: NetWorthBasis;
   /** Whether the account counts towards net worth. Unknown ids do not count. */
   counts(accountId: string): boolean;
-  leftOut: NetWorthLeftOut[];
+  leftOut: Array<NetWorthLeftOut>;
 }
 
 function positiveAmount(value: number | string | null | undefined): number {
@@ -97,7 +102,7 @@ function positiveAmount(value: number | string | null | undefined): number {
  * `acc_<index>` when missing, matching PortfolioSnapshot.
  */
 export function resolveNetWorthScope(
-  accounts: readonly NetWorthScopeAccount[],
+  accounts: ReadonlyArray<NetWorthScopeAccount>,
   basis: NetWorthBasis,
 ): NetWorthScope {
   const counted = new Set<string>();
@@ -111,22 +116,33 @@ export function resolveNetWorthScope(
     const id = String(acc.id ?? `acc_${index}`);
     const category = categorizeAccountType(acc.type ?? "other");
     present.add(category);
-    if (countsTowardNetWorth(category, basis)) counted.add(id);
+    if (countsTowardNetWorth(category, basis)) {
+      counted.add(id);
+    }
     if (category === "property" || category === "mortgages") {
       const group = isBuyToLetAccount(
         acc as { name?: string | null; accountSubtype?: string | null },
       )
         ? groups.buyToLet
         : groups.home;
-      if (category === "property") group.value += positiveAmount(acc.balance);
-      else group.mortgage += positiveAmount(acc.balance);
+      if (category === "property") {
+        group.value += positiveAmount(acc.balance);
+      } else {
+        group.mortgage += positiveAmount(acc.balance);
+      }
     }
   });
 
-  const leftOut: NetWorthLeftOut[] = [];
-  if (!basis.countProperty && present.has("property")) leftOut.push("property");
-  if (!basis.countProperty && present.has("mortgages")) leftOut.push("mortgage");
-  if (!basis.countStudentLoan && present.has("studentLoans")) leftOut.push("studentLoan");
+  const leftOut: Array<NetWorthLeftOut> = [];
+  if (!basis.countProperty && present.has("property")) {
+    leftOut.push("property");
+  }
+  if (!basis.countProperty && present.has("mortgages")) {
+    leftOut.push("mortgage");
+  }
+  if (!basis.countStudentLoan && present.has("studentLoans")) {
+    leftOut.push("studentLoan");
+  }
   if (basis.countProperty && Object.values(groups).some((g) => g.mortgage > 0 && g.value <= 0)) {
     leftOut.push("homeValueMissing");
   }
@@ -158,7 +174,7 @@ export interface NetWorthChoicesAvailable {
  * account. This only decides what is offered; the saved choices are never changed by it.
  */
 export function netWorthChoicesAvailable(
-  accounts: readonly { type?: string | null }[],
+  accounts: ReadonlyArray<{ type?: string | null }>,
 ): NetWorthChoicesAvailable {
   const present = new Set(accounts.map((acc) => categorizeAccountType(acc.type ?? "other")));
   return {
@@ -171,10 +187,12 @@ export function netWorthChoicesAvailable(
  * "property, mortgage or student loan": the leave-out items in their fixed order, joined by
  * commas and "or". Empty when nothing is left out.
  */
-export function joinNetWorthLeftOut(leftOut: readonly NetWorthLeftOut[]): string {
+export function joinNetWorthLeftOut(leftOut: ReadonlyArray<NetWorthLeftOut>): string {
   const words = leftOut
     .filter((k): k is Exclude<NetWorthLeftOut, "homeValueMissing"> => k !== "homeValueMissing")
     .map((k) => LEFT_OUT_WORDS[k]);
-  if (words.length <= 1) return words.join("");
+  if (words.length <= 1) {
+    return words.join("");
+  }
   return `${words.slice(0, -1).join(", ")} or ${words[words.length - 1]}`;
 }

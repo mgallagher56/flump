@@ -38,8 +38,9 @@ export class ReportRateLimiter {
   }
 
   private takeGlobal(now: number): boolean {
-    if (now - this.globalWindow.start >= this.windowMs)
+    if (now - this.globalWindow.start >= this.windowMs) {
       this.globalWindow = { start: now, count: 0 };
+    }
     this.globalWindow.count += 1;
     return this.globalWindow.count <= this.globalMax;
   }
@@ -56,13 +57,19 @@ export class ReportRateLimiter {
   }
 
   private prune(now: number): void {
-    if (this.windows.size < MAX_TRACKED_CLIENTS) return;
+    if (this.windows.size < MAX_TRACKED_CLIENTS) {
+      return;
+    }
     for (const [key, entry] of this.windows) {
-      if (now - entry.start >= this.windowMs) this.windows.delete(key);
+      if (now - entry.start >= this.windowMs) {
+        this.windows.delete(key);
+      }
     }
     while (this.windows.size >= MAX_TRACKED_CLIENTS) {
       const oldest = this.windows.keys().next();
-      if (oldest.done) break;
+      if (oldest.done) {
+        break;
+      }
       this.windows.delete(oldest.value);
     }
   }
@@ -97,15 +104,21 @@ function str(value: unknown): string {
 }
 
 function directiveName(raw: string): string {
-  if (/[\r\n]/.test(raw)) return "unknown";
+  if (/[\r\n]/.test(raw)) {
+    return "unknown";
+  }
   const first = raw.trim().split(/\s+/, 1)[0] ?? "";
   return /^[a-z][a-z0-9-]{0,39}$/.test(first) ? first : "unknown";
 }
 
 /** `blocked-uri` is a keyword (`inline`, `eval`, `data`...) or a URL; a URL is cut to scheme+host. */
 function blockedOrigin(raw: string): string {
-  if (raw === "") return "none";
-  if (/^[a-z-]{1,24}$/.test(raw)) return raw;
+  if (raw === "") {
+    return "none";
+  }
+  if (/^[a-z-]{1,24}$/.test(raw)) {
+    return raw;
+  }
   try {
     const url = new URL(raw);
     const scheme = url.protocol;
@@ -119,7 +132,9 @@ function blockedOrigin(raw: string): string {
 const OPAQUE_SEGMENT = /^(?:\d+|[0-9a-f]{16,}|[A-Za-z0-9_-]{20,})$/i;
 
 function documentPath(raw: string): string {
-  if (raw === "") return "none";
+  if (raw === "") {
+    return "none";
+  }
   try {
     const { pathname } = new URL(raw, "http://invalid.test");
     const path = pathname
@@ -144,12 +159,16 @@ function fromEntry(directive: unknown, blocked: unknown, document: unknown): Saf
  * Pulls the three safe fields out of a legacy `{"csp-report": {...}}` body, a Reporting API
  * `[{type, body}]` array (or single object) or a bare report object. Anything else yields none.
  */
-export function extractReports(payload: unknown): SafeReport[] {
+export function extractReports(payload: unknown): Array<SafeReport> {
   const entries = Array.isArray(payload) ? payload.slice(0, MAX_REPORTS_PER_BODY) : [payload];
-  const reports: SafeReport[] = [];
+  const reports: Array<SafeReport> = [];
   for (const entry of entries) {
-    if (!isObject(entry)) continue;
-    if (typeof entry.type === "string" && entry.type !== "csp-violation") continue;
+    if (!isObject(entry)) {
+      continue;
+    }
+    if (typeof entry.type === "string" && entry.type !== "csp-violation") {
+      continue;
+    }
     const legacy = entry["csp-report"];
     if (isObject(legacy)) {
       reports.push(
@@ -175,14 +194,20 @@ export function extractReports(payload: unknown): SafeReport[] {
 /** Reads at most `MAX_REPORT_BYTES`; `null` when the body is larger. */
 async function readCapped(request: Request): Promise<string | null> {
   const declared = Number(request.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > MAX_REPORT_BYTES) return null;
-  if (!request.body) return "";
+  if (Number.isFinite(declared) && declared > MAX_REPORT_BYTES) {
+    return null;
+  }
+  if (!request.body) {
+    return "";
+  }
   const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
+  const chunks: Array<Uint8Array> = [];
   let total = 0;
   while (true) {
     const { done, value } = await reader.read();
-    if (done) break;
+    if (done) {
+      break;
+    }
     total += value.byteLength;
     if (total > MAX_REPORT_BYTES) {
       await reader.cancel().catch(() => undefined);
@@ -227,20 +252,26 @@ export async function handleCspReport(
     log = (line) => console.warn(line),
   }: CspReportDeps = {},
 ): Promise<Response> {
-  if (!limiter.take(clientKey(request), now())) return respond(204);
+  if (!limiter.take(clientKey(request), now())) {
+    return respond(204);
+  }
   let text: string | null;
   try {
     text = await readCapped(request);
   } catch {
     return respond(204);
   }
-  if (text === null) return respond(413);
+  if (text === null) {
+    return respond(413);
+  }
   let payload: unknown;
   try {
     payload = JSON.parse(text);
   } catch {
     return respond(204);
   }
-  for (const report of extractReports(payload)) log(formatReportLine(report));
+  for (const report of extractReports(payload)) {
+    log(formatReportLine(report));
+  }
   return respond(204);
 }

@@ -17,7 +17,8 @@ import {
 } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { Bot, Check, ClipboardCopy, Copy, Download, KeyRound } from "lucide-react";
-import { type FC, useCallback, useState } from "react";
+import { useCallback, useState } from "react";
+import type { FC } from "react";
 import { sectionCard, statusText, tabStack } from "~/features/settings/settings.styles";
 import {
   actionRow,
@@ -68,7 +69,7 @@ export interface McpTokenItem {
   id: string;
   name: string;
   tokenPrefix: string;
-  scopes: string[];
+  scopes: Array<string>;
   anonymizeInstitutions: boolean;
   expiresAt: string | null;
   lastUsedAt: string | null;
@@ -83,13 +84,13 @@ export interface CreatedTokenResult {
   name: string;
   rawToken: string;
   tokenPrefix: string;
-  scopes: string[];
+  scopes: Array<string>;
   anonymizeInstitutions: boolean;
   expiresAt: string | null;
 }
 
 export interface McpConnectionCardProps {
-  initialTokens?: McpTokenItem[];
+  initialTokens?: Array<McpTokenItem>;
   /** `allowStaging` asks for the opt-in `write:stage` scope (off unless the user turns it on). */
   onGenerateToken?: (
     name: string,
@@ -144,7 +145,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
   className,
 }) => {
   const notify = useNotify();
-  const [tokens, setTokens] = useState<McpTokenItem[]>(initialTokens);
+  const [tokens, setTokens] = useState<Array<McpTokenItem>>(initialTokens);
   const [anonymizeInstitutions, setAnonymizeInstitutions] = useState<boolean>(true);
   const [showGenerateForm, setShowGenerateForm] = useState<boolean>(false);
   const [tokenName, setTokenName] = useState<string>("Claude Desktop");
@@ -165,7 +166,9 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
     e instanceof Error && SAFE_MESSAGES.has(e.message) ? e.message : fallback;
 
   const handleCopyToken = async (text: string) => {
-    if (!navigator.clipboard) return;
+    if (!navigator.clipboard) {
+      return;
+    }
     await navigator.clipboard.writeText(text);
     setCopiedToken(true);
     notify("Token copied");
@@ -173,7 +176,9 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
   };
 
   const handleCreateToken = async () => {
-    if (!tokenName.trim()) return;
+    if (!tokenName.trim()) {
+      return;
+    }
     setGenerating(true);
     setActionError(null);
     try {
@@ -182,7 +187,9 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
 
       // Tokens are only ever issued by the backend. With no handler wired there is nothing to
       // create (E16 D8-A: the old client-side random token was fake and has been removed).
-      if (!onGenerateToken) return;
+      if (!onGenerateToken) {
+        return;
+      }
       const result: CreatedTokenResult = await onGenerateToken(
         tokenName.trim(),
         // The API rejects un-anonymised tokens until step-up exists (E20-N16).
@@ -218,12 +225,16 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
   };
 
   const handleConfirmRevoke = async () => {
-    if (!revokeTarget) return;
+    if (!revokeTarget) {
+      return;
+    }
     const { id } = revokeTarget;
     setRevoking(true);
     setRevokeError(null);
     try {
-      if (onRevokeToken) await onRevokeToken(id);
+      if (onRevokeToken) {
+        await onRevokeToken(id);
+      }
     } catch (e) {
       setRevokeError(errorText(e, REVOKE_FAILED));
       return;
@@ -480,7 +491,9 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
                     type="button"
                     variant="outline"
                     onClick={async () => {
-                      if (!navigator.clipboard) return;
+                      if (!navigator.clipboard) {
+                        return;
+                      }
                       await navigator.clipboard.writeText(serverUrl);
                       notify("Address copied");
                     }}
@@ -569,7 +582,9 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
         tone="danger"
         onConfirm={handleConfirmRevoke}
         onOpenChange={(open) => {
-          if (!open && !revoking) setRevokeTarget(null);
+          if (!open && !revoking) {
+            setRevokeTarget(null);
+          }
         }}
       />
     </div>

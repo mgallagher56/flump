@@ -31,7 +31,9 @@ export function normalisePath(url: string): string {
   // authority; drop scheme and authority first.
   const raw = url.replace(SCHEME_AUTHORITY, "").split(/[?#]/, 1)[0] || "/";
   const segments = raw.split("/").map((segment) => {
-    if (segment === "") return segment;
+    if (segment === "") {
+      return segment;
+    }
     if (
       UUID.test(segment) ||
       DIGITS_SEGMENT.test(segment) ||
@@ -68,7 +70,9 @@ export interface AccessLogEntry {
 
 /** Successful probes and hashed static assets would drown the log; failures and aborts are kept. */
 function isQuiet(route: string, status: number): boolean {
-  if (status >= 400) return false;
+  if (status >= 400) {
+    return false;
+  }
   return route === "/healthz" || route.startsWith("/assets/");
 }
 
@@ -103,9 +107,13 @@ export function accessLog({ json, write = (line) => console.log(line) }: AccessL
     const route = normalisePath(req.originalUrl);
     let logged = false;
     const emit = (aborted: boolean) => {
-      if (logged) return;
+      if (logged) {
+        return;
+      }
       logged = true;
-      if (!aborted && isQuiet(route, res.statusCode)) return;
+      if (!aborted && isQuiet(route, res.statusCode)) {
+        return;
+      }
       write(
         formatLine(
           {

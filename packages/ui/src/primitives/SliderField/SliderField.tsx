@@ -1,15 +1,5 @@
-import {
-  type ChangeEvent,
-  type CSSProperties,
-  type FC,
-  type FocusEvent,
-  type KeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { ChangeEvent, CSSProperties, FC, FocusEvent, KeyboardEvent, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { formatMoney, formatNumber } from "../Money/Money";
 import {
@@ -73,9 +63,11 @@ const PLAIN_NUMBER = /^-?\d+(\.\d+)?$/;
 const GROUPED_NUMBER = /^-?\d{1,3}(,\d{3})+(\.\d+)?$/;
 
 export const parseSliderEntry = (text: string): number | null => {
-  const cleaned = text.replace(/[£%\s]/g, "");
-  if (!PLAIN_NUMBER.test(cleaned) && !GROUPED_NUMBER.test(cleaned)) return null;
-  const parsed = Number(cleaned.replace(/,/g, ""));
+  const cleaned = text.replaceAll(/[£%\s]/g, "");
+  if (!PLAIN_NUMBER.test(cleaned) && !GROUPED_NUMBER.test(cleaned)) {
+    return null;
+  }
+  const parsed = Number(cleaned.replaceAll(",", ""));
   return Number.isFinite(parsed) ? parsed : null;
 };
 
@@ -125,7 +117,9 @@ export const SliderField: FC<SliderFieldProps> = ({
     : "Not set";
 
   const cancelSelect = () => {
-    if (selectFrame.current !== null) cancelAnimationFrame(selectFrame.current);
+    if (selectFrame.current !== null) {
+      cancelAnimationFrame(selectFrame.current);
+    }
     selectFrame.current = null;
   };
   useEffect(() => cancelSelect, []);
@@ -147,7 +141,9 @@ export const SliderField: FC<SliderFieldProps> = ({
   // Handled explicitly (the native range behaviour matches) so it is identical in every browser
   // and testable.
   const handleSliderKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (disabled || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (disabled || e.altKey || e.ctrlKey || e.metaKey) {
+      return;
+    }
     const page = Math.max(step, Math.round((max - min) / 10 / step) * step);
     let next: number;
     switch (e.key) {
@@ -178,7 +174,9 @@ export const SliderField: FC<SliderFieldProps> = ({
     const places = Math.max(decimalsOf(step), decimalsOf(min));
     const rounded = Number(clamp(next, min, max).toFixed(places));
     setDraft(null);
-    if (rounded !== value) onChange(rounded);
+    if (rounded !== value) {
+      onChange(rounded);
+    }
   };
 
   const handlePillChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -186,7 +184,9 @@ export const SliderField: FC<SliderFieldProps> = ({
     setDraft(text);
     const parsed = parseSliderEntry(text);
     // Only in-range entries apply live; out-of-range entries clamp on blur.
-    if (parsed !== null && parsed >= min && parsed <= max) onChange(parsed);
+    if (parsed !== null && parsed >= min && parsed <= max) {
+      onChange(parsed);
+    }
   };
 
   const handlePillFocus = (e: FocusEvent<HTMLInputElement>) => {
@@ -198,22 +198,30 @@ export const SliderField: FC<SliderFieldProps> = ({
     selectFrame.current = requestAnimationFrame(() => {
       selectFrame.current = null;
       // Only select the untouched text: never swallow characters the user has already typed.
-      if (el.value === initial) el.select();
+      if (el.value === initial) {
+        el.select();
+      }
     });
   };
 
   const handlePillBlur = () => {
     cancelSelect();
-    if (draft === null) return;
+    if (draft === null) {
+      return;
+    }
     const parsed = parseSliderEntry(draft);
     if (parsed === null) {
       // Empty stays empty: never coerce a blank pill to 0.
-      if (draft.trim() === "") onClear?.();
+      if (draft.trim() === "") {
+        onClear?.();
+      }
       setDraft(null);
       return;
     }
     const clamped = clamp(parsed, min, max);
-    if (clamped !== value) onChange(clamped);
+    if (clamped !== value) {
+      onChange(clamped);
+    }
     setDraft(null);
   };
 

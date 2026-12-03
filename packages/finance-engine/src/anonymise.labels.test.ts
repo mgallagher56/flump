@@ -10,7 +10,7 @@ describe("anonymousAccountType keeps every fixed type word", () => {
   // Each of these is on the fixed account type list, so it must come back as the list's own
   // spelling. If it fell through to "Other", the engine would count the account in the wrong
   // category and the anonymised totals would change.
-  const cases: [string, string][] = [
+  const cases: Array<[string, string]> = [
     ["mortgage", "Mortgage"],
     ["OWED", "Owed"],
     ["investment", "Investment"],

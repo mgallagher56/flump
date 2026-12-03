@@ -1,15 +1,17 @@
 import { Card } from "@repo/ui";
-import { type FC, useRef } from "react";
+import { useRef } from "react";
+import type { FC } from "react";
 import { Link } from "react-router-dom";
 import { unstackMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
-import { MONEY_AREAS, type MoneyAreaKey } from "../../utils/featureAreas";
+import { MONEY_AREAS } from "../../utils/featureAreas";
+import type { MoneyAreaKey } from "../../utils/featureAreas";
 import { MarketingBand } from "../MarketingBand";
 import { TiltLight } from "../TiltLight";
 import { detailItem, detailLink, detailList, detailText } from "./HomeMoreDetail.styles";
 
 /** "More detail when you want it": one deeper tool from four areas, each linked to its page. */
-export const HOME_DEPTH: readonly { area: MoneyAreaKey; text: string }[] = [
+export const HOME_DEPTH: ReadonlyArray<{ area: MoneyAreaKey; text: string }> = [
   {
     area: "pay",
     text: "Self Assessment: income and costs for each tax year, with an estimate of your tax bill",

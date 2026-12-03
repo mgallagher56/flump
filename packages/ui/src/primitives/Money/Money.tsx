@@ -48,7 +48,9 @@ const safeCurrency = (currency: string): string => {
 const normalise = (value: number, fractionDigits: number): number => {
   const factor = 10 ** fractionDigits;
   const rounded = Math.round(Math.abs(value) * factor) / factor;
-  if (rounded === 0) return 0;
+  if (rounded === 0) {
+    return 0;
+  }
   return value < 0 ? -rounded : rounded;
 };
 
@@ -73,9 +75,15 @@ const formatWith = (
   };
   const magnitude = getFormatter(base).format(Math.abs(normalised));
   const negative = normalised < 0;
-  if (signDisplay === "never") return { text: magnitude };
-  if (negative) return { text: `-${magnitude}`, spoken: `minus ${magnitude}` };
-  if (signDisplay === "always") return { text: `+${magnitude}`, spoken: `plus ${magnitude}` };
+  if (signDisplay === "never") {
+    return { text: magnitude };
+  }
+  if (negative) {
+    return { text: `-${magnitude}`, spoken: `minus ${magnitude}` };
+  }
+  if (signDisplay === "always") {
+    return { text: `+${magnitude}`, spoken: `plus ${magnitude}` };
+  }
   return { text: magnitude };
 };
 
@@ -97,9 +105,13 @@ const formatCompact = (
     text.replace(/(?<=\d)(K|M|B|T)(?![A-Za-z])/, (u) => units[u] ?? u);
   const magnitude = lower(formatter.format(Math.abs(value)));
   // Anything that rounds to zero must not read as a signed figure.
-  const isZero = Number(formatter.format(Math.abs(value)).replace(/[^0-9.]/g, "")) === 0;
-  if (signDisplay === "never") return { text: magnitude };
-  if (value < 0 && !isZero) return { text: `-${magnitude}`, spoken: `minus ${magnitude}` };
+  const isZero = Number(formatter.format(Math.abs(value)).replaceAll(/[^0-9.]/g, "")) === 0;
+  if (signDisplay === "never") {
+    return { text: magnitude };
+  }
+  if (value < 0 && !isZero) {
+    return { text: `-${magnitude}`, spoken: `minus ${magnitude}` };
+  }
   if (value > 0 && !isZero && signDisplay === "always") {
     return { text: `+${magnitude}`, spoken: `plus ${magnitude}` };
   }
@@ -124,7 +136,9 @@ export const formatMoney = (
     style: "currency",
     currency: safeCurrency(currency),
   };
-  if (compact) return formatCompact(value, options, signDisplay);
+  if (compact) {
+    return formatCompact(value, options, signDisplay);
+  }
   return formatWith(value, options, fractionDigits, signDisplay);
 };
 
@@ -142,7 +156,9 @@ export const formatNumber = (
     compact?: boolean;
   } = {},
 ): Formatted => {
-  if (compact && kind === "number") return formatCompact(value, { style: "decimal" }, signDisplay);
+  if (compact && kind === "number") {
+    return formatCompact(value, { style: "decimal" }, signDisplay);
+  }
   if (kind === "percent") {
     // value is already a percentage figure (4.5 means 4.5%), not a ratio.
     const f = formatWith(

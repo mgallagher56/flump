@@ -9,7 +9,9 @@ for (const file of collectFiles(repoRoot, UI_SCAN_DIRS)) {
   const source = readSource(repoRoot, file);
   // Raw colours and primitive scales, plus status.info inside the notice recipes (E16 4.7).
   const n = countTokenViolations(source) + countNoticeInfoUses(file, source);
-  if (n > 0) counts[file] = n;
+  if (n > 0) {
+    counts[file] = n;
+  }
 }
 
 if (process.argv.includes("--write-baseline")) {
@@ -22,8 +24,13 @@ const baseline: Record<string, number> = existsSync(baselinePath)
   ? JSON.parse(readFileSync(baselinePath, "utf8"))
   : {};
 const { failures, stale } = compareToBaseline(counts, baseline);
-for (const f of failures) console.error(`FAIL ${f}`);
-for (const s of stale)
+for (const f of failures) {
+  console.error(`FAIL ${f}`);
+}
+for (const s of stale) {
   console.error(`STALE ${s} (run: bun scripts/check-design-tokens.ts --write-baseline)`);
-if (failures.length || stale.length) process.exit(1);
+}
+if (failures.length || stale.length) {
+  process.exit(1);
+}
 console.log("check-design-tokens: OK");

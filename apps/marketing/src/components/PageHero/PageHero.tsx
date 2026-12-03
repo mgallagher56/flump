@@ -1,6 +1,8 @@
-import { type FC, type ReactNode, useRef } from "react";
+import { useRef } from "react";
+import type { FC, ReactNode } from "react";
 import { HeroBand } from "../HeroBand";
-import { HeroOrbs, type HeroOrbTones } from "../HeroOrbs";
+import { HeroOrbs } from "../HeroOrbs";
+import type { HeroOrbTones } from "../HeroOrbs";
 import { LitCtas } from "../LitCtas";
 
 export interface PageHeroProps {

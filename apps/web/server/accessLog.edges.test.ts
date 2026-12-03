@@ -37,7 +37,7 @@ describe("accessLog middleware details", () => {
   const settle = () => new Promise((r) => setTimeout(r, 30));
 
   it("logs a 400 from a health probe", async () => {
-    const lines: string[] = [];
+    const lines: Array<string> = [];
     const app = express();
     app.use(accessLog({ json: true, write: (l) => lines.push(l) }));
     app.use((_req, res) => {
@@ -64,7 +64,7 @@ describe("accessLog middleware details", () => {
   });
 
   it("records the duration in milliseconds to one decimal place", async () => {
-    const lines: string[] = [];
+    const lines: Array<string> = [];
     const app = express();
     app.use(accessLog({ json: true, write: (l) => lines.push(l) }));
     app.use((_req, res) => {
@@ -81,7 +81,7 @@ describe("accessLog middleware details", () => {
   });
 
   it("marks a request the client gave up on as aborted", async () => {
-    const lines: string[] = [];
+    const lines: Array<string> = [];
     const app = express();
     app.use(accessLog({ json: true, write: (l) => lines.push(l) }));
     app.use(() => {

@@ -1,12 +1,5 @@
-import {
-  type FC,
-  type KeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { FC, KeyboardEvent, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { formatAxisCurrency } from "../../charts/formatAxisCurrency";
 import { formatMoney, formatNumber } from "../../primitives/Money/Money";
@@ -53,9 +46,9 @@ export interface MarginalRateSteppedZone {
 }
 
 export interface MarginalRateChartProps {
-  points: readonly MarginalRatePoint[];
-  thresholds: readonly MarginalRateThresholdMarker[];
-  steppedZones?: readonly MarginalRateSteppedZone[];
+  points: ReadonlyArray<MarginalRatePoint>;
+  thresholds: ReadonlyArray<MarginalRateThresholdMarker>;
+  steppedZones?: ReadonlyArray<MarginalRateSteppedZone>;
   /** Gross pay to mark as "Your pay". */
   yourPay?: number;
   title: string;
@@ -68,7 +61,7 @@ export interface MarginalRateChartProps {
   showSummary?: boolean;
   notice?: ReactNode;
   /** Rows for the "Show data" table. Defaults to the points every £5,000. */
-  dataTable?: readonly MarginalRatePoint[];
+  dataTable?: ReadonlyArray<MarginalRatePoint>;
   headingLevel?: "h2" | "h3" | "h4";
   /**
    * Which threshold markers to draw. "all" (default) draws every one. "near-pay" draws only the
@@ -98,15 +91,16 @@ export interface MarginalRateChartProps {
 
 /** The chart's rows for a data table: the given rows, or the points every £5,000. */
 export const marginalRateTableRows = (
-  points: readonly MarginalRatePoint[],
-  dataTable?: readonly MarginalRatePoint[],
-): readonly MarginalRatePoint[] => dataTable ?? points.filter((p) => p.gross % TABLE_STEP === 0);
+  points: ReadonlyArray<MarginalRatePoint>,
+  dataTable?: ReadonlyArray<MarginalRatePoint>,
+): ReadonlyArray<MarginalRatePoint> =>
+  dataTable ?? points.filter((p) => p.gross % TABLE_STEP === 0);
 
 /** The chart's figures as a table: pay before tax and the estimated share deducted. */
-export const MarginalRateDataTable: FC<{ caption: string; rows: readonly MarginalRatePoint[] }> = ({
-  caption,
-  rows,
-}) => (
+export const MarginalRateDataTable: FC<{
+  caption: string;
+  rows: ReadonlyArray<MarginalRatePoint>;
+}> = ({ caption, rows }) => (
   <Table caption={caption} className={marginalRateTable()}>
     <THead>
       <Tr>
@@ -154,12 +148,14 @@ export interface MarkerGroup {
 
 /** Thresholds at the same gross pay (Income Tax and National Insurance at £12,570, say) share one marker. */
 const groupThresholds = (
-  thresholds: readonly MarginalRateThresholdMarker[],
+  thresholds: ReadonlyArray<MarginalRateThresholdMarker>,
   maxGross: number,
-): MarkerGroup[] => {
-  const groups = new Map<number, string[]>();
+): Array<MarkerGroup> => {
+  const groups = new Map<number, Array<string>>();
   for (const t of thresholds) {
-    if (!Number.isFinite(t.gross) || t.gross < 0 || t.gross > maxGross) continue;
+    if (!Number.isFinite(t.gross) || t.gross < 0 || t.gross > maxGross) {
+      continue;
+    }
     const key = Math.round(t.gross);
     groups.set(key, [...(groups.get(key) ?? []), t.label]);
   }
@@ -177,10 +173,10 @@ const groupThresholds = (
  * marker far off reads as noise.
  */
 export const markersNearPay = (
-  markers: readonly MarkerGroup[],
+  markers: ReadonlyArray<MarkerGroup>,
   pay: number,
   within = Number.POSITIVE_INFINITY,
-): MarkerGroup[] => {
+): Array<MarkerGroup> => {
   const below = markers.filter((m) => m.gross <= pay).at(-1);
   const above = markers.find((m) => m.gross > pay);
   return [below, above].filter(
@@ -195,11 +191,13 @@ const NEAR_SHARE = 0.2;
  * Y axis ticks every 25%, up to the first tick at or above the highest rate on the line (never past
  * 100%), so a curve that tops out at 62% is not drawn in the bottom half of the plot.
  */
-export const yTicksFor = (rates: readonly number[]): number[] => {
+export const yTicksFor = (rates: ReadonlyArray<number>): Array<number> => {
   const top = Math.max(0, ...rates.filter(Number.isFinite));
   const max = Math.min(100, Math.max(Y_STEP, Math.ceil(top / Y_STEP) * Y_STEP));
-  const ticks: number[] = [];
-  for (let t = 0; t <= max; t += Y_STEP) ticks.push(t);
+  const ticks: Array<number> = [];
+  for (let t = 0; t <= max; t += Y_STEP) {
+    ticks.push(t);
+  }
   return ticks;
 };
 
@@ -216,7 +214,7 @@ const LABEL_CLEARANCE = 6;
  * next vertical line; the caller then lifts it above the line there too. Never runs off the plot.
  */
 export const lineLabelSpot = (
-  verticals: readonly number[],
+  verticals: ReadonlyArray<number>,
   left: number,
   right: number,
   labelW: number,
@@ -227,7 +225,9 @@ export const lineLabelSpot = (
   for (let i = 1; i < edges.length; i++) {
     const from = i === 1 ? left : (edges[i - 1] ?? left) + LABEL_CLEARANCE;
     const to = i === edges.length - 1 ? right : (edges[i] ?? right) - LABEL_CLEARANCE;
-    if (to - from > best.width) best = { from, to, width: to - from };
+    if (to - from > best.width) {
+      best = { from, to, width: to - from };
+    }
   }
   return { x: Math.max(left, Math.min(best.from, right - labelW)), clear: best.width >= labelW };
 };
@@ -239,16 +239,20 @@ export const lineLabelSpot = (
  * to 100%. The maths and the data table keep every point.
  */
 export const clipLeadingDrop = (
-  points: readonly MarginalRatePoint[],
-): readonly MarginalRatePoint[] => {
+  points: ReadonlyArray<MarginalRatePoint>,
+): ReadonlyArray<MarginalRatePoint> => {
   // Walk the opening stretch while the line does not rise; start after its last fall. A line that
   // opens flat (no pension: 0% up to the Personal Allowance) has no fall, so nothing is clipped.
   let start = 0;
   for (let i = 0; i < points.length - 1; i++) {
     const here = points[i]?.ratePct ?? 0;
     const next = points[i + 1]?.ratePct ?? 0;
-    if (next > here) break;
-    if (next < here) start = i + 1;
+    if (next > here) {
+      break;
+    }
+    if (next < here) {
+      start = i + 1;
+    }
   }
   return start === 0 ? points : points.slice(start);
 };
@@ -264,10 +268,14 @@ const useContainerWidth = () => {
   const [width, setWidth] = useState(DEFAULT_W);
   useEffect(() => {
     const el = ref.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
+    if (!el || typeof ResizeObserver === "undefined") {
+      return;
+    }
     const measure = () => {
       const w = Math.round(el.getBoundingClientRect().width);
-      if (w > 0) setWidth(Math.max(MIN_W, w));
+      if (w > 0) {
+        setWidth(Math.max(MIN_W, w));
+      }
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -313,14 +321,18 @@ export const MarginalRateChart: FC<MarginalRateChartProps> = ({
   const showYourPay =
     yourPay !== undefined && Number.isFinite(yourPay) && yourPay >= 0 && yourPay <= maxGross;
   const markers = useMemo(() => {
-    if (zone) return [];
+    if (zone) {
+      return [];
+    }
     const all = groupThresholds(thresholds, maxGross);
     return thresholdFocus === "near-pay" && showYourPay && yourPay !== undefined
       ? markersNearPay(all, yourPay, maxGross * NEAR_SHARE)
       : all;
   }, [zone, thresholds, maxGross, thresholdFocus, showYourPay, yourPay]);
-  const xTicks: number[] = [];
-  for (let g = 0; g <= maxGross + 1e-9; g += xTickStep(maxGross)) xTicks.push(g);
+  const xTicks: Array<number> = [];
+  for (let g = 0; g <= maxGross + 1e-9; g += xTickStep(maxGross)) {
+    xTicks.push(g);
+  }
 
   const rows = marginalRateTableRows(points, dataTable);
 
@@ -343,7 +355,9 @@ export const MarginalRateChart: FC<MarginalRateChartProps> = ({
     );
   // "Your pay" is written above the plot, centred on its marker (or anchored at an edge).
   const yourPayBox = (() => {
-    if (!showYourPay || yourPay === undefined) return null;
+    if (!showYourPay || yourPay === undefined) {
+      return null;
+    }
     const px = x(yourPay);
     const w = EXPLORER_COPY.yourPay.length * LABEL_CHAR_W;
     const from = px > W - 60 ? px - w : px < M.left + 30 ? px : px - w / 2;
@@ -358,7 +372,9 @@ export const MarginalRateChart: FC<MarginalRateChartProps> = ({
   // stepped-zone labels.
   const spotFree = (lx: number) => {
     const top = y(rateUnder(lx)) - 8 - 11;
-    if (top < 0) return false;
+    if (top < 0) {
+      return false;
+    }
     const hitsYourPay =
       yourPayBox !== null &&
       lx < yourPayBox.x2 &&
@@ -378,14 +394,19 @@ export const MarginalRateChart: FC<MarginalRateChartProps> = ({
   // lowest. The label may then cross a dashed line, but it never covers "Your pay".
   const labelSpot = (() => {
     const widest = lineLabelSpot(verticals, M.left, W - M.right, labelW);
-    if (widest.clear && spotFree(widest.x)) return { ...widest, hidden: false };
+    if (widest.clear && spotFree(widest.x)) {
+      return { ...widest, hidden: false };
+    }
     let best: { x: number; crosses: boolean; rate: number } | null = null;
     const payX = showYourPay && yourPay !== undefined ? x(yourPay) : null;
     for (let lx = M.left; lx <= W - M.right - labelW; lx += 4) {
-      if (!spotFree(lx)) continue;
-      // A dashed threshold may run through the label; the solid "Your pay" line may not.
-      if (payX !== null && payX >= lx - LABEL_CLEARANCE && payX <= lx + labelW + LABEL_CLEARANCE)
+      if (!spotFree(lx)) {
         continue;
+      }
+      // A dashed threshold may run through the label; the solid "Your pay" line may not.
+      if (payX !== null && payX >= lx - LABEL_CLEARANCE && payX <= lx + labelW + LABEL_CLEARANCE) {
+        continue;
+      }
       const rate = rateUnder(lx);
       const crosses = verticals.some(
         (v) => v >= lx - LABEL_CLEARANCE && v <= lx + labelW + LABEL_CLEARANCE,
@@ -404,7 +425,9 @@ export const MarginalRateChart: FC<MarginalRateChartProps> = ({
   // In the zone the line is named at its end, right-aligned above its last point (below it when
   // that would touch the "Your pay" text above the plot).
   const endLabel = (() => {
-    if (!zone || !lastPoint) return null;
+    if (!zone || !lastPoint) {
+      return null;
+    }
     const ex = x(lastPoint.gross);
     // Above the line everywhere under the label (a step just before the end included), so it
     // never crosses the line; just below the last point if that would touch "Your pay" or the top.
@@ -429,7 +452,9 @@ export const MarginalRateChart: FC<MarginalRateChartProps> = ({
   );
 
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
-    if (e.key === "Escape") setActiveGross(null);
+    if (e.key === "Escape") {
+      setActiveGross(null);
+    }
   };
 
   return (

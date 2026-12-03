@@ -1,12 +1,8 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { MissingNativeModulesError, missingNativeModules } from "../../auth/nativeModules";
-import {
-  NotSignedInError,
-  REUSE_WAIT_MS,
-  runSignInCheck,
-  type SignInCheckReport,
-} from "../../auth/signInCheck";
+import { NotSignedInError, REUSE_WAIT_MS, runSignInCheck } from "../../auth/signInCheck";
+import type { SignInCheckReport } from "../../auth/signInCheck";
 import { createTokenStore } from "../../auth/tokenStore";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
@@ -64,7 +60,7 @@ export function SignInCheck({ run = defaultRun }: { run?: () => Promise<SignInCh
   );
 }
 
-function rows(report: SignInCheckReport): [string, string][] {
+function rows(report: SignInCheckReport): Array<[string, string]> {
   return [
     ["Issuer", report.issuer ?? "none"],
     ["Claim names", report.claimNames.join(", ") || "none"],
@@ -118,7 +114,9 @@ export function problemText(error: unknown): string {
 async function defaultRun(): Promise<SignInCheckReport> {
   // Checked before the secure store is loaded: loading a missing native module throws.
   const missing = missingNativeModules();
-  if (missing.length > 0) throw new MissingNativeModulesError(missing);
+  if (missing.length > 0) {
+    throw new MissingNativeModulesError(missing);
+  }
   const SecureStore: typeof import("expo-secure-store") = require("expo-secure-store");
   const config = loadSignInConfig();
   return runSignInCheck({

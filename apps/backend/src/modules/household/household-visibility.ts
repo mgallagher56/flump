@@ -15,7 +15,7 @@ export interface JointSummarySourceMember {
 export async function jointSummarySourceUserIds(
   manager: EntityManager,
   viewerId: string,
-): Promise<{ householdId: string; members: JointSummarySourceMember[] } | null> {
+): Promise<{ householdId: string; members: Array<JointSummarySourceMember> } | null> {
   const rows: Array<{ household_id: string; user_id: string; shares_joint_summary: boolean }> =
     await manager.query(
       `SELECT m."household_id", m."user_id", m."shares_joint_summary"
@@ -26,7 +26,9 @@ export async function jointSummarySourceUserIds(
       [viewerId],
     );
   const first = rows[0];
-  if (!first) return null;
+  if (!first) {
+    return null;
+  }
   return {
     householdId: first.household_id,
     members: rows

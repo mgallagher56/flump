@@ -12,11 +12,17 @@ export const PERCENT_CHARS = /^[\d,.\s%-]*$/;
  * "abc" and "1.2.3") give `null`, never 0.
  */
 export const parseEnGbNumber = (raw: string, symbols = "£%"): number | null => {
-  const cleaned = raw.replace(new RegExp(`[${symbols}\\s]`, "g"), "");
-  if (cleaned === "") return null;
-  if (!GROUPED.test(cleaned) && !DECIMAL_ONLY.test(cleaned)) return null;
-  const parsed = Number(cleaned.replace(/,/g, ""));
-  if (!Number.isFinite(parsed) || Math.abs(parsed) > Number.MAX_SAFE_INTEGER) return null;
+  const cleaned = raw.replaceAll(new RegExp(`[${symbols}\\s]`, "g"), "");
+  if (cleaned === "") {
+    return null;
+  }
+  if (!GROUPED.test(cleaned) && !DECIMAL_ONLY.test(cleaned)) {
+    return null;
+  }
+  const parsed = Number(cleaned.replaceAll(",", ""));
+  if (!Number.isFinite(parsed) || Math.abs(parsed) > Number.MAX_SAFE_INTEGER) {
+    return null;
+  }
   return parsed === 0 ? 0 : parsed;
 };
 
@@ -26,7 +32,9 @@ export const parseCurrencyInput = (raw: string): number | null => parseEnGbNumbe
 /** Rounds to whole pence and removes negative zero, so "-0" and "-0.001" become 0. */
 export const roundToPennies = (value: number): number => {
   const rounded = Math.round(Math.abs(value) * 100) / 100;
-  if (rounded === 0) return 0;
+  if (rounded === 0) {
+    return 0;
+  }
   return value < 0 ? -rounded : rounded;
 };
 
@@ -34,7 +42,9 @@ export const roundToPennies = (value: number): number => {
 export const roundToDecimals = (value: number, decimals: number): number => {
   const factor = 10 ** decimals;
   const rounded = Math.round(Math.abs(value) * factor) / factor;
-  if (rounded === 0) return 0;
+  if (rounded === 0) {
+    return 0;
+  }
   return value < 0 ? -rounded : rounded;
 };
 
@@ -43,7 +53,9 @@ export const roundToDecimals = (value: number, decimals: number): number => {
  * NaN and the infinities give an empty string. Built on `formatNumber` from the Money primitive.
  */
 export const formatEnGbNumber = (value: number, maxDecimals = 2): string => {
-  if (!Number.isFinite(value)) return "";
+  if (!Number.isFinite(value)) {
+    return "";
+  }
   const rounded = roundToDecimals(value, maxDecimals);
   const decimals = Math.min(maxDecimals, String(rounded).split(".")[1]?.length ?? 0);
   return formatNumber(rounded, { fractionDigits: decimals }).text;

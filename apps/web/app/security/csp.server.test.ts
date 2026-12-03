@@ -15,7 +15,9 @@ const MARKETING = "https://marketing.flump.test";
 
 function directive(policy: string, name: string): string {
   const found = policy.split("; ").find((d) => d === name || d.startsWith(`${name} `));
-  if (!found) throw new Error(`no ${name} directive`);
+  if (!found) {
+    throw new Error(`no ${name} directive`);
+  }
   return found;
 }
 

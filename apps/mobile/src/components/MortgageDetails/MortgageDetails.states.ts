@@ -12,9 +12,9 @@ export const mortgageDetailsStates = {
     accountName: "Residential mortgage",
     savedLine: "Saved. Last updated November 2026",
     homeEquity: {
-      homeValue: 310000,
+      homeValue: 310_000,
       homeSharePercent: null,
-      mortgageBalance: 186000,
+      mortgageBalance: 186_000,
       mortgageSharePercent: null,
     },
     onEdit: noop,
@@ -27,9 +27,9 @@ export const mortgageDetailsStates = {
     accountName: "Residential mortgage",
     savedLine: "Saved",
     homeEquity: {
-      homeValue: 310000,
+      homeValue: 310_000,
       homeSharePercent: 50,
-      mortgageBalance: 186000,
+      mortgageBalance: 186_000,
       mortgageSharePercent: 50,
     },
     onEdit: noop,

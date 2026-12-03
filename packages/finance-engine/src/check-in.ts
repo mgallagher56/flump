@@ -1,8 +1,10 @@
 import { categorizeAccountType, isLiabilityCategory } from "./account-category.js";
 import type { AccountOwnership } from "./joint-share.js";
 import { projectAmortisedBalance } from "./mortgage.js";
-import { countsTowardNetWorth, type NetWorthBasis } from "./net-worth-basis.js";
-import { type NetWorthPoint, type SnapshotRow, selectNetWorthSeries } from "./snapshots.js";
+import { countsTowardNetWorth } from "./net-worth-basis.js";
+import type { NetWorthBasis } from "./net-worth-basis.js";
+import { selectNetWorthSeries } from "./snapshots.js";
+import type { NetWorthPoint, SnapshotRow } from "./snapshots.js";
 
 /**
  * The monthly check-in's shared rules (R2-5): used by the web check-in, the backend's check of a
@@ -15,7 +17,7 @@ import { type NetWorthPoint, type SnapshotRow, selectNetWorthSeries } from "./sn
 export type CheckInMonth = string;
 
 /** Account types whose balance can be worked out from a rate and a regular payment. */
-export const CALCULABLE_ACCOUNT_TYPES: readonly string[] = ["Mortgage", "Loan"];
+export const CALCULABLE_ACCOUNT_TYPES: ReadonlyArray<string> = ["Mortgage", "Loan"];
 
 const CHECK_IN_MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
@@ -23,7 +25,9 @@ const CHECK_IN_MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
 export function monthsBetween(from: CheckInMonth, to: CheckInMonth): number {
   const a = CHECK_IN_MONTH_RE.exec(from);
   const b = CHECK_IN_MONTH_RE.exec(to);
-  if (!a || !b) return Number.NaN;
+  if (!a || !b) {
+    return Number.NaN;
+  }
   return Number(b[1]) * 12 + Number(b[2]) - (Number(a[1]) * 12 + Number(a[2]));
 }
 
@@ -56,7 +60,9 @@ export interface CalculatedBalance {
 }
 
 const toNumber = (value: unknown): number | null => {
-  if (value === null || value === undefined || value === "") return null;
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
 };
@@ -67,12 +73,18 @@ const toNumber = (value: unknown): number | null => {
  * when the type, the rate, the payment or a base figure is missing: the check-in never guesses.
  */
 export function calculateCheckInBalance(input: CalculatedBalanceInput): CalculatedBalance | null {
-  if (!CALCULABLE_ACCOUNT_TYPES.includes(String(input.type ?? ""))) return null;
+  if (!CALCULABLE_ACCOUNT_TYPES.includes(String(input.type ?? ""))) {
+    return null;
+  }
   const rate = toNumber(input.interestRate);
   const payment = toNumber(input.monthlyPayment);
-  if (rate === null || rate < 0 || payment === null || payment <= 0 || !input.base) return null;
+  if (rate === null || rate < 0 || payment === null || payment <= 0 || !input.base) {
+    return null;
+  }
   const months = monthsBetween(input.base.month, input.month);
-  if (!Number.isFinite(months) || months < 1) return null;
+  if (!Number.isFinite(months) || months < 1) {
+    return null;
+  }
   const baseValue = Math.abs(input.base.value);
   const saved = toNumber(input.savedBalance);
   if (saved !== null && Math.round(Math.abs(saved) * 100) !== Math.round(baseValue * 100)) {
@@ -102,7 +114,9 @@ export function isCheckInMonth(value: unknown): value is CheckInMonth {
 
 function monthToIndex(month: CheckInMonth): number {
   const m = CHECK_IN_MONTH_RE.exec(month);
-  if (!m) throw new Error(`Not a month key: ${month}`);
+  if (!m) {
+    throw new Error(`Not a month key: ${month}`);
+  }
   return Number(m[1]) * 12 + (Number(m[2]) - 1);
 }
 
@@ -172,11 +186,13 @@ export interface SnapshotPayload {
 }
 
 /** History rows in the engine's snapshot shape (ids lower-cased, rows without an id dropped). */
-export function toSnapshotRows(details: readonly AccountDetailInput[]): SnapshotRow[] {
-  const rows: SnapshotRow[] = [];
+export function toSnapshotRows(details: ReadonlyArray<AccountDetailInput>): Array<SnapshotRow> {
+  const rows: Array<SnapshotRow> = [];
   for (const d of details ?? []) {
     const accountId = String(d.accountId ?? d.account_id ?? "").toLowerCase();
-    if (!accountId) continue;
+    if (!accountId) {
+      continue;
+    }
     rows.push({
       accountId,
       year: Number(d.year),
@@ -190,7 +206,9 @@ export function toSnapshotRows(details: readonly AccountDetailInput[]): Snapshot
 function rowMonth(r: { year?: unknown; month?: unknown }): CheckInMonth | null {
   const year = Number(r.year);
   const month = Number(r.month);
-  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) return null;
+  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
+    return null;
+  }
   return `${year}-${String(month).padStart(2, "0")}`;
 }
 
@@ -200,11 +218,11 @@ function rowMonth(r: { year?: unknown; month?: unknown }): CheckInMonth | null {
  * D22), so the last point equals the net worth on every other page.
  */
 export function selectSavedNetWorthSeries(
-  accounts: readonly SnapshotAccountInput[],
-  details: readonly AccountDetailInput[],
+  accounts: ReadonlyArray<SnapshotAccountInput>,
+  details: ReadonlyArray<AccountDetailInput>,
   through: CheckInMonth,
   basis: NetWorthBasis,
-): NetWorthPoint[] {
+): Array<NetWorthPoint> {
   const engineAccounts = (accounts ?? [])
     .filter((a) => a.id)
     .map((a) => ({
@@ -217,7 +235,9 @@ export function selectSavedNetWorthSeries(
   const currentBalances = new Map<string, number>();
   for (const a of accounts ?? []) {
     const balance = toNumber(a.balance);
-    if (a.id && balance !== null) currentBalances.set(String(a.id).toLowerCase(), balance);
+    if (a.id && balance !== null) {
+      currentBalances.set(String(a.id).toLowerCase(), balance);
+    }
   }
   return selectNetWorthSeries(engineAccounts, toSnapshotRows(details), basis, {
     through,
@@ -264,12 +284,12 @@ export interface CheckInRow {
  * copies today's balance into the past.
  */
 export function buildCheckInRows(
-  accounts: readonly SnapshotAccountInput[],
-  details: readonly AccountDetailInput[],
+  accounts: ReadonlyArray<SnapshotAccountInput>,
+  details: ReadonlyArray<AccountDetailInput>,
   month: CheckInMonth,
   current: CheckInMonth,
   basis: NetWorthBasis,
-): CheckInRow[] {
+): Array<CheckInRow> {
   const rows = toSnapshotRows(details);
   const target = monthToIndex(month);
   return (accounts ?? [])
@@ -282,19 +302,28 @@ export function buildCheckInRows(
       let atMonth: number | null = null;
       let before: { index: number; value: number } | null = null;
       for (const r of rows) {
-        if (r.accountId !== accountId) continue;
+        if (r.accountId !== accountId) {
+          continue;
+        }
         const key = rowMonth(r);
         const value = toNumber(r.value);
-        if (!key || value === null) continue;
+        if (!key || value === null) {
+          continue;
+        }
         const idx = monthToIndex(key);
-        if (idx === target) atMonth = value;
-        else if (idx < target && (!before || idx >= before.index)) before = { index: idx, value };
+        if (idx === target) {
+          atMonth = value;
+        } else if (idx < target && (!before || idx >= before.index)) {
+          before = { index: idx, value };
+        }
       }
       const isConnected = Boolean(a.connectionId);
       const lastRecordedMonth =
         atMonth !== null ? month : before ? indexToMonth(before.index) : null;
       let raw: number | null = atMonth ?? before?.value ?? null;
-      if (raw === null && month === current) raw = toNumber(a.balance);
+      if (raw === null && month === current) {
+        raw = toNumber(a.balance);
+      }
       const status: CheckInStatus = isConnected
         ? "connected"
         : atMonth !== null
@@ -323,7 +352,7 @@ export function buildCheckInRows(
  * when this is the current month and no manual account was skipped.
  */
 export function buildSnapshotPayload(
-  rows: readonly CheckInRow[],
+  rows: ReadonlyArray<CheckInRow>,
   values: Readonly<Record<string, number | null | undefined>>,
   options: { isCurrentMonth: boolean },
 ): { payload: SnapshotPayload; saved: number; skipped: number } {
@@ -331,13 +360,17 @@ export function buildSnapshotPayload(
   const out: SnapshotPayload["values"] = [];
   for (const r of manual) {
     const v = values[r.accountId];
-    if (typeof v !== "number" || !Number.isFinite(v)) continue;
+    if (typeof v !== "number" || !Number.isFinite(v)) {
+      continue;
+    }
     const rounded = Math.round(v * 100) / 100;
     out.push({ accountId: r.accountId, value: r.isLiability ? Math.abs(rounded) : rounded });
   }
   const skipped = manual.length - out.length;
   const payload: SnapshotPayload = { values: out };
-  if (options.isCurrentMonth && skipped === 0 && out.length > 0) payload.complete = true;
+  if (options.isCurrentMonth && skipped === 0 && out.length > 0) {
+    payload.complete = true;
+  }
   return { payload, saved: out.length, skipped };
 }
 
@@ -388,7 +421,7 @@ export interface CheckInStep {
  * Order by how often a balance changes: day-to-day money first, slow-moving balances (pension,
  * property, mortgage, student loan) last. Unknown types go at the end, in saved order.
  */
-export const CHECK_IN_TYPE_ORDER: readonly string[] = [
+export const CHECK_IN_TYPE_ORDER: ReadonlyArray<string> = [
   "Current",
   "Saving",
   "Credit Card",
@@ -405,15 +438,19 @@ export const CHECK_IN_TYPE_ORDER: readonly string[] = [
 /** One account's recorded months, oldest first. */
 export function checkInHistoryFor(
   accountId: string,
-  details: readonly AccountDetailInput[],
-): CheckInHistoryRow[] {
+  details: ReadonlyArray<AccountDetailInput>,
+): Array<CheckInHistoryRow> {
   const id = accountId.toLowerCase();
-  const rows: CheckInHistoryRow[] = [];
+  const rows: Array<CheckInHistoryRow> = [];
   for (const d of details ?? []) {
-    if (String(d.accountId ?? d.account_id ?? "").toLowerCase() !== id) continue;
+    if (String(d.accountId ?? d.account_id ?? "").toLowerCase() !== id) {
+      continue;
+    }
     const month = rowMonth(d);
     const value = toNumber(d.value);
-    if (!month || value === null) continue;
+    if (!month || value === null) {
+      continue;
+    }
     rows.push({ month, value, source: d.source ?? null });
   }
   return rows.sort((a, b) => compareCheckInMonths(a.month, b.month));
@@ -431,7 +468,7 @@ const fixedEndMonth = (iso: string | null | undefined): CheckInMonth | null => {
  */
 export function statementPromptFor(
   account: Pick<CheckInAccountInput, "fixedRateEndDate">,
-  rows: readonly CheckInHistoryRow[],
+  rows: ReadonlyArray<CheckInHistoryRow>,
   month: CheckInMonth,
 ): StatementPrompt | null {
   const typed = rows.filter((r) => r.source === "manual" || r.source === "onboarding");
@@ -452,10 +489,10 @@ export function statementPromptFor(
 
 /** One step per manual account, ordered by how often it changes. Connected accounts are skipped. */
 export function buildCheckInSteps(
-  accounts: readonly CheckInAccountInput[],
-  details: readonly AccountDetailInput[],
+  accounts: ReadonlyArray<CheckInAccountInput>,
+  details: ReadonlyArray<AccountDetailInput>,
   month: CheckInMonth,
-): CheckInStep[] {
+): Array<CheckInStep> {
   const rank = (type: string) => {
     const i = CHECK_IN_TYPE_ORDER.indexOf(type);
     return i === -1 ? CHECK_IN_TYPE_ORDER.length : i;
@@ -510,14 +547,14 @@ export function buildCheckInSteps(
 }
 
 /** The first step with nothing recorded this month: where a resumed check-in starts. */
-export function resumeIndex(steps: readonly CheckInStep[]): number {
+export function resumeIndex(steps: ReadonlyArray<CheckInStep>): number {
   const i = steps.findIndex((s) => s.recorded === null);
   return i === -1 ? steps.length : i;
 }
 
 export interface CheckInPartDoneInput {
-  accounts: readonly CheckInAccountInput[];
-  details: readonly AccountDetailInput[];
+  accounts: ReadonlyArray<CheckInAccountInput>;
+  details: ReadonlyArray<AccountDetailInput>;
   /** The Europe/London month the check-in is for. */
   currentMonth: CheckInMonth;
   /** The latest month a check-in was started for (`GET /snapshots/check-ins`); unknown is null. */
@@ -572,7 +609,9 @@ export function answerValue(step: CheckInStep, answer: CheckInAnswer): CheckInVa
   if (answer.kind === "keepCalculated" && step.calculated) {
     return { accountId: step.accountId, value: step.calculated.value, source: "calculated" };
   }
-  if (step.lastValue === null) return null;
+  if (step.lastValue === null) {
+    return null;
+  }
   return { accountId: step.accountId, value: step.lastValue, source: "confirmed" };
 }
 
@@ -587,8 +626,8 @@ export function restAnswer(step: CheckInStep): CheckInAnswer {
  * once the backend accepts it.
  */
 export function checkInPayload(
-  steps: readonly CheckInStep[],
-  values: readonly CheckInValue[],
+  steps: ReadonlyArray<CheckInStep>,
+  values: ReadonlyArray<CheckInValue>,
   answeredIds: ReadonlySet<string>,
   options: { withSource: boolean },
 ): SnapshotPayload {
@@ -605,8 +644,12 @@ export function checkInPayload(
       answeredIds.has(s.accountId) ||
       values.some((v) => v.accountId === s.accountId),
   );
-  if (values.length > 0) payload.checkIn = true;
-  if (done && values.length > 0) payload.complete = true;
+  if (values.length > 0) {
+    payload.checkIn = true;
+  }
+  if (done && values.length > 0) {
+    payload.complete = true;
+  }
   return payload;
 }
 
@@ -637,8 +680,12 @@ export function stepFigure(
   step: CheckInStep,
   answer: CheckInValue | null | undefined,
 ): StepFigure | null {
-  if (answer) return { value: answer.value, source: answer.source, fromSession: true };
-  if (!step.recorded) return null;
+  if (answer) {
+    return { value: answer.value, source: answer.source, fromSession: true };
+  }
+  if (!step.recorded) {
+    return null;
+  }
   const source = step.recorded.source;
   return {
     value: step.recorded.value,
@@ -659,9 +706,15 @@ const samePence = (a: number, b: number) => Math.round(a * 100) === Math.round(b
  * with `lastValue`.
  */
 export function doneKind(step: CheckInStep, figure: StepFigure): DoneKind {
-  if (figure.source === "calculated") return "calculated";
-  if (figure.source === "confirmed") return "noChange";
-  if (figure.source === "manual" || figure.fromSession) return "updated";
+  if (figure.source === "calculated") {
+    return "calculated";
+  }
+  if (figure.source === "confirmed") {
+    return "noChange";
+  }
+  if (figure.source === "manual" || figure.fromSession) {
+    return "updated";
+  }
   return step.lastValue !== null && samePence(figure.value, step.lastValue)
     ? "noChange"
     : "updated";
@@ -684,7 +737,7 @@ export interface CheckInSummary {
    * balance before the check-in (`step.lastValue`). A confirmed "No change" is never listed, nor is
    * a figure recorded before the check-in opened.
    */
-  changed: CheckInChange[];
+  changed: Array<CheckInChange>;
   /** Net worth for the check-in month under the user's basis, from the saved values. */
   netWorth: number | null;
   /**
@@ -711,10 +764,10 @@ const SUMMARY_TOLERANCE = 1;
  * the history page once it reloads.
  */
 export function buildCheckInSummary(
-  steps: readonly CheckInStep[],
+  steps: ReadonlyArray<CheckInStep>,
   answers: Readonly<Record<string, CheckInValue>>,
-  accounts: readonly SnapshotAccountInput[],
-  details: readonly AccountDetailInput[],
+  accounts: ReadonlyArray<SnapshotAccountInput>,
+  details: ReadonlyArray<AccountDetailInput>,
   month: CheckInMonth,
   basis: NetWorthBasis,
 ): CheckInSummary {
@@ -727,7 +780,9 @@ export function buildCheckInSummary(
   const hadEarlierHistory = new Set<string>();
   let anyEarlier = false;
   for (const a of accounts ?? []) {
-    if (!a.id) continue;
+    if (!a.id) {
+      continue;
+    }
     const id = String(a.id).toLowerCase();
     const before = checkInHistoryFor(id, details)
       .filter((r) => compareCheckInMonths(r.month, month) < 0)
@@ -737,14 +792,18 @@ export function buildCheckInSummary(
       hadEarlierHistory.add(id);
     }
     const value = before ? before.value : toNumber(a.balance);
-    if (value !== null) baseline.set(id, value);
+    if (value !== null) {
+      baseline.set(id, value);
+    }
   }
 
-  const changed: CheckInChange[] = [];
+  const changed: Array<CheckInChange> = [];
   for (const step of steps) {
     const answer = answers[step.accountId];
     // Only a figure the user gave in this check-in: a confirmed No change is never a change.
-    if (!answer || answer.source === "confirmed") continue;
+    if (!answer || answer.source === "confirmed") {
+      continue;
+    }
     if (step.lastValue !== null && Math.abs(answer.value - step.lastValue) < SUMMARY_TOLERANCE) {
       continue;
     }
@@ -762,7 +821,7 @@ export function buildCheckInSummary(
   const idOf = (d: AccountDetailInput) => String(d.accountId ?? d.account_id ?? "").toLowerCase();
   // The month as saved (recorded rows not replaced by an answer, then the answers), after one
   // baseline row per account in the month before.
-  const merged: AccountDetailInput[] = [
+  const merged: Array<AccountDetailInput> = [
     ...[...baseline].map(([accountId, value]) => ({
       accountId,
       year: prevYear,

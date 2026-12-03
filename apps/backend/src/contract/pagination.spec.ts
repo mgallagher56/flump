@@ -1,14 +1,8 @@
 import { PAGE_LIMITS } from "@flump/api-contract";
 import { BadRequestException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vite-plus/test";
-import {
-  decodeCursor,
-  encodeCursor,
-  type KeysetOrder,
-  keysetPage,
-  resolvePage,
-  sendPage,
-} from "./pagination";
+import { decodeCursor, encodeCursor, keysetPage, resolvePage, sendPage } from "./pagination";
+import type { KeysetOrder } from "./pagination";
 
 const ORDER: KeysetOrder = {
   keys: [
@@ -21,12 +15,12 @@ const ID = "6f1c2a4e-8b3d-4c5e-9f70-1a2b3c4d5e6f";
 const TS = "2026-11-14T09:30:00.123456";
 
 /** Records every builder call; returns `rows` (entities) with `raw` key columns. */
-const recordingBuilder = (rows: { id: string; ts: string }[]) => {
-  const calls: [string, unknown[]][] = [];
+const recordingBuilder = (rows: Array<{ id: string; ts: string }>) => {
+  const calls: Array<[string, Array<unknown>]> = [];
   let limit = Number.POSITIVE_INFINITY;
   const qb: Record<string, unknown> = {};
   for (const method of ["andWhere", "addSelect", "orderBy", "addOrderBy"]) {
-    qb[method] = (...args: unknown[]) => {
+    qb[method] = (...args: Array<unknown>) => {
       calls.push([method, args]);
       return qb;
     };
@@ -87,7 +81,7 @@ describe("resolvePage", () => {
         resolvePage(query, "activity");
       } catch (error) {
         const body = (error as BadRequestException).getResponse() as {
-          issues: { path: string; code: string; message: string }[];
+          issues: Array<{ path: string; code: string; message: string }>;
         };
         return body.issues[0];
       }
@@ -162,7 +156,7 @@ describe("cursor encoding", () => {
       ["2026-04-05x", ID],
       ["x2026-04-05", ID],
       ["not-a-date", ID],
-      [20260405, ID],
+      [20_260_405, ID],
     ]) {
       expect(() => decodeCursor(encodeCursor(forged), dated)).toThrow(BadRequestException);
     }

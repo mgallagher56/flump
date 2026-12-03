@@ -5,11 +5,11 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 const getAuthSession = vi.fn();
 vi.mock("~/utils/auth.server", async (orig) => ({
   ...(await orig<typeof import("~/utils/auth.server")>()),
-  getAuthSession: (...a: unknown[]) => getAuthSession(...a),
+  getAuthSession: (...a: Array<unknown>) => getAuthSession(...a),
 }));
 const backendFetch = vi.fn();
 vi.mock("~/services/backend-client.server", () => ({
-  backendFetch: (...a: unknown[]) => backendFetch(...a),
+  backendFetch: (...a: Array<unknown>) => backendFetch(...a),
 }));
 
 import { BackendError } from "~/services/backend-error";

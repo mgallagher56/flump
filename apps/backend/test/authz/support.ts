@@ -1,5 +1,6 @@
 import "reflect-metadata";
-import { type INestApplication, Logger } from "@nestjs/common";
+import { Logger } from "@nestjs/common";
+import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { DataSource } from "typeorm";
@@ -126,15 +127,20 @@ export async function bootAuthzHarness(options: HarnessOptions = {}): Promise<Au
   process.env.DB_SSL = "false";
   process.env.DB_SYNCHRONIZE = "false";
   for (const [name, value] of Object.entries(options.env ?? {})) {
-    if (value === undefined) delete process.env[name];
-    else process.env[name] = value;
+    if (value === undefined) {
+      delete process.env[name];
+    } else {
+      process.env[name] = value;
+    }
   }
-  if (options.likeMain) validateBootEnv(process.env);
+  if (options.likeMain) {
+    validateBootEnv(process.env);
+  }
 
   const target = new URL(databaseUrl);
   const reset = new DataSource({
     type: "postgres",
-    host: target.hostname.replace(/^\[|\]$/g, ""),
+    host: target.hostname.replaceAll(/^\[|\]$/g, ""),
     port: target.port ? Number(target.port) : 5432,
     username: decodeURIComponent(target.username),
     password: decodeURIComponent(target.password),
@@ -151,7 +157,9 @@ export async function bootAuthzHarness(options: HarnessOptions = {}): Promise<Au
   const responseViolations = new Set<string>();
   const warnSpy = vi.spyOn(Logger.prototype, "warn").mockImplementation((message) => {
     const violation = parseResponseViolation(message);
-    for (const line of violation) responseViolations.add(line);
+    for (const line of violation) {
+      responseViolations.add(line);
+    }
   });
 
   const jwt = await createTestJwks();
@@ -212,7 +220,9 @@ export async function bootAuthzHarness(options: HarnessOptions = {}): Promise<Au
     tokenFor: (userId) => jwt.sign({ sub: userId, auth_time: Math.floor(Date.now() / 1000) }),
     call(method, path, token, body) {
       let req = request(app.getHttpServer())[method](path);
-      if (token) req = req.set("Authorization", `Bearer ${token}`);
+      if (token) {
+        req = req.set("Authorization", `Bearer ${token}`);
+      }
       return body ? req.send(body) : req;
     },
     signIn: (userId, extraClaims = {}) =>
@@ -231,7 +241,9 @@ export async function bootAuthzHarness(options: HarnessOptions = {}): Promise<Au
       await app.close();
       warnSpy.mockRestore();
       for (const key of Object.keys(process.env)) {
-        if (!(key in savedEnv)) delete process.env[key];
+        if (!(key in savedEnv)) {
+          delete process.env[key];
+        }
       }
       Object.assign(process.env, savedEnv);
       if (responseViolations.size > 0) {
@@ -247,12 +259,16 @@ export async function bootAuthzHarness(options: HarnessOptions = {}): Promise<Au
  * `routeId path code` lines from a `contract_response_violation` log line (E21), else none. Shared
  * by the authz and contract suites so both fail on a 2xx body that breaks the contract.
  */
-export function parseResponseViolation(message: unknown): string[] {
+export function parseResponseViolation(message: unknown): Array<string> {
   // A crash inside the checker means the body was never checked: fail on it too.
-  if (String(message).startsWith("contract response check failed")) return [String(message)];
+  if (String(message).startsWith("contract response check failed")) {
+    return [String(message)];
+  }
   try {
     const entry = JSON.parse(String(message));
-    if (entry?.event !== "contract_response_violation") return [];
+    if (entry?.event !== "contract_response_violation") {
+      return [];
+    }
     return (entry.issues as Array<{ path: string; code: string }>).map(
       (issue) => `${entry.routeId} ${issue.path} ${issue.code}`,
     );
@@ -280,7 +296,9 @@ const pendingAuditWrites = new Set<Promise<void>>();
  * not-found" compares everything else. Asserts the id is there, so the envelope is checked too.
  */
 export function sansRequestId(body: unknown): unknown {
-  if (body === null || typeof body !== "object" || Array.isArray(body)) return body;
+  if (body === null || typeof body !== "object" || Array.isArray(body)) {
+    return body;
+  }
   const { requestId, ...rest } = body as Record<string, unknown>;
   if (typeof requestId !== "string" || requestId.length === 0) {
     throw new Error(`error body has no requestId: ${JSON.stringify(body)}`);

@@ -79,7 +79,9 @@ export const TabletMenuOnly: Story = {
     const wide = window.matchMedia("(min-width: 64rem)").matches;
     const nav = canvasElement.querySelector('nav[aria-label="Primary"]') as HTMLElement;
     await expect(getComputedStyle(nav).display === "none").toBe(!wide);
-    if (!wide) await expect(canvas.getByRole("button", { name: "Open menu" })).toBeVisible();
+    if (!wide) {
+      await expect(canvas.getByRole("button", { name: "Open menu" })).toBeVisible();
+    }
   },
 };
 

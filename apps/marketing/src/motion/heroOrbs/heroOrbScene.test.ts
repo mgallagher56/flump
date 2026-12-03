@@ -43,7 +43,7 @@ const three = vi.hoisted(() => {
     position = new Vec();
     rotation = new Vec();
     scale = new Vec();
-    children: Obj[] = [];
+    children: Array<Obj> = [];
     renderOrder = 0;
     add(child: Obj) {
       this.children.push(child);
@@ -52,7 +52,7 @@ const three = vi.hoisted(() => {
       this.children = this.children.filter((c) => c !== child);
     }
   }
-  const meshes: Mesh[] = [];
+  const meshes: Array<Mesh> = [];
   class Mesh extends Obj {
     constructor(
       public geometry: { dispose: () => void; kind?: string },
@@ -67,12 +67,14 @@ const three = vi.hoisted(() => {
     intensity = 0;
     distance = 0;
   }
-  const disposed: string[] = [];
-  const glass: unknown[] = [];
+  const disposed: Array<string> = [];
+  const glass: Array<unknown> = [];
   const material = (name: string) =>
     class {
       constructor() {
-        if (name === "glass") glass.push(this);
+        if (name === "glass") {
+          glass.push(this);
+        }
       }
       color = new Colour();
       emissive = new Colour();
@@ -82,7 +84,7 @@ const three = vi.hoisted(() => {
         disposed.push(name);
       }
     };
-  const renderers: Renderer[] = [];
+  const renderers: Array<Renderer> = [];
   class Renderer {
     domElement = document.createElement("canvas");
     pixelRatio = 0;
@@ -170,10 +172,10 @@ vi.mock("three/examples/jsm/environments/RoomEnvironment.js", () => ({
 
 import { createHeroOrbScene } from "./heroOrbScene";
 
-type Callback = (entries: { isIntersecting: boolean }[]) => void;
+type Callback = (entries: Array<{ isIntersecting: boolean }>) => void;
 let onScreen: Callback | undefined;
 let resized: (() => void) | undefined;
-let frames: FrameRequestCallback[] = [];
+let frames: Array<FrameRequestCallback> = [];
 
 const box = (left: number, top: number, width: number, height: number) =>
   ({ left, top, width, height, right: left + width, bottom: top + height }) as DOMRect;
@@ -211,7 +213,9 @@ const options = (container: HTMLElement, running = true) => ({
 const tick = (now: number) => {
   const due = frames;
   frames = [];
-  for (const frame of due) frame(now);
+  for (const frame of due) {
+    frame(now);
+  }
 };
 
 beforeEach(() => {
@@ -257,7 +261,9 @@ afterEach(() => {
 /** The glass orbs in the scene: the meshes in the group (the group is the scene's last child). */
 const orbsOf = () => {
   const renderer = three.renderers[0];
-  if (!renderer) throw new Error("no renderer");
+  if (!renderer) {
+    throw new Error("no renderer");
+  }
   return renderer;
 };
 

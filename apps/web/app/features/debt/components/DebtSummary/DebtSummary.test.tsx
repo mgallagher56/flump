@@ -1,7 +1,8 @@
 import { fireEvent } from "@testing-library/react";
 import { describe, expect, test, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
-import { DebtSummary, type DebtSummaryProps } from "./DebtSummary";
+import { DebtSummary } from "./DebtSummary";
+import type { DebtSummaryProps } from "./DebtSummary";
 
 const props: DebtSummaryProps = {
   totalDebt: 8400,

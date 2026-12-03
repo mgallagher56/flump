@@ -1,8 +1,5 @@
-import {
-  calculateMortgageVsIsa,
-  type OnboardingSeedPayload,
-  persistOnboardingSeed,
-} from "@flump/finance-engine";
+import { calculateMortgageVsIsa, persistOnboardingSeed } from "@flump/finance-engine";
+import type { OnboardingSeedPayload } from "@flump/finance-engine";
 import { formatDuration } from "@flump/format";
 import { ArrowRight } from "lucide-react";
 import type { FC } from "react";
@@ -78,7 +75,7 @@ export const mortgageIsaAnnouncement = (interestSaved: string, isaGrowth: string
 
 const BALANCE_MAX = 1_000_000;
 const RATE_MAX = 15;
-const EXTRA_MAX = 3_000;
+const EXTRA_MAX = 3000;
 const GROWTH_MAX = 15;
 const TERM_MIN = 1;
 const TERM_MAX = 40;
@@ -154,13 +151,15 @@ export const MortgageVsIsaCalculator: FC<MortgageVsIsaCalculatorProps> = ({
 
   const handleSave = () => {
     const payload: MortgageVsIsaSeedPayload = {
-      annualIncome: 75000,
+      annualIncome: 75_000,
       monthlyContribution: extra,
       mortgageBalance: balance,
       inferredModules: ["mortgage", "accounts", "forecast"],
       timestamp: Date.now(),
     };
-    if (persistSeed && !shortForm) persistOnboardingSeed(payload);
+    if (persistSeed && !shortForm) {
+      persistOnboardingSeed(payload);
+    }
     if (onSaveAndContinue) {
       onSaveAndContinue(payload);
     } else if (typeof window !== "undefined") {

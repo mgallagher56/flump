@@ -87,7 +87,7 @@ describe("KpiStrip Pattern", () => {
   it("replaces the strip with one prompt when half or more cards are unset", () => {
     render(
       <KpiStrip emptyPrompt={prompt}>
-        <KpiCard label="Balance" value={182000} />
+        <KpiCard label="Balance" value={182_000} />
         <KpiCard label="Rate" value={null} />
       </KpiStrip>,
     );
@@ -100,7 +100,7 @@ describe("KpiStrip Pattern", () => {
   it("keeps the cards when fewer than half are unset", () => {
     render(
       <KpiStrip emptyPrompt={prompt}>
-        <KpiCard label="Balance" value={182000} />
+        <KpiCard label="Balance" value={182_000} />
         <KpiCard label="Payment" value={940} />
         <KpiCard label="Rate" value={null} />
       </KpiStrip>,
@@ -205,7 +205,7 @@ describe("KpiStrip Pattern", () => {
   it("gives each card three shared rows, so values line up when a label wraps (P21)", () => {
     const { container } = render(
       <KpiStrip columns={2}>
-        <KpiCard label="Total you owe across every debt" value={12000} />
+        <KpiCard label="Total you owe across every debt" value={12_000} />
         <KpiCard label="Rate" value="19.9%" />
       </KpiStrip>,
     );
@@ -348,7 +348,7 @@ describe("KpiStrip unset counting edges", () => {
           <KpiCard label="Rate" value={null} />
         </KpiStrip>
         <KpiStrip>
-          <KpiCard label="Balance" value={182000} />
+          <KpiCard label="Balance" value={182_000} />
           <KpiCard label="Payment" value={940} />
           <KpiCard label="Rate" value={null} />
         </KpiStrip>

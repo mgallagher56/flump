@@ -27,10 +27,12 @@ const IMPORT_PATTERNS = [
 ];
 
 /** The library specifiers a source file imports. */
-export function findMotionImports(source: string): string[] {
-  const found: string[] = [];
+export function findMotionImports(source: string): Array<string> {
+  const found: Array<string> = [];
   for (const pattern of IMPORT_PATTERNS) {
-    for (const match of source.matchAll(pattern)) found.push(match[1] as string);
+    for (const match of source.matchAll(pattern)) {
+      found.push(match[1] as string);
+    }
   }
   return found;
 }
@@ -44,13 +46,17 @@ const DEPENDENCY_FIELDS = [
 ] as const;
 
 /** The library packages a package.json declares, in any dependency field. */
-export function findMotionDependencies(packageJson: string): string[] {
+export function findMotionDependencies(packageJson: string): Array<string> {
   const parsed = JSON.parse(packageJson) as Record<string, unknown>;
-  const found: string[] = [];
+  const found: Array<string> = [];
   for (const field of DEPENDENCY_FIELDS) {
     const deps = parsed[field];
     if (deps && typeof deps === "object") {
-      for (const name of Object.keys(deps)) if (LIBRARY_NAME.test(name)) found.push(name);
+      for (const name of Object.keys(deps)) {
+        if (LIBRARY_NAME.test(name)) {
+          found.push(name);
+        }
+      }
     }
   }
   return found;
@@ -59,19 +65,29 @@ export function findMotionDependencies(packageJson: string): string[] {
 const SOURCE = /\.(?:[cm]?[jt]sx?)$/;
 const SKIP_DIRS = new Set(["node_modules", "dist", "build", "styled-system", ".expo"]);
 
-export function runMotionImportCheck(root = repoRoot): string[] {
-  const errors: string[] = [];
+export function runMotionImportCheck(root = repoRoot): Array<string> {
+  const errors: Array<string> = [];
   for (const file of trackedFiles(root)) {
-    if (file.startsWith(MOTION_LIBRARY_HOME)) continue;
-    if (file.split("/").some((part) => SKIP_DIRS.has(part))) continue;
-    if (file === "package.json" || file.endsWith("/package.json")) {
-      const deps = findMotionDependencies(readFileSync(join(root, file), "utf8"));
-      if (deps.length) errors.push(`${file}: declares ${deps.join(", ")}`);
+    if (file.startsWith(MOTION_LIBRARY_HOME)) {
       continue;
     }
-    if (!SOURCE.test(file)) continue;
+    if (file.split("/").some((part) => SKIP_DIRS.has(part))) {
+      continue;
+    }
+    if (file === "package.json" || file.endsWith("/package.json")) {
+      const deps = findMotionDependencies(readFileSync(join(root, file), "utf8"));
+      if (deps.length) {
+        errors.push(`${file}: declares ${deps.join(", ")}`);
+      }
+      continue;
+    }
+    if (!SOURCE.test(file)) {
+      continue;
+    }
     const uses = findMotionImports(readSource(root, file));
-    if (uses.length) errors.push(`${file}: imports ${[...new Set(uses)].join(", ")}`);
+    if (uses.length) {
+      errors.push(`${file}: imports ${[...new Set(uses)].join(", ")}`);
+    }
   }
   return errors;
 }
@@ -83,6 +99,8 @@ if (import.meta.main) {
       `FAIL ${e}: GSAP and three.js are for apps/marketing only (UX-GUIDELINES AT4, DECISIONS D1). Keep the logic in a packages/ui hook and the library calls in apps/marketing/src/components`,
     );
   }
-  if (errors.length) process.exit(1);
+  if (errors.length) {
+    process.exit(1);
+  }
   console.log("check-motion-imports: OK");
 }

@@ -8,7 +8,8 @@ import {
   FormField,
   TextInput,
 } from "@repo/ui";
-import { type FC, type FormEvent, useState } from "react";
+import { useState } from "react";
+import type { FC, FormEvent } from "react";
 import type { BudgetEntry } from "~/types/budget";
 import {
   checkbox,
@@ -75,7 +76,9 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (canSave) onSave(values);
+    if (canSave) {
+      onSave(values);
+    }
   };
 
   return (
@@ -84,7 +87,9 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
       open
       title={mode === "add" ? `Add to ${categoryLabel.toLowerCase()}` : "Edit entry"}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open) {
+          onClose();
+        }
       }}
     >
       <form className={entryForm()} onSubmit={submit}>

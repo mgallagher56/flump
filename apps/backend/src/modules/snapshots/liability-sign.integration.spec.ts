@@ -1,7 +1,8 @@
 import "reflect-metadata";
 import { BankSyncOrchestrator } from "@flump/banking/server";
 import type { ConfigService } from "@nestjs/config";
-import { DataSource, type DataSourceOptions, type QueryRunner } from "typeorm";
+import { DataSource } from "typeorm";
+import type { DataSourceOptions, QueryRunner } from "typeorm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { AccountDetail } from "../../entities/account-detail.entity";
@@ -15,7 +16,8 @@ import {
 import { LiabilitySignRule1794358050000 } from "../../migrations/LiabilitySignRule1794358050000";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations, type MigrationClass } from "../../testing/discoverMigrations";
+import { discoverMigrations } from "../../testing/discoverMigrations";
+import type { MigrationClass } from "../../testing/discoverMigrations";
 import { financeServiceWithIntake } from "../../testing/finance-service";
 import { at } from "../../testing/must";
 import { accessTokenAad } from "../banking/bank-connection-sync";
@@ -53,7 +55,7 @@ const ALL_TYPES = [
 ] as const;
 const LIABILITY = new Set<string>(STORED_NEGATIVE_ACCOUNT_TYPES);
 // Signed inputs, including the edge cases (zero, a penny, a large debt).
-const VALUES = [500, -500, 0.01, -0.01, 0, 123456.78];
+const VALUES = [500, -500, 0.01, -0.01, 0, 123_456.78];
 const expected = (type: string, value: number): number =>
   LIABILITY.has(type) && value !== 0 ? -Math.abs(value) : value;
 
@@ -62,7 +64,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   () => {
     let ds: DataSource;
     let options: DataSourceOptions;
-    let migrations: MigrationClass[] = [];
+    let migrations: Array<MigrationClass> = [];
 
     beforeAll(async () => {
       migrations = await discoverMigrations();
@@ -82,10 +84,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     afterEach(async () => {
-      if (ds?.isInitialized) await ds.destroy();
+      if (ds?.isInitialized) {
+        await ds.destroy();
+      }
     });
 
-    const applied = async (): Promise<string[]> =>
+    const applied = async (): Promise<Array<string>> =>
       (await ds.query("SELECT name FROM migrations ORDER BY id")).map(
         (r: { name: string }) => r.name,
       );
@@ -93,7 +97,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     /** Every migration up to (not including) BE-05: the schema the backfill meets in production. */
     const migrateToBeforeRule = async (): Promise<void> => {
       await ds.runMigrations();
-      while ((await applied()).includes(MIGRATION_NAME)) await ds.undoLastMigration();
+      while ((await applied()).includes(MIGRATION_NAME)) {
+        await ds.undoLastMigration();
+      }
     };
 
     /**
@@ -104,7 +110,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const stamp = (m: MigrationClass) => Number(m.name.match(/(\d{13})$/)?.[1] ?? 0);
       const upTo = new DataSource({
         ...options,
-        migrations: migrations.filter((m) => stamp(m) <= 1794358050000),
+        migrations: migrations.filter((m) => stamp(m) <= 1_794_358_050_000),
         synchronize: false,
         migrationsRun: false,
       });
@@ -123,7 +129,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await work(runner);
         await runner.commitTransaction();
       } catch (error) {
-        if (runner.isTransactionActive) await runner.rollbackTransaction();
+        if (runner.isTransactionActive) {
+          await runner.rollbackTransaction();
+        }
         throw error;
       } finally {
         await runner.release();
@@ -157,7 +165,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     const balanceOf = async (id: string): Promise<number> =>
       Number((await ds.query("SELECT balance FROM accounts WHERE id = $1", [id]))[0].balance);
 
-    const historyOf = async (id: string): Promise<number[]> =>
+    const historyOf = async (id: string): Promise<Array<number>> =>
       (
         await ds.query(
           "SELECT value FROM account_details WHERE account_id = $1 ORDER BY year, month",
@@ -188,16 +196,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     describe("backfill migration", () => {
       const seedMixedSigns = async () => {
         const card = await insertAccount("Credit Card", 500);
-        const mortgage = await insertAccount("Mortgage", -200000);
-        const studentLoan = await insertAccount("Student Loan", 42000);
+        const mortgage = await insertAccount("Mortgage", -200_000);
+        const studentLoan = await insertAccount("Student Loan", 42_000);
         const overdraft = await insertAccount("Overdraft", 0);
         const current = await insertAccount("Current", -150);
         const saving = await insertAccount("Saving", 3000);
         await insertDetail(card, 9, 450);
         await insertDetail(card, 10, -480);
-        await insertDetail(mortgage, 10, -200500);
-        await insertDetail(studentLoan, 8, 41000);
-        await insertDetail(studentLoan, 9, 41500);
+        await insertDetail(mortgage, 10, -200_500);
+        await insertDetail(studentLoan, 8, 41_000);
+        await insertDetail(studentLoan, 9, 41_500);
         await insertDetail(current, 10, -150);
         await insertDetail(saving, 10, 3000);
         // A history row whose account id names no account (legacy text id): never touched.
@@ -231,14 +239,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await runMigrationsThroughRule();
 
         expect(await balanceOf(ids.card)).toBe(-500);
-        expect(await balanceOf(ids.mortgage)).toBe(-200000);
-        expect(await balanceOf(ids.studentLoan)).toBe(-42000);
+        expect(await balanceOf(ids.mortgage)).toBe(-200_000);
+        expect(await balanceOf(ids.studentLoan)).toBe(-42_000);
         expect(await balanceOf(ids.overdraft)).toBe(0);
         expect(await balanceOf(ids.current)).toBe(-150);
         expect(await balanceOf(ids.saving)).toBe(3000);
         expect(await historyOf(ids.card)).toEqual([-450, -480]);
-        expect(await historyOf(ids.mortgage)).toEqual([-200500]);
-        expect(await historyOf(ids.studentLoan)).toEqual([-41000, -41500]);
+        expect(await historyOf(ids.mortgage)).toEqual([-200_500]);
+        expect(await historyOf(ids.studentLoan)).toEqual([-41_000, -41_500]);
         expect(await historyOf(ids.current)).toEqual([-150]);
         expect(await historyOf(ids.saving)).toEqual([3000]);
         expect(await historyOf("legacy-1")).toEqual([75]);
@@ -250,11 +258,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         );
         expect(image).toEqual([
           { table_name: "account_details", old: 450, new: -450 },
-          { table_name: "account_details", old: 41000, new: -41000 },
-          { table_name: "account_details", old: 41500, new: -41500 },
+          { table_name: "account_details", old: 41_000, new: -41_000 },
+          { table_name: "account_details", old: 41_500, new: -41_500 },
           { table_name: "accounts", old: 500, new: -500 },
           { table_name: "accounts", old: 900, new: -900 },
-          { table_name: "accounts", old: 42000, new: -42000 },
+          { table_name: "accounts", old: 42_000, new: -42_000 },
         ]);
         // Nothing left to change: the dry run after deploy reads all zeros.
         expect(await planLiabilitySignBackfill(ds)).toEqual({
@@ -278,7 +286,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(await balanceOf(ids.card)).toBe(-500);
         // The later slice 4 migration 4 records today's balance (-42,000) in the month the loan
         // was created, after its newest record, so the balance sync keeps it.
-        expect(await historyOf(ids.studentLoan)).toEqual([-41000, -41500, -42000]);
+        expect(await historyOf(ids.studentLoan)).toEqual([-41_000, -41_500, -42_000]);
       });
 
       it("is safe on an empty database", async () => {
@@ -294,13 +302,15 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         // The user edits the card after deploy: their value is kept on rollback.
         await ds.query("UPDATE accounts SET balance = -650 WHERE id = $1", [ids.card]);
 
-        while ((await applied()).includes(MIGRATION_NAME)) await ds.undoLastMigration();
+        while ((await applied()).includes(MIGRATION_NAME)) {
+          await ds.undoLastMigration();
+        }
 
         expect(await balanceOf(ids.card)).toBe(-650);
-        expect(await balanceOf(ids.studentLoan)).toBe(42000);
+        expect(await balanceOf(ids.studentLoan)).toBe(42_000);
         expect(await historyOf(ids.card)).toEqual([450, -480]);
-        expect(await historyOf(ids.studentLoan)).toEqual([41000, 41500]);
-        expect(await balanceOf(ids.mortgage)).toBe(-200000);
+        expect(await historyOf(ids.studentLoan)).toEqual([41_000, 41_500]);
+        expect(await balanceOf(ids.mortgage)).toBe(-200_000);
         const [{ exists }] = await ds.query("SELECT to_regclass($1) IS NOT NULL AS exists", [
           `public.${BEFORE_IMAGE_TABLE}`,
         ]);
@@ -428,8 +438,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(await historyOf(id)).toEqual([700, 5]);
 
         // Type and balance together: the balance follows the new type.
-        await svc.updateAccount(USER, id, { type: "Student Loan", balance: 30000 } as never);
-        expect(await balanceOf(id)).toBe(-30000);
+        await svc.updateAccount(USER, id, { type: "Student Loan", balance: 30_000 } as never);
+        expect(await balanceOf(id)).toBe(-30_000);
         expect(await wrongSignRows()).toBe(0);
       });
 
@@ -487,12 +497,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         );
         await svc.commit(USER, staged.batchId, { accountMap: { mapped } }, NOW);
 
-        const rows: Array<{ type: string; balance: string; values: string[] }> = await ds.query(
-          `SELECT a.type, a.balance, array_agg(d.value ORDER BY d.year, d.month) AS values
+        const rows: Array<{ type: string; balance: string; values: Array<string> }> =
+          await ds.query(
+            `SELECT a.type, a.balance, array_agg(d.value ORDER BY d.year, d.month) AS values
          FROM accounts a JOIN account_details d ON d.account_id::text = a.id::text
          WHERE a.user_id = $1 GROUP BY a.id, a.type, a.balance`,
-          [USER],
-        );
+            [USER],
+          );
         for (const r of rows) {
           if (r.type === "Mortgage" && r.values.length === 1) {
             expect(r.values.map(Number)).toEqual([-1200]);

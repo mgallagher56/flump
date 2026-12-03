@@ -1,14 +1,5 @@
-import {
-  type CanActivate,
-  Controller,
-  type ExecutionContext,
-  Get,
-  Header,
-  type INestApplication,
-  Injectable,
-  Module,
-  UseGuards,
-} from "@nestjs/common";
+import { Controller, Get, Header, Injectable, Module, UseGuards } from "@nestjs/common";
+import type { CanActivate, ExecutionContext, INestApplication } from "@nestjs/common";
 import { MODULE_METADATA } from "@nestjs/common/constants";
 import { APP_INTERCEPTOR } from "@nestjs/core";
 import { Test } from "@nestjs/testing";
@@ -114,7 +105,8 @@ describe("NoStoreInterceptor", () => {
   });
 
   it("is registered globally in AppModule, so every route gets it", () => {
-    const providers: unknown[] = Reflect.getMetadata(MODULE_METADATA.PROVIDERS, AppModule) ?? [];
+    const providers: Array<unknown> =
+      Reflect.getMetadata(MODULE_METADATA.PROVIDERS, AppModule) ?? [];
     expect(providers).toContainEqual({ provide: APP_INTERCEPTOR, useClass: NoStoreInterceptor });
   });
 });

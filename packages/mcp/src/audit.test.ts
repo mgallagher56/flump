@@ -146,12 +146,12 @@ describe("audit helpers", () => {
 describe("withPrimitiveAudit on a stand-in server", () => {
   const fakeServer = () => ({
     name: "fake",
-    resource: (..._args: unknown[]) => _args[_args.length - 1],
-    prompt: (..._args: unknown[]) => _args[_args.length - 1],
+    resource: (..._args: Array<unknown>) => _args[_args.length - 1],
+    prompt: (..._args: Array<unknown>) => _args[_args.length - 1],
     other: (cb: unknown) => cb,
   });
-  type Handler = (...a: unknown[]) => Promise<unknown>;
-  const ctxWith = (events: McpAuditEvent[]) =>
+  type Handler = (...a: Array<unknown>) => Promise<unknown>;
+  const ctxWith = (events: Array<McpAuditEvent>) =>
     ({
       token: TEST_TOKEN,
       dataProvider: createFakeProvider(emptyUser),
@@ -176,7 +176,7 @@ describe("withPrimitiveAudit on a stand-in server", () => {
   });
 
   it("audits reads registered with the older resource() and prompt() methods", async () => {
-    const events: McpAuditEvent[] = [];
+    const events: Array<McpAuditEvent> = [];
     const audited = withPrimitiveAudit(
       fakeServer() as never,
       ctxWith(events),
@@ -192,7 +192,7 @@ describe("withPrimitiveAudit on a stand-in server", () => {
   });
 
   it("passes other properties, other methods and handler-less calls through untouched", () => {
-    const events: McpAuditEvent[] = [];
+    const events: Array<McpAuditEvent> = [];
     const audited = withPrimitiveAudit(
       fakeServer() as never,
       ctxWith(events),
@@ -206,7 +206,7 @@ describe("withPrimitiveAudit on a stand-in server", () => {
   it("records the time the read took", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-11-19T12:00:00Z"));
-    const events: McpAuditEvent[] = [];
+    const events: Array<McpAuditEvent> = [];
     const audited = withPrimitiveAudit(
       fakeServer() as never,
       ctxWith(events),
@@ -221,7 +221,7 @@ describe("withPrimitiveAudit on a stand-in server", () => {
   });
 
   it("records a failing read as an INTERNAL error with no bytes, and rethrows it", async () => {
-    const events: McpAuditEvent[] = [];
+    const events: Array<McpAuditEvent> = [];
     const audited = withPrimitiveAudit(
       fakeServer() as never,
       ctxWith(events),
@@ -236,7 +236,7 @@ describe("withPrimitiveAudit on a stand-in server", () => {
   });
 
   it("counts 0 bytes for a result that is empty or cannot be serialised", async () => {
-    const events: McpAuditEvent[] = [];
+    const events: Array<McpAuditEvent> = [];
     const audited = withPrimitiveAudit(
       fakeServer() as never,
       ctxWith(events),

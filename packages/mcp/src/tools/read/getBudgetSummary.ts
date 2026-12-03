@@ -15,11 +15,11 @@ import {
   budgetLeavesOutAssumptions,
   loadReadModel,
   MISSING_INCOME,
-  type Missing,
   missingLinkedLines,
   round2,
   sanitiseText,
 } from "./common.js";
+import type { Missing } from "./common.js";
 
 const result = z.object({
   monthlyIncomeGbp: z.number().nullable(),
@@ -86,14 +86,17 @@ const NOT_IN_BUDGET_NAME = {
 } as const;
 
 function mergeCategories<T extends { category: string; monthlyGbp: number; essential: boolean }>(
-  rows: T[],
-): T[] {
+  rows: Array<T>,
+): Array<T> {
   const merged = new Map<string, T>();
   for (const r of rows) {
     const k = `${r.category}|${r.essential}`;
     const cur = merged.get(k);
-    if (cur) cur.monthlyGbp = round2(cur.monthlyGbp + r.monthlyGbp);
-    else merged.set(k, { ...r });
+    if (cur) {
+      cur.monthlyGbp = round2(cur.monthlyGbp + r.monthlyGbp);
+    } else {
+      merged.set(k, { ...r });
+    }
   }
   return [...merged.values()].sort((a, b) => b.monthlyGbp - a.monthlyGbp);
 }
@@ -124,7 +127,7 @@ export const getBudgetSummary = defineFlumpTool({
           )
         : m.picture.budget;
     const totals = isFigureKnown(totalsFigure) ? totalsFigure.value : null;
-    const missing: Missing[] = [];
+    const missing: Array<Missing> = [];
     if (entries.length === 0) {
       missing.push({
         field: "budgetEntries",
@@ -137,7 +140,9 @@ export const getBudgetSummary = defineFlumpTool({
     const incomeKnown = totals?.hasIncome === true && notSetMissing.length === 0;
     const income = incomeKnown ? totals.income : null;
     const surplus = incomeKnown ? totals.surplus : null;
-    if (!totals?.hasIncome && notSetMissing.length === 0) missing.push(MISSING_INCOME);
+    if (!totals?.hasIncome && notSetMissing.length === 0) {
+      missing.push(MISSING_INCOME);
+    }
 
     // M-PRIV4 and ruling 7: anonymised, neither an entry name ("Rent to J Smith") nor a custom
     // category name ("Jane's nursery") reaches the agent. A custom category becomes "Custom

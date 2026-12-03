@@ -9,7 +9,6 @@ import { londonDate, londonYearMonth, monthKey } from "../../src/modules/snapsho
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { ROUTE_MATRIX } from "./matrix";
 import {
-  type AuthzHarness,
   bootAuthzHarness,
   expectProbeRejected,
   MISSING_ID,
@@ -19,6 +18,7 @@ import {
   USER_A,
   USER_B,
 } from "./support";
+import type { AuthzHarness } from "./support";
 
 vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
   (await import("./support.js")).withMigrations(await importOriginal()),
@@ -199,7 +199,7 @@ describe.skipIf(dbMode === "skip")("authz: snapshots controller (real Postgres)"
     const created = await h.call("post", "/accounts", h.tokens.a, {
       name: "A Mortgage",
       type: "Mortgage",
-      balance: 186000,
+      balance: 186_000,
       interestRate: 4.5,
       monthlyContribution: 1250,
     });
@@ -208,20 +208,20 @@ describe.skipIf(dbMode === "skip")("authz: snapshots controller (real Postgres)"
     // Without the first-month row the create writes, so 2001-01 is the newest record below.
     await details().delete({ accountId: mortgage });
     expect(
-      (await put("2001-01", h.tokens.a, { values: [{ accountId: mortgage, value: 186000 }] }))
+      (await put("2001-01", h.tokens.a, { values: [{ accountId: mortgage, value: 186_000 }] }))
         .status,
     ).toBe(200);
     const expected = calculateCheckInBalance({
       type: "Mortgage",
       interestRate: 4.5,
       monthlyPayment: 1250,
-      base: { value: 186000, month: "2001-01" },
+      base: { value: 186_000, month: "2001-01" },
       month: PAST,
     });
-    expect(expected?.value).toBe(185447.5);
+    expect(expected?.value).toBe(185_447.5);
 
     const wrong = await put(PAST, h.tokens.a, {
-      values: [{ accountId: mortgage, value: 185000, source: "calculated" }],
+      values: [{ accountId: mortgage, value: 185_000, source: "calculated" }],
     });
     expect(wrong.status).toBe(400);
     const notCalculable = await put(PAST, h.tokens.a, {
@@ -236,7 +236,7 @@ describe.skipIf(dbMode === "skip")("authz: snapshots controller (real Postgres)"
     expect(right.status).toBe(200);
     const rows = await rowsFor(mortgage);
     expect(rows[1]).toMatchObject({ source: "calculated" });
-    expect(Number(rows[1]?.value)).toBe(-185447.5);
+    expect(Number(rows[1]?.value)).toBe(-185_447.5);
   });
 
   it("R2-5 ruling (b): no calculated value when the saved balance differs from the latest record", async () => {

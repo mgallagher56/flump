@@ -1,19 +1,23 @@
 import { usePrefersReducedMotion } from "@repo/ui";
-import { type FC, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { FC } from "react";
 import { useStillMotion } from "../../context/StillMotionContext";
 import type { JourneyPalette } from "../../motion/journey/journeyScene";
 import { loadJourneyScene } from "../../motion/journey/loadJourneyScene";
 import { afterFirstPaint, loadGsapKit } from "../../motion/loadGsapKit";
 import { seconds } from "../../motion/moments/arrive";
 import { useGsapMoment } from "../../motion/useGsapMoment";
-import { GlassOrb, ORB_TONES, type OrbTone } from "../GlassOrb";
+import { GlassOrb, ORB_TONES } from "../GlassOrb";
+import type { OrbTone } from "../GlassOrb";
 import { JourneyStop } from "../JourneyStop";
-import { JOURNEY_STOPS, type StopsMode, stopsModeFrom } from "../JourneyStop/journeyStops";
-import { SceneStage, type SceneStartContext } from "../SceneStage";
+import { JOURNEY_STOPS, stopsModeFrom } from "../JourneyStop/journeyStops";
+import type { StopsMode } from "../JourneyStop/journeyStops";
+import { SceneStage } from "../SceneStage";
+import type { SceneStartContext } from "../SceneStage";
 import * as s from "./HomeJourney.styles";
 
 const SWATCHES = ["canvas", "floor", "ink", "primary"] as const;
-const STILL_ORBS: readonly { place: 1 | 2 | 3 | 4; tone: OrbTone }[] = [
+const STILL_ORBS: ReadonlyArray<{ place: 1 | 2 | 3 | 4; tone: OrbTone }> = [
   { place: 1, tone: "sky" },
   { place: 2, tone: "violet" },
   { place: 3, tone: "teal" },
@@ -64,7 +68,9 @@ export const HomeJourney: FC = () => {
   // Reduced motion turned on mid-page (the header's "Reduce motion") returns the stops to the plain
   // list for the rest of this page view; the next visit to the page has the live journey again.
   const stopped = useRef(false);
-  if (prefersReduced) stopped.current = true;
+  if (prefersReduced) {
+    stopped.current = true;
+  }
   const [ready, setReady] = useState(false);
   const live = ready && !prefersReduced && !still && !stopped.current;
   // `?stops=scroll` (owner, 28 Nov 2026), read on the client after mount like `?hero=timed`, and
@@ -77,12 +83,16 @@ export const HomeJourney: FC = () => {
   // waits for first paint and is dropped if reduced motion has cancelled this effect by then. Once
   // stopped, motion coming back keeps the plain list, so GSAP is not fetched for it.
   useEffect(() => {
-    if (prefersReduced || still || stopped.current) return;
+    if (prefersReduced || still || stopped.current) {
+      return;
+    }
     let cancelled = false;
     afterFirstPaint()
       .then(() => (cancelled ? undefined : loadGsapKit()))
       .then((kit) => {
-        if (kit && !cancelled) setReady(true);
+        if (kit && !cancelled) {
+          setReady(true);
+        }
       })
       .catch(() => {});
     return () => {
@@ -93,11 +103,15 @@ export const HomeJourney: FC = () => {
   // Keep the header's height for the sticky frames.
   useEffect(() => {
     const el = journeyRef.current;
-    if (!live || !el) return;
+    if (!live || !el) {
+      return;
+    }
     const header = document.querySelector("header");
     const set = () => el.style.setProperty("--journey-head", `${header?.offsetHeight ?? 0}px`);
     set();
-    if (typeof ResizeObserver === "undefined" || !header) return;
+    if (typeof ResizeObserver === "undefined" || !header) {
+      return;
+    }
     const observer = new ResizeObserver(set);
     observer.observe(header);
     return () => {
@@ -110,10 +124,14 @@ export const HomeJourney: FC = () => {
   useGsapMoment(
     journeyRef,
     ({ gsap }, root) => {
-      if (!live) return undefined;
+      if (!live) {
+        return undefined;
+      }
       const scrims = root.querySelectorAll<HTMLElement>("[data-journey-scrim]");
       const first = root.querySelector<HTMLElement>("[data-journey-stop]");
-      if (!scrims.length || !first) return undefined;
+      if (!scrims.length || !first) {
+        return undefined;
+      }
       gsap.fromTo(
         scrims,
         { opacity: 0 },
@@ -136,7 +154,9 @@ export const HomeJourney: FC = () => {
 
   const start = useCallback(async (context: SceneStartContext) => {
     const journey = journeyRef.current;
-    if (!journey) throw new Error("The journey is not mounted");
+    if (!journey) {
+      throw new Error("The journey is not mounted");
+    }
     const { createJourneyScene } = await loadJourneyScene();
     return createJourneyScene({
       ...context,

@@ -2,12 +2,10 @@ import { HttpException, Logger, ServiceUnavailableException } from "@nestjs/comm
 import { Reflector } from "@nestjs/core";
 import { lastValueFrom, of } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { RATE_LIMIT_CLASS, RATE_LIMIT_SKIP, type RateLimitClass } from "./rate-limit.decorator";
-import {
-  MemorySharedRateLimitStore,
-  RateLimitStore,
-  type SharedRateLimitStore,
-} from "./rate-limit.store";
+import { RATE_LIMIT_CLASS, RATE_LIMIT_SKIP } from "./rate-limit.decorator";
+import type { RateLimitClass } from "./rate-limit.decorator";
+import { MemorySharedRateLimitStore, RateLimitStore } from "./rate-limit.store";
+import type { SharedRateLimitStore } from "./rate-limit.store";
 import { signClientIp } from "./signed-client-ip";
 import { UserRateLimitInterceptor } from "./user-rate-limit.interceptor";
 
@@ -68,7 +66,9 @@ describe("UserRateLimitInterceptor shared buckets (M10)", () => {
     const shared = new MemorySharedRateLimitStore();
     const { ctx, reflector } = context("tokenMint");
     const interceptor = new UserRateLimitInterceptor(reflector, new RateLimitStore(), shared);
-    for (let i = 0; i < 5; i++) await expect(run(interceptor, ctx)).resolves.toBe("ok");
+    for (let i = 0; i < 5; i++) {
+      await expect(run(interceptor, ctx)).resolves.toBe("ok");
+    }
     const err = await run(interceptor, ctx).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(HttpException);
     expect((err as HttpException).getStatus()).toBe(429);
@@ -79,7 +79,9 @@ describe("UserRateLimitInterceptor shared buckets (M10)", () => {
     const shared = new MemorySharedRateLimitStore();
     const { ctx, reflector } = context("tokenMint");
     const interceptor = new UserRateLimitInterceptor(reflector, new RateLimitStore(), shared);
-    for (let i = 0; i < 5; i++) await run(interceptor, ctx);
+    for (let i = 0; i < 5; i++) {
+      await run(interceptor, ctx);
+    }
     await run(interceptor, ctx).catch(() => undefined);
     const lines = warn.mock.calls.map((c) => String(c[0]));
     const line = lines.find((l) => l.startsWith("ratelimit_exceeded"));
@@ -320,13 +322,17 @@ describe("UserRateLimitInterceptor: which requests are counted", () => {
     async (method) => {
       const { ctx, interceptor } = setUp({ method, path: "/x", user });
       // 121 requests: over the write limit of 120, well under the read limit of 600.
-      for (let i = 0; i < 121; i++) await expect(run(interceptor, ctx)).resolves.toBe("ok");
+      for (let i = 0; i < 121; i++) {
+        await expect(run(interceptor, ctx)).resolves.toBe("ok");
+      }
     },
   );
 
   it("counts POST against the write limit of 120 a minute", async () => {
     const { ctx, interceptor } = setUp({ method: "POST", path: "/x", user });
-    for (let i = 0; i < 120; i++) await run(interceptor, ctx);
+    for (let i = 0; i < 120; i++) {
+      await run(interceptor, ctx);
+    }
     // An in-memory class refuses as the interceptor is called, before any observable exists.
     let err: unknown;
     try {

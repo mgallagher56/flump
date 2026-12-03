@@ -6,7 +6,7 @@ import type { Theme } from "../../theme/ThemeProvider";
 export type TokenGradientName = GradientKey;
 
 /** Four places, and never -0 (CSS 180deg runs from exactly the top). */
-const round = (n: number): number => Math.round(n * 10000) / 10000 + 0;
+const round = (n: number): number => Math.round(n * 10_000) / 10_000 + 0;
 
 /**
  * A CSS gradient angle as the start and end of a react-native-svg `LinearGradient`, in fractions
@@ -35,7 +35,9 @@ const RGBA = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/;
  */
 export function stopPaint(color: string): { stopColor: string; stopOpacity: number } {
   const m = RGBA.exec(color);
-  if (!m) return { stopColor: color, stopOpacity: 1 };
+  if (!m) {
+    return { stopColor: color, stopOpacity: 1 };
+  }
   const hex = [m[1], m[2], m[3]].map((c) => Number(c).toString(16).padStart(2, "0")).join("");
   return { stopColor: `#${hex}`, stopOpacity: Number(m[4]) };
 }

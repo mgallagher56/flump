@@ -4,12 +4,12 @@ import { useCallback, useMemo, useState } from "react";
 export const TABLE_FILTER_ALL = "all";
 
 export interface UseTableFilterOptions<T, F extends string> {
-  rows: readonly T[];
+  rows: ReadonlyArray<T>;
   /**
    * The text a search matches against for each row (names, descriptions, categories). Leave it
    * out when the table has no search. Matching ignores case and surrounding spaces.
    */
-  searchText?: (row: T) => string | readonly string[];
+  searchText?: (row: T) => string | ReadonlyArray<string>;
   /**
    * Category filters, by name: each returns the row's category value. A filter set to
    * `TABLE_FILTER_ALL` ("all") matches every row.
@@ -19,7 +19,7 @@ export interface UseTableFilterOptions<T, F extends string> {
 
 export interface UseTableFilterResult<T, F extends string> {
   /** The rows that match the search and every filter, in their given order. */
-  filteredRows: T[];
+  filteredRows: Array<T>;
   query: string;
   setQuery: (query: string) => void;
   /** Each filter's current value ("all" until chosen). */
@@ -59,20 +59,22 @@ export function useTableFilter<T, F extends string = never>({
   }, [filters]);
 
   const needle = query.trim().toLocaleLowerCase("en-GB");
-  const activeFilters = (Object.keys(filters ?? {}) as F[]).filter(
+  const activeFilters = (Object.keys(filters ?? {}) as Array<F>).filter(
     (name) => (filterValues[name] ?? TABLE_FILTER_ALL) !== TABLE_FILTER_ALL,
   );
   const isFiltered = needle.length > 0 || activeFilters.length > 0;
 
   const filteredRows = useMemo(() => {
-    const active = (Object.keys(filters ?? {}) as F[]).filter(
+    const active = (Object.keys(filters ?? {}) as Array<F>).filter(
       (name) => (filterValues[name] ?? TABLE_FILTER_ALL) !== TABLE_FILTER_ALL,
     );
     return rows.filter((row) => {
       if (needle && searchText) {
         const text = searchText(row);
         const haystack = typeof text === "string" ? [text] : text;
-        if (!haystack.some((t) => t.toLocaleLowerCase("en-GB").includes(needle))) return false;
+        if (!haystack.some((t) => t.toLocaleLowerCase("en-GB").includes(needle))) {
+          return false;
+        }
       }
       return active.every((name) => filters?.[name]?.(row) === filterValues[name]);
     });

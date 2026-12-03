@@ -25,9 +25,15 @@ function buildTokenService() {
   const tokenUpdate = vi.fn(async () => ({ affected: 1 }));
   const m = {
     getRepository: (entity: unknown) => {
-      if (entity === McpToken) return { save: repo.save, update: tokenUpdate };
-      if (entity === AuditEvent) return { insert: auditInsert };
-      if (entity === Consent) return { insert: consentInsert, update: consentUpdate };
+      if (entity === McpToken) {
+        return { save: repo.save, update: tokenUpdate };
+      }
+      if (entity === AuditEvent) {
+        return { insert: auditInsert };
+      }
+      if (entity === Consent) {
+        return { insert: consentInsert, update: consentUpdate };
+      }
       throw new Error("unexpected repository");
     },
   };

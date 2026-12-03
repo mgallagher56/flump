@@ -31,7 +31,7 @@
 // ---------------------------------------------------------------------------------------------
 /** Minimal client surface, so tests can pass a pg Client. */
 export interface Queryable {
-  query(sql: string, params?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>;
+  query(sql: string, params?: Array<unknown>): Promise<{ rows: Array<Record<string, unknown>> }>;
 }
 
 /** Today on the London clock, or the `--today` date. $1 is that date or null. */
@@ -41,7 +41,11 @@ const TODAY = `COALESCE($1::date, (now() AT TIME ZONE 'Europe/London')::date)`;
 const LIABILITY_TYPES = `('Mortgage', 'Loan', 'Credit Card', 'Overdraft', 'Student Loan')`;
 
 /** Each measure: a label for its lines and one aggregate query. No query selects an id. */
-export const MEASURES: ReadonlyArray<{ label: string; columns: readonly string[]; sql: string }> = [
+export const MEASURES: ReadonlyArray<{
+  label: string;
+  columns: ReadonlyArray<string>;
+  sql: string;
+}> = [
   {
     label: "check_ins_completed",
     columns: ["month", "completed"],
@@ -139,8 +143,8 @@ export const MEASURES: ReadonlyArray<{ label: string; columns: readonly string[]
 export async function readWellbeingMeasures(
   db: Queryable,
   today: string | null = null,
-): Promise<string[]> {
-  const lines: string[] = [];
+): Promise<Array<string>> {
+  const lines: Array<string> = [];
   await db.query("BEGIN READ ONLY");
   try {
     for (const measure of MEASURES) {
@@ -160,11 +164,15 @@ export async function readWellbeingMeasures(
 }
 
 /** `--today YYYY-MM-DD`, or null for London today. Throws on anything else. */
-export function parseToday(argv: readonly string[]): string | null {
+export function parseToday(argv: ReadonlyArray<string>): string | null {
   const at = argv.indexOf("--today");
-  if (at === -1) return null;
+  if (at === -1) {
+    return null;
+  }
   const value = argv[at + 1] ?? "";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error("--today must be YYYY-MM-DD");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new Error("--today must be YYYY-MM-DD");
+  }
   return value;
 }
 
@@ -191,7 +199,9 @@ if (import.meta.main) {
   const client = new Client({ connectionString: url });
   await client.connect();
   try {
-    for (const line of await readWellbeingMeasures(client, today)) console.log(line);
+    for (const line of await readWellbeingMeasures(client, today)) {
+      console.log(line);
+    }
   } finally {
     await client.end();
   }

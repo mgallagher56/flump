@@ -1,5 +1,6 @@
 import { companyLine } from "@flump/business-details";
-import { SiteFooter, type SiteFooterRenderLink } from "@repo/ui";
+import { SiteFooter } from "@repo/ui";
+import type { SiteFooterRenderLink } from "@repo/ui";
 import type { FC } from "react";
 import { Link as RouterLink } from "react-router";
 import { useInviteOnly } from "~/hooks/useInviteOnly";

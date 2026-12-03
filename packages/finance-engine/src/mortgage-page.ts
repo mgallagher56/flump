@@ -1,27 +1,22 @@
 import { categorizeAccountType } from "./account-category.js";
 import { isBuyToLetAccount } from "./buy-to-let.js";
-import { type HomeProperty, pickHomeProperty } from "./home-equity.js";
+import { pickHomeProperty } from "./home-equity.js";
+import type { HomeProperty } from "./home-equity.js";
+import { resolveAccountOwnership, resolveAccountSharePercent } from "./joint-share.js";
+import type { AccountShareInput } from "./joint-share.js";
 import {
-  type AccountShareInput,
-  resolveAccountOwnership,
-  resolveAccountSharePercent,
-} from "./joint-share.js";
-import {
-  type CompareMortgageRatesResult,
   calculateMortgagePayment,
   compareMortgageRates,
   estimateMortgageAtFixEnd,
-  type MortgageOverpaymentScheduleResult,
   simulateMortgageOverpayment,
 } from "./mortgage.js";
+import type { CompareMortgageRatesResult, MortgageOverpaymentScheduleResult } from "./mortgage.js";
 import { isFigureKnown } from "./picture/figure.js";
-import {
-  type AccountFixedRateEnd,
-  type FixedRateEndFact,
-  selectFixedRateEnds,
-} from "./picture/selectors/housing-cost.js";
+import { selectFixedRateEnds } from "./picture/selectors/housing-cost.js";
+import type { AccountFixedRateEnd, FixedRateEndFact } from "./picture/selectors/housing-cost.js";
 import { selectLoanToValue } from "./picture/selectors/loan-to-value.js";
-import { PortfolioSnapshot, type RawAccount, type RawAccountDetail } from "./portfolio.js";
+import { PortfolioSnapshot } from "./portfolio.js";
+import type { RawAccount, RawAccountDetail } from "./portfolio.js";
 import { roundEstimate } from "./round-estimate.js";
 import { getUkCalendarDate } from "./uk-tax-year-calendar.js";
 
@@ -42,8 +37,8 @@ export type MortgageCategory = "residential" | "btl";
  * fields removed. The input rows are not changed.
  */
 export function withWholeBalances<T extends object>(
-  accounts: readonly T[],
-): Omit<T, "ownership" | "sharePercent">[] {
+  accounts: ReadonlyArray<T>,
+): Array<Omit<T, "ownership" | "sharePercent">> {
   return accounts.map((account) => {
     const {
       ownership: _ownership,
@@ -73,7 +68,9 @@ export function monthlyMortgagePayment(
   termYears: number,
   type: RepaymentType = "repayment",
 ): number {
-  if (!(annualRatePct > 0)) return 0;
+  if (!(annualRatePct > 0)) {
+    return 0;
+  }
   return calculateMortgagePayment(loanAmount, annualRatePct, termYears, type);
 }
 
@@ -84,9 +81,13 @@ export const formatDuration = (months: number): string => {
   const total = Math.max(0, Math.round(months));
   const years = Math.floor(total / 12);
   const rest = total % 12;
-  const parts: string[] = [];
-  if (years > 0) parts.push(plural(years, "year"));
-  if (rest > 0 || years === 0) parts.push(plural(rest, "month"));
+  const parts: Array<string> = [];
+  if (years > 0) {
+    parts.push(plural(years, "year"));
+  }
+  if (rest > 0 || years === 0) {
+    parts.push(plural(rest, "month"));
+  }
   return parts.join(" ");
 };
 
@@ -96,7 +97,9 @@ export const formatYearsLeft = (years: number): string => formatDuration(years *
 /** Fraction digits that show a rate as entered: 4 -> 0, 4.5 -> 1, 4.25 -> 2 (at most 2). */
 export const rateFractionDigits = (rate: number): number => {
   const hundredths = Math.round(Math.abs(rate) * 100);
-  if (hundredths % 100 === 0) return 0;
+  if (hundredths % 100 === 0) {
+    return 0;
+  }
   return hundredths % 10 === 0 ? 1 : 2;
 };
 
@@ -129,10 +132,12 @@ export const formatIsoMonthYear = (iso: string): string | null => {
   const date = key
     ? new Date(Date.UTC(Number(key[1]), Number(key[2]) - 1, key[3] ? Number(key[3]) : 1))
     : new Date(text);
-  if (Number.isNaN(date.getTime())) return null;
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
   return shortMonthYear()
     .format(date)
-    .replace(/\bSept\b/g, "Sep");
+    .replaceAll(/\bSept\b/g, "Sep");
 };
 
 /** Loan to value to at most 1 decimal place, trailing zero dropped: 60 -> "60%", 38.7 -> "38.7%". */
@@ -151,17 +156,23 @@ export interface RefinanceWarning {
 
 /** The fact itself, with no judgement: when the stored fixed rate ends. */
 export const fixedRateEndSentence = ({ diffMonths, ended }: RefinanceWarning): string => {
-  if (ended ?? diffMonths <= 0) return "Your fixed rate has ended.";
-  if (diffMonths <= 0) return "Your fixed rate ends in less than a month.";
+  if (ended ?? diffMonths <= 0) {
+    return "Your fixed rate has ended.";
+  }
+  if (diffMonths <= 0) {
+    return "Your fixed rate ends in less than a month.";
+  }
   return `Your fixed rate ends in ${diffMonths} ${diffMonths === 1 ? "month" : "months"}.`;
 };
 
 /** The monthly payment saved on an account (its monthly contribution), or 0 when none is saved. */
 export const storedMonthlyPayment = (
-  rows: readonly { id?: string }[],
+  rows: ReadonlyArray<{ id?: string }>,
   id: string | null,
 ): number => {
-  if (!id) return 0;
+  if (!id) {
+    return 0;
+  }
   const row = rows.find((a) => a.id === id) as { monthlyContribution?: unknown } | undefined;
   const stored = Number(row?.monthlyContribution);
   return Number.isFinite(stored) && stored > 0 ? stored : 0;
@@ -197,7 +208,7 @@ const isPropertyRow = (row: MortgagePageRow): boolean =>
  * written (HM-3, HM-4).
  */
 export const propertyForMortgage = <R extends MortgagePageRow>(
-  rows: readonly R[],
+  rows: ReadonlyArray<R>,
   mortgage: R | null,
   category: MortgageCategory,
 ): HomeProperty<R> => {
@@ -207,7 +218,9 @@ export const propertyForMortgage = <R extends MortgagePageRow>(
     ? withId.find((row) => row.id === linkedId && isPropertyRow(row))
     : undefined;
   if (category === "btl") {
-    if (linked) return { status: "one", account: linked };
+    if (linked) {
+      return { status: "one", account: linked };
+    }
     const taken = new Set(
       withId
         .filter((row) => row.id !== mortgage?.id && !!row.linkedAccountId)
@@ -216,11 +229,17 @@ export const propertyForMortgage = <R extends MortgagePageRow>(
     const free = withId.filter(
       (row) => isPropertyRow(row) && isBuyToLetAccount(row) && !taken.has(row.id),
     );
-    if (free.length === 0) return { status: "none" };
-    if (free.length === 1) return { status: "one", account: free[0] as R };
+    if (free.length === 0) {
+      return { status: "none" };
+    }
+    if (free.length === 1) {
+      return { status: "one", account: free[0] as R };
+    }
     return { status: "ambiguous", accounts: free };
   }
-  if (linked && !isBuyToLetAccount(linked)) return { status: "one", account: linked };
+  if (linked && !isBuyToLetAccount(linked)) {
+    return { status: "one", account: linked };
+  }
   return pickHomeProperty(withId);
 };
 
@@ -237,7 +256,7 @@ export const savedMortgageFigures = (
   accounts: SnapshotAccounts,
   accountDetails: SnapshotDetails,
   id: string,
-  row: MortgageRow | undefined = (accounts as unknown as readonly MortgageRow[]).find(
+  row: MortgageRow | undefined = (accounts as unknown as ReadonlyArray<MortgageRow>).find(
     (a) => a.id === id,
   ),
 ): { balance: number | null; rate: number | null; termYears: number | null } => {
@@ -295,7 +314,7 @@ export const mortgageAccountFigures = (
   accountDetails: SnapshotDetails,
   id: string,
 ): { balance: number; rate: number; term: number } => {
-  const account = (accounts as unknown as readonly MortgageRow[]).find((a) => a.id === id);
+  const account = (accounts as unknown as ReadonlyArray<MortgageRow>).find((a) => a.id === id);
   const balance = new PortfolioSnapshot(
     withWholeBalances(accounts),
     accountDetails,
@@ -314,12 +333,12 @@ export const mortgageAccountFigures = (
  * there is exactly one, else 0 (P40). Read only.
  */
 export const btlAccountTerm = (
-  accounts: readonly {
+  accounts: ReadonlyArray<{
     type?: string;
     name?: string | null;
     accountSubtype?: string | null;
     termMonths?: unknown;
-  }[],
+  }>,
 ): number => {
   const btlMortgages = accounts.filter((a) => a.type === "Mortgage" && isBuyToLetAccount(a));
   const termMonths = btlMortgages.length === 1 ? Number(btlMortgages[0]?.termMonths) : 0;
@@ -345,10 +364,12 @@ export type MortgageLastUpdated =
 export function mortgageLastUpdated(input: {
   savedAt: string | null;
   selectedAccountId: string | null;
-  details: readonly { accountId?: unknown; year: number; month: number }[];
+  details: ReadonlyArray<{ accountId?: unknown; year: number; month: number }>;
   profileUpdatedAt?: string | null;
 }): MortgageLastUpdated | null {
-  if (readableDate(input.savedAt)) return { kind: "day", iso: input.savedAt };
+  if (readableDate(input.savedAt)) {
+    return { kind: "day", iso: input.savedAt };
+  }
   if (input.selectedAccountId) {
     const rows = input.details.filter((row) => String(row.accountId) === input.selectedAccountId);
     const latest = rows.reduce<(typeof rows)[number] | null>(
@@ -356,7 +377,9 @@ export function mortgageLastUpdated(input: {
         !best || row.year * 12 + row.month > best.year * 12 + best.month ? row : best,
       null,
     );
-    if (latest) return { kind: "month", year: latest.year, month: latest.month };
+    if (latest) {
+      return { kind: "month", year: latest.year, month: latest.month };
+    }
   }
   return readableDate(input.profileUpdatedAt) ? { kind: "day", iso: input.profileUpdatedAt } : null;
 }
@@ -378,8 +401,8 @@ export type LoanToValueGap =
 /** What the page reads: the saved rows and the figures the page holds for the chosen mortgage. */
 export interface MortgagePageInput {
   /** The account rows, with anything saved on the page laid over them. */
-  accounts: readonly MortgagePageRow[];
-  details: readonly RawAccountDetail[];
+  accounts: ReadonlyArray<MortgagePageRow>;
+  details: ReadonlyArray<RawAccountDetail>;
   profile?: {
     hasMortgage?: boolean | null;
     housingStatus?: string | null;
@@ -392,18 +415,18 @@ export interface MortgagePageInput {
   interestRate: number;
   remainingTerm: number;
   /** The picture's fix-end facts for every mortgage account. */
-  fixedRateEnds: readonly AccountFixedRateEnd[];
+  fixedRateEnds: ReadonlyArray<AccountFixedRateEnd>;
   /** When this session last saved, or null. */
   savedAt?: string | null;
 }
 
 export interface MortgagePage {
   isBtl: boolean;
-  mortgageAccounts: MortgagePageRow[];
-  btlMortgageAccounts: MortgagePageRow[];
-  rentalProperties: MortgagePageRow[];
+  mortgageAccounts: Array<MortgagePageRow>;
+  btlMortgageAccounts: Array<MortgagePageRow>;
+  rentalProperties: Array<MortgagePageRow>;
   /** The mortgage accounts of the shown kind. */
-  categoryAccounts: MortgagePageRow[];
+  categoryAccounts: Array<MortgagePageRow>;
   selectedMortgageRow: MortgagePageRow | null;
   /** The shown kind's selected account, or null. */
   selectedAccount: MortgagePageRow | null;
@@ -427,10 +450,10 @@ export interface MortgagePage {
   /** The one payment figure on the page: the saved payment, else the estimate. */
   pagePayment: number | null;
   /** What is missing, in order; buy to let never asks for years left. */
-  missingMortgageDetails: string[];
+  missingMortgageDetails: Array<string>;
   isComplete: boolean;
   /** The partial state's plain figures, at most two. */
-  partialFigures: MortgagePartialFigure[];
+  partialFigures: Array<MortgagePartialFigure>;
   /** Loan to value as a percentage, or null with the reason. */
   loanToValue: { percent: number; fractionDigits: number } | null;
   loanToValueGap: LoanToValueGap | null;
@@ -465,7 +488,7 @@ export function selectMortgagePage(input: MortgagePageInput): MortgagePage {
   const remainingTerm = input.remainingTerm;
   const profile = input.profile ?? {};
   const isBtl = category === "btl";
-  const rows = accounts as MortgagePageRow[];
+  const rows = accounts as Array<MortgagePageRow>;
 
   const selectedFixEnd = selectedAccountId
     ? (input.fixedRateEnds.find((fact) => fact.accountId === selectedAccountId) ?? null)
@@ -487,7 +510,7 @@ export function selectMortgagePage(input: MortgagePageInput): MortgagePage {
   const propertyChoice = propertyForMortgage(rows, selectedMortgageRow, category);
   const homeRow = propertyChoice.status === "one" ? propertyChoice.account : null;
   const homeAmbiguous = propertyChoice.status === "ambiguous";
-  const wholeSnapshot = new PortfolioSnapshot(withWholeBalances(rows) as RawAccount[], [
+  const wholeSnapshot = new PortfolioSnapshot(withWholeBalances(rows) as Array<RawAccount>, [
     ...details,
   ]);
   const savedPropertyValue = homeRow
@@ -517,13 +540,19 @@ export function selectMortgagePage(input: MortgagePageInput): MortgagePage {
   ].filter((x): x is string => x !== null);
   const knownMonthlyPayment = currentMonthlyPayment > 0 ? currentMonthlyPayment : null;
 
-  const partial: MortgagePartialFigure[] = [];
-  if (loanAmount > 0) partial.push({ kind: "balance", value: loanAmount });
+  const partial: Array<MortgagePartialFigure> = [];
+  if (loanAmount > 0) {
+    partial.push({ kind: "balance", value: loanAmount });
+  }
   if (knownMonthlyPayment !== null) {
     partial.push({ kind: "payment", value: Math.round(knownMonthlyPayment) });
   }
-  if (interestRate > 0) partial.push({ kind: "rate", value: interestRate });
-  if (!isBtl && remainingTerm > 0) partial.push({ kind: "yearsLeft", value: remainingTerm });
+  if (interestRate > 0) {
+    partial.push({ kind: "rate", value: interestRate });
+  }
+  if (!isBtl && remainingTerm > 0) {
+    partial.push({ kind: "yearsLeft", value: remainingTerm });
+  }
 
   // Residential loan to value: the selected mortgage over residential Property accounts, whole
   // loan over whole value (E34). Buy to let: the whole mortgage over the rental it is on.
@@ -625,7 +654,7 @@ export function selectMortgagePage(input: MortgagePageInput): MortgagePage {
     lastUpdated: mortgageLastUpdated({
       savedAt: input.savedAt ?? null,
       selectedAccountId,
-      details: details as readonly { accountId?: unknown; year: number; month: number }[],
+      details: details as ReadonlyArray<{ accountId?: unknown; year: number; month: number }>,
       profileUpdatedAt: profile.updatedAt ?? null,
     }),
   };
@@ -633,8 +662,8 @@ export function selectMortgagePage(input: MortgagePageInput): MortgagePage {
 
 /** The saved rows the mobile app reads, as the API returns them. */
 export interface MortgagePageRows {
-  accounts?: readonly RawAccount[] | null;
-  details?: readonly RawAccountDetail[] | null;
+  accounts?: ReadonlyArray<RawAccount> | null;
+  details?: ReadonlyArray<RawAccountDetail> | null;
   profile?: {
     hasMortgage?: boolean | null;
     housingStatus?: string | null;
@@ -673,13 +702,15 @@ export function selectMortgagePageFromRows(rows: MortgagePageRows): MortgagePage
     remainingTerm: initial.remainingTerm,
   };
   const first = selectMortgagePage({
-    accounts: accounts as MortgagePageRow[],
+    accounts: accounts as Array<MortgagePageRow>,
     details,
     profile,
     fixedRateEnds,
     ...residential,
   });
-  if (first.hasResidential || !first.hasBtl) return { ...first, ...residential };
+  if (first.hasResidential || !first.hasBtl) {
+    return { ...first, ...residential };
+  }
   const btlId = first.btlMortgageAccounts[0]?.id ?? null;
   const figures = btlId
     ? mortgageAccountFigures(accounts, details, btlId)
@@ -693,7 +724,7 @@ export function selectMortgagePageFromRows(rows: MortgagePageRows): MortgagePage
   };
   return {
     ...selectMortgagePage({
-      accounts: accounts as MortgagePageRow[],
+      accounts: accounts as Array<MortgagePageRow>,
       details,
       profile,
       fixedRateEnds,
@@ -743,7 +774,9 @@ export function selectRateChange(input: {
     annualRatePct !== null &&
     annualRatePct >= 0 &&
     (mortgageType === "interest-only" || (termYears !== null && termYears > 0));
-  if (!hasValidInputs || loanGbp === null || annualRatePct === null) return null;
+  if (!hasValidInputs || loanGbp === null || annualRatePct === null) {
+    return null;
+  }
   const termMonths = rateChangeTermMonths(termYears, mortgageType);
   if (
     fixEnd &&
@@ -850,7 +883,7 @@ export interface Overpayment {
   /** Interest saved, rounded as every long projection is (`roundEstimate`). */
   interestSavedEstimate: number;
   /** A row a year from today, and the end of the term when it falls part way through a year. */
-  rows: OverpaymentRow[];
+  rows: Array<OverpaymentRow>;
 }
 
 /**
@@ -871,7 +904,9 @@ export function selectOverpayment(
     overpayment,
     mortgageType,
   });
-  if (!result) return null;
+  if (!result) {
+    return null;
+  }
   // Months are counted from today's London month, so a row never shifts with the phone's zone.
   const [startYear, startMonth] = getUkCalendarDate(today).split("-").map(Number) as [
     number,
@@ -888,14 +923,17 @@ export function selectOverpayment(
       overpay: Math.round(result.overpayBalances[monthIndex] ?? 0),
     };
   };
-  const rows: OverpaymentRow[] = [];
+  const rows: Array<OverpaymentRow> = [];
   for (let monthIndex = 0; monthIndex <= result.totalMonths; monthIndex += 12) {
     rows.push(rowAt(monthIndex));
   }
   if (result.totalMonths % 12 !== 0) {
     const end = rowAt(result.totalMonths);
-    if (rows.at(-1)?.year === end.year) rows[rows.length - 1] = end;
-    else rows.push(end);
+    if (rows.at(-1)?.year === end.year) {
+      rows[rows.length - 1] = end;
+    } else {
+      rows.push(end);
+    }
   }
   return {
     result,

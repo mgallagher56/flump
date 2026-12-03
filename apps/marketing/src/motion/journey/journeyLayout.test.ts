@@ -26,7 +26,7 @@ import {
 const HALF_H = 3.4682866777;
 
 /** A source that hands out the given numbers in turn. */
-const script = (...values: number[]) => {
+const script = (...values: Array<number>) => {
   let i = 0;
   return () => values[i++ % values.length] ?? 0;
 };

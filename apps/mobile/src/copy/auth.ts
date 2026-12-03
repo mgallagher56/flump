@@ -29,7 +29,7 @@ export const OFFLINE_BODY = "You are still signed in. Check your connection and 
 
 export const SIGN_IN_UNAVAILABLE_HEADING = "Sign-in is not available in this app";
 /** Developer-facing: only a host app such as Expo Go lacks these; a Flump build always has them. */
-export const signInUnavailableBody = (missing: readonly string[]) =>
+export const signInUnavailableBody = (missing: ReadonlyArray<string>) =>
   `This app does not include what sign-in needs (${missing.join(", ")}). Open Flump in a development build to sign in.`;
 
 export const MISCONFIGURED_HEADING = "This build is misconfigured";

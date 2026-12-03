@@ -2,14 +2,15 @@ import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { SavingsForecast, type SavingsForecastValues } from "./SavingsForecast";
+import { SavingsForecast } from "./SavingsForecast";
+import type { SavingsForecastValues } from "./SavingsForecast";
 
 const Harness = ({ initial }: { initial: SavingsForecastValues }) => {
   const [values, setValues] = useState(initial);
   return (
     <SavingsForecast
       startYear={2026}
-      startingBalance={21000}
+      startingBalance={21_000}
       values={values}
       onChange={(key, value) => setValues((prev) => ({ ...prev, [key]: value }))}
     />
@@ -54,7 +55,9 @@ export const NarrowColumn: Story = {
       const found = Array.from(canvasElement.querySelectorAll<SVGTextElement>("svg text")).filter(
         (text) => /^20\d\d$/.test(text.textContent ?? ""),
       );
-      if (found.length === 0) throw new Error("the year axis has not drawn yet");
+      if (found.length === 0) {
+        throw new Error("the year axis has not drawn yet");
+      }
       return found;
     };
     const boxes = (await waitFor(yearLabels))

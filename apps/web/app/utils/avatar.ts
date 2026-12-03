@@ -8,9 +8,13 @@
  * - "test.user@example.com" -> "TU"
  */
 export function getUserInitials(nameOrEmail?: string | null): string {
-  if (!nameOrEmail) return "U";
+  if (!nameOrEmail) {
+    return "U";
+  }
   const trimmed = nameOrEmail.trim();
-  if (!trimmed) return "U";
+  if (!trimmed) {
+    return "U";
+  }
 
   // If email address, strip the domain
   const text = trimmed.includes("@") ? trimmed.split("@")[0] : trimmed;
@@ -55,8 +59,12 @@ export function resolveUserInitials(options: {
     if (explicitFirst && explicitLast) {
       return `${explicitFirst[0]}${explicitLast[0]}`.toUpperCase();
     }
-    if (explicitFirst) return getUserInitials(explicitFirst);
-    if (explicitLast) return getUserInitials(explicitLast);
+    if (explicitFirst) {
+      return getUserInitials(explicitFirst);
+    }
+    if (explicitLast) {
+      return getUserInitials(explicitLast);
+    }
   }
 
   if (user) {
@@ -69,8 +77,12 @@ export function resolveUserInitials(options: {
       if (f && l) {
         return `${f[0]}${l[0]}`.toUpperCase();
       }
-      if (f) return getUserInitials(f);
-      if (l) return getUserInitials(l);
+      if (f) {
+        return getUserInitials(f);
+      }
+      if (l) {
+        return getUserInitials(l);
+      }
     }
 
     const name = user.name || user.user_metadata?.full_name || user.user_metadata?.name;
@@ -136,7 +148,9 @@ export function processImageFile(file: File, maxSize = 512): Promise<string> {
           canvas.width = Math.max(1, width);
           canvas.height = Math.max(1, height);
           const ctx = canvas.getContext("2d");
-          if (!ctx) return resolve(result);
+          if (!ctx) {
+            return resolve(result);
+          }
 
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           const isPng = file.type === "image/png";

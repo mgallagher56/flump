@@ -57,7 +57,9 @@ function workosWithGrace() {
           ? { ok: true, tokens: { accessToken: access(claims), refreshToken: replay.refreshToken } }
           : { ok: false, reason: "rejected" };
       }
-      if (!live.delete(token)) return { ok: false, reason: "rejected" };
+      if (!live.delete(token)) {
+        return { ok: false, reason: "rejected" };
+      }
       issued += 1;
       const refreshToken = `r${issued}`;
       live.add(refreshToken);

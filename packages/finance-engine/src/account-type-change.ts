@@ -27,6 +27,8 @@ export function typeChangeFlipsSign(
   previousType: string | null | undefined,
   newType: string | null | undefined,
 ): boolean {
-  if (previousType == null || newType == null) return false;
+  if (previousType == null || newType == null) {
+    return false;
+  }
   return DEBT.has(previousType) && !DEBT.has(newType) && !OVERDRAWABLE.has(newType);
 }

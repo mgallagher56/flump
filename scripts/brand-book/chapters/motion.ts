@@ -4,7 +4,8 @@ import {
   renderProvenanceComment,
   renderScreenPair,
 } from "../renderHelpers";
-import { type BrandTokens, toCssIdent } from "../tokens";
+import { toCssIdent } from "../tokens";
+import type { BrandTokens } from "../tokens";
 import { renderUiExampleTagSpecimen, renderUiStatusBadgesSpecimen } from "../uiSpecimens";
 
 function parseMs(raw: string): number {

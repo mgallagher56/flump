@@ -10,7 +10,7 @@ interface FakeProviderCall {
   anonymizeInstitutions?: boolean;
 }
 
-export type FakeProvider = McpUserDataProvider & { calls: FakeProviderCall[] };
+export type FakeProvider = McpUserDataProvider & { calls: Array<FakeProviderCall> };
 
 /**
  * Test double for `McpUserDataProvider`. Returns the given data and records every call
@@ -20,7 +20,7 @@ export function createFakeProvider(
   data: BuildContextPackInput,
   _options: FakeProviderOptions = {},
 ): FakeProvider {
-  const calls: FakeProviderCall[] = [];
+  const calls: Array<FakeProviderCall> = [];
   const forUser = async (userId: string) => ({ ...data, baseline: { ...data.baseline, userId } });
   const queries = inMemoryQueries(forUser);
   const provider: FakeProvider = {

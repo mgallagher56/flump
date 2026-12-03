@@ -1,15 +1,9 @@
-import {
-  type AccountCategory,
-  categorizeAccountType,
-  isLiabilityCategory,
-} from "./account-category.js";
-import {
-  type AccountOwnership,
-  type AccountShareInput,
-  applyAccountShare,
-  resolveAccountSharePercent,
-} from "./joint-share.js";
-import { countsTowardNetWorth, type NetWorthBasis } from "./net-worth-basis.js";
+import { categorizeAccountType, isLiabilityCategory } from "./account-category.js";
+import type { AccountCategory } from "./account-category.js";
+import { applyAccountShare, resolveAccountSharePercent } from "./joint-share.js";
+import type { AccountOwnership, AccountShareInput } from "./joint-share.js";
+import { countsTowardNetWorth } from "./net-worth-basis.js";
+import type { NetWorthBasis } from "./net-worth-basis.js";
 import type { DebtItem, DebtType } from "./types.js";
 
 export {
@@ -125,7 +119,9 @@ function isValidHistoryMonth(month: number): boolean {
 }
 
 function hasStoredNumber(value: number | string | null | undefined): boolean {
-  if (value === null || value === undefined || value === "") return false;
+  if (value === null || value === undefined || value === "") {
+    return false;
+  }
   return Number.isFinite(Number(value));
 }
 
@@ -134,11 +130,11 @@ function hasStoredNumber(value: number | string | null | undefined): boolean {
  * chronological history snapshots, category grouping, and financial engine bridging.
  */
 export class PortfolioSnapshot {
-  private readonly resolvedAccounts: ResolvedAccount[];
+  private readonly resolvedAccounts: Array<ResolvedAccount>;
   private readonly accountsById: Map<string, ResolvedAccount>;
   private readonly rawById: Map<string, RawAccount>;
 
-  constructor(accounts: RawAccount[] = [], accountDetails: RawAccountDetail[] = []) {
+  constructor(accounts: Array<RawAccount> = [], accountDetails: Array<RawAccountDetail> = []) {
     const shareInputByAccount = new Map<string, AccountShareInput>();
     this.rawById = new Map();
     (accounts || []).forEach((acc, index) => {
@@ -162,7 +158,9 @@ export class PortfolioSnapshot {
 
     for (const d of accountDetails) {
       const accId = String(d.accountId || d.account_id || "");
-      if (!accId) continue;
+      if (!accId) {
+        continue;
+      }
 
       const rawMonth = d.month as unknown;
       const rawYear = d.year as unknown;
@@ -183,8 +181,12 @@ export class PortfolioSnapshot {
       const numMonth = Number(rawMonth);
       const numYear = Number(rawYear);
       const rawVal = Number(rawValue);
-      if (!isValidHistoryYear(numYear) || !isValidHistoryMonth(numMonth)) continue;
-      if (!Number.isFinite(rawVal)) continue;
+      if (!isValidHistoryYear(numYear) || !isValidHistoryMonth(numMonth)) {
+        continue;
+      }
+      if (!Number.isFinite(rawVal)) {
+        continue;
+      }
       const numVal = applyAccountShare(rawVal, shareInputByAccount.get(accId));
 
       const rows =
@@ -273,7 +275,7 @@ export class PortfolioSnapshot {
     this.accountsById = new Map(this.resolvedAccounts.map((a) => [a.id, a]));
   }
 
-  getResolvedAccounts(): ResolvedAccount[] {
+  getResolvedAccounts(): Array<ResolvedAccount> {
     return [...this.resolvedAccounts];
   }
 
@@ -297,7 +299,7 @@ export class PortfolioSnapshot {
     return this.accountsById.get(id)?.nominalBalance ?? 0;
   }
 
-  getAccountsByCategory(category: AccountCategory): ResolvedAccount[] {
+  getAccountsByCategory(category: AccountCategory): Array<ResolvedAccount> {
     return this.resolvedAccounts.filter((a) => a.category === category);
   }
 
@@ -306,8 +308,12 @@ export class PortfolioSnapshot {
    * owed for liabilities and (when counted) student loans, 0 for accounts the basis leaves out.
    */
   netWorthBalanceOf(a: ResolvedAccount, basis: NetWorthBasis): number {
-    if (!countsTowardNetWorth(a.category, basis)) return 0;
-    if (a.category === "studentLoans") return -a.nominalBalance;
+    if (!countsTowardNetWorth(a.category, basis)) {
+      return 0;
+    }
+    if (a.category === "studentLoans") {
+      return -a.nominalBalance;
+    }
     return a.isLiability ? -a.nominalBalance : a.nominalBalance;
   }
 
@@ -328,8 +334,12 @@ export class PortfolioSnapshot {
    */
   getTotalLiabilities(basis: NetWorthBasis): number {
     return this.resolvedAccounts.reduce((sum, a) => {
-      if (!countsTowardNetWorth(a.category, basis)) return sum;
-      if (a.isLiability || a.category === "studentLoans") return sum + a.nominalBalance;
+      if (!countsTowardNetWorth(a.category, basis)) {
+        return sum;
+      }
+      if (a.isLiability || a.category === "studentLoans") {
+        return sum + a.nominalBalance;
+      }
       return sum + a.overdrawnAmount;
     }, 0);
   }
@@ -388,7 +398,9 @@ export class PortfolioSnapshot {
       (a) => a.category === "savings" || a.category === "investments",
     );
     const totalBalance = savingsAccounts.reduce((sum, a) => sum + a.nominalBalance, 0);
-    if (totalBalance <= 0) return defaultRate;
+    if (totalBalance <= 0) {
+      return defaultRate;
+    }
 
     const weightedSum = savingsAccounts.reduce(
       (sum, a) => sum + (a.nominalBalance / totalBalance) * a.interestRate,
@@ -405,7 +417,7 @@ export class PortfolioSnapshot {
    * Their overdrawn amount is in getTotalConsumerDebt()/getTotalLiabilities(). Follow-up: an
    * overdraft line on the Debt page needs a read-only derived item (no account id actions).
    */
-  toDebtItems(): DebtItem[] {
+  toDebtItems(): Array<DebtItem> {
     return this.resolvedAccounts
       .filter((a) => a.category === "debt")
       .map((a) => {

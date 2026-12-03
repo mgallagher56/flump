@@ -7,9 +7,9 @@ import {
   PENSION_ZONE_SHOW_LABEL,
   PENSION_ZONE_TITLE,
   PensionContributionScenario,
-  type PensionContributionScenarioState,
   pensionZoneSummary,
 } from "./PensionContributionScenario";
+import type { PensionContributionScenarioState } from "./PensionContributionScenario";
 
 vi.mock("react-router", () => ({
   Link: ({ children, to }: { children: React.ReactNode; to: string }) => (

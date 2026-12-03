@@ -15,37 +15,40 @@ import {
   ciMarkdown,
   countTurboCache,
   formatSeconds,
-  type JobInfo,
   parseDurationLine,
   parsePlaywrightJson,
   parsePlaywrightLogSummary,
   parseVitestJson,
   playwrightCacheState,
-  type RunInfo,
   summariseRuns,
   vitestMarkdown,
 } from "./lib/test-timings";
+import type { JobInfo, RunInfo } from "./lib/test-timings";
 
 const repoRoot = resolve(import.meta.dir, "..");
 
-function flag(args: string[], name: string): string | undefined {
+function flag(args: Array<string>, name: string): string | undefined {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? args[i + 1] : undefined;
 }
 
-async function gh(args: string[]): Promise<string> {
+async function gh(args: Array<string>): Promise<string> {
   const proc = Bun.spawn(["gh", ...args], { stdout: "pipe", stderr: "pipe" });
   const [out, err] = await Promise.all([
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
   ]);
-  if ((await proc.exited) !== 0) throw new Error(`gh ${args.join(" ")}: ${err}`);
+  if ((await proc.exited) !== 0) {
+    throw new Error(`gh ${args.join(" ")}: ${err}`);
+  }
   return out;
 }
 
-function cmdVitest(args: string[]): void {
+function cmdVitest(args: Array<string>): void {
   const file = args[0];
-  if (!file) throw new Error("usage: vitest <report.json> [--text <file>] [--label <name>]");
+  if (!file) {
+    throw new Error("usage: vitest <report.json> [--text <file>] [--label <name>]");
+  }
   const json = JSON.parse(readFileSync(file, "utf8"));
   const textFile = flag(args, "text");
   const split = textFile ? parseDurationLine(readFileSync(textFile, "utf8")) : null;
@@ -53,13 +56,15 @@ function cmdVitest(args: string[]): void {
 }
 
 /** Runs one package's tests with both the default and JSON reporters, then prints the figures. */
-function cmdRun(args: string[]): void {
+function cmdRun(args: Array<string>): void {
   const dir = args[0];
-  if (!dir) throw new Error("usage: run <package-dir> [--project <name>] [--out <dir>]");
+  if (!dir) {
+    throw new Error("usage: run <package-dir> [--project <name>] [--out <dir>]");
+  }
   const cwd = resolve(repoRoot, dir);
   const out = resolve(flag(args, "out") ?? join(repoRoot, "test-timings-out"));
   mkdirSync(out, { recursive: true });
-  const slug = dir.replace(/[^a-z0-9]+/gi, "-");
+  const slug = dir.replaceAll(/[^a-z0-9]+/gi, "-");
   const jsonPath = join(out, `${slug}.json`);
   const project = flag(args, "project");
   const cmd = [
@@ -97,14 +102,14 @@ interface CollectedJob extends JobInfo {
 interface CollectedRun extends RunInfo {
   branch: string;
   createdAt: string;
-  jobs: CollectedJob[];
+  jobs: Array<CollectedJob>;
 }
 
 const LOG_JOBS = /Vitest|Build|Lint|Storybook|E2E/;
 const POOL = 6;
 
-async function inPool<T, R>(items: T[], fn: (item: T) => Promise<R>): Promise<R[]> {
-  const results: R[] = new Array(items.length);
+async function inPool<T, R>(items: Array<T>, fn: (item: T) => Promise<R>): Promise<Array<R>> {
+  const results: Array<R> = new Array(items.length);
   let next = 0;
   const worker = async (): Promise<void> => {
     while (next < items.length) {
@@ -116,7 +121,7 @@ async function inPool<T, R>(items: T[], fn: (item: T) => Promise<R>): Promise<R[
   return results;
 }
 
-async function cmdCi(args: string[]): Promise<void> {
+async function cmdCi(args: Array<string>): Promise<void> {
   const workflow = flag(args, "workflow") ?? "ci-pipeline.yml";
   const limit = Number(flag(args, "limit") ?? 20);
   const branch = flag(args, "branch");
@@ -135,7 +140,7 @@ async function cmdCi(args: string[]): Promise<void> {
       "databaseId,conclusion,createdAt,headBranch,status",
       ...(branch ? ["--branch", branch] : []),
     ]),
-  ) as { databaseId: number; conclusion: string; createdAt: string; headBranch: string }[];
+  ) as Array<{ databaseId: number; conclusion: string; createdAt: string; headBranch: string }>;
   // Only finished runs that passed or failed: a cancelled run has no meaningful duration.
   const wanted = list
     .filter((r) => r.conclusion === "success" || r.conclusion === "failure")
@@ -143,19 +148,23 @@ async function cmdCi(args: string[]): Promise<void> {
 
   const runs = await inPool(wanted, async (r): Promise<CollectedRun> => {
     const view = JSON.parse(await gh(["run", "view", String(r.databaseId), "--json", "jobs"])) as {
-      jobs: (CollectedJob & { databaseId: number })[];
+      jobs: Array<CollectedJob & { databaseId: number }>;
     };
     const jobs = view.jobs.map((j) => ({ ...j, id: j.databaseId }));
     if (withLogs) {
       for (const job of jobs) {
-        if (!LOG_JOBS.test(job.name) || job.conclusion === "skipped") continue;
+        if (!LOG_JOBS.test(job.name) || job.conclusion === "skipped") {
+          continue;
+        }
         let log = "";
         try {
           log = await gh(["run", "view", String(r.databaseId), "--log", "--job", String(job.id)]);
         } catch {
           continue; // log expired or not yet available
         }
-        if (!log.trim()) continue; // GitHub returned no log text for this job
+        if (!log.trim()) {
+          continue;
+        } // GitHub returned no log text for this job
         job.turbo = countTurboCache(log);
         job.playwrightCache = playwrightCacheState(log);
       }
@@ -171,11 +180,13 @@ async function cmdCi(args: string[]): Promise<void> {
 
   const requiredFile = join(repoRoot, ".github", "required-checks.json");
   const required = (
-    JSON.parse(readFileSync(requiredFile, "utf8")).checks as { name: string }[]
+    JSON.parse(readFileSync(requiredFile, "utf8")).checks as Array<{ name: string }>
   ).map((c) => c.name);
   const summary = summariseRuns(runs, required);
   const jsonOut = flag(args, "json-out");
-  if (jsonOut) writeFileSync(jsonOut, JSON.stringify({ summary, runs }, null, 2));
+  if (jsonOut) {
+    writeFileSync(jsonOut, JSON.stringify({ summary, runs }, null, 2));
+  }
   console.log(ciMarkdown(summary, /Install Chromium|Run |Storybook|Vitest|Setup Bun|Build/));
   if (withLogs) {
     console.log("\nTurbo cache hits per job (hit/miss task counts), per run:");
@@ -188,16 +199,19 @@ async function cmdCi(args: string[]): Promise<void> {
   }
 }
 
-function cmdPlaywright(args: string[]): void {
+function cmdPlaywright(args: Array<string>): void {
   const file = args[0];
-  if (!file) throw new Error("usage: playwright <report.json | job-log.txt>");
+  if (!file) {
+    throw new Error("usage: playwright <report.json | job-log.txt>");
+  }
   const text = readFileSync(file, "utf8");
   if (file.endsWith(".json")) {
     const s = parsePlaywrightJson(JSON.parse(text));
     console.log(`Wall time ${s.wallMs === null ? "n/a" : formatSeconds(s.wallMs)}`);
     console.log("| Project | Tests | Summed test time |\n| --- | --- | --- |");
-    for (const p of s.projects)
+    for (const p of s.projects) {
       console.log(`| ${p.project} | ${p.tests} | ${formatSeconds(p.testMs)} |`);
+    }
     return;
   }
   const s = parsePlaywrightLogSummary(text);
@@ -210,11 +224,15 @@ function cmdPlaywright(args: string[]): void {
 
 const [command, ...rest] = process.argv.slice(2);
 try {
-  if (command === "vitest") cmdVitest(rest);
-  else if (command === "run") cmdRun(rest);
-  else if (command === "ci") await cmdCi(rest);
-  else if (command === "playwright") cmdPlaywright(rest);
-  else {
+  if (command === "vitest") {
+    cmdVitest(rest);
+  } else if (command === "run") {
+    cmdRun(rest);
+  } else if (command === "ci") {
+    await cmdCi(rest);
+  } else if (command === "playwright") {
+    cmdPlaywright(rest);
+  } else {
     console.error("usage: bun scripts/test-timings.ts <vitest|run|ci|playwright> ...");
     process.exit(2);
   }

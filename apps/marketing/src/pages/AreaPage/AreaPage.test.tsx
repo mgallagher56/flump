@@ -4,7 +4,8 @@ import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vite-plus/test";
 import { ThemeProvider } from "../../context/ThemeContext";
-import { MONEY_AREAS, type MoneyArea } from "../../utils/featureAreas";
+import { MONEY_AREAS } from "../../utils/featureAreas";
+import type { MoneyArea } from "../../utils/featureAreas";
 import { AreaPage } from "./AreaPage";
 
 const renderArea = (area: MoneyArea) =>
@@ -27,8 +28,11 @@ describe.each(MONEY_AREAS.map((area) => [area.name, area] as const))("AreaPage: 
     // The area's name as a small label, left out where it would only repeat the h1 (the approved
     // Debt and borrowing prototype).
     const label = within(heroBlock).queryByText(area.name, { selector: "p" });
-    if (area.name === area.h1) expect(label).toBeNull();
-    else expect(label).not.toBeNull();
+    if (area.name === area.h1) {
+      expect(label).toBeNull();
+    } else {
+      expect(label).not.toBeNull();
+    }
     expect(screen.getByRole("heading", { level: 1, name: area.h1 })).toBeDefined();
     expect(within(heroBlock).getByText(area.lead)).toBeDefined();
     const ctas = Array.from(heroBlock.querySelectorAll("[data-lit-ctas] a"));
@@ -52,8 +56,12 @@ describe.each(MONEY_AREAS.map((area) => [area.name, area] as const))("AreaPage: 
     expect(headings.indexOf("More detail when you want it")).toBeLessThan(
       headings.indexOf("Part of one picture"),
     );
-    for (const fact of area.facts) expect(screen.getByText(fact)).toBeDefined();
-    for (const item of area.depth) expect(screen.getByText(item)).toBeDefined();
+    for (const fact of area.facts) {
+      expect(screen.getByText(fact)).toBeDefined();
+    }
+    for (const item of area.depth) {
+      expect(screen.getByText(item)).toBeDefined();
+    }
     const strip = screen.getByTestId("area-strip");
     expect(within(strip).getByRole("link", { current: "page" }).getAttribute("href")).toBe(
       area.path,
@@ -150,7 +158,9 @@ describe("AreaPage samples (D6)", () => {
     expect(bands.map((band) => band.getAttribute("data-tone-band"))).toEqual(tones);
     for (const id of ["see-it", "try-it"]) {
       const band = container.querySelector(`#${id}`);
-      if (band) expect(band.getAttribute("data-tone-band")).toBe("canvas");
+      if (band) {
+        expect(band.getAttribute("data-tone-band")).toBe("canvas");
+      }
     }
   });
 

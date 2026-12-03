@@ -1,4 +1,5 @@
-import { addCheckInMonths, type CheckInMonth, compareCheckInMonths } from "./check-in.js";
+import { addCheckInMonths, compareCheckInMonths } from "./check-in.js";
+import type { CheckInMonth } from "./check-in.js";
 
 /**
  * The check-in day (UX Batch E): which day of the month the monthly check-in falls on. Pure and
@@ -11,7 +12,7 @@ import { addCheckInMonths, type CheckInMonth, compareCheckInMonths } from "./che
 export type CheckInDate = string;
 
 /** The days a person can choose, 1 to 31. */
-export const CHECK_IN_DAYS: readonly number[] = Array.from({ length: 31 }, (_, i) => i + 1);
+export const CHECK_IN_DAYS: ReadonlyArray<number> = Array.from({ length: 31 }, (_, i) => i + 1);
 
 const DATE_RE = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
@@ -27,7 +28,9 @@ export function checkInDateForMonth(
   day: number | null | undefined,
 ): CheckInDate {
   const m = MONTH_RE.exec(month);
-  if (!m) throw new Error(`Not a month key: ${month}`);
+  if (!m) {
+    throw new Error(`Not a month key: ${month}`);
+  }
   const daysInMonth = new Date(Date.UTC(Number(m[1]), Number(m[2]), 0)).getUTCDate();
   const d = Math.min(effectiveDay(day), daysInMonth);
   return `${month}-${String(d).padStart(2, "0")}`;
@@ -44,7 +47,9 @@ export interface CheckInScheduleInput {
 
 function monthOf(today: CheckInDate): CheckInMonth {
   const m = DATE_RE.exec(today);
-  if (!m) throw new Error(`Not a date: ${today}`);
+  if (!m) {
+    throw new Error(`Not a date: ${today}`);
+  }
   return `${m[1]}-${m[2]}`;
 }
 
@@ -55,9 +60,15 @@ function monthOf(today: CheckInDate): CheckInMonth {
  */
 export function isCheckInDue({ today, checkInDay, lastRecordedMonth }: CheckInScheduleInput) {
   const thisMonth = monthOf(today);
-  if (lastRecordedMonth === null) return true;
-  if (compareCheckInMonths(lastRecordedMonth, thisMonth) >= 0) return false;
-  if (today >= checkInDateForMonth(thisMonth, checkInDay)) return true;
+  if (lastRecordedMonth === null) {
+    return true;
+  }
+  if (compareCheckInMonths(lastRecordedMonth, thisMonth) >= 0) {
+    return false;
+  }
+  if (today >= checkInDateForMonth(thisMonth, checkInDay)) {
+    return true;
+  }
   return compareCheckInMonths(lastRecordedMonth, addCheckInMonths(thisMonth, -1)) < 0;
 }
 
@@ -74,6 +85,8 @@ export function nextCheckInDate({
   const thisDate = checkInDateForMonth(thisMonth, checkInDay);
   const recorded =
     lastRecordedMonth !== null && compareCheckInMonths(lastRecordedMonth, thisMonth) >= 0;
-  if (!recorded && today < thisDate) return thisDate;
+  if (!recorded && today < thisDate) {
+    return thisDate;
+  }
   return checkInDateForMonth(addCheckInMonths(thisMonth, 1), checkInDay);
 }

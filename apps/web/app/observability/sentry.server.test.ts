@@ -77,7 +77,7 @@ describe("sentry.server", () => {
     const { initSentry } = await load();
     initSentry({ SENTRY_DSN: DSN });
     const opts = vi.mocked(Sentry.init).mock.calls[0]?.[0] as unknown as {
-      integrations: { name: string }[];
+      integrations: Array<{ name: string }>;
     };
     const names = opts.integrations.map((i) => i.name);
     expect([...names].sort()).toEqual(
@@ -186,7 +186,7 @@ describe("message withholding", () => {
     }) as {
       message: string;
       logentry: { message: string };
-      exception: { values: { type: string; value: string }[] };
+      exception: { values: Array<{ type: string; value: string }> };
     };
     expect(out.message).toBe(WITHHELD);
     expect(out.logentry.message).toBe(WITHHELD);

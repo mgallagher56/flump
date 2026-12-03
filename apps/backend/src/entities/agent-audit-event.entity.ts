@@ -29,7 +29,7 @@ export class AgentAuditEvent {
   toolName: string;
 
   @Column({ name: "scopes_used", type: "simple-array", default: "" })
-  scopesUsed: string[];
+  scopesUsed: Array<string>;
 
   @Column({ type: "varchar", length: 16 })
   outcome: AgentAuditOutcome;

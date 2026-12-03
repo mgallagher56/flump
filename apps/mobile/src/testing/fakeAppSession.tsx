@@ -7,7 +7,8 @@ import type { ReactElement } from "react";
 import type { AppLock } from "../auth/deviceLock";
 import type { ReauthResult, Session } from "../auth/session";
 import type { SessionState } from "../auth/sessionMachine";
-import { type AppSession, SessionProvider } from "../auth/SessionProvider";
+import { SessionProvider } from "../auth/SessionProvider";
+import type { AppSession } from "../auth/SessionProvider";
 import type { DeleteOutcome } from "../data/deleteAccount";
 import type { ExportOutcome } from "../data/exportData";
 import type { OfflineCache } from "../data/offlineCache";
@@ -19,7 +20,9 @@ function fakeSession(initial: SessionState = { status: "signedIn" }) {
   const listeners = new Set<(s: SessionState) => void>();
   const set = (next: SessionState) => {
     state = next;
-    for (const listener of listeners) listener(state);
+    for (const listener of listeners) {
+      listener(state);
+    }
   };
   const session = {
     getState: () => state,
@@ -32,7 +35,9 @@ function fakeSession(initial: SessionState = { status: "signedIn" }) {
     reconnect: jest.fn(async () => {}),
     // As the real one: from signedIn only, to the one offline state.
     connectionLost: jest.fn(() => {
-      if (state.status === "signedIn") set({ status: "restoredOffline" });
+      if (state.status === "signedIn") {
+        set({ status: "restoredOffline" });
+      }
     }),
     isRestoredOffline: () => state.status === "restoredOffline",
     signIn: jest.fn(async () => {}),

@@ -3,13 +3,13 @@ import { PortfolioSnapshot } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import { buildDebtSummary } from "./debtSummary";
 
-const snap = (accounts: any[]) => new PortfolioSnapshot(accounts, []);
+const snap = (accounts: Array<any>) => new PortfolioSnapshot(accounts, []);
 
 describe("buildDebtSummary", () => {
   it("returns null for a mortgage-only portfolio", () => {
     expect(
       buildDebtSummary(
-        snap([{ id: "m", name: "Home", type: "Mortgage", balance: -200000, interestRate: 4 }]),
+        snap([{ id: "m", name: "Home", type: "Mortgage", balance: -200_000, interestRate: 4 }]),
       ),
     ).toBeNull();
   });
@@ -43,7 +43,7 @@ describe("buildDebtSummary", () => {
     const snapshot = snap([
       { id: "c", name: "Card", type: "Credit Card", balance: -1000, interestRate: 20 },
       { id: "l", name: "Loan", type: "Loan", balance: -4000, interestRate: 5 },
-      { id: "m", name: "Home", type: "Mortgage", balance: -200000, interestRate: 4 },
+      { id: "m", name: "Home", type: "Mortgage", balance: -200_000, interestRate: 4 },
     ]);
     expect(buildDebtSummary(snapshot)?.totalDebt).toBe(snapshot.getTotalConsumerDebt());
     expect(buildDebtSummary(snapshot)?.totalDebt).toBe(5000);
@@ -75,7 +75,7 @@ describe("buildDebtSummary", () => {
           id: "l",
           name: "Loan",
           type: "Loan",
-          balance: -100000,
+          balance: -100_000,
           interestRate: 30,
           monthlyContribution: 10,
         },

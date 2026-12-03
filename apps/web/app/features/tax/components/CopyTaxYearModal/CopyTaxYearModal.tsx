@@ -6,9 +6,8 @@ import {
   getPreviousTaxYear,
   getTaxYearForRecordDate,
   isRecordActiveInTaxYear,
-  type TaxRecord,
-  type TaxSource,
 } from "@flump/finance-engine";
+import type { TaxRecord, TaxSource } from "@flump/finance-engine";
 import {
   Button,
   CurrencyInput,
@@ -21,7 +20,8 @@ import {
   useTableSort,
 } from "@repo/ui";
 import { ArrowRight, Copy, Filter } from "lucide-react";
-import { type FC, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { FC } from "react";
 import { useFetcher } from "react-router";
 import { PAYE_SALARY_CATEGORY } from "~/features/tax/tax-labels";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
@@ -39,11 +39,11 @@ const SOURCE_TONE = {
 export interface CopyTaxYearModalProps {
   open: boolean;
   onClose: () => void;
-  records: TaxRecord[];
+  records: Array<TaxRecord>;
   initialSourceSection?: TaxSource | "all";
   initialSourceYear?: string;
   initialTargetYear?: string;
-  availableYears: string[];
+  availableYears: Array<string>;
 }
 
 interface RowItemState {
@@ -79,10 +79,17 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
   // Sync initial props when opened
   useEffect(() => {
     if (open) {
-      if (initialTargetYear) setTargetYear(initialTargetYear);
-      if (initialSourceYear) setSourceYear(initialSourceYear);
-      else if (initialTargetYear) setSourceYear(getPreviousTaxYear(initialTargetYear));
-      if (initialSourceSection) setSectionFilter(initialSourceSection);
+      if (initialTargetYear) {
+        setTargetYear(initialTargetYear);
+      }
+      if (initialSourceYear) {
+        setSourceYear(initialSourceYear);
+      } else if (initialTargetYear) {
+        setSourceYear(getPreviousTaxYear(initialTargetYear));
+      }
+      if (initialSourceSection) {
+        setSectionFilter(initialSourceSection);
+      }
     }
   }, [open, initialTargetYear, initialSourceYear, initialSourceSection]);
 
@@ -92,9 +99,15 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
   // is left out too and the person is told to edit it.
   const { candidateRecords, skippedSalaryCount, skippedUnlistedCount } = useMemo(() => {
     const matching = records.filter((r) => {
-      if (!isRecordActiveInTaxYear(r, sourceYear)) return false;
-      if (sectionFilter !== "all" && r.source !== sectionFilter) return false;
-      if (recurringOnly && r.frequency === "one-off") return false;
+      if (!isRecordActiveInTaxYear(r, sourceYear)) {
+        return false;
+      }
+      if (sectionFilter !== "all" && r.source !== sectionFilter) {
+        return false;
+      }
+      if (recurringOnly && r.frequency === "one-off") {
+        return false;
+      }
       return true;
     });
     const notSalary = matching.filter((r) => r.category !== PAYE_SALARY_CATEGORY);
@@ -165,8 +178,8 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
 
   // Submit bulk create
   const handleSubmit = () => {
-    const selectedRecordsToCopy: any[] = [];
-    const capList: { id: string; endDate: string }[] = [];
+    const selectedRecordsToCopy: Array<any> = [];
+    const capList: Array<{ id: string; endDate: string }> = [];
 
     // Source year end date for capping open-ended records: e.g. "2024/25" -> "2025-03-31"
     const sourceEndYear = Number.parseInt(sourceYear.split("/")[0], 10) + 1;
@@ -186,7 +199,9 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
       }
     }
 
-    if (selectedRecordsToCopy.length === 0) return;
+    if (selectedRecordsToCopy.length === 0) {
+      return;
+    }
 
     fetcher.submit(
       {
@@ -210,8 +225,12 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
     const nextNextYr = getNextTaxYear(nextYr);
     const fromRecords = records.map((r) => getTaxYearForRecordDate(r.date));
     const set = new Set([...availableYears, ...fromRecords, prevYr, cur, nextYr, nextNextYr]);
-    if (sourceYear) set.add(sourceYear);
-    if (targetYear) set.add(targetYear);
+    if (sourceYear) {
+      set.add(sourceYear);
+    }
+    if (targetYear) {
+      set.add(targetYear);
+    }
     return Array.from(set).sort();
   }, [availableYears, records, sourceYear, targetYear]);
 
@@ -239,7 +258,9 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
     <Dialog
       open={open}
       onOpenChange={(val) => {
-        if (!val) onClose();
+        if (!val) {
+          onClose();
+        }
       }}
       title="Copy records from another tax year"
       description="Copy regular income and expenses from an earlier tax year. You can change each amount before you save."

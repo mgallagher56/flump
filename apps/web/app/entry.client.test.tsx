@@ -4,7 +4,7 @@ const init = vi.fn(() => true);
 const captureClientError = vi.fn();
 const sentryModuleLoaded = vi.fn();
 const hydrateRoot = vi.fn();
-const routerProps: { onError?: (error: unknown) => void }[] = [];
+const routerProps: Array<{ onError?: (error: unknown) => void }> = [];
 
 vi.mock("./observability/sentry.client", () => {
   sentryModuleLoaded();

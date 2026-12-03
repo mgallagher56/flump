@@ -24,7 +24,9 @@ export const SERVER_CLOCK_FROZEN = Boolean(LIBFAKETIME) && process.env.E2E_FREEZ
  * timers work). Empty when the clock is not frozen.
  */
 export function frozenClockEnv(): Record<string, string> {
-  if (!SERVER_CLOCK_FROZEN || !LIBFAKETIME) return {};
+  if (!SERVER_CLOCK_FROZEN || !LIBFAKETIME) {
+    return {};
+  }
   const at = FROZEN_NOW.replace("T", " ").replace("Z", "");
   return {
     LD_PRELOAD: LIBFAKETIME,

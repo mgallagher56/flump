@@ -19,13 +19,13 @@ export interface ImportCycleOptions {
 
 /** Drops block comments and `//` line comments (a `//` after `:` is kept, so URLs survive). */
 function stripComments(source: string): string {
-  return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+  return source.replaceAll(/\/\*[\s\S]*?\*\//g, "").replaceAll(/(^|[^:])\/\/.*$/gm, "$1");
 }
 
 /** Runtime relative specifiers imported or re-exported by one module. */
-export function runtimeImports(source: string, options: ImportCycleOptions = {}): string[] {
+export function runtimeImports(source: string, options: ImportCycleOptions = {}): Array<string> {
   const code = stripComments(source);
-  const found: string[] = [];
+  const found: Array<string> = [];
   // The clause may not cross a `;` or the start of another import or export statement, so a
   // statement with no `from` (such as `export type Foo = string`) never swallows the next import.
   const fromClause =
@@ -33,16 +33,22 @@ export function runtimeImports(source: string, options: ImportCycleOptions = {})
   for (const m of code.matchAll(fromClause)) {
     const clause = (m[2] ?? "").trim();
     const spec = m[3] ?? "";
-    if (!spec.startsWith(".") || isErased(clause, options)) continue;
+    if (!spec.startsWith(".") || isErased(clause, options)) {
+      continue;
+    }
     found.push(spec);
   }
   for (const m of code.matchAll(/^[ \t]*import\s+["']([^"']+)["']/gm)) {
     const spec = m[1] ?? "";
-    if (spec.startsWith(".")) found.push(spec);
+    if (spec.startsWith(".")) {
+      found.push(spec);
+    }
   }
   for (const m of code.matchAll(/\bimport\(\s*["']([^"']+)["']\s*\)/g)) {
     const spec = m[1] ?? "";
-    if (spec.startsWith(".")) found.push(spec);
+    if (spec.startsWith(".")) {
+      found.push(spec);
+    }
   }
   return found;
 }
@@ -55,7 +61,9 @@ function startsWithTypeKeyword(
   next: ReadonlySet<string>,
   allowEnd: boolean,
 ): boolean {
-  if (!text.startsWith("type")) return false;
+  if (!text.startsWith("type")) {
+    return false;
+  }
   const after = text.charAt(4);
   return after === "" ? allowEnd : next.has(after);
 }
@@ -63,9 +71,15 @@ function startsWithTypeKeyword(
 const AFTER_CLAUSE_TYPE = new Set([...WHITESPACE, "{", "*"]);
 
 function isErased(clause: string, options: ImportCycleOptions): boolean {
-  if (startsWithTypeKeyword(clause, AFTER_CLAUSE_TYPE, true)) return true;
-  if (options.keepTypeSpecifierImports) return false;
-  if (!clause.startsWith("{") || !clause.endsWith("}")) return false;
+  if (startsWithTypeKeyword(clause, AFTER_CLAUSE_TYPE, true)) {
+    return true;
+  }
+  if (options.keepTypeSpecifierImports) {
+    return false;
+  }
+  if (!clause.startsWith("{") || !clause.endsWith("}")) {
+    return false;
+  }
   const names = clause
     .slice(1, -1)
     .split(",")
@@ -84,28 +98,42 @@ function resolveSpecifier(
   const dir = fromFile.includes("/") ? fromFile.slice(0, fromFile.lastIndexOf("/")) : "";
   const parts = dir === "" ? [] : dir.split("/");
   for (const seg of spec.split("/")) {
-    if (seg === "..") parts.pop();
-    else if (seg !== ".") parts.push(seg);
+    if (seg === "..") {
+      parts.pop();
+    } else if (seg !== ".") {
+      parts.push(seg);
+    }
   }
   const base = parts.join("/").replace(/\.(js|ts|tsx|mjs)$/, "");
   for (const candidate of [`${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`]) {
-    if (files.has(candidate)) return candidate;
+    if (files.has(candidate)) {
+      return candidate;
+    }
   }
   return null;
 }
 
 /** A closed import path through one strongly connected component, e.g. [a, b, a]. */
-function cyclePath(component: readonly string[], graph: ReadonlyMap<string, string[]>): string[] {
+function cyclePath(
+  component: ReadonlyArray<string>,
+  graph: ReadonlyMap<string, Array<string>>,
+): Array<string> {
   const members = new Set(component);
   const start = component[0] ?? "";
   const seen = new Set<string>();
-  const walk = (node: string, path: string[]): string[] | null => {
+  const walk = (node: string, path: Array<string>): Array<string> | null => {
     for (const next of graph.get(node) ?? []) {
-      if (next === start) return [...path, start];
-      if (!members.has(next) || seen.has(next)) continue;
+      if (next === start) {
+        return [...path, start];
+      }
+      if (!members.has(next) || seen.has(next)) {
+        continue;
+      }
       seen.add(next);
       const found = walk(next, [...path, next]);
-      if (found) return found;
+      if (found) {
+        return found;
+      }
     }
     return null;
   };
@@ -120,8 +148,8 @@ function cyclePath(component: readonly string[], graph: ReadonlyMap<string, stri
 export function findImportCycles(
   files: ReadonlyMap<string, string>,
   options: ImportCycleOptions = {},
-): string[][] {
-  const graph = new Map<string, string[]>();
+): Array<Array<string>> {
+  const graph = new Map<string, Array<string>>();
   for (const [file, source] of files) {
     const targets = runtimeImports(source, options)
       .map((spec) => resolveSpecifier(file, spec, files))
@@ -133,9 +161,9 @@ export function findImportCycles(
   let index = 0;
   const indexOf = new Map<string, number>();
   const low = new Map<string, number>();
-  const stack: string[] = [];
+  const stack: Array<string> = [];
   const onStack = new Set<string>();
-  const components: string[][] = [];
+  const components: Array<Array<string>> = [];
 
   const visit = (node: string): void => {
     indexOf.set(node, index);
@@ -152,26 +180,34 @@ export function findImportCycles(
       }
     }
     if (low.get(node) === indexOf.get(node)) {
-      const component: string[] = [];
+      const component: Array<string> = [];
       let member: string | undefined;
       do {
         member = stack.pop();
-        if (member === undefined) break;
+        if (member === undefined) {
+          break;
+        }
         onStack.delete(member);
         component.push(member);
       } while (member !== node);
       const selfLoop = component.length === 1 && (graph.get(node) ?? []).includes(node);
-      if (component.length > 1 || selfLoop) components.push(component.sort());
+      if (component.length > 1 || selfLoop) {
+        components.push(component.sort());
+      }
     }
   };
 
-  for (const node of [...graph.keys()].sort()) if (!indexOf.has(node)) visit(node);
+  for (const node of [...graph.keys()].sort()) {
+    if (!indexOf.has(node)) {
+      visit(node);
+    }
+  }
   return components
     .sort((a, b) => (a[0] ?? "").localeCompare(b[0] ?? ""))
     .map((component) => cyclePath(component, graph));
 }
 
 /** The failure line for one cycle: the path and the fix. */
-export function importCycleMessage(path: readonly string[]): string {
+export function importCycleMessage(path: ReadonlyArray<string>): string {
   return `runtime import cycle: ${path.join(" -> ")}. Fix: move the shared piece to a module both can import`;
 }

@@ -1,6 +1,7 @@
 import { Button, Heading, Icon, Text } from "@repo/ui";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { type FC, type ReactNode, useEffect } from "react";
+import { useEffect } from "react";
+import type { FC, ReactNode } from "react";
 import { stepFrameRecipe } from "./StepFrame.styles";
 
 export interface StepFrameProps {

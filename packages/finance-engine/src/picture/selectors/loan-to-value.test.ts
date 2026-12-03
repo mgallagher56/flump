@@ -1,28 +1,34 @@
 import { describe, expect, it } from "vite-plus/test";
-import { PortfolioSnapshot, type RawAccount } from "../../portfolio.js";
+import { PortfolioSnapshot } from "../../portfolio.js";
+import type { RawAccount } from "../../portfolio.js";
 import { isBuyToLetAccount, isBuyToLetAccountName, selectLoanToValue } from "./loan-to-value.js";
 
-const mortgage: RawAccount = { id: "m", name: "Mortgage", type: "Mortgage", balance: 186000 };
+const mortgage: RawAccount = { id: "m", name: "Mortgage", type: "Mortgage", balance: 186_000 };
 const home: RawAccount = {
   id: "h",
   name: "Home (your estimate)",
   type: "Property",
-  balance: 310000,
+  balance: 310_000,
 };
-const btlFlat: RawAccount = { id: "b", name: "Buy-to-let flat", type: "Property", balance: 235000 };
+const btlFlat: RawAccount = {
+  id: "b",
+  name: "Buy-to-let flat",
+  type: "Property",
+  balance: 235_000,
+};
 const btlLoan: RawAccount = {
   id: "bm",
   name: "BTL interest-only mortgage",
   type: "Mortgage",
-  balance: 150000,
+  balance: 150_000,
 };
-const snap = (...accounts: RawAccount[]) => new PortfolioSnapshot(accounts);
+const snap = (...accounts: Array<RawAccount>) => new PortfolioSnapshot(accounts);
 
 describe("selectLoanToValue (residential only)", () => {
   it("is 186,000 / 310,000 = 60% from the home Property account", () => {
     expect(selectLoanToValue(snap(mortgage, home))).toEqual({
       status: "known",
-      value: { percent: 60, homeValue: 310000, mortgageBalance: 186000 },
+      value: { percent: 60, homeValue: 310_000, mortgageBalance: 186_000 },
       provenance: "derived",
     });
   });
@@ -31,8 +37,8 @@ describe("selectLoanToValue (residential only)", () => {
     const fig = selectLoanToValue(snap(mortgage, home, btlFlat, btlLoan));
     expect(fig.status === "known" && fig.value).toEqual({
       percent: 60,
-      homeValue: 310000,
-      mortgageBalance: 186000,
+      homeValue: 310_000,
+      mortgageBalance: 186_000,
     });
   });
 
@@ -40,7 +46,7 @@ describe("selectLoanToValue (residential only)", () => {
     // Homeowner: 186,000 / 310,000 = 0.6, so 60%. Adding a "Rental flat" worth 200,000 whose name
     // does not say buy to let used to give 186,000 / 510,000 = 36.47%. Two non-buy-to-let
     // properties means the home cannot be told apart, so the figure is left out.
-    const rental: RawAccount = { id: "r", name: "Rental flat", type: "Property", balance: 200000 };
+    const rental: RawAccount = { id: "r", name: "Rental flat", type: "Property", balance: 200_000 };
     expect(selectLoanToValue(snap(mortgage, home))).toMatchObject({ value: { percent: 60 } });
     expect(selectLoanToValue(snap(mortgage, home, rental))).toEqual({
       status: "unknown",
@@ -54,15 +60,15 @@ describe("selectLoanToValue (residential only)", () => {
       id: "m2",
       name: "Second charge",
       type: "Mortgage",
-      balance: 31000,
+      balance: 31_000,
     };
     const all = selectLoanToValue(snap(mortgage, second, home));
-    expect(all.status === "known" && all.value.mortgageBalance).toBe(217000);
+    expect(all.status === "known" && all.value.mortgageBalance).toBe(217_000);
     const one = selectLoanToValue(snap(mortgage, second, home), { mortgageAccountId: "m2" });
     expect(one.status === "known" && one.value).toEqual({
       percent: 10,
-      homeValue: 310000,
-      mortgageBalance: 31000,
+      homeValue: 310_000,
+      mortgageBalance: 31_000,
     });
   });
 
@@ -80,7 +86,7 @@ describe("selectLoanToValue (residential only)", () => {
       id: "s",
       name: "Oak Street",
       type: "Mortgage",
-      balance: 90000,
+      balance: 90_000,
       accountSubtype: "btl_mortgage",
     };
     // "Btl Bank home loan" is residential by subtype: counted, so (186,000 + 31,000) / 310,000 = 70%.
@@ -88,20 +94,20 @@ describe("selectLoanToValue (residential only)", () => {
       id: "r",
       name: "Btl Bank home loan",
       type: "Mortgage",
-      balance: 31000,
+      balance: 31_000,
       accountSubtype: "residential_mortgage",
     };
     const fig = selectLoanToValue(snap(mortgage, home, subtypeBtl, subtypeHome));
     expect(fig.status === "known" && fig.value).toEqual({
       percent: 70,
-      homeValue: 310000,
-      mortgageBalance: 217000,
+      homeValue: 310_000,
+      mortgageBalance: 217_000,
     });
   });
 
   it("rounds to one decimal place", () => {
     const fig = selectLoanToValue(
-      snap({ ...mortgage, balance: 100000 }, { ...home, balance: 300000 }),
+      snap({ ...mortgage, balance: 100_000 }, { ...home, balance: 300_000 }),
     );
     expect(fig.status === "known" && fig.value.percent).toBe(33.3);
   });
@@ -158,14 +164,14 @@ describe("selectLoanToValue with saved property kinds (system audit slice 4, L71
     name: "Flat 2",
     type: "Property",
     accountSubtype: "rental",
-    balance: 200000,
+    balance: 200_000,
   };
 
   it("counts only the home: 186,000 / 310,000 = 60.0%, the rental's 200,000 left out", () => {
     // Before slice 4 "Flat 2" read as a second home: unknown, or 186,000 / 510,000 = 36.5%.
     expect(selectLoanToValue(snap(mortgage, savedHome, savedRental))).toEqual({
       status: "known",
-      value: { percent: 60, homeValue: 310000, mortgageBalance: 186000 },
+      value: { percent: 60, homeValue: 310_000, mortgageBalance: 186_000 },
       provenance: "derived",
     });
   });
@@ -186,11 +192,11 @@ describe("selectLoanToValue with saved property kinds (system audit slice 4, L71
       name: "Buy to let cottage",
       type: "Property",
       accountSubtype: "home",
-      balance: 250000,
+      balance: 250_000,
     };
     expect(selectLoanToValue(snap(mortgage, named))).toMatchObject({
       status: "known",
-      value: { percent: 74.4, homeValue: 250000 },
+      value: { percent: 74.4, homeValue: 250_000 },
     });
   });
 
@@ -202,7 +208,7 @@ describe("selectLoanToValue with saved property kinds (system audit slice 4, L71
       name: "Cottage",
       type: "Property",
       accountSubtype: "home",
-      balance: 400000,
+      balance: 400_000,
     };
     const linked: RawAccount = { ...mortgage, linkedAccountId: "h2" };
     expect(selectLoanToValue(snap(linked, savedHome, second))).toMatchObject({
@@ -210,7 +216,7 @@ describe("selectLoanToValue with saved property kinds (system audit slice 4, L71
     });
     expect(selectLoanToValue(snap(linked, savedHome, second), { mortgageAccountId: "m" })).toEqual({
       status: "known",
-      value: { percent: 46.5, homeValue: 400000, mortgageBalance: 186000 },
+      value: { percent: 46.5, homeValue: 400_000, mortgageBalance: 186_000 },
       provenance: "derived",
     });
   });

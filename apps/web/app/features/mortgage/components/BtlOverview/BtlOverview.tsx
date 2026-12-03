@@ -29,7 +29,7 @@ const yieldFormat = new Intl.NumberFormat("en-GB", {
 
 export interface BtlOverviewProps {
   /** The rental Property accounts saved on Accounts (system audit slice 4). */
-  properties: readonly BtlOverviewProperty[];
+  properties: ReadonlyArray<BtlOverviewProperty>;
   /** Opens Accounts, where each rental property is kept. */
   onManage: () => void;
 }

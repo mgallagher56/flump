@@ -131,7 +131,7 @@ describe("apiFetch", () => {
           }),
       );
       const result = apiFetch("/x", { schema: anyJson }).catch((e) => e);
-      await vi.advanceTimersByTimeAsync(14999);
+      await vi.advanceTimersByTimeAsync(14_999);
       expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(false);
       await vi.advanceTimersByTimeAsync(2);
       const err = (await result) as BackendError;
@@ -214,7 +214,7 @@ describe("apiFetch", () => {
         new Response("[1]", { status: 200, headers: { "X-Next-Cursor": "c2" } }),
       )
       .mockResolvedValueOnce(respond(200, "[2]"));
-    const numbers: ContractSchema<number[]> = {
+    const numbers: ContractSchema<Array<number>> = {
       safeParse: (u: unknown) =>
         Array.isArray(u) && u.every((n) => typeof n === "number")
           ? { success: true, data: u }

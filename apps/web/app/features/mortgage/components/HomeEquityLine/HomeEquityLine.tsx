@@ -29,7 +29,9 @@ export const equityShareSubline = (
 ): string | null => {
   const home = shareOf(homeSharePercent);
   const mortgage = hasMortgage ? shareOf(mortgageSharePercent) : home;
-  if (home === mortgage) return home < 100 ? `At your ${formatShare(home)}% share` : null;
+  if (home === mortgage) {
+    return home < 100 ? `At your ${formatShare(home)}% share` : null;
+  }
   return "At your share of the home and of the mortgage";
 };
 
@@ -52,7 +54,9 @@ export const HomeEquityLine: FC<HomeEquityLineProps> = ({
     mortgageBalance,
     mortgageSharePercent,
   });
-  if (!equity) return null;
+  if (!equity) {
+    return null;
+  }
   const classes = homeEquityLineRecipe();
   const hasMortgage = typeof mortgageBalance === "number" && mortgageBalance !== 0;
   const subline = equityShareSubline(homeSharePercent, mortgageSharePercent, hasMortgage);

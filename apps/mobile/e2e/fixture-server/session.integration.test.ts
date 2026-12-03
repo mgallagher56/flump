@@ -8,14 +8,17 @@
  * the account check and the server sign-out are the code the phone runs.
  */
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { type BrowserResult, createSession, type Session } from "../../src/auth/session";
+import { createSession } from "../../src/auth/session";
+import type { BrowserResult, Session } from "../../src/auth/session";
 import { runSignInCheck } from "../../src/auth/signInCheck";
-import { createTokenStore, type SecureStoreLike } from "../../src/auth/tokenStore";
+import { createTokenStore } from "../../src/auth/tokenStore";
+import type { SecureStoreLike } from "../../src/auth/tokenStore";
 import { checkAccountWithToken, createAccountCheck } from "../../src/data/account";
 import { createAppApiClient } from "../../src/data/apiClient";
 import { createServerSignOut } from "../../src/data/serverSignOut";
 import { createWorkosClient } from "../../src/data/workos";
-import { type FixtureServer, startFixtureServer } from "./server";
+import { startFixtureServer } from "./server";
+import type { FixtureServer } from "./server";
 import { newSigningKey } from "./tokens";
 
 /** One key for the file: a fresh RSA key per test cost seconds of CI time. */
@@ -45,7 +48,7 @@ function memorySecureStore() {
 }
 
 /** The browser sheet: follows one redirect and stops at the app's address, as the real sheet does. */
-const visited: string[] = [];
+const visited: Array<string> = [];
 async function browser(url: string, redirectUri: string): Promise<BrowserResult> {
   visited.push(url.split("?")[0] ?? "");
   const res = await fetch(url, { redirect: "manual" });
@@ -252,22 +255,28 @@ describe("the dev sign-in check against the WorkOS stand-in", () => {
 describe("no token value leaks (storage design condition)", () => {
   it("across sign-in, refresh, a rejected refresh and sign-out, no token reaches the console, a thrown message or the state", async () => {
     const seen = new Set<string>();
-    const output: string[] = [];
+    const output: Array<string> = [];
     const methods = ["log", "info", "warn", "error", "debug"] as const;
     const spies = methods.map((m) =>
-      jest.spyOn(console, m).mockImplementation((...args: unknown[]) => {
+      jest.spyOn(console, m).mockImplementation((...args: Array<unknown>) => {
         output.push(
           args.map((a) => (a instanceof Error ? `${a.message} ${a.stack}` : String(a))).join(" "),
         );
       }),
     );
-    const errors: string[] = [];
+    const errors: Array<string> = [];
     try {
       const phone = app();
       const note = () => {
-        for (const v of phone.secure.items.values()) if (v) seen.add(v);
+        for (const v of phone.secure.items.values()) {
+          if (v) {
+            seen.add(v);
+          }
+        }
         const access = phone.session.getAccessToken();
-        if (access) seen.add(access);
+        if (access) {
+          seen.add(access);
+        }
         output.push(JSON.stringify(phone.session.getState()));
       };
       await phone.session.restore();
@@ -298,10 +307,14 @@ describe("no token value leaks (storage design condition)", () => {
         );
       }
     } finally {
-      for (const spy of spies) spy.mockRestore();
+      for (const spy of spies) {
+        spy.mockRestore();
+      }
     }
     expect(seen.size).toBeGreaterThanOrEqual(4);
     const everything = [...output, ...errors].join("\n");
-    for (const token of seen) expect(everything).not.toContain(token);
+    for (const token of seen) {
+      expect(everything).not.toContain(token);
+    }
   });
 });

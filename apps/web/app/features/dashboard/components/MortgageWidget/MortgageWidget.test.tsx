@@ -14,7 +14,7 @@ const renderWidget = (mortgageBalance: number, hasMortgageAccount = true) =>
 
 describe("MortgageWidget", () => {
   it("shows the saved balance as a positive amount with one link", () => {
-    renderWidget(-186000);
+    renderWidget(-186_000);
     expect(screen.getByText("£186,000")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Open mortgage/ })).toBeTruthy();
   });

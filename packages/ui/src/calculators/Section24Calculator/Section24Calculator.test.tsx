@@ -238,7 +238,7 @@ describe("Section24Calculator", () => {
     fireEvent.click(screen.getByRole("button", { name: "Continue to sign up" }));
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
-        annualIncome: 45000,
+        annualIncome: 45_000,
         inferredModules: ["tax", "mortgage", "forecast"],
       }),
     );

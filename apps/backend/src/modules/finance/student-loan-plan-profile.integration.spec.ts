@@ -1,5 +1,6 @@
 import "reflect-metadata";
-import { DataSource, type DataSourceOptions } from "typeorm";
+import { DataSource } from "typeorm";
+import type { DataSourceOptions } from "typeorm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { AccountDetail } from "../../entities/account-detail.entity";
@@ -7,7 +8,8 @@ import { Account } from "../../entities/account.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { discoverMigrations, type MigrationClass } from "../../testing/discoverMigrations";
+import { discoverMigrations } from "../../testing/discoverMigrations";
+import type { MigrationClass } from "../../testing/discoverMigrations";
 import { at } from "../../testing/must";
 import { AccountIntakeService } from "./account-intake.service";
 
@@ -25,7 +27,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "student loan plan goes to the profile (real Postgres)",
   () => {
     let ds: DataSource;
-    let migrations: MigrationClass[] = [];
+    let migrations: Array<MigrationClass> = [];
 
     beforeAll(async () => {
       migrations = await discoverMigrations();
@@ -46,7 +48,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     afterEach(async () => {
-      if (ds?.isInitialized) await ds.destroy();
+      if (ds?.isInitialized) {
+        await ds.destroy();
+      }
     });
 
     const intake = () =>
@@ -69,7 +73,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         ),
         0,
       ).student_loan_plans;
-    const loan = { name: "Student loan", type: "Student Loan", balance: 40000, currency: "GBP" };
+    const loan = { name: "Student loan", type: "Student Loan", balance: 40_000, currency: "GBP" };
 
     it("a new Plan 2 loan account writes Plan 2 to a profile that never answered", async () => {
       await insertProfile(null);
@@ -106,7 +110,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         studentLoanPlan: "PLAN_2",
       } as never);
       await ds.query("UPDATE user_profiles SET student_loan_plans = '' WHERE user_id = $1", [USER]);
-      await intake().updateAccount(USER, created.id, { balance: 39000 } as never);
+      await intake().updateAccount(USER, created.id, { balance: 39_000 } as never);
       await intake().updateAccount(USER, created.id, { name: "Plan 2 loan" } as never);
       expect(await storedPlans()).toBe("");
     });

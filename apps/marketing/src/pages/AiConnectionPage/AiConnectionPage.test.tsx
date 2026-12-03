@@ -19,15 +19,21 @@ const renderPage = (path = "/features/ai-connection") =>
   );
 
 /** Tool names registered by `packages/mcp`, read from its source (the single source of truth). */
-const registeredToolNames = (): string[] => {
+const registeredToolNames = (): Array<string> => {
   const toolsDir = resolve(__dirname, "../../../../../packages/mcp/src/tools");
-  const names: string[] = [];
+  const names: Array<string> = [];
   for (const group of ["read", "simulate", "write"]) {
     for (const file of readdirSync(join(toolsDir, group))) {
-      if (!file.endsWith(".ts") || file.endsWith(".test.ts")) continue;
+      if (!file.endsWith(".ts") || file.endsWith(".test.ts")) {
+        continue;
+      }
       const source = readFileSync(join(toolsDir, group, file), "utf8");
-      if (!source.includes("defineFlumpTool")) continue;
-      for (const m of source.matchAll(/^\s{2}name: "([a-z_]+)",$/gm)) names.push(m[1] as string);
+      if (!source.includes("defineFlumpTool")) {
+        continue;
+      }
+      for (const m of source.matchAll(/^\s{2}name: "([a-z_]+)",$/gm)) {
+        names.push(m[1] as string);
+      }
     }
   }
   return names.sort();
@@ -67,7 +73,9 @@ describe("Marketing AI connection page (E42 S2b)", () => {
       screen.getByText("Tax and debt figures are calculated by Flump, not by the AI model."),
     ).toBeDefined();
     expect(screen.getByText(AI_STAGING_SENTENCE)).toBeDefined();
-    for (const q of EXAMPLE_QUESTIONS) expect(screen.getByText(q)).toBeDefined();
+    for (const q of EXAMPLE_QUESTIONS) {
+      expect(screen.getByText(q)).toBeDefined();
+    }
     expect(EXAMPLE_QUESTIONS).toHaveLength(3);
     // Question cards with a small orb each (the approved prototype), and no icon tile.
     expect(screen.getByRole("main").querySelectorAll("li [data-tile-tone]")).toHaveLength(0);
@@ -145,7 +153,9 @@ describe("Marketing AI connection page (E42 S2b)", () => {
 
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Show technical details" }));
-    for (const tool of MCP_TOOLS) expect(screen.getByTestId(`mcp-tool-${tool.name}`)).toBeDefined();
+    for (const tool of MCP_TOOLS) {
+      expect(screen.getByTestId(`mcp-tool-${tool.name}`)).toBeDefined();
+    }
     const readOrCalculate = MCP_TOOLS.filter((t) => t.kind !== "stage").length;
     const staging = MCP_TOOLS.filter((t) => t.kind === "stage").length;
     expect(screen.getByText(`${readOrCalculate} tools that read or calculate`)).toBeDefined();
@@ -172,7 +182,9 @@ describe("Marketing AI connection page (E42 S2b)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show technical details" }));
     const main = container.querySelector("main") as HTMLElement;
     for (const el of Array.from(main.querySelectorAll("*"))) {
-      if (el.className && /mono/.test(String(el.className))) expect(el.tagName).toBe("CODE");
+      if (el.className && /mono/.test(String(el.className))) {
+        expect(el.tagName).toBe("CODE");
+      }
     }
     expect(main.innerHTML).not.toMatch(/uppercase/);
   });

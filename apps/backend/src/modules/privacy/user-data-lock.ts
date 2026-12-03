@@ -113,7 +113,7 @@ export async function lockUserData(
 export const USER_DATA_LOCK_WAIT_MS = 30_000;
 
 /** How far the statement limit sits above the lock wait while the lock is taken. */
-const LOCK_STATEMENT_HEADROOM_MS = 5_000;
+const LOCK_STATEMENT_HEADROOM_MS = 5000;
 
 /** The shared lock: many writes of one user hold it at once; it waits only for an erasure or reset. */
 export async function lockUserDataShared(manager: EntityManager, userId: string): Promise<void> {

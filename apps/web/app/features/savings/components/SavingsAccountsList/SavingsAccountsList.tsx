@@ -9,7 +9,8 @@ import {
   VisuallyHidden,
 } from "@repo/ui";
 import { Pencil, PiggyBank } from "lucide-react";
-import { type FC, useState } from "react";
+import { useState } from "react";
+import type { FC } from "react";
 import { Link, useFetcher } from "react-router";
 import type { Account } from "~/containers/accounts/types";
 import { ConfirmDialog } from "~/features/feedback/components/ConfirmDialog";
@@ -31,12 +32,12 @@ import {
 
 export interface SavingsAccountsListProps {
   /** Rows to show, with each balance at the user's share. */
-  accounts: Account[];
+  accounts: Array<Account>;
   /**
    * The same accounts as saved, with the whole balance. The edit form starts from these, so a
    * joint account's share is never saved back as its whole balance (SD-1, JO-1).
    */
-  savedAccounts?: Account[];
+  savedAccounts?: Array<Account>;
   partnerMode?: boolean;
 }
 
@@ -72,7 +73,7 @@ export const SavingsAccountsList: FC<SavingsAccountsListProps> = ({
 
   // A list, not a table: at 320 to 375 the name wraps onto more lines while the balance and Edit
   // stay right-aligned on the row, so nothing clips or scrolls sideways.
-  const renderRows = (rows: Account[]) => (
+  const renderRows = (rows: Array<Account>) => (
     <ul aria-label="Savings and investment accounts" className={rowList()}>
       {rows.map((acc) => (
         <li className={row()} data-list-row="" key={acc.id}>
@@ -150,7 +151,9 @@ export const SavingsAccountsList: FC<SavingsAccountsListProps> = ({
         confirmLabel="Delete account"
         tone="danger"
         onConfirm={() => {
-          if (!confirmDeleteId) return;
+          if (!confirmDeleteId) {
+            return;
+          }
           deleteOutcome.begin();
           fetcher.submit(
             { intent: "deleteAccount", accountId: confirmDeleteId },

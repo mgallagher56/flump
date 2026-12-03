@@ -8,17 +8,13 @@ import { backendFetch, backendFetchAll } from "~/services/backend-client.server"
 import { BackendError } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
-import {
-  type ExistingAccount,
-  type ImportBatch,
-  type ImportPreview,
-  initialAccountMap,
-} from "./importModel";
+import { initialAccountMap } from "./importModel";
+import type { ExistingAccount, ImportBatch, ImportPreview } from "./importModel";
 
 export interface ImportReviewData {
   batch: ImportBatch;
   initialPreview: ImportPreview | null;
-  existingAccounts: ExistingAccount[];
+  existingAccounts: Array<ExistingAccount>;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -30,8 +26,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function loadImportReview(args: LoaderFunctionArgs): Promise<ImportReviewData> {
   const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
   const id = args.params.id ?? "";
-  if (!UUID.test(id)) throwRouteError(new BackendError("not-found", "/imports/:id"));
-  if (!accessToken) throwRouteError(new BackendError("unauthorised", "/imports/:id"));
+  if (!UUID.test(id)) {
+    throwRouteError(new BackendError("not-found", "/imports/:id"));
+  }
+  if (!accessToken) {
+    throwRouteError(new BackendError("unauthorised", "/imports/:id"));
+  }
   const signal = args.request.signal;
   const safeId = encodeURIComponent(id);
 
@@ -41,7 +41,9 @@ export async function loadImportReview(args: LoaderFunctionArgs): Promise<Import
       backendFetchAll("/accounts", { accessToken, signal, schema: AccountListResponse }),
     ]);
     const existingAccounts = accounts.map((a) => ({ id: a.id, name: a.name, type: a.type }));
-    if (batch.status !== "staged") return { batch, initialPreview: null, existingAccounts };
+    if (batch.status !== "staged") {
+      return { batch, initialPreview: null, existingAccounts };
+    }
 
     const preview = (accountMap: Record<string, string | null>) =>
       backendFetch(`/imports/${safeId}/preview`, {
@@ -55,7 +57,9 @@ export async function loadImportReview(args: LoaderFunctionArgs): Promise<Import
     try {
       initialPreview = await preview({});
       const map = initialAccountMap(initialPreview.accounts);
-      if (Object.values(map).some((v) => v !== null)) initialPreview = await preview(map);
+      if (Object.values(map).some((v) => v !== null)) {
+        initialPreview = await preview(map);
+      }
     } catch (error) {
       // 409: the batch expired or was committed since it was read. Show its current state.
       if (error instanceof BackendError && error.status === 409) {

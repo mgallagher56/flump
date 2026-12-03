@@ -1,4 +1,5 @@
-import { Card, type CardElement, type CardVariants } from "@repo/ui";
+import { Card } from "@repo/ui";
+import type { CardElement, CardVariants } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import type { FC, HTMLAttributes } from "react";
 import { softCard } from "./SoftCard.styles";

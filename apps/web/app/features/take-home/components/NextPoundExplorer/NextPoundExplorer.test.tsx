@@ -1,11 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vite-plus/test";
-import {
-  NextPoundExplorer,
-  type NextPoundSaved,
-  nextPoundSavedValues,
-  useNextPoundScenario,
-} from "./NextPoundExplorer";
+import { NextPoundExplorer, nextPoundSavedValues, useNextPoundScenario } from "./NextPoundExplorer";
+import type { NextPoundSaved } from "./NextPoundExplorer";
 
 const saved: NextPoundSaved = {
   salary: 45_000,

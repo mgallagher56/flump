@@ -20,7 +20,7 @@ const rows = Array.from({ length: 12 }, (_, i) => ({
   month: i + 1,
   capital: 450 + i * 3,
   interest: 85 - i,
-  remaining: 14200 - (i + 1) * 450,
+  remaining: 14_200 - (i + 1) * 450,
 }));
 
 const Ledger = () => (

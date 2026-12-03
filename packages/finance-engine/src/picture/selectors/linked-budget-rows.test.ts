@@ -43,9 +43,11 @@ const takeHome = (monthly: number) =>
 const noTakeHome = figureUnknown<TakeHome>(["annualSalary"], "not-set");
 const emptyProfile = financialPictureInputFromRows({}).profile;
 
-const totalsOf = (rows: BudgetEntryItem[]) => {
+const totalsOf = (rows: Array<BudgetEntryItem>) => {
   const totals = selectBudgetTotals(rows);
-  if (!isFigureKnown(totals)) throw new Error("expected known");
+  if (!isFigureKnown(totals)) {
+    throw new Error("expected known");
+  }
   return totals.value;
 };
 
@@ -407,7 +409,9 @@ describe("withLinkedBudgetRows: a saved £0 is a real £0 (item 3)", () => {
         ],
       }),
     );
-    if (!isFigureKnown(picture.monthsOfCover)) throw new Error("expected known");
+    if (!isFigureKnown(picture.monthsOfCover)) {
+      throw new Error("expected known");
+    }
     expect(picture.monthsOfCover.value.months).toBe(3);
   });
 });
@@ -492,7 +496,7 @@ describe("selectHousingPayment: the estimate is the person's share", () => {
         id: "a",
         name: "Mortgage",
         type: "Mortgage",
-        balance: 100000,
+        balance: 100_000,
         interestRate: 6,
         termMonths: 12,
         ownership: "joint",
@@ -688,7 +692,7 @@ describe("withLinkedBudgetRows: the housing line with a buy-to-let mortgage (sys
         name: "Home mortgage",
         type: "Mortgage",
         accountSubtype: "residential_mortgage",
-        balance: 186000,
+        balance: 186_000,
         interestRate: 4.5,
         termMonths: 300,
       },
@@ -697,7 +701,7 @@ describe("withLinkedBudgetRows: the housing line with a buy-to-let mortgage (sys
         name: "Buy-to-let mortgage",
         type: "Mortgage",
         accountSubtype: "btl_mortgage",
-        balance: 150000,
+        balance: 150_000,
         interestRate: 5,
         termMonths: null,
       },

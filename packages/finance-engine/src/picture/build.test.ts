@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "../ai-context-pack.js";
 import { DEFAULT_NET_WORTH_BASIS } from "../net-worth-basis.js";
-import { PortfolioSnapshot, type RawAccount } from "../portfolio.js";
+import { PortfolioSnapshot } from "../portfolio.js";
+import type { RawAccount } from "../portfolio.js";
 import type { TaxRecord } from "../tax-calculator.js";
 import type { UkTaxYear } from "../types.js";
 import {
@@ -18,7 +19,7 @@ import type { TakeHome } from "./selectors/take-home.js";
 const UNSUPPORTED_YEAR = "2019/20" as UkTaxYear;
 
 const salaried: ProfileFacts = {
-  annualSalary: 40000,
+  annualSalary: 40_000,
   employmentType: "employed",
   taxRegion: "ENGLAND",
   studentLoanPlans: [],
@@ -34,7 +35,7 @@ const saver = (monthlyContribution: number): RawAccount => ({
   id: "saver",
   name: "Easy access saver",
   type: "Saving",
-  balance: 10000,
+  balance: 10_000,
   monthlyContribution,
 });
 
@@ -97,7 +98,7 @@ describe("linkedBudgetRowsFor", () => {
     // budget, the linked take-home line is added at £2,500.
     const passed = figureKnown<TakeHome>({
       monthly: 2500,
-      annual: 30000,
+      annual: 30_000,
       incomeTax: 0,
       nationalInsurance: 0,
       studentLoan: 0,
@@ -186,7 +187,7 @@ describe("financialPictureInputFromRows", () => {
   });
 
   it("copies the account details and tax records it is given", () => {
-    const accountDetails = [{ accountId: "saver", year: 2026, month: 10, value: 10000 }];
+    const accountDetails = [{ accountId: "saver", year: 2026, month: 10, value: 10_000 }];
     const taxRecords = [{ id: "t1" } as TaxRecord];
     const mapped = financialPictureInputFromRows({ accountDetails, taxRecords });
     expect(mapped.details).toEqual(accountDetails);

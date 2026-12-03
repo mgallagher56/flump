@@ -6,15 +6,16 @@
  * this month's history row, as the backend's stored-balance rule does.
  */
 import { randomUUID } from "node:crypto";
-import {
-  type AccountDto,
-  type AccountWithDetailsDto,
-  type CreateAccountRequest,
-  type CreateMortgageWithPropertyRequest,
-  etagFor,
-  type UpdateAccountRequest,
+import { etagFor } from "@flump/api-contract";
+import type {
+  AccountDto,
+  AccountWithDetailsDto,
+  CreateAccountRequest,
+  CreateMortgageWithPropertyRequest,
+  UpdateAccountRequest,
 } from "@flump/api-contract";
-import { type CheckInStore, isLiabilityType, londonMonth } from "./fixtures";
+import { isLiabilityType, londonMonth } from "./fixtures";
+import type { CheckInStore } from "./fixtures";
 
 export type AccountWriteError =
   | { status: 404; code: "not_found"; message: string }
@@ -48,8 +49,9 @@ function writeMonth(
     source: "manual" as const,
     updatedAt: iso,
   };
-  if (existing) Object.assign(existing, row);
-  else {
+  if (existing) {
+    Object.assign(existing, row);
+  } else {
     store.details.push({
       id: store.nextDetailId++,
       accountId: account.id,
@@ -141,7 +143,9 @@ export function updateAccount(
   now: Date,
 ): AccountDto | AccountWriteError {
   const account = store.accounts.find((a) => a.id === id.toLowerCase());
-  if (!account) return { status: 404, code: "not_found", message: "Account not found" };
+  if (!account) {
+    return { status: 404, code: "not_found", message: "Account not found" };
+  }
   if (ifMatch !== undefined && ifMatch !== etagFor(account.updatedAt)) {
     return {
       status: 412,
@@ -152,23 +156,30 @@ export function updateAccount(
   const { balance, ...rest } = body;
   const wasOwed = isLiabilityType(account.type);
   Object.assign(account, rest, { updatedAt: now.toISOString() });
-  if (body.ownership === "sole") account.sharePercent = null;
+  if (body.ownership === "sole") {
+    account.sharePercent = null;
+  }
   // A type change re-signs the stored balance: a debt that becomes something owned turns
   // positive (the "rises by twice its balance" note), and anything that becomes a debt negative.
-  if (balance !== undefined) account.balance = stored(account.type, balance);
-  else if (body.type !== undefined) {
+  if (balance !== undefined) {
+    account.balance = stored(account.type, balance);
+  } else if (body.type !== undefined) {
     account.balance =
       wasOwed && !isLiabilityType(account.type)
         ? Math.abs(account.balance)
         : stored(account.type, account.balance);
   }
-  if (balance !== undefined) writeMonth(store, userId, account, now);
+  if (balance !== undefined) {
+    writeMonth(store, userId, account, now);
+  }
   return dto(account);
 }
 
 export function deleteAccount(store: CheckInStore, id: string): boolean {
   const index = store.accounts.findIndex((a) => a.id === id.toLowerCase());
-  if (index < 0) return false;
+  if (index < 0) {
+    return false;
+  }
   const [gone] = store.accounts.splice(index, 1);
   store.details = store.details.filter((d) => d.accountId !== gone?.id);
   return true;

@@ -18,7 +18,9 @@ function contrast(a: string, b: string): number {
 }
 function resolve(value: string): string {
   const m = value.match(/^\{colors\.(\w+)\.(\w+)\}$/);
-  if (!m) return value;
+  if (!m) {
+    return value;
+  }
   const scale = (colors as Record<string, Record<string, { value: string }>>)[m[1]];
   return scale[m[2]].value;
 }

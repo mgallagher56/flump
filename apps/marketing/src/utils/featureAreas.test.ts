@@ -18,7 +18,9 @@ describe("featureAreas (E42 S1)", () => {
       "Savings and pension",
       "Debt and borrowing",
     ]);
-    for (const area of MONEY_AREAS) expect(area.name).toBe(appLabels[area.appLabelKey]);
+    for (const area of MONEY_AREAS) {
+      expect(area.name).toBe(appLabels[area.appLabelKey]);
+    }
   });
 
   it("puts every feature at /features/<key>, unique, with the AI connection last", () => {
@@ -46,7 +48,9 @@ describe("featureAreas (E42 S1)", () => {
   it("gives every page three facts and every money area some depth, with no sentence over 25 words", () => {
     for (const feature of FEATURES) {
       expect(feature.facts).toHaveLength(3);
-      if (feature.key !== "ai-connection") expect(feature.depth.length).toBeGreaterThanOrEqual(3);
+      if (feature.key !== "ai-connection") {
+        expect(feature.depth.length).toBeGreaterThanOrEqual(3);
+      }
       for (const text of [...feature.facts, feature.lead, feature.meta.description]) {
         for (const sentence of text.split(/(?<=\.)\s+/)) {
           expect(sentence.split(/\s+/).length, sentence).toBeLessThanOrEqual(25);

@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { DebtAccountsList } from "./DebtAccountsList";
 
-const debts: DebtItem[] = [
+const debts: Array<DebtItem> = [
   {
     id: "d1",
     name: "Everyday credit card",

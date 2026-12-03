@@ -8,8 +8,12 @@ import {
 /** A query runner whose migrations table records this migration or not. */
 function runner(recorded: boolean) {
   const query = vi.fn(async (sql: string) => {
-    if (sql.startsWith("SELECT 1 FROM")) return recorded ? [{ "?column?": 1 }] : [];
-    if (sql === CLEAR_UNCHOSEN_SECTION_ORDER_SQL) return [{ cleared: 3 }];
+    if (sql.startsWith("SELECT 1 FROM")) {
+      return recorded ? [{ "?column?": 1 }] : [];
+    }
+    if (sql === CLEAR_UNCHOSEN_SECTION_ORDER_SQL) {
+      return [{ cleared: 3 }];
+    }
     return [];
   });
   const qr = {

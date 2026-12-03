@@ -10,7 +10,7 @@ import type { HouseholdJointSummaryItem, HouseholdResponse } from "@flump/api-co
 export interface HouseholdSettingsData {
   state: HouseholdResponse;
   /** The read-only joint summary; null when the person is in no household or it could not be read. */
-  jointSummary: HouseholdJointSummaryItem[] | null;
+  jointSummary: Array<HouseholdJointSummaryItem> | null;
 }
 
 /** The settings route action's household intents. */

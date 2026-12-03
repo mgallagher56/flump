@@ -15,7 +15,9 @@ export function loadRootProfile(
   signal?: AbortSignal,
 ): Promise<UserProfile> {
   const existing = inFlight.get(context);
-  if (existing) return existing;
+  if (existing) {
+    return existing;
+  }
   const promise = backendFetch("/user-profile", {
     accessToken,
     signal,

@@ -5,7 +5,7 @@ type Row = Record<string, unknown>;
 
 const matchesValue = (actual: unknown, expected: unknown): boolean =>
   expected instanceof FindOperator && expected.type === "in"
-    ? (expected.value as unknown[]).includes(actual)
+    ? (expected.value as Array<unknown>).includes(actual)
     : actual === expected;
 
 const matches = (row: Row, where: Row | undefined) =>
@@ -17,8 +17,8 @@ const matches = (row: Row, where: Row | undefined) =>
  * the order, the cursor predicate and the key selects are ignored (the real-Postgres suites cover
  * those).
  */
-export const fakeListQueryBuilder = (source: () => Row[]) => {
-  const filters: [string, string][] = [];
+export const fakeListQueryBuilder = (source: () => Array<Row>) => {
+  const filters: Array<[string, string]> = [];
   let params: Row = {};
   let take = Number.POSITIVE_INFINITY;
   let skip = 0;
@@ -27,7 +27,9 @@ export const fakeListQueryBuilder = (source: () => Row[]) => {
     andWhere: (condition: string, p?: Row) => {
       params = { ...params, ...p };
       const m = /^\s*"?\w+"?\."?(\w+)"?\s*=\s*:(\w+)\s*$/.exec(condition);
-      if (m) filters.push([m[1] as string, m[2] as string]);
+      if (m) {
+        filters.push([m[1] as string, m[2] as string]);
+      }
       return qb;
     },
     innerJoin: () => qb,
@@ -59,8 +61,8 @@ export const fakeListQueryBuilder = (source: () => Row[]) => {
  * handler that forgets to scope by `userId` will leak rows and fail the test.
  * Reads return copies (like a DB would) so unsaved mutation never leaks.
  */
-export const createInMemoryRepository = (seed: Row[] = []) => {
-  const rows: Row[] = seed.map((row) => ({ ...row }));
+export const createInMemoryRepository = (seed: Array<Row> = []) => {
+  const rows: Array<Row> = seed.map((row) => ({ ...row }));
   let nextId = 1;
 
   const saveOne = (data: Row): Row => {
@@ -83,33 +85,42 @@ export const createInMemoryRepository = (seed: Row[] = []) => {
       const found = rows.find((row) => matches(row, options?.where));
       return found ? { ...found } : null;
     }),
-    create: vi.fn((data: Row | Row[]) =>
+    create: vi.fn((data: Row | Array<Row>) =>
       Array.isArray(data) ? data.map((row) => ({ ...row })) : { ...data },
     ),
-    save: vi.fn(async (data: Row | Row[]) =>
+    save: vi.fn(async (data: Row | Array<Row>) =>
       Array.isArray(data) ? data.map(saveOne) : saveOne(data),
     ),
     // ON CONFLICT (conflictColumns) DO UPDATE: insert, or overwrite the row with the same key.
-    upsert: vi.fn(async (data: Row, conflictColumns: string[]) => {
+    upsert: vi.fn(async (data: Row, conflictColumns: Array<string>) => {
       const existing = rows.find((row) => conflictColumns.every((c) => row[c] === data[c]));
-      if (existing) Object.assign(existing, data);
-      else rows.push({ id: nextId++, ...data });
+      if (existing) {
+        Object.assign(existing, data);
+      } else {
+        rows.push({ id: nextId++, ...data });
+      }
     }),
     update: vi.fn(async (where: Row, patch: Row) => {
       for (const row of rows) {
-        if (matches(row, where)) Object.assign(row, patch);
+        if (matches(row, where)) {
+          Object.assign(row, patch);
+        }
       }
     }),
     remove: vi.fn(async (data: Row) => {
       const index = rows.findIndex((row) => row.id === data.id);
-      if (index >= 0) rows.splice(index, 1);
+      if (index >= 0) {
+        rows.splice(index, 1);
+      }
       return data;
     }),
     createQueryBuilder: vi.fn(() => fakeListQueryBuilder(() => rows)),
     delete: vi.fn(async (where: Row) => {
       for (let i = rows.length - 1; i >= 0; i--) {
         const row = rows[i];
-        if (row && matches(row, where)) rows.splice(i, 1);
+        if (row && matches(row, where)) {
+          rows.splice(i, 1);
+        }
       }
     }),
   };

@@ -21,7 +21,7 @@ const profile = {
   currency: "GBP",
   country: "GB",
   employmentType: "employed",
-  annualSalary: 42000,
+  annualSalary: 42_000,
   monthlyTakeHome: 2750.5,
   secondIncomeMonthly: null,
   hasRentalIncome: false,

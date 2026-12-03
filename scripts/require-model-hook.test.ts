@@ -84,7 +84,7 @@ describe("require-model hook (AGENTS.md section 6)", () => {
 
   test("settings.json runs the hook on exactly these tools", () => {
     const settings = JSON.parse(readFileSync(join(root, ".claude/settings.json"), "utf8")) as {
-      hooks: { PreToolUse: { matcher: string; hooks: { command: string }[] }[] };
+      hooks: { PreToolUse: Array<{ matcher: string; hooks: Array<{ command: string }> }> };
     };
     const entry = settings.hooks.PreToolUse.find((h) =>
       h.hooks.some((c) => c.command.endsWith("/.claude/hooks/require-model.sh")),

@@ -77,7 +77,9 @@ export class AccountIdForeignKeys1794358200000 implements MigrationInterface {
         );
       }
     }
-    if (hadDetailTrigger) await this.createDetailTrigger(queryRunner);
+    if (hadDetailTrigger) {
+      await this.createDetailTrigger(queryRunner);
+    }
     await this.replaceTypeFunction(queryRunner, `NEW."id"`);
 
     for (const { table, foreignKey } of ACCOUNT_CHILD_TABLES) {
@@ -102,18 +104,22 @@ export class AccountIdForeignKeys1794358200000 implements MigrationInterface {
         `ALTER TABLE "${table}" ALTER COLUMN "account_id" TYPE character varying USING "account_id"::text`,
       );
     }
-    if (hadDetailTrigger) await this.createDetailTrigger(queryRunner);
+    if (hadDetailTrigger) {
+      await this.createDetailTrigger(queryRunner);
+    }
     await this.replaceTypeFunction(queryRunner, `NEW."id"::text`);
   }
 
   /** Drops BE-05's account_details trigger if present; returns whether it was. */
   private async dropDetailTrigger(queryRunner: QueryRunner): Promise<boolean> {
-    const rows: unknown[] = await queryRunner.query(
+    const rows: Array<unknown> = await queryRunner.query(
       `SELECT 1 FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
        WHERE c.relname = 'account_details' AND t.tgname = $1`,
       [DETAIL_TRIGGER],
     );
-    if (rows.length === 0) return false;
+    if (rows.length === 0) {
+      return false;
+    }
     await queryRunner.query(`DROP TRIGGER "${DETAIL_TRIGGER}" ON "account_details"`);
     return true;
   }
@@ -138,7 +144,9 @@ export class AccountIdForeignKeys1794358200000 implements MigrationInterface {
       `SELECT to_regproc($1) IS NOT NULL AS "present"`,
       [`public.${TYPE_FN}`],
     );
-    if (!present) return;
+    if (!present) {
+      return;
+    }
     await queryRunner.query(
       `CREATE OR REPLACE FUNCTION "${TYPE_FN}"() RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
        DECLARE

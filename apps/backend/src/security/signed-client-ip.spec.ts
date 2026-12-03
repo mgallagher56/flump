@@ -20,7 +20,7 @@ const headers = (ip: string, sig: string) => ({
 describe("signed client IP (M9)", () => {
   it("accepts a fresh signature made with the shared key", () => {
     const sig = signClientIp(KEY, "203.0.113.7", NOW);
-    expect(verifiedClientIp(headers("203.0.113.7", sig), KEY, NOW + 5_000)).toBe("203.0.113.7");
+    expect(verifiedClientIp(headers("203.0.113.7", sig), KEY, NOW + 5000)).toBe("203.0.113.7");
     const v6 = signClientIp(KEY, "2001:db8::1", NOW);
     expect(verifiedClientIp(headers("2001:db8::1", v6), KEY, NOW)).toBe("2001:db8::1");
   });

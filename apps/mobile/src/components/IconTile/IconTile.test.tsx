@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react-native";
-import { Dimensions, StyleSheet, type ViewStyle } from "react-native";
+import { Dimensions, StyleSheet } from "react-native";
+import type { ViewStyle } from "react-native";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { IconTile } from "./IconTile";
 import { iconTileStates } from "./IconTile.states";
@@ -17,13 +18,17 @@ afterEach(() => jest.restoreAllMocks());
 interface HostNode {
   type: string;
   props: Record<string, unknown>;
-  children: HostNode[] | null;
+  children: Array<HostNode> | null;
 }
-function hostsOfType(type: string): HostNode[] {
-  const found: HostNode[] = [];
+function hostsOfType(type: string): Array<HostNode> {
+  const found: Array<HostNode> = [];
   const walk = (node: HostNode) => {
-    if (node.type === type) found.push(node);
-    for (const child of node.children ?? []) walk(child);
+    if (node.type === type) {
+      found.push(node);
+    }
+    for (const child of node.children ?? []) {
+      walk(child);
+    }
   };
   walk(screen.toJSON() as unknown as HostNode);
   return found;
@@ -31,10 +36,10 @@ function hostsOfType(type: string): HostNode[] {
 /** react-native-svg hands a solid colour to native as an unsigned ARGB integer. */
 const brush = (hex: string) => ({
   type: 0,
-  payload: (0xff000000 | Number.parseInt(hex.slice(1), 16)) >>> 0,
+  payload: (0xff_00_00_00 | Number.parseInt(hex.slice(1), 16)) >>> 0,
 });
 /** A gradient's stops carry the same integer, signed. */
-const signed = (hex: string) => 0xff000000 | Number.parseInt(hex.slice(1), 16) | 0;
+const signed = (hex: string) => 0xff_00_00_00 | Number.parseInt(hex.slice(1), 16) | 0;
 
 const ring = () => hostsOfType("RNSVGCircle")[1];
 const glyph = () => hostsOfType("RNSVGGroup").find((g) => g.props.strokeWidth !== undefined);
@@ -143,7 +148,7 @@ describe("IconTile", () => {
       const drawn = points * 0.84;
       const inset = (size - drawn) / 2;
       expect(glyph()?.props.strokeWidth).toBe(2.1);
-      const matrix = glyph()?.props.matrix as number[];
+      const matrix = glyph()?.props.matrix as Array<number>;
       expect(matrix[0]).toBeCloseTo(drawn / 24, 6);
       expect(matrix[4]).toBeCloseTo(inset, 6);
       expect(matrix[5]).toBeCloseTo(inset, 6);
@@ -190,7 +195,7 @@ describe("IconTile", () => {
         </ThemeProvider>,
       );
       const side = boxOf("t").width as number;
-      const drawn = ((glyph()?.props.matrix as number[] | undefined)?.[0] ?? Number.NaN) * 24;
+      const drawn = ((glyph()?.props.matrix as Array<number> | undefined)?.[0] ?? Number.NaN) * 24;
       expect(drawn).toBeLessThan((ring()?.props.r as number) * 2);
       expect(side).toBeLessThanOrEqual(("size" in props ? props.size : 40) * 2);
     },

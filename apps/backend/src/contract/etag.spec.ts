@@ -11,7 +11,7 @@ describe("expectedVersions (BE-16: the If-Match list of PUT /snapshots/:month)",
   it("reads one ETag or a comma-separated list, also when the header arrives split", () => {
     const a = '"2026-11-14T09:30:00.123Z"';
     const b = '"2026-11-15T10:00:00.000Z"';
-    const iso = (dates?: Date[]) => dates?.map((d) => d.toISOString());
+    const iso = (dates?: Array<Date>) => dates?.map((d) => d.toISOString());
     expect(iso(expectedVersions(a))).toEqual(["2026-11-14T09:30:00.123Z"]);
     expect(iso(expectedVersions(`${a}, ${b}`))).toEqual([
       "2026-11-14T09:30:00.123Z",
@@ -84,7 +84,9 @@ describe("withVersionClaim", () => {
   /** A repository whose version update touches `affected` rows and whose owner lookup finds `count`. */
   const claimRepository = (affected: number, count: number) => {
     const builder: Record<string, unknown> = {};
-    for (const step of ["update", "set", "where"]) builder[step] = () => builder;
+    for (const step of ["update", "set", "where"]) {
+      builder[step] = () => builder;
+    }
     builder.execute = async () => ({ affected });
     builder.getCount = async () => count;
     const scoped = { createQueryBuilder: () => builder };
@@ -132,9 +134,11 @@ describe("withVersionClaim", () => {
 describe("claimVersion", () => {
   /** A repository whose metadata maps `userId` to `user_id`, recording each SQL condition. */
   const recordingRepository = (affected: number) => {
-    const conditions: string[] = [];
+    const conditions: Array<string> = [];
     const builder: Record<string, unknown> = {};
-    for (const step of ["update", "set"]) builder[step] = () => builder;
+    for (const step of ["update", "set"]) {
+      builder[step] = () => builder;
+    }
     builder.where = (sql: string) => {
       conditions.push(sql);
       return builder;

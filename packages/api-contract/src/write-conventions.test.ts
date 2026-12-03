@@ -12,17 +12,17 @@ import {
   allRoutes,
   isConditionalRoute,
   isIdempotentRoute,
-  type RouteDefinition,
   UNCONDITIONAL_UPDATE_ROUTES,
 } from "./manifest.js";
+import type { RouteDefinition } from "./manifest.js";
 import { buildOpenApiDocument, openApiPath } from "./openapi.js";
 import { NEXT_CURSOR_HEADER, PAGE_LIMITS, PageCursor, pageQuery } from "./pagination.js";
 
-const queryKeys = (route: RouteDefinition): string[] =>
+const queryKeys = (route: RouteDefinition): Array<string> =>
   route.query instanceof z.ZodObject ? Object.keys(route.query.shape) : [];
 
 type Operation = {
-  parameters?: { name: string; in: string }[];
+  parameters?: Array<{ name: string; in: string }>;
   responses: Record<string, { headers?: Record<string, unknown> }>;
 };
 const operation = (route: RouteDefinition): Operation => {

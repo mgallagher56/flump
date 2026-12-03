@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { AUTH_STATE } from "../../support/auth";
 import { backendCall } from "../../support/backend";
 import { linkSpecHeaders } from "../../support/client-address";
@@ -9,8 +10,8 @@ test.use({ storageState: AUTH_STATE, extraHTTPHeaders: linkSpecHeaders(import.me
 
 type Profile = {
   employmentType?: string | null;
-  enabledPages?: string[] | null;
-  dashboardWidgets?: string[] | null;
+  enabledPages?: Array<string> | null;
+  dashboardWidgets?: Array<string> | null;
 };
 type TaxRecordRow = { id: string };
 
@@ -22,14 +23,16 @@ const api = (page: Page, path: string, method = "GET", body?: unknown) =>
         headers: { "Content-Type": "application/json", "x-flump-request": "1" },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-      if (!response.ok) throw new Error(`${method} ${path} ${response.status}`);
+      if (!response.ok) {
+        throw new Error(`${method} ${path} ${response.status}`);
+      }
       const text = await response.text();
       return (text ? JSON.parse(text) : null) as unknown;
     },
     { path, method, body },
   );
 
-const withTax = (list: string[] | null | undefined) => [
+const withTax = (list: Array<string> | null | undefined) => [
   ...(list ?? []).filter((k) => k !== "tax"),
   "tax",
 ];
@@ -61,7 +64,7 @@ test("L48 a self-employed estimate is the same on Self Assessment and the Dashbo
       source: "self-employed",
       category: "self_employed_income",
       name: "L48 trading income",
-      amount: 40000,
+      amount: 40_000,
       frequency: "annual",
       date: new Date().toISOString().slice(0, 10),
     })) as TaxRecordRow;
@@ -74,7 +77,9 @@ test("L48 a self-employed estimate is the same on Self Assessment and the Dashbo
     // two surfaces to agree.
     const now = new Date();
     const in2026to27 = now >= new Date("2026-04-06") && now < new Date("2027-04-06");
-    if (in2026to27) await expect(summary).toContainText("£6,872");
+    if (in2026to27) {
+      await expect(summary).toContainText("£6,872");
+    }
     const pageFigure = (await summary.innerText()).match(/£[\d,]+/)?.[0] ?? "";
 
     await page.goto("/app");
@@ -82,7 +87,9 @@ test("L48 a self-employed estimate is the same on Self Assessment and the Dashbo
   } finally {
     // No delete: the record moves to the previous tax year, where no current estimate reads it
     // (moveToPreviousTaxYear below; the suite shares 10 destructive calls an hour).
-    if (recordId) await moveToPreviousTaxYear(recordId);
+    if (recordId) {
+      await moveToPreviousTaxYear(recordId);
+    }
     await api(page, "/user-profile", "PATCH", {
       employmentType: before.employmentType ?? "employed",
       enabledPages: before.enabledPages ?? null,
@@ -116,7 +123,7 @@ test("L48 a self-employed estimate with no self-employed record is not set on bo
       source: "rental",
       category: "rental_income",
       name: "L48 rent",
-      amount: 10000,
+      amount: 10_000,
       frequency: "annual",
       date: new Date().toISOString().slice(0, 10),
     })) as TaxRecordRow;
@@ -136,7 +143,9 @@ test("L48 a self-employed estimate with no self-employed record is not set on bo
   } finally {
     // No delete: the record moves to the previous tax year, where no current estimate reads it
     // (moveToPreviousTaxYear below; the suite shares 10 destructive calls an hour).
-    if (recordId) await moveToPreviousTaxYear(recordId);
+    if (recordId) {
+      await moveToPreviousTaxYear(recordId);
+    }
     await api(page, "/user-profile", "PATCH", {
       employmentType: before.employmentType ?? "employed",
       enabledPages: before.enabledPages ?? null,
@@ -199,7 +208,7 @@ test("L29 a Scottish tax region gives the same Scottish estimate on Self Assessm
       source: "rental",
       category: "rental_income",
       name: "L29 rent",
-      amount: 10000,
+      amount: 10_000,
       frequency: "annual",
       date: new Date().toISOString().slice(0, 10),
     })) as TaxRecordRow;
@@ -210,7 +219,9 @@ test("L29 a Scottish tax region gives the same Scottish estimate on Self Assessm
     await expect(summary).toContainText(/£[\d,]+/);
     const now = new Date();
     const in2026to27 = now >= new Date("2026-04-06") && now < new Date("2027-04-06");
-    if (in2026to27) await expect(summary).toContainText("£3,780");
+    if (in2026to27) {
+      await expect(summary).toContainText("£3,780");
+    }
     await expect(page.getByRole("note")).toContainText("Uses Scottish rates");
     const pageFigure = (await summary.innerText()).match(/£[\d,]+/)?.[0] ?? "";
 
@@ -219,7 +230,9 @@ test("L29 a Scottish tax region gives the same Scottish estimate on Self Assessm
   } finally {
     // No delete: the backend allows 10 destructive calls an hour per user, shared by the whole
     // suite. The record moves to the previous tax year, where no current estimate reads it.
-    if (recordId) await moveToPreviousTaxYear(recordId);
+    if (recordId) {
+      await moveToPreviousTaxYear(recordId);
+    }
     await api(page, "/user-profile", "PATCH", {
       taxRegion: before.taxRegion ?? "ENGLAND",
       enabledPages: before.enabledPages ?? null,
@@ -242,10 +255,12 @@ test("L21 a buy-to-let mortgage's estimated interest is added as a record linked
   await page.goto("/app");
   const before: Profile = HOMEOWNER.profile as Profile;
   type Account = { id: string; name: string; accountSubtype?: string | null };
-  const accounts = await backendCall<Account[]>("/accounts");
+  const accounts = await backendCall<Array<Account>>("/accounts");
   const mortgage = accounts.find((a) => a.name === "Residential mortgage");
   const home = accounts.find((a) => a.name === "Home");
-  if (!mortgage || !home) throw new Error("The homeowner persona has no mortgage and home");
+  if (!mortgage || !home) {
+    throw new Error("The homeowner persona has no mortgage and home");
+  }
   let recordId: string | null = null;
 
   try {
@@ -266,7 +281,7 @@ test("L21 a buy-to-let mortgage's estimated interest is added as a record linked
     // Once the linked record is saved, the page reloads its data and the offer goes.
     await expect(card).toHaveCount(0);
 
-    const records = await backendCall<SavedTaxRecord[]>("/tax-records");
+    const records = await backendCall<Array<SavedTaxRecord>>("/tax-records");
     const linked = records.find(
       (r) => r.accountId === mortgage.id && r.category === "mortgage_interest",
     );
@@ -290,7 +305,9 @@ test("L21 a buy-to-let mortgage's estimated interest is added as a record linked
       } finally {
         try {
           // No delete: the record moves to the previous tax year and loses its link.
-          if (recordId) await moveToPreviousTaxYear(recordId, { accountId: null });
+          if (recordId) {
+            await moveToPreviousTaxYear(recordId, { accountId: null });
+          }
         } finally {
           await api(page, "/user-profile", "PATCH", {
             enabledPages: before.enabledPages ?? null,

@@ -12,7 +12,9 @@ export function useSaveAndExit(values: OnboardingValues, employmentAnswered = fa
   const [error, setError] = useState<string | null>(null);
 
   const saveAndExit = async () => {
-    if (isSaving) return;
+    if (isSaving) {
+      return;
+    }
     setIsSaving(true);
     setError(null);
     try {

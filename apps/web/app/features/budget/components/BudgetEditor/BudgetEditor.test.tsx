@@ -2,7 +2,8 @@ import { ToastProvider } from "@repo/ui";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { BudgetEntry } from "~/types/budget";
-import { BudgetEditor, type BudgetEditorProps } from "./BudgetEditor";
+import { BudgetEditor } from "./BudgetEditor";
+import type { BudgetEditorProps } from "./BudgetEditor";
 
 const row = (overrides: Partial<BudgetEntry>): BudgetEntry => ({
   id: "b-1",

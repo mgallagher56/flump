@@ -13,7 +13,7 @@ const meta: Meta<typeof AgeAndPaySection> = {
     profile: {
       ...DEFAULT_PROFILE,
       birthYear: 1986,
-      annualSalary: 52000,
+      annualSalary: 52_000,
       pensionPercent: 6,
       pensionEmployerPercent: 4,
     },

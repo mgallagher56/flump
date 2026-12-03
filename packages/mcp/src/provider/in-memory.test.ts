@@ -222,7 +222,7 @@ describe("inMemoryQueries.getTaxRecords", () => {
     ...extra,
   });
   const range = { fromDate: "2026-04-06", toDate: "2027-04-05" };
-  const ids = async (taxRecords: unknown[]) =>
+  const ids = async (taxRecords: Array<unknown>) =>
     (await queriesOver(data({ taxRecords })).getTaxRecords("u", range)).map((r) => r.id);
 
   it("keeps one-off records dated on either end of the range, inclusive", async () => {

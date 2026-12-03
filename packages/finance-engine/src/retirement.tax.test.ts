@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { calculateRetirementPlan, type RetirementPlanInput } from "./retirement.js";
+import { calculateRetirementPlan } from "./retirement.js";
+import type { RetirementPlanInput } from "./retirement.js";
 
 // Growth equal to inflation is a real rate of exactly 0, so a pot of P spent over N years gives
 // P ÷ N a year and every figure below is plain arithmetic. 2026/27 rules: personal allowance
@@ -35,7 +36,7 @@ describe("income tax in retirement, UFPLS (the saved figures)", () => {
     const first = result.yearlySchedule[0];
     // Age 60: 25% x 20,000 = 5,000 tax-free; 15,000 taxable; (15,000 - 12,570) x 20% = 486.
     expect(first?.pensionWithdrawalYearly).toEqual(band(20_000));
-    expect(first?.taxFreePensionYearly).toEqual(band(5_000));
+    expect(first?.taxFreePensionYearly).toEqual(band(5000));
     expect(first?.taxableIncomeYearly).toEqual(band(15_000));
     expect(first?.incomeTaxYearly).toEqual(band(486));
     expect(first?.yearlyIncomeAfterTax).toEqual(band(19_514));
@@ -47,7 +48,7 @@ describe("income tax in retirement, UFPLS (the saved figures)", () => {
     // gross 32,547.60 - 2,995.52 = 29,552.08.
     expect(atSpa?.age).toBe(67);
     expect(atSpa?.taxableIncomeYearly).toEqual(band(27_547.6));
-    expect(atSpa?.incomeTaxYearly).toEqual(band(2_995.52));
+    expect(atSpa?.incomeTaxYearly).toEqual(band(2995.52));
     expect(atSpa?.yearlyIncomeAfterTax).toEqual(band(29_552.08));
   });
 
@@ -63,7 +64,7 @@ describe("income tax in retirement, UFPLS (the saved figures)", () => {
     // 19,514 - 20,000 = -486; 29,552.08 - 20,000 = 9,552.08. Before tax: 20,000 - 20,000 = 0.
     expect(result.differenceYearlyAfterTax).toEqual(band(-486));
     expect(result.differenceBeforeStatePensionAgeYearlyAfterTax).toEqual(band(-486));
-    expect(result.differenceFromStatePensionAgeYearlyAfterTax).toEqual(band(9_552.08));
+    expect(result.differenceFromStatePensionAgeYearlyAfterTax).toEqual(band(9552.08));
     expect(result.differenceYearly).toEqual(band(0));
     expect(result.summary.estimatedMiddleYearlyAfterTaxGbp).toBe(19_514);
     expect(result.summary.differenceMiddleYearlyAfterTaxGbp).toBe(-486);
@@ -144,12 +145,12 @@ describe("a tax-free lump sum at retirement (the what-if)", () => {
     expect(result.tax.taxFreeLumpSumGbp).toEqual(band(100_000));
     expect(result.tax.regionAssumed).toBe(false);
     expect(result.annualPensionWithdrawalGbp).toEqual(band(30_000));
-    expect(result.annualOtherPotIncomeGbp).toEqual(band(5_000));
+    expect(result.annualOtherPotIncomeGbp).toEqual(band(5000));
     expect(result.annualPotIncomeGbp).toEqual(band(35_000));
     const first = result.yearlySchedule[0];
     expect(first?.taxFreePensionYearly).toEqual(band(0));
     // (30,000 - 12,570) x 20% = 3,486; 35,000 - 3,486 = 31,514.
-    expect(first?.incomeTaxYearly).toEqual(band(3_486));
+    expect(first?.incomeTaxYearly).toEqual(band(3486));
     expect(result.estimatedYearlyIncomeAfterTaxGbp).toEqual(band(31_514));
   });
 
@@ -174,8 +175,8 @@ describe("a tax-free lump sum at retirement (the what-if)", () => {
       tax: { taxYear: "2026/27", withdrawalMethod: "lumpSum" },
     });
     expect(result.annualPotIncomeGbp).toEqual(band(32_000));
-    expect(result.annualOtherPotIncomeGbp).toEqual(band(2_000));
-    expect(result.estimatedIncomeTaxYearlyGbp).toEqual(band(3_486));
+    expect(result.annualOtherPotIncomeGbp).toEqual(band(2000));
+    expect(result.estimatedIncomeTaxYearlyGbp).toEqual(band(3486));
   });
 
   it("draws investments at their real rate beside the pension", () => {
@@ -186,7 +187,7 @@ describe("a tax-free lump sum at retirement (the what-if)", () => {
         { type: "ISA", balanceGbp: 50_000 },
       ],
     });
-    expect(ufpls.annualOtherPotIncomeGbp).toEqual(band(5_000));
+    expect(ufpls.annualOtherPotIncomeGbp).toEqual(band(5000));
     expect(ufpls.annualPensionWithdrawalGbp).toEqual(band(40_000));
   });
 });
@@ -317,7 +318,7 @@ describe("edges", () => {
     });
     expect(result.tax.region).toBe("SCOTLAND");
     expect(result.tax.regionAssumed).toBe(false);
-    expect(result.estimatedIncomeTaxYearlyGbp).toEqual(band(3_451.07));
+    expect(result.estimatedIncomeTaxYearlyGbp).toEqual(band(3451.07));
   });
 
   it("defaults to UFPLS and an assumed England, Wales and NI region with no tax input", () => {
@@ -332,7 +333,7 @@ describe("edges", () => {
     expect(result.tax.withdrawalMethod).toBe("ufpls");
     expect(result.tax.region).toBe("ENGLAND_NI_WALES");
     expect(result.tax.regionAssumed).toBe(true);
-    expect(result.yearlySchedule[0]?.taxFreePensionYearly).toEqual(band(2_500));
+    expect(result.yearlySchedule[0]?.taxFreePensionYearly).toEqual(band(2500));
     expect(result.estimatedIncomeTaxYearlyGbp).toEqual(band(0));
   });
 
@@ -349,8 +350,8 @@ describe("edges", () => {
     // Renting 1,000 a month = 12,000 a year for life; 19,514 - 12,000 = 7,514 (case above).
     const result = plan({
       accounts: [{ type: "Pension", balanceGbp: 200_000 }],
-      housing: { housingStatus: "renting", monthlyHousingCostGbp: 1_000 },
+      housing: { housingStatus: "renting", monthlyHousingCostGbp: 1000 },
     });
-    expect(result.yearlySchedule[0]?.yearlyIncomeAfterTaxAndHousing).toEqual(band(7_514));
+    expect(result.yearlySchedule[0]?.yearlyIncomeAfterTaxAndHousing).toEqual(band(7514));
   });
 });

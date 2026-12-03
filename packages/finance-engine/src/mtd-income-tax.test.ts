@@ -74,8 +74,8 @@ describe("mtdQualifyingIncomeForTaxYear", () => {
   it("adds gross self-employed and rental income and ignores expenses", () => {
     const records = [
       record({ amount: 20_000 }),
-      record({ source: "rental", category: "rental_income", amount: 1_000, frequency: "monthly" }),
-      record({ type: "expense", category: "office_costs", amount: 9_000 }),
+      record({ source: "rental", category: "rental_income", amount: 1000, frequency: "monthly" }),
+      record({ type: "expense", category: "office_costs", amount: 9000 }),
       record({ type: "expense", source: "rental", category: "repairs_maintenance", amount: 500 }),
     ];
     // 20,000 + 1,000 x 10 months (June 2024 to March 2025) = 30,000. Expenses are not deducted.
@@ -84,11 +84,11 @@ describe("mtdQualifyingIncomeForTaxYear", () => {
 
   it("leaves out employment and savings income", () => {
     const records = [
-      record({ amount: 5_000 }),
+      record({ amount: 5000 }),
       record({ source: "paye", category: "salary", amount: 60_000 }),
-      record({ source: "savings", category: "savings_interest", amount: 2_000 }),
+      record({ source: "savings", category: "savings_interest", amount: 2000 }),
     ];
-    expect(mtdQualifyingIncomeForTaxYear(records, "2024/25")).toBe(5_000);
+    expect(mtdQualifyingIncomeForTaxYear(records, "2024/25")).toBe(5000);
   });
 
   it("counts only the person's share of rental income", () => {
@@ -103,7 +103,7 @@ describe("mtdQualifyingIncomeForTaxYear", () => {
     // 40,000 x 50% + 10,000 = 30,000.
     expect(mtdQualifyingIncomeForTaxYear(records, "2024/25", shares)).toBe(30_000);
     // A self-employed record linked to the same account still counts in full: 30,000 + 5,000.
-    const linkedTrade = [...records, record({ amount: 5_000, accountId: "flat" })];
+    const linkedTrade = [...records, record({ amount: 5000, accountId: "flat" })];
     expect(mtdQualifyingIncomeForTaxYear(linkedTrade, "2024/25", shares)).toBe(35_000);
     // Without shares the whole rent counts: 40,000 + 10,000 = 50,000.
     expect(mtdQualifyingIncomeForTaxYear(records, "2024/25")).toBe(50_000);
@@ -156,7 +156,7 @@ describe("checkMtdQualifyingIncome", () => {
   it("counts only months up to today in a year still running", () => {
     // £3,000 a month from June 2026. On 25 November 2026: June to November is 6 x 3,000 = 18,000,
     // not over £20,000. The whole year would be 10 x 3,000 = 30,000.
-    const monthly = [record({ amount: 3_000, frequency: "monthly", date: "2026-06-01" })];
+    const monthly = [record({ amount: 3000, frequency: "monthly", date: "2026-06-01" })];
     expect(checkMtdQualifyingIncome(monthly, "2026/27", "2026-11-25")).toMatchObject({
       status: "unknown",
       recordedQualifyingIncomeGbp: 18_000,
@@ -177,7 +177,7 @@ describe("checkMtdQualifyingIncome", () => {
     // £2,000 a month, April 2025 to September 2025: 6 x 2,000 = 12,000, plus "19000.50" = 31,000.50,
     // over £30,000 for 2025/26.
     const records = [
-      record({ amount: 2_000, frequency: "monthly", date: "2025-04-06", endDate: "2025-09-30" }),
+      record({ amount: 2000, frequency: "monthly", date: "2025-04-06", endDate: "2025-09-30" }),
       record({ amount: "19000.50", date: "2025-07-01" }),
     ];
     expect(checkMtdQualifyingIncome(records, "2025/26", "2026-11-25")).toMatchObject({

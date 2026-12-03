@@ -21,10 +21,10 @@ interface Rule {
   id: RuleId;
   pattern: RegExp;
   /** Files (relative to apps/web/app, posix) that may legitimately break this rule. */
-  exempt: string[];
+  exempt: Array<string>;
 }
 
-const RULES: Rule[] = [
+const RULES: Array<Rule> = [
   { id: "localhost-4000", pattern: /localhost:4000/, exempt: ["config.server.ts"] },
   {
     id: "vite-api-url-read",
@@ -48,13 +48,17 @@ interface Offence {
 }
 
 /** Returns every line of `source` that breaks a rule, skipping rules `file` is exempt from. */
-function scanSource(file: string, source: string): Offence[] {
-  const offences: Offence[] = [];
+function scanSource(file: string, source: string): Array<Offence> {
+  const offences: Array<Offence> = [];
   const lines = source.split("\n");
   for (const rule of RULES) {
-    if (rule.exempt.includes(file)) continue;
+    if (rule.exempt.includes(file)) {
+      continue;
+    }
     lines.forEach((text, index) => {
-      if (rule.pattern.test(text)) offences.push({ rule: rule.id, line: index + 1 });
+      if (rule.pattern.test(text)) {
+        offences.push({ rule: rule.id, line: index + 1 });
+      }
     });
   }
   return offences;
@@ -75,7 +79,7 @@ const ALLOW_LIST: Record<string, AllowEntry> = {};
 const APP_DIR = join(__dirname, "..");
 const SKIPPED = /\.(test|spec|stories)\.tsx?$|\.d\.ts$/;
 
-function walk(dir: string): string[] {
+function walk(dir: string): Array<string> {
   return readdirSync(dir).flatMap((name) => {
     const full = join(dir, name);
     if (statSync(full).isDirectory()) {
@@ -87,19 +91,23 @@ function walk(dir: string): string[] {
   });
 }
 
-function scanApp(): Map<string, Offence[]> {
-  const result = new Map<string, Offence[]>();
+function scanApp(): Map<string, Array<Offence>> {
+  const result = new Map<string, Array<Offence>>();
   for (const full of walk(APP_DIR)) {
     const file = relative(APP_DIR, full).split("\\").join("/");
     const offences = scanSource(file, readFileSync(full, "utf8"));
-    if (offences.length > 0) result.set(file, offences);
+    if (offences.length > 0) {
+      result.set(file, offences);
+    }
   }
   return result;
 }
 
-function countByRule(offences: Offence[]): Partial<Record<RuleId, number>> {
+function countByRule(offences: Array<Offence>): Partial<Record<RuleId, number>> {
   const counts: Partial<Record<RuleId, number>> = {};
-  for (const { rule } of offences) counts[rule] = (counts[rule] ?? 0) + 1;
+  for (const { rule } of offences) {
+    counts[rule] = (counts[rule] ?? 0) + 1;
+  }
   return counts;
 }
 
@@ -170,16 +178,21 @@ describe("single API client guard", () => {
   });
 
   it("requires each allow-listed rule to still be broken and never exceed its recorded count", () => {
-    const problems: string[] = [];
+    const problems: Array<string> = [];
     for (const [file, entry] of Object.entries(ALLOW_LIST)) {
       const actual = countByRule(found.get(file) ?? []);
-      for (const rule of Object.keys(actual) as RuleId[]) {
-        if (!(rule in entry.rules)) problems.push(`${file}: new rule ${rule}`);
+      for (const rule of Object.keys(actual) as Array<RuleId>) {
+        if (!(rule in entry.rules)) {
+          problems.push(`${file}: new rule ${rule}`);
+        }
       }
-      for (const [rule, max] of Object.entries(entry.rules) as [RuleId, number][]) {
+      for (const [rule, max] of Object.entries(entry.rules) as Array<[RuleId, number]>) {
         const count = actual[rule] ?? 0;
-        if (count === 0) problems.push(`${file}: ${rule} no longer offends, remove it`);
-        else if (count > max) problems.push(`${file}: ${rule} has ${count} lines, recorded ${max}`);
+        if (count === 0) {
+          problems.push(`${file}: ${rule} no longer offends, remove it`);
+        } else if (count > max) {
+          problems.push(`${file}: ${rule} has ${count} lines, recorded ${max}`);
+        }
       }
     }
     expect(problems).toEqual([]);

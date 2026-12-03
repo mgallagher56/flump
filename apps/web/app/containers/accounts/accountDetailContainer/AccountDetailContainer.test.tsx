@@ -190,7 +190,7 @@ describe("<AccountDetailContainer />", () => {
 
   test("hides the type line when the name already says it", () => {
     mocks.mockUseLoaderData.mockReturnValueOnce({
-      account: { id: "m1", name: "Residential mortgage", type: "Mortgage", balance: -180000 },
+      account: { id: "m1", name: "Residential mortgage", type: "Mortgage", balance: -180_000 },
       accountDetails: [],
     } as never);
     const { queryByText, getByRole, getByTestId } = customRender(<AccountDetailContainer />);
@@ -204,7 +204,7 @@ describe("<AccountDetailContainer />", () => {
 
   test("says a student loan is not counted under the default choices, and links to debts", () => {
     mocks.mockUseLoaderData.mockReturnValueOnce({
-      account: { id: "s1", name: "Plan 2", type: "Student Loan", balance: -25000 },
+      account: { id: "s1", name: "Plan 2", type: "Student Loan", balance: -25_000 },
       accountDetails: [],
     } as never);
     const { getByTestId, getByRole } = customRender(<AccountDetailContainer />);
@@ -216,7 +216,7 @@ describe("<AccountDetailContainer />", () => {
 
   test("says nothing about net worth when the account counts", () => {
     mocks.mockUseLoaderData.mockReturnValueOnce({
-      account: { id: "s1", name: "Plan 2", type: "Student Loan", balance: -25000 },
+      account: { id: "s1", name: "Plan 2", type: "Student Loan", balance: -25_000 },
       accountDetails: [],
       basis: { countProperty: true, countStudentLoan: true },
     } as never);
@@ -226,7 +226,7 @@ describe("<AccountDetailContainer />", () => {
 
   test("says nothing about net worth when the choices could not be read", () => {
     mocks.mockUseLoaderData.mockReturnValueOnce({
-      account: { id: "s1", name: "Plan 2", type: "Student Loan", balance: -25000 },
+      account: { id: "s1", name: "Plan 2", type: "Student Loan", balance: -25_000 },
       accountDetails: [],
       basis: null,
     } as never);
@@ -272,7 +272,9 @@ describe("<AccountDetailContainer />", () => {
         (getByLabelText("Minimum payment each month (optional)") as HTMLInputElement).value,
       ).toBe("40");
     } finally {
-      if (original) mocks.mockUseLoaderData.mockImplementation(original);
+      if (original) {
+        mocks.mockUseLoaderData.mockImplementation(original);
+      }
     }
   });
 
@@ -336,7 +338,9 @@ describe("<AccountDetailContainer />", () => {
           { method: "POST" },
         );
       } finally {
-        if (original) mocks.mockUseLoaderData.mockImplementation(original);
+        if (original) {
+          mocks.mockUseLoaderData.mockImplementation(original);
+        }
       }
     });
   });
@@ -377,10 +381,10 @@ describe("<AccountDetailContainer />", () => {
 
     test("says a calculated balance is calculated, naming its month", () => {
       mocks.mockUseLoaderData.mockReturnValueOnce({
-        account: { id: "m1", name: "Home loan", type: "Mortgage", balance: -186000 },
+        account: { id: "m1", name: "Home loan", type: "Mortgage", balance: -186_000 },
         accountDetails: [
-          { month: 10, year: 2026, value: -186500 },
-          { month: 11, year: 2026, value: -186000, source: "calculated" },
+          { month: 10, year: 2026, value: -186_500 },
+          { month: 11, year: 2026, value: -186_000, source: "calculated" },
         ],
       } as never);
       const { getByText } = customRender(<AccountDetailContainer />);
@@ -407,8 +411,8 @@ describe("<AccountDetailContainer />", () => {
 
     test("keeps the not-counted sentence when the balance is otherwise alone", () => {
       mocks.mockUseLoaderData.mockReturnValueOnce({
-        account: { id: "s1", name: "Plan 2", type: "Student Loan", balance: -25000 },
-        accountDetails: [{ month: 11, year: 2026, value: -25000 }],
+        account: { id: "s1", name: "Plan 2", type: "Student Loan", balance: -25_000 },
+        accountDetails: [{ month: 11, year: 2026, value: -25_000 }],
       } as never);
       const { getByTestId } = customRender(<AccountDetailContainer />);
       expect(getByTestId("hero-figure").textContent).toContain("Not counted in your net worth.");
@@ -430,7 +434,7 @@ describe("<AccountDetailContainer />", () => {
     });
 
     // The fake clock is 14 November 2026, so the current month is November 2026.
-    const heroFor = (balance: number, accountDetails: unknown[]) => {
+    const heroFor = (balance: number, accountDetails: Array<unknown>) => {
       mocks.mockUseLoaderData.mockReturnValueOnce({
         account: { id: "a1", name: "Easy saver", type: "Savings", balance },
         accountDetails,
@@ -541,8 +545,8 @@ describe("<AccountDetailContainer />", () => {
 
     test("joins the date line and the not-counted sentence with one full stop each", () => {
       mocks.mockUseLoaderData.mockReturnValueOnce({
-        account: { id: "s1", name: "Plan 2", type: "Student Loan", balance: -25000 },
-        accountDetails: [{ month: 10, year: 2026, value: -25000 }],
+        account: { id: "s1", name: "Plan 2", type: "Student Loan", balance: -25_000 },
+        accountDetails: [{ month: 10, year: 2026, value: -25_000 }],
       } as never);
       const { getByText } = customRender(<AccountDetailContainer />);
       expect(getByText("As of October. Not counted in your net worth.")).toBeDefined();
@@ -564,7 +568,9 @@ describe("<AccountDetailContainer /> with changing loader data", () => {
     mocks.mockFetcherSubmit.mockClear();
   });
   afterEach(() => {
-    if (original) mocks.mockUseLoaderData.mockImplementation(original);
+    if (original) {
+      mocks.mockUseLoaderData.mockImplementation(original);
+    }
   });
   const setLoaderData = (data: unknown) =>
     mocks.mockUseLoaderData.mockImplementation(() => data as never);
@@ -598,7 +604,7 @@ describe("<AccountDetailContainer /> with changing loader data", () => {
         name: "Flat",
         type: "Property",
         accountSubtype: "rental",
-        balance: 200000,
+        balance: 200_000,
       },
       accountDetails: [],
     });
@@ -701,7 +707,7 @@ describe("<AccountDetailContainer /> with changing loader data", () => {
           name: "Halifax",
           type: "Mortgage",
           accountSubtype: "residential_mortgage",
-          balance: -180000,
+          balance: -180_000,
           repaymentType: "interest-only",
           termMonths: 230,
           fixedRateEndDate: "2027-03-31",
@@ -710,8 +716,8 @@ describe("<AccountDetailContainer /> with changing loader data", () => {
           sharePercent: 40,
         },
         accounts: [
-          { id: "p1", name: "Flat", type: "Property", balance: 300000 },
-          { id: "m1", name: "Halifax", type: "Mortgage", balance: -180000 },
+          { id: "p1", name: "Flat", type: "Property", balance: 300_000 },
+          { id: "m1", name: "Halifax", type: "Mortgage", balance: -180_000 },
         ],
         accountDetails: [],
       });
@@ -780,7 +786,7 @@ describe("<AccountDetailContainer /> with changing loader data", () => {
           id: "s1",
           name: "SLC",
           type: "Student Loan",
-          balance: -25000,
+          balance: -25_000,
           studentLoanPlan: "PLAN_2",
         },
         accountDetails: [],

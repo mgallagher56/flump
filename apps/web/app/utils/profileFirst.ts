@@ -11,7 +11,9 @@ export interface ProfileFigures {
 }
 
 const toFinite = (value: unknown): number | null => {
-  if (value === null || value === undefined || value === "") return null;
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
   const n = typeof value === "string" ? Number.parseFloat(value) : Number(value);
   return Number.isFinite(n) ? n : null;
 };

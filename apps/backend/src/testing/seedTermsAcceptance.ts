@@ -10,7 +10,7 @@ import { newestPair } from "../modules/profile/terms-acceptance.service";
  */
 export async function seedTermsAcceptance(
   dataSource: DataSource,
-  userIds: readonly string[],
+  userIds: ReadonlyArray<string>,
 ): Promise<void> {
   const pair = newestPair();
   await dataSource

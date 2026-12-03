@@ -1,12 +1,11 @@
 import {
   buildFinancialPicture,
   PortfolioSnapshot,
-  type RawAccount,
-  type RawAccountDetail,
-  type SnapshotRow,
   selectNetWorthSeries,
 } from "@flump/finance-engine";
-import { PERSONAS, type PersonaFixture } from "@flump/finance-engine/testing";
+import type { RawAccount, RawAccountDetail, SnapshotRow } from "@flump/finance-engine";
+import { PERSONAS } from "@flump/finance-engine/testing";
+import type { PersonaFixture } from "@flump/finance-engine/testing";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { isStoredNegativeAccountType, storedBalance } from "./stored-balance";
 
@@ -49,7 +48,7 @@ function figures(fixture: PersonaFixture) {
     totalProperty: snapshot.getTotalProperty(),
     history: selectNetWorthSeries(
       fixture.accounts,
-      fixture.details as SnapshotRow[],
+      fixture.details as Array<SnapshotRow>,
       fixture.netWorthBasis,
     ).slice(-24),
     pictureNetWorth: picture.netWorth,
@@ -93,8 +92,11 @@ describe("liability sign backfill against the E23 personas (golden)", () => {
         corrected.details.forEach((d, i) => {
           const type = typeById.get(String(d.accountId ?? d.account_id));
           const before = Number(fixture.details[i]?.value);
-          if (isStoredNegativeAccountType(type)) expect(Number(d.value)).toBeLessThanOrEqual(0);
-          else expect(Number(d.value)).toBe(before);
+          if (isStoredNegativeAccountType(type)) {
+            expect(Number(d.value)).toBeLessThanOrEqual(0);
+          } else {
+            expect(Number(d.value)).toBe(before);
+          }
         });
       });
     });

@@ -11,7 +11,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     return redirect(`/signup${reqUrl.search}`, 301);
   }
   // Invite-only: never open the provider's sign-up screen; an invited person signs in instead.
-  if (await isInviteOnly()) return redirect("/login");
+  if (await isInviteOnly()) {
+    return redirect("/login");
+  }
   if (
     process.env.NODE_ENV === "development" &&
     (reqUrl.hostname === "localhost" || reqUrl.hostname === "127.0.0.1")

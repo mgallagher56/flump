@@ -5,7 +5,8 @@ import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { HOMEOWNER, personaHousehold } from "../../features/accounts/accountsTestData";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
 import { refreshControl } from "../../testing/refresh";
-import { AccountDetail, type AccountDetailProps } from "./AccountDetail";
+import { AccountDetail } from "./AccountDetail";
+import type { AccountDetailProps } from "./AccountDetail";
 
 const LINKS: AccountDetailProps["links"] = {
   setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
@@ -99,11 +100,17 @@ describe("AccountDetail", () => {
     const h = personaHousehold(HOMEOWNER);
     await detail(fakeApi(routes(h)), h.idOf("Residential mortgage"));
     await screen.findByTestId("account-detail-hero");
-    const ids: string[] = [];
-    const walk = (node: { props?: { testID?: string }; children?: unknown[] } | string) => {
-      if (typeof node === "string") return;
-      if (node.props?.testID) ids.push(node.props.testID);
-      for (const child of node.children ?? []) walk(child as typeof node);
+    const ids: Array<string> = [];
+    const walk = (node: { props?: { testID?: string }; children?: Array<unknown> } | string) => {
+      if (typeof node === "string") {
+        return;
+      }
+      if (node.props?.testID) {
+        ids.push(node.props.testID);
+      }
+      for (const child of node.children ?? []) {
+        walk(child as typeof node);
+      }
     };
     walk(screen.toJSON() as never);
     expect(ids.indexOf("account-edit")).toBeGreaterThan(-1);
@@ -118,7 +125,7 @@ describe("AccountDetail", () => {
 
   it("no type line when the name already says it: a Residential mortgage hides Mortgage", async () => {
     const h = household([
-      { name: "Residential mortgage", type: "Mortgage", balance: -186000, nov: -186000 },
+      { name: "Residential mortgage", type: "Mortgage", balance: -186_000, nov: -186_000 },
     ]);
     await detail(fakeApi(routes(h)), h.idOf("Residential mortgage"));
     expect(await screen.findByTestId("account-detail-hero")).toBeOnTheScreen();
@@ -138,9 +145,9 @@ describe("AccountDetail", () => {
       {
         name: "Residential mortgage",
         type: "Mortgage",
-        balance: -200000,
-        oct: -200400,
-        nov: -200000,
+        balance: -200_000,
+        oct: -200_400,
+        nov: -200_000,
         ownership: "joint",
         sharePercent: 50,
       },
@@ -180,8 +187,8 @@ describe("AccountDetail", () => {
       {
         name: "Student loan",
         type: "Student Loan",
-        balance: -38500,
-        oct: -38620,
+        balance: -38_500,
+        oct: -38_620,
         sources: { 10: "calculated" },
       },
     ]);
@@ -274,7 +281,7 @@ describe("AccountDetail", () => {
     expect(patch).toEqual({
       method: "PATCH",
       path: `/accounts/${id}`,
-      body: { balance: -184000 },
+      body: { balance: -184_000 },
       ifMatch: `"${NOW().toISOString()}"`,
     });
   });
@@ -389,7 +396,7 @@ describe("AccountDetail", () => {
   it.each([
     ["Barclaycard", "Credit Card", -1200],
     ["Car loan", "Loan", -8400],
-    ["Student loan", "Student Loan", -38500],
+    ["Student loan", "Student Loan", -38_500],
   ] as const)(
     "%s (%s) links to See your debts, the app's own page",
     async (name, type, balance) => {

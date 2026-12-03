@@ -73,15 +73,20 @@ export const action = async (args: ActionFunctionArgs) => {
       const monthlyContribution = formData.get("monthlyContribution");
 
       const updatePayload: Record<string, any> = {};
-      if (name !== null && name !== undefined) updatePayload.name = name;
-      if (type !== null && type !== undefined) updatePayload.type = type;
+      if (name !== null && name !== undefined) {
+        updatePayload.name = name;
+      }
+      if (type !== null && type !== undefined) {
+        updatePayload.type = type;
+      }
       if (accountSubtype !== null && accountSubtype !== undefined) {
         updatePayload.accountSubtype = accountSubtype !== "" ? accountSubtype : null;
       }
       // Sent only when the ownership or share changed (a joint account saved as an ISA is sole).
       Object.assign(updatePayload, ownershipFields(formData));
-      if (balance !== null && balance !== undefined)
+      if (balance !== null && balance !== undefined) {
         updatePayload.balance = roundTo2dp(Number(balance));
+      }
       if (interestRate !== null && interestRate !== undefined) {
         updatePayload.interestRate = interestRate !== "" ? roundTo2dp(Number(interestRate)) : null;
       }

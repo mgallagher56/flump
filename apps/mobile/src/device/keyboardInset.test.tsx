@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react-native";
-import { Keyboard, type KeyboardEvent } from "react-native";
+import { Keyboard } from "react-native";
+import type { KeyboardEvent } from "react-native";
 import { scrollToShowField, useKeyboardInset } from "./keyboardInset";
 
 describe("scrollToShowField", () => {

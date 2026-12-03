@@ -3,21 +3,21 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   assertLocalTarget,
-  type Budget,
   budgetBreaches,
   MAX_AUTHENTICATED_PER_MINUTE,
   percentile,
   planProblem,
-  type Sample,
   summarise,
   summaryMarkdown,
   termsAgreementFor,
 } from "./lib";
+import type { Budget, Sample } from "./lib";
 
 describe("assertLocalTarget", () => {
   test("accepts a loopback origin over http", () => {
-    for (const ok of ["http://127.0.0.1:4100", "http://localhost:4100", "http://[::1]:4100"])
+    for (const ok of ["http://127.0.0.1:4100", "http://localhost:4100", "http://[::1]:4100"]) {
       expect(assertLocalTarget(ok, {}).port).toBe("4100");
+    }
   });
 
   test("refuses every host that is not this machine", () => {
@@ -34,8 +34,9 @@ describe("assertLocalTarget", () => {
       "http://localhost.example.com",
       "http://example.com#@127.0.0.1",
       "http://127.0.0.1@example.com",
-    ])
+    ]) {
       expect(() => assertLocalTarget(bad, {})).toThrow(/refused/);
+    }
   });
 
   test("refuses https, credentials, paths and things that are not URLs", () => {
@@ -46,20 +47,23 @@ describe("assertLocalTarget", () => {
       "http://127.0.0.1:4100/?next=https://example.com",
       "127.0.0.1:4100",
       "",
-    ])
+    ]) {
       expect(() => assertLocalTarget(bad, {})).toThrow(/refused/);
+    }
   });
 
   test("refuses to run on Railway at all, even against loopback", () => {
-    for (const marker of ["RAILWAY_ENVIRONMENT", "RAILWAY_PROJECT_ID", "RAILWAY_SERVICE_ID"])
+    for (const marker of ["RAILWAY_ENVIRONMENT", "RAILWAY_PROJECT_ID", "RAILWAY_SERVICE_ID"]) {
       expect(() => assertLocalTarget("http://127.0.0.1:4100", { [marker]: "x" })).toThrow(marker);
+    }
   });
 
   test("refuses to run through a proxy", () => {
-    for (const proxy of ["HTTP_PROXY", "http_proxy", "ALL_PROXY", "https_proxy"])
+    for (const proxy of ["HTTP_PROXY", "http_proxy", "ALL_PROXY", "https_proxy"]) {
       expect(() =>
         assertLocalTarget("http://127.0.0.1:4100", { [proxy]: "http://proxy.example.com:8080" }),
       ).toThrow(/refused/);
+    }
   });
 });
 
@@ -154,8 +158,9 @@ describe("budget.json", () => {
   };
 
   test("the budget is complete and allows no failed requests", () => {
-    for (const key of ["routeP95Ms", "overallP95Ms", "overallP99Ms", "minRequests"] as const)
+    for (const key of ["routeP95Ms", "overallP95Ms", "overallP99Ms", "minRequests"] as const) {
       expect(file.budget[key]).toBeGreaterThan(0);
+    }
     expect(file.budget.maxErrors).toBe(0);
   });
 

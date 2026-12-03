@@ -1,5 +1,6 @@
 import { Button, useStepTransition } from "@repo/ui";
-import { type FC, type KeyboardEvent, useEffect } from "react";
+import { useEffect } from "react";
+import type { FC, KeyboardEvent } from "react";
 import type { CheckInAnswer, CheckInStep as CheckInStepModel } from "../../checkInModel";
 import { CHECK_IN_COPY, checkInProgress } from "../../snapshotCopy";
 import type { CheckInController } from "../../useCheckIn";
@@ -34,12 +35,19 @@ export const CheckInCard: FC<CheckInCardProps> = ({ checkIn }) => {
   // the summary) focuses its name instead. Only
   // when the account changes: a save on the same account must not move focus.
   useEffect(() => {
-    if (!displayedStep) return;
-    if (!checkIn.isDone(displayedStep.accountId)) focusCheckInStep(displayedStep.accountId);
-    else document.getElementById(checkInHeadingId(displayedStep.accountId))?.focus();
+    if (!displayedStep) {
+      return;
+    }
+    if (!checkIn.isDone(displayedStep.accountId)) {
+      focusCheckInStep(displayedStep.accountId);
+    } else {
+      document.getElementById(checkInHeadingId(displayedStep.accountId))?.focus();
+    }
   }, [displayedStep?.accountId, checkIn]);
 
-  if (!step || !displayedStep) return null;
+  if (!step || !displayedStep) {
+    return null;
+  }
   const position = steps.indexOf(step) + 1;
   const done = checkIn.isDone(step.accountId);
   const next = position < steps.length ? position : checkIn.nextOpen(position - 1);
@@ -47,21 +55,29 @@ export const CheckInCard: FC<CheckInCardProps> = ({ checkIn }) => {
   const answer = async (s: CheckInStepModel, a: CheckInAnswer) => {
     if (await checkIn.confirm(s, a)) {
       const n = checkIn.nextOpen(steps.indexOf(s), s.accountId);
-      if (n !== -1) setIndex(n);
+      if (n !== -1) {
+        setIndex(n);
+      }
     }
   };
   // Enter in the balance field saves the typed figure as Update, as in the desktop list.
   const onFieldKeyDown = (event: KeyboardEvent<HTMLInputElement>, s: CheckInStepModel) => {
-    if (event.key !== "Enter") return;
+    if (event.key !== "Enter") {
+      return;
+    }
     event.preventDefault();
     const draft = checkIn.draft(s.accountId);
-    if (draft === null || checkIn.isSaving(s.accountId)) return;
+    if (draft === null || checkIn.isSaving(s.accountId)) {
+      return;
+    }
     void answer(s, { kind: "update", value: draft });
   };
   const retry = async (s: CheckInStepModel) => {
     if (await checkIn.retry(s)) {
       const n = checkIn.nextOpen(steps.indexOf(s), s.accountId);
-      if (n !== -1) setIndex(n);
+      if (n !== -1) {
+        setIndex(n);
+      }
     }
   };
 

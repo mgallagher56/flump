@@ -6,17 +6,17 @@ import {
   budgetLeavesOut,
   budgetRefusalNotice,
   budgetSurplusOrNull,
-  type HomeStripBudget,
-  type HomeStripFacts,
   homeStripBudget,
   selectHomeStrip,
   selectHomeStripFromRows,
 } from "./home-strip.js";
+import type { HomeStripBudget, HomeStripFacts } from "./home-strip.js";
 import { buildFinancialPicture, financialPictureInputFromRows } from "./picture/build.js";
 import { figureKnown, figureRefused, figureUnknown } from "./picture/figure.js";
 import type { BudgetTotals } from "./picture/selectors/budget-totals.js";
 import type { TakeHome } from "./picture/selectors/take-home.js";
-import { getUkTaxYearContext, type UkTaxYearContext } from "./uk-tax-year-calendar.js";
+import { getUkTaxYearContext } from "./uk-tax-year-calendar.js";
+import type { UkTaxYearContext } from "./uk-tax-year-calendar.js";
 
 const KNOWN: Extract<HomeStripBudget, { status: "known" }> = {
   status: "known",
@@ -110,7 +110,7 @@ describe("selectHomeStrip: the first card", () => {
 
   it("an unknown budget is not set, and the strip is one prompt", () => {
     expect(
-      selectHomeStrip({ budget: { status: "unknown" }, consumerDebt: 1800, pensionPot: 24000 }),
+      selectHomeStrip({ budget: { status: "unknown" }, consumerDebt: 1800, pensionPot: 24_000 }),
     ).toEqual({
       first: { kind: "unset" },
       second: { kind: "owed", figure: 1800 },
@@ -138,21 +138,21 @@ describe("selectHomeStrip: the first card", () => {
 
 describe("selectHomeStrip: the second card", () => {
   it("what you owe when there is consumer debt, before the pension", () => {
-    expect(selectHomeStrip({ ...FACTS, consumerDebt: 1800, pensionPot: 24000 }).second).toEqual({
+    expect(selectHomeStrip({ ...FACTS, consumerDebt: 1800, pensionPot: 24_000 }).second).toEqual({
       kind: "owed",
       figure: 1800,
     });
   });
 
   it("£0 owed gives way to the pension pots", () => {
-    expect(selectHomeStrip({ ...FACTS, consumerDebt: 0, pensionPot: 24000 }).second).toEqual({
+    expect(selectHomeStrip({ ...FACTS, consumerDebt: 0, pensionPot: 24_000 }).second).toEqual({
       kind: "pension",
-      figure: 24000,
+      figure: 24_000,
     });
   });
 
   it("a penny owed is what you owe", () => {
-    expect(selectHomeStrip({ ...FACTS, consumerDebt: 0.01, pensionPot: 24000 }).second).toEqual({
+    expect(selectHomeStrip({ ...FACTS, consumerDebt: 0.01, pensionPot: 24_000 }).second).toEqual({
       kind: "owed",
       figure: 0.01,
     });
@@ -170,7 +170,7 @@ describe("selectHomeStrip: the second card", () => {
   });
 
   it("two cards with the first set are not collapsed", () => {
-    expect(selectHomeStrip({ ...FACTS, pensionPot: 24000 }).collapsed).toBe(false);
+    expect(selectHomeStrip({ ...FACTS, pensionPot: 24_000 }).collapsed).toBe(false);
   });
 });
 
@@ -310,7 +310,7 @@ describe("the budget rules", () => {
   const workedOut = figureKnown<TakeHome>({
     basis: "worked-out",
     monthly: 2333,
-    annual: 28000,
+    annual: 28_000,
     incomeTax: 4326,
     nationalInsurance: 1874.4,
     studentLoan: 0,
@@ -322,7 +322,7 @@ describe("the budget rules", () => {
     {
       basis: "typed",
       monthly: 2085,
-      annual: 25020,
+      annual: 25_020,
       incomeTax: null,
       nationalInsurance: null,
       studentLoan: null,
@@ -390,9 +390,9 @@ describe("selectHomeStripFromRows", () => {
 
   const renterAccounts = [
     { id: "acc-current", name: "Current account", type: "Current", balance: 900 },
-    { id: "acc-pension", name: "Workplace pension", type: "Pension", balance: 14000 },
+    { id: "acc-pension", name: "Workplace pension", type: "Pension", balance: 14_000 },
     { id: "acc-card", name: "Credit card", type: "Credit Card", balance: 1800 },
-    { id: "acc-sl", name: "Student loan", type: "Student Loan", balance: 38500 },
+    { id: "acc-sl", name: "Student loan", type: "Student Loan", balance: 38_500 },
   ];
   const row = (name: string, category: string, amount: number, flags = {}) => ({
     id: `row-${name}`,
@@ -425,7 +425,7 @@ describe("selectHomeStripFromRows", () => {
       selectHomeStripFromRows({
         accounts: renterAccounts,
         budgetEntries: renterBudget,
-        profile: { annualSalary: 28000 },
+        profile: { annualSalary: 28_000 },
         today: new Date("2026-11-27T12:00:00Z"),
       }),
     ).toEqual({
@@ -437,7 +437,7 @@ describe("selectHomeStripFromRows", () => {
   });
 
   const EMPLOYEE = {
-    annualSalary: 36000,
+    annualSalary: 36_000,
     employmentType: "employed",
     taxRegion: "ENGLAND",
     studentLoanPlans: [],
@@ -467,7 +467,7 @@ describe("selectHomeStripFromRows", () => {
       }),
     ).toEqual({
       first: { kind: "leftOver", figure: 893, leavesOut: null },
-      second: { kind: "pension", figure: 14000 },
+      second: { kind: "pension", figure: 14_000 },
       collapsed: false,
       ratesNotice: PROVISIONAL,
     });
@@ -551,7 +551,7 @@ describe("the rows and the picture agree", () => {
   });
 
   const EMPLOYEE = {
-    annualSalary: 36000,
+    annualSalary: 36_000,
     employmentType: "employed",
     taxRegion: "ENGLAND",
     studentLoanPlans: ["PLAN_1"],
@@ -562,7 +562,7 @@ describe("the rows and the picture agree", () => {
   };
   const accounts = [
     { id: "acc-card", name: "Credit card", type: "Credit Card", balance: 1800 },
-    { id: "acc-pension", name: "Workplace pension", type: "Pension", balance: 24000 },
+    { id: "acc-pension", name: "Workplace pension", type: "Pension", balance: 24_000 },
   ];
   const budgetEntries = [
     {

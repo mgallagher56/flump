@@ -64,7 +64,9 @@ describe("LastActiveInterceptor", () => {
     const { interceptor, query } = make();
     // 10,000 users fill the cache; the 10,001st clears it before being stored, so user 0 is no
     // longer remembered and is written again the same day (10,002 writes in all).
-    for (let i = 0; i < 10_000; i++) await interceptor.touch(`user_${i}`, 0);
+    for (let i = 0; i < 10_000; i++) {
+      await interceptor.touch(`user_${i}`, 0);
+    }
     await interceptor.touch("user_new", 0);
     expect(await interceptor.touch("user_0", 1)).toBe(true);
     expect(query).toHaveBeenCalledTimes(10_002);

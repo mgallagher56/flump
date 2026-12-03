@@ -25,15 +25,21 @@ export function base64Url(bytes: Uint8Array): string {
     const triple = (a << 16) | (b << 8) | c;
     out += ALPHABET[(triple >> 18) & 63];
     out += ALPHABET[(triple >> 12) & 63];
-    if (i + 1 < bytes.length) out += ALPHABET[(triple >> 6) & 63];
-    if (i + 2 < bytes.length) out += ALPHABET[triple & 63];
+    if (i + 1 < bytes.length) {
+      out += ALPHABET[(triple >> 6) & 63];
+    }
+    if (i + 2 < bytes.length) {
+      out += ALPHABET[triple & 63];
+    }
   }
   return out;
 }
 
 function random(crypto: PkceCrypto, count: number): Uint8Array {
   const bytes = crypto.randomBytes(count);
-  if (bytes.length !== count) throw new Error("The random source returned the wrong length.");
+  if (bytes.length !== count) {
+    throw new Error("The random source returned the wrong length.");
+  }
   return bytes;
 }
 

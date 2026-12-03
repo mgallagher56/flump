@@ -10,7 +10,7 @@ const AUDIT_EVENTS = "audit_events";
  */
 export async function emptyTables(
   dataSource: DataSource,
-  tables: readonly string[],
+  tables: ReadonlyArray<string>,
 ): Promise<void> {
   const truncatable = tables.filter((t) => t !== AUDIT_EVENTS);
   if (truncatable.length > 0) {

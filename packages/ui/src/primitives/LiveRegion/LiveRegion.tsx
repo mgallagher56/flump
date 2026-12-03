@@ -1,4 +1,5 @@
-import { type FC, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FC } from "react";
 import { cx } from "../../../styled-system/css";
 import { VisuallyHidden } from "../VisuallyHidden";
 import { liveRegionRecipe } from "./LiveRegion.styles";
@@ -39,11 +40,15 @@ export const LiveRegion: FC<LiveRegionProps> = ({
   useEffect(() => {
     if (!announceInitial) {
       if (baseline.current === null) {
-        if (message === "") return;
+        if (message === "") {
+          return;
+        }
         baseline.current = message;
       }
       // Compare against the baseline (not "first run") so StrictMode's double effect is safe.
-      if (!hasChanged.current && message === baseline.current) return;
+      if (!hasChanged.current && message === baseline.current) {
+        return;
+      }
       hasChanged.current = true;
     }
     const id = setTimeout(() => setText(message), debounceMs);

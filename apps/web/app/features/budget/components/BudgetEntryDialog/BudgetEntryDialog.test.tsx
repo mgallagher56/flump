@@ -1,10 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import {
-  BudgetEntryDialog,
-  type BudgetEntryDialogProps,
-  EMPTY_ENTRY_VALUES,
-} from "./BudgetEntryDialog";
+import { BudgetEntryDialog, EMPTY_ENTRY_VALUES } from "./BudgetEntryDialog";
+import type { BudgetEntryDialogProps } from "./BudgetEntryDialog";
 
 const setup = (over: Partial<BudgetEntryDialogProps> = {}) => {
   const props: BudgetEntryDialogProps = {

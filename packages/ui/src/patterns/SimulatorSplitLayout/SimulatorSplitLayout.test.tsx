@@ -294,7 +294,9 @@ describe("SimulatorSplitLayout layout switching and measuring", () => {
       set: (next: boolean) => {
         matches = next;
         act(() => {
-          for (const fn of listeners) fn();
+          for (const fn of listeners) {
+            fn();
+          }
         });
       },
       listeners,

@@ -1,4 +1,5 @@
-import { checkMtdQualifyingIncome, type TaxRecordFields } from "@flump/finance-engine";
+import { checkMtdQualifyingIncome } from "@flump/finance-engine";
+import type { TaxRecordFields } from "@flump/finance-engine";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { mtdNoticeCopy } from "../../mtdNotice";
@@ -20,7 +21,9 @@ const income = (amount: number, date: string): TaxRecordFields => ({
 
 // 2025/26 income of £31,000 is over the £30,000 threshold for 6 April 2027 (SI 2026/336 reg 27(b)).
 const check = checkMtdQualifyingIncome([income(31_000, "2025-06-01")], "2025/26", "2026-11-25");
-if (!check) throw new Error("fixture: 2025/26 is a measured year");
+if (!check) {
+  throw new Error("fixture: 2025/26 is a measured year");
+}
 const overCopy = mtdNoticeCopy({ kind: "over", check });
 const generalCopy = mtdNoticeCopy({ kind: "unknown" });
 

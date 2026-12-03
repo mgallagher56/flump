@@ -4,7 +4,8 @@ import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Icon } from "../Icon";
 import { Text } from "../Text";
-import { createStyles, type StatusBadgeTone } from "./StatusBadge.styles";
+import { createStyles } from "./StatusBadge.styles";
+import type { StatusBadgeTone } from "./StatusBadge.styles";
 
 export interface StatusBadgeProps {
   /** One or two words in sentence case. */

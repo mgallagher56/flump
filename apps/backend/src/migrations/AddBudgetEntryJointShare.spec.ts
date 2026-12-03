@@ -7,12 +7,14 @@ import {
 
 const BOTH = ["ownership", "share_percent"];
 
-function runnerWith(found: boolean, columns: readonly string[] = BOTH) {
+function runnerWith(found: boolean, columns: ReadonlyArray<string> = BOTH) {
   const query = vi.fn(async (sql: string) => {
     if (sql.includes("information_schema.columns")) {
       return columns.map((column_name) => ({ column_name }));
     }
-    if (sql.startsWith("SELECT EXISTS")) return [{ found }];
+    if (sql.startsWith("SELECT EXISTS")) {
+      return [{ found }];
+    }
     return [];
   });
   return { query, runner: { query } as unknown as QueryRunner };

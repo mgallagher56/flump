@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { sampleBudgetEntries } from "../../sampleBudgetEntries";
-import { BudgetCategoryList, type BudgetCategoryListProps } from "./BudgetCategoryList";
+import { BudgetCategoryList } from "./BudgetCategoryList";
+import type { BudgetCategoryListProps } from "./BudgetCategoryList";
 
 const Stateful = (args: BudgetCategoryListProps) => {
   const [open, setOpen] = useState<string | null>(null);
@@ -37,7 +38,9 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const housing = canvas.getAllByTestId("budget-category-housing")[0];
-    if (!housing) throw new Error("Housing row missing");
+    if (!housing) {
+      throw new Error("Housing row missing");
+    }
     await userEvent.click(housing);
     await expect(housing).toHaveAttribute("aria-expanded", "true");
     await expect(canvas.getAllByText("Entries for housing")[0]).toBeDefined();
@@ -51,7 +54,9 @@ export const WithHousingMeta: Story = {
   args: { metaFor: (cat: string) => (cat === "housing" ? "Renting" : undefined) },
   play: async ({ canvasElement }) => {
     const housing = within(canvasElement).getAllByTestId("budget-category-housing")[0];
-    if (!housing) throw new Error("Housing row missing");
+    if (!housing) {
+      throw new Error("Housing row missing");
+    }
     await expect(within(housing).getByText("Renting")).toBeDefined();
   },
 };

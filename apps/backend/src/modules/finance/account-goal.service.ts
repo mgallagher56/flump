@@ -40,7 +40,9 @@ export class AccountGoalService {
       throw new NotFoundException("Account not found");
     }
     const row = await this.goalRepository.findOne({ where: { accountId, userId } });
-    if (!row) return { goal: null, updatedAt: null };
+    if (!row) {
+      return { goal: null, updatedAt: null };
+    }
     return { goal: toPublicGoal(row), updatedAt: row.updatedAt };
   }
 
@@ -74,7 +76,9 @@ export class AccountGoalService {
             { id: existing.id, user_id: userId },
             expectedVersion,
           );
-          if (claim !== "updated") throw preconditionFailed();
+          if (claim !== "updated") {
+            throw preconditionFailed();
+          }
         }
         const nextTargetAmount =
           input.targetAmount !== undefined ? (input.targetAmount ?? null) : existing.targetAmount;

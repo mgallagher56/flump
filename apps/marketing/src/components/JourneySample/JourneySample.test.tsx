@@ -18,7 +18,7 @@ import {
   sampleFiguresFor,
 } from "./journeySamples";
 
-const STOPS: [JourneyStopKey, string][] = [
+const STOPS: Array<[JourneyStopKey, string]> = [
   ["accounts", "accounts"],
   ["budget", "budget"],
   ["pay", "pay"],
@@ -145,7 +145,7 @@ describe("sampleFiguresFor", () => {
     // Rent first: 850 / 2,382 = 0.3568430; everything out: 1,630 / 2,382 = 0.6842989
     expect(figures.budget.segments[0]?.share).toBeCloseTo(0.356843, 6);
     expect(figures.budget.leftOverStart).toBeCloseTo(0.6842989, 6);
-    expect(figures.payslip.salary).toBe(38000);
+    expect(figures.payslip.salary).toBe(38_000);
     expect(figures.payslip.rows[2]?.label).toBe("Pension (5%)");
     // No "Cash saving" line, so only interest at 4.1% AER and the £1,200 August withdrawal:
     // a month's rate r = 0.041 / 12. Worked back 11 months from £4,200, the withdrawal 8 months
@@ -177,7 +177,7 @@ describe("sampleFiguresFor", () => {
           id: "m",
           name: "Mortgage",
           type: "Mortgage",
-          balance: 90000,
+          balance: 90_000,
           fixedRateEndDate: "2029-03-31",
         },
       ],
@@ -190,7 +190,7 @@ describe("sampleFiguresFor", () => {
     expect(figures.debt.points.at(-1)?.value).toBe(0);
     expect(figures.debt.endLabel).toBe(figures.debt.points.at(-1)?.when);
     expect(figures.debt.fixedEndLabel).toBe("March 2029");
-    expect(figures.accountCards.map((card) => card.amount)).toEqual([0, 0, 0, 90000, 1000, 500]);
+    expect(figures.accountCards.map((card) => card.amount)).toEqual([0, 0, 0, 90_000, 1000, 500]);
     // Nothing comes in: the one outgoing takes no share of the bar.
     expect(figures.budget.segments).toEqual([
       { id: "save", label: "Cash saving", amount: 100, start: 0, share: 0 },

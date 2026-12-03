@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
-import {
-  type NetWorthPoint,
-  type SnapshotAccount,
-  type SnapshotRow,
-  selectAccountDeltas,
-  selectNetWorthSeries,
-} from "./snapshots.js";
+import { selectAccountDeltas, selectNetWorthSeries } from "./snapshots.js";
+import type { NetWorthPoint, SnapshotAccount, SnapshotRow } from "./snapshots.js";
 
 const basis = DEFAULT_NET_WORTH_BASIS;
 const cash: SnapshotAccount = { id: "a", type: "Current" };

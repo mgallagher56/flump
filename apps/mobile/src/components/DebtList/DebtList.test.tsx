@@ -1,9 +1,11 @@
 import { light } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
-import { StyleSheet, type TextStyle } from "react-native";
+import { StyleSheet } from "react-native";
+import type { TextStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { DebtList, type DebtListProps } from "./DebtList";
+import { DebtList } from "./DebtList";
+import type { DebtListProps } from "./DebtList";
 import { debtListStates } from "./DebtList.states";
 
 const draw = (props: DebtListProps) =>
@@ -43,7 +45,7 @@ describe("DebtList", () => {
     ).toBeNull();
     // The stamp's ring and glyph in the debt ink, chart.series3 (IconTile), as native's ARGB brush.
     const apricot =
-      (0xff000000 | Number.parseInt(light.colors["chart.series3"].slice(1), 16)) >>> 0;
+      (0xff_00_00_00 | Number.parseInt(light.colors["chart.series3"].slice(1), 16)) >>> 0;
     expect(JSON.stringify(screen.toJSON())).toContain(`"payload":${apricot}`);
   });
 

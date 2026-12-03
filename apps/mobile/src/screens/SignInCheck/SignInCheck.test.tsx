@@ -1,6 +1,7 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { MissingNativeModulesError } from "../../auth/nativeModules";
-import { NotSignedInError, type SignInCheckReport } from "../../auth/signInCheck";
+import { NotSignedInError } from "../../auth/signInCheck";
+import type { SignInCheckReport } from "../../auth/signInCheck";
 import { MobileConfigError } from "../../config";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { problemText, SignInCheck } from "./SignInCheck";

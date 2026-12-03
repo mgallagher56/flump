@@ -32,7 +32,7 @@ const SELF_EMPLOYED_IDS = [
 const PAYE_IDS = ["paye_salary", "paye_bonus", "paye_benefit", "paye_pension"];
 const SAVINGS_IDS = ["savings_interest", "dividend_income", "isa_interest", "investment_fees"];
 
-const ids = (list: { id: string }[]) => list.map((c) => c.id);
+const ids = (list: Array<{ id: string }>) => list.map((c) => c.id);
 
 describe("getCategoriesForSource", () => {
   it.each([

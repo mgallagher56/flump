@@ -4,7 +4,9 @@ import { accountFieldsFromForm } from "./accountFormBody";
 
 const form = (entries: Record<string, string>) => {
   const data = new FormData();
-  for (const [key, value] of Object.entries(entries)) data.set(key, value);
+  for (const [key, value] of Object.entries(entries)) {
+    data.set(key, value);
+  }
   return data;
 };
 
@@ -52,7 +54,7 @@ describe("accountFieldsFromForm", () => {
       ownership: "joint",
       sharePercent: 40,
       accountSubtype: "btl_mortgage",
-      balance: -150000.46,
+      balance: -150_000.46,
       creditLimit: 2500.5,
       promoZeroPercentUntil: "2027-03-31",
     });

@@ -50,7 +50,7 @@ export interface UkWhatIfVector extends Omit<UkTaxVector, "kind"> {
   feature: Exclude<UkTaxFeature, "core">;
 }
 
-export const UK_WHATIF_VECTOR_KINDS: readonly UkWhatIfVectorKind[] = [
+export const UK_WHATIF_VECTOR_KINDS: ReadonlyArray<UkWhatIfVectorKind> = [
   "hicbc",
   "takeHome",
   "whatIfDelta",
@@ -69,8 +69,8 @@ export function selectUkWhatIfVectors(
     kind?: UkWhatIfVectorKind;
     feature?: UkWhatIfVector["feature"];
   } = {},
-  vectors: readonly UkWhatIfVector[] = UK_WHATIF_VECTORS,
-): UkWhatIfVector[] {
+  vectors: ReadonlyArray<UkWhatIfVector> = UK_WHATIF_VECTORS,
+): Array<UkWhatIfVector> {
   return vectors.filter(
     (v) =>
       (filter.taxYear === undefined || v.taxYear === filter.taxYear) &&
@@ -80,14 +80,14 @@ export function selectUkWhatIfVectors(
   );
 }
 
-export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
+export const UK_WHATIF_VECTORS: ReadonlyArray<UkWhatIfVector> = [
   {
     id: "hicbc.2020-21.ani49999.children1",
     taxYear: "2020/21",
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 49999, children: 1 },
+    input: { adjustedNetIncome: 49_999, children: 1 },
     expected: 0,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -114,7 +114,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 50100, children: 1 },
+    input: { adjustedNetIncome: 50_100, children: 1 },
     expected: 11,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -141,7 +141,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 55000, children: 2 },
+    input: { adjustedNetIncome: 55_000, children: 2 },
     expected: 927,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -168,7 +168,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 60000, children: 1 },
+    input: { adjustedNetIncome: 60_000, children: 1 },
     expected: 1115,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -195,7 +195,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 70000, children: 3 },
+    input: { adjustedNetIncome: 70_000, children: 3 },
     expected: 2594,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -222,7 +222,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 49999, children: 1 },
+    input: { adjustedNetIncome: 49_999, children: 1 },
     expected: 0,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -248,7 +248,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 50100, children: 1 },
+    input: { adjustedNetIncome: 50_100, children: 1 },
     expected: 10,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -274,7 +274,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 55000, children: 2 },
+    input: { adjustedNetIncome: 55_000, children: 2 },
     expected: 913,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -300,7 +300,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 60000, children: 1 },
+    input: { adjustedNetIncome: 60_000, children: 1 },
     expected: 1099,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -326,7 +326,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 70000, children: 3 },
+    input: { adjustedNetIncome: 70_000, children: 3 },
     expected: 2555,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -352,7 +352,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 49999, children: 1 },
+    input: { adjustedNetIncome: 49_999, children: 1 },
     expected: 0,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -379,7 +379,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 50100, children: 1 },
+    input: { adjustedNetIncome: 50_100, children: 1 },
     expected: 11,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -406,7 +406,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 55000, children: 2 },
+    input: { adjustedNetIncome: 55_000, children: 2 },
     expected: 942,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -433,7 +433,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 60000, children: 1 },
+    input: { adjustedNetIncome: 60_000, children: 1 },
     expected: 1133,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -460,7 +460,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 70000, children: 3 },
+    input: { adjustedNetIncome: 70_000, children: 3 },
     expected: 2636,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -487,7 +487,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 49999, children: 1 },
+    input: { adjustedNetIncome: 49_999, children: 1 },
     expected: 0,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -514,7 +514,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 50100, children: 1 },
+    input: { adjustedNetIncome: 50_100, children: 1 },
     expected: 12,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -541,7 +541,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 55000, children: 2 },
+    input: { adjustedNetIncome: 55_000, children: 2 },
     expected: 1037,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -568,7 +568,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 60000, children: 1 },
+    input: { adjustedNetIncome: 60_000, children: 1 },
     expected: 1248,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -595,7 +595,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 70000, children: 3 },
+    input: { adjustedNetIncome: 70_000, children: 3 },
     expected: 2901,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -622,7 +622,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 59999, children: 1 },
+    input: { adjustedNetIncome: 59_999, children: 1 },
     expected: 0,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -649,7 +649,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 60200, children: 1 },
+    input: { adjustedNetIncome: 60_200, children: 1 },
     expected: 13,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -676,7 +676,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 70000, children: 2 },
+    input: { adjustedNetIncome: 70_000, children: 2 },
     expected: 1106,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -703,7 +703,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 79800, children: 1 },
+    input: { adjustedNetIncome: 79_800, children: 1 },
     expected: 1317,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -730,7 +730,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 80000, children: 3 },
+    input: { adjustedNetIncome: 80_000, children: 3 },
     expected: 3094,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -757,7 +757,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 59999, children: 1 },
+    input: { adjustedNetIncome: 59_999, children: 1 },
     expected: 0,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -781,7 +781,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 60200, children: 1 },
+    input: { adjustedNetIncome: 60_200, children: 1 },
     expected: 13,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -805,7 +805,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 70000, children: 2 },
+    input: { adjustedNetIncome: 70_000, children: 2 },
     expected: 1125,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -829,7 +829,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 79800, children: 1 },
+    input: { adjustedNetIncome: 79_800, children: 1 },
     expected: 1340,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -853,7 +853,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 80000, children: 3 },
+    input: { adjustedNetIncome: 80_000, children: 3 },
     expected: 3148,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -877,7 +877,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 59999, children: 1 },
+    input: { adjustedNetIncome: 59_999, children: 1 },
     expected: 0,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -901,7 +901,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 60200, children: 1 },
+    input: { adjustedNetIncome: 60_200, children: 1 },
     expected: 14,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -925,7 +925,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 70000, children: 2 },
+    input: { adjustedNetIncome: 70_000, children: 2 },
     expected: 1191,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -949,7 +949,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 79800, children: 1 },
+    input: { adjustedNetIncome: 79_800, children: 1 },
     expected: 1418,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -973,7 +973,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 80000, children: 3 },
+    input: { adjustedNetIncome: 80_000, children: 3 },
     expected: 3331,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -998,13 +998,13 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     kind: "takeHome",
     feature: "whatIf",
     input: {
-      salary: 30000,
+      salary: 30_000,
       pensionMethod: "none",
       pensionAmount: 0,
       studentLoanPlans: "",
       children: 0,
     },
-    expected: 25119.6,
+    expected: 25_119.6,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     additionalSources: [
@@ -1025,13 +1025,13 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     kind: "takeHome",
     feature: "whatIf",
     input: {
-      salary: 60000,
+      salary: 60_000,
       pensionMethod: "salary-sacrifice",
       pensionAmount: 3000,
       studentLoanPlans: "",
       children: 0,
     },
-    expected: 43617.4,
+    expected: 43_617.4,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     additionalSources: [
@@ -1052,13 +1052,13 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     kind: "takeHome",
     feature: "whatIf",
     input: {
-      salary: 60000,
+      salary: 60_000,
       pensionMethod: "net-pay",
       pensionAmount: 3000,
       studentLoanPlans: "",
       children: 0,
     },
-    expected: 43557.4,
+    expected: 43_557.4,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     additionalSources: [
@@ -1083,13 +1083,13 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     kind: "takeHome",
     feature: "whatIf",
     input: {
-      salary: 60000,
+      salary: 60_000,
       pensionMethod: "relief-at-source",
       pensionAmount: 3000,
       studentLoanPlans: "",
       children: 0,
     },
-    expected: 43107.4,
+    expected: 43_107.4,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     additionalSources: [
@@ -1111,13 +1111,13 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     kind: "takeHome",
     feature: "whatIf",
     input: {
-      salary: 70000,
+      salary: 70_000,
       pensionMethod: "none",
       pensionAmount: 0,
       studentLoanPlans: "plan2",
       children: 2,
     },
-    expected: 46311.05,
+    expected: 46_311.05,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     additionalSources: [
@@ -1144,13 +1144,13 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     kind: "takeHome",
     feature: "whatIf",
     input: {
-      salary: 45000,
+      salary: 45_000,
       pensionMethod: "none",
       pensionAmount: 0,
       studentLoanPlans: "plan4",
       children: 0,
     },
-    expected: 34515.1,
+    expected: 34_515.1,
     source: "https://www.gov.uk/income-tax-rates",
     additionalSources: [
       "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027",
@@ -1174,13 +1174,13 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     kind: "takeHome",
     feature: "whatIf",
     input: {
-      salary: 60000,
+      salary: 60_000,
       pensionMethod: "salary-sacrifice",
       pensionAmount: 3000,
       studentLoanPlans: "",
       children: 0,
     },
-    expected: 43617.4,
+    expected: 43_617.4,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     additionalSources: [
@@ -1201,13 +1201,13 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     kind: "takeHome",
     feature: "whatIf",
     input: {
-      salary: 60000,
+      salary: 60_000,
       pensionMethod: "net-pay",
       pensionAmount: 3000,
       studentLoanPlans: "",
       children: 0,
     },
-    expected: 43557.4,
+    expected: 43_557.4,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     additionalSources: [
@@ -1232,13 +1232,13 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     kind: "takeHome",
     feature: "whatIf",
     input: {
-      salary: 70000,
+      salary: 70_000,
       pensionMethod: "none",
       pensionAmount: 0,
       studentLoanPlans: "plan2+postgrad",
       children: 2,
     },
-    expected: 43354.7,
+    expected: 43_354.7,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     additionalSources: [
@@ -1265,13 +1265,13 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     kind: "takeHome",
     feature: "whatIf",
     input: {
-      salary: 60000,
+      salary: 60_000,
       pensionMethod: "none",
       pensionAmount: 0,
       studentLoanPlans: "",
       children: 0,
     },
-    expected: 43575.6,
+    expected: 43_575.6,
     source: "https://www.gov.uk/income-tax-rates",
     additionalSources: [
       "https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2025-to-2026",
@@ -1291,13 +1291,13 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     kind: "takeHome",
     feature: "whatIf",
     input: {
-      salary: 30000,
+      salary: 30_000,
       pensionMethod: "none",
       pensionAmount: 0,
       studentLoanPlans: "",
       children: 0,
     },
-    expected: 25119.6,
+    expected: 25_119.6,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     additionalSources: [
@@ -1318,13 +1318,13 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     kind: "takeHome",
     feature: "whatIf",
     input: {
-      salary: 60000,
+      salary: 60_000,
       pensionMethod: "salary-sacrifice",
       pensionAmount: 3000,
       studentLoanPlans: "",
       children: 0,
     },
-    expected: 43617.4,
+    expected: 43_617.4,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     additionalSources: [
@@ -1344,7 +1344,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "whatIfDelta",
     feature: "whatIf",
-    input: { salary: 99500, deltaGross: 1000, children: 0 },
+    input: { salary: 99_500, deltaGross: 1000, children: 0 },
     expected: 480,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
@@ -1365,7 +1365,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "whatIfDelta",
     feature: "whatIf",
-    input: { salary: 100000, deltaGross: 1000, children: 0 },
+    input: { salary: 100_000, deltaGross: 1000, children: 0 },
     expected: 380,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
@@ -1386,7 +1386,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "whatIfDelta",
     feature: "whatIf",
-    input: { salary: 125000, deltaGross: 1000, children: 0 },
+    input: { salary: 125_000, deltaGross: 1000, children: 0 },
     expected: 509,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
@@ -1407,7 +1407,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "whatIfDelta",
     feature: "whatIf",
-    input: { salary: 50270, deltaGross: 1000, children: 0 },
+    input: { salary: 50_270, deltaGross: 1000, children: 0 },
     expected: 580,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
@@ -1428,7 +1428,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "whatIfDelta",
     feature: "whatIf",
-    input: { salary: 60000, deltaGross: 1000, children: 0 },
+    input: { salary: 60_000, deltaGross: 1000, children: 0 },
     expected: 580,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
@@ -1449,7 +1449,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "whatIfDelta",
     feature: "whatIf",
-    input: { salary: 80000, deltaGross: 1000, children: 0 },
+    input: { salary: 80_000, deltaGross: 1000, children: 0 },
     expected: 580,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
@@ -1470,7 +1470,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "whatIfDelta",
     feature: "whatIf",
-    input: { salary: 60000, deltaGross: 1000, children: 1 },
+    input: { salary: 60_000, deltaGross: 1000, children: 1 },
     expected: 509,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
@@ -1497,7 +1497,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "whatIfDelta",
     feature: "whatIf",
-    input: { salary: 79500, deltaGross: 1000, children: 1 },
+    input: { salary: 79_500, deltaGross: 1000, children: 1 },
     expected: 537,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
@@ -1524,7 +1524,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "SCOTLAND",
     kind: "scottishMarginal",
     feature: "whatIf",
-    input: { salary: 35000, deltaGross: 1000 },
+    input: { salary: 35_000, deltaGross: 1000 },
     expected: 710,
     source: "https://www.gov.uk/income-tax-rates",
     additionalSources: [
@@ -1545,7 +1545,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "SCOTLAND",
     kind: "scottishMarginal",
     feature: "whatIf",
-    input: { salary: 45000, deltaGross: 1000 },
+    input: { salary: 45_000, deltaGross: 1000 },
     expected: 500,
     source: "https://www.gov.uk/income-tax-rates",
     additionalSources: [
@@ -1566,7 +1566,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "SCOTLAND",
     kind: "scottishMarginal",
     feature: "whatIf",
-    input: { salary: 55000, deltaGross: 1000 },
+    input: { salary: 55_000, deltaGross: 1000 },
     expected: 560,
     source: "https://www.gov.uk/income-tax-rates",
     additionalSources: [
@@ -1587,7 +1587,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "SCOTLAND",
     kind: "scottishMarginal",
     feature: "whatIf",
-    input: { salary: 85000, deltaGross: 1000 },
+    input: { salary: 85_000, deltaGross: 1000 },
     expected: 530,
     source: "https://www.gov.uk/income-tax-rates",
     additionalSources: [
@@ -1608,7 +1608,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "SCOTLAND",
     kind: "scottishMarginal",
     feature: "whatIf",
-    input: { salary: 35000, deltaGross: 1000 },
+    input: { salary: 35_000, deltaGross: 1000 },
     expected: 710,
     source: "https://www.gov.uk/income-tax-rates",
     additionalSources: [
@@ -1633,7 +1633,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "SCOTLAND",
     kind: "scottishMarginal",
     feature: "whatIf",
-    input: { salary: 45000, deltaGross: 1000 },
+    input: { salary: 45_000, deltaGross: 1000 },
     expected: 500,
     source: "https://www.gov.uk/income-tax-rates",
     additionalSources: [
@@ -1658,7 +1658,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "SCOTLAND",
     kind: "scottishMarginal",
     feature: "whatIf",
-    input: { salary: 55000, deltaGross: 1000 },
+    input: { salary: 55_000, deltaGross: 1000 },
     expected: 560,
     source: "https://www.gov.uk/income-tax-rates",
     additionalSources: [
@@ -1683,7 +1683,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "SCOTLAND",
     kind: "scottishMarginal",
     feature: "whatIf",
-    input: { salary: 85000, deltaGross: 1000 },
+    input: { salary: 85_000, deltaGross: 1000 },
     expected: 530,
     source: "https://www.gov.uk/income-tax-rates",
     additionalSources: [
@@ -1708,7 +1708,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoanMulti",
     feature: "whatIf",
-    input: { grossIncome: 45000, plans: "plan2+postgrad" },
+    input: { grossIncome: 45_000, plans: "plan2+postgrad" },
     expected: 3098.25,
     source: "https://www.gov.uk/repaying-your-student-loan/what-you-pay",
     additionalSources: [
@@ -1728,7 +1728,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoanMulti",
     feature: "whatIf",
-    input: { grossIncome: 45000, plans: "plan2+postgrad" },
+    input: { grossIncome: 45_000, plans: "plan2+postgrad" },
     expected: 3033.45,
     source: "https://www.gov.uk/repaying-your-student-loan/what-you-pay",
     additionalSources: [
@@ -1748,7 +1748,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoanMulti",
     feature: "whatIf",
-    input: { grossIncome: 45000, plans: "plan2+postgrad" },
+    input: { grossIncome: 45_000, plans: "plan2+postgrad" },
     expected: 3033.45,
     source: "https://www.gov.uk/repaying-your-student-loan/what-you-pay",
     additionalSources: [
@@ -1768,7 +1768,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoanMulti",
     feature: "whatIf",
-    input: { grossIncome: 45000, plans: "plan2+postgrad" },
+    input: { grossIncome: 45_000, plans: "plan2+postgrad" },
     expected: 3033.45,
     source: "https://www.gov.uk/repaying-your-student-loan/what-you-pay",
     additionalSources: [
@@ -1788,7 +1788,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoanMulti",
     feature: "whatIf",
-    input: { grossIncome: 45000, plans: "plan2+postgrad" },
+    input: { grossIncome: 45_000, plans: "plan2+postgrad" },
     expected: 3033.45,
     source: "https://www.gov.uk/repaying-your-student-loan/what-you-pay",
     additionalSources: [
@@ -1808,7 +1808,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoanMulti",
     feature: "whatIf",
-    input: { grossIncome: 45000, plans: "plan2+postgrad" },
+    input: { grossIncome: 45_000, plans: "plan2+postgrad" },
     expected: 2927.7,
     source: "https://www.gov.uk/repaying-your-student-loan/what-you-pay",
     additionalSources: [
@@ -1828,7 +1828,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoanMulti",
     feature: "whatIf",
-    input: { grossIncome: 45000, plans: "plan2+postgrad" },
+    input: { grossIncome: 45_000, plans: "plan2+postgrad" },
     expected: 2845.35,
     source: "https://www.gov.uk/repaying-your-student-loan/what-you-pay",
     additionalSources: [
@@ -1848,7 +1848,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoanMulti",
     feature: "whatIf",
-    input: { grossIncome: 24000, plans: "plan5+postgrad" },
+    input: { grossIncome: 24_000, plans: "plan5+postgrad" },
     expected: 180,
     source: "https://www.gov.uk/repaying-your-student-loan/what-you-pay",
     additionalSources: [
@@ -1868,7 +1868,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoanMulti",
     feature: "whatIf",
-    input: { grossIncome: 30000, plans: "plan5+postgrad" },
+    input: { grossIncome: 30_000, plans: "plan5+postgrad" },
     expected: 990,
     source: "https://www.gov.uk/repaying-your-student-loan/what-you-pay",
     additionalSources: [
@@ -1888,7 +1888,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoanMulti",
     feature: "whatIf",
-    input: { grossIncome: 45000, plans: "plan5+postgrad" },
+    input: { grossIncome: 45_000, plans: "plan5+postgrad" },
     expected: 3240,
     source: "https://www.gov.uk/repaying-your-student-loan/what-you-pay",
     additionalSources: [
@@ -1908,8 +1908,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "reliefAtSource",
     feature: "whatIf",
-    input: { grossIncome: 60000, netContribution: 4000 },
-    expected: 10500,
+    input: { grossIncome: 60_000, netContribution: 4000 },
+    expected: 10_500,
     source: "https://www.gov.uk/guidance/adjusted-net-income",
     additionalSources: [
       "https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief",
@@ -1930,8 +1930,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "reliefAtSource",
     feature: "whatIf",
-    input: { grossIncome: 110000, netContribution: 8000 },
-    expected: 29500,
+    input: { grossIncome: 110_000, netContribution: 8000 },
+    expected: 29_500,
     source: "https://www.gov.uk/guidance/adjusted-net-income",
     additionalSources: [
       "https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief",
@@ -1956,8 +1956,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "reliefAtSource",
     feature: "whatIf",
-    input: { grossIncome: 60000, netContribution: 4000 },
-    expected: 10432,
+    input: { grossIncome: 60_000, netContribution: 4000 },
+    expected: 10_432,
     source: "https://www.gov.uk/guidance/adjusted-net-income",
     additionalSources: [
       "https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief",
@@ -1978,8 +1978,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "reliefAtSource",
     feature: "whatIf",
-    input: { grossIncome: 110000, netContribution: 8000 },
-    expected: 29432,
+    input: { grossIncome: 110_000, netContribution: 8000 },
+    expected: 29_432,
     source: "https://www.gov.uk/guidance/adjusted-net-income",
     additionalSources: [
       "https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief",
@@ -2004,8 +2004,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "reliefAtSource",
     feature: "whatIf",
-    input: { grossIncome: 60000, netContribution: 4000 },
-    expected: 10432,
+    input: { grossIncome: 60_000, netContribution: 4000 },
+    expected: 10_432,
     source: "https://www.gov.uk/guidance/adjusted-net-income",
     additionalSources: [
       "https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief",
@@ -2026,8 +2026,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "reliefAtSource",
     feature: "whatIf",
-    input: { grossIncome: 110000, netContribution: 8000 },
-    expected: 29432,
+    input: { grossIncome: 110_000, netContribution: 8000 },
+    expected: 29_432,
     source: "https://www.gov.uk/guidance/adjusted-net-income",
     additionalSources: [
       "https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief",
@@ -2052,8 +2052,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "reliefAtSource",
     feature: "whatIf",
-    input: { grossIncome: 60000, netContribution: 4000 },
-    expected: 10432,
+    input: { grossIncome: 60_000, netContribution: 4000 },
+    expected: 10_432,
     source: "https://www.gov.uk/guidance/adjusted-net-income",
     additionalSources: [
       "https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief",
@@ -2074,8 +2074,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "reliefAtSource",
     feature: "whatIf",
-    input: { grossIncome: 110000, netContribution: 8000 },
-    expected: 29432,
+    input: { grossIncome: 110_000, netContribution: 8000 },
+    expected: 29_432,
     source: "https://www.gov.uk/guidance/adjusted-net-income",
     additionalSources: [
       "https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief",
@@ -2096,8 +2096,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "reliefAtSource",
     feature: "whatIf",
-    input: { grossIncome: 60000, netContribution: 4000 },
-    expected: 10432,
+    input: { grossIncome: 60_000, netContribution: 4000 },
+    expected: 10_432,
     source: "https://www.gov.uk/guidance/adjusted-net-income",
     additionalSources: [
       "https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief",
@@ -2118,8 +2118,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "reliefAtSource",
     feature: "whatIf",
-    input: { grossIncome: 110000, netContribution: 8000 },
-    expected: 29432,
+    input: { grossIncome: 110_000, netContribution: 8000 },
+    expected: 29_432,
     source: "https://www.gov.uk/guidance/adjusted-net-income",
     additionalSources: [
       "https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief",
@@ -2140,8 +2140,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "reliefAtSource",
     feature: "whatIf",
-    input: { grossIncome: 60000, netContribution: 4000 },
-    expected: 10432,
+    input: { grossIncome: 60_000, netContribution: 4000 },
+    expected: 10_432,
     source: "https://www.gov.uk/guidance/adjusted-net-income",
     additionalSources: [
       "https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief",
@@ -2162,8 +2162,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "reliefAtSource",
     feature: "whatIf",
-    input: { grossIncome: 110000, netContribution: 8000 },
-    expected: 29432,
+    input: { grossIncome: 110_000, netContribution: 8000 },
+    expected: 29_432,
     source: "https://www.gov.uk/guidance/adjusted-net-income",
     additionalSources: [
       "https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief",
@@ -2184,8 +2184,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "reliefAtSource",
     feature: "whatIf",
-    input: { grossIncome: 60000, netContribution: 4000 },
-    expected: 10432,
+    input: { grossIncome: 60_000, netContribution: 4000 },
+    expected: 10_432,
     source: "https://www.gov.uk/guidance/adjusted-net-income",
     additionalSources: [
       "https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief",
@@ -2206,8 +2206,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "reliefAtSource",
     feature: "whatIf",
-    input: { grossIncome: 110000, netContribution: 8000 },
-    expected: 29432,
+    input: { grossIncome: 110_000, netContribution: 8000 },
+    expected: 29_432,
     source: "https://www.gov.uk/guidance/adjusted-net-income",
     additionalSources: [
       "https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief",
@@ -2228,8 +2228,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "SCOTLAND",
     kind: "reliefAtSource",
     feature: "whatIf",
-    input: { grossIncome: 60000, netContribution: 4000 },
-    expected: 12113.8,
+    input: { grossIncome: 60_000, netContribution: 4000 },
+    expected: 12_113.8,
     source: "https://www.gov.uk/guidance/adjusted-net-income",
     additionalSources: [
       "https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief",
@@ -2250,8 +2250,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "SCOTLAND",
     kind: "reliefAtSource",
     feature: "whatIf",
-    input: { grossIncome: 60000, netContribution: 4000 },
-    expected: 12082.05,
+    input: { grossIncome: 60_000, netContribution: 4000 },
+    expected: 12_082.05,
     source: "https://www.gov.uk/guidance/adjusted-net-income",
     additionalSources: [
       "https://www.gov.uk/tax-on-your-private-pension/pension-tax-relief",
@@ -2276,7 +2276,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "salarySacrificeCap2029",
     feature: "scheduled",
-    input: { salary: 40000, sacrifice: 5000, cap: 2000, party: "employee" },
+    input: { salary: 40_000, sacrifice: 5000, cap: 2000, party: "employee" },
     expected: 240,
     source:
       "https://www.gov.uk/government/publications/changes-to-salary-sacrifice-for-pensions-from-april-2029/changes-to-salary-sacrifice-for-pensions-from-april-2029",
@@ -2298,7 +2298,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "salarySacrificeCap2029",
     feature: "scheduled",
-    input: { salary: 70000, sacrifice: 10000, cap: 2000, party: "employee" },
+    input: { salary: 70_000, sacrifice: 10_000, cap: 2000, party: "employee" },
     expected: 160,
     source:
       "https://www.gov.uk/government/publications/changes-to-salary-sacrifice-for-pensions-from-april-2029/changes-to-salary-sacrifice-for-pensions-from-april-2029",
@@ -2320,7 +2320,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "salarySacrificeCap2029",
     feature: "scheduled",
-    input: { salary: 55000, sacrifice: 8000, cap: 2000, party: "employee" },
+    input: { salary: 55_000, sacrifice: 8000, cap: 2000, party: "employee" },
     expected: 316.2,
     source:
       "https://www.gov.uk/government/publications/changes-to-salary-sacrifice-for-pensions-from-april-2029/changes-to-salary-sacrifice-for-pensions-from-april-2029",
@@ -2342,7 +2342,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "salarySacrificeCap2029",
     feature: "scheduled",
-    input: { salary: 40000, sacrifice: 2000, cap: 2000, party: "employee" },
+    input: { salary: 40_000, sacrifice: 2000, cap: 2000, party: "employee" },
     expected: 0,
     source:
       "https://www.gov.uk/government/publications/changes-to-salary-sacrifice-for-pensions-from-april-2029/changes-to-salary-sacrifice-for-pensions-from-april-2029",
@@ -2364,7 +2364,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "salarySacrificeCap2029",
     feature: "scheduled",
-    input: { salary: 40000, sacrifice: 5000, cap: 2000, party: "employer" },
+    input: { salary: 40_000, sacrifice: 5000, cap: 2000, party: "employer" },
     expected: 450,
     source:
       "https://www.gov.uk/government/publications/changes-to-salary-sacrifice-for-pensions-from-april-2029/changes-to-salary-sacrifice-for-pensions-from-april-2029",
@@ -2386,7 +2386,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "salarySacrificeCap2029",
     feature: "scheduled",
-    input: { salary: 70000, sacrifice: 10000, cap: 2000, party: "employer" },
+    input: { salary: 70_000, sacrifice: 10_000, cap: 2000, party: "employer" },
     expected: 1200,
     source:
       "https://www.gov.uk/government/publications/changes-to-salary-sacrifice-for-pensions-from-april-2029/changes-to-salary-sacrifice-for-pensions-from-april-2029",
@@ -2408,7 +2408,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 59999, children: 1 },
+    input: { adjustedNetIncome: 59_999, children: 1 },
     expected: 0,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -2432,7 +2432,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 60200, children: 1 },
+    input: { adjustedNetIncome: 60_200, children: 1 },
     expected: 14,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -2456,7 +2456,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 70000, children: 2 },
+    input: { adjustedNetIncome: 70_000, children: 2 },
     expected: 1210,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -2480,7 +2480,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 79800, children: 1 },
+    input: { adjustedNetIncome: 79_800, children: 1 },
     expected: 1441,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -2504,7 +2504,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "hicbc",
     feature: "hicbc",
-    input: { adjustedNetIncome: 80000, children: 3 },
+    input: { adjustedNetIncome: 80_000, children: 3 },
     expected: 3385,
     source: "https://www.gov.uk/child-benefit-tax-charge",
     additionalSources: [
@@ -2528,7 +2528,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoanMulti",
     feature: "whatIf",
-    input: { grossIncome: 45000, plans: "plan2+postgrad" },
+    input: { grossIncome: 45_000, plans: "plan2+postgrad" },
     expected: 2845.35,
     source: "https://www.gov.uk/government/news/student-loans-repayment-threshold-announcement",
     additionalSources: ["https://www.gov.uk/repaying-your-student-loan/what-you-pay"],
@@ -2546,7 +2546,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoanMulti",
     feature: "whatIf",
-    input: { grossIncome: 24000, plans: "plan5+postgrad" },
+    input: { grossIncome: 24_000, plans: "plan5+postgrad" },
     expected: 180,
     source: "https://www.gov.uk/government/news/student-loans-repayment-threshold-announcement",
     additionalSources: ["https://www.gov.uk/repaying-your-student-loan/what-you-pay"],
@@ -2564,7 +2564,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoanMulti",
     feature: "whatIf",
-    input: { grossIncome: 30000, plans: "plan5+postgrad" },
+    input: { grossIncome: 30_000, plans: "plan5+postgrad" },
     expected: 897.75,
     source: "https://www.gov.uk/government/news/student-loans-repayment-threshold-announcement",
     additionalSources: ["https://www.gov.uk/repaying-your-student-loan/what-you-pay"],
@@ -2582,7 +2582,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "studentLoanMulti",
     feature: "whatIf",
-    input: { grossIncome: 45000, plans: "plan5+postgrad" },
+    input: { grossIncome: 45_000, plans: "plan5+postgrad" },
     expected: 3147.75,
     source: "https://www.gov.uk/government/news/student-loans-repayment-threshold-announcement",
     additionalSources: ["https://www.gov.uk/repaying-your-student-loan/what-you-pay"],
@@ -2600,8 +2600,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "reliefAtSource",
     feature: "whatIf",
-    input: { grossIncome: 60000, netContribution: 4000 },
-    expected: 10432,
+    input: { grossIncome: 60_000, netContribution: 4000 },
+    expected: 10_432,
     source:
       "https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances",
     additionalSources: [
@@ -2626,8 +2626,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "reliefAtSource",
     feature: "whatIf",
-    input: { grossIncome: 110000, netContribution: 8000 },
-    expected: 29432,
+    input: { grossIncome: 110_000, netContribution: 8000 },
+    expected: 29_432,
     source:
       "https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances",
     additionalSources: [
@@ -2653,8 +2653,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     kind: "hicbcCouple",
     feature: "hicbc",
     input: {
-      adjustedNetIncomeA: 70000,
-      adjustedNetIncomeB: 65000,
+      adjustedNetIncomeA: 70_000,
+      adjustedNetIncomeB: 65_000,
       children: 2,
       claimant: "b",
       person: "a",
@@ -2685,8 +2685,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     kind: "hicbcCouple",
     feature: "hicbc",
     input: {
-      adjustedNetIncomeA: 70000,
-      adjustedNetIncomeB: 65000,
+      adjustedNetIncomeA: 70_000,
+      adjustedNetIncomeB: 65_000,
       children: 2,
       claimant: "b",
       person: "b",
@@ -2717,8 +2717,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     kind: "hicbcCouple",
     feature: "hicbc",
     input: {
-      adjustedNetIncomeA: 70000,
-      adjustedNetIncomeB: 70000,
+      adjustedNetIncomeA: 70_000,
+      adjustedNetIncomeB: 70_000,
       children: 2,
       claimant: "b",
       person: "b",
@@ -2749,8 +2749,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     kind: "hicbcCouple",
     feature: "hicbc",
     input: {
-      adjustedNetIncomeA: 70000,
-      adjustedNetIncomeB: 70000,
+      adjustedNetIncomeA: 70_000,
+      adjustedNetIncomeB: 70_000,
       children: 2,
       claimant: "b",
       person: "a",
@@ -2781,8 +2781,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     kind: "hicbcCouple",
     feature: "hicbc",
     input: {
-      adjustedNetIncomeA: 55000,
-      adjustedNetIncomeB: 40000,
+      adjustedNetIncomeA: 55_000,
+      adjustedNetIncomeB: 40_000,
       children: 1,
       claimant: "b",
       person: "a",
@@ -2813,8 +2813,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     kind: "hicbcCouple",
     feature: "hicbc",
     input: {
-      adjustedNetIncomeA: 90000,
-      adjustedNetIncomeB: 61000,
+      adjustedNetIncomeA: 90_000,
+      adjustedNetIncomeB: 61_000,
       children: 1,
       claimant: "a",
       person: "a",
@@ -2845,8 +2845,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     kind: "hicbcCouple",
     feature: "hicbc",
     input: {
-      adjustedNetIncomeA: 90000,
-      adjustedNetIncomeB: 61000,
+      adjustedNetIncomeA: 90_000,
+      adjustedNetIncomeB: 61_000,
       children: 1,
       claimant: "a",
       person: "b",
@@ -2877,8 +2877,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     kind: "hicbcCouple",
     feature: "hicbc",
     input: {
-      adjustedNetIncomeA: 62000,
-      adjustedNetIncomeB: 79800,
+      adjustedNetIncomeA: 62_000,
+      adjustedNetIncomeB: 79_800,
       children: 3,
       claimant: "a",
       person: "b",
@@ -2908,7 +2908,7 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "householdIncomeTax",
     feature: "whatIf",
-    input: { grossIncomeA: 30000, grossIncomeB: 30000 },
+    input: { grossIncomeA: 30_000, grossIncomeB: 30_000 },
     expected: 6972,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
@@ -2929,8 +2929,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "householdIncomeTax",
     feature: "whatIf",
-    input: { grossIncomeA: 110000, grossIncomeB: 20000 },
-    expected: 34918,
+    input: { grossIncomeA: 110_000, grossIncomeB: 20_000 },
+    expected: 34_918,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     additionalSources: ["https://www.gov.uk/hmrc-internal-manuals/capital-gains-manual/cg22100"],
@@ -2950,8 +2950,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "householdIncomeTax",
     feature: "whatIf",
-    input: { grossIncomeA: 60000, grossIncomeB: 12570 },
-    expected: 11432,
+    input: { grossIncomeA: 60_000, grossIncomeB: 12_570 },
+    expected: 11_432,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     additionalSources: ["https://www.gov.uk/hmrc-internal-manuals/capital-gains-manual/cg22100"],
@@ -2971,8 +2971,8 @@ export const UK_WHATIF_VECTORS: readonly UkWhatIfVector[] = [
     region: "ENGLAND_NI_WALES",
     kind: "householdIncomeTax",
     feature: "whatIf",
-    input: { grossIncomeA: 125140, grossIncomeB: 12570 },
-    expected: 42516,
+    input: { grossIncomeA: 125_140, grossIncomeB: 12_570 },
+    expected: 42_516,
     source:
       "https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past",
     additionalSources: ["https://www.gov.uk/hmrc-internal-manuals/capital-gains-manual/cg22100"],

@@ -10,7 +10,7 @@ export interface ValidationIssue {
 
 const MAX_MESSAGE_CHARS = 200;
 
-const joinPath = (segments: readonly PropertyKey[]): string =>
+const joinPath = (segments: ReadonlyArray<PropertyKey>): string =>
   segments.map(String).join(".") || "(root)";
 
 /**
@@ -18,8 +18,8 @@ const joinPath = (segments: readonly PropertyKey[]): string =>
  * data). An `unrecognized_keys` issue is split into one issue per key, so each unknown key has its
  * own path, the same shape `unknownKeys` reports.
  */
-export const issuesFromZodError = (error: z.ZodError): ValidationIssue[] =>
-  error.issues.flatMap((issue): ValidationIssue[] => {
+export const issuesFromZodError = (error: z.ZodError): Array<ValidationIssue> =>
+  error.issues.flatMap((issue): Array<ValidationIssue> => {
     if (issue.code === "unrecognized_keys") {
       return issue.keys.map((key) => ({
         path: joinPath([...issue.path, key]),
@@ -40,19 +40,21 @@ export const issuesFromZodError = (error: z.ZodError): ValidationIssue[] =>
  * Keys present in a plain-object value that the schema does not declare. Strict schemas report
  * them through zod as well; this also covers a schema that is not strict.
  */
-export const unknownKeys = (schema: z.ZodType, value: unknown): string[] => {
+export const unknownKeys = (schema: z.ZodType, value: unknown): Array<string> => {
   const shape = (schema as { shape?: Record<string, unknown> }).shape;
-  if (!shape || typeof value !== "object" || value === null || Array.isArray(value)) return [];
+  if (!shape || typeof value !== "object" || value === null || Array.isArray(value)) {
+    return [];
+  }
   return Object.keys(value).filter((key) => !(key in shape));
 };
 
 export type ValidateResult =
   | { readonly ok: true }
-  | { readonly ok: false; readonly issues: ValidationIssue[] };
+  | { readonly ok: false; readonly issues: Array<ValidationIssue> };
 
 export type ParseResult =
   | { readonly ok: true; readonly data: unknown }
-  | { readonly ok: false; readonly issues: ValidationIssue[] };
+  | { readonly ok: false; readonly issues: Array<ValidationIssue> };
 
 /**
  * Parse `value`; unknown keys count as `unrecognized_keys` issues. On success `data` is the
@@ -63,10 +65,14 @@ export const parseAgainst = (schema: z.ZodType, value: unknown): ParseResult => 
   const issues = result.success ? [] : issuesFromZodError(result.error);
   const seen = new Set(issues.map((issue) => `${issue.path}:${issue.code}`));
   for (const key of unknownKeys(schema, value)) {
-    if (seen.has(`${key}:unrecognized_keys`)) continue;
+    if (seen.has(`${key}:unrecognized_keys`)) {
+      continue;
+    }
     issues.push({ path: key, code: "unrecognized_keys", message: "Unknown field" });
   }
-  if (issues.length > 0) return { ok: false, issues };
+  if (issues.length > 0) {
+    return { ok: false, issues };
+  }
   return { ok: true, data: result.success ? result.data : value };
 };
 
@@ -80,18 +86,26 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** Paths of keys the parse filled in from a default, because `raw` did not have them. */
-const defaultedPaths = (parsed: unknown, raw: unknown, path: string, out: string[]): void => {
+const defaultedPaths = (parsed: unknown, raw: unknown, path: string, out: Array<string>): void => {
   if (Array.isArray(parsed) && Array.isArray(raw)) {
     // Paths stay index-free, like every other issue path.
-    for (const [i, item] of parsed.entries()) defaultedPaths(item, raw[i], path, out);
+    for (const [i, item] of parsed.entries()) {
+      defaultedPaths(item, raw[i], path, out);
+    }
     return;
   }
-  if (!isPlainObject(parsed) || !isPlainObject(raw)) return;
+  if (!isPlainObject(parsed) || !isPlainObject(raw)) {
+    return;
+  }
   for (const [key, value] of Object.entries(parsed)) {
     const at = path === "" ? key : `${path}.${key}`;
     if (!(key in raw)) {
-      if (!out.includes(at)) out.push(at);
-    } else defaultedPaths(value, raw[key], at, out);
+      if (!out.includes(at)) {
+        out.push(at);
+      }
+    } else {
+      defaultedPaths(value, raw[key], at, out);
+    }
   }
 };
 
@@ -103,10 +117,14 @@ const defaultedPaths = (parsed: unknown, raw: unknown, path: string, out: string
  */
 export const checkServerResponse = (schema: z.ZodType, value: unknown): ValidateResult => {
   const result = parseAgainst(schema, value);
-  if (!result.ok) return result;
-  const missing: string[] = [];
+  if (!result.ok) {
+    return result;
+  }
+  const missing: Array<string> = [];
   defaultedPaths(result.data, value, "", missing);
-  if (missing.length === 0) return { ok: true };
+  if (missing.length === 0) {
+    return { ok: true };
+  }
   return {
     ok: false,
     issues: missing.map((path) => ({

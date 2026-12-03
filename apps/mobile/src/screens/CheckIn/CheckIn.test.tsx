@@ -101,8 +101,8 @@ describe("CheckIn walk-through", () => {
     expect(bodies[2]).toEqual({
       values: [
         { accountId: h.idOf("Credit card"), value: 650, source: "confirmed" },
-        { accountId: h.idOf("Stocks and shares ISA"), value: 15500, source: "confirmed" },
-        { accountId: h.idOf("Workplace pension"), value: 48000, source: "confirmed" },
+        { accountId: h.idOf("Stocks and shares ISA"), value: 15_500, source: "confirmed" },
+        { accountId: h.idOf("Workplace pension"), value: 48_000, source: "confirmed" },
       ],
       checkIn: true,
     });
@@ -144,9 +144,9 @@ describe("CheckIn walk-through", () => {
       type: "Mortgage",
       interestRate: 4.5,
       monthlyPayment: 1100,
-      base: { value: -185000, month: "2026-10" },
+      base: { value: -185_000, month: "2026-10" },
       month: MONTH,
-      savedBalance: -185000,
+      savedBalance: -185_000,
     });
     expect(screen.getByTestId("check-in-calculated-figure")).toHaveTextContent(
       formatCurrency(Math.round(calc?.value ?? Number.NaN)),
@@ -161,19 +161,19 @@ describe("CheckIn walk-through", () => {
     await user.press(screen.getByTestId("check-in-update"));
     await screen.findByText("November is checked in.");
     expect(puts(api).at(-1)?.values).toEqual([
-      { accountId: h.idOf("Mortgage"), value: 184000, source: "manual" },
+      { accountId: h.idOf("Mortgage"), value: 184_000, source: "manual" },
     ]);
   });
 
   it("offers no calculated figure when the saved balance differs from the latest recorded month", async () => {
-    const seeds = SEEDS.map((s) => (s.name === "Mortgage" ? { ...s, balance: -184500 } : s));
+    const seeds = SEEDS.map((s) => (s.name === "Mortgage" ? { ...s, balance: -184_500 } : s));
     const api = fakeApi(routes(household(seeds)));
     await open(api);
     await userEvent.setup().press(screen.getByRole("button", { name: /Keep all 6 balances/ }));
     expect(await screen.findByText("November is checked in.")).toBeOnTheScreen();
     expect(puts(api)[0]?.values).toContainEqual({
       accountId: expect.any(String),
-      value: 184500,
+      value: 184_500,
       source: "confirmed",
     });
   });
@@ -284,7 +284,7 @@ describe("CheckIn walk-through", () => {
 });
 
 describe("CheckIn resumed or finished", () => {
-  const recorded = (names: readonly string[]) =>
+  const recorded = (names: ReadonlyArray<string>) =>
     SEEDS.map((seed) =>
       names.includes(seed.name) ? { ...seed, nov: Math.abs(seed.balance) } : seed,
     );

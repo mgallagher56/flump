@@ -8,9 +8,9 @@ describe("nearDataAxis worked cases", () => {
   it("uses the first division that gives 3 or 4 ticks", () => {
     // Span 1,000. Divisions 4, 5 and 6 give steps 250, 200 and 200: 5 or 6 ticks, too many.
     // Division 3 gives step niceStep(333) = 500, pad 125: lo 1,000, hi 2,000, ticks 1,000 to 2,000.
-    expect(nearDataAxis([1_000, 2_000])).toEqual({
-      domain: [1_000, 2_000],
-      ticks: [1_000, 1_500, 2_000],
+    expect(nearDataAxis([1000, 2000])).toEqual({
+      domain: [1000, 2000],
+      ticks: [1000, 1500, 2000],
     });
   });
 
@@ -18,7 +18,7 @@ describe("nearDataAxis worked cases", () => {
     // Span 21,000. Division 4: step niceStep(5,250) = 10,000, pad 2,500, lo floor(1,000 / 2,500)
     // = 0, hi ceil(22,000 / 2,500) x 2,500 = 22,500. lo is 0 with positive data, so it moves to a
     // grid of 500: floor((1,000 - 625) / 500) x 500 = 0. Ticks 0, 10,000, 20,000: three, so done.
-    expect(nearDataAxis([1_000, 22_000])).toEqual({
+    expect(nearDataAxis([1000, 22_000])).toEqual({
       domain: [0, 22_500],
       ticks: [0, 10_000, 20_000],
     });
@@ -26,9 +26,9 @@ describe("nearDataAxis worked cases", () => {
 
   it("ignores values that are not finite", () => {
     // Same as [1,000, 2,000] above once NaN and Infinity are dropped.
-    expect(nearDataAxis([Number.NaN, 1_000, Number.POSITIVE_INFINITY, 2_000])).toEqual({
-      domain: [1_000, 2_000],
-      ticks: [1_000, 1_500, 2_000],
+    expect(nearDataAxis([Number.NaN, 1000, Number.POSITIVE_INFINITY, 2000])).toEqual({
+      domain: [1000, 2000],
+      ticks: [1000, 1500, 2000],
     });
   });
 
@@ -36,18 +36,18 @@ describe("nearDataAxis worked cases", () => {
     // Step niceStep(5,000 / 4 = 1,250) = 2,000, so the range is 3,000 to 7,000 (span 4,000).
     // Divisions 4, 5 and 6 all give step 1,000: five ticks, too many. Division 3 gives step
     // 2,000, pad 500, lo 3,000, hi 7,000 and ticks 4,000 and 6,000: two, kept as the fallback.
-    expect(nearDataAxis([5_000, 5_000])).toEqual({
-      domain: [3_000, 7_000],
-      ticks: [4_000, 6_000],
+    expect(nearDataAxis([5000, 5000])).toEqual({
+      domain: [3000, 7000],
+      ticks: [4000, 6000],
     });
   });
 
   it("widens a flat negative series below as well as above", () => {
     // Step 2,000 as above, so the range is -7,000 to -3,000; the same divisions give ticks
     // -6,000 and -4,000 with the domain left at -7,000 to -3,000 (no clamp at £0 for debt).
-    expect(nearDataAxis([-5_000, -5_000])).toEqual({
-      domain: [-7_000, -3_000],
-      ticks: [-6_000, -4_000],
+    expect(nearDataAxis([-5000, -5000])).toEqual({
+      domain: [-7000, -3000],
+      ticks: [-6000, -4000],
     });
   });
 

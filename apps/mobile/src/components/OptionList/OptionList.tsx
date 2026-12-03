@@ -22,7 +22,7 @@ export interface OptionListProps<T extends string> {
   labelHidden?: boolean;
   /** Help under the name. */
   hint?: string;
-  options: readonly Option<T>[];
+  options: ReadonlyArray<Option<T>>;
   value: T;
   /** Called with the option chosen; not called for the one already chosen. */
   onChange(value: T): void;
@@ -104,7 +104,9 @@ export function OptionList<T extends string>({
                 pressedStyle(pressed, Platform.OS),
               ]}
               onPress={() => {
-                if (!chosen && !disabled) onChange(option.value);
+                if (!chosen && !disabled) {
+                  onChange(option.value);
+                }
               }}
             >
               {segmented ? null : (

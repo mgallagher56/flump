@@ -42,7 +42,7 @@ function post(body: BodyInit | null, headers: Record<string, string> = {}) {
 }
 
 function fresh() {
-  const lines: string[] = [];
+  const lines: Array<string> = [];
   return {
     lines,
     deps: { limiter: new ReportRateLimiter(), log: (line: string) => lines.push(line) },
@@ -149,7 +149,7 @@ describe("handleCspReport", () => {
 
   it("rate-limits per client: still 204, but nothing is logged after the limit", async () => {
     const { lines, deps } = fresh();
-    const now = () => 1_000;
+    const now = () => 1000;
     for (let i = 0; i < RATE_LIMIT_MAX + 5; i++) {
       const res = await handleCspReport(post(JSON.stringify(legacy)), { ...deps, now });
       expect(res.status).toBe(204);
@@ -165,7 +165,7 @@ describe("handleCspReport", () => {
 
     await handleCspReport(post(JSON.stringify(legacy)), {
       ...deps,
-      now: () => 1_000 + RATE_LIMIT_WINDOW_MS,
+      now: () => 1000 + RATE_LIMIT_WINDOW_MS,
     });
     expect(lines).toHaveLength(RATE_LIMIT_MAX + 2);
   });
@@ -193,14 +193,16 @@ describe("clientKey", () => {
 describe("ReportRateLimiter", () => {
   it("bounds the number of tracked clients", () => {
     const limiter = new ReportRateLimiter(60, RATE_LIMIT_WINDOW_MS, Number.POSITIVE_INFINITY);
-    for (let i = 0; i < 6000; i++) limiter.take(`ip-${i}`, i);
+    for (let i = 0; i < 6000; i++) {
+      limiter.take(`ip-${i}`, i);
+    }
     expect(limiter.take("ip-0", 6001)).toBe(true);
   });
 
   it("caps all keys together so rotating the client key cannot multiply log lines", async () => {
-    const lines: string[] = [];
+    const lines: Array<string> = [];
     const limiter = new ReportRateLimiter();
-    const deps = { limiter, now: () => 5_000, log: (line: string) => lines.push(line) };
+    const deps = { limiter, now: () => 5000, log: (line: string) => lines.push(line) };
     for (let i = 0; i < GLOBAL_RATE_LIMIT_MAX + 50; i++) {
       const res = await handleCspReport(
         post(JSON.stringify(legacy), { "x-forwarded-for": `198.51.${i >> 8}.${i & 255}` }),
@@ -212,7 +214,7 @@ describe("ReportRateLimiter", () => {
     // The next window starts fresh.
     await handleCspReport(post(JSON.stringify(legacy), { "x-forwarded-for": "192.0.2.77" }), {
       ...deps,
-      now: () => 5_000 + RATE_LIMIT_WINDOW_MS,
+      now: () => 5000 + RATE_LIMIT_WINDOW_MS,
     });
     expect(lines).toHaveLength(GLOBAL_RATE_LIMIT_MAX + 1);
   });

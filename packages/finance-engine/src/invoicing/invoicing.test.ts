@@ -200,7 +200,7 @@ describe("invoicing pure engine (E37 S0)", () => {
     it("formats invoice numbers with default and custom padding", () => {
       expect(formatInvoiceNumber("INV-", 1)).toBe("INV-0001");
       expect(formatInvoiceNumber("INV-", 42, 4)).toBe("INV-0042");
-      expect(formatInvoiceNumber("ACME-", 10000, 4)).toBe("ACME-10000");
+      expect(formatInvoiceNumber("ACME-", 10_000, 4)).toBe("ACME-10000");
       expect(formatInvoiceNumber("2026/", 7, 3)).toBe("2026/007");
       expect(formatInvoiceNumber("", 9, 0)).toBe("9");
     });

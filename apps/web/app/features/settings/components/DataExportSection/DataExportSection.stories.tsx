@@ -23,7 +23,11 @@ export const Default: Story = {
 };
 
 export const Failed: Story = {
-  args: { download: fn(async () => Promise.reject(new AccountExportError("failed"))) },
+  args: {
+    download: fn(async () => {
+      throw new AccountExportError("failed");
+    }),
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "Download your data" }));

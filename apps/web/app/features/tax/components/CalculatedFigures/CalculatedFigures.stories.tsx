@@ -52,6 +52,8 @@ export const Saving: Story = {
     const buttons = within(canvasElement).getAllByRole("button", {
       name: /^Add this estimate as a record/,
     });
-    for (const button of buttons) await expect(button).toBeDisabled();
+    for (const button of buttons) {
+      await expect(button).toBeDisabled();
+    }
   },
 };

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import { BackendError, type BackendErrorKind, type RouteErrorPayload } from "./backend-error";
+import { BackendError } from "./backend-error";
+import type { BackendErrorKind, RouteErrorPayload } from "./backend-error";
 import { actionErrorResponse, throwRouteError } from "./route-error.server";
 
 function caught(err: unknown): { data: RouteErrorPayload; init: { status: number } } {
@@ -13,7 +14,7 @@ function caught(err: unknown): { data: RouteErrorPayload; init: { status: number
 }
 
 describe("throwRouteError", () => {
-  const cases: [BackendErrorKind, number][] = [
+  const cases: Array<[BackendErrorKind, number]> = [
     ["unavailable", 503],
     ["server", 502],
     ["bad-response", 502],

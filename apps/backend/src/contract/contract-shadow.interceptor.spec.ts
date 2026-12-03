@@ -29,16 +29,16 @@ const run = (
 };
 
 type ContractIssue = { path: string; code: string; message?: string };
-type ContractLogEntry = { event?: string; count?: number; issues: ContractIssue[] } & Record<
+type ContractLogEntry = { event?: string; count?: number; issues: Array<ContractIssue> } & Record<
   string,
   unknown
 >;
 type ContractRejection = {
   getStatus(): number;
-  getResponse(): { code?: string; issues?: ContractIssue[] };
+  getResponse(): { code?: string; issues?: Array<ContractIssue> };
 };
 
-const warnings = (spy: { mock: { calls: unknown[][] } }): ContractLogEntry[] =>
+const warnings = (spy: { mock: { calls: Array<Array<unknown>> } }): Array<ContractLogEntry> =>
   spy.mock.calls.map(([message]) => JSON.parse(message as string));
 
 describe("ContractShadowInterceptor", () => {
@@ -211,8 +211,9 @@ describe("response shape check", () => {
 
 describe("response check sampling", () => {
   it("checks every response outside production", () => {
-    for (const n of [1, 21, 49, 1000])
+    for (const n of [1, 21, 49, 1000]) {
       expect(shouldCheckResponse(n, { NODE_ENV: "test" })).toBe(true);
+    }
   });
 
   it("checks the first 20 per route in production, then 1 in 50", () => {
@@ -253,7 +254,9 @@ describe("log volume limits", () => {
     });
     const violation = at(warnings(warn), 0);
     expect(violation.issues).toHaveLength(20);
-    for (const issue of violation.issues) expect(issue.path.length).toBeLessThanOrEqual(80);
+    for (const issue of violation.issues) {
+      expect(issue.path.length).toBeLessThanOrEqual(80);
+    }
   });
 
   describe("enforce mode", () => {
@@ -503,8 +506,11 @@ describe("requests and responses the check skips", () => {
   const prodEnv = process.env.NODE_ENV;
   afterEach(() => {
     vi.restoreAllMocks();
-    if (prodEnv === undefined) delete process.env.NODE_ENV;
-    else process.env.NODE_ENV = prodEnv;
+    if (prodEnv === undefined) {
+      delete process.env.NODE_ENV;
+    } else {
+      process.env.NODE_ENV = prodEnv;
+    }
   });
 
   const handled = (

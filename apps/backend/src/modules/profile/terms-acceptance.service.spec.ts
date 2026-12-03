@@ -15,12 +15,12 @@ type Row = {
   acceptedAt: Date;
 };
 
-function serviceWith(rows: Row[]) {
+function serviceWith(rows: Array<Row>) {
   const matches = (where: Record<string, unknown>, row: Row) =>
     Object.entries(where).every(([key, value]) => {
       const cell = row[key as keyof Row];
       // TypeORM's In() operator carries its list in `_value`.
-      const list = (value as { _value?: unknown[] })?._value;
+      const list = (value as { _value?: Array<unknown> })?._value;
       return list ? list.includes(cell) : cell === value;
     });
   const count = vi.fn(
@@ -79,7 +79,7 @@ describe("TermsAcceptanceService.hasAgreedToTermsInForce", () => {
   });
 
   it("caches a yes for 30 seconds and never caches a no", async () => {
-    const rows: Row[] = [];
+    const rows: Array<Row> = [];
     const { service, count } = serviceWith(rows);
     expect(await service.hasAgreedToTermsInForce("u1", NOW)).toBe(false);
     expect(await service.hasAgreedToTermsInForce("u1", NOW)).toBe(false);
@@ -102,7 +102,9 @@ describe("TermsAcceptanceService.hasAgreedToTermsInForce", () => {
     // Everyone has agreed: a count of 1 for any user, without scanning 10,001 rows each time.
     const count = vi.fn(async () => 1);
     const service = new TermsAcceptanceService({ count } as never);
-    for (let i = 0; i <= 10_000; i++) await service.hasAgreedToTermsInForce(`u${i}`, NOW);
+    for (let i = 0; i <= 10_000; i++) {
+      await service.hasAgreedToTermsInForce(`u${i}`, NOW);
+    }
     expect(count).toHaveBeenCalledTimes(10_001);
     // u0 was cached first and pushed out by u10000; u1 is still cached.
     await service.hasAgreedToTermsInForce("u1", NOW);
@@ -211,7 +213,7 @@ describe("TermsAcceptanceService with a terms change coming (a test history)", (
       history: [{ version: "0.2", updated: "25 November 2026", effectiveFrom: "2026-11-25" }],
     }),
   ];
-  const withPages = (rows: Row[]) => {
+  const withPages = (rows: Array<Row>) => {
     const made = serviceWith(rows);
     made.service.pages = pages;
     return made;

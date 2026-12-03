@@ -5,13 +5,13 @@ import * as s from "./DrawnLineChart.styles";
 export interface DrawnLineChartProps {
   /** Unique on the page: names the line's clip. */
   id: string;
-  values: readonly number[];
+  values: ReadonlyArray<number>;
   /** The marker's readout at each point, for example "£21,000, Nov". */
-  readouts: readonly string[];
+  readouts: ReadonlyArray<string>;
   min: number;
   max: number;
   /** Labels under the chart, at a point's index. */
-  ticks: readonly { label: string; index: number }[];
+  ticks: ReadonlyArray<{ label: string; index: number }>;
   /** The line's colour, as prototype 11: sky for savings, violet for debt (never rose). */
   tone: "sky" | "violet";
   /** `setPiece`: an area page's set piece, taller at mid widths (the approved area prototypes). */

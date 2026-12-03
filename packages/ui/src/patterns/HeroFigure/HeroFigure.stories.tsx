@@ -10,7 +10,7 @@ const meta: Meta<typeof HeroFigure> = {
   parameters: { layout: "padded" },
   args: {
     label: "Net worth",
-    value: 241000,
+    value: 241_000,
   },
   decorators: [
     (Story) => (
@@ -93,7 +93,7 @@ export const NotSetDark: Story = { args: unsetArgs, globals: { theme: "dark" }, 
 
 /** At 375px the fluid figure stays on one line with no horizontal overflow. */
 export const Phone: Story = {
-  args: { value: -1234567, ...deltaArgs },
+  args: { value: -1_234_567, ...deltaArgs },
   parameters: { viewport: { defaultViewport: "mobile1" } },
   play: async ({ canvasElement }) => {
     const group = within(canvasElement).getByRole("group", { name: "Net worth" });
@@ -113,7 +113,7 @@ export const PhoneDark: Story = { ...Phone, globals: { theme: "dark" } };
  * steps down so it stays inside its card on one line (phone sweep 4).
  */
 export const PhoneLargeText: Story = {
-  args: { value: 641700, ...deltaArgs },
+  args: { value: 641_700, ...deltaArgs },
   parameters: { viewport: { defaultViewport: "mobile1" } },
   play: async ({ canvasElement }) => {
     const root = document.documentElement;

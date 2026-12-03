@@ -30,8 +30,8 @@ vi.mock("react-router", async () => {
 
 interface Household {
   profile?: Row;
-  accounts: Row[];
-  details?: Row[];
+  accounts: Array<Row>;
+  details?: Array<Row>;
 }
 
 const text = (selector: string): string | null =>
@@ -74,12 +74,12 @@ const HOMEOWNER: Household = {
   profile: { housingStatus: "mortgage", hasMortgage: true, updatedAt: "2026-11-20T10:00:00Z" },
   accounts: [
     { id: "h-current", name: "Current account", type: "Current", balance: 3400 },
-    { id: "h-home", name: "Home", type: "Property", balance: 310000 },
+    { id: "h-home", name: "Home", type: "Property", balance: 310_000 },
     {
       id: "h-mortgage",
       name: "Residential mortgage",
       type: "Mortgage",
-      balance: -186000,
+      balance: -186_000,
       interestRate: 4.5,
       termMonths: 218,
       monthlyContribution: 1250,
@@ -87,7 +87,7 @@ const HOMEOWNER: Household = {
     },
     { id: "h-card", name: "Credit card", type: "Credit Card", balance: -1200, interestRate: 22.9 },
   ],
-  details: [{ accountId: "h-mortgage", year: 2026, month: 11, value: -186000 }],
+  details: [{ accountId: "h-mortgage", year: 2026, month: 11, value: -186_000 }],
 };
 
 const RENTER: Household = {
@@ -105,7 +105,7 @@ const EVERYTHING: Household = {
       id: "e-home",
       name: "Home",
       type: "Property",
-      balance: 525000,
+      balance: 525_000,
       ownership: "joint",
       sharePercent: 50,
     },
@@ -113,7 +113,7 @@ const EVERYTHING: Household = {
       id: "e-mortgage",
       name: "Residential mortgage",
       type: "Mortgage",
-      balance: -312000,
+      balance: -312_000,
       interestRate: 4.2,
       termMonths: 240,
       monthlyContribution: 1924,
@@ -121,12 +121,12 @@ const EVERYTHING: Household = {
       ownership: "joint",
       sharePercent: 50,
     },
-    { id: "e-flat", name: "Rental flat", type: "Property", balance: 230000 },
+    { id: "e-flat", name: "Rental flat", type: "Property", balance: 230_000 },
     {
       id: "e-btl",
       name: "Buy-to-let mortgage",
       type: "Mortgage",
-      balance: -138000,
+      balance: -138_000,
       interestRate: 5.4,
       termMonths: 204,
       monthlyContribution: 621,
@@ -134,8 +134,8 @@ const EVERYTHING: Household = {
     },
   ],
   details: [
-    { accountId: "e-mortgage", year: 2026, month: 10, value: -313000 },
-    { accountId: "e-mortgage", year: 2026, month: 11, value: -312000 },
+    { accountId: "e-mortgage", year: 2026, month: 10, value: -313_000 },
+    { accountId: "e-mortgage", year: 2026, month: 11, value: -312_000 },
   ],
 };
 
@@ -163,7 +163,7 @@ function overpay(extra: number) {
 }
 
 const mortgage = (over: Row): Row => ({ id: "m1", name: "Mortgage", type: "Mortgage", ...over });
-const HOME: Row = { id: "home", name: "Home", type: "Property", balance: 300000 };
+const HOME: Row = { id: "home", name: "Home", type: "Property", balance: 300_000 };
 
 describe("the mortgage page's saved figures (characterisation)", () => {
   it("homeowner: saved payment as the hero, balance, rate and loan to value in the strip", () => {
@@ -246,7 +246,7 @@ describe("the mortgage page's saved figures (characterisation)", () => {
   });
 
   it("balance only: one plain figure and the prompt lists rate and years left", () => {
-    expect(view({ accounts: [mortgage({ balance: -135400 })] }).prompt).toBe(
+    expect(view({ accounts: [mortgage({ balance: -135_400 })] }).prompt).toBe(
       "Remaining balance£135,400Add your interest rate and years left to see when the term ends and what overpaying would changeAdd mortgage details",
     );
   });
@@ -255,7 +255,7 @@ describe("the mortgage page's saved figures (characterisation)", () => {
     expect(
       view({
         accounts: [
-          mortgage({ id: "b1", name: "Flat", accountSubtype: "btl_mortgage", balance: -90000 }),
+          mortgage({ id: "b1", name: "Flat", accountSubtype: "btl_mortgage", balance: -90_000 }),
         ],
       }).prompt,
     ).toBe(
@@ -264,7 +264,7 @@ describe("the mortgage page's saved figures (characterisation)", () => {
   });
 
   it("balance and rate: two plain figures, rate as entered to 2 places", () => {
-    expect(view({ accounts: [mortgage({ balance: -135400, interestRate: 4.25 })] }).prompt).toBe(
+    expect(view({ accounts: [mortgage({ balance: -135_400, interestRate: 4.25 })] }).prompt).toBe(
       "Remaining balance£135,400Interest rate4.25%Add your years left to see when the term ends and what overpaying would changeAdd mortgage details",
     );
   });
@@ -280,7 +280,8 @@ describe("the mortgage page's saved figures (characterisation)", () => {
 
   it("a rate of 0 is not entered: no payment worked out, the prompt asks for the rate", () => {
     expect(
-      view({ accounts: [mortgage({ balance: -135400, interestRate: 0, termMonths: 240 })] }).prompt,
+      view({ accounts: [mortgage({ balance: -135_400, interestRate: 0, termMonths: 240 })] })
+        .prompt,
     ).toBe(
       "Remaining balance£135,400Years left20 yearsAdd your interest rate to see when the term ends and what overpaying would changeAdd mortgage details",
     );
@@ -292,7 +293,7 @@ describe("the mortgage page's saved figures (characterisation)", () => {
     expect(
       view({
         profile: { updatedAt: "2026-11-20T10:00:00Z" },
-        accounts: [mortgage({ balance: -135400, interestRate: 4.5, termMonths: 240 })],
+        accounts: [mortgage({ balance: -135_400, interestRate: 4.5, termMonths: 240 })],
       }),
     ).toEqual({
       tabs: [],
@@ -317,12 +318,12 @@ describe("the mortgage page's saved figures (characterisation)", () => {
       view({
         accounts: [
           mortgage({
-            balance: -150000,
+            balance: -150_000,
             interestRate: 4.8,
             termMonths: 180,
             repaymentType: "interest-only",
           }),
-          { ...HOME, balance: 400000 },
+          { ...HOME, balance: 400_000 },
         ],
       }),
     ).toEqual({
@@ -342,11 +343,11 @@ describe("the mortgage page's saved figures (characterisation)", () => {
     // 100,000 / 300,000 = 33.33...%, shown to 1 place: 33.3%.
     const v = view({
       accounts: [
-        mortgage({ name: "First mortgage", balance: -100000, interestRate: 3.9, termMonths: 120 }),
+        mortgage({ name: "First mortgage", balance: -100_000, interestRate: 3.9, termMonths: 120 }),
         mortgage({
           id: "m2",
           name: "Second charge",
-          balance: -20000,
+          balance: -20_000,
           interestRate: 7.5,
           termMonths: 60,
         }),
@@ -365,9 +366,9 @@ describe("the mortgage page's saved figures (characterisation)", () => {
   it("two properties that could be the home: loan to value left out with the reason", () => {
     const v = view({
       accounts: [
-        mortgage({ balance: -100000, interestRate: 3.9, termMonths: 120 }),
-        { id: "p1", name: "House", type: "Property", balance: 300000 },
-        { id: "p2", name: "Cottage", type: "Property", balance: 200000 },
+        mortgage({ balance: -100_000, interestRate: 3.9, termMonths: 120 }),
+        { id: "p1", name: "House", type: "Property", balance: 300_000 },
+        { id: "p2", name: "Cottage", type: "Property", balance: 200_000 },
       ],
     });
     expect(v.strip[2]).toBe(
@@ -380,7 +381,7 @@ describe("the mortgage page's saved figures (characterisation)", () => {
     const v = view({
       accounts: [
         mortgage({
-          balance: -100000,
+          balance: -100_000,
           interestRate: 3.9,
           termMonths: 120,
           fixedRateEndDate: "2026-10-31",
@@ -399,7 +400,7 @@ describe("the mortgage page's saved figures (characterisation)", () => {
     const v = view({
       accounts: [
         mortgage({
-          balance: -100000,
+          balance: -100_000,
           interestRate: 3.9,
           termMonths: 120,
           fixedRateEndDate: "2027-01-15",
@@ -423,12 +424,18 @@ describe("the mortgage page's saved figures (characterisation)", () => {
             id: "b1",
             name: "Flat 2 mortgage",
             accountSubtype: "btl_mortgage",
-            balance: -150000,
+            balance: -150_000,
             interestRate: 5,
             repaymentType: "interest-only",
             linkedAccountId: "r1",
           }),
-          { id: "r1", name: "Flat 2", type: "Property", accountSubtype: "rental", balance: 250000 },
+          {
+            id: "r1",
+            name: "Flat 2",
+            type: "Property",
+            accountSubtype: "rental",
+            balance: 250_000,
+          },
         ],
       }),
     ).toEqual({
@@ -469,7 +476,7 @@ describe("the mortgage what-ifs (characterisation)", () => {
   });
 
   it("no fixed rate: 1 point either way over the term", () => {
-    view({ accounts: [mortgage({ balance: -135400, interestRate: 4.5, termMonths: 240 })] });
+    view({ accounts: [mortgage({ balance: -135_400, interestRate: 4.5, termMonths: 240 })] });
     expect(rateChange()).toEqual({
       result: "Payment at 4.5%£857Over 20 years, repayment.",
       comparisons:
@@ -482,12 +489,12 @@ describe("the mortgage what-ifs (characterisation)", () => {
     view({
       accounts: [
         mortgage({
-          balance: -150000,
+          balance: -150_000,
           interestRate: 4.8,
           termMonths: 180,
           repaymentType: "interest-only",
         }),
-        { ...HOME, balance: 400000 },
+        { ...HOME, balance: 400_000 },
       ],
     });
     expect(rateChange()).toEqual({
@@ -505,12 +512,12 @@ describe("the mortgage what-ifs (characterisation)", () => {
           id: "b1",
           name: "Flat 2 mortgage",
           accountSubtype: "btl_mortgage",
-          balance: -150000,
+          balance: -150_000,
           interestRate: 5,
           repaymentType: "interest-only",
           linkedAccountId: "r1",
         }),
-        { id: "r1", name: "Flat 2", type: "Property", accountSubtype: "rental", balance: 250000 },
+        { id: "r1", name: "Flat 2", type: "Property", accountSubtype: "rental", balance: 250_000 },
       ],
     });
     expect(rateChange()).toEqual({
@@ -523,7 +530,7 @@ describe("the mortgage what-ifs (characterisation)", () => {
 
   it("a rate of 0 typed into the tool: the lower payment reads £0 change, not minus", () => {
     // 120,000 over 10 years at 0% is 1,000 a month; 1 point lower is floored at 0%, the same.
-    render(<RateChangeTool annualRatePct={0} loanGbp={120000} termYears={10} />);
+    render(<RateChangeTool annualRatePct={0} loanGbp={120_000} termYears={10} />);
     expect(text("#rate-change-result")).toBe("Payment at 0%£1,000Over 10 years, repayment.");
     expect(text("#rate-change-comparisons")).toBe(
       "Payment at 1%, 1 point higher£1,051 (+£51)Payment at 0%, 1 point lower£1,000 (£0)",
@@ -531,7 +538,7 @@ describe("the mortgage what-ifs (characterisation)", () => {
   });
 
   it("an overpayment that clears the mortgage early", () => {
-    view({ accounts: [mortgage({ balance: -100000, interestRate: 3.9, termMonths: 120 }), HOME] });
+    view({ accounts: [mortgage({ balance: -100_000, interestRate: 3.9, termMonths: 120 }), HOME] });
     // About 1,008 + 500 = 1,508 a month clears 100,000 at 3.9% in 6 years 3 months,
     // 3 years 9 months inside the 10 year term.
     expect(overpay(500)).toBe(
@@ -543,12 +550,12 @@ describe("the mortgage what-ifs (characterisation)", () => {
     view({
       accounts: [
         mortgage({
-          balance: -150000,
+          balance: -150_000,
           interestRate: 4.8,
           termMonths: 180,
           repaymentType: "interest-only",
         }),
-        { ...HOME, balance: 400000 },
+        { ...HOME, balance: 400_000 },
       ],
     });
     // 200 x 180 months = 36,000 less owed at the end. Interest payment 600 + 200 = 800.
@@ -569,15 +576,15 @@ describe("the mortgage page's helpers (characterisation)", () => {
             id: "m1",
             name: "Mortgage",
             type: "Mortgage",
-            balance: -135400,
+            balance: -135_400,
             interestRate: 4.5,
             termMonths: 240,
           },
         ] as never,
         [],
-        50000,
+        50_000,
       ),
-    ).toEqual({ accountId: "m1", loanAmount: 135400, interestRate: 4.5, remainingTerm: 20 });
+    ).toEqual({ accountId: "m1", loanAmount: 135_400, interestRate: 4.5, remainingTerm: 20 });
   });
 
   it("firstResidentialFigures: unsaved figures fall back to the profile balance and 0", () => {
@@ -594,12 +601,12 @@ describe("the mortgage page's helpers (characterisation)", () => {
           },
         ] as never,
         [],
-        42000,
+        42_000,
       ),
-    ).toEqual({ accountId: "m1", loanAmount: 42000, interestRate: 0, remainingTerm: 0 });
-    expect(firstResidentialFigures([] as never, [], 42000)).toEqual({
+    ).toEqual({ accountId: "m1", loanAmount: 42_000, interestRate: 0, remainingTerm: 0 });
+    expect(firstResidentialFigures([] as never, [], 42_000)).toEqual({
       accountId: null,
-      loanAmount: 42000,
+      loanAmount: 42_000,
       interestRate: 0,
       remainingTerm: 0,
     });
@@ -615,7 +622,7 @@ describe("the mortgage page's helpers (characterisation)", () => {
             id: "m1",
             name: "Mortgage",
             type: "Mortgage",
-            balance: -200000,
+            balance: -200_000,
             interestRate: 4,
             termMonths: 150,
             ownership: "joint",
@@ -623,22 +630,22 @@ describe("the mortgage page's helpers (characterisation)", () => {
           },
         ] as never,
         [
-          { accountId: "m1", year: 2026, month: 10, value: -211000 },
-          { accountId: "m1", year: 2026, month: 11, value: -210000 },
+          { accountId: "m1", year: 2026, month: 10, value: -211_000 },
+          { accountId: "m1", year: 2026, month: 11, value: -210_000 },
         ] as never,
         0,
       ),
-    ).toEqual({ accountId: "m1", loanAmount: 200000, interestRate: 4, remainingTerm: 12.5 });
+    ).toEqual({ accountId: "m1", loanAmount: 200_000, interestRate: 4, remainingTerm: 12.5 });
   });
 
   it("monthlyMortgagePayment: 0 for a rate of 0 or a missing figure, else the formula", () => {
-    expect(monthlyMortgagePayment(100000, 0, 25)).toBe(0);
-    expect(monthlyMortgagePayment(100000, -1, 25)).toBe(0);
-    expect(monthlyMortgagePayment(100000, Number.NaN, 25)).toBe(0);
+    expect(monthlyMortgagePayment(100_000, 0, 25)).toBe(0);
+    expect(monthlyMortgagePayment(100_000, -1, 25)).toBe(0);
+    expect(monthlyMortgagePayment(100_000, Number.NaN, 25)).toBe(0);
     // 120,000 at 6% interest-only: 120,000 x 0.06 / 12 = 600.
-    expect(monthlyMortgagePayment(120000, 6, 0, "interest-only")).toBe(600);
+    expect(monthlyMortgagePayment(120_000, 6, 0, "interest-only")).toBe(600);
     // 100,000 at 6% over 10 years: r = 0.005, n = 120, payment = 1,110.21.
-    expect(monthlyMortgagePayment(100000, 6, 10)).toBeCloseTo(1110.21, 2);
+    expect(monthlyMortgagePayment(100_000, 6, 10)).toBeCloseTo(1110.21, 2);
   });
 
   it.each([

@@ -2,7 +2,8 @@ import { selectNetWorthTrend } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { SampleModeProvider } from "~/context/SampleModeContext";
-import { HomeDashboard, type HomeDashboardProps } from "./HomeDashboard";
+import { HomeDashboard } from "./HomeDashboard";
+import type { HomeDashboardProps } from "./HomeDashboard";
 
 const userProfile = {
   firstName: "Alex",
@@ -24,8 +25,8 @@ const populated: HomeDashboardProps = {
     completedSteps: ["accounts", "budget", "savings", "pension", "mortgage"],
   },
   checkIn: { currentMonth: "2026-11", lastCheckInMonth: "2026-10" },
-  netWorthPrior: { month: "2026-10", netWorth: 49680 },
-  accountsData: { netWorth: 50000, homeEstimate: 0, accountsCount: 4 },
+  netWorthPrior: { month: "2026-10", netWorth: 49_680 },
+  accountsData: { netWorth: 50_000, homeEstimate: 0, accountsCount: 4 },
   budgetData: {
     budgetKnown: true,
     monthlyIncome: 4000,
@@ -33,9 +34,14 @@ const populated: HomeDashboardProps = {
     monthlySurplus: 1500,
     monthsOfCover: 6.2,
   },
-  savingsData: { totalSavingsBalance: 20000, accountsCount: 2 },
-  pensionData: { totalPensionBalance: 30000, potsCount: 1, employeePercent: 5, employerPercent: 3 },
-  mortgageData: { mortgageBalance: 150000, hasMortgageAccount: true },
+  savingsData: { totalSavingsBalance: 20_000, accountsCount: 2 },
+  pensionData: {
+    totalPensionBalance: 30_000,
+    potsCount: 1,
+    employeePercent: 5,
+    employerPercent: 3,
+  },
+  mortgageData: { mortgageBalance: 150_000, hasMortgageAccount: true },
   taxData: { estimatedTaxDue: null, recordsCount: 0 },
   debtData: null,
 };
@@ -67,13 +73,13 @@ export const WithTrendBars: Story = {
   args: {
     netWorthTrend: selectNetWorthTrend(
       [
-        ["2026-05", 45200],
-        ["2026-06", 46900],
-        ["2026-07", 46300],
-        ["2026-08", 48000],
-        ["2026-09", 48800],
-        ["2026-10", 49680],
-        ["2026-11", 50000],
+        ["2026-05", 45_200],
+        ["2026-06", 46_900],
+        ["2026-07", 46_300],
+        ["2026-08", 48_000],
+        ["2026-09", 48_800],
+        ["2026-10", 49_680],
+        ["2026-11", 50_000],
       ].map(([month, netWorth]) => ({
         month: String(month),
         netWorth: Number(netWorth),
@@ -128,7 +134,9 @@ export const SetupRowExpands: Story = {
   },
   play: async ({ canvasElement }) => {
     const toggle = within(canvasElement).getAllByRole("button", { name: /Finish setting up/ })[0];
-    if (!toggle) throw new Error("Setup row missing");
+    if (!toggle) {
+      throw new Error("Setup row missing");
+    }
     await userEvent.click(toggle);
     await waitFor(() => expect(toggle).toHaveAttribute("aria-expanded", "true"));
   },

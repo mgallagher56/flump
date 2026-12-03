@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { BackendError } from "./backend-error.js";
-import { type ApiClient, createApiClient, isBelowMin } from "./client.js";
+import { createApiClient, isBelowMin } from "./client.js";
+import type { ApiClient } from "./client.js";
 import type { ContractSchema } from "./transport.js";
 
 function respond(status: number, body?: string) {
@@ -33,7 +34,9 @@ const call = (client: ApiClient, path: string, { allowEmpty, ...opts }: CallOpts
 
 const hang = (_url: string, init: RequestInit) =>
   new Promise((_resolve, reject) => {
-    if (init.signal?.aborted) reject(init.signal.reason);
+    if (init.signal?.aborted) {
+      reject(init.signal.reason);
+    }
     init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
   });
 
@@ -195,7 +198,7 @@ describe("request core", () => {
       const { client, fetchMock } = setup();
       fetchMock.mockImplementation(hang);
       const result = call(client, "/x").catch((e) => e);
-      await vi.advanceTimersByTimeAsync(14999);
+      await vi.advanceTimersByTimeAsync(14_999);
       expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(false);
       await vi.advanceTimersByTimeAsync(2);
       const err = (await result) as BackendError;
@@ -395,7 +398,9 @@ describe("401 single-flight refresh", () => {
     let calls = 0;
     const { client, fetchMock } = setup({
       getAccessToken: async () => {
-        if (calls++ === 0) return "tok";
+        if (calls++ === 0) {
+          return "tok";
+        }
         throw new Error("keychain");
       },
     });
@@ -409,7 +414,9 @@ describe("401 single-flight refresh", () => {
     let calls = 0;
     const { client, fetchMock } = setup({
       getAccessToken: async () => {
-        if (calls++ < 2) return "old";
+        if (calls++ < 2) {
+          return "old";
+        }
         throw new Error("keychain");
       },
       onUnauthorised: async () => "refreshed",

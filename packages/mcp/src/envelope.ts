@@ -58,8 +58,8 @@ export interface Envelope<R> {
   taxYear?: string;
   result: R;
   provenance: Record<string, string>;
-  assumptions: z.infer<typeof assumptionSchema>[];
-  missing: z.infer<typeof missingSchema>[];
+  assumptions: Array<z.infer<typeof assumptionSchema>>;
+  missing: Array<z.infer<typeof missingSchema>>;
   verification?: z.infer<typeof verificationSchema>;
   notice?: string;
   truncated: boolean;
@@ -104,18 +104,26 @@ export function buildEnvelope<R>(output: ToolOutput<R>, now: Date = new Date()):
 
 export const compactText = (envelope: unknown): string => JSON.stringify(envelope);
 
-function halve<T>(a: T[]): T[] {
+function halve<T>(a: Array<T>): Array<T> {
   return a.slice(0, Math.floor(a.length / 2));
 }
 
 function shortenLargestArray(result: unknown): unknown | undefined {
-  if (Array.isArray(result)) return result.length > 0 ? halve(result) : undefined;
-  if (!result || typeof result !== "object") return undefined;
-  let best: [string, unknown[]] | undefined;
-  for (const [k, v] of Object.entries(result)) {
-    if (Array.isArray(v) && v.length > 0 && (!best || v.length > best[1].length)) best = [k, v];
+  if (Array.isArray(result)) {
+    return result.length > 0 ? halve(result) : undefined;
   }
-  if (!best) return undefined;
+  if (!result || typeof result !== "object") {
+    return undefined;
+  }
+  let best: [string, Array<unknown>] | undefined;
+  for (const [k, v] of Object.entries(result)) {
+    if (Array.isArray(v) && v.length > 0 && (!best || v.length > best[1].length)) {
+      best = [k, v];
+    }
+  }
+  if (!best) {
+    return undefined;
+  }
   return { ...(result as Record<string, unknown>), [best[0]]: halve(best[1]) };
 }
 
@@ -135,11 +143,15 @@ export function fitToBudget<R>(envelope: Envelope<R>, maxTokens: number): FitRes
   if (estimateTokens(text) > maxTokens) {
     // Even with an empty result, the metadata (assumptions, missing, verification, notice) is over budget.
     const bare = compactText({ ...envelope, result: null });
-    if (estimateTokens(bare) > maxTokens) return { ok: false, reason: "overhead" };
+    if (estimateTokens(bare) > maxTokens) {
+      return { ok: false, reason: "overhead" };
+    }
   }
   while (estimateTokens(text) > maxTokens) {
     const shorter = shortenLargestArray(current.result);
-    if (shorter === undefined) return { ok: false, reason: "unshortenable" };
+    if (shorter === undefined) {
+      return { ok: false, reason: "unshortenable" };
+    }
     current = {
       ...current,
       result: shorter as R,

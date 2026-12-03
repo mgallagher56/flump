@@ -8,7 +8,9 @@ import { DeprecationInterceptor, successorPath } from "./deprecation.interceptor
 vi.mock("@flump/api-contract", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@flump/api-contract")>();
   const refresh = actual.allRoutes.find((r) => r.id === "bankConnections.refresh");
-  if (!refresh) throw new Error("missing route");
+  if (!refresh) {
+    throw new Error("missing route");
+  }
   const routes = [
     ...actual.allRoutes,
     {
@@ -80,13 +82,17 @@ describe("DeprecationInterceptor", () => {
 
   it("encodes params in the successor path", () => {
     const route = allRoutes.find((r) => r.id === "accounts.update");
-    if (!route) throw new Error("missing route");
+    if (!route) {
+      throw new Error("missing route");
+    }
     expect(successorPath(route, { id: "a/b" })).toBe("/v1/accounts/a%2Fb");
   });
 
   it("keeps the placeholder of a param the request did not carry", () => {
     const route = allRoutes.find((r) => r.id === "accounts.update");
-    if (!route) throw new Error("missing route");
+    if (!route) {
+      throw new Error("missing route");
+    }
     // No id to fill in, so the ":id" placeholder stays, encoded like any value: ":" is "%3A".
     expect(successorPath(route)).toBe("/v1/accounts/%3Aid");
   });

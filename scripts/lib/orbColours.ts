@@ -138,10 +138,10 @@ export function isOrbColourAllowed(relPath: string): boolean {
 }
 
 function stripComments(source: string): string {
-  return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+  return source.replaceAll(/\/\*[\s\S]*?\*\//g, "").replaceAll(/(^|[^:])\/\/.*$/gm, "$1");
 }
 
 /** The violet or rose token names used in a source file, comments left out, in order. */
-export function findOrbColourUses(source: string): string[] {
+export function findOrbColourUses(source: string): Array<string> {
   return stripComments(source).match(VIOLET_ROSE_TOKEN) ?? [];
 }

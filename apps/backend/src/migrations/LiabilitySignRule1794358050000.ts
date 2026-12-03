@@ -164,7 +164,9 @@ export class LiabilitySignRule1794358050000 implements MigrationInterface {
       `SELECT to_regclass($1) IS NOT NULL AS "exists"`,
       [`public.${BEFORE_IMAGE_TABLE}`],
     );
-    if (!hasImage[0]?.exists) return;
+    if (!hasImage[0]?.exists) {
+      return;
+    }
     // Restores the old sign only where the value is still the one the backfill wrote: a value the
     // user or a sync has changed since is theirs, and is left alone.
     await queryRunner.query(

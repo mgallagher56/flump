@@ -1,12 +1,13 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { PensionWidget, type PensionWidgetProps } from "./PensionWidget";
+import { PensionWidget } from "./PensionWidget";
+import type { PensionWidgetProps } from "./PensionWidget";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
 const data: PensionWidgetProps["data"] = {
-  totalPensionBalance: 30000,
+  totalPensionBalance: 30_000,
   potsCount: 2,
   employeePercent: 5,
   employerPercent: 3,

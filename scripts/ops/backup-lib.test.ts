@@ -18,10 +18,10 @@ import {
   parseRestoreEnv,
   redact,
   sameDatabase,
-  type TableFingerprint,
   tableFingerprintSql,
   withoutPassword,
 } from "./backup-lib";
+import type { TableFingerprint } from "./backup-lib";
 import { parseRestoreArgs } from "./backup-restore";
 
 // Built at runtime so secret scanners do not read a fixture as a real credential.
@@ -35,7 +35,9 @@ function expectConfigError(fn: () => unknown, message: string, secret?: string) 
   } catch (error) {
     expect(error).toBeInstanceOf(ConfigError);
     expect((error as Error).message).toContain(message);
-    if (secret) expect((error as Error).message).not.toContain(secret);
+    if (secret) {
+      expect((error as Error).message).not.toContain(secret);
+    }
     return;
   }
   throw new Error("expected a ConfigError");
@@ -305,7 +307,7 @@ describe("fingerprints", () => {
 });
 
 describe("CLI refusals (no database, no tools)", () => {
-  const cli = (script: string, args: string[], env: Record<string, string>) => {
+  const cli = (script: string, args: Array<string>, env: Record<string, string>) => {
     const proc = Bun.spawnSync(["bun", resolve(import.meta.dir, script), ...args], {
       env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", ...env },
       stdout: "pipe",

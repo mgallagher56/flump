@@ -16,11 +16,13 @@ export class ClearBankTokens1794355300000 implements MigrationInterface {
     const tableName = queryRunner.connection.options.migrationsTableName ?? "migrations";
     if (await queryRunner.hasTable(tableName)) {
       const escaped = queryRunner.connection.driver.escape(tableName);
-      const recorded: unknown[] = await queryRunner.query(
+      const recorded: Array<unknown> = await queryRunner.query(
         `SELECT 1 FROM ${escaped} WHERE "name" = $1`,
         [this.name],
       );
-      if (recorded.length > 0) return;
+      if (recorded.length > 0) {
+        return;
+      }
     }
 
     // Tokens go on every row; deliberately disconnected connections stay disconnected,

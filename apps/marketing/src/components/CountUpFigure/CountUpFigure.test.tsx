@@ -24,18 +24,18 @@ describe("CountUpFigure", () => {
 
 describe("figure formats", () => {
   it("writes en-GB pounds and months", () => {
-    expect(formatGbpHundreds(1_249)).toBe("£1,200");
+    expect(formatGbpHundreds(1249)).toBe("£1,200");
     // 10.24 to one decimal: 10.2
     expect(formatMonths(10.24)).toBe("10.2 months");
     expect(figureFormat("months")(8)).toBe("8 months");
     // An unknown name falls back to whole pounds.
-    expect(figureFormat("nope")(1_234.6)).toBe("£1,235");
+    expect(figureFormat("nope")(1234.6)).toBe("£1,235");
   });
 });
 
 describe("countUpMoment", () => {
   const figure = () => {
-    const { container } = render(<CountUpFigure format="gbp" from={100} value={1_000} />);
+    const { container } = render(<CountUpFigure format="gbp" from={100} value={1000} />);
     return container.querySelector<HTMLElement>("[data-count]") as HTMLElement;
   };
 
@@ -50,7 +50,7 @@ describe("countUpMoment", () => {
       number,
     ];
     expect(from).toEqual({ v: 100 });
-    expect(to.v).toBe(1_000);
+    expect(to.v).toBe(1000);
     expect(to.duration).toBe(1.2);
     expect(to.ease).toBe("calm");
     expect(at).toBe(0.4);

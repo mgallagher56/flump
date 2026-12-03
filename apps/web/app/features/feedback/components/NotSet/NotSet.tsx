@@ -1,4 +1,5 @@
-import { type FC, useId } from "react";
+import { useId } from "react";
+import type { FC } from "react";
 import { Link, useInRouterContext } from "react-router";
 import { notSetAction, notSetLabel, notSetWrapper } from "./NotSet.styles";
 

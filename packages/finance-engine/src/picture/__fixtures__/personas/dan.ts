@@ -10,7 +10,7 @@ import type { PersonaFixture } from "../types.js";
 export const dan: PersonaFixture = {
   netWorthBasis: DEFAULT_NET_WORTH_BASIS,
   profile: {
-    annualSalary: 46000,
+    annualSalary: 46_000,
     employmentType: "employed",
     taxRegion: "ENGLAND",
     studentLoanPlans: [],
@@ -20,12 +20,12 @@ export const dan: PersonaFixture = {
   accounts: [
     { id: "dan-current", name: "Current account", type: "Current", balance: 2400 },
     { id: "dan-saver", name: "Tax pot", type: "Saving", balance: 9000, interestRate: 4.2 },
-    { id: "dan-btl", name: "Buy-to-let flat", type: "Property", balance: 235000 },
+    { id: "dan-btl", name: "Buy-to-let flat", type: "Property", balance: 235_000 },
     {
       id: "dan-btl-mortgage",
       name: "BTL interest-only mortgage",
       type: "Mortgage",
-      balance: 150000,
+      balance: 150_000,
       interestRate: 4.5,
       monthlyContribution: 562.5,
     },

@@ -1,5 +1,6 @@
 import "reflect-metadata";
-import { DataSource, type DataSourceOptions, type EntityManager } from "typeorm";
+import { DataSource } from "typeorm";
+import type { DataSourceOptions, EntityManager } from "typeorm";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
@@ -42,7 +43,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     afterAll(async () => {
-      if (ds?.isInitialized) await ds.destroy();
+      if (ds?.isInitialized) {
+        await ds.destroy();
+      }
     });
 
     /** Holds the shared lock (a fenced write of USER in flight) until the returned release runs. */

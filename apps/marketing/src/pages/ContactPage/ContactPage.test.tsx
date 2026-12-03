@@ -69,7 +69,9 @@ describe("ContactPage", () => {
       .filter((h) => h.startsWith("mailto:"));
     const address = BUSINESS_DETAILS.supportEmail.value;
     expect(hrefs).toHaveLength(1);
-    for (const href of hrefs) expect(href.startsWith(`mailto:${address}`)).toBe(true);
+    for (const href of hrefs) {
+      expect(href.startsWith(`mailto:${address}`)).toBe(true);
+    }
   });
 
   it("has no #beta section: nothing links to an invite request any more", () => {
@@ -81,7 +83,9 @@ describe("ContactPage", () => {
     renderPage();
     for (const a of screen.getAllByRole("link")) {
       const href = a.getAttribute("href") ?? "";
-      if (href.startsWith("mailto:")) expect(href).not.toMatch(/[?&]body=/i);
+      if (href.startsWith("mailto:")) {
+        expect(href).not.toMatch(/[?&]body=/i);
+      }
     }
   });
 

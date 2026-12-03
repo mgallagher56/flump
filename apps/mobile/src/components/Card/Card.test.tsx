@@ -1,6 +1,7 @@
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo, StyleSheet, type ViewStyle } from "react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
+import type { ViewStyle } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Text } from "../Text";

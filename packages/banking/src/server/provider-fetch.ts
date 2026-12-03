@@ -20,8 +20,8 @@ import {
  * provider text (which can echo credentials) reaches an error message or a log.
  */
 
-export const PROVIDER_TIMEOUT_MS = 8_000;
-export const PROVIDER_MAX_RETRY_AFTER_MS = 2_000;
+export const PROVIDER_TIMEOUT_MS = 8000;
+export const PROVIDER_MAX_RETRY_AFTER_MS = 2000;
 const RETRY_BASE_MS = 250;
 const RETRY_JITTER_MS = 500;
 
@@ -74,14 +74,24 @@ export function parseRetryAfterMs(
   header: string | null,
   now: number = Date.now(),
 ): number | undefined {
-  if (header === null) return undefined;
+  if (header === null) {
+    return undefined;
+  }
   const trimmed = header.trim();
-  if (trimmed === "") return undefined;
-  if (/^\d+$/.test(trimmed)) return Number(trimmed) * 1000;
+  if (trimmed === "") {
+    return undefined;
+  }
+  if (/^\d+$/.test(trimmed)) {
+    return Number(trimmed) * 1000;
+  }
   // An HTTP date always names a weekday or month; anything else ("-3", "soon") is junk.
-  if (!/[a-z]{3}/i.test(trimmed)) return undefined;
+  if (!/[a-z]{3}/i.test(trimmed)) {
+    return undefined;
+  }
   const at = Date.parse(trimmed);
-  if (Number.isNaN(at)) return undefined;
+  if (Number.isNaN(at)) {
+    return undefined;
+  }
   return Math.max(0, at - now);
 }
 
@@ -97,7 +107,9 @@ async function attempt(
   timeoutMs: number,
   deadline: AbortSignal | undefined,
 ): Promise<AttemptOutcome> {
-  if (deadline?.aborted) return { kind: "deadline" };
+  if (deadline?.aborted) {
+    return { kind: "deadline" };
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const onDeadline = () => controller.abort();
@@ -119,8 +131,12 @@ async function attempt(
     const text = await res.text();
     return { kind: "response", response: { status: res.status, headers: res.headers, text } };
   } catch (cause) {
-    if (deadline?.aborted) return { kind: "deadline" };
-    if (controller.signal.aborted) return { kind: "timeout" };
+    if (deadline?.aborted) {
+      return { kind: "deadline" };
+    }
+    if (controller.signal.aborted) {
+      return { kind: "timeout" };
+    }
     return { kind: "network", cause };
   } finally {
     clearTimeout(timer);
@@ -168,7 +184,9 @@ export async function providerFetch(
 
     const { response } = outcome;
     const { status } = response;
-    if (status >= 200 && status < 300) return response;
+    if (status >= 200 && status < 300) {
+      return response;
+    }
 
     if (status === 401 || status === 403) {
       throw new BankAuthExpiredError({ ...ctx, status });
@@ -234,32 +252,43 @@ export function asRecord(
   field: string,
   ctx: ProviderCallContext,
 ): Record<string, unknown> {
-  if (value === null || typeof value !== "object" || Array.isArray(value))
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
     throw malformed(ctx, field);
+  }
   return value as Record<string, unknown>;
 }
 
-export function asArray(value: unknown, field: string, ctx: ProviderCallContext): unknown[] {
-  if (!Array.isArray(value)) throw malformed(ctx, field);
+export function asArray(value: unknown, field: string, ctx: ProviderCallContext): Array<unknown> {
+  if (!Array.isArray(value)) {
+    throw malformed(ctx, field);
+  }
   return value;
 }
 
 export function asString(value: unknown, field: string, ctx: ProviderCallContext): string {
-  if (typeof value !== "string" || value === "") throw malformed(ctx, field);
+  if (typeof value !== "string" || value === "") {
+    throw malformed(ctx, field);
+  }
   return value;
 }
 
 /** A finite number, or a numeric string (Open Banking sends amounts as strings). */
 export function asFiniteNumber(value: unknown, field: string, ctx: ProviderCallContext): number {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value.trim())) return Number(value);
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+  if (typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value.trim())) {
+    return Number(value);
+  }
   throw malformed(ctx, field);
 }
 
 /** An integer count of minor units (pence), converted to major units. */
 export function minorUnitsToMajor(value: unknown, field: string, ctx: ProviderCallContext): number {
   const n = asFiniteNumber(value, field, ctx);
-  if (!Number.isInteger(n)) throw malformed(ctx, field);
+  if (!Number.isInteger(n)) {
+    throw malformed(ctx, field);
+  }
   return n / 100;
 }
 
@@ -267,7 +296,9 @@ export function minorUnitsToMajor(value: unknown, field: string, ctx: ProviderCa
 export function asDate(value: unknown, field: string, ctx: ProviderCallContext): Date {
   const s = asString(value, field, ctx);
   const d = new Date(s);
-  if (Number.isNaN(d.getTime())) throw malformed(ctx, field);
+  if (Number.isNaN(d.getTime())) {
+    throw malformed(ctx, field);
+  }
   return d;
 }
 
@@ -277,7 +308,9 @@ export function asDate(value: unknown, field: string, ctx: ProviderCallContext):
  * are rejected.
  */
 export function pathSegment(value: string, field: string, ctx: ProviderCallContext): string {
-  if (value === "" || value === "." || value === "..") throw malformed(ctx, field);
+  if (value === "" || value === "." || value === "..") {
+    throw malformed(ctx, field);
+  }
   return encodeURIComponent(value);
 }
 

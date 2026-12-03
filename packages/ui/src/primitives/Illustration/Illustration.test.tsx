@@ -1,5 +1,6 @@
 import { colors, semanticTokens } from "@flump/tokens";
-import { contrast, PASSING_PAIRS, type Theme } from "@flump/tokens/contrast";
+import { contrast, PASSING_PAIRS } from "@flump/tokens/contrast";
+import type { Theme } from "@flump/tokens/contrast";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { EmptyState } from "../../patterns/EmptyState/EmptyState";
@@ -8,9 +9,6 @@ import {
   DOCUMENT_GRID_WIDTH,
   DOCUMENT_MIN_TEXT,
   DOCUMENT_MIN_WIDTH,
-  type DocumentOrbAccent,
-  type DocumentPiece,
-  type DocumentShape,
   documentDefinitions,
   documentEffects,
   documentInksBySurface,
@@ -21,6 +19,7 @@ import {
   EXAMPLE_TAG,
   walkDocument,
 } from "./Illustration.documents";
+import type { DocumentOrbAccent, DocumentPiece, DocumentShape } from "./Illustration.documents";
 import { illustrationScenes } from "./Illustration.scenes";
 import { documentClasses, documentOrbClasses, documentOrbRoleTokens } from "./Illustration.styles";
 
@@ -107,8 +106,8 @@ describe("Illustration primitive", () => {
 /** Sample figures: an amount, a rate, or a length of time such as "10.2 months". */
 const FIGURE = /£|%|\d+(\.\d+)? months?/;
 
-const texts = (shapes: readonly DocumentShape[]) =>
-  shapes.flatMap((shape): string[] =>
+const texts = (shapes: ReadonlyArray<DocumentShape>) =>
+  shapes.flatMap((shape): Array<string> =>
     shape.kind === "text"
       ? [...shape.lines]
       : shape.kind === "piece"
@@ -159,10 +158,16 @@ describe("Illustration document pictures (STYLE-GUIDE 8.3)", () => {
     const drawn = [...(svg?.querySelectorAll("text") ?? [])].map((t) => t.textContent);
     const listed = documentDefinitions[scene].pieces.flatMap(function flat(
       shape: DocumentShape,
-    ): string[] {
-      if (shape.kind === "piece") return shape.shapes.flatMap(flat);
-      if (shape.kind === "text") return [shape.lines.join("")];
-      if (shape.kind === "tag") return [EXAMPLE_TAG.text];
+    ): Array<string> {
+      if (shape.kind === "piece") {
+        return shape.shapes.flatMap(flat);
+      }
+      if (shape.kind === "text") {
+        return [shape.lines.join("")];
+      }
+      if (shape.kind === "tag") {
+        return [EXAMPLE_TAG.text];
+      }
       return [];
     });
     expect(listed.length).toBeGreaterThan(0);
@@ -207,8 +212,9 @@ describe("Illustration document pictures (STYLE-GUIDE 8.3)", () => {
     expect(EXAMPLE_TAG.size).toBeGreaterThanOrEqual(DOCUMENT_MIN_TEXT);
     for (const scene of documentScenes) {
       for (const { shape } of walkDocument(documentDefinitions[scene])) {
-        if (shape.kind === "text")
+        if (shape.kind === "text") {
           expect(shape.size, `${scene}: ${shape.lines[0]}`).toBeGreaterThanOrEqual(13);
+        }
       }
     }
   });
@@ -226,7 +232,9 @@ describe("Illustration document pictures (STYLE-GUIDE 8.3)", () => {
   it("puts only inks that clear AA on each surface, in both themes", () => {
     for (const scene of documentScenes) {
       for (const { shape, surface } of walkDocument(documentDefinitions[scene])) {
-        if (shape.kind !== "text") continue;
+        if (shape.kind !== "text") {
+          continue;
+        }
         expect(
           documentInksBySurface[surface],
           `${scene}: ${shape.lines[0]} on ${surface}`,
@@ -317,7 +325,7 @@ describe("document picture effects are one set of numbers for web and mobile", (
  * ----------------------------------------------------------------------------------------------- */
 
 const REF = /^\{(.+)\}$/;
-const lookup = (root: unknown, path: readonly string[]): unknown =>
+const lookup = (root: unknown, path: ReadonlyArray<string>): unknown =>
   path.reduce<unknown>(
     (node, key) =>
       node !== null && typeof node === "object" && key in node
@@ -328,14 +336,18 @@ const lookup = (root: unknown, path: readonly string[]): unknown =>
 function resolveRaw(value: unknown, theme: Theme): string {
   if (typeof value === "string") {
     const ref = REF.exec(value)?.[1];
-    if (!ref) return value;
+    if (!ref) {
+      return value;
+    }
     const path = ref.split(".");
     return resolveRaw(
       lookup({ colors }, path) ?? lookup({ colors: semanticTokens.colors }, path),
       theme,
     );
   }
-  if (value && typeof value === "object" && "value" in value) return resolveRaw(value.value, theme);
+  if (value && typeof value === "object" && "value" in value) {
+    return resolveRaw(value.value, theme);
+  }
   if (value && typeof value === "object" && "base" in value) {
     const cond = value as { base: unknown; _dark?: unknown };
     return resolveRaw(theme === "dark" && cond._dark !== undefined ? cond._dark : cond.base, theme);
@@ -348,7 +360,9 @@ function resolveColor(path: string, theme: Theme): string {
   if (node && typeof node === "object" && !("value" in node)) {
     node = (node as { DEFAULT?: unknown }).DEFAULT;
   }
-  if (node === undefined) throw new Error(`Unresolved token ${path}`);
+  if (node === undefined) {
+    throw new Error(`Unresolved token ${path}`);
+  }
   return resolveRaw(node, theme);
 }
 const ratio = (fg: string, bg: string, theme: Theme) =>
@@ -414,7 +428,9 @@ describe('the opt-in orb look (palette="orb")', () => {
         if (accent) {
           expect(cls, `${scene}: ${accent}`).toMatch(documentOrbRoleTokens[accent]);
         } else {
-          for (const orbClass of orbClasses) expect(cls.split(" "), scene).not.toContain(orbClass);
+          for (const orbClass of orbClasses) {
+            expect(cls.split(" "), scene).not.toContain(orbClass);
+          }
         }
       }
     }

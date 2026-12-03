@@ -1,9 +1,11 @@
 import { Icon } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { Lock } from "lucide-react";
-import { forwardRef, type ReactNode } from "react";
+import { forwardRef } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, type LinkProps } from "react-router";
+import { Link } from "react-router";
+import type { LinkProps } from "react-router";
 import { useSampleMode } from "~/context/SampleModeContext";
 import { disabledLink } from "./SampleAwareLink.styles";
 

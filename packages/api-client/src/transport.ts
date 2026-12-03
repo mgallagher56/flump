@@ -15,7 +15,9 @@ export const API_VERSION_PREFIX = "/v1";
 /** `path` under `/v1`, unless it is already there. */
 export function versionedPath(path: string): string {
   const p = path.startsWith("/") ? path : `/${path}`;
-  if (p === API_VERSION_PREFIX || /^\/v1(?=[/?#])/.test(p)) return p;
+  if (p === API_VERSION_PREFIX || /^\/v1(?=[/?#])/.test(p)) {
+    return p;
+  }
   return `${API_VERSION_PREFIX}${p}`;
 }
 
@@ -106,7 +108,7 @@ export interface CallResult<T> {
   requestId?: string;
 }
 
-export const DEFAULT_TIMEOUT_MS = 15000;
+export const DEFAULT_TIMEOUT_MS = 15_000;
 /** `callBackendAll` stops with `bad-response` after this many pages (a cursor loop). */
 export const MAX_PAGES = 100;
 const MAX_ISSUE_PATHS = 20;
@@ -115,23 +117,31 @@ const REQUEST_ID_HEADER = "x-request-id";
 function headerIn(headers: Record<string, string>, name: string): string | undefined {
   const wanted = name.toLowerCase();
   for (const [key, value] of Object.entries(headers)) {
-    if (key.toLowerCase() === wanted) return value;
+    if (key.toLowerCase() === wanted) {
+      return value;
+    }
   }
   return undefined;
 }
 
 function withQuery(path: string, query?: Record<string, QueryValue>): string {
-  if (!query) return path;
+  if (!query) {
+    return path;
+  }
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
-    if (value !== null && value !== undefined) params.append(key, String(value));
+    if (value !== null && value !== undefined) {
+      params.append(key, String(value));
+    }
   }
   const qs = params.toString();
-  if (!qs) return path;
+  if (!qs) {
+    return path;
+  }
   return `${path}${path.includes("?") ? "&" : "?"}${qs}`;
 }
 
-function issuePathsOf(issues: ReadonlyArray<ContractIssue>): string[] {
+function issuePathsOf(issues: ReadonlyArray<ContractIssue>): Array<string> {
   return issues
     .slice(0, MAX_ISSUE_PATHS)
     .map((issue) =>
@@ -143,7 +153,9 @@ function issuePathsOf(issues: ReadonlyArray<ContractIssue>): string[] {
 
 /** `u[key]` when `u` is an object and that field is a string. */
 export function stringField(u: unknown, key: string): string | undefined {
-  if (typeof u !== "object" || u === null) return undefined;
+  if (typeof u !== "object" || u === null) {
+    return undefined;
+  }
   const value: unknown = Reflect.get(u, key);
   return typeof value === "string" ? value : undefined;
 }
@@ -174,14 +186,18 @@ async function errorFor(
     kind = "not-invited";
   }
   const error = new BackendError(kind, endpoint, res.status);
-  if (code) error.code = code;
+  if (code) {
+    error.code = code;
+  }
   error.requestId =
     (envelope.success ? envelope.data.requestId : undefined) ??
     res.headers.get(REQUEST_ID_HEADER) ??
     sentRequestId;
   if (res.status >= 400 && res.status < 500 && res.status !== 401 && res.status !== 403) {
     const message = envelope.success ? envelope.data.message : stringField(body, "message");
-    if (message !== undefined) error.detail = message;
+    if (message !== undefined) {
+      error.detail = message;
+    }
   }
   return error;
 }
@@ -233,8 +249,11 @@ export async function callBackend<T>(
   // headers resolve still reaches fetch.
   const controller = new AbortController();
   const onCallerAbort = () => controller.abort(signal?.reason);
-  if (signal?.aborted) onCallerAbort();
-  else signal?.addEventListener("abort", onCallerAbort, { once: true });
+  if (signal?.aborted) {
+    onCallerAbort();
+  } else {
+    signal?.addEventListener("abort", onCallerAbort, { once: true });
+  }
   const timer = setTimeout(() => controller.abort(new Error("timeout")), timeoutMs);
 
   try {
@@ -246,11 +265,15 @@ export async function callBackend<T>(
     } catch (cause) {
       throw new BackendError("unavailable", endpoint, undefined, { cause });
     }
-    if (body !== undefined) headers["Content-Type"] = "application/json";
+    if (body !== undefined) {
+      headers["Content-Type"] = "application/json";
+    }
     if (method === "POST" && opts.idempotencyKey !== false) {
       headers[IDEMPOTENCY_KEY_HEADER] = opts.idempotencyKey ?? crypto.randomUUID();
     }
-    if (opts.ifMatch) headers[IF_MATCH_HEADER] = opts.ifMatch;
+    if (opts.ifMatch) {
+      headers[IF_MATCH_HEADER] = opts.ifMatch;
+    }
     const sentRequestId = headerIn(headers, REQUEST_ID_HEADER);
 
     let res: Response;
@@ -263,11 +286,15 @@ export async function callBackend<T>(
         ...(cfg.credentials ? { credentials: cfg.credentials } : {}),
       });
     } catch (cause) {
-      if (signal?.aborted) throw cause;
+      if (signal?.aborted) {
+        throw cause;
+      }
       throw new BackendError("unavailable", endpoint, undefined, { cause });
     }
 
-    if (!res.ok) throw await errorFor(res, endpoint, sentRequestId);
+    if (!res.ok) {
+      throw await errorFor(res, endpoint, sentRequestId);
+    }
 
     const requestId = res.headers.get(REQUEST_ID_HEADER) ?? sentRequestId;
     const nextCursor = res.headers.get(NEXT_CURSOR_HEADER);
@@ -278,10 +305,14 @@ export async function callBackend<T>(
       status: res.status,
       ...(requestId ? { requestId } : {}),
     });
-    const badResponse = (issuePaths?: string[]) => {
+    const badResponse = (issuePaths?: Array<string>) => {
       const error = new BackendError("bad-response", endpoint, res.status);
-      if (requestId) error.requestId = requestId;
-      if (issuePaths) error.issuePaths = issuePaths;
+      if (requestId) {
+        error.requestId = requestId;
+      }
+      if (issuePaths) {
+        error.issuePaths = issuePaths;
+      }
       return error;
     };
 
@@ -290,16 +321,22 @@ export async function callBackend<T>(
       try {
         text = await res.text();
       } catch (cause) {
-        if (signal?.aborted) throw cause;
+        if (signal?.aborted) {
+          throw cause;
+        }
         if (controller.signal.aborted) {
           throw new BackendError("unavailable", endpoint, res.status, { cause });
         }
         throw badResponse();
       }
     }
-    if (opts.schema === null) return result(undefined);
+    if (opts.schema === null) {
+      return result(undefined);
+    }
     if (text.trim() === "") {
-      if (opts.allowEmpty) return result(undefined);
+      if (opts.allowEmpty) {
+        return result(undefined);
+      }
       throw badResponse();
     }
     // Parse failures deliberately drop the cause: it can quote the response body.
@@ -310,7 +347,9 @@ export async function callBackend<T>(
       throw badResponse();
     }
     const parsed = parseResponse(opts.schema, json);
-    if (!parsed.success) throw badResponse(issuePathsOf(parsed.error.issues));
+    if (!parsed.success) {
+      throw badResponse(issuePathsOf(parsed.error.issues));
+    }
     return result(parsed.data);
   } finally {
     clearTimeout(timer);
@@ -344,15 +383,22 @@ export function parseResponse<T>(schema: ContractSchema<T>, body: unknown): Cont
             ? (target as Record<PropertyKey, unknown>)[segment]
             : undefined;
       }
-      if (target === null || typeof target !== "object") return parsed;
-      for (const key of issue.keys ?? []) delete (target as Record<string, unknown>)[key];
+      if (target === null || typeof target !== "object") {
+        return parsed;
+      }
+      for (const key of issue.keys ?? []) {
+        delete (target as Record<string, unknown>)[key];
+      }
     }
     parsed = schema.safeParse(current);
   }
   return parsed;
 }
 
-export type ListCallOptions<T> = Omit<SchemaCallOptions<T[]>, "method" | "body" | "idempotencyKey">;
+export type ListCallOptions<T> = Omit<
+  SchemaCallOptions<Array<T>>,
+  "method" | "body" | "idempotencyKey"
+>;
 
 /**
  * GETs every page of a list: follows `X-Next-Cursor` (sent back as `cursor=`) until it is
@@ -362,10 +408,10 @@ export async function callBackendAll<T>(
   cfg: TransportConfig,
   path: string,
   opts: ListCallOptions<T>,
-): Promise<CallResult<T[]>> {
-  const rows: T[] = [];
+): Promise<CallResult<Array<T>>> {
+  const rows: Array<T> = [];
   let cursor: string | null = null;
-  let last: CallResult<T[]> | undefined;
+  let last: CallResult<Array<T>> | undefined;
   for (let page = 0; page < MAX_PAGES; page++) {
     const query: Record<string, QueryValue> = cursor
       ? { ...opts.query, cursor }
@@ -373,9 +419,13 @@ export async function callBackendAll<T>(
     last = await callBackend(cfg, path, { ...opts, method: "GET", query });
     rows.push(...last.data);
     cursor = last.nextCursor;
-    if (!cursor) return { ...last, data: rows, nextCursor: null };
+    if (!cursor) {
+      return { ...last, data: rows, nextCursor: null };
+    }
   }
   const error = new BackendError("bad-response", path, last?.status);
-  if (last?.requestId) error.requestId = last.requestId;
+  if (last?.requestId) {
+    error.requestId = last.requestId;
+  }
   throw error;
 }

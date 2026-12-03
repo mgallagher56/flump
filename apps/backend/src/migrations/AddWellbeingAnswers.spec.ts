@@ -13,10 +13,18 @@ function runnerWith(state: {
   anyOff: boolean;
 }) {
   const query = vi.fn(async (sql: string) => {
-    if (sql.startsWith("SELECT to_regclass")) return [{ found: state.tableExists }];
-    if (sql.includes("information_schema.columns")) return [{ found: state.columnExists }];
-    if (sql.includes(`FROM "wellbeing_answers"`)) return [{ found: state.hasRows }];
-    if (sql.includes(`"wellbeing_questions" = false`)) return [{ found: state.anyOff }];
+    if (sql.startsWith("SELECT to_regclass")) {
+      return [{ found: state.tableExists }];
+    }
+    if (sql.includes("information_schema.columns")) {
+      return [{ found: state.columnExists }];
+    }
+    if (sql.includes(`FROM "wellbeing_answers"`)) {
+      return [{ found: state.hasRows }];
+    }
+    if (sql.includes(`"wellbeing_questions" = false`)) {
+      return [{ found: state.anyOff }];
+    }
     return [];
   });
   return { query, runner: { query } as unknown as QueryRunner };

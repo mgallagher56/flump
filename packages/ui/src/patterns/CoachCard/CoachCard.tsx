@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
-import { createElement, type FC, type ReactNode } from "react";
+import { createElement } from "react";
+import type { FC, ReactNode } from "react";
 import { Icon } from "../../primitives/Icon/Icon";
 import { coachCardRecipe } from "./CoachCard.styles";
 

@@ -36,14 +36,14 @@ export const LABEL_FIT_EPSILON = 4;
 const MEASURE_CANVAS_WIDTH = 10_000;
 
 export interface TabLayoutInput {
-  readonly labels: readonly string[];
+  readonly labels: ReadonlyArray<string>;
   /** The bar's width in points. */
   readonly width: number;
   /** The label's font size at the current text scale. */
   readonly fontSize: number;
   readonly textScale: number;
   /** Measured single-line label widths from the hidden measuring row, if all labels have reported. */
-  readonly measuredLabelWidths?: readonly number[];
+  readonly measuredLabelWidths?: ReadonlyArray<number>;
 }
 
 const FLOAT_EPSILON = 1e-6;
@@ -51,7 +51,7 @@ const FLOAT_EPSILON = 1e-6;
 export interface TabLayout {
   readonly mode: "equal" | "proportional" | "scroll";
   readonly showIcons: boolean;
-  readonly labelWidths: readonly number[];
+  readonly labelWidths: ReadonlyArray<number>;
 }
 
 /**
@@ -109,7 +109,9 @@ export function overflowCues({ scroll, scrollX, viewportWidth, contentWidth }: O
   readonly left: boolean;
   readonly right: boolean;
 } {
-  if (!scroll) return { left: false, right: false };
+  if (!scroll) {
+    return { left: false, right: false };
+  }
   return {
     left: scrollX > 1,
     right: contentWidth > 0 ? scrollX + viewportWidth < contentWidth - 1 : true,
@@ -137,12 +139,16 @@ export function scrollTargetForTab({
   contentWidth,
   edgePadding,
 }: ScrollTargetInput): number | null {
-  if (viewportWidth <= 0) return null;
+  if (viewportWidth <= 0) {
+    return null;
+  }
   const leftInset = scrollX > 1 ? edgePadding : 0;
   const hasRightOverflow = contentWidth > 0 ? scrollX + viewportWidth < contentWidth - 1 : true;
   const rightInset = hasRightOverflow ? edgePadding : 0;
   const cellEnd = cellX + cellWidth;
-  if (cellX >= scrollX + leftInset && cellEnd <= scrollX + viewportWidth - rightInset) return null;
+  if (cellX >= scrollX + leftInset && cellEnd <= scrollX + viewportWidth - rightInset) {
+    return null;
+  }
   const effectiveContent = contentWidth > 0 ? contentWidth : cellEnd;
   const maxScroll = Math.max(0, effectiveContent - viewportWidth);
   const centred = cellX + cellWidth / 2 - viewportWidth / 2;

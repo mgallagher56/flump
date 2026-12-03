@@ -7,10 +7,18 @@ const RAILWAY_WEB_URL = "https://web-production-845e6c.up.railway.app";
  * controlled, and the value is injected into the HTML and into SSR links.
  */
 export function resolveAppUrl(env: Env = process.env): string {
-  if (env.VITE_APP_URL) return env.VITE_APP_URL;
-  if (env.APP_URL) return env.APP_URL;
-  if (env.NODE_ENV !== "production") return "http://localhost:5173";
-  if (env.RAILWAY_PUBLIC_DOMAIN) return RAILWAY_WEB_URL;
+  if (env.VITE_APP_URL) {
+    return env.VITE_APP_URL;
+  }
+  if (env.APP_URL) {
+    return env.APP_URL;
+  }
+  if (env.NODE_ENV !== "production") {
+    return "http://localhost:5173";
+  }
+  if (env.RAILWAY_PUBLIC_DOMAIN) {
+    return RAILWAY_WEB_URL;
+  }
   return "https://web-production-845e6c.up.railway.app";
 }
 
@@ -61,7 +69,7 @@ export function setStaticCacheHeaders(
 /** Logs the error server-side and returns the only body a client may see. */
 export function genericServerError(
   err: unknown,
-  log: (...args: unknown[]) => void = console.error,
+  log: (...args: Array<unknown>) => void = console.error,
 ): string {
   log("Raw SSR Error:", err);
   return "Internal Server Error";
@@ -74,12 +82,22 @@ export function genericServerError(
  */
 export function normaliseSecurityContact(raw: string | undefined): string | null {
   const value = raw?.trim();
-  if (!value) return null;
+  if (!value) {
+    return null;
+  }
   // biome-ignore lint/suspicious/noControlCharactersInRegex: rejecting control characters is the point
-  if (/[\s\u0000-\u001f\u007f]/.test(value)) return null;
-  if (/^https:\/\/[^/]+/i.test(value)) return value;
-  if (/^mailto:[^@]+@[^@]+\.[^@]+$/i.test(value)) return value;
-  if (/^[^@:/]+@[^@/:]+\.[^@/:]+$/.test(value)) return `mailto:${value}`;
+  if (/[\s\u0000-\u001f\u007f]/.test(value)) {
+    return null;
+  }
+  if (/^https:\/\/[^/]+/i.test(value)) {
+    return value;
+  }
+  if (/^mailto:[^@]+@[^@]+\.[^@]+$/i.test(value)) {
+    return value;
+  }
+  if (/^[^@:/]+@[^@/:]+\.[^@/:]+$/.test(value)) {
+    return `mailto:${value}`;
+  }
   return null;
 }
 

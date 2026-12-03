@@ -53,10 +53,10 @@ describe("useOnboardingForm", () => {
   it("clears the mortgage balance when housing is not a mortgage", () => {
     const { result } = renderHook(() => useOnboardingForm());
     act(() => result.current.setHousingStatus("mortgage"));
-    act(() => result.current.update({ mortgageBalance: 200000, propertyValue: 300000 }));
+    act(() => result.current.update({ mortgageBalance: 200_000, propertyValue: 300_000 }));
     act(() => result.current.setHousingStatus("own_outright"));
     expect(result.current.values.mortgageBalance).toBeNull();
-    expect(result.current.values.propertyValue).toBe(300000);
+    expect(result.current.values.propertyValue).toBe(300_000);
     act(() => result.current.setHousingStatus("renting"));
     expect(result.current.values.propertyValue).toBeNull();
   });
@@ -75,7 +75,7 @@ describe("useOnboardingForm answers", () => {
 
   it("marks how the person earns as answered only once it is set", () => {
     const { result } = renderHook(() => useOnboardingForm());
-    act(() => result.current.update({ grossSalary: 30000 }));
+    act(() => result.current.update({ grossSalary: 30_000 }));
     expect(result.current.employmentAnswered).toBe(false);
     act(() => result.current.update({ employmentType: "employed" }));
     expect(result.current.employmentAnswered).toBe(true);

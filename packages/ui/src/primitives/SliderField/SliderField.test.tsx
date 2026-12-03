@@ -63,7 +63,7 @@ describe("SliderField Primitive", () => {
       <SliderField
         format="currency"
         label="Price"
-        max={500000}
+        max={500_000}
         min={0}
         value={0}
         onChange={handleChange}
@@ -71,7 +71,7 @@ describe("SliderField Primitive", () => {
     );
     const input = screen.getByLabelText("Price input");
     fireEvent.change(input, { target: { value: "£250,000" } });
-    expect(handleChange).toHaveBeenCalledWith(250000);
+    expect(handleChange).toHaveBeenCalledWith(250_000);
   });
 
   it("formats currency and percent in the pill", () => {
@@ -79,9 +79,9 @@ describe("SliderField Primitive", () => {
       <SliderField
         format="currency"
         label="Price"
-        max={500000}
+        max={500_000}
         min={0}
-        value={250000}
+        value={250_000}
         onChange={vi.fn()}
       />,
     );
@@ -170,10 +170,10 @@ describe("SliderField Primitive", () => {
     render(
       <SliderField
         label="Price"
-        max={500000}
+        max={500_000}
         min={0}
         unitPrefix="£"
-        value={250000}
+        value={250_000}
         onChange={vi.fn()}
       />,
     );
@@ -346,7 +346,7 @@ describe("SliderField entry and edges", () => {
 
   it("parses grouped numbers and pence, and rejects malformed grouping", () => {
     expect(parseSliderEntry("2.55")).toBe(2.55);
-    expect(parseSliderEntry("1,250,000")).toBe(1250000);
+    expect(parseSliderEntry("1,250,000")).toBe(1_250_000);
     expect(parseSliderEntry("1,250.55")).toBe(1250.55);
     // A first group of four digits, or a group of one after the last comma, is not en-GB grouping.
     expect(parseSliderEntry("1234,567")).toBeNull();
@@ -488,7 +488,7 @@ describe("SliderField entry and edges", () => {
   });
 
   it("clears an empty pill without an error when no onClear is given", () => {
-    const errors: unknown[] = [];
+    const errors: Array<unknown> = [];
     const onError = (event: ErrorEvent) => {
       errors.push(event.error);
       event.preventDefault();

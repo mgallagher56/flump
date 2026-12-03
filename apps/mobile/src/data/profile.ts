@@ -5,7 +5,8 @@
  * strict `UpdateProfileRequest` before it is sent; `If-Match` carries the version last read, as
  * web's `useUserProfile` sends it, so a profile changed somewhere else is not overwritten (412).
  */
-import { type ApiClient, BackendError } from "@flump/api-client";
+import { BackendError } from "@flump/api-client";
+import type { ApiClient } from "@flump/api-client";
 import {
   etagFor,
   UpdateProfileRequest,
@@ -43,7 +44,9 @@ export type AppProfile = ReturnType<typeof AppProfile.parse>;
 export type ProfileUpdate = UpdateProfileRequest;
 
 function need(api: ApiClient | null): ApiClient {
-  if (!api) throw new Error("No API client");
+  if (!api) {
+    throw new Error("No API client");
+  }
   return api;
 }
 
@@ -61,7 +64,9 @@ export async function fetchProfile(
 
 /** Web's `versionEtag`: the `If-Match` for a version, or none when it is missing or not a date. */
 export function ifMatchFor(updatedAt: string | null | undefined): string | undefined {
-  if (typeof updatedAt !== "string" || Number.isNaN(Date.parse(updatedAt))) return undefined;
+  if (typeof updatedAt !== "string" || Number.isNaN(Date.parse(updatedAt))) {
+    return undefined;
+  }
   return etagFor(updatedAt);
 }
 
@@ -148,7 +153,9 @@ export function useSaveProfile(): SaveProfile {
           }));
           return "saved";
         } catch (error) {
-          if (!isConflict(error)) return "failed";
+          if (!isConflict(error)) {
+            return "failed";
+          }
           // The saved profile is read again, so the control shows it and the next save sends it.
           await queryClient.invalidateQueries({ queryKey: key }).catch(() => undefined);
           return "conflict";

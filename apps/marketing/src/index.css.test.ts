@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 
-const css = fs.readFileSync(path.resolve(__dirname, "index.css"), "utf-8");
+const css = fs.readFileSync(path.resolve(__dirname, "index.css"), "utf8");
 
 describe("apps/marketing index.css", () => {
   it("has an unlayered global focus-visible rule using the focusRing token", () => {

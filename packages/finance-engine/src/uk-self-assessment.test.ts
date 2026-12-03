@@ -137,7 +137,7 @@ describe("compareExpensesWithAllowance", () => {
     const c = compareExpensesWithAllowance({
       source: "self-employed",
       taxYear: "2025/26",
-      grossIncome: 20000,
+      grossIncome: 20_000,
       recordedExpenses: 3500,
     });
     expect(c.larger).toBe("expenses");
@@ -207,7 +207,7 @@ describe("compareExpensesWithAllowance", () => {
     const c = compareExpensesWithAllowance({
       source: "rental",
       taxYear: "2026/27",
-      grossIncome: 12000,
+      grossIncome: 12_000,
       recordedExpenses: 1600,
       ownershipSharePct: 50,
     });

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { connectTestClient, type TestHarness } from "../testing/client.js";
+import { connectTestClient } from "../testing/client.js";
+import type { TestHarness } from "../testing/client.js";
 import { emptyUser, mortgageAndIsa } from "../testing/personas.js";
 
 interface A {
@@ -9,7 +10,11 @@ interface A {
   reason: string;
 }
 
-type Env = { taxYear: string; assumptions: A[]; verification: { status: string; detail: string } };
+type Env = {
+  taxYear: string;
+  assumptions: Array<A>;
+  verification: { status: string; detail: string };
+};
 
 const TAX_YEAR_TOOLS = ["get_tax_year_position", "list_tax_records"] as const;
 
@@ -64,7 +69,7 @@ describe("tax-year defaults and verification (E17-N5, re-plan PR A)", () => {
     const { tools } = await h.client.listTools();
     for (const name of TAX_YEAR_TOOLS) {
       const schema = tools.find((t) => t.name === name)?.inputSchema as {
-        properties: { taxYear: { enum: string[] } };
+        properties: { taxYear: { enum: Array<string> } };
       };
       expect(schema.properties.taxYear.enum).toContain("2020/21");
       expect(schema.properties.taxYear.enum).toContain("2026/27");

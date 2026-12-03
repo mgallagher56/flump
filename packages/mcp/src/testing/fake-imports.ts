@@ -35,7 +35,7 @@ export type FakeImports = McpImportProvider & {
 export function createFakeImports(now: () => Date = () => new Date()): FakeImports {
   const batches = new Map<string, FakeBatch>();
   const byKey = new Map<string, string>();
-  const calls = new Map<string, number[]>();
+  const calls = new Map<string, Array<number>>();
   const staged: FakeImports["staged"] = [];
 
   const requireScope = (token: VerifiedToken) => {
@@ -74,7 +74,9 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
     batches,
     commit(batchId) {
       const b = batches.get(batchId);
-      if (!b) return;
+      if (!b) {
+        return;
+      }
       b.view.status = "committed";
       b.view.committedAt = now().toISOString();
       b.view.counts = {
@@ -156,7 +158,9 @@ export function createFakeImports(now: () => Date = () => new Date()): FakeImpor
 
       const accounts = new Map(batch.accounts);
       const balances = new Map(batch.balances);
-      for (const a of input.accounts) accounts.set(a.ref, a.name);
+      for (const a of input.accounts) {
+        accounts.set(a.ref, a.name);
+      }
       const errors: McpImportBatch["validationErrors"] = [];
       for (const b of input.balances) {
         if (!accounts.has(b.accountRef)) {

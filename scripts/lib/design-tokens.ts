@@ -78,14 +78,24 @@ const SINGLE_QUOTE_OPENERS = "=([{,:?|&+-*/%<!;~^";
 
 function singleQuoteOpens(source: string, i: number): boolean {
   let j = i - 1;
-  while (j >= 0 && /\s/.test(source[j] as string)) j--;
-  if (j < 0) return true;
+  while (j >= 0 && /\s/.test(source[j] as string)) {
+    j--;
+  }
+  if (j < 0) {
+    return true;
+  }
   const ch = source[j] as string;
-  if (ch === ">") return source[j - 1] === "=";
-  if (SINGLE_QUOTE_OPENERS.includes(ch)) return true;
+  if (ch === ">") {
+    return source[j - 1] === "=";
+  }
+  if (SINGLE_QUOTE_OPENERS.includes(ch)) {
+    return true;
+  }
   if (/\w/.test(ch)) {
     let k = j;
-    while (k >= 0 && /\w/.test(source[k] as string)) k--;
+    while (k >= 0 && /\w/.test(source[k] as string)) {
+      k--;
+    }
     return KEYWORDS_BEFORE_STRING.has(source.slice(k + 1, j + 1));
   }
   return false;
@@ -94,22 +104,28 @@ function singleQuoteOpens(source: string, i: number): boolean {
 // Small tokenizer: yields string literals, skipping // and /* */ comments.
 // Known limits: a "//" in JSX text (not after ":") is read as a comment; template
 // literals are read to the next backtick without parsing `${}`.
-function extractStringLiterals(source: string): Literal[] {
-  const out: Literal[] = [];
+function extractStringLiterals(source: string): Array<Literal> {
+  const out: Array<Literal> = [];
   let i = 0;
   while (i < source.length) {
     const c = source[i] as string;
     const next = source[i + 1];
     if (c === "/" && next === "/" && source[i - 1] !== ":") {
-      while (i < source.length && source[i] !== "\n") i++;
+      while (i < source.length && source[i] !== "\n") {
+        i++;
+      }
     } else if (c === "/" && next === "*") {
       const end = source.indexOf("*/", i + 2);
       i = end === -1 ? source.length : end + 2;
     } else if (c === '"' || c === "`" || (c === "'" && singleQuoteOpens(source, i))) {
       let j = i + 1;
       while (j < source.length && source[j] !== c) {
-        if (c !== "`" && source[j] === "\n") break;
-        if (source[j] === "\\" && c !== "`") j++;
+        if (c !== "`" && source[j] === "\n") {
+          break;
+        }
+        if (source[j] === "\\" && c !== "`") {
+          j++;
+        }
         j++;
       }
       if (source[j] === c) {
@@ -135,8 +151,11 @@ export function countTokenViolations(source: string): number {
   for (const { text, before } of extractStringLiterals(source)) {
     if (!ANCHOR_CONTEXT.test(before)) {
       total += text.match(HEX_LONG)?.length ?? 0;
-      if (HEX_SHORT_WHOLE.test(text)) total += 1;
-      else total += text.match(HEX_SHORT_INLINE)?.length ?? 0;
+      if (HEX_SHORT_WHOLE.test(text)) {
+        total += 1;
+      } else {
+        total += text.match(HEX_SHORT_INLINE)?.length ?? 0;
+      }
     }
     total += text.match(COLOUR_FN)?.length ?? 0;
     total += text.match(PRIMITIVE)?.length ?? 0;
@@ -152,14 +171,16 @@ const NOTICE_RECIPE = /(?:^|\/)(?:ProjectionNotice|ScenarioZone)\/[^/]+\.styles\
 const STATUS_INFO = /(?<![\w-])status\.info(?:\.(?:text|bg|border|solid))?(?![\w-])/g;
 
 export function countNoticeInfoUses(relPath: string, source: string): number {
-  if (!NOTICE_RECIPE.test(relPath)) return 0;
+  if (!NOTICE_RECIPE.test(relPath)) {
+    return 0;
+  }
   return extractStringLiterals(source).reduce(
     (n, { text }) => n + (text.match(STATUS_INFO)?.length ?? 0),
     0,
   );
 }
 
-export type BaselineComparison = { failures: string[]; stale: string[] };
+export type BaselineComparison = { failures: Array<string>; stale: Array<string> };
 
 // Ratchet: a file may never exceed its baseline (new files have a baseline of 0),
 // and baseline entries that are now lower or gone are stale so it can only shrink.
@@ -167,17 +188,22 @@ export function compareToBaseline(
   counts: Record<string, number>,
   baseline: Record<string, number>,
 ): BaselineComparison {
-  const failures: string[] = [];
-  const stale: string[] = [];
+  const failures: Array<string> = [];
+  const stale: Array<string> = [];
   for (const [file, count] of Object.entries(counts)) {
-    if (count === 0) continue;
+    if (count === 0) {
+      continue;
+    }
     const allowed = baseline[file] ?? 0;
-    if (count > allowed)
+    if (count > allowed) {
       failures.push(`${file}: ${count} violation(s), baseline allows ${allowed}`);
+    }
   }
   for (const [file, allowed] of Object.entries(baseline)) {
     const count = counts[file] ?? 0;
-    if (count < allowed) stale.push(`${file}: baseline ${allowed}, now ${count}`);
+    if (count < allowed) {
+      stale.push(`${file}: baseline ${allowed}, now ${count}`);
+    }
   }
   return { failures, stale };
 }

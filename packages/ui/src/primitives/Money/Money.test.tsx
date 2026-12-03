@@ -107,7 +107,7 @@ describe("Money", () => {
 
 describe("Num", () => {
   it("formats plain numbers with en-GB grouping", () => {
-    const { container } = render(<Num value={1234567} />);
+    const { container } = render(<Num value={1_234_567} />);
     expect(text(container)).toBe("1,234,567");
   });
 
@@ -150,11 +150,11 @@ describe("Num", () => {
 
 describe("Money compact", () => {
   it.each([
-    [97800, "£97.8k"],
-    [1200000, "£1.2m"],
+    [97_800, "£97.8k"],
+    [1_200_000, "£1.2m"],
     [950, "£950"],
-    [-97800, "-£97.8k"],
-    [999999, "£1m"],
+    [-97_800, "-£97.8k"],
+    [999_999, "£1m"],
     [-0.4, "-£0.4"],
     [1e9, "£1bn"],
     [1e12, "£1tn"],
@@ -171,27 +171,27 @@ describe("Money compact", () => {
   });
 
   it("reads negative compact figures as minus", () => {
-    render(<Money compact value={-97800} />);
+    render(<Money compact value={-97_800} />);
     expect(screen.getByText("minus £97.8k")).toBeDefined();
   });
 });
 
 describe("Num compact", () => {
   it("formats 97800 as 97.8k", () => {
-    const { container } = render(<Num compact value={97800} />);
+    const { container } = render(<Num compact value={97_800} />);
     expect(container.textContent).toBe("97.8k");
   });
 });
 
 describe("compact signs and kinds", () => {
   it("drops the sign of a negative compact figure when signDisplay is never", () => {
-    expect(formatMoney(-97800, { compact: true, signDisplay: "never" })).toEqual({
+    expect(formatMoney(-97_800, { compact: true, signDisplay: "never" })).toEqual({
       text: "£97.8k",
     });
   });
 
   it("adds a plus to a positive compact figure when signDisplay is always", () => {
-    expect(formatMoney(97800, { compact: true, signDisplay: "always" })).toEqual({
+    expect(formatMoney(97_800, { compact: true, signDisplay: "always" })).toEqual({
       text: "+£97.8k",
       spoken: "plus £97.8k",
     });

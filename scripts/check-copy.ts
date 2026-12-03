@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { COPY_OWNERS, copyOwner } from "./lib/copy-owners";
-import { COPY_RULES, type CopyHit, type CopyRule, findCopyHits } from "./lib/copy-rules";
+import { COPY_RULES, findCopyHits } from "./lib/copy-rules";
+import type { CopyHit, CopyRule } from "./lib/copy-rules";
 import { extractCopyStrings, extractJsonStrings } from "./lib/copy-strings";
 import { compareToBaseline } from "./lib/design-tokens";
 import { collectFiles, MOBILE_SCAN_DIRS, readSource, repoRoot } from "./lib/scan";
@@ -33,7 +34,7 @@ const LOCALE_FILES = ["apps/web/public/locales/en/common.json"];
 const SKIP =
   /\.styles\.ts$|\/(policy|compliance|evals|testing|testUtils|test|ratchets|foundations|__tests__|__fixtures__)\/|advice-allowlist\.ts$/;
 
-function sourceFiles(): string[] {
+function sourceFiles(): Array<string> {
   return [...collectFiles(repoRoot, COPY_SCAN_DIRS).filter((f) => !SKIP.test(f)), ...LOCALE_FILES];
 }
 
@@ -45,14 +46,16 @@ function main() {
   if (inventoryAt >= 0) {
     const dir = resolve(args[inventoryAt + 1] ?? "copy-inventory");
     mkdirSync(dir, { recursive: true });
-    const byOwner = new Map<string, string[]>(COPY_OWNERS.map((o) => [o, []]));
+    const byOwner = new Map<string, Array<string>>(COPY_OWNERS.map((o) => [o, []]));
     for (const file of files) {
       const source = readSource(repoRoot, file);
       const strings = file.endsWith(".json")
         ? extractJsonStrings(source)
         : extractCopyStrings(source, file);
-      if (!strings.length) continue;
-      const flagged = new Map<string, string[]>();
+      if (!strings.length) {
+        continue;
+      }
+      const flagged = new Map<string, Array<string>>();
       for (const h of findCopyHits(source, file)) {
         const key = `${h.line}\t${h.text}`;
         flagged.set(key, [...(flagged.get(key) ?? []), h.rule]);
@@ -74,20 +77,27 @@ function main() {
     return;
   }
 
-  const hits: Record<string, CopyHit[]> = {};
+  const hits: Record<string, Array<CopyHit>> = {};
   for (const file of files) {
     const found = findCopyHits(readSource(repoRoot, file), file);
-    if (found.length) hits[file] = found;
+    if (found.length) {
+      hits[file] = found;
+    }
   }
   const counts = Object.fromEntries(Object.entries(hits).map(([f, h]) => [f, h.length]));
   const print = (file: string) => {
-    for (const h of hits[file] ?? [])
+    for (const h of hits[file] ?? []) {
       console.error(`  ${file}:${h.line} [${h.rule}, guide ${h.guide}] "${h.text}" -> ${h.use}`);
+    }
   };
 
   if (args.includes("--list")) {
     const prefix = args[args.indexOf("--list") + 1] ?? "";
-    for (const file of Object.keys(hits)) if (file.startsWith(prefix)) print(file);
+    for (const file of Object.keys(hits)) {
+      if (file.startsWith(prefix)) {
+        print(file);
+      }
+    }
     return;
   }
 
@@ -109,10 +119,15 @@ function main() {
     console.error(`FAIL ${f.replace("violation(s)", "copy hit(s)")} (docs/copy/COPY-GUIDE.md)`);
     print(f.slice(0, f.indexOf(":")));
   }
-  for (const s of stale)
+  for (const s of stale) {
     console.error(`STALE ${s} (run: bun scripts/check-copy.ts --write-baseline)`);
-  if (failures.length || stale.length) process.exit(1);
+  }
+  if (failures.length || stale.length) {
+    process.exit(1);
+  }
   console.log("check-copy: OK");
 }
 
-if (import.meta.main) main();
+if (import.meta.main) {
+  main();
+}

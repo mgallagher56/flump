@@ -69,7 +69,9 @@ export class AddBetaInvitesAndMembers1795590000000 implements MigrationInterface
       const rows: Array<{ found: boolean }> = await queryRunner.query(
         `SELECT (EXISTS (SELECT 1 FROM "beta_members") OR EXISTS (SELECT 1 FROM "beta_invites")) AS "found"`,
       );
-      if (rows[0]?.found) throw new Error(BETA_DOWN_REFUSAL);
+      if (rows[0]?.found) {
+        throw new Error(BETA_DOWN_REFUSAL);
+      }
     }
     await queryRunner.query(`DROP TABLE IF EXISTS "beta_members"`);
     await queryRunner.query(`DROP TABLE IF EXISTS "beta_invites"`);

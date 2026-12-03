@@ -47,8 +47,10 @@ const MARKETING_COMPONENTS_DIR = path.resolve(
 );
 const MARKETING_PAGES_DIR = path.resolve(__dirname, "../../../../apps/marketing/src/pages");
 
-function getSubdirectories(dir: string): string[] {
-  if (!fs.existsSync(dir)) return [];
+function getSubdirectories(dir: string): Array<string> {
+  if (!fs.existsSync(dir)) {
+    return [];
+  }
   return fs
     .readdirSync(dir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -268,7 +270,7 @@ describe("Architecture & Design System Laws", () => {
       const allowed = fs
         .readdirSync(chartsDir)
         .filter((f) => /\.tsx?$/.test(f) && !f.includes(".test."))
-        .filter((f) => fs.readFileSync(path.join(chartsDir, f), "utf-8").includes("var(--colors-"));
+        .filter((f) => fs.readFileSync(path.join(chartsDir, f), "utf8").includes("var(--colors-"));
       expect(allowed.sort()).toEqual(["chartColor.ts", "chartInk.ts"]);
 
       const kitDirs = [
@@ -280,9 +282,11 @@ describe("Architecture & Design System Laws", () => {
       ];
       for (const dir of kitDirs) {
         for (const file of fs.readdirSync(dir)) {
-          if (!/\.tsx?$/.test(file) || file.includes(".test.")) continue;
+          if (!/\.tsx?$/.test(file) || file.includes(".test.")) {
+            continue;
+          }
           expect(
-            fs.readFileSync(path.join(dir, file), "utf-8").includes("var(--colors-"),
+            fs.readFileSync(path.join(dir, file), "utf8").includes("var(--colors-"),
             `${file} must use chartColor or CHART_INK instead of var(--colors-*)`,
           ).toBe(false);
         }
@@ -329,7 +333,9 @@ describe("Architecture & Design System Laws", () => {
       // PR 2 moves them into the deliberately registered lists above once they exist.
       for (const name of ["HeroFigure", "IconTile", "PageRules"]) {
         for (const dir of [PRIMITIVES_DIR, PATTERNS_DIR]) {
-          if (getSubdirectories(dir).includes(name)) verifyColocatedStructure(dir, name);
+          if (getSubdirectories(dir).includes(name)) {
+            verifyColocatedStructure(dir, name);
+          }
         }
       }
     });
@@ -342,12 +348,14 @@ describe("Architecture & Design System Laws", () => {
       ).toBe(false);
       const LEGACY_IMPORT = /["'][^"']*components\/core(\/|["'])/;
       const FLP_IDENTIFIER = /\bFLP[A-Z]\w+/;
-      const offenders: string[] = [];
+      const offenders: Array<string> = [];
       const walk = (dir: string) => {
         for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
           const full = path.join(dir, entry.name);
           if (entry.isDirectory()) {
-            if (!["node_modules", "build"].includes(entry.name)) walk(full);
+            if (!["node_modules", "build"].includes(entry.name)) {
+              walk(full);
+            }
           } else if (/\.tsx?$/.test(entry.name) && !full.endsWith("architecture.laws.test.ts")) {
             const text = fs.readFileSync(full, "utf8");
             if (LEGACY_IMPORT.test(text) || FLP_IDENTIFIER.test(text)) {
@@ -393,7 +401,7 @@ describe("Architecture & Design System Laws", () => {
             .filter((f) => f.endsWith(".tsx") || f.endsWith(".styles.ts"));
 
           for (const file of files) {
-            const content = fs.readFileSync(path.join(compDir, file), "utf-8");
+            const content = fs.readFileSync(path.join(compDir, file), "utf8");
             for (const dep of deprecatedPatterns) {
               expect(
                 content.includes(dep),
@@ -424,7 +432,7 @@ describe("Architecture & Design System Laws", () => {
           );
 
         for (const file of files) {
-          const content = fs.readFileSync(path.join(compDir, file), "utf-8");
+          const content = fs.readFileSync(path.join(compDir, file), "utf8");
           for (const forbidden of forbiddenTokens) {
             expect(
               content.includes(forbidden),
@@ -450,25 +458,38 @@ describe("Architecture & Design System Laws", () => {
       const repoRoot = path.resolve(__dirname, "../../../..");
       const roots = [path.join(repoRoot, "packages/ui/src")];
       for (const app of ["web", "marketing"]) {
-        for (const sub of ["src", "app"]) roots.push(path.join(repoRoot, "apps", app, sub));
+        for (const sub of ["src", "app"]) {
+          roots.push(path.join(repoRoot, "apps", app, sub));
+        }
       }
-      const files: string[] = [];
+      const files: Array<string> = [];
       const walk = (dir: string) => {
-        if (!fs.existsSync(dir)) return;
+        if (!fs.existsSync(dir)) {
+          return;
+        }
         for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-          if (entry.name === "node_modules" || entry.name === "styled-system") continue;
+          if (entry.name === "node_modules" || entry.name === "styled-system") {
+            continue;
+          }
           const full = path.join(dir, entry.name);
-          if (entry.isDirectory()) walk(full);
-          else if (/\.(ts|tsx)$/.test(entry.name) && !/\.(test|stories)\.tsx?$/.test(entry.name))
+          if (entry.isDirectory()) {
+            walk(full);
+          } else if (
+            /\.(ts|tsx)$/.test(entry.name) &&
+            !/\.(test|stories)\.tsx?$/.test(entry.name)
+          ) {
             files.push(full);
+          }
         }
       };
-      for (const root of roots) walk(root);
+      for (const root of roots) {
+        walk(root);
+      }
       expect(files.length).toBeGreaterThan(100);
 
       const textSolid = /\bcolor:\s*["']status\.[a-zA-Z]+\.solid["']/;
       const offenders = files
-        .filter((f) => textSolid.test(fs.readFileSync(f, "utf-8")))
+        .filter((f) => textSolid.test(fs.readFileSync(f, "utf8")))
         .map((f) => path.relative(repoRoot, f));
       const unexpected = offenders.filter((f) => !(f in ALLOWED));
       expect(
@@ -484,22 +505,33 @@ describe("Architecture & Design System Laws", () => {
       const roots = ["packages/ui/src", "apps/web/app", "apps/marketing/src"].map((r) =>
         path.join(repoRoot, r),
       );
-      const offenders: string[] = [];
+      const offenders: Array<string> = [];
       let scanned = 0;
       const walk = (dir: string) => {
-        if (!fs.existsSync(dir)) return;
+        if (!fs.existsSync(dir)) {
+          return;
+        }
         for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-          if (entry.name === "node_modules" || entry.name === "styled-system") continue;
+          if (entry.name === "node_modules" || entry.name === "styled-system") {
+            continue;
+          }
           const full = path.join(dir, entry.name);
-          if (entry.isDirectory()) walk(full);
-          else if (/\.(ts|tsx)$/.test(entry.name) && !/\.(test|stories)\.tsx?$/.test(entry.name)) {
+          if (entry.isDirectory()) {
+            walk(full);
+          } else if (
+            /\.(ts|tsx)$/.test(entry.name) &&
+            !/\.(test|stories)\.tsx?$/.test(entry.name)
+          ) {
             scanned++;
-            if (pattern.test(fs.readFileSync(full, "utf-8")))
+            if (pattern.test(fs.readFileSync(full, "utf8"))) {
               offenders.push(path.relative(repoRoot, full));
+            }
           }
         }
       };
-      for (const root of roots) walk(root);
+      for (const root of roots) {
+        walk(root);
+      }
       expect(scanned).toBeGreaterThan(100);
       return offenders;
     };
@@ -544,18 +576,29 @@ describe("Architecture & Design System Laws", () => {
         path.join(repoRoot, "apps/web/app"),
         path.join(repoRoot, "apps/marketing/src"),
       ];
-      const files: string[] = [];
+      const files: Array<string> = [];
       const walk = (dir: string) => {
-        if (!fs.existsSync(dir)) return;
+        if (!fs.existsSync(dir)) {
+          return;
+        }
         for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-          if (entry.name === "node_modules" || entry.name === "styled-system") continue;
+          if (entry.name === "node_modules" || entry.name === "styled-system") {
+            continue;
+          }
           const full = path.join(dir, entry.name);
-          if (entry.isDirectory()) walk(full);
-          else if (/\.(ts|tsx)$/.test(entry.name) && !/\.(test|stories)\.tsx?$/.test(entry.name))
+          if (entry.isDirectory()) {
+            walk(full);
+          } else if (
+            /\.(ts|tsx)$/.test(entry.name) &&
+            !/\.(test|stories)\.tsx?$/.test(entry.name)
+          ) {
             files.push(full);
+          }
         }
       };
-      for (const root of roots) walk(root);
+      for (const root of roots) {
+        walk(root);
+      }
       expect(files.length).toBeGreaterThan(100);
 
       const bareBg =
@@ -563,10 +606,12 @@ describe("Architecture & Design System Laws", () => {
       const found: Record<string, number> = {};
       for (const f of files) {
         const n = fs
-          .readFileSync(f, "utf-8")
+          .readFileSync(f, "utf8")
           .split("\n")
           .filter((line) => bareBg.test(line)).length;
-        if (n > 0) found[path.relative(repoRoot, f)] = n;
+        if (n > 0) {
+          found[path.relative(repoRoot, f)] = n;
+        }
       }
       const unexpected = Object.entries(found)
         .filter(([f, n]) => n > (ALLOWED[f]?.count ?? 0))

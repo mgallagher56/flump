@@ -49,23 +49,31 @@ function leadingColumns(entity: EntityClass): Set<string> {
 
   const leading = new Set<string>();
   const primary = columns.filter((c) => c.options.primary);
-  if (primary[0]) leading.add(dbName(primary[0].propertyName));
+  if (primary[0]) {
+    leading.add(dbName(primary[0].propertyName));
+  }
   for (const column of columns) {
-    if (column.options.unique) leading.add(dbName(column.propertyName));
+    if (column.options.unique) {
+      leading.add(dbName(column.propertyName));
+    }
   }
   for (const index of storage.filterIndices(entity)) {
     const first = Array.isArray(index.columns) ? index.columns[0] : undefined;
-    if (typeof first === "string") leading.add(dbName(first));
+    if (typeof first === "string") {
+      leading.add(dbName(first));
+    }
   }
   for (const unique of storage.filterUniques(entity)) {
     const first = Array.isArray(unique.columns) ? unique.columns[0] : undefined;
-    if (typeof first === "string") leading.add(dbName(first));
+    if (typeof first === "string") {
+      leading.add(dbName(first));
+    }
   }
   return leading;
 }
 
 /** `table.column` for every user_id or *_id column with no index leading on it. */
-function unindexedIdColumns(entity: EntityClass): string[] {
+function unindexedIdColumns(entity: EntityClass): Array<string> {
   const table = tableName(entity);
   const leading = leadingColumns(entity);
   return getMetadataArgsStorage()
@@ -147,13 +155,15 @@ describe("table laws: indexed id columns", () => {
 const TIMESTAMP_TYPES = new Set(["timestamp", "timestamp without time zone", "datetime"]);
 
 /** `table.column` for every column stored as a timestamp without a time zone. */
-function timestampsWithoutTimeZone(entity: EntityClass): string[] {
+function timestampsWithoutTimeZone(entity: EntityClass): Array<string> {
   const table = tableName(entity);
   return getMetadataArgsStorage()
     .filterColumns(entity)
     .filter((c) => {
       const type = typeof c.options.type === "string" ? c.options.type : undefined;
-      if (type !== undefined) return TIMESTAMP_TYPES.has(type);
+      if (type !== undefined) {
+        return TIMESTAMP_TYPES.has(type);
+      }
       // No explicit type: date columns and Date-typed properties default to `timestamp`.
       if (c.mode === "createDate" || c.mode === "updateDate" || c.mode === "deleteDate") {
         return true;

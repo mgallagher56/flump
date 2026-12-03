@@ -1,5 +1,6 @@
 import { PageBody, PageHeader } from "@repo/ui";
-import { type FC, useMemo } from "react";
+import { useMemo } from "react";
+import type { FC } from "react";
 import { useLoaderData, useNavigate } from "react-router";
 import { TakeHomeCalculator } from "~/features/take-home/components/TakeHomeCalculator";
 import { normalizeProfile, useUserProfile } from "~/hooks/useUserProfile";

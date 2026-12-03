@@ -1,7 +1,8 @@
 import { buttonVariants, Icon } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { ChevronDown } from "lucide-react";
-import { type FC, type ReactNode, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FC, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink as RouterNavLink, useLocation } from "react-router";
 import { navLabel } from "../buildNavManifest";
@@ -29,7 +30,7 @@ import {
 export type { NavRouteItem };
 
 interface NavMenuProps {
-  routes?: NavRouteItem[];
+  routes?: Array<NavRouteItem>;
   isMobile?: boolean;
   variant?: "desktop" | "mobile";
   onNavigate?: () => void;
@@ -94,7 +95,9 @@ const DesktopDropdownGroup: FC<{
   }, [onOpen, onClose]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      return;
+    }
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         onClose();
@@ -137,7 +140,9 @@ const DesktopDropdownGroup: FC<{
       {isOpen && item.children && (
         <div className={flyoutPanel()} data-testid={menuId} id={menuId}>
           {item.children.map((child) => {
-            if (!child.route) return null;
+            if (!child.route) {
+              return null;
+            }
             const isChildActive =
               location.pathname === child.route || location.pathname.startsWith(`${child.route}/`);
             return (
@@ -244,9 +249,13 @@ const NavMenu: FC<NavMenuProps> = ({
             );
           }
 
-          if (!route.route) return null;
+          if (!route.route) {
+            return null;
+          }
 
-          if (isRouteDisabled?.(route)) return <DisabledMobileItem key={route.key} item={route} />;
+          if (isRouteDisabled?.(route)) {
+            return <DisabledMobileItem key={route.key} item={route} />;
+          }
 
           return (
             <NavMenuLink
@@ -279,7 +288,9 @@ const NavMenu: FC<NavMenuProps> = ({
           );
         }
 
-        if (!route.route) return null;
+        if (!route.route) {
+          return null;
+        }
 
         return (
           <NavMenuLink

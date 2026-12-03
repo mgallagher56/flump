@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 const backendFetch = vi.fn();
 const backendFetchAll = vi.fn();
 vi.mock("~/services/backend-client.server", () => ({
-  backendFetch: (...a: unknown[]) => backendFetch(...a),
-  backendFetchAll: (...a: unknown[]) => backendFetchAll(...a),
+  backendFetch: (...a: Array<unknown>) => backendFetch(...a),
+  backendFetchAll: (...a: Array<unknown>) => backendFetchAll(...a),
 }));
 vi.mock("~/utils/auth.server", () => ({
   getAuthSession: async () => ({ user: { id: "u1" }, accessToken: "token" }),
@@ -18,7 +18,7 @@ const args = {
   request: new Request("http://app.test/app/accounts/a1"),
   params: { account: "a1" },
 } as never;
-const account = { id: "a1", name: "Plan 2", type: "Student Loan", balance: -25000, details: [] };
+const account = { id: "a1", name: "Plan 2", type: "Student Loan", balance: -25_000, details: [] };
 
 async function run() {
   const res = (await loader(args)) as unknown as { data: Record<string, unknown> };
@@ -29,10 +29,14 @@ async function run() {
 const respond = (profile: unknown, goal: unknown = { goal: null }) =>
   backendFetch.mockImplementation(async (endpoint: unknown) => {
     if (endpoint === "/user-profile") {
-      if (profile instanceof Error) throw profile;
+      if (profile instanceof Error) {
+        throw profile;
+      }
       return profile;
     }
-    if (typeof endpoint === "string" && endpoint.endsWith("/goal")) return goal;
+    if (typeof endpoint === "string" && endpoint.endsWith("/goal")) {
+      return goal;
+    }
     return account;
   });
 
@@ -96,8 +100,8 @@ describe("app.accounts.$account loader", () => {
   });
 
   it("lists the user's accounts for a mortgage, so its form can offer the property link", async () => {
-    const mortgage = { ...account, type: "Mortgage", name: "Mortgage", balance: -200000 };
-    const home = { id: "h1", name: "Home", type: "Property", balance: 300000 };
+    const mortgage = { ...account, type: "Mortgage", name: "Mortgage", balance: -200_000 };
+    const home = { id: "h1", name: "Home", type: "Property", balance: 300_000 };
     backendFetch.mockImplementation(async (endpoint: unknown) =>
       endpoint === "/user-profile"
         ? {}

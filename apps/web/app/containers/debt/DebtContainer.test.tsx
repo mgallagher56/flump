@@ -12,7 +12,7 @@ const fetcherState = vi.hoisted(() => ({
 const loaderState = vi.hoisted(() => ({
   empty: false,
   partnerMode: false,
-  accountsOverride: null as unknown[] | null,
+  accountsOverride: null as Array<unknown> | null,
   debtInputs: { monthlySurplus: 420, liquidSavings: 2000, monthlyEssentialExpenses: 1500 } as {
     monthlySurplus: number | null;
     liquidSavings: number;
@@ -83,7 +83,7 @@ vi.mock("~/hooks/useUserProfile", async (importOriginal) => {
   };
 });
 
-const withAccounts = (accounts: unknown[], fn: () => void) => {
+const withAccounts = (accounts: Array<unknown>, fn: () => void) => {
   loaderState.accountsOverride = accounts;
   try {
     fn();
@@ -121,7 +121,9 @@ const openZone = () =>
 /** Elements marked with data-testid (the test id query here reads the id attribute). */
 const byDataTestId = (id: string): HTMLElement => {
   const el = document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-  if (!el) throw new Error(`No element with data-testid ${id}`);
+  if (!el) {
+    throw new Error(`No element with data-testid ${id}`);
+  }
   return el;
 };
 
@@ -246,7 +248,7 @@ describe("DebtContainer", () => {
           monthlyContributionKnown: true,
         },
         // Student loans are income-contingent (D-5-B): never a payoff debt or in the debt total.
-        { id: "acc-sl", name: "Student Loan", type: "Student Loan", balance: -45000 },
+        { id: "acc-sl", name: "Student Loan", type: "Student Loan", balance: -45_000 },
       ],
       () => {
         const { container } = render(<DebtContainer />);
@@ -344,7 +346,9 @@ describe("DebtContainer", () => {
       target: { value: "1000" },
     });
     const form = nameInput.closest("form");
-    if (form) fireEvent.submit(form);
+    if (form) {
+      fireEvent.submit(form);
+    }
     expect(fetcherState.submit).toHaveBeenCalledTimes(1);
     const [fields, options] = fetcherState.submit.mock.calls[0] as [
       Record<string, string>,
@@ -661,7 +665,7 @@ describe("DebtContainer editing a joint loan (SD-7)", () => {
         render(<DebtContainer />);
         fireEvent.click(screen.getByRole("button", { name: "Edit Joint loan" }));
         const minimum = screen.getByLabelText(/^Minimum payment each month/) as HTMLInputElement;
-        expect(minimum.value.replace(/[^0-9.]/g, "")).toBe("300");
+        expect(minimum.value.replaceAll(/[^0-9.]/g, "")).toBe("300");
         fireEvent.change(minimum, { target: { value: "320" } });
         fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
         expect(fetcherState.submit.mock.calls[0]?.[0]).toMatchObject({
@@ -854,7 +858,7 @@ describe("DebtContainer saved figures and loader data", () => {
           id: "a",
           name: "Card",
           type: "Credit Card",
-          balance: 10000,
+          balance: 10_000,
           interestRate: 30,
           monthlyContribution: 50,
           monthlyContributionKnown: true,
@@ -960,7 +964,7 @@ describe("DebtContainer saved figures and loader data", () => {
         // Paying the highest rate first never costs more interest than any other order, so the
         // order shown first must be the cheaper of the two here.
         const interest = (text: string | null) =>
-          Number(/total interest £([\d,]+)/.exec(text ?? "")?.[1]?.replace(/,/g, ""));
+          Number(/total interest £([\d,]+)/.exec(text ?? "")?.[1]?.replaceAll(",", ""));
         expect(interest(highestRate)).toBeLessThan(interest(smallestBalance));
       },
     );
@@ -1019,7 +1023,7 @@ describe("DebtContainer headline announcement", () => {
         id: "a",
         name: "Card",
         type: "Credit Card",
-        balance: 10000,
+        balance: 10_000,
         interestRate: 30,
         monthlyContribution: 50,
         monthlyContributionKnown: true,
@@ -1148,7 +1152,7 @@ describe("DebtContainer adding and editing", () => {
       render(<DebtContainer />);
       const dialog = editDialog("Joint loan");
       const number = (label: RegExp) =>
-        (dialog.getByLabelText(label) as HTMLInputElement).value.replace(/[^0-9.]/g, "");
+        (dialog.getByLabelText(label) as HTMLInputElement).value.replaceAll(/[^0-9.]/g, "");
       // The row shows the 40% share; the form holds the whole stored figures.
       expect(number(/^Balance you owe/)).toBe("6000");
       expect(number(/^Minimum payment each month/)).toBe("300");

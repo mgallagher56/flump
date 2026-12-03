@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
-import { PortfolioSnapshot, type RawAccount, type RawAccountDetail } from "./portfolio.js";
-import { type SnapshotRow, selectNetWorthSeries } from "./snapshots.js";
+import { PortfolioSnapshot } from "./portfolio.js";
+import type { RawAccount, RawAccountDetail } from "./portfolio.js";
+import { selectNetWorthSeries } from "./snapshots.js";
+import type { SnapshotRow } from "./snapshots.js";
 
-const seriesOf = (accounts: RawAccount[], details: RawAccountDetail[]) =>
-  selectNetWorthSeries(accounts, details as SnapshotRow[], DEFAULT_NET_WORTH_BASIS);
+const seriesOf = (accounts: Array<RawAccount>, details: Array<RawAccountDetail>) =>
+  selectNetWorthSeries(accounts, details as Array<SnapshotRow>, DEFAULT_NET_WORTH_BASIS);
 
 const current = (balance: number, id = "cur"): RawAccount => ({
   id,
@@ -35,7 +37,7 @@ describe("E23 D22: current figure and history", () => {
 
   const table: Array<{
     name: string;
-    details: RawAccountDetail[];
+    details: Array<RawAccountDetail>;
     expected: Array<{ month: string; netWorth: number }>;
   }> = [
     {
@@ -98,17 +100,17 @@ describe("E23 D22: current figure and history", () => {
   });
 
   it("includes property and pension, excludes student loans", () => {
-    const accounts: RawAccount[] = [
+    const accounts: Array<RawAccount> = [
       { id: "prop", type: "Property", balance: 0 },
       { id: "pen", type: "Pension", balance: 0 },
       { id: "sl", type: "Student Loan", balance: 0 },
     ];
     const series = seriesOf(accounts, [
-      { accountId: "prop", year: 2026, month: 1, value: 200000 },
-      { accountId: "pen", year: 2026, month: 1, value: 30000 },
-      { accountId: "sl", year: 2026, month: 1, value: -40000 },
+      { accountId: "prop", year: 2026, month: 1, value: 200_000 },
+      { accountId: "pen", year: 2026, month: 1, value: 30_000 },
+      { accountId: "sl", year: 2026, month: 1, value: -40_000 },
     ]);
-    expect(series[0]?.netWorth).toBe(230000);
+    expect(series[0]?.netWorth).toBe(230_000);
   });
 });
 

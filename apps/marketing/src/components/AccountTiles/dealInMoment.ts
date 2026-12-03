@@ -1,5 +1,6 @@
 import type { GsapKit } from "../../motion/loadGsapKit";
-import { MOMENT_START, type MomentTimeline } from "../../motion/moments/arrive";
+import { MOMENT_START } from "../../motion/moments/arrive";
+import type { MomentTimeline } from "../../motion/moments/arrive";
 import { figureFormat } from "../CountUpFigure/figureFormats";
 
 /*
@@ -18,16 +19,20 @@ const STEP = 0.26;
 /** Units after a card starts that its running total begins to count. */
 const COUNT_LAG = 0.25;
 
-export function dealInMoment(_kit: GsapKit, tl: MomentTimeline, root: HTMLElement): Element[] {
+export function dealInMoment(_kit: GsapKit, tl: MomentTimeline, root: HTMLElement): Array<Element> {
   const deck = root.querySelector<HTMLElement>("[data-deck]");
-  if (!deck) return [];
+  if (!deck) {
+    return [];
+  }
   const cards = Array.from(deck.querySelectorAll<HTMLElement>("[data-deal]"));
   const figure = root.querySelector<HTMLElement>("[data-count]");
   const format = figureFormat(figure?.dataset.format);
   const proxy = { v: Number(figure?.dataset.countFrom ?? 0) };
   let last = "";
   const write = () => {
-    if (!figure) return;
+    if (!figure) {
+      return;
+    }
     const text = format(proxy.v);
     if (text !== last) {
       last = text;

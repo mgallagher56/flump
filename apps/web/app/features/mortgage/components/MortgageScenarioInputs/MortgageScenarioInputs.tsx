@@ -65,7 +65,7 @@ export const MortgageScenarioInputs: FC<MortgageScenarioInputsProps> = ({
           <SliderField
             format="currency"
             label="Balance to try"
-            max={Math.max(1000000, values.loanAmount)}
+            max={Math.max(1_000_000, values.loanAmount)}
             min={0}
             step={5000}
             value={values.loanAmount}

@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { AUTH_STATE } from "../../support/auth";
 import { linkSpecHeaders } from "../../support/client-address";
 import { applyPersona, RENTER } from "../../support/personas";
@@ -16,7 +17,9 @@ const api = (page: Page, path: string, method = "GET", body?: unknown) =>
         headers: { "Content-Type": "application/json", "x-flump-request": "1" },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-      if (!response.ok) throw new Error(`${method} ${path} ${response.status}`);
+      if (!response.ok) {
+        throw new Error(`${method} ${path} ${response.status}`);
+      }
       const text = await response.text();
       return (text ? JSON.parse(text) : null) as unknown;
     },
@@ -53,9 +56,11 @@ test("L30 the student loan plan agrees on the account and the profile, and take-
 
     // The account's plan. The app shows it only inside the account's edit dialog, which this
     // test does not open, so it is read from the saved account the pages load.
-    const accounts = (await api(page, "/accounts")) as Account[];
+    const accounts = (await api(page, "/accounts")) as Array<Account>;
     const loan = accounts.find((a) => a.type === "Student Loan");
-    if (!loan) throw new Error("renter persona has no Student Loan account");
+    if (!loan) {
+      throw new Error("renter persona has no Student Loan account");
+    }
     expect(loan.studentLoanPlan).toBe("PLAN_2");
 
     // The profile's plan: Settings, Profile tab.
@@ -76,7 +81,9 @@ test("L30 the student loan plan agrees on the account and the profile, and take-
     const loanRow = breakdown.getByRole("row").filter({ hasText: "Student loan" });
     await expect(loanRow).toBeVisible();
     // The worked figure holds at 2026/27 rates; in a later year the deduction must still show.
-    if (in2026to27) await expect(loanRow).toContainText("£20");
+    if (in2026to27) {
+      await expect(loanRow).toContainText("£20");
+    }
   } finally {
     await api(page, "/user-profile", "PATCH", TAKE_HOME_INPUTS);
   }

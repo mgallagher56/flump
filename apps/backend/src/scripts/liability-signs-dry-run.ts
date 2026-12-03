@@ -37,7 +37,9 @@ async function main(): Promise<void> {
     }
     console.log(describeLiabilitySignPlan(plan));
   } finally {
-    if (runner.isTransactionActive) await runner.rollbackTransaction();
+    if (runner.isTransactionActive) {
+      await runner.rollbackTransaction();
+    }
     await runner.release();
     await ds.destroy();
   }

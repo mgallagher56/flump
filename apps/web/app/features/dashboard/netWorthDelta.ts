@@ -1,4 +1,5 @@
-import { type RecordedMonthPoint, selectNetWorthChange } from "@flump/finance-engine";
+import { selectNetWorthChange } from "@flump/finance-engine";
+import type { RecordedMonthPoint } from "@flump/finance-engine";
 import type { KpiDelta } from "@repo/ui";
 
 /** A recorded month's net worth, as the loader passes it to the dashboard. No other figures. */
@@ -17,7 +18,7 @@ const MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
  */
 export function priorNetWorth(
   netWorth: number | null,
-  series: readonly RecordedMonthPoint[],
+  series: ReadonlyArray<RecordedMonthPoint>,
   currentMonth: string,
 ): PriorNetWorth | null {
   const change = selectNetWorthChange(netWorth, series, currentMonth);
@@ -29,7 +30,9 @@ export function priorNetWorth(
 /** "October", or "October 2025" when the month is not in the current year. */
 export const sinceLabel = (month: string, currentMonth: string): string => {
   const m = MONTH_RE.exec(month);
-  if (!m) return month;
+  if (!m) {
+    return month;
+  }
   const sameYear = currentMonth.slice(0, 4) === m[1];
   return new Intl.DateTimeFormat("en-GB", {
     month: "long",
@@ -55,17 +58,23 @@ export function netWorthDelta(
   prior: PriorNetWorth | null | undefined,
   currentMonth: string,
 ): KpiDelta | null {
-  if (!prior) return null;
+  if (!prior) {
+    return null;
+  }
   // The arithmetic is the engine's (E12 S5), so web and the mobile app show the same change.
   const result = selectNetWorthChange(
     netWorth,
     [{ month: prior.month, netWorth: prior.netWorth, allCarried: false }],
     currentMonth,
   );
-  if (!result) return null;
+  if (!result) {
+    return null;
+  }
   const { change } = result;
   const since = sinceLabel(prior.month, currentMonth);
-  if (change === 0) return { direction: "flat", text: `Same as ${since}`, polarity: "asset" };
+  if (change === 0) {
+    return { direction: "flat", text: `Same as ${since}`, polarity: "asset" };
+  }
   return {
     direction: change > 0 ? "up" : "down",
     text: `${pounds(Math.abs(change))} since ${since}`,

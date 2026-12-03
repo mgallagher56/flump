@@ -10,12 +10,14 @@ export type SeriesItem = { label: string; value: number };
  * "Other", so "Other" replaces the smallest kept item rather than becoming a 6th slice.
  */
 export function capSeriesWithOther<T extends SeriesItem>(
-  items: readonly T[],
+  items: ReadonlyArray<T>,
   max: number = CHART_RULES.donutMaxSlices,
   otherLabel = "Other",
 ): Array<T | SeriesItem> {
   const limit = Math.max(1, Number.isFinite(max) ? Math.trunc(max) : CHART_RULES.donutMaxSlices);
-  if (items.length <= limit) return [...items];
+  if (items.length <= limit) {
+    return [...items];
+  }
   const ranked = items
     .map((item, index) => ({ item, index }))
     .sort((a, b) => b.item.value - a.item.value || a.index - b.index);

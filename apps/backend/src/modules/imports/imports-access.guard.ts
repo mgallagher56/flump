@@ -1,9 +1,5 @@
-import {
-  type CanActivate,
-  type ExecutionContext,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
+import type { CanActivate, ExecutionContext } from "@nestjs/common";
 import { isMcpUserAllowed, readMcpAccessConfig } from "../../auth/mcp-access";
 
 /**
@@ -16,7 +12,9 @@ import { isMcpUserAllowed, readMcpAccessConfig } from "../../auth/mcp-access";
 export class ImportsAccessGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest();
-    if (isMcpUserAllowed(readMcpAccessConfig(process.env), request.user?.id)) return true;
+    if (isMcpUserAllowed(readMcpAccessConfig(process.env), request.user?.id)) {
+      return true;
+    }
     throw new NotFoundException({ code: "not_found", message: "Not found" });
   }
 }

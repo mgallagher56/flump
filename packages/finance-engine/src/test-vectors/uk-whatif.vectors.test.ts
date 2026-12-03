@@ -27,7 +27,9 @@ describe("E25 what-if vector catalogue", () => {
   it("every vector cites a gov.uk, gov.scot or legislation.gov.uk source", () => {
     for (const v of UK_WHATIF_VECTORS) {
       expect(v.source, v.id).toMatch(GOV_URL);
-      for (const extra of v.additionalSources ?? []) expect(extra, v.id).toMatch(GOV_URL);
+      for (const extra of v.additionalSources ?? []) {
+        expect(extra, v.id).toMatch(GOV_URL);
+      }
     }
   });
 
@@ -71,12 +73,16 @@ describe("E25 what-if vector catalogue", () => {
 
   it("whatIfDelta covers the planned salaries, scottishMarginal covers every Scottish band", () => {
     const salaries = selectUkWhatIfVectors({ kind: "whatIfDelta" }).map((v) => v.input.salary);
-    for (const s of [99500, 100000, 125000, 50270, 60000, 80000]) expect(salaries).toContain(s);
+    for (const s of [99_500, 100_000, 125_000, 50_270, 60_000, 80_000]) {
+      expect(salaries).toContain(s);
+    }
     const scot = selectUkWhatIfVectors({ kind: "scottishMarginal" });
-    for (const s of [35000, 45000, 55000, 85000]) {
+    for (const s of [35_000, 45_000, 55_000, 85_000]) {
       expect(scot.map((v) => v.input.salary)).toContain(s);
     }
-    for (const v of scot) expect(v.region).toBe("SCOTLAND");
+    for (const v of scot) {
+      expect(v.region).toBe("SCOTLAND");
+    }
   });
 
   it("Plan 2 plus Postgrad is covered every year, Plan 5 plus Postgrad for 2026/27", () => {
@@ -84,7 +90,9 @@ describe("E25 what-if vector catalogue", () => {
       selectUkWhatIfVectors({ kind: "studentLoanMulti" })
         .filter((v) => v.taxYear === year)
         .map((v) => v.input.plans);
-    for (const y of UK_TAX_VECTOR_YEARS) expect(plans(y)).toContain("plan2+postgrad");
+    for (const y of UK_TAX_VECTOR_YEARS) {
+      expect(plans(y)).toContain("plan2+postgrad");
+    }
     expect(plans("2026/27")).toContain("plan5+postgrad");
   });
 

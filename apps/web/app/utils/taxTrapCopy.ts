@@ -49,7 +49,11 @@ export const regionLinkStyle = css({
 export function getKnownTrapRegion(
   baseline: { ukRegion?: UkTaxRegion | null; ukRegionAssumed?: boolean } | null | undefined,
 ): UkTaxRegion | null {
-  if (!baseline?.ukRegion) return null;
-  if (baseline.ukRegion === "SCOTLAND") return "SCOTLAND";
+  if (!baseline?.ukRegion) {
+    return null;
+  }
+  if (baseline.ukRegion === "SCOTLAND") {
+    return "SCOTLAND";
+  }
   return baseline.ukRegionAssumed === false ? baseline.ukRegion : null;
 }

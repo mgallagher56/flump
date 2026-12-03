@@ -2,7 +2,8 @@ import { fireEvent, render, screen, userEvent } from "@testing-library/react-nat
 import { StyleSheet } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { NetWorthBasisLine, type NetWorthBasisLineProps } from "./NetWorthBasisLine";
+import { NetWorthBasisLine } from "./NetWorthBasisLine";
+import type { NetWorthBasisLineProps } from "./NetWorthBasisLine";
 import { netWorthBasisLineStates } from "./NetWorthBasisLine.states";
 
 async function line(

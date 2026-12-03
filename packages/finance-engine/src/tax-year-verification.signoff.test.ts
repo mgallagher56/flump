@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import { getTaxFeatureVerification, getTaxYearVerification } from "./tax-year-verification.js";
-import { type SignableVector, signVector } from "./test-vectors/signoff.js";
+import { signVector } from "./test-vectors/signoff.js";
+import type { SignableVector } from "./test-vectors/signoff.js";
 import { UK_SELF_ASSESSMENT_VECTORS } from "./test-vectors/uk-self-assessment.vectors.js";
 import { UK_TAX_VECTORS } from "./test-vectors/uk-tax.vectors.js";
 

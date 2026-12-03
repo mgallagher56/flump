@@ -2,7 +2,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   BASE_CATEGORY_COLOURS,
-  type BudgetEntry,
   CATEGORY_COLOURS,
   CATEGORY_ICONS,
   CATEGORY_LABELS,
@@ -13,6 +12,7 @@ import {
   getDaysUntilContractEnd,
   isPriorityBill,
 } from "./budget";
+import type { BudgetEntry } from "./budget";
 
 const makeEntry = (overrides: Partial<BudgetEntry> = {}): BudgetEntry => ({
   id: "b1",

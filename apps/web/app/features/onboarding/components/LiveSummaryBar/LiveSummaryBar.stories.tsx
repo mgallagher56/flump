@@ -25,7 +25,7 @@ export const WithFigures: Story = {
     assumingRegion: true,
     summary: deriveOnboardingSummary({
       ...INITIAL_VALUES,
-      grossSalary: 45000,
+      grossSalary: 45_000,
       monthlyHousingCost: 900,
       cashSavings: 5000,
     }),
@@ -41,7 +41,7 @@ export const WithDeductionsNote: Story = {
     assumingRegion: false,
     summary: deriveOnboardingSummary({
       ...INITIAL_VALUES,
-      grossSalary: 45000,
+      grossSalary: 45_000,
       taxRegion: "ENGLAND",
       studentLoanPlan: "PLAN_2",
       pensionPercent: 5,
@@ -60,7 +60,7 @@ export const BeforePension: Story = {
     assumingRegion: false,
     summary: deriveOnboardingSummary({
       ...INITIAL_VALUES,
-      grossSalary: 45000,
+      grossSalary: 45_000,
       taxRegion: "ENGLAND",
     }),
   },

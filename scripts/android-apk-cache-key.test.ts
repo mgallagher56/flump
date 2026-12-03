@@ -3,7 +3,6 @@ import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  type BunLock,
   cacheKey,
   checkAutolinked,
   lockClosure,
@@ -11,6 +10,7 @@ import {
   Unsure,
   workflowStep,
 } from "./android-apk-cache-key";
+import type { BunLock } from "./android-apk-cache-key";
 
 const lock = (packages: BunLock["packages"], mobileDeps: Record<string, string>): BunLock => ({
   workspaces: {

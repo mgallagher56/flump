@@ -28,19 +28,22 @@
  * below would fail if it did.
  */
 import {
-  type BudgetEntryItem,
   buildFinancialPicture,
-  type FinancialPicture,
   isFigureKnown,
   loadFinancialPicture,
-  type PictureRowSource,
-  type ProfileFacts,
   profileFromFacts,
-  type RawAccount,
-  type RawAccountDetail,
-  type TaxRecord,
 } from "@flump/finance-engine";
-import { PERSONAS, type PersonaFixture, type PersonaName } from "@flump/finance-engine/testing";
+import type {
+  BudgetEntryItem,
+  FinancialPicture,
+  PictureRowSource,
+  ProfileFacts,
+  RawAccount,
+  RawAccountDetail,
+  TaxRecord,
+} from "@flump/finance-engine";
+import { PERSONAS } from "@flump/finance-engine/testing";
+import type { PersonaFixture, PersonaName } from "@flump/finance-engine/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { loadWorkspacePicture } from "~/services/backend-client.server";
 import { jsonResponse } from "~/test/fixtures/contractResponses";
@@ -295,7 +298,7 @@ function sharedFigures(picture: FinancialPicture) {
   };
 }
 
-const NAMES = Object.keys(PERSONAS) as PersonaName[];
+const NAMES = Object.keys(PERSONAS) as Array<PersonaName>;
 const originalFetch = globalThis.fetch;
 
 beforeEach(() => {
@@ -411,14 +414,16 @@ describe("linked budget lines: the web loader's picture equals the engine loader
   }
 
   it("a linked line counts its saved fact, never the stored £0", async () => {
-    const { web, engine } = await bothPictures(linkedPersona(12570));
+    const { web, engine } = await bothPictures(linkedPersona(12_570));
     expect(web).toEqual(engine);
     // By hand: take-home = 12,570 a year (no tax, no NI, no pension) / 12 = 1,047.50, which the
     // take-home figure gives in whole pounds (Math.round), so income = 1,048.
     // Essentials = rent 850 (the saved fact) + groceries 300 = 1,150. Discretionary = 100.
     // Left over = 1,048 - 1,150 - 100 = -202.
     expect(isFigureKnown(web.budget)).toBe(true);
-    if (!isFigureKnown(web.budget)) return;
+    if (!isFigureKnown(web.budget)) {
+      return;
+    }
     expect(web.budget.value.income).toBe(1048);
     expect(web.budget.value.essentials).toBe(1150);
     expect(web.budget.value.discretionary).toBe(100);
@@ -430,7 +435,9 @@ describe("linked budget lines: the web loader's picture equals the engine loader
     expect(web).toEqual(engine);
     // No salary saved: the take-home line has no figure, so left over is unknown, not 0 - 1,250.
     expect(isFigureKnown(web.budget)).toBe(false);
-    if (isFigureKnown(web.budget)) return;
+    if (isFigureKnown(web.budget)) {
+      return;
+    }
     expect(web.budget.missing).toEqual(["annualSalary"]);
   });
 });

@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import { Logger } from "@nestjs/common";
-import { DataSource, type DataSourceOptions } from "typeorm";
+import { DataSource } from "typeorm";
+import type { DataSourceOptions } from "typeorm";
 import {
   afterAll,
   afterEach,
@@ -58,7 +59,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("beta invites (real P
 
   afterAll(async () => {
     process.env = { ...savedEnv };
-    if (ds?.isInitialized) await ds.destroy();
+    if (ds?.isInitialized) {
+      await ds.destroy();
+    }
   });
 
   beforeEach(async () => {
@@ -179,7 +182,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("beta invites (real P
       `UPDATE beta_invites SET expires_at = now() - interval '1 second' WHERE id = $1`,
       [expired.id],
     );
-    const bodies: unknown[] = [];
+    const bodies: Array<unknown> = [];
     for (const token of [used.token, cancelled.token, expired.token, "q".repeat(43), "short"]) {
       const err = await invites.redeem(user(USER_2), token).catch((e) => e);
       expect(err.getStatus()).toBe(410);
@@ -263,7 +266,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("beta invites (real P
   });
 
   it("never logs a token, its hash or a label", async () => {
-    const lines: string[] = [];
+    const lines: Array<string> = [];
     const capture = (message: unknown) => {
       lines.push(typeof message === "string" ? message : JSON.stringify(message));
     };
@@ -311,7 +314,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("beta invites (real P
       await runner.commitTransaction();
       expect(await tables()).toEqual(["beta_invites", "beta_members"]);
     } finally {
-      if (runner.isTransactionActive) await runner.rollbackTransaction();
+      if (runner.isTransactionActive) {
+        await runner.rollbackTransaction();
+      }
       await runner.release();
     }
   });

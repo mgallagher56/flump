@@ -6,7 +6,7 @@ import BudgetContainer from "./BudgetContainer";
 const loaderData = {
   accounts: [
     { id: "acc-1", name: "Monzo", type: "Current", balance: 4500 },
-    { id: "acc-2", name: "Marcus", type: "Saving", balance: 12000 },
+    { id: "acc-2", name: "Marcus", type: "Saving", balance: 12_000 },
   ],
   accountDetails: [],
   budgetEntries: sampleBudgetEntries(),

@@ -412,9 +412,13 @@ describe("Table sideways overflow", () => {
   });
 
   it("measures again when the wrapper or the table resizes, and stops when unmounted", () => {
-    const observers: { callback: () => void; observed: Element[]; disconnect: () => void }[] = [];
+    const observers: Array<{
+      callback: () => void;
+      observed: Array<Element>;
+      disconnect: () => void;
+    }> = [];
     class StubResizeObserver {
-      observed: Element[] = [];
+      observed: Array<Element> = [];
       disconnect = vi.fn();
       constructor(public callback: () => void) {
         observers.push(this);

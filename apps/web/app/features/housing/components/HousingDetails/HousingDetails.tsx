@@ -1,5 +1,6 @@
 import { Button, CurrencyInput, controlProps, Dialog, FormField } from "@repo/ui";
-import { type FC, type FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { FC, FormEvent } from "react";
 import { housingDetails } from "./HousingDetails.styles";
 
 export type HousingTenure = "renting" | "mortgage" | "own_outright" | "living_with_family" | null;
@@ -106,11 +107,15 @@ export const HousingDetails: FC<HousingDetailsProps> = ({
   const [error, setError] = useState<string | undefined>();
 
   useEffect(() => {
-    if (!open) setAmount(savedAmount);
+    if (!open) {
+      setAmount(savedAmount);
+    }
   }, [savedAmount, open]);
 
   const copy = copyFor(housingStatus, savedAmount !== null && savedAmount > 0);
-  if (!copy) return null;
+  if (!copy) {
+    return null;
+  }
   const text = copy.text;
   const valid = amount !== null && (copy.allowZero ? amount >= 0 : amount > 0);
 

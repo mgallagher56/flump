@@ -1,6 +1,7 @@
 import { Card, PageSection, Switch } from "@repo/ui";
 import { Scale } from "lucide-react";
-import { type FC, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { FC } from "react";
 import { sectionCard, statusText } from "~/features/settings/settings.styles";
 import { choiceList, choicesAnchor } from "./NetWorthChoices.styles";
 
@@ -69,7 +70,9 @@ export const NetWorthChoices: FC<NetWorthChoicesProps> = ({
   const change = async (key: keyof typeof values, on: boolean) => {
     // While a save is in flight the switches stay focusable (aria-disabled, not disabled, so
     // keyboard focus is kept) and further changes are ignored; the controlled value holds.
-    if (saving) return;
+    if (saving) {
+      return;
+    }
     const previous = values;
     setValues({ ...values, [key]: on });
     setSaving(true);
@@ -88,7 +91,9 @@ export const NetWorthChoices: FC<NetWorthChoicesProps> = ({
     }
   };
 
-  if (!showProperty && !showStudentLoan) return null;
+  if (!showProperty && !showStudentLoan) {
+    return null;
+  }
 
   return (
     <PageSection

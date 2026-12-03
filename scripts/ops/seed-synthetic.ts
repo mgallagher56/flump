@@ -15,18 +15,10 @@
 // Then, in ONE transaction: deletes every row of the user-data tables (never `migrations`), child
 // tables first, and inserts the chosen personas with parameterised SQL. Running it again gives
 // the same state. Prints table counts only, never row data or connection strings.
-import {
-  assertDistinctTargets,
-  assertStagingMarker,
-  connectionTarget,
-  type MarkerQueryable,
-} from "./staging-marker";
-import {
-  PERSONA_KEYS,
-  type PersonaKey,
-  SYNTHETIC_PERSONAS,
-  type SyntheticPersona,
-} from "./synthetic-personas";
+import { assertDistinctTargets, assertStagingMarker, connectionTarget } from "./staging-marker";
+import type { MarkerQueryable } from "./staging-marker";
+import { PERSONA_KEYS, SYNTHETIC_PERSONAS } from "./synthetic-personas";
+import type { PersonaKey, SyntheticPersona } from "./synthetic-personas";
 
 // Children first: account_details.account_id and transactions.account_id are uuid foreign keys
 // to accounts with ON DELETE CASCADE (BE-08), and the order stays child-before-parent.
@@ -109,20 +101,22 @@ export const USER_DATA_TABLES = [
  * Public tables that hold no user data and are kept as they are on a reseed: TypeORM's migration
  * history, and the retention purge's one-row last-run record (times and counts only, D5 revised).
  */
-const OPERATIONAL_TABLES: readonly string[] = ["migrations", "retention_runs"];
+const OPERATIONAL_TABLES: ReadonlyArray<string> = ["migrations", "retention_runs"];
 
 export type PersonaAssignment = Partial<Record<PersonaKey, string>>;
 export type SeedCounts = Record<(typeof USER_DATA_TABLES)[number], number>;
 
 export interface SeedClient extends MarkerQueryable {
-  query(sql: string, params?: unknown[]): Promise<{ rows: Array<Record<string, unknown>> }>;
+  query(sql: string, params?: Array<unknown>): Promise<{ rows: Array<Record<string, unknown>> }>;
 }
 
 const WORKOS_USER_ID = /^user_[A-Za-z0-9]{6,40}$/;
 
 export function validateAssignment(assignment: PersonaAssignment): Array<[PersonaKey, string]> {
   const entries = Object.entries(assignment) as Array<[PersonaKey, string]>;
-  if (entries.length === 0) throw new Error("Give at least one --persona P1=<WorkOS user id>.");
+  if (entries.length === 0) {
+    throw new Error("Give at least one --persona P1=<WorkOS user id>.");
+  }
   const seen = new Set<string>();
   for (const [key, id] of entries) {
     if (!PERSONA_KEYS.includes(key)) {
@@ -131,7 +125,9 @@ export function validateAssignment(assignment: PersonaAssignment): Array<[Person
     if (!WORKOS_USER_ID.test(id)) {
       throw new Error(`The id for ${key} is not a WorkOS user id (user_...); no placeholders.`);
     }
-    if (seen.has(id)) throw new Error("Each persona needs its own WorkOS user id.");
+    if (seen.has(id)) {
+      throw new Error("Each persona needs its own WorkOS user id.");
+    }
     seen.add(id);
   }
   return entries.sort(([a], [b]) => a.localeCompare(b));
@@ -244,7 +240,7 @@ export async function seedSynthetic(
       .filter(
         (name) =>
           !OPERATIONAL_TABLES.includes(name) &&
-          !(USER_DATA_TABLES as readonly string[]).includes(name),
+          !(USER_DATA_TABLES as ReadonlyArray<string>).includes(name),
       );
     if (unknown.length > 0) {
       throw new Error(
@@ -257,7 +253,9 @@ export async function seedSynthetic(
     // src/audit/audit-delete-guard.ts). A reseed erases every user in this staging database, so it
     // declares `erasure`. Transaction-local: it ends at COMMIT or ROLLBACK below.
     await db.query("SELECT set_config('flump.audit_delete', 'erasure', true)");
-    for (const table of USER_DATA_TABLES) await db.query(`DELETE FROM "${table}"`);
+    for (const table of USER_DATA_TABLES) {
+      await db.query(`DELETE FROM "${table}"`);
+    }
     for (const [key, userId] of entries) {
       await insertPersona(db, SYNTHETIC_PERSONAS[key], userId);
     }
@@ -276,15 +274,21 @@ export async function seedSynthetic(
   }
 }
 
-export function parseArgs(argv: string[]): PersonaAssignment {
+export function parseArgs(argv: Array<string>): PersonaAssignment {
   const assignment: PersonaAssignment = {};
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] !== "--persona") throw new Error(`Unknown argument '${argv[i]}'.`);
+    if (argv[i] !== "--persona") {
+      throw new Error(`Unknown argument '${argv[i]}'.`);
+    }
     const value = argv[++i] ?? "";
     const eq = value.indexOf("=");
-    if (eq < 1) throw new Error("--persona needs the form P1=<WorkOS user id>.");
+    if (eq < 1) {
+      throw new Error("--persona needs the form P1=<WorkOS user id>.");
+    }
     const key = value.slice(0, eq) as PersonaKey;
-    if (key in assignment) throw new Error(`--persona ${key} given twice.`);
+    if (key in assignment) {
+      throw new Error(`--persona ${key} given twice.`);
+    }
     assignment[key] = value.slice(eq + 1);
   }
   return assignment;
@@ -294,9 +298,13 @@ async function main(): Promise<void> {
   const env: Record<string, string | undefined> = process.env; // not turbo task inputs
   const stagingUrl = env.STAGING_PGURL ?? "";
   const productionUrl = env.PGURL ?? "";
-  if (!stagingUrl) throw new Error("STAGING_PGURL is required.");
+  if (!stagingUrl) {
+    throw new Error("STAGING_PGURL is required.");
+  }
   connectionTarget(stagingUrl); // plain single-host URL, no override parameters
-  if (productionUrl) assertDistinctTargets(productionUrl, stagingUrl);
+  if (productionUrl) {
+    assertDistinctTargets(productionUrl, stagingUrl);
+  }
   const assignment = parseArgs(process.argv.slice(2));
   validateAssignment(assignment);
 
@@ -310,7 +318,9 @@ async function main(): Promise<void> {
   try {
     const counts = await seedSynthetic(client, assignment);
     console.log(`seeded personas: ${Object.keys(assignment).sort().join(", ")}`);
-    for (const [table, n] of Object.entries(counts)) console.log(`${table}|${n}`);
+    for (const [table, n] of Object.entries(counts)) {
+      console.log(`${table}|${n}`);
+    }
     console.log("== OK: synthetic seed complete");
   } finally {
     await client.end();

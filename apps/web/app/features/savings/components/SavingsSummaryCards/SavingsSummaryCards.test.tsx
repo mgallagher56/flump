@@ -24,7 +24,7 @@ describe("SavingsSummaryCards", () => {
         hasIsaAccount
         isaUsed={2400}
         monthlySaving={300}
-        totalSavingsBalance={21000}
+        totalSavingsBalance={21_000}
       />,
     );
     expect(container.querySelectorAll('[data-tone="hero"]')).toHaveLength(1);

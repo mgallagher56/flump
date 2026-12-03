@@ -35,9 +35,9 @@ export const UK_SCHEDULED_RULES: Record<UkScheduledRuleId, UkScheduledRule> = {
   },
 };
 
-export const UK_SCHEDULED_RULE_IDS: readonly UkScheduledRuleId[] = Object.keys(
+export const UK_SCHEDULED_RULE_IDS: ReadonlyArray<UkScheduledRuleId> = Object.keys(
   UK_SCHEDULED_RULES,
-) as UkScheduledRuleId[];
+) as Array<UkScheduledRuleId>;
 
 /** Sacrifice above the 2029 cap, which the rule adds back to NI-able pay. Never negative. */
 export function salarySacrificeAboveCap(sacrifice: number, rule: UkScheduledRule): number {

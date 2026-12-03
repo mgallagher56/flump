@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { AUTH_STATE } from "../support/auth";
 import { waitForHydration } from "../support/page";
 
@@ -19,7 +20,7 @@ interface Case {
   optional?: true;
 }
 
-const CASES: Case[] = [
+const CASES: Array<Case> = [
   { path: "/", bar: "Home", drawer: null },
   { path: "/app/accounts", bar: "Accounts", drawer: null },
   { path: "/app/accounts/history", bar: "Accounts", drawer: null },
@@ -43,7 +44,7 @@ const DRAWER = '[data-testid="mobile-nav-drawer"]';
 const currentLabels = (page: Page, scope: string) =>
   page
     .locator(`${scope} [aria-current="page"]`)
-    .evaluateAll((els) => els.map((el) => (el.textContent ?? "").replace(/\s+/g, " ").trim()));
+    .evaluateAll((els) => els.map((el) => (el.textContent ?? "").replaceAll(/\s+/g, " ").trim()));
 
 /** How a bar tab draws: its fill and text colour. */
 const look = (page: Page, name: string) =>
@@ -85,8 +86,9 @@ test.describe("phone navigation marks the current page", () => {
       ).toEqual([]);
       if (each.drawer) {
         const row = drawer.getByRole("link", { name: each.drawer, exact: true });
-        if (!each.optional || (await row.count()) > 0)
+        if (!each.optional || (await row.count()) > 0) {
           await expect(row).toHaveAttribute("aria-current", "page");
+        }
       }
     });
   }

@@ -1,4 +1,5 @@
-import { type AccountOwnership, OWNERSHIP_OPTIONS } from "@flump/finance-engine";
+import { OWNERSHIP_OPTIONS } from "@flump/finance-engine";
+import type { AccountOwnership } from "@flump/finance-engine";
 import { controlProps, FormField, PercentInput, Select } from "@repo/ui";
 import type { FC } from "react";
 import { jointFields } from "./JointOwnershipFields.styles";

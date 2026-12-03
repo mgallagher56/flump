@@ -24,7 +24,7 @@ interface DataListRow {
 }
 
 export interface DataListProps {
-  rows: readonly DataListRow[];
+  rows: ReadonlyArray<DataListRow>;
   /** Read before the rows ("Net worth by month"), as web's table caption. */
   caption?: string;
   testID?: string;

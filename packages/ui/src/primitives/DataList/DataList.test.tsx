@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import { DataList, type DataListItem } from "./DataList";
+import { DataList } from "./DataList";
+import type { DataListItem } from "./DataList";
 
-const makeItems = (n: number): DataListItem[] =>
+const makeItems = (n: number): Array<DataListItem> =>
   Array.from({ length: n }, (_, i) => ({
     id: `a${i + 1}`,
     label: `Account ${i + 1}`,
@@ -89,7 +90,7 @@ describe("DataList focus and values", () => {
   });
 
   it("shows a valueDisplay when there is no value", () => {
-    const items: DataListItem[] = [{ id: "x", label: "Pensions", valueDisplay: "3 accounts" }];
+    const items: Array<DataListItem> = [{ id: "x", label: "Pensions", valueDisplay: "3 accounts" }];
     render(<DataList items={items} label="Accounts" />);
     expect(screen.getByText("3 accounts")).toBeDefined();
   });

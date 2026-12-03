@@ -29,8 +29,10 @@ const WHOLE = /^\d+$/;
  * non-numeric text gives `null`. It does not clamp: the form checks the bounds.
  */
 export function parseWholeNumberInput(text: string): number | null {
-  const plain = text.replace(/\s/g, "");
-  if (!WHOLE.test(plain)) return null;
+  const plain = text.replaceAll(/\s/g, "");
+  if (!WHOLE.test(plain)) {
+    return null;
+  }
   const parsed = Number(plain);
   return Number.isSafeInteger(parsed) ? parsed : null;
 }
@@ -60,7 +62,9 @@ export function WholeNumberInput({
   const reported = useRef<number | null>(value);
 
   useEffect(() => {
-    if (value === reported.current) return;
+    if (value === reported.current) {
+      return;
+    }
     reported.current = value;
     setText(value === null ? "" : String(value));
   }, [value]);
@@ -75,7 +79,9 @@ export function WholeNumberInput({
   const handleBlur = () => {
     setFocused(false);
     const parsed = parseWholeNumberInput(text);
-    if (parsed !== null) setText(String(parsed));
+    if (parsed !== null) {
+      setText(String(parsed));
+    }
   };
 
   // A gallery preview draws the scale itself, so the phone's setting must not multiply it again.

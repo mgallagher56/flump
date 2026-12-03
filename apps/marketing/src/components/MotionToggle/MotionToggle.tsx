@@ -1,7 +1,8 @@
 import { useMotionPreference, VisuallyHidden } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { Waves } from "lucide-react";
-import { type FC, useId } from "react";
+import { useId } from "react";
+import type { FC } from "react";
 import { motionToggleButton } from "./MotionToggle.styles";
 
 export interface MotionToggleProps {
@@ -31,7 +32,9 @@ export const MotionToggle: FC<MotionToggleProps> = ({ className }) => {
         className={cx(motionToggleButton(), className)}
         data-motion-toggle=""
         onClick={() => {
-          if (!system) setChosen(!chosen);
+          if (!system) {
+            setChosen(!chosen);
+          }
         }}
         title={system ? `${LABEL}: ${SYSTEM_NOTE.toLowerCase()}` : LABEL}
         type="button"

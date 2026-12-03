@@ -8,12 +8,8 @@ import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { withClientIpHeaders } from "~/services/client-ip.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
-import {
-  ACCOUNT_DELETED_PATH,
-  DELETE_ACCOUNT_CONFIRMATION,
-  type DeleteAccountActionData,
-  type DeleteUserResponse,
-} from "./account";
+import { ACCOUNT_DELETED_PATH, DELETE_ACCOUNT_CONFIRMATION } from "./account";
+import type { DeleteAccountActionData, DeleteUserResponse } from "./account";
 
 /** Deleting every row can take longer than an ordinary write. */
 export const DELETE_TIMEOUT_MS = 30_000;
@@ -35,7 +31,9 @@ const outcome = (value: DeleteAccountActionData["outcome"], status: number) =>
  * as data so the dialog can say what happened; repeating the request is safe.
  */
 export async function deleteAccountAction(args: ActionFunctionArgs, formData: FormData) {
-  if (formData.get("confirmation") !== DELETE_ACCOUNT_CONFIRMATION) return outcome("failed", 400);
+  if (formData.get("confirmation") !== DELETE_ACCOUNT_CONFIRMATION) {
+    return outcome("failed", 400);
+  }
 
   const token = requireAccessToken(await getAuthSession(args, { ensureSignedIn: true }));
   let result: DeleteUserResponse | undefined;
@@ -49,7 +47,9 @@ export async function deleteAccountAction(args: ActionFunctionArgs, formData: Fo
       timeoutMs: DELETE_TIMEOUT_MS,
     });
   } catch (error) {
-    if (error instanceof BackendError && error.status === 429) return outcome("rate_limited", 429);
+    if (error instanceof BackendError && error.status === 429) {
+      return outcome("rate_limited", 429);
+    }
     // The only 403 this owner-scoped route sends is the recent-login check
     // (`error: "recent_login_required"`); backendFetch does not pass the body on.
     if (error instanceof BackendError && error.kind === "forbidden") {
@@ -62,8 +62,12 @@ export async function deleteAccountAction(args: ActionFunctionArgs, formData: Fo
     throw error;
   }
 
-  if (result?.status === "identity_pending") return outcome("identity_pending", 200);
-  if (result?.status !== "deleted") return outcome("failed", 502);
+  if (result?.status === "identity_pending") {
+    return outcome("identity_pending", 200);
+  }
+  if (result?.status !== "deleted") {
+    return outcome("failed", 502);
+  }
 
   // The same cookie set `/logout` clears (`sessionClearCookies`). The WorkOS session is not ended
   // separately: the backend has removed the login it belongs to.
@@ -106,17 +110,26 @@ export async function exportAccountData(
   deps: ExportDeps = {},
 ): Promise<Response> {
   const { request } = args;
-  if (request.headers.get("x-flump-request") !== "1") return exportFailure(403);
+  if (request.headers.get("x-flump-request") !== "1") {
+    return exportFailure(403);
+  }
   const fetchSite = request.headers.get("sec-fetch-site");
-  if (fetchSite !== null && fetchSite !== "same-origin") return exportFailure(403);
+  if (fetchSite !== null && fetchSite !== "same-origin") {
+    return exportFailure(403);
+  }
 
   const { accessToken } = await getAuthSession(args, { ensureSignedIn: false });
-  if (!accessToken) return exportFailure(401);
+  if (!accessToken) {
+    return exportFailure(401);
+  }
 
   const controller = new AbortController();
   const onAbort = () => controller.abort(request.signal.reason);
-  if (request.signal.aborted) onAbort();
-  else request.signal.addEventListener("abort", onAbort, { once: true });
+  if (request.signal.aborted) {
+    onAbort();
+  } else {
+    request.signal.addEventListener("abort", onAbort, { once: true });
+  }
   const timer = setTimeout(
     () => controller.abort(new Error("timeout")),
     deps.headersTimeoutMs ?? EXPORT_HEADERS_TIMEOUT_MS,
@@ -138,8 +151,12 @@ export async function exportAccountData(
 
   if (!res.ok || !res.body) {
     await res.body?.cancel().catch(() => undefined);
-    if (res.status === 429) return exportFailure(429);
-    if (res.status === 401) return exportFailure(401);
+    if (res.status === 429) {
+      return exportFailure(429);
+    }
+    if (res.status === 401) {
+      return exportFailure(401);
+    }
     return exportFailure(502);
   }
 

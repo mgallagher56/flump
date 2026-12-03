@@ -37,7 +37,7 @@ export interface StepperStep {
 }
 
 export interface StepperProps {
-  steps: StepperStep[];
+  steps: Array<StepperStep>;
   /** The current step, counting from 1. Earlier steps are complete, later ones upcoming. */
   current: number;
   /**
@@ -69,7 +69,9 @@ const statusWords: Record<DisplayState, string> = {
  * still says which were skipped.
  */
 const segmentState = (index: number, currentIndex: number): StepState => {
-  if (index === currentIndex) return "current";
+  if (index === currentIndex) {
+    return "current";
+  }
   return index < currentIndex ? "complete" : "upcoming";
 };
 
@@ -87,9 +89,13 @@ export const Stepper: FC<StepperProps> = ({
   const total = steps.length;
   const currentIndex = Math.min(Math.max(Math.round(current), 1), Math.max(total, 1)) - 1;
   const stateOf = (index: number): DisplayState => {
-    if (index === currentIndex) return "current";
+    if (index === currentIndex) {
+      return "current";
+    }
     const override = states?.[steps[index]?.id ?? ""];
-    if (override) return override;
+    if (override) {
+      return override;
+    }
     return index < currentIndex ? "complete" : "upcoming";
   };
   const currentStep = steps[currentIndex];

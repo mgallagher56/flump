@@ -1,5 +1,6 @@
 import { Logger } from "@nestjs/common";
-import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from "jose";
+import { createRemoteJWKSet, jwtVerify } from "jose";
+import type { JWTVerifyGetKey } from "jose";
 import type { AuthenticatedUser, TokenVerifier } from "./token-verifier";
 
 /**
@@ -49,14 +50,14 @@ export class WorkOsJwtVerifier implements TokenVerifier {
   private readonly jwks: JWTVerifyGetKey;
   private readonly issuer: string;
   private readonly clientId?: string;
-  private readonly allowedAlgs: string[];
+  private readonly allowedAlgs: Array<string>;
 
   constructor(opts: {
     jwks: JWTVerifyGetKey;
     issuer: string;
     /** When set, the token's `client_id` claim must equal it. */
     clientId?: string;
-    allowedAlgs?: string[];
+    allowedAlgs?: Array<string>;
   }) {
     this.jwks = opts.jwks;
     this.issuer = opts.issuer;
@@ -93,8 +94,12 @@ export class WorkOsJwtVerifier implements TokenVerifier {
       // claim values or env values.
       const e = error as { code?: unknown; claim?: unknown };
       const parts = [error instanceof Error ? error.constructor.name : "unknown"];
-      if (typeof e?.code === "string") parts.push(e.code);
-      if (typeof e?.claim === "string") parts.push(`claim=${e.claim}`);
+      if (typeof e?.code === "string") {
+        parts.push(e.code);
+      }
+      if (typeof e?.claim === "string") {
+        parts.push(`claim=${e.claim}`);
+      }
       this.logger.warn(`token verification failed: ${parts.join(" ")}`);
       throw new Error("invalid token");
     }

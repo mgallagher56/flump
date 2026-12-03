@@ -142,12 +142,12 @@ describe("HomeFAQ: prototype 10's cascade (MK2)", () => {
     const list = container.querySelector("ul") as HTMLElement;
     const { kit, set, create, tl } = fakeKit();
     faqMoment(kit, list);
-    const [targets] = set.mock.calls[0] as unknown as [Element[]];
+    const [targets] = set.mock.calls[0] as unknown as [Array<Element>];
     // Compared by identity: a failed deep comparison of DOM nodes prints the whole tree.
     const items = [...list.querySelectorAll(":scope > li")];
     expect(targets.length).toBe(items.length);
     expect(targets.every((target, i) => target === items[i])).toBe(true);
-    expect((tl.to.mock.calls[0] as unknown as [Element[]])[0]).toBe(targets);
+    expect((tl.to.mock.calls[0] as unknown as [Array<Element>])[0]).toBe(targets);
     // The trigger by identity: a deep comparison of a DOM node never finishes in happy-dom.
     const trigger = (create.mock.calls[0] as unknown as [Record<string, unknown>])[0];
     expect(trigger.trigger === list).toBe(true);
@@ -171,6 +171,8 @@ describe("HomeFAQ with no JavaScript", () => {
       </MemoryRouter>,
     );
     expect(html).not.toContain("inert");
-    for (const faq of HOME_FAQS) expect(html).toContain(`id="faq-answer-${faq.id}"`);
+    for (const faq of HOME_FAQS) {
+      expect(html).toContain(`id="faq-answer-${faq.id}"`);
+    }
   });
 });

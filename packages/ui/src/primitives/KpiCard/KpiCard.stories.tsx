@@ -155,7 +155,7 @@ export const WordValueDark: Story = {
 
 const heroArgs = {
   label: "Net worth",
-  value: <Money size="lg" tone="onHero" value={184250} />,
+  value: <Money size="lg" tone="onHero" value={184_250} />,
   deltaText: undefined,
   subtext: "What you own minus what you owe",
   tone: "hero" as const,
@@ -174,7 +174,7 @@ export const HeroDark: Story = { args: heroArgs, globals: { theme: "dark" }, pla
 
 const numericArgs = {
   label: "Net worth",
-  value: -1234567,
+  value: -1_234_567,
   deltaText: undefined,
   delta: { direction: "down" as const, text: "-£12,400 this year" },
   subtext: "Numbers are formatted by Money",
@@ -198,7 +198,7 @@ export const NumericValueDark: Story = {
 };
 
 export const Compact: Story = {
-  args: { label: "Pension pot", value: 97800, deltaText: undefined, subtext: "Compact notation" },
+  args: { label: "Pension pot", value: 97_800, deltaText: undefined, subtext: "Compact notation" },
   render: (args) => (
     <div className={compactFrame} data-density="compact">
       <KpiCard {...args} valueFormat={{ compact: true }} />
@@ -215,7 +215,7 @@ export const NotSetWithAction: Story = {
 
 const noCaptionArgs = {
   label: "Savings",
-  value: 12400,
+  value: 12_400,
   deltaText: undefined,
   subtext: undefined,
 };
@@ -262,7 +262,7 @@ export const NotSetDark: Story = { args: notSetArgs, globals: { theme: "dark" },
 
 const withDeltaArgs = {
   label: "Savings",
-  value: 12400,
+  value: 12_400,
   deltaText: undefined,
   delta: { direction: "up" as const, text: "+£240 this month" },
   subtext: undefined,
@@ -294,8 +294,8 @@ export const BadgeKeepsBaseline: Story = {
   decorators: [],
   render: () => (
     <div className={pair}>
-      <KpiCard label="Savings" value={12400} />
-      <KpiCard delta={{ direction: "up", text: "+£240" }} label="Pension" value={61300} />
+      <KpiCard label="Savings" value={12_400} />
+      <KpiCard delta={{ direction: "up", text: "+£240" }} label="Pension" value={61_300} />
     </div>
   ),
   play: async ({ canvasElement }) => {
@@ -377,7 +377,7 @@ const fourUp = css({
  */
 const LabelRowMix = () => (
   <div className={fourUp}>
-    <KpiCard label="Savings" value={12400} />
+    <KpiCard label="Savings" value={12_400} />
     <KpiCard
       action={<StatusBadge variant="neutral">Estimate</StatusBadge>}
       label="Tax due"

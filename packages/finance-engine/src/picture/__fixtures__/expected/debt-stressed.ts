@@ -10,10 +10,10 @@ export const debtStressedExpected: PersonaExpected = {
     pensionDeduction: 825, // 27,500 x 3%
   },
   portfolio: {
-    netWorth: -14890, // 120 saver - 640 overdrawn - 14,370 debts
+    netWorth: -14_890, // 120 saver - 640 overdrawn - 14,370 debts
     totalAssets: 120, // only positive asset balances: the saver
-    totalLiabilities: 15010, // 14,370 debts + 640 overdrawn (C-15)
-    consumerDebt: 15010, // 4,850 + 3,120 + 6,400 + 640 overdrawn
+    totalLiabilities: 15_010, // 14,370 debts + 640 overdrawn (C-15)
+    consumerDebt: 15_010, // 4,850 + 3,120 + 6,400 + 640 overdrawn
     liquidCash: 120, // the overdrawn account is not netted against savings
     investments: 0,
     pensions: 0,

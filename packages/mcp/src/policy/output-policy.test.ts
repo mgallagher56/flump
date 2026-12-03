@@ -14,12 +14,12 @@ import {
   collectDescriptionViolations,
   collectToolOutputViolations,
   OutputPolicyError,
-  type PolicyViolation,
 } from "./output-policy.js";
+import type { PolicyViolation } from "./output-policy.js";
 
 const good = {
   notice: MCP_NOTICE,
-  netWorthGbp: 12000,
+  netWorthGbp: 12_000,
   summary: ["Your debts total £2,400.", "At £100 a month the card clears in 26 months."],
   monthlySetAsideEstimateGbp: 410,
 };
@@ -137,7 +137,7 @@ interface AllowEntry {
 
 // Empty since the 2026-11 re-plan PR A+B: the advisor prompts and legacy tax tools are deleted, and
 // every read tool now carries MCP_NOTICE (its caveats moved to `result.notes`).
-const ALLOW_LIST: AllowEntry[] = [];
+const ALLOW_LIST: Array<AllowEntry> = [];
 
 const surfaceMatches = (entry: string, surface: string) =>
   entry.endsWith("*") ? surface.startsWith(entry.slice(0, -1)) : entry === surface;
@@ -156,7 +156,10 @@ const TOOL_CALLS: Array<{ name: string; args: Record<string, unknown> }> = [
   { name: "simulate_debt_payoff", args: { includeSchedule: "yearly", extraMonthlyGbp: 50 } },
   {
     name: "project_net_worth",
-    args: { expectedReturnPct: 5, events: [{ label: "Car", startYear: 2, lumpSumCostGbp: 15000 }] },
+    args: {
+      expectedReturnPct: 5,
+      events: [{ label: "Car", startYear: 2, lumpSumCostGbp: 15_000 }],
+    },
   },
   {
     name: "get_balance_history",
@@ -217,7 +220,9 @@ describe("MCP surface output policy (E29-T6)", () => {
             found.push({ surface: `prompt-desc:${p.name}`, v });
           }
           for (const args of [{}, { month: "2026-01" }]) {
-            if (p.name === "import-spreadsheet" && "month" in args) continue;
+            if (p.name === "import-spreadsheet" && "month" in args) {
+              continue;
+            }
             const { messages } = await h.client.getPrompt({ name: p.name, arguments: args });
             for (const m of messages) {
               const text = m.content.type === "text" ? m.content.text : "";

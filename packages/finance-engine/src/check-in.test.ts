@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
-  type AccountDetailInput,
   addCheckInMonths,
   answerValue,
   buildCheckInRows,
@@ -8,7 +7,6 @@ import {
   buildCheckInSummary,
   buildSnapshotPayload,
   CHECK_IN_TYPE_ORDER,
-  type CheckInAccountInput,
   calculateCheckInBalance,
   checkInHistoryFor,
   checkInPayload,
@@ -25,30 +23,31 @@ import {
   toSnapshotRows,
   withoutSource,
 } from "./check-in.js";
+import type { AccountDetailInput, CheckInAccountInput } from "./check-in.js";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
 import { PortfolioSnapshot } from "./portfolio.js";
 
 const MONTH = "2026-11";
 
-const accounts: CheckInAccountInput[] = [
+const accounts: Array<CheckInAccountInput> = [
   {
     id: "M",
     name: "Residential mortgage",
     type: "Mortgage",
-    balance: -186000,
+    balance: -186_000,
     interestRate: 4.5,
     monthlyContribution: 1250,
   },
-  { id: "P", name: "Workplace pension", type: "Pension", balance: 96000 },
+  { id: "P", name: "Workplace pension", type: "Pension", balance: 96_000 },
   { id: "C", name: "Current account", type: "Current", balance: 3400 },
-  { id: "S", name: "Student loan", type: "Student Loan", balance: -38500 },
+  { id: "S", name: "Student loan", type: "Student Loan", balance: -38_500 },
   { id: "L", name: "Car loan", type: "Loan", balance: -8400, interestRate: 7.9 },
   { id: "V", name: "Easy access savings", type: "Saving", balance: 7600 },
 ];
 
 /** The mortgage with its saved balance equal to October's record, so a figure is calculated. */
-const synced: CheckInAccountInput[] = accounts.map((a) =>
-  a.id === "M" ? { ...a, balance: -186550 } : a,
+const synced: Array<CheckInAccountInput> = accounts.map((a) =>
+  a.id === "M" ? { ...a, balance: -186_550 } : a,
 );
 const syncedMortgage = synced[0]!;
 
@@ -65,11 +64,11 @@ const row = (
   source,
 });
 
-const details: AccountDetailInput[] = [
-  row("M", 10, -186550),
-  row("P", 10, 95100),
+const details: Array<AccountDetailInput> = [
+  row("M", 10, -186_550),
+  row("P", 10, 95_100),
   row("C", 10, 3360),
-  row("S", 10, -38400),
+  row("S", 10, -38_400),
   row("L", 10, -8610),
   row("V", 10, 7380),
 ];
@@ -158,15 +157,19 @@ describe("buildCheckInSteps", () => {
   });
 
   it("shows the saved balance with debts as the positive amount owed, and the last recorded month", () => {
-    expect(byId("m")).toMatchObject({ lastValue: 186000, lastMonth: "2026-10", isLiability: true });
+    expect(byId("m")).toMatchObject({
+      lastValue: 186_000,
+      lastMonth: "2026-10",
+      isLiability: true,
+    });
   });
 
   it("calculates a mortgage from the latest recorded figure when the saved balance matches it", () => {
     // 186,550 + 4.5%/12 interest (699.56) - 1,250 = 185,999.56.
     const m = buildCheckInSteps(synced, details, MONTH).find((x) => x.accountId === "m");
     expect(m?.calculated).toEqual({
-      value: 185999.56,
-      baseValue: 186550,
+      value: 185_999.56,
+      baseValue: 186_550,
       baseMonth: "2026-10",
       interestRate: 4.5,
       monthlyPayment: 1250,
@@ -176,17 +179,17 @@ describe("buildCheckInSteps", () => {
   it("does not guess: a loan with no payment, and a student loan, have no calculated figure", () => {
     expect(byId("l")?.calculated).toBeNull();
     expect(byId("s")?.calculated).toBeNull();
-    expect(byId("s")).toMatchObject({ isLiability: true, lastValue: 38500 });
+    expect(byId("s")).toMatchObject({ isLiability: true, lastValue: 38_500 });
   });
 
   it("calculates across a missed month from the latest recorded figure", () => {
     const [m] = buildCheckInSteps(
-      [{ ...accounts[0]!, balance: -187100 }],
-      [row("M", 9, -187100)],
+      [{ ...accounts[0]!, balance: -187_100 }],
+      [row("M", 9, -187_100)],
       MONTH,
     );
     expect(m?.calculated?.baseMonth).toBe("2026-09");
-    expect(m?.calculated?.value).toBe(186001.19);
+    expect(m?.calculated?.value).toBe(186_001.19);
   });
 });
 
@@ -318,12 +321,12 @@ describe("answers and payloads", () => {
   it("keeping a calculated figure records it as calculated; typing over it is manual and positive", () => {
     expect(answerValue(mortgage, { kind: "keepCalculated" })).toEqual({
       accountId: "m",
-      value: 185999.56,
+      value: 185_999.56,
       source: "calculated",
     });
-    expect(answerValue(mortgage, { kind: "update", value: -185900 })).toEqual({
+    expect(answerValue(mortgage, { kind: "update", value: -185_900 })).toEqual({
       accountId: "m",
-      value: 185900,
+      value: 185_900,
       source: "manual",
     });
   });
@@ -363,7 +366,7 @@ describe("statement prompt", () => {
   it("asks once a fixed rate has ended since the last typed figure", () => {
     const [m] = buildCheckInSteps(
       [{ ...syncedMortgage, fixedRateEndDate: "2026-06-30" }],
-      [row("M", 5, -188000), row("M", 10, -186550, "calculated")],
+      [row("M", 5, -188_000), row("M", 10, -186_550, "calculated")],
       MONTH,
     );
     expect(m?.statementPrompt).toEqual({ kind: "fixedRateEnded", endedMonth: "2026-06" });
@@ -373,7 +376,7 @@ describe("statement prompt", () => {
     expect(buildCheckInSteps([syncedMortgage], details, MONTH)[0]?.statementPrompt).toBeNull();
     const old = buildCheckInSteps(
       [syncedMortgage],
-      [{ ...row("M", 10, -190000), year: 2025 }, row("M", 10, -186550, "calculated")],
+      [{ ...row("M", 10, -190_000), year: 2025 }, row("M", 10, -186_550, "calculated")],
       MONTH,
     )[0];
     expect(old?.statementPrompt).toEqual({ kind: "yearSinceTyped" });
@@ -392,7 +395,7 @@ describe("statement prompt", () => {
 describe("done steps", () => {
   const steps = buildCheckInSteps(
     accounts,
-    [...details, row("C", 11, 3400), row("V", 11, 7500), row("M", 11, -185999.56, "calculated")],
+    [...details, row("C", 11, 3400), row("V", 11, 7500), row("M", 11, -185_999.56, "calculated")],
     MONTH,
   );
   const byId = (id: string) => steps.find((s) => s.accountId === id)!;
@@ -448,7 +451,7 @@ describe("summary", () => {
     const answers = {
       c: answer("c", 3500, "manual"),
       v: answer("v", 7600, "confirmed"),
-      m: answer("m", 185999.56, "calculated"),
+      m: answer("m", 185_999.56, "calculated"),
     };
     const summary = buildCheckInSummary(
       steps,
@@ -468,7 +471,7 @@ describe("summary", () => {
     // checked in count at their saved balance (pension +900, car loan 210 less owed): +2,020.44.
     // The student loan is outside the default basis.
     expect(summary.change).toBeCloseTo(2020.44, 2);
-    expect(summary.netWorth).toBeCloseTo(3500 + 7600 + 96000 - 185999.56 - 8400, 2);
+    expect(summary.netWorth).toBeCloseTo(3500 + 7600 + 96_000 - 185_999.56 - 8400, 2);
   });
 
   it("never lists a confirmed No change, though net worth still moves against last month", () => {
@@ -487,13 +490,13 @@ describe("summary", () => {
     // Nothing the user changed, so nothing is listed; the net worth line still compares with
     // October's records.
     expect(summary.changed).toEqual([]);
-    expect(summary.netWorth).toBe(3400 + 7600 + 96000 - 186000 - 8400);
+    expect(summary.netWorth).toBe(3400 + 7600 + 96_000 - 186_000 - 8400);
     // The saved balances against October: +40, +220, +550, +900, +210.
     expect(summary.change).toBe(1920);
   });
 
   it("compares a typed figure with the saved balance, not last month's record", () => {
-    const renter: CheckInAccountInput[] = [
+    const renter: Array<CheckInAccountInput> = [
       { id: "C", name: "Current account", type: "Current", balance: 1465 },
       { id: "K", name: "Credit card", type: "Credit Card", balance: -320 },
     ];
@@ -531,15 +534,15 @@ describe("summary", () => {
   });
 
   it("lists a kept calculated figure that moves £1 or more, and a typed figure with no saved balance", () => {
-    const history = [row("M", 10, -186550)];
-    const loose: CheckInAccountInput[] = [
-      { ...accounts[0]!, balance: -186550 },
+    const history = [row("M", 10, -186_550)];
+    const loose: Array<CheckInAccountInput> = [
+      { ...accounts[0]!, balance: -186_550 },
       { id: "N", name: "New savings", type: "Saving" },
     ];
     const s = buildCheckInSteps(loose, history, MONTH);
     const summary = buildCheckInSummary(
       s,
-      { m: answer("m", 185999.56, "calculated"), n: answer("n", 250, "manual") },
+      { m: answer("m", 185_999.56, "calculated"), n: answer("n", 250, "manual") },
       loose,
       history,
       MONTH,
@@ -566,11 +569,11 @@ describe("summary", () => {
   });
 
   it("treats a difference under £1 as unchanged", () => {
-    const history = [row("M", 10, -186000)];
+    const history = [row("M", 10, -186_000)];
     const [m] = buildCheckInSteps([accounts[0]!], history, MONTH);
     const summary = buildCheckInSummary(
       [m!],
-      { m: answer("m", 185999.56, "calculated") },
+      { m: answer("m", 185_999.56, "calculated") },
       [accounts[0]!],
       history,
       MONTH,
@@ -579,7 +582,7 @@ describe("summary", () => {
     expect(summary.changed).toEqual([]);
     const moved = buildCheckInSummary(
       [m!],
-      { m: answer("m", 185998.9, "calculated") },
+      { m: answer("m", 185_998.9, "calculated") },
       [accounts[0]!],
       history,
       MONTH,
@@ -589,7 +592,7 @@ describe("summary", () => {
   });
 
   it("falls back to the saved balance for an account with no earlier month, in both", () => {
-    const pair: CheckInAccountInput[] = [
+    const pair: Array<CheckInAccountInput> = [
       { id: "C", name: "Current account", type: "Current", balance: 3400 },
       { id: "V", name: "Savings", type: "Saving", balance: 5000 },
     ];
@@ -626,18 +629,18 @@ describe("summary", () => {
     // Change = -177,980 - (-178,500) = +520.
     // Debts change = 179,680 - 180,000 = -320.
     // Accounts added = 1 (Savings had no earlier history row).
-    const pair: CheckInAccountInput[] = [
+    const pair: Array<CheckInAccountInput> = [
       { id: "C", name: "Current account", type: "Current", balance: 1000 },
-      { id: "M", name: "Mortgage", type: "Mortgage", balance: -180000 },
+      { id: "M", name: "Mortgage", type: "Mortgage", balance: -180_000 },
       { id: "S", name: "Savings", type: "Saving", balance: 500 },
     ];
-    const history = [row("C", 10, 1000), row("M", 10, -180000)];
+    const history = [row("C", 10, 1000), row("M", 10, -180_000)];
     const s = buildCheckInSteps(pair, history, MONTH);
     const summary = buildCheckInSummary(
       s,
       {
         c: answer("c", 1200, "manual"),
-        m: answer("m", 179680, "manual"),
+        m: answer("m", 179_680, "manual"),
         s: answer("s", 500, "confirmed"),
       },
       pair,
@@ -659,8 +662,8 @@ describe("the list form (any month)", () => {
   const LOAN = "a0000000-0000-4000-8000-000000000005";
   const list = [
     { id: CURRENT, name: "Current account", type: "Current", balance: 1500 },
-    { id: ISA, name: "Stocks ISA", type: "ISA", balance: 20000 },
-    { id: MORTGAGE, name: "Mortgage", type: "Mortgage", balance: -180000 },
+    { id: ISA, name: "Stocks ISA", type: "ISA", balance: 20_000 },
+    { id: MORTGAGE, name: "Mortgage", type: "Mortgage", balance: -180_000 },
     { id: BANK, name: "Joint account", type: "Current", balance: 900, connectionId: "c1" },
   ];
   const r = (accountId: string, year: number, month: number, value: number) => ({
@@ -671,11 +674,11 @@ describe("the list form (any month)", () => {
   });
   const rowsDetails = [
     r(CURRENT, 2026, 10, 1200),
-    r(ISA, 2026, 9, 19000),
-    r(MORTGAGE, 2026, 10, -181000),
+    r(ISA, 2026, 9, 19_000),
+    r(MORTGAGE, 2026, 10, -181_000),
     r(BANK, 2026, 11, 950),
   ];
-  const rowsFor = (d: AccountDetailInput[], month: string, current = "2026-11") =>
+  const rowsFor = (d: Array<AccountDetailInput>, month: string, current = "2026-11") =>
     buildCheckInRows(list, d, month, current, DEFAULT_NET_WORTH_BASIS);
 
   it("prefills last month's value and marks each account's state", () => {
@@ -687,7 +690,7 @@ describe("the list form (any month)", () => {
     });
     expect(by[ISA]).toMatchObject({ status: "notUpdated", lastRecordedMonth: "2026-09" });
     expect(by[BANK]).toMatchObject({ status: "connected", isConnected: true, prefill: 950 });
-    expect(by[MORTGAGE]).toMatchObject({ isLiability: true, prefill: 181000 });
+    expect(by[MORTGAGE]).toMatchObject({ isLiability: true, prefill: 181_000 });
   });
 
   it("uses the month's own value when it is already recorded", () => {
@@ -701,7 +704,7 @@ describe("the list form (any month)", () => {
   it("falls back to the current balance only for the current month", () => {
     expect(rowsFor([], "2026-11").find((x) => x.accountId === ISA)).toMatchObject({
       status: "noHistory",
-      prefill: 20000,
+      prefill: 20_000,
     });
     // Back-filling a month before any record never copies today's balance into the past.
     expect(rowsFor(rowsDetails, "2024-03").find((x) => x.accountId === ISA)?.prefill).toBeNull();
@@ -718,7 +721,7 @@ describe("the list form (any month)", () => {
   it("marks rows outside net worth exactly when the basis leaves their kind out", () => {
     const withLoan = [
       ...list,
-      { id: LOAN, name: "Student loan", type: "Student Loan", balance: -25000 },
+      { id: LOAN, name: "Student loan", type: "Student Loan", balance: -25_000 },
     ];
     const outside = (basis: { countProperty: boolean; countStudentLoan: boolean }) =>
       buildCheckInRows(withLoan, [], "2026-11", "2026-11", basis)
@@ -735,7 +738,7 @@ describe("the list form (any month)", () => {
     it("sends every manual account, leaves connected ones to the sync, and completes the month", () => {
       const { payload, saved, skipped } = buildSnapshotPayload(
         rows,
-        { [CURRENT]: 1500, [ISA]: 20100, [MORTGAGE]: 179500, [BANK]: 1 },
+        { [CURRENT]: 1500, [ISA]: 20_100, [MORTGAGE]: 179_500, [BANK]: 1 },
         { isCurrentMonth: true },
       );
       expect(saved).toBe(3);
@@ -743,7 +746,7 @@ describe("the list form (any month)", () => {
       expect(payload.complete).toBe(true);
       expect(payload.values.map((v) => v.accountId)).not.toContain(BANK);
       // The amount owed goes up positive; the backend signs it by account type (E30 D18).
-      expect(payload.values.find((v) => v.accountId === MORTGAGE)?.value).toBe(179500);
+      expect(payload.values.find((v) => v.accountId === MORTGAGE)?.value).toBe(179_500);
     });
 
     it("allows a partial save: empty fields are skipped and the month is not complete", () => {
@@ -771,13 +774,13 @@ describe("the list form (any month)", () => {
 });
 
 describe("joint accounts count at the user's share (E34)", () => {
-  const joint: CheckInAccountInput[] = [
+  const joint: Array<CheckInAccountInput> = [
     { id: "C", name: "Current account", type: "Current", balance: 3400 },
     {
       id: "J",
       name: "Joint saver",
       type: "Saving",
-      balance: 10000,
+      balance: 10_000,
       ownership: "joint",
       sharePercent: 50,
     },
@@ -785,12 +788,12 @@ describe("joint accounts count at the user's share (E34)", () => {
       id: "M",
       name: "Joint mortgage",
       type: "Mortgage",
-      balance: -200000,
+      balance: -200_000,
       ownership: "joint",
       sharePercent: 50,
     },
   ];
-  const history = [row("C", 10, 3000), row("J", 10, 9000), row("M", 10, -201000)];
+  const history = [row("C", 10, 3000), row("J", 10, 9000), row("M", 10, -201_000)];
 
   it("the saved series ends on the dashboard net worth", () => {
     const series = selectSavedNetWorthSeries(joint, history, MONTH, DEFAULT_NET_WORTH_BASIS);
@@ -799,22 +802,22 @@ describe("joint accounts count at the user's share (E34)", () => {
       [],
     ).getTotalNetWorth(DEFAULT_NET_WORTH_BASIS);
     expect(series.at(-1)?.netWorth).toBe(dashboard);
-    expect(series.at(-1)?.netWorth).toBe(3400 + 5000 - 100000);
-    expect(series[0]?.netWorth).toBe(3000 + 4500 - 100500);
+    expect(series.at(-1)?.netWorth).toBe(3400 + 5000 - 100_000);
+    expect(series[0]?.netWorth).toBe(3000 + 4500 - 100_500);
   });
 
   it("the check-in summary counts the share of a typed joint balance", () => {
     const steps = buildCheckInSteps(joint, history, MONTH);
     const summary = buildCheckInSummary(
       steps,
-      { j: { accountId: "j", value: 12000, source: "manual" } },
+      { j: { accountId: "j", value: 12_000, source: "manual" } },
       joint,
       history,
       MONTH,
       DEFAULT_NET_WORTH_BASIS,
     );
-    expect(summary.netWorth).toBe(3400 + 6000 - 100000);
-    expect(summary.change).toBe(3400 + 6000 - 100000 - (3000 + 4500 - 100500));
+    expect(summary.netWorth).toBe(3400 + 6000 - 100_000);
+    expect(summary.change).toBe(3400 + 6000 - 100_000 - (3000 + 4500 - 100_500));
   });
 });
 
@@ -823,7 +826,7 @@ describe("selectCheckInPartDone (CH-3: Continue check-in)", () => {
   const A = { id: "A", name: "Current account", type: "Current", balance: 1000 };
   const B = { id: "B", name: "Easy access savings", type: "Saving", balance: 5000 };
   const K = { id: "K", name: "Bank feed", type: "Current", balance: 200, connectionId: "conn-1" };
-  const accts: CheckInAccountInput[] = [A, B, K];
+  const accts: Array<CheckInAccountInput> = [A, B, K];
   const oct = [row("A", 10, 990), row("B", 10, 4900)];
   const partDone = (over: Partial<Parameters<typeof selectCheckInPartDone>[0]>): boolean =>
     selectCheckInPartDone({

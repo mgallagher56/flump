@@ -7,9 +7,9 @@ describe("ProgressBar Primitive", () => {
     render(
       <ProgressBar
         label="ISA Allowance Used"
-        max={20000}
+        max={20_000}
         showPercent
-        value={15000}
+        value={15_000}
         variant="positive"
       />,
     );
@@ -23,7 +23,7 @@ describe("ProgressBar Primitive", () => {
   });
 
   it("formats the default value text en-GB and speaks it as 'X of Y'", () => {
-    render(<ProgressBar label="Emergency fund" max={12000} value={4500} />);
+    render(<ProgressBar label="Emergency fund" max={12_000} value={4500} />);
     expect(screen.getByText("4,500 / 12,000")).toBeDefined();
     expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBe("4,500 of 12,000");
   });
@@ -32,7 +32,7 @@ describe("ProgressBar Primitive", () => {
     render(
       <ProgressBar
         label="ISA"
-        max={20000}
+        max={20_000}
         value={5000}
         valueDisplay="£5,000 of £20,000"
         valueText="£5,000 of £20,000 used"

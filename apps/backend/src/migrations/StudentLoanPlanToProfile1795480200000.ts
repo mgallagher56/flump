@@ -78,7 +78,9 @@ export class StudentLoanPlanToProfile1795480200000 implements MigrationInterface
     const [{ ran }] = await queryRunner.query("SELECT to_regclass($1) IS NOT NULL AS ran", [
       `public.${STUDENT_LOAN_PLAN_BACKFILL_TABLE}`,
     ]);
-    if (ran !== true) return;
+    if (ran !== true) {
+      return;
+    }
     await queryRunner.query(
       `UPDATE "user_profiles" p SET "student_loan_plans" = b."old_student_loan_plans"
        FROM "${STUDENT_LOAN_PLAN_BACKFILL_TABLE}" b

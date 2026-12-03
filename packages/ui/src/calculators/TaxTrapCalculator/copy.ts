@@ -67,11 +67,14 @@ export const childcareStatus = (ani: string, over: boolean): string =>
     : `With this contribution, adjusted net income is an estimated ${ani}: £100,000 or less.`;
 
 /** Every string above, flattened, for the copy guard test. */
-export function allTaxTrapCopyStrings(): string[] {
-  const out: string[] = [];
+export function allTaxTrapCopyStrings(): Array<string> {
+  const out: Array<string> = [];
   const walk = (v: unknown) => {
-    if (typeof v === "string") out.push(v);
-    else if (v && typeof v === "object") Object.values(v).forEach(walk);
+    if (typeof v === "string") {
+      out.push(v);
+    } else if (v && typeof v === "object") {
+      Object.values(v).forEach(walk);
+    }
   };
   walk(TAX_TRAP_COPY);
   out.push(

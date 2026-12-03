@@ -81,11 +81,13 @@ function named(key: string, p: { year: number; month: number }): ComparedMonth {
  * @throws RangeError when `currentMonth` is not "YYYY-MM".
  */
 export function selectRecordedMonthComparison(
-  series: readonly RecordedMonthPoint[],
+  series: ReadonlyArray<RecordedMonthPoint>,
   currentMonth: string,
 ): RecordedMonthComparisonResult {
   const current = parse(currentMonth);
-  if (!current) throw new RangeError(`currentMonth must be "YYYY-MM", got "${currentMonth}"`);
+  if (!current) {
+    throw new RangeError(`currentMonth must be "YYYY-MM", got "${currentMonth}"`);
+  }
   const currentIdx = index(current);
 
   const recorded = series

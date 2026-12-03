@@ -37,7 +37,7 @@ const marketing = (name: string, path: string): VisualRoute => ({
  * web app, plus the main marketing pages. Each one is shot at 375 and 1280 in light and dark.
  * Add a row here when a new top-level screen lands.
  */
-export const VISUAL_ROUTES: readonly VisualRoute[] = [
+export const VISUAL_ROUTES: ReadonlyArray<VisualRoute> = [
   web("dashboard", "/"),
   web("accounts", "/app/accounts"),
   web("accounts-history", "/app/accounts/history"),
@@ -93,6 +93,6 @@ const RENTER_ROUTE_NAMES = [
   "take-home",
 ].map((name) => `web-${name}`);
 
-export const RENTER_ROUTES: readonly VisualRoute[] = VISUAL_ROUTES.filter((route) =>
+export const RENTER_ROUTES: ReadonlyArray<VisualRoute> = VISUAL_ROUTES.filter((route) =>
   RENTER_ROUTE_NAMES.includes(route.name),
 );

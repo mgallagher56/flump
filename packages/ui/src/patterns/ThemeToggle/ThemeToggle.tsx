@@ -10,7 +10,7 @@ type ThemeOption = { value: ThemePreference; label: string; icon: LucideIcon };
 
 const SYSTEM_OPTION: ThemeOption = { value: "system", label: "System theme", icon: Monitor };
 
-const OPTIONS: ThemeOption[] = [
+const OPTIONS: Array<ThemeOption> = [
   SYSTEM_OPTION,
   { value: "light", label: "Light theme", icon: Sun },
   { value: "dark", label: "Dark theme", icon: Moon },

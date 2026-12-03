@@ -1,11 +1,7 @@
-import { errorName, type McpLogger, stderrLogger } from "../logger.js";
-import {
-  isMissingTableError,
-  type LimitDecision,
-  type LimitStore,
-  type LimitWindow,
-  MemoryLimitStore,
-} from "./limit-store.js";
+import { errorName, stderrLogger } from "../logger.js";
+import type { McpLogger } from "../logger.js";
+import { isMissingTableError, MemoryLimitStore } from "./limit-store.js";
+import type { LimitDecision, LimitStore, LimitWindow } from "./limit-store.js";
 
 export interface RateLimitResult {
   allowed: boolean;

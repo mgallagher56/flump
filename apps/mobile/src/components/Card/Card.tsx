@@ -1,16 +1,16 @@
-import { type ReactNode, useMemo } from "react";
-import { type StyleProp, View, type ViewProps, type ViewStyle } from "react-native";
+import { useMemo } from "react";
+import type { ReactNode } from "react";
+import { View } from "react-native";
+import type { StyleProp, ViewProps, ViewStyle } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 import { GrainLayer } from "../GrainLayer";
-import {
-  type CardElevation,
-  type CardGrain,
-  type CardPadding,
-  type CardSurface,
-  type CardVariant,
-  createStyles,
-  defaultGrain,
-  PADDING_STYLE,
+import { createStyles, defaultGrain, PADDING_STYLE } from "./Card.styles";
+import type {
+  CardElevation,
+  CardGrain,
+  CardPadding,
+  CardSurface,
+  CardVariant,
 } from "./Card.styles";
 
 export interface CardProps extends Omit<ViewProps, "style"> {

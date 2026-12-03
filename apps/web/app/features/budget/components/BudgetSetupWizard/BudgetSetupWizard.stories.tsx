@@ -28,10 +28,14 @@ export const IncomeStep: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const next = canvas.getAllByRole("button", { name: /Next/ })[0];
-    if (!next) throw new Error("Next missing");
+    if (!next) {
+      throw new Error("Next missing");
+    }
     await userEvent.click(next);
     const blank = (await canvas.findAllByRole("button", { name: "Start blank" }))[0];
-    if (!blank) throw new Error("Start blank missing");
+    if (!blank) {
+      throw new Error("Start blank missing");
+    }
     await userEvent.click(blank);
     await expect((await canvas.findAllByText("Salary"))[0]).toBeDefined();
   },
@@ -65,7 +69,9 @@ export const AddMode: Story = {
     await expect(canvas.getAllByText("Step 1 of 7")[0]).toBeDefined();
     await expect(canvas.queryByRole("button", { name: "Start blank" })).toBeNull();
     const add = canvas.getAllByRole("button", { name: /Add (these|this) item/ })[0];
-    if (!add) throw new Error("Add button missing");
+    if (!add) {
+      throw new Error("Add button missing");
+    }
     await userEvent.click(add);
     await expect(args.onAddEntry).toHaveBeenCalled();
     await expect(args.onUpdateEntry).not.toHaveBeenCalled();

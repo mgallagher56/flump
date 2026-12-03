@@ -10,7 +10,7 @@ const SKIP_DIRS = new Set(["node_modules", "styled-system", "dist", "build", ".s
 const SKIP_FILE = /\.(?:test|spec|stories)\.tsx?$|\.d\.ts$/;
 
 /** Source and style files under the UI scan dirs (tests and stories are not shipped). */
-export function orbScanFiles(root = repoRoot): string[] {
+export function orbScanFiles(root = repoRoot): Array<string> {
   return trackedFiles(root, UI_SCAN_DIRS).filter(
     (rel) =>
       /\.(?:tsx?|css)$/.test(rel) &&
@@ -19,15 +19,21 @@ export function orbScanFiles(root = repoRoot): string[] {
   );
 }
 
-export function runOrbColourCheck(root = repoRoot): string[] {
-  const errors: string[] = [];
+export function runOrbColourCheck(root = repoRoot): Array<string> {
+  const errors: Array<string> = [];
   for (const { path } of ORB_COLOUR_ALLOW_LIST) {
-    if (!existsSync(join(root, path))) errors.push(`STALE allow-list entry, no such path: ${path}`);
+    if (!existsSync(join(root, path))) {
+      errors.push(`STALE allow-list entry, no such path: ${path}`);
+    }
   }
   for (const file of orbScanFiles(root)) {
-    if (isOrbColourAllowed(file)) continue;
+    if (isOrbColourAllowed(file)) {
+      continue;
+    }
     const uses = findOrbColourUses(readSource(root, file));
-    if (uses.length) errors.push(`${file}: ${[...new Set(uses)].join(", ")}`);
+    if (uses.length) {
+      errors.push(`${file}: ${[...new Set(uses)].join(", ")}`);
+    }
   }
   return errors;
 }
@@ -41,6 +47,8 @@ if (import.meta.main) {
         : `FAIL ${e}: violet and rose are for the orb, its beads and the bubble fields only (STYLE-GUIDE 2.7 MC1). Use mint, a neutral or an orb.skyTeal token, or, with sign-off, add the file to scripts/lib/orbColours.ts with a reason`,
     );
   }
-  if (errors.length) process.exit(1);
+  if (errors.length) {
+    process.exit(1);
+  }
   console.log("check-orb-colours: OK");
 }

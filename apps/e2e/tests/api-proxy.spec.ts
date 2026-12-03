@@ -18,16 +18,20 @@ test.describe("/api proxy", () => {
 
       const result = await page.evaluate(async () => {
         const response = await fetch("/api/accounts", { headers: { "x-flump-request": "1" } });
-        const accounts = (await response.json()) as { name: string }[];
+        const accounts = (await response.json()) as Array<{ name: string }>;
         const globals = (window as unknown as { ENV?: Record<string, unknown> }).ENV ?? {};
         // Anything shaped like a bearer token or a JWT, in `window.ENV` or in rendered DOM text
         // and attribute values. Inline scripts are excluded: the loader-data test covers those.
         const tokenLike = /Bearer\s+\S+|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]*/;
         const bodyCopy = document.body.cloneNode(true) as HTMLElement;
-        for (const script of bodyCopy.querySelectorAll("script")) script.remove();
-        const domValues: string[] = [bodyCopy.textContent ?? ""];
+        for (const script of bodyCopy.querySelectorAll("script")) {
+          script.remove();
+        }
+        const domValues: Array<string> = [bodyCopy.textContent ?? ""];
         for (const element of document.querySelectorAll("body *:not(script)")) {
-          for (const attribute of Array.from(element.attributes)) domValues.push(attribute.value);
+          for (const attribute of Array.from(element.attributes)) {
+            domValues.push(attribute.value);
+          }
         }
         return {
           status: response.status,

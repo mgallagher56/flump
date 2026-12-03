@@ -41,8 +41,12 @@ export interface MovingFigureOptions {
  * calm easing. Exactly `to` once `elapsed` reaches `duration`, so a figure never rests short.
  */
 export function figureAt(from: number, to: number, elapsed: number, duration: number): number {
-  if (duration <= 0 || elapsed >= duration) return to;
-  if (elapsed <= 0) return from;
+  if (duration <= 0 || elapsed >= duration) {
+    return to;
+  }
+  if (elapsed <= 0) {
+    return from;
+  }
   return from + (to - from) * calmEase(elapsed / duration);
 }
 
@@ -58,7 +62,9 @@ function useTween(initial: number) {
   const current = useRef(initial);
 
   const stop = useCallback(() => {
-    if (raf.current) cancelAnimationFrame(raf.current);
+    if (raf.current) {
+      cancelAnimationFrame(raf.current);
+    }
     raf.current = 0;
   }, []);
 
@@ -87,7 +93,9 @@ function useTween(initial: number) {
         const done = elapsed >= duration;
         setTween({ display: value, moving: !done });
         raf.current = done ? 0 : requestAnimationFrame(step);
-        if (done) onDone?.();
+        if (done) {
+          onDone?.();
+        }
       };
       current.current = from;
       setTween({ display: from, moving: true });
@@ -137,7 +145,9 @@ export function useCountUp(value: number, options: CountUpOptions): MovingFigure
 
   // Arm after mount: a figure that has not been seen waits at its start value.
   useEffect(() => {
-    if (phase.current !== "server") return;
+    if (phase.current !== "server") {
+      return;
+    }
     if (reduced) {
       phase.current = "counted";
       return;
@@ -185,14 +195,21 @@ export function useGlide(value: number, options: MovingFigureOptions = {}): Movi
   const last = useRef(value);
 
   useEffect(() => {
-    if (Object.is(last.current, value)) return;
+    if (Object.is(last.current, value)) {
+      return;
+    }
     last.current = value;
-    if (reduced) jump(value);
-    else start(current.current, value, durationMs);
+    if (reduced) {
+      jump(value);
+    } else {
+      start(current.current, value, durationMs);
+    }
   }, [value, reduced, durationMs, start, jump, current]);
 
   useEffect(() => {
-    if (reduced) jump(last.current);
+    if (reduced) {
+      jump(last.current);
+    }
   }, [reduced, jump]);
 
   return toFigure(tween, value, format);

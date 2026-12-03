@@ -8,13 +8,13 @@ const meta: Meta<typeof Payslip> = {
   parameters: { layout: "padded" },
   args: {
     salary: 52_000,
-    gross: 4_333.33,
+    gross: 4333.33,
     rows: [
       { id: "tax", label: "Income Tax", amount: 613.83 },
       { id: "ni", label: "National Insurance", amount: 254.22 },
       { id: "pension", label: "Pension (5%)", amount: 216.67 },
     ],
-    net: 3_248.62,
+    net: 3248.62,
   },
 };
 

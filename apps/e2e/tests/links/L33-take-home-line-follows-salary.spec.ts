@@ -17,7 +17,7 @@ test("L33 a linked take-home line follows the saved salary", async ({ page }) =>
 
   try {
     await api(page, `/budget-entries/${row.id}`, "PATCH", { linkKind: "take_home", amount: 0 });
-    await api(page, "/user-profile", "PATCH", { annualSalary: 64000 });
+    await api(page, "/user-profile", "PATCH", { annualSalary: 64_000 });
 
     // The take-home page's hero is the estimate from the saved salary.
     await page.goto("/app/take-home");
@@ -31,7 +31,7 @@ test("L33 a linked take-home line follows the saved salary", async ({ page }) =>
     // And it is no longer the typed £3,450.
     expect(moneyIn).not.toBe(3450);
   } finally {
-    await api(page, "/user-profile", "PATCH", { annualSalary: 58000 });
+    await api(page, "/user-profile", "PATCH", { annualSalary: 58_000 });
     await api(page, `/budget-entries/${row.id}`, "PATCH", { linkKind: null, amount: row.amount });
   }
 });

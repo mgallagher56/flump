@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import {
-  type JointSummaryAccount,
-  type JointSummarySource,
-  selectJointSummaryItems,
-} from "./household-joint-summary.js";
+import { selectJointSummaryItems } from "./household-joint-summary.js";
+import type { JointSummaryAccount, JointSummarySource } from "./household-joint-summary.js";
 
 const joint = (name: string, type: string, balance: number): JointSummaryAccount => ({
   name,
@@ -48,10 +45,10 @@ describe("selectJointSummaryItems (E34 C3)", () => {
         {
           addedBy: "other",
           sharesJointSummary: true,
-          accounts: [joint("Home loan", "Mortgage", -180000)],
+          accounts: [joint("Home loan", "Mortgage", -180_000)],
         },
       ]),
-    ).toEqual([{ name: "Home loan", type: "Mortgage", wholeBalance: -180000, addedBy: "other" }]);
+    ).toEqual([{ name: "Home loan", type: "Mortgage", wholeBalance: -180_000, addedBy: "other" }]);
   });
 
   it("never shows an ISA or a pension, even when stored as joint", () => {
@@ -62,7 +59,7 @@ describe("selectJointSummaryItems (E34 C3)", () => {
           sharesJointSummary: true,
           accounts: [
             { ...joint("Rainy day", "Saving", 500), accountSubtype: "cash_isa" },
-            joint("Work pension", "Pension", 20000),
+            joint("Work pension", "Pension", 20_000),
             joint("Joint saver", "Saving", 750),
           ],
         },

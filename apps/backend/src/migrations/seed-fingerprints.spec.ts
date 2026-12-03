@@ -10,7 +10,9 @@ import {
 describe("RemoveSeededExampleData fingerprints", () => {
   it("lists 62 unique md5 hashes", () => {
     expect(SEEDED_TAX_FINGERPRINTS).toHaveLength(62);
-    for (const fp of SEEDED_TAX_FINGERPRINTS) expect(fp).toMatch(/^[0-9a-f]{32}$/);
+    for (const fp of SEEDED_TAX_FINGERPRINTS) {
+      expect(fp).toMatch(/^[0-9a-f]{32}$/);
+    }
     expect(new Set(SEEDED_TAX_FINGERPRINTS).size).toBe(62);
   });
 
@@ -27,7 +29,9 @@ describe("RemoveSeededExampleData fingerprints", () => {
     ].map((parts) => parts.join(""));
     for (const file of ["RemoveSeededExampleData1794355400000.ts", "seed-fingerprints.spec.ts"]) {
       const text = readFileSync(join(__dirname, file), "utf8");
-      for (const word of banned) expect(text, file).not.toContain(word);
+      for (const word of banned) {
+        expect(text, file).not.toContain(word);
+      }
     }
   });
 });

@@ -25,7 +25,9 @@ describe("importCopy", () => {
 
   it("names where a replaced value came from", () => {
     const manual = PREVIEW_ROWS[1];
-    if (!manual) throw new Error("fixture");
+    if (!manual) {
+      throw new Error("fixture");
+    }
     expect(replaceLabel(manual, "£4,300.00")).toBe("Replace the value you entered (£4,300.00)");
     expect(replaceLabel({ ...manual, priorSource: "connected" }, "£1.00")).toBe(
       "Replace the value from your bank (£1.00)",

@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo, StyleSheet, type ViewStyle } from "react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
+import type { ViewStyle } from "react-native";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { GrainLayer } from "./GrainLayer";
 import { grainLayerStates } from "./GrainLayer.states";
@@ -13,7 +14,7 @@ jest.mock("../../../assets/grain/grain-figure-dark.webp", () => "figure-dark");
 const HIDDEN = { includeHiddenElements: true } as const;
 
 type Listener = (on: boolean) => void;
-let listeners: Record<string, Listener[]>;
+let listeners: Record<string, Array<Listener>>;
 let reduceTransparency: boolean;
 let highContrast: boolean;
 let darkerColours: boolean;
@@ -42,18 +43,26 @@ afterEach(() => jest.restoreAllMocks());
 interface HostNode {
   type: string;
   props: Record<string, unknown>;
-  children: (HostNode | string)[] | null;
+  children: Array<HostNode | string> | null;
 }
 /** Every host image in the rendered tree, hidden ones included, in order. */
-function tiles(): HostNode[] {
-  const found: HostNode[] = [];
+function tiles(): Array<HostNode> {
+  const found: Array<HostNode> = [];
   const walk = (node: HostNode | string) => {
-    if (typeof node === "string") return;
-    if (node.type === "Image") found.push(node);
-    for (const child of node.children ?? []) walk(child);
+    if (typeof node === "string") {
+      return;
+    }
+    if (node.type === "Image") {
+      found.push(node);
+    }
+    for (const child of node.children ?? []) {
+      walk(child);
+    }
   };
-  const root = screen.toJSON() as HostNode | HostNode[] | null;
-  for (const node of Array.isArray(root) ? root : root ? [root] : []) walk(node);
+  const root = screen.toJSON() as HostNode | Array<HostNode> | null;
+  for (const node of Array.isArray(root) ? root : root ? [root] : []) {
+    walk(node);
+  }
   return found;
 }
 const tileStyle = (i: number) =>
@@ -128,7 +137,9 @@ describe("GrainLayer", () => {
     await renderMeasured(100, 100);
     expect(tiles()).toHaveLength(0);
     await act(async () => {
-      for (const listener of listeners.reduceTransparencyChanged ?? []) listener(false);
+      for (const listener of listeners.reduceTransparencyChanged ?? []) {
+        listener(false);
+      }
     });
     expect(tiles()).toHaveLength(1);
   });
@@ -137,7 +148,9 @@ describe("GrainLayer", () => {
     await renderMeasured(100, 100);
     expect(tiles()).toHaveLength(1);
     await act(async () => {
-      for (const listener of listeners.highTextContrastChanged ?? []) listener(true);
+      for (const listener of listeners.highTextContrastChanged ?? []) {
+        listener(true);
+      }
     });
     expect(tiles()).toHaveLength(0);
   });
@@ -147,7 +160,9 @@ describe("GrainLayer", () => {
     await renderMeasured(100, 100);
     expect(tiles()).toHaveLength(0);
     await act(async () => {
-      for (const listener of listeners.darkerSystemColorsChanged ?? []) listener(false);
+      for (const listener of listeners.darkerSystemColorsChanged ?? []) {
+        listener(false);
+      }
     });
     expect(tiles()).toHaveLength(1);
   });

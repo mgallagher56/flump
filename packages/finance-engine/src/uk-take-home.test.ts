@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import { getTaxFeatureVerification } from "./tax-year-verification.js";
-import { selectUkWhatIfVectors, type UkWhatIfVector } from "./test-vectors/uk-whatif.vectors.js";
-import { SUPPORTED_UK_TAX_YEARS, type UkStudentLoanPlan, type UkTaxRegion } from "./types.js";
-import {
-  computeUkTakeHome,
-  salarySacrificeCapExtraNi,
-  type UkIncomeScenario,
-  type UkPensionMethod,
-} from "./uk-take-home.js";
+import { selectUkWhatIfVectors } from "./test-vectors/uk-whatif.vectors.js";
+import type { UkWhatIfVector } from "./test-vectors/uk-whatif.vectors.js";
+import { SUPPORTED_UK_TAX_YEARS } from "./types.js";
+import type { UkStudentLoanPlan, UkTaxRegion } from "./types.js";
+import { computeUkTakeHome, salarySacrificeCapExtraNi } from "./uk-take-home.js";
+import type { UkIncomeScenario, UkPensionMethod } from "./uk-take-home.js";
 import { calculateUkTax, toStudentLoanPlanKey } from "./uk-tax.js";
 
 describe("computeUkTakeHome in a provisional year (ruling B)", () => {
@@ -20,15 +18,14 @@ describe("computeUkTakeHome in a provisional year (ruling B)", () => {
   });
 });
 
-import {
-  getUkTaxYearRules,
-  type UkStudentLoanPlanKey,
-  UnsupportedUkTaxYearError,
-} from "./uk-tax-year.js";
+import { getUkTaxYearRules, UnsupportedUkTaxYearError } from "./uk-tax-year.js";
+import type { UkStudentLoanPlanKey } from "./uk-tax-year.js";
 import { whatIfGrossChange } from "./uk-what-if.js";
 
-const plansOf = (joined: unknown): UkStudentLoanPlanKey[] =>
-  typeof joined === "string" && joined !== "" ? (joined.split("+") as UkStudentLoanPlanKey[]) : [];
+const plansOf = (joined: unknown): Array<UkStudentLoanPlanKey> =>
+  typeof joined === "string" && joined !== ""
+    ? (joined.split("+") as Array<UkStudentLoanPlanKey>)
+    : [];
 
 function scenarioFromTakeHomeVector(v: UkWhatIfVector): UkIncomeScenario {
   const i = v.input as Record<string, unknown>;
@@ -148,8 +145,8 @@ describe("computeUkTakeHome: calculateUkTax adapter mapping", () => {
     ).toThrow(UnsupportedUkTaxYearError);
   });
 
-  const regions: UkTaxRegion[] = ["ENGLAND_NI_WALES", "SCOTLAND"];
-  const loanPlans: UkStudentLoanPlan[] = [
+  const regions: Array<UkTaxRegion> = ["ENGLAND_NI_WALES", "SCOTLAND"];
+  const loanPlans: Array<UkStudentLoanPlan> = [
     "NONE",
     "PLAN_1",
     "PLAN_2",
@@ -163,14 +160,18 @@ describe("computeUkTakeHome: calculateUkTax adapter mapping", () => {
     for (const taxYear of SUPPORTED_UK_TAX_YEARS) {
       const rules = getUkTaxYearRules(taxYear);
       for (const region of regions) {
-        if (isRefusedYearRegion(taxYear, region)) continue;
+        if (isRefusedYearRegion(taxYear, region)) {
+          continue;
+        }
         for (const plan of loanPlans) {
           const key = toStudentLoanPlanKey(plan);
-          if (key && !rules.studentLoans.plans[key]) continue;
+          if (key && !rules.studentLoans.plans[key]) {
+            continue;
+          }
           for (const isSalarySacrifice of [false, true]) {
             for (let gross = 0; gross <= 200_000; gross += 12_500) {
               const pct = (gross / 12_500) % 3 === 0 ? 0 : 5;
-              const bonus = (gross / 12_500) % 4 === 0 ? 3_000 : 0;
+              const bonus = (gross / 12_500) % 4 === 0 ? 3000 : 0;
               const old = calculateUkTax({
                 grossSalary: gross,
                 bonusOrSideIncome: bonus,
@@ -200,17 +201,17 @@ describe("computeUkTakeHome: calculateUkTax adapter mapping", () => {
         }
       }
     }
-    expect(compared).toBeGreaterThan(1_000);
+    expect(compared).toBeGreaterThan(1000);
   });
 });
 
 describe("computeUkTakeHome: behaviour", () => {
-  const base: UkIncomeScenario = { taxYear: "2026/27", region: "ENGLAND_NI_WALES", salary: 39000 };
+  const base: UkIncomeScenario = { taxYear: "2026/27", region: "ENGLAND_NI_WALES", salary: 39_000 };
 
   it("take-home is gross less every deduction", () => {
     const b = computeUkTakeHome({
       ...base,
-      salary: 70000,
+      salary: 70_000,
       pension: { method: "net-pay", pct: 5 },
       studentLoans: ["plan2"],
       childBenefit: { children: 2 },
@@ -224,12 +225,12 @@ describe("computeUkTakeHome: behaviour", () => {
   it("labels an assumed region; 2026/27 is verified and provisional 2027/28 is not", () => {
     // 24 Nov 2026: every 2026/27 vector is signed by the Fable decider. 2027/28 is provisional
     // (announced, not yet law), so it stays unverified however many vectors are signed.
-    const b = computeUkTakeHome({ salary: 39000, taxYear: "2026/27" });
+    const b = computeUkTakeHome({ salary: 39_000, taxYear: "2026/27" });
     expect(b.region).toBe("ENGLAND_NI_WALES");
     expect(b.assumptions.map((a) => a.code)).toContain("regionAssumed");
     expect(b.verification).toEqual({ core: "verified", whatIf: "verified" });
     expect(b.isUnverifiedEstimate).toBe(false);
-    const provisional = computeUkTakeHome({ salary: 39000, taxYear: "2027/28" });
+    const provisional = computeUkTakeHome({ salary: 39_000, taxYear: "2027/28" });
     expect(provisional.verification).toEqual({ core: "unverified", whatIf: "unverified" });
     expect(provisional.isUnverifiedEstimate).toBe(true);
   });
@@ -259,7 +260,7 @@ describe("computeUkTakeHome: behaviour", () => {
   });
 
   it("uses the fallback rates year when the clock is past the latest supported year", () => {
-    const b = computeUkTakeHome({ salary: 39000 }, { now: new Date("2028-06-01T12:00:00Z") });
+    const b = computeUkTakeHome({ salary: 39_000 }, { now: new Date("2028-06-01T12:00:00Z") });
     expect(b.taxYear).toBe("2028/29");
     expect(b.ratesYear).toBe("2027/28");
     expect(b.isFallback).toBe(true);
@@ -273,19 +274,19 @@ describe("computeUkTakeHome: behaviour", () => {
 
   it("charges several undergraduate plans once over the lowest threshold, labelled UNVERIFIED", () => {
     const rules = getUkTaxYearRules("2026/27");
-    const b = computeUkTakeHome({ ...base, salary: 45000, studentLoans: ["plan1", "plan2"] });
+    const b = computeUkTakeHome({ ...base, salary: 45_000, studentLoans: ["plan1", "plan2"] });
     const lowest = Math.min(
       rules.studentLoans.plans.plan1.threshold,
       rules.studentLoans.plans.plan2.threshold,
     );
-    expect(b.studentLoan).toBeCloseTo((45000 - lowest) * 0.09, 2);
+    expect(b.studentLoan).toBeCloseTo((45_000 - lowest) * 0.09, 2);
     expect(b.assumptions).toContainEqual({ code: "multipleUndergraduatePlans", unverified: true });
   });
 
   it("applies the 2029 cap only when asked, labelled as an illustration", () => {
     const s: UkIncomeScenario = {
       ...base,
-      salary: 40000,
+      salary: 40_000,
       pension: { method: "salary-sacrifice", amount: 5000 },
     };
     const plain = computeUkTakeHome(s);
@@ -293,9 +294,9 @@ describe("computeUkTakeHome: behaviour", () => {
       ...s,
       scheduledRules: ["ni.salarySacrificePensionCap2029"],
     });
-    expect(plain.niPay).toBe(35000);
+    expect(plain.niPay).toBe(35_000);
     expect(plain.assumptions.map((a) => a.code)).not.toContain("scheduledRuleIllustration");
-    expect(capped.niPay).toBe(38000);
+    expect(capped.niPay).toBe(38_000);
     expect(capped.nationalInsurance - plain.nationalInsurance).toBeCloseTo(240, 2);
     expect(capped.incomeTax).toBe(plain.incomeTax);
     expect(capped.assumptions).toContainEqual({
@@ -307,7 +308,7 @@ describe("computeUkTakeHome: behaviour", () => {
   it("does not charge HICBC when the claimant is not the higher earner", () => {
     const b = computeUkTakeHome({
       ...base,
-      salary: 75000,
+      salary: 75_000,
       childBenefit: { children: 2, claimantIsHigherEarner: false },
     });
     expect(b.hicbc).toBe(0);
@@ -317,11 +318,11 @@ describe("computeUkTakeHome: behaviour", () => {
   it("caps a relief-at-source payment at gross pay, so take-home never goes negative", () => {
     const b = computeUkTakeHome({
       ...base,
-      salary: 20000,
-      pension: { method: "relief-at-source", amount: 30000 },
+      salary: 20_000,
+      pension: { method: "relief-at-source", amount: 30_000 },
     });
-    expect(b.pensionGross).toBe(20000);
-    expect(b.pensionEmployee).toBe(16000);
+    expect(b.pensionGross).toBe(20_000);
+    expect(b.pensionEmployee).toBe(16_000);
     expect(b.takeHome).toBeGreaterThanOrEqual(0);
     expect(b.assumptions.map((a) => a.code)).toContain("pensionCappedAtEarnings");
   });

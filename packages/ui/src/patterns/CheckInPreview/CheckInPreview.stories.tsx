@@ -24,7 +24,9 @@ const playFor =
   async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const [first, second] = checkInAccountsFor(household);
-    if (!first || !second) return;
+    if (!first || !second) {
+      return;
+    }
     await expect(canvas.getByRole("heading", { name: first.name })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "No change" }));
     await expect(canvas.getByRole("heading", { name: second.name })).toBeVisible();

@@ -9,15 +9,14 @@ import {
 } from "../../packages/tokens/src/motion";
 import {
   breakpoints,
-  type ColorKey,
   dark,
   light,
   radii,
-  type ShadowKey,
   sizes,
   spacing,
   zIndex,
 } from "../../packages/tokens/src/native.generated";
+import type { ColorKey, ShadowKey } from "../../packages/tokens/src/native.generated";
 import { MOTION_STORAGE_KEY } from "../../packages/ui/src/hooks/motionScript";
 import { THEME_STORAGE_KEY } from "../../packages/ui/src/hooks/themeScript";
 import { buildBrandBook } from "./build";
@@ -29,21 +28,21 @@ const README_PATH = resolve(BRAND_DIR, "README.md");
 
 function decodeHtmlEntities(text: string): string {
   return text
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
+    .replaceAll("&amp;", "&")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'");
 }
 
 function stripTags(html: string): string {
   return decodeHtmlEntities(
     html
-      .replace(/<!--[\s\S]*?-->/g, " ")
-      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
-      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
+      .replaceAll(/<!--[\s\S]*?-->/g, " ")
+      .replaceAll(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+      .replaceAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+      .replaceAll(/<[^>]+>/g, " ")
+      .replaceAll(/\s+/g, " ")
       .trim(),
   );
 }
@@ -83,21 +82,25 @@ interface ParsedTokenElement {
   text: string;
 }
 
-function parseDataTokenElements(html: string): ParsedTokenElement[] {
-  const results: ParsedTokenElement[] = [];
+function parseDataTokenElements(html: string): Array<ParsedTokenElement> {
+  const results: Array<ParsedTokenElement> = [];
   const tagRe = /<([a-z0-9-]+)\b([^>]*\bdata-path="([^"]+)"[^>]*)>/gi;
 
   for (const match of html.matchAll(tagRe)) {
     const tagName = match[1];
     const attrString = match[2];
     const token = match[3];
-    if (!tagName || !attrString || !token || match.index === undefined) continue;
+    if (!tagName || !attrString || !token || match.index === undefined) {
+      continue;
+    }
 
     const attrs: Record<string, string> = {};
     for (const attrMatch of attrString.matchAll(/([a-z0-9-]+)="([^"]*)"/gi)) {
       const k = attrMatch[1];
       const v = attrMatch[2];
-      if (k && v !== undefined) attrs[k] = decodeHtmlEntities(v);
+      if (k && v !== undefined) {
+        attrs[k] = decodeHtmlEntities(v);
+      }
     }
 
     const fullEl = extractBalancedElement(html, match.index, tagName);
@@ -114,39 +117,57 @@ function parseDataTokenElements(html: string): ParsedTokenElement[] {
 function resolveIndependentSingleValue(tokenPath: string): string | null {
   if (tokenPath.startsWith("spacing.")) {
     const key = tokenPath.slice("spacing.".length) as keyof typeof spacing;
-    if (key in spacing) return `${spacing[key]}px`;
+    if (key in spacing) {
+      return `${spacing[key]}px`;
+    }
   }
   if (tokenPath.startsWith("radii.")) {
     const key = tokenPath.slice("radii.".length) as keyof typeof radii;
-    if (key in radii) return `${radii[key]}px`;
+    if (key in radii) {
+      return `${radii[key]}px`;
+    }
   }
   if (tokenPath.startsWith("sizes.")) {
     const key = tokenPath.slice("sizes.".length) as keyof typeof sizes;
-    if (key in sizes) return `${sizes[key]}px`;
+    if (key in sizes) {
+      return `${sizes[key]}px`;
+    }
   }
   if (tokenPath.startsWith("zIndex.")) {
     const key = tokenPath.slice("zIndex.".length) as keyof typeof zIndex;
-    if (key in zIndex) return String(zIndex[key]);
+    if (key in zIndex) {
+      return String(zIndex[key]);
+    }
   }
   if (tokenPath.startsWith("breakpoints.")) {
     const key = tokenPath.slice("breakpoints.".length) as keyof typeof breakpoints;
-    if (key in breakpoints) return `${breakpoints[key]}px`;
+    if (key in breakpoints) {
+      return `${breakpoints[key]}px`;
+    }
   }
   if (tokenPath.startsWith("durations.marketing.")) {
     const key = tokenPath.slice("durations.marketing.".length) as keyof typeof marketingDurations;
-    if (key in marketingDurations) return marketingDurations[key].value;
+    if (key in marketingDurations) {
+      return marketingDurations[key].value;
+    }
   }
   if (tokenPath.startsWith("easings.marketing.")) {
     const key = tokenPath.slice("easings.marketing.".length) as keyof typeof marketingEasings;
-    if (key in marketingEasings) return marketingEasings[key].value;
+    if (key in marketingEasings) {
+      return marketingEasings[key].value;
+    }
   }
   if (tokenPath.startsWith("durations.")) {
     const key = tokenPath.slice("durations.".length) as keyof typeof primitiveDurations;
-    if (key in primitiveDurations) return primitiveDurations[key].value;
+    if (key in primitiveDurations) {
+      return primitiveDurations[key].value;
+    }
   }
   if (tokenPath.startsWith("easings.")) {
     const key = tokenPath.slice("easings.".length) as keyof typeof primitiveEasings;
-    if (key in primitiveEasings) return primitiveEasings[key].value;
+    if (key in primitiveEasings) {
+      return primitiveEasings[key].value;
+    }
   }
   return null;
 }

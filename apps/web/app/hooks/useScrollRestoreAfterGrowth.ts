@@ -23,10 +23,14 @@ export function useScrollRestoreAfterGrowth(holdMs = RESTORE_HOLD_MS): void {
 
   // A new location (Back or Forward) starts a new hold.
   useEffect(() => {
-    if (typeof restoreScrollPosition !== "number") return;
+    if (typeof restoreScrollPosition !== "number") {
+      return;
+    }
     const target = restoreScrollPosition;
     const hold = () => {
-      if (Math.abs(window.scrollY - target) > 1) window.scrollTo(0, target);
+      if (Math.abs(window.scrollY - target) > 1) {
+        window.scrollTo(0, target);
+      }
     };
     hold();
 

@@ -46,30 +46,40 @@ const isObject = (value: unknown): value is Json =>
  * keyword is taken from the first schema that sets it (the outer schema first).
  */
 const mergeAllOf = (schema: Json): Json => {
-  if (!Array.isArray(schema.allOf)) return schema;
+  if (!Array.isArray(schema.allOf)) {
+    return schema;
+  }
   const { allOf, ...outer } = schema;
   const merged: Json = { ...outer };
   const properties: Json = isObject(outer.properties) ? { ...outer.properties } : {};
   const required = new Set<string>(Array.isArray(outer.required) ? outer.required : []);
   let hasProperties = isObject(outer.properties);
-  for (const member of (allOf as unknown[]).filter(isObject).map(mergeAllOf)) {
+  for (const member of (allOf as Array<unknown>).filter(isObject).map(mergeAllOf)) {
     for (const [key, value] of Object.entries(member)) {
       if (key === "properties" && isObject(value)) {
         hasProperties = true;
-        for (const [name, prop] of Object.entries(value)) properties[name] ??= prop;
+        for (const [name, prop] of Object.entries(value)) {
+          properties[name] ??= prop;
+        }
       } else if (key === "required" && Array.isArray(value)) {
-        for (const name of value) required.add(String(name));
+        for (const name of value) {
+          required.add(String(name));
+        }
       } else if (!(key in merged)) {
         merged[key] = value;
       }
     }
   }
-  if (hasProperties) merged.properties = properties;
-  if (required.size > 0) merged.required = [...required];
+  if (hasProperties) {
+    merged.properties = properties;
+  }
+  if (required.size > 0) {
+    merged.required = [...required];
+  }
   return merged;
 };
 
-const branches = (input: Json): Json[] => {
+const branches = (input: Json): Array<Json> => {
   const schema = mergeAllOf(input);
   const nested = [schema.anyOf, schema.oneOf].flatMap((list) =>
     Array.isArray(list) ? list.filter(isObject) : [],
@@ -84,13 +94,25 @@ const typeOfValue = (value: unknown): string =>
 const typesOf = (schema: Json): Set<string> | null => {
   const out = new Set<string>();
   for (const branch of branches(schema)) {
-    if (typeof branch.type === "string") out.add(branch.type);
-    else if (Array.isArray(branch.type)) for (const t of branch.type) out.add(String(t));
-    else if ("const" in branch) out.add(typeOfValue(branch.const));
-    else if (Array.isArray(branch.enum)) for (const v of branch.enum) out.add(typeOfValue(v));
-    else if (isObject(branch.properties)) out.add("object");
-    else if (isObject(branch.items)) out.add("array");
-    else return null;
+    if (typeof branch.type === "string") {
+      out.add(branch.type);
+    } else if (Array.isArray(branch.type)) {
+      for (const t of branch.type) {
+        out.add(String(t));
+      }
+    } else if ("const" in branch) {
+      out.add(typeOfValue(branch.const));
+    } else if (Array.isArray(branch.enum)) {
+      for (const v of branch.enum) {
+        out.add(typeOfValue(v));
+      }
+    } else if (isObject(branch.properties)) {
+      out.add("object");
+    } else if (isObject(branch.items)) {
+      out.add("array");
+    } else {
+      return null;
+    }
   }
   return out;
 };
@@ -102,7 +124,9 @@ const enumOf = (schema: Json): Set<string> | null => {
   for (const branch of branches(schema)) {
     if (Array.isArray(branch.enum)) {
       enumerated = true;
-      for (const v of branch.enum) values.add(JSON.stringify(v));
+      for (const v of branch.enum) {
+        values.add(JSON.stringify(v));
+      }
     } else if ("const" in branch) {
       enumerated = true;
       values.add(JSON.stringify(branch.const));
@@ -122,10 +146,15 @@ const sameTypes = (a: Set<string>, b: Set<string>): boolean =>
   a.size === b.size && [...a].every((t) => b.has(t));
 
 /** Old types the new schema no longer accepts (`integer` fits inside `number`). */
-const lostTypes = (before: Set<string>, after: Set<string>): string[] =>
+const lostTypes = (before: Set<string>, after: Set<string>): Array<string> =>
   [...before].filter((t) => !after.has(t) && !(t === "integer" && after.has("number")));
 
-function compareResponse(before: Json, after: Json, where: string, out: BreakingChange[]): void {
+function compareResponse(
+  before: Json,
+  after: Json,
+  where: string,
+  out: Array<BreakingChange>,
+): void {
   const oldTypes = typesOf(before);
   const newTypes = typesOf(after);
   if (oldTypes && newTypes && !sameTypes(oldTypes, newTypes)) {
@@ -150,8 +179,8 @@ function compareResponse(before: Json, after: Json, where: string, out: Breaking
   if (oldObject && newObject) {
     const oldProps = oldObject.properties as Json;
     const newProps = newObject.properties as Json;
-    const oldRequired = new Set((oldObject.required as string[] | undefined) ?? []);
-    const newRequired = new Set((newObject.required as string[] | undefined) ?? []);
+    const oldRequired = new Set((oldObject.required as Array<string> | undefined) ?? []);
+    const newRequired = new Set((newObject.required as Array<string> | undefined) ?? []);
     // A field added to an object that already existed: a reader built now must still accept an
     // older backend's answer without it, so the contract gives it a default (zod `.default()`,
     // which the document keeps as required with a `default` keyword).
@@ -203,7 +232,12 @@ const soleBranch = (schema: Json): Json | undefined => {
   return real.length === 1 ? real[0] : undefined;
 };
 
-function compareRequest(before: Json, after: Json, where: string, out: BreakingChange[]): void {
+function compareRequest(
+  before: Json,
+  after: Json,
+  where: string,
+  out: Array<BreakingChange>,
+): void {
   const narrowed = (detail: string) => out.push({ kind: "narrowed-request-type", where, detail });
   const oldTypes = typesOf(before);
   const newTypes = typesOf(after);
@@ -216,9 +250,15 @@ function compareRequest(before: Json, after: Json, where: string, out: BreakingC
   }
   const oldEnum = enumOf(before);
   const newEnum = enumOf(after);
-  if (newEnum && !oldEnum) narrowed("now limited to an enumeration");
+  if (newEnum && !oldEnum) {
+    narrowed("now limited to an enumeration");
+  }
   if (newEnum && oldEnum) {
-    for (const value of oldEnum) if (!newEnum.has(value)) narrowed(`enum value ${value} removed`);
+    for (const value of oldEnum) {
+      if (!newEnum.has(value)) {
+        narrowed(`enum value ${value} removed`);
+      }
+    }
   }
   const oldOne = soleBranch(before);
   const newOne = soleBranch(after);
@@ -226,14 +266,16 @@ function compareRequest(before: Json, after: Json, where: string, out: BreakingC
     for (const key of LOWER_BOUNDS) {
       const a = oldOne[key];
       const b = newOne[key];
-      if (typeof b === "number" && (typeof a !== "number" || b > a))
+      if (typeof b === "number" && (typeof a !== "number" || b > a)) {
         narrowed(`${key} ${a ?? "none"} -> ${b}`);
+      }
     }
     for (const key of UPPER_BOUNDS) {
       const a = oldOne[key];
       const b = newOne[key];
-      if (typeof b === "number" && (typeof a !== "number" || b < a))
+      if (typeof b === "number" && (typeof a !== "number" || b < a)) {
         narrowed(`${key} ${a ?? "none"} -> ${b}`);
+      }
     }
     for (const key of ["pattern", "format"]) {
       if (newOne[key] !== undefined && newOne[key] !== oldOne[key]) {
@@ -246,8 +288,8 @@ function compareRequest(before: Json, after: Json, where: string, out: BreakingC
   if (oldObject && newObject) {
     const oldProps = oldObject.properties as Json;
     const newProps = newObject.properties as Json;
-    const oldRequired = new Set((oldObject.required as string[] | undefined) ?? []);
-    for (const name of (newObject.required as string[] | undefined) ?? []) {
+    const oldRequired = new Set((oldObject.required as Array<string> | undefined) ?? []);
+    for (const name of (newObject.required as Array<string> | undefined) ?? []) {
       if (!(name in oldProps)) {
         out.push({
           kind: "new-required-request-field",
@@ -263,16 +305,19 @@ function compareRequest(before: Json, after: Json, where: string, out: BreakingC
       }
     }
     const closed = newObject.additionalProperties === false;
-    if (closed && oldObject.additionalProperties !== false) narrowed("now rejects unknown keys");
+    if (closed && oldObject.additionalProperties !== false) {
+      narrowed("now rejects unknown keys");
+    }
     for (const [name, schema] of Object.entries(oldProps)) {
       const next = newProps[name];
       if (!isObject(next)) {
-        if (closed)
+        if (closed) {
           out.push({
             kind: "removed-request-field",
             where: `${where}.${name}`,
             detail: "removed from a strict object",
           });
+        }
       } else if (isObject(schema)) {
         compareRequest(schema, next, `${where}.${name}`, out);
       }
@@ -301,14 +346,24 @@ interface Parameter {
 
 const parametersOf = (operation: Json): Map<string, Parameter> =>
   new Map(
-    ((operation.parameters as Parameter[] | undefined) ?? []).map((p) => [`${p.in}:${p.name}`, p]),
+    ((operation.parameters as Array<Parameter> | undefined) ?? []).map((p) => [
+      `${p.in}:${p.name}`,
+      p,
+    ]),
   );
 
-function compareOperation(before: Json, after: Json, label: string, out: BreakingChange[]): void {
+function compareOperation(
+  before: Json,
+  after: Json,
+  label: string,
+  out: Array<BreakingChange>,
+): void {
   const oldResponses = (before.responses as Json | undefined) ?? {};
   const newResponses = (after.responses as Json | undefined) ?? {};
   for (const [code, response] of Object.entries(oldResponses)) {
-    if (!code.startsWith("2")) continue;
+    if (!code.startsWith("2")) {
+      continue;
+    }
     if (!(code in newResponses)) {
       out.push({
         kind: "removed-response",
@@ -319,7 +374,9 @@ function compareOperation(before: Json, after: Json, label: string, out: Breakin
     }
     const a = jsonSchemaOf(response);
     const b = jsonSchemaOf(newResponses[code]);
-    if (a && b) compareResponse(a, b, `${label} ${code} response`, out);
+    if (a && b) {
+      compareResponse(a, b, `${label} ${code} response`, out);
+    }
   }
 
   const oldBody = isObject(before.requestBody) ? before.requestBody : undefined;
@@ -333,7 +390,9 @@ function compareOperation(before: Json, after: Json, label: string, out: Breakin
   }
   const a = jsonSchemaOf(oldBody);
   const b = jsonSchemaOf(newBody);
-  if (a && b) compareRequest(a, b, `${label} request body`, out);
+  if (a && b) {
+    compareRequest(a, b, `${label} request body`, out);
+  }
 
   const oldParams = parametersOf(before);
   const newParams = parametersOf(after);
@@ -341,14 +400,17 @@ function compareOperation(before: Json, after: Json, label: string, out: Breakin
     const old = oldParams.get(key);
     const where = `${label} ${param.in} parameter ${param.name}`;
     if (!old) {
-      if (param.required)
+      if (param.required) {
         out.push({ kind: "new-required-request-field", where, detail: "new and required" });
+      }
       continue;
     }
     if (param.required && !old.required) {
       out.push({ kind: "request-became-required", where, detail: "was optional" });
     }
-    if (old.schema && param.schema) compareRequest(old.schema, param.schema, where, out);
+    if (old.schema && param.schema) {
+      compareRequest(old.schema, param.schema, where, out);
+    }
   }
   for (const [key, param] of oldParams) {
     if (!newParams.has(key) && param.in === "query") {
@@ -362,8 +424,8 @@ function compareOperation(before: Json, after: Json, label: string, out: Breakin
 }
 
 /** Every breaking change from `before` (the committed document) to `after` (the regenerated one). */
-export function findBreakingChanges(before: Json, after: Json): BreakingChange[] {
-  const out: BreakingChange[] = [];
+export function findBreakingChanges(before: Json, after: Json): Array<BreakingChange> {
+  const out: Array<BreakingChange> = [];
   const oldPaths = (before.paths as Json | undefined) ?? {};
   const newPaths = (after.paths as Json | undefined) ?? {};
   for (const [path, item] of Object.entries(oldPaths)) {
@@ -374,7 +436,9 @@ export function findBreakingChanges(before: Json, after: Json): BreakingChange[]
     }
     for (const method of METHODS) {
       const operation = isObject(item) ? item[method] : undefined;
-      if (!isObject(operation)) continue;
+      if (!isObject(operation)) {
+        continue;
+      }
       const label = `${method.toUpperCase()} ${path}`;
       const replacement = next[method];
       if (!isObject(replacement)) {
@@ -407,7 +471,9 @@ export function findBreakingChanges(before: Json, after: Json): BreakingChange[]
 
 /** Deep equality for parsed JSON (key order ignored). */
 export function jsonEqual(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
+  if (a === b) {
+    return true;
+  }
   if (Array.isArray(a) || Array.isArray(b)) {
     return (
       Array.isArray(a) &&
@@ -416,7 +482,9 @@ export function jsonEqual(a: unknown, b: unknown): boolean {
       a.every((item, i) => jsonEqual(item, b[i]))
     );
   }
-  if (!isObject(a) || !isObject(b)) return false;
+  if (!isObject(a) || !isObject(b)) {
+    return false;
+  }
   const keys = Object.keys(a);
   return (
     keys.length === Object.keys(b).length &&

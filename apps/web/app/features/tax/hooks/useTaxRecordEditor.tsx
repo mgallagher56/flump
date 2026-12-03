@@ -1,11 +1,13 @@
 import type { TaxRecord, TaxSource } from "@flump/finance-engine";
-import { type ReactElement, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import type { ReactElement } from "react";
 import { useFetcher } from "react-router";
 import { ConfirmDialog } from "~/features/feedback/components/ConfirmDialog";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { versionField } from "~/services/conflict";
 import { TaxReceiptDialog } from "../components/TaxReceiptDialog";
-import { TaxRecordDialog, type TaxRecordDraft } from "../components/TaxRecordDialog";
+import { TaxRecordDialog } from "../components/TaxRecordDialog";
+import type { TaxRecordDraft } from "../components/TaxRecordDialog";
 import type { CalculatedInterestOffer, TaxAccount } from "../linkedAccounts";
 import { recordAmount, selectableCategories } from "../tax-labels";
 
@@ -78,11 +80,11 @@ const draftFromCalculatedOffer = (
 
 export interface UseTaxRecordEditorOptions {
   /** The saved records, so an edit sends the latest saved version. */
-  records: TaxRecord[];
+  records: Array<TaxRecord>;
   /** The page's tax year: new records start on its first day. */
   taxYear: string;
   /** The user's accounts, for linking a rental or savings record to the account it describes. */
-  accounts?: readonly TaxAccount[];
+  accounts?: ReadonlyArray<TaxAccount>;
 }
 
 /**
@@ -178,14 +180,18 @@ export function useTaxRecordEditor({ records, taxYear, accounts = [] }: UseTaxRe
   };
 
   const save = (values: TaxRecordDraft) => {
-    if (saveOutcome.pending) return;
+    if (saveOutcome.pending) {
+      return;
+    }
     another.current = null;
     submit(values, editingRecord);
   };
 
   /** Adds this record and keeps the dialog open for the next one. */
   const saveAndAddAnother = (values: TaxRecordDraft) => {
-    if (saveOutcome.pending) return;
+    if (saveOutcome.pending) {
+      return;
+    }
     another.current = values;
     submit(values, null);
   };
@@ -198,7 +204,9 @@ export function useTaxRecordEditor({ records, taxYear, accounts = [] }: UseTaxRe
   };
 
   const confirmDelete = () => {
-    if (!recordToDelete) return;
+    if (!recordToDelete) {
+      return;
+    }
     deleteOutcome.begin();
     fetcher.submit({ intent: "delete-transaction", id: recordToDelete.id }, { method: "POST" });
   };

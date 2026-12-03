@@ -9,7 +9,7 @@ const SRC_DIR = __dirname;
 // literals are covered separately when the budget seeding is removed.
 const SEED_SIGNATURE = /Poplar|Curo|Main Checking|Workplace Pension — Nest|High Yield Savings/;
 
-const collectSourceFiles = (dir: string): string[] =>
+const collectSourceFiles = (dir: string): Array<string> =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = join(dir, entry.name);
     if (entry.isDirectory()) {

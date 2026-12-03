@@ -19,7 +19,7 @@ const meta: Meta<typeof RunwayCalculator> = {
     ]),
     accounts: [
       { id: "a1", name: "Monzo current", type: "Current", balance: 3200, currency: "GBP" },
-      { id: "a2", name: "Easy-access saver", type: "Saving", balance: 14300, currency: "GBP" },
+      { id: "a2", name: "Easy-access saver", type: "Saving", balance: 14_300, currency: "GBP" },
       {
         id: "a3",
         name: "Stocks and shares ISA",
@@ -42,12 +42,16 @@ export const Default: Story = {
     const more = canvas.getAllByRole("button", {
       name: "Accounts and income in this illustration",
     })[0];
-    if (!more) throw new Error("Accounts and income in this illustration missing");
+    if (!more) {
+      throw new Error("Accounts and income in this illustration missing");
+    }
     await userEvent.click(more);
     const toggle = canvas.getAllByRole("switch", { name: "Monzo current" })[0] as
       | HTMLInputElement
       | undefined;
-    if (!toggle) throw new Error("Switch missing");
+    if (!toggle) {
+      throw new Error("Switch missing");
+    }
     await expect(toggle.checked).toBe(true);
     await userEvent.click(toggle);
     await expect(toggle.checked).toBe(false);
@@ -62,7 +66,9 @@ export const Collapsible: Story = {
     const drawer = canvas.getAllByRole("button", {
       name: "Show what-if: redundancy pay, a spending cut",
     })[0];
-    if (!drawer) throw new Error("Drawer toggle missing");
+    if (!drawer) {
+      throw new Error("Drawer toggle missing");
+    }
     await expect(drawer.getAttribute("aria-expanded")).toBe("false");
     await userEvent.click(drawer);
     await expect(drawer.getAttribute("aria-expanded")).toBe("true");

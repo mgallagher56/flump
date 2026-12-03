@@ -6,14 +6,16 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 const backendFetch = vi.fn();
 const loadWorkspaceSnapshot = vi.fn();
 vi.mock("~/services/backend-client.server", () => ({
-  backendFetch: (...a: unknown[]) => backendFetch(...a),
-  loadWorkspaceSnapshot: (...a: unknown[]) => loadWorkspaceSnapshot(...a),
+  backendFetch: (...a: Array<unknown>) => backendFetch(...a),
+  loadWorkspaceSnapshot: (...a: Array<unknown>) => loadWorkspaceSnapshot(...a),
 }));
 const getAuthSession = vi.fn();
 vi.mock("~/utils/auth.server", () => ({
-  getAuthSession: (...a: unknown[]) => getAuthSession(...a),
+  getAuthSession: (...a: Array<unknown>) => getAuthSession(...a),
   requireAccessToken: ({ accessToken }: { accessToken?: string }) => {
-    if (!accessToken) throw new Error("no token");
+    if (!accessToken) {
+      throw new Error("no token");
+    }
     return accessToken;
   },
 }));

@@ -1,25 +1,14 @@
-import {
-  type ReactNode,
-  type Ref,
-  type RefObject,
-  useCallback,
-  useEffect,
-  useImperativeHandle,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import {
-  type LayoutChangeEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  RefreshControl,
-  ScrollView,
-  type ScrollViewInstance,
-  TextInput,
-  View,
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import type { ReactNode, Ref, RefObject } from "react";
+import { RefreshControl, ScrollView, TextInput, View } from "react-native";
+import type {
+  LayoutChangeEvent,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  ScrollViewInstance,
 } from "react-native";
-import { type Edge, SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context";
+import type { Edge } from "react-native-safe-area-context";
 import {
   ScrollFieldIntoView,
   scrollToShowField,
@@ -48,7 +37,7 @@ export interface ScreenProps {
    * Which safe-area edges to pad. Defaults to all four; a screen under a stack header leaves out
    * `top`, because the header already clears it.
    */
-  edges?: readonly Edge[];
+  edges?: ReadonlyArray<Edge>;
   /**
    * Pull to refresh: the platform's own control, which spins until the promise settles. The figures
    * stay on screen while it runs. Only on a screen that scrolls.
@@ -67,7 +56,7 @@ export interface ScreenProps {
   testID?: string;
 }
 
-const ALL_EDGES: readonly Edge[] = ["top", "right", "bottom", "left"];
+const ALL_EDGES: ReadonlyArray<Edge> = ["top", "right", "bottom", "left"];
 
 /** How many frames a scroll to a field is followed up for: about a third of a second. */
 const FOLLOW_FRAMES = 20;
@@ -109,8 +98,11 @@ export function Screen({
   const setScroller = useCallback(
     (node: ScrollViewInstance | null) => {
       own.current = node;
-      if (typeof scrollRef === "function") scrollRef(node);
-      else if (scrollRef) (scrollRef as RefObject<ScrollViewInstance | null>).current = node;
+      if (typeof scrollRef === "function") {
+        scrollRef(node);
+      } else if (scrollRef) {
+        (scrollRef as RefObject<ScrollViewInstance | null>).current = node;
+      }
     },
     [scrollRef],
   );
@@ -118,7 +110,9 @@ export function Screen({
   const room = keyboardAware ? inset : 0;
   const [overlayHeight, setOverlayHeight] = useState(0);
   useEffect(() => {
-    if (!overlay) setOverlayHeight(0);
+    if (!overlay) {
+      setOverlayHeight(0);
+    }
   }, [overlay]);
   const overlayRoom = overlay ? overlayHeight : 0;
   const scrollY = useRef(0);
@@ -132,13 +126,17 @@ export function Screen({
   const frame = useRef<number | null>(null);
   const stopFollowing = useCallback(() => {
     wanted.current = null;
-    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    if (frame.current !== null) {
+      cancelAnimationFrame(frame.current);
+    }
     frame.current = null;
   }, []);
   const scrollToTop = useCallback(() => {
     stopFollowing();
     const focused = TextInput.State.currentlyFocusedInput();
-    if (focused) TextInput.State.blurTextInput(focused);
+    if (focused) {
+      TextInput.State.blurTextInput(focused);
+    }
     scrollY.current = 0;
     own.current?.scrollTo({ y: 0, animated: false });
   }, [stopFollowing]);
@@ -152,7 +150,9 @@ export function Screen({
       const check = () => {
         frame.current = null;
         const target = wanted.current;
-        if (target === null) return;
+        if (target === null) {
+          return;
+        }
         // There (to the pixel), or given up after about a third of a second: stop.
         if (scrollY.current >= target - 1 || frames >= FOLLOW_FRAMES) {
           wanted.current = null;
@@ -168,11 +168,15 @@ export function Screen({
   );
   useEffect(() => stopFollowing, [stopFollowing]);
   const showFocusedField = useCallback(() => {
-    if (!keyboardAware || room === 0) return;
+    if (!keyboardAware || room === 0) {
+      return;
+    }
     const field = TextInput.State.currentlyFocusedInput();
     const scroller = own.current;
     const content = scroller?.getInnerViewRef?.();
-    if (!field || !scroller || !content) return;
+    if (!field || !scroller || !content) {
+      return;
+    }
     field.measureLayout(
       content as never,
       (_x, y, _w, height) => {
@@ -184,7 +188,9 @@ export function Screen({
           inset: room,
           margin,
         });
-        if (to !== null) scrollUntilThere(to);
+        if (to !== null) {
+          scrollUntilThere(to);
+        }
       },
       () => {},
     );
@@ -204,7 +210,9 @@ export function Screen({
     showFocusedField();
   }, [room, showFocusedField, stopFollowing]);
   const refresh = useCallback(async () => {
-    if (!onRefresh) return;
+    if (!onRefresh) {
+      return;
+    }
     setRefreshing(true);
     try {
       await onRefresh();

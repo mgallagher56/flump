@@ -1,18 +1,17 @@
-import {
-  ACCOUNT_EXPORT_SCHEMA_VERSION,
-  ACCOUNT_EXPORT_SECTIONS,
-  type AccountExportKey,
-} from "@flump/api-contract";
+import { ACCOUNT_EXPORT_SCHEMA_VERSION, ACCOUNT_EXPORT_SECTIONS } from "@flump/api-contract";
+import type { AccountExportKey } from "@flump/api-contract";
 import { decryptReceiptData, isEncryptedToken } from "@flump/banking/server";
 import { Injectable } from "@nestjs/common";
-import { DataSource, type EntityManager, type FindOptionsOrder } from "typeorm";
+import { DataSource } from "typeorm";
+import type { EntityManager, FindOptionsOrder } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { formatCsvRow } from "./csv-export";
 import { withoutWriteFence } from "./user-data-lock";
-import { USER_DATA_REGISTRY, type UserDataTable } from "./user-data-registry";
+import { USER_DATA_REGISTRY } from "./user-data-registry";
+import type { UserDataTable } from "./user-data-registry";
 
 /** Plain-English notes written into every export. */
-const EXPORT_NOTES: readonly string[] = [
+const EXPORT_NOTES: ReadonlyArray<string> = [
   "This file holds every record Flump stores about you, one section per table.",
   "Money is in pounds as a number; dates are YYYY-MM-DD; times are ISO 8601 in UTC.",
   "Percentages are numbers where 5 means 5%. Pension contribution rates keep up to four decimal places, so a rate worked out from pounds a month is exact to the penny.",
@@ -117,9 +116,11 @@ export class AccountExportService {
       };
       // The envelope without its closing brace, then each section appended to it.
       await write(JSON.stringify(head).slice(0, -1));
-      for (const key of Object.keys(ACCOUNT_EXPORT_SECTIONS) as AccountExportKey[]) {
+      for (const key of Object.keys(ACCOUNT_EXPORT_SECTIONS) as Array<AccountExportKey>) {
         const table = byKey.get(key);
-        if (!table) throw new Error(`export section ${key} has no registry table`);
+        if (!table) {
+          throw new Error(`export section ${key} has no registry table`);
+        }
         await write(`,${JSON.stringify(key)}:`);
         await this.writeSection(manager, table, userId, write);
       }
@@ -147,16 +148,22 @@ export class AccountExportService {
     await this.runReadOnlyExport(userId, async (manager) => {
       if (section) {
         const table = byKey.get(section);
-        if (!table) throw new Error(`export section ${section} has no registry table`);
+        if (!table) {
+          throw new Error(`export section ${section} has no registry table`);
+        }
         await this.writeCsvSection(manager, table, userId, write);
         return;
       }
-      const keys = Object.keys(ACCOUNT_EXPORT_SECTIONS) as AccountExportKey[];
+      const keys = Object.keys(ACCOUNT_EXPORT_SECTIONS) as Array<AccountExportKey>;
       for (let i = 0; i < keys.length; i += 1) {
         const key = keys[i] as AccountExportKey;
         const table = byKey.get(key);
-        if (!table) throw new Error(`export section ${key} has no registry table`);
-        if (i > 0) await write("\r\n");
+        if (!table) {
+          throw new Error(`export section ${key} has no registry table`);
+        }
+        if (i > 0) {
+          await write("\r\n");
+        }
         await write(formatCsvRow(["section", key]));
         await this.writeCsvSection(manager, table, userId, write);
       }
@@ -176,7 +183,9 @@ export class AccountExportService {
     let found = false;
     for (const table of tables) {
       const repo = this.dataSource.getRepository(table.entity);
-      if (await repo.exists({ where: { userId } as never })) found = true;
+      if (await repo.exists({ where: { userId } as never })) {
+        found = true;
+      }
     }
     return found;
   }
@@ -192,7 +201,9 @@ export class AccountExportService {
     const deadline = Date.now() + deadlineMs;
     return async (chunk) => {
       const left = deadline - Date.now();
-      if (left <= 0) throw new ExportDeadlineError();
+      if (left <= 0) {
+        throw new ExportDeadlineError();
+      }
       let timer: NodeJS.Timeout | undefined;
       try {
         await Promise.race([
@@ -252,14 +263,20 @@ export class AccountExportService {
 
     if (shape === "object") {
       const row = await repo.findOne({ where: { userId }, select, order });
-      if (row) await onRow(exportRow(table, row as Record<string, unknown>));
+      if (row) {
+        await onRow(exportRow(table, row as Record<string, unknown>));
+      }
       return;
     }
 
     for (let skip = 0; ; skip += batchSize) {
       const rows = await repo.find({ where: { userId }, select, order, skip, take: batchSize });
-      for (const row of rows) await onRow(exportRow(table, row as Record<string, unknown>));
-      if (rows.length < batchSize) break;
+      for (const row of rows) {
+        await onRow(exportRow(table, row as Record<string, unknown>));
+      }
+      if (rows.length < batchSize) {
+        break;
+      }
     }
   }
 
@@ -275,7 +292,9 @@ export class AccountExportService {
         found = true;
         await write(JSON.stringify(row));
       });
-      if (!found) await write("null");
+      if (!found) {
+        await write("null");
+      }
       return;
     }
 
@@ -310,8 +329,8 @@ const day = (value: Date | string): string => new Date(value).toISOString().slic
  * invite link they used (its label and when) are written as notes. Only the columns the registry
  * lists for export are read.
  */
-async function betaAccessNotes(manager: EntityManager, userId: string): Promise<string[]> {
-  const notes: string[] = [];
+async function betaAccessNotes(manager: EntityManager, userId: string): Promise<Array<string>> {
+  const notes: Array<string> = [];
   const members: Array<{ added_at: Date; removed_at: Date | null }> = await manager.query(
     `SELECT "added_at", "removed_at" FROM "beta_members" WHERE "user_id" = $1`,
     [userId],
@@ -358,7 +377,9 @@ function exportRow(table: UserDataTable, row: Record<string, unknown>): Record<s
       }
       // A budget line linked to a saved fact stores no amount of its own: its stored 0 is never
       // a figure, so the export says so with null. The fact itself is in the profile section.
-      if (table.key === "budgetEntries" && c === "amount" && row.linkKind) return [c, null];
+      if (table.key === "budgetEntries" && c === "amount" && row.linkKind) {
+        return [c, null];
+      }
       return [c, val ?? null];
     }),
   );
@@ -370,8 +391,8 @@ function exportRow(table: UserDataTable, row: Record<string, unknown>): Record<s
  * other person's id, name or items. Nothing is written for a person with neither row. Only the
  * columns the registry lists for export are read.
  */
-async function householdNotes(manager: EntityManager, userId: string): Promise<string[]> {
-  const notes: string[] = [];
+async function householdNotes(manager: EntityManager, userId: string): Promise<Array<string>> {
+  const notes: Array<string> = [];
   const members: Array<{ joined_at: Date; shares_joint_summary: boolean }> = await manager.query(
     `SELECT "joined_at", "shares_joint_summary" FROM "household_members" WHERE "user_id" = $1`,
     [userId],

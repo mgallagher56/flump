@@ -75,11 +75,18 @@ export const action = async (args: ActionFunctionArgs) => {
       const body: Record<string, unknown> = {};
       const name = formData.get("name");
       const type = formData.get("type");
-      if (name !== null) body.name = name;
-      if (type !== null) body.type = type;
-      if (formData.has("balance")) body.balance = storedLiabilityBalance(formData.get("balance"));
-      if (formData.has("interestRate"))
+      if (name !== null) {
+        body.name = name;
+      }
+      if (type !== null) {
+        body.type = type;
+      }
+      if (formData.has("balance")) {
+        body.balance = storedLiabilityBalance(formData.get("balance"));
+      }
+      if (formData.has("interestRate")) {
         body.interestRate = optionalNumber(formData.get("interestRate"));
+      }
       if (formData.has("monthlyContribution")) {
         body.monthlyContribution = optionalNumber(formData.get("monthlyContribution"));
       }

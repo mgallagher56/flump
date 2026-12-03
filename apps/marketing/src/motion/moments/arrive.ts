@@ -20,7 +20,7 @@ export const seconds = (key: Parameters<typeof marketingMs>[0]) => marketingMs(k
  * A sample's moment: adds `root`'s motion to the arrive timeline, in timeline units from
  * `MOMENT_START`. Returns the elements it moves, so their transforms can be cleared at rest (MK3).
  */
-export type SampleMoment = (kit: GsapKit, tl: MomentTimeline, root: HTMLElement) => Element[];
+export type SampleMoment = (kit: GsapKit, tl: MomentTimeline, root: HTMLElement) => Array<Element>;
 
 /** Where a sample's moment starts, in arrive units (just after the pair begins to rise). */
 export const MOMENT_START = 0.3;
@@ -34,9 +34,9 @@ export const leaveSeconds = () => seconds("entry") * 0.45;
 
 export interface ArriveParts {
   /** The two sides of the pair: they rise and fade in together. */
-  readonly sides: readonly Element[];
+  readonly sides: ReadonlyArray<Element>;
   /** The panel's lines: they follow, a little apart. */
-  readonly lines: readonly Element[];
+  readonly lines: ReadonlyArray<Element>;
   /** The sample and its moment. */
   readonly sample?: { readonly root: HTMLElement; readonly moment?: SampleMoment };
 }

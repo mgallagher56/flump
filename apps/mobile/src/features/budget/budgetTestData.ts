@@ -4,10 +4,11 @@
  * and the fixture server's `renter` scenario.
  */
 import type { BudgetEntryListResponse } from "@flump/api-contract";
-import { type BudgetSeed, type Household, household } from "../check-in/checkInTestData";
+import { household } from "../check-in/checkInTestData";
+import type { BudgetSeed, Household } from "../check-in/checkInTestData";
 
 /** personas.ts `RENTER.budget`. */
-export const RENTER_BUDGET: readonly BudgetSeed[] = [
+export const RENTER_BUDGET: ReadonlyArray<BudgetSeed> = [
   { name: "Salary after tax", category: "income", amount: 2085, isIncome: true },
   { name: "Rent", category: "housing", amount: 950, isEssential: true },
   { name: "Council tax", category: "bills", amount: 115, isEssential: true },
@@ -25,7 +26,7 @@ export const RENTER_BUDGET: readonly BudgetSeed[] = [
 /** personas.ts `RENTER.profile`'s answers. */
 export const RENTER_FACTS = {
   employmentType: "employed",
-  annualSalary: 32000,
+  annualSalary: 32_000,
   monthlyTakeHome: 2085,
   taxRegion: "ENGLAND",
   studentLoanPlans: ["PLAN_2"],
@@ -36,7 +37,7 @@ export const RENTER_FACTS = {
 } as const;
 
 /** The renter's household: its accounts recorded this month, its budget and its profile. */
-export function renterHousehold(budget: readonly BudgetSeed[] = RENTER_BUDGET): Household {
+export function renterHousehold(budget: ReadonlyArray<BudgetSeed> = RENTER_BUDGET): Household {
   const h = household(
     [
       { name: "Current account", type: "Current", balance: 1300, nov: 1300 },

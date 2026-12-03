@@ -23,9 +23,9 @@ const caption = css({ textStyle: "label.sm", color: "text.secondary" });
 const Gallery = () => (
   <div className={grid}>
     <span className={caption}>kpi</span>
-    <Money size="kpi" value={1234567} />
+    <Money size="kpi" value={1_234_567} />
     <span className={caption}>lg</span>
-    <Money size="lg" value={42850} />
+    <Money size="lg" value={42_850} />
     <span className={caption}>md with pence</span>
     <Money fractionDigits={2} size="md" value={1234.5} />
     <span className={caption}>sm negative</span>
@@ -41,13 +41,13 @@ const Gallery = () => (
     <span className={caption}>unknown with action</span>
     <Money notSetAction={<Button size="sm">Add balance</Button>} value={undefined} />
     <span className={caption}>compact</span>
-    <Money compact value={97800} />
+    <Money compact value={97_800} />
     <span className={caption}>long value</span>
-    <Money fractionDigits={2} size="lg" value={123456789012.34} />
+    <Money fractionDigits={2} size="lg" value={123_456_789_012.34} />
     <span className={caption}>percent</span>
     <Num fractionDigits={1} kind="percent" value={4.5} />
     <span className={caption}>number</span>
-    <Num value={1250000} />
+    <Num value={1_250_000} />
     <span className={caption}>unknown number</span>
     <Num value={Number.NaN} />
   </div>
@@ -64,7 +64,7 @@ const heroFrame = css({
 
 const OnHero = () => (
   <div className={heroFrame}>
-    <Money size="kpi" tone="onHero" value={184250} />
+    <Money size="kpi" tone="onHero" value={184_250} />
     <Money size="lg" tone="onHero" value={-4200} />
   </div>
 );

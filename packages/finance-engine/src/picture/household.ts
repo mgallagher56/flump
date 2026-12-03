@@ -1,16 +1,15 @@
 import { categorizeAccountType, isLiabilityCategory } from "../account-category.js";
 import { resolveAccountOwnership, resolveAccountSharePercent } from "../joint-share.js";
-import { DEFAULT_NET_WORTH_BASIS, type NetWorthBasis } from "../net-worth-basis.js";
-import { PortfolioSnapshot, type RawAccount } from "../portfolio.js";
+import { DEFAULT_NET_WORTH_BASIS } from "../net-worth-basis.js";
+import type { NetWorthBasis } from "../net-worth-basis.js";
+import { PortfolioSnapshot } from "../portfolio.js";
+import type { RawAccount } from "../portfolio.js";
 import type { UkTaxYear } from "../types.js";
-import { type Figure, figureKnown, figureUnknown } from "./figure.js";
+import { figureKnown, figureUnknown } from "./figure.js";
+import type { Figure } from "./figure.js";
 import type { MissingKey, ProfileFacts } from "./input.js";
-import {
-  type DebtTotals,
-  type NetWorthTotals,
-  selectDebtTotals,
-  selectNetWorth,
-} from "./selectors/portfolio-totals.js";
+import { selectDebtTotals, selectNetWorth } from "./selectors/portfolio-totals.js";
+import type { DebtTotals, NetWorthTotals } from "./selectors/portfolio-totals.js";
 import { selectTakeHome } from "./selectors/take-home.js";
 
 /**
@@ -36,7 +35,7 @@ import { selectTakeHome } from "./selectors/take-home.js";
 /** The saved rows one person shares into the household picture. */
 export interface HouseholdMemberRows {
   profile: ProfileFacts;
-  accounts: readonly RawAccount[];
+  accounts: ReadonlyArray<RawAccount>;
 }
 
 /** One joint item as each person saved it: an account id from each person's own rows. */
@@ -48,7 +47,7 @@ export interface JointAccountLink {
 export interface HouseholdPictureInput {
   a: HouseholdMemberRows;
   b: HouseholdMemberRows;
-  jointAccounts?: readonly JointAccountLink[];
+  jointAccounts?: ReadonlyArray<JointAccountLink>;
   /** The household's own net worth choices (plan section 5), not either person's. */
   netWorthBasis?: NetWorthBasis;
 }
@@ -99,7 +98,9 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 /** A stored number, or null when missing or unreadable (so two missing values agree). */
 function storedNumber(value: unknown): number | null {
   // Number(null) and Number("") are 0, so both are caught first; undefined becomes NaN below.
-  if (value === null || value === "") return null;
+  if (value === null || value === "") {
+    return null;
+  }
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
 }
@@ -169,10 +170,10 @@ function ownId(account: RawAccount, index: number): string {
 
 /** The household's account rows, each joint item once where the links allow, and the counts. */
 export function combineHouseholdAccounts(
-  a: readonly RawAccount[],
-  b: readonly RawAccount[],
-  links: readonly JointAccountLink[] = [],
-): { accounts: RawAccount[]; jointItems: HouseholdJointItems } {
+  a: ReadonlyArray<RawAccount>,
+  b: ReadonlyArray<RawAccount>,
+  links: ReadonlyArray<JointAccountLink> = [],
+): { accounts: Array<RawAccount>; jointItems: HouseholdJointItems } {
   const aById = new Map(a.map((acc, i) => [ownId(acc, i), acc]));
   const bById = new Map(b.map((acc, i) => [ownId(acc, i), acc]));
   const usedA = new Set<string>();
@@ -210,18 +211,23 @@ export function combineHouseholdAccounts(
     }
     jointItems.countedOnce += 1;
     // Each share as the person's own picture counts it (C1: 50% when none is saved).
-    if (resolveAccountSharePercent(x) + resolveAccountSharePercent(y) !== 100)
+    if (resolveAccountSharePercent(x) + resolveAccountSharePercent(y) !== 100) {
       jointItems.sharesNotSummingTo100 += 1;
+    }
     // Counted at 100%: the whole, once.
     wholeInA.set(link.a, { ...x, sharePercent: 100 });
     droppedB.set(link.b, `a:${link.a}`);
   }
 
   for (const [id, acc] of aById) {
-    if (!usedA.has(id) && isJoint(acc)) jointItems.notLinked += 1;
+    if (!usedA.has(id) && isJoint(acc)) {
+      jointItems.notLinked += 1;
+    }
   }
   for (const [id, acc] of bById) {
-    if (!usedB.has(id) && isJoint(acc)) jointItems.notLinked += 1;
+    if (!usedB.has(id) && isJoint(acc)) {
+      jointItems.notLinked += 1;
+    }
   }
 
   const accounts = [
@@ -248,7 +254,7 @@ export function selectHouseholdTakeHome(
     // One fixed order, so the result does not depend on whose figure it is: a refusal (with its
     // notice), then an unsupported year, then facts not set.
     const unknowns = [x, y].filter((f) => f.status === "unknown");
-    const missing = [...new Set(unknowns.flatMap((f) => f.missing))].sort() as MissingKey[];
+    const missing = [...new Set(unknowns.flatMap((f) => f.missing))].sort() as Array<MissingKey>;
     const first =
       unknowns.find((f) => f.notice !== undefined) ??
       unknowns.find((f) => f.reason === "unsupported-year") ??

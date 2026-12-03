@@ -85,10 +85,10 @@
  * within 30 seconds returns the same new pair, and is refused with `invalid_grant` after that.
  */
 import { createHash, randomUUID } from "node:crypto";
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { createServer } from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import {
-  type BudgetEntryListResponse,
   CreateAccountRequest,
   CreateBudgetEntryRequest,
   CreateMortgageWithPropertyRequest,
@@ -98,8 +98,8 @@ import {
   UpdateBudgetEntryRequest,
   UpdateProfileRequest,
   UpsertSnapshotRequest,
-  type UserProfileResponse,
 } from "@flump/api-contract";
+import type { BudgetEntryListResponse, UserProfileResponse } from "@flump/api-contract";
 import {
   createAccount,
   createMortgageWithProperty,
@@ -109,8 +109,6 @@ import {
 import {
   applySnapshot,
   buildCheckInStore,
-  type CheckInStore,
-  type CheckInStoreKind,
   cannedAccountDetails,
   cannedAccounts,
   cannedBudgetEntries,
@@ -124,11 +122,12 @@ import {
   HOMEOWNER_FACTS,
   londonMonth,
   malformedAccounts,
-  type PersonaBudgetRow,
   RENTER_BUDGET,
   RENTER_FACTS,
 } from "./fixtures";
-import { newSigningKey, opaque, publicJwk, type SigningKey, signJwt, verifyJwt } from "./tokens";
+import type { CheckInStore, CheckInStoreKind, PersonaBudgetRow } from "./fixtures";
+import { newSigningKey, opaque, publicJwk, signJwt, verifyJwt } from "./tokens";
+import type { SigningKey } from "./tokens";
 
 /** The port flows and the `e2e` build profile use. The production bundle must not contain it. */
 export const FIXTURE_PORT = 8787;
@@ -171,7 +170,7 @@ const HOUSEHOLDS: Record<
   Exclude<DataScenario, "unavailable">,
   {
     store: CheckInStoreKind;
-    budget: readonly PersonaBudgetRow[];
+    budget: ReadonlyArray<PersonaBudgetRow>;
     linkTakeHome?: boolean;
     facts?: Partial<UserProfileResponse>;
   }
@@ -254,7 +253,7 @@ const ALLOWED: { [K in keyof Scenario]: (v: unknown) => boolean } = {
   refresh: (v) => v === "ok" || v === "rejected" || v === "unavailable",
   accessTokenSeconds: (v) => typeof v === "number" && Number.isInteger(v) && v >= 0,
   minVersion: (v) => typeof v === "string" && /^\d{1,5}(\.\d{1,5}){0,2}$/.test(v),
-  data: (v) => (DATA_SCENARIOS as readonly unknown[]).includes(v),
+  data: (v) => (DATA_SCENARIOS as ReadonlyArray<unknown>).includes(v),
   terms: (v) => v === "agreed" || v === "required",
   backend: (v) => v === "current" || v === "older" || v === "newer",
   profile: (v) => v === "set-up" || v === "not-set-up" || v === "none",
@@ -270,11 +269,17 @@ const ALLOWED: { [K in keyof Scenario]: (v: unknown) => boolean } = {
 
 /** A scenario patch, or undefined when any key or value is unknown. */
 function parseScenarioPatch(input: unknown): Partial<Scenario> | undefined {
-  if (typeof input !== "object" || input === null || Array.isArray(input)) return undefined;
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+    return undefined;
+  }
   for (const [key, value] of Object.entries(input)) {
     // Own keys only: `constructor` or `toString` must not pass through the prototype.
-    if (!Object.hasOwn(ALLOWED, key)) return undefined;
-    if (!ALLOWED[key as keyof Scenario](value)) return undefined;
+    if (!Object.hasOwn(ALLOWED, key)) {
+      return undefined;
+    }
+    if (!ALLOWED[key as keyof Scenario](value)) {
+      return undefined;
+    }
   }
   return input as Partial<Scenario>;
 }
@@ -341,7 +346,7 @@ export interface FixtureServerOptions {
   clientId: string;
   /** The origin the app uses to reach this server, used in the token issuer. */
   publicOrigin?: string;
-  redirectUris?: readonly string[];
+  redirectUris?: ReadonlyArray<string>;
   /** Injected clock in milliseconds, so tests never wait. */
   now?: () => number;
   /**
@@ -412,7 +417,9 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
         cannedBudgetEntries(userId, new Date(now()), h.budget, { linkTakeHome: h.linkTakeHome }),
       ]),
     ) as Record<keyof typeof HOUSEHOLDS, BudgetEntryListResponse>;
-  for (const h of Object.values(HOUSEHOLDS)) cannedProfile(userId, new Date(now()), h.facts);
+  for (const h of Object.values(HOUSEHOLDS)) {
+    cannedProfile(userId, new Date(now()), h.facts);
+  }
   cannedClientPolicy(DEFAULT_SCENARIO.minVersion);
   let stores = buildStores();
   let budgets = buildBudgets();
@@ -430,7 +437,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
   /** With `deletion: "recent-login"`, sign-ins before this moment are not recent enough. */
   let recentLoginAfter = 0;
   /** Stats requests waiting for the next sign-out. */
-  const signOutWaiters: (() => void)[] = [];
+  const signOutWaiters: Array<() => void> = [];
 
   /** Resolves once `signOuts` reaches `target`, or after `SIGN_OUT_WAIT_MS` (the caller then fails). */
   async function untilSignOuts(target: number) {
@@ -500,11 +507,16 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
    */
   function sessionFor(req: IncomingMessage): Session | undefined {
     const auth = req.headers.authorization ?? "";
-    if (!auth.startsWith("Bearer ")) return undefined;
-    const claims = verifyJwt(key, auth.slice("Bearer ".length));
-    if (!claims || claims.iss !== issuer() || claims.client_id !== options.clientId)
+    if (!auth.startsWith("Bearer ")) {
       return undefined;
-    if (typeof claims.exp !== "number" || now() >= claims.exp * 1000) return undefined;
+    }
+    const claims = verifyJwt(key, auth.slice("Bearer ".length));
+    if (!claims || claims.iss !== issuer() || claims.client_id !== options.clientId) {
+      return undefined;
+    }
+    if (typeof claims.exp !== "number" || now() >= claims.exp * 1000) {
+      return undefined;
+    }
     const session = sessions.get(String(claims.sid));
     return session && !session.revoked ? session : undefined;
   }
@@ -539,9 +551,13 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
   }
 
   function handleAuthenticate(body: Record<string, string>, res: ServerResponse) {
-    if (body.client_id !== options.clientId) return oauthError(res, 400, "invalid_client");
+    if (body.client_id !== options.clientId) {
+      return oauthError(res, 400, "invalid_client");
+    }
     // The app is a public client: a secret in the request means one was shipped in the bundle.
-    if (body.client_secret !== undefined) return oauthError(res, 400, "invalid_client");
+    if (body.client_secret !== undefined) {
+      return oauthError(res, 400, "invalid_client");
+    }
 
     if (body.grant_type === "authorization_code") {
       const pending = codes.get(body.code ?? "");
@@ -582,7 +598,9 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
         return json(res, 200, replay.body);
       }
       refreshTokens.delete(token);
-      if (!session || session.revoked) return oauthError(res, 400, "invalid_grant");
+      if (!session || session.revoked) {
+        return oauthError(res, 400, "invalid_grant");
+      }
       const issued = issueTokens(session);
       spent.set(token, { session, body: issued, usedAt: now() });
       return json(res, 200, issued);
@@ -623,31 +641,51 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       // As the backend: the session comes from the verified token only, and a person who is not
       // invited or has not agreed to the terms can still sign out.
       const session = sessionFor(req);
-      if (!session) return apiError(res, 401, "unauthorized", "Sign in to continue.");
+      if (!session) {
+        return apiError(res, 401, "unauthorized", "Sign in to continue.");
+      }
       session.revoked = true;
       counts.signOuts += 1;
-      for (const wake of signOutWaiters.splice(0)) wake();
+      for (const wake of signOutWaiters.splice(0)) {
+        wake();
+      }
       return void res.writeHead(204).end();
     }
-    if (req.method === "GET" && path === "/user-profile/export") return handleExport(req, res);
-    if (req.method === "DELETE" && path === "/user-profile") return handleDelete(req, res);
+    if (req.method === "GET" && path === "/user-profile/export") {
+      return handleExport(req, res);
+    }
+    if (req.method === "DELETE" && path === "/user-profile") {
+      return handleDelete(req, res);
+    }
     if (req.method === "GET" && path === "/user-profile") {
       const session = invitedSession(req, res);
-      if (!session) return;
+      if (!session) {
+        return;
+      }
       const profile: Record<string, unknown> = {
         ...cannedProfile(session.userId, new Date(now()), household().facts),
         ...profileEdits,
         updatedAt: profileUpdatedAt,
       };
-      if (scenario.backend === "older") delete profile.partnerMode;
-      if (scenario.backend === "newer") profile.fieldFromALaterBackend = "something new";
-      if (scenario.profile === "none") return void res.writeHead(200).end();
-      if (scenario.profile === "not-set-up") profile.onboardingCompleted = false;
+      if (scenario.backend === "older") {
+        delete profile.partnerMode;
+      }
+      if (scenario.backend === "newer") {
+        profile.fieldFromALaterBackend = "something new";
+      }
+      if (scenario.profile === "none") {
+        return void res.writeHead(200).end();
+      }
+      if (scenario.profile === "not-set-up") {
+        profile.onboardingCompleted = false;
+      }
       return json(res, 200, profile);
     }
     if (req.method === "PATCH" && path === "/user-profile") {
       const session = invitedSession(req, res);
-      if (!session) return;
+      if (!session) {
+        return;
+      }
       return handleProfilePatch(session, req, res);
     }
     const accountId = /^\/accounts\/([^/]+)$/.exec(path)?.[1];
@@ -659,7 +697,9 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
         accountId !== "mortgage-with-property");
     if (isAccountWrite) {
       const session = invitedSession(req, res);
-      if (!session) return;
+      if (!session) {
+        return;
+      }
       if (scenario.data === "unavailable") {
         return apiError(res, 503, "service_unavailable", "The service is not available.");
       }
@@ -671,7 +711,9 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       ((req.method === "PATCH" || req.method === "DELETE") && budgetId !== undefined);
     if (isBudgetWrite) {
       const session = invitedSession(req, res);
-      if (!session) return;
+      if (!session) {
+        return;
+      }
       if (scenario.data === "unavailable") {
         return apiError(res, 503, "service_unavailable", "The service is not available.");
       }
@@ -681,17 +723,27 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     const isSnapshotPut = req.method === "PUT" && snapshotMonth !== undefined;
     if ((req.method === "GET" && CHECK_IN_ROUTES.has(path)) || isSnapshotPut) {
       const session = invitedSession(req, res);
-      if (!session) return;
+      if (!session) {
+        return;
+      }
       if (scenario.data === "unavailable") {
         return apiError(res, 503, "service_unavailable", "The service is not available.");
       }
-      if (isSnapshotPut) return handleSnapshotPut(snapshotMonth, session, req, res);
+      if (isSnapshotPut) {
+        return handleSnapshotPut(snapshotMonth, session, req, res);
+      }
       if (path === "/accounts") {
-        if (scenario.data === "malformed") return json(res, 200, malformedAccounts(store()));
+        if (scenario.data === "malformed") {
+          return json(res, 200, malformedAccounts(store()));
+        }
         return json(res, 200, cannedAccounts(store()));
       }
-      if (path === "/account-details") return json(res, 200, cannedAccountDetails(store()));
-      if (path === "/budget-entries") return json(res, 200, budgets[householdKey()]);
+      if (path === "/account-details") {
+        return json(res, 200, cannedAccountDetails(store()));
+      }
+      if (path === "/budget-entries") {
+        return json(res, 200, budgets[householdKey()]);
+      }
       return json(res, 200, cannedCheckIns(store()));
     }
     return apiError(res, 404, "not_found", "No canned response for this route.");
@@ -707,8 +759,12 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     counts.snapshotPuts += 1;
     const checkIn = typeof raw === "object" && raw !== null && "checkIn" in raw && raw.checkIn;
     // Anything but the boolean true counts, a string "true" included.
-    if (checkIn !== true) counts.putsWithoutCheckIn += 1;
-    if (raw === undefined) return apiError(res, 400, "invalid_json", "The body is not JSON.");
+    if (checkIn !== true) {
+      counts.putsWithoutCheckIn += 1;
+    }
+    if (raw === undefined) {
+      return apiError(res, 400, "invalid_json", "The body is not JSON.");
+    }
     const month = SnapshotMonth.safeParse(rawMonth);
     const body = UpsertSnapshotRequest.safeParse(raw);
     if (!month.success || !body.success) {
@@ -723,7 +779,9 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       return apiError(res, 400, "validation_failed", "The request is not valid.", issues);
     }
     const result = applySnapshot(store(), session.userId, month.data, body.data, new Date(now()));
-    if ("status" in result) return apiError(res, result.status, result.code, result.message);
+    if ("status" in result) {
+      return apiError(res, result.status, result.code, result.message);
+    }
     return json(res, 200, result);
   }
 
@@ -743,7 +801,9 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
         : apiError(res, 404, "not_found", "Account not found");
     }
     const raw = await readJson(req);
-    if (raw === undefined) return apiError(res, 400, "invalid_json", "The body is not JSON.");
+    if (raw === undefined) {
+      return apiError(res, 400, "invalid_json", "The body is not JSON.");
+    }
     const schema =
       req.method === "PATCH"
         ? UpdateAccountRequest
@@ -770,7 +830,9 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
         typeof ifMatch === "string" ? ifMatch : undefined,
         at,
       );
-      if ("status" in result) return apiError(res, result.status, result.code, result.message);
+      if ("status" in result) {
+        return apiError(res, result.status, result.code, result.message);
+      }
       return json(res, 200, result);
     }
     if (path === "/accounts") {
@@ -806,13 +868,17 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     const rows = budgets[key];
     const iso = () => new Date(now()).toISOString();
     if (req.method === "DELETE") {
-      if (!rows.some((r) => r.id === id)) return apiError(res, 404, "not_found", "No such entry.");
+      if (!rows.some((r) => r.id === id)) {
+        return apiError(res, 404, "not_found", "No such entry.");
+      }
       budgets = { ...budgets, [key]: rows.filter((r) => r.id !== id) };
       counts.budgetWrites += 1;
       return json(res, 200, { success: true });
     }
     const raw = await readJson(req);
-    if (raw === undefined) return apiError(res, 400, "invalid_json", "The body is not JSON.");
+    if (raw === undefined) {
+      return apiError(res, 400, "invalid_json", "The body is not JSON.");
+    }
     const parsed =
       req.method === "POST"
         ? CreateBudgetEntryRequest.safeParse(raw)
@@ -851,7 +917,9 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       return json(res, 200, row);
     }
     const current = rows.find((r) => r.id === id);
-    if (!current) return apiError(res, 404, "not_found", "No such entry.");
+    if (!current) {
+      return apiError(res, 404, "not_found", "No such entry.");
+    }
     const ifMatch = req.headers["if-match"];
     if (ifMatch !== undefined && ifMatch !== etagFor(current.updatedAt)) {
       return apiError(res, 412, "precondition_failed", "The entry changed since it was read.");
@@ -872,7 +940,9 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
   /** As the backend: the strict body first, then the version in If-Match when one is sent. */
   async function handleProfilePatch(session: Session, req: IncomingMessage, res: ServerResponse) {
     const raw = await readJson(req);
-    if (raw === undefined) return apiError(res, 400, "invalid_json", "The body is not JSON.");
+    if (raw === undefined) {
+      return apiError(res, 400, "invalid_json", "The body is not JSON.");
+    }
     const body = UpdateProfileRequest.safeParse(raw);
     if (!body.success) {
       const issues = body.error.issues.map((i) => ({
@@ -903,8 +973,12 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
    */
   function handleExport(req: IncomingMessage, res: ServerResponse) {
     const session = sessionFor(req);
-    if (!session) return apiError(res, 401, "unauthorized", "Sign in to continue.");
-    if (erased) return apiError(res, 410, "account_deleted", "This account has been deleted.");
+    if (!session) {
+      return apiError(res, 401, "unauthorized", "Sign in to continue.");
+    }
+    if (erased) {
+      return apiError(res, 410, "account_deleted", "This account has been deleted.");
+    }
     if (scenario.export === "rate-limited") {
       return apiError(res, 429, "rate_limited", "Too many requests. Try again later.");
     }
@@ -931,7 +1005,9 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
    */
   async function handleDelete(req: IncomingMessage, res: ServerResponse) {
     const session = sessionFor(req);
-    if (!session) return apiError(res, 401, "unauthorized", "Sign in to continue.");
+    if (!session) {
+      return apiError(res, 401, "unauthorized", "Sign in to continue.");
+    }
     const raw = await readJson(req);
     const confirmation =
       typeof raw === "object" && raw !== null && "confirmation" in raw ? raw.confirmation : null;
@@ -965,7 +1041,11 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       return json(res, 200, { status: "identity_pending" });
     }
     counts.deletions += 1;
-    for (const each of sessions.values()) if (each.userId === session.userId) each.revoked = true;
+    for (const each of sessions.values()) {
+      if (each.userId === session.userId) {
+        each.revoked = true;
+      }
+    }
     refreshTokens.clear();
     spent.clear();
     return json(res, 200, { status: "deleted" });
@@ -973,7 +1053,9 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
 
   /** A sign-in made before a `recent-login` scenario is set is no longer recent (S9). */
   function noteScenario(patch: Partial<Scenario>) {
-    if (patch.deletion === "recent-login") recentLoginAfter = now() + 1;
+    if (patch.deletion === "recent-login") {
+      recentLoginAfter = now() + 1;
+    }
   }
 
   async function route(req: IncomingMessage, res: ServerResponse) {
@@ -989,17 +1071,23 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     if (req.method === "GET" && path === `/sso/jwks/${options.clientId}`) {
       return json(res, 200, { keys: [publicJwk(key)] });
     }
-    if (path.startsWith("/v1/")) return handleV1(path.slice("/v1".length), req, res);
+    if (path.startsWith("/v1/")) {
+      return handleV1(path.slice("/v1".length), req, res);
+    }
 
     if (req.method === "POST" && path === "/__fixture/scenario") {
       const patch = parseScenarioPatch(await readJson(req));
-      if (!patch) return json(res, 400, { error: "unknown scenario key or value" });
+      if (!patch) {
+        return json(res, 400, { error: "unknown scenario key or value" });
+      }
       scenario = { ...scenario, ...patch };
       noteScenario(patch);
       return void res.writeHead(204).end();
     }
     if (req.method === "POST" && path === "/__fixture/revoke") {
-      for (const session of sessions.values()) session.revoked = true;
+      for (const session of sessions.values()) {
+        session.revoked = true;
+      }
       return void res.writeHead(204).end();
     }
     if (req.method === "POST" && path === "/__fixture/reset") {
@@ -1008,7 +1096,9 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     }
     if (req.method === "GET" && path === "/__fixture/stats") {
       const wanted = Number(url.searchParams.get("signOutsAtLeast") ?? "0");
-      if (Number.isInteger(wanted) && wanted > 0) await untilSignOuts(wanted);
+      if (Number.isInteger(wanted) && wanted > 0) {
+        await untilSignOuts(wanted);
+      }
       return json(res, 200, stats());
     }
 
@@ -1034,20 +1124,26 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
 
   const server = createServer((req, res) => {
     route(req, res).catch(() => {
-      if (!res.headersSent) json(res, 500, { error: "fixture_error" });
+      if (!res.headersSent) {
+        json(res, 500, { error: "fixture_error" });
+      }
     });
   });
   await new Promise<void>((resolve) => server.listen(options.port, host, resolve));
   const { port } = server.address() as AddressInfo;
   const origin = `http://${host}:${port}`;
-  if (!publicOrigin) publicOrigin = origin;
+  if (!publicOrigin) {
+    publicOrigin = origin;
+  }
 
   return {
     origin,
     publicOrigin,
     setScenario(patch) {
       const checked = parseScenarioPatch(patch);
-      if (!checked) throw new Error("unknown scenario key or value");
+      if (!checked) {
+        throw new Error("unknown scenario key or value");
+      }
       scenario = { ...scenario, ...checked };
       noteScenario(checked);
     },
@@ -1074,7 +1170,7 @@ function apiError(
   status: number,
   code: string,
   message: string,
-  issues?: { path: string; code: string; message: string }[],
+  issues?: Array<{ path: string; code: string; message: string }>,
 ) {
   const requestId = randomUUID();
   res
@@ -1085,8 +1181,10 @@ function apiError(
 }
 
 async function readBody(req: IncomingMessage): Promise<string> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
+  const chunks: Array<Buffer> = [];
+  for await (const chunk of req) {
+    chunks.push(chunk as Buffer);
+  }
   return Buffer.concat(chunks).toString("utf8");
 }
 
@@ -1102,7 +1200,7 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 async function readForm(req: IncomingMessage): Promise<Record<string, string>> {
   const text = await readBody(req);
   const type = req.headers["content-type"] ?? "";
-  const entries: [string, unknown][] = type.includes("application/x-www-form-urlencoded")
+  const entries: Array<[string, unknown]> = type.includes("application/x-www-form-urlencoded")
     ? [...new URLSearchParams(text).entries()]
     : Object.entries(safeObject(text));
   return Object.fromEntries(entries.filter((e): e is [string, string] => typeof e[1] === "string"));

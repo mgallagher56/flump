@@ -1,4 +1,5 @@
-import { type FC, type ReactNode, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
+import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { useDelayedPending } from "../../hooks/useDelayedPending";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
@@ -39,8 +40,11 @@ export const PendingReveal: FC<PendingRevealProps> = ({
   // Whether the placeholder was on screen during this wait, so only a real swap fades in.
   const wasShown = useRef(false);
   useEffect(() => {
-    if (placeholderShown) wasShown.current = true;
-    else if (pending) wasShown.current = false;
+    if (placeholderShown) {
+      wasShown.current = true;
+    } else if (pending) {
+      wasShown.current = false;
+    }
   }, [placeholderShown, pending]);
 
   if (pending || placeholderShown) {

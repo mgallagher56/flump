@@ -79,7 +79,9 @@ export function PhraseConfirm({
         disabled={disabled || (!matches && !pending)}
         testID={testID ? `${testID}-confirm` : undefined}
         onPress={() => {
-          if (matches && !pending && !disabled) onConfirm();
+          if (matches && !pending && !disabled) {
+            onConfirm();
+          }
         }}
       />
       {message ? <InlineAlert message={message.text} tone={message.tone} /> : null}

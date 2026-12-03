@@ -24,7 +24,9 @@ function AppLockControl({ lock }: { lock: AppLock }) {
   useEffect(() => {
     let live = true;
     void lock.availability().then((next) => {
-      if (live) setAvailability(next);
+      if (live) {
+        setAvailability(next);
+      }
     });
     return () => {
       live = false;
@@ -38,8 +40,12 @@ function AppLockControl({ lock }: { lock: AppLock }) {
     setMessage(null);
     const result = next ? await lock.turnOn() : await lock.turnOff();
     setBusy(false);
-    if (result === "failed") setMessage(APP_LOCK.failed);
-    if (result === "noScreenLock") setAvailability("noScreenLock");
+    if (result === "failed") {
+      setMessage(APP_LOCK.failed);
+    }
+    if (result === "noScreenLock") {
+      setAvailability("noScreenLock");
+    }
   }
 
   return (

@@ -1,4 +1,5 @@
-import { SectionBand, type SectionBandProps, type SectionBandTone } from "@repo/ui";
+import { SectionBand } from "@repo/ui";
+import type { SectionBandProps, SectionBandTone } from "@repo/ui";
 import type { FC } from "react";
 
 /**

@@ -1,6 +1,7 @@
 import { etagFor } from "@flump/api-contract";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
-import { Alert, type AlertButton, Keyboard, Linking, ScrollView, StyleSheet } from "react-native";
+import { Alert, Keyboard, Linking, ScrollView, StyleSheet } from "react-native";
+import type { AlertButton } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import {
   RENTER_BUDGET,
@@ -10,7 +11,8 @@ import {
 } from "../../features/budget/budgetTestData";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
 import { refreshControl } from "../../testing/refresh";
-import { Budget, type BudgetWebLinks } from "./Budget";
+import { Budget } from "./Budget";
+import type { BudgetWebLinks } from "./Budget";
 
 /** The website's pages (placeholder addresses). */
 const LINKS: BudgetWebLinks = {
@@ -47,22 +49,30 @@ const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
 const HERO = /^Left over each month, £125, /;
 
 /** Every test id on screen, in the order a screen reader meets them. */
-function testIdsInOrder(): string[] {
-  const ids: string[] = [];
+function testIdsInOrder(): Array<string> {
+  const ids: Array<string> = [];
   const walk = (node: unknown) => {
-    if (!node || typeof node !== "object") return;
-    const n = node as { props?: { testID?: string }; children?: unknown[] };
-    if (n.props?.testID) ids.push(n.props.testID);
-    for (const child of n.children ?? []) walk(child);
+    if (!node || typeof node !== "object") {
+      return;
+    }
+    const n = node as { props?: { testID?: string }; children?: Array<unknown> };
+    if (n.props?.testID) {
+      ids.push(n.props.testID);
+    }
+    for (const child of n.children ?? []) {
+      walk(child);
+    }
   };
   const json = screen.toJSON();
-  for (const root of Array.isArray(json) ? json : [json]) walk(root);
+  for (const root of Array.isArray(json) ? json : [json]) {
+    walk(root);
+  }
   return ids;
 }
 
 /** Presses the confirm button of the platform alert the last Alert.alert call opened. */
 async function confirmAlert(alert: jest.SpyInstance, label: string) {
-  const buttons = (alert.mock.calls.at(-1)?.[2] ?? []) as AlertButton[];
+  const buttons = (alert.mock.calls.at(-1)?.[2] ?? []) as Array<AlertButton>;
   await act(async () => buttons.find((b) => b.text === label)?.onPress?.());
 }
 
@@ -422,7 +432,9 @@ describe("Budget", () => {
     it("edits an own entry: PATCH with If-Match, web's fields only, Saved, the figures follow", async () => {
       const h = renterHousehold();
       const rent = h.budgetEntries.find((r) => r.name === "Rent");
-      if (!rent) throw new Error("no rent");
+      if (!rent) {
+        throw new Error("no rent");
+      }
       const patch = jest.fn((body: unknown) => ({
         ...rent,
         ...(body as object),
@@ -463,7 +475,9 @@ describe("Budget", () => {
         { name: "Side work", category: "bills", amount: 200, isIncome: true, isEssential: true },
       ]);
       const side = h.budgetEntries.find((r) => r.name === "Side work");
-      if (!side) throw new Error("no row");
+      if (!side) {
+        throw new Error("no row");
+      }
       const api = fakeApi(
         routes(h, {
           [`PATCH /budget-entries/${side.id}`]: (body) => ({ ...side, ...(body as object) }),
@@ -493,7 +507,9 @@ describe("Budget", () => {
         { name: "Gift", category: "income", amount: 50, isIncome: true },
       ]);
       const gift = h.budgetEntries.find((r) => r.name === "Gift");
-      if (!gift) throw new Error("no row");
+      if (!gift) {
+        throw new Error("no row");
+      }
       const api = fakeApi(
         routes(h, {
           [`PATCH /budget-entries/${gift.id}`]: (body) => ({ ...gift, ...(body as object) }),
@@ -515,7 +531,9 @@ describe("Budget", () => {
       const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
       const h = renterHousehold();
       const rent = h.budgetEntries.find((r) => r.name === "Rent");
-      if (!rent) throw new Error("no rent");
+      if (!rent) {
+        throw new Error("no rent");
+      }
       await budget(
         fakeApi(
           routes(h, {
@@ -584,7 +602,9 @@ describe("Budget", () => {
     it("a 412 keeps the sheet and what was typed, says so in web's words, and reads the list again", async () => {
       const h = renterHousehold();
       const rent = h.budgetEntries.find((r) => r.name === "Rent");
-      if (!rent) throw new Error("no rent");
+      if (!rent) {
+        throw new Error("no rent");
+      }
       const api = fakeApi(
         routes(h, { [`PATCH /budget-entries/${rent.id}`]: () => fail("client", 412) }),
       );
@@ -609,7 +629,9 @@ describe("Budget", () => {
     it("a failed save changes nothing and says so", async () => {
       const h = renterHousehold();
       const rent = h.budgetEntries.find((r) => r.name === "Rent");
-      if (!rent) throw new Error("no rent");
+      if (!rent) {
+        throw new Error("no rent");
+      }
       await budget(
         fakeApi(routes(h, { [`PATCH /budget-entries/${rent.id}`]: () => fail("server", 500) })),
       );
@@ -628,7 +650,9 @@ describe("Budget", () => {
       const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
       const h = renterHousehold();
       const eating = h.budgetEntries.find((r) => r.name === "Eating out");
-      if (!eating) throw new Error("no row");
+      if (!eating) {
+        throw new Error("no row");
+      }
       const api = fakeApi(
         routes(h, { [`DELETE /budget-entries/${eating.id}`]: () => ({ success: true }) }),
       );
@@ -657,7 +681,9 @@ describe("Budget", () => {
       const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
       const h = renterHousehold();
       const eating = h.budgetEntries.find((r) => r.name === "Eating out");
-      if (!eating) throw new Error("no row");
+      if (!eating) {
+        throw new Error("no row");
+      }
       await budget(
         fakeApi(routes(h, { [`DELETE /budget-entries/${eating.id}`]: () => fail("server", 500) })),
       );
@@ -729,17 +755,19 @@ describe("Budget", () => {
       await u.press(screen.getByRole("button", { name: "Add to bills" }));
       // The sheet is a keyboard-aware Screen (PR 973): its scroll view adds the keyboard's height
       // below the content, and a tap on Save while the keyboard is open presses it.
-      type Node = { type?: unknown; props: Record<string, unknown>; children?: unknown[] };
+      type Node = { type?: unknown; props: Record<string, unknown>; children?: Array<unknown> };
       const scroller = (): Node => {
         const find = (n: Node): Node | null =>
           n.type === "RCTScrollView"
             ? n
-            : ((n.children ?? []) as Node[]).reduce<Node | null>(
+            : ((n.children ?? []) as Array<Node>).reduce<Node | null>(
                 (hit, c) => hit ?? (typeof c === "object" && c ? find(c) : null),
                 null,
               );
         const hit = find(screen.getByTestId("budget-entry-sheet") as unknown as Node);
-        if (!hit) throw new Error("no scroll view in the sheet");
+        if (!hit) {
+          throw new Error("no scroll view in the sheet");
+        }
         return hit;
       };
       const below = () =>
@@ -765,12 +793,16 @@ describe("Budget", () => {
       const u = user();
       await u.press(screen.getByRole("button", { name: "Edit budget" }));
       await u.press(screen.getByRole("button", { name: "Add to expenses" }));
-      type Node = { type?: unknown; props: Record<string, unknown>; children?: unknown[] };
-      const scrollers: Node[] = [];
+      type Node = { type?: unknown; props: Record<string, unknown>; children?: Array<unknown> };
+      const scrollers: Array<Node> = [];
       const collect = (n: Node) => {
-        if (n.type === "RCTScrollView") scrollers.push(n);
+        if (n.type === "RCTScrollView") {
+          scrollers.push(n);
+        }
         for (const c of n.children ?? []) {
-          if (typeof c === "object" && c !== null) collect(c as Node);
+          if (typeof c === "object" && c !== null) {
+            collect(c as Node);
+          }
         }
       };
       collect(screen.toJSON() as unknown as Node);
@@ -865,7 +897,9 @@ describe("Budget", () => {
     it("a Breathing room switch saves the entry's Essential flag with If-Match; Saved", async () => {
       const h = renterHousehold();
       const eating = h.budgetEntries.find((r) => r.name === "Eating out");
-      if (!eating) throw new Error("no row");
+      if (!eating) {
+        throw new Error("no row");
+      }
       const api = fakeApi(
         routes(h, {
           [`PATCH /budget-entries/${eating.id}`]: (body) => ({ ...eating, ...(body as object) }),
@@ -907,7 +941,9 @@ describe("Budget", () => {
     it("a failed switch save says so at the top and keeps the saved value", async () => {
       const h = renterHousehold();
       const eating = h.budgetEntries.find((r) => r.name === "Eating out");
-      if (!eating) throw new Error("no row");
+      if (!eating) {
+        throw new Error("no row");
+      }
       await budget(
         fakeApi(routes(h, { [`PATCH /budget-entries/${eating.id}`]: () => fail("server", 500) })),
       );

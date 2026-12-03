@@ -66,13 +66,13 @@ describe("check-in copy", () => {
   it("words a done step as a plain status", () => {
     expect(doneText("updated", 3400)).toBe("Updated £3,400");
     expect(doneText("noChange", 3400)).toBe("No change");
-    expect(doneText("calculated", 185447.4)).toBe("Calculated £185,447");
+    expect(doneText("calculated", 185_447.4)).toBe("Calculated £185,447");
     expect(checkInProgress(3, 8)).toBe("3 of 8");
     expect(checkInMoney(-250)).toBe("−£250");
   });
 
   it("states net worth against last month the same way in both directions", () => {
-    expect(checkInWholeTotal(231400.4)).toBe("£231,400");
+    expect(checkInWholeTotal(231_400.4)).toBe("£231,400");
     expect(checkInWholeTotal(-4200)).toBe("−£4,200");
     expect(checkInNetWorthChange(1250, "2026-10")).toBe("Up £1,250 on October 2026.");
     expect(checkInNetWorthChange(-1250, "2026-10")).toBe("Down £1,250 on October 2026.");

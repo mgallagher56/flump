@@ -22,7 +22,8 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
-import { type BuildManifest, pageFiles, pageLazyFiles } from "../apps/marketing/server/pageChunks";
+import { pageFiles, pageLazyFiles } from "../apps/marketing/server/pageChunks";
+import type { BuildManifest } from "../apps/marketing/server/pageChunks";
 
 /** A page's module, the key Vite's build manifest gives its chunk (`pageSource` in `apps/marketing/src/pageSet.ts`). */
 export const pageKey = (page: string) => `src/pages/${page}/index.ts`;
@@ -54,28 +55,35 @@ const attr = (tag: string, name: string) =>
   new RegExp(String.raw`(?:^|\s)${name}\s*=\s*["']([^"']+)["']`).exec(tag)?.[1];
 
 /** The script and stylesheet files index.html loads, as paths relative to the client build. */
-export function firstLoadAssets(html: string): { scripts: string[]; styles: string[] } {
-  const scripts: string[] = [];
-  const styles: string[] = [];
+export function firstLoadAssets(html: string): { scripts: Array<string>; styles: Array<string> } {
+  const scripts: Array<string> = [];
+  const styles: Array<string> = [];
   for (const [tag] of html.matchAll(/<(?:script|link)\b[^>]*>/g)) {
     const src = attr(tag, "src");
     const href = attr(tag, "href");
     const rel = attr(tag, "rel");
-    if (tag.startsWith("<script") && src) scripts.push(src);
-    else if (rel === "modulepreload" && href) scripts.push(href);
-    else if (rel === "stylesheet" && href) styles.push(href);
+    if (tag.startsWith("<script") && src) {
+      scripts.push(src);
+    } else if (rel === "modulepreload" && href) {
+      scripts.push(href);
+    } else if (rel === "stylesheet" && href) {
+      styles.push(href);
+    }
   }
   const local = (p: string) => !/^[a-z]+:\/\//i.test(p) && !p.startsWith("//");
   const strip = (p: string) => p.replace(/^\//, "").replace(/[?#].*$/, "");
   return { scripts: scripts.filter(local).map(strip), styles: styles.filter(local).map(strip) };
 }
 
-function allJs(dir: string, prefix = ""): string[] {
-  const out: string[] = [];
+function allJs(dir: string, prefix = ""): Array<string> {
+  const out: Array<string> = [];
   for (const entry of readdirSync(join(dir, prefix), { withFileTypes: true })) {
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
-    if (entry.isDirectory()) out.push(...allJs(dir, rel));
-    else if (/\.m?js$/.test(entry.name)) out.push(rel);
+    if (entry.isDirectory()) {
+      out.push(...allJs(dir, rel));
+    } else if (/\.m?js$/.test(entry.name)) {
+      out.push(rel);
+    }
   }
   return out;
 }
@@ -90,16 +98,21 @@ const gzipSize = (dir: string, rel: string) => gzipSync(readFileSync(join(dir, r
 export function measureClientBuild(dir: string, page = "HomePage"): Weights {
   const html = readFileSync(join(dir, "index.html"), "utf8");
   const { scripts, styles } = firstLoadAssets(html);
-  if (scripts.length === 0) throw new Error(`${dir}/index.html loads no script`);
-  for (const rel of [...scripts, ...styles]) {
-    if (!existsSync(join(dir, rel)))
-      throw new Error(`${dir}/index.html loads a missing file: ${rel}`);
+  if (scripts.length === 0) {
+    throw new Error(`${dir}/index.html loads no script`);
   }
-  const sum = (files: string[]) => files.reduce((total, rel) => total + gzipSize(dir, rel), 0);
+  for (const rel of [...scripts, ...styles]) {
+    if (!existsSync(join(dir, rel))) {
+      throw new Error(`${dir}/index.html loads a missing file: ${rel}`);
+    }
+  }
+  const sum = (files: Array<string>) => files.reduce((total, rel) => total + gzipSize(dir, rel), 0);
   if (existsSync(join(dir, MANIFEST))) {
     const manifest = JSON.parse(readFileSync(join(dir, MANIFEST), "utf8")) as BuildManifest;
     const key = pageKey(page);
-    if (!manifest[key]) throw new Error(`${dir}/${MANIFEST} has no ${key}`);
+    if (!manifest[key]) {
+      throw new Error(`${dir}/${MANIFEST} has no ${key}`);
+    }
     const own = pageFiles(manifest, key).filter((rel) => /\.m?js$/.test(rel));
     const first = [...new Set([...scripts, ...own])];
     // Everything the page loads later: scripts, and any stylesheet, image or font a lazy chunk brings.
@@ -115,11 +128,13 @@ export function measureClientBuild(dir: string, page = "HomePage"): Weights {
 }
 
 /** The script files a page loads at once: index.html's, and the page's own chunks from the manifest. */
-export function firstLoadScripts(dir: string, page: string): string[] {
+export function firstLoadScripts(dir: string, page: string): Array<string> {
   const { scripts } = firstLoadAssets(readFileSync(join(dir, "index.html"), "utf8"));
   const manifest = JSON.parse(readFileSync(join(dir, MANIFEST), "utf8")) as BuildManifest;
   const key = pageKey(page);
-  if (!manifest[key]) throw new Error(`${dir}/${MANIFEST} has no ${key}`);
+  if (!manifest[key]) {
+    throw new Error(`${dir}/${MANIFEST} has no ${key}`);
+  }
   const own = pageFiles(manifest, key).filter((rel) => /\.m?js$/.test(rel));
   return [...new Set([...scripts, ...own])];
 }
@@ -164,7 +179,7 @@ export const NO_SCENE_PAGES = [
 ] as const;
 
 /** Every script `page` may load, at once or later, that holds `marker`. Needs the build manifest. */
-export function reachableHolding(dir: string, page: string, marker: string): string[] {
+export function reachableHolding(dir: string, page: string, marker: string): Array<string> {
   const manifest = JSON.parse(readFileSync(join(dir, MANIFEST), "utf8")) as BuildManifest;
   const files = [...firstLoadScripts(dir, page), ...pageLazyFiles(manifest, pageKey(page))];
   return [...new Set(files)].filter(
@@ -185,7 +200,7 @@ export const ENGINE_MARKER = "England, Wales and Northern Ireland, 20";
  * such as the Header's. Engine code here is paid for on every page, so the check keeps it out. A
  * chunk only some pages load is not covered; the weight ceilings catch that.
  */
-export function chunksEveryPageLoads(dir: string, pages: readonly string[]): string[] {
+export function chunksEveryPageLoads(dir: string, pages: ReadonlyArray<string>): Array<string> {
   const [first, ...rest] = pages.map((page) => firstLoadScripts(dir, page));
   return (first ?? []).filter((rel) => rest.every((files) => files.includes(rel)));
 }
@@ -198,7 +213,7 @@ export interface WeightRow {
 }
 
 /** Each measure against its ceiling: baseline plus budget. */
-export function compareWeights(measured: Weights, file: WeightBaseline): WeightRow[] {
+export function compareWeights(measured: Weights, file: WeightBaseline): Array<WeightRow> {
   return MEASURES.map((measure) => {
     const ceiling = file.baseline[measure] + file.budget[measure];
     return { measure, measured: measured[measure], ceiling, ok: measured[measure] <= ceiling };
@@ -225,7 +240,7 @@ if (import.meta.main) {
   const file = JSON.parse(readFileSync(BASELINE_FILE, "utf8")) as WeightFile &
     Record<string, unknown>;
   const lowered: Record<string, WeightBaseline> = {};
-  const over: string[] = [];
+  const over: Array<string> = [];
   for (const [page, entry] of Object.entries(file.pages)) {
     const measured = measureClientBuild(resolve(dir), page);
     console.log(page);
@@ -234,7 +249,9 @@ if (import.meta.main) {
       console.log(
         `  ${row.ok ? "ok  " : "FAIL"} ${LABELS[row.measure]}: ${kb(row.measured)} gzip (baseline ${kb(entry.baseline[row.measure])}, ${extra >= 0 ? "+" : ""}${kb(extra)} of the ${kb(entry.budget[row.measure])} budget; ceiling ${kb(row.ceiling)})`,
       );
-      if (!row.ok) over.push(`${page} ${LABELS[row.measure]}`);
+      if (!row.ok) {
+        over.push(`${page} ${LABELS[row.measure]}`);
+      }
     }
     lowered[page] = { ...entry, baseline: loweredBaseline(measured, entry.baseline) };
   }
@@ -242,20 +259,26 @@ if (import.meta.main) {
   console.log(
     `${setPiece.ok ? "ok  " : "FAIL"} AreaPage's set piece is in chunks home also loads: ${setPiece.holding.join(", ") || "none found"}`,
   );
-  if (!setPiece.ok) over.push("AreaPage set piece not shared with home");
+  if (!setPiece.ok) {
+    over.push("AreaPage set piece not shared with home");
+  }
   // A positive control: a scene page must reach the marker, or the check below proves nothing (a
   // three.js upgrade or a minifier could drop the text).
   const control = reachableHolding(resolve(dir), "HomePage", THREE_MARKER);
   console.log(
     `${control.length > 0 ? "ok  " : "FAIL"} HomePage reaches three.js through the marker ${THREE_MARKER}: ${control.join(", ") || "none found"}`,
   );
-  if (control.length === 0) over.push(`the three.js marker ${THREE_MARKER} is in no chunk`);
+  if (control.length === 0) {
+    over.push(`the three.js marker ${THREE_MARKER} is in no chunk`);
+  }
   for (const page of NO_SCENE_PAGES) {
     const three = reachableHolding(resolve(dir), page, THREE_MARKER);
     console.log(
       `${three.length === 0 ? "ok  " : "FAIL"} ${page} reaches no three.js${three.length ? `: ${three.join(", ")}` : ""}`,
     );
-    if (three.length > 0) over.push(`${page} reaches three.js`);
+    if (three.length > 0) {
+      over.push(`${page} reaches three.js`);
+    }
   }
   // The finance engine stays out of the chunks every page loads (the Header reads the session
   // cookie from @flump/finance-engine/session-presence, not the package root). A positive control
@@ -264,14 +287,18 @@ if (import.meta.main) {
   console.log(
     `${engine.length > 0 ? "ok  " : "FAIL"} PreviewPage reaches the finance engine through the marker ${ENGINE_MARKER}: ${engine.join(", ") || "none found"}`,
   );
-  if (engine.length === 0) over.push(`the engine marker ${ENGINE_MARKER} is in no chunk`);
+  if (engine.length === 0) {
+    over.push(`the engine marker ${ENGINE_MARKER} is in no chunk`);
+  }
   const everyPage = chunksEveryPageLoads(resolve(dir), Object.keys(file.pages)).filter((rel) =>
     readFileSync(join(resolve(dir), rel), "utf8").includes(ENGINE_MARKER),
   );
   console.log(
     `${everyPage.length === 0 ? "ok  " : "FAIL"} no chunk every page loads holds the finance engine${everyPage.length ? `: ${everyPage.join(", ")}` : ""}`,
   );
-  if (everyPage.length > 0) over.push("the finance engine is in a chunk every page loads");
+  if (everyPage.length > 0) {
+    over.push("the finance engine is in a chunk every page loads");
+  }
   if (process.argv.includes("--write-baseline")) {
     writeFileSync(BASELINE_FILE, `${JSON.stringify({ ...file, pages: lowered }, null, 2)}\n`);
     console.log(

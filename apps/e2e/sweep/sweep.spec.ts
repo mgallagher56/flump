@@ -1,13 +1,15 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { type Browser, type Page, test } from "@playwright/test";
+import { test } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 import { AUTH_STATE } from "../support/auth";
 import { WEB_URL } from "../support/env";
 import { settle, syncBrowserClock } from "../support/page";
 import { applyPersona } from "../support/personas";
 import { readMetrics } from "./metrics";
-import { SWEEP_SETS, type SweepPage, type SweepSet } from "./sets";
+import { SWEEP_SETS } from "./sets";
+import type { SweepPage, SweepSet } from "./sets";
 
 /**
  * Design sweep (E16 PR 13): every page of every set at 375x812 and 1280x800, light and dark, as a
@@ -31,16 +33,16 @@ const onlyPages = process.env.SWEEP_PAGES?.split(",").map((s) => s.trim());
 const slug = (text: string) =>
   text
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
+    .replaceAll(/[^a-z0-9]+/g, "-")
+    .replaceAll(/^-|-$/g, "")
     .slice(0, 40);
 
 interface Shot {
   set: SweepSet;
   variant: Variant;
   page: Page;
-  errors: string[];
-  records: Record<string, unknown>[];
+  errors: Array<string>;
+  records: Array<Record<string, unknown>>;
 }
 
 async function settleSafely(page: Page) {
@@ -89,20 +91,22 @@ async function capture(
   });
 }
 
-async function sweepPage(shot: Shot, entry: SweepPage, unreachable: string[]) {
+async function sweepPage(shot: Shot, entry: SweepPage, unreachable: Array<string>) {
   const status = await visit(shot, entry.url);
   if (entry.optional && status === 404) {
     unreachable.push(`${entry.name}: 404, page does not exist`);
     return;
   }
   await capture(shot, entry.name, entry.url, status);
-  if (!entry.tabs) return;
+  if (!entry.tabs) {
+    return;
+  }
 
   const tabs = await shot.page.getByRole("tab").evaluateAll((els) =>
     els
       .filter((el) => (el as HTMLElement).checkVisibility?.())
       .map((el) => ({
-        name: (el.textContent ?? "").replace(/\s+/g, " ").trim(),
+        name: (el.textContent ?? "").replaceAll(/\s+/g, " ").trim(),
         selected: el.getAttribute("aria-selected") === "true",
       })),
   );
@@ -118,13 +122,13 @@ async function sweepPage(shot: Shot, entry: SweepPage, unreachable: string[]) {
   }
 }
 
-async function sweepOnboarding(shot: Shot, unreachable: string[]) {
+async function sweepOnboarding(shot: Shot, unreachable: Array<string>) {
   const status = await visit(shot, "/app/onboarding");
   const heading = () =>
     shot.page
       .getByRole("heading", { level: 2 })
       .first()
-      .textContent({ timeout: 5_000 })
+      .textContent({ timeout: 5000 })
       .catch(() => "");
   for (let step = 1; step <= 8; step++) {
     const title = (await heading()) ?? "";
@@ -132,7 +136,9 @@ async function sweepOnboarding(shot: Shot, unreachable: string[]) {
       step: title,
     });
     const next = shot.page.getByRole("button", { name: /^next/i });
-    if (!(await next.isVisible())) break;
+    if (!(await next.isVisible())) {
+      break;
+    }
     await next.click();
     await settleSafely(shot.page);
     if ((await heading()) === title) {
@@ -142,18 +148,21 @@ async function sweepOnboarding(shot: Shot, unreachable: string[]) {
   }
 }
 
-async function sweepDialogs(shot: Shot, unreachable: string[]) {
+async function sweepDialogs(shot: Shot, unreachable: Array<string>) {
   for (const dialog of shot.set.dialogs ?? []) {
-    if (dialog.width && dialog.width !== shot.variant.width) continue;
+    if (dialog.width && dialog.width !== shot.variant.width) {
+      continue;
+    }
     const label = `${dialog.name} at ${shot.variant.width} ${shot.variant.theme}`;
     try {
       const status = await visit(shot, dialog.url);
       await dialog.open(shot.page);
-      if (!dialog.inline)
+      if (!dialog.inline) {
         await shot.page
           .locator('[role="dialog"], [role="alertdialog"], [role="menu"]')
           .first()
-          .waitFor({ state: "visible", timeout: 5_000 });
+          .waitFor({ state: "visible", timeout: 5000 });
+      }
       await settleSafely(shot.page);
       await capture(shot, dialog.name, dialog.url, status, { dialog: dialog.name });
     } catch (error) {
@@ -163,7 +172,9 @@ async function sweepDialogs(shot: Shot, unreachable: string[]) {
 }
 
 async function seed(browser: Browser, set: SweepSet) {
-  if (!set.persona) return;
+  if (!set.persona) {
+    return;
+  }
   const context = await browser.newContext({ baseURL: WEB_URL, storageState: AUTH_STATE });
   const page = await context.newPage();
   await page.goto("/healthz");
@@ -181,8 +192,8 @@ for (const set of SWEEP_SETS) {
     rmSync(path.join(OUT, set.name), { recursive: true, force: true });
     mkdirSync(path.join(OUT, set.name), { recursive: true });
 
-    const records: Record<string, unknown>[] = [];
-    const unreachable: string[] = [];
+    const records: Array<Record<string, unknown>> = [];
+    const unreachable: Array<string> = [];
     for (const variant of VARIANTS) {
       const context = await browser.newContext({
         baseURL: WEB_URL,
@@ -198,14 +209,18 @@ for (const set of SWEEP_SETS) {
       const page = await context.newPage();
       const shot: Shot = { set, variant, page, errors: [], records };
       page.on("console", (message) => {
-        if (message.type() === "error") shot.errors.push(message.text().slice(0, 300));
+        if (message.type() === "error") {
+          shot.errors.push(message.text().slice(0, 300));
+        }
       });
       page.on("pageerror", (error) =>
         shot.errors.push(`pageerror: ${error.message.slice(0, 300)}`),
       );
       await syncBrowserClock(page);
       for (const entry of set.pages ?? []) {
-        if (onlyPages && !onlyPages.some((p) => entry.name.startsWith(p))) continue;
+        if (onlyPages && !onlyPages.some((p) => entry.name.startsWith(p))) {
+          continue;
+        }
         try {
           await sweepPage(shot, entry, unreachable);
         } catch (error) {
@@ -214,8 +229,12 @@ for (const set of SWEEP_SETS) {
           );
         }
       }
-      if (set.onboarding) await sweepOnboarding(shot, unreachable);
-      if (set.dialogs) await sweepDialogs(shot, unreachable);
+      if (set.onboarding) {
+        await sweepOnboarding(shot, unreachable);
+      }
+      if (set.dialogs) {
+        await sweepDialogs(shot, unreachable);
+      }
       await context.close();
     }
 

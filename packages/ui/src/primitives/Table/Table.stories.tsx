@@ -87,11 +87,11 @@ export const Default: Story = {
 
 const ACCOUNTS = [
   { name: "Monzo joint account", kind: "Current account", balance: 2184.32, change: 312.5 },
-  { name: "Marcus easy access saver", kind: "Savings, 4.5% AER", balance: 18450, change: 150 },
+  { name: "Marcus easy access saver", kind: "Savings, 4.5% AER", balance: 18_450, change: 150 },
   {
     name: "Vanguard LifeStrategy 80% Equity Fund stocks and shares ISA",
     kind: "Stocks and shares ISA, updated 3 days ago",
-    balance: 34850.17,
+    balance: 34_850.17,
     change: -420.9,
   },
   { name: "Barclaycard Platinum", kind: "Credit card", balance: -3200, change: 80 },

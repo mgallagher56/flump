@@ -5,10 +5,12 @@
 import fc from "fast-check";
 import { describe, it } from "vite-plus/test";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
-import { PortfolioSnapshot, type RawAccount } from "./portfolio.js";
-import { type SnapshotRow, selectNetWorthSeries } from "./snapshots.js";
+import { PortfolioSnapshot } from "./portfolio.js";
+import type { RawAccount } from "./portfolio.js";
+import { selectNetWorthSeries } from "./snapshots.js";
+import type { SnapshotRow } from "./snapshots.js";
 
-const PARAMS = { seed: 20260101, numRuns: 200 } as const;
+const PARAMS = { seed: 20_260_101, numRuns: 200 } as const;
 const pounds = fc.integer({ min: -2_000_000, max: 2_000_000 }); // pence-free whole pounds
 const positive = fc.integer({ min: 1, max: 1_000_000 });
 
@@ -25,11 +27,13 @@ const accountList = fc
 
 const isLiab = (t: string) => ["Credit Card", "Loan", "Mortgage", "Overdraft"].includes(t);
 
-function expectedNetWorth(accounts: RawAccount[]): number {
+function expectedNetWorth(accounts: Array<RawAccount>): number {
   return accounts.reduce((sum, a) => {
     const t = String(a.type);
     const b = Number(a.balance);
-    if (t === "Student Loan") return sum;
+    if (t === "Student Loan") {
+      return sum;
+    }
     return sum + (isLiab(t) ? -Math.abs(b) : b);
   }, 0);
 }
@@ -60,12 +64,12 @@ describe("PortfolioSnapshot properties", () => {
         pounds,
         positive,
         (others, t1, t2, b1, b2, x) => {
-          const before: RawAccount[] = [
+          const before: Array<RawAccount> = [
             ...others,
             { id: "m1", type: t1, balance: b1 },
             { id: "m2", type: t2, balance: b2 },
           ];
-          const after: RawAccount[] = [
+          const after: Array<RawAccount> = [
             ...others,
             { id: "m1", type: t1, balance: b1 - x },
             { id: "m2", type: t2, balance: b2 + x },
@@ -128,14 +132,14 @@ describe("PortfolioSnapshot properties", () => {
 
     fc.assert(
       fc.property(rows, (details) => {
-        const accounts: RawAccount[] = ["s1", "s2", "s3"].map((id) => ({
+        const accounts: Array<RawAccount> = ["s1", "s2", "s3"].map((id) => ({
           id,
           type: "Saving",
           balance: 0,
         }));
         const history = selectNetWorthSeries(
           accounts,
-          details as SnapshotRow[],
+          details as Array<SnapshotRow>,
           DEFAULT_NET_WORTH_BASIS,
         ).map((p) => ({
           year: Number(p.month.slice(0, 4)),
@@ -145,7 +149,9 @@ describe("PortfolioSnapshot properties", () => {
 
         // Reference model: last row wins per (account, month), then last known at or before m.
         const byKey = new Map<string, number>();
-        for (const d of details) byKey.set(`${d.accountId}:${d.year * 12 + d.month}`, d.value);
+        for (const d of details) {
+          byKey.set(`${d.accountId}:${d.year * 12 + d.month}`, d.value);
+        }
 
         return history.every((point) => {
           const m = point.year * 12 + point.month;

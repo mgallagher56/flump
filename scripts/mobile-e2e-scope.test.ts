@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { decideScope, jobText, legScope, type ScopeInput } from "./mobile-e2e-scope";
+import { decideScope, jobText, legScope } from "./mobile-e2e-scope";
+import type { ScopeInput } from "./mobile-e2e-scope";
 
-const pr = (changed: string[], extra: Partial<ScopeInput> = {}): ScopeInput => ({
+const pr = (changed: Array<string>, extra: Partial<ScopeInput> = {}): ScopeInput => ({
   event: "pull_request",
   changed,
   jobChanged: false,

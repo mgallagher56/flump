@@ -52,9 +52,9 @@ describe("MonthLinePlot", () => {
   });
 
   it("puts y ticks on round steps inside the domain", () => {
-    expect(yTicks([210000, 236000])).toEqual([210000, 220000, 230000]);
-    expect(yTicks([0, 20000])).toEqual([0, 5000, 10000, 15000, 20000]);
-    expect(yTicks([-10000, 10000])).toEqual([-10000, -5000, 0, 5000, 10000]);
+    expect(yTicks([210_000, 236_000])).toEqual([210_000, 220_000, 230_000]);
+    expect(yTicks([0, 20_000])).toEqual([0, 5000, 10_000, 15_000, 20_000]);
+    expect(yTicks([-10_000, 10_000])).toEqual([-10_000, -5000, 0, 5000, 10_000]);
     expect(yTicks([5, 5])).toEqual([5]);
   });
 });

@@ -18,7 +18,9 @@ export const Default: Story = {
     const trigger = canvas.getAllByRole("button", {
       name: /Pensions when you are self-employed/,
     })[0];
-    if (!trigger) throw new Error("no trigger");
+    if (!trigger) {
+      throw new Error("no trigger");
+    }
     await userEvent.click(trigger);
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
     await expect(

@@ -79,7 +79,9 @@ function processLocalRoot(): string {
  */
 function rootSecret(env: Env): string {
   const configured = env.MCP_AUDIT_HMAC_KEY?.trim() ?? "";
-  if (configured !== "") return configured;
+  if (configured !== "") {
+    return configured;
+  }
   return isDeployedEnv(env) ? processLocalRoot() : DEV_FALLBACK_ROOT;
 }
 
@@ -87,7 +89,9 @@ function rootSecret(env: Env): string {
 function derivedKey(label: string, env: Env): Buffer {
   const root = rootSecret(env);
   const cached = derivedCache.get(label);
-  if (cached && cached.root === root) return cached.key;
+  if (cached && cached.root === root) {
+    return cached.key;
+  }
   const key = createHmac("sha256", root).update(label).digest();
   derivedCache.set(label, { root, key });
   return key;

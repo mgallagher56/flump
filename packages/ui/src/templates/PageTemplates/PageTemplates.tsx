@@ -1,11 +1,8 @@
-import {
-  calculateAvalanche,
-  calculateSnowball,
-  type DebtItem,
-  type PayoffResult,
-} from "@flump/finance-engine";
+import { calculateAvalanche, calculateSnowball } from "@flump/finance-engine";
+import type { DebtItem, PayoffResult } from "@flump/finance-engine";
 import { durations } from "@flump/tokens/native";
-import { type FC, type HTMLAttributes, type ReactNode, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { FC, HTMLAttributes, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { formatAxisCurrency } from "../../charts/formatAxisCurrency";
 import { useDelayedPending } from "../../hooks/useDelayedPending";
@@ -101,18 +98,18 @@ interface SampleAccount {
   balance: number;
 }
 
-const ACCOUNTS: readonly SampleAccount[] = [
+const ACCOUNTS: ReadonlyArray<SampleAccount> = [
   { id: "current", name: "Everyday current account", kind: "Current", balance: 3240.18 },
-  { id: "saver", name: "Easy-access saver", kind: "Savings", balance: 14300 },
-  { id: "isa", name: "Stocks and shares ISA", kind: "Investment", balance: 22150 },
-  { id: "pension", name: "Workplace pension", kind: "Pension", balance: 61800 },
+  { id: "saver", name: "Easy-access saver", kind: "Savings", balance: 14_300 },
+  { id: "isa", name: "Stocks and shares ISA", kind: "Investment", balance: 22_150 },
+  { id: "pension", name: "Workplace pension", kind: "Pension", balance: 61_800 },
   { id: "card", name: "Everyday credit card", kind: "Card", balance: -1860.75 },
 ];
 
-const sumOf = (rows: readonly SampleAccount[]): number =>
+const sumOf = (rows: ReadonlyArray<SampleAccount>): number =>
   Math.round(rows.reduce((total, row) => total + row.balance, 0) * 100) / 100;
 
-const sumKinds = (...kinds: SampleAccount["kind"][]): number =>
+const sumKinds = (...kinds: Array<SampleAccount["kind"]>): number =>
   sumOf(ACCOUNTS.filter((a) => kinds.includes(a.kind)));
 
 const NET_WORTH = sumOf(ACCOUNTS);
@@ -125,7 +122,9 @@ const pounds = (value: number): string => formatMoney(value, { fractionDigits: 0
 export const formatDuration = (totalMonths: number): string => {
   const months = Math.max(0, Math.round(totalMonths));
   const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
-  if (months < 24) return plural(months, "month");
+  if (months < 24) {
+    return plural(months, "month");
+  }
   const years = Math.floor(months / 12);
   const rest = months % 12;
   return rest === 0 ? plural(years, "year") : `${plural(years, "year")} ${plural(rest, "month")}`;
@@ -160,7 +159,7 @@ const MONTHS = [
 const SAMPLE_SHAPE = [0.78, 0.8, 0.82, 0.85, 0.88, 0.91, 0.94, 0.97, 1] as const;
 
 /** Sample monthly history that ends exactly at `current`, so the chart agrees with the figures. */
-const sampleHistory = (current: number): ChartPoint[] =>
+const sampleHistory = (current: number): Array<ChartPoint> =>
   SAMPLE_SHAPE.map((factor, i) => ({
     label: MONTHS[i] ?? "",
     short: (MONTHS[i] ?? "").slice(0, 3),
@@ -175,7 +174,9 @@ const PAD = { l: 64, r: 8, t: 12, b: 36 };
 const MAX_TICKS = 6;
 
 const niceCeil = (max: number): number => {
-  if (max <= 0) return 1;
+  if (max <= 0) {
+    return 1;
+  }
   const step = 10 ** Math.floor(Math.log10(max)) / 2;
   return Math.ceil(max / step) * step;
 };
@@ -188,10 +189,14 @@ const useMeasuredWidth = (): [(el: SVGSVGElement | null) => void, number] => {
   const [el, setEl] = useState<SVGSVGElement | null>(null);
   const [width, setWidth] = useState(DEFAULT_W);
   useEffect(() => {
-    if (!el || typeof ResizeObserver !== "function") return;
+    if (!el || typeof ResizeObserver !== "function") {
+      return;
+    }
     const measure = () => {
       const next = Math.round(el.getBoundingClientRect().width);
-      if (next > 0) setWidth(next);
+      if (next > 0) {
+        setWidth(next);
+      }
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -202,12 +207,12 @@ const useMeasuredWidth = (): [(el: SVGSVGElement | null) => void, number] => {
 };
 
 /** Static stand-in for a real chart (templates never import recharts). */
-const TemplateChart: FC<{ points: readonly ChartPoint[] }> = ({ points }) => {
+const TemplateChart: FC<{ points: ReadonlyArray<ChartPoint> }> = ({ points }) => {
   const [svgRef, W] = useMeasuredWidth();
   const yMax = niceCeil(Math.max(...points.map((p) => p.value)));
   const x = (i: number) => PAD.l + (i * (W - PAD.l - PAD.r)) / Math.max(points.length - 1, 1);
   const y = (v: number) => PAD.t + (1 - v / yMax) * (H - PAD.t - PAD.b);
-  const coords = (list: readonly ChartPoint[], from = 0) =>
+  const coords = (list: ReadonlyArray<ChartPoint>, from = 0) =>
     list.map((p, i) => `${x(i + from).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
   const firstProjected = points.findIndex((p) => p.projected);
   const actual = firstProjected === -1 ? points : points.slice(0, firstProjected);
@@ -270,7 +275,7 @@ interface SeriesFigureProps {
   title: string;
   /** What the plotted figure is, for the data table, e.g. "Net worth". */
   measure: string;
-  points: readonly ChartPoint[];
+  points: ReadonlyArray<ChartPoint>;
   /** One sentence, at most 2 figures, none repeating a figure shown elsewhere on the page (P10.1). */
   summary: string;
   headingLevel?: "h2" | "h3";
@@ -448,7 +453,7 @@ const STRATEGY_LABEL: Record<string, string> = {
   snowball: "smallest balance first",
 };
 
-const sampleDebts = (cardApr: number): DebtItem[] => [
+const sampleDebts = (cardApr: number): Array<DebtItem> => [
   {
     id: "card",
     name: "Everyday credit card",
@@ -489,7 +494,7 @@ const monthAt = (offset: number): { label: string; year: number; month: number }
   return { label: `${(MONTHS[month] ?? "").slice(0, 3)} ${year}`, year, month };
 };
 
-const debtPoints = (result: PayoffResult, start: number): ChartPoint[] =>
+const debtPoints = (result: PayoffResult, start: number): Array<ChartPoint> =>
   [{ month: 0, totalBalance: start }, ...result.monthlySchedule].map((m) => {
     const at = monthAt(m.month);
     return {
@@ -501,7 +506,7 @@ const debtPoints = (result: PayoffResult, start: number): ChartPoint[] =>
     };
   });
 
-const runPlan = (debts: DebtItem[], extra: number, strategy: string): PayoffResult =>
+const runPlan = (debts: Array<DebtItem>, extra: number, strategy: string): PayoffResult =>
   strategy === "snowball" ? calculateSnowball(debts, extra) : calculateAvalanche(debts, extra);
 
 /**

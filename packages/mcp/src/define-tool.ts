@@ -3,28 +3,18 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { fireAudit } from "./audit.js";
-import {
-  hasScopes,
-  insufficientScopeMessage,
-  requirementFor,
-  type ScopeRequirement,
-} from "./auth/scopes.js";
+import { hasScopes, insufficientScopeMessage, requirementFor } from "./auth/scopes.js";
+import type { ScopeRequirement } from "./auth/scopes.js";
 import {
   buildEnvelope,
   DEFAULT_MAX_TOKENS,
   envelopeSchema,
   fitToBudget,
   RESPONSE_FORMATS,
-  type ResponseFormat,
-  type ToolOutput,
 } from "./envelope.js";
-import {
-  type ErrorResult,
-  errorResult,
-  type FlumpErrorBody,
-  FlumpToolError,
-  internalErrorBody,
-} from "./errors.js";
+import type { ResponseFormat, ToolOutput } from "./envelope.js";
+import { errorResult, FlumpToolError, internalErrorBody } from "./errors.js";
+import type { ErrorResult, FlumpErrorBody } from "./errors.js";
 import { stderrLogger } from "./logger.js";
 import type { McpServerContext } from "./types.js";
 
@@ -211,7 +201,9 @@ export function defineFlumpTool<I extends z.ZodRawShape, R extends z.ZodType>(
             structuredContent: fitted.envelope,
           };
         } catch (err) {
-          if (err instanceof FlumpToolError) return fail(err.toBody());
+          if (err instanceof FlumpToolError) {
+            return fail(err.toBody());
+          }
           // No message, stack or input leaves the handler: only a correlation id.
           const body = internalErrorBody(randomUUID());
           (ctx.logger ?? stderrLogger).error(

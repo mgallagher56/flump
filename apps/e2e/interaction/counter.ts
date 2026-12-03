@@ -29,30 +29,39 @@ type CounterEvent =
 function installListener(args: { binding: string; selector: string }): void {
   const w = window as unknown as Record<string, unknown>;
   const report = w[args.binding] as ((event: unknown) => void) | undefined;
-  if (typeof report !== "function" || w.__flumpInteractionInstalled) return;
+  if (typeof report !== "function" || w.__flumpInteractionInstalled) {
+    return;
+  }
   w.__flumpInteractionInstalled = true;
   report({ kind: "hello" });
 
   window.addEventListener(
     "pointerdown",
     (event) => {
-      if (event.isTrusted && event.isPrimary)
+      if (event.isTrusted && event.isPrimary) {
         report({ kind: "pointer", pointerType: event.pointerType });
+      }
     },
     true,
   );
   window.addEventListener(
     "keydown",
     (event) => {
-      if (event.isTrusted && !event.repeat) report({ kind: "key", key: event.key });
+      if (event.isTrusted && !event.repeat) {
+        report({ kind: "key", key: event.key });
+      }
     },
     true,
   );
 
   const visible = (el: Element): boolean => {
-    if (el.closest("[hidden]")) return false;
+    if (el.closest("[hidden]")) {
+      return false;
+    }
     const style = getComputedStyle(el);
-    if (style.display === "none" || style.visibility === "hidden") return false;
+    if (style.display === "none" || style.visibility === "hidden") {
+      return false;
+    }
     const rect = el.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0;
   };
@@ -75,8 +84,11 @@ function installListener(args: { binding: string; selector: string }): void {
     });
     check();
   };
-  if (document.documentElement) observe();
-  else document.addEventListener("DOMContentLoaded", observe, { once: true });
+  if (document.documentElement) {
+    observe();
+  } else {
+    document.addEventListener("DOMContentLoaded", observe, { once: true });
+  }
 }
 
 export class InteractionCounter {
@@ -92,14 +104,19 @@ export class InteractionCounter {
     const counter = new InteractionCounter(page);
     // Only the main frame's reports: an iframe would reset the dialog count with its own hello.
     await page.exposeBinding(BINDING, (source, event: CounterEvent) => {
-      if (source.frame === page.mainFrame()) counter.record(event);
+      if (source.frame === page.mainFrame()) {
+        counter.record(event);
+      }
     });
     await page.addInitScript(installListener, { binding: BINDING, selector: DIALOG_SELECTOR });
     page.on("framenavigated", (frame) => {
-      if (frame !== page.mainFrame()) return;
+      if (frame !== page.mainFrame()) {
+        return;
+      }
       const path = new URL(frame.url()).pathname;
-      if (counter.counting && counter.path !== null && path !== counter.path)
+      if (counter.counting && counter.path !== null && path !== counter.path) {
         counter.cost.routeChanges++;
+      }
       counter.path = path;
     });
     return counter;
@@ -139,7 +156,9 @@ export class InteractionCounter {
    * native `<select>`, whose list Playwright sets directly. Counted, and shown separately.
    */
   addSyntheticClick(): void {
-    if (!this.counting) return;
+    if (!this.counting) {
+      return;
+    }
     this.cost.clicks++;
     this.cost.syntheticClicks++;
   }
@@ -147,23 +166,34 @@ export class InteractionCounter {
   private record(event: CounterEvent): void {
     if (event.kind === "hello") {
       // A new document: whatever was showing went with the old one.
-      if (this.counting) this.cost.dialogCloses += this.openDialogs;
+      if (this.counting) {
+        this.cost.dialogCloses += this.openDialogs;
+      }
       this.openDialogs = 0;
       return;
     }
     if (event.kind === "dialogs") {
       if (this.counting) {
-        if (event.open > this.openDialogs) this.cost.dialogOpens += event.open - this.openDialogs;
-        else this.cost.dialogCloses += this.openDialogs - event.open;
+        if (event.open > this.openDialogs) {
+          this.cost.dialogOpens += event.open - this.openDialogs;
+        } else {
+          this.cost.dialogCloses += this.openDialogs - event.open;
+        }
       }
       this.openDialogs = event.open;
       return;
     }
-    if (!this.counting) return;
-    if (event.kind === "pointer") this.cost.clicks++;
+    if (!this.counting) {
+      return;
+    }
+    if (event.kind === "pointer") {
+      this.cost.clicks++;
+    }
     if (event.kind === "key") {
       this.cost.keystrokes++;
-      if (event.key === "Tab") this.cost.tabHops++;
+      if (event.key === "Tab") {
+        this.cost.tabHops++;
+      }
     }
   }
 }

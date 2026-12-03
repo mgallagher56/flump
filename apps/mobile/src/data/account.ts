@@ -7,7 +7,8 @@
  * and newer backends, and a field added to the profile since (such as `partnerMode`, missing on a
  * backend that predates it) must never stop anyone signing in.
  */
-import { type ApiClient, BackendError, createApiClient } from "@flump/api-client";
+import { BackendError, createApiClient } from "@flump/api-client";
+import type { ApiClient } from "@flump/api-client";
 import type { AccountCheck } from "../auth/session";
 import { TERMS_NOT_ACCEPTED_CODE } from "./problems";
 
@@ -20,17 +21,25 @@ export function createAccountCheck(client: ApiClient): () => Promise<AccountChec
       await client.request("/user-profile", { schema: null, allowEmpty: true });
       return "ok";
     } catch (error) {
-      if (!(error instanceof BackendError)) return "unavailable";
-      if (error.kind === "not-invited") return "not-invited";
+      if (!(error instanceof BackendError)) {
+        return "unavailable";
+      }
+      if (error.kind === "not-invited") {
+        return "not-invited";
+      }
       // PR #939: until the terms in force are agreed, every authenticated route answers this.
       if (error.kind === "forbidden" && error.code === TERMS_NOT_ACCEPTED_CODE) {
         return "terms-not-accepted";
       }
       // An erased account (E12 S9): its data is gone but its login remains, so the last step of
       // the deletion shows, never the offline screen.
-      if (error.status === 410 && error.code === ACCOUNT_DELETED_CODE) return "account-deleted";
+      if (error.status === 410 && error.code === ACCOUNT_DELETED_CODE) {
+        return "account-deleted";
+      }
       // The client has already refreshed once and retried: a 401 now means the session is over.
-      if (error.kind === "unauthorised") return "unauthorised";
+      if (error.kind === "unauthorised") {
+        return "unauthorised";
+      }
       // With no body parsed, a `bad-response` here can only be a body cut off mid-stream (a dropped
       // connection), so it falls through to `unavailable` with the other network failures.
       return "unavailable";

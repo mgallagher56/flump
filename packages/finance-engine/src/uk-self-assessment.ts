@@ -12,12 +12,8 @@
  */
 
 import type { UkTaxYear } from "./types.js";
-import {
-  getUkTaxYearRules,
-  resolveUkTaxYear,
-  roundPence,
-  type UkTaxYearRules,
-} from "./uk-tax-year.js";
+import { getUkTaxYearRules, resolveUkTaxYear, roundPence } from "./uk-tax-year.js";
+import type { UkTaxYearRules } from "./uk-tax-year.js";
 
 const nonNeg = (x: number): number => (Number.isFinite(x) ? Math.max(0, x) : 0);
 
@@ -41,7 +37,9 @@ function profitAfterAllowance(
   const inc = nonNeg(income);
   const cost = nonNeg(costs);
   const usable = Math.min(nonNeg(allowance), inc);
-  if (usable > 0 && usable >= cost) return { profit: inc - usable, allowanceUsed: usable };
+  if (usable > 0 && usable >= cost) {
+    return { profit: inc - usable, allowanceUsed: usable };
+  }
   return { profit: Math.max(0, inc - cost), allowanceUsed: 0 };
 }
 
@@ -116,8 +114,9 @@ export function calculateSelfAssessmentPayments(
   const endYear = Number.parseInt(taxYear.slice(0, 4), 10) + 1;
 
   let reason: PaymentsOnAccountReason = "due";
-  if (bill < paymentsOnAccountThreshold) reason = "bill-under-threshold";
-  else if (atSource > paymentsOnAccountSourceShare * (atSource + bill)) {
+  if (bill < paymentsOnAccountThreshold) {
+    reason = "bill-under-threshold";
+  } else if (atSource > paymentsOnAccountSourceShare * (atSource + bill)) {
     reason = "mostly-taken-at-source";
   }
   const due = reason === "due";
@@ -200,7 +199,7 @@ export interface AllowanceComparison {
    */
   financeCostsExcluded: boolean;
   /** Who cannot use the allowance, as ids the caller turns into words. */
-  exclusions: readonly (TradingAllowanceExclusion | PropertyAllowanceExclusion)[];
+  exclusions: ReadonlyArray<TradingAllowanceExclusion | PropertyAllowanceExclusion>;
   sourceUrl: string;
 }
 

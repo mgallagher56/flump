@@ -24,7 +24,7 @@ export type IconShape =
       { readonly x1: string; readonly x2: string; readonly y1: string; readonly y2: string },
     ];
 
-export const ICON_SHAPES: Readonly<Record<IconName, readonly IconShape[]>> = {
+export const ICON_SHAPES: Readonly<Record<IconName, ReadonlyArray<IconShape>>> = {
   house: [
     ["path", { d: "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" }],
     [

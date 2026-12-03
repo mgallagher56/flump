@@ -21,14 +21,20 @@ export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     const note = canvas.getAllByRole("note")[0];
-    if (!note) throw new Error("Note missing");
+    if (!note) {
+      throw new Error("Note missing");
+    }
     await expect(note).toHaveTextContent("£265 a month on Car loan");
     const link = canvas.getAllByRole("button", { name: "Link to Car loan" })[0];
-    if (!link) throw new Error("Link button missing");
+    if (!link) {
+      throw new Error("Link button missing");
+    }
     await userEvent.click(link);
     await expect(args.onLink).toHaveBeenCalled();
     const keep = canvas.getAllByRole("button", { name: "Keep my own figure" })[0];
-    if (!keep) throw new Error("Keep button missing");
+    if (!keep) {
+      throw new Error("Keep button missing");
+    }
     await userEvent.click(keep);
     await expect(args.onKeep).toHaveBeenCalled();
   },

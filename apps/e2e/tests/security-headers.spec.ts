@@ -71,7 +71,9 @@ test("documents carry one enforced nonce CSP that includes frame-ancestors (E20-
   const html = await response.text();
   const scripts = html.match(/<script\b[^>]*>/gi) ?? [];
   expect(scripts.length).toBeGreaterThan(0);
-  for (const tag of scripts) expect(tag).toContain(`nonce="${nonce}"`);
+  for (const tag of scripts) {
+    expect(tag).toContain(`nonce="${nonce}"`);
+  }
 
   // A fresh nonce per request.
   const again = await request.get("/tools");

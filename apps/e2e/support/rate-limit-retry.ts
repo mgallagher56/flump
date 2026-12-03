@@ -1,6 +1,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { type Page, test } from "@playwright/test";
+import { test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 /**
  * Honours the backend's Retry-After in the two seeding helpers (applyPersona and the links
@@ -43,7 +44,9 @@ export function retryWaitMs(
 ): number | null {
   // Whole seconds only (the backend sends an integer); parsed without a regex.
   const seconds = retryAfter === null || retryAfter.trim() === "" ? Number.NaN : Number(retryAfter);
-  if (!Number.isInteger(seconds) || seconds < 0) return null;
+  if (!Number.isInteger(seconds) || seconds < 0) {
+    return null;
+  }
   const waitMs = seconds * 1000 + 500;
   return waitMs <= windowMs ? waitMs : null;
 }
@@ -62,9 +65,13 @@ export function onRateLimited(
   path: string,
   retryAfter: string | null,
 ): number | null {
-  if (isDestructiveCall(method, path)) return null;
+  if (isDestructiveCall(method, path)) {
+    return null;
+  }
   const waitMs = retryWaitMs(retryAfter);
-  if (waitMs === null) return null;
+  if (waitMs === null) {
+    return null;
+  }
   let title = "global setup";
   try {
     const info = test.info();
@@ -86,7 +93,9 @@ const exposed = new WeakSet<Page>();
  * name to pass into page.evaluate, or "" when this suite does not retry.
  */
 export async function allowRateLimitRetry(page: Page): Promise<string> {
-  if (!retryEnabled()) return "";
+  if (!retryEnabled()) {
+    return "";
+  }
   if (!exposed.has(page)) {
     await page.exposeFunction(RATE_LIMIT_BINDING, onRateLimited);
     exposed.add(page);
@@ -95,8 +104,10 @@ export async function allowRateLimitRetry(page: Page): Promise<string> {
 }
 
 /** The retries this run logged (empty when there were none). */
-export function readRetries(file: string = RETRY_LOG): RetryRecord[] {
-  if (!existsSync(file)) return [];
+export function readRetries(file: string = RETRY_LOG): Array<RetryRecord> {
+  if (!existsSync(file)) {
+    return [];
+  }
   return readFileSync(file, "utf8")
     .split("\n")
     .filter(Boolean)

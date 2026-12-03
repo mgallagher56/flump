@@ -7,15 +7,12 @@ import { BudgetEntry } from "../../src/entities/budget-entry.entity";
 import { TaxRecord } from "../../src/entities/tax-record.entity";
 import { TermsAcceptance } from "../../src/entities/terms-acceptance.entity";
 import { UserProfile } from "../../src/entities/user-profile.entity";
-import {
-  USER_IDENTITY_ADAPTER,
-  type WorkOSIdentityAdapter,
-} from "../../src/identity/identity.adapter";
+import { USER_IDENTITY_ADAPTER } from "../../src/identity/identity.adapter";
+import type { WorkOSIdentityAdapter } from "../../src/identity/identity.adapter";
 import { AccountDeletionService } from "../../src/modules/privacy/account-deletion.service";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { ROUTE_MATRIX } from "./matrix";
 import {
-  type AuthzHarness,
   bootAuthzHarness,
   expectProbeRejected,
   probeBody,
@@ -23,6 +20,7 @@ import {
   USER_A,
   USER_B,
 } from "./support";
+import type { AuthzHarness } from "./support";
 
 // Migrations run on boot; see support.ts.
 vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
@@ -60,10 +58,10 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
 
   // The WorkOS adapter has no client in the test env, so its two reads/writes are replaced.
   const emails: Record<string, string> = { [USER_A]: "a@example.test", [USER_B]: "b@example.test" };
-  const lookedUp: string[] = [];
-  const resetSentTo: string[] = [];
-  const deletedLogins: string[] = [];
-  const revokedSessions: string[] = [];
+  const lookedUp: Array<string> = [];
+  const resetSentTo: Array<string> = [];
+  const deletedLogins: Array<string> = [];
+  const revokedSessions: Array<string> = [];
   // Sample WorkOS session ids, built at runtime.
   const sessionOf = (who: string) => ["session", who, "sample"].join("_");
 
@@ -109,7 +107,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     revokedSessions.length = 0;
     const patched = await h.call("patch", "/user-profile", h.tokens.a, {
       firstName: "A Secret Name",
-      annualSalary: 50000,
+      annualSalary: 50_000,
     });
     expect(patched.status).toBe(200);
     profileAId = (await profiles().findOneByOrFail({ userId: USER_A })).id;
@@ -153,7 +151,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     const row = await profiles().findOneByOrFail({ userId: USER_A });
     expect(row.id).toBe(profileAId);
     expect(row.firstName).toBe("A Secret Name");
-    expect(Number(row.annualSalary)).toBe(50000);
+    expect(Number(row.annualSalary)).toBe(50_000);
     expect(row.hasResetFinancialData).toBeFalsy();
   };
 
@@ -244,7 +242,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     const a = await h.call("get", "/user-profile", h.tokens.a);
     expect(a.status).toBe(200);
     expect(a.body.firstName).toBe("A Secret Name");
-    expect(a.body.annualSalary).toBe(50000);
+    expect(a.body.annualSalary).toBe(50_000);
 
     const b = await h.call("get", "/user-profile", h.tokens.b);
     expect(b.status).toBe(200);
@@ -283,7 +281,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     const before = await profiles().findOneByOrFail({ userId: USER_A });
     const res = await h.call("patch", "/user-profile", h.tokens.a, {
       monthlySavingsTarget: 300,
-      annualSalary: 41000,
+      annualSalary: 41_000,
     });
     // A clear validation error naming the field, never a 500.
     expect(res.status).toBe(400);
@@ -311,7 +309,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     const res = await h.call("patch", "/user-profile", h.tokens.a, {
       displayName: "Changed Name",
       hasSecondIncome: false,
-      annualSalary: 41000,
+      annualSalary: 41_000,
     });
     expect(res.status).toBe(400);
     expect(res.body).toMatchObject({ code: "validation_failed" });
@@ -398,7 +396,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
   });
 
   const userIdRows = async (userId: string): Promise<number> => {
-    const tables: { table_name: string }[] = await h.dataSource.query(
+    const tables: Array<{ table_name: string }> = await h.dataSource.query(
       `SELECT table_name FROM information_schema.columns
        WHERE table_schema = 'public' AND column_name = 'user_id'`,
     );
@@ -748,8 +746,11 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
       expect((await h.call("get", "/user-profile", uninvited)).status).toBe(403);
       expect((await h.call("post", "/session/sign-out", uninvited)).status).toBe(204);
     } finally {
-      if (saved === undefined) delete process.env.BETA_ALLOWED_USER_IDS;
-      else process.env.BETA_ALLOWED_USER_IDS = saved;
+      if (saved === undefined) {
+        delete process.env.BETA_ALLOWED_USER_IDS;
+      } else {
+        process.env.BETA_ALLOWED_USER_IDS = saved;
+      }
     }
     const pending = await h.signIn(["user", "terms", "pending"].join("_"), {
       sid: sessionOf("pending"),
@@ -821,8 +822,11 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
       expect(JSON.stringify(refused.body)).toContain("not_invited");
       expect((await h.call("get", "/retirement-plan", h.tokens.a)).status).toBe(200);
     } finally {
-      if (saved === undefined) delete process.env.BETA_ALLOWED_USER_IDS;
-      else process.env.BETA_ALLOWED_USER_IDS = saved;
+      if (saved === undefined) {
+        delete process.env.BETA_ALLOWED_USER_IDS;
+      } else {
+        process.env.BETA_ALLOWED_USER_IDS = saved;
+      }
     }
   });
 });

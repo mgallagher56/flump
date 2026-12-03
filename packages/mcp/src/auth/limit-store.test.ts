@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { isMissingTableError, type LimitWindow, MemoryLimitStore } from "./limit-store.js";
+import { isMissingTableError, MemoryLimitStore } from "./limit-store.js";
+import type { LimitWindow } from "./limit-store.js";
 
 const MINUTE: LimitWindow = { limit: 1, windowMs: 60_000 };
 const HOUR: LimitWindow = { limit: 1, windowMs: 3_600_000 };
@@ -34,7 +35,7 @@ describe("MemoryLimitStore.hit", () => {
       const refused = await store.hit("k", windows, 0);
       expect(refused).toEqual({
         allowed: false,
-        retryAfterSeconds: 3_600,
+        retryAfterSeconds: 3600,
         exceeded: HOUR,
         remaining: 0,
       });
@@ -68,13 +69,13 @@ describe("MemoryLimitStore.hit", () => {
     // Cap 2. `a` lives for 60 s, `b` for 1 s, both from t = 0. At t = 1,000 `b` has just expired
     // (its window ends at 1,000), so adding `c` drops `b`, not the older but live `a`.
     const long: LimitWindow = { limit: 5, windowMs: 60_000 };
-    const short: LimitWindow = { limit: 5, windowMs: 1_000 };
+    const short: LimitWindow = { limit: 5, windowMs: 1000 };
     const store = new MemoryLimitStore(2);
     await store.hit("a", [long], 0);
     await store.hit("b", [short], 0);
-    await store.hit("c", [short], 1_000);
+    await store.hit("c", [short], 1000);
     expect(store.size).toBe(2);
-    expect((await store.peek("a", { limit: 1, windowMs: 60_000 }, 1_000)).allowed).toBe(false);
+    expect((await store.peek("a", { limit: 1, windowMs: 60_000 }, 1000)).allowed).toBe(false);
   });
 });
 

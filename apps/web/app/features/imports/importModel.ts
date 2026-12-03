@@ -20,7 +20,7 @@ export interface ImportBatch {
     errors: number;
   };
   rows: number;
-  skippedManual: string[];
+  skippedManual: Array<string>;
   revert?: { restored: number; removed: number; kept: number } | null;
   createdAt: string;
   expiresAt: string;
@@ -55,8 +55,8 @@ export interface ImportPreview {
   batchId: string;
   status: "staged";
   expiresAt: string;
-  accounts: PreviewAccount[];
-  rows: PreviewRow[];
+  accounts: Array<PreviewAccount>;
+  rows: Array<PreviewRow>;
   totals: { new: number; overwrite: number; unchanged: number; needsTick: number; errors: number };
 }
 
@@ -71,7 +71,7 @@ export interface ExistingAccount {
 export type AccountMap = Record<string, string | null>;
 
 /** The starting map: each staged account goes to its suggested match, or to a new account. */
-export function initialAccountMap(accounts: readonly PreviewAccount[]): AccountMap {
+export function initialAccountMap(accounts: ReadonlyArray<PreviewAccount>): AccountMap {
   const map: AccountMap = {};
   const used = new Set<string>();
   for (const a of accounts) {
@@ -90,7 +90,11 @@ export function initialAccountMap(accounts: readonly PreviewAccount[]): AccountM
 /** Existing accounts already chosen for another staged account. */
 export function takenAccountIds(map: AccountMap, exceptRef: string): Set<string> {
   const taken = new Set<string>();
-  for (const [ref, id] of Object.entries(map)) if (id && ref !== exceptRef) taken.add(id);
+  for (const [ref, id] of Object.entries(map)) {
+    if (id && ref !== exceptRef) {
+      taken.add(id);
+    }
+  }
   return taken;
 }
 
@@ -103,33 +107,43 @@ export interface CommitPlan {
 }
 
 /** What the commit will do with the current ticks. Mirrors the server's classification. */
-export function commitPlan(rows: readonly PreviewRow[], ticked: ReadonlySet<string>): CommitPlan {
+export function commitPlan(
+  rows: ReadonlyArray<PreviewRow>,
+  ticked: ReadonlySet<string>,
+): CommitPlan {
   const plan: CommitPlan = { new: 0, overwrite: 0, unchanged: 0, kept: 0 };
   for (const r of rows) {
-    if (r.status === "unchanged") plan.unchanged++;
-    else if (r.needsTick && !ticked.has(r.key)) plan.kept++;
-    else plan[r.status]++;
+    if (r.status === "unchanged") {
+      plan.unchanged++;
+    } else if (r.needsTick && !ticked.has(r.key)) {
+      plan.kept++;
+    } else {
+      plan[r.status]++;
+    }
   }
   return plan;
 }
 
 /** Only flagged rows can be ticked; anything else in the set is dropped. */
-export function overwriteKeys(rows: readonly PreviewRow[], ticked: ReadonlySet<string>): string[] {
+export function overwriteKeys(
+  rows: ReadonlyArray<PreviewRow>,
+  ticked: ReadonlySet<string>,
+): Array<string> {
   return rows.filter((r) => r.needsTick && ticked.has(r.key)).map((r) => r.key);
 }
 
 export interface MonthGroup {
   month: string;
-  rows: PreviewRow[];
+  rows: Array<PreviewRow>;
 }
 
 /** Rows by month, newest month first; inside a month in staged account order. */
 export function groupByMonth(
-  rows: readonly PreviewRow[],
-  accounts: readonly PreviewAccount[],
-): MonthGroup[] {
+  rows: ReadonlyArray<PreviewRow>,
+  accounts: ReadonlyArray<PreviewAccount>,
+): Array<MonthGroup> {
   const order = new Map(accounts.map((a, i) => [a.ref, i]));
-  const byMonth = new Map<string, PreviewRow[]>();
+  const byMonth = new Map<string, Array<PreviewRow>>();
   for (const r of rows) {
     const list = byMonth.get(r.month) ?? [];
     list.push(r);
@@ -144,13 +158,19 @@ export function groupByMonth(
 }
 
 /** First and last staged month, for the page description. */
-export function monthRange(rows: readonly PreviewRow[]): { from: string; to: string } | null {
-  if (rows.length === 0) return null;
+export function monthRange(rows: ReadonlyArray<PreviewRow>): { from: string; to: string } | null {
+  if (rows.length === 0) {
+    return null;
+  }
   let from = rows[0]?.month ?? "";
   let to = from;
   for (const r of rows) {
-    if (r.month < from) from = r.month;
-    if (r.month > to) to = r.month;
+    if (r.month < from) {
+      from = r.month;
+    }
+    if (r.month > to) {
+      to = r.month;
+    }
   }
   return { from, to };
 }

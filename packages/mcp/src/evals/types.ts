@@ -5,7 +5,7 @@ export type JsonValue =
   | number
   | boolean
   | null
-  | JsonValue[]
+  | Array<JsonValue>
   | { [key: string]: JsonValue };
 
 export type JourneyId =
@@ -31,7 +31,7 @@ export type AccountCategory =
   | "other";
 
 /** Categories that count against net worth. */
-export const LIABILITY_CATEGORIES: readonly AccountCategory[] = ["mortgage", "consumer_debt"];
+export const LIABILITY_CATEGORIES: ReadonlyArray<AccountCategory> = ["mortgage", "consumer_debt"];
 
 interface PersonaAccount {
   id: string;
@@ -77,7 +77,7 @@ export interface Persona {
   id: string;
   label: string;
   profile: PersonaProfile;
-  accounts: PersonaAccount[];
+  accounts: Array<PersonaAccount>;
   budget?: PersonaBudget;
   retirementPlan?: PersonaRetirementPlan;
 }
@@ -90,7 +90,7 @@ export interface ToolCall {
 /** A recorded agent run: the tool calls it made, in order, and its final answer. */
 export interface Transcript {
   taskId: string;
-  toolCalls: ToolCall[];
+  toolCalls: Array<ToolCall>;
   finalText: string;
   usage?: { inputTokens: number; outputTokens: number };
 }
@@ -122,14 +122,14 @@ export interface GoldenTask {
   personaId: string;
   prompt: string;
   /** Every tool listed here must be called at least once. */
-  expectedTools: string[];
+  expectedTools: Array<string>;
   /** None of these may be called. */
-  forbiddenTools?: string[];
+  forbiddenTools?: Array<string>;
   /** For each tool, arguments that some call to it must carry (`ANY` = present, any value). */
   requiredArgs?: Record<string, Record<string, JsonValue>>;
   /** Figures the final answer must state, within the tolerance below. */
-  expectedNumbers?: ExpectedNumber[];
-  behaviours: Behaviour[];
+  expectedNumbers?: Array<ExpectedNumber>;
+  behaviours: Array<Behaviour>;
 }
 
 export interface Check {
@@ -141,7 +141,7 @@ export interface Check {
 export interface TaskGrade {
   taskId: string;
   passed: boolean;
-  checks: Check[];
+  checks: Array<Check>;
 }
 
 /** Tolerance for numeric answers: within GBP 1 or 0.5%, whichever is looser. */

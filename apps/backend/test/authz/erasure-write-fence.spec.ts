@@ -3,7 +3,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-
 import { BudgetEntry } from "../../src/entities/budget-entry.entity";
 import { AccountDeletionService } from "../../src/modules/privacy/account-deletion.service";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
-import { type AuthzHarness, bootAuthzHarness, truncateAll, USER_A } from "./support";
+import { bootAuthzHarness, truncateAll, USER_A } from "./support";
+import type { AuthzHarness } from "./support";
 
 // Migrations run on boot; see support.ts.
 vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
@@ -47,7 +48,9 @@ describe.skipIf(dbMode === "skip")("erasure write fence end to end (real Postgre
          WHERE locktype = 'advisory' AND NOT granted
            AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`,
       )) as Array<{ n: number }>;
-      if ((row?.n ?? 0) >= n) return;
+      if ((row?.n ?? 0) >= n) {
+        return;
+      }
       await new Promise((r) => setTimeout(r, 10));
     }
     throw new Error(`fewer than ${n} backends waited for the user-data lock`);

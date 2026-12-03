@@ -12,7 +12,8 @@ import {
   UpsertSnapshotRequest,
   UserProfileResponse,
 } from "@flump/api-contract";
-import { type FakeRoute, fail } from "../../data/fakeApi";
+import { fail } from "../../data/fakeApi";
+import type { FakeRoute } from "../../data/fakeApi";
 
 export const NOW = () => new Date("2026-11-20T12:00:00Z");
 export const MONTH = "2026-11";
@@ -39,20 +40,20 @@ interface Seed {
 }
 
 /** Saved order, which is not the check-in's order, so the engine's sort shows. */
-export const SEEDS: readonly Seed[] = [
+export const SEEDS: ReadonlyArray<Seed> = [
   {
     name: "Mortgage",
     type: "Mortgage",
-    balance: -185000,
-    oct: -185000,
-    sep: -185400,
+    balance: -185_000,
+    oct: -185_000,
+    sep: -185_400,
     interestRate: 4.5,
     monthlyContribution: 1100,
   },
-  { name: "Workplace pension", type: "Pension", balance: 48000, oct: 48000 },
+  { name: "Workplace pension", type: "Pension", balance: 48_000, oct: 48_000 },
   { name: "Credit card", type: "Credit Card", balance: -650, oct: -650 },
   { name: "Current account", type: "Current", balance: 1204, oct: 1204, sep: 1100 },
-  { name: "Stocks and shares ISA", type: "Investment", balance: 15500, oct: 15500 },
+  { name: "Stocks and shares ISA", type: "Investment", balance: 15_500, oct: 15_500 },
   { name: "Easy access savings", type: "Saving", balance: 8200, oct: 8200 },
 ];
 
@@ -76,12 +77,12 @@ export interface Household {
 }
 
 export function household(
-  seeds: readonly Seed[] = SEEDS,
+  seeds: ReadonlyArray<Seed> = SEEDS,
   checkIns: SnapshotCheckInsResponse = {
     latestCompletedMonth: "2026-10",
     latestStartedMonth: "2026-10",
   },
-  budget: readonly BudgetSeed[] = [],
+  budget: ReadonlyArray<BudgetSeed> = [],
 ): Household {
   const iso = NOW().toISOString();
   const userId = `user_${randomUUID().replaceAll("-", "").slice(0, 12)}`;
@@ -120,10 +121,14 @@ export function household(
         [10, s.oct],
         [11, s.nov],
       ] as const) {
-        if (value !== undefined) months.set(month, value);
+        if (value !== undefined) {
+          months.set(month, value);
+        }
       }
       for (const [month, value] of [...months].sort((x, y) => x[0] - y[0])) {
-        if (value === undefined) continue;
+        if (value === undefined) {
+          continue;
+        }
         rows.push({
           id: id++,
           accountId: a.id,
@@ -229,7 +234,9 @@ export function routes(h: Household, overrides: Record<string, FakeRoute> = {}) 
     "GET /budget-entries": () => h.budgetEntries,
     [`PUT /snapshots/${MONTH}`]: (body) => {
       const parsed = UpsertSnapshotRequest.safeParse(body);
-      if (!parsed.success) fail("client", 400, "validation_failed");
+      if (!parsed.success) {
+        fail("client", 400, "validation_failed");
+      }
       return {
         month: MONTH,
         values: parsed.data.values.map((v) => ({

@@ -109,7 +109,9 @@ const debtTypeLabel = (type: DebtType | undefined): string =>
 /** "1 Jan 2027" for a stored ISO date, read in UTC as web's `formatPromoDate`. */
 function promoDate(iso: string): string {
   const parsed = new Date(`${iso}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return iso;
+  if (Number.isNaN(parsed.getTime())) {
+    return iso;
+  }
   return new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "short",

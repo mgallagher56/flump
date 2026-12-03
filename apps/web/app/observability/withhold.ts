@@ -18,8 +18,12 @@ export function withholdMessages(event: Json): Json {
       isObject(v) && "value" in v ? { ...v, value: WITHHELD } : v,
     );
   }
-  if (typeof event.message === "string") event.message = WITHHELD;
-  if (isObject(event.logentry)) event.logentry = { message: WITHHELD };
+  if (typeof event.message === "string") {
+    event.message = WITHHELD;
+  }
+  if (isObject(event.logentry)) {
+    event.logentry = { message: WITHHELD };
+  }
   return event;
 }
 
