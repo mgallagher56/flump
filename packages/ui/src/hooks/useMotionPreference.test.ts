@@ -24,7 +24,7 @@ function mockMatchMedia(initial: boolean) {
   return {
     set(value: boolean) {
       matches = value;
-      for (const l of [...listeners]) {
+      for (const l of listeners) {
         l();
       }
     },

@@ -111,8 +111,8 @@ describe("AccountLinkNotice", () => {
         }),
     );
     renderNotice({ onLink });
-    const link = screen.getByTestId(`account-link-${ROW_ID}-link-btn`) as HTMLButtonElement;
-    const keep = screen.getByTestId(`account-link-${ROW_ID}-keep-btn`) as HTMLButtonElement;
+    const link = screen.getByTestId<HTMLButtonElement>(`account-link-${ROW_ID}-link-btn`);
+    const keep = screen.getByTestId<HTMLButtonElement>(`account-link-${ROW_ID}-keep-btn`);
     expect(keep.disabled).toBe(false);
     fireEvent.click(link);
     await waitFor(() => expect(keep.disabled).toBe(true));

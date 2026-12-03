@@ -7,6 +7,11 @@ import { dataGrid } from "./DataTab.styles";
 
 type StyleTree = { [key: string]: string | StyleTree };
 
+/** A nested style object in the recipe's config; anything else reads as missing. */
+const isStyleTree = (value: unknown): value is StyleTree =>
+  typeof value === "object" && value !== null;
+const subtree = (value: unknown): StyleTree | undefined => (isStyleTree(value) ? value : undefined);
+
 /** The grid's media query, read from the recipe so the test follows the styles. */
 const DESKTOP_QUERY = "@media (min-width: 62rem)";
 const REM = 16;
@@ -17,8 +22,8 @@ const REM = 16;
  * each section takes its named area and the areas read row by row, left to right.
  */
 function visualOrder(width: number, domOrder: Array<string>): Array<string> {
-  const base = dataGrid.config.base as StyleTree;
-  const desktop = base[DESKTOP_QUERY] as StyleTree;
+  const base = subtree(dataGrid.config.base) ?? {};
+  const desktop = subtree(base[DESKTOP_QUERY]);
   const minWidth = Number(/min-width: ([\d.]+)rem/.exec(DESKTOP_QUERY)?.[1]) * REM;
   if (width < minWidth || desktop === undefined) {
     return domOrder;
@@ -27,8 +32,8 @@ function visualOrder(width: number, domOrder: Array<string>): Array<string> {
     .match(/"[^"]+"/g)
     ?.flatMap((row) => row.replaceAll('"', "").trim().split(/\s+/));
   const areaOf = (id: string): string => {
-    const rule = base[`& > #${id}`] as StyleTree | undefined;
-    const area = (rule?.[DESKTOP_QUERY] as StyleTree | undefined)?.gridArea;
+    const rule = subtree(base[`& > #${id}`]);
+    const area = subtree(rule?.[DESKTOP_QUERY])?.gridArea;
     return String(area);
   };
   const slot = (id: string): number => {
@@ -268,7 +273,7 @@ describe("<DataTab />", () => {
       "delete-account-section",
     ];
     for (const id of ids) {
-      const section = document.getElementById(id) as HTMLElement;
+      const section = document.getElementById(id);
       const classes = section.className.split(" ");
       // No header rule and no tile, a smaller heading: the prototype's 1.125rem (18px) at every
       // width (prototype r4 section 10), on heading.md's own 1.3 line height.
@@ -279,7 +284,7 @@ describe("<DataTab />", () => {
       expect(
         classes.some((c) => c.includes("-header") && c.includes("h2") && c.endsWith("fs_lg")),
       ).toBe(true);
-      const card = section.querySelector("[data-card]") as HTMLElement;
+      const card = section.querySelector<HTMLElement>("[data-card]");
       expect(card.className).toContain("py_3.5");
       expect(card.className).toContain("px_4");
       expect(card.className.includes("w_fit-content")).toBe(id !== "settings-privacy-choices");
@@ -288,15 +293,15 @@ describe("<DataTab />", () => {
 
   it("leaves the sections as they are elsewhere: compact is off unless asked for", () => {
     render(<DeleteAccountSection onConfirm={vi.fn()} status="idle" />);
-    const section = document.getElementById("delete-account-section") as HTMLElement;
+    const section = document.getElementById("delete-account-section");
     expect(section.className).not.toContain("bd-b-w_0");
-    expect((section.querySelector("[data-card]") as HTMLElement).className).not.toContain("py_3.5");
+    expect(section.querySelector<HTMLElement>("[data-card]").className).not.toContain("py_3.5");
   });
 
   it("keeps the hooks the terms screen's styles read (W3)", () => {
     render(<DataTab />);
     for (const id of ["export-data-section", "delete-account-section"]) {
-      const section = document.getElementById(id) as HTMLElement;
+      const section = document.getElementById(id);
       expect(section.querySelector(":scope > [id$='-header']")).not.toBeNull();
       expect(section.querySelector("[data-tile-tone]")).not.toBeNull();
       expect(section.querySelector("h2")).not.toBeNull();

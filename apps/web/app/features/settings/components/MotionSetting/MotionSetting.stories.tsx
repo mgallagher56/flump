@@ -16,7 +16,7 @@ export const Default: Story = {
     localStorage.removeItem("flump-motion");
     document.documentElement.removeAttribute("data-motion");
     const canvas = within(canvasElement);
-    const toggle = canvas.getByRole("switch", { name: "Reduce motion" }) as HTMLInputElement;
+    const toggle = canvas.getByRole<HTMLInputElement>("switch", { name: "Reduce motion" });
     await userEvent.click(toggle);
     await expect(toggle.checked).toBe(true);
     await expect(document.documentElement.getAttribute("data-motion")).toBe("reduce");

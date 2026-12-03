@@ -228,10 +228,10 @@ const NavMenu: FC<NavMenuProps> = ({
         {routes?.map((route) => {
           if (route.children && route.children.length > 0) {
             return (
-              // biome-ignore lint/a11y/useSemanticElements: a labelled group of links, not a fieldset or a landmark.
               <div
                 key={route.key}
                 aria-labelledby={`nav-group-${route.key}`}
+                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a labelled group of links, not a fieldset or a landmark.
                 role="group"
                 className={mobileSection({
                   hideFromNavInline: Boolean(isGroupInlineFromNavInline?.(route)),

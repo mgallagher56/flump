@@ -40,9 +40,7 @@ describe("CheckInSummary", () => {
     expect(scene.getAttribute("data-scene")).toBe("check-in-done");
     expect(scene.getAttribute("data-variant")).toBe("document");
     const orbs = Array.from(
-      (scene.closest("[data-checkin-scene]") as HTMLElement).querySelectorAll(
-        "[data-orb-emphasis]",
-      ),
+      scene.closest<HTMLElement>("[data-checkin-scene]").querySelectorAll("[data-orb-emphasis]"),
     );
     expect(
       orbs.map((o) => [
@@ -123,7 +121,7 @@ describe("CheckInSummary", () => {
     const { onDone, onChangeBalance } = setup();
     const done = screen.getByRole("button", { name: "Done" });
     const change = screen.getByRole("button", { name: "Change a balance" });
-    const actionsRow = done.parentElement as HTMLElement;
+    const actionsRow = done.parentElement;
     expect(actionsRow.className).toContain("flex-d_row");
     expect(actionsRow.className).toContain("jc_space-between");
     await userEvent.click(done);
@@ -190,30 +188,30 @@ describe("CheckInSummary", () => {
 
   it("lets the picture shrink to the phone sheet's 278px instead of scrolling sideways", () => {
     setup();
-    const picture = screen.getByTestId("checkin-summary-scene").parentElement as HTMLElement;
+    const picture = screen.getByTestId("checkin-summary-scene").parentElement;
     expect(picture.className).toContain("w_min(280px,_100%)");
     expect(picture.className).toContain("[&_>_svg]:min-w_0");
   });
 });
 
-describe("CheckInSummary picture motion", () => {
-  const motion = (reduced: boolean) =>
-    vi.spyOn(window, "matchMedia").mockImplementation(
-      (query: string) =>
-        ({
-          matches: query.includes("prefers-reduced-motion: reduce") ? reduced : false,
-          media: query,
-          addEventListener: vi.fn(),
-          removeEventListener: vi.fn(),
-        }) as unknown as MediaQueryList,
-    );
+const motion = (reduced: boolean) =>
+  vi.spyOn(window, "matchMedia").mockImplementation((query: string) =>
+    Object.assign(new EventTarget(), {
+      matches: query.includes("prefers-reduced-motion: reduce") ? reduced : false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+    }),
+  );
 
+const picture = () => screen.getByTestId("checkin-summary-scene").parentElement;
+
+describe("CheckInSummary picture motion", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     document.documentElement.removeAttribute("data-motion");
   });
-
-  const picture = () => screen.getByTestId("checkin-summary-scene").parentElement as HTMLElement;
 
   it("settles the finished picture once, as the prototype does", () => {
     motion(false);
