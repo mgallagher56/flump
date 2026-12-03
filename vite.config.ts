@@ -63,6 +63,7 @@ export default defineConfig({
           ]
         : []),
     ],
-    options: { typeAware: true, typeCheck: false },
+    // Type errors fail the lint as well (owner request, 3 Dec 2026).
+    options: { typeAware: true, typeCheck: true },
   },
 });
