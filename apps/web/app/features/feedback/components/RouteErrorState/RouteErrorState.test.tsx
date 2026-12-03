@@ -140,7 +140,7 @@ describe("RouteErrorState", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
   });
 
-  it("not-found has no retry, links home and uses the signpost scene", () => {
+  it("not-found has no retry, links home and uses the still not-found-app document picture", () => {
     const { container } = render(
       <RouteErrorState
         kind="not-found"
@@ -153,7 +153,34 @@ describe("RouteErrorState", () => {
     expect(screen.getByRole("link", { name: "Go to the home page" }).getAttribute("href")).toBe(
       "/",
     );
-    expect(container.querySelector("svg")?.getAttribute("data-scene")).toBe("not-found");
+    const svg = container.querySelector('svg[data-variant="document"]');
+    expect(svg?.getAttribute("data-scene")).toBe("not-found-app");
+    expect(svg?.hasAttribute("data-scene-settle")).toBe(false);
+    const drawnText = [...(svg?.querySelectorAll("text") ?? [])].map((t) => t.textContent);
+    expect(drawnText).toEqual(["Where next?", "Home", "Accounts"]);
+  });
+
+  it("renders a single still orb on the error card and never animates any error picture", () => {
+    const kinds = [
+      "unauthorised",
+      "forbidden",
+      "not-invited",
+      "not-found",
+      "server",
+      "unavailable",
+    ] as const;
+    for (const kind of kinds) {
+      const { container, unmount } = render(<RouteErrorState kind={kind} />);
+      const svg = container.querySelector('svg[data-variant="document"]');
+      expect(svg, kind).not.toBeNull();
+      expect(svg?.hasAttribute("data-scene-settle"), kind).toBe(false);
+      const orbs = container.querySelectorAll('[data-orb-emphasis="still"]');
+      expect(orbs, kind).toHaveLength(1);
+      expect(orbs[0]?.getAttribute("data-orb-tone")).toBe("sky");
+      expect(orbs[0]?.getAttribute("aria-hidden")).toBe("true");
+      expect(orbs[0]?.querySelector("a, button, input, [tabindex]")).toBeNull();
+      unmount();
+    }
   });
 
   it("hides the illustration from assistive technology", () => {
