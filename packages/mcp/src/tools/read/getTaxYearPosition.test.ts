@@ -1,23 +1,17 @@
 import type { BuildContextPackInput, ProfileFacts, TaxRecord } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
+import { callResult } from "../../testing/call-result.js";
+import type { ResultEnvelope } from "../../testing/call-result.js";
 import { connectTestClient } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
+import { getTaxYearPositionResult } from "./getTaxYearPosition.js";
 
 // Mostly tool plumbing: field names, missing-data entries, notes and provenance. The tax figures
 // asserted here (the 2025/26 allowance split and the 2027/28 property bands) are worked by hand
 // in the test comments; the property bands repeat the owner-signed row 2 of
 // tax-calculator.property-rates.test.ts.
 
-type Env = {
-  result: {
-    estimate: unknown;
-    incomeTaxBands: { bands: Array<{ name: string; ratePct: number }> };
-    notes: Array<string>;
-  };
-  missing: Array<{ field: string; why: string; askUser: string }>;
-  assumptions: Array<{ field: string; source: string; reason?: string }>;
-  provenance: Record<string, string>;
-};
+type Env = ResultEnvelope<typeof getTaxYearPositionResult>;
 
 const facts = (over: Partial<ProfileFacts> = {}): ProfileFacts => ({
   annualSalary: null,
@@ -55,7 +49,9 @@ async function position(profileFacts: ProfileFacts, taxRecords: Array<TaxRecord>
   };
   const h = await connectTestClient(data);
   try {
-    return (await h.callJson("get_tax_year_position", { taxYear: "2025/26" })) as Env;
+    return await callResult(getTaxYearPositionResult, h, "get_tax_year_position", {
+      taxYear: "2025/26",
+    });
   } finally {
     await h.close();
   }
@@ -157,15 +153,15 @@ describe("get_tax_year_position notes, provenance and bands", () => {
       frequency: "annual",
       date: "2025-06-06",
     });
-    const e = (await position(facts({ employmentType: "employed", annualSalary: 50_000 }), [
+    const e = await position(facts({ employmentType: "employed", annualSalary: 50_000 }), [
       dividends,
-    ])) as Env & { result: { incomeTaxBands: { taxableGbp: number } } };
-    expect(e.result.incomeTaxBands.taxableGbp).toBe(37_700);
+    ]);
+    expect(e.result.incomeTaxBands?.taxableGbp).toBe(37_700);
   });
 
   it("lists the bands from the lowest rate up", async () => {
     const e = await position(facts({ employmentType: "employed", annualSalary: 40_000 }), [rent()]);
-    const rates = e.result.incomeTaxBands.bands.map((b) => b.ratePct);
+    const rates = e.result.incomeTaxBands?.bands.map((b) => b.ratePct) ?? [];
     expect(rates.length).toBeGreaterThan(1);
     expect(rates).toEqual([...rates].sort((a, b) => a - b));
   });
@@ -207,19 +203,12 @@ describe("get_tax_year_position bands for 2027/28 property income (ITA 2007 s.16
       taxRecords: records,
     });
     try {
-      const e = (await h.callJson("get_tax_year_position", { taxYear: "2027/28" })) as {
-        result: {
-          incomeTaxBands: {
-            taxableGbp: number;
-            topBand: string | null;
-            bands: Array<{ name: string; ratePct: number; taxableGbp: number; taxGbp: number }>;
-          };
-          section24: { rentalTaxBeforeCreditGbp: number };
-        };
-      };
+      const e = await callResult(getTaxYearPositionResult, h, "get_tax_year_position", {
+        taxYear: "2027/28",
+      });
       const { incomeTaxBands, section24 } = e.result;
-      expect(incomeTaxBands.taxableGbp).toBe(52_430);
-      expect(incomeTaxBands.bands).toEqual([
+      expect(incomeTaxBands?.taxableGbp).toBe(52_430);
+      expect(incomeTaxBands?.bands).toEqual([
         { name: "Basic", ratePct: 20, taxableGbp: 32_430, taxGbp: 6486 },
         { name: "Higher", ratePct: 40, taxableGbp: 0, taxGbp: 0 },
         { name: "Additional", ratePct: 45, taxableGbp: 0, taxGbp: 0 },
@@ -227,7 +216,7 @@ describe("get_tax_year_position bands for 2027/28 property income (ITA 2007 s.16
         { name: "Property higher", ratePct: 44, taxableGbp: 14_730, taxGbp: 6481.2 },
         { name: "Property additional", ratePct: 49, taxableGbp: 0, taxGbp: 0 },
       ]);
-      expect(incomeTaxBands.topBand).toBe("Property higher");
+      expect(incomeTaxBands?.topBand).toBe("Property higher");
       expect(section24.rentalTaxBeforeCreditGbp).toBe(7746);
     } finally {
       await h.close();
@@ -239,9 +228,9 @@ describe("get_tax_year_position verification for a provisional year (ruling B)",
   it("gives 2027/28 as unverified: rates announced but not yet law", async () => {
     const h = await connectTestClient({ ...emptyUser, profileFacts: facts() });
     try {
-      const e = (await h.callJson("get_tax_year_position", { taxYear: "2027/28" })) as {
-        verification: { status: string; detail: string };
-      };
+      const e = await callResult(getTaxYearPositionResult, h, "get_tax_year_position", {
+        taxYear: "2027/28",
+      });
       expect(e.verification).toEqual({
         status: "unverified",
         detail:

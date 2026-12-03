@@ -1,12 +1,9 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
+import { callResult } from "../../testing/call-result.js";
 import { connectTestClient } from "../../testing/client.js";
 import type { TestHarness } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
-
-type Env = {
-  result: { notes: Array<string> };
-  assumptions: Array<{ field: string; value?: unknown; source: string }>;
-};
+import { simulateRetirementResult } from "./simulateRetirement.js";
 
 const saver = {
   ...emptyUser,
@@ -21,7 +18,7 @@ describe("simulate_retirement behaviour", () => {
     h = undefined;
   });
   const call = async (args: Record<string, unknown>) =>
-    (await h?.callJson("simulate_retirement", args)) as Env;
+    callResult(simulateRetirementResult, h, "simulate_retirement", args);
 
   it("echoes each age and contribution the agent supplied", async () => {
     h = await connectTestClient(saver);

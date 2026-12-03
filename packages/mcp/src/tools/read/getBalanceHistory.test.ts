@@ -10,36 +10,11 @@ import {
   vi,
 } from "vite-plus/test";
 import { shortId, shortIdKey } from "../../short-ids.js";
+import { callResult } from "../../testing/call-result.js";
 import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
 import type { TestHarness } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
-
-type Point = {
-  period: string;
-  value: number | null;
-  carriedForward: boolean;
-  source: string;
-  balance?: number;
-  partial?: true;
-};
-type Series = {
-  key: string;
-  label: string;
-  category?: string;
-  isLiability: boolean;
-  points: Array<Point>;
-};
-type Env = {
-  result: {
-    series: Array<Series>;
-    seriesCount: number;
-    page: number;
-    totalPages: number;
-    notes: Array<string>;
-  };
-  missing: Array<{ field: string; why: string; askUser: string }>;
-  provenance: Record<string, string>;
-};
+import { getBalanceHistoryResult } from "./getBalanceHistory.js";
 
 const ID = {
   current: "33333333-aaaa-4aaa-8aaa-000000000001",
@@ -126,7 +101,7 @@ describe("get_balance_history: values, sources and groups", () => {
   });
   afterAll(async () => h.close());
   const call = async (args: Record<string, unknown>) =>
-    (await h.callJson("get_balance_history", args)) as Env;
+    await callResult(getBalanceHistoryResult, h, "get_balance_history", args);
 
   it("a carried-forward month keeps the source of the last recorded month", async () => {
     const e = await call({ from: "2024-11", to: "2024-12", accountIds: [acc(ID.saver)] });
@@ -271,10 +246,10 @@ describe("get_balance_history: missing history and current month", () => {
       accounts: [{ id: ID.current, name: "Current", type: "Current", balance: 100 }],
     });
     try {
-      const e = (await h.callJson("get_balance_history", {
+      const e = await callResult(getBalanceHistoryResult, h, "get_balance_history", {
         from: "2024-01",
         to: "2024-02",
-      })) as Env;
+      });
       expect(e.missing.map((m) => m.field)).toEqual(["accountHistory"]);
       expect(e.missing[0]?.why.length).toBeGreaterThan(0);
       expect(e.missing[0]?.askUser.length).toBeGreaterThan(0);
@@ -286,10 +261,10 @@ describe("get_balance_history: missing history and current month", () => {
   it("asks for nothing when the user has no accounts", async () => {
     const h = await connectTestClient(emptyUser);
     try {
-      const e = (await h.callJson("get_balance_history", {
+      const e = await callResult(getBalanceHistoryResult, h, "get_balance_history", {
         from: "2024-01",
         to: "2024-02",
-      })) as Env;
+      });
       expect(e.missing).toEqual([]);
     } finally {
       await h.close();
@@ -310,11 +285,11 @@ describe("get_balance_history: missing history and current month", () => {
       accountDetails: [row(ID.current, prev.y, prev.m, 80, "connected")],
     });
     try {
-      const e = (await h.callJson("get_balance_history", {
+      const e = await callResult(getBalanceHistoryResult, h, "get_balance_history", {
         from: now,
         to: now,
         groupBy: "account",
-      })) as Env;
+      });
       const saver = e.result.series.find((s) => s.key === acc(ID.saver));
       expect(saver?.points[0]).toMatchObject({ value: 750, source: "manual" });
     } finally {
@@ -334,12 +309,12 @@ describe("get_balance_history: pages", () => {
     try {
       // 2016-01 to 2024-04 is 8 x 12 + 4 = 100 months. Concise pages hold 200 points, so
       // 200 / 100 = 2 accounts a page and 5 accounts make 3 pages.
-      const e = (await h.callJson("get_balance_history", {
+      const e = await callResult(getBalanceHistoryResult, h, "get_balance_history", {
         from: "2016-01",
         to: "2024-04",
         groupBy: "account",
         page: 2,
-      })) as Env;
+      });
       expect(e.result).toMatchObject({ page: 2, totalPages: 3, seriesCount: 5 });
       expect(e.result.series.map((s) => s.key)).toEqual([
         acc(ids[2] as string),
@@ -367,11 +342,11 @@ describe("get_balance_history: notes on the user's choices", () => {
   ) => {
     const h = await connectTestClient({ ...emptyUser, accounts, netWorthBasis });
     try {
-      const e = (await h.callJson("get_balance_history", {
+      const e = await callResult(getBalanceHistoryResult, h, "get_balance_history", {
         from: "2024-01",
         to: "2024-01",
         groupBy,
-      })) as Env;
+      });
       return e.result.notes;
     } finally {
       await h.close();

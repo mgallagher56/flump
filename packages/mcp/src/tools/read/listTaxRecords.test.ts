@@ -1,36 +1,11 @@
 import type { BuildContextPackInput, TaxRecord } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import type { VerifiedToken } from "../../auth/token-verifier.js";
+import { callResult } from "../../testing/call-result.js";
 import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
+import { listTaxRecordsResult } from "./listTaxRecords.js";
 
-type Row = {
-  id: string;
-  source: string;
-  type: string;
-  category: string;
-  frequency: string;
-  date: string;
-  endDate: string | null;
-  inYearGbp: number;
-  name?: string;
-};
-type Env = {
-  result: {
-    totals: {
-      incomeGbp: number;
-      expensesGbp: number;
-      bySource: Array<{ source: string; incomeGbp: number; expensesGbp: number }>;
-    };
-    groups: Array<{ key: string; source?: string; incomeGbp: number; expensesGbp: number }>;
-    rows: Array<Row>;
-    rowCount: number;
-    rowsTruncated: boolean;
-    notes: Array<string>;
-  };
-  missing: Array<{ field: string; why: string; askUser: string }>;
-  provenance: Record<string, string>;
-};
 type ErrorEnv = { error: { code: string; message: string; hint: string; field?: string } };
 
 const rec = (r: Partial<TaxRecord> & Pick<TaxRecord, "id">): TaxRecord =>
@@ -82,9 +57,23 @@ async function list(
   records: Array<TaxRecord>,
   args: Record<string, unknown> = {},
   token = TEST_TOKEN,
-): Promise<unknown> {
+) {
   const data: BuildContextPackInput = { ...emptyUser, taxRecords: records };
   const h = await connectTestClient(data, { token });
+  try {
+    return await callResult(listTaxRecordsResult, h, "list_tax_records", {
+      taxYear: "2025/26",
+      ...args,
+    });
+  } finally {
+    await h.close();
+  }
+}
+
+/** The raw JSON, for the error answers, which have no output schema. */
+async function listJson(records: Array<TaxRecord>, args: { category: string }): Promise<unknown> {
+  const data: BuildContextPackInput = { ...emptyUser, taxRecords: records };
+  const h = await connectTestClient(data);
   try {
     return await h.callJson("list_tax_records", { taxYear: "2025/26", ...args });
   } finally {
@@ -94,7 +83,7 @@ async function list(
 
 describe("list_tax_records totals", () => {
   it("adds income and costs by source, leaving out finance costs brought forward", async () => {
-    const e = (await list(RECORDS)) as Env;
+    const e = await list(RECORDS);
     // Income: 1,000 (r1) + 50 (r4) + 3 months x 100 (r6, October to December) = 1,350.
     // Costs: 200 (r2). The 300 brought forward (r3) is listed but is not a cost of the year,
     // and r5 adds nothing in the year.
@@ -112,7 +101,7 @@ describe("list_tax_records totals", () => {
   });
 
   it("groups by category id, with the source beside it", async () => {
-    const e = (await list(RECORDS, { groupBy: "category" })) as Env;
+    const e = await list(RECORDS, { groupBy: "category" });
     expect(e.result.groups).toEqual(
       expect.arrayContaining([
         { key: "rental_income", source: "rental", incomeGbp: 1300, expensesGbp: 0 },
@@ -125,7 +114,7 @@ describe("list_tax_records totals", () => {
   });
 
   it("groups by month, counting each record in the months it falls in", async () => {
-    const e = (await list(RECORDS, { groupBy: "month" })) as Env;
+    const e = await list(RECORDS, { groupBy: "month" });
     const byKey = new Map(e.result.groups.map((g) => [g.key, g]));
     expect(e.result.groups).toHaveLength(12);
     // April: savings 50 in, insurance 200 out. May: rent 1,000. June: only the brought-forward
@@ -140,7 +129,7 @@ describe("list_tax_records totals", () => {
 
 describe("list_tax_records rows", () => {
   it("lists records with something in the year, oldest first, keeping the end date", async () => {
-    const e = (await list(RECORDS)) as Env;
+    const e = await list(RECORDS);
     const rows = e.result.rows;
     // r5 adds nothing in the year, so 5 rows. Dates: r2 and r4 on 15 April, r1 on 10 May,
     // r3 on 1 June, r6 on 1 October.
@@ -162,13 +151,13 @@ describe("list_tax_records rows", () => {
     const many = Array.from({ length: 26 }, (_, i) =>
       rec({ id: `m${i}`, amount: 10, date: "2025-05-10" }),
     );
-    const concise = (await list(many)) as Env;
+    const concise = await list(many);
     expect(concise.result.rows).toHaveLength(25);
     expect(concise.result.rowCount).toBe(26);
     expect(concise.result.rowsTruncated).toBe(true);
     // 26 records of 10: 260.
     expect(concise.result.totals.incomeGbp).toBe(260);
-    const detailed = (await list(many, { responseFormat: "detailed" })) as Env;
+    const detailed = await list(many, { responseFormat: "detailed" });
     expect(detailed.result.rows).toHaveLength(26);
     expect(detailed.result.rowsTruncated).toBe(false);
   });
@@ -177,7 +166,7 @@ describe("list_tax_records rows", () => {
     const exact = Array.from({ length: 25 }, (_, i) =>
       rec({ id: `e${i}`, amount: 10, date: "2025-05-10" }),
     );
-    const e = (await list(exact)) as Env;
+    const e = await list(exact);
     expect(e.result.rows).toHaveLength(25);
     expect(e.result.rowCount).toBe(25);
     expect(e.result.rowsTruncated).toBe(false);
@@ -189,14 +178,14 @@ describe("list_tax_records rows", () => {
       scopes: ["mcp:read:full"],
       anonymizeInstitutions: false,
     };
-    const e = (await list([rec({ id: "n1", name: null as never })], {}, full)) as Env;
+    const e = await list([rec({ id: "n1", name: null as never })], {}, full);
     expect(e.result.rows[0]?.name).toBe("");
   });
 });
 
 describe("list_tax_records notes and missing", () => {
   it("has the two fixed notes and none about unrecognised categories when all are recognised", async () => {
-    const e = (await list(RECORDS)) as Env;
+    const e = await list(RECORDS);
     expect(e.result.notes).toHaveLength(2);
     for (const n of e.result.notes) {
       expect(n.length).toBeGreaterThan(0);
@@ -205,11 +194,11 @@ describe("list_tax_records notes and missing", () => {
   });
 
   it("counts records with an unrecognised category in a note", async () => {
-    const e = (await list([
+    const e = await list([
       rec({ id: "k1" }),
       rec({ id: "k2", category: "rental_income" }),
       rec({ id: "u1", category: "made_up_category" }),
-    ])) as Env;
+    ]);
     expect(e.result.rows.filter((r) => r.category === "other")).toHaveLength(1);
     expect(e.result.notes).toHaveLength(3);
     // One of the three records is unrecognised.
@@ -217,7 +206,7 @@ describe("list_tax_records notes and missing", () => {
   });
 
   it("asks for records, naming the tax year, when none fall in it", async () => {
-    const e = (await list([])) as Env;
+    const e = await list([]);
     expect(e.missing).toHaveLength(1);
     expect(e.missing[0]?.field).toBe("taxRecords");
     expect(e.missing[0]?.why).toContain("2025/26");
@@ -225,7 +214,7 @@ describe("list_tax_records notes and missing", () => {
   });
 
   it("refuses an unknown category with a message and a hint", async () => {
-    const e = (await list(RECORDS, { category: "not_a_category" })) as ErrorEnv;
+    const e = (await listJson(RECORDS, { category: "not_a_category" })) as ErrorEnv;
     expect(e.error.code).toBe("INVALID_ARGUMENT");
     expect(e.error.field).toBe("category");
     expect(e.error.message.length).toBeGreaterThan(0);

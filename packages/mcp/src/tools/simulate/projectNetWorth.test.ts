@@ -1,33 +1,14 @@
 import type { BuildContextPackInput } from "@flump/finance-engine";
 import { profileFactsFromProfile } from "@flump/finance-engine";
 import { afterEach, describe, expect, it } from "vite-plus/test";
+import { callResult } from "../../testing/call-result.js";
+import type { ResultEnvelope } from "../../testing/call-result.js";
 import { connectTestClient } from "../../testing/client.js";
 import type { TestHarness } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
+import { projectNetWorthResult } from "./projectNetWorth.js";
 
-type Point = {
-  year: number;
-  baselineNetWorthGbp: number;
-  scenarioNetWorthGbp: number;
-  cashGbp?: number;
-  investmentsGbp?: number;
-  pensionGbp?: number;
-  propertyEquityGbp?: number;
-  debtGbp?: number;
-};
-type Env = {
-  result: {
-    startingNetWorthGbp: number;
-    endBaselineNetWorthGbp: number;
-    endScenarioNetWorthGbp: number;
-    eventsApplied: Array<Record<string, unknown>>;
-    points: Array<Point>;
-    notes: Array<string>;
-  };
-  provenance: Record<string, string>;
-  assumptions: Array<{ field: string; value?: unknown; source: string; reason: string }>;
-  missing: Array<{ field: string; why: string; askUser: string }>;
-};
+type Env = ResultEnvelope<typeof projectNetWorthResult>;
 
 type Accounts = NonNullable<BuildContextPackInput["accounts"]>;
 const acc = (id: string, type: string, balance: number, extra: Record<string, unknown> = {}) => ({
@@ -71,7 +52,7 @@ describe("project_net_worth behaviour", () => {
     h = undefined;
   });
   const call = async (args: Record<string, unknown>) =>
-    (await h?.callJson("project_net_worth", args)) as Env;
+    await callResult(projectNetWorthResult, h, "project_net_worth", args);
   const oneYear = { expectedReturnPct: 5, monthlySavingGbp: 0, horizonYears: 1 };
 
   describe("growth rates", () => {

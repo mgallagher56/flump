@@ -274,3 +274,6 @@ async function historicalSnapshot(ctx: McpServerContext, asOfMonth: string) {
     notice: MCP_NOTICE,
   };
 }
+
+/** The `result` schema inside this tool's output envelope, exported for typed test reads. */
+export { result as getFinancialSnapshotResult };

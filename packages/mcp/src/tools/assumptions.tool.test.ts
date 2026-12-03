@@ -1,22 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { callResult } from "../testing/call-result.js";
 import { connectTestClient } from "../testing/client.js";
 import type { TestHarness } from "../testing/client.js";
 import { emptyUser, mortgageAndIsa } from "../testing/personas.js";
-
-interface A {
-  field: string;
-  value?: number | string;
-  source: string;
-  reason: string;
-}
-
-type Env = {
-  taxYear: string;
-  assumptions: Array<A>;
-  verification: { status: string; detail: string };
-};
+import { getTaxYearPositionResult } from "./read/getTaxYearPosition.js";
+import { listTaxRecordsResult } from "./read/listTaxRecords.js";
 
 const TAX_YEAR_TOOLS = ["get_tax_year_position", "list_tax_records"] as const;
+/** TAX_YEAR_TOOLS with each tool's `result` schema, for typed reads. */
+const TAX_YEAR_RESULTS = [
+  ["get_tax_year_position", getTaxYearPositionResult],
+  ["list_tax_records", listTaxRecordsResult],
+] as const;
 
 describe("tax-year defaults and verification (E17-N5, re-plan PR A)", () => {
   let h: TestHarness | undefined;
@@ -28,11 +23,11 @@ describe("tax-year defaults and verification (E17-N5, re-plan PR A)", () => {
 
   it("get_tax_year_position returns verification and the standard notice", async () => {
     h = await connectTestClient(mortgageAndIsa);
-    const e = (await h.callJson("get_tax_year_position", { taxYear: "2025/26" })) as Env & {
-      notice: string;
-    };
-    expect(["verified", "unverified"]).toContain(e.verification.status);
-    expect(e.verification.detail.length).toBeGreaterThan(0);
+    const e = await callResult(getTaxYearPositionResult, h, "get_tax_year_position", {
+      taxYear: "2025/26",
+    });
+    expect(["verified", "unverified"]).toContain(e.verification?.status);
+    expect(e.verification?.detail.length).toBeGreaterThan(0);
     expect(e.notice).toMatch(/Guidance, not advice/);
   });
 
@@ -47,11 +42,11 @@ describe("tax-year defaults and verification (E17-N5, re-plan PR A)", () => {
   it("the default tax year rolls over on 6 April", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     h = await connectTestClient(emptyUser);
-    for (const name of TAX_YEAR_TOOLS) {
+    for (const [name, result] of TAX_YEAR_RESULTS) {
       vi.setSystemTime(new Date("2026-04-05T12:00:00Z"));
-      const before = (await h.callJson(name, {})) as Env;
+      const before = await callResult(result, h, name, {});
       vi.setSystemTime(new Date("2026-04-06T12:00:00Z"));
-      const after = (await h.callJson(name, {})) as Env;
+      const after = await callResult(result, h, name, {});
       expect(before.taxYear, name).toBe("2025/26");
       expect(after.taxYear, name).toBe("2026/27");
     }
@@ -61,7 +56,9 @@ describe("tax-year defaults and verification (E17-N5, re-plan PR A)", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     h = await connectTestClient(emptyUser);
     vi.setSystemTime(new Date("2026-04-05T23:30:00Z"));
-    expect(((await h.callJson("get_tax_year_position", {})) as Env).taxYear).toBe("2026/27");
+    expect(
+      (await callResult(getTaxYearPositionResult, h, "get_tax_year_position", {})).taxYear,
+    ).toBe("2026/27");
   });
 
   it("schemas take their year enum from SUPPORTED_UK_TAX_YEARS", async () => {
@@ -78,8 +75,10 @@ describe("tax-year defaults and verification (E17-N5, re-plan PR A)", () => {
   it("reports the provisional year 2027/28 unverified, though its vectors are signed", async () => {
     // 2027/28 rates are announced, not yet law, so the year never reads verified (ruling B).
     h = await connectTestClient(mortgageAndIsa);
-    const e = (await h.callJson("get_tax_year_position", { taxYear: "2027/28" })) as Env;
-    expect(e.verification.status).toBe("unverified");
+    const e = await callResult(getTaxYearPositionResult, h, "get_tax_year_position", {
+      taxYear: "2027/28",
+    });
+    expect(e.verification?.status).toBe("unverified");
   });
 
   it("reports every year from 2020/21 to 2026/27 verified once every one of their vectors is signed", async () => {
@@ -94,8 +93,10 @@ describe("tax-year defaults and verification (E17-N5, re-plan PR A)", () => {
       "2025/26",
       "2026/27",
     ]) {
-      const e = (await h.callJson("get_tax_year_position", { taxYear: year })) as Env;
-      expect(e.verification.status, year).toBe("verified");
+      const e = await callResult(getTaxYearPositionResult, h, "get_tax_year_position", {
+        taxYear: year,
+      });
+      expect(e.verification?.status, year).toBe("verified");
     }
   });
 
@@ -103,8 +104,8 @@ describe("tax-year defaults and verification (E17-N5, re-plan PR A)", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     h = await connectTestClient(mortgageAndIsa);
     vi.setSystemTime(new Date("2028-04-06T12:00:00Z"));
-    for (const name of TAX_YEAR_TOOLS) {
-      const e = (await h.callJson(name, {})) as Env;
+    for (const [name, result] of TAX_YEAR_RESULTS) {
+      const e = await callResult(result, h, name, {});
       expect(e.taxYear, name).toBe("2027/28");
       expect(
         e.assumptions.map((a) => a.field),

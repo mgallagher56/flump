@@ -113,3 +113,6 @@ export const listAccounts = defineFlumpTool({
     };
   },
 });
+
+/** The `result` schema inside this tool's output envelope, exported for typed test reads. */
+export { result as listAccountsResult };

@@ -1,24 +1,15 @@
 import type { BuildContextPackInput } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import { shortId, shortIdKey } from "../../short-ids.js";
+import { callResult } from "../../testing/call-result.js";
 import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
-
-type Account = Record<string, unknown> & {
-  id: string;
-  gaps: Array<unknown>;
-  gapsTruncated: boolean;
-};
-type Env = {
-  result: { accounts: Array<Account> };
-  missing: Array<{ field: string; why: string; askUser: string }>;
-  provenance: Record<string, string>;
-};
+import { getDataCoverageResult } from "./getDataCoverage.js";
 
 const coverageOf = async (data: BuildContextPackInput) => {
   const h = await connectTestClient(data);
   try {
-    return (await h.callJson("get_data_coverage", {})) as Env;
+    return await callResult(getDataCoverageResult, h, "get_data_coverage", {});
   } finally {
     await h.close();
   }

@@ -1,27 +1,16 @@
 import type { BuildContextPackInput } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
+import { callResult } from "../../testing/call-result.js";
 import { connectTestClient } from "../../testing/client.js";
 import { emptyUser, mixedAccountsWithHistory } from "../../testing/personas.js";
-
-type Debt = { id: string; label: string; type: string; aprPct: number | null };
-type Env = {
-  result: {
-    debts: Array<Debt>;
-    overdrawnGbp: number;
-    debtFreeDateOnMinimums: string | null;
-    notes: Array<string>;
-  };
-  missing: Array<{ field: string; why: string; askUser: string }>;
-  provenance: Record<string, string>;
-};
+import { getDebtOverviewResult } from "./getDebtOverview.js";
+import { listAccountsResult } from "./listAccounts.js";
 
 async function overview(data: BuildContextPackInput) {
   const h = await connectTestClient(data);
   try {
-    const e = (await h.callJson("get_debt_overview")) as Env;
-    const accounts = (await h.callJson("list_accounts")) as {
-      result: { accounts: Array<{ id: string; label: string }> };
-    };
+    const e = await callResult(getDebtOverviewResult, h, "get_debt_overview");
+    const accounts = await callResult(listAccountsResult, h, "list_accounts");
     return { e, accounts: accounts.result.accounts };
   } finally {
     await h.close();
