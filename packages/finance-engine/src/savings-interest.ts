@@ -135,14 +135,17 @@ export function estimateSavingsInterestNext12Months(
   if (accountsCounted === 0) return null;
 
   const total = isa + outsideIsa;
+  const roundedTotal = Math.round(total);
+  const roundedIsa = Math.min(Math.max(0, Math.round(isa)), roundedTotal);
+  const roundedOther = roundedTotal - roundedIsa;
   const taxNotes: string[] = [
     "Assumes each rate stays the same and monthly savings go in at the end of the month.",
   ];
-  if (isa > 0 && outsideIsa > 0) {
+  if (roundedIsa > 0 && roundedOther > 0) {
     taxNotes.push(
-      `${formatWorkingPounds(Math.round(isa))} is tax-free ISA interest and ${formatWorkingPounds(Math.round(total) - Math.round(isa))} is outside an ISA before tax.`,
+      `${formatWorkingPounds(roundedIsa)} is tax-free ISA interest and ${formatWorkingPounds(roundedOther)} is outside an ISA before tax.`,
     );
-  } else if (isa > 0) {
+  } else if (roundedIsa > 0) {
     taxNotes.push("Interest in an ISA is tax-free.");
   } else {
     taxNotes.push(

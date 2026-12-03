@@ -174,7 +174,10 @@ export function selectNetWorth(snapshot: PortfolioSnapshot, basis: NetWorthBasis
 }
 
 /** Working for Home and Debt "What you owe" (consumer debt plus overdrawn current accounts). */
-export function buildConsumerDebtWorking(snapshot: PortfolioSnapshot): FigureWorking | null {
+export function buildConsumerDebtWorking(
+  snapshot: PortfolioSnapshot,
+  figureLabel = "what you owe",
+): FigureWorking | null {
   const resolved = snapshot.getResolvedAccounts();
   const entries = resolved
     .map((a) => {
@@ -192,7 +195,7 @@ export function buildConsumerDebtWorking(snapshot: PortfolioSnapshot): FigureWor
   const hasJoint = entries.some((entry) => entry.account.sharePercent < 100);
   return {
     kind: "sum",
-    figureLabel: "what you owe",
+    figureLabel,
     parts: entries.map((entry) => ({
       labelKey: entry.account.id,
       label: entry.label,

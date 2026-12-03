@@ -188,7 +188,10 @@ export function homeStripBudget(input: {
     hasIncome: budget.value.hasIncome,
     hasSpending: budgetHasSpending(budget.value, input.savedRows),
     leavesOut: budgetLeavesOut(budget),
-    surplusWorking: budget.value.workings?.surplus ?? null,
+    surplusWorking:
+      budget.value.surplus < 0
+        ? (budget.value.workings?.shortfall ?? null)
+        : (budget.value.workings?.surplus ?? null),
     incomeWorking: budget.value.workings?.income ?? null,
   };
 }

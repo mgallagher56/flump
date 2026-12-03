@@ -6,7 +6,11 @@ import { PortfolioSnapshot, type RawAccount, type RawAccountDetail } from "../po
 import type { UserProfileData } from "../profile.js";
 import type { TaxRecord } from "../tax-calculator.js";
 import type { UkTaxYear } from "../types.js";
-import { selectPensionPotsTotal } from "../workplace-pension.js";
+import {
+  type PensionRateShare,
+  selectPensionPotsTotal,
+  selectPensionRateShare,
+} from "../workplace-pension.js";
 import { selectBudgetFigures } from "./budget-figures.js";
 import { type BudgetRowLike, budgetEntryFromRow } from "./budget-rows.js";
 import type { Figure } from "./figure.js";
@@ -114,6 +118,8 @@ export interface FinancialPicture {
   consumerDebtWorking: FigureWorking | null;
   /** Estimated employee pension contribution a month from salary and percentage, or null. */
   pensionContributionMonthly: number | null;
+  /** Combined employee + employer pension rate share and its working, or null when either rate is unset. */
+  pensionRateShare: PensionRateShare | null;
 }
 
 export interface BuildFinancialPictureOptions {
@@ -169,6 +175,10 @@ export function buildFinancialPicture(
     pensionPotsWorking: pensionPots.working,
     mortgageBalanceWorking: buildMortgageBalanceWorking(snapshot),
     pensionContributionMonthly: selectPensionContributionMonthly(input.profile),
+    pensionRateShare: selectPensionRateShare(
+      input.profile.pensionPercent,
+      input.profile.pensionEmployerPercent,
+    ),
   };
 }
 

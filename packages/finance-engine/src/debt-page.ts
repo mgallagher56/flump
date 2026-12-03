@@ -2,13 +2,16 @@ import { type BudgetPageRows, selectBudgetPageFromRows } from "./budget-page.js"
 import {
   buildDebtFreeDateWorking,
   buildDebtMinimumsWorking,
-  buildDebtTotalWorking,
   compareAvalancheAndSnowball,
 } from "./debt-payoff.js";
 import type { FigureWorking } from "./figure-working.js";
 import { type Figure, isFigureKnown } from "./picture/figure.js";
 import type { BudgetTotals } from "./picture/selectors/budget-totals.js";
-import { selectConsumerDebtTotal, selectDebtTotals } from "./picture/selectors/portfolio-totals.js";
+import {
+  buildConsumerDebtWorking,
+  selectConsumerDebtTotal,
+  selectDebtTotals,
+} from "./picture/selectors/portfolio-totals.js";
 import { PortfolioSnapshot, type RawAccount, type RawAccountDetail } from "./portfolio.js";
 import type {
   AvalancheVsSnowballComparison,
@@ -112,9 +115,37 @@ export interface DebtPageInput {
     | undefined;
   /** The picture's consumer debt (cards, loans and overdrawn current accounts), when known. */
   totalDebt?: number | null;
+  /** Explained-figure working from the calculation that produced `totalDebt` (Law 16). */
+  totalDebtWorking?: FigureWorking | null;
 }
 
-export function selectDebtPage({ debts, accounts, totalDebt }: DebtPageInput): DebtPageFigures {
+function buildPayoffBalanceWorking(
+  debts: readonly Pick<DebtItem, "id" | "name" | "balance" | "balanceGbp">[],
+  total: number,
+): FigureWorking {
+  return {
+    kind: "sum",
+    figureLabel: "total you owe",
+    parts: debts
+      .map((d) => ({
+        labelKey: d.id,
+        label: d.name,
+        sign: "+" as const,
+        amount: Math.abs(d.balance ?? d.balanceGbp ?? 0),
+      }))
+      .filter((part) => part.amount > 0),
+    total: Math.abs(total),
+    resultLabel: "you owe in total",
+    notes: ["Student loans and mortgages are left out."],
+  };
+}
+
+export function selectDebtPage({
+  debts,
+  accounts,
+  totalDebt,
+  totalDebtWorking,
+}: DebtPageInput): DebtPageFigures {
   const payoffBalance = debts.reduce((sum, d) => sum + Math.abs(d.balance ?? 0), 0);
   const missingAprIds = debts.filter((d) => d.aprKnown === false).map((d) => d.id);
   const saved = compareAvalancheAndSnowball([...debts], 0).minimumOnly;
@@ -123,6 +154,23 @@ export function selectDebtPage({ debts, accounts, totalDebt }: DebtPageInput): D
   const minimumEstimated = debts.some((d) => d.minimumPaymentEstimated === true);
   const payoffAchievable = saved.payoffAchievable !== false;
   const promoRevertAssumed = saved.promoRevertAssumed ?? [];
+
+  let resolvedTotalDebtWorking: FigureWorking;
+  if (totalDebtWorking) {
+    resolvedTotalDebtWorking = { ...totalDebtWorking, figureLabel: "total you owe" };
+  } else if (totalDebt != null && Array.isArray(accounts) && accounts.length > 0) {
+    const fromSnapshot = buildConsumerDebtWorking(
+      new PortfolioSnapshot(accounts as RawAccount[], []),
+      "total you owe",
+    );
+    if (fromSnapshot?.kind === "sum" && Math.abs(fromSnapshot.total - resolvedTotalDebt) <= 0.015) {
+      resolvedTotalDebtWorking = fromSnapshot;
+    } else {
+      resolvedTotalDebtWorking = buildPayoffBalanceWorking(debts, resolvedTotalDebt);
+    }
+  } else {
+    resolvedTotalDebtWorking = buildPayoffBalanceWorking(debts, resolvedTotalDebt);
+  }
 
   return {
     hasDebts: debts.length > 0,
@@ -140,7 +188,7 @@ export function selectDebtPage({ debts, accounts, totalDebt }: DebtPageInput): D
     payoffAchievable,
     promoRevertAssumed,
     workings: {
-      totalDebt: buildDebtTotalWorking({ debts, accounts, totalDebt: resolvedTotalDebt }),
+      totalDebt: resolvedTotalDebtWorking,
       debtFreeDate: buildDebtFreeDateWorking({
         payoffAchievable,
         debtFreeDate: saved.debtFreeDate,
@@ -378,8 +426,14 @@ export function selectDebtPageFromRows(rows: DebtPageRows): DebtPage {
     budgetEntries: rows.budgetEntries,
     today: rows.today,
   }).budget;
+  const debtTotals = selectDebtTotals(snapshot);
   return {
-    ...selectDebtPage({ debts, accounts, totalDebt: selectDebtTotals(snapshot).consumerDebt }),
+    ...selectDebtPage({
+      debts,
+      accounts,
+      totalDebt: debtTotals.consumerDebt,
+      totalDebtWorking: debtTotals.consumerDebtWorking,
+    }),
     ...debtLeftOver(budget),
     debts,
     consumerDebtTotal: selectConsumerDebtTotal(snapshot),

@@ -80,12 +80,14 @@ export function selectEstimatedTaxDue(
 
   let working: FigureWorking;
   if (result.netAdditionalTaxToPay <= 0) {
+    const coveredLabel =
+      result.totalNIDue > 0 ? "Total tax and National Insurance" : "Total Income Tax";
     working = {
       kind: "formula",
       figureLabel: "tax due this tax year",
       sentence:
         result.payeTaxDue > 0
-          ? `Total tax and National Insurance of ${formatWorkingPounds(Math.round(result.totalTaxDue))} is covered by ${formatWorkingPounds(Math.round(result.payeTaxDue))} taken through PAYE, leaving £0 extra to pay.`
+          ? `${coveredLabel} of ${formatWorkingPounds(Math.round(result.totalTaxDue))} is covered by ${formatWorkingPounds(Math.round(result.payeTaxDue))} taken through PAYE, leaving £0 extra to pay.`
           : `Income outside PAYE of ${formatWorkingPounds(Math.round(untaxedIncome))} falls within allowances, leaving £0 to pay.`,
       total: 0,
       notes: baseNotes,

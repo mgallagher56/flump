@@ -1,0 +1,188 @@
+// @vitest-environment node
+
+import { describe, expect, it } from "vitest";
+import { calculateEmployerNISavings } from "./uk-tax.js";
+import { selectPensionMonthlyGoingIn } from "./workplace-pension.js";
+
+/**
+ * Pre-W5 calculation from apps/web/app/containers/pension/PensionContainer.tsx (commit 58240151b),
+ * kept here as an oracle to pin selectPensionMonthlyGoingIn against the original page behaviour.
+ */
+function legacyPensionContainerMonthlyTotal(input: {
+  annualSalary: number | null;
+  savedEmployeePercent: number | null;
+  savedEmployerPercent: number | null;
+  isSalarySacrifice: boolean;
+  isSalarySacrificeEmployerNi: boolean;
+  directMonthlyContrib: number;
+  taxYear: string;
+}): number | null {
+  const hasSalary = input.annualSalary !== null && input.annualSalary > 0;
+  const annualSalary = input.annualSalary ?? 0;
+  const ratesNotSet = input.savedEmployeePercent === null || input.savedEmployerPercent === null;
+  const employeePercent = input.savedEmployeePercent ?? 0;
+
+  const monthlyEmployeeContrib = (annualSalary * (employeePercent / 100)) / 12;
+  const standardMonthlyEmployerContrib =
+    (annualSalary * ((input.savedEmployerPercent ?? 0) / 100)) / 12;
+  const annualEmployerNiSavings =
+    input.isSalarySacrifice && input.isSalarySacrificeEmployerNi
+      ? calculateEmployerNISavings(
+          annualSalary,
+          annualSalary * (employeePercent / 100),
+          input.taxYear,
+        )
+      : 0;
+  const monthlyEmployerContrib = standardMonthlyEmployerContrib + annualEmployerNiSavings / 12;
+
+  return hasSalary
+    ? ratesNotSet
+      ? null
+      : monthlyEmployeeContrib + monthlyEmployerContrib + input.directMonthlyContrib
+    : input.directMonthlyContrib > 0
+      ? input.directMonthlyContrib
+      : null;
+}
+
+describe("selectPensionMonthlyGoingIn characterisation against pre-W5 PensionContainer", () => {
+  it.each([
+    {
+      name: "employed with salary, employee/employer rates and no direct pot payment",
+      annualSalary: 60000,
+      savedEmployeePercent: 5,
+      savedEmployerPercent: 3,
+      isSalarySacrifice: false,
+      isSalarySacrificeEmployerNi: false,
+      directMonthlyContrib: 0,
+    },
+    {
+      name: "employed with salary, rates and direct pot contributions",
+      annualSalary: 48000,
+      savedEmployeePercent: 6,
+      savedEmployerPercent: 4,
+      isSalarySacrifice: false,
+      isSalarySacrificeEmployerNi: false,
+      directMonthlyContrib: 125,
+    },
+    {
+      name: "salary sacrifice passing employer NI saving",
+      annualSalary: 72000,
+      savedEmployeePercent: 8,
+      savedEmployerPercent: 5,
+      isSalarySacrifice: true,
+      isSalarySacrificeEmployerNi: true,
+      directMonthlyContrib: 50,
+    },
+    {
+      name: "salary sacrifice without passing employer NI saving",
+      annualSalary: 72000,
+      savedEmployeePercent: 8,
+      savedEmployerPercent: 5,
+      isSalarySacrifice: true,
+      isSalarySacrificeEmployerNi: false,
+      directMonthlyContrib: 0,
+    },
+    {
+      name: "salary sacrifice with 0% employee contribution (no NI saving)",
+      annualSalary: 50000,
+      savedEmployeePercent: 0,
+      savedEmployerPercent: 3,
+      isSalarySacrifice: true,
+      isSalarySacrificeEmployerNi: true,
+      directMonthlyContrib: 0,
+    },
+    {
+      name: "both rates saved as 0% and direct pot payment",
+      annualSalary: 35000,
+      savedEmployeePercent: 0,
+      savedEmployerPercent: 0,
+      isSalarySacrifice: false,
+      isSalarySacrificeEmployerNi: false,
+      directMonthlyContrib: 200,
+    },
+    {
+      name: "salary set with null employee rate -> unknown (null), even with direct pot payment",
+      annualSalary: 40000,
+      savedEmployeePercent: null,
+      savedEmployerPercent: 3,
+      isSalarySacrifice: false,
+      isSalarySacrificeEmployerNi: false,
+      directMonthlyContrib: 100,
+    },
+    {
+      name: "salary set with null employer rate -> unknown (null)",
+      annualSalary: 40000,
+      savedEmployeePercent: 5,
+      savedEmployerPercent: null,
+      isSalarySacrifice: false,
+      isSalarySacrificeEmployerNi: false,
+      directMonthlyContrib: 0,
+    },
+    {
+      name: "no salary, positive direct pot payment -> direct monthly total",
+      annualSalary: null,
+      savedEmployeePercent: 5,
+      savedEmployerPercent: 3,
+      isSalarySacrifice: false,
+      isSalarySacrificeEmployerNi: false,
+      directMonthlyContrib: 180,
+    },
+    {
+      name: "no salary, zero direct pot payment -> null",
+      annualSalary: null,
+      savedEmployeePercent: 5,
+      savedEmployerPercent: 3,
+      isSalarySacrifice: false,
+      isSalarySacrificeEmployerNi: false,
+      directMonthlyContrib: 0,
+    },
+    {
+      name: "fractional percentages at £150,000 salary",
+      annualSalary: 150000,
+      savedEmployeePercent: 4.5,
+      savedEmployerPercent: 3.25,
+      isSalarySacrifice: true,
+      isSalarySacrificeEmployerNi: true,
+      directMonthlyContrib: 75.5,
+    },
+  ])("$name", (tc) => {
+    const taxYear = "2026/27";
+    const expected = legacyPensionContainerMonthlyTotal({ ...tc, taxYear });
+    const actual = selectPensionMonthlyGoingIn({
+      annualSalary: tc.annualSalary,
+      employeePercent: tc.savedEmployeePercent,
+      employerPercent: tc.savedEmployerPercent,
+      isSalarySacrifice: tc.isSalarySacrifice,
+      passEmployerNi: tc.isSalarySacrificeEmployerNi,
+      directMonthly: tc.directMonthlyContrib,
+      taxYear,
+    });
+    if (expected === null) {
+      expect(actual.monthlyTotal).toBeNull();
+    } else {
+      expect(actual.monthlyTotal).toBeCloseTo(expected, 10);
+    }
+  });
+
+  it("guards non-positive salary and negative direct contributions cleanly", () => {
+    expect(
+      selectPensionMonthlyGoingIn({
+        annualSalary: -10000,
+        employeePercent: 5,
+        employerPercent: 3,
+        directMonthly: -50,
+        taxYear: "2026/27",
+      }).monthlyTotal,
+    ).toBeNull();
+
+    expect(
+      selectPensionMonthlyGoingIn({
+        annualSalary: 60000,
+        employeePercent: -5,
+        employerPercent: 3,
+        directMonthly: 0,
+        taxYear: "2026/27",
+      }).monthlyTotal,
+    ).toBe(150);
+  });
+});

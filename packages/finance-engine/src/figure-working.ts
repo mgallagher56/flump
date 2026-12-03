@@ -31,6 +31,7 @@ export type FigureWorking =
       figureLabel: string;
       sentence: string;
       total?: number;
+      showPence?: boolean;
       spoken?: string;
       notes?: readonly string[];
     };
@@ -89,7 +90,8 @@ function roundDisplay(value: number, fractionDigits: 0 | 2): number {
 
 /** Accessible trigger name naming which figure is explained ("How net worth is worked out"). */
 export function figureWorkingButtonLabel(figureLabel: string): string {
-  return `How ${figureLabel} is worked out`;
+  const verb = figureLabel === "your savings" ? "are" : "is";
+  return `How ${figureLabel} ${verb} worked out`;
 }
 
 /** Signed arithmetic sum of working parts. */
@@ -177,6 +179,15 @@ function formatSumWorking(working: Extract<FigureWorking, { kind: "sum" }>): {
   showPence: boolean;
 } {
   const { parts, total, resultLabel, signDisplay = "auto", notes } = working;
+  const hasSubPenny =
+    parts.some((part) => Math.abs(Math.round(part.amount * 100) - part.amount * 100) > 1e-6) ||
+    Math.abs(Math.round(total * 100) - total * 100) > 1e-6;
+  const mismatchTolerance = hasSubPenny ? 0.015 : 1e-6;
+  if (parts.length > 0 && Math.abs(sumWorkingParts(parts) - total) > mismatchTolerance) {
+    throw new RangeError(
+      `FigureWorking sum mismatch for "${working.figureLabel}": parts sum to ${sumWorkingParts(parts)}, total is ${total}`,
+    );
+  }
   const wholePartsSum = parts.reduce(
     (sum, part) => sum + roundDisplay(part.sign === "-" ? -part.amount : part.amount, 0),
     0,
@@ -193,14 +204,27 @@ function formatSumWorking(working: Extract<FigureWorking, { kind: "sum" }>): {
   for (let i = 0; i < parts.length; i += 1) {
     const part = parts[i];
     if (!part) continue;
-    const signed = part.sign === "-" ? -part.amount : part.amount;
     const labelText = part.label ? ` ${part.label}` : "";
     if (i === 0) {
+      const signed = part.sign === "-" ? -part.amount : part.amount;
       expression += `${formatWorkingPounds(signed, { showPence })}${labelText}`;
     } else {
-      const isNegative = signed < 0 || (signed === 0 && part.sign === "-");
-      const op = isNegative ? REAL_MINUS : "+";
-      expression += ` ${op} ${formatWorkingPounds(Math.abs(signed), { showPence })}${labelText}`;
+      const op = part.sign === "-" ? REAL_MINUS : "+";
+      expression += ` ${op} ${formatWorkingPounds(part.amount, { showPence })}${labelText}`;
+    }
+  }
+
+  if (showPence) {
+    const pencePartsSum = parts.reduce(
+      (sum, part) =>
+        sum + Math.round(roundDisplay(part.sign === "-" ? -part.amount : part.amount, 2) * 100),
+      0,
+    );
+    const penceTotal = Math.round(roundDisplay(total, 2) * 100);
+    const penceDelta = penceTotal - pencePartsSum;
+    if (penceDelta !== 0) {
+      const op = penceDelta > 0 ? "+" : REAL_MINUS;
+      expression += ` ${op} ${formatWorkingPounds(Math.abs(penceDelta) / 100, { showPence: true })} rounding`;
     }
   }
 
@@ -220,7 +244,7 @@ export function formatFigureWorking(working: FigureWorking): FormattedFigureWork
     const spoken = working.spoken
       ? appendNotes(working.spoken, working.notes)
       : tokensToSpoken(tokens);
-    return { title, buttonLabel, text, spoken, tokens, showPence: false };
+    return { title, buttonLabel, text, spoken, tokens, showPence: working.showPence === true };
   }
 
   const { text, showPence } = formatSumWorking(working);

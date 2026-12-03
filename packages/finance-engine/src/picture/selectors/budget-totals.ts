@@ -191,7 +191,7 @@ export function selectBudgetTotals(
           { labelKey: "goingOut", label: "going out", sign: "-", amount: goingOutTotal },
         ],
         total: surplus,
-        resultLabel: isShort ? "short each month" : "left over each month",
+        resultLabel: isShort ? "each month" : "left over each month",
         notes: [BUDGET_SURPLUS_NOTE, ...assumptionNotes],
       }
     : null;
