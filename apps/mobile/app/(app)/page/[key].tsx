@@ -1,4 +1,5 @@
 import { Redirect, router, Stack, useLocalSearchParams } from "expo-router";
+import { MORTGAGE } from "../../../src/copy/mortgage";
 import { findMorePage } from "../../../src/navigation/navItems";
 import {
   DEBTS_WEB_ROUTE,
@@ -37,7 +38,10 @@ export default function MorePageRoute() {
   const page = findMorePage(key ?? "");
   return (
     <>
-      <Stack.Screen options={{ title: page?.label ?? "" }} />
+      {/* Mortgage's page title is web's own, "Your mortgage", not its More list label. */}
+      <Stack.Screen
+        options={{ title: page?.key === "mortgage" ? MORTGAGE.title : (page?.label ?? "") }}
+      />
       {page?.key === "debt" ? (
         <OfflineReading>
           <Debt
