@@ -691,6 +691,15 @@ The detail goes behind the info tip, not in the description: "savings" means the
 
 Brand book: the PR that records a decision here also updates `scripts/brand-book` (the chapter it changes, the evolution chapter, any changed screens) and commits a fresh `bun run brand-book`.
 
+### 3 December 2026: Budget ledger, check-in, Settings and the menu (slice W4)
+
+Decider: the owner, who approved the level 2 app prototype (layout A for the budget list; layout B is not approved), built in slice W4 of [`docs/design/app-redesign/PRODUCTION-PLAN.md`](../design/app-redesign/PRODUCTION-PLAN.md).
+
+- The budget's category list is a ledger: a stamp, the category, then the amount in bold tabular figures in its own right-aligned column. A suggestion to link an account is an inset paper slip under its row, its two actions on one line and "Keep my own figure" the quiet one.
+- Check-in buttons are teal outlines with a soft mint fill on hover, never black. A disabled Update is dashed and grey and does not change on hover or focus. The finished state shows the larger picture, the month in brief on a paper slip, net worth on a mint card and its two actions on one line.
+- Settings' Data tab sits two by two from 62rem: download beside privacy, then both delete actions together below a strong divider (D3), each card sized to its button. Motion is a compact card, the heading beside the switch.
+- The menu is a panel in the card material with rounded inner corners. Groups are labelled sections, row icons small stamps, the current page the raised mint pill and hover a lighter pill (the top bar's links too). Settings, Connect AI and Calculators form a two-column set, with Sign out apart at the foot.
+
 ### 2 December 2026: the app redesign, level 2 (slice W1)
 
 Decider: the owner, who approved the level 2 app prototype on 1 and 2 December 2026, with the coordinator's rulings of 2 December 2026 on the details (plan: [`docs/design/app-redesign/PRODUCTION-PLAN.md`](../design/app-redesign/PRODUCTION-PLAN.md), rows G1 to G6, G10 and G11; the reference set in `docs/design/app-redesign/reference/`).

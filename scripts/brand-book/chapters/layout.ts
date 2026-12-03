@@ -118,7 +118,7 @@ export function renderLayoutChapter(tokens: BrandTokens): string {
         ${renderScreenPair({
           baseName: "web-budget",
           title: "Progressive disclosure in practice",
-          copy: "Your budget opens with the single left-over figure, followed by money in and money out, keeping detailed adjustments tucked cleanly underneath.",
+          copy: "Your budget opens with the single left-over figure, followed by money in and money out, keeping detailed adjustments tucked cleanly underneath. Where your money goes reads as a ledger: a stamp, the category, then its amount in its own right-aligned column, with a suggestion to link an account set as an inset paper slip under its row.",
           desktopAlt:
             "Your budget page at 1280px showing left over figure above income and outgoing cards",
           phoneAlt: "Your budget page at 375px phone width",
@@ -184,6 +184,6 @@ export function renderLayoutChapter(tokens: BrandTokens): string {
       </div>
     </div>
 
-    ${renderProvenanceComment("STYLE-GUIDE 4, 5 (app radii, W1), 6 (grain is a material), rule C6; packages/tokens/src/index.ts, layout.ts, elevation.ts, breakpoints.ts")}
+    ${renderProvenanceComment("STYLE-GUIDE 4, 5 (app radii, W1), 6 (grain is a material), 14 (W4 ledger, 3 Dec 2026), rule C6; packages/tokens/src/index.ts, layout.ts, elevation.ts, breakpoints.ts")}
   </section>`;
 }
