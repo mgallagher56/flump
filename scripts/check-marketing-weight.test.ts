@@ -284,7 +284,7 @@ describe("the committed baseline file", () => {
     // security +14.8 KB (its document picture), contact +8.6 KB.
     // Raised for dependency drift (PR 995, below).
     expect(budget("SecurityPage")).toEqual(family(16_687, 80_000));
-    expect(budget("ContactPage")).toEqual(family(10_382, 80_000));
+    expect(budget("ContactPage")).toEqual(family(10_432, 80_000));
     // Raised by the coordinator on 1 Dec 2026 (PR 991, the owner's 28 Nov requests: the header's
     // Reduce motion on every page, the card stack close, the sign-in line, glass bubbles), to
     // first-load ceilings of preview 221.5 KB, pricing 175.7 KB, not found 181.9 KB, privacy
@@ -292,17 +292,23 @@ describe("the committed baseline file", () => {
     // Raised 50 bytes each by the coordinator on 3 Dec 2026 (PR 1014, the London month fix): the
     // Header chunk carries the debt-payoff engine through journeySamples, and main had 1 to 7 bytes
     // of headroom; ceilings preview 221,550, pricing 175,750 and not found 181,950 bytes.
-    expect(budget("PreviewPage")).toEqual(family(13_084, 80_000));
-    expect(budget("PricingPage")).toEqual(family(9_321, 80_000));
-    expect(budget("NotFoundPage")).toEqual(family(8_720, 80_000));
+    expect(budget("PreviewPage")).toEqual(family(13_334, 80_000));
+    expect(budget("PricingPage")).toEqual(family(9_471, 80_000));
+    expect(budget("NotFoundPage")).toEqual(family(8_870, 80_000));
     expect(budget("PrivacyPage")).toEqual(family(2_733, 0));
     expect(budget("TermsPage")).toEqual(family(2_778, 0));
-    expect(budget("CookiesPage")).toEqual(family(2_839, 0));
-    expect(budget("AccessibilityPage")).toEqual(family(2_749, 0));
+    expect(budget("CookiesPage")).toEqual(family(2_939, 0));
+    expect(budget("AccessibilityPage")).toEqual(family(2_799, 0));
     // Raised for dependency drift (PR 995, the December non-major updates; signed by the
     // coordinator): every page's first-load script grew by 476 to 490 bytes, about 200 of them
     // react-router 7.18.7's redirect target check, to first-load ceilings of features index
     // 188.5 KB, security 184.5 KB and contact 177.2 KB.
-    expect(budget("FeaturesIndexPage")).toEqual(family(15_394, 230_000));
+    // Raised for the app redesign W1 (PR 1012, 3 Dec 2026, coordinator): the shared Icon, Card and
+    // Button props and the data attributes the app's look keys on, no styling (the marketing site
+    // does not import IconTile), and the cookies statement 0.3. Measured on top of PR 1014 and
+    // rounded up to the next 50 bytes: ceilings preview 221,800, pricing 175,900, not found
+    // 182,100, cookies 173,200, contact 177,250, features index 188,550 and accessibility
+    // 170,950 bytes.
+    expect(budget("FeaturesIndexPage")).toEqual(family(15_444, 230_000));
   });
 });
