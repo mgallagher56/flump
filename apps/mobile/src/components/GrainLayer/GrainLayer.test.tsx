@@ -51,7 +51,8 @@ function tiles(): HostNode[] {
   for (const node of Array.isArray(root) ? root : root ? [root] : []) walk(node);
   return found;
 }
-const tileStyle = (i: number) => StyleSheet.flatten(tiles()[i]?.props.style) as ViewStyle;
+const tileStyle = (i: number) =>
+  StyleSheet.flatten(tiles()[i]?.props.style as ViewStyle) as ViewStyle;
 
 async function renderMeasured(
   width: number,

@@ -1,11 +1,13 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { Dimensions, StyleSheet } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { ListRow } from "./ListRow";
 import { listRowStates } from "./ListRow.states";
 
 const chevrons = () => screen.queryAllByTestId("row-chevron", { includeHiddenElements: true });
+
+afterEach(() => jest.restoreAllMocks());
 
 describe("ListRow", () => {
   it("is a link named by its label, at least 48 high, that calls onPress", async () => {
@@ -35,6 +37,10 @@ describe("ListRow", () => {
   });
 
   it("a tile takes the icon's place, hidden from screen readers; the name stays the label", async () => {
+    // At the normal text size: the tile grows with the text, and Jest's window is at 200%.
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 390, height: 800, scale: 2, fontScale: 1 });
     await render(
       <ThemeProvider scheme="light">
         <ListRow {...listRowStates.tile} testID="row" />
