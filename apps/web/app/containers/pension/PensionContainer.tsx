@@ -213,6 +213,7 @@ const PensionContainer: FC = () => {
 
   // The dashboard links to #pension-details: scroll to the section and move focus to its heading.
   useEffect(() => {
+    // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- hash is the public URL fragment compared in the browser, not a secret
     if (hash !== "#pension-details") {
       return;
     }

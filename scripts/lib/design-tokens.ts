@@ -77,6 +77,7 @@ const SINGLE_QUOTE_OPENERS = "=([{,:?|&+-*/%<!;~^";
 
 function singleQuoteOpens(source: string, i: number): boolean {
   let j = i - 1;
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- build script over repo files; constant pattern, linear
   while (j >= 0 && /\s/.test(source[j] as string)) {
     j--;
   }
@@ -92,6 +93,7 @@ function singleQuoteOpens(source: string, i: number): boolean {
   }
   if (/\w/.test(ch)) {
     let k = j;
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- build script over repo files; constant pattern, linear
     while (k >= 0 && /\w/.test(source[k] as string)) {
       k--;
     }
@@ -170,6 +172,7 @@ const NOTICE_RECIPE = /(?:^|\/)(?:ProjectionNotice|ScenarioZone)\/[^/]+\.styles\
 const STATUS_INFO = /(?<![\w-])status\.info(?:\.(?:text|bg|border|solid))?(?![\w-])/g;
 
 export function countNoticeInfoUses(relPath: string, source: string): number {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- build script over repo files; constant pattern, linear
   if (!NOTICE_RECIPE.test(relPath)) {
     return 0;
   }
