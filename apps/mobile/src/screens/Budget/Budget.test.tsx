@@ -129,7 +129,8 @@ describe("Budget", () => {
       ];
       const ids = testIdsInOrder().filter((id) => order.includes(id));
       expect(ids).toEqual(order);
-      expect(screen.getByRole("header", { name: "Your budget" })).toBeOnTheScreen();
+      // The title is the header's page title (AppHeader), not repeated in the page.
+      expect(screen.queryByRole("header", { name: "Your budget" })).toBeNull();
       expect(
         screen.getByText("Your income, spending and how long your money lasts."),
       ).toBeOnTheScreen();
