@@ -316,6 +316,7 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
               value={comparison.netWorthChange}
               valueFormat={{ fractionDigits: 0, signDisplay: "always" }}
               working={comparison.working}
+              workingId="net-worth-change-working"
             />
           ) : (
             <HeroFigure

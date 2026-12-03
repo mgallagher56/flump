@@ -448,6 +448,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
           label={heroLabel}
           value={netWorth === null ? null : heroValue(netWorth)}
           working={netWorth !== null ? (accountsData?.netWorthWorking ?? undefined) : undefined}
+          workingId="home-net-worth-working"
         />
       ) : (
         <HeroFigure
@@ -461,6 +462,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
           label={heroLabel}
           value={netWorth === null ? null : heroValue(netWorth)}
           working={netWorth !== null ? (accountsData?.netWorthWorking ?? undefined) : undefined}
+          workingId="home-net-worth-working"
         />
       )}
 

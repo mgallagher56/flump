@@ -88,7 +88,7 @@ const workingPlay: Story["play"] = async ({ canvasElement }) => {
   const trigger = canvas.getAllByRole("button", {
     name: "How net worth change is worked out",
   })[0];
-  await expect(trigger).toHaveAttribute("data-working-id", "hero-figure-working");
+  await expect(trigger).toHaveAttribute("data-working-id", "net-worth-change-working");
   if (!trigger) throw new Error("Working trigger missing");
   await userEvent.click(trigger);
   const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
