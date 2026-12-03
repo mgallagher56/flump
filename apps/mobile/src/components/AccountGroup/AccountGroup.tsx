@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo } from "react";
+import { Children, type ReactNode, useMemo } from "react";
 import { View } from "react-native";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -34,7 +34,9 @@ export interface AccountGroupProps {
 /**
  * One group of the accounts list, as web's `Group`: the section header (tile, heading and its line
  * on the rule), the rows in a glass card with the standard grain (ruling 2) and the total under
- * them, then a footnote. The total is one element ("Total you own, £427,000").
+ * them, then a footnote. The total is one element ("Total you own, £427,000"). As web's DataList,
+ * the rows touch, with a fine line between them, so every point of the list opens a row (M1 step 5
+ * round 2: the card's 8 point gap left dead strips between rows).
  */
 export function AccountGroup({
   title,
@@ -56,20 +58,30 @@ export function AccountGroup({
         testID={testID ? `${testID}-header` : undefined}
       />
       <Card variant="glass" padding="none" testID={testID ? `${testID}-card` : undefined}>
-        {children}
-        {total ? (
-          <View
-            accessible
-            accessibilityLabel={`${total.label}, ${formatWholePounds(total.value).replace(/^-/, "minus ")}`}
-            style={styles.total}
-            testID={testID ? `${testID}-total` : undefined}
-          >
-            <Text textStyle="label.md" style={styles.totalLabel}>
-              {total.label}
-            </Text>
-            <Money value={total.value} size="md" />
-          </View>
-        ) : null}
+        <View style={styles.rows} testID={testID ? `${testID}-rows` : undefined}>
+          {Children.toArray(children).map((row, index) =>
+            index === 0 ? (
+              row
+            ) : (
+              <View key={index} style={styles.divided}>
+                {row}
+              </View>
+            ),
+          )}
+          {total ? (
+            <View
+              accessible
+              accessibilityLabel={`${total.label}, ${formatWholePounds(total.value).replace(/^-/, "minus ")}`}
+              style={styles.total}
+              testID={testID ? `${testID}-total` : undefined}
+            >
+              <Text textStyle="label.md" style={styles.totalLabel}>
+                {total.label}
+              </Text>
+              <Money value={total.value} size="md" />
+            </View>
+          ) : null}
+        </View>
       </Card>
       {footnote ? (
         <Text textStyle="body.sm" color="secondary">
