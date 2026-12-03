@@ -1,4 +1,4 @@
-import { Card, Illustration, marketingMs } from "@repo/ui";
+import { Card, DocumentIllustration, marketingMs } from "@repo/ui";
 import { useRef } from "react";
 import type { FC } from "react";
 import { Link } from "react-router-dom";
@@ -56,7 +56,7 @@ export const HomeSecurity: FC = () => {
         <Card className={securityCard} material="glass" padding="none">
           <div className={securityRow}>
             <div className={securityPicture} data-security-part="">
-              <Illustration scene="security" size="sm" palette="orb" variant="document" />
+              <DocumentIllustration scene="security" size="sm" palette="orb" />
             </div>
             <div className={securityText}>
               <h2 className={securityTitle} data-security-part="" id="security-title">

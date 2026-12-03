@@ -1,4 +1,4 @@
-import { CollapsibleDrawer, Illustration, StatusBadge } from "@repo/ui";
+import { CollapsibleDrawer, DocumentIllustration, StatusBadge } from "@repo/ui";
 import { useRef } from "react";
 import type { FC } from "react";
 import { Link } from "react-router-dom";
@@ -82,7 +82,7 @@ const WhatYouSee: FC = () => {
           ))}
         </ul>
         <div className={splitPicture} data-arrive-item="">
-          <Illustration palette="orb" scene="feature-ai-connection" size="sm" variant="document" />
+          <DocumentIllustration palette="orb" scene="feature-ai-connection" size="sm" />
         </div>
       </div>
     </MarketingBand>
