@@ -4,6 +4,7 @@ export {
   DOCUMENT_GRID_WIDTH,
   DOCUMENT_MIN_TEXT,
   DOCUMENT_MIN_WIDTH,
+  DOCUMENT_SPACING,
   type DocumentInk,
   type DocumentOrbAccent,
   type DocumentPicture,
