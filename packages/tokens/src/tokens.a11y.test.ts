@@ -20,6 +20,20 @@ import {
 import type { Pair, Rgb, Theme } from "./contrast.js";
 import { colors, fontSizes, fonts, semanticTokens } from "./index.js";
 
+/** Three numbers: a linear RGB colour, a CIE L*a*b* colour or a matrix row. */
+type Triple = [number, number, number];
+
+/** The value, or a clear failure when an expected entry is missing. */
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
+/** One sRGB channel (0 to 1) to linear light, with the WCAG 2 threshold. */
+const wcagLinear = (v: number) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+
 // Standard WCAG relative luminance calculation
 function getLuminance(hex: string): number {
   const cleanHex = hex.replace("#", "");
@@ -27,11 +41,7 @@ function getLuminance(hex: string): number {
   const g = parseInt(cleanHex.slice(2, 4), 16) / 255;
   const b = parseInt(cleanHex.slice(4, 6), 16) / 255;
 
-  const a = [r, g, b].map((v) => {
-    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  });
-
-  return a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722;
+  return wcagLinear(r) * 0.2126 + wcagLinear(g) * 0.7152 + wcagLinear(b) * 0.0722;
 }
 
 function getContrastRatio(hex1: string, hex2: string): number {
@@ -171,9 +181,10 @@ function resolveRaw(value: unknown, theme: Theme, trail: Array<string>): string 
     if (!ref) {
       return value;
     }
-    const path = ref[1].split(".");
-    if (trail.includes(ref[1])) {
-      throw new Error(`Circular token reference: ${ref[1]}`);
+    const refPath = defined(ref[1]);
+    const path = refPath.split(".");
+    if (trail.includes(refPath)) {
+      throw new Error(`Circular token reference: ${refPath}`);
     }
     // {colors.x.y} refs point at primitives; fall back to semantic tokens.
     const target =
@@ -181,7 +192,7 @@ function resolveRaw(value: unknown, theme: Theme, trail: Array<string>): string 
     if (target === undefined) {
       throw new Error(`Unresolved token reference: ${value}`);
     }
-    return resolveRaw(target, theme, [...trail, ref[1]]);
+    return resolveRaw(target, theme, [...trail, refPath]);
   }
   if (value && typeof value === "object" && "value" in (value as object)) {
     return resolveRaw((value as { value: unknown }).value, theme, trail);
@@ -342,7 +353,7 @@ describe("Semantic token contrast matrix", () => {
     const forbidden: Array<[string, Theme]> = [];
     for (const s of STATUSES) {
       for (const theme of BOTH) {
-        if (!PRIMARY_FOREGROUND_OK[s].includes(theme)) {
+        if (!defined(PRIMARY_FOREGROUND_OK[s]).includes(theme)) {
           forbidden.push([s, theme]);
         }
       }
@@ -429,7 +440,7 @@ describe("E15 chart.band (fill behind lines)", () => {
 });
 
 // Machado, Oliveira & Fernandes (2009) full-severity dichromacy matrices, applied in linear RGB.
-const CVD: Record<string, Array<Array<number>>> = {
+const CVD: Record<string, [Triple, Triple, Triple]> = {
   protanopia: [
     [0.152286, 1.052583, -0.204868],
     [0.114503, 0.786281, 0.099216],
@@ -449,15 +460,16 @@ const CVD: Record<string, Array<Array<number>>> = {
 
 const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
-function simulate(rgb: Rgb, kind: string): Array<number> {
-  const lin = rgb.map((v) => toLinear(v / 255));
-  return CVD[kind].map((row) =>
-    Math.min(1, Math.max(0, row[0] * lin[0] + row[1] * lin[1] + row[2] * lin[2])),
-  );
+function simulate(rgb: Rgb, kind: string): Triple {
+  const lin = simulateIdentity(rgb);
+  const matrix = defined(CVD[kind]);
+  const apply = (row: Triple) =>
+    Math.min(1, Math.max(0, row[0] * lin[0] + row[1] * lin[1] + row[2] * lin[2]));
+  return [apply(matrix[0]), apply(matrix[1]), apply(matrix[2])];
 }
 
 /** Linear sRGB (D65) to CIE L*a*b*. */
-function toLab([r, g, b]: Array<number>): [number, number, number] {
+function toLab([r, g, b]: Triple): Triple {
   const x = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047;
   const y = 0.2126729 * r + 0.7151522 * g + 0.072175 * b;
   const z = (0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883;
@@ -554,8 +566,8 @@ function deltaE(a: string, b: string, theme: Theme, under = "surface.card"): num
   return Math.hypot(pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2]);
 }
 
-function simulateIdentity(rgb: Rgb): Array<number> {
-  return rgb.map((v) => toLinear(v / 255));
+function simulateIdentity([r, g, b]: Rgb): Triple {
+  return [toLinear(r / 255), toLinear(g / 255), toLinear(b / 255)];
 }
 
 /** About one just-noticeable difference (2.3); every pair of page surfaces must clear it. */
@@ -721,7 +733,7 @@ describe("Round 5 hue and series separation", () => {
     for (const theme of BOTH) {
       for (let i = 0; i < CHART_SERIES.length; i++) {
         for (let j = i + 1; j < CHART_SERIES.length; j++) {
-          const d = deltaE(CHART_SERIES[i], CHART_SERIES[j], theme);
+          const d = deltaE(defined(CHART_SERIES[i]), defined(CHART_SERIES[j]), theme);
           // series3 (debt) and series7 (warning) are both warm but stay clearly apart on the card.
           expect(d, `${CHART_SERIES[i]} vs ${CHART_SERIES[j]} ${theme}`).toBeGreaterThanOrEqual(
             MIN_HUE_DELTA_E,
@@ -974,7 +986,10 @@ describe("E17 accent namespace", () => {
 
 /** Hue in degrees and HSL saturation (0 to 1) of an opaque colour. */
 function hueAndSaturation(value: string): { hue: number; saturation: number } {
-  const [r, g, b] = toRgb(value).map((c) => c / 255);
+  const [r255, g255, b255] = toRgb(value);
+  const r = r255 / 255;
+  const g = g255 / 255;
+  const b = b255 / 255;
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
   const delta = max - min;
@@ -1143,8 +1158,9 @@ describe("G4 grain and stamp contrast matrix", () => {
       [{ path: "text.onContrast", alpha: 0.12 }, 4.5, "text", ["light"]],
     ]);
     // The veil lowers the ratio: off-white text on a face lightened towards off-white.
-    const plain = pairContrast({ ...rows[0], veil: undefined }, "light");
-    expect(pairContrast(rows[0], "light")).toBeLessThan(plain);
+    const row = defined(rows[0]);
+    const plain = pairContrast({ ...row, veil: undefined }, "light");
+    expect(pairContrast(row, "light")).toBeLessThan(plain);
   });
 
   it("composites a veil over the bg: white at 50% over black is mid grey", () => {

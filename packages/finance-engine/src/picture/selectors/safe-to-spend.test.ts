@@ -9,6 +9,7 @@ import type { TakeHome } from "./take-home.js";
 const takeHome = (monthly: number, assumptions?: Array<string>): Figure<TakeHome> =>
   figureKnown(
     {
+      basis: "worked-out",
       monthly,
       annual: monthly * 12,
       incomeTax: 0,

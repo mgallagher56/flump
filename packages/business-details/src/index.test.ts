@@ -15,8 +15,8 @@ import {
   ukDate,
   versionInEffect,
   versionsAtLeastInEffect,
-} from "./index";
-import type { BusinessDetails } from "./index";
+} from "./index.js";
+import type { BusinessDetails } from "./index.js";
 
 const realDetails = (): BusinessDetails => {
   const clone = structuredClone(BUSINESS_DETAILS);

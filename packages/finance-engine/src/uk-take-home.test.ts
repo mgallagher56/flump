@@ -22,6 +22,14 @@ import { getUkTaxYearRules, UnsupportedUkTaxYearError } from "./uk-tax-year.js";
 import type { UkStudentLoanPlanKey } from "./uk-tax-year.js";
 import { whatIfGrossChange } from "./uk-what-if.js";
 
+/** The looked-up value, or a clear failure at the lookup when it is missing. */
+function defined<T>(value: T | undefined, what: string): T {
+  if (value === undefined) {
+    throw new Error(`expected ${what}`);
+  }
+  return value;
+}
+
 const plansOf = (joined: unknown): Array<UkStudentLoanPlanKey> =>
   typeof joined === "string" && joined !== ""
     ? (joined.split("+") as Array<UkStudentLoanPlanKey>)
@@ -276,7 +284,7 @@ describe("computeUkTakeHome: behaviour", () => {
     const rules = getUkTaxYearRules("2026/27");
     const b = computeUkTakeHome({ ...base, salary: 45_000, studentLoans: ["plan1", "plan2"] });
     const lowest = Math.min(
-      rules.studentLoans.plans.plan1.threshold,
+      defined(rules.studentLoans.plans.plan1, "the Plan 1 rules for 2026/27").threshold,
       rules.studentLoans.plans.plan2.threshold,
     );
     expect(b.studentLoan).toBeCloseTo((45_000 - lowest) * 0.09, 2);

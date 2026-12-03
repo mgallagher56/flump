@@ -7,6 +7,14 @@ import {
   UK_WHATIF_VECTORS,
 } from "./uk-whatif.vectors.js";
 
+/** The value, or a clear failure when it is missing. */
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
 /**
  * Signed vectors are read from `signedOffBy`; no second list of ids is kept. The hash check in
  * `evaluateSignoff` catches an edit made after signing, and fails below. The hash is unkeyed, so a
@@ -146,7 +154,8 @@ describe("E25 what-if vector catalogue", () => {
       expect(yearVerification(y, UK_WHATIF_VECTORS), y).toBe("verified");
     }
     // One vector of a year left unsigned (a fixture) makes that year unverified.
-    const [first, ...rest] = UK_WHATIF_VECTORS;
+    const [maybeFirst, ...rest] = UK_WHATIF_VECTORS;
+    const first = defined(maybeFirst);
     const { signedOffAt, signedOffHash, rulingRef, ...bare } = first as typeof first & {
       rulingRef?: string;
     };

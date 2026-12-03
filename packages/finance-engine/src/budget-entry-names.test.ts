@@ -5,7 +5,7 @@ import {
   HOUSING_PAYMENT_NAMES,
   normaliseEntryName,
   TAKE_HOME_PAY_NAMES,
-} from "./budget-entry-names";
+} from "./budget-entry-names.js";
 
 /** The synonym group a typed name falls in, matched exactly on the normalised name. */
 const groupOf = (name: string) => {

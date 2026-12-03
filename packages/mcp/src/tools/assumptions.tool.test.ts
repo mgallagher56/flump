@@ -68,11 +68,10 @@ describe("tax-year defaults and verification (E17-N5, re-plan PR A)", () => {
     h = await connectTestClient(emptyUser);
     const { tools } = await h.client.listTools();
     for (const name of TAX_YEAR_TOOLS) {
-      const schema = tools.find((t) => t.name === name)?.inputSchema as {
-        properties: { taxYear: { enum: Array<string> } };
-      };
-      expect(schema.properties.taxYear.enum).toContain("2020/21");
-      expect(schema.properties.taxYear.enum).toContain("2026/27");
+      const taxYear = tools.find((t) => t.name === name)?.inputSchema.properties?.taxYear;
+      const yearEnum = taxYear && "enum" in taxYear ? taxYear.enum : undefined;
+      expect(yearEnum).toContain("2020/21");
+      expect(yearEnum).toContain("2026/27");
     }
   });
 

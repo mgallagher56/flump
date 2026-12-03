@@ -4,6 +4,13 @@ import { costGbp, MAX_GBP_CEILING, main, parseArgs, runDry, runLive } from "./ru
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
 describe("parseArgs", () => {
   test("no key means a dry run", () => {
     expect(parseArgs([], {}).mode).toBe("dry");
@@ -66,7 +73,7 @@ describe("costGbp", () => {
 });
 
 describe("runLive", () => {
-  const task = GOLDEN_TASKS[0];
+  const task = defined(GOLDEN_TASKS[0]);
 
   test("grades tool_use blocks from the Messages API in selection mode", async () => {
     const calls: Array<unknown> = [];

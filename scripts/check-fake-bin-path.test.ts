@@ -84,9 +84,10 @@ describe("one isolatedPath for Bun and Node", () => {
   test("findOnPath takes the first executable file, skipping plain files, folders and relative dirs", () => {
     const dir = mkdtempSync(join(tmpdir(), "find-on-path-"));
     try {
-      const [plain, folder, exec, later] = ["plain", "folder", "exec", "later"].map((d) =>
-        join(dir, d),
-      );
+      const plain = join(dir, "plain");
+      const folder = join(dir, "folder");
+      const exec = join(dir, "exec");
+      const later = join(dir, "later");
       for (const d of [plain, folder, exec, later]) {
         mkdirSync(d);
       }

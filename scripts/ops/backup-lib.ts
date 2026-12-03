@@ -191,6 +191,10 @@ export function withoutPassword(url: string): { url: string; env: Record<string,
     return { url, env: {} };
   }
   const [, scheme, auth, rest] = m;
+  if (auth === undefined) {
+    // Unreachable: the group always takes part in a match. Was a TypeError on auth.indexOf.
+    throw new Error("postgres URL has no user part");
+  }
   const colon = auth.indexOf(":");
   if (colon === -1) {
     return { url, env: {} };

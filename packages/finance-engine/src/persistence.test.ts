@@ -75,7 +75,7 @@ describe("Profile Persistence", () => {
           return mockCookies;
         },
         set cookie(val: string) {
-          const [pair] = val.split(";");
+          const pair = val.split(";")[0] ?? "";
           const eqIdx = pair.indexOf("=");
           const k = eqIdx > -1 ? pair.slice(0, eqIdx) : pair;
           const v = eqIdx > -1 ? pair.slice(eqIdx + 1) : "";
@@ -103,8 +103,10 @@ describe("Profile Persistence", () => {
     });
 
     const samplePayload: OnboardingSeedPayload = {
-      salary: 50_000,
-      stage: "STAGE_2_BUFFER_BUILD",
+      annualIncome: 50_000,
+      inferredStage: "STAGE_2_BUFFER_BUILD",
+      inferredModules: [],
+      timestamp: 0,
     };
 
     it("persists and reads onboarding seed from cookies and localStorage", () => {
@@ -209,8 +211,10 @@ describe("Profile Persistence", () => {
   it("InMemoryProfileAdapter round-trips baseline and seed", () => {
     const adapter = new InMemoryProfileAdapter();
     const seed: OnboardingSeedPayload = {
-      salary: 50_000,
-      stage: "STAGE_2_BUFFER_BUILD",
+      annualIncome: 50_000,
+      inferredStage: "STAGE_2_BUFFER_BUILD",
+      inferredModules: [],
+      timestamp: 0,
     };
 
     adapter.saveSeed(seed);

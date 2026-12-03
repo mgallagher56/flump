@@ -13,6 +13,14 @@ import { formatMoney } from "../../primitives/Money/Money";
 import { allTaxTrapCopyStrings, factLine, TAX_TRAP_COPY } from "./copy";
 import { TaxTrapCalculator } from "./TaxTrapCalculator";
 
+/** The value, or a clear failure when the test expected one. */
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
 /** Opens "Show details", where the table, taper, childcare and working now live. */
 const openDetails = () =>
   fireEvent.click(screen.getByRole("button", { name: TAX_TRAP_COPY.details }));
@@ -179,7 +187,7 @@ describe("TaxTrapCalculator", () => {
     expect(badges).toHaveLength(1);
     const outcomes = screen.getByTestId("tax-trap-outcomes");
     expect(
-      badges[0]?.compareDocumentPosition(outcomes) & Node.DOCUMENT_POSITION_FOLLOWING,
+      defined(badges[0]).compareDocumentPosition(outcomes) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 

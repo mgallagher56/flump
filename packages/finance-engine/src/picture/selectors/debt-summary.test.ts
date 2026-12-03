@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { PortfolioSnapshot } from "../../portfolio.js";
 import { selectDebtSummary } from "./debt-summary.js";
 
-const snap = (accounts: Parameters<typeof PortfolioSnapshot.prototype.constructor>[0]) =>
+const snap = (accounts: ConstructorParameters<typeof PortfolioSnapshot>[0]) =>
   new PortfolioSnapshot(accounts, []);
 const AS_OF = new Date("2026-11-15T12:00:00Z");
 

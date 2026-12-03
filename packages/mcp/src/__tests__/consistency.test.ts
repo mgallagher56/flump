@@ -155,6 +155,7 @@ interface Envelope<T> {
   result: T;
   taxYear?: string;
   missing?: Array<{ field: string }>;
+  assumptions: Array<{ reason?: string }>;
 }
 
 describe.each(NAMES.flatMap((name) => BASES.map((basis) => [name, basis] as const)))(

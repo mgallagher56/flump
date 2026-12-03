@@ -107,7 +107,7 @@ describe("PreviewPage", () => {
       ["preview-moment-dashboard", "About accounts and net worth", "/features/accounts"],
       ["preview-moment-checkin", "About accounts and the monthly check-in", "/features/accounts"],
       ["preview-moment-breathing-room", "About budget and breathing room", "/features/budget"],
-    ]) {
+    ] as const) {
       const link = within(screen.getByTestId(testId)).getByRole("link", { name });
       expect(link.getAttribute("href")).toBe(href);
     }

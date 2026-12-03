@@ -71,7 +71,7 @@ describe.skipIf(!DB_TESTS_ENABLED)("prod-counts.sql (real Postgres)", () => {
     const out = run().stdout;
     const section = (title: string): Array<string> => {
       const after = out.split(title)[1] ?? "";
-      return after.split("\n==")[0].split("\n").filter(Boolean).slice(0);
+      return (after.split("\n==")[0] ?? "").split("\n").filter(Boolean).slice(0);
     };
     const owner = section("== rows owned by the owner (psql variable owner)");
     expect(owner).toContain("tax_records|3");

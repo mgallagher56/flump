@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { Client } from "pg";
 import { discoverMigrations } from "../../apps/backend/src/testing/discoverMigrations";
 import { CreateTaxRecordRequest } from "../../packages/api-contract/src/domains/tax";
 import { DB_TESTS_ENABLED, resetSchema, runInTransaction, withClient } from "./db-test-support";
+import type { PgClient } from "./pg-client";
 import { parseArgs, seedSynthetic, USER_DATA_TABLES, validateAssignment } from "./seed-synthetic";
 import type { SeedClient } from "./seed-synthetic";
 import { SYNTHETIC_PERSONAS } from "./synthetic-personas";
@@ -12,6 +12,14 @@ const P2_ID = "user_SYNTHETICP2TEST02";
 const P3_ID = "user_SYNTHETICP3TEST03";
 const P5_ID = "user_SYNTHETICP5TEST05";
 const REAL_LOOKING = "user_01REALPERSONNOTSYNTH";
+
+function firstRow<Row>(rows: ReadonlyArray<Row>): Row {
+  const row = rows[0];
+  if (row === undefined) {
+    throw new Error("expected at least one row");
+  }
+  return row;
+}
 
 describe("argument and persona validation (no database)", () => {
   test("every persona tax record is one the API accepts (SA-7: known source and category)", () => {
@@ -68,21 +76,32 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-synthetic (real Postgres, all migration
   let originalComment = "";
   let databaseName = "";
 
-  const setComment = (client: Client, comment: string | null) =>
+  const setComment = (client: PgClient, comment: string | null) =>
     client.query(
       `COMMENT ON DATABASE "${databaseName.replaceAll('"', '""')}" IS ${
         comment === null ? "NULL" : `'${comment.replaceAll("'", "''")}'`
       }`,
     );
 
-  const count = async (client: Client, table: string) =>
-    Number((await client.query(`SELECT count(*)::int AS n FROM "${table}"`)).rows[0].n);
+  const count = async (client: PgClient, table: string) =>
+    Number(
+      firstRow(
+        (await client.query<{ n: unknown }>(`SELECT count(*)::int AS n FROM "${table}"`)).rows,
+      ).n,
+    );
 
-  const snapshot = async (client: Client) => {
+  const snapshot = async (client: PgClient) => {
     const out: Record<string, Array<unknown>> = {};
     for (const table of USER_DATA_TABLES) {
       // Drop generated ids and timestamps: they differ between runs by design.
-      const { rows } = await client.query(`SELECT * FROM "${table}"`);
+      // The columns dropped below; every other column passes through in `rest`.
+      const { rows } = await client.query<{
+        id?: unknown;
+        created_at?: unknown;
+        updated_at?: unknown;
+        last_active_at?: unknown;
+        account_id?: unknown;
+      }>(`SELECT * FROM "${table}"`);
       out[table] = rows
         .map((row) => {
           const { id, created_at, updated_at, last_active_at, account_id, ...rest } = row;
@@ -97,13 +116,17 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-synthetic (real Postgres, all migration
   // uses), so a column rename or a new NOT NULL column makes this fail in CI.
   beforeAll(async () => {
     await withClient(async (client) => {
-      databaseName = (await client.query("SELECT current_database() AS d")).rows[0].d;
+      databaseName = firstRow(
+        (await client.query<{ d: string }>("SELECT current_database() AS d")).rows,
+      ).d;
       originalComment =
-        (
-          await client.query(
-            "SELECT coalesce(shobj_description(oid, 'pg_database'), '') AS c FROM pg_database WHERE datname = current_database()",
-          )
-        ).rows[0].c ?? "";
+        firstRow(
+          (
+            await client.query<{ c: string | null }>(
+              "SELECT coalesce(shobj_description(oid, 'pg_database'), '') AS c FROM pg_database WHERE datname = current_database()",
+            )
+          ).rows,
+        ).c ?? "";
       await resetSchema(client);
       for (const Migration of await discoverMigrations()) {
         await runInTransaction(client, new (Migration as new () => never)());
@@ -114,7 +137,7 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-synthetic (real Postgres, all migration
       );
       await client.query("INSERT INTO migrations (timestamp, name) VALUES (1, 'Synthetic')");
       // Stale user data from "restored production" and a non-persona user.
-      const oldAccount = await client.query(
+      const oldAccount = await client.query<{ id: string }>(
         `INSERT INTO accounts (user_id, name, type, balance, currency)
          VALUES ('${REAL_LOOKING}', 'old account', 'Saving', 1, 'GBP') RETURNING id`,
       );
@@ -134,7 +157,7 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-synthetic (real Postgres, all migration
       await client.query(
         `INSERT INTO transactions (account_id, user_id, amount, description, category)
          VALUES ($1, '${REAL_LOOKING}', 1, 'old', 'old')`,
-        [oldAccount.rows[0].id],
+        [firstRow(oldAccount.rows).id],
       );
     });
   });
@@ -152,9 +175,9 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-synthetic (real Postgres, all migration
     await withClient(async (client) => {
       await setComment(client, null);
       const before = await snapshot(client);
-      await expect(seedSynthetic(client as never, { P1: P1_ID })).rejects.toThrow("flump-staging");
+      await expect(seedSynthetic(client, { P1: P1_ID })).rejects.toThrow("flump-staging");
       await setComment(client, "flump-production");
-      await expect(seedSynthetic(client as never, { P1: P1_ID })).rejects.toThrow("flump-staging");
+      await expect(seedSynthetic(client, { P1: P1_ID })).rejects.toThrow("flump-staging");
       expect(await snapshot(client)).toEqual(before);
       expect(await count(client, "accounts")).toBe(1);
     });
@@ -165,9 +188,9 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-synthetic (real Postgres, all migration
       await setComment(client, "flump-staging");
       const assignment = { P1: P1_ID, P2: P2_ID, P3: P3_ID, P5: P5_ID };
 
-      const first = await seedSynthetic(client as never, assignment);
+      const first = await seedSynthetic(client, assignment);
       const afterFirst = await snapshot(client);
-      const second = await seedSynthetic(client as never, assignment);
+      const second = await seedSynthetic(client, assignment);
       const afterSecond = await snapshot(client);
 
       expect(second).toEqual(first);
@@ -211,17 +234,17 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-synthetic (real Postgres, all migration
         if (table === "households") {
           continue;
         } // no user id at all; emptied
-        const { rows } = await client.query(
+        const { rows } = await client.query<{ n: unknown }>(
           `SELECT count(*)::int AS n FROM "${table}" WHERE NOT (user_id = ANY($1::text[]))`,
           [ids],
         );
-        expect(Number(rows[0].n)).toBe(0);
+        expect(Number(firstRow(rows).n)).toBe(0);
       }
-      const orphans = await client.query(
+      const orphans = await client.query<{ n: unknown }>(
         `SELECT count(*)::int AS n FROM account_details d
          WHERE NOT EXISTS (SELECT 1 FROM accounts a WHERE a.id = d.account_id)`,
       );
-      expect(Number(orphans.rows[0].n)).toBe(0);
+      expect(Number(firstRow(orphans.rows).n)).toBe(0);
 
       // Current columns survive a round trip.
       const mortgage = await client.query(
@@ -237,7 +260,7 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-synthetic (real Postgres, all migration
   test("seeding a subset removes the personas that are no longer chosen", async () => {
     await withClient(async (client) => {
       await setComment(client, "flump-staging");
-      await seedSynthetic(client as never, { P1: P1_ID });
+      await seedSynthetic(client, { P1: P1_ID });
       const { rows } = await client.query("SELECT DISTINCT user_id FROM user_profiles");
       expect(rows).toEqual([{ user_id: P1_ID }]);
       expect(await count(client, "tax_records")).toBe(0);

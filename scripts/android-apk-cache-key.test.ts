@@ -10,7 +10,7 @@ import {
   Unsure,
   workflowStep,
 } from "./android-apk-cache-key";
-import type { BunLock } from "./android-apk-cache-key";
+import type { BunLock, KeyInput } from "./android-apk-cache-key";
 
 const lock = (packages: BunLock["packages"], mobileDeps: Record<string, string>): BunLock => ({
   workspaces: {
@@ -111,6 +111,12 @@ describe("checkAutolinked", () => {
     );
     expect(() => checkAutolinked([{ name: "expo", version: "58.0.27" }], closure)).toThrow(Unsure);
   });
+
+  test("fails, and is not unsure, on a closure line with no version", () => {
+    const expo = [{ name: "expo", version: "58.0.26" }];
+    expect(() => checkAutolinked(expo, ["expo"])).toThrow("missing closure version");
+    expect(() => checkAutolinked(expo, ["expo"])).not.toThrow(Unsure);
+  });
 });
 
 describe("workflowStep", () => {
@@ -190,7 +196,7 @@ describe("treeDigest", () => {
 });
 
 describe("cacheKey", () => {
-  const inputs = [
+  const inputs: [KeyInput, KeyInput] = [
     { label: "apps/mobile/package.json", value: '{"expo":"58.0.26"}' },
     { label: "toolchain", value: "java 17.0.13" },
   ];

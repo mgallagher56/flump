@@ -137,7 +137,8 @@ describe("forecast module", () => {
         },
         {
           id: "sc-2",
-          type: "CAREER_CHANGE",
+          // Only BUY_HOME has its own rule; every other type adds the lump sum and monthly delta.
+          type: "RETIRE_EARLY_BRIDGE",
           title: "Career break",
           startYear: 5,
           lumpSumCostGbp: 60_000,
@@ -154,7 +155,7 @@ describe("forecast module", () => {
   it("calculates compound trajectory accurately", () => {
     const res = calculateCompoundTrajectory(10_000, 500, 5, 10);
     expect(res.points.length).toBe(11);
-    expect(res.points[0].total).toBe(10_000);
+    expect(res.points[0]?.total).toBe(10_000);
     expect(res.endBalance).toBeGreaterThan(70_000);
     expect(res.totalInterest).toBeGreaterThan(0);
     expect(res.totalContributions).toBe(10_000 + 500 * 12 * 10);

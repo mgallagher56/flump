@@ -172,6 +172,7 @@ describe("context pack in 2027/28", () => {
             frequency: "one-off",
             date: "2027-05-01",
             endDate: null,
+            notes: null,
           },
         ],
       },
@@ -212,7 +213,7 @@ describe("a refused plan beside a published one (review finding 2)", () => {
   const FACTS = {
     annualSalary: 50_000,
     employmentType: "employed" as const,
-    taxRegion: "ENGLAND",
+    taxRegion: "ENGLAND" as const,
     studentLoanPlans: ["PLAN_1", "PLAN_2"],
     pensionPercent: 0,
     isSalarySacrifice: false,

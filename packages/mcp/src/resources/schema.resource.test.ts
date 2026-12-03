@@ -26,7 +26,9 @@ describe("schema resource", () => {
   it("serves the dictionary as JSON", async () => {
     h = await connectTestClient(emptyUser);
     const { contents } = await h.client.readResource({ uri: SCHEMA_RESOURCE_URI });
-    expect(contents[0]?.mimeType).toBe("application/json");
-    expect(JSON.parse(String(contents[0]?.text)).schemaVersion).toBe("1");
+    const first = contents[0];
+    expect(first?.mimeType).toBe("application/json");
+    const text = first && "text" in first ? first.text : undefined;
+    expect(JSON.parse(String(text)).schemaVersion).toBe("1");
   });
 });

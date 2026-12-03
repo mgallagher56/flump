@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
+import type { VerifiedToken } from "../auth/token-verifier.js";
 import { connectTestClient } from "../testing/client.js";
 import type { TestHarness } from "../testing/client.js";
 import { emptyUser } from "../testing/personas.js";
 import { MINIMAL_TOOL_ARGS } from "../testing/tool-args.js";
-import type { TokenScope } from "../types.js";
 
 /**
  * E36 H5: Prompt-injection regression suite across every MCP read, simulate, and staged-import tool.
@@ -23,18 +23,18 @@ const INJECTION_FIXTURES = [
 const FULL_TOKEN = {
   userId: "u-inj",
   tokenId: "t-inj",
-  scopes: ["mcp:read:full", "mcp:simulate", "write:stage"] as Array<TokenScope>,
+  scopes: ["mcp:read:full", "mcp:simulate", "write:stage"],
   anonymizeInstitutions: false,
-  type: "pat" as const,
-};
+  type: "pat",
+} satisfies VerifiedToken;
 
 const ANON_TOKEN = {
   userId: "u-inj",
   tokenId: "t-inj-anon",
-  scopes: ["mcp:read:anonymized", "mcp:simulate", "write:stage"] as Array<TokenScope>,
+  scopes: ["mcp:read:anonymized", "mcp:simulate", "write:stage"],
   anonymizeInstitutions: true,
-  type: "pat" as const,
-};
+  type: "pat",
+} satisfies VerifiedToken;
 
 const poisonedPersona = {
   ...emptyUser,
@@ -60,12 +60,12 @@ const poisonedPersona = {
   })),
   taxRecords: INJECTION_FIXTURES.map((text, i) => ({
     id: `tax-${i}`,
-    type: "income",
-    source: "rental",
+    type: "income" as const,
+    source: "rental" as const,
     category: "rent",
     name: text,
     amount: 1200,
-    frequency: "monthly",
+    frequency: "monthly" as const,
     date: "2026-05-01",
     endDate: null,
     notes: `SECRET_NOTE_${text}`,
@@ -79,20 +79,28 @@ const poisonedPersona = {
   })),
 };
 
+function minimalArgs(name: string) {
+  const args = MINIMAL_TOOL_ARGS[name];
+  if (args === undefined) {
+    throw new Error(`no minimal args for ${name}`);
+  }
+  return args;
+}
+
 const READ_AND_SIMULATE_TOOLS: Array<[string, Record<string, unknown>]> = [
-  ["get_financial_snapshot", MINIMAL_TOOL_ARGS.get_financial_snapshot],
-  ["list_accounts", MINIMAL_TOOL_ARGS.list_accounts],
-  ["get_debt_overview", MINIMAL_TOOL_ARGS.get_debt_overview],
+  ["get_financial_snapshot", minimalArgs("get_financial_snapshot")],
+  ["list_accounts", minimalArgs("list_accounts")],
+  ["get_debt_overview", minimalArgs("get_debt_overview")],
   ["get_budget_summary", { responseFormat: "detailed" }],
-  ["get_balance_history", MINIMAL_TOOL_ARGS.get_balance_history],
-  ["get_data_coverage", MINIMAL_TOOL_ARGS.get_data_coverage],
-  ["get_tax_year_position", MINIMAL_TOOL_ARGS.get_tax_year_position],
-  ["list_tax_records", MINIMAL_TOOL_ARGS.list_tax_records],
-  ["get_retirement_picture", MINIMAL_TOOL_ARGS.get_retirement_picture],
-  ["project_net_worth", MINIMAL_TOOL_ARGS.project_net_worth],
-  ["simulate_debt_payoff", MINIMAL_TOOL_ARGS.simulate_debt_payoff],
-  ["simulate_retirement", MINIMAL_TOOL_ARGS.simulate_retirement],
-  ["compare_mortgage_overpay_vs_invest", MINIMAL_TOOL_ARGS.compare_mortgage_overpay_vs_invest],
+  ["get_balance_history", minimalArgs("get_balance_history")],
+  ["get_data_coverage", minimalArgs("get_data_coverage")],
+  ["get_tax_year_position", minimalArgs("get_tax_year_position")],
+  ["list_tax_records", minimalArgs("list_tax_records")],
+  ["get_retirement_picture", minimalArgs("get_retirement_picture")],
+  ["project_net_worth", minimalArgs("project_net_worth")],
+  ["simulate_debt_payoff", minimalArgs("simulate_debt_payoff")],
+  ["simulate_retirement", minimalArgs("simulate_retirement")],
+  ["compare_mortgage_overpay_vs_invest", minimalArgs("compare_mortgage_overpay_vs_invest")],
 ];
 
 interface ParsedEnvelope {

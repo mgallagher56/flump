@@ -124,7 +124,7 @@ describe("SavedFigure children", () => {
     mockMatchMedia(false);
     const { unmount } = render(
       <SavedFigure label="Savings" value={1000}>
-        {(value: number) => `£${value} saved`}
+        {(value) => `£${value} saved`}
       </SavedFigure>,
     );
     expect(screen.getByText("£1000 saved")).toBeDefined();

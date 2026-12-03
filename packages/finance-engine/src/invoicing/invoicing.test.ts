@@ -11,6 +11,7 @@ import {
   sanitizeCsvCell,
   summarizeInvoicingKpis,
 } from "./index.js";
+import type { InvoiceCsvRowInput } from "./index.js";
 
 describe("invoicing pure engine (E37 S0)", () => {
   describe("IV1 & IV2: calculateWorkLogAmount / calculateWorkItemAmount", () => {
@@ -495,7 +496,7 @@ describe("invoicing pure engine (E37 S0)", () => {
       ).toThrow(new RangeError(`${label} must be a non-negative finite number`));
     });
 
-    const invoiceRow = {
+    const invoiceRow: InvoiceCsvRowInput = {
       invoiceNumber: "INV-0001",
       status: "draft",
       clientName: "Client",

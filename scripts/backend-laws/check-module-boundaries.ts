@@ -61,10 +61,11 @@ export function layerOf(srcRelative: string): Layer {
     return { kind: "root" };
   }
   const parts = srcRelative.split("/");
+  // The length checks keep each read in range; the `?? ""` fallbacks never apply.
   if (parts[0] === "modules" && parts.length > 2) {
-    return { kind: "module", name: parts[1] };
+    return { kind: "module", name: parts[1] ?? "" };
   }
-  return { kind: "platform", area: parts.length > 1 ? parts[0] : "" };
+  return { kind: "platform", area: parts.length > 1 ? (parts[0] ?? "") : "" };
 }
 
 /** Production source only: no specs, tests, `testing/` helpers or fixtures. */

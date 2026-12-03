@@ -234,7 +234,7 @@ export function parseChecklist(epicsText: string): Array<string> {
     }
     const match = /^- \[ \] (.+)$/.exec(line);
     if (match) {
-      out.push(match[1]);
+      out.push(match[1] ?? ""); // the group always takes part in a match
     }
   }
   return out;

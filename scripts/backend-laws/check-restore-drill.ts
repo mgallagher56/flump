@@ -43,7 +43,8 @@ export function parseDrillLog(markdown: string): Array<DrillEntry> {
   for (const line of markdown.slice(start).split("\n")) {
     const heading = line.match(HEADING);
     if (heading) {
-      current = { date: heading[1], reason: heading[2], result: "unknown" };
+      // Both groups always take part in a match; the `?? ""` fallbacks never apply.
+      current = { date: heading[1] ?? "", reason: heading[2] ?? "", result: "unknown" };
       if (Number.isNaN(Date.parse(`${current.date}T00:00:00Z`))) {
         throw new Error(`drill-log.md has an invalid date: ${current.date}`);
       }
@@ -52,7 +53,7 @@ export function parseDrillLog(markdown: string): Array<DrillEntry> {
     }
     const result = line.trim().match(RESULT);
     if (result && current) {
-      const value = result[1].toLowerCase();
+      const value = (result[1] ?? "").toLowerCase(); // the group always takes part
       current.result = value === "pass" || value === "fail" ? value : "unknown";
     }
   }

@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import type { Mock } from "vite-plus/test";
 import {
   KEYBOARD_INSET_VAR,
   KEYBOARD_OPEN_ATTR,
@@ -133,7 +134,7 @@ describe("useVisualViewportInset", () => {
     };
     let dialog: HTMLElement;
     let input: HTMLInputElement;
-    let scroll: ReturnType<typeof vi.fn>;
+    let scroll: Mock<Element["scrollIntoView"]>;
 
     beforeEach(() => {
       frames = new Map();
@@ -151,7 +152,7 @@ describe("useVisualViewportInset", () => {
       input = document.createElement("input");
       dialog.appendChild(input);
       document.body.appendChild(dialog);
-      scroll = vi.fn();
+      scroll = vi.fn<Element["scrollIntoView"]>();
       input.scrollIntoView = scroll;
       input.focus();
     });

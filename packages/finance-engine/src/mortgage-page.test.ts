@@ -131,7 +131,8 @@ describe("storedMonthlyPayment", () => {
   });
   it("no account chosen: 0, even beside a row saved with no id", () => {
     expect(storedMonthlyPayment(rows, null)).toBe(0);
-    expect(storedMonthlyPayment([{ id: null as never, monthlyContribution: 500 }], null)).toBe(0);
+    const savedWithNoId = [{ id: null as never, monthlyContribution: 500 }];
+    expect(storedMonthlyPayment(savedWithNoId, null)).toBe(0);
   });
 });
 

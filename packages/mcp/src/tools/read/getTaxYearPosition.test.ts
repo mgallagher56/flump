@@ -100,8 +100,9 @@ describe("get_tax_year_position missing data", () => {
   });
 
   it("asks for a salary beside an estimate when the salary does not decide it", async () => {
-    // Retired: the salary is not needed for the estimate, so it is worked out from the rent.
-    const e = await position(facts({ employmentType: "retired" }), [rent()]);
+    // Retired (saved as "other"): the salary is not needed for the estimate, so it is worked out
+    // from the rent.
+    const e = await position(facts({ employmentType: "other" }), [rent()]);
     expect(e.result.estimate).not.toBeNull();
     expect(e.missing.map((m) => m.field)).toEqual(["annualSalary", "childBenefit"]);
     expectAsked(e);
@@ -201,7 +202,7 @@ describe("get_tax_year_position bands for 2027/28 property income (ITA 2007 s.16
       profileFacts: facts({
         employmentType: "employed",
         annualSalary: 45_000,
-        taxRegion: "ENGLAND_NI_WALES",
+        taxRegion: "ENGLAND",
       }),
       taxRecords: records as never,
     });

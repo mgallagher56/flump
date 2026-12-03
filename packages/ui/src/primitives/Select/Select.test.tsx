@@ -87,7 +87,7 @@ describe("Select default", () => {
 
 describe("Select inset (app redesign 2.8)", () => {
   it("presses the field in like a text input", () => {
-    const select = (selectRecipe.raw({}) as { select: Record<string, unknown> }).select;
+    const select = selectRecipe.raw({}).select;
     expect(select.boxShadow).toBe("inputInset");
   });
 });

@@ -29,6 +29,15 @@ function json(status: number, body: unknown, headers: Record<string, string> = {
   });
 }
 
+/** The first recorded call, or a clear failure when the mock was never called. */
+function firstCall<T>(calls: ReadonlyArray<T>): T {
+  const first = calls[0];
+  if (first === undefined) {
+    throw new Error("expected at least one fetch call");
+  }
+  return first;
+}
+
 function setup(overrides: Partial<TransportConfig> = {}) {
   const fetchMock = vi.fn();
   const cfg: TransportConfig = {
@@ -59,7 +68,7 @@ describe("callBackend against recorded responses", () => {
     const result = await callBackend(cfg, "/accounts", { schema: AccountListResponse });
     expect(result.data[0]?.details[0]?.value).toBe(1100.1);
     expect(result).toMatchObject({ status: 200, nextCursor: null, requestId: "res-1" });
-    const [url, init] = fetchMock.mock.calls[0];
+    const [url, init] = firstCall(fetchMock.mock.calls);
     expect(url).toBe("https://api.example.test/v1/accounts");
     expect(init.headers.Authorization).toBe("Bearer tok");
   });
@@ -72,7 +81,7 @@ describe("callBackend against recorded responses", () => {
     });
     fetchMock.mockResolvedValue(json(200, recorded.budgetEntry));
     await callBackend(cfg, "/budget-entries/x", { schema: BudgetEntryResponse });
-    const [url, init] = fetchMock.mock.calls[0];
+    const [url, init] = firstCall(fetchMock.mock.calls);
     expect(url).toBe("/api/budget-entries/x");
     expect(init.credentials).toBe("same-origin");
   });
@@ -119,7 +128,9 @@ describe("callBackend against recorded responses", () => {
       schema: AccountListResponse,
       query: { limit: 10, cursor: undefined, anonymize: null },
     });
-    expect(fetchMock.mock.calls[0][0]).toBe("https://api.example.test/v1/accounts?limit=10");
+    expect(firstCall(fetchMock.mock.calls)[0]).toBe(
+      "https://api.example.test/v1/accounts?limit=10",
+    );
   });
 });
 
@@ -159,7 +170,7 @@ describe("write conventions", () => {
       schema: BudgetEntryResponse,
       ifMatch: '"2026-04-06T09:15:00.000Z"',
     });
-    const [, init] = fetchMock.mock.calls[0];
+    const [, init] = firstCall(fetchMock.mock.calls);
     expect(init.headers["Idempotency-Key"]).toBeUndefined();
     expect(init.headers["If-Match"]).toBe('"2026-04-06T09:15:00.000Z"');
     expect(init.headers["Content-Type"]).toBe("application/json");
@@ -390,14 +401,14 @@ describe("request URL", () => {
     const { cfg, fetchMock } = setup();
     fetchMock.mockResolvedValue(json(200, {}));
     await callBackend(cfg, "/accounts", { schema: anyJson, query: { a: null, b: undefined } });
-    expect(fetchMock.mock.calls[0][0]).toBe("https://api.example.test/v1/accounts");
+    expect(firstCall(fetchMock.mock.calls)[0]).toBe("https://api.example.test/v1/accounts");
   });
 
   it("joins the query with '&' when the path already has one", async () => {
     const { cfg, fetchMock } = setup();
     fetchMock.mockResolvedValue(json(200, {}));
     await callBackend(cfg, "/accounts?type=isa", { schema: anyJson, query: { limit: 5 } });
-    expect(fetchMock.mock.calls[0][0]).toBe(
+    expect(firstCall(fetchMock.mock.calls)[0]).toBe(
       "https://api.example.test/v1/accounts?type=isa&limit=5",
     );
   });
@@ -406,7 +417,7 @@ describe("request URL", () => {
     const { cfg, fetchMock } = setup({ baseUrl: "https://api.example.test//" });
     fetchMock.mockResolvedValue(json(200, {}));
     await callBackend(cfg, "/accounts", { schema: anyJson });
-    expect(fetchMock.mock.calls[0][0]).toBe("https://api.example.test/v1/accounts");
+    expect(firstCall(fetchMock.mock.calls)[0]).toBe("https://api.example.test/v1/accounts");
   });
 });
 
@@ -417,14 +428,14 @@ describe("request headers", () => {
     await expect(callBackend(cfg, "/x", { schema: anyJson })).resolves.toMatchObject({
       data: { ok: true },
     });
-    expect(fetchMock.mock.calls[0][1].headers).toEqual({});
+    expect(firstCall(fetchMock.mock.calls)[1].headers).toEqual({});
   });
 
   it("sends neither Content-Type nor If-Match on a plain GET", async () => {
     const { cfg, fetchMock } = setup();
     fetchMock.mockResolvedValue(json(200, {}));
     await callBackend(cfg, "/x", { schema: anyJson });
-    const { headers } = fetchMock.mock.calls[0][1];
+    const { headers } = firstCall(fetchMock.mock.calls)[1];
     // A key with an undefined value would reach the wire as the text "undefined".
     expect(headers).not.toHaveProperty("Content-Type");
     expect(headers).not.toHaveProperty("If-Match");
@@ -627,7 +638,7 @@ describe("callBackendAll requests", () => {
     const { cfg, fetchMock } = setup();
     fetchMock.mockResolvedValue(json(200, recorded.accountsPage2));
     await callBackendAll(cfg, "/accounts", { schema: AccountListResponse });
-    expect(fetchMock.mock.calls[0][1].method).toBe("GET");
+    expect(firstCall(fetchMock.mock.calls)[1].method).toBe("GET");
   });
 
   it("quotes the last request id when it stops a server that never ends", async () => {

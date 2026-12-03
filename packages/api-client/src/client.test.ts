@@ -8,6 +8,15 @@ function respond(status: number, body?: string) {
   return new Response(body ?? null, { status });
 }
 
+/** The first recorded call, or a clear failure when the mock was never called. */
+function firstCall<T>(calls: ReadonlyArray<T>): T {
+  const first = calls[0];
+  if (first === undefined) {
+    throw new Error("expected at least one fetch call");
+  }
+  return first;
+}
+
 function setup(overrides: Partial<Parameters<typeof createApiClient>[0]> = {}) {
   const fetchMock = vi.fn();
   const client = createApiClient({
@@ -45,7 +54,7 @@ describe("request core", () => {
     const { client, fetchMock } = setup();
     fetchMock.mockResolvedValue(respond(200, JSON.stringify({ ok: 1 })));
     await expect(call(client, "/accounts")).resolves.toEqual({ ok: 1 });
-    const [url, init] = fetchMock.mock.calls[0];
+    const [url, init] = firstCall(fetchMock.mock.calls);
     expect(url).toBe("https://api.example.test/v1/accounts");
     expect(init.headers.Authorization).toBe("Bearer tok");
     expect(init.method).toBe("GET");
@@ -55,7 +64,7 @@ describe("request core", () => {
     const { client, fetchMock } = setup();
     fetchMock.mockResolvedValue(respond(200, "{}"));
     await call(client, "/x", { method: "PATCH", body: { a: 1 } });
-    const [, init] = fetchMock.mock.calls[0];
+    const [, init] = firstCall(fetchMock.mock.calls);
     expect(init.method).toBe("PATCH");
     expect(init.body).toBe('{"a":1}');
     expect(init.headers["Content-Type"]).toBe("application/json");
@@ -199,7 +208,7 @@ describe("request core", () => {
       fetchMock.mockImplementation(hang);
       const result = call(client, "/x").catch((e) => e);
       await vi.advanceTimersByTimeAsync(14_999);
-      expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(false);
+      expect(firstCall(fetchMock.mock.calls)[1].signal.aborted).toBe(false);
       await vi.advanceTimersByTimeAsync(2);
       const err = (await result) as BackendError;
       expect(err).toBeInstanceOf(BackendError);
@@ -522,7 +531,7 @@ describe("client header and policy", () => {
     const { client, fetchMock } = setup();
     fetchMock.mockResolvedValue(respond(200, "{}"));
     await call(client, "/a");
-    expect(fetchMock.mock.calls[0][1].headers["X-Flump-Client"]).toBeUndefined();
+    expect(firstCall(fetchMock.mock.calls)[1].headers["X-Flump-Client"]).toBeUndefined();
   });
 
   it("fetches the policy unauthenticated, even without a token", async () => {
@@ -534,7 +543,7 @@ describe("client header and policy", () => {
       ok: true,
       policy: { minVersion: "1.0.0", recommendedVersion: "1.5.0" },
     });
-    const [url, init] = fetchMock.mock.calls[0];
+    const [url, init] = firstCall(fetchMock.mock.calls);
     expect(url).toBe("https://api.example.test/v1/app/client-policy");
     expect(init.headers.Authorization).toBeUndefined();
     expect(init.headers["X-Flump-Client"]).toBe("mobile/1.2.3 (ios)");
@@ -645,7 +654,7 @@ describe("request headers and retries", () => {
     fetchMock.mockResolvedValue(respond(200, "{}"));
     await call(client, "/a");
     // A key with an undefined value would reach the wire as the text "undefined".
-    expect(fetchMock.mock.calls[0][1].headers).not.toHaveProperty("X-Flump-Client");
+    expect(firstCall(fetchMock.mock.calls)[1].headers).not.toHaveProperty("X-Flump-Client");
   });
 
   it("does not retry without a token when a refresh leaves none", async () => {

@@ -26,13 +26,14 @@ const row = (over: Partial<BudgetEntryItem>): BudgetEntryItem => ({
 
 const takeHome = (monthly: number) =>
   figureKnown<TakeHome>({
+    basis: "worked-out",
     monthly,
     annual: monthly * 12,
     incomeTax: 0,
     nationalInsurance: 0,
     studentLoan: 0,
     pension: 0,
-    taxYear: "2026-27" as TakeHome["taxYear"],
+    taxYear: "2026/27",
     region: "ENGLAND_NI_WALES",
   });
 

@@ -5,6 +5,14 @@ import { flex } from "../../../styled-system/patterns";
 import { Icon } from "../Icon/Icon";
 import { Button, ButtonLink, IconButton } from "./Button";
 
+/** The value, or a clear failure when the story expected one. */
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
 const meta: Meta<typeof Button> = {
   title: "2. Primitives/Button",
   component: Button,
@@ -115,8 +123,8 @@ export const Pending: Story = {
     const buttons = canvas.getAllByRole("button", { name: "Save changes" });
     await expect(buttons[1]).toHaveAttribute("aria-busy", "true");
     await expect(buttons[1]).toHaveAttribute("aria-disabled", "true");
-    await expect(buttons[0].getBoundingClientRect().width).toBeCloseTo(
-      buttons[1].getBoundingClientRect().width,
+    await expect(defined(buttons[0]).getBoundingClientRect().width).toBeCloseTo(
+      defined(buttons[1]).getBoundingClientRect().width,
       0,
     );
   },
@@ -137,8 +145,8 @@ export const Saved: Story = {
     const canvas = within(canvasElement);
     const buttons = canvas.getAllByRole("button", { name: "Save balance" });
     await expect(buttons[1]).toHaveAttribute("data-saved", "true");
-    await expect(buttons[0].getBoundingClientRect().width).toBeCloseTo(
-      buttons[1].getBoundingClientRect().width,
+    await expect(defined(buttons[0]).getBoundingClientRect().width).toBeCloseTo(
+      defined(buttons[1]).getBoundingClientRect().width,
       0,
     );
     await waitFor(() =>

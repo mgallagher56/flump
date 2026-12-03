@@ -21,6 +21,14 @@ import {
   zIndex,
 } from "./index.js";
 
+/** The value, or a clear failure when an expected entry is missing. */
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
 type Leaf = { path: string; value: Record<string, string> };
 
 /** Flatten a textStyles tree into `display`, `heading.xl`, ... leaves. */
@@ -71,7 +79,7 @@ describe("E15 textStyles", () => {
 
   it("keeps a 12px floor and 1.2 to 1.6 line heights, the page title's approved 1.15 aside", () => {
     for (const l of leaves) {
-      const size = l.value.fontSize;
+      const size = defined(l.value.fontSize);
       if (!size.startsWith("clamp(")) {
         expect(remOf(size), l.path).toBeGreaterThanOrEqual(0.75);
       }
@@ -83,10 +91,12 @@ describe("E15 textStyles", () => {
   });
 
   it("uses fluid clamp() only on display, pageTitle, heading.xl and numeric.hero, and clamp minimums stay >= 12px", () => {
-    const fluid = leaves.filter((l) => l.value.fontSize.startsWith("clamp(")).map((l) => l.path);
+    const fluid = leaves
+      .filter((l) => defined(l.value.fontSize).startsWith("clamp("))
+      .map((l) => l.path);
     expect(fluid.sort()).toEqual(["display", "heading.xl", "numeric.hero", "pageTitle"]);
     for (const l of leaves.filter((x) => fluid.includes(x.path))) {
-      expect(remOf(l.value.fontSize.replace("clamp(", ""))).toBeGreaterThanOrEqual(0.75);
+      expect(remOf(defined(l.value.fontSize).replace("clamp(", ""))).toBeGreaterThanOrEqual(0.75);
     }
   });
 
@@ -183,7 +193,7 @@ describe("E15 elevation", () => {
     const lights = [
       ...Object.entries(elevationShadows)
         .filter(([key]) => key !== "focus" && !isMediumDepth(key))
-        .map(([key, t]) => [key, (t.value as Record<string, string>).base] as const),
+        .map(([key, t]) => [key, defined((t.value as Record<string, string>).base)] as const),
       ...Object.entries(shadows).map(([key, t]) => [key, t.value] as const),
     ].filter(([, v]) => v.includes("rgba("));
     expect(lights.length).toBeGreaterThanOrEqual(6);
@@ -210,7 +220,7 @@ describe("E15 elevation", () => {
       if (key === "focus" || isMediumDepth(key)) {
         continue;
       }
-      const dark = (token.value as Record<string, string>)._dark;
+      const dark = defined((token.value as Record<string, string>)._dark);
       expect(dark, key).toContain("inset 0 1px 0 rgba(255, 255, 255");
       for (const m of dark.matchAll(/rgba\(0, 0, 0, ([\d.]+)\)/g)) {
         expect(Number(m[1]), `${key} black alpha`).toBeLessThanOrEqual(0.3);
@@ -221,9 +231,14 @@ describe("E15 elevation", () => {
 
 describe("W1 medium depth (app redesign 2.1 to 2.11)", () => {
   const light = (key: string) =>
-    (elevationShadows[key as keyof typeof elevationShadows].value as Record<string, string>).base;
+    defined(
+      (elevationShadows[key as keyof typeof elevationShadows].value as Record<string, string>).base,
+    );
   const dark = (key: string) =>
-    (elevationShadows[key as keyof typeof elevationShadows].value as Record<string, string>)._dark;
+    defined(
+      (elevationShadows[key as keyof typeof elevationShadows].value as Record<string, string>)
+        ._dark,
+    );
 
   it("names exactly the prototype's medium depth shadows, each with both themes", () => {
     expect([...MEDIUM_DEPTH_KEYS].sort()).toEqual(
@@ -339,8 +354,8 @@ describe("E15 radii (round 5, tied to density)", () => {
     const steps = ["sm", "md", "lg", "xl", "2xl"] as const;
     for (const mode of ["base", "_compact"] as const) {
       for (let i = 1; i < steps.length; i++) {
-        expect(px(pair(steps[i])[mode]), `${mode} ${steps[i]}`).toBeGreaterThanOrEqual(
-          px(pair(steps[i - 1])[mode]),
+        expect(px(pair(defined(steps[i]))[mode]), `${mode} ${steps[i]}`).toBeGreaterThanOrEqual(
+          px(pair(defined(steps[i - 1]))[mode]),
         );
       }
     }
@@ -439,7 +454,7 @@ describe("E15 layout", () => {
     const values = order.map((k) => Number(zIndex[k].value));
     expect(values).toEqual([-1, 0, 5, 10, 20, 25, 30, 40, 50, 55, 60, 65, 70]);
     for (let i = 1; i < values.length; i++) {
-      expect(values[i]).toBeGreaterThan(values[i - 1]);
+      expect(values[i]).toBeGreaterThan(defined(values[i - 1]));
     }
   });
 
@@ -464,7 +479,7 @@ describe("E15 layout", () => {
   it("density tokens have a comfortable base and a _compact override that is smaller", () => {
     for (const t of Object.values(densitySpacing.density)) {
       const v = t.value as Record<string, string>;
-      expect(remOf(v._compact)).toBeLessThan(remOf(v.base));
+      expect(remOf(defined(v._compact))).toBeLessThan(remOf(defined(v.base)));
     }
     for (const t of Object.values(densitySizes.density.control)) {
       expect(t.value._compact).toContain("compact");

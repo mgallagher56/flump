@@ -3,7 +3,7 @@ import {
   DEBT_ACCOUNT_TYPES,
   OVERDRAWABLE_ACCOUNT_TYPES,
   typeChangeFlipsSign,
-} from "./account-type-change";
+} from "./account-type-change.js";
 
 describe("typeChangeFlipsSign", () => {
   it("flips the sign when a debt moves to an asset type that cannot be overdrawn", () => {

@@ -28,6 +28,15 @@ function value(fig: Figure<TakeHome>): TakeHome {
   return fig.value;
 }
 
+/** The known take-home worked out from a saved salary, or a clear failure otherwise. */
+function workedOut(fig: Figure<TakeHome>): Extract<TakeHome, { basis: "worked-out" }> {
+  const v = value(fig);
+  if (v.basis !== "worked-out") {
+    throw new Error(`expected a worked-out take-home: ${JSON.stringify(v)}`);
+  }
+  return v;
+}
+
 const opts = { taxYear: "2026/27" } as const;
 
 describe("selectTakeHome", () => {
@@ -178,7 +187,7 @@ describe("selectTakeHome", () => {
   });
 
   it("reports whole-pound monthly and annual that reconcile with the deductions", () => {
-    const v = value(selectTakeHome(FACTS, opts));
+    const v = workedOut(selectTakeHome(FACTS, opts));
     expect(Number.isInteger(v.monthly)).toBe(true);
     expect(Number.isInteger(v.annual)).toBe(true);
     expect(v.annual).toBe(
@@ -477,6 +486,9 @@ describe("takeHomeLeavesOut", () => {
       { ...FACTS, taxRegion: null, studentLoanPlans: ["PLAN_1"] },
       { taxYear: "2027/28" },
     );
+    if (!isFigureKnown(fig)) {
+      throw new Error(`expected known, got unknown: ${JSON.stringify(fig)}`);
+    }
     expect(fig.assumptions).toEqual([ASSUMED_REGION_NOTE, LOAN_NOTE]);
     expect(takeHomeLeavesOut(fig)).toEqual([LOAN_NOTE]);
   });

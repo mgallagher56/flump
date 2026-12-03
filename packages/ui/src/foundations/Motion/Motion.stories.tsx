@@ -2,6 +2,14 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, within } from "@storybook/test";
 import { Motion } from "./Motion";
 
+/** The value, or a clear failure when the story expected one. */
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
 const meta: Meta<typeof Motion> = {
   title: "1. Foundations/Motion",
   component: Motion,
@@ -16,7 +24,7 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByRole("heading", { name: "Motion" })[0]).toBeInTheDocument();
-    const toggle = canvas.getAllByRole("checkbox", { name: "Reduce motion" })[0];
+    const toggle = defined(canvas.getAllByRole("checkbox", { name: "Reduce motion" })[0]);
     await userEvent.click(toggle);
     await expect(toggle).toBeChecked();
   },

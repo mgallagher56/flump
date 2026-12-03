@@ -24,7 +24,9 @@ import {
 } from "./budget-page.js";
 import type { BudgetPageEntry } from "./budget-page.js";
 import { figureKnown, figureRefused, figureUnknown } from "./picture/figure.js";
+import type { Figure } from "./picture/figure.js";
 import type { MonthsOfCover } from "./picture/selectors/months-of-cover.js";
+import type { TakeHome } from "./picture/selectors/take-home.js";
 
 /**
  * The Budget page's rules in the engine (E12 S10). The cases are web's characterisation cases
@@ -514,11 +516,11 @@ describe("the overview from the rows", () => {
   it("reads the picture's figures directly: a refusal with no notice, or no not-set line, is not a refusal", () => {
     const unknownBudget = figureUnknown(["annualSalary"], "not-set");
     const safe = figureUnknown(["budget"], "not-set");
-    const refusedNoNotice = {
+    const refusedNoNotice: Figure<TakeHome> = {
       status: "unknown",
       missing: [],
       reason: "rates-not-published",
-    } as const;
+    };
     expect(
       selectBudgetOverview({
         budget: unknownBudget,

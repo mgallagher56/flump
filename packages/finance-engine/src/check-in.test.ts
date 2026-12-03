@@ -774,7 +774,7 @@ describe("the list form (any month)", () => {
 });
 
 describe("joint accounts count at the user's share (E34)", () => {
-  const joint: Array<CheckInAccountInput> = [
+  const joint = [
     { id: "C", name: "Current account", type: "Current", balance: 3400 },
     {
       id: "J",
@@ -792,7 +792,7 @@ describe("joint accounts count at the user's share (E34)", () => {
       ownership: "joint",
       sharePercent: 50,
     },
-  ];
+  ] satisfies Array<CheckInAccountInput>;
   const history = [row("C", 10, 3000), row("J", 10, 9000), row("M", 10, -201_000)];
 
   it("the saved series ends on the dashboard net worth", () => {

@@ -14,6 +14,13 @@ import type { FlowCost, InteractionBaseline } from "../apps/e2e/interaction/repo
 
 const repoRoot = resolve(import.meta.dir, "..");
 
+function defined<T>(value: T | undefined): T {
+  if (value === undefined) {
+    throw new Error("expected a value");
+  }
+  return value;
+}
+
 const cost = (overrides: Partial<FlowCost> = {}): FlowCost => ({
   clicks: 4,
   keystrokes: 10,
@@ -127,10 +134,10 @@ describe("interaction cost comparison (E38 S0)", () => {
     );
     expect(merged.generated).toBe(true);
     expect(merged.frozenNow).toBe("");
-    expect(merged.flows["1-budget"].runs["desktop-pointer"]).toEqual(cost());
-    expect(merged.flows["1-budget"].runs["phone-touch"]?.clicks).toBe(9);
+    expect(defined(merged.flows["1-budget"]).runs["desktop-pointer"]).toEqual(cost());
+    expect(defined(merged.flows["1-budget"]).runs["phone-touch"]?.clicks).toBe(9);
     // The input is not changed.
-    expect(baseline.flows["1-budget"].runs["phone-touch"]).toBeUndefined();
+    expect(defined(baseline.flows["1-budget"]).runs["phone-touch"]).toBeUndefined();
   });
 
   test("the serialised baseline is stable: sorted flows, modes in run order", () => {
