@@ -2,12 +2,12 @@ import { cva } from "@repo/ui/styled-system/css";
 import { navPillCurrent, navPillHover } from "../navPill.styles";
 
 export const mobileMenuContainer = cva({
-  base: { display: "flex", flexDirection: "column", gap: "1", width: "100%" },
+  base: { display: "flex", flexDirection: "column", gap: "2", width: "100%" },
 });
 
 /** A labelled group of drawer rows ("Savings and pension"), a quiet heading over its pages. */
 export const mobileSection = cva({
-  base: { display: "flex", flexDirection: "column", gap: "1" },
+  base: { display: "flex", flexDirection: "column", gap: "1.5" },
   variants: {
     // A group the tablet top bar shows inline: left out of the drawer from navInline.
     hideFromNavInline: { true: { _navInline: { display: "none" } }, false: {} },
@@ -20,7 +20,9 @@ export const mobileSectionHeading = cva({
     // Sentence case, no tracking (P7.3): a quiet group label, not an eyebrow.
     textStyle: "label.sm",
     color: "text.muted",
-    padding: "10px 16px 4px",
+    px: "3",
+    pt: "2.5",
+    pb: "1",
     marginTop: "1",
   },
 });
@@ -146,8 +148,9 @@ export const mobileLink = cva({
     px: "3",
     py: "2",
     borderRadius: "lg",
-    textStyle: "body.md",
-    fontWeight: "medium",
+    fontSize: "lg",
+    lineHeight: "subheading",
+    fontWeight: "bold",
     color: "text.primary",
     textDecoration: "none",
     gap: "3",

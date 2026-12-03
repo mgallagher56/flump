@@ -140,6 +140,12 @@ describe("<NavMenu />", () => {
     const stamp = row.querySelector("[data-tile-tone]");
     expect(stamp?.getAttribute("data-size")).toBe("24");
     expect(stamp?.getAttribute("aria-hidden")).toBe("true");
+    // Row labels are bold and enlarged to match the prototype; group rhythm matches the drawer.
+    expect(screen.getByTestId("nav-menu-mobile").className.split(" ")).toContain("gap_2");
+    expect(group.className.split(" ")).toContain("gap_1.5");
+    expect(group.firstElementChild?.className.split(" ")).toContain("px_3");
+    expect(row.className.split(" ")).toContain("fs_lg");
+    expect(row.className.split(" ")).toContain("fw_bold");
   });
 
   it("mobile: the current page is the raised mint pill; other rows take a lighter one on hover", () => {

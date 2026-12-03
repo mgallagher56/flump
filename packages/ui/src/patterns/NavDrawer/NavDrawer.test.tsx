@@ -235,4 +235,25 @@ describe("NavDrawer keyboard and mounting", () => {
     // The rows' pill and hover are the web app's own recipes, not the shared stylesheet's.
     expect(APP_LOOK_CSS).not.toContain("[data-nav-drawer]) :is(a, button)");
   });
+
+  it("styles the close button with primary tint, border, and 44px target and shows the footer hairline", () => {
+    renderDrawer();
+    const close = screen
+      .getByRole("button", { name: "Close navigation menu" })
+      .className.split(" ");
+    expect(close).toContain("bg-c_primary.subtle");
+    expect(close).toContain("bd-c_primary.border");
+    expect(close).toContain("c_primary");
+    expect(close).toContain("w_44px");
+    expect(close).toContain("h_44px");
+
+    const footer = screen
+      .getByRole("button", { name: "Footer action" })
+      .parentElement?.className.split(" ");
+    expect(footer).toContain("bd-t-c_border");
+    expect(footer).toContain("pt_3");
+
+    const panel = screen.getByTestId("mobile-nav-drawer").className.split(" ");
+    expect(panel).toContain("p_20px_14px");
+  });
 });

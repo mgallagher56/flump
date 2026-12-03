@@ -109,6 +109,8 @@ describe("<MobileNavDrawer /> keyboard", () => {
     expect(tile).toContain("bg_surface.canvas");
     expect(tile).toContain("bd-c_border");
     expect(tile).toContain("min-h_11");
+    expect(tile).toContain("textStyle_body.sm");
+    expect(tile).toContain("fw_bold");
     expect(
       tile.some((c) => c.startsWith("[@media_(hover:_hover)]") && c.includes(":hover]:bg_")),
     ).toBe(true);
@@ -123,9 +125,13 @@ describe("<MobileNavDrawer /> keyboard", () => {
 
   test("Sign out is a quiet full-width row 48px tall, with the same hover, never the current pill", () => {
     customRender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
-    const signOut = screen.getByRole("button", { name: "logOut" }).className.split(" ");
+    const signOutButton = screen.getByRole("button", { name: "logOut" });
+    const signOut = signOutButton.className.split(" ");
     expect(signOut).toContain("w_100%");
     expect(signOut).toContain("min-h_12");
+    expect(signOut).toContain("textStyle_body.md");
+    expect(signOut).toContain("fw_bold");
+    expect(signOutButton.closest("form")?.className.split(" ")).toContain("mt_2");
     expect(signOut.some((c) => c.startsWith("[@media_(hover:_hover)]"))).toBe(true);
     expect(signOut).not.toContain("bg_primary.subtle");
   });
