@@ -12,10 +12,25 @@
  *   manifest. Other pages' chunks are never loaded by it, so they do not count. A build with no
  *   manifest counts every chunk index.html does not load, an upper bound.
  *
- * Each page has its own entry in the baseline file: each measure must stay at or under the page's
- * baseline (main before the page's new design) plus its budget for the new blocks. Raising a
- * baseline or a budget is a guard change (AGENTS.md section 15) and is a hand edit to the baseline
- * file; `--write-baseline` only ever lowers a baseline.
+ * Each page has its own entry in the baseline file, and each measure must stay at or under the
+ * page's baseline (main before the page's new design) plus its budget. The budget is worked out
+ * here from the baseline by one rule (`budgetFor`):
+ *
+ * - first-load script: 5% of the baseline, rounded up to the next 1,000 bytes, and at least 5,000;
+ * - first-load CSS: 10% of the baseline, rounded up to the next 500 bytes;
+ * - lazy script: no percentage (its baseline is 0); the plan's figure is the budget.
+ *
+ * The page's `budgetFloor` in the baseline file holds the absolute figures the rule must not go
+ * under: the lazy script figures, the plans' 25 KB of CSS, and the first-load script budgets of the
+ * pages whose plan or signed figure is larger than the percentage. The budget is the larger of the
+ * two.
+ *
+ * It is a percentage because the check exists to catch real regressions, such as a new library or a
+ * whole module landing in first load, not byte noise: budgets of a few bytes failed CI on every page
+ * for changes nobody would call growth (owner, 3 Dec 2026).
+ *
+ * `--write-baseline` only ever lowers a baseline. Raising a baseline or a floor, or changing the
+ * rule, is a guard change (AGENTS.md section 15) and needs sign-off.
  *
  * What is measured is the code and the length of the file names it loads, not their content
  * hashes: in script and stylesheet text, every emitted file's hash is replaced by a fixed
@@ -40,14 +55,55 @@ export const MEASURES = ["firstLoadJsGzip", "cssGzip", "lazyJsGzip"] as const;
 export type Measure = (typeof MEASURES)[number];
 export type Weights = Record<Measure, number>;
 
+/** A page's baseline and the budget `budgetFor` gives it: its ceiling is the two added. */
 export interface WeightBaseline {
   readonly baseline: Weights;
   readonly budget: Weights;
 }
 
-/** The committed file: one baseline and budget per page, by page name (`PageName`). */
+/** A page's entry in the committed file: its baseline, and the figures its budget never goes under. */
+export interface PageEntry {
+  readonly baseline: Weights;
+  readonly budgetFloor: Partial<Weights>;
+}
+
+/** The committed file: one entry per page, by page name (`PageName`). */
 export interface WeightFile {
-  readonly pages: Readonly<Record<string, WeightBaseline>>;
+  readonly pages: Readonly<Record<string, PageEntry>>;
+}
+
+/**
+ * The budget rule: a percentage of the baseline, rounded up to the next multiple of `step` bytes,
+ * and at least `least`. Lazy script has none: its budget is the page's floor alone.
+ */
+export const BUDGET_RULE: Record<
+  Measure,
+  { readonly percent: number; readonly step: number; readonly least: number } | null
+> = {
+  firstLoadJsGzip: { percent: 5, step: 1000, least: 5000 },
+  cssGzip: { percent: 10, step: 500, least: 0 },
+  lazyJsGzip: null,
+};
+
+/** `percent`% of `bytes`, rounded up to the next multiple of `step` (a multiple stays as it is). */
+export function percentBudget(bytes: number, percent: number, step: number): number {
+  return Math.ceil((bytes * percent) / (100 * step)) * step;
+}
+
+/** A page's budget per measure: the rule's figure for its baseline or its floor, the larger. */
+export function budgetFor(entry: PageEntry): Weights {
+  const one = (m: Measure) => {
+    const rule = BUDGET_RULE[m];
+    const byRule = rule
+      ? Math.max(percentBudget(entry.baseline[m], rule.percent, rule.step), rule.least)
+      : 0;
+    return Math.max(byRule, entry.budgetFloor[m] ?? 0);
+  };
+  return {
+    firstLoadJsGzip: one("firstLoadJsGzip"),
+    cssGzip: one("cssGzip"),
+    lazyJsGzip: one("lazyJsGzip"),
+  };
 }
 
 const LABELS: Record<Measure, string> = {
@@ -324,15 +380,16 @@ if (import.meta.main) {
   }
   const file = JSON.parse(readFileSync(BASELINE_FILE, "utf8")) as WeightFile &
     Record<string, unknown>;
-  const lowered: Record<string, WeightBaseline> = {};
+  const lowered: Record<string, PageEntry> = {};
   const over: Array<string> = [];
   for (const [page, entry] of Object.entries(file.pages)) {
     const measured = measureClientBuild(resolve(dir), page);
     console.log(page);
-    for (const row of compareWeights(measured, entry)) {
+    const budget = budgetFor(entry);
+    for (const row of compareWeights(measured, { baseline: entry.baseline, budget })) {
       const extra = row.measured - entry.baseline[row.measure];
       console.log(
-        `  ${row.ok ? "ok  " : "FAIL"} ${LABELS[row.measure]}: ${kb(row.measured)} gzip (baseline ${kb(entry.baseline[row.measure])}, ${extra >= 0 ? "+" : ""}${kb(extra)} of the ${kb(entry.budget[row.measure])} budget; ceiling ${kb(row.ceiling)})`,
+        `  ${row.ok ? "ok  " : "FAIL"} ${LABELS[row.measure]}: ${kb(row.measured)} gzip (baseline ${kb(entry.baseline[row.measure])}, ${extra >= 0 ? "+" : ""}${kb(extra)} of the ${kb(budget[row.measure])} budget; ceiling ${kb(row.ceiling)})`,
       );
       if (!row.ok) {
         over.push(`${page} ${LABELS[row.measure]}`);
@@ -387,12 +444,12 @@ if (import.meta.main) {
   if (process.argv.includes("--write-baseline")) {
     writeFileSync(BASELINE_FILE, `${JSON.stringify({ ...file, pages: lowered }, null, 2)}\n`);
     console.log(
-      "Baselines lowered where the build is lighter. Raising one is a hand edit and a guard change.",
+      "Baselines lowered where the build is lighter. Raising one is a hand edit and a guard change; budgets come from the rule in scripts/check-marketing-weight.ts.",
     );
   }
   if (over.length > 0) {
     console.error(
-      `FAIL over the weight budget: ${over.join(", ")} (OTHER-PAGES-PLAN section 4, UX-GUIDELINES MK12). Make it lighter, load it after first paint, or get sign-off to raise the budget in scripts/marketing-weight-baseline.json (AGENTS.md section 15)`,
+      `FAIL over the weight budget: ${over.join(", ")} (OTHER-PAGES-PLAN section 4, UX-GUIDELINES MK12). Make it lighter, load it after first paint, or get sign-off to raise the baseline in scripts/marketing-weight-baseline.json (AGENTS.md section 15)`,
     );
     process.exit(1);
   }

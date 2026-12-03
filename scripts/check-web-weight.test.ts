@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
 import {
   BASELINE_FILE,
+  budgetFor,
   bytes,
   compareWeights,
   inlinedImages,
@@ -13,48 +14,13 @@ import {
   namedStylesheets,
   pageRouteIds,
   parseRouteManifest,
+  percentBudget,
   routeAssets,
   routeChain,
   routeDrift,
   W1_BUDGET,
 } from "./check-web-weight";
-import type { RouteManifest, WeightBaseline, WeightFile } from "./check-web-weight";
-
-/** Routes whose first-load script budget the Vite+ migration raised by 100 bytes (PR 1022). */
-const VITE_PLUS_RAISED = new Set([
-  "routes/app.profile",
-  "routes/app.budget",
-  "routes/app.debt",
-  "routes/app.savings",
-  "routes/app.mortgage",
-  "routes/app.self-assessment",
-  "routes/app.self-assessment_.$source",
-]);
-
-// Signed by the coordinator on 3 Dec 2026 (PR 1024, app redesign W4: the drawer, compact settings,
-// check-in sheet and the shared motion hook): first-load script ceilings, measured plus 100 bytes.
-const W4_CEILINGS = {
-  "routes/_index": 424_120,
-  "routes/app.accounts.$account": 561_645,
-  "routes/app.accounts._index": 434_115,
-  "routes/app.accounts.history": 557_820,
-  "routes/app.budget": 440_531,
-  "routes/app.debt": 570_173,
-  "routes/app.imports.$id": 412_624,
-  "routes/app.imports._index": 392_953,
-  "routes/app.invoicing": 411_905,
-  "routes/app.mortgage": 584_885,
-  "routes/app.mortgage-estimates": 429_916,
-  "routes/app.onboarding": 398_026,
-  "routes/app.pension": 429_522,
-  "routes/app.profile": 434_504,
-  "routes/app.retirement": 553_050,
-  "routes/app.savings": 564_927,
-  "routes/app.self-assessment": 457_769,
-  "routes/app.self-assessment_.$source": 461_963,
-  "routes/app.take-home": 439_707,
-  "routes/tools.$slug": 443_042,
-};
+import type { RouteManifest, WeightBaseline, WeightFile, Weights } from "./check-web-weight";
 
 const manifest: RouteManifest = {
   entry: {
@@ -334,41 +300,99 @@ describe("the committed baseline file", () => {
     }
   });
 
-  it("gives every route W1's budgets, 3 KB script and 6 KB CSS, plus the signed raises", () => {
+  it("gives every route the budget rule: 5% script to the next 1,000 bytes, 10% CSS to the next 500, never under W1", () => {
     expect(W1_BUDGET).toEqual({ firstLoadJsGzip: 3072, cssGzip: 6144 });
-    // Raised by the coordinator on 3 Dec 2026 (PR 1023): the shared engine chunk grew 321 bytes
-    // with the Class 4 annual maximum, so +350 bytes of script on every route; the two Self
-    // Assessment routes also carry its explanatory line, +450. CSS unchanged.
-    const selfAssessment = new Set([
-      "routes/app.self-assessment",
-      "routes/app.self-assessment_.$source",
-    ]);
-    // The W4 routes are held to their signed ceilings instead (below).
     for (const [id, entry] of Object.entries(committed.routes)) {
-      if (id in W4_CEILINGS) {
-        expect([id, entry.budget.cssGzip]).toEqual([id, W1_BUDGET.cssGzip]);
-        continue;
-      }
-      const raise = (selfAssessment.has(id) ? 450 : 350) + (VITE_PLUS_RAISED.has(id) ? 100 : 0);
-      expect([id, entry.budget]).toEqual([
+      const { firstLoadJsGzip: js, cssGzip: css } = entry.baseline;
+      const budget = budgetFor(entry.baseline);
+      expect([id, budget]).toEqual([
         id,
-        { firstLoadJsGzip: W1_BUDGET.firstLoadJsGzip + raise, cssGzip: W1_BUDGET.cssGzip },
+        {
+          firstLoadJsGzip: Math.max(Math.ceil(js / 20 / 1000) * 1000, 3072),
+          cssGzip: Math.max(Math.ceil(css / 10 / 500) * 500, 6144),
+        },
       ]);
+      // No ceiling is lower than under the hand-set budgets the rule replaced (3 Dec 2026): at most
+      // 4,537 bytes of script on any route (W4, PR 1024), and a CSS ceiling of 41,491 everywhere.
+      expect(budget.firstLoadJsGzip).toBeGreaterThanOrEqual(4537);
+      expect(css + budget.cssGzip).toBeGreaterThanOrEqual(41_491);
     }
   });
 
-  it("records the signed first-load script ceilings", () => {
-    // PR 1022's seven Vite+ raises (+100 bytes each) were raised again by W4's ceilings.
-    for (const id of VITE_PLUS_RAISED) {
-      expect([id, id in W4_CEILINGS]).toEqual([id, true]);
+  it("carries the CSS baseline re-set on 3 Dec 2026 on every route", () => {
+    expect(committed.$comment).toContain("CSS baselines re-set once, on 3 Dec 2026");
+    for (const [id, entry] of Object.entries(committed.routes)) {
+      expect([id, entry.baseline.cssGzip]).toEqual([id, 41_406]);
     }
-    for (const [id, ceiling] of Object.entries(W4_CEILINGS)) {
-      const entry = committed.routes[id];
-      expect([
-        id,
-        (entry?.baseline.firstLoadJsGzip ?? 0) + (entry?.budget.firstLoadJsGzip ?? 0),
-      ]).toEqual([id, ceiling]);
+  });
+
+  it("stores baselines only, so no budget is set by hand", () => {
+    for (const entry of Object.values(committed.routes)) {
+      expect(Object.keys(entry)).toEqual(["baseline"]);
     }
+  });
+
+  it("fails a planted 20 KB growth on a typical shell route and passes a 2 KB one", () => {
+    const baseline = committed.routes["routes/app._index"]?.baseline;
+    if (!baseline) {
+      throw new Error("no routes/app._index baseline");
+    }
+    const resolved = { baseline, budget: budgetFor(baseline) };
+    const grown = (by: number) => ({ ...baseline, firstLoadJsGzip: baseline.firstLoadJsGzip + by });
+    expect(compareWeights(grown(20 * 1024), resolved).map((r) => r.ok)).toEqual([false, true]);
+    expect(compareWeights(grown(2 * 1024), resolved).map((r) => r.ok)).toEqual([true, true]);
+  });
+});
+
+describe("percentBudget and budgetFor", () => {
+  it("rounds up to the next step, and leaves an exact multiple as it is", () => {
+    expect(percentBudget(20_000, 5, 1000)).toBe(1000);
+    expect(percentBudget(20_001, 5, 1000)).toBe(2000);
+    expect(percentBudget(19_999, 5, 1000)).toBe(1000);
+    expect(percentBudget(50_000, 10, 500)).toBe(5000);
+    expect(percentBudget(50_001, 10, 500)).toBe(5500);
+    expect(percentBudget(0, 5, 1000)).toBe(0);
+  });
+
+  it("takes the percentage where it is larger than W1's limits, and W1's limits where it is not", () => {
+    expect(budgetFor({ firstLoadJsGzip: 265_939, cssGzip: 35_347 })).toEqual({
+      firstLoadJsGzip: 14_000,
+      cssGzip: 6144,
+    });
+    expect(budgetFor({ firstLoadJsGzip: 40_000, cssGzip: 70_001 })).toEqual({
+      firstLoadJsGzip: 3072,
+      cssGzip: 7500,
+    });
+  });
+
+  it("passes a route exactly at its ceiling and fails it one byte over", () => {
+    const baseline = { firstLoadJsGzip: 429_578, cssGzip: 35_347 };
+    const resolved = { baseline, budget: budgetFor(baseline) };
+    const at = { firstLoadJsGzip: 451_578, cssGzip: 41_491 };
+    expect(compareWeights(at, resolved).map((r) => [r.ceiling, r.ok])).toEqual([
+      [451_578, true],
+      [41_491, true],
+    ]);
+    const js = compareWeights({ ...at, firstLoadJsGzip: 451_579 }, resolved);
+    expect(js.map((r) => r.ok)).toEqual([false, true]);
+    const css = compareWeights({ ...at, cssGzip: 41_492 }, resolved);
+    expect(css.map((r) => r.ok)).toEqual([true, false]);
+  });
+
+  it("fails closed on a missing baseline or a budget that is not a number", () => {
+    const missing: Weights = { firstLoadJsGzip: 265_939, cssGzip: 0 };
+    Reflect.deleteProperty(missing, "cssGzip");
+    const rows = compareWeights(
+      { firstLoadJsGzip: 1, cssGzip: 1 },
+      { baseline: missing, budget: budgetFor(missing) },
+    );
+    expect(rows.map((r) => r.ok)).toEqual([true, false]);
+    const baseline = { firstLoadJsGzip: 265_939, cssGzip: 41_406 };
+    const nan = { baseline, budget: { firstLoadJsGzip: Number.NaN, cssGzip: Number.NaN } };
+    expect(compareWeights({ firstLoadJsGzip: 1, cssGzip: 1 }, nan).map((r) => r.ok)).toEqual([
+      false,
+      false,
+    ]);
   });
 });
 
