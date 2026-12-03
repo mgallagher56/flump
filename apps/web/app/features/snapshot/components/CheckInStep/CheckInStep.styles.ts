@@ -111,6 +111,10 @@ export const actions = cva({
  * primary ink the contrast matrix proves over the card and the overlay, and the border moves to
  * primary too, so hover is never shown by fill alone. A disabled Update is dashed and grey and
  * does not change on hover or focus.
+ *
+ * A hovered enabled button rises 2px as the prototype's does: Button's own lift, a transform (so
+ * nothing around it moves) under the device's motion-allowed condition. Flump's Pause motion
+ * (`useMotionPreference`, `data-motion` on <html>) stops it here too.
  */
 export const checkInButton = cva({
   base: {
@@ -118,6 +122,7 @@ export const checkInButton = cva({
       borderRadius: "lg",
       borderWidth: "1px",
     },
+    "html[data-motion=reduce] &": { transform: "none" },
   },
   variants: {
     emphasis: {
