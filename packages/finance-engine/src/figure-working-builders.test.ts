@@ -1095,7 +1095,10 @@ describe("all FigureWorking builders beside real engine functions", () => {
       expectSumMatches(sa.value.working, sa.value.amount);
     }
 
-    // Self Assessment covered by PAYE with no NI (property income covered by PAYE, totalNIDue === 0, Nit 18)
+    // Self Assessment covered by PAYE with no NI (property income covered by PAYE, totalNIDue === 0, Nit 18).
+    // Room rent £1,500 with £1,500 of repairs: the repairs leave no rental profit, so PAYE covers
+    // all the tax. The repairs decide it: the £1,000 property allowance alone would leave £500 of
+    // profit and £100 to pay, so a repairs row the engine ignored would fail this case.
     const saCoveredNoNi = selectEstimatedTaxDue(
       {
         annualSalary: 30000,
@@ -1113,7 +1116,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
           source: "rental",
           category: "rental_income",
           name: "Room rent",
-          amount: 500,
+          amount: 1500,
           frequency: "annual",
           date: "2026-06-01",
           endDate: null,
@@ -1123,9 +1126,9 @@ describe("all FigureWorking builders beside real engine functions", () => {
           id: "r2",
           type: "expense",
           source: "rental",
-          category: "rental_expenses",
+          category: "repairs_maintenance",
           name: "Repairs",
-          amount: 1000,
+          amount: 1500,
           frequency: "annual",
           date: "2026-06-01",
           endDate: null,
