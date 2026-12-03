@@ -35,7 +35,15 @@ export type IconName =
   | "sun"
   | "moon"
   | "info"
-  | "circle-dashed";
+  | "circle-dashed"
+  | "credit-card"
+  | "eye-off"
+  | "chart-line"
+  | "shield-check"
+  | "hand-coins"
+  | "users"
+  | "landmark"
+  | "history";
 
 export interface TabItem {
   /** Web's key. */
