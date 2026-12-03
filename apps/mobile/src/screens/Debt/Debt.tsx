@@ -50,8 +50,10 @@ import {
   useDebtData,
 } from "../../features/debt/useDebtData";
 import { ShellContext, type WebLink } from "../../navigation/shell";
+import { useTheme } from "../../theme/ThemeProvider";
 import { NotSetUp } from "../NotSetUp";
 import { TermsRequired } from "../TermsRequired";
+import { createStyles } from "./Debt.styles";
 
 /** Under the stack header, which pads the top. */
 const EDGES = ["right", "bottom", "left"] as const;
@@ -126,13 +128,8 @@ export function Debt({
   const hasDebts = data.status === "ready" && data.page.hasDebts;
   return (
     <Screen edges={EDGES} testID="debt" onRefresh={onRefresh} scrollRef={jump.scroll}>
-      <View>
-        <Text accessibilityRole="header" textStyle="heading.md">
-          {DEBT.title}
-        </Text>
-        {/* With no debts the empty state carries the explanation, as web's. */}
-        {hasDebts ? <Text color="secondary">{DEBT.description}</Text> : null}
-      </View>
+      {/* The title is the header's page title. With no debts the empty state explains, as web's. */}
+      {hasDebts ? <Text color="secondary">{DEBT.description}</Text> : null}
       <Body
         data={data}
         skeleton={skeleton}
@@ -230,6 +227,8 @@ function Ready({
   // Restored offline (E12 S7): no add and no edit, since each writes; the notice above already says
   // changes need a connection. The what-if stays, as it sends nothing.
   const offline = useContext(ShellContext)?.offline ?? false;
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   if (!page.hasDebts) {
     return (
       <>
@@ -256,8 +255,9 @@ function Ready({
   const firstMissing = page.missingAprIds[0];
   return (
     <>
+      {/* Web's header action on a phone: the page's one primary button, at its own width. */}
       {offline ? null : (
-        <Button label={DEBT.addDebt} size="sm" testID="debt-add" onPress={onAddDebt} />
+        <Button label={DEBT.addDebt} style={styles.action} testID="debt-add" onPress={onAddDebt} />
       )}
       <HeroFigure
         label={SUMMARY.total}
