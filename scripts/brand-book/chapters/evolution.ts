@@ -314,7 +314,7 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
               <h3 class="card-title">Home net worth trend and fine-pointer light</h3>
             </div>
             <p class="prose">
-              Home's net worth trend fits positive monthly runs cleanly between 30% and 100% height (holding a calm 60% line when nearly flat or showing one month, marking up to three missed months with quiet baseline dots, and appending today's balance when this month has no check-in yet), while dropping back to a drawn zero line on an uncropped scale whenever any month reaches zero or below. Home's section cards and check-in row also gain a gentle radial pointer light on hovering mice and trackpads, turning off under reduced motion while keyboard focus keeps a steady corner highlight.
+              Home's net worth trend fits positive monthly runs cleanly between 30% and 100% height (holding a calm 60% line when nearly flat or showing one month, marking up to three missed months with quiet baseline dots, and appending today's balance when this month has no check-in yet), while dropping back to a drawn zero line on an uncropped scale whenever any month reaches zero or below. Home's section cards and check-in row also gain a gentle radial pointer light on hovering mice and trackpads, turning off under reduced motion while keyboard focus keeps a still light centred at the top.
             </p>
             ${renderProvenanceComment("STYLE-GUIDE 2.7, 11.1, 14 (W2, 3 Dec 2026); UX-GUIDELINES C6, AT3; data-viz.md")}
           </article>
