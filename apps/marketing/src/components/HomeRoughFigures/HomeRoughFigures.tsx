@@ -1,4 +1,4 @@
-import { Illustration } from "@repo/ui";
+import { DocumentIllustration } from "@repo/ui";
 import { useRef } from "react";
 import type { FC } from "react";
 import type { GsapKit } from "../../motion/loadGsapKit";
@@ -132,7 +132,7 @@ export const HomeRoughFigures: FC = () => {
           data-steps-picture=""
           data-testid="rough-figures-illustration"
         >
-          <Illustration scene="check-in" size="xl" palette="orb" variant="document" />
+          <DocumentIllustration scene="check-in" size="xl" palette="orb" />
         </div>
       </div>
     </MarketingBand>

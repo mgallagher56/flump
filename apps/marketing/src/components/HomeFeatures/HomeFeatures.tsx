@@ -2,7 +2,7 @@ import {
   Card,
   CarouselDots,
   CarouselStepButton,
-  Illustration,
+  DocumentIllustration,
   marketingMs,
   usePrefersReducedMotion,
 } from "@repo/ui";
@@ -213,12 +213,7 @@ const FeatureTile: FC<{ feature: Feature }> = ({ feature }) => {
     <TiltLight as="li" className={featureItem} data-feature={feature.key}>
       <Card className={featureCard} material="glass" padding="none">
         <div className={featurePicture}>
-          <Illustration
-            scene={FEATURE_PICTURES[feature.key]}
-            size="sm"
-            palette="orb"
-            variant="document"
-          />
+          <DocumentIllustration scene={FEATURE_PICTURES[feature.key]} size="sm" palette="orb" />
         </div>
         <h3 className={featureName}>
           <Link className={featureLink} to={feature.path}>
