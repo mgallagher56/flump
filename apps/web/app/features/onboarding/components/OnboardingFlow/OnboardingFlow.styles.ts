@@ -153,9 +153,10 @@ export const onboardingFlowRecipe = sva({
     },
     artCaption: {
       display: "none",
+      // In the base, where it does nothing while hidden, so it reuses a class other pages ship.
+      gap: "1.5",
       [WIDE_ONBOARDING]: {
         display: "grid",
-        gap: "1.5",
         position: "absolute",
         left: "9",
         right: "9",
