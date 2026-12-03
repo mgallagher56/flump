@@ -135,7 +135,7 @@ const leave = async (el: HTMLElement) => {
 export const DisabledAndEnabled: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const update = canvas.getByRole("button", { name: "Update" }) as HTMLButtonElement;
+    const update = canvas.getByRole<HTMLButtonElement>("button", { name: "Update" });
     await expect(update.disabled).toBe(true);
     await expect(update.getAttribute("data-variant")).toBe("outline");
     const resting = look(update);

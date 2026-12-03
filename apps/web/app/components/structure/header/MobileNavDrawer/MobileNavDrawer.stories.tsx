@@ -96,7 +96,7 @@ const phone320Play: Story["play"] = async ({ canvasElement }) => {
   await expect(getComputedStyle(grid).gridTemplateColumns.split(" ").length).toBe(1);
   for (const tile of within(grid).getAllByRole("link")) {
     await expect(tile.scrollWidth).toBeLessThanOrEqual(tile.clientWidth);
-    const label = tile.querySelector("span:not([data-tile-tone])") as HTMLElement;
+    const label = tile.querySelector<HTMLElement>("span:not([data-tile-tone])");
     await expect(label.getBoundingClientRect().right).toBeLessThanOrEqual(
       tile.getBoundingClientRect().right,
     );

@@ -29,7 +29,7 @@ describe("<MotionSetting />", () => {
 
   it("toggles Reduce motion, updates data-motion on root and persists in storage", async () => {
     render(<MotionSetting />);
-    const toggle = screen.getByRole("switch", { name: "Reduce motion" }) as HTMLInputElement;
+    const toggle = screen.getByRole<HTMLInputElement>("switch", { name: "Reduce motion" });
     expect(toggle.checked).toBe(false);
     expect(
       screen.getByText(
@@ -55,7 +55,7 @@ describe("<MotionSetting />", () => {
     expect(
       section.querySelector("h2")?.nextElementSibling?.querySelector('[role="switch"]'),
     ).not.toBeNull();
-    const card = section.querySelector("[data-card]") as HTMLElement;
+    const card = section.querySelector<HTMLElement>("[data-card]");
     expect(card.className).toContain("d_inline-grid");
     expect(card.className).toContain("grid-tc_auto_auto");
     expect(

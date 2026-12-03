@@ -119,7 +119,7 @@ describe("CheckInStep", () => {
   it("enables Update with a soft mint fill once a figure is typed and sends it", async () => {
     const onAnswer = vi.fn();
     render(<Harness accountId={everyday} onAnswer={onAnswer} />);
-    const update = screen.getByRole("button", { name: "Update" }) as HTMLButtonElement;
+    const update = screen.getByRole<HTMLButtonElement>("button", { name: "Update" });
     expect(update.disabled).toBe(true);
     await userEvent.type(screen.getByRole("textbox", { name: /New balance/ }), "3412.50");
     expect(update.disabled).toBe(false);
@@ -210,9 +210,9 @@ describe("CheckInStep", () => {
 
     it("hovers Update and No change on primary.subtleHover and still moves the border to primary", () => {
       for (const emphasis of ["update", "secondary"] as const) {
-        const outline = (
-          checkInButton.raw({ emphasis, isDisabled: false }) as Record<string, unknown>
-        )["&[data-variant='outline']"] as { _enabled?: { _hover?: Record<string, string> } };
+        const outline = checkInButton.raw({ emphasis, isDisabled: false })[
+          "&[data-variant='outline']"
+        ];
         // raw() writes the bg shorthand out as background.
         expect(outline._enabled?._hover, emphasis).toMatchObject({
           background: "primary.subtleHover",
@@ -222,10 +222,7 @@ describe("CheckInStep", () => {
     });
 
     it("sets its padding, radius and weight only on the outline button, where they beat Button's own", () => {
-      const raw = checkInButton.raw({ emphasis: "update", isDisabled: false }) as Record<
-        string,
-        unknown
-      >;
+      const raw = checkInButton.raw({ emphasis: "update", isDisabled: false });
       for (const key of ["paddingInline", "borderRadius", "fontWeight", "borderWidth"]) {
         expect(raw).not.toHaveProperty(key);
       }
@@ -244,7 +241,7 @@ describe("CheckInStep", () => {
       // every check-in button.
       for (const emphasis of ["update", "secondary"] as const) {
         for (const isDisabled of [false, true]) {
-          const raw = checkInButton.raw({ emphasis, isDisabled }) as Record<string, unknown>;
+          const raw = checkInButton.raw({ emphasis, isDisabled });
           expect(raw["html[data-motion=reduce] &"], `${emphasis} ${isDisabled}`).toEqual({
             transform: "none",
           });
@@ -253,10 +250,7 @@ describe("CheckInStep", () => {
     });
 
     it("keeps a disabled Update still on hover: no lift, no press", () => {
-      const css = checkInButton.raw({ emphasis: "update", isDisabled: true }) as Record<
-        string,
-        unknown
-      >;
+      const css = checkInButton.raw({ emphasis: "update", isDisabled: true });
       const disabledKey = Object.keys(css).find((k) => k.includes(":disabled:hover"));
       expect(disabledKey).toContain(":disabled:active");
       expect(css[disabledKey ?? ""]).toMatchObject({ transform: "none", boxShadow: "none" });
