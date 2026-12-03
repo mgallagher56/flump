@@ -52,11 +52,8 @@ export interface BundleFinding {
 /** Check one bundle's bytes. Hermes bytecode keeps string literals as plain UTF-8 in its string table. */
 export function checkBundle(file: string, bytes: Buffer): Array<BundleFinding> {
   const text = bytes.toString("latin1");
-  const findings: Array<BundleFinding> = DEV_ONLY_MARKERS.filter((m) => text.includes(m)).map(
-    (m) => ({
-      file,
-      problem: `contains development-only text "${m}"`,
-    }),
+  const findings: Array<BundleFinding> = DEV_ONLY_MARKERS.flatMap((m) =>
+    text.includes(m) ? [{ file, problem: `contains development-only text "${m}"` }] : [],
   );
   for (const m of FIXTURE_MARKERS) {
     if (text.includes(m)) {
@@ -106,9 +103,9 @@ export function packagesBundledTwice(sources: ReadonlyArray<string>): Map<string
     installs.set(found.name, dirs);
   }
   return new Map(
-    [...installs]
-      .filter(([, dirs]) => dirs.size > 1)
-      .map(([name, dirs]) => [name, [...dirs].sort()]),
+    [...installs].flatMap(([name, dirs]): Array<[string, Array<string>]> =>
+      dirs.size > 1 ? [[name, [...dirs].sort()]] : [],
+    ),
   );
 }
 

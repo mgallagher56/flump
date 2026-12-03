@@ -81,10 +81,7 @@ export function checkFreshness(
       message: `Restore drill law FAILED: drill-log.md has an entry dated ${future.date}, after today (${today}). Fix the date.`,
     };
   }
-  const passing = entries
-    .filter((e) => e.result === "pass")
-    .map((e) => e.date)
-    .sort();
+  const passing = entries.flatMap((e) => (e.result === "pass" ? [e.date] : [])).sort();
   if (passing.length === 0) {
     if (today < firstDue) {
       return {
@@ -97,7 +94,7 @@ export function checkFreshness(
       message: `Restore drill law FAILED: no passing drill in docs/runbooks/drill-log.md and the first was due by ${firstDue}. Run the drill (docs/runbooks/backup-restore.md) and log it.`,
     };
   }
-  const last = passing.at(-1) as string;
+  const last = passing.at(-1) ?? "";
   const ageDays = Math.floor(
     (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${last}T00:00:00Z`)) / DAY_MS,
   );

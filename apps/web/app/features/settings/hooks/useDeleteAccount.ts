@@ -13,7 +13,12 @@ const DELETE_ACCOUNT_ACTION_ROUTE = "/app/profile";
  * Sends the delete-account request to the settings route action and reports its outcome. On
  * `deleted` the action redirects (with a full document load) to the signed-out notice.
  */
-export function useDeleteAccount(): { status: DeleteAccountStatus; submit: () => void } {
+export interface DeleteAccountHandle {
+  status: DeleteAccountStatus;
+  submit: () => void;
+}
+
+export function useDeleteAccount(): DeleteAccountHandle {
   const fetcher = useFetcher();
   const status: DeleteAccountStatus =
     fetcher.state !== "idle"

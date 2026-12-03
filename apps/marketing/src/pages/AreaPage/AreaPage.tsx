@@ -172,7 +172,9 @@ const MoreDetail: FC<{ feature: MoneyArea; tone: MarketingSectionTone }> = ({ fe
 export const AreaPage: FC<AreaPageProps> = ({ feature }) => {
   const hasSample = feature.sample !== "none";
   const showRetirement = feature.key === "savings-and-pension";
-  const hasTryIt = feature.key === "pay" || feature.key === "debt-and-borrowing";
+  const tryItArea =
+    feature.key === "pay" || feature.key === "debt-and-borrowing" ? feature.key : null;
+  const hasTryIt = tryItArea !== null;
   // The hero is canvas and "What you see" card; each band after takes the other tone.
   const afterSample: MarketingSectionTone = hasSample ? "canvas" : "card";
   const retirementTone = next(afterSample);
@@ -218,7 +220,7 @@ export const AreaPage: FC<AreaPageProps> = ({ feature }) => {
         )}
         <MoreDetail feature={feature} tone={moreTone} />
         <AreaPills current={feature.key} tone={pictureTone} />
-        {hasTryIt && <TryItSection area={feature.key as "pay" | "debt-and-borrowing"} />}
+        {tryItArea !== null && <TryItSection area={tryItArea} />}
         <TicketClose tone={closeTone} />
       </main>
 

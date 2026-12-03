@@ -65,9 +65,9 @@ export function findDuplicateKeys(source: string): Array<DuplicateKey> {
     } else {
       const m = /^(?:-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)/.exec(source.slice(i));
       if (!m) {
-        fail("unexpected character");
+        return fail("unexpected character");
       }
-      i += (m as RegExpExecArray)[0].length;
+      i += m[0].length;
     }
   }
 

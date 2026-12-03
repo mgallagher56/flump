@@ -18,11 +18,13 @@ const CACHE_LIMIT = 10_000;
 /** How long a positive result is trusted before the table is read again. */
 export const AGREED_CACHE_MS = 30_000;
 
-/** The newest version of each page: what the person is shown and what an agreement records. */
-export function newestPair(pages: ReadonlyArray<LegalPage> = LEGAL_PAGES): {
+export interface LegalVersionPair {
   termsVersion: string;
   privacyNoticeVersion: string;
-} {
+}
+
+/** The newest version of each page: what the person is shown and what an agreement records. */
+export function newestPair(pages: ReadonlyArray<LegalPage> = LEGAL_PAGES): LegalVersionPair {
   return {
     termsVersion: pageIn(pages, "terms").version,
     privacyNoticeVersion: pageIn(pages, "privacy").version,

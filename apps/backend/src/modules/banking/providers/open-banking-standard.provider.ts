@@ -204,7 +204,9 @@ export class OpenBankingStandardProvider implements BankProvider {
           const data = asRecord(body, "body", accountsCtx);
           const nested =
             data.Data && typeof data.Data === "object"
-              ? (data.Data as Record<string, unknown>).Account
+              ? "Account" in data.Data
+                ? data.Data.Account
+                : undefined
               : undefined;
           return asArray(nested ?? data.accounts, "Data.Account", accountsCtx);
         })();
@@ -269,7 +271,9 @@ export class OpenBankingStandardProvider implements BankProvider {
     );
     const balList =
       balBody.Data && typeof balBody.Data === "object"
-        ? (balBody.Data as Record<string, unknown>).Balance
+        ? "Balance" in balBody.Data
+          ? balBody.Data.Balance
+          : undefined
         : balBody.balances;
     const balances = asArray(balList, "Data.Balance", balanceCtx).map((b) =>
       asRecord(b, "Data.Balance[]", balanceCtx),
@@ -281,11 +285,9 @@ export class OpenBankingStandardProvider implements BankProvider {
       throw new BankMalformedResponseError({ ...balanceCtx, field: "Data.Balance" });
     }
     const amountObj =
-      balObj.Amount && typeof balObj.Amount === "object"
-        ? (balObj.Amount as Record<string, unknown>)
-        : undefined;
+      balObj.Amount && typeof balObj.Amount === "object" ? balObj.Amount : undefined;
     const amount = asFiniteNumber(
-      amountObj?.Amount ?? balObj.amount,
+      (amountObj && "Amount" in amountObj ? amountObj.Amount : undefined) ?? balObj.amount,
       "Data.Balance[].Amount",
       balanceCtx,
     );
@@ -296,7 +298,9 @@ export class OpenBankingStandardProvider implements BankProvider {
         "Data.Balance[].CreditDebitIndicator",
         balanceCtx,
       ),
-      currency: optionalString(amountObj?.Currency),
+      currency: optionalString(
+        amountObj && "Currency" in amountObj ? amountObj.Currency : undefined,
+      ),
     };
   }
 
@@ -321,24 +325,27 @@ export class OpenBankingStandardProvider implements BankProvider {
     );
     const list =
       body.Data && typeof body.Data === "object"
-        ? (body.Data as Record<string, unknown>).Transaction
+        ? "Transaction" in body.Data
+          ? body.Data.Transaction
+          : undefined
         : body.transactions;
 
     const transactions: Array<ProviderTransaction> = [];
     for (const raw of asArray(list, "Data.Transaction", txCtx)) {
       const tx = asRecord(raw, "Data.Transaction[]", txCtx);
-      const amountObj =
-        tx.Amount && typeof tx.Amount === "object"
-          ? (tx.Amount as Record<string, unknown>)
-          : undefined;
+      const amountObj = tx.Amount && typeof tx.Amount === "object" ? tx.Amount : undefined;
       const amount = asFiniteNumber(
-        amountObj?.Amount ?? tx.amount,
+        (amountObj && "Amount" in amountObj ? amountObj.Amount : undefined) ?? tx.amount,
         "Data.Transaction[].Amount",
         txCtx,
       );
       const code =
         tx.ProprietaryBankTransactionCode && typeof tx.ProprietaryBankTransactionCode === "object"
-          ? optionalString((tx.ProprietaryBankTransactionCode as Record<string, unknown>).Code)
+          ? optionalString(
+              "Code" in tx.ProprietaryBankTransactionCode
+                ? tx.ProprietaryBankTransactionCode.Code
+                : undefined,
+            )
           : undefined;
       transactions.push({
         amount: signedAmount(

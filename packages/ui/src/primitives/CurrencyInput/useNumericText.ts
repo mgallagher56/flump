@@ -219,8 +219,13 @@ export const useNumericText = ({
         stripped.replaceAll(",", "") === text.replaceAll(",", "") &&
         text[strippedCaret] === ","
       ) {
-        const backward =
-          (event.nativeEvent as InputEvent | undefined)?.inputType !== "deleteContentForward";
+        // Widened: a synthetic event built by hand may carry no native event.
+        const native = event.nativeEvent as Event | undefined;
+        const backward = !(
+          native !== undefined &&
+          "inputType" in native &&
+          native.inputType === "deleteContentForward"
+        );
         const at = backward ? strippedCaret - 1 : strippedCaret;
         if (at >= 0 && at < stripped.length) {
           source = stripped.slice(0, at) + stripped.slice(at + 1);

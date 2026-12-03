@@ -248,12 +248,13 @@ export class HouseholdService {
     if (await this.isMember(this.dataSource, userId)) {
       throw alreadyInHousehold();
     }
-    if (!HouseholdInvitationToken.safeParse(token).success) {
+    const parsedToken = HouseholdInvitationToken.safeParse(token);
+    if (!parsedToken.success) {
       this.logger.warn("household_invitation_preview_refused reason=unusable");
       throw householdInviteUnusable();
     }
     const inviter = await this.dataSource.transaction((m) =>
-      this.usableInviter(m, userId, hashInviteToken(token as string)),
+      this.usableInviter(m, userId, hashInviteToken(parsedToken.data)),
     );
     if (!inviter) {
       this.logger.warn("household_invitation_preview_refused reason=unusable");
@@ -280,11 +281,12 @@ export class HouseholdService {
     if (await this.isMember(this.dataSource, userId)) {
       throw alreadyInHousehold();
     }
-    if (!HouseholdInvitationToken.safeParse(token).success) {
+    const parsedToken = HouseholdInvitationToken.safeParse(token);
+    if (!parsedToken.success) {
       this.logger.warn("household_invitation_accept_refused reason=unusable");
       throw householdInviteUnusable();
     }
-    const tokenHash = hashInviteToken(token as string);
+    const tokenHash = hashInviteToken(parsedToken.data);
     try {
       await this.dataSource.transaction(async (m) => {
         const found: Array<{ inviter_user_id: string }> = await m.query(
@@ -428,15 +430,19 @@ export class HouseholdService {
       visible.members.map((member) => ({
         addedBy: member.addedBy,
         sharesJointSummary: true,
-        accounts: accounts
-          .filter((a) => a.user_id === member.userId)
-          .map((a) => ({
-            name: a.name,
-            type: a.type,
-            balance: Number(a.balance),
-            ownership: a.ownership,
-            accountSubtype: a.account_subtype,
-          })),
+        accounts: accounts.flatMap((a) =>
+          a.user_id === member.userId
+            ? [
+                {
+                  name: a.name,
+                  type: a.type,
+                  balance: Number(a.balance),
+                  ownership: a.ownership,
+                  accountSubtype: a.account_subtype,
+                },
+              ]
+            : [],
+        ),
       })),
     );
     return {

@@ -36,7 +36,10 @@ type Ready = Extract<CheckInDataState, { status: "ready" }>["inputs"];
  * and an older backend may not send it. Only a positive number counts; nothing is worked out.
  */
 function homeValueOf(profile: unknown): number | null {
-  const value = (profile as { homeValue?: unknown } | null | undefined)?.homeValue;
+  const value =
+    typeof profile === "object" && profile !== null && "homeValue" in profile
+      ? profile.homeValue
+      : undefined;
   if (typeof value === "number" && Number.isFinite(value)) {
     return value;
   }
@@ -65,10 +68,12 @@ function notReady(checkIn: CheckInDataState) {
   return checkIn.status === "ready" ? null : checkIn;
 }
 
-export function useAccountsList(now: () => Date = () => new Date()): {
-  state: AccountsListState;
-  refresh: () => Promise<void>;
-} {
+/** A read's state and its pull to refresh. */
+type WithRefresh<State> = { state: State; refresh: () => Promise<void> };
+
+export function useAccountsList(
+  now: () => Date = () => new Date(),
+): WithRefresh<AccountsListState> {
   const { checkIn, ready, accounts, details, homeValue, refresh } = useReadyRows(now);
   const list = useMemo(
     () =>
@@ -83,7 +88,7 @@ export function useAccountsList(now: () => Date = () => new Date()): {
 export function useAccountDetail(
   id: string,
   now: () => Date = () => new Date(),
-): { state: AccountDetailState; refresh: () => Promise<void> } {
+): WithRefresh<AccountDetailState> {
   const { checkIn, ready, accounts, details, refresh } = useReadyRows(now);
   const detail = useMemo(
     () =>
@@ -95,10 +100,9 @@ export function useAccountDetail(
   return { state: notReady(checkIn) ?? { status: "ready", detail }, refresh };
 }
 
-export function useNetWorthHistory(now: () => Date = () => new Date()): {
-  state: NetWorthHistoryState;
-  refresh: () => Promise<void>;
-} {
+export function useNetWorthHistory(
+  now: () => Date = () => new Date(),
+): WithRefresh<NetWorthHistoryState> {
   const { checkIn, ready, accounts, details, refresh } = useReadyRows(now);
   const history = useMemo(
     () =>

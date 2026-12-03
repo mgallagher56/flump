@@ -42,7 +42,9 @@ export type CheckInDataState =
     };
 
 /** Today in Europe/London as "YYYY-MM-DD" and its month, from the engine's one London formatter. */
-export function londonToday(now: Date): { today: string; month: CheckInMonth } {
+type LondonToday = { today: string; month: CheckInMonth };
+
+export function londonToday(now: Date): LondonToday {
   const today = getUkCalendarDate(now);
   return { today, month: today.slice(0, 7) };
 }

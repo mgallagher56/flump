@@ -24,7 +24,7 @@ export class NoStoreInterceptor implements NestInterceptor {
       const user = request?.user ?? request?.mcpToken;
       const response = http.getResponse<{
         headersSent?: boolean;
-        getHeader?: (name: string) => unknown;
+        getHeader?: (name: string) => number | string | Array<string> | undefined;
         setHeader?: (name: string, value: string) => void;
       }>();
       const chosen = response?.getHeader?.("Cache-Control") !== undefined;

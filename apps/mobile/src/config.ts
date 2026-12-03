@@ -198,7 +198,9 @@ export function readSiteConfig(
 }
 
 /** Everything sign-in needs, read once. Throws `MobileConfigError` on any bad value. */
-export function loadSignInConfig(): { api: MobileConfig; auth: AuthConfig; site: SiteConfig } {
+type SignInConfig = { api: MobileConfig; auth: AuthConfig; site: SiteConfig };
+
+export function loadSignInConfig(): SignInConfig {
   const options = { releaseBuild: !__DEV__ };
   return {
     api: loadConfig(),

@@ -249,8 +249,8 @@ export function formatSurvivors(pkg: string, report: MutationReport, limit = 200
 
 /** True for a package-relative path that Stryker's `mutate` globs select. */
 function mutateMatcher(mutate: Array<string>): (path: string) => boolean {
-  const include = mutate.filter((p) => !p.startsWith("!")).map((p) => new Bun.Glob(p));
-  const exclude = mutate.filter((p) => p.startsWith("!")).map((p) => new Bun.Glob(p.slice(1)));
+  const include = mutate.flatMap((p) => (p.startsWith("!") ? [] : [new Bun.Glob(p)]));
+  const exclude = mutate.flatMap((p) => (p.startsWith("!") ? [new Bun.Glob(p.slice(1))] : []));
   return (p) => include.some((g) => g.match(p)) && !exclude.some((g) => g.match(p));
 }
 

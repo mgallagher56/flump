@@ -55,7 +55,12 @@ export function applyRefreshedCookies(key: object, response: Response): Response
   }
   pending.delete(key);
   const present = new Set(readSetCookies(response.headers).map(cookieName));
-  const toAdd = [...store].filter(([name]) => !present.has(name)).map(([, cookie]) => cookie);
+  const toAdd: Array<string> = [];
+  for (const [name, cookie] of store) {
+    if (!present.has(name)) {
+      toAdd.push(cookie);
+    }
+  }
   if (toAdd.length === 0) {
     return response;
   }

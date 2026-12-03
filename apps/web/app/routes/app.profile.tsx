@@ -48,14 +48,14 @@ export const loader = async (args: LoaderFunctionArgs) => {
       // Resolves the sign-in email server-side from WorkOS only when the AuthKit session lacks one.
       // Any failure (including 404 from an older backend) gives null so Settings still renders.
       hasSessionEmail
-        ? Promise.resolve(null)
+        ? Promise.resolve<string | null>(null)
         : backendFetch("/user-profile/email", {
             accessToken,
             signal: args.request.signal,
             schema: UserEmailResponse,
           }).then(
-            (res) => res.email ?? null,
-            () => null,
+            (res): string | null => res.email ?? null,
+            (): null => null,
           ),
       backendFetchAll("/accounts", {
         accessToken,
@@ -63,7 +63,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
         schema: AccountListResponse,
       }).then(
         (accounts): NetWorthChoicesAvailable | null => netWorthChoicesAvailable(accounts),
-        () => null,
+        (): null => null,
       ),
       // Admins (BETA_ADMIN_USER_IDS) get a link to the invites page; anyone else gets a 404.
       backendFetch("/beta/admin", {
@@ -71,8 +71,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
         signal: args.request.signal,
         schema: BetaAdminStatusResponse,
       }).then(
-        () => true,
-        () => false,
+        (): boolean => true,
+        (): boolean => false,
       ),
       // Households (E34 C3): the tab exists only when the backend answers. With its switch off it
       // answers 404, and any failure counts the same: null, no tab (fail closed).

@@ -22,7 +22,9 @@ import { ThemeProvider, useTheme } from "../src/theme/ThemeProvider";
  * The sign-in code loads native modules as it is imported, so it is required only once they are
  * known to be there: a host app without them (Expo Go) then still opens, and says so.
  */
-function startApp(): { app: AppSession | null; problem?: StartProblem } {
+type StartResult = { app: AppSession | null; problem?: StartProblem };
+
+function startApp(): StartResult {
   const missing = missingNativeModules();
   if (missing.length > 0) {
     return { app: null, problem: { kind: "unavailable", missing } };

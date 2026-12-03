@@ -46,17 +46,24 @@ interface RecordedReturnProps {
  */
 export const recordedReturnBalances = (
   details: ReadonlyArray<{ month?: unknown; year?: unknown; value?: unknown; source?: unknown }>,
-): Array<{ year: number; month: number; value: number }> =>
-  details
-    .filter((d) => d.source !== "confirmed")
-    .map((d) => ({ month: Number(d.month), year: Number(d.year), value: Number(d.value) }))
-    .filter(
-      (d) =>
-        Number.isInteger(d.month) &&
-        Number.isInteger(d.year) &&
-        Number.isFinite(d.value) &&
-        !isFutureMonth(d.month, d.year),
-    );
+): Array<{ year: number; month: number; value: number }> => {
+  const balances: Array<{ year: number; month: number; value: number }> = [];
+  for (const d of details) {
+    if (d.source === "confirmed") {
+      continue;
+    }
+    const row = { month: Number(d.month), year: Number(d.year), value: Number(d.value) };
+    if (
+      Number.isInteger(row.month) &&
+      Number.isInteger(row.year) &&
+      Number.isFinite(row.value) &&
+      !isFutureMonth(row.month, row.year)
+    ) {
+      balances.push(row);
+    }
+  }
+  return balances;
+};
 
 export const RECORDED_RETURN_HEADING = "Estimated return from your recorded balances";
 

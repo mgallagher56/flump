@@ -86,7 +86,7 @@ export function percentile(sortedAscending: ReadonlyArray<number>, p: number): n
     return 0;
   }
   const rank = Math.ceil((p / 100) * sortedAscending.length);
-  return sortedAscending[Math.min(sortedAscending.length, Math.max(1, rank)) - 1] as number;
+  return sortedAscending[Math.min(sortedAscending.length, Math.max(1, rank)) - 1] ?? 0;
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;

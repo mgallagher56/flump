@@ -51,7 +51,7 @@ export function expectedVersions(
 }
 
 interface HeaderSink {
-  setHeader(name: string, value: string): unknown;
+  setHeader(name: string, value: string): void;
 }
 
 /** Sets the ETag header from a row's `updatedAt` (no-op without a response, as in unit tests). */

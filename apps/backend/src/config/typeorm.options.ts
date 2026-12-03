@@ -28,7 +28,7 @@ import { Transaction } from "../entities/transaction.entity";
 import { UserProfile } from "../entities/user-profile.entity";
 import { WorkLogEntry } from "../entities/work-log-entry.entity";
 import { resolveDbConfig } from "./db.config";
-import type { Env } from "./db.config";
+import type { DbHostConnection, Env } from "./db.config";
 
 // oxlint-disable-next-line typescript/no-unsafe-function-type -- TypeORM entity classes are typed as Function[]
 export const ENTITIES: Array<Function> = [
@@ -76,13 +76,7 @@ const MIGRATIONS_GLOB = join(__dirname, "..", "migrations", "*[0-9]{.ts,.js}");
 export function typeOrmOptionsFromEnv(env: Env): TypeOrmModuleOptions {
   const db = resolveDbConfig(env);
 
-  let connection: {
-    host: string;
-    port: number;
-    username: string;
-    password: string;
-    database: string;
-  };
+  let connection: DbHostConnection;
   if ("url" in db.connection) {
     const url = new URL(db.connection.url);
     connection = {

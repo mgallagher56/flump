@@ -9,7 +9,12 @@ import {
   selectRetirementCountedSeries,
   toSnapshotRows,
 } from "@flump/finance-engine";
-import type { RetirementGrowthBand, RetirementInputOverrides } from "@flump/finance-engine";
+import type {
+  RetirementGrowthBand,
+  RetirementInputMissingField,
+  RetirementInputOverrides,
+  RetirementStatePensionMissingField,
+} from "@flump/finance-engine";
 import { z } from "zod";
 import { defineFlumpTool } from "../../define-tool.js";
 import type { ToolOutput } from "../../envelope.js";
@@ -92,7 +97,7 @@ const result = z.object({
   notes: z.array(z.string()),
 });
 
-const ASK: Record<string, Missing> = {
+const ASK = {
   birthYear: {
     field: "birthYear",
     why: "No birth year is saved on the profile, so the current age is not known.",
@@ -125,7 +130,10 @@ const ASK: Record<string, Missing> = {
     why: "No yearly retirement target is saved.",
     askUser: "What yearly retirement income, in today's prices, is your own target?",
   },
-};
+} satisfies Record<
+  RetirementInputMissingField | RetirementStatePensionMissingField | "targetYearlyGbp",
+  Missing
+>;
 
 const pct = (rate: number) => `${round2(rate * 100)}%`;
 const band = (b: RetirementGrowthBand<number> | null) =>
@@ -168,17 +176,17 @@ export async function runRetirementPlan(
 
   if (!built.ok) {
     for (const field of built.missing) {
-      missing.push(ASK[field] as Missing);
+      missing.push(ASK[field]);
     }
   } else {
     for (const field of built.statePensionMissing) {
-      missing.push(ASK[field] as Missing);
+      missing.push(ASK[field]);
     }
   }
 
   const plan = built.ok ? calculateRetirementPlan(built.input) : null;
   if (plan && plan.targetYearlyIncome === null) {
-    missing.push(ASK.targetYearlyGbp as Missing);
+    missing.push(ASK.targetYearlyGbp);
   }
 
   const rates = plan?.assumptions.growthRates ?? {

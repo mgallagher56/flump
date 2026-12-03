@@ -144,8 +144,9 @@ export class SnapshotsService {
       }
       // The server decides which sources a client may send: onboarding, connected, backfill and
       // agent stay server-set (R2-5).
-      const source = entry.source ?? "manual";
-      if (!(SNAPSHOT_WRITE_SOURCES as ReadonlyArray<string>).includes(source)) {
+      const sent = entry.source ?? "manual";
+      const source = SNAPSHOT_WRITE_SOURCES.find((s) => s === sent);
+      if (source === undefined) {
         throw new BadRequestException("source must be manual, confirmed or calculated");
       }
       return {
@@ -155,7 +156,7 @@ export class SnapshotsService {
         // False when the date is the default: a repeat of the same save on a later day must still
         // read as the same save (see checkVersions).
         asOfDateGiven: entry.asOfDate !== undefined,
-        source: source as SnapshotWriteSource,
+        source,
       };
     });
     // Stable lock order for concurrent batches (the response keeps this order).

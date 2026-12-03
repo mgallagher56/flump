@@ -47,10 +47,9 @@ export const createStyles = (theme: Theme) =>
  * kpiLabel); the target stays 48 square, reaching into the card's padding and the gap under the
  * row, where nothing else takes a tap (M1 step 5 round 2, C: the label sat low in a KPI card).
  */
-export function rowTriggerOverlap(
-  theme: Theme,
-  textScale: number,
-): { marginLeft: number; marginVertical: number } {
+type TriggerOverlap = { marginLeft: number; marginVertical: number };
+
+export function rowTriggerOverlap(theme: Theme, textScale: number): TriggerOverlap {
   const glyph = Math.round(ICON_SIZES.sm * Math.min(Math.max(textScale, 1), MAX_ICON_SCALE));
   const spare = Math.min(0, glyph - theme.sizes["control.lg"]);
   return { marginLeft: spare, marginVertical: spare / 2 };

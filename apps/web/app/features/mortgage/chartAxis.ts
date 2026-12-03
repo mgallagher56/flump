@@ -16,7 +16,13 @@ const YEAR_STEPS = [1, 2, 3, 4, 5, 10, 20, 25, 50] as const;
  * smallest step that keeps to `maxTicks`. Years with no row are skipped.
  */
 export const evenYearTicks = (years: ReadonlyArray<string>, maxTicks: number): Array<string> => {
-  const numbers = years.map(Number).filter(Number.isFinite);
+  const numbers: Array<number> = [];
+  for (const year of years) {
+    const value = Number(year);
+    if (Number.isFinite(value)) {
+      numbers.push(value);
+    }
+  }
   if (numbers.length === 0) {
     return [];
   }

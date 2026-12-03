@@ -8,7 +8,7 @@ import { requireOptionalNativeModule } from "expo";
 
 export const SIGN_IN_NATIVE_MODULES = ["ExpoCrypto", "ExpoSecureStore", "ExpoWebBrowser"] as const;
 
-type Probe = (name: string) => unknown;
+type Probe = (name: string) => object | null;
 
 /** The modules this app binary does not carry. The probe is injected so tests need no phone. */
 export function missingNativeModules(

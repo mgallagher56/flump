@@ -47,6 +47,12 @@ export async function open(page: Page, path: string): Promise<void> {
   await hydrated(page);
 }
 
+/** An error's message, or the thrown value itself when it carries none. */
+const messageOf = (error: unknown): string =>
+  typeof error === "object" && error !== null && "message" in error && error.message != null
+    ? String(error.message)
+    : String(error);
+
 export async function journey(
   name: string,
   body: (j: Journey) => Promise<void>,
@@ -98,7 +104,7 @@ export async function journey(
       const aria = await page
         .locator("body")
         .ariaSnapshot()
-        .catch((error: Error) => `aria snapshot failed: ${error.message}`);
+        .catch((error: unknown) => `aria snapshot failed: ${messageOf(error)}`);
       writeFileSync(join(dir, `${prefix}.aria.yml`), aria);
     };
 
@@ -118,7 +124,7 @@ export async function journey(
             label,
             url: page.url(),
             ok: false,
-            error: String((error as Error).message ?? error),
+            error: messageOf(error),
           });
           throw error;
         }
@@ -134,7 +140,8 @@ export async function journey(
         if (!response.ok()) {
           throw new Error(`GET /api${path} returned ${response.status()}`);
         }
-        return response.json();
+        const body: unknown = await response.json();
+        return body;
       },
       save(file, data) {
         writeFileSync(
@@ -150,7 +157,7 @@ export async function journey(
     if (!failed) {
       note(journal, { step: n, label: "(outside a step)", ok: false, error: String(error) });
     }
-    console.error(`FAIL ${name}: ${(error as Error).message ?? error}\nevidence: ${dir}`);
+    console.error(`FAIL ${name}: ${messageOf(error)}\nevidence: ${dir}`);
     process.exitCode = 1;
   } finally {
     await browser?.close();

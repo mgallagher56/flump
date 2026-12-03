@@ -1,3 +1,10 @@
+declare global {
+  interface Window {
+    /** The app's address, when the page that loaded this script set one. */
+    __FLUMP_APP_URL__?: string;
+  }
+}
+
 const matchesDomain = (hostname: string, domain: string): boolean =>
   hostname === domain || hostname.endsWith(`.${domain}`);
 
@@ -5,8 +12,9 @@ export const isRailwayHost = (hostname: string): boolean => matchesDomain(hostna
 
 export const getAppUrl = (): string => {
   // 1. Injected global override (e.g. from SSR HTML template)
-  if (typeof window !== "undefined" && (window as any).__FLUMP_APP_URL__) {
-    return (window as any).__FLUMP_APP_URL__;
+  const injected = typeof window === "undefined" ? undefined : window.__FLUMP_APP_URL__;
+  if (injected) {
+    return injected;
   }
 
   // 2. Explicit environment variable

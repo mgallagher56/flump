@@ -22,7 +22,9 @@ for (const rel of trackedFiles(repoRoot)) {
       problems.push(`${rel}:${line}: key "${key}" appears twice in one object`);
     }
   } catch (error) {
-    problems.push(`${rel}: not valid JSON (${(error as Error).message})`);
+    problems.push(
+      `${rel}: not valid JSON (${error instanceof Error ? error.message : String(error)})`,
+    );
   }
 }
 for (const line of problems) {

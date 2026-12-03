@@ -59,10 +59,11 @@ function canonicalJson(value: unknown): string {
     return `[${value.map((v) => canonicalJson(v ?? null)).join(",")}]`;
   }
   if (value && typeof value === "object") {
-    const entries = Object.keys(value as Record<string, unknown>)
-      .filter((k) => (value as Record<string, unknown>)[k] !== undefined)
+    const fields = new Map<string, unknown>(Object.entries(value));
+    const entries = [...fields.keys()]
+      .filter((k) => fields.get(k) !== undefined)
       .sort()
-      .map((k) => `${JSON.stringify(k)}:${canonicalJson((value as Record<string, unknown>)[k])}`);
+      .map((k) => `${JSON.stringify(k)}:${canonicalJson(fields.get(k))}`);
     return `{${entries.join(",")}}`;
   }
   return JSON.stringify(value) ?? "null";

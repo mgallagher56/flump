@@ -7,7 +7,11 @@ const DEV_API_BASE_URL = "http://localhost:4000";
  * - Trailing slashes are stripped.
  * - Unset: an error in production, otherwise the local backend default.
  */
-export function loadApiConfig(env: Record<string, string | undefined>): { apiBaseUrl: string } {
+export interface ApiConfig {
+  apiBaseUrl: string;
+}
+
+export function loadApiConfig(env: Record<string, string | undefined>): ApiConfig {
   const raw = env.VITE_API_URL?.trim();
   if (!raw) {
     if (env.NODE_ENV === "production") {

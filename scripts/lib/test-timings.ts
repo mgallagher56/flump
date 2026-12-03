@@ -78,11 +78,11 @@ export function median(values: Array<number>): number {
   }
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
-  const a = sorted[mid] as number;
+  const a = sorted[mid] ?? Number.NaN;
   if (sorted.length % 2 === 1) {
     return a;
   }
-  return ((sorted[mid - 1] as number) + a) / 2;
+  return ((sorted[mid - 1] ?? Number.NaN) + a) / 2;
 }
 
 function stats(values: Array<number>): Stats | null {
@@ -142,7 +142,7 @@ export function parseHumanDuration(text: string): number | null {
   let found = false;
   for (const m of text.matchAll(re)) {
     found = true;
-    total += Number(m[1]) * (UNIT_MS[m[2] as string] as number);
+    total += Number(m[1]) * (UNIT_MS[m[2] ?? ""] ?? Number.NaN);
   }
   return found ? total : null;
 }
@@ -162,7 +162,7 @@ export function parseDurationLine(text: string): DurationSplit | null {
   if (!m) {
     return null;
   }
-  const totalMs = parseHumanDuration(m[1] as string);
+  const totalMs = parseHumanDuration(m[1] ?? "");
   if (totalMs === null) {
     return null;
   }
@@ -172,8 +172,8 @@ export function parseDurationLine(text: string): DurationSplit | null {
     if (!p) {
       continue;
     }
-    const name = (p[1] as string).trim();
-    const value = (p[2] as string).trim();
+    const name = (p[1] ?? "").trim();
+    const value = (p[2] ?? "").trim();
     const pct = value.match(/^(\d+(?:\.\d+)?)%$/);
     if (pct) {
       parts.push({ name, ms: (Number(pct[1]) / 100) * totalMs });
@@ -188,7 +188,9 @@ export function parseDurationLine(text: string): DurationSplit | null {
 }
 
 /** Counts Turbo's per-task cache lines in a job log. */
-export function countTurboCache(log: string): { hit: number; miss: number } {
+type TurboCacheCounts = { hit: number; miss: number };
+
+export function countTurboCache(log: string): TurboCacheCounts {
   let hit = 0;
   let miss = 0;
   for (const line of log.split("\n")) {

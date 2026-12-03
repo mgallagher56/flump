@@ -206,6 +206,11 @@ const LABEL_CHAR_W = 7;
 /** Clear space kept between a direct label and a vertical line. */
 const LABEL_CLEARANCE = 6;
 
+interface LineLabelSpot {
+  x: number;
+  clear: boolean;
+}
+
 /**
  * Where to draw the line's direct label (its left edge, text anchored at the start): the left end
  * of the widest gap between vertical lines (a dashed threshold or "Your pay"), which on the pay
@@ -218,7 +223,7 @@ export const lineLabelSpot = (
   left: number,
   right: number,
   labelW: number,
-): { x: number; clear: boolean } => {
+): LineLabelSpot => {
   const inside = verticals.filter((v) => v > left && v < right).sort((a, b) => a - b);
   const edges = [left, ...inside, right];
   let best = { from: left, to: right, width: -1 };

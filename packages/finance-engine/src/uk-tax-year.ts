@@ -365,12 +365,14 @@ const SELF_ASSESSMENT: UkSelfAssessmentRules = {
 // year, the maximum you can save in ISAs is 20,000"). Other years UNVERIFIED in the registry.
 const ISA_ALLOWANCE = 20_000;
 
-/** Pension annual allowance, lump sum allowance and ISA allowance for a supported or provisional year. */
-export function getUkPensionAllowances(year: string): {
+interface UkPensionAllowances {
   pensionAnnualAllowance: number;
   pensionLumpSumAllowance: number | null;
   isaAllowance: number;
-} {
+}
+
+/** Pension annual allowance, lump sum allowance and ISA allowance for a supported or provisional year. */
+export function getUkPensionAllowances(year: string): UkPensionAllowances {
   if (!isUkRatesYear(year)) {
     throw new UnsupportedUkTaxYearError(year, "pension and ISA allowance");
   }

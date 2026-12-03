@@ -89,6 +89,12 @@ export interface CreatedTokenResult {
   expiresAt: string | null;
 }
 
+/** A context pack as exported: the pack is only serialised to JSON, so its shape is not read. */
+export interface ContextPackExport {
+  pack: unknown;
+  markdown: string;
+}
+
 export interface McpConnectionCardProps {
   initialTokens?: Array<McpTokenItem>;
   /** `allowStaging` asks for the opt-in `write:stage` scope (off unless the user turns it on). */
@@ -99,7 +105,7 @@ export interface McpConnectionCardProps {
     allowStaging: boolean,
   ) => Promise<CreatedTokenResult>;
   onRevokeToken?: (tokenId: string) => Promise<void>;
-  onFetchContextPack?: (anonymize: boolean) => Promise<{ pack: any; markdown: string }>;
+  onFetchContextPack?: (anonymize: boolean) => Promise<ContextPackExport>;
   /** The marketing page that explains AI connections in full; the steps link to it. */
   guideUrl?: string;
   /** The address an AI assistant connects to, shown with a Copy button in the steps. */
@@ -250,7 +256,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
     setExportingContextPack(true);
     setActionError(null);
     try {
-      const data: { pack: any; markdown: string } = onFetchContextPack
+      const data: ContextPackExport = onFetchContextPack
         ? await onFetchContextPack(anonymizeInstitutions)
         : {
             pack: {

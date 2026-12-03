@@ -92,12 +92,12 @@ export class WorkOsJwtVerifier implements TokenVerifier {
     } catch (error) {
       // Failure class, jose code and failing claim name only: never the token,
       // claim values or env values.
-      const e = error as { code?: unknown; claim?: unknown };
       const parts = [error instanceof Error ? error.constructor.name : "unknown"];
-      if (typeof e?.code === "string") {
+      const e = typeof error === "object" && error !== null ? error : undefined;
+      if (e && "code" in e && typeof e.code === "string") {
         parts.push(e.code);
       }
-      if (typeof e?.claim === "string") {
+      if (e && "claim" in e && typeof e.claim === "string") {
         parts.push(`claim=${e.claim}`);
       }
       this.logger.warn(`token verification failed: ${parts.join(" ")}`);

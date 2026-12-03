@@ -64,6 +64,11 @@ const UNDERGRADUATE_ORDER: ReadonlyArray<UkStudentLoanPlanKey> = [
   "postgrad",
 ];
 
+interface IncomeScenarioFromFacts {
+  scenario: UkIncomeScenario;
+  missing: Array<FactKey>;
+}
+
 /**
  * The E25 engine scenario for saved profile facts: salary, region, pension percent (salary sacrifice
  * or net pay, as saved) and student loan plans, plus the facts still missing for it.
@@ -71,7 +76,7 @@ const UNDERGRADUATE_ORDER: ReadonlyArray<UkStudentLoanPlanKey> = [
 export function incomeScenarioFromFacts(
   facts: ProfileFacts,
   opts: { taxYear?: UkTaxYear } = {},
-): { scenario: UkIncomeScenario; missing: Array<FactKey> } {
+): IncomeScenarioFromFacts {
   const missing: Array<FactKey> = [];
   if (facts.annualSalary === null || !(facts.annualSalary > 0)) {
     missing.push("annualSalary");

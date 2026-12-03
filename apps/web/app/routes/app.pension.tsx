@@ -57,7 +57,7 @@ export const action = async (args: ActionFunctionArgs) => {
       const monthlyContribution = formData.get("monthlyContribution");
       const isCurrent = formData.get("isCurrent");
 
-      const updatePayload: Record<string, any> = {};
+      const updatePayload: PensionAccountUpdate = {};
       if (name !== null && name !== undefined) {
         updatePayload.name = name;
       }
@@ -101,6 +101,15 @@ export const action = async (args: ActionFunctionArgs) => {
 
 // A save refused with 412 reloads the saved data, so the form shows and sends the latest version.
 export const shouldRevalidate = revalidateOnConflict;
+
+/** The fields an update-pension request sends; each only when the form carried it. */
+interface PensionAccountUpdate {
+  name?: FormDataEntryValue;
+  balance?: number;
+  interestRate?: number | null;
+  isCurrent?: boolean;
+  monthlyContribution?: number | null;
+}
 
 export const loader = async (args: LoaderFunctionArgs) => {
   const { accounts, accountDetails, userProfile, user } = await loadWorkspaceSnapshot(args);

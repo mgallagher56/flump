@@ -191,8 +191,8 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
             } else {
               confirmRef.current?.focus({ preventScroll: true });
             }
-            const content = event.currentTarget as HTMLElement | null;
-            if (content) {
+            const content = event.currentTarget;
+            if (content instanceof HTMLElement) {
               content.scrollTop = 0;
             }
           }}

@@ -14,10 +14,14 @@ interface AccountLike {
  * With no link to the home, the first residential mortgage. Null when there is none, so a
  * buy-to-let mortgage's figures are never taken for the home's.
  */
+/** A list check that keeps the element type (`Array.isArray` narrows a readonly list to any[]). */
+const isList = <T>(value: ReadonlyArray<T> | null | undefined): value is ReadonlyArray<T> =>
+  Array.isArray(value);
+
 export function pickResidentialMortgage<T extends AccountLike>(
   accounts: ReadonlyArray<T> | null | undefined,
 ): T | null {
-  if (!Array.isArray(accounts)) {
+  if (!isList(accounts)) {
     return null;
   }
   const residential = accounts.filter(

@@ -24,11 +24,13 @@ const CLIENT_IP_MIN_KEY_LENGTH = 32;
 
 const SIG_FORMAT = /^v1=(\d{1,12})\.([0-9a-f]{64})$/;
 
-/** The key, or null (with the reason, naming the variable only) when unset or too short. */
-export function resolveClientIpHmacKey(env: Record<string, string | undefined>): {
+export interface ClientIpHmacKey {
   key: string | null;
   warning?: string;
-} {
+}
+
+/** The key, or null (with the reason, naming the variable only) when unset or too short. */
+export function resolveClientIpHmacKey(env: Record<string, string | undefined>): ClientIpHmacKey {
   const key = env[CLIENT_IP_KEY_ENV]?.trim();
   if (!key) {
     return {

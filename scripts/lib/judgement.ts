@@ -107,7 +107,7 @@ export function countJudgementUses(source: string): number {
     for (const spec of (specifiers ?? "").split(",")) {
       const m = spec.trim().match(new RegExp(`^(?:type\\s+)?(${ICON_NAME})(?:\\s+as\\s+(\\w+))?$`));
       if (m) {
-        locals.add((m[2] ?? m[1]) as string);
+        locals.add(m[2] ?? m[1] ?? "");
       }
     }
   }

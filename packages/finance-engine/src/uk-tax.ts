@@ -91,6 +91,11 @@ export const STUDENT_LOAN_THRESHOLDS: Record<
   return out;
 })();
 
+interface PersonalAllowance {
+  effectiveAllowance: number;
+  taperAmount: number;
+}
+
 /**
  * Calculates effective Personal Allowance after £100,000 income taper.
  * Personal allowance is reduced by £1 for every £2 of adjusted net income over £100,000.
@@ -98,7 +103,7 @@ export const STUDENT_LOAN_THRESHOLDS: Record<
 export function calculatePersonalAllowance(
   adjustedNetIncome: number,
   baseAllowance = UK_TAX_CONSTANTS.PERSONAL_ALLOWANCE_DEFAULT,
-): { effectiveAllowance: number; taperAmount: number } {
+): PersonalAllowance {
   // The taper itself is the rule function's; this only swaps in the caller's base allowance.
   const effectiveAllowance = calculatePersonalAllowanceForYear(adjustedNetIncome, {
     ...LATEST_RULES,
@@ -373,13 +378,18 @@ export function calculateStudentLoanDeduction(
   return calculateStudentLoanRepayment(grossPay, key, rules);
 }
 
+interface TaxYearRemainingDays {
+  daysRemaining: number;
+  endDateFormatted: string;
+}
+
 /**
  * Computes remaining days until UK tax year end (5 April).
  */
 export function getTaxYearRemainingDays(
   referenceDate = new Date(),
   taxYear: UkTaxYear = "2025/26",
-): { daysRemaining: number; endDateFormatted: string } {
+): TaxYearRemainingDays {
   const endYear = Number.parseInt(taxYear.slice(0, 4), 10) + 1;
   const taxYearEnd = new Date(Date.UTC(endYear, 3, 5, 23, 59, 59)); // 5 April
   const diffMs = taxYearEnd.getTime() - referenceDate.getTime();

@@ -151,16 +151,20 @@ export function sampleFiguresFor(fixture: Fixture) {
    * in the payoff set, as in the app.
    */
   const debt = (() => {
-    const debts: Array<DebtItem> = [accounts.creditCard, accounts.loan]
-      .filter((a) => a !== undefined)
-      .map((a) => ({
-        id: a.id ?? "debt",
-        name: a.name ?? "Debt",
-        balanceGbp: balanceOf(a),
-        interestRateApr: num(a.interestRate),
-        minimumPaymentGbp: num(a.monthlyContribution),
-        debtType: a.type === "Loan" ? "loan_personal" : "credit_card",
-      }));
+    const debts: Array<DebtItem> = [accounts.creditCard, accounts.loan].flatMap((a) =>
+      a === undefined
+        ? []
+        : [
+            {
+              id: a.id ?? "debt",
+              name: a.name ?? "Debt",
+              balanceGbp: balanceOf(a),
+              interestRateApr: num(a.interestRate),
+              minimumPaymentGbp: num(a.monthlyContribution),
+              debtType: a.type === "Loan" ? "loan_personal" : "credit_card",
+            },
+          ],
+    );
     const start = debts.reduce((total, d) => total + (d.balanceGbp ?? 0), 0);
     const monthly = debts.reduce((total, d) => total + (d.minimumPaymentGbp ?? 0), 0);
     const result = calculateDebtSchedule(debts, 0, "AVALANCHE", {

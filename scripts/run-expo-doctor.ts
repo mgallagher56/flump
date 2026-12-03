@@ -114,7 +114,10 @@ export function failedCount(output: string): number | undefined {
   return passed + failed === total ? failed : undefined;
 }
 
-const semver = (v: string) => v.split(".").map(Number) as [number, number, number];
+const semver = (v: string): [number, number, number] => {
+  const [major = 0, minor = 0, patch = 0] = v.split(".").map(Number);
+  return [major, minor, patch];
+};
 const compare = (a: string, b: string) => {
   const [x, y] = [semver(a), semver(b)];
   for (let i = 0; i < 3; i++) {

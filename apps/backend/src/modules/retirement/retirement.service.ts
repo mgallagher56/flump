@@ -57,7 +57,12 @@ export interface RetirementPlanView {
   updatedAt: Date | null;
 }
 
-function driverCode(err: unknown): { code?: string; constraint?: string } {
+interface DriverErrorFields {
+  code?: string;
+  constraint?: string;
+}
+
+function driverCode(err: unknown): DriverErrorFields {
   if (!err || typeof err !== "object") {
     return {};
   }

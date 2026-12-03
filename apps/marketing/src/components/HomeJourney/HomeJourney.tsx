@@ -7,7 +7,7 @@ import { loadJourneyScene } from "../../motion/journey/loadJourneyScene";
 import { afterFirstPaint, loadGsapKit } from "../../motion/loadGsapKit";
 import { seconds } from "../../motion/moments/arrive";
 import { useGsapMoment } from "../../motion/useGsapMoment";
-import { GlassOrb, ORB_TONES } from "../GlassOrb";
+import { GlassOrb } from "../GlassOrb";
 import type { OrbTone } from "../GlassOrb";
 import { JourneyStop } from "../JourneyStop";
 import { JOURNEY_STOPS, stopsModeFrom } from "../JourneyStop/journeyStops";
@@ -30,9 +30,13 @@ const readPalette = (stage: HTMLElement): JourneyPalette => {
     const el = stage.querySelector<HTMLElement>(selector);
     return el ? getComputedStyle(el).color : "";
   };
-  const tones = Object.fromEntries(
-    ORB_TONES.map((tone) => [tone, colour(`[data-orb-tone="${tone}"]`)]),
-  ) as Record<OrbTone, string>;
+  const toneColour = (tone: OrbTone) => colour(`[data-orb-tone="${tone}"]`);
+  const tones: Record<OrbTone, string> = {
+    sky: toneColour("sky"),
+    violet: toneColour("violet"),
+    teal: toneColour("teal"),
+    rose: toneColour("rose"),
+  };
   return {
     tones,
     canvas: colour('[data-scene-swatch="canvas"]'),

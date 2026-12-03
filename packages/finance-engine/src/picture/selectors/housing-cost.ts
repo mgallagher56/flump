@@ -223,18 +223,20 @@ export function selectHousingPayment(
   return { kind, monthly, paymentEstimated, sharePercent };
 }
 
-function housingPayment(
-  profile: ProfileFacts,
-  snapshot: PortfolioSnapshot,
-  rawAccounts: ReadonlyArray<RawAccount>,
-  budget: ReadonlyArray<BudgetEntryItem>,
-): {
+interface HousingPaymentResult {
   kind: HousingCost["kind"];
   monthly: number | null;
   paymentEstimated: boolean;
   sharePercent: number | null;
   missing: Array<MissingKey>;
-} {
+}
+
+function housingPayment(
+  profile: ProfileFacts,
+  snapshot: PortfolioSnapshot,
+  rawAccounts: ReadonlyArray<RawAccount>,
+  budget: ReadonlyArray<BudgetEntryItem>,
+): HousingPaymentResult {
   const missing: Array<MissingKey> = [];
   const saved = positive(profile.monthlyHousingCost);
   let kind: HousingCost["kind"] = "rent";

@@ -9,7 +9,7 @@ const logger = new Logger("RateLimit");
  * WorkOS user id, the URL, the body or the token.
  */
 export function rejectRateLimited(
-  res: { setHeader(name: string, value: string): unknown },
+  res: { setHeader(name: string, value: string): void },
   decision: RateLimitDecision,
   routeTemplate: string,
   userId?: string,

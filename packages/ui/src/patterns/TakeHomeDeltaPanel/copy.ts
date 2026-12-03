@@ -55,6 +55,9 @@ export const STUDENT_LOAN_PLAN_LABELS = {
 
 export type StudentLoanPlanLabelKey = keyof typeof STUDENT_LOAN_PLAN_LABELS;
 
+const isPlanLabelKey = (plan: string | undefined): plan is StudentLoanPlanLabelKey =>
+  plan !== undefined && Object.hasOwn(STUDENT_LOAN_PLAN_LABELS, plan);
+
 export interface ThresholdLabelInput {
   kind: string;
   plan?: string;
@@ -85,7 +88,7 @@ export function thresholdLabel(t: ThresholdLabelInput): string {
       return "National Insurance upper limit";
     case "studentLoan": {
       const plan =
-        STUDENT_LOAN_PLAN_LABELS[t.plan as StudentLoanPlanLabelKey] ??
+        (isPlanLabelKey(t.plan) ? STUDENT_LOAN_PLAN_LABELS[t.plan] : undefined) ??
         STUDENT_LOAN_PLAN_LABELS.plan2;
       return `${plan} repayments start`;
     }

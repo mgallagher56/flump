@@ -50,7 +50,7 @@ export function useScenarioState<T extends ScenarioSaved>(saved: T): ScenarioSta
   const set = useCallback(<K extends keyof T>(key: K, value: T[K]) => {
     const next = normalise(value);
     setEdits((prev) => {
-      if (same(next, savedRef.current[key as string])) {
+      if (same(next, savedRef.current[key])) {
         if (!(key in prev)) {
           return prev;
         }
@@ -68,7 +68,7 @@ export function useScenarioState<T extends ScenarioSaved>(saved: T): ScenarioSta
   const editedKeys = useMemo(() => {
     const keys = new Set<keyof T>();
     for (const key of Object.keys(edits) as Array<keyof T>) {
-      if (!same(edits[key], stableSaved[key as string])) {
+      if (!same(edits[key], stableSaved[key])) {
         keys.add(key);
       }
     }

@@ -78,13 +78,13 @@ const SINGLE_QUOTE_OPENERS = "=([{,:?|&+-*/%<!;~^";
 function singleQuoteOpens(source: string, i: number): boolean {
   let j = i - 1;
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- build script over repo files; constant pattern, linear
-  while (j >= 0 && /\s/.test(source[j] as string)) {
+  while (j >= 0 && /\s/.test(source[j] ?? "")) {
     j--;
   }
   if (j < 0) {
     return true;
   }
-  const ch = source[j] as string;
+  const ch = source[j] ?? "";
   if (ch === ">") {
     return source[j - 1] === "=";
   }
@@ -94,7 +94,7 @@ function singleQuoteOpens(source: string, i: number): boolean {
   if (/\w/.test(ch)) {
     let k = j;
     // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- build script over repo files; constant pattern, linear
-    while (k >= 0 && /\w/.test(source[k] as string)) {
+    while (k >= 0 && /\w/.test(source[k] ?? "")) {
       k--;
     }
     return KEYWORDS_BEFORE_STRING.has(source.slice(k + 1, j + 1));
@@ -109,7 +109,7 @@ function extractStringLiterals(source: string): Array<Literal> {
   const out: Array<Literal> = [];
   let i = 0;
   while (i < source.length) {
-    const c = source[i] as string;
+    const c = source[i] ?? "";
     const next = source[i + 1];
     if (c === "/" && next === "/" && source[i - 1] !== ":") {
       while (i < source.length && source[i] !== "\n") {

@@ -30,7 +30,9 @@ export const GRAIN_TILES: Record<GrainStrength, Record<Theme["scheme"], ImageSou
 };
 
 /** Columns and rows of whole tiles that cover a box, the last ones cut off by the clip. */
-export function tileGrid(width: number, height: number): { columns: number; rows: number } {
+type TileGrid = { columns: number; rows: number };
+
+export function tileGrid(width: number, height: number): TileGrid {
   return {
     columns: Math.max(0, Math.ceil(width / GRAIN_TILE_PT)),
     rows: Math.max(0, Math.ceil(height / GRAIN_TILE_PT)),

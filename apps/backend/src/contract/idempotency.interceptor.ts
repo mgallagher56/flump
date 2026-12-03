@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import type { IncomingHttpHeaders } from "node:http";
 import {
   findRoute,
   IDEMPOTENCY_KEY_TTL_HOURS,
@@ -51,14 +52,14 @@ const REPLAYED_HEADERS = ["etag", "location"] as const;
 interface RequestLike {
   method?: string;
   route?: { path?: unknown };
-  headers?: Record<string, unknown>;
+  headers?: IncomingHttpHeaders;
   body?: unknown;
   user?: { id?: unknown };
 }
 
 interface ResponseLike {
-  setHeader(name: string, value: string): unknown;
-  getHeader?(name: string): unknown;
+  setHeader(name: string, value: string): void;
+  getHeader?(name: string): number | string | Array<string> | undefined;
 }
 
 interface StoredRow {
@@ -247,7 +248,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
     headers: Record<string, string>,
   ): Promise<void> {
     try {
-      const wire = body === undefined ? null : JSON.parse(JSON.stringify(body));
+      const wire: unknown = body === undefined ? null : JSON.parse(JSON.stringify(body));
       await this.dataSource.query(
         `UPDATE "idempotency_keys"
          SET "status_code" = $4, "response_body" = $5, "response_headers" = $6

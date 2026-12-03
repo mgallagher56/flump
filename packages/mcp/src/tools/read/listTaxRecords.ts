@@ -99,10 +99,13 @@ export const listTaxRecords = defineFlumpTool({
     const key = shortIdKey(ctx.token);
     const { months, records } = await loadTaxYearRecords(ctx, taxYear);
 
-    const sourceTotals = new Map<string, { incomeGbp: number; expensesGbp: number }>();
+    const sourceTotals = new Map<
+      z.infer<typeof SOURCE>,
+      { incomeGbp: number; expensesGbp: number }
+    >();
     const groupTotals = new Map<
       string,
-      { source?: string; incomeGbp: number; expensesGbp: number }
+      { source?: z.infer<typeof SOURCE>; incomeGbp: number; expensesGbp: number }
     >();
     if (input.groupBy === "month") {
       for (const m of months) {
@@ -193,7 +196,7 @@ export const listTaxRecords = defineFlumpTool({
           incomeGbp: round2(income),
           expensesGbp: round2(expenses),
           bySource: [...sourceTotals.entries()].map(([source, t]) => ({
-            source: source as z.infer<typeof SOURCE>,
+            source,
             incomeGbp: round2(t.incomeGbp),
             expensesGbp: round2(t.expensesGbp),
           })),
@@ -201,7 +204,7 @@ export const listTaxRecords = defineFlumpTool({
         groupBy: input.groupBy,
         groups: [...groupTotals.entries()].map(([k, g]) => ({
           key: input.groupBy === "month" ? k : k.slice(k.indexOf("|") + 1),
-          ...(g.source && { source: g.source as z.infer<typeof SOURCE> }),
+          ...(g.source && { source: g.source }),
           incomeGbp: round2(g.incomeGbp),
           expensesGbp: round2(g.expensesGbp),
         })),

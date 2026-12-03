@@ -71,12 +71,16 @@ export function laneFor(width: number, height: number): Lane | null {
 }
 
 /** The floor lattice: points 1.1 apart from x -24 to 24, from `zNear` to 20 past `zFar`. */
+type Lattice = { positions: Array<number>; seeds: Array<number> };
+type MoteField = Lattice & { toneIds: Array<number> };
+type JourneyAnchors = { anchors: Array<number>; restShares: Array<number> };
+
 export function floorLattice(
   zNear: number,
   zFar: number,
   floorY: number,
   random: NumberSource,
-): { positions: Array<number>; seeds: Array<number> } {
+): Lattice {
   const positions: Array<number> = [];
   const seeds: Array<number> = [];
   for (let z = zNear; z >= zFar - 20; z -= 1.1) {
@@ -95,7 +99,7 @@ export function moteField(
   zNear: number,
   zFar: number,
   random: NumberSource,
-): { positions: Array<number>; seeds: Array<number>; toneIds: Array<number> } {
+): MoteField {
   const positions: Array<number> = [];
   const seeds: Array<number> = [];
   const toneIds: Array<number> = [];
@@ -242,7 +246,7 @@ export function journeyAnchors(
   stops: ReadonlyArray<StopMeasure>,
   journeyTop: number,
   viewportHeight: number,
-): { anchors: Array<number>; restShares: Array<number> } {
+): JourneyAnchors {
   const rows = stops.map((stop) => ({ start: stop.top - stop.stickyTop, beat: stop.beat }));
   const first = rows[0]?.start ?? journeyTop;
   const unit = Math.max(1, (rows[1]?.start ?? first + viewportHeight) - first);

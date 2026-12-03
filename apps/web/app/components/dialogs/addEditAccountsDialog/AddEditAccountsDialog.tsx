@@ -281,7 +281,8 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
     accountSubtype: formInput.accountSubtype,
   });
   const values = accountFormValues(formInput);
-  const effectiveOwnership = values.ownership as AccountOwnership;
+  // accountFormValues always writes "joint" or "sole" here.
+  const effectiveOwnership: AccountOwnership = values.ownership === "joint" ? "joint" : "sole";
   const resolvedShare = values.sharePercent === "" ? null : Number(values.sharePercent);
 
   // The properties a mortgage can be on, the one preselected, and whether the home value is asked

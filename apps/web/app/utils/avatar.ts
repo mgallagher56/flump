@@ -119,7 +119,11 @@ export function processImageFile(file: File, maxSize = 512): Promise<string> {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("Failed to read image file."));
     reader.onload = () => {
-      const result = reader.result as string;
+      const result = reader.result;
+      if (typeof result !== "string") {
+        reject(new Error("Failed to read image file."));
+        return;
+      }
 
       // In non-DOM or test environment fallback gracefully to raw data URL
       if (

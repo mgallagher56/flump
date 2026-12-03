@@ -229,7 +229,7 @@ export const ColorPalette: FC = () => {
             </thead>
             <tbody>
               {Object.entries(semanticTokens.colors).flatMap(([namespace, tokenObj]) =>
-                Object.entries(tokenObj).map(([tokenKey, tokenDef]: [string, any]) => {
+                Object.entries(tokenObj).map(([tokenKey, tokenDef]) => {
                   const val = tokenDef.value;
                   const isObj = typeof val === "object" && val !== null;
                   const baseVal = isObj ? val.base : String(val);
@@ -297,7 +297,7 @@ export const ColorPalette: FC = () => {
             {palette.name}
           </h2>
           <div className={swatchGrid()}>
-            {Object.entries(palette.scale).map(([step, colorObj]: [string, any]) => (
+            {Object.entries(palette.scale).map(([step, colorObj]) => (
               <div key={step} className={swatchCard()}>
                 <div className={swatchTile()} style={{ backgroundColor: colorObj.value }}>
                   <span

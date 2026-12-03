@@ -488,7 +488,7 @@ const SAVED = { extra: 50, cardApr: 22.9, strategy: "avalanche" } as const;
 const START_YEAR = 2026;
 const START_MONTH = 11;
 
-const monthAt = (offset: number): { label: string; year: number; month: number } => {
+const monthAt = (offset: number) => {
   const index = START_MONTH + offset;
   const month = index % 12;
   const year = START_YEAR + Math.floor(index / 12);

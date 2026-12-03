@@ -57,8 +57,9 @@ function validateOwnership(value: unknown): AccountOwnership | undefined {
   if (value === undefined) {
     return undefined;
   }
-  if (typeof value === "string" && (ACCOUNT_OWNERSHIPS as ReadonlyArray<string>).includes(value)) {
-    return value as AccountOwnership;
+  const match = typeof value === "string" ? ACCOUNT_OWNERSHIPS.find((t) => t === value) : undefined;
+  if (match !== undefined) {
+    return match;
   }
   throw new BadRequestException(`ownership must be one of ${ACCOUNT_OWNERSHIPS.join(", ")}`);
 }
@@ -103,12 +104,17 @@ function takesShareFromLink(linkKind: BudgetEntry["linkKind"] | undefined): bool
  * with no share, and refuses one sent with it. Otherwise joint keeps its share (1 to 99), or 50
  * when none is given, and sole never keeps a share.
  */
+interface StoredShare {
+  ownership: AccountOwnership;
+  sharePercent: number | null;
+}
+
 function storedShare(
   linkKind: BudgetEntry["linkKind"] | undefined,
   ownership: AccountOwnership,
   sharePercent: number | null | undefined,
   sent: { ownership: AccountOwnership | undefined; sharePercent: number | null | undefined },
-): { ownership: AccountOwnership; sharePercent: number | null } {
+): StoredShare {
   if (takesShareFromLink(linkKind)) {
     if (
       sent.ownership === "joint" ||
@@ -427,7 +433,12 @@ const LINK_TAKEN_MESSAGE = "Another line already uses this saved figure";
 const LINK_ACCOUNT_TAKEN_MESSAGE = "Another line already uses this account";
 
 /** The Postgres error code and constraint of a failed write, from TypeORM's wrapper or the driver. */
-function pgError(err: unknown): { code?: string; constraint?: string } {
+interface PgErrorFields {
+  code?: string;
+  constraint?: string;
+}
+
+function pgError(err: unknown): PgErrorFields {
   if (!err || typeof err !== "object") {
     return {};
   }

@@ -1,9 +1,9 @@
 import {
   getUkTaxYearContext,
   getUkTaxYearRules,
+  isSupportedUkTaxYear,
   persistOnboardingSeed,
   ratesContextForYear,
-  SUPPORTED_UK_TAX_YEARS,
   scenarioWithPublishedRates,
   whatIfGrossChange,
   whatIfSacrificeChange,
@@ -95,9 +95,7 @@ const NEXT = 1000;
 const CHILDCARE_URL = "https://www.gov.uk/tax-free-childcare";
 
 const resolveYear = (year: string | undefined, fallback: UkTaxYear): UkTaxYear =>
-  year && (SUPPORTED_UK_TAX_YEARS as ReadonlyArray<string>).includes(year)
-    ? (year as UkTaxYear)
-    : fallback;
+  year && isSupportedUkTaxYear(year) ? year : fallback;
 
 const pctDigits = (n: number) => (Number.isInteger(n) ? 0 : 1);
 const money = (n: number) => formatMoney(n).text;

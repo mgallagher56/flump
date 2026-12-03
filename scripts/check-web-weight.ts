@@ -132,7 +132,7 @@ export function readRouteManifest(dir: string): RouteManifest {
   if (found.length !== 1) {
     throw new Error(`${assets} has ${found.length} route manifests, expected exactly one`);
   }
-  return parseRouteManifest(readFileSync(join(assets, found[0] as string), "utf8"));
+  return parseRouteManifest(readFileSync(join(assets, found[0] ?? ""), "utf8"));
 }
 
 /** The routes a direct load of `id` matches, root first. */
@@ -165,18 +165,20 @@ const strip = (p: string) => p.replace(/^\//, "").replace(/[?#].*$/, "");
 
 /** Stylesheet paths a module's text names as string literals, as a `links` export does. */
 export function namedStylesheets(text: string): Array<string> {
-  return [...text.matchAll(/["'`](\/assets\/[\w./-]+\.css)["'`]/g)].map((m) => m[1] as string);
+  return [...text.matchAll(/["'`](\/assets\/[\w./-]+\.css)["'`]/g)].map((m) => m[1] ?? "");
 }
 
 /**
  * The script and stylesheet files a direct load of `id` brings in, as paths relative to the client
  * build. `readModule` returns a route module's text, to find the stylesheets it links itself.
  */
+type RouteAssets = { scripts: Array<string>; styles: Array<string> };
+
 export function routeAssets(
   manifest: RouteManifest,
   id: string,
   readModule: (rel: string) => string,
-): { scripts: Array<string>; styles: Array<string> } {
+): RouteAssets {
   const scripts: Array<string> = [manifest.entry.module, ...(manifest.entry.imports ?? [])];
   const styles: Array<string> = [...(manifest.entry.css ?? [])];
   for (const route of routeChain(manifest, id)) {

@@ -87,7 +87,7 @@ function safeCurrency(code: string): string {
 }
 
 /** Round to the display precision; anything that rounds to zero is unsigned ("-£0" never shows). */
-function normalise(value: number, digits: number): { abs: number; sign: string } {
+function normalise(value: number, digits: number) {
   const factor = 10 ** digits;
   const abs = Math.round(Math.abs(value) * factor) / factor;
   return { abs, sign: value < 0 && abs !== 0 ? MINUS : "" };
@@ -101,10 +101,9 @@ const COMPACT_UNITS: Array<[number, string]> = [
 ];
 
 /** Scale to the largest unit, one decimal at most; rounding can tip into the next unit. */
-function compactParts(abs: number): { scaled: number; suffix: string } {
+function compactParts(abs: number) {
   const rounded = Math.round(abs * 10) / 10;
-  for (let i = 0; i < COMPACT_UNITS.length; i++) {
-    const [size, suffix] = COMPACT_UNITS[i] as [number, string];
+  for (const [i, [size, suffix]] of COMPACT_UNITS.entries()) {
     if (rounded < size) {
       continue;
     }

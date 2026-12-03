@@ -8,7 +8,8 @@ export function safeErrorSummary(err: unknown): string {
   const name = err instanceof Error ? err.name : typeof err;
   const message = err instanceof Error ? err.message : "";
   const phrase = (message.split(":")[0] ?? "").trim().slice(0, 80);
-  const status = (err as { status?: unknown; statusCode?: unknown } | null)?.status;
+  const status =
+    typeof err === "object" && err !== null && "status" in err ? err.status : undefined;
   const statusCode = typeof status === "number" ? ` status=${status}` : "";
   return `${name}${phrase ? ` (${phrase})` : ""}${statusCode}`;
 }

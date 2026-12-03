@@ -1,5 +1,6 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { readCountBaseline } from "./lib/count-baseline";
 import { compareToBaseline } from "./lib/design-tokens";
 import { countNumberInputs } from "./lib/input-types";
 import { collectFiles, readSource, repoRoot, UI_SCAN_DIRS } from "./lib/scan";
@@ -19,9 +20,7 @@ if (process.argv.includes("--write-baseline")) {
   process.exit(0);
 }
 
-const baseline: Record<string, number> = existsSync(baselinePath)
-  ? JSON.parse(readFileSync(baselinePath, "utf8"))
-  : {};
+const baseline = readCountBaseline(baselinePath);
 const { failures, stale } = compareToBaseline(counts, baseline);
 for (const f of failures) {
   console.error(

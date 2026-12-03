@@ -24,7 +24,7 @@ export const INSTALL_MARKER_VALUE = "installed";
 /** React Native's iOS `Settings`, or a stand-in in tests. */
 export interface PreferencesLike {
   get(key: string): unknown;
-  set(values: Record<string, unknown>): void;
+  set(values: Readonly<Record<string, string>>): void;
 }
 
 /** Something the wipe clears: resolves false when it could not, and never throws. */

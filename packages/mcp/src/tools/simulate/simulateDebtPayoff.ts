@@ -70,10 +70,12 @@ function toStrategyResult(strategy: StrategyName, r: DebtPayoffResult) {
   };
 }
 
-function toRows(
-  schedule: DebtPayoffResult["schedule"],
-  mode: "yearly" | "monthly",
-): { rows: Array<z.infer<typeof scheduleRow>>; truncated: boolean } {
+interface ScheduleRows {
+  rows: Array<z.infer<typeof scheduleRow>>;
+  truncated: boolean;
+}
+
+function toRows(schedule: DebtPayoffResult["schedule"], mode: "yearly" | "monthly"): ScheduleRows {
   if (mode === "monthly") {
     return {
       rows: schedule.slice(0, MAX_MONTHLY_ROWS).map((s) => ({

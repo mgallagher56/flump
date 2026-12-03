@@ -129,7 +129,13 @@ export function overwriteKeys(
   rows: ReadonlyArray<PreviewRow>,
   ticked: ReadonlySet<string>,
 ): Array<string> {
-  return rows.filter((r) => r.needsTick && ticked.has(r.key)).map((r) => r.key);
+  const keys: Array<string> = [];
+  for (const r of rows) {
+    if (r.needsTick && ticked.has(r.key)) {
+      keys.push(r.key);
+    }
+  }
+  return keys;
 }
 
 export interface MonthGroup {

@@ -198,7 +198,7 @@ export class MonzoProvider implements BankProvider {
       }
       const merchant =
         tx.merchant && typeof tx.merchant === "object"
-          ? optionalString((tx.merchant as Record<string, unknown>).name)
+          ? optionalString("name" in tx.merchant ? tx.merchant.name : undefined)
           : undefined;
       transactions.push({
         amount: minorUnitsToMajor(tx.amount, "transactions[].amount", txCtx),

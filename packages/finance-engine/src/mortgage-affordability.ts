@@ -51,6 +51,11 @@ function nonNegativeFinite(value: number | null | undefined): number {
   return Number.isFinite(value) && (value as number) > 0 ? (value as number) : 0;
 }
 
+interface PropertyPriceFor {
+  priceGbp: number | null;
+  solution: PropertyPriceSolution | null;
+}
+
 /**
  * Property price for a loan and a positive deposit. Without tax answers it is loan plus the deposit
  * left after other buying costs. With them, the estimated property transaction tax comes off the
@@ -63,7 +68,7 @@ function propertyPriceFor(
   buyingCostsGbp: number,
   netDepositGbp: number,
   propertyTax: PropertyPriceTaxAnswers | null | undefined,
-): { priceGbp: number | null; solution: PropertyPriceSolution | null } {
+): PropertyPriceFor {
   if (!propertyTax) {
     return { priceGbp: round2(loanGbp + netDepositGbp), solution: null };
   }
