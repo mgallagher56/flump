@@ -102,10 +102,13 @@ ${badRow}`;
       error = error_;
     }
     expect(error).toBeInstanceOf(CsvAmountError);
-    expect((error as CsvAmountError).row).toBe(2);
-    expect((error as Error).message).toMatch(/row 2/);
-    expect((error as Error).message).not.toContain("SECRET");
-    expect((error as Error).message).not.toContain("Mystery");
+    if (!(error instanceof CsvAmountError)) {
+      throw new Error("expected a CsvAmountError");
+    }
+    expect(error.row).toBe(2);
+    expect(error.message).toMatch(/row 2/);
+    expect(error.message).not.toContain("SECRET");
+    expect(error.message).not.toContain("Mystery");
   });
 
   it("rejects a Monzo row whose amount column is missing", () => {

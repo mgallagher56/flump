@@ -290,7 +290,7 @@ describe("saved figures", () => {
   });
 
   it("btlAccountTerm: the one buy-to-let mortgage's term, else 0", () => {
-    const btl = (over: Record<string, unknown>) => ({
+    const btl = (over: { termMonths?: unknown }) => ({
       type: "Mortgage",
       accountSubtype: "btl_mortgage",
       ...over,

@@ -2,10 +2,15 @@ import { dark, light } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
 import { Dimensions } from "react-native";
 import { ICON_SHAPES } from "../../navigation/iconShapes";
+import { asElement, hostElements } from "../../testing/hostTree";
+import type { HostElement } from "../../testing/hostTree";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Icon, PlainIcons } from "./Icon";
 import { iconStates } from "./Icon.states";
 import { DIRECTION_GLYPHS, stampFor } from "./Icon.styles";
+
+const hostOfType = (type: string): HostElement | undefined =>
+  hostElements().find((node) => node.type === type);
 
 const HIDDEN = { includeHiddenElements: true } as const;
 
@@ -103,17 +108,6 @@ describe("Icon", () => {
     expect(screen.getByTestId("i", HIDDEN).props.style).toEqual({ width: 20, height: 20 });
   });
 
-  interface HostNode {
-    type: string;
-    props: Record<string, unknown>;
-    children: Array<HostNode> | null;
-  }
-  const hostOfType = (type: string): HostNode | undefined => {
-    const walk = (node: HostNode): HostNode | undefined =>
-      node.type === type ? node : (node.children ?? []).map(walk).find(Boolean);
-    return walk(screen.toJSON() as unknown as HostNode);
-  };
-
   it.each([
     // Paper, highlight, glint and shade copied from native.generated.ts.
     ["light", "#f8fcfa", "#f9fcfb", "rgba(255, 255, 255, 0.85)", "rgba(15, 42, 42, 0.18)"],
@@ -145,7 +139,9 @@ describe("Icon", () => {
       });
       expect(hostOfType("RNSVGCircle")?.props).toMatchObject({ cx: 11, cy: 11, r: 11 });
       // The glyph sits inside the disc's 3 point margin, at 16/24 scale, with the 2.2 stroke.
-      const glyph = hostOfType("RNSVGGroup")?.children?.find((c) => c.type === "RNSVGGroup");
+      const glyph = hostOfType("RNSVGGroup")
+        ?.children.map(asElement)
+        .find((c) => c?.type === "RNSVGGroup");
       expect(glyph?.props).toMatchObject({
         strokeWidth: 2.2,
         matrix: [16 / 24, 0, 0, 16 / 24, 3, 3],

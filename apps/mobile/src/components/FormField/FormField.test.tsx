@@ -1,7 +1,6 @@
 import { dark, light } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
-import type { TextStyle } from "react-native";
+import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { CurrencyInput } from "../CurrencyInput";
@@ -9,8 +8,7 @@ import { Text } from "../Text";
 import { FormField } from "./FormField";
 import { formFieldStates } from "./FormField.states";
 
-const textOf = (words: string) =>
-  StyleSheet.flatten(screen.getByText(words).props.style) as TextStyle;
+const textOf = (words: string) => textStyle(screen.getByText(words).props.style);
 
 describe("FormField", () => {
   it("shows the label, the control and the hint", async () => {

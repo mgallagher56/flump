@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { visuallyHiddenRecipe } from "../../primitives/VisuallyHidden/VisuallyHidden.styles";
+import { domAs } from "../../testing";
 import {
   CHART_FIGURE_DEFAULTS,
   ChartFigure,
@@ -47,7 +48,7 @@ describe("ChartFigure Pattern", () => {
   it("summary sits in the figcaption, the figure's first child, hidden with showSummary false", () => {
     renderFigure({ showSummary: false });
     const summary = screen.getByText(SUMMARY);
-    const caption = summary.parentElement as HTMLElement;
+    const caption = domAs(summary.parentElement, HTMLElement);
     expect(caption.tagName).toBe("FIGCAPTION");
     expect(caption.parentElement?.firstElementChild).toBe(caption);
     expect(summary.className).toBe(visuallyHiddenRecipe({ focusable: false }));

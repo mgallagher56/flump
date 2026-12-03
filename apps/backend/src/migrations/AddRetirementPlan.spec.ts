@@ -15,7 +15,7 @@ function runnerWith(state: { tableExists: boolean; hasRows: boolean }) {
   return { query, runner: { query } as unknown as QueryRunner };
 }
 
-const drops = (query: ReturnType<typeof vi.fn>) =>
+const drops = (query: { mock: { calls: Array<[string]> } }) =>
   query.mock.calls.filter(([sql]) => String(sql).includes("DROP"));
 
 describe("AddRetirementPlan1795260000000.down", () => {

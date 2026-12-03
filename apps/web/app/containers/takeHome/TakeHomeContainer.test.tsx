@@ -3,9 +3,9 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const navigate = vi.fn();
-const profileState: { profile: Record<string, unknown> } = { profile: {} };
+const profileState: { profile: object } = { profile: {} };
 /** The shared profile store; null means it holds the same row as the loader. */
-const storeState: { profile: Record<string, unknown> | null } = { profile: null };
+const storeState: { profile: object | null } = { profile: null };
 
 const SAVED_PROFILE = {
   annualSalary: 45_000,
@@ -48,7 +48,7 @@ describe("<TakeHomeContainer /> with saved figures", () => {
     // The root profile is still DEFAULT_PROFILE; the page reads its own loader row, so the first
     // render already shows what the saved row gives and nothing changes size later: the strip of
     // three, with the pension and student loan card (5% pension and Plan 2).
-    storeState.profile = DEFAULT_PROFILE as unknown as Record<string, unknown>;
+    storeState.profile = DEFAULT_PROFILE;
     const { container } = render(<TakeHomeContainer />);
     expect(container.querySelectorAll("[data-kpi-value]")).toHaveLength(3);
     expect(screen.getByText("Pension and student loan")).toBeDefined();

@@ -1,21 +1,22 @@
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import type { GlobalStyleObject, SystemStyleObject } from "../../../styled-system/types";
 import { REDUCE_MOTION_ATTRIBUTE } from "../../hooks/usePrefersReducedMotion";
+import { domAs } from "../../testing";
 import { ORB_TONES_BY_AREA, OrbGroup } from "./OrbGroup";
 import type { OrbArea } from "./OrbGroup";
 import { orbGroupGlobalCss } from "./OrbGroup.styles";
 
-type Style = Record<string, any>;
-const css = orbGroupGlobalCss as Record<string, Style>;
+const css: GlobalStyleObject = orbGroupGlobalCss;
 /** The global style for a selector, failing clearly when the styles do not define it. */
-const at = (selector: string): Style => {
+const at = (selector: string): SystemStyleObject => {
   const style = css[selector];
   if (style === undefined) {
     throw new Error(`no style for ${selector}`);
   }
   return style;
 };
-const slot = (n: number): Style => at(`[data-orb-group] > [data-orb="${n}"]`);
+const slot = (n: number): SystemStyleObject => at(`[data-orb-group] > [data-orb="${n}"]`);
 
 /*
  * The header orbs drift only while the device allows motion, the person has not paused it, the
@@ -74,7 +75,7 @@ afterEach(() => {
 });
 
 const groupOf = (container: HTMLElement) =>
-  container.querySelector("[data-orb-group]") as HTMLElement;
+  domAs(container.querySelector("[data-orb-group]"), HTMLElement);
 const stateOf = (container: HTMLElement) => groupOf(container).getAttribute("data-motion-state");
 
 describe("OrbGroup", () => {
@@ -170,9 +171,9 @@ describe("OrbGroup", () => {
     const running = `${still} [data-motion-state=running] > &`;
     const paused = `${still} [data-motion-state=paused] > &`;
     // will-change sits under the running state alone, never on the orb itself.
-    expect(drift[running]).toEqual({ willChange: "transform" });
-    expect(drift[`${running}, ${paused}`].animationName).toBe("drift");
-    expect(drift[paused]).toEqual({ animationPlayState: "paused" });
+    expect(drift?.[running]).toEqual({ willChange: "transform" });
+    expect(drift?.[`${running}, ${paused}`]?.animationName).toBe("drift");
+    expect(drift?.[paused]).toEqual({ animationPlayState: "paused" });
     // No blur and no blend mode on any orb (performance limits).
     expect(JSON.stringify(orbGroupGlobalCss)).not.toMatch(/filter|blend|will-change/i);
   });

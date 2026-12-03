@@ -203,15 +203,26 @@ describe("McpTokenService.findTokenByHash allowlist (E29-T8)", () => {
   });
 });
 
-type UpdateBuilder = { update: Mock; set: Mock; where: Mock; setParameter: Mock; execute: Mock };
+/** The values `recordRequest` sets: raw SQL expressions built lazily. */
+type SetValues = { totalToolCalls: () => string; lastUsedAt: () => string };
+
+type UpdateBuilder = {
+  update: Mock;
+  set: Mock<(values: SetValues) => UpdateBuilder>;
+  where: Mock;
+  setParameter: Mock;
+  execute: Mock;
+};
 
 /** A chainable update query builder whose `execute` resolves. */
 const fakeUpdateBuilder = (): UpdateBuilder => {
-  const qb = {} as UpdateBuilder;
-  for (const m of ["update", "set", "where", "setParameter"] as const) {
-    qb[m] = vi.fn(() => qb);
-  }
-  qb.execute = vi.fn().mockResolvedValue(undefined);
+  const qb: UpdateBuilder = {
+    update: vi.fn(() => qb),
+    set: vi.fn<(values: SetValues) => UpdateBuilder>(() => qb),
+    where: vi.fn(() => qb),
+    setParameter: vi.fn(() => qb),
+    execute: vi.fn().mockResolvedValue(undefined),
+  };
   return qb;
 };
 

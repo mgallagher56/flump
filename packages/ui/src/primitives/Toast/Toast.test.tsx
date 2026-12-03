@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { TOAST_ANNOUNCE_SLOT_MS, ToastProvider, useOptionalToast, useToast } from "./Toast";
 import type { ToastApi, ToastOptions } from "./Toast";
 
@@ -424,7 +425,7 @@ describe("Toast timing and dismissal details", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Two" }));
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
-    fireEvent.click(screen.getAllByRole("button", { name: "Dismiss" })[0] as HTMLElement);
+    fireEvent.click(domAs(screen.getAllByRole("button", { name: "Dismiss" })[0], HTMLElement));
     const left = screen.getAllByRole("listitem");
     expect(left).toHaveLength(1);
     expect(left[0]?.textContent).toContain("Copied");

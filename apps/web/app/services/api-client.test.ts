@@ -9,6 +9,19 @@ const anyJson: ContractSchema<unknown> = {
   safeParse: (u: unknown) => ({ success: true, data: u }),
 };
 
+/** The BackendError a call rejects with; throws when it resolves or rejects with anything else. */
+const backendErrorOf = async (pending: Promise<unknown>): Promise<BackendError> => {
+  try {
+    await pending;
+  } catch (error: unknown) {
+    if (error instanceof BackendError) {
+      return error;
+    }
+    throw error;
+  }
+  throw new Error("expected the call to reject with a BackendError");
+};
+
 function respond(status: number, body?: string) {
   return new Response(body ?? null, { status });
 }
@@ -73,7 +86,7 @@ describe("apiFetch", () => {
 
   it("exposes a server message as detail without leaking it into message", async () => {
     fetchMock.mockResolvedValue(respond(400, JSON.stringify({ message: "Weak password" })));
-    const err = (await apiFetch("/x", { schema: anyJson }).catch((error) => error)) as BackendError;
+    const err = await backendErrorOf(apiFetch("/x", { schema: anyJson }));
     expect(err.detail).toBe("Weak password");
     expect(err.message).not.toContain("Weak password");
   });
@@ -106,9 +119,7 @@ describe("apiFetch", () => {
   it("keeps detail for 4xx other than 401 and 403", async () => {
     for (const status of [400, 404, 422]) {
       fetchMock.mockResolvedValueOnce(respond(status, JSON.stringify({ message: "Nope" })));
-      const err = (await apiFetch("/x", { schema: anyJson }).catch(
-        (error) => error,
-      )) as BackendError;
+      const err = await backendErrorOf(apiFetch("/x", { schema: anyJson }));
       expect(err.detail).toBe("Nope");
     }
   });
@@ -116,9 +127,7 @@ describe("apiFetch", () => {
   it("drops detail for 401, 403 and 5xx", async () => {
     for (const status of [401, 403, 500, 503]) {
       fetchMock.mockResolvedValueOnce(respond(status, JSON.stringify({ message: "Secret" })));
-      const err = (await apiFetch("/x", { schema: anyJson }).catch(
-        (error) => error,
-      )) as BackendError;
+      const err = await backendErrorOf(apiFetch("/x", { schema: anyJson }));
       expect(err.detail).toBeUndefined();
     }
   });
@@ -134,11 +143,11 @@ describe("apiFetch", () => {
             init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
           }),
       );
-      const result = apiFetch("/x", { schema: anyJson }).catch((error) => error);
+      const result = backendErrorOf(apiFetch("/x", { schema: anyJson }));
       await vi.advanceTimersByTimeAsync(14_999);
       expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(false);
       await vi.advanceTimersByTimeAsync(2);
-      const err = (await result) as BackendError;
+      const err = await result;
       expect(err).toBeInstanceOf(BackendError);
       expect(err.kind).toBe("unavailable");
     });
@@ -151,9 +160,9 @@ describe("apiFetch", () => {
             init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
           }),
       );
-      const result = apiFetch("/x", { schema: anyJson, timeoutMs: 100 }).catch((error) => error);
+      const result = backendErrorOf(apiFetch("/x", { schema: anyJson, timeoutMs: 100 }));
       await vi.advanceTimersByTimeAsync(101);
-      expect(((await result) as BackendError).kind).toBe("unavailable");
+      expect((await result).kind).toBe("unavailable");
     });
 
     it("rethrows a caller abort as is, not as a backend failure", async () => {
@@ -205,9 +214,9 @@ describe("apiFetch", () => {
         headers: { "x-request-id": "req-abc" },
       }),
     );
-    const err = (await apiFetch("/budget-entries/x", { schema: BudgetEntryResponse }).catch(
-      (error) => error,
-    )) as BackendError;
+    const err = await backendErrorOf(
+      apiFetch("/budget-entries/x", { schema: BudgetEntryResponse }),
+    );
     expect(err).toBeInstanceOf(BackendError);
     expect(err.kind).toBe("bad-response");
     expect(err.requestId).toBe("req-abc");
@@ -227,7 +236,7 @@ describe("apiFetch", () => {
           : { success: false, error: { issues: [{ path: [] }] } },
     };
     await expect(apiFetchAll("/mcp-tokens", { schema: numbers })).resolves.toEqual([1, 2]);
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+    expect(fetchMock.mock.calls.map(([url]: Array<unknown>) => String(url))).toEqual([
       "/api/mcp-tokens",
       "/api/mcp-tokens?cursor=c2",
     ]);

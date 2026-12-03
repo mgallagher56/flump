@@ -1,7 +1,10 @@
 import { firstResidentialFigures, getCurrentUKTaxYear } from "@flump/finance-engine";
+import type { RawAccount, RawAccountDetail, TaxRecord } from "@flump/finance-engine";
 import { countFigures, countNotSet, expectPageRules } from "@repo/ui/testing";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, vi } from "vite-plus/test";
+import type { MockInstance } from "vite-plus/test";
+import type { UserProfile } from "~/hooks/useUserProfile";
 import {
   ACCOUNT_ID,
   accountWithDetailsFixture,
@@ -39,7 +42,15 @@ vi.mock("~/features/mortgage/components/OverpayVsSaveCompare", () => ({
   ),
 }));
 
-const account = (overrides: Record<string, unknown> = {}) => ({
+/** The loader data this page reads; accounts and details are the shapes the finance engine takes. */
+type LoaderData = {
+  accounts: Array<RawAccount>;
+  accountDetails: Array<RawAccountDetail>;
+  userProfile?: Partial<UserProfile> & Partial<typeof OLD_BTL_PROFILE>;
+  taxRecords?: Array<Omit<TaxRecord, "createdAt" | "updatedAt">>;
+};
+
+const account = (overrides: RawAccount = {}): RawAccount => ({
   id: "m1",
   name: "HSBC Fixed Mortgage",
   type: "Mortgage",
@@ -48,13 +59,13 @@ const account = (overrides: Record<string, unknown> = {}) => ({
 });
 
 // Balance only: the partial state.
-const defaultLoaderData = () => ({
+const defaultLoaderData = (): LoaderData => ({
   accounts: [account()],
   accountDetails: [{ accountId: "m1", month: 6, year: 2026, value: -135_400 }],
 });
 
 // Balance, rate, term and a home value: the complete state.
-const loaded = (overrides: Record<string, unknown> = {}) => ({
+const loaded = (overrides: RawAccount = {}): LoaderData => ({
   accounts: [
     account({ interestRate: 4.5, termMonths: 240, ...overrides }),
     { id: "home", name: "Home", type: "Property", balance: 350_000 },
@@ -64,12 +75,12 @@ const loaded = (overrides: Record<string, unknown> = {}) => ({
 });
 
 // Per-test loader data; a plain variable keeps it stable across re-renders and is reset below.
-let loaderData: Record<string, unknown> = defaultLoaderData();
+let loaderData: LoaderData = defaultLoaderData();
 const mockNavigate = vi.fn();
 const mockRevalidate = vi.fn();
 let searchParams = new URLSearchParams();
 vi.mock("react-router", async () => {
-  const actual: Record<string, unknown> = await vi.importActual("react-router");
+  const actual = await vi.importActual<typeof import("react-router")>("react-router");
   return {
     ...actual,
     useLoaderData: vi.fn(() => loaderData),
@@ -81,15 +92,20 @@ vi.mock("react-router", async () => {
   };
 });
 
-const originalEnv = (window as unknown as { ENV?: unknown }).ENV;
-
 const setApiEnv = () => {
-  (window as unknown as { ENV: { VITE_API_URL: string } }).ENV = {
-    VITE_API_URL: "http://api.test",
-  };
+  vi.stubGlobal("ENV", { VITE_API_URL: "http://api.test" });
 };
-const patches = (fetchSpy: ReturnType<typeof vi.spyOn>) =>
-  fetchSpy.mock.calls.filter(([, init]) => (init as RequestInit)?.method === "PATCH");
+type FetchSpy = MockInstance<typeof fetch>;
+/** The interest rate in a sent body, or undefined when the body has none. */
+const interestRateOf = (body: unknown): number | undefined =>
+  typeof body === "object" &&
+  body !== null &&
+  "interestRate" in body &&
+  typeof body.interestRate === "number"
+    ? body.interestRate
+    : undefined;
+const patches = (fetchSpy: FetchSpy) =>
+  fetchSpy.mock.calls.filter(([, init]) => init?.method === "PATCH");
 const okFetch = () => vi.spyOn(globalThis, "fetch").mockImplementation(contractFetch());
 
 /** Radix tabs select on mouse down, not click. */
@@ -119,7 +135,7 @@ const OLD_BTL_PROFILE = {
 };
 
 /** A buy-to-let mortgage linked to its rental property (system audit slice 4). */
-const btlAccounts = (): Array<Record<string, unknown>> => [
+const btlAccounts = (): Array<RawAccount> => [
   {
     id: "b1",
     name: "Flat 2 mortgage",
@@ -142,14 +158,14 @@ const property = (id: string, name: string, balance: number) => ({
   balance,
 });
 
-const noHome = (overrides: Record<string, unknown> = {}) => ({
+const noHome = (overrides: RawAccount = {}): LoaderData => ({
   accounts: [account({ interestRate: 4.5, termMonths: 240, ...overrides })],
   accountDetails: [{ accountId: "m1", month: 6, year: 2026, value: -135_400 }],
   userProfile: {},
 });
 
-const posts = (fetchSpy: ReturnType<typeof vi.spyOn>) =>
-  fetchSpy.mock.calls.filter(([, init]) => (init as RequestInit)?.method === "POST");
+const posts = (fetchSpy: FetchSpy) =>
+  fetchSpy.mock.calls.filter(([, init]) => init?.method === "POST");
 
 const ltvStrip = (container: HTMLElement) =>
   container.querySelector("#mortgage-saved")?.textContent ?? "";
@@ -157,7 +173,7 @@ const ltvStrip = (container: HTMLElement) =>
 describe("<MortgageContainer />", () => {
   afterEach(() => {
     vi.restoreAllMocks();
-    (window as unknown as { ENV?: unknown }).ENV = originalEnv;
+    vi.unstubAllGlobals();
     loaderData = defaultLoaderData();
     searchParams = new URLSearchParams();
     mockNavigate.mockReset();
@@ -253,7 +269,7 @@ describe("<MortgageContainer />", () => {
       const { container, getByText } = customRender(<MortgageContainer />);
       const heroes = container.querySelectorAll("[data-tone='hero']");
       expect(heroes).toHaveLength(1);
-      const hero = heroes[0] as HTMLElement;
+      const hero = heroes[0];
       // Ruling 7: the hero holds a saved fact only, never an estimate.
       expect(hero.textContent).toContain("Remaining balance");
       expect(hero.textContent).toContain("£135,400");
@@ -293,7 +309,7 @@ describe("<MortgageContainer />", () => {
       const { container, getByText } = customRender(<MortgageContainer />);
       const heroes = container.querySelectorAll("[data-tone='hero']");
       expect(heroes).toHaveLength(1);
-      const hero = heroes[0] as HTMLElement;
+      const hero = heroes[0];
       expect(hero.textContent).toContain("Monthly payment");
       expect(hero.textContent).toContain("£1,250");
       expect(hero.textContent).toContain("Fixed until Jul 2099");
@@ -737,19 +753,19 @@ describe("<MortgageContainer />", () => {
       if (!mortgagePatch) {
         throw new Error("expected a PATCH of the buy-to-let mortgage");
       }
-      expect(JSON.parse(String((mortgagePatch[1] as RequestInit).body))).toEqual({
+      expect(JSON.parse(String(mortgagePatch[1]?.body))).toEqual({
         balance: -140_000,
         interestRate: 4.8,
         repaymentType: "repayment",
       });
-      expect(new Headers((mortgagePatch[1] as RequestInit).headers).get("If-Match")).toBe(
+      expect(new Headers(mortgagePatch[1]?.headers).get("If-Match")).toBe(
         '"2026-11-01T09:00:00.000Z"',
       );
       const rentalPatch = patches(fetchSpy).find(([url]) => String(url).endsWith("/accounts/r1"));
       if (!rentalPatch) {
         throw new Error("expected a PATCH of the rental property");
       }
-      expect(JSON.parse(String((rentalPatch[1] as RequestInit).body))).toEqual({
+      expect(JSON.parse(String(rentalPatch[1]?.body))).toEqual({
         balance: 260_000,
       });
       // Nothing about buy to let goes to the profile any more.
@@ -787,12 +803,12 @@ describe("<MortgageContainer />", () => {
       const link = patches(fetchSpy).find(
         ([url, init]) =>
           String(url).endsWith("/accounts/b1") &&
-          "linkedAccountId" in JSON.parse(String((init as RequestInit).body)),
+          "linkedAccountId" in JSON.parse(String(init?.body)),
       );
       if (!link) {
         throw new Error("expected the mortgage to be linked to the new rental");
       }
-      expect(JSON.parse(String((link[1] as RequestInit).body))).toEqual({
+      expect(JSON.parse(String(link[1]?.body))).toEqual({
         linkedAccountId: ACCOUNT_ID,
       });
     });
@@ -846,7 +862,7 @@ describe("<MortgageContainer />", () => {
       expect(savedText(container)).not.toContain("4.5%");
       const rates = patches(fetchSpy)
         .filter(([url]) => String(url).endsWith("/accounts/m1"))
-        .map(([, init]) => JSON.parse(String((init as RequestInit).body)).interestRate);
+        .map(([, init]) => interestRateOf(JSON.parse(String(init?.body))));
       expect(rates).not.toContain(4.5);
     });
   });
@@ -894,10 +910,10 @@ describe("<MortgageContainer />", () => {
       await findAllByText(/^Saved /);
       const bodies = patches(fetchSpy)
         .filter(([url]) => String(url).includes("/accounts/"))
-        .map(([, init]) => JSON.parse(String((init as RequestInit).body)));
+        .map(([, init]) => String(init?.body));
       expect(bodies.length).toBeGreaterThan(0);
       for (const body of bodies) {
-        expect(body).not.toHaveProperty("fixedRateEndDate");
+        expect(JSON.parse(body)).not.toHaveProperty("fixedRateEndDate");
       }
     });
 
@@ -922,7 +938,7 @@ describe("<MortgageContainer />", () => {
       // E20-N9: the browser calls the same-origin proxy and never sends a bearer token.
       expect(String(accountPatch[0])).toBe("/api/accounts/m1");
       expect(JSON.stringify(accountPatch[1])).not.toMatch(/authorization|bearer/i);
-      expect(JSON.parse(String((accountPatch[1] as RequestInit).body))).toEqual({
+      expect(JSON.parse(String(accountPatch[1]?.body))).toEqual({
         interestRate: 4.5,
         termMonths: 218,
       });
@@ -930,7 +946,7 @@ describe("<MortgageContainer />", () => {
       if (!profilePatch) {
         throw new Error("expected a profile PATCH");
       }
-      const profileBody = JSON.parse(String((profilePatch[1] as RequestInit).body));
+      const profileBody = JSON.parse(String(profilePatch[1]?.body));
       // The repayment type lives on the account only (system audit leftovers, item 3).
       for (const key of [
         "mortgageRate",
@@ -959,7 +975,7 @@ describe("<MortgageContainer />", () => {
       if (!call) {
         throw new Error("expected an account PATCH");
       }
-      expect(JSON.parse(String((call[1] as RequestInit).body))).toMatchObject({
+      expect(JSON.parse(String(call[1]?.body))).toMatchObject({
         monthlyContribution: 1300,
       });
       const hero = container.querySelector("[data-tone='hero']") as HTMLElement;
@@ -985,7 +1001,7 @@ describe("<MortgageContainer />", () => {
       if (!call) {
         throw new Error("expected an account PATCH");
       }
-      expect(JSON.parse(String((call[1] as RequestInit).body))).toMatchObject({
+      expect(JSON.parse(String(call[1]?.body))).toMatchObject({
         monthlyContribution: null,
       });
       const hero = container.querySelector("[data-tone='hero']") as HTMLElement;
@@ -1003,9 +1019,7 @@ describe("<MortgageContainer />", () => {
       save();
       await findAllByText(/^Saved /);
       for (const [, init] of patches(fetchSpy)) {
-        expect(JSON.parse(String((init as RequestInit).body))).not.toHaveProperty(
-          "monthlyContribution",
-        );
+        expect(JSON.parse(String(init?.body))).not.toHaveProperty("monthlyContribution");
       }
     });
 
@@ -1023,7 +1037,7 @@ describe("<MortgageContainer />", () => {
         throw new Error("expected an account PATCH");
       }
       // The rate is already saved and the repayment type was not changed, so only the term is sent.
-      expect(JSON.parse(String((accountPatch[1] as RequestInit).body))).toEqual({
+      expect(JSON.parse(String(accountPatch[1]?.body))).toEqual({
         termMonths: 600,
       });
       openEdit();
@@ -1053,14 +1067,14 @@ describe("<MortgageContainer />", () => {
       fireEvent.click(screen.getByRole("button", { name: "31 Dec 2099" }));
       save();
       await findAllByText(/fixed rate end date/);
-      const bodyOf = () => {
+      const bodyOf = (): string => {
         const call = patches(fetchSpy).find(([url]) => String(url).endsWith("/accounts/m1"));
         if (!call) {
           throw new Error("expected an account PATCH");
         }
-        return JSON.parse(String((call[1] as RequestInit).body));
+        return String(call[1]?.body);
       };
-      expect(bodyOf()).toEqual({ fixedRateEndDate: "2099-12-31" });
+      expect(JSON.parse(bodyOf())).toEqual({ fixedRateEndDate: "2099-12-31" });
 
       fetchSpy.mockClear();
       openEdit();
@@ -1071,7 +1085,7 @@ describe("<MortgageContainer />", () => {
       save();
       await findAllByText(/fixed rate end date/);
       // Only what changed: the repayment type is on the account since the first save.
-      expect(bodyOf()).toEqual({ fixedRateEndDate: null });
+      expect(JSON.parse(bodyOf())).toEqual({ fixedRateEndDate: null });
     });
 
     test("the term field says where it is saved", () => {
@@ -1123,8 +1137,8 @@ describe("<MortgageContainer />", () => {
         "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.",
       );
       const patch = fetchSpy.mock.calls.find(([url]) => String(url).includes("/accounts/"));
-      const sentHeaders = (patch?.[1]?.headers ?? {}) as Record<string, string>;
-      expect(sentHeaders["If-Match"]).toBe('"2026-11-14T09:30:00.123Z"');
+      const sentHeaders = new Headers(patch?.[1]?.headers);
+      expect(sentHeaders.get("If-Match")).toBe('"2026-11-14T09:30:00.123Z"');
       // Slice 8: the profile save before it reloads saved data too, so two reloads: that one and the 412's.
       expect(mockRevalidate).toHaveBeenCalledTimes(2);
       expect(queryByText(/^Saved interest rate/)).toBeNull();
@@ -1160,7 +1174,7 @@ describe("<MortgageContainer />", () => {
       if (!accountPatch) {
         throw new Error("expected an account PATCH");
       }
-      expect(JSON.parse(String((accountPatch[1] as RequestInit).body))).toEqual({
+      expect(JSON.parse(String(accountPatch[1]?.body))).toEqual({
         balance: -130_000,
       });
       expect(savedText(container)).toContain("£130,000");
@@ -1201,7 +1215,7 @@ describe("<MortgageContainer />", () => {
       if (!accountPatch) {
         throw new Error("expected an account PATCH");
       }
-      expect(JSON.parse(String((accountPatch[1] as RequestInit).body))).toEqual({
+      expect(JSON.parse(String(accountPatch[1]?.body))).toEqual({
         interestRate: 4.6,
       });
     });
@@ -1425,7 +1439,7 @@ describe("<MortgageContainer />", () => {
   });
 
   describe("home value and equity", () => {
-    const bodyOf = (call: Array<unknown>) => JSON.parse(String((call[1] as RequestInit).body));
+    const bodyOf = (call: Parameters<typeof fetch>): string => String(call[1]?.body);
 
     test("Your details shows the equity from the saved home and mortgage", () => {
       loaderData = loaded();
@@ -1492,8 +1506,8 @@ describe("<MortgageContainer />", () => {
       if (!call) {
         throw new Error("expected a PATCH of the home account");
       }
-      expect(bodyOf(call)).toEqual({ balance: 360_000 });
-      expect(new Headers((call[1] as RequestInit).headers).get("If-Match")).toBeTruthy();
+      expect(JSON.parse(bodyOf(call))).toEqual({ balance: 360_000 });
+      expect(new Headers(call[1]?.headers).get("If-Match")).toBeTruthy();
       expect(posts(fetchSpy).some(([url]) => String(url).endsWith("/accounts"))).toBe(false);
     });
 
@@ -1612,7 +1626,7 @@ describe("<MortgageContainer />", () => {
         throw new Error("expected a PATCH of the home account");
       }
       // 360,000.456 to 2 decimal places: the third decimal is 6, so .45 rounds up to 360,000.46.
-      expect(bodyOf(call)).toEqual({ balance: 360_000.46 });
+      expect(JSON.parse(bodyOf(call))).toEqual({ balance: 360_000.46 });
     });
 
     test("a home added since the page loaded is updated, not added a second time", async () => {
@@ -1649,7 +1663,7 @@ describe("<MortgageContainer />", () => {
       if (!call) {
         throw new Error("expected a PATCH of the home added elsewhere");
       }
-      expect(bodyOf(call)).toEqual({ balance: 300_000 });
+      expect(JSON.parse(bodyOf(call))).toEqual({ balance: 300_000 });
       expect(posts(fetchSpy).some(([url]) => String(url) === "/api/accounts")).toBe(false);
     });
 
@@ -1714,7 +1728,7 @@ describe("<MortgageContainer />", () => {
       if (!call) {
         throw new Error("expected a POST of the home account");
       }
-      expect(bodyOf(call)).toEqual({
+      expect(JSON.parse(bodyOf(call))).toEqual({
         name: "Home (your estimate)",
         type: "Property",
         accountSubtype: "home",
@@ -1726,12 +1740,12 @@ describe("<MortgageContainer />", () => {
       const link = patches(fetchSpy).find(
         ([url, init]) =>
           String(url).endsWith("/accounts/m1") &&
-          "linkedAccountId" in JSON.parse(String((init as RequestInit).body)),
+          "linkedAccountId" in JSON.parse(String(init?.body)),
       );
       if (!link) {
         throw new Error("expected the mortgage to be linked to the new home");
       }
-      expect(bodyOf(link)).toEqual({ linkedAccountId: ACCOUNT_ID });
+      expect(JSON.parse(bodyOf(link))).toEqual({ linkedAccountId: ACCOUNT_ID });
       expect(posts(fetchSpy).some(([url]) => String(url).includes("mortgage-with-property"))).toBe(
         false,
       );
@@ -1802,7 +1816,7 @@ describe("<MortgageContainer />", () => {
     test("a rental property is never offered as the home value (HM-3)", () => {
       loaderData = noHome();
       loaderData.accounts = [
-        ...(loaderData.accounts as Array<unknown>),
+        ...loaderData.accounts,
         { id: "r1", name: "Flat 2", type: "Property", accountSubtype: "rental", balance: 200_000 },
       ];
       const { container } = customRender(<MortgageContainer />);
@@ -1845,14 +1859,14 @@ const hideZone = () => fireEvent.click(screen.getByRole("button", { name: "Hide 
 const summaryLine = (container: HTMLElement) =>
   container.querySelector("[data-testid='scenario-zone-summary']")?.textContent ?? "";
 
-const accountPatches = (fetchSpy: ReturnType<typeof vi.spyOn>, id: string) =>
+const accountPatches = (fetchSpy: FetchSpy, id: string) =>
   patches(fetchSpy).filter(([url]) => String(url).endsWith(`/accounts/${id}`));
 
 describe("<MortgageContainer /> saved figures, saves and the what-if zone in detail", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.useRealTimers();
-    (window as unknown as { ENV?: unknown }).ENV = originalEnv;
+    vi.unstubAllGlobals();
     loaderData = defaultLoaderData();
     searchParams = new URLSearchParams();
     mockNavigate.mockReset();
@@ -1895,7 +1909,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       if (!profilePatch) {
         throw new Error("expected a profile PATCH");
       }
-      expect(JSON.parse(String((profilePatch[1] as RequestInit).body))).toEqual({
+      expect(JSON.parse(String(profilePatch[1]?.body))).toEqual({
         hasMortgage: true,
       });
       const today = new Date().toLocaleDateString("en-GB", {
@@ -2387,7 +2401,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
     });
 
     test("choosing an account missing one figure asks for it, never keeping the first account's", () => {
-      const cases: Array<[Record<string, unknown>, string]> = [
+      const cases: Array<[RawAccount, string]> = [
         [{ balance: 0, interestRate: 3, termMonths: 300 }, "balance"],
         [{ balance: -20_000, termMonths: 300 }, "interest rate"],
         [{ balance: -20_000, interestRate: 3 }, "years left"],
@@ -2603,7 +2617,7 @@ describe("firstResidentialFigures (P61)", () => {
   test("reads the first residential account's saved figures for the first render", () => {
     const { accounts, accountDetails } = loaded();
     // Balance -£135,400 is read as £135,400 owed; 240 months = 20 years; rate 4.5% as saved.
-    expect(firstResidentialFigures(accounts as never, accountDetails as never, 0)).toEqual({
+    expect(firstResidentialFigures(accounts, accountDetails, 0)).toEqual({
       accountId: "m1",
       loanAmount: 135_400,
       interestRate: 4.5,
@@ -2612,7 +2626,7 @@ describe("firstResidentialFigures (P61)", () => {
   });
 
   test("keeps the profile balance and leaves rate and term empty with no account", () => {
-    expect(firstResidentialFigures([] as never, [] as never, 90_000)).toEqual({
+    expect(firstResidentialFigures([], [], 90_000)).toEqual({
       accountId: null,
       loanAmount: 90_000,
       interestRate: 0,

@@ -1,5 +1,4 @@
 // @vitest-environment node
-import type { AddressInfo } from "node:net";
 import express from "express";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { applyServerHardening } from "./hardening";
@@ -24,7 +23,11 @@ async function get(app: express.Express, path: string): Promise<Response> {
   await new Promise<void>((r) => {
     server.once("listening", r);
   });
-  const { port } = server.address() as AddressInfo;
+  const address = server.address();
+  if (typeof address !== "object" || address === null) {
+    throw new Error("expected the test server to listen on a TCP port");
+  }
+  const port = address.port;
   return fetch(`http://127.0.0.1:${port}${path}`);
 }
 

@@ -42,7 +42,7 @@ describe("the cache owner (E12 S7)", () => {
     const { store, items } = memoryStore();
     const tokens = createTokenStore(store, ACCESSIBLE);
     await tokens.saveOwner?.("owner_old");
-    (store.setItemAsync as jest.Mock).mockRejectedValueOnce(new Error("busy"));
+    jest.mocked(store.setItemAsync).mockRejectedValueOnce(new Error("busy"));
     await tokens.saveOwner?.("owner_new");
     expect(items.has(CACHE_OWNER_KEY)).toBe(false);
     expect(await tokens.readOwner?.()).toBeNull();

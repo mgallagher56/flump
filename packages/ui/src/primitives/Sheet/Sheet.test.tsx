@@ -2,6 +2,7 @@ import { motionKeyframes } from "@flump/tokens";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { Sheet } from "./Sheet";
 import {
   sheetBodyRecipe,
@@ -42,7 +43,7 @@ describe("Sheet primitive", () => {
     );
     const sheet = screen.getByRole("dialog", { name: "Adjust inputs" });
     expect(sheet.getAttribute("aria-modal")).toBe("true");
-    const desc = document.getElementById(sheet.getAttribute("aria-describedby") as string);
+    const desc = document.getElementById(sheet.getAttribute("aria-describedby") ?? "");
     expect(desc?.textContent).toBe("Changes apply live");
   });
 
@@ -100,7 +101,7 @@ describe("Sheet primitive", () => {
         <p>body</p>
       </Sheet>,
     );
-    const body = screen.getByText("body").parentElement as HTMLElement;
+    const body = domAs(screen.getByText("body").parentElement, HTMLElement);
     const apply = screen.getByRole("button", { name: "Apply" });
     expect(body.contains(apply)).toBe(false);
     expect(screen.getByRole("dialog").contains(apply)).toBe(true);
@@ -142,7 +143,7 @@ describe("Sheet primitive", () => {
   });
 
   it("keeps room inside the scrolling body, so fields and focus rings are never cut at its edges", () => {
-    const style = sheetBodyRecipe.raw({ side: "bottom" }) as Record<string, unknown>;
+    const style = sheetBodyRecipe.raw({ side: "bottom" });
     // The body reaches 2 into the sheet's own padding and pads itself by the same 2, so content
     // stays where it was but a 2px focus ring with a 2px offset, or a scrollbar, has room.
     expect(style.marginInline).toBe("-2");
@@ -151,27 +152,20 @@ describe("Sheet primitive", () => {
 
   it("scrolls as one piece while the keyboard is open, so the fields get the room", () => {
     const keyboard = "html[data-keyboard-open] &";
-    const content = sheetContentRecipe.raw({ side: "bottom" }) as Record<string, unknown>;
-    const body = sheetBodyRecipe.raw({ side: "bottom" }) as Record<string, unknown>;
+    const content = sheetContentRecipe.raw({ side: "bottom" });
+    const body = sheetBodyRecipe.raw({ side: "bottom" });
     expect(content[keyboard]).toEqual({ overflowY: "auto", overscrollBehavior: "contain" });
     // The body stops being its own scroller and takes its full height.
     expect(body[keyboard]).toEqual({ flex: "none", overflowY: "visible" });
     // Header and buttons scroll with the fields instead of holding their room.
-    expect((sheetHeaderRecipe.raw() as Record<string, unknown>).flexShrink).toBe(0);
-    expect((sheetFooterRecipe.raw() as Record<string, unknown>).flexShrink).toBe(0);
+    expect(sheetHeaderRecipe.raw().flexShrink).toBe(0);
+    expect(sheetFooterRecipe.raw().flexShrink).toBe(0);
   });
 
   it("slides in solid: the sheet never fades, so the page never shows through it", () => {
-    const content = sheetContentRecipe.raw({ side: "right" }) as {
-      _motionSafe: { animationName: string };
-      variants?: unknown;
-    };
-    expect(content._motionSafe.animationName).toBe("sheetUp");
-    const right = (
-      sheetContentRecipe.raw({ side: "right" }) as {
-        md?: { _motionSafe?: { animationName?: string } };
-      }
-    ).md;
+    const content = sheetContentRecipe.raw({ side: "right" });
+    expect(content._motionSafe?.animationName).toBe("sheetUp");
+    const right = sheetContentRecipe.raw({ side: "right" }).md;
     expect(right?._motionSafe?.animationName).toBe("sheetInRight");
     for (const name of ["sheetUp", "sheetInRight"] as const) {
       const frames = motionKeyframes[name];
@@ -185,7 +179,7 @@ describe("Sheet primitive", () => {
         <p>body</p>
       </Sheet>,
     );
-    expect((screen.getByText("body").parentElement as HTMLElement).className).toBe(
+    expect(domAs(screen.getByText("body").parentElement, HTMLElement).className).toBe(
       sheetBodyRecipe({ side: "right" }),
     );
   });
@@ -240,18 +234,17 @@ describe("keyboard inset while open", () => {
 });
 
 describe("Sheet panel corners (app redesign 2.9)", () => {
-  type Style = Record<string, any>;
   const corners = [
     "borderTopLeftRadius",
     "borderTopRightRadius",
     "borderBottomLeftRadius",
     "borderBottomRightRadius",
-  ];
+  ] as const;
 
   it.each(["bottom", "right"] as const)(
     "a %s sheet rounds all four corners at 24px, flush edges included",
     (side) => {
-      const style = sheetContentRecipe.raw({ side }) as Style;
+      const style = sheetContentRecipe.raw({ side });
       expect(style.borderRadius).toBe("tray");
       for (const corner of corners) {
         expect(style[corner], corner).toBeUndefined();

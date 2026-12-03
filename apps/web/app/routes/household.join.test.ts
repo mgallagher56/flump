@@ -1,4 +1,6 @@
 // @vitest-environment node
+import type { LoaderFunctionArgs } from "react-router";
+import { RouterContextProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("~/utils/auth.server", () => ({ getAuthSession: vi.fn() }));
@@ -45,25 +47,63 @@ const keyFor = (input: RequestInfo | URL, init?: RequestInit) => {
 const calledPaths = () =>
   vi.mocked(globalThis.fetch).mock.calls.map(([input, init]) => keyFor(input, init));
 const bodyOf = (call: number) => {
-  const [, init] = vi.mocked(globalThis.fetch).mock.calls[call] as [string, RequestInit];
-  return { method: init.method, body: JSON.parse(String(init.body)) as unknown };
+  const [, init] = vi.mocked(globalThis.fetch).mock.calls[call];
+  return { method: init?.method, body: JSON.parse(String(init?.body)) as unknown };
 };
 
+const routeArgs = (
+  request: Request,
+  params: LoaderFunctionArgs["params"] = {},
+): LoaderFunctionArgs => ({
+  request,
+  url: new URL(request.url),
+  pattern: "/",
+  params,
+  context: new RouterContextProvider(),
+});
 const args = (method: "GET" | "POST", cookie?: string) =>
-  ({
-    request: new Request("https://app.example/household/join", {
+  routeArgs(
+    new Request("https://app.example/household/join", {
       method,
       headers: cookie ? { Cookie: cookie } : {},
     }),
-    params: {},
-    context: {},
-  }) as never;
+  );
 
 type DataResult = { data: { outcome: string }; init: { headers: Record<string, string> } };
-const caught = (p: Promise<unknown>) =>
+/** The plain header record a data answer was given; throws for any other headers shape. */
+const headerRecord = (init: ResponseInit | null): Record<string, string> => {
+  const headers = init?.headers;
+  if (headers === undefined || headers instanceof Headers || Array.isArray(headers)) {
+    throw new Error("expected a plain header record");
+  }
+  return headers;
+};
+/** The data answer of a load or action; throws when it answered with a Response instead. */
+const dataResult = (
+  answer: { data: { outcome: string }; init: ResponseInit | null } | Response,
+): DataResult => {
+  if (answer instanceof Response) {
+    throw new Error("expected data, got a Response");
+  }
+  return { data: answer.data, init: { headers: headerRecord(answer.init) } };
+};
+/** The Response an action answered with; throws when it answered with data instead. */
+const responseOf = (answer: unknown): Response => {
+  if (answer instanceof Response) {
+    return answer;
+  }
+  throw new Error("expected a Response");
+};
+/** The Response a load rejects with, or null when it resolves; any other rejection is rethrown. */
+const caught = (p: Promise<unknown>): Promise<Response | null> =>
   p.then(
     () => null,
-    (error: unknown) => error as Response,
+    (error: unknown) => {
+      if (error instanceof Response) {
+        return error;
+      }
+      throw error;
+    },
   );
 
 const SIGN_IN = "https://auth.example.test/sign-in";
@@ -84,11 +124,7 @@ const SESSIONS = [
 ] as const;
 
 const tokenArgs = (token: string) =>
-  ({
-    request: new Request(`https://app.example/household/join/${token}`),
-    params: { token },
-    context: {},
-  }) as never;
+  routeArgs(new Request(`https://app.example/household/join/${token}`), { token });
 
 /** The ordinary unknown-page answer, exactly as the catch-all route (`$.tsx`) throws it. */
 async function expectOrdinary404(thrown: Response | null) {
@@ -223,7 +259,7 @@ describe("/household/join", () => {
       household: NOT_IN_ONE,
       "household/invitations/preview": { status: 200, body: { shares: [] } },
     });
-    const result = (await joinLoader(args("GET", COOKIE))) as DataResult;
+    const result = dataResult(await joinLoader(args("GET", COOKIE)));
     expect(result.data.outcome).toBe("ready");
     expect(result.init.headers["Set-Cookie"]).toBeUndefined();
     expect(calledPaths()).toEqual(["anon:household", "household", "household/invitations/preview"]);
@@ -232,7 +268,7 @@ describe("/household/join", () => {
 
   it("with no cookie, says the link cannot be used without asking about it", async () => {
     backend({ household: NOT_IN_ONE });
-    const result = (await joinLoader(args("GET"))) as DataResult;
+    const result = dataResult(await joinLoader(args("GET")));
     expect(result.data.outcome).toBe("unusable");
     expect(calledPaths()).toEqual(["anon:household", "household"]);
   });
@@ -245,7 +281,7 @@ describe("/household/join", () => {
         body: { code: "invite_unusable", message: "This invitation link cannot be used." },
       },
     });
-    const result = (await joinLoader(args("GET", COOKIE))) as DataResult;
+    const result = dataResult(await joinLoader(args("GET", COOKIE)));
     expect(result.data.outcome).toBe("unusable");
     expect(result.init.headers["Set-Cookie"]).toContain("Max-Age=0");
   });
@@ -263,7 +299,7 @@ describe("/household/join", () => {
         },
       },
     });
-    const result = (await joinLoader(args("GET", COOKIE))) as DataResult;
+    const result = dataResult(await joinLoader(args("GET", COOKIE)));
     expect(result.data.outcome).toBe("already");
     expect(calledPaths()).toEqual(["anon:household", "household"]);
   });
@@ -273,7 +309,7 @@ describe("/household/join", () => {
       household: NOT_IN_ONE,
       "household/invitations/accept": { status: 200, body: { status: "joined" } },
     });
-    const response = (await joinAction(args("POST", COOKIE))) as Response;
+    const response = responseOf(await joinAction(args("POST", COOKIE)));
     expect(response.status).toBe(302);
     expect(response.headers.get("Location")).toBe("/app/profile?tab=household");
     expect(response.headers.get("Set-Cookie")).toContain("Max-Age=0");
@@ -288,7 +324,7 @@ describe("/household/join", () => {
         body: { code: "already_in_household", message: "Already in a household." },
       },
     });
-    const result = (await joinAction(args("POST", COOKIE))) as DataResult;
+    const result = dataResult(await joinAction(args("POST", COOKIE)));
     expect(result.data.outcome).toBe("already");
   });
 
@@ -300,7 +336,7 @@ describe("/household/join", () => {
         body: { code: "invite_unusable", message: "This invitation link cannot be used." },
       },
     });
-    const result = (await joinAction(args("POST", COOKIE))) as DataResult;
+    const result = dataResult(await joinAction(args("POST", COOKIE)));
     expect(result.data.outcome).toBe("unusable");
     expect(result.init.headers["Set-Cookie"]).toContain("Max-Age=0");
   });
@@ -310,7 +346,7 @@ describe("/household/join", () => {
       household: NOT_IN_ONE,
       "household/invitations/accept": { status: 429, body: { statusCode: 429 } },
     });
-    const result = (await joinAction(args("POST", COOKIE))) as DataResult;
+    const result = dataResult(await joinAction(args("POST", COOKIE)));
     expect(result.data.outcome).toBe("busy");
     expect(result.init.headers["Set-Cookie"]).toBeUndefined();
   });

@@ -114,7 +114,7 @@ describe("restore on launch", () => {
     h.deps.beforeFirstRestore = jest.fn(async () => {
       order.push("wipe");
     });
-    (h.tokens.read as jest.Mock).mockImplementation(async () => {
+    jest.mocked(h.tokens.read).mockImplementation(async () => {
       order.push("read");
       throw new Error("locked");
     });
@@ -140,7 +140,7 @@ describe("restore on launch", () => {
     const h = harness({ stored: "r_old" });
     const session = createSession(h.deps);
     const seenAtSave: Array<string | null> = [];
-    (h.tokens.save as jest.Mock).mockImplementation(async () => {
+    jest.mocked(h.tokens.save).mockImplementation(async () => {
       seenAtSave.push(session.getAccessToken());
     });
     await session.restore();
@@ -198,7 +198,7 @@ describe("restore on launch", () => {
 
   it("a store that cannot be read yet (a locked iPhone) keeps the session and calls nobody", async () => {
     const h = harness({ stored: "r_old" });
-    (h.tokens.read as jest.Mock).mockRejectedValueOnce(new Error("locked"));
+    jest.mocked(h.tokens.read).mockRejectedValueOnce(new Error("locked"));
     const session = createSession(h.deps);
     await session.restore();
     expect(session.getState()).toEqual({ status: "restoredOffline" });
@@ -208,7 +208,7 @@ describe("restore on launch", () => {
 
   it("a token the store can never read: offline, kept, and Sign out from there clears it", async () => {
     const h = harness({ stored: "r_unreadable" });
-    (h.tokens.read as jest.Mock).mockRejectedValue(new Error("cannot decrypt"));
+    jest.mocked(h.tokens.read).mockRejectedValue(new Error("cannot decrypt"));
     const session = createSession(h.deps);
     await session.restore();
     expect(session.getState()).toEqual({ status: "restoredOffline" });
@@ -359,7 +359,7 @@ describe("sign-in", () => {
 
   it("a store that refuses the token leaves nothing half signed in", async () => {
     const h = harness();
-    (h.tokens.save as jest.Mock).mockRejectedValue(new Error("keystore"));
+    jest.mocked(h.tokens.save).mockRejectedValue(new Error("keystore"));
     const session = await signedOutSession(h);
     await session.signIn();
     expect(session.getState()).toEqual({ status: "signedOut", notice: "failed" });
@@ -407,7 +407,7 @@ describe("refresh", () => {
     const session = createSession(h.deps);
     await session.restore();
     const before = session.getAccessToken();
-    (h.tokens.save as jest.Mock).mockRejectedValue(new Error("keystore"));
+    jest.mocked(h.tokens.save).mockRejectedValue(new Error("keystore"));
     expect(await session.refresh()).toBe("retryable");
     expect(session.getAccessToken()).toBe(before);
   });
@@ -494,7 +494,7 @@ describe("sign-out", () => {
     const fresh = newTokens();
     h.workos.refresh.mockResolvedValue({ ok: true, tokens: fresh });
     h.serverSignOut.mockResolvedValueOnce("unauthorised").mockResolvedValueOnce("ended");
-    (h.tokens.save as jest.Mock).mockClear();
+    jest.mocked(h.tokens.save).mockClear();
     await session.signOut();
     expect(h.workos.refresh).toHaveBeenCalledTimes(1);
     expect(h.workos.refresh).toHaveBeenCalledWith(storedAtSignOut);
@@ -571,7 +571,7 @@ describe("sign-out", () => {
     const h = harness();
     const session = await signedOutSession(h);
     await session.signIn();
-    (h.tokens.read as jest.Mock).mockRejectedValue(new Error("locked"));
+    jest.mocked(h.tokens.read).mockRejectedValue(new Error("locked"));
     h.serverSignOut.mockResolvedValue("unauthorised");
     await session.signOut();
     expect(h.tokens.clear).toHaveBeenCalled();

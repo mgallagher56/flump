@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { visuallyHiddenRecipe } from "../primitives/VisuallyHidden/VisuallyHidden.styles";
-import { countFigures, countNotSet, expectPageRules, findFigures } from "./pageRules";
+import { countFigures, countNotSet, domAs, expectPageRules, findFigures } from "./pageRules";
 
 const roots: Array<HTMLElement> = [];
 const dom = (html: string): HTMLElement => {
@@ -111,7 +111,7 @@ describe("countFigures", () => {
 
   it("joins adjacent text nodes of one element (React splits {n} months into two)", () => {
     const root = dom("<p></p>");
-    const p = root.querySelector("p") as HTMLParagraphElement;
+    const p = domAs(root.querySelector("p"), HTMLParagraphElement);
     p.append(document.createTextNode("18"), document.createTextNode(" months"));
     expect(findFigures(root)).toEqual([{ kind: "duration", text: "18 months" }]);
   });
@@ -286,7 +286,7 @@ describe("expectPageRules", () => {
     try {
       expectPageRules(root, { maxFigures: 1 });
     } catch (error) {
-      message = (error as Error).message;
+      message = error instanceof Error ? error.message : String(error);
     }
     expect(message).toMatch(/^Page rules failed:/);
     expect(message).toMatch(/2 figures/);

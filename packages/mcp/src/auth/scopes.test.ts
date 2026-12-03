@@ -207,7 +207,10 @@ describe("scope enforcement through the MCP server", () => {
 
   for (const name of Object.keys(RESOURCE_SCOPES)) {
     it(`resource ${name}: denied without read, allowed with read`, async () => {
-      const uri = RESOURCE_URIS[name] as string;
+      const uri = RESOURCE_URIS[name];
+      if (uri === undefined) {
+        throw new Error(`no URI for resource ${name}`);
+      }
       await withToken(["mcp:simulate"], async (h) => {
         await expect(h.client.readResource({ uri })).rejects.toThrow("INSUFFICIENT_SCOPE");
       });

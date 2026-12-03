@@ -1,6 +1,7 @@
 import { profileFactsFromProfile } from "@flump/finance-engine";
 import type { BuildContextPackInput } from "@flump/finance-engine";
 import { afterEach, describe, expect, it } from "vite-plus/test";
+import type { VerifiedToken } from "../../auth/token-verifier.js";
 import { collectToolOutputViolations } from "../../policy/output-policy.js";
 import { connectTestClient, TEST_TOKEN } from "../../testing/client.js";
 import type { TestHarness } from "../../testing/client.js";
@@ -26,7 +27,7 @@ type Env = {
   assumptions: Array<{ field: string; value?: unknown; source: string }>;
 };
 
-const FULL = { ...TEST_TOKEN, scopes: ["mcp:read:full", "mcp:simulate"] as never };
+const FULL: VerifiedToken = { ...TEST_TOKEN, scopes: ["mcp:read:full", "mcp:simulate"] };
 
 // Age 60 this year, whatever year the test runs in.
 const birthYear = new Date().getUTCFullYear() - 60;

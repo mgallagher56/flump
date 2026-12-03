@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, within } from "@storybook/test";
+import { domAs } from "../../testing";
 import { RadioCardGroup } from "./RadioCardGroup";
 import type { RadioCardOption } from "./RadioCardGroup";
 
@@ -108,7 +109,7 @@ const liftPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await userEvent.click(canvas.getByRole("radio", { name: /Avalanche/ }));
   const label = canvas.getByRole("radio", { name: /Avalanche/ }).closest("label");
-  const shadow = getComputedStyle(label as HTMLElement).boxShadow;
+  const shadow = getComputedStyle(domAs(label, HTMLElement)).boxShadow;
   // The ring, the lit edge and the lift: three layers.
   await expect(shadow.split(/,(?![^(]*\))/).length).toBe(3);
 };

@@ -75,7 +75,7 @@ const visibleHrefs = (scope: Locator) =>
     .evaluateAll((els) =>
       els
         .filter((el) => el.getBoundingClientRect().width > 0)
-        .map((el) => (el as HTMLAnchorElement).getAttribute("href") ?? ""),
+        .map((el) => el.getAttribute("href") ?? ""),
     );
 
 test.describe("the Debt and borrowing nav label fits", () => {

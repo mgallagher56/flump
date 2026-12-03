@@ -1,12 +1,25 @@
+import type { RawAccount, RawAccountDetail } from "@flump/finance-engine";
 import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import type { UserProfile, UserProfileUpdate } from "~/hooks/useUserProfile";
 
 const mockSubmit = vi.hoisted(() => vi.fn());
-const mockUpdateProfile = vi.fn().mockResolvedValue({});
+const mockUpdateProfile = vi
+  .fn<(update: UserProfileUpdate) => Promise<object>>()
+  .mockResolvedValue({});
 const mockMarkChecklistStep = vi.fn().mockResolvedValue({});
 
-let testLoaderData: any = {
+/** The loader data this page reads. */
+type PensionFixture = {
+  accounts: Array<RawAccount>;
+  accountDetails: Array<RawAccountDetail>;
+  // The page falls back to the root profile when the loader sends none.
+  userProfile?: Partial<UserProfile>;
+};
+
+let testLoaderData: PensionFixture = {
   accounts: [
     {
       id: "p1",
@@ -39,7 +52,7 @@ let testLoaderData: any = {
   },
 };
 
-let testProfileData: any = {
+let testProfileData: Partial<UserProfile> | undefined = {
   annualSalary: 50_000,
   pensionPercent: 5.0,
   pensionEmployerPercent: 3.0,
@@ -55,7 +68,7 @@ const defaultProfileData = testProfileData;
 let mockHash = "";
 vi.mock("react-router", () => ({
   useLocation: () => ({ hash: mockHash, pathname: "/app/pension", search: "" }),
-  Link: ({ children, to }: any) => <a href={to}>{children}</a>,
+  Link: ({ children, to }: { children?: ReactNode; to: string }) => <a href={to}>{children}</a>,
   useLoaderData: () => testLoaderData,
   useNavigate: () => vi.fn(),
   useFetcher: () => ({
@@ -80,10 +93,10 @@ vi.mock("~/hooks/useFormatCurrency", () => ({
 }));
 
 vi.mock("recharts", async () => {
-  const actual: any = await vi.importActual("recharts");
+  const actual = await vi.importActual<typeof import("recharts")>("recharts");
   return {
     ...actual,
-    ResponsiveContainer: ({ children }: any) => (
+    ResponsiveContainer: ({ children }: { children?: ReactNode }) => (
       <div style={{ width: 500, height: 300 }}>{children}</div>
     ),
   };
@@ -118,12 +131,12 @@ const FILLED = {
   },
 };
 
-const useFixture = (data: any) => {
+const useFixture = (data: PensionFixture) => {
   testLoaderData = data;
   testProfileData = data.userProfile;
 };
 /** The same as useFixture, for use inside loops and try blocks. */
-const loadFixture = (data: any) => {
+const loadFixture = (data: PensionFixture) => {
   testLoaderData = data;
   testProfileData = data.userProfile;
 };
@@ -154,7 +167,7 @@ const nextFrame = () =>
 const save = async () => {
   fireEvent.click(screen.getByRole("button", { name: /Save details/i }));
   await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalled());
-  return mockUpdateProfile.mock.calls[0]?.[0] as Record<string, unknown>;
+  return mockUpdateProfile.mock.calls[0]?.[0];
 };
 
 const edit = () => {
@@ -166,7 +179,7 @@ const edit = () => {
 const growth = () =>
   (within(screen.getByRole("dialog")).getByLabelText(/growth/i) as HTMLInputElement).value;
 
-const saved = (annualSalary: number, extra: Record<string, unknown> = {}) =>
+const saved = (annualSalary: number, extra: Partial<UserProfile> = {}) =>
   loadFixture({
     ...FILLED,
     userProfile: {
@@ -343,7 +356,7 @@ describe("PensionContainer", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /Save details/i }));
     await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalled());
-    const sent = mockUpdateProfile.mock.calls[0]?.[0] as Record<string, unknown>;
+    const sent = mockUpdateProfile.mock.calls[0]?.[0];
     expect(sent.annualSalary).toBe(60_000);
     expect(sent).not.toHaveProperty("isSalarySacrifice");
     expect(sent).not.toHaveProperty("isSalarySacrificeEmployerNi");
@@ -367,7 +380,7 @@ describe("PensionContainer", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /Save details/i }));
     await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalled());
-    const stored = { ...chosen, ...(mockUpdateProfile.mock.calls[0]?.[0] as object) };
+    const stored = { ...chosen, ...mockUpdateProfile.mock.calls[0]?.[0] };
     expect(profileFactsFromProfile(stored).isSalarySacrifice).toBe(true);
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Salary and contributions" })).toBeDefined(),
@@ -430,7 +443,7 @@ describe("PensionContainer", () => {
     fireEvent.change(screen.getByLabelText(/Your contribution/), { target: { value: "5" } });
     fireEvent.click(screen.getByRole("button", { name: /Save details/i }));
     await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalled());
-    const sent = mockUpdateProfile.mock.calls[0]?.[0] as Record<string, unknown>;
+    const sent = mockUpdateProfile.mock.calls[0]?.[0];
     expect(sent.pensionPercent).toBe(5);
     expect(sent.pensionEmployerPercent).toBeNull();
     restore();

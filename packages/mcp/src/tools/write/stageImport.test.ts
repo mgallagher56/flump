@@ -1,12 +1,13 @@
+import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { connectTestClient } from "../../testing/client.js";
-import type { TestHarness } from "../../testing/client.js";
+import type { TestHarness, ToolArguments } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
 
 let seq = 0;
 const key = () => `stage-test-key-${++seq}`;
 
-const account = (over: Record<string, unknown> = {}) => ({
+const account = (over: ToolArguments = {}) => ({
   ref: "acc1",
   name: "Test current account",
   type: "Current",
@@ -21,12 +22,13 @@ describe("stage_import input checks and payload", () => {
   });
 
   /** Calls stage_import and returns whether it was refused, with the text it returned. */
-  const stage = async (args: Record<string, unknown>) => {
+  const stage = async (args: ToolArguments) => {
     const res = await h.client.callTool({
       name: "stage_import",
       arguments: { idempotencyKey: key(), accounts: [account()], balances: [], ...args },
     });
-    const text = (res.content as Array<{ text?: string }>)[0]?.text ?? "";
+    const first = CallToolResultSchema.parse(res).content[0];
+    const text = first?.type === "text" ? first.text : "";
     return { refused: res.isError === true, text };
   };
 

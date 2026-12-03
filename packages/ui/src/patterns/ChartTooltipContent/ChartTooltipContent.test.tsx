@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { ChartTooltipContent } from "./ChartTooltipContent";
 
 describe("ChartTooltipContent", () => {
@@ -16,8 +17,8 @@ describe("ChartTooltipContent", () => {
     expect(screen.getByText("Mar 2026")).toBeDefined();
     const rows = screen.getAllByRole("listitem");
     expect(rows).toHaveLength(2);
-    expect(within(rows[0] as HTMLElement).getByText("£48,250")).toBeDefined();
-    expect(within(rows[1] as HTMLElement).getByText("Debt")).toBeDefined();
+    expect(within(domAs(rows[0], HTMLElement)).getByText("£48,250")).toBeDefined();
+    expect(within(domAs(rows[1], HTMLElement)).getByText("Debt")).toBeDefined();
   });
 
   it("reads Not set for unknown values, never £0", () => {

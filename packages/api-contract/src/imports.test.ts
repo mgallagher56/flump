@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import type { z } from "zod";
 import {
   CommitImportRequest,
   ImportBatchListResponse,
@@ -44,7 +45,7 @@ describe("import contract (E17 PR C)", () => {
       "imports.revert",
       "imports.stage",
     ]);
-    const expected: Record<string, unknown> = {
+    const expected: Record<string, z.ZodType> = {
       "imports.list": ImportBatchListResponse,
       "imports.preview": ImportPreviewResponse,
     };

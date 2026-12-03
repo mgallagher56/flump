@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "@storybook/test";
 import { Button } from "../../primitives/Button/Button";
+import { domAs } from "../../testing";
 import { PageHeader } from "./PageHeader";
 import { SHORT_VIEWPORT } from "./PageHeader.styles";
 
@@ -76,7 +77,7 @@ const withOrbsPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   // The page icon is gone (G10); the orbs sit top right, hidden from assistive technology.
   await expect(canvas.queryByTestId("page-header-illustration")).toBeNull();
-  const group = canvasElement.querySelector("header > [data-orb-group]") as HTMLElement;
+  const group = domAs(canvasElement.querySelector("header > [data-orb-group]"), HTMLElement);
   await expect(group).toHaveAttribute("aria-hidden", "true");
   await expect(group.querySelectorAll("[tabindex], a, button")).toHaveLength(0);
   await expect(canvasElement.querySelectorAll("h1")).toHaveLength(1);
@@ -121,7 +122,7 @@ export const WithOrbsForcedColours: Story = {
   parameters: { chromatic: { forcedColors: "active" } },
   play: async ({ canvasElement }) => {
     const forced = window.matchMedia("(forced-colors: active)").matches;
-    const group = canvasElement.querySelector("[data-orb-group]") as HTMLElement;
+    const group = domAs(canvasElement.querySelector("[data-orb-group]"), HTMLElement);
     await expect(getComputedStyle(group).display === "none").toBe(forced);
     await expect(
       within(canvasElement).getByRole("heading", { level: 1, name: "Your savings" }),
@@ -217,7 +218,7 @@ export const PhoneTitleAndActionDark: Story = {
  */
 const phoneLongTitlePlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
-  const header = canvasElement.querySelector("header") as HTMLElement;
+  const header = domAs(canvasElement.querySelector("header"), HTMLElement);
   // Nothing runs off the side: the header is no wider than its container.
   await expect(header.scrollWidth <= header.clientWidth + 1).toBe(true);
   const title = canvas.getByRole("heading", { level: 1 }).getBoundingClientRect();

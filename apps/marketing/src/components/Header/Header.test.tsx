@@ -5,6 +5,14 @@ import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { ThemeProvider } from "../../context/ThemeContext";
 import { Header, MAIN_ID } from "./Header";
 
+/** The HTML element a query found, or a clear failure when it found none. */
+function htmlElement(found: EventTarget | null | undefined): HTMLElement {
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("Expected an HTML element");
+  }
+  return found;
+}
+
 describe("Header", () => {
   beforeEach(() => {
     // oxlint-disable-next-line unicorn/no-document-cookie -- Cookie testing helper
@@ -319,7 +327,7 @@ describe("Header", () => {
     expect(auth).toContain("[@container_top-bar_(max-width:_17rem)]:d_none");
     // Sign in stays reachable in the menu.
     fireEvent.click(screen.getByRole("button", { name: /open navigation menu/i }));
-    const drawer = document.getElementById("mobile-nav-drawer") as HTMLElement;
+    const drawer = htmlElement(document.getElementById("mobile-nav-drawer"));
     expect(within(drawer).getByRole("link", { name: "Sign in" })).toBeDefined();
   });
 

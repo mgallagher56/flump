@@ -12,7 +12,7 @@ import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../testing/dbTestMode";
 import { discoverMigrations } from "../testing/discoverMigrations";
 import type { MigrationClass } from "../testing/discoverMigrations";
-import { at } from "../testing/must";
+import { at, must } from "../testing/must";
 import {
   AccountDetailsOwnerKey1795510000000,
   OWNER_KEY,
@@ -169,7 +169,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
   beforeEach(async () => {
     // Before any connection or schema drop.
-    assertSafeTestDatabase(TEST_DATABASE_URL as string, process.env);
+    assertSafeTestDatabase(must(TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
 
     const options = typeOrmOptionsFromEnv({
       NODE_ENV: "test",
@@ -2738,10 +2738,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         ["e4-receipt", "paye_salary"],
         ["ghost", "paye_salary"],
       ]);
-      const image: Array<{ record: Record<string, unknown>; salary_copied: string | null }> =
-        await ds.query(
-          "SELECT record, salary_copied::text AS salary_copied FROM paye_salary_record_backfill",
-        );
+      const image: Array<{ record: object; salary_copied: string | null }> = await ds.query(
+        "SELECT record, salary_copied::text AS salary_copied FROM paye_salary_record_backfill",
+      );
       expect(image).toHaveLength(6);
       expect(
         image

@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { Table, TBody, Td, THead, Th, Tr } from "./Table";
 
 describe("Table Primitive", () => {
@@ -248,13 +249,13 @@ describe("Table Primitive", () => {
         <TBody />
       </Table>,
     );
-    expect((container.firstElementChild as HTMLElement).className).toContain("bd-w_1px");
+    expect(domAs(container.firstElementChild, HTMLElement).className).toContain("bd-w_1px");
     rerender(
       <Table appearance="soft">
         <TBody />
       </Table>,
     );
-    expect((container.firstElementChild as HTMLElement).className).not.toContain("bd-w_1px");
+    expect(domAs(container.firstElementChild, HTMLElement).className).not.toContain("bd-w_1px");
   });
 
   it("makes the wrapper a focusable, labelled region only when the table overflows sideways", () => {
@@ -269,7 +270,7 @@ describe("Table Primitive", () => {
         </TBody>
       </Table>,
     );
-    const wrapper = container.firstElementChild as HTMLElement;
+    const wrapper = domAs(container.firstElementChild, HTMLElement);
     expect(wrapper.getAttribute("tabindex")).toBe("0");
     expect(wrapper.getAttribute("role")).toBe("region");
     expect(wrapper.getAttribute("aria-label")).toBe("Estimated figures");
@@ -284,7 +285,7 @@ describe("Table Primitive", () => {
         </TBody>
       </Table>,
     );
-    expect((fits.firstElementChild as HTMLElement).hasAttribute("tabindex")).toBe(false);
+    expect(domAs(fits.firstElementChild, HTMLElement).hasAttribute("tabindex")).toBe(false);
     widths.mockRestore();
     client.mockRestore();
   });
@@ -400,11 +401,11 @@ describe("Table sideways overflow", () => {
     const widths = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(301);
     try {
       const fits = renderTable();
-      expect((fits.container.firstElementChild as HTMLElement).hasAttribute("role")).toBe(false);
+      expect(domAs(fits.container.firstElementChild, HTMLElement).hasAttribute("role")).toBe(false);
       fits.unmount();
       widths.mockReturnValue(302);
       const { container } = renderTable();
-      expect((container.firstElementChild as HTMLElement).getAttribute("role")).toBe("region");
+      expect(domAs(container.firstElementChild, HTMLElement).getAttribute("role")).toBe("region");
     } finally {
       widths.mockRestore();
       client.mockRestore();
@@ -433,7 +434,7 @@ describe("Table sideways overflow", () => {
     const widths = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(300);
     try {
       const { container, unmount } = renderTable();
-      const wrapper = container.firstElementChild as HTMLElement;
+      const wrapper = domAs(container.firstElementChild, HTMLElement);
       expect(wrapper.hasAttribute("role")).toBe(false);
       const observer = observers[0];
       expect(observer?.observed).toEqual([wrapper, wrapper.firstElementChild]);

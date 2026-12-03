@@ -13,7 +13,9 @@ const mocks = vi.hoisted(() => {
     authLoaderArgs.push(...args);
     return workosLoader;
   });
-  return { workosLoader, authLoader, authLoaderArgs, configure: vi.fn() };
+  // WorkOS reads its settings through the function the loader installs (an env value or an override).
+  const configure = vi.fn<(getValue: (key: string) => string | undefined) => void>();
+  return { workosLoader, authLoader, authLoaderArgs, configure };
 });
 
 vi.mock("@workos-inc/authkit-react-router", () => ({
@@ -23,12 +25,28 @@ vi.mock("@workos-inc/authkit-react-router", () => ({
 
 import { loader } from "./callback";
 
-const callLoader = (url: string, headers?: Record<string, string>) =>
-  loader({
-    request: new Request(url, { headers }),
+const { RouterContextProvider } = await import("react-router");
+
+/** Runs the loader for a request. */
+const callLoader = (url: string, headers?: Record<string, string>) => {
+  const request = new Request(url, { headers });
+  return loader({
+    request,
+    url: new URL(request.url),
+    pattern: "/callback",
     params: {},
-    context: {},
-  } as any) as Promise<any>;
+    context: new RouterContextProvider(),
+  });
+};
+
+/** Runs the loader for a request; throws unless it answers with a Response. */
+const callResponse = async (url: string, headers?: Record<string, string>): Promise<Response> => {
+  const res = await callLoader(url, headers);
+  if (!(res instanceof Response)) {
+    throw new Error("expected the callback loader to answer with a Response");
+  }
+  return res;
+};
 
 const SESSION_COOKIE = "flump_has_session=1; Path=/; SameSite=Lax; Max-Age=1209600";
 
@@ -49,7 +67,7 @@ describe("callback loader", () => {
   });
 
   it("redirects to /login when there is no code and never calls WorkOS", async () => {
-    const res = await callLoader("http://localhost:3000/callback");
+    const res = await callResponse("http://localhost:3000/callback");
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toBe("/login");
     expect(mocks.workosLoader).not.toHaveBeenCalled();
@@ -57,12 +75,12 @@ describe("callback loader", () => {
   });
 
   it("sets the presence cookie host-only (no Domain) on localhost", async () => {
-    const res = await callLoader("http://localhost:3000/callback?code=abc");
+    const res = await callResponse("http://localhost:3000/callback?code=abc");
     expect(res.headers.getSetCookie()).toEqual([SESSION_COOKIE]);
   });
 
   it("sets a host-only presence cookie with Secure on https hosts", async () => {
-    const res = await callLoader("https://app.example.test/callback?code=abc");
+    const res = await callResponse("https://app.example.test/callback?code=abc");
     expect(res.headers.getSetCookie()).toEqual([`${SESSION_COOKIE}; Secure`]);
   });
 
@@ -75,7 +93,7 @@ describe("callback loader", () => {
         headers: { "Set-Cookie": "__Host-wos-session=sealed; Path=/" },
       }),
     );
-    const res = await callLoader("https://app.example.test/callback?code=abc");
+    const res = await callResponse("https://app.example.test/callback?code=abc");
     expect(res.headers.getSetCookie()).toEqual([
       "__Host-wos-session=sealed; Path=/",
       `${SESSION_COOKIE}; Secure`,
@@ -84,14 +102,14 @@ describe("callback loader", () => {
   });
 
   it("adds Secure when x-forwarded-proto is https on a plain-http request", async () => {
-    const res = await callLoader("http://web.up.railway.app/callback?code=abc", {
+    const res = await callResponse("http://web.up.railway.app/callback?code=abc", {
       "x-forwarded-proto": "https",
     });
     expect(res.headers.getSetCookie()).toEqual([`${SESSION_COOKIE}; Secure`]);
   });
 
   it("does not add Secure when x-forwarded-proto is http", async () => {
-    const res = await callLoader("http://localhost:3000/callback?code=abc", {
+    const res = await callResponse("http://localhost:3000/callback?code=abc", {
       "x-forwarded-proto": "http",
     });
     expect(res.headers.getSetCookie()).toEqual([SESSION_COOKIE]);
@@ -104,7 +122,7 @@ describe("callback loader", () => {
     ])("overrides WORKOS_REDIRECT_URI on %s", async (origin, expected) => {
       await callLoader(`${origin}/callback?code=abc`);
       expect(mocks.configure).toHaveBeenCalledTimes(1);
-      const getValue = mocks.configure.mock.calls[0][0] as (key: string) => unknown;
+      const getValue = mocks.configure.mock.calls[0][0];
       expect(typeof getValue).toBe("function");
       expect(getValue("WORKOS_REDIRECT_URI")).toBe(`${expected}/callback`);
     });
@@ -112,7 +130,7 @@ describe("callback loader", () => {
     it("falls back to process.env for other keys", async () => {
       vi.stubEnv("SOME_OTHER_KEY", "value");
       await callLoader("http://localhost:3000/callback?code=abc");
-      const getValue = mocks.configure.mock.calls[0][0] as (key: string) => unknown;
+      const getValue = mocks.configure.mock.calls[0][0];
       expect(getValue("SOME_OTHER_KEY")).toBe("value");
     });
 
@@ -130,7 +148,7 @@ describe("callback loader", () => {
     it("never resets: after a later app.example.test request the last-installed callback still returns the localhost redirect URI", async () => {
       await callLoader("http://localhost:3000/callback?code=abc");
       expect(mocks.configure).toHaveBeenCalledTimes(1);
-      const installed = mocks.configure.mock.calls[0][0] as (key: string) => unknown;
+      const installed = mocks.configure.mock.calls[0][0];
 
       await callLoader("https://app.example.test/callback?code=def");
       // Nothing re-configured or reset WorkOS state on the production request, so the last
@@ -146,7 +164,7 @@ describe("callback loader", () => {
     upstream.headers.set("Location", "/app");
     mocks.workosLoader.mockResolvedValue(upstream);
 
-    const res = await callLoader("http://localhost:3000/callback?code=abc");
+    const res = await callResponse("http://localhost:3000/callback?code=abc");
     expect(res.status).toBe(303);
     expect(res.statusText).toBe("See Other");
     expect(res.headers.get("Location")).toBe("/app");
@@ -186,7 +204,7 @@ describe("callback loader", () => {
         upstream.headers.append("Set-Cookie", "wos-session=; Max-Age=0; Path=/");
         mocks.workosLoader.mockResolvedValue(upstream);
 
-        const res = await callLoader("http://localhost:3000/callback?code=abc");
+        const res = await callResponse("http://localhost:3000/callback?code=abc");
         expect(res.status).toBe(status);
         expect(res.statusText).toBe(statusText);
         expect(await res.text()).toBe("denied");

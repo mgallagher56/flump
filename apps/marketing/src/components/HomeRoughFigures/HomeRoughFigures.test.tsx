@@ -3,6 +3,14 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { HomeRoughFigures, roughFiguresMoment, SCROLL_LAG } from "./HomeRoughFigures";
 
+/** The HTML element a query found, or a clear failure when it found none. */
+function htmlElement(found: EventTarget | null | undefined): HTMLElement {
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("Expected an HTML element");
+  }
+  return found;
+}
+
 vi.mock("../../motion/useGsapMoment", () => ({ useGsapMoment: vi.fn() }));
 
 /** A stand-in for GSAP that records the timeline it is asked to build. */
@@ -52,7 +60,7 @@ describe("HomeRoughFigures", () => {
 
   it("ties the line, the circles and the calendar page to scroll, as prototype 11", () => {
     const { container } = render(<HomeRoughFigures />);
-    const root = container.querySelector("[data-steps-picture]")?.parentElement as HTMLElement;
+    const root = htmlElement(container.querySelector("[data-steps-picture]")?.parentElement);
     const { kit, create, calls } = fakeKit();
     vi.stubGlobal("innerHeight", 1000);
     roughFiguresMoment(kit, root);

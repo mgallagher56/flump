@@ -1,6 +1,8 @@
 import { clearOnboardingSeed, persistOnboardingSeed } from "@flump/finance-engine";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import type { Mock } from "vite-plus/test";
 import { isFocusedShell } from "~/features/onboarding/focusedShell";
 import OnboardingRoute, { handle } from "./app.onboarding";
 
@@ -22,7 +24,7 @@ vi.mock("react-router", () => ({
   useActionData: () => mockActionData,
   useLoaderData: () => mockLoaderData,
   useNavigate: () => mockNavigate,
-  Link: ({ children, to, className }: any) => (
+  Link: ({ children, to, className }: { children?: ReactNode; to: string; className?: string }) => (
     <a className={className} href={to}>
       {children}
     </a>
@@ -61,14 +63,27 @@ const finishButton = () =>
 const clickFinish = () => fireEvent.click(finishButton());
 
 // Lists (GET) answer with an empty array; creates (POST) answer with a contract-valid record.
-const okFetch = async (url: string, init?: RequestInit) =>
+const okFetch = async (url: RequestInfo | URL, init?: RequestInit) =>
   init?.method === "POST"
-    ? jsonResponse(contractBody("POST", new URL(url, "http://x").pathname.replace(/^\/api/, "")))
+    ? jsonResponse(
+        contractBody("POST", new URL(String(url), "http://x").pathname.replace(/^\/api/, "")),
+      )
     : new Response("[]", { status: 200 });
-const posts = (fetchMock: ReturnType<typeof vi.fn>, suffix: string) =>
-  fetchMock.mock.calls.filter(
-    ([u, init]) => String(u).endsWith(suffix) && (init as RequestInit)?.method === "POST",
-  );
+const posts = (fetchMock: Mock<typeof fetch>, suffix: string) =>
+  fetchMock.mock.calls.filter(([u, init]) => String(u).endsWith(suffix) && init?.method === "POST");
+/** The parsed JSON bodies of these calls, in order. */
+const sentBodies = (calls: Array<Parameters<typeof fetch>>) => {
+  const bodies: Array<unknown> = [];
+  for (const [, init] of calls) {
+    bodies.push(JSON.parse(String(init?.body)));
+  }
+  return bodies;
+};
+/** The `name` field of a sent body, when it has one. */
+const nameOf = (body: unknown): string | undefined =>
+  typeof body === "object" && body !== null && "name" in body && typeof body.name === "string"
+    ? body.name
+    : undefined;
 
 const fillAndFinish = (opts: { cash?: string; pot?: string } = { cash: "5000", pot: "15000" }) => {
   render(<OnboardingRoute />);
@@ -93,7 +108,7 @@ describe("OnboardingRoute (4-step flow)", () => {
     mockActionData = undefined;
     mockLoaderData = undefined;
     vi.stubGlobal("ENV", { VITE_API_URL: "https://api.example.test" });
-    globalThis.fetch = vi.fn().mockImplementation(okFetch);
+    globalThis.fetch = vi.fn<typeof fetch>().mockImplementation(okFetch);
   });
 
   it("shows a failed action's error in an alert", () => {
@@ -255,7 +270,7 @@ describe("OnboardingRoute (4-step flow)", () => {
       initialInvestments: 25_000,
       inferredModules: ["accounts", "budget", "pension", "savings"],
       timestamp: Date.now(),
-    } as any);
+    });
 
     render(<OnboardingRoute />);
 
@@ -277,7 +292,7 @@ describe("OnboardingRoute (4-step flow)", () => {
       inferredStage: "STAGE_2_BUFFER_BUILD",
       inferredModules: ["accounts", "budget"],
       timestamp: Date.now(),
-    } as any);
+    });
     render(<OnboardingRoute />);
     expect(screen.getByText(/we kept your choices from the sample data/i)).toBeDefined();
     expect((screen.getByLabelText(/yearly salary before tax/i) as HTMLInputElement).value).toBe("");
@@ -289,7 +304,7 @@ describe("OnboardingRoute (4-step flow)", () => {
   });
 
   it("seed banner launch button explains why it is disabled until income is entered", () => {
-    persistOnboardingSeed({ initialCashSavings: 2000, timestamp: Date.now() } as any);
+    persistOnboardingSeed({ initialCashSavings: 2000, timestamp: Date.now() });
     render(<OnboardingRoute />);
     const btn = screen.getByRole("button", { name: /finish with these figures/i });
     expect((btn as HTMLButtonElement).disabled).toBe(true);
@@ -363,8 +378,8 @@ describe("OnboardingRoute (4-step flow)", () => {
   });
 
   it("shows an alert and does not navigate when seeding fails, and a retry can then succeed", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 503 }));
-    globalThis.fetch = fetchMock as any;
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 503 }));
+    globalThis.fetch = fetchMock;
     fillAndFinish();
     expect((await screen.findByRole("alert")).textContent).toMatch(/saved some of your details/i);
     expect(mockNavigate).not.toHaveBeenCalled();
@@ -381,13 +396,15 @@ describe("OnboardingRoute (4-step flow)", () => {
 
   it("retries only failed seed jobs after a partial success", async () => {
     let entriesOk = false;
-    const fetchMock = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
-      if (url.endsWith("/budget-entries") && init?.method === "POST" && !entriesOk) {
-        return new Response(null, { status: 503 });
-      }
-      return okFetch(url, init);
-    });
-    globalThis.fetch = fetchMock as any;
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockImplementation(async (url: RequestInfo | URL, init?: RequestInit) => {
+        if (String(url).endsWith("/budget-entries") && init?.method === "POST" && !entriesOk) {
+          return new Response(null, { status: 503 });
+        }
+        return okFetch(url, init);
+      });
+    globalThis.fetch = fetchMock;
     fillAndFinish();
     await screen.findByRole("alert");
     expect(mockNavigate).not.toHaveBeenCalled();
@@ -406,45 +423,46 @@ describe("OnboardingRoute (4-step flow)", () => {
   });
 
   it("skips accounts and budget entries that already exist on the backend", async () => {
-    const fetchMock = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
-      if (init?.method === "POST") {
-        return okFetch(url, init);
-      }
-      if (String(url).endsWith("/accounts")) {
-        return jsonResponse([
-          { ...accountWithDetailsFixture, name: "Cash and emergency savings" },
-          { ...accountWithDetailsFixture, name: "Unrelated" },
-        ]);
-      }
-      return jsonResponse([{ ...budgetEntryFixture, name: "Monthly Take-Home Income" }]);
-    });
-    globalThis.fetch = fetchMock as any;
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockImplementation(async (url: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method === "POST") {
+          return okFetch(url, init);
+        }
+        if (String(url).endsWith("/accounts")) {
+          return jsonResponse([
+            { ...accountWithDetailsFixture, name: "Cash and emergency savings" },
+            { ...accountWithDetailsFixture, name: "Unrelated" },
+          ]);
+        }
+        return jsonResponse([{ ...budgetEntryFixture, name: "Monthly Take-Home Income" }]);
+      });
+    globalThis.fetch = fetchMock;
     fillAndFinish();
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/"));
-    const created = (suffix: string) =>
-      posts(fetchMock, suffix).map(([, init]) => JSON.parse((init as RequestInit).body as string));
-    expect(created("/accounts").map((a) => a.name)).not.toContain("Cash and emergency savings");
-    expect(created("/budget-entries").map((e) => e.name)).not.toContain("Monthly Take-Home Income");
+    const created = (suffix: string) => sentBodies(posts(fetchMock, suffix));
+    expect(created("/accounts").map(nameOf)).not.toContain("Cash and emergency savings");
+    expect(created("/budget-entries").map(nameOf)).not.toContain("Monthly Take-Home Income");
   });
 
   it("creates everything when nothing exists yet", async () => {
-    const fetchMock = vi.fn().mockImplementation(okFetch);
-    globalThis.fetch = fetchMock as any;
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(okFetch);
+    globalThis.fetch = fetchMock;
     fillAndFinish();
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/"));
-    const names = posts(fetchMock, "/accounts").map(
-      ([, init]) => JSON.parse((init as RequestInit).body as string).name,
+    const names = posts(fetchMock, "/accounts").map(([, init]) =>
+      nameOf(JSON.parse(String(init?.body))),
     );
     expect(names).toContain("Cash and emergency savings");
   });
 
   it("does not seed or complete onboarding when the existing-records lookup fails", async () => {
     const fetchMock = vi
-      .fn()
-      .mockImplementation(async (url: string, init?: RequestInit) =>
+      .fn<typeof fetch>()
+      .mockImplementation(async (url: RequestInfo | URL, init?: RequestInit) =>
         init?.method === "POST" ? okFetch(url, init) : new Response(null, { status: 503 }),
       );
-    globalThis.fetch = fetchMock as any;
+    globalThis.fetch = fetchMock;
     fillAndFinish();
     expect((await screen.findByRole("alert")).textContent).toMatch(/saved some of your details/i);
     expect(posts(fetchMock, "/accounts")).toHaveLength(0);
@@ -454,11 +472,11 @@ describe("OnboardingRoute (4-step flow)", () => {
 
   it("treats a non-array lookup response as a failure instead of guessing", async () => {
     const fetchMock = vi
-      .fn()
-      .mockImplementation(async (url: string, init?: RequestInit) =>
+      .fn<typeof fetch>()
+      .mockImplementation(async (url: RequestInfo | URL, init?: RequestInit) =>
         init?.method === "POST" ? okFetch(url, init) : new Response("{}", { status: 200 }),
       );
-    globalThis.fetch = fetchMock as any;
+    globalThis.fetch = fetchMock;
     fillAndFinish();
     await screen.findByRole("alert");
     expect(posts(fetchMock, "/accounts")).toHaveLength(0);
@@ -500,8 +518,8 @@ describe("OnboardingRoute (4-step flow)", () => {
   });
 
   it("creates no cash or pension accounts when those fields are left empty", async () => {
-    const fetchMock = vi.fn().mockImplementation(okFetch);
-    globalThis.fetch = fetchMock as any;
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(okFetch);
+    globalThis.fetch = fetchMock;
     fillAndFinish({});
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/"));
     expect(posts(fetchMock, "/accounts")).toHaveLength(0);
@@ -551,8 +569,8 @@ describe("OnboardingRoute (4-step flow)", () => {
     });
 
     it("skipping savings and debt creates no accounts", async () => {
-      const fetchMock = vi.fn().mockImplementation(okFetch);
-      globalThis.fetch = fetchMock as any;
+      const fetchMock = vi.fn<typeof fetch>().mockImplementation(okFetch);
+      globalThis.fetch = fetchMock;
       render(<OnboardingRoute />);
       typeInto(/yearly salary before tax/i, "45000");
       chooseRegion();
@@ -603,8 +621,8 @@ describe("OnboardingRoute (4-step flow)", () => {
   // include backend files), which the backend replays against a real Postgres-backed app. Keep the
   // two in sync by hand until shared zod schemas land in E21.
   it("sends the exact onboarding payloads the backend contract test replays", async () => {
-    const fetchMock = vi.fn().mockImplementation(okFetch);
-    globalThis.fetch = fetchMock as any;
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(okFetch);
+    globalThis.fetch = fetchMock;
     render(<OnboardingRoute />);
     typeInto(/yearly salary before tax/i, "45000");
     chooseRegion("SCOTLAND");
@@ -625,8 +643,7 @@ describe("OnboardingRoute (4-step flow)", () => {
     clickFinish();
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/"));
 
-    const body = (suffix: string) =>
-      posts(fetchMock, suffix).map(([, init]) => JSON.parse((init as RequestInit).body as string));
+    const body = (suffix: string) => sentBodies(posts(fetchMock, suffix));
     expect(body("/accounts")).toEqual([
       { name: "Cash and emergency savings", type: "Saving", balance: 5000, isCurrent: true },
       { name: "Workplace and personal pension", type: "Pension", balance: 15_000, isCurrent: true },

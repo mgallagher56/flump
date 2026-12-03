@@ -138,7 +138,7 @@ describe("RadioCardGroup defaults and ids", () => {
 
 describe("RadioCardGroup checked lift (app redesign 2.6)", () => {
   it("raises the checked card with the lit edge, keeping the selected ring", () => {
-    const card = (radioCardGroupRecipe.raw() as { card: Record<string, any> }).card;
+    const card = radioCardGroupRecipe.raw().card;
     // radioChecked = the 1px primary.solid ring, the lit edge, the prototype's lift.
     expect(card["&:has(input:checked)"]).toEqual({
       backgroundColor: "primary.subtle",

@@ -3,6 +3,14 @@ import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { TiltLight } from "./TiltLight";
 
+/** The HTML element a query found, or a clear failure when it found none. */
+function htmlElement(found: EventTarget | null | undefined): HTMLElement {
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("Expected an HTML element");
+  }
+  return found;
+}
+
 const stubMotion = (reduce: boolean) =>
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: reduce && query.includes("reduce"),
@@ -39,7 +47,7 @@ describe("TiltLight", () => {
   it("turns the light on under a mouse pointer", () => {
     stubMotion(false);
     const { container } = render(<TiltLight data-testid="tilt">Card</TiltLight>);
-    const element = container.firstElementChild as HTMLElement;
+    const element = htmlElement(container.firstElementChild);
     mouseMove(element);
     expect(element.dataset.tiltLight).toBe("on");
   });
@@ -47,7 +55,7 @@ describe("TiltLight", () => {
   it("stays still with reduced motion", () => {
     stubMotion(true);
     const { container } = render(<TiltLight>Card</TiltLight>);
-    const element = container.firstElementChild as HTMLElement;
+    const element = htmlElement(container.firstElementChild);
     mouseMove(element);
     expect(element.dataset.tiltLight).toBeUndefined();
   });

@@ -3,6 +3,7 @@ import { Linking } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { HOMEOWNER, personaHousehold, RENTER } from "../../features/accounts/accountsTestData";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
+import { stringProp } from "../../testing/hostTree";
 import { refreshControl } from "../../testing/refresh";
 import { NetWorthHistory } from "./NetWorthHistory";
 import type { NetWorthHistoryWebLinks } from "./NetWorthHistory";
@@ -177,7 +178,10 @@ describe("NetWorthHistory", () => {
       .setup()
       .press(await screen.findByRole("button", { name: "Show changes by account" }));
     const row = (name: string) =>
-      screen.getByTestId(`history-change-rows-row-${h.idOf(name)}`).props.accessibilityLabel;
+      stringProp(
+        screen.getByTestId(`history-change-rows-row-${h.idOf(name)}`),
+        "accessibilityLabel",
+      );
     // The card fell 35 owed, which raised net worth 35. Each row also carries October's balance,
     // as web's table does: the card 1,800 + 35 owed, the pension 9,000 - 260.
     expect(row("Credit card")).toBe("Credit card (owed), up £35, October 2026 £1,835");
@@ -210,7 +214,10 @@ describe("NetWorthHistory", () => {
       .setup()
       .press(await screen.findByRole("button", { name: "Show changes by account" }));
     const row = (name: string) =>
-      screen.getByTestId(`history-change-rows-row-${h.idOf(name)}`).props.accessibilityLabel;
+      stringProp(
+        screen.getByTestId(`history-change-rows-row-${h.idOf(name)}`),
+        "accessibilityLabel",
+      );
     expect(row("Workplace pension")).toBe(
       "Workplace pension, up £260, October 2026 £9,000, Confirmed",
     );

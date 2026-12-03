@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import mockUser from "__mocks__/user";
-import { createRoutesStub, data, Link, Outlet } from "react-router";
+import { createRoutesStub, data, Link, Outlet, RouterContextProvider } from "react-router";
+import type { LoaderFunctionArgs } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 // The global test setup stubs parts of react-router; the root boundary needs the real router.
@@ -237,7 +238,7 @@ const renderUnknownAppUrl = (user: unknown) => {
       id: "root",
       path: "/",
       loader: rootData(user),
-      Component: App as any,
+      Component: App,
       HydrateFallback: NullFallback,
       children: [
         {
@@ -281,7 +282,7 @@ describe("root App loading state", () => {
         id: "root",
         path: "/",
         loader: rootData(null),
-        Component: App as any,
+        Component: App,
         HydrateFallback: NullFallback,
         children: [
           { index: true, Component: GoSlowLink },
@@ -304,7 +305,7 @@ describe("root App landmarks", () => {
       {
         path: "/",
         loader: rootData(null),
-        Component: App as any,
+        Component: App,
         HydrateFallback: NullFallback,
       },
     ]);
@@ -323,7 +324,7 @@ describe("root App landmarks", () => {
         id: "root",
         path: "/",
         loader: rootData(mockUser),
-        Component: App as any,
+        Component: App,
         HydrateFallback: NullFallback,
       },
     ]);
@@ -339,7 +340,7 @@ describe("root App landmarks", () => {
         id: "root",
         path: "/",
         loader: rootData(null),
-        Component: App as any,
+        Component: App,
         HydrateFallback: NullFallback,
       },
     ]);
@@ -349,10 +350,19 @@ describe("root App landmarks", () => {
   });
 });
 
+/** Root loader arguments for a request, with a fresh router context as React Router gives each one. */
+const loaderArgs = (request: Request): LoaderFunctionArgs => ({
+  request,
+  url: new URL(request.url),
+  pattern: "/",
+  params: {},
+  context: new RouterContextProvider(),
+});
+
 describe("root loader", () => {
   // A fresh router context per call, as React Router gives each request (the profile read is
   // shared per context).
-  let args: any;
+  let args: LoaderFunctionArgs;
 
   const realFetch = globalThis.fetch;
   afterEach(() => {
@@ -360,8 +370,12 @@ describe("root loader", () => {
   });
 
   beforeEach(() => {
-    args = { request: new Request("http://localhost/"), params: {}, context: {} };
-    vi.mocked(getAuthSession).mockResolvedValue({ user: { id: "u" }, accessToken: "tok" } as any);
+    args = loaderArgs(new Request("http://localhost/"));
+    vi.mocked(getAuthSession).mockResolvedValue({
+      user: { id: "u" },
+      accessToken: "tok",
+      headers: undefined,
+    });
     vi.mocked(isInviteOnly).mockResolvedValue(false);
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
@@ -370,7 +384,7 @@ describe("root loader", () => {
     globalThis.fetch = vi.fn().mockResolvedValue(jsonResponse(profileFixture));
     expect((await loader(args)).inviteOnly).toBe(false);
     vi.mocked(isInviteOnly).mockResolvedValue(true);
-    args = { ...args, context: {} };
+    args = { ...args, context: new RouterContextProvider() };
     expect((await loader(args)).inviteOnly).toBe(true);
   });
 
@@ -404,10 +418,14 @@ describe("root loader", () => {
       ) as typeof fetch;
     };
     answer(false);
-    const nothing = await loader({ ...args, context: {} }).catch((error: unknown) => error);
+    const nothing = await loader({ ...args, context: new RouterContextProvider() }).catch(
+      (error: unknown) => error,
+    );
     expect(nothing).toMatchObject({ data: { kind: "not-invited", offerDataDownload: false } });
     answer(true);
-    const some = await loader({ ...args, context: {} }).catch((error: unknown) => error);
+    const some = await loader({ ...args, context: new RouterContextProvider() }).catch(
+      (error: unknown) => error,
+    );
     expect(some).toMatchObject({ data: { kind: "not-invited", offerDataDownload: true } });
   });
 
@@ -436,17 +454,16 @@ describe("root loader", () => {
       .mockResolvedValue(new Response('{"error":"account_deleted"}', { status: 410 }));
     const thrown = await loader(args).catch((error: unknown) => error);
     expect(thrown).toBeInstanceOf(Response);
-    expect((thrown as Response).status).toBe(302);
-    expect((thrown as Response).headers.get("Location")).toBe("/account-deleted?state=pending");
+    if (!(thrown instanceof Response)) {
+      throw thrown;
+    }
+    expect(thrown.status).toBe(302);
+    expect(thrown.headers.get("Location")).toBe("/account-deleted?state=pending");
   });
 
   it("does not redirect a 410 while already on the account-deleted page", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(new Response("{}", { status: 410 }));
-    const onPage = {
-      request: new Request("http://localhost/account-deleted?state=pending"),
-      params: {},
-      context: {},
-    } as any;
+    const onPage = loaderArgs(new Request("http://localhost/account-deleted?state=pending"));
     const result = await loader(onPage);
     expect(result.userProfile).toBeNull();
   });

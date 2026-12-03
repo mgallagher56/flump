@@ -49,7 +49,7 @@ describe("UserProfileController", () => {
     mockUserProfileRepo = {
       findOne: vi.fn(),
       save: vi.fn((entity) => Promise.resolve({ id: "profile-1", ...entity })),
-      create: vi.fn((entity) => ({ ...entity })),
+      create: vi.fn(<T extends object>(entity: T) => ({ ...entity })),
       // Raw queries clear the profile's migration before-images on reset (every table exists here).
       query: vi.fn().mockResolvedValue([{ t: "exists" }]),
     };

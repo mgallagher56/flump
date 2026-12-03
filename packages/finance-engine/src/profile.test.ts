@@ -127,7 +127,7 @@ describe("profile domain module", () => {
       expect(baseline.enabledModules).toContain("accounts");
       expect(baseline.enabledModules).toContain("budget");
       expect(baseline.enabledModules).toContain("tax");
-      expect(baseline.enabledModules).not.toContain("savings" as any);
+      expect(baseline.enabledModules).not.toContain("savings");
     });
   });
 

@@ -1,7 +1,8 @@
 import { dark, light, sizes } from "@flump/tokens/native";
 import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-import type { ViewStyle } from "react-native";
+import { numberProp, stringProp } from "../../testing/hostTree";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { DateField, isoFromParts } from "./DateField";
@@ -32,9 +33,8 @@ function renderField(
 }
 
 const box = (part: "day" | "month" | "year") => screen.getByTestId(`date-${part}`);
-const boxStyle = (part: "day" | "month" | "year") =>
-  StyleSheet.flatten(box(part).parent?.props.style) as ViewStyle;
-const values = () => [box("day"), box("month"), box("year")].map((b) => b.props.value);
+const boxStyle = (part: "day" | "month" | "year") => viewStyle(box(part).parent?.props.style);
+const values = () => [box("day"), box("month"), box("year")].map((b) => stringProp(b, "value"));
 
 describe("isoFromParts", () => {
   it.each([
@@ -77,12 +77,10 @@ describe("DateField", () => {
     expect(screen.getByLabelText("Fixed rate ends, day")).toBe(box("day"));
     expect(screen.getByLabelText("Fixed rate ends, month")).toBe(box("month"));
     expect(screen.getByLabelText("Fixed rate ends, year")).toBe(box("year"));
-    expect([box("day"), box("month"), box("year")].map((b) => b.props.keyboardType)).toEqual([
-      "number-pad",
-      "number-pad",
-      "number-pad",
-    ]);
-    expect([box("day"), box("month"), box("year")].map((b) => b.props.maxLength)).toEqual([
+    expect(
+      [box("day"), box("month"), box("year")].map((b) => stringProp(b, "keyboardType")),
+    ).toEqual(["number-pad", "number-pad", "number-pad"]);
+    expect([box("day"), box("month"), box("year")].map((b) => numberProp(b, "maxLength"))).toEqual([
       2, 2, 4,
     ]);
     expect(screen.queryByText("Day")).toBeNull();
@@ -228,7 +226,7 @@ describe("DateField depth", () => {
     // Device check (M1 step 5): the input was 45 dp inside a 48 dp box, so Android's touch target
     // was 45. Over the edge, the input fills the whole box: 48 - 2 x 1.5 + 2 x 1.5.
     await render(renderField().ui());
-    const style = StyleSheet.flatten(screen.getByTestId("date-day").props.style) as ViewStyle;
+    const style = viewStyle(screen.getByTestId("date-day").props.style);
     expect(style.minHeight).toBe(48);
     expect(style.marginVertical).toBe(-1.5);
   });

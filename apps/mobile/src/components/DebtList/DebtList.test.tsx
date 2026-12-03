@@ -1,7 +1,6 @@
 import { light } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
-import type { TextStyle } from "react-native";
+import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { DebtList } from "./DebtList";
@@ -30,7 +29,7 @@ describe("DebtList", () => {
 
   it("an amount owed is positive, tabular and in the ordinary text colour, never red", async () => {
     await draw(debtListStates.owner);
-    const style = StyleSheet.flatten(screen.getByText("£8,400").props.style) as TextStyle;
+    const style = textStyle(screen.getByText("£8,400").props.style);
     expect(style.color).toBe(light.colors["text.primary"]);
     expect(style.fontVariant).toEqual(["tabular-nums"]);
     expect(JSON.stringify(screen.toJSON())).not.toContain(light.colors["status.danger.text"]);

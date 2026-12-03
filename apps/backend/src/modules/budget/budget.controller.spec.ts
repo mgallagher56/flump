@@ -66,7 +66,7 @@ describe("BudgetController", () => {
     const mockBudgetRepo = {};
     const mockProfileRepo = {
       findOne: vi.fn().mockResolvedValue(null),
-      create: vi.fn((p) => ({ ...p })),
+      create: vi.fn(<T extends object>(p: T) => ({ ...p })),
       save: vi.fn((p) => Promise.resolve(p)),
     };
 
@@ -89,7 +89,7 @@ describe("BudgetController", () => {
     const full = Array.from({ length: MAX_CUSTOM_BUDGET_CATEGORIES }, (_, i) => `cat ${i}`);
     const mockProfileRepo = {
       findOne: vi.fn().mockResolvedValue({ userId: "u1", customBudgetCategories: [...full] }),
-      create: vi.fn((p) => ({ ...p })),
+      create: vi.fn(<T extends object>(p: T) => ({ ...p })),
       save: vi.fn((p) => Promise.resolve(p)),
     };
     const controller = budgetController({}, mockProfileRepo);
@@ -118,7 +118,7 @@ describe("BudgetController", () => {
   it("creates, updates and deletes budget entries", async () => {
     const mockBudgetRepo = {
       findOne: vi.fn(),
-      create: vi.fn((e) => ({ id: "e-new", ...e })),
+      create: vi.fn(<T extends object>(e: T) => ({ id: "e-new", ...e })),
       save: vi.fn((e) => Promise.resolve(e)),
       remove: vi.fn().mockResolvedValue(undefined),
     };

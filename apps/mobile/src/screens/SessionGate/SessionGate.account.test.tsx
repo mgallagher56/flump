@@ -5,7 +5,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { useEffect } from "react";
 import { Alert, AppState, Platform } from "react-native";
-import type { AlertButton, AppStateStatus } from "react-native";
+import type { AppStateStatus } from "react-native";
 import { createAppLock } from "../../auth/deviceLock";
 import type { AppLock } from "../../auth/deviceLock";
 import { SessionProvider } from "../../auth/SessionProvider";
@@ -50,9 +50,14 @@ async function gate(app: FakeApp) {
 }
 
 /** Presses the confirm button of the platform alert the last Alert.alert call opened. */
-async function confirmAlert(alert: jest.SpyInstance, label: string) {
-  const buttons = (alert.mock.calls.at(-1)?.[2] ?? []) as Array<AlertButton>;
-  await act(async () => buttons.find((b) => b.text === label)?.onPress?.());
+async function confirmAlert(
+  alert: jest.SpyInstance<void, Parameters<typeof Alert.alert>>,
+  label: string,
+) {
+  const buttons = alert.mock.calls.at(-1)?.[2] ?? [];
+  await act(async () => {
+    await buttons.find((b) => b.text === label)?.onPress?.();
+  });
 }
 
 describe("the deletion states", () => {

@@ -1,18 +1,29 @@
 // @vitest-environment node
+import { RouterContextProvider } from "react-router";
+import type { ActionFunctionArgs } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { BackendError } from "~/services/backend-error";
 
 // Actions need the real `data` and `redirectDocument`; the global setup stubs parts of react-router.
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
-const getAuthSession = vi.fn();
+const getAuthSession =
+  vi.fn<
+    (
+      args: ActionFunctionArgs,
+      options?: { ensureSignedIn: boolean },
+    ) => Promise<{ accessToken: string; user: { id: string } }>
+  >();
 vi.mock("~/utils/auth.server", () => ({
-  getAuthSession: (...a: Array<unknown>) => getAuthSession(...a),
+  getAuthSession: (...a: Parameters<typeof getAuthSession>) => getAuthSession(...a),
   requireAccessToken: ({ accessToken }: { accessToken?: string }) => accessToken,
 }));
-const backendFetch = vi.fn();
+/** The options the settings route passes to the backend client. */
+type FetchOptions = { accessToken?: string; method?: string; body?: unknown; timeoutMs?: number };
+// Every backend answer in these tests is an object.
+const backendFetch = vi.fn<(endpoint: string, opts?: FetchOptions) => Promise<object>>();
 vi.mock("~/services/backend-client.server", () => ({
-  backendFetch: (...a: Array<unknown>) => backendFetch(...a),
+  backendFetch: (...a: Parameters<typeof backendFetch>) => backendFetch(...a),
 }));
 
 import { apiConfig } from "~/config.server";
@@ -25,14 +36,33 @@ import {
 } from "~/services/client-ip.server";
 import { DELETE_TIMEOUT_MS, exportAccountData } from "./account.server";
 
-type DataResult = { data: unknown; init: { status?: number } | null };
+/** Route arguments for a request; the action and the export read only `request`. */
+const argsFor = (request: Request): ActionFunctionArgs => ({
+  request,
+  url: new URL(request.url),
+  pattern: "/",
+  params: {},
+  context: new RouterContextProvider(),
+});
 
 const deleteRequest = (fields: Record<string, string>, url = "http://localhost/app/profile") =>
-  action({
-    request: new Request(url, { method: "POST", body: new URLSearchParams(fields) }),
-    params: {},
-    context: {},
-  } as never) as Promise<Response | DataResult>;
+  action(argsFor(new Request(url, { method: "POST", body: new URLSearchParams(fields) })));
+
+/** The action's answer when it is data; throws when it is a Response (a redirect). */
+const dataAnswer = <T>(answer: T | Response): T => {
+  if (answer instanceof Response) {
+    throw new Error("expected the action to answer with data, not a Response");
+  }
+  return answer;
+};
+
+/** The action's answer when it is a Response; throws when it is data. */
+const responseAnswer = (answer: unknown): Response => {
+  if (answer instanceof Response) {
+    return answer;
+  }
+  throw new Error("expected the action to answer with a Response");
+};
 
 const confirmFields = { intent: "delete-account", confirmation: "DELETE" };
 
@@ -58,7 +88,9 @@ describe("settings route action: delete account", () => {
 
   it("on deleted, clears the session cookies and reloads the signed-out page", async () => {
     backendFetch.mockResolvedValue({ status: "deleted" });
-    const res = (await deleteRequest(confirmFields, "https://app.example/app/profile")) as Response;
+    const res = responseAnswer(
+      await deleteRequest(confirmFields, "https://app.example/app/profile"),
+    );
     expect(res).toBeInstanceOf(Response);
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toBe("/account-deleted");
@@ -73,21 +105,21 @@ describe("settings route action: delete account", () => {
 
   it("returns identity_pending so the dialog can offer a retry", async () => {
     backendFetch.mockResolvedValue({ status: "identity_pending" });
-    const res = (await deleteRequest(confirmFields)) as DataResult;
+    const res = dataAnswer(await deleteRequest(confirmFields));
     expect(res.data).toEqual({ outcome: "identity_pending" });
     expect(res.init?.status).toBe(200);
   });
 
   it("maps a 429 to rate_limited", async () => {
     backendFetch.mockRejectedValue(new BackendError("client", "/user-profile", 429));
-    const res = (await deleteRequest(confirmFields)) as DataResult;
+    const res = dataAnswer(await deleteRequest(confirmFields));
     expect(res.data).toEqual({ outcome: "rate_limited" });
     expect(res.init?.status).toBe(429);
   });
 
   it("maps the recent-login 403 to recent_login_required", async () => {
     backendFetch.mockRejectedValue(new BackendError("forbidden", "/user-profile", 403));
-    const res = (await deleteRequest(confirmFields)) as DataResult;
+    const res = dataAnswer(await deleteRequest(confirmFields));
     expect(res.data).toEqual({ outcome: "recent_login_required" });
     expect(res.init?.status).toBe(403);
   });
@@ -95,32 +127,34 @@ describe("settings route action: delete account", () => {
   it("shows the generic failure when deletion is unavailable (503)", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     backendFetch.mockRejectedValue(new BackendError("server", "/user-profile", 503));
-    const res = (await deleteRequest(confirmFields)) as DataResult;
+    const res = dataAnswer(await deleteRequest(confirmFields));
     expect(res.data).toEqual({ outcome: "failed" });
   });
 
   it("maps any other backend failure to a generic failure", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     backendFetch.mockRejectedValue(new BackendError("server", "/user-profile", 500));
-    const res = (await deleteRequest(confirmFields)) as DataResult;
+    const res = dataAnswer(await deleteRequest(confirmFields));
     expect(res.data).toEqual({ outcome: "failed" });
     expect(res.init?.status).toBe(502);
   });
 
   it("treats an unexpected response as a failure, never as deleted", async () => {
     backendFetch.mockResolvedValue({ status: "something-else" });
-    const res = (await deleteRequest(confirmFields)) as DataResult;
+    const res = dataAnswer(await deleteRequest(confirmFields));
     expect(res.data).toEqual({ outcome: "failed" });
   });
 
   it("refuses without the confirmation phrase and never calls the backend", async () => {
-    const res = await deleteRequest({ intent: "delete-account", confirmation: "delete" });
-    expect((res as DataResult).data).toEqual({ outcome: "failed" });
+    const res = dataAnswer(
+      await deleteRequest({ intent: "delete-account", confirmation: "delete" }),
+    );
+    expect(res.data).toEqual({ outcome: "failed" });
     expect(backendFetch).not.toHaveBeenCalled();
   });
 
   it("rejects an unknown intent", async () => {
-    const res = (await deleteRequest({ intent: "something" })) as DataResult;
+    const res = dataAnswer(await deleteRequest({ intent: "something" }));
     expect(res.init?.status).toBe(400);
     expect(backendFetch).not.toHaveBeenCalled();
   });
@@ -134,11 +168,7 @@ describe("settings route action: delete account", () => {
 });
 
 const exportRequest = (headers: Record<string, string> = { "X-Flump-Request": "1" }) =>
-  ({
-    request: new Request("http://localhost/account/export", { headers }),
-    params: {},
-    context: {},
-  }) as never;
+  argsFor(new Request("http://localhost/account/export", { headers }));
 
 describe("export route", () => {
   beforeEach(() => {
@@ -151,7 +181,9 @@ describe("export route", () => {
     // A made-up test key, not a real secret.
     process.env[CLIENT_IP_KEY_ENV] = "k".repeat(40);
     try {
-      const fetchImpl = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+      const fetchImpl = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(new Response("{}", { status: 200 }));
       await runWithRequestId(
         "req-12345678",
         () => exportAccountData(exportRequest(), { fetchImpl }),
@@ -159,7 +191,8 @@ describe("export route", () => {
           clientIp: "203.0.113.7",
         },
       );
-      const headers = fetchImpl.mock.calls[0]?.[1].headers as Record<string, string>;
+      // Header names here are lower case, so the lower-cased entries of `Headers` read the same.
+      const headers = Object.fromEntries(new Headers(fetchImpl.mock.calls[0]?.[1]?.headers));
       expect(headers[CLIENT_IP_HEADER]).toBe("203.0.113.7");
       expect(headers[CLIENT_IP_SIG_HEADER]).toMatch(/^v1=\d+\.[0-9a-f]{64}$/);
       expect(headers["x-request-id"]).toBe("req-12345678");
@@ -186,7 +219,7 @@ describe("export route", () => {
         }
       },
     });
-    const fetchImpl = vi.fn().mockResolvedValue(
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(upstreamBody, {
         status: 200,
         headers: {
@@ -216,7 +249,7 @@ describe("export route", () => {
   });
 
   it("falls back to a dated filename when the backend name is unexpected", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
       new Response("{}", {
         status: 200,
         headers: { "Content-Disposition": 'attachment; filename="../evil.sh"' },
@@ -232,14 +265,14 @@ describe("export route", () => {
   });
 
   it("refuses requests without the same-origin header", async () => {
-    const fetchImpl = vi.fn();
+    const fetchImpl = vi.fn<typeof fetch>();
     const res = await exportAccountData(exportRequest({}), { fetchImpl });
     expect(res.status).toBe(403);
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it("refuses cross-site requests", async () => {
-    const fetchImpl = vi.fn();
+    const fetchImpl = vi.fn<typeof fetch>();
     const res = await exportAccountData(
       exportRequest({ "X-Flump-Request": "1", "Sec-Fetch-Site": "cross-site" }),
       { fetchImpl },
@@ -249,7 +282,7 @@ describe("export route", () => {
 
   it("returns 401 when signed out", async () => {
     getAuthSession.mockResolvedValue({ accessToken: null, user: null });
-    const fetchImpl = vi.fn();
+    const fetchImpl = vi.fn<typeof fetch>();
     const res = await exportAccountData(exportRequest(), { fetchImpl });
     expect(res.status).toBe(401);
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -257,20 +290,22 @@ describe("export route", () => {
 
   it("passes a rate limit on and hides other backend failures", async () => {
     const limited = await exportAccountData(exportRequest(), {
-      fetchImpl: vi.fn().mockResolvedValue(new Response("{}", { status: 429 })),
+      fetchImpl: vi.fn<typeof fetch>().mockResolvedValue(new Response("{}", { status: 429 })),
     });
     expect(limited.status).toBe(429);
     expect(await limited.json()).toEqual({ error: "rate_limited" });
 
     const broken = await exportAccountData(exportRequest(), {
-      fetchImpl: vi.fn().mockResolvedValue(new Response("secret stack", { status: 500 })),
+      fetchImpl: vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(new Response("secret stack", { status: 500 })),
     });
     expect(broken.status).toBe(502);
     expect(await broken.text()).not.toContain("secret");
     expect(broken.headers.get("Cache-Control")).toBe("private, no-store");
 
     const down = await exportAccountData(exportRequest(), {
-      fetchImpl: vi.fn().mockRejectedValue(new TypeError("fetch failed")),
+      fetchImpl: vi.fn<typeof fetch>().mockRejectedValue(new TypeError("fetch failed")),
     });
     expect(down.status).toBe(503);
   });

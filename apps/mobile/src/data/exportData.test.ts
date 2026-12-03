@@ -107,7 +107,7 @@ const GONE = JSON.stringify({ code: "account_deleted", message: "This account wa
 describe("exportData", () => {
   it("downloads with the bearer token into the cache folder, shares the server's file name, then deletes it", async () => {
     const { fs, share, run } = setUp([{ status: 200, headers: ATTACHMENT }]);
-    (share.sheet.share as jest.Mock).mockImplementation(async (uri: string) => {
+    jest.mocked(share.sheet.share).mockImplementation(async (uri: string) => {
       // While the sheet is open the file is there, under the server's name, in the cache folder.
       expect([...fs.files]).toEqual([`${FOLDER}flump-export-2026-11-27.json`]);
       expect(uri).toBe(`${FOLDER}flump-export-2026-11-27.json`);
@@ -164,14 +164,14 @@ describe("exportData", () => {
 
   it("deletes the file when the share sheet fails too", async () => {
     const { fs, share, run } = setUp([{ status: 200, headers: ATTACHMENT }]);
-    (share.sheet.share as jest.Mock).mockRejectedValueOnce(new Error("no activity"));
+    jest.mocked(share.sheet.share).mockRejectedValueOnce(new Error("no activity"));
     expect(await run()).toBe("failed");
     expect([...fs.files]).toEqual([]);
   });
 
   it("with no share sheet on this phone: failed, and nothing kept", async () => {
     const { fs, share, run } = setUp([{ status: 200, headers: ATTACHMENT }]);
-    (share.sheet.isAvailable as jest.Mock).mockResolvedValueOnce(false);
+    jest.mocked(share.sheet.isAvailable).mockResolvedValueOnce(false);
     expect(await run()).toBe("failed");
     expect(share.sheet.share).not.toHaveBeenCalled();
     expect([...fs.files]).toEqual([]);
@@ -291,7 +291,7 @@ describe("sweepExports", () => {
 
   it("never throws", async () => {
     const fs = memoryFiles([]);
-    (fs.remove as jest.Mock).mockRejectedValueOnce(new Error("busy"));
+    jest.mocked(fs.remove).mockRejectedValueOnce(new Error("busy"));
     await expect(sweepExports(fs)).resolves.toBeUndefined();
   });
 });

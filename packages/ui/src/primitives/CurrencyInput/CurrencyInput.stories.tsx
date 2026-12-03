@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "@storybook/test";
 import { useState } from "react";
+import { domAs } from "../../testing";
 import { controlProps, FormField } from "../FormField/FormField";
 import { CurrencyInput } from "./CurrencyInput";
 
@@ -91,7 +92,7 @@ const insetPlay =
   async (ctx) => {
     await base.play?.(ctx);
     const field = within(ctx.canvasElement).getByRole("textbox");
-    const frame = field.parentElement as HTMLElement;
+    const frame = domAs(field.parentElement, HTMLElement);
     await expect(getComputedStyle(frame).boxShadow.match(/inset/g)?.length).toBe(2);
   };
 

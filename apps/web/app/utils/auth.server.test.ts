@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { RouterContextProvider } from "react-router";
+import type { LoaderFunctionArgs } from "react-router";
 import { afterEach, describe, expect, it, test, vi } from "vite-plus/test";
 import {
   authHeader,
@@ -11,6 +13,15 @@ import {
 } from "./auth.server";
 
 const mockAuthkitLoader = vi.fn();
+
+/** Loader arguments with a fresh context, so no session is shared between calls. */
+const loaderArgs = (): LoaderFunctionArgs => ({
+  request: new Request("http://localhost/"),
+  url: new URL("http://localhost/"),
+  pattern: "/",
+  params: {},
+  context: new RouterContextProvider(),
+});
 
 vi.mock("@workos-inc/authkit-react-router", () => ({
   authkitLoader: (...args: Array<any>) => mockAuthkitLoader(...args),
@@ -54,8 +65,11 @@ describe("requireAccessToken", () => {
       expect.unreachable();
     } catch (error) {
       expect(error).toBeInstanceOf(Response);
-      expect((error as Response).status).toBe(302);
-      expect((error as Response).headers.get("Location")).toBe("/login");
+      if (!(error instanceof Response)) {
+        throw error;
+      }
+      expect(error.status).toBe(302);
+      expect(error.headers.get("Location")).toBe("/login");
     }
   });
 });
@@ -80,7 +94,7 @@ describe("getAuthSession", () => {
       };
     });
 
-    const session = await getAuthSession({} as any);
+    const session = await getAuthSession(loaderArgs());
     expect(session.user?.id).toBe("u1");
     expect(session.accessToken).toBe("tok-1");
   });
@@ -91,7 +105,7 @@ describe("getAuthSession", () => {
       headers: { "X-Custom": "1" },
     });
 
-    const session = await getAuthSession({} as any, { ensureSignedIn: false });
+    const session = await getAuthSession(loaderArgs(), { ensureSignedIn: false });
     expect(session.user?.id).toBe("u2");
     expect(session.accessToken).toBe("tok-2");
   });
@@ -102,22 +116,22 @@ describe("getAuthSession", () => {
       accessToken: "tok-3",
     });
 
-    const session = await getAuthSession({} as any);
+    const session = await getAuthSession(loaderArgs());
     expect(session.user?.id).toBe("u3");
   });
 
   test("rethrows Response and status/headers errors", async () => {
     mockAuthkitLoader.mockRejectedValueOnce(new Response("Redirect", { status: 302 }));
-    await expect(getAuthSession({} as any)).rejects.toBeInstanceOf(Response);
+    await expect(getAuthSession(loaderArgs())).rejects.toBeInstanceOf(Response);
 
     mockAuthkitLoader.mockRejectedValueOnce({ status: 302, headers: {} });
-    await expect(getAuthSession({} as any)).rejects.toEqual({ status: 302, headers: {} });
+    await expect(getAuthSession(loaderArgs())).rejects.toEqual({ status: 302, headers: {} });
   });
 
   test("rethrows a plain Error instead of returning a session", async () => {
     const boom = new Error("Missing WorkOS config");
     mockAuthkitLoader.mockRejectedValueOnce(boom);
-    await expect(getAuthSession({} as any)).rejects.toBe(boom);
+    await expect(getAuthSession(loaderArgs())).rejects.toBe(boom);
   });
 
   describe("dev bypass", () => {
@@ -131,7 +145,7 @@ describe("getAuthSession", () => {
       const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
       mockAuthkitLoader.mockRejectedValueOnce(new Error("Missing WorkOS config"));
 
-      const session = await getAuthSession({} as any);
+      const session = await getAuthSession(loaderArgs());
       warnSpy.mockRestore();
       expect(session.user).toEqual(DEV_SESSION_USER);
       expect(session.accessToken).toBe(DEV_ACCESS_TOKEN);
@@ -142,7 +156,7 @@ describe("getAuthSession", () => {
       vi.stubEnv("NODE_ENV", "production");
       mockAuthkitLoader.mockRejectedValueOnce(new Error("Missing WorkOS config"));
 
-      await expect(getAuthSession({} as any)).rejects.toThrow(/production/i);
+      await expect(getAuthSession(loaderArgs())).rejects.toThrow(/production/i);
     });
   });
 });

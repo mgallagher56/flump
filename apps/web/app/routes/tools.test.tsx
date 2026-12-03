@@ -1,7 +1,7 @@
 import { expectPageRules } from "@repo/ui/testing";
 import { getToolEntry, getToolGuide, TOOL_CATALOGUE, TOOL_SLUGS } from "@repo/ui/tools";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { loader as slugLoader, meta as slugMeta, ToolDetailPage } from "./tools.$slug";
 import ToolsIndex, { meta as indexMeta } from "./tools._index";
@@ -20,7 +20,7 @@ vi.mock("react-router", async (importOriginal) => ({
   }: {
     children: ReactNode;
     to: string;
-    style?: any;
+    style?: CSSProperties;
     className?: string;
   }) => (
     <a className={className} href={to} style={style}>
@@ -30,12 +30,36 @@ vi.mock("react-router", async (importOriginal) => ({
 }));
 
 import { useLoaderData } from "react-router";
+import type { LoaderFunctionArgs, Params } from "react-router";
+
+// The real class: the mock above keeps only what the page uses.
+const { RouterContextProvider } =
+  await vi.importActual<typeof import("react-router")>("react-router");
+
+/** Loader arguments for a request and its route params; the loader reads only these two. */
+const loaderArgs = (request: Request, params: Params): LoaderFunctionArgs => ({
+  request,
+  url: new URL(request.url),
+  pattern: "/tools/:slug",
+  params,
+  context: new RouterContextProvider(),
+});
+
+/** The Response a loader throws; throws when it resolves or throws anything else. */
+const thrownBy = async (pending: Promise<unknown>): Promise<Response> => {
+  try {
+    await pending;
+  } catch (error: unknown) {
+    if (error instanceof Response) {
+      return error;
+    }
+    throw error;
+  }
+  throw new Error("expected the loader to throw a Response");
+};
 
 async function renderTool(slug: string) {
-  const res = await slugLoader({
-    params: { slug },
-    request: new Request(`http://localhost/tools/${slug}`),
-  } as any);
+  const res = await slugLoader(loaderArgs(new Request(`http://localhost/tools/${slug}`), { slug }));
   vi.mocked(useLoaderData).mockReturnValue(res);
   return render(<ToolDetailPage />);
 }
@@ -156,10 +180,11 @@ describe("Tools Routes", () => {
   });
 
   it("slug loader returns the requested tool or throws 404", async () => {
-    const res = await slugLoader({
-      params: { slug: "uk-100k-tax-trap-calculator" },
-      request: new Request("http://localhost/tools/uk-100k-tax-trap-calculator"),
-    } as any);
+    const res = await slugLoader(
+      loaderArgs(new Request("http://localhost/tools/uk-100k-tax-trap-calculator"), {
+        slug: "uk-100k-tax-trap-calculator",
+      }),
+    );
 
     expect(res.tool).toBeDefined();
     expect(res.tool.slug).toBe("uk-100k-tax-trap-calculator");
@@ -168,10 +193,9 @@ describe("Tools Routes", () => {
     expect(res).not.toHaveProperty("inviteHref");
 
     await expect(
-      slugLoader({
-        params: { slug: "unknown-calc" },
-        request: new Request("http://localhost/tools/unknown-calc"),
-      } as any),
+      slugLoader(
+        loaderArgs(new Request("http://localhost/tools/unknown-calc"), { slug: "unknown-calc" }),
+      ),
     ).rejects.toThrow();
   });
 
@@ -180,22 +204,24 @@ describe("Tools Routes", () => {
     ["section-24-landlord-calculator", "section-24-landlord-tax-calculator"],
     ["overdraft-interest-calculator", "overdraft-cost-and-payoff-calculator"],
   ])("slug loader redirects %s to /tools/%s with a 301", async (from, to) => {
-    const thrown = await slugLoader({
-      params: { slug: from },
-      request: new Request(`http://localhost/tools/${from}`),
-    } as any).catch((error: unknown) => error);
+    const thrown = await thrownBy(
+      slugLoader(loaderArgs(new Request(`http://localhost/tools/${from}`), { slug: from })),
+    );
     expect(thrown).toBeInstanceOf(Response);
-    expect((thrown as Response).status).toBe(301);
-    expect((thrown as Response).headers.get("Location")).toBe(`/tools/${to}`);
+    expect(thrown.status).toBe(301);
+    expect(thrown.headers.get("Location")).toBe(`/tools/${to}`);
   });
 
   it("keeps the query string when redirecting an alias", async () => {
-    const thrown = await slugLoader({
-      params: { slug: "mortgage-overpay-vs-isa" },
-      request: new Request("http://localhost/tools/mortgage-overpay-vs-isa?utm_source=x&a=1"),
-    } as any).catch((error: unknown) => error);
-    expect((thrown as Response).status).toBe(301);
-    expect((thrown as Response).headers.get("Location")).toBe(
+    const thrown = await thrownBy(
+      slugLoader(
+        loaderArgs(new Request("http://localhost/tools/mortgage-overpay-vs-isa?utm_source=x&a=1"), {
+          slug: "mortgage-overpay-vs-isa",
+        }),
+      ),
+    );
+    expect(thrown.status).toBe(301);
+    expect(thrown.headers.get("Location")).toBe(
       "/tools/mortgage-overpayment-vs-isa-calculator?utm_source=x&a=1",
     );
   });
@@ -204,13 +230,12 @@ describe("Tools Routes", () => {
     ["UK-100k-Tax-Trap-Calculator", "uk-100k-tax-trap-calculator"],
     ["Mortgage-Overpay-VS-ISA", "mortgage-overpayment-vs-isa-calculator"],
   ])("matches %s case-insensitively and redirects to /tools/%s", async (from, to) => {
-    const thrown = await slugLoader({
-      params: { slug: from },
-      request: new Request(`http://localhost/tools/${from}?ref=1`),
-    } as any).catch((error: unknown) => error);
+    const thrown = await thrownBy(
+      slugLoader(loaderArgs(new Request(`http://localhost/tools/${from}?ref=1`), { slug: from })),
+    );
     expect(thrown).toBeInstanceOf(Response);
-    expect((thrown as Response).status).toBe(301);
-    expect((thrown as Response).headers.get("Location")).toBe(`/tools/${to}?ref=1`);
+    expect(thrown.status).toBe(301);
+    expect(thrown.headers.get("Location")).toBe(`/tools/${to}?ref=1`);
   });
 
   it("slugMeta returns the catalogue meta title and description", () => {
@@ -223,11 +248,12 @@ describe("Tools Routes", () => {
   });
 
   it("404s an unknown slug with the plain not-found line", async () => {
-    const thrown = await slugLoader({
-      params: { slug: "unknown-calc" },
-      request: new Request("http://localhost/tools/unknown-calc"),
-    } as any).catch((error: unknown) => error);
-    expect((thrown as Response).status).toBe(404);
-    expect(await (thrown as Response).text()).toBe("We cannot find that calculator.");
+    const thrown = await thrownBy(
+      slugLoader(
+        loaderArgs(new Request("http://localhost/tools/unknown-calc"), { slug: "unknown-calc" }),
+      ),
+    );
+    expect(thrown.status).toBe(404);
+    expect(await thrown.text()).toBe("We cannot find that calculator.");
   });
 });

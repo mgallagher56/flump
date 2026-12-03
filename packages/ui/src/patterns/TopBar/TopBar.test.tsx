@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { appLookRule } from "../../testing/appLookRules";
 import { materialGradients } from "../../tokens";
 import { sampleNavItems } from "../AppShell/AppShell.fixtures";
@@ -223,11 +224,11 @@ describe("TopBar", () => {
 
   it("pads the notch sides and top, and keeps a 44px floor at large text (P15, P19)", () => {
     const { container } = render(<TopBar items={sampleNavItems} />);
-    const root = container.firstElementChild as HTMLElement;
+    const root = domAs(container.firstElementChild, HTMLElement);
     expect(root.className).toContain("env(safe-area-inset-top)");
     expect(root.className).toContain("env(safe-area-inset-left)");
     expect(root.className).toContain("env(safe-area-inset-right)");
-    const inner = root.firstElementChild as HTMLElement;
+    const inner = domAs(root.firstElementChild, HTMLElement);
     // A px floor (44px), not 3.5rem, so the phone bar does not double in height at 200% text.
     expect(inner.className).toMatch(/(^|\s)min-h_touch(\s|$)/);
     expect(inner.className).not.toMatch(/(^|\s)min-h_14(\s|$)/);
@@ -235,7 +236,7 @@ describe("TopBar", () => {
 
   it("is a rem container, so an optional action leaves a cramped bar at large text", () => {
     const { container } = render(<TopBar items={sampleNavItems} />);
-    const root = container.firstElementChild as HTMLElement;
+    const root = domAs(container.firstElementChild, HTMLElement);
     expect(root.className).toContain("cq-t_inline-size");
     expect(root.className).toContain("cq-n_top-bar");
     // The side padding follows the root font size by a hair, so a text-size change resizes the
@@ -324,10 +325,8 @@ describe("TopBar flyout edges", () => {
 });
 
 describe("TopBar surface (app redesign 2.11)", () => {
-  type Style = Record<string, any>;
-
   it("draws the standard grain over a card-coloured top light, keeping the blur", () => {
-    const outer = topBarRoot.raw() as Style;
+    const outer = topBarRoot.raw();
     // The marketing header keeps its plain bar; the layers are the web app's look.
     expect(outer.backgroundImage).toBeUndefined();
     expect(outer.boxShadow).toBeUndefined();
@@ -347,10 +346,10 @@ describe("TopBar surface (app redesign 2.11)", () => {
   });
 
   it("raises the current page's pill: a lit top (36% light, 4.5% Midnight) and its edge", () => {
-    const pill = (topBarLink.raw() as Style)['&[aria-current="page"]'];
-    expect(pill.backgroundColor).toBe("primary.subtle");
-    expect(pill.color).toBe("primary");
-    expect(pill.boxShadow).toBeUndefined();
+    const pill = topBarLink.raw()['&[aria-current="page"]'];
+    expect(pill?.backgroundColor).toBe("primary.subtle");
+    expect(pill?.color).toBe("primary");
+    expect(pill?.boxShadow).toBeUndefined();
     const current = ':is(a, button)[aria-current="page"]';
     expect(appLookRule(`${current} {`)).toEqual({
       "background-image": "var(--gradients-nav-pill)",

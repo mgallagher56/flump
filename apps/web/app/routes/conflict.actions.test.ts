@@ -1,11 +1,14 @@
+import type { ActionFunctionArgs } from "react-router";
+import { RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 // The global test setup stubs parts of react-router; actions need the real `data`.
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
-const getAuthSession = vi.fn();
+const getAuthSession =
+  vi.fn<(args: ActionFunctionArgs) => Promise<{ user: { id: string }; accessToken: string }>>();
 vi.mock("~/utils/auth.server", () => ({
-  getAuthSession: (...a: Array<unknown>) => getAuthSession(...a),
+  getAuthSession: (...a: Parameters<typeof getAuthSession>) => getAuthSession(...a),
   authHeader: ({ accessToken }: { accessToken?: string }) => ({
     Authorization: `Bearer ${accessToken}`,
   }),
@@ -22,7 +25,11 @@ import * as pensionRoute from "./app.pension";
 import * as savingsRoute from "./app.savings";
 import * as taxRoute from "./app.self-assessment";
 
-type Action = (args: any) => Promise<any>;
+/** What an edit action answers: data(), a redirect Response, or a plain object. */
+type ActionAnswer = object | null;
+type Action = (args: ActionFunctionArgs) => Promise<ActionAnswer>;
+/** The `data(payload, init)` answer, as read here. */
+type DataAnswer = { data: unknown; init: ResponseInit | null };
 
 const UPDATED_AT = "2026-11-14T09:30:00.123Z";
 const ETAG = `"${UPDATED_AT}"`;
@@ -110,16 +117,34 @@ const cases: Array<Case> = [
   },
 ];
 
-const makeArgs = (fields: Record<string, string>): any => {
+const makeArgs = (fields: Record<string, string>): ActionFunctionArgs => {
   const form = new FormData();
   for (const [k, v] of Object.entries(fields)) {
     form.set(k, v);
   }
+  const request = new Request("http://localhost/app", { method: "POST", body: form });
   return {
-    request: new Request("http://localhost/app", { method: "POST", body: form }),
+    request,
+    url: new URL(request.url),
+    pattern: "/",
     params: {},
-    context: {},
+    context: new RouterContextProvider(),
   };
+};
+
+/** An action's `data(payload, init)` answer; throws for any other answer. */
+const dataAnswer = (answer: unknown): DataAnswer => {
+  if (
+    typeof answer === "object" &&
+    answer !== null &&
+    !(answer instanceof Response) &&
+    "data" in answer &&
+    "init" in answer &&
+    (answer.init === null || typeof answer.init === "object")
+  ) {
+    return { data: answer.data, init: answer.init };
+  }
+  throw new Error("expected a data() answer");
 };
 
 const respond = (status: number) =>
@@ -164,8 +189,8 @@ describe.each(cases)("conditional write, $name", (c) => {
   it("answers a 412 with the conflict message and status, once, with no backend text", async () => {
     const fetchMock = respond(412);
     globalThis.fetch = fetchMock;
-    const res: any = await c.action(makeArgs({ ...c.fields, [c.versionField]: UPDATED_AT }));
-    expect(res.init.status).toBe(412);
+    const res = dataAnswer(await c.action(makeArgs({ ...c.fields, [c.versionField]: UPDATED_AT })));
+    expect(res.init?.status).toBe(412);
     expect(res.data).toEqual({ success: false, conflict: true, error: CONFLICT_MESSAGE });
     expect(JSON.stringify(res.data)).not.toMatch(/backend text|tok|localhost|http/);
     expect(fetchMock).toHaveBeenCalledTimes(1);

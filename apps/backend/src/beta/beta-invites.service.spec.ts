@@ -47,10 +47,13 @@ afterEach(() => {
 
 /** The one 410 every unusable link gets, saying nothing of why. */
 async function expectUnusable(promise: Promise<unknown>) {
-  const err: unknown = await promise.catch((error) => error);
+  const err: unknown = await promise.catch((error: unknown) => error);
   expect(err).toBeInstanceOf(GoneException);
-  expect((err as GoneException).getStatus()).toBe(410);
-  expect((err as GoneException).getResponse()).toMatchObject({ error: "invite_unusable" });
+  if (!(err instanceof GoneException)) {
+    throw new Error("expected a GoneException");
+  }
+  expect(err.getStatus()).toBe(410);
+  expect(err.getResponse()).toMatchObject({ error: "invite_unusable" });
 }
 
 /** Answers a redeem whose UPDATE claims `claimed` (empty: no row). */

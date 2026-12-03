@@ -34,9 +34,10 @@ function expectConfigError(fn: () => unknown, message: string, secret?: string) 
     fn();
   } catch (error) {
     expect(error).toBeInstanceOf(ConfigError);
-    expect((error as Error).message).toContain(message);
+    const thrown = error instanceof Error ? error.message : "";
+    expect(thrown).toContain(message);
     if (secret) {
-      expect((error as Error).message).not.toContain(secret);
+      expect(thrown).not.toContain(secret);
     }
     return;
   }

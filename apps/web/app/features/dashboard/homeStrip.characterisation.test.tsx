@@ -1,6 +1,6 @@
 import { buildFinancialPicture, financialPictureInputFromRows } from "@flump/finance-engine";
 import { render } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, RouterContextProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { SampleModeProvider } from "~/context/SampleModeContext";
 import { loader } from "~/routes/_index";
@@ -28,7 +28,7 @@ vi.mock("~/services/backend-client.server", async (importOriginal) => {
 });
 
 vi.mock("~/hooks/useUserProfile", async (importOriginal) => {
-  const actual: any = await importOriginal();
+  const actual = await importOriginal<typeof import("~/hooks/useUserProfile")>();
   return {
     ...actual,
     useUserProfile: () => ({
@@ -66,7 +66,13 @@ const EATING_OUT = { id: "row-eating-out", category: "expenses", name: "Eating o
 const SAVINGS = { id: "row-savings", category: "savings", name: "Easy access", amount: 150 };
 const SPENDING = [RENT, GROCERIES, EATING_OUT, SAVINGS];
 
-const EMPLOYEE = {
+/** The saved rows the picture is built from, as the engine's mapper takes them. */
+type PictureRows = Parameters<typeof financialPictureInputFromRows>[0];
+type Profile = NonNullable<PictureRows["profile"]>;
+type BudgetRow = NonNullable<PictureRows["budgetEntries"]>[number];
+type AccountRow = NonNullable<PictureRows["accounts"]>[number];
+
+const EMPLOYEE: Profile = {
   onboardingCompleted: true,
   annualSalary: 36_000,
   employmentType: "employed",
@@ -81,9 +87,9 @@ const CARD = { id: "acc-card", name: "Credit card", type: "Credit Card", balance
 const PENSION = { id: "acc-pension", name: "Workplace pension", type: "Pension", balance: 24_000 };
 
 interface Case {
-  profile?: Record<string, unknown>;
-  budgetEntries?: Array<Record<string, unknown>>;
-  accounts?: Array<Record<string, unknown>>;
+  profile?: Profile;
+  budgetEntries?: Array<BudgetRow>;
+  accounts?: Array<AccountRow>;
   today?: string;
 }
 
@@ -102,6 +108,7 @@ async function homeStrip({
     accountDetails: [],
     budgetEntries,
     taxRecords: [],
+    bankConnections: [],
     userProfile: profile,
   };
   const picture = buildFinancialPicture(
@@ -111,12 +118,18 @@ async function homeStrip({
       budgetEntries: rows.budgetEntries,
     }),
   );
-  vi.mocked(loadWorkspacePicture).mockResolvedValueOnce({ ...rows, picture } as never);
-  const data = (await loader({
-    request: new Request("http://localhost/"),
+  vi.mocked(loadWorkspacePicture).mockResolvedValueOnce({ ...rows, picture });
+  const request = new Request("http://localhost/");
+  const data = await loader({
+    request,
+    url: new URL(request.url),
+    pattern: "/",
     params: {},
-    context: {},
-  } as never)) as any;
+    context: new RouterContextProvider(),
+  });
+  if (data instanceof Response) {
+    throw new Error("expected the dashboard data, got a redirect");
+  }
   const { container } = render(
     <MemoryRouter>
       <SampleModeProvider value={false}>

@@ -279,10 +279,10 @@ describe("reauthenticate", () => {
     const session = await signedIn(h, first);
     const other = tokensFor("user_b");
     h.exchanges.push(ok(other));
-    const saves = (h.tokens.save as jest.Mock).mock.calls.length;
+    const saves = jest.mocked(h.tokens.save).mock.calls.length;
 
     expect(await session.reauthenticate()).toBe("differentAccount");
-    expect((h.tokens.save as jest.Mock).mock.calls.length).toBe(saves);
+    expect(jest.mocked(h.tokens.save).mock.calls.length).toBe(saves);
     expect(h.tokens.peek()).toBe(first.refreshToken);
     expect(session.getAccessToken()).toBe(first.accessToken);
     expect(session.getState()).toEqual({ status: "signedIn" });
@@ -405,7 +405,7 @@ describe("reauthenticate", () => {
     const again = tokensFor("user_a");
     h.exchanges.push(ok(again));
     const refreshes = h.workos.refresh.mock.calls.length;
-    const read = h.tokens.read as jest.Mock;
+    const read = jest.mocked(h.tokens.read);
     const realRead = read.getMockImplementation() as () => Promise<string | null>;
     let joined: Promise<string> | null = null;
     // The re-authentication's read of the old refresh token: an API call answers 401 just then.

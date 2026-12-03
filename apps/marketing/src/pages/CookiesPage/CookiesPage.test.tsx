@@ -50,10 +50,9 @@ interface StorageEntry {
 /** Every entry under `browser_storage:` in the value map, the one list of what the code writes. */
 function valueMapEntries(yaml: string): Array<StorageEntry> {
   const block = yaml.slice(yaml.indexOf("\nbrowser_storage:"));
-  return [...block.matchAll(/^\s+key: (\S+?),?\s*\n\s+storage: (\S+?),?$/gm)].map((m) => ({
-    key: m[1] as string,
-    storage: m[2] as string,
-  }));
+  return [...block.matchAll(/^\s+key: (\S+?),?\s*\n\s+storage: (\S+?),?$/gm)].map(
+    ([, key = "", storage = ""]) => ({ key, storage }),
+  );
 }
 
 function readValueMap(): string {
@@ -167,11 +166,14 @@ describe("CookiesPage", () => {
     renderPage();
     const optional = screen.getByRole("region", { name: "Optional items" });
     const control = within(optional).getByRole("switch", { name: STORAGE_PREFERENCE_LABEL });
-    expect((control as HTMLInputElement).checked).toBe(true);
+    if (!(control instanceof HTMLInputElement)) {
+      throw new Error("Expected the switch to be an input");
+    }
+    expect(control.checked).toBe(true);
 
     fireEvent.click(control);
 
-    expect((control as HTMLInputElement).checked).toBe(false);
+    expect(control.checked).toBe(false);
     expect(window.sessionStorage.getItem("flump-marketing-scroll")).toBeNull();
     expect(window.localStorage.getItem(OPTIONAL_STORAGE_KEY)).toBe("off");
   });

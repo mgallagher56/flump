@@ -128,7 +128,7 @@ const ConventionChart = () => {
           x={x(i)}
           y={H - 10}
         >
-          {formatMonthTick(MONTHS[i] as string, "2-digit")}
+          {formatMonthTick(MONTHS[i] ?? "", "2-digit")}
         </text>
       ))}
       {directLabels
@@ -139,7 +139,7 @@ const ConventionChart = () => {
               dy={labelOffset.dy}
               key={s.name}
               x={x(s.values.length - 1)}
-              y={y(s.values.at(-1) as number)}
+              y={y(s.values.at(-1) ?? 0)}
             >
               {s.name}
             </text>
@@ -148,14 +148,14 @@ const ConventionChart = () => {
       {annotation && annotated >= 0 ? (
         <g>
           <line className={baseline} x1={x(annotated)} x2={x(annotated)} y1={TOP} y2={H - BOTTOM} />
-          <circle className={marker} cx={x(annotated)} cy={y(POT[annotated] as number)} r="4" />
+          <circle className={marker} cx={x(annotated)} cy={y(POT[annotated] ?? 0)} r="4" />
           <text
             className={labelText}
             dx={-labelOffset.dx}
             dy={labelOffset.dy}
             textAnchor="end"
             x={x(annotated)}
-            y={y(POT[annotated] as number)}
+            y={y(POT[annotated] ?? 0)}
           >
             {annotation.label}
           </text>

@@ -70,7 +70,7 @@ describe("each law fails on a mobile fixture", () => {
         'export const s = { a: { color: "#0b6b5d" }, b: { color: theme.colors.accent } };',
     });
     const [file] = collectFiles(root, MOBILE_SCAN_DIRS);
-    expect(countTokenViolations(readSource(root, file as string))).toBe(1);
+    expect(countTokenViolations(readSource(root, file ?? ""))).toBe(1);
   });
 
   test("a figure formatted without tabular numerals fails; fontVariant tabular-nums passes", () => {

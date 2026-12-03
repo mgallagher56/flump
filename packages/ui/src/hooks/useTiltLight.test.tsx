@@ -85,8 +85,7 @@ function pointer(el: HTMLElement, type: "pointermove" | "pointerleave", init: ob
 function setup(props: UseTiltLightOptions = {}) {
   render(<Card {...props} />);
   const card = screen.getByTestId("card");
-  card.getBoundingClientRect = () =>
-    ({ ...box, right: 300, bottom: 300, x: 100, y: 200 }) as DOMRect;
+  card.getBoundingClientRect = () => new DOMRect(box.left, box.top, box.width, box.height);
   return card;
 }
 

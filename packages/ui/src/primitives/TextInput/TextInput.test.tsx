@@ -78,7 +78,7 @@ describe("TextInput default", () => {
 
 describe("TextInput inset (app redesign 2.8)", () => {
   it("presses the frame in: a shade at the top and a lit lower edge", () => {
-    const root = (textInputRecipe.raw({}) as { root: Record<string, any> }).root;
+    const root = textInputRecipe.raw({}).root;
     // The web app's look (app-look.css), on the frame's data-text-frame.
     expect(appLookRule(':where([data-look="app"]) div[data-text-frame] {')).toEqual({
       "box-shadow": "var(--shadows-input-inset)",

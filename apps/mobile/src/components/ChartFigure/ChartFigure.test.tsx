@@ -1,7 +1,7 @@
 import { light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { processColor, StyleSheet } from "react-native";
-import type { TextStyle } from "react-native";
+import { processColor } from "react-native";
+import { textStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { ChartFigure } from "./ChartFigure";
 import { chartFigureStates } from "./ChartFigure.states";
@@ -42,7 +42,7 @@ describe("ChartFigure", () => {
     await draw(chartFigureStates.falling);
     const label = screen.getByTestId("c-end-label", { includeHiddenElements: true });
     expect(label).toHaveTextContent("£186,000");
-    const style = StyleSheet.flatten(label.props.style) as TextStyle;
+    const style = textStyle(label.props.style);
     expect(style.fontVariant).toEqual(["tabular-nums"]);
   });
 

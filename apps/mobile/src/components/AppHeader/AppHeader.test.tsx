@@ -1,8 +1,10 @@
 import { dark, light, spacing } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, StyleSheet } from "react-native";
-import type { TextStyle, ViewStyle } from "react-native";
+import type { ViewStyle } from "react-native";
 import { memoryThemePreferenceStore } from "../../device/themePreference";
+import { stringProp } from "../../testing/hostTree";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -30,8 +32,7 @@ const page = (textScale: number, routeKey?: string) => (
   </ThemeProvider>
 );
 
-const titleStyle = (name: string) =>
-  StyleSheet.flatten(screen.getByRole("header", { name }).props.style) as TextStyle;
+const titleStyle = (name: string) => textStyle(screen.getByRole("header", { name }).props.style);
 
 const draw = async (props: Parameters<typeof AppHeader>[0]) => {
   await render(
@@ -109,7 +110,7 @@ describe("AppHeader", () => {
         <AppHeader title="More" />
       </ThemeProvider>,
     );
-    expect(screen.getAllByRole("button").map((b) => b.props.accessibilityLabel)).toEqual([
+    expect(screen.getAllByRole("button").map((b) => stringProp(b, "accessibilityLabel"))).toEqual([
       "Colour theme: system. Change to light",
     ]);
   });
@@ -221,9 +222,7 @@ describe("AppHeader", () => {
       // scrolled under the header.
       phone(1);
       await draw({ title: "Accounts", onOpenMenu: () => {}, orbArea: "accounts" });
-      const band = StyleSheet.flatten(
-        screen.getByTestId("header-title-block").props.style,
-      ) as ViewStyle;
+      const band = viewStyle(screen.getByTestId("header-title-block").props.style);
       expect(band).toMatchObject({ minHeight: 56, overflow: "hidden" });
       expect(
         screen.getByTestId("header-orbs", { includeHiddenElements: true }).props.pointerEvents,

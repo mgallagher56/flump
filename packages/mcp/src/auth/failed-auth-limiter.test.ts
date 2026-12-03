@@ -124,8 +124,8 @@ describe("FailedAuthLimiter", () => {
   });
 
   it("uses the store's own clock unless a time is given (no Date.now from the limiter)", async () => {
-    const hit = vi.fn(async () => ({ allowed: true, retryAfterSeconds: 0 }));
-    const store: LimitStore = { ...new MemoryLimitStore(), hit } as unknown as LimitStore;
+    const store = new MemoryLimitStore();
+    const hit = vi.spyOn(store, "hit").mockResolvedValue({ allowed: true, retryAfterSeconds: 0 });
     await new FailedAuthLimiter(2, 60_000, store).attempt("1.1.1.1");
     expect(hit).toHaveBeenCalledWith(
       "mcpauth:fail:1.1.1.1",

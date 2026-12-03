@@ -1,7 +1,7 @@
 import { dark, light, textStyles } from "@flump/tokens/native";
 import { act, render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
-import type { TextStyle } from "react-native";
+import { callProp } from "../../testing/hostTree";
+import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Text } from "./Text";
@@ -9,8 +9,7 @@ import type { TextProps } from "./Text";
 import { textStates } from "./Text.states";
 import { breaksInsideWord, wholeWordsFloor } from "./Text.styles";
 
-const styleOf = (testID: string) =>
-  StyleSheet.flatten(screen.getByTestId(testID).props.style) as TextStyle;
+const styleOf = (testID: string) => textStyle(screen.getByTestId(testID).props.style);
 
 const title = () => screen.getByTestId("title");
 
@@ -84,13 +83,15 @@ describe("Text", () => {
         </Text>
       </ThemeProvider>,
     );
-    const size = () => (StyleSheet.flatten(title().props.style) as TextStyle).fontSize;
+    const size = () => textStyle(title().props.style).fontSize;
     expect(title().props.numberOfLines).toBeUndefined();
     expect(title().props.adjustsFontSizeToFit).toBeUndefined();
     expect(size()).toBe(32);
     const layout = (lines: Array<string>) =>
       act(() => {
-        title().props.onTextLayout({ nativeEvent: { lines: lines.map((text) => ({ text })) } });
+        callProp(title(), "onTextLayout", {
+          nativeEvent: { lines: lines.map((text) => ({ text })) },
+        });
       });
     // Between words: nothing changes.
     await layout(["Personal ", "current ", "account"]);

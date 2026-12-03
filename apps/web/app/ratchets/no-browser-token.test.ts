@@ -18,10 +18,16 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 // Built at runtime so no secret-looking literal sits in the source (gitleaks scans every commit).
 const SENTINEL = ["n8", "sentinel", "access", "token", String(Date.now())].join("-");
 
-const getAuthSession = vi.fn();
+const getAuthSession = vi.fn<
+  (...a: Array<unknown>) => Promise<{
+    user: { id: string; email?: string } | null;
+    accessToken: string;
+    headers?: undefined;
+  }>
+>();
 vi.mock("~/utils/auth.server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~/utils/auth.server")>()),
-  getAuthSession: (...a: Array<unknown>) => getAuthSession(...a),
+  getAuthSession: (...a: Parameters<typeof getAuthSession>) => getAuthSession(...a),
 }));
 vi.mock("@workos-inc/authkit-react-router", () => ({
   authLoader: () => async () => new Response(null, { status: 302, headers: { Location: "/app" } }),
@@ -247,8 +253,8 @@ describe("loader data never contains the access token", () => {
     const { threw } = await runLoader(modules["root.tsx"].loader, "http://localhost/");
     expect(threw).toBe(false);
     expect(getAuthSession).toHaveBeenCalled();
-    const calls = (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls;
-    const sent = JSON.stringify(calls.map((call) => (call[1] as RequestInit | undefined)?.headers));
+    const calls = vi.mocked(globalThis.fetch).mock.calls;
+    const sent = JSON.stringify(calls.map((call) => call[1]?.headers));
     expect(sent).toContain(SENTINEL);
   });
 });
@@ -285,8 +291,13 @@ describe("positive control", () => {
   it("detects a loader that leaks only in its success return while its error path is clean", async () => {
     const leaking: Loader = async (args) => {
       const { accessToken } = await getAuthSession();
-      const { request } = args as { request: Request };
-      if (new URL(request.url).searchParams.has("fail")) {
+      if (
+        !(typeof args === "object" && args !== null && "request" in args) ||
+        !(args.request instanceof Request)
+      ) {
+        throw new Error("expected loader args with a request");
+      }
+      if (new URL(args.request.url).searchParams.has("fail")) {
         throw new Error("clean failure");
       }
       return { ok: true, nested: { deep: [accessToken] } };

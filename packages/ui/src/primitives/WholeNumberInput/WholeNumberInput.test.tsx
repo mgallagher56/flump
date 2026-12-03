@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { WholeNumberInput } from "./WholeNumberInput";
 
 describe("WholeNumberInput", () => {
@@ -7,9 +8,9 @@ describe("WholeNumberInput", () => {
     const onValueChange = vi.fn();
     render(<WholeNumberInput aria-label="Age" onValueChange={onValueChange} value={0} />);
     const input = screen.getByLabelText("Age");
-    expect((input as HTMLInputElement).value).toBe("0");
+    expect(domAs(input, HTMLInputElement).value).toBe("0");
     fireEvent.change(input, { target: { value: "0840" } });
-    expect((input as HTMLInputElement).value).toBe("840");
+    expect(domAs(input, HTMLInputElement).value).toBe("840");
     expect(onValueChange).toHaveBeenLastCalledWith(840);
   });
 
@@ -53,7 +54,7 @@ describe("WholeNumberInput", () => {
     const input = screen.getByLabelText("Age");
     fireEvent.change(input, { target: { value: "15" } });
     fireEvent.change(input, { target: { value: "150" } });
-    expect((input as HTMLInputElement).value).toBe("15");
+    expect(domAs(input, HTMLInputElement).value).toBe("15");
     expect(onInvalid).toHaveBeenCalledWith("150");
     expect(onValueChange).toHaveBeenLastCalledWith(15);
   });
@@ -73,7 +74,7 @@ describe("WholeNumberInput", () => {
     const input = screen.getByLabelText("Age");
     fireEvent.change(input, { target: { value: "12" } });
     fireEvent.blur(input);
-    expect((input as HTMLInputElement).value).toBe("12");
+    expect(domAs(input, HTMLInputElement).value).toBe("12");
     expect(onInvalid).toHaveBeenCalledWith("12");
     expect(onValueChange).toHaveBeenLastCalledWith(12);
   });

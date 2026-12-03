@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { appLookRule } from "../../testing/appLookRules";
 import { Dialog } from "./Dialog";
 import { dialogContentRecipe } from "./Dialog.styles";
@@ -65,8 +66,8 @@ describe("Dialog primitive ARIA and footer", () => {
       </Dialog>,
     );
     const dialog = screen.getByRole("dialog");
-    const label = document.getElementById(dialog.getAttribute("aria-labelledby") as string);
-    const desc = document.getElementById(dialog.getAttribute("aria-describedby") as string);
+    const label = document.getElementById(dialog.getAttribute("aria-labelledby") ?? "");
+    const desc = document.getElementById(dialog.getAttribute("aria-describedby") ?? "");
     expect(label?.textContent).toBe("Add liability");
     expect(desc?.textContent).toBe("Log a debt");
   });
@@ -165,7 +166,7 @@ describe("Dialog primitive", () => {
 
     opener.focus();
     fireEvent.click(opener);
-    const overlay = screen.getByRole("dialog").parentElement as HTMLElement;
+    const overlay = domAs(screen.getByRole("dialog").parentElement, HTMLElement);
     // Radix registers its outside-pointer listener on the next tick.
     await new Promise((resolve) => {
       setTimeout(resolve, 20);
@@ -193,7 +194,10 @@ describe("Dialog primitive", () => {
   it("falls back to the last pointer target when the opener never took focus", async () => {
     render(<ReturnHarness />);
     const opener = screen.getByRole("button", { name: "open" });
-    (document.activeElement as HTMLElement | null)?.blur();
+    const active = document.activeElement;
+    if (active instanceof HTMLElement || active instanceof SVGElement) {
+      active.blur();
+    }
     fireEvent.pointerDown(opener);
     fireEvent.click(opener);
     expect(document.activeElement).not.toBe(opener);
@@ -212,7 +216,7 @@ describe("Dialog primitive", () => {
     fireEvent.click(opener);
     fireEvent.click(screen.getByRole("button", { name: "remove opener" }));
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape", code: "Escape" });
-    const main = document.querySelector("main") as HTMLElement;
+    const main = domAs(document.querySelector("main"), HTMLElement);
     await waitFor(() => expect(document.activeElement).toBe(main));
     expect(main.hasAttribute("tabindex")).toBe(false);
   });

@@ -24,7 +24,7 @@ const ALLOWED_SPECIFIER = "@repo/ui/illustration-data";
 function stripComments(source: string): string {
   return source.replaceAll(
     /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
-    (_match, quoted) => quoted ?? "",
+    (_match: string, quoted: string | undefined) => quoted ?? "",
   );
 }
 

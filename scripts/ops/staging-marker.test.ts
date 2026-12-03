@@ -68,7 +68,7 @@ describe("connectionTarget and assertDistinctTargets", () => {
     try {
       assertDistinctTargets(prod, "postgres://b:secrettwo@PROD.example.com/flump");
     } catch (error) {
-      message = (error as Error).message;
+      message = error instanceof Error ? error.message : "";
     }
     expect(message).toContain("same database");
     expect(message).not.toContain("secret");

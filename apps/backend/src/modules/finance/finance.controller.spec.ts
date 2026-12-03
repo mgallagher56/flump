@@ -43,12 +43,15 @@ const createScopedController = () => {
   };
 };
 
+/** An account row as the repository double saves it. */
+type SavedAccount = { id?: string; name?: string };
+
 const createMocks = () => {
   const mockBankConnRepo = {
     find: vi.fn().mockResolvedValue([]),
     createQueryBuilder: vi.fn(() => fakeListQueryBuilder(() => [])),
     findOne: vi.fn().mockResolvedValue(null),
-    create: vi.fn((data) => ({ ...data })),
+    create: vi.fn(<T extends object>(data: T) => ({ ...data })),
     save: vi.fn((data) => Promise.resolve({ id: "conn-1", ...data })),
     remove: vi.fn().mockResolvedValue(undefined),
   };
@@ -56,8 +59,8 @@ const createMocks = () => {
     find: vi.fn().mockResolvedValue([]),
     createQueryBuilder: vi.fn(() => fakeListQueryBuilder(() => [])),
     findOne: vi.fn().mockResolvedValue(null),
-    create: vi.fn((data) => ({ id: "acc-1", ...data })),
-    save: vi.fn((data) =>
+    create: vi.fn(<T extends object>(data: T) => ({ id: "acc-1", ...data })),
+    save: vi.fn((data: SavedAccount | Array<SavedAccount>) =>
       Promise.resolve(
         Array.isArray(data)
           ? data.map((d, i) => ({ id: `acc-${i}`, ...d }))
@@ -70,7 +73,7 @@ const createMocks = () => {
     find: vi.fn().mockResolvedValue([]),
     createQueryBuilder: vi.fn(() => fakeListQueryBuilder(() => [])),
     findOne: vi.fn().mockResolvedValue(null),
-    create: vi.fn((data) => ({ ...data })),
+    create: vi.fn(<T extends object>(data: T) => ({ ...data })),
     count: vi.fn().mockResolvedValue(0),
     upsert: vi.fn().mockResolvedValue(undefined),
     save: vi.fn((data) => Promise.resolve(data)),
@@ -80,7 +83,7 @@ const createMocks = () => {
     find: vi.fn().mockResolvedValue([]),
     createQueryBuilder: vi.fn(() => fakeListQueryBuilder(() => [])),
     findOne: vi.fn().mockResolvedValue(null),
-    create: vi.fn((data) => ({ id: "tx-1", ...data })),
+    create: vi.fn(<T extends object>(data: T) => ({ id: "tx-1", ...data })),
     save: vi.fn((data) => Promise.resolve(data)),
     delete: vi.fn().mockResolvedValue(undefined),
   };

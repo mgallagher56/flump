@@ -2,6 +2,21 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { AuthenticationError, hashPatToken, TokenVerifier } from "./token-verifier.js";
 import type { McpTokenRecord, McpTokenStoreAdapter } from "./token-verifier.js";
 
+/** Awaits a promise that must reject and returns its reason, checked to be a `type`. */
+const rejectionAs = async <E>(
+  promise: Promise<unknown>,
+  type: abstract new (...args: Array<never>) => E,
+): Promise<E> => {
+  const reason = await promise.then(
+    () => undefined,
+    (error: unknown) => error,
+  );
+  if (!(reason instanceof type)) {
+    throw new Error(`expected a rejection with ${type.name}`);
+  }
+  return reason;
+};
+
 const PAT = "flump_pat_0123456789abcdef0123456789abcdef";
 
 function storeWith(record: Partial<McpTokenRecord> | null): McpTokenStoreAdapter {
@@ -59,9 +74,10 @@ describe("TokenVerifier (PAT-only)", () => {
   it("rejects an unsigned JWT-shaped token", async () => {
     const payload = Buffer.from(JSON.stringify({ sub: "attacker" })).toString("base64");
     const verifier = new TokenVerifier();
-    const err = await verifier
-      .verifyAuthorizationHeader(`Bearer eyJhbGciOiJub25lIn0.${payload}.sig`)
-      .catch((error) => error);
+    const err = await rejectionAs(
+      verifier.verifyAuthorizationHeader(`Bearer eyJhbGciOiJub25lIn0.${payload}.sig`),
+      AuthenticationError,
+    );
     expect(err).toBeInstanceOf(AuthenticationError);
     expect(err.message).toBe(
       "OAuth tokens are not accepted. Use a token created in Flump under AI connections.",
@@ -96,7 +112,10 @@ describe("TokenVerifier (PAT-only)", () => {
   it("rejects a PAT whose row has no expiry or an unreadable one (S2)", async () => {
     for (const expiresAt of [null, new Date(Number.NaN)]) {
       const verifier = new TokenVerifier({ tokenStore: storeWith({ expiresAt }) });
-      const err = await verifier.verifyAuthorizationHeader(`Bearer ${PAT}`).catch((error) => error);
+      const err = await rejectionAs(
+        verifier.verifyAuthorizationHeader(`Bearer ${PAT}`),
+        AuthenticationError,
+      );
       expect(err).toBeInstanceOf(AuthenticationError);
       expect(err.message).toContain("no expiry");
     }
@@ -110,7 +129,10 @@ describe("TokenVerifier (PAT-only)", () => {
     ];
     for (const record of cases) {
       const verifier = new TokenVerifier({ tokenStore: storeWith(record) });
-      const err = await verifier.verifyAuthorizationHeader(`Bearer ${PAT}`).catch((error) => error);
+      const err = await rejectionAs(
+        verifier.verifyAuthorizationHeader(`Bearer ${PAT}`),
+        AuthenticationError,
+      );
       expect(err).toBeInstanceOf(AuthenticationError);
       expect(err.message).not.toContain(PAT);
     }
@@ -134,13 +156,14 @@ describe("TokenVerifier (PAT-only)", () => {
 });
 
 const reasonFor = async (verifier: TokenVerifier, header?: string) =>
-  ((await verifier.verifyAuthorizationHeader(header).catch((error) => error)) as Error).message;
+  (await rejectionAs(verifier.verifyAuthorizationHeader(header), Error)).message;
 
 describe("TokenVerifier details", () => {
   it("throws errors named AuthenticationError, the name the transport logs", async () => {
-    const err = await new TokenVerifier()
-      .verifyAuthorizationHeader(undefined)
-      .catch((error) => error);
+    const err = await rejectionAs(
+      new TokenVerifier().verifyAuthorizationHeader(undefined),
+      AuthenticationError,
+    );
     expect(err.name).toBe("AuthenticationError");
   });
 
@@ -238,7 +261,7 @@ describe("TokenVerifier at the expiry instant", () => {
 
   it("refuses a token at its exact expiry instant", async () => {
     vi.useFakeTimers({ now: expiry.getTime() });
-    const err = await verify().catch((error) => error);
+    const err = await rejectionAs(verify(), AuthenticationError);
     expect(err).toBeInstanceOf(AuthenticationError);
     expect(err.message).toMatch(/expired/);
   });

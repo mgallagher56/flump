@@ -1,6 +1,6 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
-import { AccessibilityInfo, StyleSheet } from "react-native";
-import type { ViewStyle } from "react-native";
+import { AccessibilityInfo } from "react-native";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
@@ -99,7 +99,7 @@ describe("ScenarioZone", () => {
     "in %s, the dashed illustration card: no fill, a dashed %s edge, 24 point corners",
     async (scheme, edge, pill) => {
       await draw(scenarioZoneStates.closed, scheme);
-      const box = StyleSheet.flatten(screen.getByTestId("scenario-zone").props.style) as ViewStyle;
+      const box = viewStyle(screen.getByTestId("scenario-zone").props.style);
       expect(box).toMatchObject({
         borderWidth: 1,
         borderStyle: "dashed",
@@ -110,9 +110,7 @@ describe("ScenarioZone", () => {
       // The canvas shows through: never a card or hero fill, and no shadow.
       expect(box.backgroundColor).toBeUndefined();
       expect(box.boxShadow).toBeUndefined();
-      const toggle = StyleSheet.flatten(
-        screen.getByTestId("scenario-zone-toggle").props.style,
-      ) as ViewStyle;
+      const toggle = viewStyle(screen.getByTestId("scenario-zone-toggle").props.style);
       expect(toggle).toMatchObject({ borderWidth: 1, borderColor: pill, borderRadius: 12 });
     },
   );

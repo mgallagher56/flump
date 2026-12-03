@@ -1,4 +1,5 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
+import { stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { BudgetCategoryList } from "./BudgetCategoryList";
@@ -17,7 +18,7 @@ describe("BudgetCategoryList", () => {
     await draw(budgetCategoryListStates.renter);
     expect(screen.getByRole("header", { name: "Where your money goes" })).toBeOnTheScreen();
     const rows = screen.getAllByRole("button");
-    expect(rows.map((r) => r.props.accessibilityLabel)).toEqual([
+    expect(rows.map((r) => stringProp(r, "accessibilityLabel"))).toEqual([
       "Housing, Renting, £950",
       "Expenses, £565",
       "Bills, £295",

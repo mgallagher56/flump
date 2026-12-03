@@ -20,8 +20,8 @@ import type { BusinessDetails } from "./index.js";
 
 const realDetails = (): BusinessDetails => {
   const clone = structuredClone(BUSINESS_DETAILS);
-  for (const key of Object.keys(clone) as Array<keyof BusinessDetails>) {
-    clone[key].isPlaceholder = false;
+  for (const field of Object.values(clone)) {
+    field.isPlaceholder = false;
   }
   return clone;
 };
@@ -53,15 +53,13 @@ const isStandIn = (value: string) =>
   /^0+$/.test(value) || value.endsWith(".invalid") || /to be confirmed/i.test(value);
 
 describe("BUSINESS_DETAILS shape for the launch guard", () => {
-  const stringKeys = (Object.keys(BUSINESS_DETAILS) as Array<keyof BusinessDetails>).filter(
-    (key) => key !== "price",
-  );
+  const { price: _price, ...textFields } = BUSINESS_DETAILS;
+  const stringFields = Object.entries(textFields);
 
   it("gives every text field a non-empty value and a placeholder flag", () => {
     // Holds before and after launch: the guard reads `isPlaceholder`, and an empty or missing
     // value would print as blank text in every footer.
-    for (const key of stringKeys) {
-      const field = BUSINESS_DETAILS[key];
+    for (const [key, field] of stringFields) {
       expect(typeof field.value, key).toBe("string");
       expect(field.value.length, key).toBeGreaterThan(0);
       expect(typeof field.isPlaceholder, key).toBe("boolean");
@@ -70,8 +68,7 @@ describe("BUSINESS_DETAILS shape for the launch guard", () => {
   });
 
   it("flags any value that is still a stand-in as a placeholder", () => {
-    for (const key of stringKeys) {
-      const field = BUSINESS_DETAILS[key];
+    for (const [key, field] of stringFields) {
       if (isStandIn(field.value)) {
         expect(field.isPlaceholder, key).toBe(true);
       }

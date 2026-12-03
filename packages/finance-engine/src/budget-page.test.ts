@@ -22,11 +22,14 @@ import {
   selectBudgetPageFromRows,
   selectRunwayIllustration,
 } from "./budget-page.js";
-import type { BudgetPageEntry } from "./budget-page.js";
+import type { BudgetPageEntry, BudgetPageRows } from "./budget-page.js";
+import type { BudgetRowLike } from "./picture/budget-rows.js";
 import { figureKnown, figureRefused, figureUnknown } from "./picture/figure.js";
 import type { Figure } from "./picture/figure.js";
 import type { MonthsOfCover } from "./picture/selectors/months-of-cover.js";
 import type { TakeHome } from "./picture/selectors/take-home.js";
+import type { RawAccount } from "./portfolio.js";
+import type { UserProfileData } from "./profile.js";
 
 /**
  * The Budget page's rules in the engine (E12 S10). The cases are web's characterisation cases
@@ -74,13 +77,13 @@ const EMPLOYEE = {
   studentLoanPlans: [],
   pensionPercent: 5,
   isSalarySacrifice: false,
-};
+} satisfies Partial<UserProfileData>;
 
 function page(
-  budgetEntries: Array<Record<string, unknown>>,
+  budgetEntries: Array<BudgetRowLike>,
   extra: {
-    profile?: Record<string, unknown>;
-    accounts?: Array<Record<string, unknown>>;
+    profile?: BudgetPageRows["profile"];
+    accounts?: Array<RawAccount>;
     today?: Date;
   } = {},
 ) {

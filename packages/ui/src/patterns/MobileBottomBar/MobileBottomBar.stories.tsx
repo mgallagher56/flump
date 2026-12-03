@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, waitFor, within } from "@storybook/test";
 import { Lock } from "lucide-react";
 import { Icon } from "../../primitives/Icon/Icon";
+import { domAs } from "../../testing";
 import { sampleNavItems } from "../AppShell/AppShell.fixtures";
 import { MobileBottomBar } from "./MobileBottomBar";
 
@@ -69,14 +70,14 @@ const largeTextPlay: Story["play"] = async ({ canvasElement }) => {
   const before = root.style.fontSize;
   root.style.fontSize = "200%";
   try {
-    const bar = canvasElement.querySelector("nav") as HTMLElement;
+    const bar = domAs(canvasElement.querySelector("nav"), HTMLElement);
     if (getComputedStyle(bar).display === "none") {
       return;
     } // tablet and up: no bottom bar
     await waitFor(() =>
-      expect(getComputedStyle(bar.querySelector("[data-nav-label]") as Element).whiteSpace).toBe(
-        "normal",
-      ),
+      expect(
+        getComputedStyle(domAs(bar.querySelector("[data-nav-label]"), Element)).whiteSpace,
+      ).toBe("normal"),
     );
     await expect(bar.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth);
     for (const item of bar.querySelectorAll("li")) {

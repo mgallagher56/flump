@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { OrbAreaProvider } from "../OrbGroup/OrbGroup";
 import { PageHeader } from "./PageHeader";
 import { SHORT_VIEWPORT } from "./PageHeader.styles";
@@ -55,7 +56,7 @@ describe("PageHeader Pattern", () => {
         title="Budget"
       />,
     );
-    const header = container.querySelector("header") as HTMLElement;
+    const header = domAs(container.querySelector("header"), HTMLElement);
     // A wrapping flex row, not a grid whose min-content column lets the action overlap the h1.
     expect(header.className).toContain("d_flex");
     expect(header.className).toContain("flex-wrap_wrap");
@@ -71,8 +72,10 @@ describe("PageHeader Pattern", () => {
     const about = screen.getByText("About").className;
     expect(about).toContain("order_5");
     expect(about).toContain("flex-b_100%");
-    const aside = (screen.getByRole("button", { name: "Edit" }).parentElement as HTMLElement)
-      .className;
+    const aside = domAs(
+      screen.getByRole("button", { name: "Edit" }).parentElement,
+      HTMLElement,
+    ).className;
     expect(aside).toContain("order_6");
     expect(aside).toContain("md:order_2");
     expect(aside).toContain("flex-b_100%");
@@ -81,8 +84,10 @@ describe("PageHeader Pattern", () => {
 
   it("with no description, keeps the actions beside the h1 (order 2) on a phone", () => {
     render(<PageHeader actions={<button type="button">Add</button>} title="Debt" />);
-    const aside = (screen.getByRole("button", { name: "Add" }).parentElement as HTMLElement)
-      .className;
+    const aside = domAs(
+      screen.getByRole("button", { name: "Add" }).parentElement,
+      HTMLElement,
+    ).className;
     expect(aside).toContain("order_2");
     expect(aside).not.toContain("order_6");
     // Full width only from md, where every header drops its actions under the text.
@@ -105,8 +110,8 @@ describe("PageHeader Pattern", () => {
         <PageHeader description="What you owe" title="Debt" />
       </OrbAreaProvider>,
     );
-    const header = container.querySelector("header") as HTMLElement;
-    const group = header.firstElementChild as HTMLElement;
+    const header = domAs(container.querySelector("header"), HTMLElement);
+    const group = domAs(header.firstElementChild, HTMLElement);
     expect(group.hasAttribute("data-orb-group")).toBe(true);
     expect(group.getAttribute("data-area")).toBe("debt");
     expect(group.getAttribute("aria-hidden")).toBe("true");
@@ -156,7 +161,7 @@ describe("PageHeader Pattern", () => {
 
   it("makes room for the orbs: the h1 stops 112px short on a phone, the header 240px from md", () => {
     const { container } = render(<PageHeader orbs="budget" title="Budget" />);
-    const header = (container.querySelector("header") as HTMLElement).className;
+    const header = domAs(container.querySelector("header"), HTMLElement).className;
     expect(header).toContain("md:pr_240px");
     expect(header).toContain("md:min-h_128px");
     const h1 = screen.getByRole("heading", { level: 1 }).className;
@@ -166,7 +171,7 @@ describe("PageHeader Pattern", () => {
 
   it("without orbs keeps no clearance, and the general 112px height from md", () => {
     const { container } = render(<PageHeader title="Settings" />);
-    const header = (container.querySelector("header") as HTMLElement).className;
+    const header = domAs(container.querySelector("header"), HTMLElement).className;
     expect(header).toContain("md:min-h_112px");
     expect(header).not.toContain("md:pr_240px");
     expect(screen.getByRole("heading", { level: 1 }).className).not.toContain("pr_112px");
@@ -184,8 +189,10 @@ describe("PageHeader Pattern", () => {
 
   it("from md drops the actions under the lead, so the orbs sit beside text only", () => {
     render(<PageHeader actions={<button type="button">Add</button>} orbs="debt" title="Debt" />);
-    const aside = (screen.getByRole("button", { name: "Add" }).parentElement as HTMLElement)
-      .className;
+    const aside = domAs(
+      screen.getByRole("button", { name: "Add" }).parentElement,
+      HTMLElement,
+    ).className;
     expect(aside).toContain("md:flex-b_100%");
     expect(aside).toContain("jc_flex-start");
     expect(aside).not.toContain("jc_flex-end");

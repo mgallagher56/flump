@@ -38,7 +38,7 @@ describe("UI package exports", () => {
 
   it("exposes the preset with the E15 theme extensions", async () => {
     const { flumpPreset } = await import("../panda.preset");
-    const extend = (flumpPreset as any).theme.extend;
+    const extend = flumpPreset.theme.extend;
     expect(extend.textStyles).toBeDefined();
     expect(extend.keyframes).toBeDefined();
     expect(extend.tokens.durations).toBeDefined();

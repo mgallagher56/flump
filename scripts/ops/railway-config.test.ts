@@ -30,7 +30,7 @@ describe.each(SERVICES)("railway.json (%s)", (service) => {
   test("dockerfilePath exists", () => {
     const path = cfg.build?.dockerfilePath;
     expect(path).toBe(`apps/${service}/Dockerfile`);
-    expect(existsSync(resolve(ROOT, path as string))).toBe(true);
+    expect(existsSync(resolve(ROOT, path ?? ""))).toBe(true);
   });
 
   test("healthcheck path is served", () => {
@@ -50,7 +50,7 @@ describe.each(SERVICES)("railway.json (%s)", (service) => {
   test("drainingSeconds is a non-negative number", () => {
     const d = cfg.deploy?.drainingSeconds;
     expect(typeof d).toBe("number");
-    expect(d as number).toBeGreaterThanOrEqual(0);
+    expect(d).toBeGreaterThanOrEqual(0);
   });
 
   test("has no variables and nothing secret-like", () => {

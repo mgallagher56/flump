@@ -6,6 +6,7 @@ import type { AppStateStatus } from "react-native";
 import { Text } from "../../components/Text";
 import { memoryThemePreferenceStore } from "../../device/themePreference";
 import type { ThemePreference, ThemePreferenceStore } from "../../device/themePreference";
+import { stringProp } from "../../testing/hostTree";
 import { ThemeProvider, useTheme, useThemeChoice } from "./ThemeProvider";
 import type { ThemeChoice } from "./ThemeProvider";
 
@@ -167,7 +168,10 @@ describe("ThemeProvider", () => {
         </ThemeProvider>
       </ThemeProvider>,
     );
-    expect(screen.getAllByTestId("scale").map((n) => n.props.children)).toEqual(["1", "2"]);
+    expect(screen.getAllByTestId("scale").map((n) => stringProp(n, "children"))).toEqual([
+      "1",
+      "2",
+    ]);
   });
 
   it("a release build ignores the preview text scale", async () => {

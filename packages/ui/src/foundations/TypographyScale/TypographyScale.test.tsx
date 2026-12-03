@@ -24,11 +24,11 @@ describe("TypographyScale Foundation", () => {
     // matching `fs_<key>` class on its specimen.
     const source = readFileSync(path.join(__dirname, "TypographyScale.tsx"), "utf8");
     render(<TypographyScale />);
-    for (const key of Object.keys(fontSizes)) {
+    for (const [key, size] of Object.entries(fontSizes)) {
       expect(source, key).toContain(`css({ fontSize: "${key}" })`);
       const row = screen.getByTestId(`font-size-${key}`);
       expect(row.innerHTML, key).toContain(`fs_${key}`);
-      expect(row.textContent, key).toContain(fontSizes[key as keyof typeof fontSizes].value);
+      expect(row.textContent, key).toContain(size.value);
     }
   });
 

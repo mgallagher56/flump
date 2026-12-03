@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, waitFor } from "@storybook/test";
 import { css } from "../../../styled-system/css";
 import { REDUCE_MOTION_ATTRIBUTE } from "../../hooks/usePrefersReducedMotion";
+import { domAs } from "../../testing";
 import { OrbGroup } from "./OrbGroup";
 
 /**
@@ -25,7 +26,8 @@ const meta: Meta<typeof OrbGroup> = {
 export default meta;
 type Story = StoryObj<typeof OrbGroup>;
 
-const groupOf = (canvas: HTMLElement) => canvas.querySelector("[data-orb-group]") as HTMLElement;
+const groupOf = (canvas: HTMLElement) =>
+  domAs(canvas.querySelector("[data-orb-group]"), HTMLElement);
 
 const ornamentPlay: Story["play"] = async ({ canvasElement }) => {
   const group = groupOf(canvasElement);

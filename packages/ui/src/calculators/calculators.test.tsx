@@ -1,6 +1,7 @@
 import { ONBOARDING_SEED_STORAGE_KEY } from "@flump/finance-engine";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { domAs } from "../testing";
 import {
   DebtSnowballCalculator,
   MarginalRateExplorerStandalone,
@@ -54,7 +55,7 @@ describe("UI Calculators", () => {
 
       const slider = screen.getByLabelText("Mortgage balance");
       fireEvent.change(slider, { target: { value: "300000" } });
-      expect((slider as HTMLInputElement).value).toBe("300000");
+      expect(domAs(slider, HTMLInputElement).value).toBe("300000");
 
       const cta = screen.getByRole("button", { name: /Save and continue/i });
       fireEvent.click(cta);
@@ -109,7 +110,7 @@ describe("UI Calculators", () => {
 
       const input = screen.getByLabelText("Yearly salary before tax");
       fireEvent.change(input, { target: { value: "52000" } });
-      expect((input as HTMLInputElement).value).toBe("52000");
+      expect(domAs(input, HTMLInputElement).value).toBe("52000");
 
       const planSelect = screen.getByLabelText("Student loan plan");
       fireEvent.change(planSelect, { target: { value: "plan2" } });

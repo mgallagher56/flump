@@ -15,7 +15,13 @@ import {
 const { navigate, updateProfile, apiFetch, profileState } = vi.hoisted(() => ({
   navigate: vi.fn(),
   updateProfile: vi.fn(),
-  apiFetch: vi.fn(),
+  apiFetch:
+    vi.fn<
+      (
+        endpoint: string,
+        init?: { method?: string; body?: { type?: string }; schema?: object },
+      ) => Promise<object>
+    >(),
   profileState: { current: { onboardingCompleted: false } },
 }));
 
@@ -25,8 +31,8 @@ vi.mock("~/hooks/useUserProfile", () => ({
 }));
 // One mock for both: the existing-row lookups go through apiFetchAll.
 vi.mock("~/services/api-client", () => ({
-  apiFetch: (...args: Array<unknown>) => apiFetch(...args),
-  apiFetchAll: (...args: Array<unknown>) => apiFetch(...args),
+  apiFetch: (...args: Parameters<typeof apiFetch>) => apiFetch(...args),
+  apiFetchAll: (...args: Parameters<typeof apiFetch>) => apiFetch(...args),
 }));
 vi.mock("./notify", () => ({ useOnboardingNotify: () => vi.fn() }));
 vi.mock("@flump/finance-engine", async (importOriginal) => ({
@@ -181,7 +187,7 @@ describe("useFinishOnboarding", () => {
   it("saves a mortgage and its home with one linked call through the route action (slice 4)", async () => {
     updateProfile.mockResolvedValue(undefined);
     apiFetch.mockResolvedValue([]);
-    const pairFetch = vi.fn().mockResolvedValue(new Response("{}", { status: 201 }));
+    const pairFetch = vi.fn<typeof fetch>().mockResolvedValue(new Response("{}", { status: 201 }));
     vi.stubGlobal("fetch", pairFetch);
     try {
       const owner: OnboardingValues = {
@@ -195,10 +201,10 @@ describe("useFinishOnboarding", () => {
       );
       await act(() => result.current.finish());
       expect(pairFetch).toHaveBeenCalledTimes(1);
-      const [url, init] = pairFetch.mock.calls[0] as [string, RequestInit];
+      const [url, init] = pairFetch.mock.calls[0];
       expect(url).toBe(MORTGAGE_WITH_PROPERTY_ACTION);
-      expect(init.method).toBe("POST");
-      expect(JSON.parse(String(init.body))).toEqual({
+      expect(init?.method).toBe("POST");
+      expect(JSON.parse(String(init?.body))).toEqual({
         key: expect.any(String),
         payload: {
           mortgage: {
@@ -212,12 +218,8 @@ describe("useFinishOnboarding", () => {
       });
       // Neither half goes through the browser's /api proxy on its own.
       const accountPosts = apiFetch.mock.calls
-        .filter(
-          ([endpoint, init]) =>
-            endpoint === "/accounts" &&
-            (init as { method?: string } | undefined)?.method === "POST",
-        )
-        .map(([, init]) => (init as { body: { type?: string } }).body.type);
+        .filter(([endpoint, init]) => endpoint === "/accounts" && init?.method === "POST")
+        .map(([, init]) => init?.body?.type);
       expect(accountPosts).not.toContain("Mortgage");
       expect(accountPosts).not.toContain("Property");
       expect(
@@ -306,11 +308,11 @@ describe("useFinishOnboarding", () => {
     const { result } = renderHook(() => useFinishOnboarding(owner, deriveOnboardingSummary(owner)));
     await act(() => result.current.finish());
     const posted = apiFetch.mock.calls
-      .filter(([, init]) => (init as { method?: string } | undefined)?.method === "POST")
-      .map(([, init]) => (init as { body: { type?: string } }).body);
-    expect(posted.some((body) => body.type === "Property")).toBe(false);
+      .filter(([, init]) => init?.method === "POST")
+      .map(([, init]) => init?.body);
+    expect(posted.some((body) => body?.type === "Property")).toBe(false);
     // The other baseline rows are still seeded.
-    expect(posted.some((body) => body.type === "Mortgage")).toBe(true);
+    expect(posted.some((body) => body?.type === "Mortgage")).toBe(true);
   });
 });
 

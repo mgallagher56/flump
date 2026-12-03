@@ -1,5 +1,7 @@
 import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
+import { hostElements } from "../../testing/hostTree";
+import type { HostElement } from "../../testing/hostTree";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { TokenGradient } from "./TokenGradient";
 import { tokenGradientStates } from "./TokenGradient.states";
@@ -7,16 +9,8 @@ import { linearPoints, stopPaint } from "./TokenGradient.styles";
 
 const HIDDEN = { includeHiddenElements: true } as const;
 
-interface HostNode {
-  type: string;
-  props: Record<string, unknown>;
-  children: Array<HostNode> | null;
-}
-const hostOfType = (type: string): HostNode | undefined => {
-  const walk = (node: HostNode): HostNode | undefined =>
-    node.type === type ? node : (node.children ?? []).map(walk).find(Boolean);
-  return walk(screen.toJSON() as unknown as HostNode);
-};
+const hostOfType = (type: string): HostElement | undefined =>
+  hostElements().find((node) => node.type === type);
 /** react-native-svg hands a stop's colour to native as a signed ARGB integer. */
 const argb = (rgb: number, alpha: number) => (Math.round(alpha * 255) << 24) | rgb | 0;
 

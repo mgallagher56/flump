@@ -1,3 +1,4 @@
+import type { PopoverContentProps } from "@radix-ui/react-popover";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { forwardRef } from "react";
 import type { ComponentProps } from "react";
@@ -5,7 +6,10 @@ import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { Popover, STICKY_HEADER_ATTRIBUTE, stickyHeaderInset } from "./Popover";
 
 // Records the props Radix's Content receives, so a test can read the collision padding it was given.
-const radixContentProps = vi.hoisted(() => [] as Array<Record<string, unknown>>);
+const radixContentProps = vi.hoisted(() => {
+  const recorded: Array<PopoverContentProps> = [];
+  return recorded;
+});
 vi.mock("@radix-ui/react-popover", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@radix-ui/react-popover")>();
   const Content = forwardRef<HTMLDivElement, ComponentProps<typeof actual.Content>>(

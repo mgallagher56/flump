@@ -24,7 +24,7 @@ import { routes } from "./manifest.js";
  * System audit slice 9: profile fields retired in part two and accepted-and-ignored for one
  * release. That release has happened and their columns are dropped, so the request refuses them.
  */
-const RETIRED_PROFILE_FIELDS: Record<string, unknown> = {
+const RETIRED_PROFILE_FIELDS = {
   hasBuyToLet: true,
   buyToLetCount: 1,
   buyToLetPropertyValue: 165_000,
@@ -44,7 +44,7 @@ const RETIRED_PROFILE_FIELDS: Record<string, unknown> = {
  * PATCH accepted and ignored them for one release after PR 827; that release is out, so they are
  * now unknown keys like any other.
  */
-const RETIRED_PART_THREE_FIELDS: Record<string, unknown> = {
+const RETIRED_PART_THREE_FIELDS = {
   displayName: "Sam Taylor",
   hasSecondIncome: true,
 };
@@ -129,7 +129,7 @@ describe("UpdateProfileRequest", () => {
   });
 
   it("allows four decimal places on the pension rates only", () => {
-    const parse = (patch: Record<string, unknown>) => UpdateProfileRequest.safeParse(patch).success;
+    const parse = (patch: unknown) => UpdateProfileRequest.safeParse(patch).success;
     // £100 a month on £37,260: 100 × 12 / 37,260 = 3.2206% to four places.
     expect(parse({ pensionPercent: 3.2206 })).toBe(true);
     expect(parse({ pensionEmployerPercent: 3.2206 })).toBe(true);
@@ -150,7 +150,7 @@ describe("UpdateProfileRequest", () => {
   });
 
   it("accepts the net worth choices as booleans only, never null", () => {
-    const parse = (body: Record<string, unknown>) => UpdateProfileRequest.safeParse(body).success;
+    const parse = (body: unknown) => UpdateProfileRequest.safeParse(body).success;
     expect(parse({ netWorthCountsProperty: false, netWorthCountsStudentLoan: true })).toBe(true);
     expect(parse({ netWorthCountsStudentLoan: false })).toBe(true);
     expect(parse({ netWorthCountsProperty: null })).toBe(false);
@@ -158,7 +158,7 @@ describe("UpdateProfileRequest", () => {
   });
 
   it("accepts living with family or friends, with £0 or no amount, and rejects unknown statuses", () => {
-    const parse = (body: Record<string, unknown>) => UpdateProfileRequest.safeParse(body).success;
+    const parse = (body: unknown) => UpdateProfileRequest.safeParse(body).success;
     expect(parse({ housingStatus: "living_with_family" })).toBe(true);
     expect(parse({ housingStatus: "living_with_family", monthlyHousingCost: 0 })).toBe(true);
     expect(parse({ housingStatus: "living_with_family", monthlyHousingCost: null })).toBe(true);

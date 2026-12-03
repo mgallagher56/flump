@@ -1,7 +1,6 @@
 import { light } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
-import type { ViewStyle } from "react-native";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { PhraseConfirm, phraseMatches } from "./PhraseConfirm";
@@ -27,8 +26,7 @@ async function show(props: Partial<PhraseConfirmProps> = {}) {
 }
 
 const button = (name: string) => screen.getByRole("button", { name });
-const fillOf = (name: string) =>
-  (StyleSheet.flatten(button(name).props.style) as ViewStyle).backgroundColor;
+const fillOf = (name: string) => viewStyle(button(name).props.style).backgroundColor;
 
 describe("phraseMatches", () => {
   it.each([

@@ -1,7 +1,7 @@
 import { sizes } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
-import { StyleSheet, View } from "react-native";
-import type { ViewStyle } from "react-native";
+import { View } from "react-native";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
@@ -9,8 +9,7 @@ import { hasTextChild, Pressable } from "./Pressable";
 import { pressableStates } from "./Pressable.states";
 
 const inTheme = (ui: React.ReactElement) => <ThemeProvider scheme="light">{ui}</ThemeProvider>;
-const boxOf = (testID: string) =>
-  StyleSheet.flatten(screen.getByTestId(testID).props.style) as ViewStyle;
+const boxOf = (testID: string) => viewStyle(screen.getByTestId(testID).props.style);
 
 describe("Pressable", () => {
   beforeEach(() => jest.spyOn(console, "error").mockImplementation(() => {}));

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { Stepper } from "./Stepper";
 
 const steps = [
@@ -84,11 +85,11 @@ describe("Stepper", () => {
     const list = screen.getByRole("list", { name: "Setup progress" });
     const items = within(list).getAllByRole("listitem");
     expect(items[0]?.getAttribute("data-state")).toBe("skipped");
-    expect(within(items[0] as HTMLElement).getByText("Skipped")).toBeDefined();
+    expect(within(domAs(items[0], HTMLElement)).getByText("Skipped")).toBeDefined();
     expect(items[1]?.getAttribute("aria-current")).toBe("step");
-    expect(within(items[1] as HTMLElement).getByText("Current step")).toBeDefined();
+    expect(within(domAs(items[1], HTMLElement)).getByText("Current step")).toBeDefined();
     expect(items[2]?.getAttribute("data-state")).toBe("complete");
-    expect(within(items[2] as HTMLElement).getByText("Complete")).toBeDefined();
+    expect(within(domAs(items[2], HTMLElement)).getByText("Complete")).toBeDefined();
   });
 
   it("draws a skipped step with a numbered marker, not the complete tick, and its own marker style", () => {

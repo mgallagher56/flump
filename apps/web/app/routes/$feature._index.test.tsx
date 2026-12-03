@@ -1,6 +1,19 @@
+import type { LoaderFunctionArgs } from "react-router";
+import { RouterContextProvider } from "react-router";
 import { describe, expect, it } from "vite-plus/test";
 import { RouteErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary";
 import { ErrorBoundary, loader } from "./$feature._index";
+
+const argsFor = (feature: string): LoaderFunctionArgs => {
+  const request = new Request(`http://localhost/${feature}`);
+  return {
+    request,
+    url: new URL(request.url),
+    pattern: "/:feature",
+    params: { feature },
+    context: new RouterContextProvider(),
+  };
+};
 
 describe("$feature._index redirect route", () => {
   it("redirects legacy root paths to /app paths", async () => {
@@ -17,26 +30,24 @@ describe("$feature._index redirect route", () => {
     ];
 
     for (const { feature, expected } of routes) {
-      const response = await loader({ params: { feature } } as any);
+      const response = await loader(argsFor(feature));
       expect(response.status).toBe(302);
       expect(response.headers.get("Location")).toBe(expected);
     }
   });
 
   it("redirects legacy paths case-insensitively", async () => {
-    const response = await loader({ params: { feature: "Debt" } } as any);
+    const response = await loader(argsFor("Debt"));
     expect(response.headers.get("Location")).toBe("/app/debt");
   });
 
   it("throws a 404 for an unknown top-level URL instead of redirecting to login", async () => {
-    let thrown: unknown;
-    try {
-      await loader({ params: { feature: "unknown-xyz" } } as any);
-    } catch (error) {
-      thrown = error;
-    }
+    const thrown: unknown = await loader(argsFor("unknown-xyz")).catch((error: unknown) => error);
     expect(thrown).toBeInstanceOf(Response);
-    expect((thrown as Response).status).toBe(404);
+    if (!(thrown instanceof Response)) {
+      throw new Error("expected a thrown Response");
+    }
+    expect(thrown.status).toBe(404);
   });
 
   it("renders its 404 inside the root layout (with the header), not the root boundary", () => {

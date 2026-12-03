@@ -3,6 +3,7 @@ import { BankAuthExpiredError, BankSyncOrchestrator } from "@flump/banking/serve
 import type { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { BankConnection } from "../../entities/bank-connection.entity";
+import { must } from "../../testing/must";
 import {
   accessTokenAad,
   BankConnectionSync,
@@ -10,6 +11,12 @@ import {
   refreshTokenAad,
 } from "./bank-connection-sync";
 import type { BankProvider } from "./providers/provider.interface";
+
+/**
+ * The parameters of the compare-and-swap token update, in order: next access, next refresh, next
+ * expiry, connection id, expected access, expected refresh.
+ */
+type CasParams = [string, string | null, Date | null, string, string, string | null];
 
 const TEST_KEY = "k".repeat(40);
 const CONN_ID = "11111111-1111-4111-8111-111111111111";
@@ -79,7 +86,7 @@ describe("BankConnectionSync.activeAccessToken (N7 / S11, S4, database-free)", (
       events.push(opts?.lock ? "db:findOne:locked" : "db:findOne:unlocked");
       return storedRow;
     });
-    const query = vi.fn(async (sql: string, params: Array<unknown>) => {
+    const query = vi.fn(async (sql: string, params: CasParams) => {
       events.push("db:casUpdate");
       expect(sql).toContain('UPDATE "bank_connections"');
       expect(sql).toContain('AND "access_token" = $5');
@@ -89,9 +96,9 @@ describe("BankConnectionSync.activeAccessToken (N7 / S11, S4, database-free)", (
       expect(params[5]).toBe(oldRefreshCipher);
       storedRow = {
         ...storedRow,
-        accessToken: params[0] as string,
-        refreshToken: params[1] as string | null,
-        expiresAt: params[2] as Date | null,
+        accessToken: params[0],
+        refreshToken: params[1],
+        expiresAt: params[2],
       };
       return [[{ id: CONN_ID }], 1];
     });
@@ -128,10 +135,16 @@ describe("BankConnectionSync.activeAccessToken (N7 / S11, S4, database-free)", (
     expect(transaction).not.toHaveBeenCalled();
     expect(events).toEqual(["db:findOne:unlocked", "http:refreshToken", "db:casUpdate"]);
     expect(
-      BankSyncOrchestrator.decryptToken(storedRow.accessToken as string, accessTokenAad(CONN_ID)),
+      BankSyncOrchestrator.decryptToken(
+        must(storedRow.accessToken, "accessToken"),
+        accessTokenAad(CONN_ID),
+      ),
     ).toBe("access-new");
     expect(
-      BankSyncOrchestrator.decryptToken(storedRow.refreshToken as string, refreshTokenAad(CONN_ID)),
+      BankSyncOrchestrator.decryptToken(
+        must(storedRow.refreshToken, "refreshToken"),
+        refreshTokenAad(CONN_ID),
+      ),
     ).toBe("refresh-new");
   });
 
@@ -267,7 +280,7 @@ describe("BankConnectionSync.activeAccessToken (N7 / S11, S4, database-free)", (
     };
 
     const findOne = vi.fn(async () => currentRow);
-    const query = vi.fn(async (_sql: string, params: Array<unknown>) => {
+    const query = vi.fn(async (_sql: string, params: CasParams) => {
       const [nextAccess, nextRefresh, nextExpires, _id, expectedAccess, expectedRefresh] = params;
       if (
         expectedAccess === currentRow.accessToken &&
@@ -275,9 +288,9 @@ describe("BankConnectionSync.activeAccessToken (N7 / S11, S4, database-free)", (
       ) {
         currentRow = {
           ...currentRow,
-          accessToken: nextAccess as string,
-          refreshToken: nextRefresh as string | null,
-          expiresAt: nextExpires as Date | null,
+          accessToken: nextAccess,
+          refreshToken: nextRefresh,
+          expiresAt: nextExpires,
         };
         return [[{ id: CONN_ID }], 1];
       }
@@ -313,11 +326,14 @@ describe("BankConnectionSync.activeAccessToken (N7 / S11, S4, database-free)", (
     expect(token.token).toBe("access-new");
     expect(query).toHaveBeenCalledTimes(2);
     expect(
-      BankSyncOrchestrator.decryptToken(currentRow.accessToken as string, accessTokenAad(CONN_ID)),
+      BankSyncOrchestrator.decryptToken(
+        must(currentRow.accessToken, "accessToken"),
+        accessTokenAad(CONN_ID),
+      ),
     ).toBe("access-new");
     expect(
       BankSyncOrchestrator.decryptToken(
-        currentRow.refreshToken as string,
+        must(currentRow.refreshToken, "refreshToken"),
         refreshTokenAad(CONN_ID),
       ),
     ).toBe("refresh-new");

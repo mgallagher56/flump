@@ -12,6 +12,14 @@ import {
   PLACEHOLDER_DETAILS_NOTE,
 } from "./LegalPage";
 
+/** The HTML element a query found, or a clear failure when it found none. */
+function htmlElement(found: EventTarget | null | undefined): HTMLElement {
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("Expected an HTML element");
+  }
+  return found;
+}
+
 const renderPage = () =>
   render(
     <HelmetProvider>
@@ -91,7 +99,7 @@ describe("LegalPage", () => {
     const { container } = renderPage();
     const layers = container.querySelectorAll("[data-legal-orbs]");
     expect(layers).toHaveLength(1);
-    const layer = layers[0] as HTMLElement;
+    const layer = htmlElement(layers[0]);
     expect(layer.getAttribute("aria-hidden")).toBe("true");
     expect(
       [...layer.querySelectorAll("[data-glass-orb]")].map((o) => o.getAttribute("data-orb-tone")),

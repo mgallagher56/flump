@@ -3,6 +3,7 @@ import { expect, userEvent, waitFor, within } from "@storybook/test";
 import { useEffect, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { css } from "../../../styled-system/css";
+import { domAs } from "../../testing";
 import { Button } from "../Button";
 import { Sheet } from "./Sheet";
 import type { SheetProps } from "./Sheet";
@@ -107,7 +108,7 @@ const footerPinnedPlay: Story["play"] = async ({ canvasElement }) => {
   if (!view || view.innerWidth < 768) {
     return;
   }
-  const footer = sheet.lastElementChild as HTMLElement;
+  const footer = domAs(sheet.lastElementChild, HTMLElement);
   const gap = sheet.getBoundingClientRect().bottom - footer.getBoundingClientRect().bottom;
   // Only the sheet's bottom padding (and safe area) sits under the footer.
   await expect(gap).toBeLessThan(64);
@@ -134,7 +135,7 @@ const phoneFitPlay: Story["play"] = async ({ canvasElement }) => {
   const sheet = await body.findByRole("dialog", { name: "Adjust your plan" });
   await expect(sheet.querySelector(":scope > [aria-hidden='true']")).toBeNull();
   // The last row (the footer, or the body) ends at the sheet's padding: no empty band below.
-  const last = sheet.lastElementChild as HTMLElement;
+  const last = domAs(sheet.lastElementChild, HTMLElement);
   const gap = sheet.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom;
   await expect(gap).toBeLessThan(64);
 };

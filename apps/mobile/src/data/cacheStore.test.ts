@@ -159,7 +159,7 @@ describe("the sealed cache file", () => {
   it("a locked store (an iPhone still locked) reads as nothing and throws nothing away", async () => {
     const { cache, store, file } = setup();
     await cache.write(FIGURES, OWNER);
-    (store.getItemAsync as jest.Mock).mockRejectedValueOnce(new Error("locked"));
+    jest.mocked(store.getItemAsync).mockRejectedValueOnce(new Error("locked"));
     expect(await cache.read(OWNER)).toBeNull();
     expect(file.text).not.toBeNull();
     expect(await cache.read(OWNER)).toBe(FIGURES);
@@ -193,11 +193,11 @@ describe("wiping the cache", () => {
     const { cache, store, file } = setup();
     await cache.write(FIGURES, OWNER);
     const order: Array<string> = [];
-    (store.deleteItemAsync as jest.Mock).mockImplementationOnce(async (key: string) => {
+    jest.mocked(store.deleteItemAsync).mockImplementationOnce(async (key: string) => {
       order.push("key");
       store.values.delete(key);
     });
-    (file.remove as jest.Mock).mockImplementationOnce(async () => {
+    jest.mocked(file.remove).mockImplementationOnce(async () => {
       order.push("file");
       file.text = null;
     });
@@ -209,7 +209,7 @@ describe("wiping the cache", () => {
   it("a file that will not go is unreadable all the same, since its key is gone", async () => {
     const { cache, file } = setup();
     await cache.write(FIGURES, OWNER);
-    (file.remove as jest.Mock).mockRejectedValueOnce(new Error("busy"));
+    jest.mocked(file.remove).mockRejectedValueOnce(new Error("busy"));
     expect(await cache.wipe()).toBe(false);
     expect(file.text).not.toBeNull();
     expect(await cache.read(OWNER)).toBeNull();
@@ -218,23 +218,23 @@ describe("wiping the cache", () => {
   it("a key that will not delete is overwritten with nothing, which reads as no key", async () => {
     const { cache, store } = setup();
     await cache.write(FIGURES, OWNER);
-    (store.deleteItemAsync as jest.Mock).mockRejectedValueOnce(new Error("busy"));
+    jest.mocked(store.deleteItemAsync).mockRejectedValueOnce(new Error("busy"));
     expect(await cache.wipe()).toBe(true);
     expect(store.values.get(OFFLINE_CACHE_KEY)).toBe("");
   });
 
   it("never throws, even when nothing can be removed", async () => {
     const { cache, store, file } = setup();
-    (store.deleteItemAsync as jest.Mock).mockRejectedValue(new Error("busy"));
-    (store.setItemAsync as jest.Mock).mockRejectedValue(new Error("busy"));
-    (file.remove as jest.Mock).mockRejectedValue(new Error("busy"));
+    jest.mocked(store.deleteItemAsync).mockRejectedValue(new Error("busy"));
+    jest.mocked(store.setItemAsync).mockRejectedValue(new Error("busy"));
+    jest.mocked(file.remove).mockRejectedValue(new Error("busy"));
     await expect(cache.wipe()).resolves.toBe(false);
   });
 
   it("a write made before a wipe can never land after it: calls run in the order made", async () => {
     const { cache, file } = setup();
     let release: () => void = () => {};
-    (file.write as jest.Mock).mockImplementationOnce(
+    jest.mocked(file.write).mockImplementationOnce(
       (text: string) =>
         new Promise<void>((resolve) => {
           release = () => {

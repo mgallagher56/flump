@@ -50,7 +50,10 @@ async function pageLoad(path: string, cookie?: string) {
       });
     },
   });
-  return { response: response as Response, context };
+  if (!(response instanceof Response)) {
+    throw new Error("expected the pipeline to answer with a Response");
+  }
+  return { response, context };
 }
 
 const realFetch = globalThis.fetch;
@@ -61,7 +64,7 @@ describe("invite gate in the real React Router pipeline", () => {
       user: { id: "user_x" },
       accessToken: "tok",
       headers: undefined,
-    } as never);
+    });
     vi.mocked(isInviteOnly).mockResolvedValue(true);
   });
   afterEach(() => {
@@ -102,7 +105,7 @@ describe("invite gate in the real React Router pipeline", () => {
 
   it("redeems a pending invite cookie and redirects to the app before any loader runs", async () => {
     globalThis.fetch = vi
-      .fn()
+      .fn<typeof fetch>()
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ error: "not_invited" }), {
           status: 403,
@@ -114,7 +117,7 @@ describe("invite gate in the real React Router pipeline", () => {
           status: 200,
           headers: { "Content-Type": "application/json" },
         }),
-      ) as unknown as typeof fetch;
+      );
     const { response } = await pageLoad("/app/accounts", `flump_invite=${"q".repeat(43)}`);
     expect(response.status).toBe(302);
     expect(response.headers.get("Location")).toBe("/app");

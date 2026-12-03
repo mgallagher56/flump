@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { OPTIONAL_STORAGE_KEY, setOptionalStorageOff } from "../../hooks/optionalStorage";
+import { domAs } from "../../testing";
 import {
   STORAGE_PREFERENCE_LABEL,
   STORAGE_PREFERENCE_OFF,
@@ -22,7 +23,7 @@ describe("StoragePreference", () => {
 
   it("is on by default and stores nothing about a person who never objected", () => {
     render(<StoragePreference />);
-    expect((control() as HTMLInputElement).checked).toBe(true);
+    expect(domAs(control(), HTMLInputElement).checked).toBe(true);
     expect(screen.getByText(STORAGE_PREFERENCE_ON)).toBeDefined();
     expect(window.localStorage.getItem(OPTIONAL_STORAGE_KEY)).toBeNull();
   });
@@ -36,7 +37,7 @@ describe("StoragePreference", () => {
 
     fireEvent.click(control());
 
-    expect((control() as HTMLInputElement).checked).toBe(false);
+    expect(domAs(control(), HTMLInputElement).checked).toBe(false);
     expect(screen.getByText(STORAGE_PREFERENCE_OFF)).toBeDefined();
     expect(window.localStorage.getItem(OPTIONAL_STORAGE_KEY)).toBe("off");
     expect(window.sessionStorage.getItem("flump.scene-settled.hero")).toBeNull();
@@ -48,17 +49,17 @@ describe("StoragePreference", () => {
   it("switching back on removes the objection", () => {
     setOptionalStorageOff(true);
     render(<StoragePreference />);
-    expect((control() as HTMLInputElement).checked).toBe(false);
+    expect(domAs(control(), HTMLInputElement).checked).toBe(false);
 
     fireEvent.click(control());
 
-    expect((control() as HTMLInputElement).checked).toBe(true);
+    expect(domAs(control(), HTMLInputElement).checked).toBe(true);
     expect(window.localStorage.getItem(OPTIONAL_STORAGE_KEY)).toBeNull();
   });
 
   it("follows a change made elsewhere on the page", () => {
     render(<StoragePreference />);
     act(() => setOptionalStorageOff(true));
-    expect((control() as HTMLInputElement).checked).toBe(false);
+    expect(domAs(control(), HTMLInputElement).checked).toBe(false);
   });
 });

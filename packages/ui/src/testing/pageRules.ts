@@ -122,10 +122,10 @@ function readRuns(root: Element): Array<Run> {
       run += (node.nodeValue ?? "").replaceAll(/\s+/g, " ");
       return;
     }
-    if (node.nodeType !== 1) {
+    if (node.nodeType !== 1 || !(node instanceof Element)) {
       return;
     }
-    const el = node as Element;
+    const el = node;
     if (isSkipped(el)) {
       return;
     }
@@ -259,4 +259,17 @@ export function expectPageRules(root: Element, options: PageRulesOptions = {}): 
   if (problems.length > 0) {
     throw new Error(`Page rules failed:\n- ${problems.join("\n- ")}`);
   }
+}
+
+/**
+ * Narrows a DOM lookup (a query result, `parentElement`, `firstElementChild`, an indexed match)
+ * to the given DOM class, without a type assertion. Throws a clear error when the node is missing
+ * or of another kind, so a test fails at the lookup rather than later on an undefined property.
+ */
+export function domAs<T>(node: unknown, type: abstract new (...args: Array<never>) => T): T {
+  if (!(node instanceof type)) {
+    const found = node === null || node === undefined ? String(node) : typeof node;
+    throw new Error(`expected a ${type.name}, found ${found}`);
+  }
+  return node;
 }

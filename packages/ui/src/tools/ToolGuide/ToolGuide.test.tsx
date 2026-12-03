@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { TOOL_SLUGS } from "../toolCatalog";
 import { getToolGuide, TOOL_GUIDES } from "../toolGuides";
 import { ToolGuide } from "./ToolGuide";
@@ -39,7 +40,7 @@ describe("ToolGuide", () => {
       <ToolGuide faqs={guide.faqs} guideSections={guide.guideSections} />,
     );
     const [first] = panels(container);
-    fireEvent.click(first?.querySelector("summary") as HTMLElement);
+    fireEvent.click(domAs(first?.querySelector("summary"), HTMLElement));
     expect(first?.open).toBe(true);
     expect(screen.getByRole("heading", { name: "How the two methods compare" })).toBeTruthy();
   });

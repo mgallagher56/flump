@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
+import { domAs } from "../../testing";
 import { ChartLegend, ChartSwatch, resolveChartColor } from "./ChartLegend";
 
 const ITEMS = [
@@ -83,7 +84,7 @@ describe("ChartSwatch shapes", () => {
       </>,
     );
     const svg = (swatch: string) =>
-      container.querySelector(`svg[data-swatch="${swatch}"]`) as SVGElement;
+      domAs(container.querySelector(`svg[data-swatch="${swatch}"]`), SVGElement);
     expect(svg("line").querySelector("rect")).toBeNull();
     expect(svg("line").querySelector("line")?.getAttribute("stroke-dasharray")).toBeNull();
     expect(svg("area").querySelector("rect")).not.toBeNull();

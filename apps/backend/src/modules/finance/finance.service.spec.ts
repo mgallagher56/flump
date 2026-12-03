@@ -13,7 +13,7 @@ const createService = () => {
     remove: vi.fn().mockResolvedValue(undefined),
   };
   const transactionRepo = {
-    create: vi.fn((data) => ({ ...data })),
+    create: vi.fn(<T extends object>(data: T) => ({ ...data })),
     save: vi.fn((data) => Promise.resolve(data)),
     delete: vi.fn().mockResolvedValue(undefined),
   };

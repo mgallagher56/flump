@@ -19,6 +19,7 @@ import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../testing/dbTestMode";
 import { discoverMigrations } from "../testing/discoverMigrations";
 import { emptyTables } from "../testing/emptyTables";
+import { must } from "../testing/must";
 import {
   discardConnection,
   RETENTION_LOCK_KEY,
@@ -51,7 +52,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     let runner: QueryRunner;
 
     beforeAll(async () => {
-      assertSafeTestDatabase(process.env.TEST_DATABASE_URL as string, process.env);
+      assertSafeTestDatabase(must(process.env.TEST_DATABASE_URL, "TEST_DATABASE_URL"), process.env);
       process.env.NODE_ENV = "test";
       const options = typeOrmOptionsFromEnv({
         NODE_ENV: "test",
@@ -123,15 +124,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           [OWNER_ID, `key-${i}`],
         );
       }
-      for (const [i, cols] of [
+      const tokenAges: Array<[string, string]> = [
         ["revoked_at", "13 months 1 day"],
         ["revoked_at", "12 months"],
         ["expires_at", "13 months 1 day"],
         ["expires_at", "1 month"],
-      ].entries()) {
+      ];
+      for (const [i, cols] of tokenAges.entries()) {
         await ds.query(
           `INSERT INTO mcp_tokens (user_id, name, token_hash, token_prefix, scopes, ${cols[0]})
-         VALUES ($1, 't', $2, 'p', 'mcp:simulate', ${ago(cols[1] as string)})`,
+         VALUES ($1, 't', $2, 'p', 'mcp:simulate', ${ago(cols[1])})`,
           [OWNER_ID, `hash-${i}`],
         );
       }
@@ -273,7 +275,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
            RETURNING id`,
           [`hash-${name}`, OWNER_ID],
         );
-        return row?.id as string;
+        return must(row, "invite row").id;
       };
       const member = (userId: string, inviteId: string, removed?: string) =>
         ds.query(
@@ -312,13 +314,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         );
       }
       // The slice 9 column-drop before-image is kept 30 days: one row past it and one inside it.
-      for (const [age, column] of [
+      const backfillAges: Array<[string, string]> = [
         ["31 days", "monthly_savings_target"],
         ["29 days", "savings_allocation_mode"],
-      ]) {
+      ];
+      for (const [age, column] of backfillAges) {
         await ds.query(
           `INSERT INTO profile_column_drop_backfill (profile_id, column_name, old_value, backfilled_at)
-           VALUES ($1, $2, 'x', ${ago(age as string)})`,
+           VALUES ($1, $2, 'x', ${ago(age)})`,
           [profile.id, column],
         );
       }

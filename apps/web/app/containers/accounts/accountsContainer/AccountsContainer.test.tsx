@@ -9,7 +9,13 @@ import { buildWorkspacePicture } from "~/utils/financialPicture";
 import AccountsContainer from "./AccountsContainer";
 
 /** Loader data as the loader returns it: the saved rows and the picture's net worth from them. */
-const loaderData = (rows: Record<string, unknown>) => ({
+/** The saved rows the loader reads, plus what it passes through untouched. */
+type LoaderRows = Parameters<typeof buildWorkspacePicture>[0] & {
+  bankConnections?: Array<object>;
+  bankConnectionsEnabled?: boolean;
+  latestCheckInMonth?: string | null;
+};
+const loaderData = (rows: LoaderRows) => ({
   ...rows,
   netWorth: buildWorkspacePicture(rows).netWorth,
 });
@@ -18,12 +24,12 @@ const mocks = vi.hoisted(() => ({
   mockUseLoaderData: vi.fn(),
   mockUseRevalidator: vi.fn(() => ({ revalidate: vi.fn() })),
   // The root route's data: the saved profile that useSavedProfile reads.
-  rootData: { value: undefined as { userProfile?: Record<string, unknown> } | undefined },
+  rootData: { value: undefined as { userProfile?: object } | undefined },
   searchParams: { value: "", params: new URLSearchParams(), setParams: () => {} },
 }));
 
 vi.mock("react-router", async () => {
-  const actual: Record<string, unknown> = await vi.importActual("react-router");
+  const actual = await vi.importActual<typeof import("react-router")>("react-router");
   return {
     ...actual,
     useLoaderData: mocks.mockUseLoaderData,
@@ -463,7 +469,7 @@ describe("<AccountsContainer />", () => {
     });
 
     describe("the month's summary", () => {
-      const [year, month] = londonMonth().split("-").map(Number) as [number, number];
+      const [year, month] = londonMonth().split("-").map(Number);
       // The month before the current one, worked by hand: January steps back to December.
       const previous =
         month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, "0")}`;

@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
-import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { afterEach, describe, expect, it } from "vite-plus/test";
@@ -23,7 +22,12 @@ async function start(env: Env) {
     const s = app.listen(0, "127.0.0.1", () => resolve(s));
   });
   servers.push(server);
-  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const address = server.address();
+  if (typeof address !== "object" || address === null) {
+    throw new Error("expected the test server to listen on a TCP port");
+  }
+  const port = address.port;
+  return `http://127.0.0.1:${port}`;
 }
 
 afterEach(() => {

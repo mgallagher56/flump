@@ -1,7 +1,7 @@
 import { dark, light, sizes } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Platform, StyleSheet } from "react-native";
-import type { ViewStyle } from "react-native";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { SelectField } from "./SelectField";
@@ -64,9 +64,7 @@ describe("SelectField", () => {
   it("is at least 48 high", async () => {
     const { ui } = renderSelect();
     await render(ui);
-    expect((StyleSheet.flatten(row().props.style) as ViewStyle).minHeight).toBe(
-      sizes["control.lg"],
-    );
+    expect(viewStyle(row().props.style).minHeight).toBe(sizes["control.lg"]);
     expect(sizes["control.lg"]).toBeGreaterThanOrEqual(48);
   });
 
@@ -178,7 +176,7 @@ describe("SelectField", () => {
   ] as const)("%s: the row uses the input border and the card surface", async (scheme, tokens) => {
     const { ui } = renderSelect({}, scheme);
     await render(ui);
-    const style = StyleSheet.flatten(row().props.style) as ViewStyle;
+    const style = viewStyle(row().props.style);
     expect([style.borderColor, style.backgroundColor]).toEqual([
       tokens.colors["border.input"],
       tokens.colors["surface.card"],

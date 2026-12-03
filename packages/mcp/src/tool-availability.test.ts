@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
+import type { VerifiedToken } from "./auth/token-verifier.js";
 import { FLUMP_TOOLS } from "./server.js";
 import { connectTestClient, TEST_TOKEN } from "./testing/client.js";
 import type { TestHarness } from "./testing/client.js";
 import { emptyUser } from "./testing/personas.js";
 
 const HIDDEN = new Set(["get_retirement_picture", "simulate_retirement"]);
-const FULL = { ...TEST_TOKEN, scopes: ["mcp:read:full", "mcp:simulate"] as never };
+const FULL: VerifiedToken = { ...TEST_TOKEN, scopes: ["mcp:read:full", "mcp:simulate"] };
 
 const callText = async (h: TestHarness, name: string) => {
   const res = await h.client.callTool({ name, arguments: {} });
