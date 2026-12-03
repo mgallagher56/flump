@@ -86,6 +86,31 @@ function readFontBase64(pkg: string, file: string): string {
   return readFileSync(resolveFontPath(pkg, file)).toString("base64");
 }
 
+/** The app look's tile and orb images (W1), embedded as base64 so the book stays one file. */
+const APP_ORB_TONES = ["sky", "teal", "violet", "rose"] as const;
+export type AppOrbTone = (typeof APP_ORB_TONES)[number];
+type ThemePair = { light: string; dark: string };
+
+function readUiAssetBase64(relative: string): string {
+  return readFileSync(resolve(REPO_ROOT, "packages/ui/src/assets", relative)).toString("base64");
+}
+
+function loadAppLookAssets(): BrandTokens["appLookAssets"] {
+  const pair = (name: (theme: "light" | "dark") => string): ThemePair => ({
+    light: readUiAssetBase64(name("light")),
+    dark: readUiAssetBase64(name("dark")),
+  });
+  return {
+    grain: {
+      standard: pair((t) => `grain/grain-standard-${t}.webp`),
+      figure: pair((t) => `grain/grain-figure-${t}.webp`),
+    },
+    orbs: Object.fromEntries(
+      APP_ORB_TONES.map((tone) => [tone, pair((t) => `orbs/${tone}-${t}.webp`)]),
+    ) as Record<AppOrbTone, ThemePair>,
+  };
+}
+
 export interface BrandTokens {
   native: {
     light: typeof light;
@@ -150,6 +175,10 @@ export interface BrandTokens {
   fontsBase64: {
     headingLatinWoff2: string;
     bodyLatinWoff2: string;
+  };
+  appLookAssets: {
+    grain: { standard: ThemePair; figure: ThemePair };
+    orbs: Record<AppOrbTone, ThemePair>;
   };
   sampleHousehold: {
     netWorth: string;
@@ -298,6 +327,7 @@ export function loadBrandTokens(): BrandTokens {
       ),
       bodyLatinWoff2: readFontBase64("@fontsource-variable/inter", "inter-latin-wght-normal.woff2"),
     },
+    appLookAssets: loadAppLookAssets(),
     sampleHousehold: loadSampleHousehold(),
   };
 }

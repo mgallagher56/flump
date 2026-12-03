@@ -285,10 +285,21 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
             </div>
             ${renderProvenanceComment("STYLE-GUIDE 9 and 14 (27 Nov 2026); PR 981 (5bf009a04); earlier teal blob commit 14f119be6 (12 Nov 2026); .brand-inputs/v2/r1-1, r1-4, r2-6; FlumpLogo.art.ts")}
           </article>
+
+          <article class="timeline-entry">
+            <div class="timeline-head">
+              <span class="pill num">1 to 3 December 2026</span>
+              <h3 class="card-title">The web app gains texture</h3>
+            </div>
+            <p class="prose">
+              On 1 and 2 December 2026 the owner approved a redesign of the app, and its first part shipped to the web app on 3 December. Cards gained a still grain, fainter where a headline figure sits. Every icon tile became a pressed paper stamp. Page headers gained pictures of the website's orbs, drifting slowly beside the title with a "Pause motion" button in the top bar. Page titles grew to the display size, and cards, the hero, dialogs and sheets took softer corners. Figures, colour rules and contrast stayed as strict as before, and the phone app follows in its own foundation work.
+            </p>
+            ${renderProvenanceComment("STYLE-GUIDE 14 (2 Dec 2026, slice W1); PRODUCTION-PLAN.md section 3, W1; PR 1012 (main 7b4e02c5c); W1 deviations approved by the owner on 3 Dec 2026")}
+          </article>
         </div>
       </div>
     </div>
 
-    ${renderProvenanceComment("STYLE-GUIDE 2.2, 2.7, 8.3, 9, 14; DECISIONS.md; ROLLOUT-PLAN.md; git history; visual baselines; PRs 901 to 986")}
+    ${renderProvenanceComment("STYLE-GUIDE 2.2, 2.7, 8.3, 9, 14; DECISIONS.md; ROLLOUT-PLAN.md; PRODUCTION-PLAN.md; git history; visual baselines; PRs 901 to 1012")}
   </section>`;
 }

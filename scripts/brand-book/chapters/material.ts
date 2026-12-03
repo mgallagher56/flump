@@ -1,10 +1,36 @@
 import { renderCardMaterialLayersDiagram } from "../diagrams/cardMaterialLayers";
 import { renderGlassOrbLightingDiagram } from "../diagrams/glassOrbLighting";
 import { renderChapterOpener, renderProvenanceComment, renderScreenPair } from "../renderHelpers";
-import type { BrandTokens } from "../tokens";
+import type { AppOrbTone, BrandTokens } from "../tokens";
 import { renderUiCardsSpecimen } from "../uiSpecimens";
 
+const HEADER_ORB_TONES: readonly AppOrbTone[] = ["sky", "violet", "teal", "rose"];
+
+function renderHeaderOrbs(): string {
+  const orbs = HEADER_ORB_TONES.map(
+    (tone, index) => `<span class="app-orb app-orb-${tone} app-orb-${index + 1}"></span>`,
+  ).join("");
+  return `<div class="app-header-mock-orbs" aria-hidden="true">${orbs}</div>`;
+}
+
+function renderAppHeaderMock(variant: "desktop" | "phone"): string {
+  const phone = variant === "phone";
+  return `<div class="app-header-mock app-header-mock-drift${phone ? " app-header-mock-phone" : ""}">
+    <p class="app-header-mock-title">Your savings</p>
+    <p class="app-header-mock-lead">Cash pots and what they earn.</p>
+    ${renderHeaderOrbs()}
+  </div>`;
+}
+
 export function renderMaterialChapter(tokens: BrandTokens): string {
+  const driftSeconds = Number.parseFloat(tokens.authored.primitiveDurations.drift.value) / 1000;
+  const orbBytes = Object.values(tokens.appLookAssets.orbs).reduce(
+    (sum, pair) =>
+      sum + Buffer.from(pair.light, "base64").length + Buffer.from(pair.dark, "base64").length,
+    0,
+  );
+  const orbKb = Math.ceil(orbBytes / 1024);
+
   const openerVisual = `<div class="opener-hero-stack">
     <div style="display:flex;align-items:center;justify-content:center;gap:24px;padding:12px 0">
       <span class="glass-orb glass-orb-sky" style="--orb-size:7rem" aria-hidden="true"></span>
@@ -18,7 +44,7 @@ export function renderMaterialChapter(tokens: BrandTokens): string {
     ${renderChapterOpener({
       num: "05",
       title: "Material",
-      lead: "Crisp neutral card surfaces keep financial text legible while lit glass orbs carry depth on the marketing site.",
+      lead: "Crisp neutral card surfaces keep financial text legible. Lit glass orbs carry depth on the marketing site, and in the web app a still grain, pressed stamps and pictured orbs add texture without touching a figure.",
       visualHtml: openerVisual,
       surface: "canvas",
       hook: "chapter-05",
@@ -30,6 +56,9 @@ export function renderMaterialChapter(tokens: BrandTokens): string {
           <h3 class="sub-title">Three card surfaces</h3>
           <p class="prose">
             Solid resting cards hold saved figures, soft glass cards wrap navigation and marketing tiles, and ruled paper cards carry sample statements with a readable "Example" tag.
+          </p>
+          <p class="prose">
+            In the web app, glass goes only on cards holding no figure. Two lists are the exception, as the approved design draws them: the Accounts group list and the Savings accounts list keep glass with their amounts, because the glass fill is the card surface and the amounts keep the card's contrast. No other card holding a figure may carry glass.
           </p>
         </div>
         ${renderUiCardsSpecimen()}
@@ -49,6 +78,83 @@ export function renderMaterialChapter(tokens: BrandTokens): string {
             "Everything Flump does. Card materials stay neutral so text meets strict contrast in both themes.",
           layout: "wide",
         })}
+      </div>
+    </div>
+
+
+    <div class="spread">
+      <div class="spread-inner">
+        
+          <div class="editorial-copy">
+            <h3 class="sub-title">Grain in the web app</h3>
+            <p class="prose">
+              A still, fine speckle sits on the surfaces that come forward: cards, summary cards, the hero, panels, bands, outline and secondary buttons, the top bar and the menu. The canvas behind them stays smooth, so the two layers never both carry it.
+            </p>
+            <ul class="plain-list">
+              <li><strong>Standard</strong> grain goes everywhere it is used.</li>
+              <li><strong>Figure</strong> grain, about 60% as strong, goes on any card holding a page's headline figure: summary cards, the hero and Home's section cards. An amount in a list row is not a headline figure, so the Accounts and Savings lists take the standard grain.</li>
+              <li>A card states its strength itself (standard, figure or none); nothing guesses from what it holds.</li>
+              <li>Never on the canvas, the phone bottom bar, tabs, inputs, filled primary buttons, or the panel of a dialog or sheet, though a card inside a dialog keeps its own.</li>
+            </ul>
+            <p class="prose">
+              The speckle is drawn from small pre-rendered tiles, 160 pixels square, one ink per theme: dark speckle on Mint and light speckle in Midnight. Every browser draws the same speckle, so text contrast is measured over its strongest pixel. Grain never moves, and it is removed in forced colours and in print.
+            </p>
+          </div>
+          <div class="grain-swatch-grid" data-ui-specimen="grain">
+            <figure class="grain-swatch grain-swatch-standard">
+              <strong class="card-title">Standard grain</strong>
+              <figcaption class="swatch-note">Cards, panels, bands, the top bar and outline buttons.</figcaption>
+            </figure>
+            <figure class="grain-swatch grain-swatch-figure">
+              <strong class="card-title num">£21,000</strong>
+              <figcaption class="swatch-note">Figure grain, fainter, on a card holding a headline figure (Example household).</figcaption>
+            </figure>
+            <figure class="grain-swatch grain-swatch-none">
+              <strong class="card-title">No grain</strong>
+              <figcaption class="swatch-note">The smooth card for comparison. The canvas is always smooth.</figcaption>
+            </figure>
+          </div>
+      </div>
+    </div>
+
+    <div class="spread spread-subtle">
+      <div class="spread-inner">
+        <div class="editorial-copy">
+          <h3 class="sub-title">The stamp</h3>
+          <p class="prose">
+            Every icon tile in the web app is a stamp: a round paper seal, lit from its upper left, with a thin pressed ring just inside its edge and the glyph in its area's ink. The ring and glyph take the area colours shown in the colour chapter, and debt is apricot, never rose. Stamps come in 16, 20, 24 and 40 pixel sizes, with a ring at every size; app screens use the 40 pixel tile.
+          </p>
+          <p class="prose">
+            Inline icons may carry a small stamp: a paper disc with no ring, chosen at each place it is used. It sits on the leading icons of outline, secondary and ghost buttons, on notices and status lines, on info buttons and on the Pause motion button, and it grows inside the control's padding, so no control or touch target changes size. Two kinds of glyph are never stamped: glyphs on a filled primary button, and direction glyphs such as chevrons, arrows, close, tick, external link and minus. On the phone bottom bar, each item is a stamp and the current page is the seal in mint ink.
+          </p>
+          <p class="prose">
+            Stamps are decorative: the words beside them carry the meaning. In forced colours a stamp becomes a plain ring in a system colour around the glyph, and a small stamp keeps just its glyph.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="spread">
+      <div class="spread-inner">
+        <div class="editorial-copy">
+          <h3 class="sub-title">Orbs in the web app</h3>
+          <p class="prose">
+            The web app shows the marketing orb as a picture, never as a live 3D scene. There are eight 256 pixel images, one for each of the four orb tones (sky, teal, violet and rose) in each theme, made from the website's orb and masked to a soft-edged disc with no rim. Together they weigh ${orbKb} KB, within a budget of 25 KB, and a page requests at most four. They are never preloaded, and each sits in a reserved box so nothing on the page shifts when it arrives.
+          </p>
+          <p class="prose">
+            Page headers carry a group of up to four orbs at full strength, top right beside the title and lead only, clear of the header's actions and never near a figure, table, chart or control. Settings has none. Each area keeps its tones, and Debt uses violet, teal and sky, never rose. Quieter orbs at 60% strength, standing still, sit beside empty states, onboarding art and the check-in picture, and one still orb marks the route error card.
+          </p>
+        </div>
+        <div class="grid-2" data-ui-specimen="header-orbs">
+          <figure class="card-subtle app-header-figure-wide">
+            ${renderAppHeaderMock("desktop")}
+            <figcaption class="swatch-note">From 768 pixels: the title and lead keep 240 pixels clear on the right, and the orbs drift within that space over ${driftSeconds} seconds.</figcaption>
+          </figure>
+          <figure class="card-subtle">
+            ${renderAppHeaderMock("phone")}
+            <figcaption class="swatch-note">At 375 pixels: three orbs in a 112 by 56 pixel box at the header's top right, and the title stops 112 pixels short of the edge so it never runs under them. On a phone with very large text the orbs are left out and the title takes the whole width.</figcaption>
+          </figure>
+        </div>
       </div>
     </div>
 
@@ -125,6 +231,17 @@ export function renderMaterialChapter(tokens: BrandTokens): string {
       </div>
     </div>
 
-    ${renderProvenanceComment("STYLE-GUIDE 2.7, 8.3, 14; UX-GUIDELINES 12.1; PRs 963, 968; Card.styles.ts; GlassOrb.styles.ts")}
+    <div class="spread">
+      <div class="spread-inner">
+        <article class="card">
+          <h3 class="card-title">The phone app</h3>
+          <p class="prose">
+            Grain, stamps, orbs and the Pause motion button are in the web app today. The phone app keeps flat cards, plain glyphs and no orbs until its own foundation work draws them. Their values already reach it through the shared design tokens, so that work needs no new colours.
+          </p>
+        </article>
+      </div>
+    </div>
+
+    ${renderProvenanceComment("STYLE-GUIDE 2.7 (MC4, MC5, overriding the app look), 6, 7, 8.3, 14, rule C6; UX-GUIDELINES 12.1, AT3, AT8; CROSS-PLATFORM exception until M1; PRs 963, 968, 1012; Card.styles.ts; GlassOrb.styles.ts; IconTile.tsx; OrbGroup.styles.ts; PageHeader.styles.ts; packages/ui/src/assets")}
   </section>`;
 }
