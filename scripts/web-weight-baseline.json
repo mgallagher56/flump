@@ -1,5 +1,5 @@
 {
-  "$comment": "The app weight ratchet, one entry per page route of apps/web, keyed by React Router route id (scripts/check-web-weight.ts; app redesign PRODUCTION-PLAN section 2 G11, section 3 W1 'Performance limits'). Bytes, gzipped. firstLoadJsGzip: what a direct load of the route modulepreloads (the entry client, root and the route, with their imports); cssGzip: the stylesheets linked for it. baseline: main before W1, measured on 3 Dec 2026 at commit 1642794de3c48fc3379fa5729fb07397900507d6 (origin/main). budget: W1's growth limits, 3072 bytes script and 6144 bytes CSS for every route. Raised by the coordinator on 3 Dec 2026 (PR 1023): first-load script budget 3,072 to 3,422 bytes on every route and 3,522 on routes/app.self-assessment and routes/app.self-assessment_.$source. The shared engine chunk every route loads grew 321 bytes (105,736 to 106,057) with the Class 4 annual maximum, a tax correctness fix; the two Self Assessment routes add about 128 bytes for its explanatory line. CSS budgets unchanged. Each ceiling is baseline plus budget. Raising a baseline or a budget is a guard change (AGENTS.md section 15): a hand edit, signed off and listed in the PR. --write-baseline only lowers, adds a new page route at its measured size and drops a route the build no longer has. Raised again by the coordinator on 3 Dec 2026 (PR 1022, the Vite+ migration): +100 bytes of first-load script on routes/app.profile, routes/app.budget, routes/app.debt, routes/app.savings, routes/app.mortgage, routes/app.self-assessment and routes/app.self-assessment_.$source, as the migration's autofix output is 44 to 115 bytes heavier per route than main.",
+  "$comment": "The app weight ratchet, one entry per page route of apps/web, keyed by React Router route id (scripts/check-web-weight.ts; app redesign PRODUCTION-PLAN section 2 G11, section 3 W1 'Performance limits'). Bytes, gzipped. firstLoadJsGzip: what a direct load of the route modulepreloads (the entry client, root and the route, with their imports); cssGzip: the stylesheets linked for it. baseline: main before W1, measured on 3 Dec 2026 at commit 1642794de3c48fc3379fa5729fb07397900507d6 (origin/main). budget: W1's growth limits, 3072 bytes script and 6144 bytes CSS for every route. Raised by the coordinator on 3 Dec 2026 (PR 1023): first-load script budget 3,072 to 3,422 bytes on every route and 3,522 on routes/app.self-assessment and routes/app.self-assessment_.$source. The shared engine chunk every route loads grew 321 bytes (105,736 to 106,057) with the Class 4 annual maximum, a tax correctness fix; the two Self Assessment routes add about 128 bytes for its explanatory line. CSS budgets unchanged. Each ceiling is baseline plus budget. Raising a baseline or a budget is a guard change (AGENTS.md section 15): a hand edit, signed off and listed in the PR. --write-baseline only lowers, adds a new page route at its measured size and drops a route the build no longer has. Raised again by the coordinator on 3 Dec 2026 (PR 1022, the Vite+ migration): +100 bytes of first-load script on routes/app.profile, routes/app.budget, routes/app.debt, routes/app.savings, routes/app.mortgage, routes/app.self-assessment and routes/app.self-assessment_.$source, as the migration's autofix output is 44 to 115 bytes heavier per route than main. Raised by the coordinator on 3 Dec 2026 (PR 1024, app redesign W4: the drawer, compact settings, check-in sheet and the shared motion hook): first-load script ceilings set to measured + 100 bytes on all 20 routes, through their budgets.",
   "routes": {
     "root": {
       "baseline": {
@@ -17,7 +17,7 @@
         "cssGzip": 35347
       },
       "budget": {
-        "firstLoadJsGzip": 3422,
+        "firstLoadJsGzip": 3743,
         "cssGzip": 6144
       }
     },
@@ -67,7 +67,7 @@
         "cssGzip": 35347
       },
       "budget": {
-        "firstLoadJsGzip": 3422,
+        "firstLoadJsGzip": 4537,
         "cssGzip": 6144
       }
     },
@@ -77,7 +77,7 @@
         "cssGzip": 35347
       },
       "budget": {
-        "firstLoadJsGzip": 3422,
+        "firstLoadJsGzip": 3792,
         "cssGzip": 6144
       }
     },
@@ -87,7 +87,7 @@
         "cssGzip": 35347
       },
       "budget": {
-        "firstLoadJsGzip": 3422,
+        "firstLoadJsGzip": 4505,
         "cssGzip": 6144
       }
     },
@@ -97,7 +97,7 @@
         "cssGzip": 35347
       },
       "budget": {
-        "firstLoadJsGzip": 3522,
+        "firstLoadJsGzip": 4055,
         "cssGzip": 6144
       }
     },
@@ -107,7 +107,7 @@
         "cssGzip": 35347
       },
       "budget": {
-        "firstLoadJsGzip": 3522,
+        "firstLoadJsGzip": 3851,
         "cssGzip": 6144
       }
     },
@@ -117,7 +117,7 @@
         "cssGzip": 35347
       },
       "budget": {
-        "firstLoadJsGzip": 3422,
+        "firstLoadJsGzip": 3685,
         "cssGzip": 6144
       }
     },
@@ -127,7 +127,7 @@
         "cssGzip": 35347
       },
       "budget": {
-        "firstLoadJsGzip": 3422,
+        "firstLoadJsGzip": 3726,
         "cssGzip": 6144
       }
     },
@@ -147,7 +147,7 @@
         "cssGzip": 35347
       },
       "budget": {
-        "firstLoadJsGzip": 3422,
+        "firstLoadJsGzip": 3696,
         "cssGzip": 6144
       }
     },
@@ -157,7 +157,7 @@
         "cssGzip": 35347
       },
       "budget": {
-        "firstLoadJsGzip": 3522,
+        "firstLoadJsGzip": 3821,
         "cssGzip": 6144
       }
     },
@@ -167,7 +167,7 @@
         "cssGzip": 35347
       },
       "budget": {
-        "firstLoadJsGzip": 3422,
+        "firstLoadJsGzip": 3765,
         "cssGzip": 6144
       }
     },
@@ -177,7 +177,7 @@
         "cssGzip": 35347
       },
       "budget": {
-        "firstLoadJsGzip": 3422,
+        "firstLoadJsGzip": 3689,
         "cssGzip": 6144
       }
     },
@@ -187,7 +187,7 @@
         "cssGzip": 35347
       },
       "budget": {
-        "firstLoadJsGzip": 3422,
+        "firstLoadJsGzip": 3781,
         "cssGzip": 6144
       }
     },
@@ -197,7 +197,7 @@
         "cssGzip": 35347
       },
       "budget": {
-        "firstLoadJsGzip": 3522,
+        "firstLoadJsGzip": 4509,
         "cssGzip": 6144
       }
     },
@@ -207,7 +207,7 @@
         "cssGzip": 35347
       },
       "budget": {
-        "firstLoadJsGzip": 3422,
+        "firstLoadJsGzip": 3742,
         "cssGzip": 6144
       }
     },
@@ -227,7 +227,7 @@
         "cssGzip": 35347
       },
       "budget": {
-        "firstLoadJsGzip": 3522,
+        "firstLoadJsGzip": 3842,
         "cssGzip": 6144
       }
     },
@@ -237,7 +237,7 @@
         "cssGzip": 35347
       },
       "budget": {
-        "firstLoadJsGzip": 3622,
+        "firstLoadJsGzip": 3954,
         "cssGzip": 6144
       }
     },
@@ -247,7 +247,7 @@
         "cssGzip": 35347
       },
       "budget": {
-        "firstLoadJsGzip": 3622,
+        "firstLoadJsGzip": 3979,
         "cssGzip": 6144
       }
     },
@@ -257,7 +257,7 @@
         "cssGzip": 35347
       },
       "budget": {
-        "firstLoadJsGzip": 3422,
+        "firstLoadJsGzip": 3805,
         "cssGzip": 6144
       }
     },
@@ -387,7 +387,7 @@
         "cssGzip": 35347
       },
       "budget": {
-        "firstLoadJsGzip": 3422,
+        "firstLoadJsGzip": 3699,
         "cssGzip": 6144
       }
     }
