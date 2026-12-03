@@ -45,14 +45,10 @@
       "vite": false
     },
     "apps/marketing": {
-      "ignoreDependencies": ["@storybook/react", "@storybook/test", "storybook"],
       "entry": ["postcss.config.cjs", "src/**/components/*/index.ts"]
     },
     "packages/ui": {
       "ignoreDependencies": [
-        "@storybook/react",
-        "@storybook/test",
-        "storybook",
         "@fontsource-variable/inter",
         "@fontsource-variable/plus-jakarta-sans"
       ],

@@ -1,0 +1,25 @@
+{
+  // The value-map fixtures are read as text by scripts/check-value-map.test.ts, never imported, so
+  // scripts/tsconfig.json leaves them out. tsrs type-checks every file with the nearest tsconfig, so
+  // this one checks them as the code they stand in for: a backend entity with the backend's own
+  // decorator and property-initialisation settings, and a web page with the web app's React types.
+  "extends": "../../../packages/typescript-config/base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "lib": ["ESNext", "DOM"],
+    "jsx": "react-jsx",
+    "types": [],
+    "experimentalDecorators": true,
+    "strictPropertyInitialization": false,
+    "paths": {
+      "typeorm": ["../../../apps/backend/node_modules/typeorm"],
+      "react": ["../../../apps/web/node_modules/@types/react"],
+      "react/jsx-runtime": ["../../../apps/web/node_modules/@types/react/jsx-runtime"]
+    }
+  },
+  "include": ["*.ts", "*.tsx"]
+}

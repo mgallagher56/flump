@@ -1,0 +1,19 @@
+{
+  // The repo's scripts and their tests, run by Bun. Bun's types are scoped to this project, so
+  // its globals never reach the apps' or packages' type checks.
+  "extends": "../packages/typescript-config/base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "target": "ESNext",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "allowImportingTsExtensions": true,
+    "jsx": "react-jsx",
+    "types": ["bun-types"]
+  },
+  "include": ["**/*.ts", "**/*.tsx", "**/*.mts"],
+  "exclude": ["**/__fixtures__/**"]
+}

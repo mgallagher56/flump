@@ -16,14 +16,10 @@
     "paths": {
       "@/*": ["./src/*"],
       "@repo/ui/styled-system/*": ["./styled-system/*"],
-      "@repo/ui/*": ["../../packages/ui/*"]
+      "@repo/ui/*": ["../../packages/ui/*"],
+      "@storybook/test": ["./node_modules/storybook/dist/test/index"]
     }
   },
   "include": ["src"],
-  "exclude": [
-    "src/**/*.test.tsx",
-    "src/**/*.test.ts",
-    "src/**/*.stories.tsx",
-    "src/**/*.stories.ts"
-  ]
+  "exclude": []
 }
