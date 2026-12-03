@@ -8,7 +8,7 @@ const stepEnterAnimation = {
     _motionSafe: {
       "html:not([data-motion=reduce]) &": {
         animationName: "slideUp",
-        animationDuration: "calc(token(durations.slow) * 0.875)",
+        animationDuration: "step",
         animationTimingFunction: "enter",
         animationFillMode: "both",
       },
@@ -47,7 +47,7 @@ export const onboardingFlowRecipe = sva({
       },
       backgroundColor: "surface.canvas",
       backgroundImage:
-        "radial-gradient(1200px 520px at 20% -120px, color-mix(in oklab, token(colors.primary) 10%, transparent), transparent 70%)",
+        "radial-gradient(1200px 520px at 20% -120px, token(colors.surface.wash.soft), transparent 70%)",
       backgroundRepeat: "no-repeat",
       color: "text.primary",
       display: "flex",
@@ -79,9 +79,9 @@ export const onboardingFlowRecipe = sva({
       // Never clip the 280px document picture below 70rem (STYLE-GUIDE 8.3); orbs clip inside artOrbs.
       overflow: "visible",
       pointerEvents: "none",
-      backgroundColor: "color-mix(in oklab, token(colors.surface.card) 60%, transparent)",
+      backgroundColor: "surface.cardTranslucent",
       backgroundImage:
-        "var(--grain-standard, none), radial-gradient(110% 110% at 10% 0%, color-mix(in oklab, token(colors.primary) 16%, transparent), transparent 62%)",
+        "var(--grain-standard, none), radial-gradient(110% 110% at 10% 0%, token(colors.surface.wash.strong), transparent 62%)",
       [NARROW_PHONE]: {
         paddingInline: "0",
       },
