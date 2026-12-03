@@ -1,21 +1,11 @@
-import { selectBudgetOverview } from "@flump/finance-engine";
-import type { FinancialPicture } from "@flump/finance-engine";
-import { HeroFigure, KpiCard, KpiStrip, VisuallyHidden } from "@repo/ui";
-import { useMemo } from "react";
-import type { FC } from "react";
+import { type FinancialPicture, selectBudgetOverview } from "@flump/finance-engine";
+import { HeroFigure, KpiCard, KpiStrip } from "@repo/ui";
+import { type FC, useMemo } from "react";
 import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import type { BudgetEntry } from "~/types/budget";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
-import {
-  equationBar,
-  equationOp,
-  equationResult,
-  equationTerm,
-  figure,
-  inlineLink,
-  overviewRoot,
-} from "./BudgetOverview.styles";
+import { figure, inlineLink, overviewRoot } from "./BudgetOverview.styles";
 
 export interface BudgetOverviewProps {
   entries: Array<BudgetEntry>;
@@ -136,21 +126,6 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
           />,
         ]}
       />
-      {facts.showsEquation ? (
-        <p className={equationBar()} data-testid="budget-equation" id="budget-equation">
-          <span className={equationTerm()}>Money in</span>
-          <span aria-hidden="true" className={equationOp()}>
-            −
-          </span>
-          <VisuallyHidden> minus </VisuallyHidden>
-          <span className={equationTerm()}>Going out</span>
-          <span aria-hidden="true" className={equationOp()}>
-            =
-          </span>
-          <VisuallyHidden> equals </VisuallyHidden>
-          <span className={equationResult()}>{isShort ? "Short" : "Left over"}</span>
-        </p>
-      ) : null}
     </div>
   );
 };
