@@ -173,6 +173,51 @@ export const PRIMARY_FOREGROUND_OK: Record<string, Array<Theme>> = {
   neutral: ["light", "dark"],
 };
 
+/**
+ * W3 (app redesign): text on the onboarding and terms washes, measured at each wash's peak (the
+ * radial glow's centre) and over the standard grain's worst pixel where the surface carries grain.
+ * Layers are listed bottom up. The onboarding page (surface.canvas + surface.wash.soft) carries the
+ * OnboardingHeader: its title, lead and the outline "Save and exit" button's `primary` ink. The
+ * art panel (surface.cardTranslucent over that page, then surface.wash.strong and grain) carries
+ * the step count and step title. The terms welcome panel (surface.canvas + surface.wash + grain)
+ * carries the welcome title and lead.
+ */
+export const WASH_PAIRS: Pair[] = [
+  ...["text.primary", "text.secondary", "primary"].map(
+    (fg): Pair => ({
+      fg,
+      bg: "surface.wash.soft",
+      under: "surface.canvas",
+      themes: BOTH,
+      min: 4.5,
+      role: "text",
+    }),
+  ),
+  ...["text.primary", "text.secondary"].flatMap((fg): Pair[] => [
+    {
+      fg,
+      bg: "material.grain.standard",
+      under: [
+        "surface.canvas",
+        "surface.wash.soft",
+        "surface.cardTranslucent",
+        "surface.wash.strong",
+      ],
+      themes: BOTH,
+      min: 4.5,
+      role: "text",
+    },
+    {
+      fg,
+      bg: "material.grain.standard",
+      under: ["surface.canvas", "surface.wash"],
+      themes: BOTH,
+      min: 4.5,
+      role: "text",
+    },
+  ]),
+];
+
 const GRAINS = ["material.grain.standard", "material.grain.figure"];
 
 /**
@@ -570,6 +615,7 @@ export const PASSING_PAIRS: Array<Pair> = [
       : [],
   ),
   ...TREND_MARK_PAIRS,
+  ...WASH_PAIRS,
 ];
 
 /** Known failures. Each row names the audit finding; fix the token then move the row to PASSING_PAIRS. */
