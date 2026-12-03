@@ -6,7 +6,12 @@ import { DataExportSection } from "./DataExportSection";
 describe("<DataExportSection />", () => {
   it("shows a pending state, then confirms the download started", async () => {
     let finish: () => void = () => {};
-    const download = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    const download = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
     render(<DataExportSection download={download} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Download your data" }));

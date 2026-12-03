@@ -45,7 +45,7 @@ describe("the field set for each type (SD-8)", () => {
     fireEvent.change(getByLabelText("Minimum payment each month (optional)"), {
       target: { value: "35" },
     });
-    await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+    await user.click(getAllByText("addAccount").at(-1));
     expect(submitted()).toMatchObject({
       type: "Credit Card",
       interestRate: "24.9",
@@ -74,7 +74,7 @@ describe("the field set for each type (SD-8)", () => {
     await user.selectOptions(getByLabelText("How it is repaid (optional)"), "interest-only");
     fireEvent.change(getByLabelText("Years left (optional)"), { target: { value: "24" } });
     fireEvent.change(getByLabelText("Months"), { target: { value: "6" } });
-    await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+    await user.click(getAllByText("addAccount").at(-1));
     // 24 years and 6 months = 24 * 12 + 6 = 294 months.
     expect(submitted()).toMatchObject({ repaymentType: "interest-only", termMonths: "294" });
   });
@@ -108,7 +108,7 @@ describe("linking a mortgage to the property it is on", () => {
         (o) => o.value,
       ),
     ).toEqual(["", "r1"]);
-    await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+    await user.click(getAllByText("addAccount").at(-1));
     expect(submitted()).toMatchObject({ linkedAccountId: "r1", accountSubtype: "btl_mortgage" });
     expect(submitted()).not.toHaveProperty("homeValue");
   });
@@ -121,7 +121,7 @@ describe("linking a mortgage to the property it is on", () => {
     expect((getByLabelText("Which property is this mortgage on") as HTMLSelectElement).value).toBe(
       "",
     );
-    await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+    await user.click(getAllByText("addAccount").at(-1));
     expect(submitted()).not.toHaveProperty("linkedAccountId");
   });
 
@@ -218,7 +218,7 @@ describe("adding a property for a mortgage (Add an estimate)", () => {
     expect((getByLabelText("Ownership") as HTMLSelectElement).value).toBe("joint");
     expect((getByLabelText("Your share") as HTMLInputElement).value).toBe("40");
     fireEvent.change(getByLabelText("Balance"), { target: { value: "300000" } });
-    await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+    await user.click(getAllByText("addAccount").at(-1));
     expect(submitted()).toMatchObject({
       intent: "create",
       type: "Property",

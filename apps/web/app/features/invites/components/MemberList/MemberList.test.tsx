@@ -55,10 +55,7 @@ describe("<MemberList />", () => {
   it("shows the person's name and email address, and the link's label under them", () => {
     const email = `ada@${["example", "com"].join(".")}`;
     render(
-      <MemberList
-        members={[{ ...MEMBERS[0], name: "Ada Lovelace", email } as BetaMemberDto]}
-        onRemove={vi.fn()}
-      />,
+      <MemberList members={[{ ...MEMBERS[0], name: "Ada Lovelace", email }]} onRemove={vi.fn()} />,
     );
     expect(screen.getByText("Ada Lovelace")).toBeDefined();
     expect(screen.getByText(email)).toBeDefined();
@@ -68,7 +65,7 @@ describe("<MemberList />", () => {
 
   it("falls back to the email address when there is no name", () => {
     const email = `bo@${["example", "com"].join(".")}`;
-    render(<MemberList members={[{ ...MEMBERS[1], email } as BetaMemberDto]} onRemove={vi.fn()} />);
+    render(<MemberList members={[{ ...MEMBERS[1], email }]} onRemove={vi.fn()} />);
     // The address is the title, shown once.
     expect(screen.getAllByText(email)).toHaveLength(1);
     expect(screen.getByText("Joined 22 Nov 2026")).toBeDefined();

@@ -13,6 +13,9 @@ vi.mock("react-router", () => ({
   ),
 }));
 
+const at = (show: string) =>
+  APP_FOOTER_LINKS.filter((link) => (link.show ?? "always") !== show).map((l) => l.label);
+
 describe("AppFooter", () => {
   it("is one line: the logo, the footer links and the company name", () => {
     render(<AppFooter />);
@@ -37,8 +40,6 @@ describe("AppFooter", () => {
   });
 
   it("phones keep Settings, Calculators and Send feedback; the rest show from 768px", () => {
-    const at = (show: string) =>
-      APP_FOOTER_LINKS.filter((link) => (link.show ?? "always") !== show).map((l) => l.label);
     // Below md everything but the fromMd links; from md everything but the belowMd short form.
     expect(at("fromMd")).toEqual(["Settings", "Calculators", "Send feedback"]);
     expect(at("belowMd")).toEqual([

@@ -5,6 +5,11 @@ vi.mock("@workos-inc/authkit-react-router", () => ({
   authkitLoader: vi.fn(),
 }));
 
+const production = () => {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("WORKOS_REDIRECT_URI", "https://app.flump.test/callback");
+};
+
 describe("auth.server startup check (runs when the server code loads)", () => {
   beforeEach(() => {
     vi.resetModules();
@@ -84,11 +89,6 @@ describe("auth.server startup check (runs when the server code loads)", () => {
       vi.stubEnv("WORKOS_COOKIE_MAX_AGE", undefined);
       vi.stubEnv("WORKOS_COOKIE_NAME", undefined);
     });
-
-    const production = () => {
-      vi.stubEnv("NODE_ENV", "production");
-      vi.stubEnv("WORKOS_REDIRECT_URI", "https://app.flump.test/callback");
-    };
 
     it("defaults WORKOS_COOKIE_MAX_AGE to 14 days", async () => {
       await import("./auth.server");

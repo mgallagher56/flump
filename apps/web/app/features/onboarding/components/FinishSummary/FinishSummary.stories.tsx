@@ -50,7 +50,7 @@ export const FinishToBudget: Story = {
     await userEvent.click(
       within(canvasElement).getAllByRole("button", {
         name: "Finish and add common budget items",
-      })[0] as HTMLElement,
+      })[0],
     );
     await expect(args.onFinish).toHaveBeenCalledWith("budget");
   },

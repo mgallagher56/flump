@@ -197,8 +197,8 @@ export const action = async (args: ActionFunctionArgs) => {
         throw new Error(`Unsupported invoicing action intent: ${intent}`);
       }
     }
-  } catch (err) {
-    return actionErrorResponse(err);
+  } catch (error) {
+    return actionErrorResponse(error);
   }
 };
 

@@ -88,7 +88,7 @@ export function securityHeaders() {
       if (pending.delete(key)) {
         res.removeHeader(key);
       }
-      return append(field, value as string | Array<string>);
+      return append(field, value);
     }) as Response["append"];
 
     const writeHead = res.writeHead.bind(res) as (...args: WriteHeadArgs) => Response;

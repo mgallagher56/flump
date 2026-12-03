@@ -16,7 +16,7 @@ const { navigate, updateProfile, apiFetch, profileState } = vi.hoisted(() => ({
   navigate: vi.fn(),
   updateProfile: vi.fn(),
   apiFetch: vi.fn(),
-  profileState: { current: { onboardingCompleted: false } as { onboardingCompleted: boolean } },
+  profileState: { current: { onboardingCompleted: false } },
 }));
 
 vi.mock("react-router", () => ({ useNavigate: () => navigate }));
@@ -314,17 +314,17 @@ describe("useFinishOnboarding", () => {
   });
 });
 
-describe("onboarding take-home equals the Dashboard's after finishing", () => {
-  // The Dashboard reads selectTakeHome over the saved profile; the saved profile is built from
-  // exactly what Finish sends. Rates are pinned to 2026/27.
-  const dashboardMonthly = async (vals: OnboardingValues): Promise<number | null> => {
-    const { profileFactsFromProfile, selectTakeHome } = await import("@flump/finance-engine");
-    const summary = deriveOnboardingSummary(vals);
-    const saved = onboardingProfileUpdate(vals, summary, { firstRun: true });
-    const figure = selectTakeHome(profileFactsFromProfile(saved as Record<string, unknown>));
-    return figure.status === "known" ? figure.value.monthly : null;
-  };
+// The Dashboard reads selectTakeHome over the saved profile; the saved profile is built from
+// exactly what Finish sends. Rates are pinned to 2026/27.
+const dashboardMonthly = async (vals: OnboardingValues): Promise<number | null> => {
+  const { profileFactsFromProfile, selectTakeHome } = await import("@flump/finance-engine");
+  const summary = deriveOnboardingSummary(vals);
+  const saved = onboardingProfileUpdate(vals, summary, { firstRun: true });
+  const figure = selectTakeHome(profileFactsFromProfile(saved));
+  return figure.status === "known" ? figure.value.monthly : null;
+};
 
+describe("onboarding take-home equals the Dashboard's after finishing", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-19T12:00:00Z"));

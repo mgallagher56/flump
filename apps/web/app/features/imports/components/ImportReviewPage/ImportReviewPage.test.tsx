@@ -75,10 +75,7 @@ describe("ImportReviewPage", () => {
   it("re-runs the dry run when an account is re-matched", async () => {
     const user = userEvent.setup();
     const actions = renderPage();
-    await user.selectOptions(
-      screen.getByTestId("import-map-isa"),
-      EXISTING_ACCOUNTS[0]?.id as string,
-    );
+    await user.selectOptions(screen.getByTestId("import-map-isa"), EXISTING_ACCOUNTS[0]?.id);
     await waitFor(() =>
       expect(actions.preview).toHaveBeenCalledWith(
         { saver: EXISTING_ACCOUNTS[1]?.id, isa: EXISTING_ACCOUNTS[0]?.id },

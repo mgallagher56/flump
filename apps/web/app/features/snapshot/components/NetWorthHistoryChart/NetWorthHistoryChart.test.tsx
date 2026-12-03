@@ -57,7 +57,7 @@ describe("NetWorthHistoryChart", () => {
     );
     const showData = screen.getByRole("button", { name: "Show data" });
     const link = screen.getByRole("button", { name: "Add earlier months" });
-    const row = link.parentElement?.parentElement as HTMLElement;
+    const row = link.parentElement?.parentElement;
     expect(row.contains(showData)).toBe(true);
     expect(row.contains(screen.getByText("Next check-in: 1 December 2026"))).toBe(true);
     fireEvent.click(showData);

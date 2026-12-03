@@ -13,27 +13,26 @@ const record = (
   frequency: TaxRecord["frequency"],
   date: string,
   extra: Partial<TaxRecord> = {},
-): TaxRecord =>
-  ({
-    id,
-    userId: "user-1",
-    name,
-    source,
-    type,
-    category,
-    amount,
-    frequency,
-    date,
-    endDate: null,
-    notes: null,
-    receiptFilename: null,
-    receiptMimeType: null,
-    receiptData: null,
-    hasReceipt: false,
-    createdAt: `${date}T00:00:00Z`,
-    updatedAt: `${date}T00:00:00Z`,
-    ...extra,
-  }) as TaxRecord;
+): TaxRecord => ({
+  id,
+  userId: "user-1",
+  name,
+  source,
+  type,
+  category,
+  amount,
+  frequency,
+  date,
+  endDate: null,
+  notes: null,
+  receiptFilename: null,
+  receiptMimeType: null,
+  receiptData: null,
+  hasReceipt: false,
+  createdAt: `${date}T00:00:00Z`,
+  updatedAt: `${date}T00:00:00Z`,
+  ...extra,
+});
 
 /** A landlord who also freelances, with enough records to paginate the records table. */
 const records: Array<TaxRecord> = [
@@ -81,7 +80,7 @@ const records: Array<TaxRecord> = [
       hasReceipt: true,
       receiptFilename: "boiler-invoice.pdf",
       receiptMimeType: "application/pdf",
-    } as Partial<TaxRecord>,
+    },
   ),
   record(
     "r6",
@@ -146,7 +145,7 @@ const records: Array<TaxRecord> = [
   ),
   record("r13", "Flat rent", "rental", "income", "rental_income", 1100, "monthly", "2025-04-06", {
     endDate: "2026-04-05",
-  } as Partial<TaxRecord>),
+  }),
 ];
 
 const loaderData = {

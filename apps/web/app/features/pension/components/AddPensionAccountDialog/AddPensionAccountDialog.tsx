@@ -117,22 +117,21 @@ const PotForm: FC<PotFormProps> = ({ accountToEdit, onClose, onDeleteRequest }) 
     };
     const changed = isEditing
       ? {
-          ...(values.name !== opened.name ? { name: values.name } : {}),
-          ...(balance !== null && balance !== opened.balance ? { balance: values.balance } : {}),
-          ...(interestRate !== opened.interestRate ? { interestRate: values.interestRate } : {}),
-          ...(isCurrent !== opened.isCurrent ? { isCurrent: values.isCurrent } : {}),
-          ...(monthly !== opened.monthlyContribution
-            ? { monthlyContribution: values.monthlyContribution }
-            : {}),
+          ...(values.name !== opened.name && { name: values.name }),
+          ...(balance !== null && balance !== opened.balance && { balance: values.balance }),
+          ...(interestRate !== opened.interestRate && { interestRate: values.interestRate }),
+          ...(isCurrent !== opened.isCurrent && { isCurrent: values.isCurrent }),
+          ...(monthly !== opened.monthlyContribution && {
+            monthlyContribution: values.monthlyContribution,
+          }),
         }
       : values;
     saveOutcome.begin();
     void fetcher.submit(
       {
         intent: isEditing ? "updatePensionAccount" : "createPensionAccount",
-        ...(isEditing && accountToEdit?.id
-          ? { accountId: accountToEdit.id, ...versionField(accountToEdit) }
-          : {}),
+        ...(isEditing &&
+          accountToEdit?.id && { accountId: accountToEdit.id, ...versionField(accountToEdit) }),
         ...changed,
       },
       { method: "POST", action: "/app/pension" },

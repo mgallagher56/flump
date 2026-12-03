@@ -338,14 +338,14 @@ export function useUserProfile() {
             ifMatch: versionEtag(versionToSend(profileRef.current)),
           });
           rememberWritten(updated);
-        } catch (err) {
+        } catch (error) {
           // 412: say so, and reload the saved profile so the next save sends its version. The
           // caller's form keeps what was typed, because the save rejects.
-          if (isConflict(err)) {
+          if (isConflict(error)) {
             toast?.({ ...CONFLICT_TOAST, tone: "warning" });
             reloadAfterConflict();
           }
-          throw err;
+          throw error;
         }
         if (options.reload !== false) {
           await reloadSavedData();
@@ -405,8 +405,8 @@ export function useUserProfile() {
         method: "POST",
         schema: SendPasswordResetResponse,
       });
-    } catch (err) {
-      throw messageFrom(err, "We could not send the password reset email. Try again.");
+    } catch (error) {
+      throw messageFrom(error, "We could not send the password reset email. Try again.");
     }
   }, []);
 
@@ -419,11 +419,11 @@ export function useUserProfile() {
         schema: ResetFinancialDataResponse,
         body: { confirmation: RESET_FINANCIAL_DATA_CONFIRMATION },
       });
-    } catch (err) {
-      if (err instanceof BackendError && err.status === 403) {
+    } catch (error) {
+      if (error instanceof BackendError && error.status === 403) {
         throw new RecentLoginRequiredError();
       }
-      throw messageFrom(err, "We could not reset your financial data. Try again.");
+      throw messageFrom(error, "We could not reset your financial data. Try again.");
     }
     rememberWritten(result?.profile);
     await reloadSavedData();

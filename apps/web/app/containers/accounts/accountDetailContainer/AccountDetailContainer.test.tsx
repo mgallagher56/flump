@@ -561,6 +561,15 @@ describe("<AccountDetailContainer />", () => {
   });
 });
 
+const fieldValue = (el: HTMLElement) => (el as HTMLInputElement).value;
+
+const openEdit = async () => {
+  const view = customRender(<AccountDetailContainer />);
+  await view.user.click(view.getByRole("button", { name: /edit/i }));
+  // Labels inside the dialog only: the hero also says "Amount owed".
+  return { ...view, getByLabelText: within(view.getByRole("dialog")).getByLabelText };
+};
+
 describe("<AccountDetailContainer /> with changing loader data", () => {
   let original: ReturnType<typeof mocks.mockUseLoaderData.getMockImplementation>;
   beforeEach(() => {
@@ -689,13 +698,6 @@ describe("<AccountDetailContainer /> with changing loader data", () => {
   });
 
   describe("Edit opens on the saved details", () => {
-    const openEdit = async () => {
-      const view = customRender(<AccountDetailContainer />);
-      await view.user.click(view.getByRole("button", { name: /edit/i }));
-      // Labels inside the dialog only: the hero also says "Amount owed".
-      return { ...view, getByLabelText: within(view.getByRole("dialog")).getByLabelText };
-    };
-    const fieldValue = (el: HTMLElement) => (el as HTMLInputElement).value;
     // A date picker keeps its chosen date in a hidden input of the same name.
     const hiddenValue = (name: string) =>
       document.querySelector<HTMLInputElement>(`input[type="hidden"][name="${name}"]`)?.value;
@@ -804,7 +806,7 @@ describe("<AccountDetailContainer /> with changing loader data", () => {
       const name = getByLabelText("Name");
       await user.clear(name);
       await user.type(name, "Rainy day");
-      await user.click(getAllByText("save")[0] as HTMLElement);
+      await user.click(getAllByText("save")[0]);
       expect(mocks.mockFetcherSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ intent: "update", accountId: "a1", name: "Rainy day" }),
         expect.anything(),

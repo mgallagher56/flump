@@ -56,10 +56,10 @@ export const AddCategoryModal: FC<AddCategoryModalProps> = ({
       await onAddCategory(trimmed);
       setCategoryName("");
       onClose();
-    } catch (err) {
+    } catch (error_) {
       setError(
-        err instanceof Error && err.message
-          ? err.message
+        error_ instanceof Error && error_.message
+          ? error_.message
           : "We could not add that category. Nothing has changed. Try again.",
       );
     } finally {

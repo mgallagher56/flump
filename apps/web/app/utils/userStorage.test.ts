@@ -4,6 +4,11 @@ import { FINANCIAL_BASELINE_STORAGE_KEY } from "~/state/baseline.store";
 import { RUNWAY_STORAGE_KEY } from "./runwayStorage";
 import { clearUserStorage, USER_STORAGE_KEYS, watchLogoutForms } from "./userStorage";
 
+const submit = (id: string) =>
+  document
+    .getElementById(id)
+    ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+
 describe("userStorage", () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -34,10 +39,6 @@ describe("userStorage", () => {
     const stop = watchLogoutForms();
     document.body.innerHTML =
       '<form id="other" action="/app/accounts"></form><form id="out" method="post" action="/logout"></form>';
-    const submit = (id: string) =>
-      document
-        .getElementById(id)
-        ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
 
     submit("other");
     expect(window.localStorage.getItem(RUNWAY_STORAGE_KEY)).not.toBeNull();

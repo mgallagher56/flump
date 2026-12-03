@@ -7,7 +7,7 @@ import AddEditAccountsDialogBtn from "./AddEditAccountsDialog";
 const mocks = vi.hoisted(() => ({
   mockUseLoaderData: vi.fn(),
   mockFetcherSubmit: vi.fn(),
-  fetcher: { state: "idle", data: null as unknown },
+  fetcher: { state: "idle", data: null },
 }));
 
 vi.mock("react-router", async () => {
@@ -28,6 +28,8 @@ vi.mock("react-router", async () => {
 
 const SERVER_DOWN = "We couldn't reach the server. Please try again.";
 const accounts = [{ id: "123456", name: "Monzo Current", type: "Current", balance: 10 }];
+
+const lastSubmit = () => mocks.mockFetcherSubmit.mock.calls.at(-1)?.[0] as Record<string, string>;
 
 describe("AddEditAccountsDialog action outcomes", () => {
   beforeEach(() => {
@@ -87,18 +89,18 @@ describe("AddEditAccountsDialog action outcomes", () => {
       (mocks.mockFetcherSubmit.mock.calls[call]?.[0] as Record<string, string> | undefined)
         ?.requestId;
     await user.click(getByText("addAccount"));
-    await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+    await user.click(getAllByText("addAccount").at(-1));
     mocks.fetcher.data = { success: false, error: SERVER_DOWN };
     rerender(ui());
     expect(getByRole("alert").textContent).toBe(SERVER_DOWN);
-    await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+    await user.click(getAllByText("addAccount").at(-1));
     expect(sentId(0)).toMatch(/\S/);
     expect(sentId(1)).toBe(sentId(0));
 
     mocks.fetcher.data = { success: true };
     rerender(ui());
     await user.click(getByText("addAccount"));
-    await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+    await user.click(getAllByText("addAccount").at(-1));
     expect(sentId(2)).not.toBe(sentId(0));
   });
 
@@ -112,7 +114,7 @@ describe("AddEditAccountsDialog action outcomes", () => {
     );
     const { getByText, getAllByText, queryByRole, findByText, rerender, user } = customRender(ui());
     await user.click(getByText("addAccount"));
-    await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+    await user.click(getAllByText("addAccount").at(-1));
     mocks.fetcher.data = { success: true, notice: NOTICE };
     rerender(ui());
     expect(queryByRole("dialog")).toBeNull();
@@ -123,7 +125,7 @@ describe("AddEditAccountsDialog action outcomes", () => {
     const ui = () => <AddEditAccountsDialogBtn />;
     const { getByText, getAllByText, getByRole, rerender, user } = customRender(ui());
     await user.click(getByText("addAccount"));
-    await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+    await user.click(getAllByText("addAccount").at(-1));
     expect(mocks.mockFetcherSubmit).toHaveBeenCalledTimes(1);
 
     mocks.fetcher.data = { success: false, error: SERVER_DOWN };
@@ -137,8 +139,6 @@ describe("AddEditAccountsDialog action outcomes", () => {
       { id: "sl1", name: "SLC", type: "Student Loan", balance: -40_000, studentLoanPlan: "PLAN_5" },
       { id: "c1", name: "Current", type: "Current", balance: 10, studentLoanPlan: null },
     ];
-    const lastSubmit = () =>
-      mocks.mockFetcherSubmit.mock.calls.at(-1)?.[0] as Record<string, string>;
 
     beforeEach(() => {
       mocks.mockUseLoaderData.mockReturnValue({
@@ -167,12 +167,12 @@ describe("AddEditAccountsDialog action outcomes", () => {
       await user.type(getByLabelText("Name"), "Plan loan");
       await user.selectOptions(getByLabelText("Account type"), "Student Loan");
       expect((getByLabelText("Repayment plan") as HTMLSelectElement).value).toBe("");
-      await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+      await user.click(getAllByText("addAccount").at(-1));
       expect(mocks.mockFetcherSubmit).not.toHaveBeenCalled();
       expect(getByRole("alert").textContent).toBe("Choose a repayment plan");
 
       await user.selectOptions(getByLabelText("Repayment plan"), "PLAN_2");
-      await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+      await user.click(getAllByText("addAccount").at(-1));
       expect(mocks.mockFetcherSubmit).toHaveBeenCalledTimes(1);
       expect(lastSubmit()).toMatchObject({ type: "Student Loan", studentLoanPlan: "PLAN_2" });
     });
@@ -208,9 +208,6 @@ describe("AddEditAccountsDialog action outcomes", () => {
   });
 
   describe("joint ownership and share percentage (E34 Slice 2)", () => {
-    const lastSubmit = () =>
-      mocks.mockFetcherSubmit.mock.calls.at(-1)?.[0] as Record<string, string>;
-
     test("shows joint share input and joint-liability notice for a joint mortgage, and hides ownership for pensions and ISAs", async () => {
       const {
         getByText,
@@ -245,7 +242,7 @@ describe("AddEditAccountsDialog action outcomes", () => {
       await user.type(getByLabelText("Name"), "Cash ISA");
       expect(queryByLabelText("Ownership")).toBeNull();
 
-      await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+      await user.click(getAllByText("addAccount").at(-1));
       expect(lastSubmit()).toMatchObject({ ownership: "sole" });
       expect(lastSubmit()).not.toHaveProperty("sharePercent");
     });
@@ -261,7 +258,7 @@ describe("AddEditAccountsDialog action outcomes", () => {
       const shareInput = getByLabelText("Your share") as HTMLInputElement;
       await user.clear(shareInput);
       await user.type(shareInput, "60");
-      await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+      await user.click(getAllByText("addAccount").at(-1));
       expect(lastSubmit()).toMatchObject({
         name: "Home mortgage",
         type: "Mortgage",

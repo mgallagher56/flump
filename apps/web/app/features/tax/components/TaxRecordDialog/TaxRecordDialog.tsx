@@ -96,7 +96,7 @@ const UNLISTED_CATEGORY_ERROR = "Choose a category from the list.";
 // The page lists records by tax year and offers only the years the engine supports, so a record
 // dated outside them could be saved and then never shown. Its date must fall inside them.
 const firstStart = Number(SUPPORTED_UK_TAX_YEARS[0].slice(0, 4));
-const lastStart = Number(SUPPORTED_UK_TAX_YEARS[SUPPORTED_UK_TAX_YEARS.length - 1].slice(0, 4));
+const lastStart = Number(SUPPORTED_UK_TAX_YEARS.at(-1).slice(0, 4));
 /** The first and last days of the supported tax years, as ISO dates. */
 const EARLIEST_RECORD_DATE = `${firstStart}-04-06`;
 const LATEST_RECORD_DATE = `${lastStart + 1}-04-05`;
@@ -162,9 +162,7 @@ export const TaxRecordDialog: FC<TaxRecordDialogProps> = ({
 
   const categories = selectableCategories(draft.source, draft.type, keptCategory);
   const linkable = linkableAccountsFor(draft.source, accounts);
-  const linkedAccountId = linkFits(draft.source, draft.accountId, accounts)
-    ? (draft.accountId as string)
-    : "";
+  const linkedAccountId = linkFits(draft.source, draft.accountId, accounts) ? draft.accountId : "";
 
   const onFile = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

@@ -32,7 +32,7 @@ function req(
   const headers = new Headers({
     "X-Flump-Request": "1",
     Origin: ORIGIN,
-    ...(opts.body !== undefined ? { "Content-Type": "application/json" } : {}),
+    ...(opts.body !== undefined && { "Content-Type": "application/json" }),
   });
   for (const [k, v] of Object.entries(opts.headers ?? {})) {
     if (v === null) {
@@ -123,14 +123,14 @@ describe("allow-list", () => {
   ])("passes %s %s through to the backend with the bearer token", async (method, path) => {
     const fetchImpl = vi.fn(async () => new Response('{"ok":1}', { status: 200 }));
     const body = method === "GET" || method === "DELETE" ? undefined : '{"a":1}';
-    const res = await run(req(method, `/api${path}`, { body }), { fetchImpl: fetchImpl as never });
+    const res = await run(req(method, `/api${path}`, { body }), { fetchImpl });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: 1 });
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe(`https://backend.test/v1${path}`);
     expect(init.headers).toEqual({
       Authorization: "Bearer secret-token",
-      ...(body ? { "Content-Type": "application/json" } : {}),
+      ...(body && { "Content-Type": "application/json" }),
     });
   });
 
@@ -303,7 +303,7 @@ describe("session", () => {
     );
     const res = await run(req("GET", "/api/accounts"), {
       resolveSession: async () => ({ ...session, cookies: ["wos-session=refreshed; Path=/"] }),
-      fetchImpl: fetchImpl as never,
+      fetchImpl,
     });
     expect(res.headers.getSetCookie()).toEqual(["wos-session=refreshed; Path=/"]);
   });
@@ -380,7 +380,7 @@ describe("body handling", () => {
         body: "{}",
         headers: { Cookie: "wos-session=abc", "X-Custom": "1", Authorization: "Bearer attacker" },
       }),
-      { fetchImpl: fetchImpl as never },
+      { fetchImpl },
     );
     const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect(Object.keys(init.headers as object).sort()).toEqual(["Authorization", "Content-Type"]);
@@ -396,7 +396,7 @@ describe("rate limit (BE-07: the backend is authoritative)", () => {
     const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
     for (let i = 0; i < 121; i++) {
       const res = await run(req("POST", "/api/accounts", { body: "{}" }), {
-        fetchImpl: fetchImpl as never,
+        fetchImpl,
       });
       expect(res.status).toBe(200);
     }
@@ -426,7 +426,7 @@ describe("rate limit (BE-07: the backend is authoritative)", () => {
     await run(
       req("GET", "/api/accounts", { headers: { "X-Forwarded-For": "6.6.6.6, 203.0.113.7" } }),
       {
-        fetchImpl: fetchImpl as never,
+        fetchImpl,
         env,
         now: () => 1_794_632_012_000,
       },
@@ -441,7 +441,7 @@ describe("rate limit (BE-07: the backend is authoritative)", () => {
     const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
     await runWithRequestId("req-123", () =>
       run(req("GET", "/api/accounts", { headers: { "X-Forwarded-For": "203.0.113.7" } }), {
-        fetchImpl: fetchImpl as never,
+        fetchImpl,
         env,
       }),
     );
@@ -458,10 +458,10 @@ describe("rate limit (BE-07: the backend is authoritative)", () => {
   it("sends no client-IP headers without the key or without a forwarded address", async () => {
     const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
     await run(req("GET", "/api/accounts", { headers: { "X-Forwarded-For": "203.0.113.7" } }), {
-      fetchImpl: fetchImpl as never,
+      fetchImpl,
       env: {},
     });
-    await run(req("GET", "/api/accounts"), { fetchImpl: fetchImpl as never, env });
+    await run(req("GET", "/api/accounts"), { fetchImpl, env });
     for (const call of fetchImpl.mock.calls as unknown as Array<[string, RequestInit]>) {
       expect(Object.keys(call[1].headers as object)).toEqual(["Authorization"]);
     }
@@ -545,17 +545,18 @@ describe("error mapping", () => {
   });
 });
 
-describe("v1 write conventions and paging (BE-10)", () => {
-  const ok = (headers?: Record<string, string>) =>
-    vi.fn(async () => new Response("[]", { status: 200, headers }));
-  const sent = (fetchImpl: ReturnType<typeof ok>) =>
-    fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+const ok = (headers?: Record<string, string>) =>
+  vi.fn(async () => new Response("[]", { status: 200, headers }));
 
+const sent = (fetchImpl: ReturnType<typeof ok>) =>
+  fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+
+describe("v1 write conventions and paging (BE-10)", () => {
   it("forwards a valid Idempotency-Key on POST", async () => {
     const fetchImpl = ok();
     await run(
       req("POST", "/api/accounts", { body: "{}", headers: { "Idempotency-Key": "key-123" } }),
-      { fetchImpl: fetchImpl as never },
+      { fetchImpl },
     );
     expect((sent(fetchImpl)[1].headers as Record<string, string>)["Idempotency-Key"]).toBe(
       "key-123",
@@ -568,7 +569,7 @@ describe("v1 write conventions and paging (BE-10)", () => {
       req("POST", "/api/accounts", { body: "{}", headers: { "Idempotency-Key": "badé" } }),
     ]) {
       const fetchImpl = ok();
-      const res = await run(request, { fetchImpl: fetchImpl as never });
+      const res = await run(request, { fetchImpl });
       expect(res.status).toBe(400);
       expect(fetchImpl).not.toHaveBeenCalled();
     }
@@ -580,7 +581,7 @@ describe("v1 write conventions and paging (BE-10)", () => {
     await run(
       req("PATCH", `/api/accounts/${UUID}`, { body: "{}", headers: { "If-Match": etag } }),
       {
-        fetchImpl: fetchImpl as never,
+        fetchImpl,
       },
     );
     expect((sent(fetchImpl)[1].headers as Record<string, string>)["If-Match"]).toBe(etag);
@@ -590,7 +591,7 @@ describe("v1 write conventions and paging (BE-10)", () => {
       req("GET", "/api/accounts", { headers: { "If-Match": etag } }),
     ]) {
       const refused = ok();
-      expect((await run(request, { fetchImpl: refused as never })).status).toBe(400);
+      expect((await run(request, { fetchImpl: refused })).status).toBe(400);
       expect(refused).not.toHaveBeenCalled();
     }
   });
@@ -602,7 +603,7 @@ describe("v1 write conventions and paging (BE-10)", () => {
     const body = JSON.stringify({ values: [] });
     const fetchImpl = ok();
     await run(req("PUT", "/api/snapshots/2026-11", { body, headers: { "If-Match": list } }), {
-      fetchImpl: fetchImpl as never,
+      fetchImpl,
     });
     expect((sent(fetchImpl)[1].headers as Record<string, string>)["If-Match"]).toBe(list);
 
@@ -613,7 +614,7 @@ describe("v1 write conventions and paging (BE-10)", () => {
       req("PATCH", `/api/accounts/${UUID}`, { body: "{}", headers: { "If-Match": list } }),
     ]) {
       const refused = ok();
-      expect((await run(request, { fetchImpl: refused as never })).status).toBe(400);
+      expect((await run(request, { fetchImpl: refused })).status).toBe(400);
       expect(refused).not.toHaveBeenCalled();
     }
   });
@@ -621,7 +622,7 @@ describe("v1 write conventions and paging (BE-10)", () => {
   it("forwards only limit and cursor on GET, and passes X-Next-Cursor back", async () => {
     const fetchImpl = ok({ "X-Next-Cursor": "abc_DEF-1" });
     const res = await run(req("GET", "/api/budget-entries?limit=50&cursor=abc_DEF-0"), {
-      fetchImpl: fetchImpl as never,
+      fetchImpl,
     });
     expect(sent(fetchImpl)[0]).toBe(
       "https://backend.test/v1/budget-entries?limit=50&cursor=abc_DEF-0",
@@ -632,7 +633,7 @@ describe("v1 write conventions and paging (BE-10)", () => {
   it("forwards anonymize to the context pack", async () => {
     const fetchImpl = ok();
     await run(req("GET", "/api/mcp-tokens/context-pack?anonymize=false"), {
-      fetchImpl: fetchImpl as never,
+      fetchImpl,
     });
     expect(sent(fetchImpl)[0]).toBe(
       "https://backend.test/v1/mcp-tokens/context-pack?anonymize=false",
@@ -646,11 +647,11 @@ describe("v1 write conventions and paging (BE-10)", () => {
       "/api/accounts?limit=1&limit=2",
     ]) {
       const fetchImpl = ok();
-      expect((await run(req("GET", path), { fetchImpl: fetchImpl as never })).status).toBe(400);
+      expect((await run(req("GET", path), { fetchImpl })).status).toBe(400);
       expect(fetchImpl).not.toHaveBeenCalled();
     }
     const res = await run(req("GET", "/api/accounts"), {
-      fetchImpl: ok({ "X-Next-Cursor": "not a cursor" }) as never,
+      fetchImpl: ok({ "X-Next-Cursor": "not a cursor" }),
     });
     expect(res.headers.get("X-Next-Cursor")).toBeNull();
   });
@@ -687,6 +688,13 @@ describe("query and path checks", () => {
   });
 });
 
+const withEtag = (value: string) =>
+  run(req("GET", "/api/accounts"), {
+    fetchImpl: vi.fn(
+      async () => new Response("[]", { status: 200, headers: { ETag: value } }),
+    ) as never,
+  });
+
 describe("response headers", () => {
   it("marks every refusal as JSON that is never cached", async () => {
     const refusals = [
@@ -713,12 +721,6 @@ describe("response headers", () => {
 
   it("passes a valid ETag back and drops one that is not this API's", async () => {
     const etag = '"2026-11-14T09:30:00.000Z"';
-    const withEtag = (value: string) =>
-      run(req("GET", "/api/accounts"), {
-        fetchImpl: vi.fn(
-          async () => new Response("[]", { status: 200, headers: { ETag: value } }),
-        ) as never,
-      });
     expect((await withEtag(etag)).headers.get("ETag")).toBe(etag);
     expect((await withEtag('"not-a-date"')).headers.get("ETag")).toBeNull();
   });
@@ -737,25 +739,26 @@ describe("response headers", () => {
   });
 });
 
-describe("body cap and forwarding", () => {
-  const streamed = (parts: Array<string>) =>
-    new Request(`${ORIGIN}/api/accounts`, {
-      method: "POST",
-      headers: { "X-Flump-Request": "1", Origin: ORIGIN, "Content-Type": "application/json" },
-      body: new ReadableStream({
-        start(controller) {
-          for (const part of parts) {
-            controller.enqueue(new TextEncoder().encode(part));
-          }
-          controller.close();
-        },
-      }),
-      // @ts-expect-error duplex is required for stream bodies in Node
-      duplex: "half",
-    });
-  const sentBody = (fetchImpl: ReturnType<typeof vi.fn>) =>
-    (fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1].body;
+const sentBody = (fetchImpl: ReturnType<typeof vi.fn>) =>
+  (fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1].body;
 
+const streamed = (parts: Array<string>) =>
+  new Request(`${ORIGIN}/api/accounts`, {
+    method: "POST",
+    headers: { "X-Flump-Request": "1", Origin: ORIGIN, "Content-Type": "application/json" },
+    body: new ReadableStream({
+      start(controller) {
+        for (const part of parts) {
+          controller.enqueue(new TextEncoder().encode(part));
+        }
+        controller.close();
+      },
+    }),
+    // @ts-expect-error duplex is required for stream bodies in Node
+    duplex: "half",
+  });
+
+describe("body cap and forwarding", () => {
   it("refuses a body whose declared length is over the cap without reading it", async () => {
     const fetchImpl = vi.fn();
     const res = await run(
@@ -777,13 +780,13 @@ describe("body cap and forwarding", () => {
     const declared = vi.fn(async () => new Response("{}", { status: 200 }));
     const one = await run(
       req("POST", "/api/accounts", { body, headers: { "Content-Length": String(body.length) } }),
-      { fetchImpl: declared as never },
+      { fetchImpl: declared },
     );
     expect(one.status).toBe(200);
     expect(sentBody(declared)).toBe(body);
 
     const streamedFetch = vi.fn(async () => new Response("{}", { status: 200 }));
-    const two = await run(streamed([body]), { fetchImpl: streamedFetch as never });
+    const two = await run(streamed([body]), { fetchImpl: streamedFetch });
     expect(two.status).toBe(200);
     expect(sentBody(streamedFetch)).toBe(body);
   });
@@ -791,7 +794,7 @@ describe("body cap and forwarding", () => {
   it("joins a body sent in several pieces in order", async () => {
     const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
     const res = await run(streamed(['{"name":', '"Joint ', 'savings"}']), {
-      fetchImpl: fetchImpl as never,
+      fetchImpl,
     });
     expect(res.status).toBe(200);
     expect(sentBody(fetchImpl)).toBe('{"name":"Joint savings"}');
@@ -811,13 +814,13 @@ describe("body cap and forwarding", () => {
   });
 });
 
+const runDefault = (request: Request, fetchImpl = vi.fn(async () => new Response("{}"))) =>
+  handleApiProxy({ request, params: {}, context: {} } as never, {
+    fetchImpl,
+  });
+
 describe("the default session resolver", () => {
   afterEach(() => vi.mocked(getAuthSession).mockReset());
-
-  const runDefault = (request: Request, fetchImpl = vi.fn(async () => new Response("{}"))) =>
-    handleApiProxy({ request, params: {}, context: {} } as never, {
-      fetchImpl: fetchImpl as never,
-    });
 
   it("asks the auth helper without forcing a sign-in, and forwards its token and refreshed cookie", async () => {
     const token = ["access", "token", String(Date.now())].join("-");
@@ -825,7 +828,7 @@ describe("the default session resolver", () => {
       user: { id: 42 },
       accessToken: token,
       headers: new Headers({ "Set-Cookie": "wos-session=refreshed; Path=/" }),
-    } as never);
+    });
     const fetchImpl = vi.fn(async () => new Response("{}"));
     const res = await runDefault(req("GET", "/api/accounts"), fetchImpl);
     expect(res.status).toBe(200);
@@ -839,13 +842,24 @@ describe("the default session resolver", () => {
     ["no user", { user: null, accessToken: "tok" }],
     ["no access token", { user: { id: "user_1" }, accessToken: undefined }],
   ])("401 with %s, without calling the backend", async (_label, auth) => {
-    vi.mocked(getAuthSession).mockResolvedValue({ ...auth, headers: undefined } as never);
+    vi.mocked(getAuthSession).mockResolvedValue({ ...auth, headers: undefined });
     const fetchImpl = vi.fn();
     const res = await runDefault(req("GET", "/api/accounts"), fetchImpl);
     expect(res.status).toBe(401);
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 });
+
+const answer = (status: number, retryAfter?: string) =>
+  run(req("GET", "/api/accounts"), {
+    fetchImpl: vi.fn(
+      async () =>
+        new Response("{}", {
+          status,
+          headers: retryAfter === undefined ? {} : { "Retry-After": retryAfter },
+        }),
+    ) as never,
+  });
 
 describe("refusal bodies and upstream failures", () => {
   it("names a refused write-convention header as a client error", async () => {
@@ -874,16 +888,6 @@ describe("refusal bodies and upstream failures", () => {
   });
 
   it("keeps Retry-After only on a 429 and only as a whole number of seconds", async () => {
-    const answer = (status: number, retryAfter?: string) =>
-      run(req("GET", "/api/accounts"), {
-        fetchImpl: vi.fn(
-          async () =>
-            new Response("{}", {
-              status,
-              headers: retryAfter === undefined ? {} : { "Retry-After": retryAfter },
-            }),
-        ) as never,
-      });
     expect((await answer(429, "120")).headers.get("Retry-After")).toBe("120");
     expect((await answer(400, "42")).headers.get("Retry-After")).toBeNull();
     expect((await answer(429)).headers.get("Retry-After")).toBeNull();
@@ -893,25 +897,26 @@ describe("refusal bodies and upstream failures", () => {
   });
 });
 
+const withSignal = (signal: AbortSignal) =>
+  new Request(`${ORIGIN}/api/accounts`, {
+    headers: { "X-Flump-Request": "1", Origin: ORIGIN },
+    signal,
+  });
+
+const hanging = (seen: { signal?: AbortSignal }) =>
+  vi.fn(
+    (_url: string, init: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        seen.signal = init.signal ?? undefined;
+        if (init.signal?.aborted) {
+          reject(init.signal.reason);
+        }
+        init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+      }),
+  );
+
 describe("cancellation and clean-up", () => {
   afterEach(() => vi.useRealTimers());
-
-  const hanging = (seen: { signal?: AbortSignal }) =>
-    vi.fn(
-      (_url: string, init: RequestInit) =>
-        new Promise<Response>((_resolve, reject) => {
-          seen.signal = init.signal ?? undefined;
-          if (init.signal?.aborted) {
-            reject(init.signal.reason);
-          }
-          init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
-        }),
-    );
-  const withSignal = (signal: AbortSignal) =>
-    new Request(`${ORIGIN}/api/accounts`, {
-      headers: { "X-Flump-Request": "1", Origin: ORIGIN },
-      signal,
-    });
 
   it("cancels the backend call when the browser has already gone", async () => {
     const browser = new AbortController();

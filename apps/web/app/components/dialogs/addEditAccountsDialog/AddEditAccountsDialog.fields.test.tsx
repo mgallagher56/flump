@@ -60,7 +60,7 @@ describe("kind of account", () => {
     await user.selectOptions(getByLabelText("Account type"), "Investment");
     expect((getByLabelText("Kind of account (optional)") as HTMLSelectElement).value).toBe("");
 
-    await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+    await user.click(getAllByText("addAccount").at(-1));
     expect(submitted()).toMatchObject({ type: "Investment", accountSubtype: "" });
   });
 });
@@ -88,7 +88,7 @@ describe("credit limit and 0% date", () => {
     await user.click(getByRole("button", { name: /^Choose month/ }));
     await user.click(getByRole("button", { name: "Jun" }));
     await user.click(getByRole("button", { name: "30 Jun 2027" }));
-    await user.click(getAllByText("addAccount").at(-1) as HTMLElement);
+    await user.click(getAllByText("addAccount").at(-1));
     expect(submitted()).toMatchObject({
       type: "Credit Card",
       creditLimit: "5000",

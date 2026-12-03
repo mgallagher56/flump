@@ -63,7 +63,7 @@ export function useScenarioState<T extends ScenarioSaved>(saved: T): ScenarioSta
 
   const reset = useCallback(() => setEdits({}), []);
 
-  const values = useMemo(() => ({ ...stableSaved, ...edits }) as T, [stableSaved, edits]);
+  const values = useMemo(() => ({ ...stableSaved, ...edits }), [stableSaved, edits]);
 
   const editedKeys = useMemo(() => {
     const keys = new Set<keyof T>();

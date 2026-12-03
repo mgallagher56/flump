@@ -61,7 +61,7 @@ describe("app.accounts.$account loader", () => {
         .mockResolvedValueOnce({ goal: null });
       const thrown = await loader(args).then(
         () => null,
-        (e: unknown) => e as { init: { status: number }; data: { kind: string } },
+        (error: unknown) => error as { init: { status: number }; data: { kind: string } },
       );
       expect(thrown?.init.status).toBe(404);
       expect(thrown?.data.kind).toBe("not-found");
@@ -77,7 +77,8 @@ describe("app.accounts.$account loader", () => {
         .mockResolvedValueOnce({ goal: null });
       const thrown = await loader(args).then(
         () => null,
-        (e: unknown) => e as { init: { status: number }; data: { kind: string; endpoint: string } },
+        (error: unknown) =>
+          error as { init: { status: number }; data: { kind: string; endpoint: string } },
       );
       // The kind's own route status (client: 400), not the 404 not-found page.
       expect(thrown?.init.status).toBe(400);

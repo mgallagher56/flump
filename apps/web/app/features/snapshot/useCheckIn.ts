@@ -89,7 +89,7 @@ export interface CheckInController {
 
 const omit = <T>(record: Readonly<Record<string, T>>, key: string): Record<string, T> => {
   if (!(key in record)) {
-    return record as Record<string, T>;
+    return record;
   }
   const next = { ...record };
   delete next[key];
@@ -311,7 +311,7 @@ export function useCheckIn({
     if (!ok) {
       setFailed((f) => ({
         ...f,
-        ...Object.fromEntries(ids.map((id) => [id, { kind: "noChange" } as CheckInAnswer])),
+        ...Object.fromEntries(ids.map((id) => [id, { kind: "noChange" }])),
       }));
       setKept(null);
       return 0;

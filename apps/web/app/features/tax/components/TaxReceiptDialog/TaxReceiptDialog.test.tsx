@@ -44,7 +44,7 @@ describe("TaxReceiptDialog", () => {
     const { rerender } = render(<TaxReceiptDialog record={null} onClose={onClose} />);
     expect(screen.queryByRole("dialog")).toBeNull();
     rerender(<TaxReceiptDialog record={pdf} onClose={onClose} />);
-    fireEvent.click(screen.getAllByRole("button", { name: "Close" }).at(-1) as HTMLElement);
+    fireEvent.click(screen.getAllByRole("button", { name: "Close" }).at(-1));
     expect(onClose).toHaveBeenCalled();
   });
 });

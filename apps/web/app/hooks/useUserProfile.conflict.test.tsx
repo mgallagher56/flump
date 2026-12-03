@@ -31,6 +31,15 @@ function backend(updatedAt: string) {
   return { ...api, answerSaved };
 }
 
+const withProfile = (updatedAt: string) => {
+  const api = backend(updatedAt);
+  vi.stubGlobal("fetch", api.fetchMock);
+  const hook = renderHook(() => useUserProfile(), {
+    wrapper: withRootLoader(() => ({ userProfile: api.state.saved })),
+  });
+  return { ...hook, api };
+};
+
 /** Profile saves send the version they read and never overwrite a change made elsewhere (BE-16). */
 describe("useUserProfile conditional saves", () => {
   const reload = vi.fn();
@@ -47,15 +56,6 @@ describe("useUserProfile conditional saves", () => {
     vi.unstubAllGlobals();
     registerSavedDataReload(null);
   });
-
-  const withProfile = (updatedAt: string) => {
-    const api = backend(updatedAt);
-    vi.stubGlobal("fetch", api.fetchMock);
-    const hook = renderHook(() => useUserProfile(), {
-      wrapper: withRootLoader(() => ({ userProfile: api.state.saved })),
-    });
-    return { ...hook, api };
-  };
 
   it("sends the version it read, then the version each save returned", async () => {
     const { result, api } = withProfile(V1);
@@ -102,7 +102,9 @@ describe("useUserProfile conditional saves", () => {
     api.answerWith(refused);
     let error: unknown;
     await act(async () => {
-      error = await result.current.updateProfile({ firstName: "Lost update" }).catch((e) => e);
+      error = await result.current
+        .updateProfile({ firstName: "Lost update" })
+        .catch((error_) => error_);
     });
     expect((error as { status?: number }).status).toBe(412);
     expect(toast).toHaveBeenCalledWith({

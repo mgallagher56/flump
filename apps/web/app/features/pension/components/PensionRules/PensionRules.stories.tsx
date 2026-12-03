@@ -16,7 +16,7 @@ type Story = StoryObj<typeof PensionRules>;
 export const Open: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const toggle = canvas.getAllByRole("button", { name: "UK pension rules" })[0] as HTMLElement;
+    const toggle = canvas.getAllByRole("button", { name: "UK pension rules" })[0];
     await userEvent.click(toggle);
     await expect(canvas.getAllByText(/standard annual allowance/)[0]).toBeDefined();
   },

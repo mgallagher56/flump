@@ -27,6 +27,8 @@ vi.mock("~/utils/auth.server", async (importOriginal) => ({
   }),
 }));
 
+const auth = async () => vi.mocked((await import("~/utils/auth.server")).getAuthSession);
+
 describe("backend-client.server", () => {
   const originalFetch = globalThis.fetch;
 
@@ -175,7 +177,7 @@ describe("backend-client.server", () => {
     const err = await loadWorkspaceSnapshot({ request: new Request("http://x/") } as any, {
       includeBudget: true,
       includeTax: true,
-    }).catch((e) => e);
+    }).catch((error) => error);
     expect(err.init.status).toBe(503);
     expect(err.data.kind).toBe("unavailable");
   });
@@ -191,7 +193,7 @@ describe("backend-client.server", () => {
         ),
       );
     const err = await loadWorkspaceSnapshot({ request: new Request("http://x/") } as any).catch(
-      (e) => e,
+      (error) => error,
     );
     expect(err.init.status).toBe(401);
     expect(err.data.kind).toBe("unauthorised");
@@ -211,7 +213,7 @@ describe("backend-client.server", () => {
       );
     const err = await loadWorkspaceSnapshot({ request: new Request("http://x/") } as any, {
       includeTax: true,
-    }).catch((e) => e);
+    }).catch((error) => error);
     expect(err.init.status).toBe(502);
     expect(err.data.endpoint).toBe("/tax-records");
   });
@@ -251,7 +253,7 @@ describe("backend-client.server", () => {
         ),
       );
     const err = await loadWorkspaceSnapshot({ request: new Request("http://x/") } as any).catch(
-      (e) => e,
+      (error) => error,
     );
     expect(err.init.status).toBe(502);
     expect(err.data.kind).toBe("bad-response");
@@ -293,7 +295,6 @@ describe("backend-client.server", () => {
 
   describe("sessions and empty answers", () => {
     const args = () => ({ request: new Request("http://x/") }) as any;
-    const auth = async () => vi.mocked((await import("~/utils/auth.server")).getAuthSession);
     const emptyRows = {
       accounts: [],
       accountDetails: [],
@@ -337,7 +338,7 @@ describe("backend-client.server", () => {
       globalThis.fetch = fetchSpy;
       for (const load of [loadWorkspaceSnapshot, loadWorkspacePicture]) {
         getAuthSession.mockResolvedValueOnce({ user: { id: "user_test" }, accessToken: "" } as any);
-        const err = await load(args()).catch((e) => e);
+        const err = await load(args()).catch((error) => error);
         expect(err.init.status).toBe(401);
         expect(err.data.kind).toBe("unauthorised");
       }
@@ -405,7 +406,7 @@ describe("backend-client.server", () => {
                 : jsonResponse([]),
           ),
         );
-      const err = await loadWorkspacePicture(args()).catch((e) => e);
+      const err = await loadWorkspacePicture(args()).catch((error) => error);
       expect(err.init.status).toBe(502);
       expect(err.data.endpoint).toBe("/budget-entries");
     });

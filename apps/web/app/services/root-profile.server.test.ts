@@ -16,7 +16,9 @@ describe("loadRootProfile", () => {
     process.on("unhandledRejection", unhandled);
     try {
       void loadRootProfile({}, "t");
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 20);
+      });
       expect(unhandled).not.toHaveBeenCalled();
     } finally {
       process.off("unhandledRejection", unhandled);

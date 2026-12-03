@@ -1000,15 +1000,15 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
   // A linked rent line carries the stored row's ownership and share (JO-8).
   const sharedRentFor = (entry: BudgetEntry) => {
     if (entry.linked !== "housing" || !entry.linkedRowId) {
-      return undefined;
+      return;
     }
     // Only a rent is shared: a household contribution is already the person's own payment.
     if (housingStatus !== "renting") {
-      return undefined;
+      return;
     }
     const stored = entries.find((e) => e.id === entry.linkedRowId);
     if (!stored) {
-      return undefined;
+      return;
     }
     return {
       stored,

@@ -194,7 +194,7 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
     CHART_AXIS_DEFAULTS.maxXTicks,
   );
   const yAxis = useMemo(() => nearDataAxis(chartData.map((d) => d.balance)), [chartData]);
-  const last = chartData[chartData.length - 1];
+  const last = chartData.at(-1);
   const endLabel = `In ${formatYears(values.years)}`;
 
   const goal = values.goal !== null && values.goal > 0 ? values.goal : null;

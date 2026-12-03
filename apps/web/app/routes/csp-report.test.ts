@@ -51,6 +51,8 @@ function fresh() {
 
 afterEach(() => vi.restoreAllMocks());
 
+const now = () => 1000;
+
 describe("handleCspReport", () => {
   it("answers 204 and logs only directive, blocked origin and document path (legacy report)", async () => {
     const { lines, deps } = fresh();
@@ -98,7 +100,7 @@ describe("handleCspReport", () => {
     );
     expect(res.status).toBe(204);
     expect(lines).toHaveLength(1);
-    expect(JSON.parse(lines[0] as string)).toMatchObject({
+    expect(JSON.parse(lines[0])).toMatchObject({
       directive: "img-src",
       blocked: "data",
       path: "/app/tax",
@@ -149,7 +151,6 @@ describe("handleCspReport", () => {
 
   it("rate-limits per client: still 204, but nothing is logged after the limit", async () => {
     const { lines, deps } = fresh();
-    const now = () => 1000;
     for (let i = 0; i < RATE_LIMIT_MAX + 5; i++) {
       const res = await handleCspReport(post(JSON.stringify(legacy)), { ...deps, now });
       expect(res.status).toBe(204);
@@ -246,14 +247,14 @@ describe("extractReports / formatReportLine", () => {
   });
 });
 
-describe("route + CSRF middleware (E20-N1 interplay)", () => {
-  function through(request: Request) {
-    return securityMiddleware(
-      { request, params: {}, context: new RouterContextProvider() } as never,
-      () => action({ request, params: {}, context: new RouterContextProvider() } as never),
-    ) as Promise<Response>;
-  }
+function through(request: Request) {
+  return securityMiddleware(
+    { request, params: {}, context: new RouterContextProvider() } as never,
+    () => action({ request, params: {}, context: new RouterContextProvider() } as never),
+  ) as Promise<Response>;
+}
 
+describe("route + CSRF middleware (E20-N1 interplay)", () => {
   it("passes a browser-style same-origin report (Sec-Fetch-Site: same-origin)", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const res = await through(

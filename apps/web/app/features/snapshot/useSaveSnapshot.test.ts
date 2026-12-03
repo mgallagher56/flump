@@ -113,6 +113,8 @@ describe("useSaveSnapshot quiet saves", () => {
   });
 });
 
+const badRequest = (detail?: string) => Object.assign(new Error("400"), { status: 400, detail });
+
 describe("useSaveSnapshot against an older backend", () => {
   const withSource = {
     month: "2026-11",
@@ -121,7 +123,6 @@ describe("useSaveSnapshot against an older backend", () => {
     skipped: 0,
     quiet: true,
   };
-  const badRequest = (detail?: string) => Object.assign(new Error("400"), { status: 400, detail });
 
   beforeEach(() => {
     apiFetch.mockReset();
@@ -205,9 +206,12 @@ describe("useSaveSnapshot against an older backend", () => {
   });
 });
 
+const sentIfMatch = (call: number) => apiFetch.mock.calls[call]?.[1].ifMatch;
+
+const etag = (iso: string) => `"${iso}"`;
+
 describe("useSaveSnapshot conditional saves (BE-16, audit M7)", () => {
   const MONTH = "2026-11";
-  const etag = (iso: string) => `"${iso}"`;
   const V1 = "2026-11-01T09:00:00.000Z";
   const V2 = "2026-11-02T09:00:00.000Z";
   const V3 = "2026-11-15T12:00:00.000Z";
@@ -225,7 +229,6 @@ describe("useSaveSnapshot conditional saves (BE-16, audit M7)", () => {
     skipped: 0,
     quiet: true,
   });
-  const sentIfMatch = (call: number) => apiFetch.mock.calls[call]?.[1].ifMatch;
 
   beforeEach(() => {
     apiFetch.mockReset();

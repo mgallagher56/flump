@@ -18,6 +18,8 @@ vi.mock("~/services/api-client", () => ({
 const { useMcpTokens, TOKENS_UNAVAILABLE, CREATE_FAILED, RATE_LIMITED, REVOKE_FAILED } =
   await import("./useMcpTokens");
 
+const listCalls = () => apiFetch.mock.calls.filter(([, o]) => o?.method === undefined).length;
+
 describe("useMcpTokens", () => {
   beforeEach(() => apiFetch.mockReset());
 
@@ -81,7 +83,6 @@ describe("useMcpTokens", () => {
   });
 
   describe("a create whose outcome is unknown", () => {
-    const listCalls = () => apiFetch.mock.calls.filter(([, o]) => o?.method === undefined).length;
     const minted = { id: "t-unseen", name: "Claude", expiresAt: "2027-01-01T00:00:00.000Z" };
 
     it.each([
@@ -152,7 +153,11 @@ describe("useMcpTokens", () => {
       let finishStaleRead: (list: Array<unknown>) => void = () => undefined;
       apiFetch
         .mockRejectedValueOnce(new BackendError("server", "/mcp-tokens", 504))
-        .mockReturnValueOnce(new Promise((resolve) => (finishStaleRead = resolve)))
+        .mockReturnValueOnce(
+          new Promise((resolve) => {
+            finishStaleRead = resolve;
+          }),
+        )
         .mockResolvedValueOnce({ id: "t-retry", name: "Claude" })
         .mockResolvedValueOnce([{ id: "t-retry" }, { id: "t-unseen" }]);
       await act(async () => {

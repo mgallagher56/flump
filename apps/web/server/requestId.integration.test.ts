@@ -117,7 +117,9 @@ function get(port: number, headers: Record<string, string> = {}): Promise<Incomi
 
 const waitForLog = async (lines: Array<string>) => {
   for (let i = 0; i < 50 && lines.length === 0; i += 1) {
-    await new Promise((r) => setTimeout(r, 10));
+    await new Promise((r) => {
+      setTimeout(r, 10);
+    });
   }
 };
 

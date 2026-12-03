@@ -60,10 +60,10 @@ describe("isDevSessionEnabled", () => {
   });
 });
 
-describe("dev session cookie", () => {
-  const req = (cookie?: string) =>
-    new Request("http://localhost/app", { headers: cookie ? { cookie } : {} });
+const req = (cookie?: string) =>
+  new Request("http://localhost/app", { headers: cookie ? { cookie } : {} });
 
+describe("dev session cookie", () => {
   it("is recognised only when exactly set to 1", () => {
     expect(hasDevSessionCookie(req())).toBe(false);
     expect(hasDevSessionCookie(req(`${DEV_SESSION_COOKIE}=0`))).toBe(false);

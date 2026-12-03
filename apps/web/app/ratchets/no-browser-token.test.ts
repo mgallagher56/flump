@@ -100,7 +100,7 @@ const routeModules = import.meta.glob<RouteModule>(
   { eager: true },
 );
 const modules: Record<string, RouteModule> = {
-  "root.tsx": (await import("../root")) as unknown as RouteModule,
+  "root.tsx": (await import("../root")) as unknown,
   ...Object.fromEntries(
     Object.entries(routeModules).map(([key, mod]) => [key.replace("../", ""), mod]),
   ),
@@ -125,8 +125,11 @@ const ERROR_PATH_ONLY: Record<string, string> = {
 async function serialise(value: unknown): Promise<string> {
   const parts: Array<string> = [];
   if (value instanceof Response) {
-    parts.push(String(value.status), JSON.stringify([...value.headers.entries()]));
-    parts.push(await value.clone().text());
+    parts.push(
+      String(value.status),
+      JSON.stringify([...value.headers.entries()]),
+      await value.clone().text(),
+    );
   } else {
     try {
       parts.push(JSON.stringify(value));
@@ -222,7 +225,7 @@ describe("loader data never contains the access token", () => {
       continue;
     }
     it(`${key} does not serialise the token`, async () => {
-      const { serialised, threw } = await runLoader(mod.loader as Loader, urlFor(key));
+      const { serialised, threw } = await runLoader(mod.loader, urlFor(key));
       expect(serialised).not.toContain(SENTINEL);
       // The success return is only checked if the loader reaches it.
       if (key in ERROR_PATH_ONLY) {
@@ -241,7 +244,7 @@ describe("loader data never contains the access token", () => {
   });
 
   it("the sweep really authenticates: the root loader sends the sentinel to the backend", async () => {
-    const { threw } = await runLoader(modules["root.tsx"].loader as Loader, "http://localhost/");
+    const { threw } = await runLoader(modules["root.tsx"].loader, "http://localhost/");
     expect(threw).toBe(false);
     expect(getAuthSession).toHaveBeenCalled();
     const calls = (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls;

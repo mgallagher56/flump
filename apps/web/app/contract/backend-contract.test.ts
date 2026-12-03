@@ -78,22 +78,56 @@ function assertSafeTestDatabase(url: string): void {
 }
 const repoRoot = path.resolve(__dirname, "../../../..");
 
+const createAccount = (name: string) =>
+  backendFetch("/accounts", {
+    accessToken: DEV_TOKEN,
+    schema: CreateAccountResponse,
+    method: "POST",
+    body: { name, type: "Saving", balance: 100, isCurrent: true },
+  });
+
+const form = (fields: Record<string, string>) => {
+  const body = new FormData();
+  for (const [k, v] of Object.entries(fields)) {
+    body.set(k, v);
+  }
+  return new Request("http://localhost/app", { method: "POST", body });
+};
+
+const get = <T>(endpoint: string, schema: ContractSchema<Array<T>>) =>
+  backendFetchAll(endpoint, { accessToken: DEV_TOKEN, schema });
+
+const withClient = async (url: string, fn: (client: any) => Promise<void>) => {
+  const requireFromBackend = createRequire(path.join(repoRoot, "apps/backend/package.json"));
+  const { Client } = requireFromBackend("pg");
+  const client = new Client({ connectionString: url });
+  await client.connect();
+  try {
+    await fn(client);
+  } finally {
+    await client.end();
+  }
+};
+
+const freePort = () =>
+  new Promise<number>((resolve, reject) => {
+    const srv = createServer();
+    srv.listen(0, "127.0.0.1", () => {
+      const { port } = srv.address() as { port: number };
+      srv.close(() => resolve(port));
+    });
+    srv.on("error", reject);
+  });
+
+const run = (action: (args: any) => Promise<any>, fields: Record<string, string>) =>
+  action({ request: form(fields), params: {}, context: {} });
+
 describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "web to backend contract (real backend, real Postgres)",
   () => {
     let backend: ChildProcess;
     let backendLog = "";
     let baseUrl = "";
-
-    const freePort = () =>
-      new Promise<number>((resolve, reject) => {
-        const srv = createServer();
-        srv.listen(0, "127.0.0.1", () => {
-          const { port } = srv.address() as { port: number };
-          srv.close(() => resolve(port));
-        });
-        srv.on("error", reject);
-      });
 
     // The backend migration suite drops the schema of TEST_DATABASE_URL and runs in parallel, so
     // this suite works in its own database on the same server, created fresh and dropped after.
@@ -104,26 +138,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     })();
     const contractDb = decodeURIComponent(new URL(contractUrl).pathname.slice(1));
 
-    const withClient = async (url: string, fn: (client: any) => Promise<void>) => {
-      const requireFromBackend = createRequire(path.join(repoRoot, "apps/backend/package.json"));
-      const { Client } = requireFromBackend("pg");
-      const client = new Client({ connectionString: url });
-      await client.connect();
-      try {
-        await fn(client);
-      } finally {
-        await client.end();
-      }
-    };
-
     const dropDatabase = () =>
-      withClient(TEST_DATABASE_URL as string, async (c) => {
+      withClient(TEST_DATABASE_URL, async (c) => {
         await c.query(`DROP DATABASE IF EXISTS "${contractDb}" WITH (FORCE)`);
       });
 
     const createDatabase = async () => {
       await dropDatabase();
-      await withClient(TEST_DATABASE_URL as string, async (c) => {
+      await withClient(TEST_DATABASE_URL, async (c) => {
         await c.query(`CREATE DATABASE "${contractDb}"`);
       });
       await withClient(contractUrl, async (c) => {
@@ -132,7 +154,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     };
 
     beforeAll(async () => {
-      assertSafeTestDatabase(TEST_DATABASE_URL as string);
+      assertSafeTestDatabase(TEST_DATABASE_URL);
       await createDatabase();
       const port = await freePort();
       baseUrl = `http://127.0.0.1:${port}`;
@@ -189,7 +211,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         if (backend.exitCode !== null) {
           throw new Error(`backend exited early:\n${backendLog}`);
         }
-        await new Promise((r) => setTimeout(r, 300));
+        await new Promise((r) => {
+          setTimeout(r, 300);
+        });
       }
       if (Date.now() >= deadline) {
         throw new Error(`backend did not start:\n${backendLog}`);
@@ -201,30 +225,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     afterAll(async () => {
       backend?.kill("SIGTERM");
       if (backend && backend.exitCode === null) {
-        await new Promise((r) => backend.once("exit", r));
+        await new Promise((r) => {
+          backend.once("exit", r);
+        });
       }
       await dropDatabase();
     });
-
-    const get = <T>(endpoint: string, schema: ContractSchema<Array<T>>) =>
-      backendFetchAll(endpoint, { accessToken: DEV_TOKEN, schema });
-    const form = (fields: Record<string, string>) => {
-      const body = new FormData();
-      for (const [k, v] of Object.entries(fields)) {
-        body.set(k, v);
-      }
-      return new Request("http://localhost/app", { method: "POST", body });
-    };
-    const run = (action: (args: any) => Promise<any>, fields: Record<string, string>) =>
-      action({ request: form(fields), params: {}, context: {} });
-
-    const createAccount = (name: string) =>
-      backendFetch("/accounts", {
-        accessToken: DEV_TOKEN,
-        schema: CreateAccountResponse,
-        method: "POST",
-        body: { name, type: "Saving", balance: 100, isCurrent: true },
-      });
 
     it("seeds the onboarding baseline accounts and budget entries", async () => {
       const jobs = buildOnboardingSeedJobs({

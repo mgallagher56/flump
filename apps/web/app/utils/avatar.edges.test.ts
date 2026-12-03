@@ -30,6 +30,8 @@ describe("resolveUserInitials skips names that are only spaces", () => {
   });
 });
 
+const png = () => new File(["abc"], "avatar.png", { type: "image/png" });
+
 describe("processImageFile scaling", () => {
   // base64 of the three bytes "abc" is "YWJj", so FileReader gives this data URL.
   const RAW = "data:image/png;base64,YWJj";
@@ -77,8 +79,6 @@ describe("processImageFile scaling", () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
-
-  const png = () => new File(["abc"], "avatar.png", { type: "image/png" });
 
   it("scales a wide image to the maximum width and keeps PNG", async () => {
     // 1,024 x 512 into 512: height 512 x 512 / 1,024 = 256.

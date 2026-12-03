@@ -301,7 +301,7 @@ describe("the mobile account page says what web's says", () => {
       month: 5 + i,
       year: 2026,
       value,
-      ...(carried && i === values.length - 1 ? { carried: true } : {}),
+      ...(carried && i === values.length - 1 && { carried: true }),
     }));
     // The app reads the change from the same engine selector.
     const change = selectSeriesChange(rows);

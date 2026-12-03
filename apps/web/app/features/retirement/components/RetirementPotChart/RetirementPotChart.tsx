@@ -94,7 +94,7 @@ export const evenTicks = (
   maxTicks: number = MAX_TICKS,
 ): Array<number> => {
   const first = values[0];
-  const last = values[values.length - 1];
+  const last = values.at(-1);
   if (first === undefined || last === undefined) {
     return [];
   }
@@ -150,7 +150,7 @@ export const RetirementPotChart: FC<RetirementPotChartProps> = ({ points, growth
     rows.map((r) => r.age),
     maxTicks,
   );
-  const last = rows[rows.length - 1];
+  const last = rows.at(-1);
   // A projection by age: the table keeps age order until a header sorts it, and has no filter.
   const { sortedRows: tableRows, getSortProps } = useTableSort({
     rows,

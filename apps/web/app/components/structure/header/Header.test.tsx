@@ -53,6 +53,14 @@ vi.mock("app/components/navigation/renderHomeLogoLink", () => ({
   renderHomeLogoLink: vi.fn(() => <div>HomeLogo</div>),
 }));
 
+const renderPhoneChrome = () =>
+  customRender(
+    <ResponsiveProvider initialIsMobile>
+      <Header />
+      <AppBottomBar user={mockUser} />
+    </ResponsiveProvider>,
+  );
+
 describe("<Header />", () => {
   // The header remembers the last signed-in user in the browser (P17); each test starts fresh.
   beforeEach(() => {
@@ -133,14 +141,6 @@ describe("<Header />", () => {
   });
 
   describe("at 375 (below the nav breakpoint), signed in", () => {
-    const renderPhoneChrome = () =>
-      customRender(
-        <ResponsiveProvider initialIsMobile>
-          <Header />
-          <AppBottomBar user={mockUser} />
-        </ResponsiveProvider>,
-      );
-
     test("the top bar keeps its menu button beside the bottom bar (owner ruling)", () => {
       mocks.mockUseLoaderData.mockReturnValue({ user: mockUser });
       renderPhoneChrome();
@@ -176,7 +176,7 @@ describe("<Header />", () => {
       renderPhoneChrome();
       const bar = screen.getByRole("navigation", { name: "Main navigation" });
       const items = within(bar).getAllByRole("listitem");
-      const more = within(items[items.length - 1]).getByRole("button", { name: "More pages" });
+      const more = within(items.at(-1)).getByRole("button", { name: "More pages" });
       expect(more.getAttribute("aria-expanded")).toBe("false");
 
       fireEvent.click(more);

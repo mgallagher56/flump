@@ -69,7 +69,6 @@ export const OverpayVsSaveCompare: FC<OverpayVsSaveCompareProps> = ({
   const uid = useId().replaceAll(":", "");
   const savingsRateNoteId = `overpay-compare-rate-note-${uid}`;
   const horizonNoteId = `overpay-compare-years-note-${uid}`;
-  const isInterestOnly = mortgageType === "interest-only";
   const [savingsRate, setSavingsRate] = useState<number>(4.8); // Default 4.8% savings ROI
   const [taxBracket, setTaxBracket] = useState<string>("isa"); // 'isa' (0%), 'basic' (20%), 'higher' (40%), 'additional' (45%)
   const [horizonYears, setHorizonYears] = useState<number>(10); // Simulation horizon default 10 years

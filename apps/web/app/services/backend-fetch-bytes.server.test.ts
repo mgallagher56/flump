@@ -43,7 +43,7 @@ describe("backendFetchBytes", () => {
   ])("maps a %i response to a %s BackendError without retrying", async (status, kind) => {
     const fetchMock = respond(status, {}, "secret backend text");
     globalThis.fetch = fetchMock;
-    const err = await backendFetchBytes("/x", { accessToken: "tok" }).catch((e) => e);
+    const err = await backendFetchBytes("/x", { accessToken: "tok" }).catch((error) => error);
     expect(err).toBeInstanceOf(BackendError);
     expect(err.kind).toBe(kind);
     expect(err.message).not.toMatch(/secret|tok/);
@@ -52,7 +52,7 @@ describe("backendFetchBytes", () => {
 
   it("reports a network failure as unavailable", async () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new TypeError("boom"));
-    const err = await backendFetchBytes("/x", { accessToken: "t" }).catch((e) => e);
+    const err = await backendFetchBytes("/x", { accessToken: "t" }).catch((error) => error);
     expect(err).toBeInstanceOf(BackendError);
     expect(err.kind).toBe("unavailable");
   });
@@ -65,7 +65,9 @@ describe("backendFetchBytes", () => {
           init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
         }),
     ) as unknown as typeof fetch;
-    const pending = backendFetchBytes("/x", { accessToken: "t", timeoutMs: 50 }).catch((e) => e);
+    const pending = backendFetchBytes("/x", { accessToken: "t", timeoutMs: 50 }).catch(
+      (error) => error,
+    );
     await vi.advanceTimersByTimeAsync(60);
     const err = await pending;
     expect(err).toBeInstanceOf(BackendError);
@@ -82,7 +84,7 @@ describe("backendFetchBytes", () => {
         }),
     ) as unknown as typeof fetch;
     const pending = backendFetchBytes("/x", { accessToken: "t", signal: controller.signal }).catch(
-      (e) => e,
+      (error) => error,
     );
     controller.abort(reason);
     expect(await pending).toBe(reason);
@@ -108,7 +110,7 @@ describe("backendFetchBytes", () => {
     const err = await backendFetchBytes("/x", {
       accessToken: "t",
       signal: controller.signal,
-    }).catch((e) => e);
+    }).catch((error) => error);
     expect(received?.aborted).toBe(true);
     expect(err).toBe(reason);
   });

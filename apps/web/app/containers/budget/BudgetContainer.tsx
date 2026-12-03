@@ -100,7 +100,7 @@ const BudgetContainer: FC = () => {
     userProfile,
   } = useLoaderData<typeof loader>();
 
-  const { profile, updateProfile, markChecklistStep } = useUserProfile();
+  const { updateProfile, markChecklistStep } = useUserProfile();
 
   const [view, setView] = useState<BudgetView>("budget");
   // Fixed when the wizard opens, so saving amounts part way through never switches its mode.
@@ -311,9 +311,9 @@ const BudgetContainer: FC = () => {
       savedEntriesRef.current = [...savedEntriesRef.current, created];
       setEntries((prev) => [...prev, created]);
       void revalidator.revalidate();
-    } catch (err) {
+    } catch (error) {
       setActionError("We could not add that entry. Nothing has changed. Try again.");
-      throw err;
+      throw error;
     }
   };
 
@@ -359,20 +359,20 @@ const BudgetContainer: FC = () => {
       setActionError(null);
       setEntries((prev) => prev.map((e) => (e.id === id ? updated : e)));
       void revalidator.revalidate();
-    } catch (err) {
+    } catch (error) {
       setActionError(
-        isConflict(err)
+        isConflict(error)
           ? CONFLICT_MESSAGE
           : "We could not save your changes. Nothing has changed. Try again.",
       );
       // 412: the row changed elsewhere since it was loaded. Reload the rows so the next try sends
       // the current version; the editor keeps what was typed because the save rejects.
-      if (isConflict(err)) {
+      if (isConflict(error)) {
         await apiFetchAll("/budget-entries", { schema: BudgetEntryListResponse })
           .then(setEntries)
           .catch(() => undefined);
       }
-      throw err;
+      throw error;
     }
   };
 
@@ -481,8 +481,8 @@ const BudgetContainer: FC = () => {
         schema: AddBudgetCategoryResponse,
       });
       updatedCategories = data?.categories || updatedCategories;
-    } catch (err) {
-      console.error("Error creating category:", err);
+    } catch (error) {
+      console.error("Error creating category:", error);
     }
     setCustomCategories(updatedCategories);
     try {

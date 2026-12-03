@@ -84,52 +84,55 @@ describe("the mobile tab bar mirrors BOTTOM_BAR_TABS plus More", () => {
     const { TABS } = await loadMobile();
     expect(TABS.map((t) => t.key)).toEqual([...BOTTOM_BAR_TABS.map((t) => t.key), "more"]);
     BOTTOM_BAR_TABS.forEach((tab, i) => {
-      const mobile = TABS[i] as MobileTab;
+      const mobile = TABS[i];
       // The bar shows the locale string for the key (buildBottomBarItems), not the fallback label.
       expect(mobile.label).toBe(EN[tab.key]);
       expect(mobile.webRoute).toBe(tab.to);
       expect(lucideIcon(mobile.icon)).toBe(ICON_EXCEPTIONS[tab.key] ?? tab.icon);
     });
-    const more = TABS[TABS.length - 1] as MobileTab;
+    const more = TABS.at(-1);
     // buildBottomBarItems: label "more" (no locale entry, so its fallback), the Ellipsis icon.
     expect([more.label, lucideIcon(more.icon)]).toEqual(["More", lucide.Ellipsis]);
   });
 });
 
+const pageKeys = (entries: Array<MobileEntry>) =>
+  entries.flatMap((e) => (e.kind === "group" ? e.pages.map((p) => p.key) : [e.pageKey]));
+
+const mobileFor = (entries: Array<MobileEntry>) =>
+  entries.map((entry) =>
+    entry.kind === "group"
+      ? {
+          kind: "group",
+          key: entry.key,
+          label: entry.label,
+          pages: entry.pages.map((p) => ({ ...p, icon: lucideIcon(p.icon) })),
+        }
+      : {
+          kind: "row",
+          key: entry.key,
+          label: entry.label,
+          webRoute: entry.webRoute,
+          icon: lucideIcon(entry.icon),
+        },
+  );
+
+const pageOf = (route: NavRouteItem) => ({
+  key: route.key,
+  label: EN[route.label ?? route.key],
+  webRoute: route.route,
+  icon: route.icon,
+});
+
+/** Web's phone drawer for a stored page list, as `MobileNavDrawer` builds it when signed in. */
+const drawerFor = (enabled: Array<string>) =>
+  withoutBarPages(filterNavRoutes(AUTH_NAV_ROUTES, enabled, isPageEnabled)).map((route) =>
+    route.children
+      ? { kind: "group", key: route.key, label: EN[route.key], pages: route.children.map(pageOf) }
+      : { kind: "row", ...pageOf(route) },
+  );
+
 describe("the mobile More list mirrors the phone drawer", () => {
-  const pageOf = (route: NavRouteItem) => ({
-    key: route.key,
-    label: EN[route.label ?? route.key],
-    webRoute: route.route,
-    icon: route.icon,
-  });
-
-  /** Web's phone drawer for a stored page list, as `MobileNavDrawer` builds it when signed in. */
-  const drawerFor = (enabled: Array<string>) =>
-    withoutBarPages(filterNavRoutes(AUTH_NAV_ROUTES, enabled, isPageEnabled)).map((route) =>
-      route.children
-        ? { kind: "group", key: route.key, label: EN[route.key], pages: route.children.map(pageOf) }
-        : { kind: "row", ...pageOf(route) },
-    );
-
-  const mobileFor = (entries: Array<MobileEntry>) =>
-    entries.map((entry) =>
-      entry.kind === "group"
-        ? {
-            kind: "group",
-            key: entry.key,
-            label: entry.label,
-            pages: entry.pages.map((p) => ({ ...p, icon: lucideIcon(p.icon) })),
-          }
-        : {
-            kind: "row",
-            key: entry.key,
-            label: entry.label,
-            webRoute: entry.webRoute,
-            icon: lucideIcon(entry.icon),
-          },
-    );
-
   /**
    * Every subset of the switchable pages, stored as web stores them: the following page
    * (Retirement) is never switched on its own, so it is left out, as Profile and onboarding write
@@ -143,8 +146,6 @@ describe("the mobile More list mirrors the phone drawer", () => {
 
   it("lists every switchable page of web's (and no other) in its pages and footer", async () => {
     const { moreEntries } = await loadMobile();
-    const pageKeys = (entries: Array<MobileEntry>) =>
-      entries.flatMap((e) => (e.kind === "group" ? e.pages.map((p) => p.key) : [e.pageKey]));
     // With every page on, More reaches every switchable page the tab bar does not.
     expect(pageKeys(moreEntries(SWITCHABLE)).sort()).toEqual(
       ["debt", "mortgage", "pension", "retirement", "savings", "tax"].sort(),
