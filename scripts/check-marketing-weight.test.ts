@@ -6,8 +6,10 @@ import { gzipSync } from "node:zlib";
 import { PAGE_NAMES } from "../apps/marketing/src/pageSet";
 import {
   BASELINE_FILE,
+  chunksEveryPageLoads,
   chunksShared,
   compareWeights,
+  ENGINE_MARKER,
   firstLoadAssets,
   loweredBaseline,
   measureClientBuild,
@@ -202,6 +204,47 @@ describe("measureClientBuild", () => {
     ).toEqual(["assets/scene.js"]);
   });
 
+  it("lists the first-load chunks every page loads, so engine code there is found", () => {
+    const manifest = {
+      "index.html": {
+        file: "assets/index.js",
+        isEntry: true,
+        dynamicImports: ["src/pages/PreviewPage/index.ts", "src/pages/PricingPage/index.ts"],
+      },
+      "src/pages/PreviewPage/index.ts": {
+        file: "assets/PreviewPage.js",
+        imports: ["_Header.js", "_engine.js"],
+      },
+      "src/pages/PricingPage/index.ts": { file: "assets/PricingPage.js", imports: ["_Header.js"] },
+      "_Header.js": { file: "assets/Header.js" },
+      "_engine.js": { file: "assets/engine.js" },
+    };
+    const files = {
+      "index.html": `<script type="module" src="/assets/index.js"></script>`,
+      ".vite/manifest.json": JSON.stringify(manifest),
+      "assets/index.js": "entry",
+      "assets/PreviewPage.js": "preview",
+      "assets/PricingPage.js": "pricing",
+      "assets/Header.js": "header",
+      "assets/engine.js": `label("${ENGINE_MARKER}26/27")`,
+    };
+    const root = build(files);
+    expect(chunksEveryPageLoads(root, ["PreviewPage", "PricingPage"])).toEqual([
+      "assets/index.js",
+      "assets/Header.js",
+    ]);
+    expect(reachableHolding(root, "PricingPage", ENGINE_MARKER)).toEqual([]);
+    expect(reachableHolding(root, "PreviewPage", ENGINE_MARKER)).toEqual(["assets/engine.js"]);
+  });
+
+  it("marks the engine with text only its tax rules hold", () => {
+    const rules = readFileSync(
+      join(import.meta.dir, "../packages/finance-engine/src/tax-rules.ts"),
+      "utf8",
+    );
+    expect(rules).toContain(ENGINE_MARKER);
+  });
+
   it("names every page with no live scene: S0 and the legal pages, none of the scene pages", () => {
     expect([...NO_SCENE_PAGES].sort()).toEqual(
       PAGE_NAMES.filter(
@@ -283,8 +326,8 @@ describe("the committed baseline file", () => {
     // Re-set from measurement (MP3), signed by the coordinator on 28 Nov 2026: preview +10.3 KB,
     // security +14.8 KB (its document picture), contact +8.6 KB.
     // Raised for dependency drift (PR 995, below).
-    expect(budget("SecurityPage")).toEqual(family(16_687, 80_000));
-    expect(budget("ContactPage")).toEqual(family(10_432, 80_000));
+    expect(budget("SecurityPage")).toEqual(family(34, 80_000));
+    expect(budget("ContactPage")).toEqual(family(13, 80_000));
     // Raised by the coordinator on 1 Dec 2026 (PR 991, the owner's 28 Nov requests: the header's
     // Reduce motion on every page, the card stack close, the sign-in line, glass bubbles), to
     // first-load ceilings of preview 221.5 KB, pricing 175.7 KB, not found 181.9 KB, privacy
@@ -292,13 +335,13 @@ describe("the committed baseline file", () => {
     // Raised 50 bytes each by the coordinator on 3 Dec 2026 (PR 1014, the London month fix): the
     // Header chunk carries the debt-payoff engine through journeySamples, and main had 1 to 7 bytes
     // of headroom; ceilings preview 221,550, pricing 175,750 and not found 181,950 bytes.
-    expect(budget("PreviewPage")).toEqual(family(13_334, 80_000));
-    expect(budget("PricingPage")).toEqual(family(9_471, 80_000));
-    expect(budget("NotFoundPage")).toEqual(family(8_870, 80_000));
-    expect(budget("PrivacyPage")).toEqual(family(2_733, 0));
-    expect(budget("TermsPage")).toEqual(family(2_778, 0));
-    expect(budget("CookiesPage")).toEqual(family(2_939, 0));
-    expect(budget("AccessibilityPage")).toEqual(family(2_799, 0));
+    expect(budget("PreviewPage")).toEqual(family(13_284, 80_000));
+    expect(budget("PricingPage")).toEqual(family(14, 80_000));
+    expect(budget("NotFoundPage")).toEqual(family(47, 80_000));
+    expect(budget("PrivacyPage")).toEqual(family(29, 0));
+    expect(budget("TermsPage")).toEqual(family(2_728, 0));
+    expect(budget("CookiesPage")).toEqual(family(29, 0));
+    expect(budget("AccessibilityPage")).toEqual(family(13, 0));
     // Raised for dependency drift (PR 995, the December non-major updates; signed by the
     // coordinator): every page's first-load script grew by 476 to 490 bytes, about 200 of them
     // react-router 7.18.7's redirect target check, to first-load ceilings of features index
@@ -309,6 +352,12 @@ describe("the committed baseline file", () => {
     // rounded up to the next 50 bytes: ceilings preview 221,800, pricing 175,900, not found
     // 182,100, cookies 173,200, contact 177,250, features index 188,550 and accessibility
     // 170,950 bytes.
-    expect(budget("FeaturesIndexPage")).toEqual(family(15_444, 230_000));
+    // Lowered on 3 Dec 2026: the Header chunk reads the session cookie from
+    // @flump/finance-engine/session-presence, so it no longer carries the engine. Where a page now
+    // weighs less than its baseline, the baseline is lowered to the measurement; each ceiling is the
+    // measurement rounded up to the next 50 bytes: features index 158,350, preview 221,750, pricing
+    // 145,700, security 154,200, contact 147,050, not found 151,950, privacy 144,150, terms 172,550,
+    // cookies 143,050 and accessibility 140,750 bytes.
+    expect(budget("FeaturesIndexPage")).toEqual(family(13, 230_000));
   });
 });

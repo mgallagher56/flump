@@ -1,4 +1,4 @@
-import { hasSessionPresenceCookie } from "@flump/finance-engine";
+import { hasSessionPresenceCookie } from "@flump/finance-engine/session-presence";
 import {
   type AppNavChild,
   type AppNavItem,

@@ -1,5 +1,5 @@
 {
-  "$comment": "The marketing page weight ratchet, one entry per page (scripts/check-marketing-weight.ts; ROLLOUT-PLAN section 2; OTHER-PAGES-PLAN section 4; UX-GUIDELINES MK12). Bytes, gzipped (1 KB = 1000 bytes). baseline: main before the page's new design. HomePage: measured on 27 Nov 2026 at commit 0b291c6ec. The other pages: measured on 27 Nov 2026 at commit 001d2adb2 (AreaPage from the area pages' chunk, then FeaturePage); their CSS baseline is home's, since the site has one stylesheet. budget: the plan's extra weight for the new blocks, by family: features, areas and AI connection 15 KB script and 230 KB lazy; preview, pricing, security, contact and not found 8 KB and 80 KB; the four legal pages 2 KB and none lazy; CSS 25 KB everywhere. AreaPage only: 30 KB script, not 15 KB (coordinator, 27 Nov 2026): the plan's budgets were estimates to be re-set from measurement (MP3), and the area pages measured +27.3 KB over main, mostly the server-rendered set piece the approved prototype shows (the home journey's samples), in chunks home also loads. Re-set from measurement (MP3), signed by the coordinator on 28 Nov 2026: AreaPage 32 KB (+1.2 KB from splitting the hero so the no-scene pages cannot reach three.js), PreviewPage 11 KB, SecurityPage 16 KB (its document picture) and ContactPage 10 KB (the shared band, soft card, entrance and still-orb chunks, about 7 KB on every no-scene page). Raised by the coordinator on 1 Dec 2026 (PR 991, the owner's 28 Nov requests: the header's Reduce motion on every page, in first load so nothing flashes; the card stack close; the sign-in line; glass bubbles): first-load script ceilings PreviewPage 221.5 KB, PricingPage 175.7 KB, NotFoundPage 181.9 KB, PrivacyPage 174.5 KB, TermsPage 172.6 KB, CookiesPage 173.1 KB, AccessibilityPage 170.9 KB, through their budgets. Raised for dependency drift (PR 995, the December non-major updates; signed by the coordinator): every page's first-load script grew by 476 to 490 bytes, about 200 of them react-router 7.18.7's redirect target check, so first-load script ceilings FeaturesIndexPage 188.5 KB, SecurityPage 184.5 KB and ContactPage 177.2 KB, through their budgets. Raised 50 bytes each by the coordinator on 3 Dec 2026 (PR 1014, the London month fix: the Header chunk carries the debt-payoff engine through journeySamples, and main had 1 to 7 bytes of headroom), so first-load script ceilings PreviewPage 221,550, PricingPage 175,750 and NotFoundPage 181,950 bytes, through their budgets. Raised for the app redesign W1 (PR 1012, 3 Dec 2026, coordinator to sign; measured on top of PR 1014 at 501a25792, rounded up to the next 50 bytes): W1's shared props in the packages/ui primitives the pages import (marketing does not import IconTile) and the cookies statement 0.3, so first-load script ceilings PreviewPage 221.8 KB, PricingPage 175.9 KB, NotFoundPage 182.1 KB, CookiesPage 173.2 KB, ContactPage 177.25 KB, FeaturesIndexPage 188.55 KB and AccessibilityPage 170.95 KB, through their budgets. Each ceiling is baseline plus budget. Raising a baseline or a budget is a guard change (AGENTS.md section 15): a hand edit, signed off and listed in the PR. --write-baseline only lowers.",
+  "$comment": "The marketing page weight ratchet, one entry per page (scripts/check-marketing-weight.ts; ROLLOUT-PLAN section 2; OTHER-PAGES-PLAN section 4; UX-GUIDELINES MK12). Bytes, gzipped (1 KB = 1000 bytes). baseline: main before the page's new design. HomePage: measured on 27 Nov 2026 at commit 0b291c6ec. The other pages: measured on 27 Nov 2026 at commit 001d2adb2 (AreaPage from the area pages' chunk, then FeaturePage); their CSS baseline is home's, since the site has one stylesheet. budget: the plan's extra weight for the new blocks, by family: features, areas and AI connection 15 KB script and 230 KB lazy; preview, pricing, security, contact and not found 8 KB and 80 KB; the four legal pages 2 KB and none lazy; CSS 25 KB everywhere. AreaPage only: 30 KB script, not 15 KB (coordinator, 27 Nov 2026): the plan's budgets were estimates to be re-set from measurement (MP3), and the area pages measured +27.3 KB over main, mostly the server-rendered set piece the approved prototype shows (the home journey's samples), in chunks home also loads. Re-set from measurement (MP3), signed by the coordinator on 28 Nov 2026: AreaPage 32 KB (+1.2 KB from splitting the hero so the no-scene pages cannot reach three.js), PreviewPage 11 KB, SecurityPage 16 KB (its document picture) and ContactPage 10 KB (the shared band, soft card, entrance and still-orb chunks, about 7 KB on every no-scene page). Raised by the coordinator on 1 Dec 2026 (PR 991, the owner's 28 Nov requests: the header's Reduce motion on every page, in first load so nothing flashes; the card stack close; the sign-in line; glass bubbles): first-load script ceilings PreviewPage 221.5 KB, PricingPage 175.7 KB, NotFoundPage 181.9 KB, PrivacyPage 174.5 KB, TermsPage 172.6 KB, CookiesPage 173.1 KB, AccessibilityPage 170.9 KB, through their budgets. Raised for dependency drift (PR 995, the December non-major updates; signed by the coordinator): every page's first-load script grew by 476 to 490 bytes, about 200 of them react-router 7.18.7's redirect target check, so first-load script ceilings FeaturesIndexPage 188.5 KB, SecurityPage 184.5 KB and ContactPage 177.2 KB, through their budgets. Raised 50 bytes each by the coordinator on 3 Dec 2026 (PR 1014, the London month fix: the Header chunk carries the debt-payoff engine through journeySamples, and main had 1 to 7 bytes of headroom), so first-load script ceilings PreviewPage 221,550, PricingPage 175,750 and NotFoundPage 181,950 bytes, through their budgets. Raised for the app redesign W1 (PR 1012, 3 Dec 2026, coordinator to sign; measured on top of PR 1014 at 501a25792, rounded up to the next 50 bytes): W1's shared props in the packages/ui primitives the pages import (marketing does not import IconTile) and the cookies statement 0.3, so first-load script ceilings PreviewPage 221.8 KB, PricingPage 175.9 KB, NotFoundPage 182.1 KB, CookiesPage 173.2 KB, ContactPage 177.25 KB, FeaturesIndexPage 188.55 KB and AccessibilityPage 170.95 KB, through their budgets. Lowered on 3 Dec 2026 (the Header chunk no longer carries the finance engine: it reads the session cookie from @flump/finance-engine/session-presence, not the package root, so every page sheds about 30 KB except those that load the engine themselves): where a page now weighs less than its baseline, the baseline is lowered to the measurement (as --write-baseline does); every first-load script ceiling it allows is then the measurement rounded up to the next 50 bytes, through the budget: FeaturesIndexPage 158,350, PreviewPage 221,750, PricingPage 145,700, SecurityPage 154,200, ContactPage 147,050, NotFoundPage 151,950, PrivacyPage 144,150, TermsPage 172,550, CookiesPage 143,050 and AccessibilityPage 140,750 bytes. HomePage, AreaPage and AiConnectionPage keep their plan budgets (each under 110 bytes lighter). Each ceiling is baseline plus budget. Raising a baseline or a budget is a guard change (AGENTS.md section 15): a hand edit, signed off and listed in the PR. --write-baseline only lowers.",
   "pages": {
     "HomePage": {
       "baseline": {
@@ -15,12 +15,12 @@
     },
     "FeaturesIndexPage": {
       "baseline": {
-        "firstLoadJsGzip": 173106,
+        "firstLoadJsGzip": 158337,
         "cssGzip": 32094,
         "lazyJsGzip": 0
       },
       "budget": {
-        "firstLoadJsGzip": 15444,
+        "firstLoadJsGzip": 13,
         "cssGzip": 25000,
         "lazyJsGzip": 230000
       }
@@ -56,67 +56,67 @@
         "lazyJsGzip": 0
       },
       "budget": {
-        "firstLoadJsGzip": 13334,
+        "firstLoadJsGzip": 13284,
         "cssGzip": 25000,
         "lazyJsGzip": 80000
       }
     },
     "PricingPage": {
       "baseline": {
-        "firstLoadJsGzip": 166429,
+        "firstLoadJsGzip": 145686,
         "cssGzip": 32094,
         "lazyJsGzip": 0
       },
       "budget": {
-        "firstLoadJsGzip": 9471,
+        "firstLoadJsGzip": 14,
         "cssGzip": 25000,
         "lazyJsGzip": 80000
       }
     },
     "SecurityPage": {
       "baseline": {
-        "firstLoadJsGzip": 167813,
+        "firstLoadJsGzip": 154166,
         "cssGzip": 32094,
         "lazyJsGzip": 0
       },
       "budget": {
-        "firstLoadJsGzip": 16687,
+        "firstLoadJsGzip": 34,
         "cssGzip": 25000,
         "lazyJsGzip": 80000
       }
     },
     "ContactPage": {
       "baseline": {
-        "firstLoadJsGzip": 166818,
+        "firstLoadJsGzip": 147037,
         "cssGzip": 32094,
         "lazyJsGzip": 0
       },
       "budget": {
-        "firstLoadJsGzip": 10432,
+        "firstLoadJsGzip": 13,
         "cssGzip": 25000,
         "lazyJsGzip": 80000
       }
     },
     "NotFoundPage": {
       "baseline": {
-        "firstLoadJsGzip": 173230,
+        "firstLoadJsGzip": 151903,
         "cssGzip": 32094,
         "lazyJsGzip": 0
       },
       "budget": {
-        "firstLoadJsGzip": 8870,
+        "firstLoadJsGzip": 47,
         "cssGzip": 25000,
         "lazyJsGzip": 80000
       }
     },
     "PrivacyPage": {
       "baseline": {
-        "firstLoadJsGzip": 171767,
+        "firstLoadJsGzip": 144121,
         "cssGzip": 32094,
         "lazyJsGzip": 0
       },
       "budget": {
-        "firstLoadJsGzip": 2733,
+        "firstLoadJsGzip": 29,
         "cssGzip": 25000,
         "lazyJsGzip": 0
       }
@@ -128,31 +128,31 @@
         "lazyJsGzip": 0
       },
       "budget": {
-        "firstLoadJsGzip": 2778,
+        "firstLoadJsGzip": 2728,
         "cssGzip": 25000,
         "lazyJsGzip": 0
       }
     },
     "CookiesPage": {
       "baseline": {
-        "firstLoadJsGzip": 170261,
+        "firstLoadJsGzip": 143021,
         "cssGzip": 32094,
         "lazyJsGzip": 0
       },
       "budget": {
-        "firstLoadJsGzip": 2939,
+        "firstLoadJsGzip": 29,
         "cssGzip": 25000,
         "lazyJsGzip": 0
       }
     },
     "AccessibilityPage": {
       "baseline": {
-        "firstLoadJsGzip": 168151,
+        "firstLoadJsGzip": 140737,
         "cssGzip": 32094,
         "lazyJsGzip": 0
       },
       "budget": {
-        "firstLoadJsGzip": 2799,
+        "firstLoadJsGzip": 13,
         "cssGzip": 25000,
         "lazyJsGzip": 0
       }
