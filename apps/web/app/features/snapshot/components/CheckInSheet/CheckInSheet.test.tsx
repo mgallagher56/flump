@@ -504,4 +504,11 @@ describe("CheckInSheet", () => {
       expect(screen.queryByText(/Not counted in net worth/)).toBeNull();
     });
   });
+
+  it("frames the first-step check-in illustration without extra vertical padding", () => {
+    setup();
+    const scene = document.querySelector("[data-checkin-scene]") as HTMLElement;
+    expect(scene).not.toBeNull();
+    expect(scene.className.split(" ")).not.toContain("py_2");
+  });
 });

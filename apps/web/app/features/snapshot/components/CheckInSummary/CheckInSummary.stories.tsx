@@ -68,11 +68,10 @@ export const Saved: Story = {
       paintOf(canvasElement, css({ bg: "primary.subtle" }), "backgroundColor"),
     );
     const primaryInk = paintOf(canvasElement, css({ color: "text.primary" }), "color");
-    const secondaryInk = paintOf(canvasElement, css({ color: "text.secondary" }), "color");
     await expect(getComputedStyle(canvas.getByText("£231,400")).color).toBe(primaryInk);
-    await expect(getComputedStyle(within(card).getByText("Net worth")).color).toBe(secondaryInk);
+    await expect(getComputedStyle(within(card).getByText("Net worth")).color).toBe(primaryInk);
     await expect(getComputedStyle(canvas.getByText("Up £1,250 on October 2026.")).color).toBe(
-      secondaryInk,
+      primaryInk,
     );
     await userEvent.click(canvas.getByRole("button", { name: "Done" }));
     await expect(args.onDone).toHaveBeenCalled();

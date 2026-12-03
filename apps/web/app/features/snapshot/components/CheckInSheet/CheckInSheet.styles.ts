@@ -13,7 +13,6 @@ export const checkInScene = cva({
     width: "100%",
     maxWidth: "360px",
     marginInline: "auto",
-    py: "2",
   },
 });
 
