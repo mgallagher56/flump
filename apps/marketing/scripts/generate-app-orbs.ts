@@ -64,10 +64,11 @@ function resolveColour(token: TokenValue, theme: OrbTheme): string {
     typeof token.value === "string"
       ? token.value
       : token.value[theme === "dark" ? "_dark" : "base"];
-  const ref = /^\{colors\.(.+)\}$/.exec(raw);
-  if (!ref?.[1]) return raw.toLowerCase();
+  const prefix = "{colors.";
+  const ref = raw.startsWith(prefix) && raw.endsWith("}") ? raw.slice(prefix.length, -1) : "";
+  if (!ref) return raw.toLowerCase();
   let node: unknown = colors;
-  for (const key of ref[1].split(".")) node = (node as Record<string, unknown>)?.[key];
+  for (const key of ref.split(".")) node = (node as Record<string, unknown>)?.[key];
   if (!node || typeof node !== "object" || !("value" in node)) {
     throw new Error(`Unknown colour reference ${raw}`);
   }
