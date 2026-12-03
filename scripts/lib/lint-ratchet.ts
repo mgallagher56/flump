@@ -191,7 +191,8 @@ export const TYPECHECKED_PROJECTS = [
 /**
  * Repo-relative files a project covers, from `tsrs --listFilesOnly` output: only files inside the
  * project's own folder count (its imports from other workspaces are covered by their own project),
- * and nothing under node_modules.
+ * and nothing under node_modules. The root project's folder is the whole repo, so it also lists
+ * the files it imports from elsewhere; the callers collect into a set, so none counts twice.
  */
 export function coveredFiles(listing: string, projectDir: string, repoRoot: string): Array<string> {
   const prefix = `${repoRoot.replace(/\/$/, "")}/`;
