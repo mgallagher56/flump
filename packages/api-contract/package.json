@@ -13,7 +13,7 @@
     }
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsrs",
     "lint": "vp check .",
     "check-types": "tsrs --noEmit",
     "openapi": "bun run openapi:write",

@@ -33,7 +33,7 @@
   "scripts": {
     "generate": "panda codegen",
     "prepare": "panda codegen",
-    "build": "bun run generate && tsc",
+    "build": "bun run generate && tsrs",
     "lint": "vp check .",
     "check-types": "tsrs --noEmit",
     "test": "vp test run",

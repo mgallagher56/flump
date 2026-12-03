@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "NODE_ENV=development bun --watch src/main.ts",
-    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "build": "rm -rf dist && tsrs -p tsconfig.build.json",
     "format": "vp fmt .",
     "start": "node dist/main",
     "start:dev": "NODE_ENV=development bun --watch src/main.ts",
