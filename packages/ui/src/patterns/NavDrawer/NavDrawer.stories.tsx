@@ -54,3 +54,10 @@ const play: Story["play"] = async ({ canvasElement }) => {
 export const Light: Story = { globals: { theme: "light" }, play };
 
 export const Dark: Story = { globals: { theme: "dark" }, play };
+
+/** Forced colours: the web app's panel material falls away to the system canvas. */
+export const ForcedColours: Story = {
+  globals: { theme: "light" },
+  parameters: { chromatic: { forcedColors: "active" } },
+  play,
+};

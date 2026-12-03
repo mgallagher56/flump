@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vitest";
+import { APP_LOOK_CSS, appLookRule } from "../../testing/appLookRules";
 import { NavDrawer } from "./NavDrawer";
 import { navDrawerLink } from "./NavDrawer.styles";
 
@@ -210,5 +211,28 @@ describe("NavDrawer keyboard and mounting", () => {
       </NavDrawer>,
     );
     expect(screen.getByText("Flump logo")).toBeDefined();
+  });
+
+  it("draws the panel in the card material in the web app only, and plain in forced colours", () => {
+    renderDrawer();
+    const panel = screen.getByTestId("mobile-nav-drawer");
+    expect(panel.hasAttribute("data-nav-drawer")).toBe(true);
+    // Rounded inner corners, the card's grain and sheen, scoped to the web app's look (G11).
+    expect(appLookRule(':where([data-look="app"]) div[data-nav-drawer] {')).toEqual({
+      "border-top-left-radius": "var(--radii-tray)",
+      "border-bottom-left-radius": "var(--radii-tray)",
+      "background-image": "var(--grain-standard, none), var(--gradients-sheen)",
+    });
+    expect(
+      appLookRule(
+        ':where([data-look="app"]) div[data-nav-drawer],',
+        "@media (forced-colors: active)",
+      ),
+    ).toEqual({ "background-image": "none" });
+    expect(appLookRule(':where([data-look="app"]) div[data-nav-drawer],', "@media print")).toEqual({
+      "background-image": "none",
+    });
+    // The rows' pill and hover are the web app's own recipes, not the shared stylesheet's.
+    expect(APP_LOOK_CSS).not.toContain("[data-nav-drawer]) :is(a, button)");
   });
 });
