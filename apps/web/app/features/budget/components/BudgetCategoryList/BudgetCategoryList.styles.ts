@@ -25,7 +25,8 @@ export const categoryList = sva({
       alignItems: "center",
       gap: "2",
       width: "100%",
-      py: "3.5",
+      minH: "16",
+      py: "2.5",
       px: "2",
       mx: "-2",
       boxSizing: "content-box",
@@ -69,16 +70,28 @@ export const rowEnd = cva({
     alignItems: "center",
     gap: "2.5",
     flexShrink: 0,
-    fontVariantNumeric: "tabular-nums",
-    fontWeight: "bold",
   },
 });
 
 export const rowAmount = cva({
   base: {
-    fontWeight: "bold",
-    fontVariantNumeric: "tabular-nums",
+    minWidth: "6ch",
+    textAlign: "right",
+    justifyContent: "flex-end",
   },
+  variants: {
+    unset: {
+      false: {
+        fontFamily: "heading",
+        fontSize: "lg",
+        fontWeight: "bold",
+        lineHeight: "1",
+        fontVariantNumeric: "tabular-nums",
+      },
+      true: {},
+    },
+  },
+  defaultVariants: { unset: false },
 });
 
 export const chevron = cva({

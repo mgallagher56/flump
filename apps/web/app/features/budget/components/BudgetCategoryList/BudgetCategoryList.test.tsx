@@ -122,7 +122,7 @@ describe("rankCategories", () => {
 });
 
 describe("<BudgetCategoryList /> Not set", () => {
-  it("shows Not set for a category total that a linked line leaves unknown", () => {
+  it("shows Not set for a category total that a linked line leaves unknown, muted in the amount column", () => {
     customRender(
       <BudgetCategoryList
         categories={["housing"]}
@@ -135,6 +135,10 @@ describe("<BudgetCategoryList /> Not set", () => {
     const row = screen.getByTestId("budget-category-housing");
     expect(row.textContent).toContain("Not set");
     expect(row.textContent).not.toContain("£0");
+    const notSet = within(row).getByText("Not set").closest("[data-unknown='true']") as HTMLElement;
+    expect(notSet.className).toContain("min-w_6ch");
+    expect(notSet.className).toContain("ta_right");
+    expect(notSet.className).not.toContain("fw_bold");
   });
 });
 
@@ -260,7 +264,7 @@ describe("<BudgetCategoryList />", () => {
     ).toBe(true);
   });
 
-  it("renders a budget IconTile stamp and bold tabular figure on every category row", () => {
+  it("renders a budget IconTile stamp, 64px row height, and bold tabular right-aligned figures", () => {
     const { container } = customRender(<BudgetCategoryList {...props} />);
     const tiles = container.querySelectorAll(
       '[data-list-row] [data-domain="budget"][data-size="32"]',
@@ -270,8 +274,12 @@ describe("<BudgetCategoryList />", () => {
       expect(tile.getAttribute("aria-hidden")).toBe("true");
     }
     const row = screen.getByTestId("budget-category-housing");
+    expect(row.className).toContain("min-h_16");
+    expect(row.className).toContain("py_2.5");
     const figure = within(row).getByText("£1,000").closest("[class]") as HTMLElement;
     expect(figure.className).toContain("fw_bold");
     expect(figure.className).toContain("fv-num_tabular-nums");
+    expect(figure.className).toContain("min-w_6ch");
+    expect(figure.className).toContain("ta_right");
   });
 });
