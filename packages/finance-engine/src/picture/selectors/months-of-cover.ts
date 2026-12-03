@@ -126,7 +126,11 @@ export function selectMonthsOfCover(
       months: {
         kind: "formula",
         figureLabel: "breathing room",
-        sentence: `${formatWorkingPounds(liquidCash)} savings divided by ${formatWorkingPounds(monthlyEssentials)} essential spending a month = ${breathingRoomPhrase(months)}.`,
+        // With nothing to draw on there is no division to show, so none is written (F5).
+        sentence:
+          liquidCash > 0
+            ? `${formatWorkingPounds(liquidCash)} savings divided by ${formatWorkingPounds(monthlyEssentials)} essential spending a month = ${breathingRoomPhrase(months)}.`
+            : `With no savings to draw on, 0 months of ${formatWorkingPounds(monthlyEssentials)} essential spending a month are covered.`,
         total: months,
         notes: [LIQUID_CASH_NOTE],
       },

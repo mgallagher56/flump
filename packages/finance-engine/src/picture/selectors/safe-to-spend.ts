@@ -149,10 +149,14 @@ export function selectSafeToSpend(
     };
   } else {
     const totalCommitments = round2(commitments.total + plannedSavings);
+    // Pence when whole pounds would read the same and hide which is larger.
+    const floorShowsPence = Math.round(totalCommitments) <= Math.round(incomeMonthly);
     working = {
       kind: "formula",
       figureLabel: "safe to spend",
-      sentence: `${formatWorkingPounds(incomeMonthly)} money in \u2212 ${formatWorkingPounds(totalCommitments)} essential bills, debt and savings leaves £0 safe to spend a month before flexible spending.`,
+      // No subtraction is written: the engine floors the figure at £0, so the sentence says the
+      // commitments are more than money in and that safe to spend stops at £0 (F4).
+      sentence: `Essential bills, debt and savings of ${formatWorkingPounds(totalCommitments, { showPence: floorShowsPence })} are more than money in of ${formatWorkingPounds(incomeMonthly, { showPence: floorShowsPence })}, so safe to spend stops at £0 a month before flexible spending.`,
       total: 0,
       notes: deductionNotes.length > 0 ? deductionNotes : undefined,
     };
