@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useMemo } from "react";
 import { Linking } from "react-native";
 import { Button } from "../../components/Button";
 import { ChartFigure, SAID_BY_CHART } from "../../components/ChartFigure";
@@ -8,6 +8,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { ErrorState } from "../../components/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure";
 import { Screen } from "../../components/Screen";
+import { SectionHeader } from "../../components/SectionHeader";
 import { Text } from "../../components/Text";
 import {
   ACCOUNTS,
@@ -35,13 +36,16 @@ import {
   type NetWorthHistory as History,
   MIN_CHART_MONTHS,
 } from "../../features/accounts/accountsModel";
+import { CHART_TILE } from "../../features/accounts/accountTiles";
 import {
   type NetWorthHistoryState,
   useNetWorthHistory,
 } from "../../features/accounts/useAccountsData";
 import { ShellContext, type WebLink } from "../../navigation/shell";
+import { useTheme } from "../../theme/ThemeProvider";
 import { NotSetUp } from "../NotSetUp";
 import { TermsRequired } from "../TermsRequired";
+import { createStyles } from "./NetWorthHistory.styles";
 
 /** Under the stack header, which pads the top. */
 const EDGES = ["right", "bottom", "left"] as const;
@@ -93,6 +97,10 @@ export function NetWorthHistory({
   if (state.status === "notSetUp") return <NotSetUp setUp={links.setUp} edges={EDGES} />;
   return (
     <Screen edges={EDGES} testID="net-worth-history" onRefresh={refresh}>
+      {/* Web's page header: the line under the title, in every state. */}
+      <Text color="secondary" testID="history-description">
+        {HISTORY.description}
+      </Text>
       <Body state={state} links={links} onOpenCheckIn={onOpenCheckIn} onAddAccount={onAddAccount} />
     </Screen>
   );
@@ -194,6 +202,8 @@ function Loaded({
   links,
   onOpenCheckIn,
 }: { history: History } & Pick<NetWorthHistoryProps, "links" | "onOpenCheckIn">) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const basisText = basisSentence(history.leftOut);
   const { comparison, latestRecorded, previousRecorded } = history;
   const enoughForChart = history.recordedMonths >= MIN_CHART_MONTHS;
@@ -208,8 +218,19 @@ function Loaded({
     : latestRecorded
       ? recordedForSentence(latestRecorded.month, latestRecorded.netWorth)
       : "";
+  // One primary button on the page (web's P7.4): under the title once the chart shows, otherwise
+  // after the "chart appears after your third check-in" prompt.
+  const checkIn = (
+    <Button
+      label={history.checkedIn ? HISTORY.seeCheckIn : ACCOUNTS.startCheckIn}
+      style={styles.action}
+      testID="history-check-in"
+      onPress={onOpenCheckIn}
+    />
+  );
   return (
     <>
+      {enoughForChart ? checkIn : null}
       {comparison ? (
         <HeroFigure
           label={HISTORY.heroLabel}
@@ -236,12 +257,13 @@ function Loaded({
           onPress={onOpenCheckIn}
         />
       ) : null}
-      <Text accessibilityRole="header" textStyle="heading.sm">
-        {HISTORY.chartTitle}
-      </Text>
-      <Text textStyle="body.sm" color="secondary">
-        {HISTORY.chartDescription}
-      </Text>
+      {/* Web's chart section: the ChartLine tile, the title and its line on the rule. */}
+      <SectionHeader
+        title={HISTORY.chartTitle}
+        description={HISTORY.chartDescription}
+        tile={CHART_TILE}
+        testID="history-chart-section"
+      />
       {enoughForChart ? (
         <ChartFigure
           points={history.chart}
@@ -262,12 +284,7 @@ function Loaded({
           {fewMonthsPrompt(history.recordedMonths)}
         </Text>
       )}
-      <Button
-        label={history.checkedIn ? HISTORY.seeCheckIn : ACCOUNTS.startCheckIn}
-        variant={enoughForChart ? "outline" : "primary"}
-        testID="history-check-in"
-        onPress={onOpenCheckIn}
-      />
+      {enoughForChart ? null : checkIn}
       <OnWebsite />
       <Button
         label={website(links.addEarlierMonths, HISTORY.addEarlierMonths)}
