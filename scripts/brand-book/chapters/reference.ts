@@ -100,6 +100,7 @@ export function renderReferenceAppendix(tokens: BrandTokens): string {
     ["text.onContrast", "Text on dark contrast surfaces"],
     ["text.onHero", "Labels and supporting lines on headline panels"],
     ["text.heroFigure", "Headline figure on headline panels"],
+    ["text.onCard.secondary", "Secondary text on a card with grain (lifted in Midnight)"],
   ];
 
   const primaryAccentEntries: ReadonlyArray<readonly [ColorKey, string]> = [
@@ -159,6 +160,14 @@ export function renderReferenceAppendix(tokens: BrandTokens): string {
     ["material.paper.fill", "Paper document base fill"],
     ["material.paper.edge", "Paper document 1px edge"],
     ["material.paper.rule", "4px horizontal paper ruling"],
+    ["material.grain.standard", "Standard grain tile's strongest speckle (web app)"],
+    ["material.grain.figure", "Figure grain tile's strongest speckle, on headline figure cards"],
+    ["material.stamp.paper", "Stamp seal paper"],
+    ["material.stamp.highlight", "Stamp seal lit point, 40% across and 30% down"],
+    ["material.stamp.edge", "Stamp lit top rim"],
+    ["material.stamp.press", "Stamp pressed shade at its foot"],
+    ["material.stamp.shade", "Stamp drop shadow"],
+    ["material.stamp.glint", "Light under the stamp glyph"],
   ];
 
   const chartEntries: ReadonlyArray<readonly [ColorKey, string]> = [
@@ -521,6 +530,7 @@ export function renderReferenceAppendix(tokens: BrandTokens): string {
     pendingMinimum: "Minimum time a shown loading indicator stays visible",
     draw: "A line or tick drawing itself in once",
     scene: "An illustration settling on first view; saved figure wash",
+    drift: "One cycle of the orbs' drift in app page headers (bar capped)",
   };
 
   const appEasingNotes: Record<string, string> = {
@@ -528,6 +538,7 @@ export function renderReferenceAppendix(tokens: BrandTokens): string {
     enter: "Arriving on screen",
     exit: "Leaving the screen",
     settle: "Soft landing with no overshoot for scene motion",
+    drift: "The drift's sine ease, slowing to rest at each end",
   };
 
   const marketingDurationNotes: Record<string, string> = {

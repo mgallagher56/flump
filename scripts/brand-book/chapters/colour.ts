@@ -216,7 +216,7 @@ export function renderColourChapter(tokens: BrandTokens): string {
         <div class="editorial-copy">
           <h3 class="sub-title">Product area colours</h3>
           <p class="prose">
-            Each area of household money keeps one assigned colour across icon tiles, section headers and charts. Shown on the tinted tiles used across the product.
+            Each area of household money keeps one assigned colour across icon tiles, section headers and charts. Shown on the stamps the web app draws: the ring and glyph take the area's ink on a paper seal, and debt is apricot, never rose.
           </p>
         </div>
         ${renderUiDomainTilesSpecimen()}

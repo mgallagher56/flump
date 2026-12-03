@@ -191,12 +191,12 @@ export function renderUiCardsSpecimen(): string {
         React.createElement(
           "p",
           { className: "prose" },
-          "A neutral translucent fill with a top inner light and diagonal sheen for marketing features.",
+          "A neutral translucent fill with a top inner light and diagonal sheen, for marketing tiles and app cards holding no figure.",
         ),
         React.createElement(
           "div",
           { className: "ui-card-foot" },
-          React.createElement(StatusBadge, { variant: "brand" }, "Marketing surface"),
+          React.createElement(StatusBadge, { variant: "brand" }, "No figure on glass"),
         ),
       ),
     ),
@@ -317,5 +317,5 @@ export function renderUiDomainTilesSpecimen(): string {
     </div>`;
   }).join("");
 
-  return `<div class="domain-tile-grid" data-ui-specimen="icon-tile">${items}</div>`;
+  return `<div class="domain-tile-grid stamp-look" data-ui-specimen="icon-tile">${items}</div>`;
 }
