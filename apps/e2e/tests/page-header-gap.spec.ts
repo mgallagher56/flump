@@ -45,8 +45,14 @@ for (const width of [1280, 390]) {
           }
           let next = node?.nextElementSibling ?? null;
           while (next) {
+            const display = getComputedStyle(next).display;
+            // A `display: contents` wrapper draws no box of its own: its first child is drawn next.
+            if (display === "contents" && next.firstElementChild) {
+              next = next.firstElementChild;
+              continue;
+            }
             const box = next.getBoundingClientRect();
-            if (box.height > 0 && getComputedStyle(next).display !== "none") {
+            if (box.height > 0 && display !== "none") {
               return Math.round(box.top - bottom);
             }
             next = next.nextElementSibling;
