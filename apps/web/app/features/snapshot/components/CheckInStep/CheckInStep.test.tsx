@@ -221,7 +221,7 @@ describe("CheckInStep", () => {
       }
     });
 
-    it("sets its padding, radius and weight only on the outline button, where they beat Button's own", () => {
+    it("sets no padding, radius, weight or border width at the top level, and the radius on the outline button, where it beats Button's own", () => {
       const raw = checkInButton.raw({ emphasis: "update", isDisabled: false });
       for (const key of ["paddingInline", "borderRadius", "fontWeight", "borderWidth"]) {
         expect(raw).not.toHaveProperty(key);
