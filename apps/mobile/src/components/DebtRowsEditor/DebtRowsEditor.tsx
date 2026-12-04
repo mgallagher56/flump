@@ -15,6 +15,7 @@ import { CurrencyInput } from "../CurrencyInput";
 import { FormField } from "../FormField";
 import { PercentInput } from "../PercentInput";
 import { Text } from "../Text";
+import { cannotRead, unreadableError, withKey } from "../ToolInputs/ToolInputs";
 import { createStyles } from "./DebtRowsEditor.styles";
 
 export interface DebtRowsEditorProps {
@@ -40,7 +41,8 @@ function freshId(rows: ReadonlyArray<DebtMethodsRow>, next: { current: number })
  * The debt methods tool's debts (E12 S14), as web's `DebtSnowballCalculator` rows: up to six
  * debts, each with its balance, and its rate and minimum behind Edit; Remove while more than one
  * is listed; "Add a debt" while fewer than six are. A new debt has nothing filled in, so its rate
- * and minimum start open. Every limit and clean-up is the engine's (`debtRowAmount`,
+ * and minimum start open. Text a field cannot read is not sent: the debt keeps its last readable
+ * figure and the field says what to type. Every limit and clean-up is the engine's (`debtRowAmount`,
  * `debtRowRate`, `canAddDebt`, `canRemoveDebt`); nothing is saved or sent.
  */
 export function DebtRowsEditor({ rows, onRowsChange, testID = "debt-rows" }: DebtRowsEditorProps) {
@@ -49,10 +51,38 @@ export function DebtRowsEditor({ rows, onRowsChange, testID = "debt-rows" }: Deb
   // All start closed, so about three inputs show (web's P1.7).
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const nextId = useRef(rows.length + 1);
+  // Fields (`<id>-balance`) whose text cannot be read: the row keeps its last readable figure.
+  const [unreadable, setUnreadable] = useState<ReadonlySet<string>>(() => new Set());
 
   const update = (id: string, patch: Partial<DebtMethodsRow>) =>
     onRowsChange(rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
-  const toggle = (id: string) =>
+  /** A typed figure, sent cleaned when it can be read; otherwise held back and the field says why. */
+  const typed =
+    (
+      id: string,
+      field: "balance" | "minimum" | "apr",
+      clean: (value: number | null) => number | null,
+    ) =>
+    (value: number | null, text: string) => {
+      const unread = cannotRead(value, text);
+      setUnreadable((was) => withKey(was, `${id}-${field}`, unread));
+      if (!unread) {
+        update(id, { [field]: clean(value) });
+      }
+    };
+  const errorFor = (id: string, field: "balance" | "minimum" | "apr") =>
+    unreadable.has(`${id}-${field}`)
+      ? unreadableError(field === "apr" ? "percent" : "money", 1)
+      : null;
+  /** Forgets a debt's unread fields: a closed or removed field shows its last readable figure. */
+  const forget = (id: string, fields: ReadonlyArray<string>) =>
+    setUnreadable((was) =>
+      fields.reduce((set, field) => withKey(set, `${id}-${field}`, false), was),
+    );
+  const toggle = (id: string) => {
+    if (open.has(id)) {
+      forget(id, ["minimum", "apr"]);
+    }
     setOpen((was) => {
       const next = new Set(was);
       if (next.has(id)) {
@@ -62,6 +92,7 @@ export function DebtRowsEditor({ rows, onRowsChange, testID = "debt-rows" }: Deb
       }
       return next;
     });
+  };
   const add = () => {
     if (!canAddDebt(rows.length)) {
       return;
@@ -72,6 +103,7 @@ export function DebtRowsEditor({ rows, onRowsChange, testID = "debt-rows" }: Deb
   };
   const remove = (id: string) => {
     if (canRemoveDebt(rows.length)) {
+      forget(id, ["balance", "minimum", "apr"]);
       onRowsChange(rows.filter((row) => row.id !== id));
     }
   };
@@ -111,29 +143,29 @@ export function DebtRowsEditor({ rows, onRowsChange, testID = "debt-rows" }: Deb
                 />
               ) : null}
             </View>
-            <FormField label={DEBT_METHODS.balance}>
+            <FormField label={DEBT_METHODS.balance} error={errorFor(row.id, "balance")}>
               <CurrencyInput
                 value={row.balance}
-                onValueChange={(value) => update(row.id, { balance: debtRowAmount(value) })}
+                onValueChange={typed(row.id, "balance", debtRowAmount)}
                 accessibilityLabel={`${debtLegend(n, row.kind)}, ${DEBT_METHODS.balance}`}
                 testID={`${rowId}-balance`}
               />
             </FormField>
             {isOpen ? (
               <>
-                <FormField label={DEBT_METHODS.minimum}>
+                <FormField label={DEBT_METHODS.minimum} error={errorFor(row.id, "minimum")}>
                   <CurrencyInput
                     value={row.minimum}
-                    onValueChange={(value) => update(row.id, { minimum: debtRowAmount(value) })}
+                    onValueChange={typed(row.id, "minimum", debtRowAmount)}
                     accessibilityLabel={`${debtLegend(n, row.kind)}, ${DEBT_METHODS.minimum}`}
                     testID={`${rowId}-minimum`}
                   />
                 </FormField>
-                <FormField label={DEBT_METHODS.rate}>
+                <FormField label={DEBT_METHODS.rate} error={errorFor(row.id, "apr")}>
                   <PercentInput
                     value={row.apr}
                     decimals={1}
-                    onValueChange={(value) => update(row.id, { apr: debtRowRate(value) })}
+                    onValueChange={typed(row.id, "apr", debtRowRate)}
                     accessibilityLabel={`${debtLegend(n, row.kind)}, ${DEBT_METHODS.rate}`}
                     testID={`${rowId}-rate`}
                   />

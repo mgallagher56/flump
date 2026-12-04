@@ -70,6 +70,33 @@ describe("ToolInputs", () => {
     expect(onChange).toHaveBeenLastCalledWith("rate", null);
   });
 
+  it("text it cannot read is not sent, and the field says what to type", async () => {
+    const onChange = jest.fn();
+    await draw({ ...toolInputsStates.overdraft, onChange });
+    const rate = screen.getByTestId("tool-inputs-rate");
+    await userEvent.setup().type(rate, "5");
+    // "39.95" has two decimals where the rate takes one: nothing is sent, so the tool keeps 39.9.
+    expect(onChange).not.toHaveBeenCalled();
+    expect(rate).toHaveDisplayValue("39.95");
+    expect(
+      screen.getByText("Enter a percentage with up to 1 decimal place, such as 24.9."),
+    ).toBeOnTheScreen();
+    await userEvent.setup().type(rate, "{Backspace}");
+    expect(onChange).toHaveBeenLastCalledWith("rate", 39.9);
+    expect(screen.queryByText(/^Enter a percentage/)).toBeNull();
+  });
+
+  it("says what to type in pounds and in whole numbers", async () => {
+    const onChange = jest.fn();
+    await draw({ ...toolInputsStates.mixed, onChange });
+    await userEvent.setup().type(screen.getByTestId("tool-inputs-balance"), "1.234");
+    expect(screen.getByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeOnTheScreen();
+    await userEvent.setup().type(screen.getByTestId("tool-inputs-months"), ".5");
+    expect(screen.getByText("Enter a whole number, such as 12.")).toBeOnTheScreen();
+    expect(onChange).not.toHaveBeenCalledWith("balance", null);
+    expect(onChange).not.toHaveBeenCalledWith("months", null);
+  });
+
   it.each(Object.entries(toolInputsStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<ToolInputs {...props} />);
   });
