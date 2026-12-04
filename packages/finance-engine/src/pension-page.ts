@@ -6,9 +6,9 @@
  * (`pensionPagePots`, `savedContributionFacts`, `selectContributionChange`, the phrases) are
  * separate functions so the Retirement plan can reuse them (S21).
  *
- * The take-home effect is worked out on the take-home core alone (`whatIfSacrificeChangeCore`,
- * ruling 1), so this file reaches neither the tax vector catalogue nor `uk-take-home.ts`; the
- * figures are the same as `whatIfSacrificeChange`'s (`uk-what-if-core.test.ts`).
+ * The take-home effect is `whatIfSacrificeChange`, the same what-if web used before. It labels
+ * from the generated tax sign-off table (`tax-signoff-table.generated.ts`), so this file reaches
+ * no tax vector catalogue (ruling 1).
  */
 
 import type { FigureWorking } from "./figure-working.js";
@@ -25,8 +25,8 @@ import type { UkTaxYearContext } from "./uk-tax-year-calendar.js";
 import { getUkTaxYearRules, resolveUkTaxYear, scottishRatesRefusal } from "./uk-tax-year.js";
 import type { UkTaxYearRules } from "./uk-tax-year.js";
 import { calculate100kTaxTrap, isInTaxTrapAlertBand } from "./uk-tax.js";
-import { whatIfSacrificeChangeCore } from "./uk-what-if-core.js";
-import type { UkComponentDeltas, UkWhatIfResult } from "./uk-what-if-core.js";
+import { whatIfSacrificeChange } from "./uk-what-if.js";
+import type { UkComponentDeltas, UkWhatIfResult } from "./uk-what-if.js";
 import {
   contributionMonthlyFromPercent,
   selectPensionMonthlyGoingIn,
@@ -576,7 +576,7 @@ export function selectContributionChange(
   }
   const result =
     missing.length === 0 && rounded !== 0
-      ? whatIfSacrificeChangeCore(checked.scenario, rounded, opts)
+      ? whatIfSacrificeChange(checked.scenario, rounded, opts)
       : null;
   return {
     missing,
