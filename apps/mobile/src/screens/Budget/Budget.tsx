@@ -676,7 +676,7 @@ function EntrySheet({
       onRequestClose={saving ? undefined : onClose}
     >
       {sheet && initial ? (
-        <Screen testID="budget-entry-sheet" keyboardAware ref={sheetScroll}>
+        <Screen testID="budget-entry-sheet" keyboardAware sheet ref={sheetScroll}>
           <BudgetEntryForm
             key={sheetKey}
             mode={sheet.mode}

@@ -594,7 +594,7 @@ function SheetContent({
   };
 
   return (
-    <Screen testID="pay-details-sheet" keyboardAware ref={sheetScroll}>
+    <Screen testID="pay-details-sheet" keyboardAware sheet ref={sheetScroll}>
       {/* After a 412 the profile is read again; keyed on its version, the form shows that latest
           version (the conflict words stay, held here), so the next Save cannot overwrite it. */}
       <PayDetailsForm
