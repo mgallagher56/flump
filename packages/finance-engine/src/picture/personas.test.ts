@@ -455,7 +455,7 @@ describe("new user", () => {
   });
 
   it("invents nothing when the stored profile only holds a salary", () => {
-    const facts = profileFactsFromProfile({ annualSalary: "32000" } as never);
+    const facts = profileFactsFromProfile({ annualSalary: "32000" });
     expect(facts).toEqual({
       annualSalary: 32_000,
       employmentType: null,

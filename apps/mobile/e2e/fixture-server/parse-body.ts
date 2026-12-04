@@ -41,17 +41,17 @@ function owned(value: unknown, key: string): OwnedField {
 }
 
 /** The built-in kind of an object (`[object Date]`, `[object Map]`), the same in every realm. */
-const kindOf = (value: object): string => Object.prototype.toString.call(value);
+const kindOf = (value: unknown): string => Object.prototype.toString.call(value);
 
-function isDate(value: object): value is Date {
+function isDate(value: unknown): value is Date {
   return kindOf(value) === "[object Date]";
 }
 
-function isMap(value: object): value is Map<unknown, unknown> {
+function isMap(value: unknown): value is Map<unknown, unknown> {
   return kindOf(value) === "[object Map]";
 }
 
-function isSet(value: object): value is Set<unknown> {
+function isSet(value: unknown): value is Set<unknown> {
   return kindOf(value) === "[object Set]";
 }
 
