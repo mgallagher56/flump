@@ -54,6 +54,7 @@ export * from "./savings-page.js";
 export * from "./section24.js";
 export * from "./self-assessment-page.js";
 export * from "./snapshot-csv.js";
+export * from "./snapshot-holdings.js";
 export * from "./snapshots.js";
 export * from "./tax-calculator.js";
 export * from "./tax-estimate-inputs.js";

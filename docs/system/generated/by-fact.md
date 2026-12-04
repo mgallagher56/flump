@@ -59,6 +59,8 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Sign-in email address](#sign-in-email)                                                                                                  | fact   | preferences | Not checked                               |
 | [Net worth today](#net-worth)                                                                                                            | figure | accounts    | Holds                                     |
 | [Net worth over time](#net-worth-over-time)                                                                                              | figure | accounts    | Broken                                    |
+| [Where your money is held each month, by group and share](#holdings-over-time)                                                           | figure | accounts    | Holds                                     |
+| [What you owe each month, by debts, mortgages and student loans](#debts-over-time)                                                       | figure | accounts    | Holds                                     |
 | [Net worth change since last month](#net-worth-change)                                                                                   | figure | accounts    | Holds                                     |
 | [Home's two-figure strip (left over each month, what you owe or pension pots)](#home-strip)                                              | figure | budget      | Holds                                     |
 | [The Budget page's overview facts, ranked categories, breathing room basis and illustration](#budget-page)                               | figure | budget      | Holds                                     |
@@ -685,7 +687,7 @@ Shown on:
 <a id="net-worth-over-time"></a>
 
 - Id: `net-worth-over-time` (derived figure)
-- Verdict: Broken. Findings: CH-1, CH-2, CH-5. Links: L05, L51, L68.
+- Verdict: Broken. Findings: CH-1, CH-2, CH-5. Links: L05, L51, L68, L74.
 - Computed by: `selectNetWorthSeries` in `packages/finance-engine/src/snapshots.ts`
 - Built from: `balance-history`, `account-balance`, `ownership-share`, `net-worth-choices`
 
@@ -699,6 +701,40 @@ Shown on:
 - Dashboard: `apps/web/app/routes/_index.tsx`
 - AI read tools: `packages/mcp/src/tools/read/getBalanceHistory.ts`
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
+
+### Where your money is held each month, by group and share
+
+<a id="holdings-over-time"></a>
+
+- Id: `holdings-over-time` (derived figure)
+- Verdict: Holds. Findings: none. Links: L74.
+- Computed by: `selectHoldingsOverTime` in `packages/finance-engine/src/snapshot-holdings.ts`
+- Built from: `balance-history`, `account-balance`, `account-type`, `ownership-share`, `net-worth-choices`
+
+Other code paths that compute it:
+
+- none
+
+Shown on:
+
+- History: `apps/web/app/features/snapshot/components/HoldingsOverTimeSection/HoldingsOverTimeSection.tsx` (over the page's net worth series, so each month adds up with what you owe to net worth (E30 v2))
+
+### What you owe each month, by debts, mortgages and student loans
+
+<a id="debts-over-time"></a>
+
+- Id: `debts-over-time` (derived figure)
+- Verdict: Holds. Findings: none. Links: L74.
+- Computed by: `selectDebtsOverTime` in `packages/finance-engine/src/snapshot-holdings.ts`
+- Built from: `balance-history`, `account-balance`, `account-type`, `ownership-share`, `net-worth-choices`
+
+Other code paths that compute it:
+
+- none
+
+Shown on:
+
+- History: `apps/web/app/features/snapshot/components/DebtsOverTimeSection/DebtsOverTimeSection.tsx` (over the page's net worth series; student loans only when net worth counts them (E30 v2))
 
 ### Net worth change since last month
 

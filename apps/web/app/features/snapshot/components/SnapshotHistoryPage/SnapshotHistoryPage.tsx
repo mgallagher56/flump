@@ -1,6 +1,8 @@
 import {
   formatSnapshotHistoryCsv,
   resolveNetWorthScope,
+  selectDebtsOverTime,
+  selectHoldingsOverTime,
   selectRecordedMonthComparison,
   snapshotCsvFileName,
 } from "@flump/finance-engine";
@@ -40,11 +42,15 @@ import type { AccountDetailInput, MonthKey, SnapshotAccountInput } from "../../s
 import type { SaveSnapshot } from "../../useSaveSnapshot";
 import { CheckInSheet, firstShownElement } from "../CheckInSheet";
 import type { CheckInMode } from "../CheckInSheet";
+import { DebtsOverTimeSection } from "../DebtsOverTimeSection";
+import { HoldingsOverTimeSection } from "../HoldingsOverTimeSection";
 import { MonthlyChangeTable } from "../MonthlyChangeTable";
 import { CHECK_IN_ROUTE } from "../MonthlyCheckInCard";
 import { MIN_CHART_MONTHS, NetWorthHistoryChart } from "../NetWorthHistoryChart";
 import {
   changesBody,
+  overTimeBody,
+  overTimeStack,
   downloadRow,
   flushLink,
   heroPromptLink,
@@ -99,6 +105,7 @@ export const HISTORY_COPY = {
     "Add your accounts first. Their balances then become your first month of history.",
   addEarlierMonths: "Add earlier months",
   showChanges: "Show changes by account",
+  showOverTime: "Show what you own and owe over time",
   startCheckIn: "Start monthly check-in",
   seeCheckIn: "See this month's check-in",
   downloadSpreadsheet: "Download spreadsheet",
@@ -215,6 +222,19 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
     [series, currentMonth, leftOut],
   );
   const enoughForChart = recordedMonths >= MIN_CHART_MONTHS;
+  // Where the money is held and what is owed, month by month (E30 v2): the same series as the
+  // chart, so every month adds up to its net worth. Offered with the chart, from 3 recorded months,
+  // behind "Show what you own and owe over time".
+  const holdings = useMemo(
+    () => selectHoldingsOverTime(series, accounts, leftOut),
+    [series, accounts, leftOut],
+  );
+  const debts = useMemo(
+    () => selectDebtsOverTime(series, accounts, leftOut),
+    [series, accounts, leftOut],
+  );
+  const showHoldings = enoughForChart && holdings.groups.length > 0;
+  const showDebts = enoughForChart && debts.groups.length > 0;
   // This month counts as done only once its check-in is completed (CH-3): one balance saved on
   // its own, or an account added this month, leaves the prompt in place. Unknown shows it too.
   const currentMonthRecorded = !!lastCheckInMonth && lastCheckInMonth >= currentMonth;
@@ -411,6 +431,25 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
               variant="quiet"
             >
               {changes}
+            </CollapsibleDrawer>
+          ) : null}
+
+          {/* Both over-time sections sit behind one quiet drawer (progressive disclosure), so the
+              page keeps to its figure budget of 6 with the drawers closed (P1.3). */}
+          {showHoldings || showDebts ? (
+            <CollapsibleDrawer
+              className={overTimeBody()}
+              title={HISTORY_COPY.showOverTime}
+              variant="quiet"
+            >
+              <div className={overTimeStack()}>
+                {showHoldings ? (
+                  <HoldingsOverTimeSection currentMonth={currentMonth} holdings={holdings} />
+                ) : null}
+                {showDebts ? (
+                  <DebtsOverTimeSection currentMonth={currentMonth} debts={debts} />
+                ) : null}
+              </div>
             </CollapsibleDrawer>
           ) : null}
         </>

@@ -44,7 +44,9 @@
 | `account-balance`                 | `web.debt.hero-and-kpis`                                     | web/debt                             | `/app/debt`                    |
 | `account-balance`                 | `web.debt.scenario-zone`                                     | web/debt                             | `/app/debt`                    |
 | `account-balance`                 | `web.history.check-in-sheet`                                 | web/history                          | `/app/accounts/history`        |
+| `account-balance`                 | `web.history.debts-over-time`                                | web/history                          | `/app/accounts/history`        |
 | `account-balance`                 | `web.history.hero`                                           | web/history                          | `/app/accounts/history`        |
+| `account-balance`                 | `web.history.holdings-over-time`                             | web/history                          | `/app/accounts/history`        |
 | `account-balance`                 | `web.import-review.diff-table`                               | web/import-review                    | `/app/imports/:id`             |
 | `account-balance`                 | `web.mortgage-estimates.scenario-zone`                       | web/mortgage-estimates               | `/app/mortgage-estimates`      |
 | `account-balance`                 | `web.mortgage.cost-details-drawer`                           | web/mortgage                         | `/app/mortgage`                |
@@ -148,6 +150,8 @@
 | `account-type`                    | `web.debt.debt-dialog`                                       | web/debt                             | `/app/debt`                    |
 | `account-type`                    | `web.debt.debts-list`                                        | web/debt                             | `/app/debt`                    |
 | `account-type`                    | `web.history.account-changes-drawer`                         | web/history                          | `/app/accounts/history`        |
+| `account-type`                    | `web.history.debts-over-time`                                | web/history                          | `/app/accounts/history`        |
+| `account-type`                    | `web.history.holdings-over-time`                             | web/history                          | `/app/accounts/history`        |
 | `account-type`                    | `web.savings.account-dialog`                                 | web/savings                          | `/app/savings`                 |
 | `account-type`                    | `web.savings.accounts-list`                                  | web/savings                          | `/app/savings`                 |
 | `account-type`                    | `web.savings.hero-and-kpis`                                  | web/savings                          | `/app/savings`                 |
@@ -167,8 +171,10 @@
 | `balance-history`                 | `web.dashboard.housekeeping`                                 | web/dashboard                        | `/`                            |
 | `balance-history`                 | `web.history.account-changes-drawer`                         | web/history                          | `/app/accounts/history`        |
 | `balance-history`                 | `web.history.check-in-sheet`                                 | web/history                          | `/app/accounts/history`        |
+| `balance-history`                 | `web.history.debts-over-time`                                | web/history                          | `/app/accounts/history`        |
 | `balance-history`                 | `web.history.hero`                                           | web/history                          | `/app/accounts/history`        |
 | `balance-history`                 | `web.history.history-chart`                                  | web/history                          | `/app/accounts/history`        |
+| `balance-history`                 | `web.history.holdings-over-time`                             | web/history                          | `/app/accounts/history`        |
 | `balance-history`                 | `web.import-review.diff-table`                               | web/import-review                    | `/app/imports/:id`             |
 | `balance-history`                 | `web.retirement.what-if-zone`                                | web/retirement                       | `/app/retirement`              |
 | `balance-history`                 | `web.savings.investment-returns`                             | web/savings                          | `/app/savings`                 |
@@ -315,8 +321,10 @@
 | `net-worth-choices`               | `web.accounts.accounts-lists`                                | web/accounts                         | `/app/accounts`                |
 | `net-worth-choices`               | `web.accounts.net-worth-summary`                             | web/accounts                         | `/app/accounts`                |
 | `net-worth-choices`               | `web.dashboard.hero`                                         | web/dashboard                        | `/`                            |
+| `net-worth-choices`               | `web.history.debts-over-time`                                | web/history                          | `/app/accounts/history`        |
 | `net-worth-choices`               | `web.history.hero`                                           | web/history                          | `/app/accounts/history`        |
 | `net-worth-choices`               | `web.history.history-chart`                                  | web/history                          | `/app/accounts/history`        |
+| `net-worth-choices`               | `web.history.holdings-over-time`                             | web/history                          | `/app/accounts/history`        |
 | `net-worth-choices`               | `web.settings.net-worth-choices`                             | web/settings                         | `/app/profile`                 |
 | `other-outgoings`                 | `web.mortgage-estimates.housing-room-details`                | web/mortgage-estimates               | `/app/mortgage-estimates`      |
 | `other-outgoings`                 | `web.onboarding.step-review`                                 | web/onboarding                       | `/app/onboarding`              |
@@ -337,6 +345,8 @@
 | `ownership-share`                 | `web.dashboard.kpis`                                         | web/dashboard                        | `/`                            |
 | `ownership-share`                 | `web.debt.debt-dialog`                                       | web/debt                             | `/app/debt`                    |
 | `ownership-share`                 | `web.debt.hero-and-kpis`                                     | web/debt                             | `/app/debt`                    |
+| `ownership-share`                 | `web.history.debts-over-time`                                | web/history                          | `/app/accounts/history`        |
+| `ownership-share`                 | `web.history.holdings-over-time`                             | web/history                          | `/app/accounts/history`        |
 | `ownership-share`                 | `web.mortgage.details-summary`                               | web/mortgage                         | `/app/mortgage`                |
 | `ownership-share`                 | `web.mortgage.hero-and-kpis`                                 | web/mortgage                         | `/app/mortgage`                |
 | `ownership-share`                 | `web.savings.account-dialog`                                 | web/savings                          | `/app/savings`                 |
@@ -476,6 +486,7 @@
 | `debt-free-date`                    | `web.dashboard.sections-grid`                                | web/dashboard                   | `/`                            |
 | `debt-free-date`                    | `web.debt.hero-and-kpis`                                     | web/debt                        | `/app/debt`                    |
 | `debt-free-date`                    | `web.debt.scenario-zone`                                     | web/debt                        | `/app/debt`                    |
+| `debts-over-time`                   | `web.history.debts-over-time`                                | web/history                     | `/app/accounts/history`        |
 | `estimated-tax`                     | `mobile.mobile-more-page.self-assessment-calculation-drawer` | mobile/mobile-more-page         | `/page/:key`                   |
 | `estimated-tax`                     | `mobile.mobile-more-page.self-assessment-headline-or-empty`  | mobile/mobile-more-page         | `/page/:key`                   |
 | `estimated-tax`                     | `web.dashboard.sections-grid`                                | web/dashboard                   | `/`                            |
@@ -486,6 +497,7 @@
 | `finance-costs-carried-forward`     | `mobile.mobile-more-page.self-assessment-headline-or-empty`  | mobile/mobile-more-page         | `/page/:key`                   |
 | `finance-costs-carried-forward`     | `web.self-assessment.calculation-drawer`                     | web/self-assessment             | `/app/self-assessment`         |
 | `finance-costs-carried-forward`     | `web.self-assessment.headline-or-empty`                      | web/self-assessment             | `/app/self-assessment`         |
+| `holdings-over-time`                | `web.history.holdings-over-time`                             | web/history                     | `/app/accounts/history`        |
 | `home-equity`                       | `mobile.mobile-more-page.mortgage-details`                   | mobile/mobile-more-page         | `/page/:key`                   |
 | `home-equity`                       | `web.mortgage.details-summary`                               | web/mortgage                    | `/app/mortgage`                |
 | `home-equity`                       | `web.onboarding.step-housing`                                | web/onboarding                  | `/app/onboarding`              |
