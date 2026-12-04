@@ -623,3 +623,21 @@ export const MAIN_PAIR_RATIOS: ReadonlyArray<Row> = [
   ["primary.foreground", "status.neutral.solid", "surface.card", null, "light", 5.051731790005526],
   ["primary.foreground", "status.neutral.solid", "surface.card", null, "dark", 8.075608954069706],
 ];
+
+/**
+ * The W4 rows main gained after 7b4e02c5c and before W2 widened Pair.under (MINT_CARD_PAIRS and
+ * SUBTLE_HOVER_PAIRS), in the same row shape. Captured the same way at 739aa0d90, the last main
+ * commit before W2's first: that commit's own pairContrast over its own native.generated.ts
+ * colours, printed with JSON.stringify. Do not edit by hand; a row may only change with a
+ * signed-off guard change.
+ */
+export const MAIN_W4_PAIR_RATIOS: ReadonlyArray<Row> = [
+  ["text.primary", "surface.mintCard", "surface.card", null, "light", 8.236718771798307],
+  ["text.primary", "surface.mintCard", "surface.card", null, "dark", 11.475723545594075],
+  ["text.secondary", "surface.mintCard", "surface.card", null, "light", 5.18687041906553],
+  ["text.secondary", "surface.mintCard", "surface.card", null, "dark", 8.66745564475635],
+  ["primary", "primary.subtleHover", "surface.card", null, "light", 4.67705449866803],
+  ["primary", "primary.subtleHover", "surface.card", null, "dark", 6.39003092917657],
+  ["primary", "primary.subtleHover", "surface.overlay", null, "light", 4.642537769014637],
+  ["primary", "primary.subtleHover", "surface.overlay", null, "dark", 6.13798098138549],
+];
