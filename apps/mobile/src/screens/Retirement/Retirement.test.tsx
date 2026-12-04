@@ -451,7 +451,7 @@ describe("Retirement", () => {
         "Middle case growth (% a year), 4%",
         "Higher case growth (% a year), 6%",
         "Inflation (% a year), 2.5%",
-        "Workplace pension, Pension, £96,000",
+        "Workplace pension, Pension, £96,000, Counted",
       ]) {
         expect(screen.getByLabelText(label)).toBeOnTheScreen();
       }
@@ -463,14 +463,49 @@ describe("Retirement", () => {
       expect(Linking.openURL).toHaveBeenCalledWith("https://www.gov.uk/state-pension-age");
     });
 
-    it("an account left out of the plan is not listed as counting", async () => {
+    it("an account left out of the plan is listed as left out, as web's unticked box", async () => {
       const base = ownerRetirementHousehold();
       const isa = base.idOf("Cash ISA");
       const h = { ...base, plan: { ...base.plan, excludedAccountIds: [isa] } };
       await retirement(fakeApi(planRoutes(h)));
       await screen.findByTestId("retirement-hero");
-      expect(screen.getByLabelText("Workplace pension, Pension, £96,000")).toBeOnTheScreen();
-      expect(screen.queryByLabelText(/^Cash ISA, /)).toBeNull();
+      expect(
+        screen.getByLabelText("Workplace pension, Pension, £96,000, Counted"),
+      ).toBeOnTheScreen();
+      expect(screen.getByLabelText("Cash ISA, Saving, £10,000, Left out")).toBeOnTheScreen();
+      expect(screen.queryByLabelText(/^Cash ISA, .*Counted$/)).toBeNull();
+    });
+
+    it("every account left out: each is still listed, left out, never the no-accounts line", async () => {
+      const base = ownerRetirementHousehold();
+      const ids = webPage(base).accounts.map((account) => account.id);
+      const h = { ...base, plan: { ...base.plan, excludedAccountIds: ids } };
+      await retirement(fakeApi(planRoutes(h)));
+      await screen.findByTestId("retirement-hero");
+      expect(
+        screen.getByLabelText("Workplace pension, Pension, £96,000, Left out"),
+      ).toBeOnTheScreen();
+      expect(screen.getByLabelText("Cash ISA, Saving, £10,000, Left out")).toBeOnTheScreen();
+      expect(screen.queryByText("No pensions, investments or savings saved yet.")).toBeNull();
+      const list = within(screen.getByTestId("retirement-plan-details-accounts"));
+      expect(list.queryByText("Counted")).toBeNull();
+      expect(list.getAllByText("Left out")).toHaveLength(ids.length);
+    });
+
+    it("no account that could count: the no-accounts line, and no list", async () => {
+      const base = ownerRetirementHousehold();
+      const h = {
+        ...base,
+        accounts: base.accounts.filter(
+          (account) => account.type !== "Pension" && account.type !== "Saving",
+        ),
+      };
+      const web = webPage(h);
+      expect(web.accounts).toEqual([]);
+      await retirement(fakeApi(planRoutes(h)));
+      await screen.findByTestId("retirement-hero");
+      expect(screen.getByText("No pensions, investments or savings saved yet.")).toBeOnTheScreen();
+      expect(screen.queryByTestId("retirement-plan-details-accounts")).toBeNull();
     });
 
     it("MoneyHelper's line and the unused savings drawer show for everyone", async () => {
