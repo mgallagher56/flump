@@ -301,144 +301,67 @@ jobs:
 
   # E8 Storybook a11y gate. Blocking since BE-01 (green on main through the bedding-in period
   # that ended 2026-11-25): both legs are required checks (.github/required-checks.json).
-  # Light (plus the build smoke) and dark run as parallel matrix legs, each through turbo so an
-  # unchanged web app (and its workspace deps) replays from the remote cache.
-  # Storybook a11y (E8 gate): every story in headless Chromium with the a11y addon, once per theme.
-  # Each theme runs in two halves (`--shard`) beside each other (E41 P5); the light theme also has
-  # its build smoke leg. storybook-a11y below keeps the two required check names and passes only
-  # when every leg of its theme passed.
-  storybook-light:
-    name: ♿ Storybook light ${{ matrix.part }}
-    if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      actions: write
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - part: "1/2"
-            shard: "1/2"
-          - part: "2/2"
-            shard: "2/2"
-          # The Storybook production build (--test) must still compile. Its own leg, so it runs
-          # beside the two halves instead of after one of them.
-          - part: build smoke
-            shard: ""
-
-    steps:
-      - name: ⬇️ Checkout repo
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: ⚙️ Setup Bun and install dependencies
-        uses: ./.github/actions/bun-setup
-        with:
-          turbo: true
-          ghToken: ${{ secrets.GITHUB_TOKEN }}
-          turboToken: ${{ env.TURBO_TOKEN }}
-
-      - name: 🗂️ Cache Playwright browsers
-        if: matrix.shard != ''
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-
-      - name: 🌐 Install Chromium
-        if: matrix.shard != ''
-        working-directory: apps/web
-        env:
-          CACHE_HIT: ${{ steps.playwright-cache.outputs.cache-hit }}
-        run: bash "$GITHUB_WORKSPACE/.github/scripts/install-chromium.sh" "$CACHE_HIT"
-
-      # turbo.json makes these tasks depend on ^build and generate, so the workspace packages
-      # the stories import (e.g. @flump/finance-engine) are built (or replayed) first.
-      - name: ♿ Storybook a11y (light), ${{ matrix.part }}
-        if: matrix.shard != ''
-        run: bunx turbo run test:storybook --filter=@flump/web -- --shard=${{ matrix.shard }}
-
-      - name: 🏭 Storybook build smoke
-        if: matrix.shard == ''
-        run: bunx turbo run build-storybook:test --filter=@flump/web
-
-  storybook-dark:
-    name: ♿ Storybook dark ${{ matrix.part }}
-    if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      actions: write
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - part: "1/2"
-            shard: "1/2"
-          - part: "2/2"
-            shard: "2/2"
-
-    steps:
-      - name: ⬇️ Checkout repo
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: ⚙️ Setup Bun and install dependencies
-        uses: ./.github/actions/bun-setup
-        with:
-          turbo: true
-          ghToken: ${{ secrets.GITHUB_TOKEN }}
-          turboToken: ${{ env.TURBO_TOKEN }}
-
-      - name: 🗂️ Cache Playwright browsers
-        if: matrix.shard != ''
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-
-      - name: 🌐 Install Chromium
-        if: matrix.shard != ''
-        working-directory: apps/web
-        env:
-          CACHE_HIT: ${{ steps.playwright-cache.outputs.cache-hit }}
-        run: bash "$GITHUB_WORKSPACE/.github/scripts/install-chromium.sh" "$CACHE_HIT"
-
-      # turbo.json makes these tasks depend on ^build and generate, so the workspace packages
-      # the stories import (e.g. @flump/finance-engine) are built (or replayed) first.
-      - name: ♿ Storybook a11y (dark), ${{ matrix.part }}
-        if: matrix.shard != ''
-        run: bunx turbo run test:storybook:dark --filter=@flump/web -- --shard=${{ matrix.shard }}
-
-  # Stable required-check names: "♿ Storybook a11y (light)" and "♿ Storybook a11y (dark)".
+  # Storybook a11y (E8 gate): every story in headless Chromium with the a11y addon, one job per
+  # theme, each through turbo so an unchanged web app (and its workspace deps) replays from the
+  # remote cache. The light job also runs the build smoke. One job per theme since 4 Dec 2026
+  # (owner): the halves and their aggregates were seven jobs a push and queued behind each other
+  # for runners, and a whole theme still finishes well inside the E2E smoke shards.
   storybook-a11y:
     name: ♿ Storybook ${{ matrix.name }}
-    if: always() && github.event_name != 'schedule'
-    needs: [storybook-light, storybook-dark]
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
+    permissions:
+      actions: write
+      contents: read
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: a11y (light)
-            legs: storybook-light
+            task: test:storybook
+            build-smoke: true
           - name: a11y (dark)
-            legs: storybook-dark
+            task: test:storybook:dark
+            build-smoke: false
+
     steps:
-      - name: ✅ Every leg of this theme passed
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: ⚙️ Setup Bun and install dependencies
+        uses: ./.github/actions/bun-setup
+        with:
+          turbo: true
+          ghToken: ${{ secrets.GITHUB_TOKEN }}
+          turboToken: ${{ env.TURBO_TOKEN }}
+
+      - name: 🗂️ Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+
+      - name: 🌐 Install Chromium
+        working-directory: apps/web
         env:
-          RESULT: ${{ needs[matrix.legs].result }}
-        run: |
-          echo "${{ matrix.legs }}: $RESULT"
-          [ "$RESULT" = "success" ]
+          CACHE_HIT: ${{ steps.playwright-cache.outputs.cache-hit }}
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/install-chromium.sh" "$CACHE_HIT"
+
+      # turbo.json makes these tasks depend on ^build and generate, so the workspace packages
+      # the stories import (e.g. @flump/finance-engine) are built (or replayed) first.
+      - name: ♿ Storybook ${{ matrix.name }}
+        env:
+          TASK: ${{ matrix.task }}
+        run: bunx turbo run "$TASK" --filter=@flump/web
+
+      # The Storybook production build (--test) must still compile.
+      - name: 🏭 Storybook build smoke
+        if: matrix.build-smoke
+        run: bunx turbo run build-storybook:test --filter=@flump/web
 
   # Playwright smoke suite (apps/e2e): the built backend, web and marketing apps against a real
   # Postgres, signed in through the test-only cookie session (E2E_DEV_SESSION, development
@@ -486,9 +409,28 @@ jobs:
       - name: ⬇️ Checkout repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
+      # Owner, 4 Dec 2026: a PR that touches only what the suite cannot reach (docs, the mobile
+      # app, repo scripts, other workflows; .github/scripts/e2e-needed.sh) skips the steps below.
+      # The job still runs and passes, so the required aggregate reports. A push to main always
+      # runs. On a PR, diff first, so a git error fails the job.
+      - name: 🔎 Did anything the suite uses change?
+        id: changed
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -eo pipefail
+          if [ -z "$BASE_REF" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed=$(git diff --name-only "origin/$BASE_REF...HEAD")
+          printf '%s\n' "$changed" | bash .github/scripts/e2e-needed.sh | tee -a "$GITHUB_OUTPUT"
+
       - name: ⚙️ Setup Bun and install dependencies
+        if: steps.changed.outputs.run == 'true'
         uses: ./.github/actions/bun-setup
         with:
           turbo: true
@@ -496,6 +438,7 @@ jobs:
           turboToken: ${{ env.TURBO_TOKEN }}
 
       - name: 🗂️ Cache Playwright browsers
+        if: steps.changed.outputs.run == 'true'
         id: playwright-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -503,17 +446,20 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
 
       - name: 🌐 Install Chromium
+        if: steps.changed.outputs.run == 'true'
         working-directory: apps/e2e
         env:
           CACHE_HIT: ${{ steps.playwright-cache.outputs.cache-hit }}
         run: bash "$GITHUB_WORKSPACE/.github/scripts/install-chromium.sh" "$CACHE_HIT"
 
       - name: 🏗️ Build all packages
+        if: steps.changed.outputs.run == 'true'
         run: bun run build
 
       # Spawns the built apps/web server (server.ts) and checks headers on every response kind,
       # the query-free access log and graceful shutdown. Needs the build above.
       - name: 🛡️ Web server integration test
+        if: steps.changed.outputs.run == 'true'
         run: bun run --cwd apps/web test:server
 
       # Retries are off (L10), so a flaky spec fails here instead of passing on a second try. A
@@ -521,12 +467,13 @@ jobs:
       # A shard that finds no tests fails: Playwright exits non-zero on "No tests found", and the
       # run passes no --pass-with-no-tests.
       - name: 🎭 Run E2E smoke tests
+        if: steps.changed.outputs.run == 'true'
         env:
           E2E_SPECS: ${{ matrix.specs }}
         run: bun run test:e2e
 
       - name: 🧾 Report quarantined specs
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.changed.outputs.run == 'true' }}
         run: bun apps/e2e/quarantine.ts >> "$GITHUB_STEP_SUMMARY"
 
       # Trace, screenshots and the HTML report only matter when something failed.

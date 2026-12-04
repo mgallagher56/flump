@@ -137,7 +137,7 @@ The jobs run in parallel, so a PR finishes in about 3 minutes. `🤖 Mobile e2e 
 
 Not required, on purpose:
 
-- `⚡ Vitest web` and `⚡ Vitest backend and packages`: covered by `⚡ Vitest Tests`. The Storybook halves (`♿ Storybook light 1/2` and so on) are covered by `♿ Storybook a11y (light)` and `(dark)`. Requiring the aggregates keeps the gate stable if the shards change.
+- `⚡ Vitest web` and `⚡ Vitest backend and packages`: covered by `⚡ Vitest Tests`. The E2E smoke shards (`🎭 E2E smoke (home)` and so on) are covered by `🎭 E2E smoke`. Requiring the aggregates keeps the gate stable if the shards change. Storybook runs one job per theme under the required names `♿ Storybook a11y (light)` and `(dark)` (4 Dec 2026).
 - `🖼️ Visual regression`: still bedding in (`continue-on-error`; see `apps/e2e/README.md`, "Making it required").
 - `🕷️ DAST (ZAP baseline, passive)`: scheduled only.
 - `🏋️ Backend load smoke`: weekly, on demand and on pull requests that change the load smoke (BE-17). Shared runners are too noisy for it to block a merge.

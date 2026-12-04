@@ -252,27 +252,77 @@ describe("merge gate (BE-01)", () => {
     expect(shard.steps?.some((step) => step.env?.E2E_SPECS === "${{ matrix.specs }}")).toBe(true);
   });
 
-  // E41 P5: the Storybook halves report through the jobs that keep the required names. Dropping a
-  // need, or the success check, would quietly stop a required check covering part of the suite.
-  test("the Storybook a11y aggregates need every leg of their theme and pass only on success", () => {
+  // Owner, 4 Dec 2026: a PR that touches only what the smoke suite cannot reach skips the shards'
+  // steps. The skip must be narrow: anything else, an empty diff and every push to main run.
+  test("the E2E shards skip only when every changed path is out of the suite's reach", () => {
+    const needed = (paths: Array<string>) =>
+      execFileSync("bash", [resolve(repoRoot, ".github/scripts/e2e-needed.sh")], {
+        input: paths.join("\n"),
+        encoding: "utf8",
+      }).trim();
+    for (const paths of [
+      ["docs/testing/test-speed-baseline.md"],
+      ["apps/mobile/src/App.tsx", "README.md"],
+      ["scripts/check-copy.ts", ".github/workflows/backup.yml"],
+    ]) {
+      expect(needed(paths)).toBe("run=false");
+    }
+    for (const paths of [
+      [],
+      ["docs/brand/BRAND-BOOK.html"],
+      ["scripts/check-launch-placeholders.ts"],
+      ["scripts/lib/launch-placeholders.ts"],
+      [".github/workflows/ci-pipeline.yml"],
+      [".github/scripts/install-chromium.sh"],
+      ["apps/web/README.md"],
+      ["bun.lock"],
+      ["docs/a.md", "apps/e2e/tests/api-proxy.spec.ts"],
+    ]) {
+      expect(needed(paths)).toBe("run=true");
+    }
+
+    const ci = readWorkflow("ci-pipeline.yml");
+    const shard = ci.jobs["e2e-smoke-shard"] as Job & {
+      steps?: Array<{ id?: string; if?: string; run?: string; env?: Record<string, string> }>;
+    };
+    const steps = shard.steps ?? [];
+    const at = steps.findIndex((step) => step.id === "changed");
+    expect(at).toBe(1);
+    expect(steps[at]?.env?.BASE_REF).toBe("${{ github.base_ref }}");
+    expect(steps[at]?.run).toContain('if [ -z "$BASE_REF" ]');
+    expect(steps[at]?.run).toContain("bash .github/scripts/e2e-needed.sh");
+    for (const step of steps.slice(at + 1)) {
+      if (step.if === "failure()") {
+        continue;
+      }
+      expect(step.if).toContain("steps.changed.outputs.run == 'true'");
+    }
+  });
+
+  // Owner, 4 Dec 2026: one Storybook job per theme, under the required names, in place of the E41
+  // P5 halves and their aggregates. Each must run every story of its theme (no --shard), and the
+  // light job must keep the build smoke.
+  test("the Storybook a11y jobs run every story of each theme, and light keeps the build smoke", () => {
     const ci = readWorkflow("ci-pipeline.yml");
     const job = ci.jobs["storybook-a11y"] as Job & {
-      needs?: Array<string>;
-      steps?: Array<unknown>;
+      needs?: unknown;
+      steps?: Array<{ if?: string; env?: Record<string, string>; run?: string }>;
     };
-    expect([...(job.needs ?? [])].sort()).toEqual(["storybook-dark", "storybook-light"]);
+    expect(job.needs).toBeUndefined();
     expect(job.strategy?.matrix?.include).toEqual([
-      { name: "a11y (light)", legs: "storybook-light" },
-      { name: "a11y (dark)", legs: "storybook-dark" },
+      { name: "a11y (light)", task: "test:storybook", "build-smoke": true },
+      { name: "a11y (dark)", task: "test:storybook:dark", "build-smoke": false },
     ]);
-    const [check] = (job.steps ?? []) as Array<{ env?: Record<string, string>; run?: string }>;
-    // A failed, skipped or cancelled leg gives a result other than "success", so the check fails.
-    expect(check?.env?.RESULT).toBe("${{ needs[matrix.legs].result }}");
-    expect(check?.run).toContain('[ "$RESULT" = "success" ]');
-    for (const id of ["storybook-light", "storybook-dark"]) {
-      const include = (ci.jobs[id]?.strategy?.matrix?.include ?? []) as Array<{ shard?: string }>;
-      expect(include.map((leg) => leg.shard).filter(Boolean)).toEqual(["1/2", "2/2"]);
-    }
+    const runs = (job.steps ?? []).map((step) => step.run ?? "").join("\n");
+    expect(runs).toContain('bunx turbo run "$TASK" --filter=@flump/web');
+    expect(runs).not.toContain("--shard");
+    const task = (job.steps ?? []).find((step) => step.env?.TASK);
+    expect(task?.env?.TASK).toBe("${{ matrix.task }}");
+    expect(task?.if).toBeUndefined();
+    const smoke = (job.steps ?? []).find((step) => step.run?.includes("build-storybook:test"));
+    expect(smoke?.if).toBe("matrix.build-smoke");
+    expect(ci.jobs["storybook-light"]).toBeUndefined();
+    expect(ci.jobs["storybook-dark"]).toBeUndefined();
   });
 
   // The a11y shards are `turbo run test:storybook --filter=@flump/web`, replayed from the cache
