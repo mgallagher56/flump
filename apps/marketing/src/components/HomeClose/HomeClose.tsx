@@ -89,7 +89,7 @@ export const HomeClose: FC<HomeCloseProps> = ({ picture = <CloseStack /> }) => {
             <h2 className={closeTitle} id={TITLE_ID}>
               Ready to see where you stand?
             </h2>
-            <p className={closeText}>Start with a few rough numbers.</p>
+            <p className={closeText}>Start with a few ballpark figures.</p>
             <Button asChild size="lg" variant="primary">
               <a href="/preview">Interactive preview</a>
             </Button>

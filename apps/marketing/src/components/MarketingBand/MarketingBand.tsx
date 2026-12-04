@@ -12,7 +12,7 @@ export interface MarketingBandProps extends MarketingSectionProps {
   bubbleFit?: BubbleFit;
   /**
    * The band's short name as a stop for the page's section control (`HomeStopControl`), such as
-   * "Rough figures". Marks the section with `data-home-section`; its heading labels it.
+   * "Start in minutes". Marks the section with `data-home-section`; its heading labels it.
    */
   stop?: string;
   /** Where the stop becomes current, as a share of the screen under the header (default a third). */

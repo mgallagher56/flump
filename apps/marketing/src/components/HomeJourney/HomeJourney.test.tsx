@@ -71,7 +71,7 @@ describe("HomeJourney", () => {
     const host = serverDom();
     const journey = host.querySelector("#journey");
     expect(journey?.getAttribute("data-live")).toBe("off");
-    expect(journey?.querySelector("h2")?.textContent).toBe("From rough figures to one picture");
+    expect(journey?.querySelector("h2")?.textContent).toBe("From ballpark figures to one picture");
     const stops = Array.from(host.querySelectorAll("section[data-journey-stop]"));
     expect(stops.map((el) => el.getAttribute("data-stop-key"))).toEqual([
       "accounts",
@@ -157,7 +157,7 @@ describe("HomeJourney", () => {
       within(journey)
         .getAllByRole("heading", { level: 2 })
         .map((h) => h.textContent),
-    ).toEqual(["From rough figures to one picture", ...TITLES]);
+    ).toEqual(["From ballpark figures to one picture", ...TITLES]);
   });
 
   it("never asks for GSAP when reduced motion arrives before first paint", async () => {

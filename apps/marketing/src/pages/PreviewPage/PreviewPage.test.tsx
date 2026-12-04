@@ -104,7 +104,7 @@ describe("PreviewPage", () => {
     expect(close.querySelector("[data-close-picture]")?.className).not.toMatch(/d_none/);
     expect(
       within(close).getByText(
-        "Flump is free during the beta. Enter a few rough numbers to see where you stand.",
+        "Flump is free during the beta. Enter a few ballpark figures to see where you stand.",
       ),
     ).toBeDefined();
   });

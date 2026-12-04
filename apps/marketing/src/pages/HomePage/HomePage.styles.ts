@@ -9,7 +9,7 @@ import { cva } from "@repo/ui/styled-system/css";
  * on 28 Nov 2026 for its card stack, 64 to 90rem taking the middle of 1100 and 1280; on the same day
  * the close grew 37px for its sign-in line and the journey shrank 68px, at every width but 768,
  * when its last stop lost the invite button; on 4 Dec 2026 the rough figures and security bands
- * grew by exactly their pictures' growth under W3, whose heights HomePage.test.tsx pins; later that day rough figures gained a fourth step and the pay rise tool gave way to "Try it with rough numbers", both measured again), in
+ * grew by exactly their pictures' growth under W3, whose heights HomePage.test.tsx pins; later that day rough figures gained a fourth step and the pay rise tool gave way to "Try it with ballpark figures", both measured again), in
  * non-overlapping ranges cut at the bands' own layout changes (48, 60, 64, 75 and 90rem), and `auto` keeps the real
  * size once seen, so nothing shifts. The reserve is the band's content box: its padding adds to it,
  * so each value is the band's height less its own vertical padding (a border-box value made every
@@ -44,15 +44,15 @@ export const mainContent = cva({
     },
     // Rough figures (4 Dec 2026, "Start in minutes"): four steps since the owner added "Add detail
     // when you're ready", so the steps, not the calendar page, set the band's height at every
-    // width. Measured on the production build with reduced motion: 919.9px at 390, 810.3px at 768,
+    // width. Measured on the production build with reduced motion: 945.5px at 390 (after "ballpark" replaced "rough", owner, 4 Dec), 810.3px at 768,
     // 534.3px at 1000 and 535.5px at 1100, 531.9px at 1280 and 1440.
     "& > :nth-child(4)": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 920px" },
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 946px" },
       "@media (min-width: 48rem) and (max-width: 59.99rem)": { containIntrinsicSize: "auto 810px" },
       "@media (min-width: 60rem) and (max-width: 74.99rem)": { containIntrinsicSize: "auto 535px" },
       "@media (min-width: 75rem)": { containIntrinsicSize: "auto 532px" },
     },
-    // "Try it with rough numbers" (4 Dec 2026, in place of the pay rise tool): the five fields
+    // "Try it with ballpark figures" (4 Dec 2026, in place of the pay rise tool): the five fields
     // stack below 60rem, then sit in one row whose hints wrap less as the page widens. Measured on
     // the production build with reduced motion: 1461.3px at 390, 841.2px at 768, 687.8px at 1000,
     // 668.0px at 1100 and 669.2px at 1280 and 1440.
