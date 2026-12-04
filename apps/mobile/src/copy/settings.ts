@@ -22,6 +22,20 @@ export const SETTINGS = {
   data: "Data",
 } as const;
 
+/**
+ * The lasting Reduce motion choice (app redesign A9, G6): web's `MotionSetting` card and the
+ * header's `PauseMotionButton`, in web's words.
+ */
+export const MOTION = {
+  title: "Motion",
+  reduce: "Reduce motion",
+  hint: "Stops the slow movement of the decorative orbs in page headers. Your figures never move either way.",
+  /** Shown in place of the hint while the phone already asks for reduced motion. */
+  systemHint: "Your device already asks for reduced motion.",
+  /** The header button's name. */
+  pause: "Pause motion",
+} as const;
+
 /** What a save says, as web's Profile tab. */
 export const SAVE = {
   /** Web's `PROFILE_SAVED_MESSAGE`. */

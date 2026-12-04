@@ -7,6 +7,13 @@
 /** The colour theme choice: "light" or "dark", absent for System. Kept through sign-out, as web's. */
 export const THEME_KEY = "flump.theme";
 
+/**
+ * The lasting "Reduce motion" choice (app redesign A9, G6; web's `flump-motion`): "reduce" while it
+ * is on, absent otherwise, when the orbs follow the phone's own setting. Kept through sign-out, as
+ * the theme is.
+ */
+export const MOTION_KEY = "flump.motion";
+
 /** "on" while app lock is switched on. Cleared on sign-out, session end and deletion. */
 export const DEVICE_LOCK_KEY = "flump.device-lock";
 

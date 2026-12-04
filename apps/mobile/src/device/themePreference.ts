@@ -79,10 +79,21 @@ export function memoryThemePreferenceStore(
  * asked for, so a host app without the native module (Expo Go) still opens, following the phone.
  */
 export function deviceThemePreferenceStore(): ThemePreferenceStore {
+  const device = deviceSecureStore();
+  return device
+    ? createThemePreferenceStore(device.store, device.accessible)
+    : memoryThemePreferenceStore();
+}
+
+/**
+ * expo-secure-store and its WHEN_UNLOCKED_THIS_DEVICE_ONLY option, loaded only when asked for: null
+ * in a host app without the native module (Expo Go). The theme and motion choices both use it.
+ */
+export function deviceSecureStore(): { store: SyncSecureStoreLike; accessible: number } | null {
   try {
     const SecureStore: typeof import("expo-secure-store") = require("expo-secure-store");
-    return createThemePreferenceStore(SecureStore, SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY);
+    return { store: SecureStore, accessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
   } catch {
-    return memoryThemePreferenceStore();
+    return null;
   }
 }
