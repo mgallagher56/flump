@@ -32,7 +32,7 @@ import { fakeApi, testQueryClient } from "../data/fakeApi";
 import { household, routes } from "../features/check-in/checkInTestData";
 import { stringProp } from "../testing/hostTree";
 import { ThemeProvider } from "../theme/ThemeProvider";
-import { payRiseFromPayHref } from "./payRiseHandOver";
+import { clearPayRiseHandOver, openPayRiseFromPay } from "./payRiseHandOver";
 
 /**
  * The signed-in routes as the app wires them (E12 S4, plan 9.7): the real route files under a root
@@ -334,9 +334,37 @@ describe("the signed-in routes", () => {
     await openApp("/calculators/uk-pay-rise-take-home-calculator");
     expect(await screen.findByTestId("tool-inputs-grossPay")).toHaveDisplayValue("39,000");
     expect(screen.queryByTestId("pay-rise-from-pay")).toBeNull();
-    await act(() => appRouter.push(payRiseFromPayHref(page)));
+    await act(() => openPayRiseFromPay(appRouter, page));
     expect(await screen.findByTestId("pay-rise-from-pay")).toBeOnTheScreen();
     expect(screen.getByTestId("tool-inputs-grossPay")).toHaveDisplayValue("52,000");
+  });
+
+  it("a link that claims to come from Pay seeds nothing: web's examples and no from-Pay line", async () => {
+    clearPayRiseHandOver();
+    // A hostile link: figures past every limit, and a claim to come from Pay.
+    await openApp(
+      "/calculators/uk-pay-rise-take-home-calculator?from=pay&salary=1e300&pension=-50&region=SCOTLAND&year=2030%2F31",
+    );
+    expect(await screen.findByTestId("tool-inputs-grossPay")).toHaveDisplayValue("39,000");
+    expect(screen.queryByTestId("pay-rise-from-pay")).toBeNull();
+    // Web's example: £720 of the next £1,000 (worked by hand in Calculator.payRise.test.tsx).
+    expect(screen.getByTestId("tool-outcome-headline-figure")).toHaveTextContent("£720");
+  });
+
+  it("Pay's hand-over is taken once: the next visit starts from web's examples", async () => {
+    const page = selectPayPage({
+      profile: { annualSalary: 52_000, employmentType: "employed", taxRegion: "ENGLAND" },
+      annualSalary: 52_000,
+      taxYear: "2026/27",
+    });
+    await openApp("/more");
+    await act(() => openPayRiseFromPay(appRouter, page));
+    expect(await screen.findByTestId("pay-rise-from-pay")).toBeOnTheScreen();
+    expect(screen.getByTestId("tool-inputs-grossPay")).toHaveDisplayValue("52,000");
+    await act(async () => appRouter.back());
+    await act(async () => appRouter.push("/calculators/uk-pay-rise-take-home-calculator"));
+    expect(await screen.findByTestId("tool-inputs-grossPay")).toHaveDisplayValue("39,000");
+    expect(screen.queryByTestId("pay-rise-from-pay")).toBeNull();
   });
 
   it("an unknown calculator says so and offers one way back, to More", async () => {
