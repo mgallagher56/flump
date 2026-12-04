@@ -119,7 +119,7 @@ export const ZONE = {
   input: "Your contribution",
   noSalary: "Add your salary in Profile to see the effect of a change on your take-home pay.",
   /** Mobile only: the typed input's prompt, in place of web's slider. */
-  inputHint: "Type a percentage of your salary. The result shows ballpark figures.",
+  inputHint: "Type a percentage of your salary. A ballpark figure is fine.",
 } as const;
 
 /** Mobile only: a typed percentage the input cannot take, in half steps up to the ceiling. */

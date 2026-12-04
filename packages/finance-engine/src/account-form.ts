@@ -308,8 +308,12 @@ export interface AccountFormState {
   linkedAccountId: string;
   ownership: AccountOwnership;
   sharePercent: number | null;
-  /** A pension pot still paid into; only a saved `false` marks a past pot. */
-  isCurrent: boolean;
+  /**
+   * A pension pot still paid into; only a saved `false` marks a past pot. Null on a form that does
+   * not show the pot status (web's generic account dialog), which then keeps and posts the monthly
+   * amount as before and posts no status.
+   */
+  isCurrent: boolean | null;
 }
 
 /** A saved account, as stored, that the edit form opens with. */
@@ -356,8 +360,16 @@ const termParts = (months: number | null | undefined): [string, string] => {
   return [String(Math.floor(whole / 12)), String(whole % 12)];
 };
 
+/** For a form that shows the pension's "Pot status" (web's Pension dialog, mobile's form). */
+export interface PotStatusOption {
+  potStatus?: boolean;
+}
+
 /** The edit form's state for a saved account. */
-export function accountFormFromSaved(account: SavedAccountForForm): AccountFormState {
+export function accountFormFromSaved(
+  account: SavedAccountForForm,
+  { potStatus = false }: PotStatusOption = {},
+): AccountFormState {
   const [termYears, termExtraMonths] = termParts(account.termMonths);
   return {
     name: account.name || "",
@@ -376,12 +388,15 @@ export function accountFormFromSaved(account: SavedAccountForForm): AccountFormS
     linkedAccountId: account.linkedAccountId || "",
     ownership: account.ownership === "joint" ? "joint" : "sole",
     sharePercent: account.sharePercent ?? DEFAULT_JOINT_SHARE_PERCENT,
-    isCurrent: account.isCurrent !== false,
+    isCurrent: potStatus ? account.isCurrent !== false : null,
   };
 }
 
 /** The add form's state: empty, or what the prefill gives. */
-export function newAccountForm(prefill: AccountFormPrefill = {}): AccountFormState {
+export function newAccountForm(
+  prefill: AccountFormPrefill = {},
+  { potStatus = false }: PotStatusOption = {},
+): AccountFormState {
   return {
     name: prefill.initialName ?? "",
     type: prefill.initialType ?? ACCOUNT_FORM_TYPES[0],
@@ -399,8 +414,16 @@ export function newAccountForm(prefill: AccountFormPrefill = {}): AccountFormSta
     linkedAccountId: "",
     ownership: prefill.initialOwnership === "joint" ? "joint" : "sole",
     sharePercent: prefill.initialSharePercent ?? DEFAULT_JOINT_SHARE_PERCENT,
-    isCurrent: true,
+    isCurrent: potStatus ? true : null,
   };
+}
+
+/**
+ * Sets the pot status, as web's Pension dialog: a change of status clears the monthly amount, so a
+ * past pot switched to current starts with none, never the old stored amount.
+ */
+export function withPotStatus(state: AccountFormState, isCurrent: boolean): AccountFormState {
+  return state.isCurrent === isCurrent ? state : { ...state, isCurrent, monthlyContribution: "" };
 }
 
 /** Whole months from the typed years and months, or "" when neither is typed or it is 0. */
@@ -415,8 +438,9 @@ const termMonthsText = (years: string, months: string): string => {
 /**
  * The values the form would post, by field. A field the account's type does not show is empty, so
  * an edit that changes the type clears what the new type does not take. The balance is the shown
- * figure here; it is converted to the stored one only when it is sent. A pension also has its
- * status ("true" or "false"), and a past pot's monthly amount is empty, as web's Pension dialog.
+ * figure here; it is converted to the stored one only when it is sent. On a form that shows the
+ * pot status, a pension also has its status ("true" or "false"), and a past pot's monthly amount is
+ * empty, as web's Pension dialog; a form without it (isCurrent null) posts neither change.
  */
 export function accountFormValues(state: AccountFormState): Record<string, string> {
   const set = accountFieldSet({
@@ -426,7 +450,8 @@ export function accountFormValues(state: AccountFormState): Record<string, strin
   });
   const ownership: AccountOwnership = set.joint && state.ownership === "joint" ? "joint" : "sole";
   const share = resolveSharePercent(ownership, state.sharePercent);
-  const takesMonthly = set.monthlyContribution !== null && (!set.potStatus || state.isCurrent);
+  const showsStatus = set.potStatus !== null && state.isCurrent !== null;
+  const takesMonthly = set.monthlyContribution !== null && (!showsStatus || state.isCurrent);
   const values = {
     name: state.name,
     type: state.type,
@@ -444,7 +469,7 @@ export function accountFormValues(state: AccountFormState): Record<string, strin
     ownership,
     sharePercent: share === null ? "" : String(share),
   };
-  return set.potStatus ? { ...values, isCurrent: String(state.isCurrent) } : values;
+  return showsStatus ? { ...values, isCurrent: String(state.isCurrent) } : values;
 }
 
 /** A student loan cannot be saved without its repayment plan. */

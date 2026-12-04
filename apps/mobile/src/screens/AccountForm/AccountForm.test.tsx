@@ -451,6 +451,32 @@ describe("AccountForm: edit and delete", () => {
     ]);
   });
 
+  it("a saved past pot switched to current starts its monthly amount empty, as web (S12)", async () => {
+    const h = household();
+    const id = h.idOf("Workplace pension");
+    const pot = h.accounts.find((a) => a.id === id);
+    Object.assign(pot ?? {}, { isCurrent: false, monthlyContribution: 200 });
+    const api = fakeApi(routes(h, { [`PATCH /accounts/${id}`]: () => ({ id }) }));
+    await form(api, { kind: "edit", id });
+    expect(screen.getByTestId("account-form-pot-status-detail")).toHaveTextContent(
+      "Previous employer or frozen pot",
+    );
+    await press("account-form-pot-status-current");
+    const monthly = screen.getByTestId("account-form-monthly");
+    expect(monthly.props.editable).toBe(true);
+    expect(monthly.props.value ?? "").toBe("");
+    await save();
+    // Only the status: the old stored amount is not restored and sent.
+    expect(posts(api)).toEqual([
+      {
+        method: "PATCH",
+        path: `/accounts/${id}`,
+        body: { isCurrent: true },
+        ifMatch: `"${NOW().toISOString()}"`,
+      },
+    ]);
+  });
+
   it("no other type has a pot status", async () => {
     const h = household();
     await form(fakeApi(routes(h)), { kind: "edit", id: h.idOf("Mortgage") });

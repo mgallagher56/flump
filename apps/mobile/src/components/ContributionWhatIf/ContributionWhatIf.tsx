@@ -133,7 +133,7 @@ function Outcome({
   if (!result || !figures) {
     // At the saved contribution the outcome still reads as an outcome: "No change", in words.
     return (
-      <Card variant="glass" testID={testID}>
+      <Card testID={testID}>
         <Text textStyle="label.md" color="secondary">
           {TAKE_HOME.outcomeLabel}
         </Text>
@@ -166,7 +166,7 @@ function Outcome({
         }}
         testID={`${testID}-rates`}
       />
-      <Card variant="glass">
+      <Card>
         <View style={styles.labelRow}>
           <Text textStyle="label.md" color="secondary">
             {TAKE_HOME.outcomeLabel}
