@@ -25,8 +25,11 @@ const fakeKit = () => {
   return { kit: { gsap, ScrollTrigger } as unknown as GsapKit, gsap, tl, ScrollTrigger };
 };
 
-const rootWith = (items: Array<unknown>) =>
-  ({ querySelectorAll: vi.fn(() => items) }) as unknown as HTMLElement;
+const rootWith = (items: Array<unknown>, top: () => number = () => 0) =>
+  ({
+    querySelectorAll: vi.fn(() => items),
+    getBoundingClientRect: vi.fn(() => ({ top: top() })),
+  }) as unknown as HTMLElement;
 
 describe("arriveMoment", () => {
   it("brings the band's items up from a short rise and a fade, in turn, once, on time, clearing at rest", () => {
@@ -103,12 +106,9 @@ const unstackKit = (units: number) => {
 };
 
 /** A list whose top is `top` px down a 1000px window (its start, 85%, is 850px down). */
-const listAt = (items: Array<unknown>, top: number) => {
+const listAt = (items: Array<unknown>, top: number | (() => number)) => {
   vi.stubGlobal("window", { innerHeight: 1000 });
-  return {
-    querySelectorAll: vi.fn(() => items),
-    getBoundingClientRect: vi.fn(() => ({ top })),
-  } as unknown as HTMLElement;
+  return rootWith(items, typeof top === "number" ? () => top : top);
 };
 
 const self = () => ({ kill: vi.fn() });
@@ -175,9 +175,10 @@ describe("unstackMoment (prototype 10's cascade)", () => {
   it("waits in the stack when the scroll passes a start measured before a band above grew", () => {
     const { kit, gsap, tl, trigger } = unstackKit(0.98);
     const top = { value: 1300 };
-    const root = listAt([sheet(0), sheet(80)], 0);
-    vi.mocked(root.getBoundingClientRect).mockImplementation(() => ({ top: top.value }) as DOMRect);
-    unstackMoment("li")(kit, root);
+    unstackMoment("li")(
+      kit,
+      listAt([sheet(0), sheet(80)], () => top.value),
+    );
     // Scroll anchoring moved the reader past the old start and end; the list is still below.
     const early = self();
     trigger().onLeave(early);
@@ -194,9 +195,10 @@ describe("unstackMoment (prototype 10's cascade)", () => {
   it("plays on a scroll inside the band once the list reaches its start, after an early enter", () => {
     const { kit, tl, trigger } = unstackKit(0.98);
     const top = { value: 1000 };
-    const root = listAt([sheet(0), sheet(80)], 0);
-    vi.mocked(root.getBoundingClientRect).mockImplementation(() => ({ top: top.value }) as DOMRect);
-    unstackMoment("li")(kit, root);
+    unstackMoment("li")(
+      kit,
+      listAt([sheet(0), sheet(80)], () => top.value),
+    );
     trigger().onEnter(self());
     trigger().onUpdate(self());
     expect(tl.play).not.toHaveBeenCalled();
