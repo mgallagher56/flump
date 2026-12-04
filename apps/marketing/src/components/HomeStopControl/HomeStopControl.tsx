@@ -245,6 +245,7 @@ export const HomeStopControl: FC<HomeStopControlProps> = ({ aside }) => {
         {/*
           Every stop's label is laid out in the same grid cell, hidden but for the current one, so
           the label is always as wide as the widest and the arrows never move (owner, 4 Dec 2026).
+          The others are drawn from attributes, so their words are never in the page's text.
         */}
         <p className={label}>
           <span className={labelCell} data-testid="stop-control-label">
@@ -257,14 +258,11 @@ export const HomeStopControl: FC<HomeStopControlProps> = ({ aside }) => {
             <span
               aria-hidden="true"
               className={labelSizer}
+              data-count={`${index + 1} of ${stops.length}`}
+              data-name={nameOf(stops, index)}
               data-stop-sizer=""
               key={stop.id || index}
-            >
-              <span className={count}>
-                {index + 1} of {stops.length}
-              </span>{" "}
-              <span className={nameText}>{nameOf(stops, index)}</span>
-            </span>
+            />
           ))}
         </p>
         <button
