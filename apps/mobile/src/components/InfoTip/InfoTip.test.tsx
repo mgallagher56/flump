@@ -178,6 +178,38 @@ describe("InfoTip", () => {
     },
   );
 
+  it.each([
+    [1, -29],
+    [2, -10],
+  ] as const)(
+    "a stamped i beside a label at %sx text keeps the row's gap clear before its disc (marginLeft %s)",
+    async (textScale, marginLeft) => {
+      // Device check (S12): at 200% text the stamped i's disc touched the label's end. The glyph is
+      // 16 at 1x and 32 at 2x; the disc reaches 3/16 of it past each side (3 and 6). So the target
+      // reaches back 48 - 16 - 3 = 29 at 1x and 48 - 32 - 6 = 10 at 2x, and the gap between the
+      // words and the disc is the row's gap: gap + marginLeft + (48 - glyph - pad) = gap.
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: textScale });
+      await render(
+        <ThemeProvider scheme="light">
+          <InfoTip term="Total savings" body="All your pots." stamp testID="tip">
+            <Text>Total savings</Text>
+          </InfoTip>
+        </ThemeProvider>,
+      );
+      const trigger = viewStyle(
+        screen.getByRole("button", { name: "About Total savings" }).props.style,
+      );
+      const row = StyleSheet.flatten(screen.getByTestId("tip-row").props.style);
+      expect(row.gap).toBe(8);
+      expect(trigger).toMatchObject({ marginLeft, minWidth: 48, alignItems: "flex-end" });
+      const glyph = 16 * textScale;
+      const pad = (glyph * 3) / 16;
+      expect(Number(row.gap) + marginLeft + (48 - glyph - pad)).toBe(8);
+    },
+  );
+
   it("the label slot shrinks to its words rather than filling the row", async () => {
     await render(
       <ThemeProvider scheme="light">

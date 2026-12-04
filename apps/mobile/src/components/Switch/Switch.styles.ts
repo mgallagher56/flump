@@ -1,7 +1,7 @@
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider";
 
-/** Outlined border width for a disabled off track and the disabled on thumb edge. */
+/** Outlined border width for an off track (enabled or disabled) and the disabled on thumb edge. */
 const DISABLED_TRACK_BORDER = 1.5;
 
 /** Small ActivityIndicator box (20x20 on iOS and Android), always reserved so saving never shifts the label. */
@@ -21,7 +21,7 @@ export const createStyles = (theme: Theme, os: string) => {
   const shape = os === "android" ? SWITCH_SHAPE.android : SWITCH_SHAPE.ios;
   // On Android the thumb is taller than the track; the margin keeps it inside the row's layout.
   const overhang = Math.max(0, (shape.thumb - shape.height) / 2);
-  // Keep the thumb aligned when the disabled-off border is drawn: iOS absorbs it from its 2pt
+  // Keep the thumb aligned when the off track's border is drawn: iOS absorbs it from its 2pt
   // padding; Android has 0 padding, so the thumb pulls back by -1.5pt.
   const outlinedInset = Math.max(0, shape.inset - DISABLED_TRACK_BORDER);
   const outlinedThumbOffset = Math.max(0, DISABLED_TRACK_BORDER - shape.inset);
@@ -55,9 +55,16 @@ export const createStyles = (theme: Theme, os: string) => {
       flexDirection: "row",
       alignItems: "center",
     },
-    // On: the primary fill, the thumb at the end. Off: the strong border's colour, at the start.
-    trackOn: { backgroundColor: colours.track.true, justifyContent: "flex-end" },
-    trackOff: { backgroundColor: colours.track.false, justifyContent: "flex-start" },
+    // On: the primary fill, the thumb at the end. Off: as web's, a hollow sunken track with the
+    // input border and a dark thumb at the start, so off never reads as a filled (on) track.
+    trackOn: { backgroundColor: colours.trackOn, justifyContent: "flex-end" },
+    trackOff: {
+      backgroundColor: colours.trackOffFill,
+      borderWidth: DISABLED_TRACK_BORDER,
+      borderColor: colours.trackOffEdge,
+      padding: outlinedInset,
+      justifyContent: "flex-start",
+    },
     // Disabled on: neutral border track with a card thumb.
     trackDisabledOn: { backgroundColor: colours.disabledTrackOn, justifyContent: "flex-end" },
     // Disabled off: sunken hollow track with an outlined border so on and off stay distinct.
@@ -75,6 +82,12 @@ export const createStyles = (theme: Theme, os: string) => {
       borderWidth: StyleSheet.hairlineWidth,
       backgroundColor: colours.thumb,
       borderColor: colours.thumbEdge,
+    },
+    // Pulled back by outlinedThumbOffset on Android, as the disabled-off thumb, for the border.
+    thumbOff: {
+      backgroundColor: colours.thumbOff,
+      borderColor: colours.thumbOff,
+      ...(outlinedThumbOffset > 0 && { marginHorizontal: -outlinedThumbOffset }),
     },
     // Give the card-coloured disabled-on thumb a 1.5pt strong-border edge on both platforms so
     // the thumb position stays distinct from both the pale neutral track and the page.
@@ -94,13 +107,18 @@ export const createStyles = (theme: Theme, os: string) => {
 };
 
 /**
- * The switch's colours: primary fill when on, strong border when off, card thumb. Disabled-on uses
+ * The switch's colours, as web's `Switch`: primary fill with a card thumb when on; when off a
+ * sunken track with a `border.input` edge and a `text.secondary` thumb (both at least 3:1 against
+ * the page in light and dark). Disabled-on uses
  * `status.neutral.border` with a `surface.card` thumb: it stays quieter than `border.strong`
  * (enabled-off) in both light and dark themes. Disabled controls are exempt from WCAG 1.4.11
  * non-text contrast, so the 3:1 UI contrast target does not apply to disabled states.
  */
 const switchColours = (theme: Theme) => ({
-  track: { false: theme.colors["border.strong"], true: theme.colors["primary.solid"] },
+  trackOn: theme.colors["primary.solid"],
+  trackOffFill: theme.colors["surface.sunken"],
+  trackOffEdge: theme.colors["border.input"],
+  thumbOff: theme.colors["text.secondary"],
   thumb: theme.colors["surface.card"],
   // The thumb's edge, so it stays visible where it stands over the page (Android) or the track.
   thumbEdge: theme.colors["border.strong"],
