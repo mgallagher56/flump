@@ -56,12 +56,15 @@ function expectDrawerFillHover(classes: Array<string>) {
     expect(normal.filter((c) => c.includes(`:hover]:${prop}`))).toEqual([]);
   }
   // Forced colours drop the fill, so the hover keeps a cue there: a 1px Highlight outline inset by
-  // its own width, on hover only.
-  const forced = hover.filter(
-    (c) => c.includes(":not([aria-current='page']):hover]") && c.includes("highContrast"),
+  // its own width, on hover only. A focused row keeps its focus ring: the outline skips
+  // :focus-visible, and no forced-colours outline sits on the bare hover selector.
+  const forced = hover.filter((c) => c.includes("highContrast"));
+  const outline = forced.filter((c) =>
+    c.includes(":not([aria-current='page']):not(:focus-visible):hover]"),
   );
-  expect(forced.some((c) => c.endsWith("_1px_solid_Highlight"))).toBe(true);
-  expect(forced.some((c) => c.endsWith("_-1px"))).toBe(true);
+  expect(outline.some((c) => c.endsWith("_1px_solid_Highlight"))).toBe(true);
+  expect(outline.some((c) => c.endsWith("_-1px"))).toBe(true);
+  expect(forced.filter((c) => !c.includes(":not(:focus-visible)"))).toEqual([]);
 }
 
 describe("<MobileNavDrawer />", () => {
