@@ -181,9 +181,11 @@ in `playwright-report-visual` (`bunx playwright show-report playwright-report-vi
 `:update`, only the changed images are rewritten in `visual/__screenshots__`.
 
 It removes the containers and network it made (named `flump-visual-*`, labelled as AGENTS.md
-section 18 asks) on exit, failure or interrupt, and never touches any other container. Two cache
-volumes, `flump-visual-bun-cache` and `flump-visual-turbo-cache`, stay between runs to make them
-quicker; `docker volume rm` them to reclaim the space. Behind a proxy on the host's loopback (a
+section 18 asks) on exit, failure or interrupt, and never touches any other container. To make
+later runs quicker it keeps the runner image (`flump-visual-runner:<hash>`, about 2 GB) and two
+cache volumes for the worktree (`flump-visual-bun-cache-<hash>`, `flump-visual-turbo-cache-<hash>`,
+labelled with the worktree, so `scripts/ops/clean-test-dbs.sh` removes them with it). Remove the
+image with `docker image rm` when you no longer need it. Behind a proxy on the host's loopback (a
 cloud agent session) it uses host networking, ports 4190, 3190, 3191 and 55432, and trusts the
 proxy's CA.
 
