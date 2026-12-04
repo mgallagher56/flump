@@ -30,8 +30,13 @@ export const EXAMPLE_TOTALS: Readonly<RoughTotals> = Object.freeze({
 
 export interface WhereYouStand {
   netWorth: number;
-  /** Comes in less goes out, a month, or null with nothing coming in (the app's rule). */
+  /**
+   * Comes in less goes out, a month, or null with nothing coming in, or with nothing going out
+   * (the app's Home strip never shows income less nothing as left over: `firstCell`).
+   */
   leftOver: number | null;
+  /** What comes in, when nothing goes out yet: the strip then shows the income alone. */
+  incomeOnly: number | null;
   /** Months the cash and savings would cover what goes out, or null with nothing going out. */
   breathingRoomMonths: number | null;
 }
@@ -105,11 +110,16 @@ export function pictureInputFor(totals: RoughTotals): FinancialPictureInput {
 export function whereYouStand(totals: RoughTotals): WhereYouStand {
   const picture = buildFinancialPicture(pictureInputFor(totals));
   const budget = picture.budget;
-  const leftOver =
-    budget.status === "known" && budget.value.hasIncome ? budget.value.surplus : null;
+  const known = budget.status === "known" && budget.value.hasIncome ? budget.value : null;
+  // The app's rule (home-strip `firstCell`): with income and no spending, show the income and no
+  // left over, so a visitor who has not filled in "goes out" never reads their income as spare.
+  const spends = (totals.goesOut ?? 0) > 0;
+  const leftOver = known && spends ? known.surplus : null;
+  const incomeOnly = known && !spends ? known.income : null;
   return {
     netWorth: picture.netWorth.netWorth,
     leftOver,
+    incomeOnly,
     breathingRoomMonths:
       totals.goesOut === null
         ? null

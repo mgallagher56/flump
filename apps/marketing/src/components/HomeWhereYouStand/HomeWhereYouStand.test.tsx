@@ -91,8 +91,12 @@ describe("HomeWhereYouStand", () => {
     render(demo);
     type("Comes in each month", "");
     expect(screen.getByTestId("where-left-over").textContent).toBe("Not set");
+    type("Comes in each month", "2400");
     type("Goes out each month", "");
     expect(screen.getByTestId("where-breathing-room").textContent).toBe("Not set");
+    // Income and nothing going out: the income alone, as the app's Home strip shows it.
+    expect(screen.getAllByRole("term").map((t) => t.textContent)).toContain("Comes in each month");
+    expect(heard("where-left-over")).toBe("£2,400");
   });
 
   it("carries no tax figure, so no estimate notice", () => {
