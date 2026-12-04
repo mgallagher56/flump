@@ -17,6 +17,7 @@ import {
   restAnswer,
   resumeIndex,
   selectCheckInPartDone,
+  selectRecordedNetWorthSeries,
   selectSavedNetWorthSeries,
   statementPromptFor,
   stepFigure,
@@ -804,6 +805,16 @@ describe("joint accounts count at the user's share (E34)", () => {
     expect(series.at(-1)?.netWorth).toBe(dashboard);
     expect(series.at(-1)?.netWorth).toBe(3400 + 5000 - 100_000);
     expect(series[0]?.netWorth).toBe(3000 + 4500 - 100_500);
+  });
+
+  it("the recorded series reads no saved balance and runs to the given month", () => {
+    const series = selectRecordedNetWorthSeries(joint, history, MONTH, DEFAULT_NET_WORTH_BASIS);
+    // October recorded; November, the given month, carries October's rows at the user's share:
+    // 3,000 + half of 9,000 - half of 201,000 = 3,000 + 4,500 - 100,500 = -93,000 both months.
+    expect(series.map((p) => [p.month, p.netWorth, p.allCarried])).toEqual([
+      ["2026-10", -93_000, false],
+      ["2026-11", -93_000, true],
+    ]);
   });
 
   it("the check-in summary counts the share of a typed joint balance", () => {

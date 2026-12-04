@@ -228,6 +228,18 @@ function rowMonth(r: { year?: unknown; month?: unknown }): CheckInMonth | null {
   return `${year}-${String(month).padStart(2, "0")}`;
 }
 
+function toSeriesAccounts(accounts: ReadonlyArray<SnapshotAccountInput>) {
+  return (accounts ?? [])
+    .filter((a) => a.id)
+    .map((a) => ({
+      id: String(a.id).toLowerCase(),
+      type: String(a.type ?? "other"),
+      name: a.name ?? undefined,
+      ownership: a.ownership,
+      sharePercent: a.sharePercent,
+    }));
+}
+
 /**
  * Net worth under the basis for every month from the first recorded month to `through`. In the
  * `through` month every account without a recorded row shows its saved balance (`account.balance`,
@@ -239,15 +251,6 @@ export function selectSavedNetWorthSeries(
   through: CheckInMonth,
   basis: NetWorthBasis,
 ): Array<NetWorthPoint> {
-  const engineAccounts = (accounts ?? [])
-    .filter((a) => a.id)
-    .map((a) => ({
-      id: String(a.id).toLowerCase(),
-      type: String(a.type ?? "other"),
-      name: a.name ?? undefined,
-      ownership: a.ownership,
-      sharePercent: a.sharePercent,
-    }));
   const currentBalances = new Map<string, number>();
   for (const a of accounts ?? []) {
     const balance = toNumber(a.balance);
@@ -255,9 +258,25 @@ export function selectSavedNetWorthSeries(
       currentBalances.set(String(a.id).toLowerCase(), balance);
     }
   }
-  return selectNetWorthSeries(engineAccounts, toSnapshotRows(details), basis, {
+  return selectNetWorthSeries(toSeriesAccounts(accounts), toSnapshotRows(details), basis, {
     through,
     currentBalances,
+  });
+}
+
+/**
+ * As `selectSavedNetWorthSeries`, but from recorded rows only: a month without an account's row
+ * carries its last recorded value, saved balances are never read, and an account with no recorded
+ * row is left out.
+ */
+export function selectRecordedNetWorthSeries(
+  accounts: ReadonlyArray<SnapshotAccountInput>,
+  details: ReadonlyArray<AccountDetailInput>,
+  through: CheckInMonth,
+  basis: NetWorthBasis,
+): Array<NetWorthPoint> {
+  return selectNetWorthSeries(toSeriesAccounts(accounts), toSnapshotRows(details), basis, {
+    through,
   });
 }
 

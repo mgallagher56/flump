@@ -85,6 +85,7 @@
 | `account-monthly-amount`          | `web.debt.debt-dialog`                                       | web/debt                             | `/app/debt`                    |
 | `account-monthly-amount`          | `web.debt.hero-and-kpis`                                     | web/debt                             | `/app/debt`                    |
 | `account-monthly-amount`          | `web.debt.scenario-zone`                                     | web/debt                             | `/app/debt`                    |
+| `account-monthly-amount`          | `web.history.forecast-drawer`                                | web/history                          | `/app/accounts/history`        |
 | `account-monthly-amount`          | `web.mortgage-estimates.hero-and-kpis`                       | web/mortgage-estimates               | `/app/mortgage-estimates`      |
 | `account-monthly-amount`          | `web.mortgage.edit-dialog`                                   | web/mortgage                         | `/app/mortgage`                |
 | `account-monthly-amount`          | `web.mortgage.hero-and-kpis`                                 | web/mortgage                         | `/app/mortgage`                |
@@ -126,6 +127,7 @@
 | `account-rate`                    | `web.debt.debt-dialog`                                       | web/debt                             | `/app/debt`                    |
 | `account-rate`                    | `web.debt.hero-and-kpis`                                     | web/debt                             | `/app/debt`                    |
 | `account-rate`                    | `web.debt.scenario-zone`                                     | web/debt                             | `/app/debt`                    |
+| `account-rate`                    | `web.history.forecast-drawer`                                | web/history                          | `/app/accounts/history`        |
 | `account-rate`                    | `web.mortgage-estimates.scenario-zone`                       | web/mortgage-estimates               | `/app/mortgage-estimates`      |
 | `account-rate`                    | `web.mortgage.cost-details-drawer`                           | web/mortgage                         | `/app/mortgage`                |
 | `account-rate`                    | `web.mortgage.edit-dialog`                                   | web/mortgage                         | `/app/mortgage`                |
@@ -176,6 +178,7 @@
 | `balance-history`                 | `web.history.account-changes-drawer`                         | web/history                          | `/app/accounts/history`        |
 | `balance-history`                 | `web.history.check-in-sheet`                                 | web/history                          | `/app/accounts/history`        |
 | `balance-history`                 | `web.history.debts-over-time`                                | web/history                          | `/app/accounts/history`        |
+| `balance-history`                 | `web.history.forecast-drawer`                                | web/history                          | `/app/accounts/history`        |
 | `balance-history`                 | `web.history.hero`                                           | web/history                          | `/app/accounts/history`        |
 | `balance-history`                 | `web.history.history-chart`                                  | web/history                          | `/app/accounts/history`        |
 | `balance-history`                 | `web.history.holdings-over-time`                             | web/history                          | `/app/accounts/history`        |
@@ -328,6 +331,7 @@
 | `net-worth-choices`               | `web.accounts.net-worth-summary`                             | web/accounts                         | `/app/accounts`                |
 | `net-worth-choices`               | `web.dashboard.hero`                                         | web/dashboard                        | `/`                            |
 | `net-worth-choices`               | `web.history.debts-over-time`                                | web/history                          | `/app/accounts/history`        |
+| `net-worth-choices`               | `web.history.forecast-drawer`                                | web/history                          | `/app/accounts/history`        |
 | `net-worth-choices`               | `web.history.hero`                                           | web/history                          | `/app/accounts/history`        |
 | `net-worth-choices`               | `web.history.history-chart`                                  | web/history                          | `/app/accounts/history`        |
 | `net-worth-choices`               | `web.history.holdings-over-time`                             | web/history                          | `/app/accounts/history`        |
@@ -352,6 +356,7 @@
 | `ownership-share`                 | `web.debt.debt-dialog`                                       | web/debt                             | `/app/debt`                    |
 | `ownership-share`                 | `web.debt.hero-and-kpis`                                     | web/debt                             | `/app/debt`                    |
 | `ownership-share`                 | `web.history.debts-over-time`                                | web/history                          | `/app/accounts/history`        |
+| `ownership-share`                 | `web.history.forecast-drawer`                                | web/history                          | `/app/accounts/history`        |
 | `ownership-share`                 | `web.history.holdings-over-time`                             | web/history                          | `/app/accounts/history`        |
 | `ownership-share`                 | `web.mortgage.details-summary`                               | web/mortgage                         | `/app/mortgage`                |
 | `ownership-share`                 | `web.mortgage.hero-and-kpis`                                 | web/mortgage                         | `/app/mortgage`                |
@@ -552,6 +557,7 @@
 | `net-worth`                         | `web.dashboard.hero`                                         | web/dashboard                   | `/`                            |
 | `net-worth`                         | `web.dashboard.sections-grid`                                | web/dashboard                   | `/`                            |
 | `net-worth`                         | `web.history.check-in-sheet`                                 | web/history                     | `/app/accounts/history`        |
+| `net-worth-against-estimate`        | `web.history.forecast-drawer`                                | web/history                     | `/app/accounts/history`        |
 | `net-worth-over-time`               | `mobile.mobile-net-worth-history.hero`                       | mobile/mobile-net-worth-history | `/accounts/history`            |
 | `net-worth-over-time`               | `mobile.mobile-net-worth-history.history-chart`              | mobile/mobile-net-worth-history | `/accounts/history`            |
 | `net-worth-over-time`               | `web.dashboard.hero`                                         | web/dashboard                   | `/`                            |

@@ -3,7 +3,7 @@ app: web
 route: /app/accounts/history
 title: Net worth history
 auth: required
-purpose: View net worth over time across recorded monthly balances, where the money is held and what is owed each month, inspect month-by-month and account-by-account changes, complete the monthly check-in, and back-fill earlier months.
+purpose: View net worth over time across recorded monthly balances, where the money is held and what is owed each month, inspect month-by-month and account-by-account changes, set recorded net worth against an estimate from saved rates, complete the monthly check-in, and back-fill earlier months.
 route_file: apps/web/app/routes/app.accounts.history.tsx
 
 sections:
@@ -62,6 +62,17 @@ sections:
       - net-worth-choices
     figures_shown:
       - debts-over-time
+
+  - id: forecast-drawer
+    component: apps/web/app/features/snapshot/components/ForecastComparison/ForecastComparison.tsx
+    facts_read:
+      - balance-history
+      - account-rate
+      - account-monthly-amount
+      - ownership-share
+      - net-worth-choices
+    figures_shown:
+      - net-worth-against-estimate
 
   - id: check-in-sheet
     component: apps/web/app/features/snapshot/components/CheckInSheet/CheckInSheet.tsx

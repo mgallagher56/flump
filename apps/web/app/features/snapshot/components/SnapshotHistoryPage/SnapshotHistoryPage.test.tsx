@@ -457,6 +457,25 @@ describe("SnapshotHistoryPage", () => {
     });
   });
 
+  it("keeps recorded against the estimate behind a closed drawer from three recorded months", async () => {
+    // Two recorded months: no drawer.
+    const { unmount } = renderPage({ accountDetails: TREND.slice(0, 2) });
+    expect(screen.queryByRole("button", { name: "Show recorded against estimate" })).toBeNull();
+    unmount();
+
+    const { container } = renderPage({ accountDetails: TREND });
+    const toggle = screen.getByRole("button", { name: "Show recorded against estimate" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByTestId("snapshot-forecast")).toBeNull();
+    expectPageRules(container, { maxFigures: 6, projectionNotices: 0 });
+    await userEvent.click(toggle);
+    // The current account has no saved rate, so the estimate stays at July's £2,000. October was
+    // recorded at £1,900: £100 different.
+    expect(screen.getByTestId("snapshot-forecast")).toBeDefined();
+    expect(document.getElementById("snapshot-forecast-difference")?.textContent).toBe("£100");
+    expect(screen.getByLabelText("Start month")).toHaveProperty("value", "2026-07");
+  });
+
   it("opens the check-in on arrival from the dashboard link", () => {
     renderPage({ initialSheet: "checkIn" });
     expect(screen.getByRole("dialog", { name: "Monthly check-in" })).toBeDefined();
