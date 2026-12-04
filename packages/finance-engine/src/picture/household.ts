@@ -275,6 +275,11 @@ export function selectHouseholdTakeHome(
   return figureKnown(value, assumptions.length > 0 ? "assumption" : "derived", assumptions);
 }
 
+/** True for a per-person part id ("a:..." or "b:..."), as `prefixed` writes them. */
+export function isPersonKey(key: string): boolean {
+  return key.startsWith("a:") || key.startsWith("b:");
+}
+
 /**
  * A working over the combined rows, made the same whichever person is first (G3): the parts are
  * put in one fixed order and their per-person ids ("a:", "b:") become plain item keys. The amounts
@@ -284,7 +289,7 @@ function householdWorking<W extends FigureWorking | null>(working: W): W {
   if (working === null || working.kind !== "sum") {
     return working;
   }
-  if (!working.parts.some((p) => /^[ab]:/.test(p.labelKey))) {
+  if (!working.parts.some((p) => isPersonKey(p.labelKey))) {
     return working;
   }
   const parts = [...working.parts]
@@ -294,7 +299,7 @@ function householdWorking<W extends FigureWorking | null>(working: W): W {
         x.amount - y.amount ||
         x.sign.localeCompare(y.sign),
     )
-    .map((p, i) => (/^[ab]:/.test(p.labelKey) ? { ...p, labelKey: `item-${i + 1}` } : p));
+    .map((p, i) => (isPersonKey(p.labelKey) ? { ...p, labelKey: `item-${i + 1}` } : p));
   return { ...working, parts };
 }
 
