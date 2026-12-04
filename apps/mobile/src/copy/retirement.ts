@@ -120,4 +120,8 @@ export const PLAN_DETAILS = {
   inflation: "Inflation (% a year)",
   accounts: "Accounts that count towards retirement",
   noAccounts: "No pensions, investments or savings saved yet.",
+  /** Mobile only: web's ticked box, in words, while the list is read only. */
+  counted: "Counted",
+  /** Mobile only: web's unticked box, in words, while the list is read only. */
+  leftOut: "Left out",
 } as const;

@@ -156,5 +156,10 @@ describe("the mobile Retirement screen says what web's Retirement plan page says
     }
     expect(planner).toContain(`<CollapsibleDrawer title="${d.accounts}"`);
     expect(planner).toContain(`>${d.noAccounts}</p>`);
+    // Web lists every account with a box ticked while it counts; the read-only phone list says
+    // the tick in words, so the words stand for exactly this state.
+    expect(planner).toContain("{page.accounts.length === 0 ? (");
+    expect(planner).toContain("checked={!excluded.has(account.id)}");
+    expect([d.counted, d.leftOut]).toEqual(["Counted", "Left out"]);
   });
 });

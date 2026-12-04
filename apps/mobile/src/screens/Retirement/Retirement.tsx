@@ -408,7 +408,6 @@ function PlanDetails({ data }: { data: RetirementReady }) {
   const { page, savedPlan } = data;
   const form = retirementPlanFormSeed(savedPlan);
   const excluded = new Set(form.excludedAccountIds);
-  const counted = page.accounts.filter((account) => !excluded.has(account.id));
   return (
     <>
       <Text accessibilityRole="header" textStyle="heading.sm">
@@ -511,7 +510,7 @@ function PlanDetails({ data }: { data: RetirementReady }) {
         ]}
         testID="retirement-plan-details-growth"
       />
-      {counted.length === 0 ? (
+      {page.accounts.length === 0 ? (
         <View style={styles.group}>
           <Text textStyle="label.md" color="secondary">
             {PLAN_DETAILS.accounts}
@@ -519,12 +518,14 @@ function PlanDetails({ data }: { data: RetirementReady }) {
           <Text color="secondary">{PLAN_DETAILS.noAccounts}</Text>
         </View>
       ) : (
+        // Every account that could count, as web lists them, each with web's tick in words.
         <DataList
           caption={PLAN_DETAILS.accounts}
-          rows={counted.map((account) => ({
+          rows={page.accounts.map((account) => ({
             id: account.id,
             label: account.label,
             figure: account.hint,
+            note: excluded.has(account.id) ? PLAN_DETAILS.leftOut : PLAN_DETAILS.counted,
           }))}
           testID="retirement-plan-details-accounts"
         />
