@@ -509,6 +509,9 @@ interface IAccountIntake {
   deleteAccount(userId: string, id: string): Promise<DeleteAccountResponse>;
 }
 
+/** The bank connections the service reads. */
+type BankConnectionReads = Pick<Repository<BankConnection>, "findOne">;
+
 @Injectable()
 export class AccountIntakeService implements IAccountIntake {
   constructor(
@@ -517,7 +520,7 @@ export class AccountIntakeService implements IAccountIntake {
     @InjectRepository(AccountDetail)
     private readonly accountDetailRepository: Repository<AccountDetail>,
     @InjectRepository(BankConnection)
-    private readonly bankConnectionRepository: Repository<BankConnection>,
+    private readonly bankConnectionRepository: BankConnectionReads,
   ) {}
 
   private pickAccountFields(

@@ -17,8 +17,8 @@ import type {
 } from "@flump/mcp";
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Between, Brackets, LessThanOrEqual, MoreThanOrEqual, Repository } from "typeorm";
-import type { FindOptionsSelect, FindOptionsWhere } from "typeorm";
+import { Between, Brackets, LessThanOrEqual, MoreThanOrEqual } from "typeorm";
+import type { FindOptionsSelect, FindOptionsWhere, Repository } from "typeorm";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
@@ -123,21 +123,36 @@ const ownedDetails = (extra = "") => `FROM "account_details" d
 
 const MONTH_INDEX = `(d."year" * 12 + d."month" - 1)`;
 
+/** The tax records the service reads, through a query builder. */
+type TaxRecordQueries = Pick<Repository<TaxRecord>, "createQueryBuilder">;
+
+/** The transactions the service reads. */
+type TransactionReads = Pick<Repository<Transaction>, "find">;
+
+/** The accounts the service reads. */
+type AccountReads = Pick<Repository<Account>, "find">;
+
+/** The account details the service reads, in raw SQL. */
+type AccountDetailQueries = Pick<Repository<AccountDetail>, "query">;
+
+/** The retirement plan the service reads. */
+type RetirementPlanReads = Pick<Repository<RetirementPlan>, "findOne">;
+
 /** Read-only user data for the MCP handler and the context pack. */
 @Injectable()
 export class AgentDataService implements McpUserDataProvider {
   constructor(
     @InjectRepository(TaxRecord)
-    private readonly taxRecordRepository: Repository<TaxRecord>,
+    private readonly taxRecordRepository: TaxRecordQueries,
     @InjectRepository(Transaction)
-    private readonly transactionRepository: Repository<Transaction>,
+    private readonly transactionRepository: TransactionReads,
     private readonly userProfileService: UserProfileService,
     @InjectRepository(Account)
-    private readonly accountRepository: Repository<Account>,
+    private readonly accountRepository: AccountReads,
     @InjectRepository(AccountDetail)
-    private readonly accountDetailRepository: Repository<AccountDetail>,
+    private readonly accountDetailRepository: AccountDetailQueries,
     @InjectRepository(RetirementPlan)
-    private readonly retirementPlanRepository: Repository<RetirementPlan>,
+    private readonly retirementPlanRepository: RetirementPlanReads,
     private readonly financialPicture: FinancialPictureService,
   ) {}
 

@@ -49,6 +49,12 @@ const TAX_RECORD_COLUMNS = {
   notes: true,
 } as const satisfies FindOptionsSelect<TaxRecord>;
 
+/** The budget lines the picture reads. */
+type BudgetEntryReads = Pick<Repository<BudgetEntry>, "find">;
+
+/** The tax records the picture reads. */
+type TaxRecordReads = Pick<Repository<TaxRecord>, "find">;
+
 /**
  * The one server-side financial picture assembler (owner decision 10, option B). It lives in the
  * agent module for now because that module already depends on finance and profile; moving it
@@ -61,9 +67,9 @@ const TAX_RECORD_COLUMNS = {
 export class FinancialPictureService {
   constructor(
     @InjectRepository(BudgetEntry)
-    private readonly budgetEntryRepository: Repository<BudgetEntry>,
+    private readonly budgetEntryRepository: BudgetEntryReads,
     @InjectRepository(TaxRecord)
-    private readonly taxRecordRepository: Repository<TaxRecord>,
+    private readonly taxRecordRepository: TaxRecordReads,
     private readonly financeService: FinanceService,
     private readonly userProfileService: UserProfileService,
   ) {}
