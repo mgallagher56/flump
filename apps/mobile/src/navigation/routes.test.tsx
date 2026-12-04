@@ -249,6 +249,7 @@ describe("the signed-in routes", () => {
     ["/accounts", "Your accounts"],
     ["/budget", "Your budget"],
     ["/page/mortgage", "Your mortgage"],
+    ["/page/pension", "Your pension"],
     ["/page/debt", "Cards and loans"],
     ["/pay", "Take-home pay"],
     ["/page/savings", "Your savings"],
@@ -257,9 +258,9 @@ describe("the signed-in routes", () => {
     expect(await screen.findAllByRole("header", { name: title })).toHaveLength(1);
   });
 
-  it("flump://page/pension opens the Pension page", async () => {
-    const { router } = await openApp("/page/pension");
-    expect(router.getPathname()).toBe("/page/pension");
+  it("flump://page/retirement opens the Retirement page", async () => {
+    const { router } = await openApp("/page/retirement");
+    expect(router.getPathname()).toBe("/page/retirement");
     expect(
       screen.getByText("This page is not in the app yet. You can use it on the Flump website."),
     ).toBeOnTheScreen();
@@ -335,11 +336,14 @@ describe("the signed-in routes", () => {
   });
 
   it("a link opened signed out shows sign-in, then its own screen once signed in", async () => {
-    const { app, router } = await openApp("/page/pension", { status: "signedOut", notice: null });
+    const { app, router } = await openApp("/page/retirement", {
+      status: "signedOut",
+      notice: null,
+    });
     expect(screen.getByRole("button", { name: "Sign in" })).toBeOnTheScreen();
     expect(screen.queryByRole("tab")).toBeNull();
     await act(async () => app.set({ status: "signedIn" }));
-    expect(router.getPathname()).toBe("/page/pension");
+    expect(router.getPathname()).toBe("/page/retirement");
     expect(screen.getByText(/This page is not in the app yet/)).toBeOnTheScreen();
   });
 
