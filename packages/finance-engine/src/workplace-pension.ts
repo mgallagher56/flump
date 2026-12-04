@@ -1,4 +1,5 @@
 import type { FigureWorking, FigureWorkingPart } from "./figure-working.js";
+import { FIGURE_WORKINGS_BUILT, OMITTED_FIGURE_WORKING } from "./figure-workings-switch.js";
 import { salarySacrificeFromProfile } from "./picture/input.js";
 import type { PortfolioSnapshot } from "./portfolio.js";
 import type { UserProfileData } from "./profile.js";
@@ -219,18 +220,20 @@ export function selectPensionPotsTotal(
   return {
     total,
     count: pots.length,
-    working: {
-      kind: "sum",
-      figureLabel: "total in your pots",
-      parts: pots.map((p) => ({
-        labelKey: p.id,
-        label: p.name,
-        sign: "+",
-        amount: p.nominalBalance,
-      })),
-      total,
-      resultLabel: "in pensions in total",
-    },
+    working: FIGURE_WORKINGS_BUILT
+      ? {
+          kind: "sum",
+          figureLabel: "total in your pots",
+          parts: pots.map((p) => ({
+            labelKey: p.id,
+            label: p.name,
+            sign: "+",
+            amount: p.nominalBalance,
+          })),
+          total,
+          resultLabel: "in pensions in total",
+        }
+      : OMITTED_FIGURE_WORKING,
   };
 }
 
@@ -459,6 +462,6 @@ export function selectPensionRateShare(
     employeePercent: emp,
     employerPercent: er,
     total,
-    working: buildPensionRateShareWorking(emp, er),
+    working: FIGURE_WORKINGS_BUILT ? buildPensionRateShareWorking(emp, er) : OMITTED_FIGURE_WORKING,
   };
 }

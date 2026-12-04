@@ -1,5 +1,6 @@
 import { formatWorkingPounds } from "../../figure-working.js";
 import type { FigureWorking } from "../../figure-working.js";
+import { FIGURE_WORKINGS_BUILT, OMITTED_FIGURE_WORKING } from "../../figure-workings-switch.js";
 import { ISA_ACCOUNT_SUBTYPES } from "../../joint-share.js";
 import { UnsupportedUkTaxYearError } from "../../uk-tax-year-calendar.js";
 import { getUkTaxYearRules, resolveUkTaxYear } from "../../uk-tax-year.js";
@@ -92,24 +93,51 @@ export function selectIsaAllowanceDetails(
     .filter((acc) => isAdultIsaAccount(acc))
     .reduce((sum, acc) => sum + (Number(acc.monthlyContribution) || 0), 0);
   if (!(monthly > 0)) {
-    const known = knownIsaAllowanceFor(today);
-    const allowanceText =
-      known === null ? "annual allowance" : `${formatWorkingPounds(known)} annual allowance`;
     return {
       used: null,
-      working: {
-        kind: "formula",
-        figureLabel: "paid into ISAs this tax year",
-        sentence: `No regular monthly saving is set on your adult ISA accounts, so nothing is counted against the ${allowanceText}.`,
-        total: 0,
-        notes: ISA_WORKING_NOTES,
-      },
+      working: FIGURE_WORKINGS_BUILT ? noIsaSavingWorking(today) : OMITTED_FIGURE_WORKING,
     };
   }
   const allowance = isaAllowanceFor(today);
   const months = monthsIntoTaxYear(today);
   const raw = Math.round(monthly * months);
   const used = Math.min(allowance, raw);
+  return {
+    used,
+    working: FIGURE_WORKINGS_BUILT
+      ? isaSavingWorking({ monthly, months, raw, allowance, used })
+      : OMITTED_FIGURE_WORKING,
+  };
+}
+
+/** The working with no monthly ISA saving set: nothing is counted against the allowance. */
+function noIsaSavingWorking(today: Date): FigureWorking {
+  const known = knownIsaAllowanceFor(today);
+  const allowanceText =
+    known === null ? "annual allowance" : `${formatWorkingPounds(known)} annual allowance`;
+  return {
+    kind: "formula",
+    figureLabel: "paid into ISAs this tax year",
+    sentence: `No regular monthly saving is set on your adult ISA accounts, so nothing is counted against the ${allowanceText}.`,
+    total: 0,
+    notes: ISA_WORKING_NOTES,
+  };
+}
+
+/** The working for a monthly ISA saving, from the figures `selectIsaAllowanceDetails` worked out. */
+function isaSavingWorking({
+  monthly,
+  months,
+  raw,
+  allowance,
+  used,
+}: {
+  monthly: number;
+  months: number;
+  raw: number;
+  allowance: number;
+  used: number;
+}): FigureWorking {
   const monthLabel = months === 1 ? "1 month" : `${months} months`;
   const wholeMonthly = Math.round(monthly);
   const penceMonthly = Math.round(monthly * 100) / 100;
@@ -122,15 +150,12 @@ export function selectIsaAllowanceDetails(
       ? `${monthlyText} a month \u00d7 ${monthLabel} since 6 April = ${productText}, capped at the ${formatWorkingPounds(allowance)} annual ISA allowance.`
       : `${monthlyText} a month \u00d7 ${monthLabel} since 6 April = ${productText} paid into adult ISAs.`;
   return {
-    used,
-    working: {
-      kind: "formula",
-      figureLabel: "paid into ISAs this tax year",
-      sentence,
-      total: used,
-      showPence,
-      notes: ISA_WORKING_NOTES,
-    },
+    kind: "formula",
+    figureLabel: "paid into ISAs this tax year",
+    sentence,
+    total: used,
+    showPence,
+    notes: ISA_WORKING_NOTES,
   };
 }
 

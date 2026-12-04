@@ -30,6 +30,16 @@ import {
   kpiValueRow,
 } from "./KpiCard.styles";
 
+/**
+ * `globalThis.__FLUMP_OMIT_FIGURE_WORKINGS__` is replaced with `true` by the marketing site's Vite
+ * `define`: it never shows a working, so its bundle leaves out the trigger and the engine's working
+ * formatter. Undefined everywhere else. Read in this module, not imported, so the bundler drops the
+ * working branch before it links chunks.
+ */
+const FIGURE_WORKINGS_SHOWN =
+  (globalThis as { __FLUMP_OMIT_FIGURE_WORKINGS__?: boolean }).__FLUMP_OMIT_FIGURE_WORKINGS__ !==
+  true;
+
 export type KpiDeltaDirection = "up" | "down" | "flat";
 /** `liability`: a falling balance is good news (positive tone), a rising one is danger. */
 export type KpiDeltaPolarity = "asset" | "liability";
@@ -216,7 +226,7 @@ export const KpiCard: FC<KpiCardProps> = ({
       <div className={kpiEyebrow()} data-kpi-eyebrow="">
         <span className={kpiLabel({ tone: cardTone })} data-kpi-label="">
           <span>{label}</span>
-          {!isEmpty && !loading && working ? (
+          {FIGURE_WORKINGS_SHOWN && !isEmpty && !loading && working ? (
             <FigureWorking id={id ? `${id}-working` : undefined} working={working} />
           ) : explain ? (
             <InfoTip term={label}>{explain}</InfoTip>

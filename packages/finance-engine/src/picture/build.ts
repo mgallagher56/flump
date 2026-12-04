@@ -1,5 +1,6 @@
 import type { BudgetEntryItem } from "../ai-context-pack.js";
 import type { FigureWorking } from "../figure-working.js";
+import { FIGURE_WORKINGS_BUILT } from "../figure-workings-switch.js";
 import { buildMortgageBalanceWorking } from "../mortgage.js";
 import { netWorthBasisFromProfile } from "../net-worth-basis.js";
 import { PortfolioSnapshot } from "../portfolio.js";
@@ -173,7 +174,7 @@ export function buildFinancialPicture(
     isaAllowanceUsed: isa.used,
     isaAllowanceWorking: isa.working,
     pensionPotsWorking: pensionPots.working,
-    mortgageBalanceWorking: buildMortgageBalanceWorking(snapshot),
+    mortgageBalanceWorking: FIGURE_WORKINGS_BUILT ? buildMortgageBalanceWorking(snapshot) : null,
     pensionContributionMonthly: selectPensionContributionMonthly(input.profile),
     pensionRateShare: selectPensionRateShare(
       input.profile.pensionPercent,

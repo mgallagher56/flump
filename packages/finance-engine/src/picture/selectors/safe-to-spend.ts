@@ -1,6 +1,7 @@
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
 import { formatWorkingPounds, withPenceRounding } from "../../figure-working.js";
 import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
+import { FIGURE_WORKINGS_BUILT, OMITTED_FIGURE_WORKING } from "../../figure-workings-switch.js";
 import type { PortfolioSnapshot } from "../../portfolio.js";
 import { calculateSafeToSpend } from "../../safe-to-spend-allowance.js";
 import { figureKnown, figureUnknown, isFigureKnown } from "../figure.js";
@@ -95,6 +96,49 @@ export function selectSafeToSpend(
     assumptions.push(ESTIMATED_MINIMUMS_NOTE);
   }
 
+  return figureKnown<SafeToSpend>(
+    {
+      weekly: result.weeklyAllowance,
+      daily: result.dailyAllowance,
+      monthly: result.monthlyDiscretionary,
+      monthlyShortfall: gap < 0 ? round2(-gap) : 0,
+      incomeMonthly,
+      plannedSavings,
+      commitments,
+      working: FIGURE_WORKINGS_BUILT
+        ? safeToSpendWorking({
+            commitments,
+            assumptions,
+            gap,
+            incomeMonthly,
+            plannedSavings,
+            monthlyDiscretionary: result.monthlyDiscretionary,
+          })
+        : OMITTED_FIGURE_WORKING,
+    },
+    assumptions.length > 0 ? "assumption" : "derived",
+    assumptions,
+  );
+}
+
+interface SafeToSpendWorkingInput {
+  commitments: EssentialCommitments;
+  assumptions: ReadonlyArray<string>;
+  gap: number;
+  incomeMonthly: number;
+  plannedSavings: number;
+  monthlyDiscretionary: number;
+}
+
+/** The safe-to-spend working, from the figures `selectSafeToSpend` has worked out. */
+function safeToSpendWorking({
+  commitments,
+  assumptions,
+  gap,
+  incomeMonthly,
+  plannedSavings,
+  monthlyDiscretionary,
+}: SafeToSpendWorkingInput): FigureWorking {
   const deductionNotes = [...assumptions];
   if (
     commitments.debtCommitment > 0 &&
@@ -133,13 +177,13 @@ export function selectSafeToSpend(
         amount: plannedSavings,
       });
     }
-    const sum = withPenceRounding(parts, result.monthlyDiscretionary);
+    const sum = withPenceRounding(parts, monthlyDiscretionary);
     const sumNotes = sum.note ? [...deductionNotes, sum.note] : deductionNotes;
     working = {
       kind: "sum",
       figureLabel: "safe to spend",
       parts: sum.parts,
-      total: result.monthlyDiscretionary,
+      total: monthlyDiscretionary,
       resultLabel: "safe to spend a month",
       notes: sumNotes.length > 0 ? sumNotes : undefined,
     };
@@ -157,19 +201,5 @@ export function selectSafeToSpend(
       notes: deductionNotes.length > 0 ? deductionNotes : undefined,
     };
   }
-
-  return figureKnown<SafeToSpend>(
-    {
-      weekly: result.weeklyAllowance,
-      daily: result.dailyAllowance,
-      monthly: result.monthlyDiscretionary,
-      monthlyShortfall: gap < 0 ? round2(-gap) : 0,
-      incomeMonthly,
-      plannedSavings,
-      commitments,
-      working,
-    },
-    assumptions.length > 0 ? "assumption" : "derived",
-    assumptions,
-  );
+  return working;
 }

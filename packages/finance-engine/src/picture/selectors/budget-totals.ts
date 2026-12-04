@@ -2,6 +2,7 @@ import type { BudgetEntryItem } from "../../ai-context-pack.js";
 import { applyBudgetEntryShare } from "../../budget-entry-share.js";
 import { withPenceRounding } from "../../figure-working.js";
 import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
+import { FIGURE_WORKINGS_BUILT, OMITTED_FIGURE_WORKING } from "../../figure-workings-switch.js";
 import { figureKnown, figureUnknown } from "../figure.js";
 import type { Figure } from "../figure.js";
 import type { MissingKey } from "../input.js";
@@ -15,6 +16,14 @@ export interface BudgetWorkings {
   goingOut: FigureWorking;
   outgoings: FigureWorking;
 }
+
+const OMITTED_BUDGET_WORKINGS: BudgetWorkings = {
+  surplus: OMITTED_FIGURE_WORKING,
+  shortfall: OMITTED_FIGURE_WORKING,
+  income: OMITTED_FIGURE_WORKING,
+  goingOut: OMITTED_FIGURE_WORKING,
+  outgoings: OMITTED_FIGURE_WORKING,
+};
 
 /** Monthly budget totals from saved budget rows. All amounts are pounds a month. */
 export interface BudgetTotals {
@@ -122,31 +131,12 @@ export function selectBudgetTotals(
   let debtPayments = 0;
   let hasIncome = false;
   let hasEssentials = false;
-  const incomeParts: Array<FigureWorkingPart> = [];
-  let incomeHasJoint = false;
-  let incomeConverted = false;
 
   for (const row of budget) {
     const monthly = budgetRowMonthly(row);
     if (row.isIncome) {
       if (monthly > 0) {
         hasIncome = true;
-      }
-      // `amount` is signed in the API, so an income row can be negative. Money in counts it, so
-      // the working lists it as a part taken away: a gap left by a missing row is never rounding.
-      if (monthly !== 0) {
-        incomeParts.push({
-          labelKey: row.id,
-          label: row.name,
-          sign: monthly > 0 ? "+" : "-",
-          amount: Math.abs(monthly),
-        });
-        if (row.ownership === "joint") {
-          incomeHasJoint = true;
-        }
-        if (row.frequency === "weekly" || row.frequency === "annual") {
-          incomeConverted = true;
-        }
       }
       income += monthly;
       continue;
@@ -172,13 +162,90 @@ export function selectBudgetTotals(
   const roundedDiscretionary = round2(discretionary);
   const outgoings = round2(essentials + discretionary);
   const surplus = round2(income - essentials - discretionary - savings);
-  const goingOutTotal = round2(roundedEssentials + roundedDiscretionary + roundedSavings);
 
   const takeHomeCounted = budget.some(
     (row) => row.linked === "take_home" && !row.notSet && budgetRowMonthly(row) > 0,
   );
   const assumptionNotes = takeHomeCounted ? [...takeHomeLeavesOut] : [];
 
+  const totals: BudgetTotals = {
+    income: roundedIncome,
+    essentials: roundedEssentials,
+    savings: roundedSavings,
+    discretionary: roundedDiscretionary,
+    outgoings,
+    surplus,
+    debtPayments: round2(debtPayments),
+    hasIncome,
+    hasEssentials,
+    workings: FIGURE_WORKINGS_BUILT
+      ? budgetWorkings({
+          budget,
+          assumptionNotes,
+          roundedIncome,
+          roundedEssentials,
+          roundedDiscretionary,
+          roundedSavings,
+          outgoings,
+          surplus,
+          hasIncome,
+        })
+      : OMITTED_BUDGET_WORKINGS,
+  };
+  return takeHomeCounted && takeHomeLeavesOut.length > 0
+    ? figureKnown<BudgetTotals>(totals, "assumption", [...takeHomeLeavesOut])
+    : figureKnown<BudgetTotals>(totals);
+}
+
+interface BudgetWorkingsInput {
+  budget: ReadonlyArray<BudgetEntryItem>;
+  /** The take-home's assumptions, when a counted take-home line carries them. */
+  assumptionNotes: ReadonlyArray<string>;
+  roundedIncome: number;
+  roundedEssentials: number;
+  roundedDiscretionary: number;
+  roundedSavings: number;
+  outgoings: number;
+  surplus: number;
+  hasIncome: boolean;
+}
+
+/** The budget's workings, from the totals `selectBudgetTotals` has worked out. */
+function budgetWorkings({
+  budget,
+  assumptionNotes,
+  roundedIncome,
+  roundedEssentials,
+  roundedDiscretionary,
+  roundedSavings,
+  outgoings,
+  surplus,
+  hasIncome,
+}: BudgetWorkingsInput): BudgetWorkings {
+  const goingOutTotal = round2(roundedEssentials + roundedDiscretionary + roundedSavings);
+  const incomeParts: Array<FigureWorkingPart> = [];
+  let incomeHasJoint = false;
+  let incomeConverted = false;
+  for (const row of budget) {
+    const monthly = budgetRowMonthly(row);
+    // `amount` is signed in the API, so an income row can be negative. Money in counts it, so
+    // the working lists it as a part taken away: a gap left by a missing row is never rounding.
+    if (!row.isIncome || monthly === 0) {
+      continue;
+    }
+    incomeParts.push({
+      labelKey: row.id,
+      label: row.name,
+      sign: monthly > 0 ? "+" : "-",
+      amount: Math.abs(monthly),
+    });
+    if (row.ownership === "joint") {
+      incomeHasJoint = true;
+    }
+    if (row.frequency === "weekly" || row.frequency === "annual") {
+      incomeConverted = true;
+    }
+  }
   const goingOutParts: Array<FigureWorkingPart> = [];
   if (roundedEssentials > 0) {
     goingOutParts.push({
@@ -266,50 +333,33 @@ export function selectBudgetTotals(
     incomeNotes.push(incomeSum.note);
   }
 
-  const totals: BudgetTotals = {
-    income: roundedIncome,
-    essentials: roundedEssentials,
-    savings: roundedSavings,
-    discretionary: roundedDiscretionary,
-    outgoings,
-    surplus,
-    debtPayments: round2(debtPayments),
-    hasIncome,
-    hasEssentials,
-    workings: {
-      surplus: surplusWorking,
-      shortfall: shortfallWorking,
-      income: hasIncome
-        ? {
-            kind: "sum",
-            figureLabel: "money in each month",
-            parts: incomeSum.parts,
-            total: roundedIncome,
-            resultLabel: "money in each month",
-            notes: incomeNotes.length > 0 ? incomeNotes : undefined,
-          }
-        : null,
-      goingOut: {
-        kind: "sum",
-        figureLabel: "going out each month",
-        parts: goingOutParts,
-        total: goingOutTotal,
-        resultLabel: "going out each month",
-      },
-      outgoings: {
-        kind: "sum",
-        figureLabel: "spending each month",
-        parts: outgoingsSum.parts,
-        total: outgoings,
-        resultLabel: "spending each month",
-        notes: withNote(
-          ["Planned savings in your budget are not counted here."],
-          outgoingsSum.note,
-        ),
-      },
+  return {
+    surplus: surplusWorking,
+    shortfall: shortfallWorking,
+    income: hasIncome
+      ? {
+          kind: "sum",
+          figureLabel: "money in each month",
+          parts: incomeSum.parts,
+          total: roundedIncome,
+          resultLabel: "money in each month",
+          notes: incomeNotes.length > 0 ? incomeNotes : undefined,
+        }
+      : null,
+    goingOut: {
+      kind: "sum",
+      figureLabel: "going out each month",
+      parts: goingOutParts,
+      total: goingOutTotal,
+      resultLabel: "going out each month",
+    },
+    outgoings: {
+      kind: "sum",
+      figureLabel: "spending each month",
+      parts: outgoingsSum.parts,
+      total: outgoings,
+      resultLabel: "spending each month",
+      notes: withNote(["Planned savings in your budget are not counted here."], outgoingsSum.note),
     },
   };
-  return takeHomeCounted && takeHomeLeavesOut.length > 0
-    ? figureKnown<BudgetTotals>(totals, "assumption", [...takeHomeLeavesOut])
-    : figureKnown<BudgetTotals>(totals);
 }
