@@ -33,6 +33,20 @@ describe("TaxRecordList", () => {
     expect(screen.getByTestId("tax-record-list-rent-amount")).toHaveTextContent("£1,500");
   });
 
+  it("an expense uses the shared money sign, as web's Money: an expense of nothing is £0, never -£0", async () => {
+    const boiler = taxRecordListStates.rental.records.find((r) => r.id === "boiler");
+    if (!boiler) {
+      throw new Error("fixture: a record");
+    }
+    await draw({ ...taxRecordListStates.rental, records: [{ ...boiler, amount: 0 }] });
+    expect(screen.getByTestId(`tax-record-list-${boiler.id}-amount`)).toHaveTextContent("£0", {
+      exact: true,
+    });
+    expect(screen.getByRole("button").props.accessibilityLabel).toBe(
+      "Boiler repair, Repairs and maintenance, £0",
+    );
+  });
+
   it("a category no list holds shows its id, as web's table", async () => {
     await draw(taxRecordListStates.unlisted);
     expect(screen.getByText("consulting")).toBeOnTheScreen();
