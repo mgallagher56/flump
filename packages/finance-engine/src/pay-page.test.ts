@@ -232,6 +232,10 @@ describe("selectPayRise", () => {
     expect(selectPayRise(page(40_000, { pensionPercent: null }), 5000)).toBe(0);
   });
 
+  it("adds nothing on a typed take-home, which has no salary to raise", () => {
+    expect(selectPayRise(page(null, { monthlyTakeHome: 2500 }), 5000)).toBe(0);
+  });
+
   it("changes no saved figure", () => {
     const p = page(32_000);
     selectPayRise(p, 10_000);
