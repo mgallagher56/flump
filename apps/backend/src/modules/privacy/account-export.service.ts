@@ -4,7 +4,9 @@ import { decryptReceiptData, isEncryptedToken } from "@flump/banking/server";
 import { Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { EntityManager, FindOptionsOrder } from "typeorm";
+import { z } from "zod";
 import { recordAuditEvent } from "../../audit/audit-events";
+import { parseRows } from "../../common/parse-rows";
 import { formatCsvRow } from "./csv-export";
 import { withoutWriteFence } from "./user-data-lock";
 import { USER_DATA_REGISTRY } from "./user-data-registry";
@@ -324,7 +326,13 @@ export class AccountExportService {
   }
 }
 
-const day = (value: Date | string): string => new Date(value).toISOString().slice(0, 10);
+const day = (value: Date): string => value.toISOString().slice(0, 10);
+
+/** Row shapes of the note queries below, as `pg` returns them (timestamps as Date). */
+const BetaMemberRow = z.object({ added_at: z.date(), removed_at: z.date().nullable() });
+const BetaInviteUsedRow = z.object({ label: z.string().nullable(), redeemed_at: z.date() });
+const HouseholdMemberRow = z.object({ joined_at: z.date(), shares_joint_summary: z.boolean() });
+const HouseholdInvitationRow = z.object({ expires_at: z.date() });
 
 /**
  * The invite-only beta tables (USER_LINKED_TABLES) are not export sections, since the document's
@@ -334,9 +342,13 @@ const day = (value: Date | string): string => new Date(value).toISOString().slic
  */
 async function betaAccessNotes(manager: EntityManager, userId: string): Promise<Array<string>> {
   const notes: Array<string> = [];
-  const members: Array<{ added_at: Date; removed_at: Date | null }> = await manager.query(
-    `SELECT "added_at", "removed_at" FROM "beta_members" WHERE "user_id" = $1`,
-    [userId],
+  const members = parseRows(
+    "export.beta-members",
+    BetaMemberRow,
+    await manager.query(
+      `SELECT "added_at", "removed_at" FROM "beta_members" WHERE "user_id" = $1`,
+      [userId],
+    ),
   );
   for (const m of members) {
     notes.push(
@@ -345,10 +357,14 @@ async function betaAccessNotes(manager: EntityManager, userId: string): Promise<
         : `Beta access: you joined the beta on ${day(m.added_at)}.`,
     );
   }
-  const invites: Array<{ label: string | null; redeemed_at: Date }> = await manager.query(
-    `SELECT "label", "redeemed_at" FROM "beta_invites"
-     WHERE "redeemed_by_user_id" = $1 ORDER BY "redeemed_at" ASC`,
-    [userId],
+  const invites = parseRows(
+    "export.beta-invites-used",
+    BetaInviteUsedRow,
+    await manager.query(
+      `SELECT "label", "redeemed_at" FROM "beta_invites"
+       WHERE "redeemed_by_user_id" = $1 ORDER BY "redeemed_at" ASC`,
+      [userId],
+    ),
   );
   for (const i of invites) {
     notes.push(
@@ -396,9 +412,13 @@ function exportRow(table: UserDataTable, row: Record<string, unknown>): Record<s
  */
 async function householdNotes(manager: EntityManager, userId: string): Promise<Array<string>> {
   const notes: Array<string> = [];
-  const members: Array<{ joined_at: Date; shares_joint_summary: boolean }> = await manager.query(
-    `SELECT "joined_at", "shares_joint_summary" FROM "household_members" WHERE "user_id" = $1`,
-    [userId],
+  const members = parseRows(
+    "export.household-members",
+    HouseholdMemberRow,
+    await manager.query(
+      `SELECT "joined_at", "shares_joint_summary" FROM "household_members" WHERE "user_id" = $1`,
+      [userId],
+    ),
   );
   for (const m of members) {
     notes.push(
@@ -407,9 +427,13 @@ async function householdNotes(manager: EntityManager, userId: string): Promise<A
         : `Household: you joined a household on ${day(m.joined_at)}. You do not show your accounts in its summary.`,
     );
   }
-  const invitations: Array<{ expires_at: Date }> = await manager.query(
-    `SELECT "expires_at" FROM "household_invitations" WHERE "inviter_user_id" = $1`,
-    [userId],
+  const invitations = parseRows(
+    "export.household-invitations",
+    HouseholdInvitationRow,
+    await manager.query(
+      `SELECT "expires_at" FROM "household_invitations" WHERE "inviter_user_id" = $1`,
+      [userId],
+    ),
   );
   for (const i of invitations) {
     notes.push(

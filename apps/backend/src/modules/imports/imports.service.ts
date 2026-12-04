@@ -6,7 +6,9 @@ import {
 } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
+import { z } from "zod";
 import { recordAuditEvent } from "../../audit/audit-events";
+import { parseRows } from "../../common/parse-rows";
 import { keysetPage } from "../../contract/pagination";
 import type { KeysetOrder, Page, PageRequest } from "../../contract/pagination";
 import { Account } from "../../entities/account.entity";
@@ -59,6 +61,18 @@ import {
   StageImportInput,
 } from "./imports.types";
 
+/** Row shapes of the raw queries below, as `pg` returns them (int4 as number). */
+const IdRow = z.object({ id: z.string() });
+const AnyRow = z.object({});
+const StampedRow = z.object({
+  id: z.number(),
+  account_id: z.string(),
+  year: z.number(),
+  month: z.number(),
+  value: z.string(),
+});
+const AccountTypeRow = z.object({ id: z.string(), type: z.string() });
+
 export * from "./imports.types";
 
 const MAX_LISTED_BATCHES = 50;
@@ -93,12 +107,16 @@ export class ImportsService {
       await lockUser(m, userId);
       await expireStale(m, userId, now);
 
-      const replayed: Array<{ id: string }> = await m.query(
-        `SELECT "id" FROM "import_batches"
-         WHERE "user_id" = $1
-           AND ("idempotency_key" = $2 OR "payload"->'chunkKeys' @> jsonb_build_array($2::text))
-         LIMIT 1`,
-        [userId, key],
+      const replayed = parseRows(
+        "imports.stage.replay",
+        IdRow,
+        await m.query(
+          `SELECT "id" FROM "import_batches"
+           WHERE "user_id" = $1
+             AND ("idempotency_key" = $2 OR "payload"->'chunkKeys' @> jsonb_build_array($2::text))
+           LIMIT 1`,
+          [userId, key],
+        ),
       );
       const [prior] = replayed;
       if (prior) {
@@ -216,12 +234,16 @@ export class ImportsService {
    * for a replay); `stage` itself stays the source of truth.
    */
   async isReplay(userId: string, idempotencyKey: string): Promise<boolean> {
-    const rows: Array<unknown> = await this.dataSource.query(
-      `SELECT 1 FROM "import_batches"
-       WHERE "user_id" = $1
-         AND ("idempotency_key" = $2 OR "payload"->'chunkKeys' @> jsonb_build_array($2::text))
-       LIMIT 1`,
-      [userId, idempotencyKey],
+    const rows = parseRows(
+      "imports.is-replay",
+      AnyRow,
+      await this.dataSource.query(
+        `SELECT 1 FROM "import_batches"
+         WHERE "user_id" = $1
+           AND ("idempotency_key" = $2 OR "payload"->'chunkKeys' @> jsonb_build_array($2::text))
+         LIMIT 1`,
+        [userId, idempotencyKey],
+      ),
     );
     return rows.length > 0;
   }
@@ -555,18 +577,16 @@ export class ImportsService {
       }
       const data = batch.revertData;
 
-      const stamped: Array<{
-        id: number;
-        account_id: string;
-        year: number;
-        month: number;
-        value: string;
-      }> = await m.query(
-        `SELECT "id", "account_id", "year", "month", "value"::text AS "value"
-         FROM "account_details"
-         WHERE "import_batch_id" = $1 AND "source" = 'agent' AND "user_id" = $2
-         ORDER BY "account_id", "year", "month" FOR UPDATE`,
-        [batch.id, userId],
+      const stamped = parseRows(
+        "imports.revert.stamped",
+        StampedRow,
+        await m.query(
+          `SELECT "id", "account_id", "year", "month", "value"::text AS "value"
+           FROM "account_details"
+           WHERE "import_batch_id" = $1 AND "source" = 'agent' AND "user_id" = $2
+           ORDER BY "account_id", "year", "month" FOR UPDATE`,
+          [batch.id, userId],
+        ),
       );
       const stampedByKey = new Map(stamped.map((r) => [cellKey(r.account_id, r.year, r.month), r]));
       // A prior value recorded before the BE-05 backfill can carry a liability's old positive
@@ -577,10 +597,14 @@ export class ImportsService {
           ...data.balances.map((b) => b.accountId),
         ]),
       ];
-      const typeRows: Array<{ id: string; type: string }> = typeIds.length
-        ? await m.query(
-            `SELECT "id"::text AS "id", "type" FROM "accounts" WHERE "id" = ANY($1::uuid[]) AND "user_id" = $2`,
-            [typeIds, userId],
+      const typeRows = typeIds.length
+        ? parseRows(
+            "imports.revert.account-types",
+            AccountTypeRow,
+            await m.query(
+              `SELECT "id"::text AS "id", "type" FROM "accounts" WHERE "id" = ANY($1::uuid[]) AND "user_id" = $2`,
+              [typeIds, userId],
+            ),
           )
         : [];
       const typeById = new Map(typeRows.map((t) => [t.id, t.type]));
@@ -654,8 +678,11 @@ export class ImportsService {
       );
       if (data.createdAccountIds.length > 0) {
         // Wrapped in a CTE so the removed ids come back as plain rows.
-        const deleted: Array<{ id: string }> = await m.query(
-          `WITH "gone" AS (
+        const deleted = parseRows(
+          "imports.revert.delete-created-accounts",
+          IdRow,
+          await m.query(
+            `WITH "gone" AS (
              DELETE FROM "accounts" a
              WHERE a."id" = ANY($1::uuid[]) AND a."user_id" = $2 AND a."connection_id" IS NULL
                AND NOT EXISTS (SELECT 1 FROM "account_details" d WHERE d."account_id" = a."id")
@@ -663,7 +690,8 @@ export class ImportsService {
              RETURNING a."id"
            )
            SELECT "id"::text AS "id" FROM "gone"`,
-          [data.createdAccountIds, userId],
+            [data.createdAccountIds, userId],
+          ),
         );
         // The same audit record as a delete from Accounts (AI-10), in this transaction.
         for (const { id: accountId } of deleted) {

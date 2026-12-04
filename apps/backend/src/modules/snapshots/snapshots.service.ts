@@ -5,12 +5,34 @@ import { BadRequestException, Injectable, NotFoundException } from "@nestjs/comm
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource, In } from "typeorm";
 import type { EntityManager } from "typeorm";
+import { z } from "zod";
+import { parseRows } from "../../common/parse-rows";
 import { preconditionFailed } from "../../contract/etag";
 import { Account } from "../../entities/account.entity";
 import { isRealDate, londonDate, londonYearMonth, monthKey } from "./london-date";
 import { checkSnapshotMonth, defaultAsOfDate, isValidSnapshotValue, UUID } from "./snapshot-rules";
 import { writeSnapshotRows } from "./snapshot-write";
 import { storedBalance } from "./stored-balance";
+
+/** Row shapes of the raw queries below, as `pg` returns them (numeric as string, int4 as number). */
+const LatestMonthsRow = z.object({
+  completed: z.string().nullable(),
+  started: z.string().nullable(),
+});
+const VersionedRow = z.object({
+  account_id: z.string(),
+  value: z.string(),
+  as_of_date: z.string(),
+  source: z.string(),
+  version: z.string(),
+});
+const BaseRow = z.object({
+  account_id: z.string(),
+  year: z.number(),
+  month: z.number(),
+  value: z.string(),
+});
+const SourcedValueRow = z.object({ account_id: z.string(), value: z.string(), source: z.string() });
 
 const MAX_SNAPSHOT_VALUES = 200;
 
@@ -71,13 +93,16 @@ export class SnapshotsService {
   async latestMonths(
     userId: string,
   ): Promise<{ completed: string | null; started: string | null }> {
-    const rows: Array<{ completed: string | null; started: string | null }> =
+    const rows = parseRows(
+      "snapshots.latest-months",
+      LatestMonthsRow,
       await this.dataSource.query(
         `SELECT max("month") FILTER (WHERE "completed_at" IS NOT NULL) AS "completed",
                 max("month") AS "started"
          FROM "snapshot_checkins" WHERE "user_id" = $1`,
         [userId],
-      );
+      ),
+    );
     return { completed: rows[0]?.completed ?? null, started: rows[0]?.started ?? null };
   }
 
@@ -262,21 +287,19 @@ export class SnapshotsService {
           FOR UPDATE`,
       [userId, rows.map((r) => r.accountId)],
     );
-    const existing: Array<{
-      account_id: string;
-      value: string;
-      as_of_date: string;
-      source: string;
-      version: string;
-    }> = await manager.query(
-      `SELECT "account_id", "value", to_char("as_of_date", 'YYYY-MM-DD') AS "as_of_date", "source",
+    const existing = parseRows(
+      "snapshots.check-versions",
+      VersionedRow,
+      await manager.query(
+        `SELECT "account_id", "value", to_char("as_of_date", 'YYYY-MM-DD') AS "as_of_date", "source",
               to_char(date_trunc('milliseconds', "updated_at") AT TIME ZONE 'UTC',
                       'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "version"
          FROM "account_details"
         WHERE "user_id" = $1 AND "account_id" = ANY($2::uuid[]) AND "year" = $3 AND "month" = $4
         ORDER BY "account_id"
           FOR UPDATE`,
-      [userId, rows.map((r) => r.accountId), target.year, target.month],
+        [userId, rows.map((r) => r.accountId), target.year, target.month],
+      ),
     );
     const versions = new Set(expected.map((d) => d.toISOString()));
     const pence = (v: number) => Math.round(v * 100);
@@ -315,7 +338,9 @@ export class SnapshotsService {
       return;
     }
     const [year, monthNumber] = month.split("-").map(Number) as [number, number];
-    const bases: Array<{ account_id: string; year: number; month: number; value: string }> =
+    const bases = parseRows(
+      "snapshots.calculated.bases",
+      BaseRow,
       await manager.query(
         `SELECT DISTINCT ON ("account_id") "account_id", "year", "month", "value"
            FROM "account_details"
@@ -323,15 +348,19 @@ export class SnapshotsService {
             AND ("year" * 12 + "month") < ($3::int * 12 + $4::int)
           ORDER BY "account_id", "year" DESC, "month" DESC`,
         [userId, calculated.map((r) => r.accountId), year, monthNumber],
-      );
+      ),
+    );
     // A retried save of the same calculated figure for this month (its first response lost) is
     // accepted as it is: the row already holds it, and the saved balance moved to it.
-    const existing: Array<{ account_id: string; value: string; source: string }> =
+    const existing = parseRows(
+      "snapshots.calculated.existing",
+      SourcedValueRow,
       await manager.query(
         `SELECT "account_id", "value", "source" FROM "account_details"
           WHERE "user_id" = $1 AND "account_id" = ANY($2::uuid[]) AND "year" = $3 AND "month" = $4`,
         [userId, calculated.map((r) => r.accountId), year, monthNumber],
-      );
+      ),
+    );
     const pence = (v: number) => Math.round(Math.abs(v) * 100);
     for (const r of calculated) {
       const same = existing.find(

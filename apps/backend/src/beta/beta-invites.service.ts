@@ -1,9 +1,13 @@
-import { BETA_INVITE_LABEL_MAX, BETA_INVITE_TTL_DAYS, BetaInviteToken } from "@flump/api-contract";
+import {
+  BETA_INVITE_LABEL_MAX,
+  BETA_INVITE_TTL_DAYS,
+  BetaInviteStatus,
+  BetaInviteToken,
+} from "@flump/api-contract";
 import type {
   BetaAdminDeleteResponse,
   BetaInviteDto,
   BetaInviteListResponse,
-  BetaInviteStatus,
   BetaMemberListResponse,
   CreateBetaInviteResponse,
   RedeemBetaInviteResponse,
@@ -17,8 +21,10 @@ import {
   Optional,
 } from "@nestjs/common";
 import { DataSource } from "typeorm";
+import { z } from "zod";
 import { isBetaAdmin, isBetaInviteOnly, isBetaUserAllowedByEnv } from "../auth/beta-access";
 import type { AuthenticatedUser } from "../auth/token-verifier";
+import { parseRows } from "../common/parse-rows";
 import type { UserContact } from "../identity/identity.adapter";
 import { BetaPeopleService } from "./beta-people.service";
 import { hashInviteToken, newInviteToken } from "./invite-token";
@@ -40,13 +46,28 @@ const inviteUnusableException = () =>
     message: "This invite link cannot be used.",
   });
 
-/** `query()` gives rows for SELECT and INSERT, and `[rows, count]` for UPDATE and DELETE. */
-const rowsOf = <T>(result: unknown): Array<T> =>
-  Array.isArray(result) && Array.isArray(result[0])
-    ? (result[0] as Array<T>)
-    : (result as Array<T>);
+const iso = (value: Date): string => value.toISOString();
 
-const iso = (value: Date | string): string => new Date(value).toISOString();
+/** Row shapes of the raw queries below, as `pg` returns them (timestamptz as Date). */
+const ActiveRow = z.object({ active: z.boolean() });
+const IdRow = z.object({ id: z.string() });
+const UserIdRow = z.object({ user_id: z.string() });
+const CreatedInviteRow = z.object({
+  id: z.string(),
+  label: z.string().nullable(),
+  created_at: z.date(),
+  expires_at: z.date(),
+});
+const InviteRow = CreatedInviteRow.extend({
+  status: BetaInviteStatus,
+  redeemed_at: z.date().nullable(),
+  redeemed_by_user_id: z.string().nullable(),
+});
+const MemberRow = z.object({
+  user_id: z.string(),
+  label: z.string().nullable(),
+  added_at: z.date(),
+});
 
 /**
  * Invite links for the invite-only beta: redeeming one (any signed-in caller) and the admin's
@@ -122,7 +143,9 @@ export class BetaInvitesService {
         REDEEM_LOCK_NAMESPACE,
         user.id,
       ]);
-      const existing = rowsOf<{ active: boolean }>(
+      const existing = parseRows(
+        "beta.redeem.existing-member",
+        ActiveRow,
         await m.query(
           `SELECT ("removed_at" IS NULL) AS "active" FROM "beta_members" WHERE "user_id" = $1`,
           [user.id],
@@ -131,7 +154,9 @@ export class BetaInvitesService {
       if (existing[0]?.active) {
         return { status: "already-member" as const };
       }
-      const claimed = rowsOf<{ id: string }>(
+      const claimed = parseRows(
+        "beta.redeem.claim",
+        IdRow,
         await m.query(
           `UPDATE "beta_invites" SET "redeemed_by_user_id" = $1, "redeemed_at" = now()
            WHERE "token_hash" = $2 AND "redeemed_at" IS NULL AND "revoked_at" IS NULL
@@ -162,7 +187,9 @@ export class BetaInvitesService {
     const label = normaliseLabel(rawLabel);
     const token = newInviteToken();
     // A transaction, so the insert takes the user-data write fence (created_by is the admin's id).
-    const rows = rowsOf<{ id: string; label: string | null; created_at: Date; expires_at: Date }>(
+    const rows = parseRows(
+      "beta.create-invite",
+      CreatedInviteRow,
       await this.dataSource.transaction((m) =>
         m.query(
           `INSERT INTO "beta_invites" ("token_hash", "label", "created_by", "expires_at")
@@ -192,15 +219,9 @@ export class BetaInvitesService {
    * link carries the name and email address of who used it, read from the provider.
    */
   async listInvites(): Promise<BetaInviteListResponse> {
-    const rows = rowsOf<{
-      id: string;
-      label: string | null;
-      status: BetaInviteStatus;
-      created_at: Date;
-      expires_at: Date;
-      redeemed_at: Date | null;
-      redeemed_by_user_id: string | null;
-    }>(
+    const rows = parseRows(
+      "beta.list-invites",
+      InviteRow,
       await this.dataSource.query(
         `SELECT "id", "label", "created_at", "expires_at", "redeemed_at", "redeemed_by_user_id",
                 CASE WHEN "revoked_at" IS NOT NULL THEN 'cancelled'
@@ -236,7 +257,9 @@ export class BetaInvitesService {
 
   /** Cancels an unused link. Used, expired, cancelled or unknown: the same 404. */
   async cancelInvite(id: string): Promise<BetaAdminDeleteResponse> {
-    const rows = rowsOf<{ id: string }>(
+    const rows = parseRows(
+      "beta.cancel-invite",
+      IdRow,
       await this.dataSource.query(
         `UPDATE "beta_invites" SET "revoked_at" = now()
          WHERE "id" = $1 AND "redeemed_at" IS NULL AND "revoked_at" IS NULL
@@ -254,7 +277,9 @@ export class BetaInvitesService {
 
   /** Active members, newest first, with the label of the link they used and their contact. */
   async listMembers(): Promise<BetaMemberListResponse> {
-    const rows = rowsOf<{ user_id: string; label: string | null; added_at: Date }>(
+    const rows = parseRows(
+      "beta.list-members",
+      MemberRow,
       await this.dataSource.query(
         `SELECT m."user_id", i."label", m."added_at"
          FROM "beta_members" m LEFT JOIN "beta_invites" i ON i."id" = m."invite_id"
@@ -279,7 +304,9 @@ export class BetaInvitesService {
    * refused at once. No active member with that id: 404.
    */
   async removeMember(userId: string): Promise<BetaAdminDeleteResponse> {
-    const rows = rowsOf<{ user_id: string }>(
+    const rows = parseRows(
+      "beta.remove-member",
+      UserIdRow,
       await this.dataSource.query(
         `UPDATE "beta_members" SET "removed_at" = now()
          WHERE "user_id" = $1 AND "removed_at" IS NULL

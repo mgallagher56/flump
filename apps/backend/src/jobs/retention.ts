@@ -12,7 +12,9 @@
  */
 
 import { IDEMPOTENCY_KEY_TTL_HOURS } from "@flump/api-contract";
+import { z } from "zod";
 import { allowAuditDelete } from "../audit/audit-delete-guard";
+import { parseRows } from "../common/parse-rows";
 
 /**
  * One dedicated connection that runs a parameterised query: a TypeORM QueryRunner or a pg client.
@@ -270,15 +272,19 @@ export interface RetentionReport {
   inactiveAccountsDue: number;
 }
 
-const rowsOf = (result: unknown): Array<Record<string, unknown>> =>
-  Array.isArray(result) && Array.isArray(result[0])
-    ? (result[0] as Array<Record<string, unknown>>)
-    : Array.isArray(result)
-      ? (result as Array<Record<string, unknown>>)
-      : [];
+/** Row shapes of the raw queries below, as `pg` returns them (regclass as text, timestamptz as Date). */
+const RegclassRow = z.object({ t: z.string().nullable() });
+const AnyRow = z.object({});
+const LastSuccessRow = z.object({ at: z.date().nullable() });
+const LockedRow = z.object({ locked: z.boolean() });
+const CountRow = z.object({ n: z.number() });
 
 async function tableExists(db: Queryable, table: string): Promise<boolean> {
-  const [row] = rowsOf(await db.query("SELECT to_regclass($1) AS t", [`public.${table}`]));
+  const [row] = parseRows(
+    "retention.table-exists",
+    RegclassRow,
+    await db.query("SELECT to_regclass($1) AS t", [`public.${table}`]),
+  );
   return Boolean(row?.t);
 }
 
@@ -286,7 +292,9 @@ async function deleteBatch(db: Queryable, policy: RetentionPolicy, now: Date): P
   const action = policy.clear
     ? `UPDATE "${policy.table}" SET ${policy.clear}`
     : `DELETE FROM "${policy.table}"`;
-  return rowsOf(
+  return parseRows(
+    "retention.delete-batch",
+    AnyRow,
     await db.query(
       `WITH doomed AS (
          SELECT ctid FROM "${policy.table}" WHERE ${policy.where} LIMIT ${RETENTION_BATCH_SIZE}
@@ -342,14 +350,12 @@ export async function readLastRetentionSuccess(db: Queryable): Promise<Date | nu
   if (!(await tableExists(db, RUNS_TABLE))) {
     return null;
   }
-  const [row] = rowsOf(
+  const [row] = parseRows(
+    "retention.last-success",
+    LastSuccessRow,
     await db.query(`SELECT "last_success_at" AS at FROM "${RUNS_TABLE}" WHERE "id" = 1`),
   );
-  const at = row?.at;
-  if (at instanceof Date) {
-    return at;
-  }
-  return typeof at === "string" ? new Date(at) : null;
+  return row?.at ?? null;
 }
 
 async function recordSuccess(
@@ -401,7 +407,9 @@ export async function runRetentionPurge(
   options: RetentionRunOptions = {},
 ): Promise<RetentionReport> {
   const trigger = options.trigger ?? "command";
-  const [lock] = rowsOf(
+  const [lock] = parseRows(
+    "retention.try-lock",
+    LockedRow,
     await db.query("SELECT pg_try_advisory_lock($1) AS locked", [RETENTION_LOCK_KEY]),
   );
   if (!lock?.locked) {
@@ -421,13 +429,15 @@ export async function runRetentionPurge(
           ? await purgeTable(db, policy, now)
           : 0;
       }
-      const [due] = rowsOf(
+      const [due] = parseRows(
+        "retention.inactive-accounts-due",
+        CountRow,
         await db.query(
           `SELECT count(*)::int AS n FROM "user_profiles" WHERE ${INACTIVE_ACCOUNT_WHERE}`,
           [now],
         ),
       );
-      const inactiveAccountsDue = Number(due?.n ?? 0);
+      const inactiveAccountsDue = due?.n ?? 0;
       await recordSuccess(db, now, trigger, deleted, inactiveAccountsDue);
       return { skipped: false, deleted, inactiveAccountsDue };
     } catch (error) {
