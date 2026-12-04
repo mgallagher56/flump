@@ -1,0 +1,233 @@
+import type {
+  ContributionChange,
+  ContributionChangeRowKey,
+  UkTaxYearContext,
+} from "@flump/finance-engine/pension";
+import { useMemo } from "react";
+import { View } from "react-native";
+import {
+  asAtTaxYear,
+  CHANGE_ROWS,
+  pounds,
+  reliefSentence,
+  signedMonthly,
+  TAKE_HOME,
+  ZONE,
+} from "../../copy/pension";
+import { useTheme } from "../../theme/ThemeProvider";
+import { Button } from "../Button";
+import { Card } from "../Card";
+import { CollapsibleDrawer } from "../CollapsibleDrawer";
+import { FormField } from "../FormField";
+import { InfoTip } from "../InfoTip";
+import { PercentInput } from "../PercentInput";
+import { StatusBadge } from "../StatusBadge";
+import { TaxRatesStatusBanner } from "../TaxRatesStatusBanner";
+import { Text } from "../Text";
+import { createStyles } from "./ContributionWhatIf.styles";
+
+export interface ContributionWhatIfProps {
+  /** The typed contribution, a percentage of salary, or null while blank. */
+  percent: number | null;
+  onPercentChange: (percent: number | null, text: string) => void;
+  /** What is wrong with what was typed (outside half steps up to the ceiling), or null. */
+  inputError?: string | null;
+  /** The engine's helper under the input: the pounds a month, then "Edited. Not saved.". */
+  inputHelper?: string;
+  /** The engine's `selectContributionChange` for the illustrated contribution. */
+  change: ContributionChange;
+  /** The engine's tax year context, for the rates banner beside a result. */
+  ratesContext: Pick<UkTaxYearContext, "calendarYear" | "kind">;
+  /** Where the missing facts are added: web's Profile, on the website for now. */
+  profileLink: { label: string; accessibilityLabel?: string; onPress: () => void };
+  /** Defaults to "contribution-what-if". */
+  testID?: string;
+}
+
+const ROW_ORDER: ReadonlyArray<ContributionChangeRowKey> = [
+  "incomeTax",
+  "nationalInsurance",
+  "studentLoan",
+  "hicbc",
+];
+
+/**
+ * The contribution what-if, as web's `PensionContributionScenario` input and its
+ * `PensionTakeHomeEffect` (E12 S12): a typed percentage in place of web's slider (ruling 5), then
+ * one outcome. Missing facts say what to add, a year with no published rates says so in one line in
+ * place of a figure (never £0), the saved rate reads "No change", and a change shows the take-home
+ * pay a month with its tax year badge, what reaches the pension, the relief sentence and the parts
+ * behind "Show details". Every figure is the engine's, passed in, so the Retirement screen (S21)
+ * shows the same. Typing here saves and sends nothing.
+ */
+export function ContributionWhatIf({
+  percent,
+  onPercentChange,
+  inputError = null,
+  inputHelper,
+  change,
+  ratesContext,
+  profileLink,
+  testID = "contribution-what-if",
+}: ContributionWhatIfProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  return (
+    <View style={styles.base} testID={testID}>
+      <Text textStyle="body.sm" color="secondary">
+        {ZONE.inputHint}
+      </Text>
+      <FormField label={ZONE.input} hint={inputHelper} error={inputError}>
+        <PercentInput
+          value={percent}
+          decimals={1}
+          onValueChange={onPercentChange}
+          accessibilityLabel={ZONE.input}
+          testID={`${testID}-input`}
+        />
+      </FormField>
+      <Outcome
+        change={change}
+        ratesContext={ratesContext}
+        profileLink={profileLink}
+        testID={`${testID}-result`}
+      />
+    </View>
+  );
+}
+
+function Outcome({
+  change,
+  ratesContext,
+  profileLink,
+  testID,
+}: Pick<ContributionWhatIfProps, "change" | "ratesContext" | "profileLink"> & { testID: string }) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  if (change.missing.length > 0) {
+    return (
+      <View style={styles.note} testID={testID}>
+        <Text color="secondary">{TAKE_HOME.missing}</Text>
+        <Button
+          label={profileLink.label}
+          accessibilityLabel={profileLink.accessibilityLabel}
+          accessibilityRole="link"
+          variant="link"
+          size="sm"
+          style={styles.link}
+          testID={`${testID}-profile`}
+          onPress={profileLink.onPress}
+        />
+      </View>
+    );
+  }
+  if (change.refusalNotice) {
+    // Refused, never carried forward: one quiet line in place of the outcome.
+    return (
+      <Text color="secondary" testID={testID}>
+        {change.refusalNotice}
+      </Text>
+    );
+  }
+  const { result, figures } = change;
+  if (!result || !figures) {
+    // At the saved contribution the outcome still reads as an outcome: "No change", in words.
+    return (
+      <Card variant="glass" testID={testID}>
+        <Text textStyle="label.md" color="secondary">
+          {TAKE_HOME.outcomeLabel}
+        </Text>
+        <Text testID={`${testID}-no-change`}>{TAKE_HOME.noChangeValue}</Text>
+        <Text textStyle="body.sm" color="secondary">
+          {TAKE_HOME.noChange}
+        </Text>
+      </Card>
+    );
+  }
+  const { before } = result;
+  const methodNote =
+    figures.method === "assumed"
+      ? TAKE_HOME.methodAssumed
+      : figures.method === "net-pay"
+        ? TAKE_HOME.methodNetPay
+        : TAKE_HOME.methodSalarySacrifice;
+  const rows = ROW_ORDER.filter((key) => figures.rowKeys.includes(key));
+  const takeHome = signedMonthly(figures.takeHomeMonthly);
+  const reaches = signedMonthly(figures.pensionMonthly);
+  const note = [reliefSentence(figures.reliefMonthly), ...change.notes].join(" ");
+  return (
+    <View style={styles.outcome} testID={testID}>
+      <TaxRatesStatusBanner
+        rates={{
+          calendarYear: ratesContext.calendarYear,
+          ratesYear: before.ratesYear,
+          isFallback: before.isFallback,
+          kind: ratesContext.kind,
+        }}
+        testID={`${testID}-rates`}
+      />
+      <Card variant="glass">
+        <View style={styles.labelRow}>
+          <Text textStyle="label.md" color="secondary">
+            {TAKE_HOME.outcomeLabel}
+          </Text>
+          <StatusBadge label={asAtTaxYear(before.ratesYear)} testID={`${testID}-year`} />
+        </View>
+        <View
+          accessible
+          accessibilityLabel={`${TAKE_HOME.outcomeLabel}, ${takeHome.replace(/^-/, "minus ").replace(/^\+/, "plus ")}`}
+          testID={`${testID}-take-home`}
+        >
+          <Text textStyle="heading.md" tabular>
+            {takeHome}
+          </Text>
+        </View>
+        <View
+          accessible
+          accessibilityLabel={`${TAKE_HOME.reachesPension}, ${reaches.replace(/^-/, "minus ").replace(/^\+/, "plus ")}`}
+          style={styles.row}
+          testID={`${testID}-pension`}
+        >
+          <Text textStyle="body.sm" color="secondary">
+            {TAKE_HOME.reachesPension}
+          </Text>
+          <Text tabular>{reaches}</Text>
+        </View>
+        <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-relief`}>
+          {note}
+        </Text>
+        {/* How the change is paid sits behind the "i", as web's (owner item 23). */}
+        <InfoTip term={TAKE_HOME.methodTerm} body={methodNote} testID={`${testID}-method`}>
+          <Text textStyle="body.sm" color="secondary">
+            {TAKE_HOME.methodTerm}
+          </Text>
+        </InfoTip>
+      </Card>
+      {rows.length > 0 ? (
+        <CollapsibleDrawer
+          label={TAKE_HOME.showDetails}
+          openLabel={TAKE_HOME.hideDetails}
+          testID={`${testID}-details`}
+        >
+          <View style={styles.table} testID={`${testID}-table`}>
+            <Text textStyle="label.md" accessibilityRole="header">
+              {TAKE_HOME.tableTitle}
+            </Text>
+            {rows.map((key) => (
+              <View
+                key={key}
+                accessible
+                accessibilityLabel={`${CHANGE_ROWS[key]}, ${TAKE_HOME.changeColumn}, ${pounds(result.components[key]).replace(/^-/, "minus ")}`}
+                style={styles.tableRow}
+                testID={`${testID}-row-${key}`}
+              >
+                <Text style={styles.tableLabel}>{CHANGE_ROWS[key]}</Text>
+                <Text tabular>{pounds(result.components[key])}</Text>
+              </View>
+            ))}
+          </View>
+        </CollapsibleDrawer>
+      ) : null}
+    </View>
+  );
+}

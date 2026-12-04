@@ -1,0 +1,14 @@
+import { StyleSheet } from "react-native";
+import type { Theme } from "../../theme/ThemeProvider";
+
+export const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    base: { gap: theme.spacing["3"] },
+    header: { flexDirection: "row", alignItems: "flex-start", gap: theme.spacing["3"] },
+    headerText: { flex: 1, gap: theme.spacing["1"] },
+    facts: { gap: theme.spacing["3"], paddingTop: theme.spacing["2"] },
+    fact: { gap: theme.spacing["1"] },
+    edit: { alignSelf: "flex-start" },
+    form: { gap: theme.spacing["4"], paddingTop: theme.spacing["2"] },
+    buttons: { flexDirection: "row", flexWrap: "wrap", gap: theme.spacing["2"] },
+  });
