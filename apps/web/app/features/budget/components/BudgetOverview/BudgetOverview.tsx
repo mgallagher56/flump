@@ -65,15 +65,18 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
         Safe to spend before flexible spending:{" "}
         <span className={figure()} data-figure="safeToSpend.monthly" id="budget-safe-to-spend">
           {formatCurrency(facts.safeToSpendMonthly ?? 0, { maximumFractionDigits: 0 })}
-        </span>
-        {safeToSpendWorking ? (
-          <FigureWorking
-            className={heroWorkingButton()}
-            id="budget-safe-to-spend-working"
-            working={safeToSpendWorking}
-          />
-        ) : null}{" "}
+        </span>{" "}
         a month, after essential spending, debt payments and savings.
+        {safeToSpendWorking ? (
+          <>
+            {" "}
+            <FigureWorking
+              className={heroWorkingButton()}
+              id="budget-safe-to-spend-working"
+              working={safeToSpendWorking}
+            />
+          </>
+        ) : null}
       </>
     ) : facts.subline === "addSalary" ? (
       <>

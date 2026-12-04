@@ -36,5 +36,10 @@ export const heroWorkingButton = cva({
       backgroundColor: "transparent",
       outline: "1px solid currentColor",
     },
+    // The trigger closes the sentence, so on touch it keeps its 44px target without the
+    // primitive's negative side margins pulling it over the full stop.
+    "@media (any-pointer: coarse)": {
+      "&&&": { marginInline: "0" },
+    },
   },
 });
