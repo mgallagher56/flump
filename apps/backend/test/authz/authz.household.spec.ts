@@ -657,6 +657,32 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       ran("GET /household/joint-summary");
     });
 
+    it("the summary decrypts names stored encrypted, still ordered by name (E36 H4)", async () => {
+      vi.stubEnv("NAME_ENCRYPTION_MODE", "write");
+      vi.stubEnv("NAME_ENCRYPTION_KEYS", "");
+      vi.stubEnv("NAME_ENCRYPTION_KEY", "h".repeat(40));
+      try {
+        await addAccount(USER_A, { name: "Zebra bills", ownership: "joint", balance: 10 });
+        await addAccount(USER_B, { name: "Allotment", ownership: "joint", balance: 20 });
+        const stored: Array<{ name: string }> = await h.dataSource.query(
+          `SELECT name FROM accounts WHERE user_id IN ($1, $2)`,
+          [USER_A, USER_B],
+        );
+        expect(stored.map((r) => r.name.startsWith("v1:"))).toEqual([true, true]);
+        await joinAandB();
+        await share(h.tokens.a, true);
+        await share(h.tokens.b, true);
+        expect((await summary(h.tokens.a)).body).toEqual({
+          items: [
+            { name: "Allotment", type: "Current", wholeBalance: 20, addedBy: "other" },
+            { name: "Zebra bills", type: "Current", wholeBalance: 10, addedBy: "you" },
+          ],
+        });
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
     it("not sharing with joint accounts reads the same as sharing with none (G3)", async () => {
       await addAccount(USER_B, { name: "B bills", ownership: "joint", balance: 70 });
       const aJoint = await addAccount(USER_A, { name: "A bills", ownership: "joint", balance: 30 });

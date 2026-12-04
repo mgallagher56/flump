@@ -1,4 +1,4 @@
-import { resolveReceiptKeyring } from "@flump/banking/server";
+import { resolveNameKeyring, resolveReceiptKeyring } from "@flump/banking/server";
 import { z } from "zod";
 
 /**
@@ -108,6 +108,13 @@ const backendEnvSchema = z.looseObject({
   BANKING_TOKEN_ENCRYPTION_KEY: optional(z.string().min(32, "must be at least 32 characters")),
   /** Required in production when encrypting/decrypting tax receipts (SEC-D, finding L4). */
   RECEIPT_ENCRYPTION_KEY: optional(z.string().min(32, "must be at least 32 characters")),
+  /**
+   * E36 H4 name encryption. Unset mode changes nothing and needs no key; write or strict needs the
+   * name keyring (nameKeyringIssue). `NAME_ENCRYPTION_KEYS` is the versioned form.
+   */
+  NAME_ENCRYPTION_MODE: lowerEnum(["write", "strict"]),
+  NAME_ENCRYPTION_KEY: optional(z.string().min(32, "must be at least 32 characters")),
+  NAME_ENCRYPTION_KEYS: text(),
   /** Required in production, at least 32 characters there (SEC-A). Never rotate it. */
   DELETION_TOMBSTONE_KEY: text(),
   MCP_AUDIT_HMAC_KEY: text(),
@@ -263,6 +270,33 @@ function receiptKeyringIssue(env: Raw, present: (name: string) => boolean): EnvI
   }
 }
 
+/**
+ * Resolves the name keyring (E36 H4) the way name-cipher.ts will, in every environment, whenever
+ * NAME_ENCRYPTION_MODE is set or a name key is configured. With the mode unset and no key nothing is
+ * checked, so a deploy without a key boots as before. Fixed strings only: no key material.
+ */
+function nameKeyringIssue(env: Raw): EnvIssue | undefined {
+  const present = (name: string) => (env[name]?.trim() ?? "") !== "";
+  const usesKeyring = present("NAME_ENCRYPTION_KEYS");
+  if (!present("NAME_ENCRYPTION_MODE") && !usesKeyring && !present("NAME_ENCRYPTION_KEY")) {
+    return undefined;
+  }
+  try {
+    resolveNameKeyring(env);
+    return undefined;
+  } catch {
+    return usesKeyring
+      ? {
+          variable: "NAME_ENCRYPTION_KEYS",
+          problem: `must be comma-separated <version>:<secret> entries, each secret at least ${MIN_RECEIPT_KEY} characters`,
+        }
+      : {
+          variable: "NAME_ENCRYPTION_KEY",
+          problem: `must be set to at least ${MIN_RECEIPT_KEY} characters when NAME_ENCRYPTION_MODE is set`,
+        };
+  }
+}
+
 function productionIssues(env: Raw): Array<EnvIssue> {
   if (!isProduction(env)) {
     return [];
@@ -312,6 +346,10 @@ export function parseBackendEnv(env: Raw): BackendEnv {
         problem: issue.message,
       }));
   issues.push(...productionIssues(env));
+  const nameIssue = nameKeyringIssue(env);
+  if (nameIssue) {
+    issues.push(nameIssue);
+  }
   if (issues.length > 0 || !result.success) {
     throw new EnvValidationError(issues);
   }

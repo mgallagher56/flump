@@ -5,6 +5,9 @@
 //   STAGING_PGURL='<staging url>' [PGURL='<production url>'] \
 //     bun scripts/ops/seed-synthetic.ts --persona P1=<WorkOS user id> [--persona P2=<id> ...]
 //
+// Once staging runs with NAME_ENCRYPTION_MODE set (E36 H4), set the same NAME_ENCRYPTION_MODE and
+// NAME_ENCRYPTION_KEYS here too, so account names are written encrypted as the backend expects.
+//
 // Refuses (exit 2, nothing written) unless ALL hold:
 //   - STAGING_PGURL is a plain single-host postgres URL (no host=, port=, dbname=, service=
 //     parameters, no host list) and, when PGURL is also set, names a different host:port/database
@@ -15,6 +18,13 @@
 // Then, in ONE transaction: deletes every row of the user-data tables (never `migrations`), child
 // tables first, and inserts the chosen personas with parameterised SQL. Running it again gives
 // the same state. Prints table counts only, never row data or connection strings.
+import { randomUUID } from "node:crypto";
+import {
+  frozenEncryptName,
+  frozenNameMode,
+  NAME_TARGETS,
+  resolveFrozenNameKeyring,
+} from "../../apps/backend/src/integrity/name-encryption-sweep";
 import { assertDistinctTargets, assertStagingMarker, connectionTarget } from "./staging-marker";
 import type { MarkerQueryable } from "./staging-marker";
 import { PERSONA_KEYS, SYNTHETIC_PERSONAS } from "./synthetic-personas";
@@ -133,7 +143,30 @@ export function validateAssignment(assignment: PersonaAssignment): Array<[Person
   return entries.sort(([a], [b]) => a.localeCompare(b));
 }
 
-async function insertPersona(db: SeedClient, persona: SyntheticPersona, userId: string) {
+/** How names are stored: as typed, or encrypted under their row id (E36 H4). */
+export interface SeedNames {
+  account: (id: string, name: string) => string;
+}
+
+/**
+ * Plaintext while NAME_ENCRYPTION_MODE is unset; with write or strict, encrypted with the name
+ * keyring the backend uses, resolved before anything is written (a missing key refuses the run).
+ */
+export function seedNames(env: Record<string, string | undefined>): SeedNames {
+  if (frozenNameMode(env) === "off") {
+    return { account: (_id, name) => name };
+  }
+  const ring = resolveFrozenNameKeyring(env);
+  const accounts = NAME_TARGETS[0];
+  return { account: (id, name) => frozenEncryptName(accounts, id, name, ring) };
+}
+
+async function insertPersona(
+  db: SeedClient,
+  persona: SyntheticPersona,
+  userId: string,
+  names: SeedNames,
+) {
   const p = persona.profile;
   await db.query(
     `INSERT INTO user_profiles
@@ -161,14 +194,16 @@ async function insertPersona(db: SeedClient, persona: SyntheticPersona, userId: 
   );
 
   for (const a of persona.accounts) {
+    // E36 H4: the id is made here so the name can be encrypted under it, as the app stores it.
+    const newId = randomUUID();
     const { rows } = await db.query(
       `INSERT INTO accounts
-         (user_id, name, type, balance, interest_rate, monthly_contribution, term_months,
+         (id, user_id, name, type, balance, interest_rate, monthly_contribution, term_months,
           fixed_rate_end_date, is_current, currency)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'GBP') RETURNING id::text AS id`,
+       VALUES ($10,$1,$2,$3,$4,$5,$6,$7,$8,$9,'GBP') RETURNING id::text AS id`,
       [
         userId,
-        a.name,
+        names.account(newId, a.name),
         a.type,
         a.balance,
         a.interestRate ?? null,
@@ -176,6 +211,7 @@ async function insertPersona(db: SeedClient, persona: SyntheticPersona, userId: 
         a.termMonths ?? null,
         a.fixedRateEndDate ?? null,
         a.isCurrent ?? true,
+        newId,
       ],
     );
     const accountId = rows[0]?.id as string;
@@ -220,8 +256,10 @@ async function insertPersona(db: SeedClient, persona: SyntheticPersona, userId: 
 export async function seedSynthetic(
   db: SeedClient,
   assignment: PersonaAssignment,
+  env: Record<string, string | undefined> = process.env,
 ): Promise<SeedCounts> {
   const entries = validateAssignment(assignment);
+  const names = seedNames(env);
   await db.query("BEGIN");
   try {
     await db.query("SET LOCAL lock_timeout = '10s'"); // never wait forever on the backend
@@ -257,7 +295,7 @@ export async function seedSynthetic(
       await db.query(`DELETE FROM "${table}"`);
     }
     for (const [key, userId] of entries) {
-      await insertPersona(db, SYNTHETIC_PERSONAS[key], userId);
+      await insertPersona(db, SYNTHETIC_PERSONAS[key], userId, names);
     }
 
     const counts = {} as SeedCounts;

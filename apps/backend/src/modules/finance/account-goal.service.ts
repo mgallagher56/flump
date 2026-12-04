@@ -5,6 +5,7 @@ import type { Repository } from "typeorm";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
+import { writeName } from "../../security/name-cipher";
 
 export function toPublicGoal(row: AccountGoal): AccountGoalDto {
   return {
@@ -98,7 +99,9 @@ export class AccountGoalService {
           {
             targetAmount: nextTargetAmount,
             targetDate: nextTargetDate,
-            label: nextLabel,
+            // E36 H4: a values-only update carries no id for the subscriber, so the label is
+            // encrypted here under the goal's own id (the subscriber passes ciphertext through).
+            label: writeName("account_goals", "label", existing.id, nextLabel),
           },
         );
         const reloaded = await goalRepo.findOne({ where: { id: existing.id, userId } });
