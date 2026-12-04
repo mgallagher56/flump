@@ -119,7 +119,7 @@ describe("NetWorthHistory", () => {
       .press(screen.getByRole("button", { name: /^How net worth change is worked out$/ }));
     // By hand: October 228,825 - September 226,250 = +2,575, the hero's figure.
     expect(screen.getByTestId("history-hero-working-body")).toHaveTextContent(
-      "How this is worked outIn October 2026£228,825−In September 2026£226,250=Net worth change+£2,575",
+      /^How this is worked outIn October 2026£228,825−In September 2026£226,250=Net worth change\+£2,575(?![\d.,])/,
     );
   });
 

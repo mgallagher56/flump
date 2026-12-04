@@ -45,6 +45,25 @@ describe("InfoTip", () => {
     expect(announce).toHaveBeenCalledTimes(1);
   });
 
+  it("shows laid-out content in place of the body text, and still reads the body", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <InfoTip
+          {...infoTipStates.open}
+          content={<Text testID="laid-out">Laid out</Text>}
+          spokenBody="Spoken body"
+          title="How this is worked out"
+          testID="tip"
+        />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId("laid-out")).toBeOnTheScreen();
+    expect(screen.queryByText(infoTipStates.open.body)).toBeNull();
+    expect(screen.getByTestId("tip-body").props.accessibilityLabel).toBe(
+      "How this is worked out. Spoken body",
+    );
+  });
+
   it("uses a custom accessible label when given and meets the 48 point touch target", async () => {
     await render(
       <ThemeProvider scheme="light">

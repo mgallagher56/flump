@@ -130,7 +130,7 @@ describe("<TakeHomeCalculator /> saved figures", () => {
     expect(hero(container)?.textContent).toContain("£2,579");
     fireEvent.click(getByRole("button", { name: "How tax and National Insurance is worked out" }));
     expect((await findByRole("dialog")).textContent).toMatch(
-      /=\s*equals\s*Tax and National Insurance £651/,
+      /=\s*equals\s*Tax and National Insurance a month £651(?![\d.,])/,
     );
   });
 

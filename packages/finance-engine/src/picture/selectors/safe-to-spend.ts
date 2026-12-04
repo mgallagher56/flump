@@ -182,6 +182,7 @@ function safeToSpendWorking({
     working = {
       kind: "sum",
       figureLabel: "safe to spend",
+      resultName: "safe to spend a month",
       parts: sum.parts,
       total: monthlyDiscretionary,
       resultLabel: "safe to spend a month",

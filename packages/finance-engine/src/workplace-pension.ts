@@ -422,7 +422,7 @@ export function buildPensionRateShareWorking(
       { label: "Your contribution", amount: formatRatePct(employeePercent, dp) },
       { op: "+", label: "Employer contribution", amount: formatRatePct(employerPercent, dp) },
     ],
-    result: { label: "Of your pay", amount: exact },
+    result: { label: "Paid in as a share of pay", amount: exact },
     layoutNotes: shown === exact ? undefined : [`Shown as ${shown}.`],
     total,
   };

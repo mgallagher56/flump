@@ -106,6 +106,7 @@ const EMPLOYEE_TAKE_HOME_WORKINGS = {
   takeHome: {
     kind: "sum",
     figureLabel: "take-home pay",
+    resultName: "take-home pay a month",
     parts: [
       {
         labelKey: "gross",
@@ -145,6 +146,7 @@ const EMPLOYEE_TAKE_HOME_WORKINGS = {
   secondCard: {
     kind: "sum",
     figureLabel: "tax and National Insurance",
+    resultName: "tax and National Insurance a month",
     parts: [
       {
         labelKey: "incomeTax",
@@ -183,6 +185,7 @@ const LATER_YEAR_TAKE_HOME_WORKINGS = {
   takeHome: {
     kind: "sum",
     figureLabel: "take-home pay",
+    resultName: "take-home pay a month",
     parts: [
       {
         labelKey: "gross",
@@ -222,6 +225,7 @@ const LATER_YEAR_TAKE_HOME_WORKINGS = {
   secondCard: {
     kind: "sum",
     figureLabel: "tax and National Insurance",
+    resultName: "tax and National Insurance a month",
     parts: [
       {
         labelKey: "incomeTax",
@@ -260,6 +264,7 @@ const PLAN_1_TAKE_HOME_WORKINGS = {
   takeHome: {
     kind: "sum",
     figureLabel: "take-home pay",
+    resultName: "take-home pay a month",
     parts: [
       {
         labelKey: "gross",
@@ -302,6 +307,7 @@ const PLAN_1_TAKE_HOME_WORKINGS = {
   secondCard: {
     kind: "sum",
     figureLabel: "tax and National Insurance",
+    resultName: "tax and National Insurance a month",
     parts: [
       {
         labelKey: "incomeTax",
@@ -352,6 +358,7 @@ const SELF_EMPLOYED_TAKE_HOME_WORKINGS = {
   takeHome: {
     kind: "sum",
     figureLabel: "take-home pay",
+    resultName: "take-home pay a month",
     parts: [
       {
         labelKey: "gross",
@@ -419,6 +426,7 @@ const TYPED_INCOME_BUDGET_WORKINGS = {
   surplus: {
     kind: "sum",
     figureLabel: "left over each month",
+    resultName: "left over each month",
     parts: [
       {
         labelKey: "moneyIn",
@@ -508,6 +516,7 @@ const TYPED_TAKE_HOME_BUDGET_WORKINGS = {
   surplus: {
     kind: "sum",
     figureLabel: "left over each month",
+    resultName: "left over each month",
     parts: [
       {
         labelKey: "moneyIn",
@@ -597,6 +606,7 @@ const LINKED_BUDGET_WORKINGS = {
   surplus: {
     kind: "sum",
     figureLabel: "left over each month",
+    resultName: "left over each month",
     parts: [
       {
         labelKey: "moneyIn",
@@ -686,6 +696,7 @@ const SELF_EMPLOYED_BUDGET_WORKINGS = {
   surplus: {
     kind: "sum",
     figureLabel: "left over each month",
+    resultName: "left over each month",
     parts: [
       {
         labelKey: "moneyIn",
@@ -775,6 +786,7 @@ const PLAN_1_BUDGET_WORKINGS = {
   surplus: {
     kind: "sum",
     figureLabel: "left over each month",
+    resultName: "left over each month",
     parts: [
       {
         labelKey: "moneyIn",
@@ -868,6 +880,7 @@ const INCOME_ONLY_BUDGET_WORKINGS = {
   surplus: {
     kind: "sum",
     figureLabel: "left over each month",
+    resultName: "left over each month",
     parts: [
       {
         labelKey: "moneyIn",
@@ -925,6 +938,7 @@ const SHORT_BUDGET_WORKINGS = {
   surplus: {
     kind: "sum",
     figureLabel: "short each month",
+    resultName: "left over each month",
     parts: [
       {
         labelKey: "moneyIn",

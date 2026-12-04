@@ -148,7 +148,7 @@ describe("Debt", () => {
       await user().press(screen.getByRole("button", { name: /^How paying each month/ }));
       // By hand: minimums 265 + 40 = 305 a month, the figure on the card.
       expect(screen.getByTestId("debt-figures-monthly-working-body")).toHaveTextContent(
-        "How this is worked outCar loan£265+Credit card£40=Paying each month£305",
+        /^How this is worked outCar loan£265\+Credit card£40=Paying each month£305(?![\d.,])/,
       );
     });
 
