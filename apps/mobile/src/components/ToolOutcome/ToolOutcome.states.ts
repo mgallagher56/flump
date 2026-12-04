@@ -48,4 +48,27 @@ export const toolOutcomeStates = {
     ],
     announcement: "Illustration: there is no debt balance to pay off",
   },
+  /**
+   * A cash loss with its minus sign in the default ink, and a whole percentage: the Section 24 tool
+   * with £12,000 rent, £15,000 interest, £1,000 costs and £60,000 other income.
+   */
+  lossAndPercent: {
+    headline: {
+      label: "Estimated tax on rental income",
+      value: { kind: "money", amount: 2200 },
+      caption: "After the tax credit for mortgage interest.",
+    },
+    supporting: [
+      {
+        label: "Estimated cash left a year",
+        value: { kind: "money", amount: -6200 },
+        caption: "After costs, interest and tax.",
+      },
+      {
+        label: "Tax share of taxable profit",
+        value: { kind: "percent", percent: 20 },
+        caption: "Rent less costs, before interest.",
+      },
+    ],
+  },
 } satisfies Record<string, ToolOutcomeProps>;
