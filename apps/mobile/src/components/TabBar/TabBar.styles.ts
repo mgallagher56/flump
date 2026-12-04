@@ -58,7 +58,7 @@ const FLOAT_EPSILON = 1e-6;
 /** How a row's cells share its width: equal cells, or cells in proportion to their labels. */
 export type RowCells = "equal" | "proportional";
 
-export interface TabRow {
+interface TabRow {
   /** The items in this row, as indices into `labels`, in order. */
   readonly indices: ReadonlyArray<number>;
   readonly cells: RowCells;
