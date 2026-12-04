@@ -14,7 +14,7 @@ describe("getUserInitials", () => {
   });
 
   it("handles email addresses", () => {
-    expect(getUserInitials("mgrdevuk@gmail.com")).toBe("MG");
+    expect(getUserInitials("mg@example.invalid")).toBe("MG");
     expect(getUserInitials("john.doe@example.com")).toBe("JD");
     expect(getUserInitials("user@example.com")).toBe("US");
   });
