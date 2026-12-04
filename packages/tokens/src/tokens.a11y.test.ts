@@ -10,6 +10,7 @@ import {
   PASSING_PAIRS,
   POINTER_LIGHT_PAIRS,
   PRIMARY_FOREGROUND_OK,
+  SLIP_PAIRS,
   pairLabel,
   parseColor,
   STATUSES,
@@ -1276,6 +1277,51 @@ describe("W4 mint card surface and its contrast rows", () => {
 
   it("is part of the shared matrix, so the native theme runs it too", () => {
     for (const pair of MINT_CARD_PAIRS) {
+      expect(PASSING_PAIRS).toContain(pair);
+    }
+  });
+});
+
+// W4 follow-ups: the Budget account-link slip keeps its look in both themes, the off-white
+// mint.950 in light and the raised overlay step in Midnight, from one semantic token. It draws the
+// row name in text.primary, its line in text.secondary, the Link and Keep labels in primary and the
+// disabled Keep label in text.muted; each clears 4.5:1 on the fill in both themes.
+describe("W4 follow-ups slip surface and its contrast rows", () => {
+  it("is mint.950 in light and the Midnight overlay step in dark", () => {
+    expect(resolveColor("surface.slip", "light")).toBe(colors.mint[950].value);
+    expect(resolveColor("surface.slip", "dark")).toBe(colors.dark.surfaceOverlay.value);
+  });
+
+  it("covers every text the slip draws, at 4.5:1 in both themes", () => {
+    expect(SLIP_PAIRS.map((p) => [p.fg, p.bg, p.min, p.role, p.themes])).toEqual([
+      ["text.primary", "surface.slip", 4.5, "text", BOTH],
+      ["text.secondary", "surface.slip", 4.5, "text", BOTH],
+      ["text.muted", "surface.slip", 4.5, "text", BOTH],
+      ["primary", "surface.slip", 4.5, "text", BOTH],
+    ]);
+  });
+
+  it("measures each row at its exact ratio", () => {
+    const expected = new Map(
+      Object.entries({
+        "text.primary": { light: 14.655, dark: 11.476 },
+        "text.secondary": { light: 9.228, dark: 8.667 },
+        "text.muted": { light: 6.526, dark: 6.024 },
+        primary: { light: 6.197, dark: 7.218 },
+      }),
+    );
+    for (const pair of SLIP_PAIRS) {
+      for (const theme of BOTH) {
+        expect(sharedPairContrast(pair, theme, resolveColor), pairLabel(pair, theme)).toBeCloseTo(
+          expected.get(pair.fg)?.[theme] ?? Number.NaN,
+          2,
+        );
+      }
+    }
+  });
+
+  it("is part of the shared matrix, so the native theme runs it too", () => {
+    for (const pair of SLIP_PAIRS) {
       expect(PASSING_PAIRS).toContain(pair);
     }
   });

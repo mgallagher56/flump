@@ -109,6 +109,7 @@ export type ColorKey =
   | "surface.mintCard"
   | "surface.overlay"
   | "surface.scrim"
+  | "surface.slip"
   | "surface.subtle"
   | "surface.sunken"
   | "surface.tint.apricot"
@@ -285,6 +286,7 @@ export const light: NativeTheme = {
     "surface.mintCard": "#6fd0ba",
     "surface.overlay": "#f6f7f7",
     "surface.scrim": "rgba(15, 42, 42, 0.4)",
+    "surface.slip": "#f8fcfa",
     "surface.subtle": "#e7f2ee",
     "surface.sunken": "#dfeee9",
     "surface.tint.apricot": "#fae5cc",
@@ -468,6 +470,7 @@ export const dark: NativeTheme = {
     "surface.mintCard": "#2a3039",
     "surface.overlay": "#2a3039",
     "surface.scrim": "rgba(5, 7, 9, 0.6)",
+    "surface.slip": "#2a3039",
     "surface.subtle": "#262b33",
     "surface.sunken": "#0f1216",
     "surface.tint.apricot": "#42311c",

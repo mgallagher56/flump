@@ -269,6 +269,11 @@ export const semanticTokens = {
       // the raised overlay step in Midnight. text.primary and text.secondary clear 4.5:1 on it in
       // both themes (MINT_CARD_PAIRS in contrast.ts).
       mintCard: { value: { base: "{colors.mint.400}", _dark: "{colors.dark.surfaceOverlay}" } },
+      // The Budget account-link slip (W4 follow-ups): the off-white mint.950 in light, the raised
+      // overlay step in Midnight, so the slip keeps its look with no per-component dark override.
+      // text.primary, text.secondary, text.muted and primary clear 4.5:1 on it in both themes
+      // (SLIP_PAIRS in contrast.ts).
+      slip: { value: { base: "{colors.mint.950}", _dark: "{colors.dark.surfaceOverlay}" } },
       // Modal/drawer backdrop. A translucent backdrop, never a text surface: contrast is not
       // asserted, only that it visibly dims the page (see tokens.a11y.test.ts).
       scrim: { value: { base: "rgba(15, 42, 42, 0.4)", _dark: "rgba(5, 7, 9, 0.6)" } },
