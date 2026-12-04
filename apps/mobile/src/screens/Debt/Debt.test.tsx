@@ -1,6 +1,6 @@
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
-import { AccessibilityInfo, Linking, ScrollView } from "react-native";
+import { AccessibilityInfo, Linking, ScrollView, StyleSheet } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { renterHousehold } from "../../features/budget/budgetTestData";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
@@ -228,6 +228,12 @@ describe("Debt", () => {
         ),
       ).toBeOnTheScreen();
       expect(screen.queryByText("£0")).toBeNull();
+      // Web's empty Debt picture (A11): empty-debt is 300 by 304 grid units.
+      expect(
+        StyleSheet.flatten(
+          screen.getByTestId("debt-empty-picture", { includeHiddenElements: true }).props.style,
+        ),
+      ).toMatchObject({ aspectRatio: 300 / 304 });
       expect(screen.queryByTestId("debt-hero")).toBeNull();
       expect(screen.queryByTestId("debt-overdrawn-current")).toBeNull();
       // The help line is for everyone, no debts included.

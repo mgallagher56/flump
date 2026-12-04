@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Button } from "../Button";
@@ -22,18 +23,40 @@ export interface EmptyStateProps {
   /** One sentence saying what fills it. */
   description: string;
   actions?: ReadonlyArray<EmptyStateAction>;
+  /**
+   * Decorative artwork above the heading, as web's `illustration` slot: the page's own document
+   * picture (`DocumentPicture`, A11). Always hidden from screen readers.
+   */
+  illustration?: ReactNode;
   testID?: string;
 }
 
 /**
  * Nothing saved yet, said plainly, as web's `EmptyState`: a heading, one sentence and the way on.
- * Only for an answer that came back empty; a failed read is `ErrorState`, never this.
+ * Only for an answer that came back empty; a failed read is `ErrorState`, never this. A page's own
+ * picture can sit above the heading, spaced out from it (A11).
  */
-export function EmptyState({ title, description, actions = [], testID }: EmptyStateProps) {
+export function EmptyState({
+  title,
+  description,
+  actions = [],
+  illustration,
+  testID,
+}: EmptyStateProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   return (
     <View style={styles.base} testID={testID}>
+      {illustration ? (
+        <View
+          style={styles.illustration}
+          testID={testID && `${testID}-illustration`}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {illustration}
+        </View>
+      ) : null}
       <Text accessibilityRole="header" textStyle="heading.md">
         {title}
       </Text>

@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { AccountGroup } from "../../components/AccountGroup";
 import { AccountRow } from "../../components/AccountRow";
 import { Button } from "../../components/Button";
+import { DocumentPicture } from "../../components/DocumentPicture";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorState } from "../../components/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure";
@@ -171,6 +172,8 @@ function Body({
                   },
                 ]
           }
+          // The page's own picture, as web's empty Accounts (A11).
+          illustration={<DocumentPicture scene="empty-accounts" testID="accounts-empty-picture" />}
           testID="accounts-empty"
         />
       </>

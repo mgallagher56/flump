@@ -1,4 +1,5 @@
 import { Button } from "../../components/Button";
+import { DocumentPicture } from "../../components/DocumentPicture";
 import {
   GO_TO_HOME,
   GO_TO_MORE,
@@ -15,7 +16,9 @@ const WAYS = {
 
 /**
  * A `flump://` link the app does not know, with one way back: to More for an unknown
- * `flump://page/...` (its page belongs there), to Home for any other path.
+ * `flump://page/...` (its page belongs there), to Home for any other path. Above the words, the
+ * app's own not-found picture (A12, `not-found-app`: its tabs read Home and Accounts), still, as on
+ * web's error card.
  */
 export function PageNotFound({ way, onGo }: { way: keyof typeof WAYS; onGo: () => void }) {
   return (
@@ -23,6 +26,10 @@ export function PageNotFound({ way, onGo }: { way: keyof typeof WAYS; onGo: () =
       heading={PAGE_NOT_FOUND_HEADING}
       body={WAYS[way].body}
       edges={["right", "bottom", "left"]}
+      illustration={
+        <DocumentPicture scene="not-found-app" size="sm" testID="page-not-found-picture" />
+      }
+      testID="page-not-found"
     >
       <Button label={WAYS[way].label} testID="page-not-found-action" onPress={onGo} />
     </StatusMessage>
