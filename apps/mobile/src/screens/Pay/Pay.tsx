@@ -1,0 +1,607 @@
+import { DEFAULT_RAISE, selectPayRise } from "@flump/finance-engine/pay";
+import type { MonthlyPayParts, PayPage } from "@flump/finance-engine/pay";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { AccessibilityInfo, Linking, Modal } from "react-native";
+import { Button } from "../../components/Button";
+import { CollapsibleDrawer } from "../../components/CollapsibleDrawer";
+import { DataList } from "../../components/DataList";
+import { EmptyState } from "../../components/EmptyState";
+import { ErrorState } from "../../components/ErrorState";
+import { HeroFigure } from "../../components/HeroFigure";
+import { KpiStrip } from "../../components/KpiStrip";
+import { formatWholePounds } from "../../components/Money/Money";
+import { PayDetailsForm } from "../../components/PayDetailsForm";
+import type {
+  PayDetailsUpdate,
+  PayDetailsValues,
+} from "../../components/PayDetailsForm/PayDetailsForm";
+import { PayRiseTool } from "../../components/PayRiseTool";
+import { ScenarioZone } from "../../components/ScenarioZone";
+import { Screen } from "../../components/Screen";
+import type { ScreenHandle } from "../../components/Screen";
+import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner";
+import { Text } from "../../components/Text";
+import { Toast } from "../../components/Toast";
+import { CHECK_IN } from "../../copy/checkIn";
+import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
+import {
+  DETAILS,
+  HERO,
+  missingFactsPrompt,
+  PAY,
+  PAY_DETAILS,
+  PAY_PART_LABELS,
+  sharePercent,
+  STRIP,
+  taxEstimateNote,
+  THIRD_CARD_LABELS,
+  ZONE,
+  zoneAnnouncement,
+  zoneSummaryModified,
+  zoneSummarySaved,
+} from "../../copy/pay";
+import { SAVE } from "../../copy/settings";
+import type { PayProfile } from "../../data/pay";
+import { useProfile, useSaveProfile } from "../../data/profile";
+import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { usePayData } from "../../features/pay/usePayData";
+import type { PayDataState } from "../../features/pay/usePayData";
+import { ShellContext } from "../../navigation/shell";
+import type { WebLink } from "../../navigation/shell";
+import { useTheme } from "../../theme/ThemeProvider";
+import { NotSetUp } from "../NotSetUp";
+import { TermsRequired } from "../TermsRequired";
+import { createStyles } from "./Pay.styles";
+
+/** The Pay tab sits under the tab header and above the tab bar, which pad the top and bottom. */
+const TAB_EDGES = ["right", "left"] as const;
+
+/** The website pages the Pay tab links to: what the app does not have. */
+export interface PayWebLinks {
+  /** Web's onboarding, for a person who has not finished setting up. */
+  setUp: WebLink;
+  /** Web's "Your age and pay", where the year of birth is changed (S12). */
+  ageAndPay: WebLink;
+  /** Web's Pension page: the employer's contribution and its National Insurance (S12). */
+  pension: WebLink;
+  /** Web's Take-home pay page, which holds "The next £1,000" (S14). */
+  takeHome: WebLink;
+}
+
+export interface PayProps {
+  /** Sign out, offered by the terms screen. */
+  onSignOut: () => void;
+  /** The website, for the terms screen. */
+  marketingOrigin: string;
+  links: PayWebLinks;
+  /** Injected clock for tests. */
+  now?: () => Date;
+}
+
+const open = (link: WebLink) => () => void Linking.openURL(link.url);
+
+/**
+ * The Pay tab (E12 S13, plan 9.10d): web's Take-home pay page for the same profile. The prompts
+ * (no salary, missing facts, a refused year), the typed take-home, or the estimate: the rates
+ * sentence, the hero "Monthly take-home pay" marked "Unverified estimate" with its working, the
+ * strip of three with theirs, "Show details" and the pay rise what-if closed under the saved
+ * figures, in web's order and words. "Edit pay details" opens the details sheet, which saves the
+ * six facts the estimate needs. Every figure comes from the engine (`selectPayPage`,
+ * `selectPayRise`); tax is never shown in a warning colour.
+ */
+export function Pay({ onSignOut, marketingOrigin, links, now = () => new Date() }: PayProps) {
+  const data = usePayData(now);
+  const profile = useProfile();
+  const onRefresh = () => profile.refetch().then(() => undefined);
+  const skeleton = useDelayedLoading(data.status === "loading");
+  // "Saved" and a save's error sit in the flow at the top of the page: scroll back to them.
+  const screenRef = useRef<ScreenHandle>(null);
+  const showMessages = useCallback(() => screenRef.current?.scrollToTop(), []);
+  if (data.status === "error" && data.problem === "termsNotAccepted") {
+    return (
+      <TermsRequired
+        marketingOrigin={marketingOrigin}
+        onRetry={data.retry}
+        onSignOut={onSignOut}
+        edges={TAB_EDGES}
+      />
+    );
+  }
+  if (data.status === "notSetUp") {
+    return <NotSetUp setUp={links.setUp} edges={TAB_EDGES} />;
+  }
+  return (
+    <Screen edges={TAB_EDGES} testID="pay" onRefresh={onRefresh} ref={screenRef}>
+      {/* The title is the header's page title (AppHeader). */}
+      <Text color="secondary">{PAY.description}</Text>
+      <Body data={data} skeleton={skeleton} links={links} onMessage={showMessages} />
+    </Screen>
+  );
+}
+
+function Body({
+  data,
+  skeleton,
+  links,
+  onMessage,
+}: {
+  data: Exclude<PayDataState, { status: "notSetUp" }>;
+  skeleton: boolean;
+  links: PayWebLinks;
+  onMessage: () => void;
+}) {
+  if (data.status === "error") {
+    // Never a salary prompt or £0 for a failed read; out of step never blames the connection.
+    return (
+      <ErrorState
+        heading={PAY.loadErrorHeading}
+        body={
+          data.problem === "outOfStep" ? CHECK_IN.loadErrorOutOfStepBody : CHECK_IN.loadErrorBody
+        }
+        retryLabel={CHECK_IN.tryAgain}
+        testID="pay-error"
+        retryTestID="pay-retry"
+        onRetry={data.retry}
+      />
+    );
+  }
+  if (data.status === "loading") {
+    return skeleton ? (
+      <HeroFigure
+        label={HERO.label}
+        value={null}
+        loading
+        loadingLabel={PAY.loading}
+        testID="pay-hero-loading"
+      />
+    ) : null;
+  }
+  return <Ready data={data} links={links} onMessage={onMessage} />;
+}
+
+type ReadyData = Extract<PayDataState, { status: "ready" }>;
+
+/** "Saved", with a count so the same words are read again. */
+interface ToastState {
+  message: string;
+  count: number;
+}
+
+/** The saved facts as the details sheet starts from them: unanswered stays not set. */
+function detailsFrom(facts: PayProfile): PayDetailsValues {
+  return {
+    annualSalary: facts.annualSalary ?? null,
+    employmentType: facts.employmentType ?? "",
+    taxRegion: facts.taxRegion ?? "",
+    studentLoanPlans: facts.studentLoanPlans ?? null,
+    pensionPercent: facts.pensionPercent ?? null,
+    isSalarySacrifice: facts.isSalarySacrifice ?? null,
+  };
+}
+
+function Ready({
+  data,
+  links,
+  onMessage,
+}: {
+  data: ReadyData;
+  links: PayWebLinks;
+  onMessage: () => void;
+}) {
+  const { page, rates, facts } = data;
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  // Saved figures shown offline (E12 S7): no Edit pay details and no sheet, since each writes. The
+  // what-if stays, as it sends nothing. A sheet already open when the connection drops stays open
+  // with what was typed, and Save waits for the connection.
+  const offline = useContext(ShellContext)?.offline ?? false;
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  useEffect(() => {
+    if (toast) {
+      onMessage();
+    }
+  }, [toast, onMessage]);
+  const toasts = useRef(0);
+  const edit = offline ? undefined : () => setSheetOpen(true);
+  const { state, savedSalary } = page;
+
+  const salaryCard = {
+    key: "salary",
+    label: STRIP.salary,
+    value: savedSalary > 0 ? savedSalary : null,
+    caption: STRIP.salaryCaption,
+  };
+
+  let body: ReactNode;
+  if (state.kind === "noSalary") {
+    body = (
+      <HeroFigure
+        label={HERO.label}
+        value={null}
+        emptyPrompt={HERO.noSalary}
+        emptyAction={
+          edit ? { label: HERO.addSalary, onPress: edit, testID: "pay-hero-action" } : undefined
+        }
+        testID="pay-hero"
+      />
+    );
+  } else if (state.kind === "missingFacts" || state.kind === "refused") {
+    const missing = state.kind === "missingFacts";
+    body = (
+      <>
+        <HeroFigure
+          label={HERO.label}
+          value={null}
+          // Refused (Scottish rates not published for the year): the engine's one line.
+          emptyPrompt={
+            missing
+              ? missingFactsPrompt(state.missingWords)
+              : (state.notice ?? HERO.refusedFallback)
+          }
+          emptyAction={
+            missing && edit
+              ? { label: HERO.addDetails, onPress: edit, testID: "pay-hero-action" }
+              : undefined
+          }
+          testID="pay-hero"
+        />
+        <KpiStrip items={[salaryCard]} testID="pay-figures" />
+      </>
+    );
+  } else if (state.kind === "typed") {
+    // A take-home typed as net pay: shown as entered, not an estimate. Tax, National Insurance and
+    // pension need pay before tax, so the strip is one prompt to add the salary (web's rule).
+    body = (
+      <>
+        <HeroFigure
+          label={HERO.label}
+          value={state.monthly}
+          caption={HERO.typed}
+          testID="pay-hero"
+        />
+        <EmptyState
+          title={STRIP.typedPromptTitle}
+          description={STRIP.typedPromptDescription}
+          actions={edit ? [{ label: HERO.addSalary, onPress: edit, testID: "pay-add-salary" }] : []}
+          testID="pay-figures-prompt"
+        />
+      </>
+    );
+  } else {
+    body = <WorkedOut page={page} state={state} links={links} taxYear={rates.ratesYear} />;
+  }
+
+  return (
+    <>
+      {toast ? <Toast key={toast.count} message={toast.message} testID="pay-toast" /> : null}
+      {edit ? (
+        <Button
+          label={PAY.editDetails}
+          variant="secondary"
+          size="sm"
+          style={styles.action}
+          testID="pay-edit"
+          onPress={edit}
+        />
+      ) : null}
+      {state.kind === "workedOut" ? <TaxRatesStatusBanner rates={rates} /> : null}
+      {body}
+      <DetailsSheet
+        visible={sheetOpen}
+        initial={detailsFrom(facts)}
+        offline={offline}
+        links={links}
+        onClose={() => setSheetOpen(false)}
+        onSaved={() => {
+          setSheetOpen(false);
+          toasts.current += 1;
+          setToast({ message: SAVE.saved, count: toasts.current });
+        }}
+      />
+    </>
+  );
+}
+
+type WorkedOutState = Extract<PayPage["state"], { kind: "workedOut" }>;
+
+/** The order pay is taken, as web's table. */
+const TABLE_ORDER: ReadonlyArray<keyof MonthlyPayParts> = [
+  "incomeTax",
+  "nationalInsurance",
+  "pension",
+  "studentLoan",
+  "takeHome",
+];
+
+/**
+ * Web's worked-out page: the hero, the strip, "Show details" and the what-if. The strip's first
+ * card less the other two is the hero (to within the rounding the engine moves into the largest
+ * part), and each figure opens its own working.
+ */
+function WorkedOut({
+  page,
+  state,
+  links,
+  taxYear,
+}: {
+  page: PayPage;
+  state: WorkedOutState;
+  links: PayWebLinks;
+  taxYear: string;
+}) {
+  const { strip, loanLeftOutNotice, otherAssumptions, payAfterPension, shareNotTakenHome } = state;
+  const v = state.takeHome;
+  const parts = v.monthlyParts;
+  const w = v.workings;
+  const second =
+    strip.kind === "taxAndNiThenDeductions"
+      ? {
+          key: "tax",
+          label: STRIP.taxAndNi,
+          value: strip.taxAndNationalInsurance,
+          working: w.secondCard,
+        }
+      : strip.incomeTax === null
+        ? // A part that is nothing reads "None", never £0.
+          { key: "income-tax", label: STRIP.incomeTax, value: null, text: STRIP.none }
+        : {
+            key: "income-tax",
+            label: STRIP.incomeTax,
+            value: strip.incomeTax,
+            working: w.secondCard,
+          };
+  const third =
+    strip.kind === "taxAndNiThenDeductions"
+      ? {
+          key: "pension",
+          label: THIRD_CARD_LABELS[strip.thirdCard],
+          value: strip.deductions,
+          working: w.thirdCard,
+        }
+      : strip.nationalInsurance === null
+        ? { key: "ni", label: STRIP.nationalInsurance, value: null, text: STRIP.none }
+        : {
+            key: "ni",
+            label: STRIP.nationalInsurance,
+            value: strip.nationalInsurance,
+            working: w.thirdCard,
+          };
+  // Web's table shows the parts that come off and the take-home, never a £0 row.
+  const rows = TABLE_ORDER.filter((key) => key === "takeHome" || parts[key] > 0);
+  return (
+    <>
+      <HeroFigure
+        label={HERO.label}
+        value={parts.takeHome}
+        estimateLabel={HERO.estimateLabel}
+        caption={loanLeftOutNotice ?? HERO.workedOut}
+        working={w.takeHome}
+        testID="pay-hero"
+      />
+      <KpiStrip
+        items={[
+          {
+            key: "pay-before-tax",
+            label: STRIP.payBeforeTax,
+            value: w.payBeforeTax.total ?? null,
+            caption: STRIP.payBeforeTaxCaption,
+            working: w.payBeforeTax,
+          },
+          second,
+          third,
+        ]}
+        testID="pay-figures"
+      />
+      <CollapsibleDrawer label={DETAILS.show} openLabel={DETAILS.show} testID="pay-details-drawer">
+        <DataList
+          caption={DETAILS.tableCaption}
+          rows={rows.map((key) => ({
+            id: key,
+            label: PAY_PART_LABELS[key],
+            figure: formatWholePounds(parts[key]),
+          }))}
+          testID="pay-parts"
+        />
+        <DataList
+          rows={[
+            {
+              id: "share",
+              label: DETAILS.shareNotTakenHome,
+              figure: sharePercent(shareNotTakenHome),
+              note: DETAILS.shareNotTakenHomeHint,
+            },
+            {
+              id: "after-pension",
+              label: DETAILS.payAfterPension,
+              figure: formatWholePounds(payAfterPension),
+              note: DETAILS.payAfterPensionHint,
+            },
+          ]}
+          testID="pay-detail-figures"
+        />
+        <Text textStyle="body.sm" color="secondary" testID="pay-estimate-note">
+          {taxEstimateNote(taxYear)}
+        </Text>
+        {otherAssumptions.map((a) => (
+          <Text key={a} textStyle="body.sm" color="secondary">
+            {a}
+          </Text>
+        ))}
+      </CollapsibleDrawer>
+      <PayRise page={page} savedSalary={page.savedSalary} nextThousand={links.takeHome} />
+    </>
+  );
+}
+
+/**
+ * Web's "Model a change to your pay" with "A pay rise", closed under the saved figures. Its input
+ * lives here only: it never reaches the hero, the strip, storage or the network. "The next £1,000"
+ * is on the website (decision 1).
+ */
+function PayRise({
+  page,
+  savedSalary,
+  nextThousand,
+}: {
+  page: PayPage;
+  savedSalary: number;
+  nextThousand: WebLink;
+}) {
+  const [salaryIncrease, setSalaryIncrease] = useState<number | null>(DEFAULT_RAISE);
+  const monthlyIncrease = useMemo(
+    () => selectPayRise(page, salaryIncrease ?? 0),
+    [page, salaryIncrease],
+  );
+  const modified = salaryIncrease !== DEFAULT_RAISE;
+  return (
+    <ScenarioZone
+      title={ZONE.title}
+      collapsible
+      showLabel={ZONE.show}
+      summary={
+        modified && salaryIncrease !== null && monthlyIncrease > 0
+          ? zoneSummaryModified(salaryIncrease, monthlyIncrease)
+          : zoneSummarySaved(savedSalary)
+      }
+      isModified={modified}
+      onReset={() => setSalaryIncrease(DEFAULT_RAISE)}
+      announcement={modified ? zoneAnnouncement(monthlyIncrease) : ""}
+      noticeLead={ZONE.unverifiedBanner}
+      footer={
+        <Button
+          label={nextThousand.exact ? ZONE.nextThousandOnWebsite : OPEN_FLUMP_WEBSITE}
+          accessibilityLabel={websiteButtonName(nextThousand, ZONE.nextThousandOnWebsite)}
+          variant="link"
+          size="sm"
+          accessibilityRole="link"
+          testID="pay-next-thousand"
+          onPress={open(nextThousand)}
+        />
+      }
+      testID="pay-what-if"
+    >
+      <PayRiseTool
+        salaryIncrease={salaryIncrease}
+        monthlyIncrease={monthlyIncrease}
+        onSalaryIncreaseChange={setSalaryIncrease}
+      />
+    </ScenarioZone>
+  );
+}
+
+/** Whether the phone asks for less motion: the sheet then appears without sliding. */
+function useReduceMotion(): boolean {
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    let live = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((on) => {
+        if (live) {
+          setReduce(on);
+        }
+      })
+      .catch(() => undefined);
+    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduce);
+    return () => {
+      live = false;
+      sub.remove();
+    };
+  }, []);
+  return reduce;
+}
+
+/** A link in the sheet to a page the app does not have, saying truthfully where it goes. */
+const website = (link: WebLink, label: string, testID: string) => ({
+  label: link.exact ? label : OPEN_FLUMP_WEBSITE,
+  accessibilityLabel: websiteButtonName(link, label),
+  onPress: open(link),
+  testID,
+});
+
+/** The pay details form in a native sheet. Each opening starts from the saved facts. */
+function DetailsSheet({
+  visible,
+  onClose,
+  ...content
+}: {
+  visible: boolean;
+  initial: PayDetailsValues;
+  offline: boolean;
+  links: PayWebLinks;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const reduceMotion = useReduceMotion();
+  // Saving is held by the content, mounted only while the sheet shows; Android's back button is
+  // ignored while a save runs.
+  const [saving, setSaving] = useState(false);
+  return (
+    <Modal
+      visible={visible}
+      animationType={reduceMotion ? "none" : "slide"}
+      presentationStyle="pageSheet"
+      onRequestClose={saving ? undefined : onClose}
+    >
+      {visible ? <SheetContent {...content} onClose={onClose} onSaving={setSaving} /> : null}
+    </Modal>
+  );
+}
+
+/** The form and its save through the one profile write (`PATCH /user-profile` with `If-Match`). */
+function SheetContent({
+  initial,
+  offline,
+  links,
+  onClose,
+  onSaved,
+  onSaving,
+}: {
+  initial: PayDetailsValues;
+  offline: boolean;
+  links: PayWebLinks;
+  onClose: () => void;
+  onSaved: () => void;
+  onSaving: (saving: boolean) => void;
+}) {
+  const save = useSaveProfile();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const sheetScroll = useRef<ScreenHandle>(null);
+
+  const submit = async (update: PayDetailsUpdate) => {
+    if (offline) {
+      return;
+    }
+    setSaving(true);
+    onSaving(true);
+    setError(null);
+    const result = await save(update);
+    setSaving(false);
+    onSaving(false);
+    if (result === "saved") {
+      onSaved();
+      return;
+    }
+    setError(result === "conflict" ? SAVE.conflict : SAVE.failed);
+    sheetScroll.current?.scrollToTop();
+  };
+
+  return (
+    <Screen testID="pay-details-sheet" keyboardAware ref={sheetScroll}>
+      <PayDetailsForm
+        initial={initial}
+        saving={saving}
+        error={error}
+        offline={offline}
+        onSave={(update) => void submit(update)}
+        onCancel={onClose}
+        elsewhere={[
+          website(links.ageAndPay, PAY_DETAILS.ageAndPayOnWebsite, "pay-details-age-and-pay"),
+          website(links.pension, PAY_DETAILS.pensionOnWebsite, "pay-details-pension-link"),
+        ]}
+      />
+    </Screen>
+  );
+}

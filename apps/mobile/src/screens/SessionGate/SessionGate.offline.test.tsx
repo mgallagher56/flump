@@ -34,6 +34,7 @@ import { AccountDetail } from "../AccountDetail";
 import { Accounts } from "../Accounts";
 import { Budget } from "../Budget";
 import { OfflineReading } from "../OfflineReading";
+import { Pay } from "../Pay";
 import { SessionGate } from "./SessionGate";
 
 const NOW_MS = NOW().getTime();
@@ -612,6 +613,62 @@ describe("the Budget from saved figures (E12 S10)", () => {
     expect(
       screen.getByRole("switch", { name: "Eating out" }).props.accessibilityState,
     ).toMatchObject({ disabled: false });
+  });
+});
+
+async function payPage(status: "restoredOffline" | "signedIn") {
+  const { store, h } = savedBudget();
+  const cache = createOfflineCache({ store, now: () => NOW_MS, owner: OWNER });
+  const app = fakeApp({ status }, { offlineCache: cache });
+  const api = status === "signedIn" ? fakeApi(routes(h)) : offlineApi();
+  await render(
+    <ThemeProvider scheme="light">
+      <SessionProvider app={app.app}>
+        <ApiProvider client={api.client} queryClient={testQueryClient()}>
+          <SessionGate>
+            <OfflineReading now={() => NOW_MS}>
+              <Pay
+                onSignOut={jest.fn()}
+                marketingOrigin="https://m.test.invalid"
+                links={{
+                  setUp: LINKS.setUp,
+                  ageAndPay: LINKS.setUp,
+                  pension: LINKS.setUp,
+                  takeHome: LINKS.setUp,
+                }}
+                now={NOW}
+              />
+            </OfflineReading>
+          </SessionGate>
+        </ApiProvider>
+      </SessionProvider>
+    </ThemeProvider>,
+  );
+  // The renter by hand (2026/27, England): £32,000 with a 5% pension by net pay and Plan 2. Tax
+  // (£32,000 - £1,600 - £12,570) x 20% = £3,566; NI (£32,000 - £12,570) x 8% = £1,554.40; Plan 2
+  // (£32,000 - £29,385) x 9% = £235.35. (£32,000 - £1,600 - £3,566 - £1,554.40 - £235.35) / 12 =
+  // £2,087 a month.
+  expect(
+    await screen.findByLabelText(
+      "Monthly take-home pay, Unverified estimate, £2,087, After tax and deductions",
+    ),
+  ).toBeOnTheScreen();
+  return api;
+}
+
+describe("Pay from the saved profile (E12 S13)", () => {
+  it("offline: the saved figures with their age, no Edit pay details; the what-if stays", async () => {
+    const api = await payPage("restoredOffline");
+    expect(screen.getByTestId("saved-figures-notice")).toBeOnTheScreen();
+    expect(screen.queryByTestId("pay-edit")).toBeNull();
+    expect(screen.getByTestId("pay-what-if")).toBeOnTheScreen();
+    expect(api.calls.some((c) => c.method !== "GET")).toBe(false);
+  });
+
+  it("online: Edit pay details is there", async () => {
+    await payPage("signedIn");
+    expect(screen.queryByTestId("saved-figures-notice")).toBeNull();
+    expect(screen.getByTestId("pay-edit")).toBeOnTheScreen();
   });
 });
 

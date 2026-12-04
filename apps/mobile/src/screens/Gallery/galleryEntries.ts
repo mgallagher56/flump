@@ -88,8 +88,12 @@ import { orbGroupStates } from "../../components/OrbGroup/OrbGroup.states";
 import { ORB_GROUP_BOX } from "../../components/OrbGroup/OrbGroup.styles";
 import { PauseMotionButton } from "../../components/PauseMotionButton";
 import { pauseMotionButtonStates } from "../../components/PauseMotionButton/PauseMotionButton.states";
+import { PayDetailsForm } from "../../components/PayDetailsForm";
+import { payDetailsFormStates } from "../../components/PayDetailsForm/PayDetailsForm.states";
 import { PayExtraTool } from "../../components/PayExtraTool";
 import { payExtraToolStates } from "../../components/PayExtraTool/PayExtraTool.states";
+import { PayRiseTool } from "../../components/PayRiseTool";
+import { payRiseToolStates } from "../../components/PayRiseTool/PayRiseTool.states";
 import { PercentInput } from "../../components/PercentInput";
 import { percentInputStates } from "../../components/PercentInput/PercentInput.states";
 import { PhraseConfirm } from "../../components/PhraseConfirm";
@@ -303,4 +307,6 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PayExtraTool", PayExtraTool, payExtraToolStates),
   entry("MortgageDetails", MortgageDetails, mortgageDetailsStates),
   entry("MortgageWhatIf", MortgageWhatIf, mortgageWhatIfStates),
+  entry("PayRiseTool", PayRiseTool, payRiseToolStates),
+  entry("PayDetailsForm", PayDetailsForm, payDetailsFormStates),
 ];
