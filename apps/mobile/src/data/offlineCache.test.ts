@@ -740,6 +740,36 @@ describe("the retirement plan, an optional read (S21 ruling 1)", () => {
     expect(JSON.stringify(saved.reads.retirementPlan)).not.toContain(h.profile.userId);
   });
 
+  it("a plan set by hand with a userId is sealed without it", async () => {
+    const store = memoryStore();
+    const cache = createOfflineCache({ store, now: () => NOW, owner: OWNER });
+    const queryClient = testQueryClient();
+    const stop = cache.watch(queryClient, () => true);
+    // Set by hand (not a read, so it starts no save), carrying the API's userId.
+    queryClient.setQueryData(queryKeys.retirementPlan(), PLAN_DTO, { updatedAt: NOW - HOUR });
+    // A live read then saves everything held in memory, the hand-set plan included.
+    await fetchAll(queryClient, NOW);
+    await settle();
+    stop();
+    const saved = JSON.parse(store.text ?? "{}");
+    expect(saved.reads.retirementPlan).toEqual({ savedAt: NOW - HOUR, data: PLAN });
+    expect(JSON.stringify(saved.reads.retirementPlan)).not.toContain(h.profile.userId);
+  });
+
+  it("a hand-set value its schema refuses is left out of the file; the rest are sealed", async () => {
+    const store = memoryStore();
+    const cache = createOfflineCache({ store, now: () => NOW, owner: OWNER });
+    const queryClient = testQueryClient();
+    const stop = cache.watch(queryClient, () => true);
+    queryClient.setQueryData(queryKeys.retirementPlan(), { ...PLAN, retirementAge: "65" });
+    await fetchAll(queryClient, NOW);
+    await settle();
+    stop();
+    const saved = JSON.parse(store.text ?? "{}");
+    expect(saved.reads.retirementPlan).toBeUndefined();
+    expect(Object.keys(saved.reads).sort()).toEqual([...NAMES].sort());
+  });
+
   it("a plan in a file that carries a userId comes back, and goes back into the file, without it", async () => {
     const store = memoryStore();
     store.text = withPlan(NOW - HOUR, { savedAt: NOW - HOUR, data: PLAN_DTO });
