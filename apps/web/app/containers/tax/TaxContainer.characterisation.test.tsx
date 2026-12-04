@@ -1,0 +1,774 @@
+import type { TaxRecord } from "@flump/finance-engine";
+import { fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
+
+/**
+ * The Self Assessment page's years, estimate, strip, sources, workings, payment dates and rental
+ * share notice as web works them out today, pinned before they move into the engine (E12 S13 PR 2,
+ * the S5 method). Written and run against web's own code first; after the move only import lines
+ * may change, never an expected value. Each case renders the page from loader data, so what is
+ * pinned is what the page shows.
+ *
+ * Every case runs on 3 December 2026: the current tax year is 2026/27 (England, Wales and Northern
+ * Ireland rates unless a case says Scotland).
+ */
+
+let mockRecords: Array<TaxRecord> = [];
+let mockProfile: Record<string, unknown> = {};
+let mockAccounts: Array<Record<string, unknown>> = [];
+let mockSearch = "";
+
+vi.mock("react-router", () => ({
+  Link: ({ children, to, className }: { children: ReactNode; to: string; className?: string }) => (
+    <a href={to} className={className}>
+      {children}
+    </a>
+  ),
+  useInRouterContext: () => false,
+  useSearchParams: () => [new URLSearchParams(mockSearch), vi.fn()],
+  useRevalidator: () => ({ revalidate: vi.fn(), state: "idle" }),
+  useLoaderData: () => ({ records: mockRecords, userProfile: mockProfile, accounts: mockAccounts }),
+  useFetcher: () => ({ submit: vi.fn(), state: "idle", data: null }),
+}));
+
+vi.mock("~/hooks/useUserProfile", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~/hooks/useUserProfile")>()),
+  useUserProfile: () => ({ updateProfile: vi.fn(async () => {}) }),
+}));
+
+import TaxContainer from "./TaxContainer";
+
+const rec = (over: Partial<TaxRecord>): TaxRecord => ({
+  id: "x",
+  userId: "user-1",
+  name: "Record",
+  source: "self-employed",
+  type: "income",
+  category: "self_employed_income",
+  amount: 100,
+  frequency: "monthly",
+  date: "2026-04-06",
+  endDate: null,
+  notes: null,
+  receiptFilename: null,
+  receiptMimeType: null,
+  receiptData: null,
+  createdAt: "2026-04-06T00:00:00Z",
+  updatedAt: "2026-04-06T00:00:00Z",
+  ...over,
+});
+
+const EMPLOYED = { annualSalary: 60_000, employmentType: "employed", taxRegion: "ENGLAND" };
+
+/** Self-employed, rent with mortgage interest, savings interest and a dividend in 2026/27. */
+const MIXED: Array<TaxRecord> = [
+  rec({ id: "se-in", amount: 3500 }),
+  rec({
+    id: "se-out",
+    type: "expense",
+    category: "office_costs",
+    amount: 1200,
+    frequency: "one-off",
+    date: "2026-06-02",
+  }),
+  rec({ id: "rent", source: "rental", category: "rental_income", amount: 1150 }),
+  rec({
+    id: "interest",
+    source: "rental",
+    type: "expense",
+    category: "mortgage_interest",
+    amount: "545.00",
+  }),
+  rec({ id: "sav", source: "savings", category: "savings_interest", amount: 80 }),
+  rec({
+    id: "div",
+    source: "savings",
+    category: "dividend_income",
+    amount: 600,
+    frequency: "annual",
+    date: "2026-09-01",
+  }),
+  // An earlier supported year and a date no supported year holds.
+  rec({ id: "old", amount: 2000, frequency: "one-off", date: "2024-07-01" }),
+  rec({ id: "older", amount: 500, frequency: "one-off", date: "2019-05-01" }),
+];
+
+const show = (
+  records: Array<TaxRecord>,
+  profile: Record<string, unknown> = EMPLOYED,
+  accounts: Array<Record<string, unknown>> = [],
+  search = "",
+) => {
+  mockRecords = records;
+  mockProfile = { enabledPages: ["tax"], ...profile };
+  mockAccounts = accounts;
+  mockSearch = search;
+  return render(<TaxContainer />);
+};
+
+const years = () => {
+  const select = screen.getByLabelText("Tax year") as HTMLSelectElement;
+  return { options: [...select.options].map((o) => o.value), selected: select.value };
+};
+
+const hero = (c: HTMLElement) =>
+  c.querySelector('[data-testid="hero-figure"]')?.textContent ?? null;
+
+const strip = (c: HTMLElement) =>
+  [...c.querySelectorAll('[data-kpi-card]:not([data-tone="hero"])')].map((k) => k.textContent);
+
+const sources = (c: HTMLElement) =>
+  [...c.querySelectorAll("li[data-list-row]")].map((li) => li.textContent);
+
+/** Opens "How the estimate is worked out" and reads its rows, lines and payment dates. */
+const workings = (c: HTMLElement) => {
+  fireEvent.click(screen.getByRole("button", { name: /How the estimate is worked out/ }));
+  const dl = c.querySelector("dl");
+  const card = dl?.parentElement;
+  return {
+    rows: [...(dl?.querySelectorAll("div") ?? [])].map((row) => [
+      row.querySelector("dt")?.textContent,
+      row.querySelector("dd")?.textContent,
+    ]),
+    lines: [...(card?.querySelectorAll(":scope > p") ?? [])].map((p) => p.textContent),
+    payments:
+      c.querySelector('[data-testid="payments-on-account-card"]')?.textContent?.trim() ?? null,
+  };
+};
+
+const notice = () => screen.queryByRole("note")?.textContent ?? null;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-03T12:00:00Z"));
+});
+afterEach(() => vi.useRealTimers());
+
+describe("Self Assessment characterisation: the years", () => {
+  test("the current year and each supported year with records, sorted; the current year first shown", () => {
+    show(MIXED);
+    expect(years()).toEqual({ options: ["2024/25", "2026/27"], selected: "2026/27" });
+  });
+
+  test("a ?year= param on offer opens that year", () => {
+    show(MIXED, EMPLOYED, [], "year=2024-25");
+    expect(years().selected).toBe("2024/25");
+  });
+
+  test("a ?year= param not on offer, or malformed, falls back to the current year", () => {
+    show(MIXED, EMPLOYED, [], "year=2025-26");
+    expect(years().selected).toBe("2026/27");
+  });
+
+  test("a malformed param falls back too", () => {
+    show(MIXED, EMPLOYED, [], "year=2024/25");
+    expect(years().selected).toBe("2026/27");
+  });
+});
+
+describe("Self Assessment characterisation: an employee with every source", () => {
+  test("hero, strip, source rows and notice", () => {
+    const { container } = show(MIXED);
+    expect(hero(container)).toBe(
+      "Estimated billUnverified estimate£24,548Income Tax and National Insurance on this income",
+    );
+    expect(strip(container)).toEqual([
+      "Income outside PAYE£57,360Before expenses, this tax year",
+      "Income after expenses£49,620Your income less the expenses you recorded",
+      "Bill due31 Jan 2028This year's bill and a first payment on account",
+    ]);
+    expect(sources(container)).toEqual([
+      "Self-employed2 records£40,800a year, after expenses",
+      "Rental property2 records£7,260a year, after expenses",
+      "Savings and dividends2 records£1,560a year, after expenses",
+    ]);
+    expect(notice()).toBe(
+      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Rental records are counted in full. Add the property in Accounts to set your share. Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.",
+    );
+  });
+
+  test("workings, their lines and the payment dates", () => {
+    const { container } = show(MIXED);
+    expect(workings(container)).toEqual({
+      rows: [
+        ["Salary through PAYE", "£60,000"],
+        ["Self-employed profit", "£40,800"],
+        ["Your share of rental profit, before mortgage interest", "£13,800"],
+        ["Savings interest and dividends", "£1,560"],
+        ["Total income", "£116,160"],
+        ["Personal Allowance", "£4,490"],
+        ["Taxable income", "£111,670"],
+        ["Income Tax on self-employed profit", "£16,480"],
+        ["Income Tax from Personal Allowance lost to savings and dividends", "£312"],
+        ["National Insurance on self-employed profit (Class 4)", "£565"],
+        ["Tax on rental profit", "£8,280"],
+        ["Tax credit for mortgage interest (Section 24)", "-£1,308minus £1,308"],
+        ["Tax on savings interest above the Personal Savings Allowance", "£184"],
+        ["Dividend tax", "£36"],
+        ["Estimated tax bill", "£24,548"],
+      ],
+      lines: [
+        "Class 4 is £565, not £1,694, because National Insurance has a yearly maximum when you also pay Class 1 on a salary. This assumes £3,016 of Class 1 at the main rate on your salary, from one job.",
+        "Total income in this estimate is £116,160, in the £100,000 to £125,140 band where the Personal Allowance reduces.",
+      ],
+      payments:
+        "Payment datesThis estimate assumes HMRC asks for two payments on account, on 31 January and 31 July, because the estimated bill is £1,000 or more.Due 31 January 2028£36,822This year's bill plus the first payment towards next yearDue 31 July 2028£12,274Second payment on account",
+    });
+  });
+
+  test("the earlier year from its param", () => {
+    const { container } = show(MIXED, EMPLOYED, [], "year=2024-25");
+    expect(hero(container)).toBe(
+      "Estimated billUnverified estimate£400The estimate uses the trading allowance, which is more than the expenses you recorded.",
+    );
+    expect(strip(container)).toEqual([
+      "Income outside PAYE£2,000Before expenses, this tax year",
+      "Income after expensesNo expenses recordedAdd an expense",
+      "Bill due31 Jan 2026Paid to HMRC",
+    ]);
+    expect(sources(container)).toEqual(["Self-employed1 record"]);
+    expect(workings(container)).toEqual({
+      rows: [
+        ["Salary through PAYE", "£60,000"],
+        ["Self-employed profit", "£1,000"],
+        ["Your share of rental profit, before mortgage interest", "£0"],
+        ["Savings interest and dividends", "£0"],
+        ["Total income", "£61,000"],
+        ["Personal Allowance", "£12,570"],
+        ["Taxable income", "£48,430"],
+        ["Income Tax on self-employed profit", "£400"],
+        ["National Insurance on self-employed profit (Class 4)", "£0"],
+        ["Tax on rental profit", "£0"],
+        ["Tax credit for mortgage interest (Section 24)", "£0"],
+        ["Estimated tax bill", "£400"],
+      ],
+      lines: [],
+      payments:
+        "Payment datesDue 31 January 2026£400One payment for this year's billDue 31 July 2026No July payment, because the estimated bill is under £1,000",
+    });
+  });
+});
+
+describe("Self Assessment characterisation: year by year", () => {
+  test("each year's estimate from the per-year loop", () => {
+    show([...MIXED, rec({ id: "y27", amount: 300, date: "2027-04-06" })]);
+    fireEvent.click(screen.getByRole("button", { name: /Year by year/ }));
+    const rows = [...document.querySelectorAll("table tbody tr, table thead tr")].map(
+      (tr) => tr.textContent,
+    );
+    expect(rows).toEqual([
+      "Line2024/252026/272027/28",
+      "Rental property (whole property)",
+      "Rental income£0£13,800£13,800",
+      "Expenses, excluding interest£0£0£0",
+      "Mortgage interest£0£6,540£6,540",
+      "Profit after interest£0£7,260£7,260",
+      "Self-employed",
+      "Turnover£2,000£42,000£45,600",
+      "Allowable expenses£0£1,200£0",
+      "Profit£1,000£40,800£44,600",
+      "Savings and investments",
+      "Taxable savings interest£0£960£960",
+      "Dividends£0£600£0",
+      "Tax",
+      "Salary through PAYE£60,000£60,000£60,000",
+      "Total income£61,000£116,160£119,360",
+      "Personal Allowance£12,570£4,490£2,890",
+      "Tax credit for mortgage interest (Section 24)£0-£1,308minus £1,308-£1,570minus £1,570",
+      "Estimated tax bill£400£24,548£27,057",
+    ]);
+  });
+});
+
+describe("Self Assessment characterisation: allowances, small bills and the taper", () => {
+  const SMALL_TRADE = [
+    rec({ id: "t1", amount: 400, frequency: "one-off", date: "2026-05-01" }),
+    rec({
+      id: "t2",
+      type: "expense",
+      category: "office_costs",
+      amount: 50,
+      frequency: "one-off",
+      date: "2026-05-02",
+    }),
+  ];
+
+  test("trading allowance used, no expenses kept, a bill under £1,000", () => {
+    const { container } = show(SMALL_TRADE);
+    expect(hero(container)).toBe(
+      "Estimated billUnverified estimate£0The estimate uses the trading allowance, which is more than the expenses you recorded.",
+    );
+    expect(strip(container)).toEqual([
+      "Income outside PAYE£400Before expenses, this tax year",
+      "Income after expenses£350Your income less the expenses you recorded",
+      "Bill due31 Jan 2028Paid to HMRC",
+    ]);
+    expect(workings(container)).toEqual({
+      rows: [
+        ["Salary through PAYE", "£60,000"],
+        ["Self-employed profit", "£0"],
+        ["Your share of rental profit, before mortgage interest", "£0"],
+        ["Savings interest and dividends", "£0"],
+        ["Total income", "£60,000"],
+        ["Personal Allowance", "£12,570"],
+        ["Taxable income", "£47,430"],
+        ["Income Tax on self-employed profit", "£0"],
+        ["National Insurance on self-employed profit (Class 4)", "£0"],
+        ["Tax on rental profit", "£0"],
+        ["Tax credit for mortgage interest (Section 24)", "£0"],
+        ["Estimated tax bill", "£0"],
+      ],
+      lines: [],
+      payments: null,
+    });
+  });
+
+  test("trading and property allowances both used", () => {
+    const { container } = show([
+      ...SMALL_TRADE,
+      rec({
+        id: "r",
+        source: "rental",
+        category: "rental_income",
+        amount: 700,
+        frequency: "one-off",
+      }),
+      rec({
+        id: "re",
+        source: "rental",
+        type: "expense",
+        category: "rent_rates_insurance",
+        amount: 30,
+        frequency: "one-off",
+      }),
+    ]);
+    expect(hero(container)).toBe(
+      "Estimated billUnverified estimate£0The estimate uses the trading and property allowances, which are more than the expenses you recorded.",
+    );
+    expect(sources(container)).toEqual([
+      "Self-employed2 records£350a year, after expenses",
+      "Rental property2 records£670a year, after expenses",
+    ]);
+  });
+
+  test("no expenses recorded: the after-expenses card says so", () => {
+    const { container } = show([rec({ id: "s", amount: 2000 })]);
+    expect(strip(container)).toEqual([
+      "Income outside PAYE£24,000Before expenses, this tax year",
+      "Income after expensesNo expenses recordedAdd an expense",
+      "Bill due31 Jan 2028This year's bill and a first payment on account",
+    ]);
+    expect(sources(container)).toEqual(["Self-employed1 record"]);
+  });
+
+  /** A £1,000 one-off of self-employed income: the trading allowance makes its profit £0. */
+  const atSalary = (annualSalary: number) =>
+    show([rec({ id: "s", amount: 1000, frequency: "one-off" })], { ...EMPLOYED, annualSalary });
+
+  test("the taper lines on each edge: £89,999, £90,000, £99,999, £100,000, £125,140, £125,141", () => {
+    const lines = [89_999, 90_000, 99_999, 100_000, 125_140, 125_141].map((salary) => {
+      const { container, unmount } = atSalary(salary);
+      const read = workings(container).lines;
+      unmount();
+      return read;
+    });
+    expect(lines).toEqual([
+      [],
+      ["Total income in this estimate is £90,000. The Personal Allowance reduces above £100,000."],
+      ["Total income in this estimate is £99,999. The Personal Allowance reduces above £100,000."],
+      [
+        "Total income in this estimate is £100,000, in the £100,000 to £125,140 band where the Personal Allowance reduces.",
+      ],
+      [
+        "Total income in this estimate is £125,140, in the £100,000 to £125,140 band where the Personal Allowance reduces.",
+      ],
+      [],
+    ]);
+  });
+
+  test("income near the taper with a bill: the approaching line and the payments", () => {
+    const { container } = show([rec({ id: "s", amount: 500 })], {
+      ...EMPLOYED,
+      annualSalary: 88_000,
+    });
+    expect(workings(container)).toEqual({
+      rows: [
+        ["Salary through PAYE", "£88,000"],
+        ["Self-employed profit", "£5,000"],
+        ["Your share of rental profit, before mortgage interest", "£0"],
+        ["Savings interest and dividends", "£0"],
+        ["Total income", "£93,000"],
+        ["Personal Allowance", "£12,570"],
+        ["Taxable income", "£80,430"],
+        ["Income Tax on self-employed profit", "£2,000"],
+        ["National Insurance on self-employed profit (Class 4)", "£0"],
+        ["Tax on rental profit", "£0"],
+        ["Tax credit for mortgage interest (Section 24)", "£0"],
+        ["Estimated tax bill", "£2,000"],
+      ],
+      lines: [
+        "Total income in this estimate is £93,000. The Personal Allowance reduces above £100,000.",
+      ],
+      payments:
+        "Payment datesDue 31 January 2028£2,000One payment for this year's billDue 31 July 2028No July payment, because more than 80% of your tax for the year is taken at source",
+    });
+  });
+
+  test("income in the band, taper tax on savings and dividends", () => {
+    const { container } = show(
+      [
+        rec({ id: "sav", source: "savings", category: "savings_interest", amount: 500 }),
+        rec({
+          id: "div",
+          source: "savings",
+          category: "dividend_income",
+          amount: 8000,
+          frequency: "annual",
+        }),
+      ],
+      { ...EMPLOYED, annualSalary: 110_000 },
+    );
+    expect(hero(container)).toBe(
+      "Estimated billUnverified estimate£7,681Income Tax and National Insurance on this income",
+    );
+    expect(workings(container)).toEqual({
+      rows: [
+        ["Salary through PAYE", "£110,000"],
+        ["Self-employed profit", "£0"],
+        ["Your share of rental profit, before mortgage interest", "£0"],
+        ["Savings interest and dividends", "£14,000"],
+        ["Total income", "£124,000"],
+        ["Personal Allowance", "£570"],
+        ["Taxable income", "£123,430"],
+        ["Income Tax on self-employed profit", "£0"],
+        ["Income Tax from Personal Allowance lost to savings and dividends", "£2,800"],
+        ["National Insurance on self-employed profit (Class 4)", "£0"],
+        ["Tax on rental profit", "£0"],
+        ["Tax credit for mortgage interest (Section 24)", "£0"],
+        ["Tax on savings interest above the Personal Savings Allowance", "£2,200"],
+        ["Dividend tax", "£2,681"],
+        ["Estimated tax bill", "£7,681"],
+      ],
+      lines: [
+        "Total income in this estimate is £124,000, in the £100,000 to £125,140 band where the Personal Allowance reduces.",
+      ],
+      payments:
+        "Payment datesDue 31 January 2028£7,681One payment for this year's billDue 31 July 2028No July payment, because more than 80% of your tax for the year is taken at source",
+    });
+  });
+
+  test("income just past the band: no taper line", () => {
+    const { container } = show([rec({ id: "s", amount: 1000, frequency: "annual" })], {
+      ...EMPLOYED,
+      annualSalary: 124_500,
+    });
+    expect(workings(container)).toEqual({
+      rows: [
+        ["Salary through PAYE", "£124,500"],
+        ["Self-employed profit", "£0"],
+        ["Your share of rental profit, before mortgage interest", "£0"],
+        ["Savings interest and dividends", "£0"],
+        ["Total income", "£124,500"],
+        ["Personal Allowance", "£320"],
+        ["Taxable income", "£124,180"],
+        ["Income Tax on self-employed profit", "£0"],
+        ["National Insurance on self-employed profit (Class 4)", "£0"],
+        ["Tax on rental profit", "£0"],
+        ["Tax credit for mortgage interest (Section 24)", "£0"],
+        ["Estimated tax bill", "£0"],
+      ],
+      lines: [
+        "Total income in this estimate is £124,500, in the £100,000 to £125,140 band where the Personal Allowance reduces.",
+      ],
+      payments: null,
+    });
+  });
+
+  test("a self-employed person with a saved salary of 0", () => {
+    const { container } = show([rec({ id: "s", amount: 4000 })], {
+      annualSalary: 0,
+      employmentType: "self-employed",
+      taxRegion: "ENGLAND",
+    });
+    expect(hero(container)).toBe(
+      "Estimated billUnverified estimate£8,952The estimate uses the trading allowance, which is more than the expenses you recorded.",
+    );
+    expect(strip(container)).toEqual([
+      "Income outside PAYE£48,000Before expenses, this tax year",
+      "Income after expensesNo expenses recordedAdd an expense",
+      "Bill due31 Jan 2028This year's bill and a first payment on account",
+    ]);
+    expect(workings(container)).toEqual({
+      rows: [
+        ["Salary through PAYE", "£0"],
+        ["Self-employed profit", "£47,000"],
+        ["Your share of rental profit, before mortgage interest", "£0"],
+        ["Savings interest and dividends", "£0"],
+        ["Total income", "£47,000"],
+        ["Personal Allowance", "£12,570"],
+        ["Taxable income", "£34,430"],
+        ["Income Tax on self-employed profit", "£6,886"],
+        ["National Insurance on self-employed profit (Class 4)", "£2,066"],
+        ["Tax on rental profit", "£0"],
+        ["Tax credit for mortgage interest (Section 24)", "£0"],
+        ["Estimated tax bill", "£8,952"],
+      ],
+      lines: [],
+      payments:
+        "Payment datesThis estimate assumes HMRC asks for two payments on account, on 31 January and 31 July, because the estimated bill is £1,000 or more.Due 31 January 2028£13,428This year's bill plus the first payment towards next yearDue 31 July 2028£4,476Second payment on account",
+    });
+  });
+});
+
+describe("Self Assessment characterisation: rent and its shares", () => {
+  const RENT = [
+    rec({ id: "rent", source: "rental", category: "rental_income", amount: 1500 }),
+    rec({
+      id: "mi",
+      source: "rental",
+      type: "expense",
+      category: "mortgage_interest",
+      amount: 900,
+    }),
+  ];
+  const flatA = {
+    id: "acc-a",
+    name: "Flat A",
+    type: "Property",
+    accountSubtype: "rental",
+    ownership: "joint",
+    sharePercent: 50,
+  };
+  const flatB = {
+    id: "acc-b",
+    name: "Flat B",
+    type: "Property",
+    accountSubtype: "rental",
+    ownership: "joint",
+    sharePercent: 25,
+  };
+
+  test("no rental property saved: counted in full, the notice says so", () => {
+    const { container } = show(RENT);
+    expect(hero(container)).toBe(
+      "Estimated billUnverified estimate£5,040Income Tax and National Insurance on this income",
+    );
+    expect(notice()).toBe(
+      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Rental records are counted in full. Add the property in Accounts to set your share. Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.",
+    );
+    expect(workings(container)).toEqual({
+      rows: [
+        ["Salary through PAYE", "£60,000"],
+        ["Self-employed profit", "£0"],
+        ["Your share of rental profit, before mortgage interest", "£18,000"],
+        ["Savings interest and dividends", "£0"],
+        ["Total income", "£78,000"],
+        ["Personal Allowance", "£12,570"],
+        ["Taxable income", "£65,430"],
+        ["Income Tax on self-employed profit", "£0"],
+        ["National Insurance on self-employed profit (Class 4)", "£0"],
+        ["Tax on rental profit", "£7,200"],
+        ["Tax credit for mortgage interest (Section 24)", "-£2,160minus £2,160"],
+        ["Estimated tax bill", "£5,040"],
+      ],
+      lines: [],
+      payments:
+        "Payment datesThis estimate assumes HMRC asks for two payments on account, on 31 January and 31 July, because the estimated bill is £1,000 or more.Due 31 January 2028£7,560This year's bill plus the first payment towards next yearDue 31 July 2028£2,520Second payment on account",
+    });
+  });
+
+  test("one rental property: its share on the unlinked records, its line in the workings", () => {
+    const { container } = show(RENT, EMPLOYED, [flatA]);
+    expect(hero(container)).toBe(
+      "Estimated billUnverified estimate£2,520Income Tax and National Insurance on this income",
+    );
+    expect(notice()).toBe(
+      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.",
+    );
+    expect(workings(container)).toEqual({
+      rows: [
+        ["Salary through PAYE", "£60,000"],
+        ["Self-employed profit", "£0"],
+        ["Your share of rental profit, before mortgage interest", "£9,000"],
+        ["Savings interest and dividends", "£0"],
+        ["Total income", "£69,000"],
+        ["Personal Allowance", "£12,570"],
+        ["Taxable income", "£56,430"],
+        ["Income Tax on self-employed profit", "£0"],
+        ["National Insurance on self-employed profit (Class 4)", "£0"],
+        ["Tax on rental profit", "£3,600"],
+        ["Tax credit for mortgage interest (Section 24)", "-£1,080minus £1,080"],
+        ["Estimated tax bill", "£2,520"],
+      ],
+      lines: ["Flat A. Your share: 50%, from Accounts"],
+      payments:
+        "Payment datesDue 31 January 2028£2,520One payment for this year's billDue 31 July 2028No July payment, because more than 80% of your tax for the year is taken at source",
+    });
+  });
+
+  test("shares differ: an unlinked record counts in full beside a linked one", () => {
+    const { container } = show(
+      [
+        ...RENT,
+        rec({
+          id: "rent-b",
+          source: "rental",
+          category: "rental_income",
+          amount: 1000,
+          accountId: "acc-b",
+        }),
+      ],
+      EMPLOYED,
+      [flatA, flatB],
+    );
+    expect(hero(container)).toBe(
+      "Estimated billUnverified estimate£6,240Income Tax and National Insurance on this income",
+    );
+    expect(strip(container)).toEqual([
+      "Income outside PAYE£21,000Before expenses, this tax year",
+      "Income after expenses£10,200Your income less the expenses you recorded",
+      "Bill due31 Jan 2028This year's bill and a first payment on account",
+    ]);
+    expect(notice()).toBe(
+      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Your rental properties have different shares. Link each rental record to its property so the right share is used. Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.",
+    );
+    expect(workings(container)).toEqual({
+      rows: [
+        ["Salary through PAYE", "£60,000"],
+        ["Self-employed profit", "£0"],
+        ["Your share of rental profit, before mortgage interest", "£21,000"],
+        ["Savings interest and dividends", "£0"],
+        ["Total income", "£81,000"],
+        ["Personal Allowance", "£12,570"],
+        ["Taxable income", "£68,430"],
+        ["Income Tax on self-employed profit", "£0"],
+        ["National Insurance on self-employed profit (Class 4)", "£0"],
+        ["Tax on rental profit", "£8,400"],
+        ["Tax credit for mortgage interest (Section 24)", "-£2,160minus £2,160"],
+        ["Estimated tax bill", "£6,240"],
+      ],
+      lines: ["Flat B. Your share: 25%, from Accounts"],
+      payments:
+        "Payment datesThis estimate assumes HMRC asks for two payments on account, on 31 January and 31 July, because the estimated bill is £1,000 or more.Due 31 January 2028£9,360This year's bill plus the first payment towards next yearDue 31 July 2028£3,120Second payment on account",
+    });
+  });
+
+  test("mortgage interest above the rent: finance costs carried forward", () => {
+    const { container } = show(
+      [
+        rec({ id: "rent", source: "rental", category: "rental_income", amount: 500 }),
+        rec({
+          id: "mi",
+          source: "rental",
+          type: "expense",
+          category: "mortgage_interest",
+          amount: 800,
+        }),
+      ],
+      EMPLOYED,
+      [flatA],
+    );
+    expect(hero(container)).toBe(
+      "Estimated billUnverified estimate£600Income Tax and National Insurance on this income",
+    );
+    expect(workings(container)).toEqual({
+      rows: [
+        ["Salary through PAYE", "£60,000"],
+        ["Self-employed profit", "£0"],
+        ["Your share of rental profit, before mortgage interest", "£3,000"],
+        ["Savings interest and dividends", "£0"],
+        ["Total income", "£63,000"],
+        ["Personal Allowance", "£12,570"],
+        ["Taxable income", "£50,430"],
+        ["Income Tax on self-employed profit", "£0"],
+        ["National Insurance on self-employed profit (Class 4)", "£0"],
+        ["Tax on rental profit", "£1,200"],
+        ["Tax credit for mortgage interest (Section 24)", "-£600minus £600"],
+        ["Estimated tax bill", "£600"],
+      ],
+      lines: [
+        "Flat A. Your share: 50%, from Accounts",
+        "£1,800 of mortgage interest could not be used this year. It carries forward to next year.",
+      ],
+      payments:
+        "Payment datesDue 31 January 2028£600One payment for this year's billDue 31 July 2028No July payment, because the estimated bill is under £1,000",
+    });
+  });
+
+  test("small rent under the property allowance with mortgage interest", () => {
+    const { container } = show(
+      [
+        rec({
+          id: "rent",
+          source: "rental",
+          category: "rental_income",
+          amount: 900,
+          frequency: "one-off",
+        }),
+        rec({
+          id: "mi",
+          source: "rental",
+          type: "expense",
+          category: "mortgage_interest",
+          amount: 600,
+          frequency: "one-off",
+        }),
+      ],
+      { ...EMPLOYED, annualSalary: 20_000 },
+    );
+    expect(hero(container)).toBe(
+      "Estimated billUnverified estimate£0The estimate uses the property allowance, which is more than the expenses you recorded.",
+    );
+    expect(workings(container)).toEqual({
+      rows: [
+        ["Salary through PAYE", "£20,000"],
+        ["Self-employed profit", "£0"],
+        ["Your share of rental profit, before mortgage interest", "£0"],
+        ["Savings interest and dividends", "£0"],
+        ["Total income", "£20,000"],
+        ["Personal Allowance", "£12,570"],
+        ["Taxable income", "£7,430"],
+        ["Income Tax on self-employed profit", "£0"],
+        ["National Insurance on self-employed profit (Class 4)", "£0"],
+        ["Tax on rental profit", "£0"],
+        ["Tax credit for mortgage interest (Section 24)", "£0"],
+        ["Estimated tax bill", "£0"],
+      ],
+      lines: [],
+      payments: null,
+    });
+  });
+
+  test("a Scottish taxpayer: the bands note joins the notice", () => {
+    const { container } = show(RENT, { ...EMPLOYED, taxRegion: "SCOTLAND" }, [flatA]);
+    expect(hero(container)).toBe(
+      "Estimated billUnverified estimate£2,700Income Tax and National Insurance on this income",
+    );
+    expect(notice()).toBe(
+      "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Uses Scottish rates on salary, self-employed profit and rent. Savings and dividends use UK rates. Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.",
+    );
+  });
+});
+
+describe("Self Assessment characterisation: no estimate", () => {
+  test("an employee with no salary: the prompt, no strip, no notice", () => {
+    const { container } = show(MIXED, { ...EMPLOYED, annualSalary: null });
+    expect(hero(container)).toBe(
+      "Estimated billNot setAdd your salary to see an estimated tax bill. It decides the tax band your other income falls in.Add salary",
+    );
+    expect(strip(container)).toEqual([]);
+    expect(notice()).toBeNull();
+    expect(workings(container)).toEqual({ rows: [], lines: [], payments: null });
+  });
+
+  test("expenses only: the add income prompt and no workings", () => {
+    const { container } = show([
+      rec({ id: "e", type: "expense", category: "office_costs", amount: 40 }),
+    ]);
+    expect(hero(container)).toBe(
+      "Estimated billNot setAdd income outside PAYE, such as self-employment or rent, to see an estimated tax bill.",
+    );
+    expect(screen.queryByRole("button", { name: /How the estimate is worked out/ })).toBeNull();
+  });
+});
