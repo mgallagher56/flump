@@ -458,11 +458,11 @@ const kpiWorkingPlay: Story["play"] = async ({ canvasElement }) => {
   await expect(trigger).toHaveAttribute("data-working-id", "kpi-net-worth-working");
   await userEvent.click(trigger);
   const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
-  await expect(dialog).toHaveTextContent("£420,000 what you own");
-  // The net worth working has no result words, so the sentence ends on the total. The text
-  // content includes the spoken "minus" and "equals" beside each sign.
+  await expect(dialog).toHaveTextContent("What you own £420,000");
+  // Each row is the label then the amount. The text content includes the spoken "minus" and
+  // "equals" beside each sign.
   await expect(dialog).toHaveTextContent(
-    "£420,000 what you own − minus £179,000 what you owe = equals £241,000.",
+    "What you own £420,000−minus What you owe £179,000=equals Net worth £241,000",
   );
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());

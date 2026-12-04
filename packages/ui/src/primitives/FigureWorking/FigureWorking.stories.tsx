@@ -146,7 +146,7 @@ export const OpensAndReturnsFocus: Story = {
 
     await userEvent.keyboard("{Enter}");
     const dialogAfterEnter = await body.findByRole("dialog", { name: "How this is worked out" });
-    await expect(dialogAfterEnter).toHaveTextContent("£952,650 what you own");
+    await expect(dialogAfterEnter).toHaveTextContent("What you own £952,650");
     await expect(dialogAfterEnter).toHaveTextContent("minus");
     await expect(dialogAfterEnter).toHaveTextContent("equals");
     await userEvent.keyboard("{Escape}");
