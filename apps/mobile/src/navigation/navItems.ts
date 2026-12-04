@@ -47,7 +47,11 @@ export type StampIconName =
   | "folder"
   | "clipboard-list"
   | "pause"
-  | "play";
+  | "play"
+  | "layers"
+  | "graduation-cap"
+  | "pound-sterling"
+  | "percent";
 
 /**
  * A direction glyph (spec 3.5): these stay lucide's line shapes, as on web (`directionShapes.ts`).
