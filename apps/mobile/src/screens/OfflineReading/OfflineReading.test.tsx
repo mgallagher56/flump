@@ -11,7 +11,7 @@ import { OfflineReading } from "./OfflineReading";
 
 const NOW = Date.UTC(2026, 10, 27, 12);
 
-async function reading(over: Partial<Shell>) {
+async function reading(over: Partial<Shell>, readable?: boolean) {
   const shell: Shell = {
     offline: false,
     signOut: jest.fn(),
@@ -23,7 +23,7 @@ async function reading(over: Partial<Shell>) {
   await render(
     <ThemeProvider scheme="light">
       <ShellContext.Provider value={shell}>
-        <OfflineReading now={() => NOW}>
+        <OfflineReading readable={readable} now={() => NOW}>
           <Text>£9,876</Text>
         </OfflineReading>
       </ShellContext.Provider>
@@ -60,6 +60,20 @@ describe("OfflineReading", () => {
     await reading({ offline: true, saved: null, restoringSaved: false });
     expect(screen.getByText(OFFLINE_HEADING)).toBeOnTheScreen();
     expect(screen.queryByText("£9,876")).toBeNull();
+  });
+
+  it("offline with saved figures but not this screen's own read: the offline screen, no notice", async () => {
+    // The retirement plan, an optional sealed read (S21 ruling 1).
+    await reading({ offline: true, saved: { savedAt: NOW - 3_600_000 } }, false);
+    expect(screen.getByText(OFFLINE_HEADING)).toBeOnTheScreen();
+    expect(screen.queryByTestId("saved-figures-notice")).toBeNull();
+    expect(screen.queryByText("£9,876")).toBeNull();
+  });
+
+  it("online, an unread optional read changes nothing", async () => {
+    await reading({}, false);
+    expect(screen.getByText("£9,876")).toBeOnTheScreen();
+    expect(screen.queryByText(OFFLINE_HEADING)).toBeNull();
   });
 });
 
