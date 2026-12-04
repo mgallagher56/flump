@@ -1,5 +1,6 @@
 import { expectPageRules } from "@repo/ui/testing";
-import { fireEvent } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
 import { PensionSummary } from "./PensionSummary";
@@ -26,6 +27,24 @@ const props: PensionSummaryProps = {
   potsCount: 1,
   monthlyTotal: 532,
   onAddPot: () => {},
+};
+
+const workings: PensionSummaryProps["workings"] = {
+  totalValue: {
+    kind: "sum",
+    figureLabel: "total in your pots",
+    parts: [{ labelKey: "p1", label: "Workplace", sign: "+", amount: 96_000 }],
+    total: 96_000,
+  },
+  monthlyTotal: {
+    kind: "sum",
+    figureLabel: "going in each month",
+    parts: [
+      { labelKey: "emp", label: "you (5%)", sign: "+", amount: 332 },
+      { labelKey: "empr", label: "your employer (3%)", sign: "+", amount: 200 },
+    ],
+    total: 532,
+  },
 };
 
 describe("<PensionSummary />", () => {
@@ -90,29 +109,32 @@ describe("<PensionSummary />", () => {
   });
 
   test("wires FigureWorking on Total in your pots and Going in each month", () => {
-    const { getByRole } = customRender(
-      <PensionSummary
-        {...props}
-        workings={{
-          totalValue: {
-            kind: "sum",
-            figureLabel: "total in your pots",
-            parts: [{ labelKey: "p1", label: "Workplace", sign: "+", amount: 96_000 }],
-            total: 96_000,
-          },
-          monthlyTotal: {
-            kind: "sum",
-            figureLabel: "going in each month",
-            parts: [
-              { labelKey: "emp", label: "you (5%)", sign: "+", amount: 332 },
-              { labelKey: "empr", label: "your employer (3%)", sign: "+", amount: 200 },
-            ],
-            total: 532,
-          },
-        }}
-      />,
-    );
+    const { getByRole } = customRender(<PensionSummary {...props} workings={workings} />);
     expect(getByRole("button", { name: "How total in your pots is worked out" })).toBeDefined();
     expect(getByRole("button", { name: "How going in each month is worked out" })).toBeDefined();
+  });
+
+  test("the two workings are one Tab stop, and the arrow keys move between them", async () => {
+    const user = userEvent.setup();
+    const { getByRole } = customRender(
+      <>
+        <PensionSummary {...props} workings={workings} />
+        <button type="button">After</button>
+      </>,
+    );
+    const total = getByRole("button", { name: "How total in your pots is worked out" });
+    const goingIn = getByRole("button", { name: "How going in each month is worked out" });
+
+    await user.tab();
+    expect(document.activeElement).toBe(total);
+    await user.tab();
+    // One hop past both workings: the next stop is after the summary.
+    expect(document.activeElement).toBe(getByRole("button", { name: "After" }));
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(total);
+    await user.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(goingIn);
+    await user.keyboard("{Enter}");
+    expect((await screen.findByRole("dialog")).textContent).toContain("£332 you (5%)");
   });
 });

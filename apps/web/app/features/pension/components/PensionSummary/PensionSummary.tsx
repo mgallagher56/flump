@@ -1,5 +1,5 @@
 import type { FigureWorking } from "@flump/finance-engine";
-import { HeroFigure, KpiCard, KpiStrip } from "@repo/ui";
+import { FigureWorkingGroup, HeroFigure, KpiCard, KpiStrip } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
 import { promptLink } from "./PensionSummary.styles";
@@ -52,7 +52,8 @@ export const PensionSummary: FC<PensionSummaryProps> = ({
 }) => {
   const hasPots = potsCount > 0;
   return (
-    <>
+    // The hero and KPI workings are one Tab stop; the arrow keys move between them.
+    <FigureWorkingGroup>
       <HeroFigure
         emptyAction={
           <button className={promptLink} type="button" onClick={onAddPot}>
@@ -102,6 +103,6 @@ export const PensionSummary: FC<PensionSummaryProps> = ({
           />,
         ]}
       />
-    </>
+    </FigureWorkingGroup>
   );
 };

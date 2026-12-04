@@ -15,6 +15,7 @@ import { useEffect } from "react";
 import type { FC } from "react";
 import { cx } from "../../../styled-system/css";
 import { IconButton } from "../Button";
+import { useFigureWorkingGroupItem } from "../FigureWorkingGroup/FigureWorkingGroup";
 import { Icon } from "../Icon";
 import { Popover } from "../Popover";
 import type { PopoverProps } from "../Popover";
@@ -118,6 +119,8 @@ export const FigureWorking: FC<FigureWorkingProps> = ({
       hiddenReporter?.({ workingId, gap: hiddenGap });
     }
   }, [hiddenGap, workingId]);
+  // Inside a FigureWorkingGroup the triggers share one Tab stop and the arrow keys move between them.
+  const grouped = useFigureWorkingGroupItem();
   if (mismatch) {
     if (process.env.NODE_ENV !== "production") {
       throw new FigureWorkingMismatchError(mismatch);
@@ -143,6 +146,7 @@ export const FigureWorking: FC<FigureWorkingProps> = ({
           data-working-id={id}
           id={id ? `${id}-trigger` : undefined}
           label={figureWorkingButtonLabel(working.figureLabel)}
+          {...grouped}
           size="sm"
           variant="ghost"
         >
