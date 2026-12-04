@@ -34,9 +34,11 @@ Self Assessment has no record filter yet, so flow 5 adds and edits records but d
 | 5. Add and edit Self Assessment income and cost records | 1280 keyboard | 0 | 99 | 64 | 2 (0 + 2) |
 | 6. Update salary and pension, then model pension and mortgage changes | 1280 mouse | 12 | 21 | 0 | 2 (2 + 0) |
 | 6. Update salary and pension, then model pension and mortgage changes | 375 touch | 12 | 21 | 0 | 3 (2 + 1) |
-| 6. Update salary and pension, then model pension and mortgage changes | 1280 keyboard | 0 | 89 | 67 | 2 (2 + 0) |
+| 6. Update salary and pension, then model pension and mortgage changes | 1280 keyboard | 0 | 87 | 65 | 2 (2 + 0) |
 | 7. New-user setup to the first dashboard figure | 1280 mouse | 9 (1 select picks) | 7 | 0 | 1 (1 + 0) |
 | 7. New-user setup to the first dashboard figure | 375 touch | 9 (1 select picks) | 7 | 0 | 1 (1 + 0) |
 | 7. New-user setup to the first dashboard figure | 1280 keyboard | 0 | 46 | 34 | 1 (1 + 0) |
 
 Raised by the coordinator on 4 Dec 2026 (app redesign W5, explained figures): flow 6, 1280 keyboard, tab hops 59 to 67 and keystrokes 81 to 89, as measured in CI on PR 1036. W5's working triggers on the pension and mortgage pages are focusable buttons by design, and keyboard access to every working is required. Set to the measured figures by hand, since the regenerating run needs the full stack; no other flow changed.
+
+Lowered on 4 Dec 2026: the pension summary's two working triggers are now one Tab stop (FigureWorkingGroup, a roving tabindex), so flow 6, 1280 keyboard, goes from tab hops 67 to 65 and keystrokes 89 to 87. Flow 6 passes the pair twice (forward to "Salary and contributions", back to the navigation), so each pass saves one hop; the mortgage page has no working. Measured locally on flow 6 alone, all three modes, with the main branch's figures (67 and 89) reproduced first; set by hand.
