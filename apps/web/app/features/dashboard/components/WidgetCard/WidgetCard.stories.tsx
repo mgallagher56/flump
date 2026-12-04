@@ -137,21 +137,23 @@ export const ForcedColours: Story = {
   },
 };
 
+// The shape the engine's savings total builds (selectSavingsTotals), which Home's savings card shows.
 const cardWorking: FigureWorking = {
   kind: "sum",
-  figureLabel: "savings and investments",
+  figureLabel: "total savings",
   parts: [
     { labelKey: "s1", label: "Cash ISA", sign: "+", amount: 8000 },
     { labelKey: "s2", label: "Easy Saver", sign: "+", amount: 4000 },
   ],
   total: 12_000,
+  resultLabel: "in savings in total",
 };
 
 const workingPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   const body = within(canvasElement.ownerDocument.body);
   const trigger = canvas.getAllByRole("button", {
-    name: "How savings and investments are worked out",
+    name: "How total savings is worked out",
   })[0];
   await expect(trigger).toHaveAttribute("data-working-id", "widget-card-savings-working");
   if (!trigger) {
@@ -160,7 +162,7 @@ const workingPlay: Story["play"] = async ({ canvasElement }) => {
   await userEvent.click(trigger);
   const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
   await expect(dialog).toHaveTextContent("£8,000 Cash ISA");
-  await expect(dialog).toHaveTextContent("£12,000 savings and investments");
+  await expect(dialog).toHaveTextContent("£12,000 in savings in total.");
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
 };
