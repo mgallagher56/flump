@@ -25,13 +25,18 @@ function run(args: Array<string>, adbState?: string, androidHome: string | null 
     adbState ? `echo ${adbState}` : "exit 1"
   }\nexit 0\n`;
   const tools = { bun: record, bunx: record };
-  const bin = isolatedPath(dir, { fakes: adbState === undefined ? tools : { ...tools, adb } });
+  const bin = isolatedPath(dir, {
+    fakes: adbState === undefined ? tools : { ...tools, adb },
+  });
   const env: NodeJS.ProcessEnv = { ...process.env, PATH: bin };
   delete env.ANDROID_HOME;
   if (androidHome !== null) {
     env.ANDROID_HOME = androidHome === "sdk" ? sdk : androidHome;
   }
-  const result = spawnSync(join(bin, "bash"), [script, ...args], { encoding: "utf8", env });
+  const result = spawnSync(join(bin, "bash"), [script, ...args], {
+    encoding: "utf8",
+    env,
+  });
   const calls = existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : [];
   return { result, calls };
 }

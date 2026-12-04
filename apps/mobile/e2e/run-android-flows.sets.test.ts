@@ -15,8 +15,7 @@ describe("run-android-flows.sh themes and flow sets", () => {
     const { result, calls } = run({ themes: "light" });
     expect(result.status).toBe(0);
     const flows = calls.filter((c) => c.startsWith("maestro "));
-    expect(flows).toHaveLength(32);
-    expect(flows).toHaveLength(31);
+    expect(flows).toHaveLength(33);
     expect(flows.every((c) => c.endsWith(" light"))).toBe(true);
     expect(calls).toContain("shell cmd uimode night no");
     expect(calls).not.toContain("shell cmd uimode night yes");
@@ -32,7 +31,10 @@ describe("run-android-flows.sh themes and flow sets", () => {
   });
 
   it("a list of flow names runs just those flows, in the order given", () => {
-    const { result, calls } = run({ themes: "light", flowSet: "mortgage,budget" });
+    const { result, calls } = run({
+      themes: "light",
+      flowSet: "mortgage,budget",
+    });
     expect(result.status).toBe(0);
     expect(calls.filter((c) => c.startsWith("maestro "))).toEqual([
       "maestro mortgage light",
@@ -54,7 +56,11 @@ describe("run-android-flows.sh themes and flow sets", () => {
     expect(
       run({ themes: "light", flowSet: "smoke", skipShot: "terms-required" }).result.status,
     ).toBe(0);
-    const missing = run({ themes: "light", flowSet: "smoke", skipShot: "signed-in" });
+    const missing = run({
+      themes: "light",
+      flowSet: "smoke",
+      skipShot: "signed-in",
+    });
     expect(missing.result.status).toBe(1);
     expect(missing.result.stderr).toContain("Missing screenshot signed-in-light.png");
   });
