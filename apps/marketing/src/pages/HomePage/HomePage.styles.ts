@@ -44,8 +44,10 @@ export const mainContent = cva({
     },
     // Rough figures (4 Dec 2026, "Start in minutes"): four steps since the owner added "Add detail
     // when you're ready", so the steps, not the calendar page, set the band's height at every
-    // width. Measured on the production build with reduced motion: 945.5px at 390 (after "ballpark" replaced "rough", owner, 4 Dec), 810.3px at 768,
-    // 534.3px at 1000 and 535.5px at 1100, 531.9px at 1280 and 1440.
+    // width. The step bodies are worded so that no line sits within 4% of a wrap at 390, 768,
+    // 1000, 1280 or 1440px (a body a word short of wrapping put CI's 390px page 25px out). Measured
+    // on the production build with reduced motion: 945.5px at 390, 810.3px at 768, 559.9px at
+    // 1000 and 509.9px at 1100 (the middle, 535, between them), 531.9px at 1280 and 1440.
     "& > :nth-child(4)": {
       "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 946px" },
       "@media (min-width: 48rem) and (max-width: 59.99rem)": { containIntrinsicSize: "auto 810px" },

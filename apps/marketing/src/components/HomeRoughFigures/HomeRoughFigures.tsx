@@ -26,7 +26,7 @@ export const ROUGH_FIGURE_STEPS = [
   {
     id: "enter",
     title: "Enter ballpark figures",
-    body: "Type in ballpark figures for what you own, what you owe, what comes in and what goes out. No bank login is needed.",
+    body: "Type in ballpark figures for what you own, what you owe, what comes in and what goes out. You do not need to log in to a bank.",
   },
   {
     id: "see",
@@ -36,7 +36,7 @@ export const ROUGH_FIGURE_STEPS = [
   {
     id: "detail",
     title: "Add detail when you're ready",
-    body: "Swap a ballpark figure for the figure on your statement, one account at a time, whenever it suits you. The more you add, the more accurate your picture.",
+    body: "Swap a ballpark figure for the one on your statement, one account at a time, when it suits you. The more you add, the sharper your picture.",
   },
   {
     id: "check-in",
