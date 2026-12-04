@@ -98,6 +98,21 @@ describe("PayDetailsForm", () => {
     expect(onSave).toHaveBeenCalledWith({ pensionPercent: 8 });
   });
 
+  it("a saved rate with 4 decimal places shows whole and edits to 4 places, as the contract keeps", async () => {
+    const onSave = jest.fn();
+    await draw({
+      ...payDetailsFormStates.saved,
+      initial: { ...payDetailsFormStates.saved.initial, pensionPercent: 3.2206 },
+      onSave,
+    });
+    expect(screen.getByLabelText(PENSION)).toHaveDisplayValue("3.2206");
+    await user().clear(screen.getByLabelText(PENSION));
+    await user().type(screen.getByLabelText(PENSION), "3.2207");
+    await user().press(screen.getByRole("button", { name: "Save details" }));
+    expect(screen.queryByText("Enter a percentage from 0 to 100.")).toBeNull();
+    expect(onSave).toHaveBeenCalledWith({ pensionPercent: 3.2207 });
+  });
+
   it("a rate over 100 or a salary below zero says what to fix and sends nothing", async () => {
     const onSave = jest.fn();
     await draw({ ...payDetailsFormStates.saved, onSave });
