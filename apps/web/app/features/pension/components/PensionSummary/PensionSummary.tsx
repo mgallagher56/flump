@@ -53,7 +53,7 @@ export const PensionSummary: FC<PensionSummaryProps> = ({
   const hasPots = potsCount > 0;
   return (
     // The hero and KPI workings are one Tab stop; the arrow keys move between them.
-    <FigureWorkingGroup>
+    <FigureWorkingGroup label="How your pension figures are worked out">
       <HeroFigure
         emptyAction={
           <button className={promptLink} type="button" onClick={onAddPot}>

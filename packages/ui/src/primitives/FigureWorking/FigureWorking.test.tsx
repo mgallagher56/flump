@@ -81,9 +81,9 @@ describe("FigureWorking", () => {
     ["Enter", "{Enter}"],
     ["Space", " "],
   ])("opens on %s from the keyboard alone; Escape closes and returns focus", async (_key, keys) => {
-    // user-event presses the key as a browser does: keydown, keypress and keyup, with the
-    // button's own activation (Enter on keydown, Space on keyup) only when nothing cancels it.
-    // No click is fired here, so the dialog can only open from the key.
+    // user-event presses the key as a browser does: keydown, keypress and keyup, then the
+    // button's own activation (Enter on keydown, Space on keyup), which is a synthetic click, as
+    // in a browser. Nothing here touches the pointer, so the dialog opens from the key alone.
     const user = userEvent.setup();
     render(<FigureWorking working={netWorthWorking} />);
     const trigger = screen.getByRole("button", { name: "How net worth is worked out" });

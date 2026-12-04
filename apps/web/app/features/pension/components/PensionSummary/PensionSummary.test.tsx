@@ -124,6 +124,8 @@ describe("<PensionSummary />", () => {
     );
     const total = getByRole("button", { name: "How total in your pots is worked out" });
     const goingIn = getByRole("button", { name: "How going in each month is worked out" });
+    const toolbar = getByRole("toolbar", { name: "How your pension figures are worked out" });
+    expect(toolbar.contains(total) && toolbar.contains(goingIn)).toBe(true);
 
     await user.tab();
     expect(document.activeElement).toBe(total);
