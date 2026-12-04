@@ -180,7 +180,7 @@ function monthsOfCoverWorkings(
       sentence:
         liquidCash > 0
           ? `${formatWorkingPounds(liquidCash)} money to draw on divided by ${formatWorkingPounds(monthlyEssentials)} essential spending a month = ${breathingRoomPhrase(months)}.`
-          : `With no savings to draw on, 0 months of ${formatWorkingPounds(monthlyEssentials)} essential spending a month are covered.`,
+          : `With no money to draw on, 0 months of ${formatWorkingPounds(monthlyEssentials)} essential spending a month are covered.`,
       total: months,
       notes: [LIQUID_CASH_NOTE],
       // With nothing to draw on, the sentence alone reads best, so no lines are laid out.
@@ -203,11 +203,10 @@ function monthsOfCoverWorkings(
     },
     liquidCash: {
       kind: "sum",
-      figureLabel: "your savings",
+      figureLabel: "money to draw on",
       parts: liquidParts,
       total: liquidCash,
       resultLabel: "to draw on",
-      resultName: "money to draw on",
       notes: [LIQUID_CASH_NOTE],
     },
     monthlyEssentials: {

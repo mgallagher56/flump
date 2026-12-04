@@ -181,7 +181,7 @@ describe("Budget", () => {
         "How money in each month is worked out",
         "How going out each month is worked out",
         "How breathing room is worked out",
-        "How your savings are worked out",
+        "How money to draw on is worked out",
         "How essential spending each month is worked out",
       ]);
     });

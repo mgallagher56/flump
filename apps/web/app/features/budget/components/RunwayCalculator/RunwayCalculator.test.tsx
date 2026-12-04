@@ -129,7 +129,7 @@ describe("RunwayCalculator", () => {
               },
               liquidCash: {
                 kind: "sum",
-                figureLabel: "your savings",
+                figureLabel: "money to draw on",
                 parts: [{ labelKey: "s1", label: "Savings", sign: "+", amount: 10_000 }],
                 total: 10_000,
               },
