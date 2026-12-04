@@ -43,7 +43,7 @@
   "packages/finance-engine/src/persistence.test.ts": 6,
   "packages/finance-engine/src/persistence.ts": 4,
   "packages/finance-engine/src/portfolio.ts": 2,
-  "packages/finance-engine/src/profile.ts": 7,
+  "packages/finance-engine/src/profile.ts": 3,
   "packages/mcp/src/transports/http.test.ts": 7,
   "packages/tokens/src/tokens.a11y.test.ts": 4,
   "packages/tokens/src/tokens.foundations.test.ts": 1,
