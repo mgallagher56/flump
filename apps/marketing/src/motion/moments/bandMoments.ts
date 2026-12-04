@@ -189,6 +189,10 @@ export const unstackMoment =
       onLeave: play,
       // A refresh after an early pass can find the reader already inside the band.
       onEnterBack: play,
+      // An early pass that landed inside the band: look again on each scroll there (only until it
+      // plays), so the list reaching its start plays it without leaving and re-entering the band.
+      // This also covers a phone whose toolbar makes the window shorter than ScrollTrigger's 100vh.
+      onUpdate: play,
       // The list laid out again before its turn (a band above it grew): stack it on the new places.
       onRefresh: () => {
         if (!played) {
