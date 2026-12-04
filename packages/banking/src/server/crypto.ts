@@ -6,11 +6,14 @@ const AUTH_TAG_LENGTH = 16; // 128 bits
 
 const DEFAULT_DEV_KEY = "flump_default_dev_banking_encryption_key_32_bytes!";
 const DEFAULT_DEV_RECEIPT_KEY = "flump_default_dev_receipt_encryption_key_32_bytes!";
+const DEFAULT_DEV_NAME_KEY = "flump_default_dev_name_encryption_key_32_bytes_long!";
 
 const KEY_ENV_VAR = "BANKING_TOKEN_ENCRYPTION_KEY";
 const KEYS_ENV_VAR = "BANKING_TOKEN_ENCRYPTION_KEYS";
 const RECEIPT_KEY_ENV_VAR = "RECEIPT_ENCRYPTION_KEY";
 const RECEIPT_KEYS_ENV_VAR = "RECEIPT_ENCRYPTION_KEYS";
+const NAME_KEY_ENV_VAR = "NAME_ENCRYPTION_KEY";
+const NAME_KEYS_ENV_VAR = "NAME_ENCRYPTION_KEYS";
 const MIN_KEY_LENGTH = 32;
 
 const DEFAULT_KEY_VERSION = 1;
@@ -206,6 +209,17 @@ export function resolveReceiptKeyring(env: Record<string, string | undefined>): 
   );
 }
 
+/**
+ * Resolves the name encryption keyring (E36 H4, decision SD5): account names, goal labels and MCP
+ * token names. A third keyring, apart from bank tokens and receipts, so a leaked key for one never
+ * opens the others. Uses `NAME_ENCRYPTION_KEYS` or falls back to `NAME_ENCRYPTION_KEY` as version 1,
+ * with the same strict rules as the receipt keyring: at least 32 characters, required outside
+ * `development` and `test` and on any Railway service. Error messages never include key material.
+ */
+export function resolveNameKeyring(env: Record<string, string | undefined>): BankingKeyring {
+  return resolveVersionedKeyring(env, NAME_KEYS_ENV_VAR, NAME_KEY_ENV_VAR, DEFAULT_DEV_NAME_KEY);
+}
+
 function deriveKey(secret: string): Buffer {
   // SHA-256 guarantees a strict 32-byte key.
   return createHash("sha256").update(secret).digest();
@@ -298,6 +312,14 @@ export function decryptBankingToken(token: string, options: BankingCryptoOptions
   let decrypted = decipher.update(parsed.ctHex, "hex", "utf8");
   decrypted += decipher.final("utf8");
   return decrypted;
+}
+
+/**
+ * The key version of a string in the versioned `v<version>:iv:tag:ciphertext` format, or null when
+ * the string is not in that format. The one parser for every keyring.
+ */
+export function encryptedTokenVersion(token: string): number | null {
+  return parseToken(token)?.version ?? null;
 }
 
 /** Checks whether a string is in the versioned `v<version>:iv:tag:ciphertext` encrypted format. */

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { BankSyncOrchestrator, isBankProviderError } from "@flump/banking/server";
 import { Logger } from "@nestjs/common";
 import type { DataSource, EntityManager } from "typeorm";
@@ -7,6 +8,7 @@ import { parseRows } from "../../common/parse-rows";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
+import { writeName } from "../../security/name-cipher";
 import { writeConnectedSnapshot } from "../snapshots/connected-write";
 import { londonDate } from "../snapshots/london-date";
 import { resignHistoryForType, storedBalance } from "../snapshots/stored-balance";
@@ -478,20 +480,32 @@ export class BankConnectionSync {
     const value = storedBalance(pa.type, pa.balance);
     const details = manager.getRepository(AccountDetail);
 
+    // E36 H4: the id is made here so the name can be encrypted under it before the insert. On a
+    // conflict the existing row keeps its own id and is renamed under that id below.
     // Inside the per-account savepoint: a row that does not parse rolls this account back and it
     // is skipped, as for any other upsert error.
+    const newId = randomUUID();
     const inserted = parseRows(
       "bank-sync.upsert-account.insert",
       IdRow,
       await manager.query(
         `INSERT INTO "accounts"
-           ("user_id", "name", "type", "balance", "currency", "connection_id", "external_account_id")
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+           ("id", "user_id", "name", "type", "balance", "currency", "connection_id", "external_account_id")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          ON CONFLICT ("user_id", "connection_id", "external_account_id")
            WHERE "connection_id" IS NOT NULL AND "external_account_id" IS NOT NULL
            DO NOTHING
          RETURNING "id"`,
-        [userId, pa.name, pa.type, value, pa.currency, connectionId, pa.externalAccountId],
+        [
+          newId,
+          userId,
+          writeName("accounts", "name", newId, pa.name),
+          pa.type,
+          value,
+          pa.currency,
+          connectionId,
+          pa.externalAccountId,
+        ],
       ),
     );
 
@@ -517,12 +531,17 @@ export class BankConnectionSync {
         await resignHistoryForType(details, accountId, pa.type);
         await manager.query(
           `UPDATE "accounts" SET "name" = $1, "type" = $2, "balance" = $3 WHERE "id" = $4`,
-          [pa.name, pa.type, storedBalance(pa.type, Number(existing.balance)), accountId],
+          [
+            writeName("accounts", "name", accountId, pa.name),
+            pa.type,
+            storedBalance(pa.type, Number(existing.balance)),
+            accountId,
+          ],
         );
       } else {
         // The balance moves only through writeConnectedSnapshot, which respects a manual value.
         await manager.query(`UPDATE "accounts" SET "name" = $1 WHERE "id" = $2`, [
-          pa.name,
+          writeName("accounts", "name", accountId, pa.name),
           accountId,
         ]);
       }

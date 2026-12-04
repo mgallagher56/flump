@@ -23,6 +23,7 @@ import { z } from "zod";
 import { hashInviteToken, newInviteToken } from "../../beta/invite-token";
 import { parseRows } from "../../common/parse-rows";
 import { isHouseholdEnabled } from "../../config/household-gate";
+import { readName } from "../../security/name-cipher";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
 import { leaveHousehold } from "../privacy/household-leave";
 import { lockUserDataShared } from "../privacy/user-data-lock";
@@ -79,6 +80,7 @@ const InviterRow = z.object({ inviter_user_id: z.string() });
 const IdRow = z.object({ id: z.string() });
 const SharingRow = z.object({ shares_joint_summary: z.boolean() });
 const JointAccountRow = z.object({
+  id: z.string(),
   user_id: z.string(),
   name: z.string(),
   type: z.string(),
@@ -451,7 +453,7 @@ export class HouseholdService {
             "household.joint-summary.accounts",
             JointAccountRow,
             await this.dataSource.query(
-              `SELECT a."user_id", a."name", a."type", a."balance", a."ownership", a."account_subtype"
+              `SELECT a."id", a."user_id", a."name", a."type", a."balance", a."ownership", a."account_subtype"
                FROM "accounts" a
                WHERE a."user_id" = ANY($1::varchar[]) AND a."ownership" = 'joint'
                  AND EXISTS (
@@ -470,7 +472,8 @@ export class HouseholdService {
           a.user_id === member.userId
             ? [
                 {
-                  name: a.name,
+                  // E36 H4: raw SQL skips the entity subscriber, so decrypt here.
+                  name: readName("accounts", "name", a.id, a.name) ?? "",
                   type: a.type,
                   balance: Number(a.balance),
                   ownership: a.ownership,

@@ -1017,6 +1017,30 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     );
   });
 
+  it("exports plaintext names while they are stored encrypted (E36 H4)", async () => {
+    vi.stubEnv("NAME_ENCRYPTION_MODE", "write");
+    vi.stubEnv("NAME_ENCRYPTION_KEYS", "");
+    vi.stubEnv("NAME_ENCRYPTION_KEY", "e".repeat(40));
+    try {
+      await seed(USER_A, "A");
+      const stored: Array<{ name: string }> = await ds.query(
+        `SELECT name FROM accounts WHERE user_id = $1 UNION ALL SELECT name FROM mcp_tokens WHERE user_id = $1`,
+        [USER_A],
+      );
+      expect(stored).toHaveLength(2);
+      for (const row of stored) {
+        expect(row.name).toMatch(/^v1:[0-9a-f]{24}:[0-9a-f]{32}:[0-9a-f]+$/);
+      }
+      const text = await exportFor(USER_A);
+      const doc = AccountExportDocument.parse(JSON.parse(text));
+      expect(doc.accounts[0]).toMatchObject({ name: "A saver" });
+      expect(doc.mcpTokens[0]).toMatchObject({ name: "A Claude" });
+      expect(text).not.toMatch(/"v1:[0-9a-f]{24}:/);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("keeps the user.exported audit row when the export then fails mid-stream", async () => {
     await seed(USER_A, "A");
     await expect(

@@ -257,6 +257,29 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
     expect(asB.body.result.accounts).toEqual([]);
   });
 
+  it("list_accounts stays anonymised when names are stored encrypted (E36 H4)", async () => {
+    vi.stubEnv("NAME_ENCRYPTION_MODE", "write");
+    vi.stubEnv("NAME_ENCRYPTION_KEYS", "");
+    vi.stubEnv("NAME_ENCRYPTION_KEY", "p".repeat(40));
+    try {
+      const id = await createAccount(h.tokens.a, {
+        name: "A Hidden Saver",
+        type: "Saving",
+        balance: 777.25,
+      });
+      const [stored] = await h.dataSource.query(`SELECT name FROM accounts WHERE id = $1`, [id]);
+      expect(stored.name).toMatch(/^v1:[0-9a-f]{24}:/);
+      const asA = await callTool(patA.rawToken, "list_accounts");
+      expect(asA.body.result.accounts).toHaveLength(1);
+      expect(asA.text).toContain("777.25");
+      expect(asA.text).not.toContain("A Hidden Saver");
+      expect(asA.text).not.toContain(stored.name);
+      expect(asA.text).not.toMatch(/v1:[0-9a-f]{24}:/);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("B's PAT never returns A's budget, tax or history data; A's PAT does", async () => {
     const saver = await createAccount(h.tokens.a, {
       name: "A saver",

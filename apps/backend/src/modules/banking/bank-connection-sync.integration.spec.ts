@@ -4,6 +4,7 @@ import {
   BankAuthExpiredError,
   BankSyncOrchestrator,
   BankUnavailableError,
+  keyringFromSecret,
   safeDecryptBankingToken,
 } from "@flump/banking/server";
 import { ConflictException, Logger, NotFoundException } from "@nestjs/common";
@@ -16,6 +17,7 @@ import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
+import { decryptName } from "../../security/name-cipher";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { discoverMigrations } from "../../testing/discoverMigrations";
@@ -121,6 +123,11 @@ const timeout = () =>
     reason: "timeout",
   });
 
+// E36 H4: low entropy on purpose, built at runtime.
+const NAME_KEY = "m".repeat(40);
+const plain = (row: { id: string; name: string }) =>
+  decryptName("accounts", "name", row.id, row.name, keyringFromSecret(NAME_KEY));
+
 const authExpired = (operation: string) =>
   new BankAuthExpiredError({ provider: "monzo", operation, status: 401 });
 
@@ -218,6 +225,50 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
         ])
       )[0].n,
     );
+
+  const storedNames = async (connectionId: string) =>
+    ds.query<
+      Promise<Array<{ id: string; external_account_id: string; name: string; type: string }>>
+    >(
+      `SELECT id::text AS id, external_account_id, name, type FROM accounts WHERE connection_id = $1 ORDER BY external_account_id`,
+      [connectionId],
+    );
+
+  describe("name encryption (E36 H4)", () => {
+    beforeEach(() => {
+      vi.stubEnv("NAME_ENCRYPTION_MODE", "write");
+      vi.stubEnv("NAME_ENCRYPTION_KEYS", "");
+      vi.stubEnv("NAME_ENCRYPTION_KEY", NAME_KEY);
+    });
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it("the upsert stores names encrypted under each row's id, on insert and both renames", async () => {
+      const id = await insertConnection();
+      const sync = new BankConnectionSync(ds);
+      await sync.writeAccounts(id, PERSON, [account("a", 100), account("b", 200)]);
+      const first = await storedNames(id);
+      expect(first.map(plain)).toEqual(["Account a", "Account b"]);
+      for (const row of first) {
+        expect(row.name).toMatch(/^v1:[0-9a-f]{24}:[0-9a-f]{32}:[0-9a-f]+$/);
+      }
+
+      // Same type: the name-only rename. Reclassified: the rename with the new type.
+      await sync.writeAccounts(id, PERSON, [
+        account("a", 100, { name: "Renamed a" }),
+        account("b", -50, { name: "Renamed b", type: "Credit Card" }),
+      ]);
+      const second = await storedNames(id);
+      expect(second.map((r) => r.id)).toEqual(first.map((r) => r.id));
+      expect(second.map(plain)).toEqual(["Renamed a", "Renamed b"]);
+      expect(second.map((r) => r.type)).toEqual(["Current", "Credit Card"]);
+      const viaEntity = await ds
+        .getRepository(Account)
+        .find({ where: { connectionId: id }, order: { externalAccountId: "ASC" } });
+      expect(viaEntity.map((a) => a.name)).toEqual(["Renamed a", "Renamed b"]);
+    });
+  });
 
   describe("duplicates (H4)", () => {
     it("two concurrent syncs create one account each: the second gets 409", async () => {

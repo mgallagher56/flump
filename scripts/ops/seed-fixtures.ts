@@ -32,6 +32,10 @@ const tax = (client: PgClient, userId: string, name: string, amount = "100.00") 
     [userId, name, amount],
   );
 
+// E36 H4: the account and MCP token names below stay plaintext on purpose. This fixture is a
+// Baseline-era database (only Baseline1794355200000 is applied), from long before names were
+// encrypted, and RemoveSeededExampleData and seed-cleanup-preview match the seeded accounts by
+// their plaintext name. EncryptNames1795770100000 encrypts such rows when the later migrations run.
 const account = (
   client: PgClient,
   userId: string,

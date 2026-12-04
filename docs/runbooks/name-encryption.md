@@ -1,0 +1,33 @@
+# Name encryption (E36 H4)
+
+Field-level encryption of `accounts.name`, `account_goals.label` and `mcp_tokens.name` (decision SD5, design `name-encryption-design.md` with its section 6 review fixes). Only the owner runs these steps: they change stored data on staging. The code is safe to deploy before any of this: with `NAME_ENCRYPTION_MODE` unset nothing is encrypted, decrypted or required.
+
+**Losing the key loses every name, and every backup taken after deploy 1 is useless without it.**
+
+## Before deploy 1
+
+1. Run a backup and a restore drill and log it in `drill-log.md` (the drill comes first: a lost key makes this irreversible).
+2. Generate a key with `openssl rand -hex 32` and store it in the password manager, apart from the backup key, before anything is encrypted.
+3. On every service that runs the backend or its migrations, set `NAME_ENCRYPTION_KEYS=1:<key>`. If the database role split is live (`database-roles.md`), the migration step needs it too.
+4. Run the dry run against staging and note the counts (names, ids and keys are never printed):
+   `DATABASE_URL=... bun run --cwd apps/backend name-encryption:dry-run`
+
+## Deploy 1: write mode and the backfill
+
+1. Set `NAME_ENCRYPTION_MODE=write` and deploy. Boot runs `EncryptNames1795770100000`: it refuses before changing anything when the key is missing or when a stored value in the ciphertext format does not decrypt, then encrypts in batches of 500.
+2. Run the dry run with `--verify` (and `NAME_ENCRYPTION_KEYS` set): `plaintext=0` and `undecryptable=0` on every column.
+3. If the mode was unset when the backfill migration first ran, it recorded itself without changing anything. The deploy 2 sweep then encrypts those rows.
+
+## Deploy 2: strict mode and the CHECK constraints
+
+After a quiet period, a separate PR moves `apps/backend/src/staged-migrations/NameCiphertextChecks1795780000000.ts` into `src/migrations`, declares the checks on the entities and makes the raw SQL test fixtures write through `writeName`. Set `NAME_ENCRYPTION_MODE=strict` and deploy it. The migration adds each check `NOT VALID`, sweeps any plaintext an older instance wrote during deploy 1's rollout, then validates.
+
+## Rollback
+
+- Before deploy 2: with the deploy 1 build still running and the mode still `write`, run `migration:revert` (it decrypts back, and refuses before changing anything if any ciphertext does not decrypt), then unset the mode and redeploy the earlier build. The earlier build does not contain the migration class, so revert first.
+- After deploy 2: revert the constraint migration first, set the mode back to `write`, then as above.
+- Last resort: restore the pre-deploy 1 backup.
+
+## Not covered
+
+Plaintext copies stay in `idempotency_keys.response_body` (24 hours) and `import_batches` (accepted limits, `docs/security/crypto-inventory.md`). The key sits in the backend's environment, so a compromised backend still reads names; the protection covers a leaked dump, a leaked backup and a read-only database role.

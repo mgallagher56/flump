@@ -7,6 +7,8 @@ import { BudgetEntry } from "../entities/budget-entry.entity";
 import { McpToken } from "../entities/mcp-token.entity";
 import { TaxRecord } from "../entities/tax-record.entity";
 import { Transaction } from "../entities/transaction.entity";
+import { NAME_COLUMNS, nameEncryptionMode, writeName } from "../security/name-cipher";
+import type { NameTable } from "../security/name-cipher";
 
 // The hot query shapes from the backend audit's EXPLAIN table (H7), shared by the plan test
 // (src/migrations/query-plans.integration.spec.ts) and the PR's before/after EXPLAIN evidence.
@@ -65,7 +67,31 @@ export async function seedHotQueryData(ds: DataSource, scale: SeedScale): Promis
      SELECT us.user_id, 'Token', md5(us.user_id || '-' || k), 'flmp_'
      FROM (${users}) us, generate_series(1, ${scale.tokensPerUser}) k`,
   );
+  await encryptSeededNames(ds, "accounts");
+  await encryptSeededNames(ds, "mcp_tokens");
   await ds.query("ANALYZE");
+}
+
+/**
+ * E36 H4: the set-based inserts above write plaintext names, so with NAME_ENCRYPTION_MODE on they
+ * are encrypted afterwards under each row's own id, as the app would have stored them.
+ */
+async function encryptSeededNames(ds: DataSource, table: NameTable): Promise<void> {
+  if (nameEncryptionMode(process.env) === "off") {
+    return;
+  }
+  const column = NAME_COLUMNS[table];
+  const rows: Array<{ id: string; value: string }> = await ds.query(
+    `SELECT "id"::text AS "id", "${column}" AS "value" FROM "${table}" WHERE "${column}" <> ''`,
+  );
+  if (rows.length === 0) {
+    return;
+  }
+  await ds.query(
+    `UPDATE "${table}" t SET "${column}" = v."value"
+     FROM unnest($1::uuid[], $2::text[]) AS v("id", "value") WHERE t."id" = v."id"`,
+    [rows.map((r) => r.id), rows.map((r) => writeName(table, column, r.id, r.value))],
+  );
 }
 
 export interface HotQuery {
