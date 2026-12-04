@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { EXPORT, WEB_EXPORT } from "../../copy/accountData";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -76,6 +77,21 @@ describe("ExportDataSection", () => {
     expect(button).toBeDisabled();
     await fireEvent.press(button);
     expect(onDownload).not.toHaveBeenCalled();
+  });
+
+  it("quiet: the same words under a smaller heading, with a small button that still works", async () => {
+    const onDownload = await show({ quiet: true });
+    const heading = screen.getByRole("header", { name: WEB_EXPORT.heading });
+    // label.md is 14 points; the section's own heading.sm is larger.
+    expect(StyleSheet.flatten(heading.props.style).fontSize).toBe(14);
+    expect(screen.getByText(EXPORT.beforeSharing)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: WEB_EXPORT.button }));
+    expect(onDownload).toHaveBeenCalledTimes(1);
+    await show();
+    expect(
+      StyleSheet.flatten(screen.getByRole("header", { name: WEB_EXPORT.heading }).props.style)
+        .fontSize,
+    ).toBeGreaterThan(14);
   });
 
   it.each(Object.entries(exportDataSectionStates))("%s holds at 200%% text", async (_n, props) => {

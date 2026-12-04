@@ -1,7 +1,9 @@
+import { light } from "@flump/tokens/native";
 import { fireEvent, screen } from "@testing-library/react-native";
 import { EXPORT, WEB_DELETE, WEB_EXPORT } from "../../copy/accountData";
 import type { ExportOutcome } from "../../data/exportData";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { AccountDataActions } from "./AccountDataActions";
 
@@ -71,6 +73,31 @@ describe("AccountDataActions", () => {
   it("with no data door (a misconfigured build) the actions are disabled", async () => {
     await show(fakeApp(undefined, { accountData: false }));
     expect(screen.getByRole("button", { name: WEB_EXPORT.button })).toBeDisabled();
+  });
+
+  it("on the Data page the delete action stands apart below a strong divider (A9)", async () => {
+    await show();
+    expect(viewStyle(screen.getByTestId("account-data-delete").props.style)).toMatchObject({
+      borderTopColor: light.colors["border.strong"],
+      paddingTop: 16,
+    });
+    // A section apart: page.section, 36 points.
+    expect(viewStyle(screen.getByTestId("account-data-actions").props.style).gap).toBe(36);
+  });
+
+  it("quiet rows under another card: small headings and buttons, no divider, same actions (A6)", async () => {
+    const onOpenDelete = jest.fn();
+    await renderWithSession(
+      <AccountDataActions layout="quiet" onOpenDelete={onOpenDelete} />,
+      fakeApp(),
+    );
+    const delete_ = viewStyle(screen.getByTestId("account-data-delete").props.style);
+    expect(delete_.borderTopWidth).toBeUndefined();
+    expect(
+      textStyle(screen.getByRole("header", { name: WEB_DELETE.heading }).props.style).fontSize,
+    ).toBe(14);
+    await fireEvent.press(screen.getByRole("button", { name: WEB_DELETE.trigger }));
+    expect(onOpenDelete).toHaveBeenCalledTimes(1);
   });
 
   it("holds at 200% text", async () => {

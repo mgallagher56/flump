@@ -1,11 +1,14 @@
 import { LEGAL_PAGES } from "@flump/business-details";
+import { useMemo } from "react";
 import { Linking, View } from "react-native";
 import { Button } from "../../components/Button";
 import { InlineAlert } from "../../components/InlineAlert";
 import { Screen } from "../../components/Screen";
 import { Text } from "../../components/Text";
 import { DATA_PAGE } from "../../copy/accountData";
+import { useTheme } from "../../theme/ThemeProvider";
 import { AccountDataActions } from "../AccountDataActions";
+import { createStyles } from "./DataSettings.styles";
 
 export interface DataSettingsProps {
   /** Restored offline: the two actions are disabled, with one line saying why. */
@@ -18,31 +21,35 @@ export interface DataSettingsProps {
 /**
  * Settings, Data (E12 S9, plan 9.10): web's Data tab less its browser storage switch. Download your
  * data, Delete your account, and the four legal pages from `LEGAL_PAGES`, opened in the system
- * browser as on the sign-in screen.
+ * browser as on the sign-in screen. Its sections sit a section apart, as web's Data tab at 390 (A9).
  */
 export function DataSettings({
   offline = false,
   marketingOrigin,
   onOpenDelete,
 }: DataSettingsProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   return (
     <Screen edges={["right", "left", "bottom"]} testID="data-settings">
       {offline ? <InlineAlert tone="info" message={DATA_PAGE.offline} /> : null}
-      <AccountDataActions offline={offline} onOpenDelete={onOpenDelete} />
-      <View>
-        <Text accessibilityRole="header" textStyle="heading.sm">
-          {DATA_PAGE.legalHeading}
-        </Text>
-        {LEGAL_PAGES.map((page) => (
-          <Button
-            key={page.key}
-            variant="link"
-            accessibilityRole="link"
-            accessibilityLabel={page.title}
-            label={page.title}
-            onPress={() => void Linking.openURL(`${marketingOrigin}${page.path}`)}
-          />
-        ))}
+      <View style={styles.page}>
+        <AccountDataActions offline={offline} onOpenDelete={onOpenDelete} />
+        <View style={styles.legal} testID="data-settings-legal">
+          <Text accessibilityRole="header" textStyle="heading.sm">
+            {DATA_PAGE.legalHeading}
+          </Text>
+          {LEGAL_PAGES.map((page) => (
+            <Button
+              key={page.key}
+              variant="link"
+              accessibilityRole="link"
+              accessibilityLabel={page.title}
+              label={page.title}
+              onPress={() => void Linking.openURL(`${marketingOrigin}${page.path}`)}
+            />
+          ))}
+        </View>
       </View>
     </Screen>
   );
