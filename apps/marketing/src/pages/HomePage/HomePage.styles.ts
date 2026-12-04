@@ -8,10 +8,9 @@ import { cva } from "@repo/ui/styled-system/css";
  * 390, 768, 1000, 1100, 1280 and 1440px (27 Nov 2026, prototype 11 rebuild; the close re-measured
  * on 28 Nov 2026 for its card stack, 64 to 90rem taking the middle of 1100 and 1280; on the same day
  * the close grew 37px for its sign-in line and the journey shrank 68px, at every width but 768,
- * when its last stop lost the invite button; on 3 Dec 2026 the rough figures and security bands
- * re-measured for W3's taller check-in and security pictures, whose heights HomePage.test.tsx
- * pins, each value within 2px of the measurement), in non-overlapping
- * ranges cut at the bands' own layout changes (48, 60, 64, 75 and 90rem), and `auto` keeps the real
+ * when its last stop lost the invite button; on 4 Dec 2026 the rough figures and security bands
+ * grew by exactly their pictures' growth under W3, whose heights HomePage.test.tsx pins), in
+ * non-overlapping ranges cut at the bands' own layout changes (48, 60, 64, 75 and 90rem), and `auto` keeps the real
  * size once seen, so nothing shifts. The reserve is the band's content box: its padding adds to it,
  * so each value is the band's height less its own vertical padding (a border-box value made every
  * padded band arrive 96 to 128px shorter than reserved, and the page shrank as it was read). The journey reserves its still height (the plain list: reduced motion,
@@ -43,11 +42,19 @@ export const mainContent = cva({
       },
       "@media (min-width: 90rem)": { containIntrinsicSize: "auto 3418px" },
     },
+    // Rough figures and security (W3, 4 Dec 2026): main's reserve plus the picture's own growth.
+    // The check-in picture went from 300x220 to 300x228 units, drawn 280px wide below 60rem
+    // (+8 * 280/300 = +7.47px: 747 to 754, 686 to 693) and 400px wide from 60rem (+8 * 400/300 =
+    // +10.67px: 425 to 436, 432 to 443). The security picture went from 300x210 to 300x212, drawn
+    // 280px wide at every width (+2 * 280/300 = +1.87px: 462 to 464, 260 to 262, 284 to 286).
+    // Measured on the production build at 390px: rough figures 754.1px, security 463.8px. The
+    // earlier 753 left the 390px page 1.5px longer after a scroll than main's, enough to cross
+    // MK11's 4px limit on CI's fonts.
     "& > :nth-child(4)": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 753px" },
-      "@media (min-width: 48rem) and (max-width: 59.99rem)": { containIntrinsicSize: "auto 692px" },
-      "@media (min-width: 60rem) and (max-width: 74.99rem)": { containIntrinsicSize: "auto 435px" },
-      "@media (min-width: 75rem)": { containIntrinsicSize: "auto 444px" },
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 754px" },
+      "@media (min-width: 48rem) and (max-width: 59.99rem)": { containIntrinsicSize: "auto 693px" },
+      "@media (min-width: 60rem) and (max-width: 74.99rem)": { containIntrinsicSize: "auto 436px" },
+      "@media (min-width: 75rem)": { containIntrinsicSize: "auto 443px" },
     },
     "& > :nth-child(5)": {
       "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 899px" },
@@ -55,7 +62,7 @@ export const mainContent = cva({
     },
     "& > :nth-child(6)": {
       "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 464px" },
-      "@media (min-width: 48rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 260px" },
+      "@media (min-width: 48rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 262px" },
       "@media (min-width: 90rem)": { containIntrinsicSize: "auto 286px" },
     },
     "& > :nth-child(7)": {
