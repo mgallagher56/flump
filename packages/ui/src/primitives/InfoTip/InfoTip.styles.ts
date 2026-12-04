@@ -28,7 +28,7 @@ export const infoTipTriggerRecipe = cva({
       background: "primary.subtle",
     },
     // Keep a 44px touch target on touch devices.
-    "@media (pointer: coarse)": {
+    "@media (any-pointer: coarse)": {
       "&&": {
         width: "touch",
         height: "touch",
@@ -38,6 +38,11 @@ export const infoTipTriggerRecipe = cva({
       },
       // A tap leaves :hover stuck on touch screens, so the box keeps no hover or press fill.
       "&&:is(:hover, [data-hover], :active, [data-active])": { backgroundColor: "transparent" },
+    },
+    _highContrast: {
+      "&&": { color: "ButtonText", backgroundColor: "transparent" },
+      "&&[data-state='open'] > svg": { color: "HighlightText", background: "Highlight" },
+      "&&:focus-visible": { outlineColor: "Highlight" },
     },
   },
 });

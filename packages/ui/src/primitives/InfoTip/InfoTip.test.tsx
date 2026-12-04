@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { InfoTip } from "./InfoTip";
+import { infoTipTriggerRecipe } from "./InfoTip.styles";
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
@@ -71,5 +72,16 @@ describe("InfoTip panel", () => {
     fireEvent.click(screen.getByRole("button", { name: "About ISA" }));
     await screen.findByRole("dialog");
     expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+  });
+
+  it("tints only the icon's disc when open, never the 44px box over the words", () => {
+    const raw = infoTipTriggerRecipe.raw({}) as Record<string, Record<string, unknown>>;
+    expect(raw["&&[data-state='open']"]).not.toHaveProperty("backgroundColor");
+    expect(raw["&&[data-state='open'] > svg"]).toMatchObject({ background: "primary.subtle" });
+    expect(raw["@media (any-pointer: coarse)"]).toMatchObject({
+      "&&": { width: "touch", height: "touch" },
+      "&&:is(:hover, [data-hover], :active, [data-active])": { backgroundColor: "transparent" },
+    });
+    expect(raw["_highContrast"]).toMatchObject({ "&&": { backgroundColor: "transparent" } });
   });
 });
