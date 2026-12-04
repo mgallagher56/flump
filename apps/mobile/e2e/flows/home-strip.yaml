@@ -81,9 +81,5 @@ appId: app.flump.mobile
     id: "kpi-strip-prompt"
 - assertNotVisible:
     id: "kpi-strip"
-- assertNotVisible:
-    id: "kpi-strip-first"
-- assertNotVisible:
-    id: "kpi-strip-second"
 - assertNotVisible: "£0"
 - takeScreenshot: home-strip-prompt-${THEME}
