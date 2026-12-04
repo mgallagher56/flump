@@ -35,6 +35,13 @@ command -v adb >/dev/null 2>&1 || {
 }
 if [ "$(adb get-state 2>/dev/null || true)" != "device" ]; then
   echo "No booted emulator: start one in Android Studio's Device Manager, then run this again." >&2
+  echo "With more than one device attached, choose the emulator with ANDROID_SERIAL (see adb devices)." >&2
+  exit 1
+fi
+
+# A fixture server left over from an earlier run would answer in place of this run's.
+if [ -n "$(lsof -nP -ti tcp:8787 -sTCP:LISTEN 2>/dev/null || true)" ]; then
+  echo "Something already listens on port 8787 (an old fixture server?): stop it, then run this again." >&2
   exit 1
 fi
 
@@ -72,10 +79,11 @@ echo "Building the debug APK for ${abi}"
 (cd apps/mobile/android && ./gradlew :app:assembleDebug -PreactNativeArchitectures="$abi")
 apk="$root/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
 
-# Stops whatever listens on port 8081. Metro's children outlive the bunx that started them.
+# Stops whatever listens on port 8081. Metro's children outlive the bunx that started them. Only
+# the listener: adb reverse, the emulator and DevTools hold client connections to 8081 too.
 stop_port_8081() {
   local on_port
-  on_port="$(lsof -ti tcp:8081 2>/dev/null || true)"
+  on_port="$(lsof -nP -ti tcp:8081 -sTCP:LISTEN 2>/dev/null || true)"
   if [ -n "$on_port" ]; then
     # shellcheck disable=SC2086 # one process id per word
     kill $on_port 2>/dev/null || true
@@ -90,14 +98,14 @@ cleanup() {
 }
 trap cleanup EXIT
 
-if [ -n "$(lsof -ti tcp:8081 2>/dev/null || true)" ]; then
+if [ -n "$(lsof -nP -ti tcp:8081 -sTCP:LISTEN 2>/dev/null || true)" ]; then
   echo "Stopping the Metro already on port 8081"
   stop_port_8081
 fi
 
 bun apps/mobile/e2e/fixture-server/main.ts > "$out/logs/fixture-server.log" 2>&1 &
 pids+=("$!")
-(cd apps/mobile && exec bunx expo start --port 8081 --clear) > "$out/logs/metro.log" 2>&1 &
+(cd apps/mobile && CI=1 exec bunx expo start --port 8081 --clear) > "$out/logs/metro.log" 2>&1 &
 pids+=("$!")
 
 up=0
