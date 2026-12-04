@@ -19,10 +19,16 @@ const ROUTES = [
 const numberTokens = (text: string): Array<string> =>
   text.match(/[+−-]?£?\d[\d,.]*%?/g)?.map((t) => t.replace(/^−/, "-")) ?? [];
 
-const workingIdToFigureId = (workingId: string): string =>
-  workingId === "widget-pension-rate-share-working"
-    ? "widget-card-pension"
-    : workingId.replace(/-working$/, "");
+/** The value element of a hero (HeroFigure), a strip card (KpiCard) or a section card (WidgetCard). */
+const FIGURE_VALUE = "[data-hero-figure-value], [data-kpi-value], [data-widget-figure]";
+
+/**
+ * The figure a trigger explains: the nearest ancestor of the trigger that holds a figure value.
+ * A hero keeps its own element id ("hero-figure") while its working is named for the figure
+ * ("home-net-worth-working"), so the working id does not name the figure's element.
+ */
+const FIGURE_OF_TRIGGER =
+  "xpath=ancestor::*[.//*[@data-hero-figure-value or @data-kpi-value or @data-widget-figure]][1]";
 
 const parsePoundAmounts = (text: string): Array<number> => {
   const matches = text.match(/[+−-]?£\d[\d,]*(?:\.\d{1,2})?/g) ?? [];
@@ -62,23 +68,21 @@ test.describe("Explained figures (G15 / W5)", () => {
         const workingId = await trigger.getAttribute("data-working-id");
         expect(workingId).toMatch(/^.+-working$/);
         const resolvedWorkingId = workingId ?? "";
-        const figureId = workingIdToFigureId(resolvedWorkingId);
 
-        const figureContainer = page.locator(`#${figureId}`);
+        const figureContainer = trigger.locator(FIGURE_OF_TRIGGER);
         await expect(figureContainer).toHaveCount(1);
-        const innerValue = figureContainer.locator(
-          "[data-hero-value], [data-kpi-value], [data-widget-figure]",
-        );
-        const valueEl = (await innerValue.count()) > 0 ? innerValue.first() : figureContainer;
+        const valueEl = figureContainer.locator(FIGURE_VALUE).first();
 
         // Verify the trigger button adds no vertical shift or height change to its figure box.
-        const boxShift = await trigger.evaluate((btn, id) => {
-          const root = document.getElementById(id);
-          if (!root) {
+        const boxShift = await trigger.evaluate((btn, valueSelector) => {
+          let root = btn.parentElement;
+          while (root && !root.querySelector(valueSelector)) {
+            root = root.parentElement;
+          }
+          const target = root?.querySelector(valueSelector);
+          if (!(target instanceof HTMLElement)) {
             return null;
           }
-          const target =
-            root.querySelector("[data-hero-value], [data-kpi-value], [data-widget-figure]") ?? root;
           const withBtn = target.getBoundingClientRect();
           const prevDisplay = btn.style.display;
           btn.style.display = "none";
@@ -91,7 +95,7 @@ test.describe("Explained figures (G15 / W5)", () => {
           } finally {
             btn.style.display = prevDisplay;
           }
-        }, figureId);
+        }, FIGURE_VALUE);
         expect(boxShift).not.toBeNull();
         if (boxShift) {
           expect(boxShift.yDelta).toBeLessThanOrEqual(1);
@@ -103,10 +107,13 @@ test.describe("Explained figures (G15 / W5)", () => {
         expect(beforeBox).not.toBeNull();
 
         await trigger.click();
+        // The working id names the popover's body; its title sits beside the body in the dialog.
         const popover = page.getByTestId(resolvedWorkingId);
         const body = popover.locator("[data-figure-working-body]");
         await expect(body).toBeVisible();
-        await expect(popover.getByText("How this is worked out")).toBeVisible();
+        await expect(
+          page.getByRole("dialog", { name: "How this is worked out" }).filter({ has: popover }),
+        ).toBeVisible();
 
         const bodyText = ((await body.textContent()) ?? "").trim();
         expect(bodyText.length).toBeGreaterThan(0);
