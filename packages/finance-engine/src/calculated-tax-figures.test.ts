@@ -52,6 +52,19 @@ describe("calculatedMortgageInterest", () => {
     });
   });
 
+  it("skips a recorded month whose balance is not a number", () => {
+    // October's 120,000 at 6% carries through: December's unreadable record is left out, so
+    // October to March is 6 months of 120,000 x 6% / 12 = 600, so 3,600.
+    const balances = [
+      { year: 2026, month: 10, value: -120_000 },
+      { year: 2026, month: 12, value: "not a number" },
+    ];
+    expect(calculatedMortgageInterest({ taxYear: TAX_YEAR, ratePct: 6, balances })).toEqual({
+      amount: 3600,
+      monthsCounted: 6,
+    });
+  });
+
   it("a loan taken out in October counts six months", () => {
     // Interest-only 120,000 at 6%, first recorded in October 2026: October to March is 6 months
     // of 120,000 x 6% / 12 = 600, so 3,600.

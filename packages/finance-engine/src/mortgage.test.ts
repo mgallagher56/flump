@@ -415,6 +415,22 @@ describe("mortgage module", () => {
       expect(fallbackPayment.rates.baseRatePct).toBe(3);
     });
 
+    it("reads an infinite saved payment or comparison rate as not given", () => {
+      // An infinite payment is no payment: the estimate is used. £100,000 at 3% over 240 months:
+      // r = 0.0025, (1.0025)^240 = 1.820755, payment = 100,000 x 0.0025 x 1.820755 / 0.820755
+      // = 554.5976, £554.60. An infinite comparison rate falls back to the current 3%.
+      const res = estimateMortgageAtFixEnd({
+        balanceGbp: 100_000,
+        currentAnnualRatePct: 3,
+        remainingTermMonths: 240,
+        monthsUntilFixEnd: 0,
+        currentMonthlyPaymentGbp: Number.POSITIVE_INFINITY,
+        comparisonAnnualRatePct: Number.POSITIVE_INFINITY,
+      });
+      expect(res.monthlyPaymentDuringFixGbp).toBe(554.6);
+      expect(res.rates.baseRatePct).toBe(3);
+    });
+
     it("reads each bad input on its own as zero, the others valid", () => {
       // An infinite balance is no balance: nothing to project or repay.
       const infBalance = estimateMortgageAtFixEnd({

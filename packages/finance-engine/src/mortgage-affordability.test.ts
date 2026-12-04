@@ -226,6 +226,43 @@ describe("mortgage affordability (E39 section 4a & 10a)", () => {
       expect(highLtv.matchedRateBand?.maxLtvPct).toBe(90);
     });
 
+    it("gives no property price or loan to value without a net deposit, even with a rate", () => {
+      // £1,000/month at 4.5% over 300 months -> loan £179,910.32 (as case 3 above).
+      // No deposit, or a deposit eaten by buying costs (£5,000 - £5,000 = £0 net): no price.
+      for (const deposit of [{}, { depositGbp: 5000, buyingCostsGbp: 5000 }]) {
+        const res = calculateBudgetLoanEstimate({
+          monthlyPaymentGbp: 1000,
+          termMonths: 300,
+          annualRatePct: 4.5,
+          ...deposit,
+        });
+        expect(res.loanGbp).toBe(179_910.32);
+        expect(res.propertyPriceGbp).toBeNull();
+        expect(res.ltvPct).toBeNull();
+        expect(res.lowPriceSolution).toBeNull();
+      }
+    });
+
+    it("matches no rate band without a net deposit, with or without property tax", () => {
+      // No typed rate: the band comes only from a positive net deposit. With none, no band,
+      // no rates and no loan.
+      const tax = { jurisdiction: "ENGLAND_NI" as const, isFirstTimeBuyer: false };
+      for (const deposit of [
+        { propertyTax: tax },
+        { depositGbp: 5000, buyingCostsGbp: 5000, propertyTax: tax },
+        { depositGbp: 5000, buyingCostsGbp: 5000 },
+      ]) {
+        const res = calculateBudgetLoanEstimate({
+          monthlyPaymentGbp: 1000,
+          termMonths: 300,
+          ...deposit,
+        });
+        expect(res.matchedRateBand).toBeNull();
+        expect(res.lowAnnualRatePct).toBeNull();
+        expect(res.lowLoanGbp).toBeNull();
+      }
+    });
+
     it("counts a loan to value exactly on a band's limit as inside that band", () => {
       // £1,001 a month over 300 months at the 80% band's 4.41%: i = 0.003675,
       // (1.003675)^-300 = 0.332700, loan = 1001 x 0.667300 / 0.003675 = £181,756.64.

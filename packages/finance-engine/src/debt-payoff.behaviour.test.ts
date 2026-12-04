@@ -417,6 +417,44 @@ describe("calculateDebtSchedule edges and summary fields", () => {
     expect(res.unachievableReason).toBe("BALANCE_GROWING");
   });
 
+  it("compares the last month with the one before it, not with an early month", () => {
+    // 1000 at 0% min 50, reverting to 84% (7% a month) on 15 June 2026.
+    // M1 Feb 950, M2 Mar 900, M3 Apr 850, M4 May 800 (no interest before 15 June).
+    // M5 Jun: 800 x 7% = 56.00 interest, 800 + 56 - 50 = 806.
+    // 806 is above M4's 800 (growing), though below M3's 850.
+    const res = calculateDebtSchedule(
+      [debt("p", "Promo", 1000, 0, 50, { promoAprExpiryDate: "2026-06-15", revertApr: 84 })],
+      0,
+      "AVALANCHE",
+      { referenceDate: REF, maxMonths: 5 },
+    );
+    expect(res.schedule.map((m) => m.remainingDebtGbp)).toEqual([950, 900, 850, 800, 806]);
+    expect(res.unachievableReason).toBe("BALANCE_GROWING");
+  });
+
+  it("with a cap of no months, compares the balance with itself and calls it growing", () => {
+    // maxMonths 0: no month is simulated, so the schedule is empty and the balance is still
+    // the starting 1000. 1000 >= 1000, so BALANCE_GROWING.
+    const res = calculateDebtSchedule([debt("d", "Card", 1000, 0, 100)], 0, "AVALANCHE", {
+      referenceDate: REF,
+      maxMonths: 0,
+    });
+    expect(res.schedule).toEqual([]);
+    expect(res.payoffAchievable).toBe(false);
+    expect(res.unachievableReason).toBe("BALANCE_GROWING");
+  });
+
+  it("reads the five-year wealth from the projection's last month", () => {
+    // 1000 at 0% min 100, no extra: 100 a month is invested after payoff. At 0% return,
+    // month 2 holds 200 and month 60 holds 60 x 100 = 6,000.
+    const res = calculateDebtSchedule([debt("d", "Card", 1000, 0, 100)], 0, "AVALANCHE", {
+      referenceDate: REF,
+      expectedIsaAnnualReturnPct: 0,
+    });
+    expect(res.crossoverProjection).toHaveLength(60);
+    expect(res.fiveYearPostDebtWealthGbp).toBe(6000);
+  });
+
   it("counts a balance that stays level as growing", () => {
     // 1000 at 6% (0.5% a month) = 5.00 interest, min 5: stays at 1000 each month.
     const res = calculateDebtSchedule([debt("d", "Card", 1000, 6, 5)], 0, "AVALANCHE", {

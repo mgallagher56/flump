@@ -745,6 +745,30 @@ describe("E33 Retirement Plan Engine (S0-S1)", () => {
       ).toThrow(RangeError);
     });
 
+    it("gives no counted series when no account counts towards retirement", () => {
+      // A current account does not count by default, so there is nothing to chart.
+      const accounts = [{ id: "cur-1", type: "Current", balanceGbp: 2000 }];
+      const rows = [{ accountId: "cur-1", year: 2026, month: 10, value: 2000 }];
+      expect(selectRetirementCountedSeries(accounts, rows)).toEqual([]);
+    });
+
+    it("reads an opted-in account with no type as a pension, which is never joint", () => {
+      // A pension cannot be joint, so the 50% joint share is ignored: the whole 10,000 counts.
+      const accounts = [
+        {
+          id: "pot-1",
+          name: "Old pot",
+          balanceGbp: 10_000,
+          countsTowardsRetirement: true,
+          ownership: "joint" as const,
+          sharePercent: 50,
+        },
+      ];
+      const rows = [{ accountId: "pot-1", year: 2026, month: 10, value: 10_000 }];
+      const series = selectRetirementCountedSeries(accounts, rows);
+      expect(series.map((p) => p.totalCountedGbp)).toEqual([10_000]);
+    });
+
     it("includes negative balances on opted-in accounts in selectRetirementCountedSeries", () => {
       const accounts = [
         { id: "pen-1", type: "Pension", balanceGbp: 10_000 },
