@@ -105,22 +105,37 @@ const REGIONS = ["ENGLAND", "WALES", "SCOTLAND", "NORTHERN_IRELAND"] as const;
 const EMPLOYMENT = ["employed", "self-employed", "other"] as const;
 const HOUSING = ["renting", "mortgage", "own_outright", "living_with_family"] as const;
 
+/** The profile's number fields that `toNumber` reads, so may arrive from storage as text. */
+type StoredNumberKey =
+  | "annualSalary"
+  | "pensionPercent"
+  | "pensionEmployerPercent"
+  | "monthlyTakeHome"
+  | "monthlyHousingCost"
+  | "propertyOwnershipShare";
+
+/**
+ * A stored profile as it can arrive at runtime: decimal columns and older JSON blobs carry the
+ * number fields as text (`"42000"`, or `""` when blank), which `toNumber` reads safely.
+ */
+export type StoredProfile = Partial<Omit<UserProfileData, StoredNumberKey>> & {
+  [K in StoredNumberKey]?: number | string | null;
+};
+
 /**
  * The stored salary sacrifice flag, or null when it was never answered. The column is nullable
  * with no default (owner decision 3, slice 6), so a stored value is always the user's own answer,
  * including false (the net pay method onboarding saves) and true.
  */
 export function salarySacrificeFromProfile(
-  profile: Partial<UserProfileData> | null | undefined,
+  profile: StoredProfile | null | undefined,
 ): boolean | null {
   const value = profile?.isSalarySacrifice;
   return typeof value === "boolean" ? value : null;
 }
 
 /** Maps a stored profile to facts. Never invents a default: unanswered stays null. */
-export function profileFactsFromProfile(
-  profile: Partial<UserProfileData> | null | undefined,
-): ProfileFacts {
+export function profileFactsFromProfile(profile: StoredProfile | null | undefined): ProfileFacts {
   const p = profile ?? {};
   const taxRegion = REGIONS.find((r) => r === p.taxRegion) ?? null;
   const employmentType = EMPLOYMENT.find((e) => e === p.employmentType) ?? null;

@@ -3,12 +3,9 @@ import { profileFactsFromProfile, salarySacrificeFromProfile } from "./input.js"
 
 describe("profileFactsFromProfile", () => {
   it("reads a blank or space-only number as unanswered, not £0", () => {
-    // @ts-expect-error -- the profile types salary as a number, and this test checks text from storage is still read safely
     expect(profileFactsFromProfile({ annualSalary: "   " }).annualSalary).toBeNull();
-    // @ts-expect-error -- the profile types salary as a number, and this test checks text from storage is still read safely
     expect(profileFactsFromProfile({ annualSalary: "" }).annualSalary).toBeNull();
     // A number written as text is still read.
-    // @ts-expect-error -- the profile types salary as a number, and this test checks text from storage is still read safely
     expect(profileFactsFromProfile({ annualSalary: "36000" }).annualSalary).toBe(36_000);
   });
 
