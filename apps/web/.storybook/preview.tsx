@@ -1,5 +1,5 @@
-import type { Preview } from "@storybook/react";
 import { emulateForcedColours } from "@repo/ui/testing";
+import type { Preview } from "@storybook/react";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import enCommon from "../public/locales/en/common.json";
@@ -31,12 +31,12 @@ const preview: Preview = {
   // A story with `forcedColors: "active"` renders in forced colours under the Storybook test
   // runner, and the runner turns them off again after it (@repo/ui/testing, forcedColours.ts).
   beforeEach: async ({ parameters }) => {
-    if (parameters.forcedColors !== "active" || !(await emulateForcedColours("active"))) {
-      return undefined;
-    }
-    return async () => {
-      await emulateForcedColours("none");
-    };
+    const emulated = parameters.forcedColors === "active" && (await emulateForcedColours("active"));
+    return emulated
+      ? async () => {
+          await emulateForcedColours("none");
+        }
+      : null;
   },
   globalTypes: {
     theme: {
