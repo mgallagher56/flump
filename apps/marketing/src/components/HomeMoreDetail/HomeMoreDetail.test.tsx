@@ -49,7 +49,8 @@ describe("HomeMoreDetail", () => {
     expect(targets.length).toBe(4);
     expect(targets.every((card, i) => card.parentElement === items[i])).toBe(true);
     const trigger = (create.mock.calls[0] as unknown as [Record<string, unknown>])[0];
-    expect(trigger).toMatchObject({ once: true });
+    // Played once by its own trigger, which lets itself go then (bandMoments.test.ts covers it).
+    expect(trigger).toMatchObject({ start: "top 85%", onEnter: expect.any(Function) });
     expect(trigger.scrub).toBeUndefined();
   });
 });

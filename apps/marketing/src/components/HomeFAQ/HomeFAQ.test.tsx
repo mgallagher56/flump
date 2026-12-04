@@ -159,7 +159,9 @@ describe("HomeFAQ: prototype 10's cascade (MK2)", () => {
     // The trigger by identity: a deep comparison of a DOM node never finishes in happy-dom.
     const trigger = (create.mock.calls[0] as unknown as [Record<string, unknown>])[0];
     expect(trigger.trigger === list).toBe(true);
-    expect(trigger.once).toBe(true);
+    // Played once by its own trigger, which lets itself go then (bandMoments.test.ts covers it).
+    expect(trigger.start).toBe("top 85%");
+    expect(typeof trigger.onEnter).toBe("function");
     expect(trigger.scrub).toBeUndefined();
   });
 
