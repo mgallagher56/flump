@@ -489,9 +489,17 @@ describe("Pay", () => {
       ).toBeOnTheScreen();
     });
 
-    it("changed somewhere else (412): web's conflict words, the sheet stays", async () => {
+    it("changed somewhere else (412): web's conflict words, the sheet stays and shows the latest", async () => {
       const h = payHousehold();
-      const { api } = saving(h, () => fail("client", 412, "precondition_failed"));
+      const { patch, api } = saving(h, () => {
+        // Saved somewhere else meanwhile: a new salary and a newer version.
+        h.profile = UserProfileResponse.parse({
+          ...h.profile,
+          annualSalary: 41_000,
+          updatedAt: "2026-11-20T12:10:00.000Z",
+        });
+        return fail("client", 412, "precondition_failed");
+      });
       await pay(api);
       await screen.findByLabelText(HERO);
       await user().press(screen.getByRole("button", { name: "Edit pay details" }));
@@ -502,6 +510,23 @@ describe("Pay", () => {
         "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.",
       );
       expect(screen.getByTestId("pay-details-sheet")).toBeOnTheScreen();
+      // The form starts again from the version read after the conflict, not the copy it opened with.
+      expect(screen.getByLabelText("Yearly salary before tax")).toHaveDisplayValue("41,000");
+      expect(screen.getByRole("radio", { name: /^England/ })).toBeChecked();
+      expect(screen.getByRole("radio", { name: /^Scotland/ })).not.toBeChecked();
+      // The next save sends only what is changed now, against the latest version.
+      patch.mockImplementation((body: unknown) =>
+        Object.assign({}, h.profile, body, { updatedAt: "2026-11-20T12:15:00.000Z" }),
+      );
+      await user().press(screen.getByRole("radio", { name: /^Scotland/ }));
+      await user().press(screen.getByRole("button", { name: "Save details" }));
+      await settle();
+      expect(api.calls.filter((c) => c.method === "PATCH").at(-1)).toEqual({
+        method: "PATCH",
+        path: "/user-profile",
+        body: { taxRegion: "SCOTLAND" },
+        ifMatch: etagFor("2026-11-20T12:10:00.000Z"),
+      });
     });
 
     it("a failed save says nothing changed; Cancel closes with nothing sent", async () => {
