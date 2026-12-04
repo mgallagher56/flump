@@ -24,11 +24,21 @@ import { figureWorkingBodyRecipe, figureWorkingTriggerRecipe } from "./FigureWor
 declare const process: { env: { NODE_ENV?: string } };
 
 /**
+ * A working's id, named for its figure and ending in "-working" ("budget-left-over-working",
+ * `${kpiId}-working`). Many are built from a card's id, so there is no fixed list: the type holds
+ * the naming rule the e2e pairing (explained-figures.spec.ts) relies on.
+ */
+export type FigureWorkingId = `${string}-working`;
+
+/** The id reported for a working rendered without one. */
+const UNNAMED_FIGURE_WORKING_ID = "unnamed";
+
+/**
  * What is reported when production hides a working that does not add up: the working's id and
  * the size of the gap only. Never an amount, a label or anything the person typed.
  */
 export interface FigureWorkingHiddenReport {
-  workingId: string;
+  workingId: FigureWorkingId | typeof UNNAMED_FIGURE_WORKING_ID;
   gap: FigureWorkingGapSize;
 }
 
@@ -52,8 +62,8 @@ export interface FigureWorkingProps {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** Id for the popover body (also data-testid). */
-  id?: string;
+  /** Id for the popover body (also data-testid); `${id}-trigger` names its button. */
+  id?: FigureWorkingId;
   className?: string;
 }
 
@@ -101,7 +111,7 @@ export const FigureWorking: FC<FigureWorkingProps> = ({
   const mismatch = figureWorkingMismatch(working);
   const hiddenGap =
     mismatch && process.env.NODE_ENV === "production" ? figureWorkingGapSize(working) : null;
-  const workingId = id ?? "unnamed";
+  const workingId = id ?? UNNAMED_FIGURE_WORKING_ID;
   // Reported after render, once per hidden working, so a re-render does not report it again.
   useEffect(() => {
     if (hiddenGap) {
