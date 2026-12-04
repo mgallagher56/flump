@@ -7,7 +7,11 @@
  * `selectSelfAssessmentSource` take the API rows and do every sum.
  */
 
-export { type MtdIncomeTaxPosition, mtdIncomeTaxPosition } from "./mtd-income-tax.js";
+export {
+  MTD_INCOME_TAX_GOV_UK_LINKS,
+  type MtdIncomeTaxPosition,
+  mtdIncomeTaxPosition,
+} from "./mtd-income-tax.js";
 export {
   type AllowancesUsed,
   allowancesUsed,
@@ -55,13 +59,16 @@ export {
   getCategoriesForSource,
   getTaxYearForRecordDate,
   isRecordActiveInTaxYear,
+  rentalSharesFromAccounts,
   type TaxCalculationResult,
   type TaxRecord,
   type TaxSource,
 } from "./tax-calculator.js";
 export type { TaxEstimateMissingFact } from "./tax-estimate-inputs.js";
 export { getCurrentUKTaxYear } from "./tax-rules.js";
+export { SUPPORTED_UK_TAX_YEARS } from "./types.js";
 export {
+  getUkCalendarDate,
   getUkTaxYearContext,
   ratesContextForYear,
   type UkTaxYearContext,
