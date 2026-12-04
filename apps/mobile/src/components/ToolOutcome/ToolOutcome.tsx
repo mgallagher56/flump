@@ -1,3 +1,4 @@
+import { formatPercent } from "@flump/format";
 import { useEffect, useMemo, useRef } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -6,9 +7,14 @@ import { formatWholePounds } from "../Money/Money";
 import { Text } from "../Text";
 import { createStyles } from "./ToolOutcome.styles";
 
-/** A figure the engine worked out, or the engine's words in its place ("No balance to repay"). */
+/**
+ * A figure the engine worked out (whole pounds, or a whole percentage as web's
+ * `Num kind="percent" fractionDigits={0}`), or the engine's words in its place ("No balance to
+ * repay").
+ */
 type ToolValue =
   | { readonly kind: "money"; readonly amount: number }
+  | { readonly kind: "percent"; readonly percent: number }
   | { readonly kind: "text"; readonly text: string };
 
 export interface ToolFigure {
@@ -56,7 +62,11 @@ export function useSettledAnnouncement(announcement: string | undefined) {
 }
 
 const shown = (value: ToolValue) =>
-  value.kind === "money" ? formatWholePounds(value.amount) : value.text;
+  value.kind === "money"
+    ? formatWholePounds(value.amount)
+    : value.kind === "percent"
+      ? formatPercent(value.percent, { fractionDigits: 0 })
+      : value.text;
 
 /**
  * A calculator's outcome (E12 S14), as web's plain outcome cards: one headline, up to two
@@ -99,7 +109,7 @@ function Figure({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const value = shown(figure.value);
-  const isMoney = figure.value.kind === "money";
+  const isFigure = figure.value.kind !== "text";
   return (
     <View
       accessible
@@ -111,9 +121,9 @@ function Figure({
         {figure.label}
       </Text>
       <Text
-        textStyle={headline ? "heading.lg" : isMoney ? "heading.sm" : "body.md"}
+        textStyle={headline ? "heading.lg" : isFigure ? "heading.sm" : "body.md"}
         tabular
-        testID={isMoney ? `${testID}-figure` : `${testID}-text`}
+        testID={isFigure ? `${testID}-figure` : `${testID}-text`}
       >
         {value}
       </Text>
