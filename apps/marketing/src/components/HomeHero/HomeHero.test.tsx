@@ -67,7 +67,7 @@ describe("HomeHero", () => {
       Array.from(root.querySelectorAll("[data-hero-value]"), (el) =>
         el.getAttribute("data-hero-value"),
       ),
-    ).toHaveLength(3);
+    ).toEqual(["net", "left", "room"]);
     expect(root.querySelectorAll("[data-hero-figure-value]").length).toBeGreaterThan(0);
   });
 
