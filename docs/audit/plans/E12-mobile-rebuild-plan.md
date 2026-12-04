@@ -396,7 +396,7 @@ Each slice is one PR. Sizes are rough agent-days. "Depends on" names slices, bac
 | S17 | Sandbox with sample households, signed out | S5 | 3 |
 | S18 | Hardening: VoiceOver and TalkBack audits, performance, `security-reviewer` on `src/auth` and `src/data`, offline edge cases; hide amounts on both platforms with the Android app switcher cover (`FLAG_SECURE`), moved from S9 on 27 November 2026 | S9 | 8 |
 | S19 | Release: profiles, store assets, privacy labels, reviewer account, TestFlight and Play | S18, OS2 to OS8, OS12 to OS16 | 6 |
-| S21 | Retirement | S12 | 5 |
+| S21 | Retirement (9.10f) | S12 | 5 (6.5 as specified) |
 | S22 | Mortgage estimates (affordability) | S11 | 4 |
 | S23 | Invoicing, if self-employed users want it on a phone (decide at P4) | S9 | 6 |
 
@@ -1186,6 +1186,155 @@ Existing calls reused: `selectSavingsTotals`, `totalMonthlySavingWithWorking`, `
 
 - **PR A, engine moves (3 days):** `savings-page.ts`, `pension-page.ts`, both entries, reach and characterisation tests, web calling them, and this section. No mobile file.
 - **PR B, Savings screen (2 days)** and **PR C, Pension screen (3 days)**: each opens after A merges, on main, in parallel. They share only `page/[key].tsx`, the gallery list and `IconTile`; whichever merges second rebases.
+
+### 9.10f S21. Retirement
+
+Specified 4 December 2026 by a Fable planning agent. The thread building it took the recommended ruling for each open question the same day (rulings at the end). Three PRs, none stacked on an open one.
+
+**Goal.** More's "Retirement" row shows web's Retirement plan page (`apps/web/app/routes/app.retirement.tsx`, `apps/web/app/features/retirement/**`) for the same rows: the same figures, order, words and states. Facts only, no recommendation (advice boundary policy).
+
+**Fixed**
+
+- The M1/M2 look, in the pension area's sky (`orbArea.ts:11` already maps `retirement` to `pension`). The prototype reference has no 390px Retirement capture, so the layout follows S12's Pension screen.
+- The hero and strip are built on saved data only (`RetirementPlanner.tsx:462`). The what-if sits in one `ScenarioZone` that starts closed; no input there saves or sends anything (9.11).
+- Every figure comes from `calculateRetirementPlan` over `buildRetirementPlanInput`, as web. No money arithmetic in `apps/mobile/src`. No tax figure is new or changed; a change found during the moves is its own commit, signed by a fable decider.
+- "Unverified estimate" shows where web shows it: inside the hero (`:798`) and as the zone's notice lead (`:825`). Web types the label and reads no sign-off, so the entry reaches no `tax-year-verification.ts`.
+- An unknown or refused figure shows web's line and action, never £0: the missing-facts prompt (`:643`), "Not included yet" (`:679`), and the Scottish refusal with before-tax figures (`:805-809`).
+- Web's page has no two-person view. E33's S9 names "mobile parity and the two-person view (E34)" (`E33-retirement-plan.md:134`); S21 is the first half only. The two-person view is out until web ships it (E34 C4 and C7; C3 household is built but switched off). Joint lines showing the person's share are on web's page today (E34 C1, `RetirementPlanner.tsx:1122-1132`), so they are in.
+- Web's page shows no pot list, no "Your details", no "UK pension rules" and no take-home effect, so S12's `PotList`, `PensionDetails`, `PensionRules` and `ContributionWhatIf` are not on this screen. Their doc comments saying S21 uses them are corrected in PR B. What S21 reuses from S12 is the contribution input's rules and words (below).
+- Navigation edits stay inside `app/(app)/page/[key].tsx` and the end of `shell.ts`. `navItems.ts:154`, `pageSwitches.ts` (`retirement` follows `pension`, `:26-28`) and `ownerPageFor` do not change.
+
+**Scope**
+
+| In S21 | Linked "on the website" | Out |
+| --- | --- | --- |
+| Header line, hero with its prompts and `explain`, the refusal line, strip of four | "Add your year of birth" (web's Profile, `SALARY_WEB_ROUTE`) | The two-person view (E34) |
+| What-if: retirement age, plan to age, contribution (percentage with the pay-that-counts switch, or extra pounds a month), growth case, tax-free cash; the result with its note and State Pension age row | | Sorting on the three tables (fixed order: lower, middle, higher; age order) |
+| "Pot each year" as a one-series chart with its sentence and "Show data" | | The stacked "Paid in" and "Growth" areas, axes, tooltip and "Retirement" chip (the two series stay in "Show data") |
+| "Counted towards retirement" line; "Assumptions, pots and year by year" drawer with the case list and the year list | | Housing override, cash savings rate and rent growth (no control on web either; never sent) |
+| "What happens to unused pension savings"; "Pensions when you are self-employed" (self-employed only); the MoneyHelper line | | A "changes" budget line status (no control on web; a saved one is kept and sent back) |
+| "Your plan details": the whole form, joint lines at the person's share, accounts that count, "Save plan" | | |
+| Pension's "Open your retirement plan" opens this page; this page's two Pension links open the app's Pension page | | |
+
+**Engine moves first (S5 method).** Characterisation tests pin web's results and pass unchanged after; web's copies are deleted and web calls the engine; Stryker on the new files. `RetirementPlanner.test.tsx` (52 cases) and `retirementInput.test.ts` stay green with no expected value edited.
+
+`packages/finance-engine/src/retirement-page.ts` (`retirementArgsFromRows`, `selectRetirementPage`, `selectRetirementScenario`, `retirementPlanSaveBody`, the two rule line builders) takes:
+
+- `retirementInput.ts:33`, `:39-55`, `:58-72`, `:79-93`, `:96-98`: the whole file (employment type narrowing, the whole-number birth year rule at `:84-87`, the self-employed flag). Web keeps a thin re-export.
+- `app.retirement.tsx:83-85` (budget rows through `budgetEntryFromRow`), `:36` (the version), `:102-112` (which save message shows).
+- `RetirementPlanner.tsx`, formatting and selection:
+  - `:129-141` whole pounds, the minus sign, "£0" never "~£0"; `:137`, `:283`, `:356`, `:426` percentage text; `:269-281` month name; `:307-310` tax year words; `:347-353` signed estimate.
+  - `:146-147` after tax or before tax; `:435-445` build then calculate, failing soft.
+  - `:464-470` growth and inflation fallbacks and the case label.
+- `RetirementPlanner.tsx`, the saved figures:
+  - `:633-661` hero label, the missing-facts sentence (`:372-383`), which action, the target subline.
+  - `:668-713` the strip: the tax word, the State Pension age chosen (`:671`), which amount (`:678`, `:689`), `Math.ceil` on the mortgage end age (`:709`), the housing subtext (`:364-370`, `:708-712`).
+  - `:789-791` subtitle; `:802` the `explain` sentence.
+  - `:568-571`, `:781`, `:974-978` the counted series and its line.
+- `RetirementPlanner.tsx`, the what-if:
+  - `:475-492` the seed; `:499-511` the overrides, with plan-to-age clamped to retirement age plus one (`:501`, `:779`) and which contribution applies (`:503-508`).
+  - `:775-777`, `:833-834`, `:842-843`, `:857-858`, `:886-888` input bounds and steps.
+  - `:720-733` which income, difference, State Pension age figure, tax and lump sum.
+  - `:736-740` change from the saved plan, hidden when it rounds to £0.
+  - `:741-743` the annual allowance comparison. It reads the wall clock through `resolveUkTaxYear()`; the move passes `now`, which gives the same value.
+  - `:745-771` the five note sentences; `:815-822` basis and summary; `:941-951` result label and row.
+  - `:956` the chart shows from three points.
+- `RetirementPlanner.tsx`, the drawer: `:150-187`, `:190-267` rows and which columns show (`:167`, `:195-197`, the `?? 0` fallbacks at `:203-205`, `:252`, `:257`); `:290-304` `workplaceNote`; `:321-341` `incomeTaxNotes` with `:312-314`; `:991-994`, `:1003-1005`, `:1010-1016` sentences and the link label; `:878` the pay-that-counts sentence.
+- `RetirementPlanner.tsx`, the form:
+  - `:516-553` seeds (status defaults to "continues" at `:538`, rates times 100 at `:544-550`).
+  - `:385-408` parsing; `:586-600` the four checks and their sentences.
+  - `:603-628` the body (divide by 100 at `:610-614`, the target choice at `:616-627`).
+  - `:563-566`, `:1113-1132` budget lines at the person's share with the share words; `:1246-1259` the accounts list, label and hint; `:1279-1295` which message shows.
+- `RetirementPotChart.tsx:73-86` (`potChartRows`; growth never below £0 at `:84`), `:133-136` (today's row exact, later years estimates), `:226-230` (the summary sentence), `:54-61` (words). `evenTicks` and `zeroBasedAxis` (`:92-131`) are axis drawing and stay in web.
+- `UnusedPensionSavings.tsx:34-41`, `:44-58`, `:61-63`, `:66-96` (every line; `Math.round(rate * 100)` at `:82`), `:113-114` and `:124-129` (which notice).
+- `SelfEmployedPensions.tsx:30-33`, `:36`, `:39-56` (every line; the £80 example through `reliefAtSourceGross`).
+- `WorkplaceSalaryNotSet.tsx:8` (the sentence).
+- `apps/web/app/utils/roundEstimate.ts:11-12` (`formatEstimate`). A sentence that carries a figure takes the caller's pound formatter, as `contributionSliderHelper` does (`pension-page.ts:115`).
+
+One web wording fault is carried unchanged by the move: `:994` says "after income tax" even when income tax is refused. See ruling 6.
+
+Narrow entry `@flump/finance-engine/retirement` (`retirement-entry.ts`, an `exports` row in `package.json` as `./pension`), with `retirement-entry.test.ts` as `debt-entry.test.ts`. Measured on 4 December 2026, `retirement.ts`, `retirement-input.ts` and `retirement-tax.ts` reach no `test-vectors`, `tax-year-verification.ts`, `uk-take-home.ts`, `uk-what-if.ts`, `pension-page.ts`, `picture/build.ts` or `health-score.ts`. The test pins all seven, and that the root hands out the same functions. To keep `pension-page.ts` out, `MAX_CONTRIBUTION_PERCENT`, `contributionInputMax`, `contributionMonthlyHint` and `contributionSliderHelper` (`pension-page.ts:79-129`) move to a small `contribution-phrases.ts` that `pension-page.ts` re-exports, as `real-rate.ts` was split for S12. The page is added to `apps/web/app/features/explainedFiguresCopyParity.test.ts` only if a working is added; web's hero uses `explain`, not a working.
+
+Existing calls reused: `buildRetirementPlanInput`, `calculateRetirementPlan`, `retirementBudgetLines`, `doesAccountCountTowardsRetirement`, `selectRetirementCountedSeries`, `toSnapshotRows`, `budgetEntryFromRow`, `applyBudgetEntryShare`, `resolveBudgetEntrySharePercent`, `workplacePensionFromProfile`, `workplaceSalaryNotSet`, `contributionMonthlyFromPercent`, `getUkTaxYearRules`, `resolveUkTaxYear`, `UK_QUALIFYING_EARNINGS_LOWER` and `UPPER`, `UK_PENSION_INHERITANCE_RULES`, `arePensionInheritanceRulesInForce`, `UK_SELF_EMPLOYED_PENSION_RULES`, `reliefAtSourceGross`, `getUkPensionAllowances`, `getUkStatePensionRules`, `roundEstimate`, `selectChartFractions` (`@flump/finance-engine/accounts`).
+
+**Screens**
+
+- **Retirement** (`flump://page/retirement`), in web's order. The header title is "Retirement plan" (web's page title; More's row stays "Retirement").
+  1. "Estimates in today's prices, after income tax." (or "before tax.").
+  2. Hero "Estimated yearly income from age 67" with "Unverified estimate", the target subline and `explain`. Otherwise "To see an estimate, add ..." with "Add your year of birth" (website) or "Add your plan details" (scrolls to the form), or the cannot-be-worked-out line.
+  3. The refusal line when income tax is refused.
+  4. Strip of four, stacked at 390: "State Pension" (or "Not included yet"), "From pensions", "From ISAs and savings", "Housing in retirement".
+  5. "Show what-if: change your plan", closed with web's summary. Typed "Retirement age" and "Plan to age" with web's helper. Then "Your contribution" as a typed percentage in half steps with the helper and the "Base contributions on pay that counts for your pension" switch and its tip; or, with no saved salary, "Extra monthly contribution". "Growth case" and "Tax-free cash" as `OptionList`. The result with its note sentences and the "From State Pension age (67)" row. "Pot each year". "Counted towards retirement". The drawer "Assumptions, pots and year by year".
+  6. "What happens to unused pension savings" (closed).
+  7. "Pensions when you are self-employed" (closed, self-employed only).
+  8. The MoneyHelper line.
+  9. "Your plan details" with web's description, fields, helper lines and the GOV.UK link, then "Save plan".
+- **Pension** (S12): `links.retirement` becomes `onOpenRetirement`, which navigates to `/page/retirement`. The label is `RETIREMENT.link` (`copy/pension.ts:60`); `linkOnWebsite` and `RETIREMENT_WEB_ROUTE` (`page/[key].tsx:33`) are removed.
+- **States:** as S12: skeleton after 200ms, error with Try again (never the prompt state), terms, out of step. The page has no empty state of its own: the hero's prompts are it. The page sits inside `OfflineReading` under `SavedFiguresFrame`; offline, "Save plan" and the form's controls are hidden (the saved values read as a list) and the what-if stays. Offline with no sealed plan: `Offline` (ruling 1). 48 by 48 targets, AA in both themes, 200% text, 320 points.
+
+**Data.** No new endpoint or contract change.
+
+- **Reads.** `/accounts`, `/account-details`, `/user-profile`, `/budget-entries` (all sealed by S7), and new `GET /retirement-plan`. A person with no saved plan gets the default plan with a null `updatedAt` and no ETag (`retirement.controller.ts:22-25`).
+- **New `src/data/retirementPlan.ts`.** `AppRetirementPlan` is a loose pick of `RetirementPlanDto` without `userId` (the cache holds no id of the person, `offlineCache.ts:23`); `queryKeys.retirementPlan()`; `useRetirementPlan`; `useSaveRetirementPlan`.
+- **The save.** `PUT /retirement-plan`, the body from the engine's `retirementPlanSaveBody`, parsed by the strict `UpsertRetirementPlanRequest` before sending. `If-Match` comes from `ifMatchFor(plan.updatedAt)` (`profile.ts:94`) and is left off for a first save. One save at a time, as `useSaveProfile` (`profile.ts:166`).
+  - A 412 reads the plan again; the form restarts from the fresh plan with the out-of-step line and nothing is saved.
+  - On success the answer goes into the query and the query is invalidated, so the sealed copy follows. A hand-set value is not sealed (`offlineCache.ts:291`).
+  - The body never names `housingOverride`, `cashSavingsNominalRate` or `realRentGrowthRate`: web sends none, and the server keeps what is saved (`retirement.service.ts:94`). A test asserts their absence.
+  - A saved "changes" status goes back unchanged, as web (`:538`, `:625`).
+- **Profile.** `PensionProfile` (`profile.ts:49`) lacks `birthYear`, `housingStatus` and `monthlyHousingCost`. A `RetirementProfile` pick beside it adds them, as `parsePensionProfile` does.
+- **Hook.** New `src/features/retirement/useRetirementData.ts`, as `usePensionData.ts`, with `now` read once per screen.
+- **Offline cache.** Ruling 1.
+
+**Components.** New, each with the colocated set and a gallery entry:
+
+- `RetirementWhatIf` (inputs and result; takes the engine's scenario as props).
+- `RetirementPotChart` (one-series `ChartFigure` of the engine's pot by age through `selectChartFractions`, web's summary sentence, the end label, then "Show data" as a `DataList` of age, "Estimated pot", "Paid in", "Growth", as `SavingsWhatIf.tsx:226-248`).
+- `RetirementYearList` (the case list and the year list).
+- `RetirementPlanForm`, `RetirementBudgetLines`, `RulesDrawer` (finished lines, headings and links; serves both rule drawers), `MoneyHelperGuidance`.
+- Screen `src/screens/Retirement/`.
+
+Changed: `HeroFigure` gains `explain` (it has none today, `HeroFigure.tsx:36-71`; ruling 3). Reused: `HeroFigure`, `KpiStrip`, `ScenarioZone`, `ProjectionNotice`, `ChartFigure`, `CollapsibleDrawer`, `DataList`, `OptionList`, `Switch`, `InfoTip`, `WholeNumberInput`, `PercentInput`, `CurrencyInput`, `FormField`, `InlineAlert`, `ErrorState`, `SavedFiguresFrame`. Laws: colocated components, semantic tokens, `KpiStrip`, saved and scenario apart, no money arithmetic in `apps/mobile/src`. Web keeps `SimulatorSplitLayout`; the phone stacks controls over the result inside `ScenarioZone`, as S12.
+
+**Copy.** `src/copy/retirement.ts`, word for word from the web files above and `MoneyHelperGuidance`, pinned by a new `apps/web/app/features/retirement/retirementCopyParity.test.tsx` beside `pensionCopyParity.test.tsx`. Sentences the engine now builds are compared through the engine on both sides. en-GB, no em dashes. Typed inputs are "ballpark figures"; what Flump works out is an "estimate". Mobile-only words: the loading, error and out-of-step lines, the website link names, and the read-only form's heading offline.
+
+**Tests**
+
+1. Engine: characterisation before and after with no expected value edited; by-hand values for each moved sum (the plan-to-age clamp, growth never below £0, the hidden £0 change, the mortgage end age rounded up, rates divided by 100, a joint line at 50%); the reach test; Stryker survivors triaged.
+2. Phone equals web: the owner, renter and `pension-only` fixtures and a self-employed one through both paths, each figure compared, with by-hand figures in `Retirement.test.tsx`.
+3. Jest per state. A what-if input sends no request (counted) and moves no hero or strip figure. "Not included yet" and the refusal never show £0. Offline hides the save. A 412 saves nothing. The PUT body's omitted keys. A first save sends no `If-Match`.
+4. Cache: an envelope without the plan still restores the five; a stale or unparseable plan drops only the plan; `userId` is never in the file.
+5. Maestro, local only: `retirement.yaml` (hero, open the zone, type a retirement age, result shown, hero unchanged, a rules drawer, change the plan-to-age, save, hero updated). The fixture server gains `GET` and `PUT /retirement-plan` with the version check. `pension.yaml` follows the link into the app.
+6. Lint, types, `check:laws`, knip, web's visual run for PR A (expect no changed shot), the functionality map if a mobile section is listed.
+
+**Parity log.** Close or update the rows of 14 Nov (#714, rounding), 17 Nov (RD6, the link to the retirement plan), 19 Nov (zones closed; one housing figure in Retirement), 20 Nov (`MoneyHelperGuidance`), 4 Dec (S12 PR C, the website link). New rows: the engine moves (no web change), then the screen with its linked and out lists and the one-series chart.
+
+**Open questions, with the rulings taken (4 December 2026)**
+
+1. Does the plan join the sealed cache? The cache is all or nothing (`offlineCache.ts:20-21`, `:104-108`) and only Home starts the five reads (`useHomeData.ts:25-26`), so a required sixth read that only this page fetches would make every page show `Offline` after any session in which Retirement was not opened. Ruling: yes, as an optional sixth read. `CACHED_READS` gains `optional`; a missing, stale or unparseable optional read is skipped, not fatal; the shell fetches the plan quietly once Home's reads succeed; offline without it, this page alone shows `Offline`. `security-reviewer` reads the change, since the plan holds ages and a State Pension forecast.
+2. Sliders. Ruling: typed inputs with web's bounds (S11, S12). Ages are whole numbers; the percentage keeps half steps up to `contributionInputMax`; the extra monthly amount is whole pounds from £0 to £2,000 with no £50 step. Out of bounds shows a line and no figure.
+3. The hero's `explain` sentence. Ruling: `HeroFigure` gains `explain`, an `InfoTip` beside the label, as `KpiStrip` has (`KpiStrip.tsx:42`).
+4. The year-by-year table (six columns, about forty rows). Ruling: one block per age inside the closed drawer: the age as heading, then web's column names as label and figure pairs; the tax columns are left out when refused, as web.
+5. Which contribution helpers the entry carries. Ruling: the four move to `contribution-phrases.ts` (above), so the retirement entry does not reach the take-home what-if.
+6. `:994` says "after income tax" when tax is refused. Ruling: PR A moves it unchanged. A separate commit, signed by a fable decider, makes the sentence follow the refusal on web and phone together, with a parity log row.
+7. A body the contract refuses that web's four checks let through (a retirement age of 12: web shows the server's error). Ruling: the phone shows its own save-failed line and sends nothing. A deliberate difference, logged.
+8. Links to the Pension page ("Change them on the Pension page", "Add your salary on the Pension page"). Ruling: they open the app's Pension page; web's `#pension-details` anchor has no twin, so the page opens at its top.
+
+**Tax sign-off.** No figure is new or changed. An independent fable decider confirms the values the screen shows before each PR merges:
+
+- Income tax in retirement on one tax year's allowances and bands (`retirementYearIncomeTax`, `resolveUkTaxYear`); the Scottish refusal and its before-tax fallback.
+- The 25% tax-free part and the lump sum allowance (`ufplsTaxFreePart`, `taxFreeLumpSum`, `lumpSumAllowanceGbp`).
+- The State Pension amount, tax year and minimum qualifying years (`calculateRetirementStatePension`, `getUkStatePensionRules`).
+- The annual allowance sentence (`pensionAnnualAllowance`); the qualifying earnings band; the employer National Insurance sentence (`workplaceNote`, `passEmployerNi`).
+- Every line of the inheritance rules (`UK_PENSION_INHERITANCE_RULES`: status, dates, 40%, both thresholds, the taper, age 75, the lump sum and death benefit allowance, `checkedOn`).
+- Every line of the self-employed rules (the £80 example, `basicAmountGbp`, the Class 2 threshold and weekly rate).
+- The "Unverified estimate" lead in both places.
+- The growth cases and inflation defaults (`DEFAULT_RETIREMENT_GROWTH_CASES`, `DEFAULT_RETIREMENT_INFLATION_RATE`): assumptions, not tax values.
+
+**PR split and estimate.** 6.5 agent-days (the list said 5; the extra is the engine move of a 1,300-line planner and the cache change).
+
+- **PR A, engine moves (2.5 days):** `retirement-page.ts`, `contribution-phrases.ts`, the entry, reach and characterisation tests, web calling them, and this section. No mobile file and no visible web change.
+- **PR B, the page read-only (2.5 days):** the plan read, the optional sealed read, the screen through the MoneyHelper line, "Your plan details" as a read-only list, the Pension link, the fixture route, the flow's first half. Opens after A merges.
+- **PR C, the form and save (1.5 days):** `RetirementPlanForm`, `useSaveRetirementPlan`, conflict handling, the flow's second half. Opens after B merges; it shares `src/screens/Retirement/` with B, so it is not run in parallel.
 
 ### 9.11 Later slices
 
