@@ -59,6 +59,18 @@ describe("HomeHero", () => {
     expect(section.id).toBe("home-hero");
   });
 
+  it("marks only its three tile figures with data-hero-value, the assembly's hook", () => {
+    // The tile's HeroFigure marks its own value differently, so the start state and the assembly
+    // never hide or count it (PR 1036's e2e run counted four).
+    const root = renderHero().getByTestId("home-hero");
+    expect(
+      Array.from(root.querySelectorAll("[data-hero-value]"), (el) =>
+        el.getAttribute("data-hero-value"),
+      ),
+    ).toHaveLength(3);
+    expect(root.querySelectorAll("[data-hero-figure-value]").length).toBeGreaterThan(0);
+  });
+
   it("fades the scroll cue once the page has scrolled past 60px, and back at the top", () => {
     renderHero();
     const cue = screen.getByTestId("hero-scroll-cue");

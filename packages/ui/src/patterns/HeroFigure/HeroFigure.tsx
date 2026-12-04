@@ -185,11 +185,11 @@ export const HeroFigure: FC<HeroFigureProps> = ({
         </p>
       ) : null}
       {isValidElement(value) ? (
-        <div className={slots.value} data-hero-value="">
+        <div className={slots.value} data-hero-figure-value="">
           {value}
         </div>
       ) : (
-        <p className={slots.value} data-hero-value="">
+        <p className={slots.value} data-hero-figure-value="">
           {renderValue(value, valueFormat)}
         </p>
       )}
