@@ -79,6 +79,39 @@ describe("DebtRowsEditor", () => {
     expect(screen.getByText("Debt 1: personal loan")).toBeOnTheScreen();
   });
 
+  it("a rate it cannot read is not sent: the debt keeps its last rate and the field says why", async () => {
+    const seen = seenRows();
+    await draw(debtRowsEditorStates.examples.rows, seen);
+    const u = userEvent.setup();
+    await u.press(screen.getByTestId("debt-rows-d1-edit"));
+    await u.type(screen.getByTestId("debt-rows-d1-rate"), "5");
+    // "24.95" takes two decimals where one is allowed: nothing is sent, so the rate stays 24.9.
+    expect(screen.getByTestId("debt-rows-d1-rate")).toHaveDisplayValue("24.95");
+    expect(seen).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("Enter a percentage with up to 1 decimal place, such as 24.9."),
+    ).toBeOnTheScreen();
+    // Closing the debt's fields drops the words with them; the rate shows 24.9 again on opening.
+    await u.press(screen.getByTestId("debt-rows-d1-edit"));
+    expect(screen.queryByText(/^Enter a percentage/)).toBeNull();
+    await u.press(screen.getByTestId("debt-rows-d1-edit"));
+    expect(screen.getByTestId("debt-rows-d1-rate")).toHaveDisplayValue("24.9");
+  });
+
+  it("a balance it cannot read says what to type; fixing it sends the new balance", async () => {
+    const seen = seenRows();
+    await draw(debtRowsEditorStates.examples.rows, seen);
+    const u = userEvent.setup();
+    const balance = screen.getByTestId("debt-rows-d2-balance");
+    await u.clear(balance);
+    await u.type(balance, "1.234");
+    expect(screen.getByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeOnTheScreen();
+    expect(last(seen)[1]?.balance).toBe(1.23);
+    await u.type(balance, "{Backspace}");
+    expect(screen.queryByText(/^Enter an amount/)).toBeNull();
+    expect(last(seen)[1]?.balance).toBe(1.23);
+  });
+
   it("one debt has no Remove; six have no Add a debt", async () => {
     await draw(debtRowsEditorStates.one.rows);
     expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();

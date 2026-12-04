@@ -4,7 +4,8 @@
  * the `/tools` index's title and line. Web's `calculatorsCopyParity.test.tsx` pins each one to
  * web's own. The tool names and the line under each are in `src/navigation/toolItems.ts`.
  *
- * Mobile-only words: the website link to each tool's guide and common questions (ruling 3). The
+ * Mobile-only words: the website link to each tool's guide and common questions (ruling 3), and
+ * what to type when a field cannot be read (web's sliders cannot hold such a value). The
  * index line leaves out "No account needed": the app is signed in (ruling 1). Web's sign-up button
  * and its short forms are not here (rulings 2 and scope).
  *
@@ -24,6 +25,19 @@ export const CALCULATORS = {
   /** Mobile-only: the website's tool page holds the guide and FAQ (ruling 3). */
   guideOnWebsite: "Guide and common questions on the website",
 } as const;
+
+/**
+ * Mobile only: under a typed percentage or whole number the field cannot read ("24.95" where one
+ * decimal place is taken). An amount uses the account forms' `FIELD_ERRORS.amount`. The outcome
+ * keeps the last figure it could read until the field is fixed.
+ */
+export const toolPercentError = (decimals: number) =>
+  decimals <= 0
+    ? "Enter a whole percentage, such as 50."
+    : decimals === 1
+      ? "Enter a percentage with up to 1 decimal place, such as 24.9."
+      : `Enter a percentage with up to ${decimals} decimal places, such as 4.25.`;
+export const TOOL_WHOLE_NUMBER_ERROR = "Enter a whole number, such as 12.";
 
 /** Web's `DEBT_SNOWBALL_COPY`, the words the full tool shows. */
 export const DEBT_METHODS = {
