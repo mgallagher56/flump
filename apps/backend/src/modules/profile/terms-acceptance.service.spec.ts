@@ -1,6 +1,14 @@
 import { legalPageFromHistory } from "@flump/business-details";
+import type { FindManyOptions, InsertResult } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
+import type { TermsAcceptance } from "../../entities/terms-acceptance.entity";
+import { meets, singleWhere } from "../../testing/fake-repository";
 import { AGREED_CACHE_MS, newestPair, TermsAcceptanceService } from "./terms-acceptance.service";
+import type {
+  TermsAcceptanceInsert,
+  TermsAcceptanceManager,
+  TermsAcceptanceRepo,
+} from "./terms-acceptance.service";
 
 // LEGAL_PAGES today (packages/business-details): terms 0.1 (from 2026-11-25); privacy notice 0.5
 // (from 2026-12-02), with 0.4 (from 2026-11-26) and 0.3, 0.2 and 0.1 (from 2026-11-25) before it.
@@ -15,48 +23,42 @@ type Row = {
   acceptedAt: Date;
 };
 
+type Options = FindManyOptions<TermsAcceptance>;
+
 function serviceWith(rows: Array<Row>) {
-  const matches = (where: Record<string, unknown>, row: Row) =>
-    Object.entries(where).every(([key, value]) => {
-      const cell = row[key as keyof Row];
-      // TypeORM's In() operator carries its list in `_value`.
-      const list = (value as { _value?: Array<unknown> })?._value;
-      return list ? list.includes(cell) : cell === value;
-    });
+  const matches = (options: Options | undefined, row: Row) => {
+    const where = singleWhere(options);
+    return (
+      meets(where.userId, row.userId) &&
+      meets(where.termsVersionAgreed, row.termsVersionAgreed) &&
+      meets(where.privacyNoticeVersionShown, row.privacyNoticeVersionShown)
+    );
+  };
   const count = vi.fn(
-    async ({ where }: { where: Record<string, unknown> }) =>
-      rows.filter((row) => matches(where, row)).length,
+    async (options?: Options) => rows.filter((row) => matches(options, row)).length,
   );
   // Honours `where` and `order` as the database would: unsorted unless asked for newest first.
-  const find = vi.fn(
-    async ({
-      where,
-      order,
-    }: {
-      where: Record<string, unknown>;
-      order?: Record<string, string>;
-    }) => {
-      const found = rows.filter((row) => matches(where, row));
-      return order?.acceptedAt === "DESC"
-        ? found.sort((a, b) => b.acceptedAt.getTime() - a.acceptedAt.getTime())
-        : found;
-    },
-  );
-  const execute = vi.fn(async () => ({ raw: [{}] }));
+  const find = vi.fn(async (options?: Options) => {
+    const found = rows.filter((row) => matches(options, row));
+    return options?.order?.acceptedAt === "DESC"
+      ? found.sort((a, b) => b.acceptedAt.getTime() - a.acceptedAt.getTime())
+      : found;
+  });
+  const execute = vi.fn(async (): Promise<Pick<InsertResult, "raw">> => ({ raw: [{}] }));
   const builder = {
-    insert: () => builder,
-    into: () => builder,
-    values: vi.fn(() => builder),
-    orIgnore: () => builder,
+    into: (): TermsAcceptanceInsert => builder,
+    values: vi.fn((): TermsAcceptanceInsert => builder),
+    orIgnore: (): TermsAcceptanceInsert => builder,
     execute,
   };
   const manager = {
-    transaction: vi.fn(async (work: (m: unknown) => unknown) =>
-      work({ createQueryBuilder: () => builder }),
-    ),
+    transaction: <R>(work: (m: TermsAcceptanceManager) => Promise<R>) =>
+      work({ createQueryBuilder: () => ({ insert: () => builder }) }),
   };
-  const repository = { count, find, manager };
-  return { service: new TermsAcceptanceService(repository as never), count, builder, manager };
+  // Spied in place: a vi.fn wrapper would lose the transaction's generic result type.
+  vi.spyOn(manager, "transaction");
+  const repository: TermsAcceptanceRepo = { count, find, manager };
+  return { service: new TermsAcceptanceService(repository), repository, count, builder, manager };
 }
 
 const row = (userId: string, terms: string, privacy: string, at = "2026-11-25T10:00:00Z"): Row => ({
@@ -101,7 +103,7 @@ describe("TermsAcceptanceService.hasAgreedToTermsInForce", () => {
   it("forgets the oldest cached yes once 10,000 are held", async () => {
     // Everyone has agreed: a count of 1 for any user, without scanning 10,001 rows each time.
     const count = vi.fn(async () => 1);
-    const service = new TermsAcceptanceService({ count } as never);
+    const service = new TermsAcceptanceService({ ...serviceWith([]).repository, count });
     for (let i = 0; i <= 10_000; i++) {
       await service.hasAgreedToTermsInForce(`u${i}`, NOW);
     }

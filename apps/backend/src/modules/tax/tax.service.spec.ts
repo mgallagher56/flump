@@ -1,6 +1,9 @@
 import { decryptReceiptData, encryptReceiptData, isEncryptedToken } from "@flump/banking/server";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vite-plus/test";
+import type { Account } from "../../entities/account.entity";
+import { accountRow } from "../../testing/account-row";
+import { fakeRepository } from "../../testing/fake-repository";
 import { createInMemoryRepository } from "../../testing/in-memory-repository";
 import { annualRecordEndDate, MAX_BULK_TAX_RECORDS, TaxService } from "./tax.service";
 
@@ -23,6 +26,9 @@ const withManager = () => {
   return { outside, inside, transaction };
 };
 
+/** The account repository with no rows: these tests send no account link, or a refused one. */
+const noAccounts = () => fakeRepository<Account>();
+
 describe("annualRecordEndDate (audit M1)", () => {
   it("ends the UK tax year that contains the date, which starts on 6 April", () => {
     expect(annualRecordEndDate("2026-04-03")).toBe("2026-04-05"); // 2025/26
@@ -36,7 +42,7 @@ describe("annualRecordEndDate (audit M1)", () => {
 describe("TaxService.createBulk (audit M3)", () => {
   it("writes caps and records through one transaction's repository", async () => {
     const { outside, inside, transaction } = withManager();
-    const service = new TaxService(outside as never, createInMemoryRepository() as never);
+    const service = new TaxService(outside as never, noAccounts());
 
     const created = await service.createBulk("u1", {
       records: [{ ...base, frequency: "annual", date: "2026-04-03" } as never],
@@ -52,7 +58,7 @@ describe("TaxService.createBulk (audit M3)", () => {
 
   it("refuses a salary record with a 400 even with the contract check off (slice 6)", async () => {
     const { outside, transaction } = withManager();
-    const service = new TaxService(outside as never, createInMemoryRepository() as never);
+    const service = new TaxService(outside as never, noAccounts());
     await expect(
       service.createBulk("u1", {
         records: [{ ...base, source: "paye", category: "paye_salary", date: "2026-05-01" }],
@@ -66,7 +72,7 @@ describe("TaxService.createBulk (audit M3)", () => {
 
   it("rejects a cap id that is not a uuid with a 400 before opening a transaction", async () => {
     const { outside, transaction } = withManager();
-    const service = new TaxService(outside as never, createInMemoryRepository() as never);
+    const service = new TaxService(outside as never, noAccounts());
     await expect(
       service.createBulk("u1", {
         records: [{ ...base, date: "2026-05-01" }],
@@ -78,7 +84,7 @@ describe("TaxService.createBulk (audit M3)", () => {
 
   it("validates everything before opening the transaction", async () => {
     const { outside, transaction } = withManager();
-    const service = new TaxService(outside as never, createInMemoryRepository() as never);
+    const service = new TaxService(outside as never, noAccounts());
 
     await expect(
       service.createBulk("u1", {
@@ -97,7 +103,7 @@ describe("TaxService.createBulk (audit M3)", () => {
   it("opens no transaction for an empty request", async () => {
     const { outside, transaction } = withManager();
     expect(
-      await new TaxService(outside as never, createInMemoryRepository() as never).createBulk("u1", {
+      await new TaxService(outside as never, noAccounts()).createBulk("u1", {
         records: [],
       }),
     ).toEqual([]);
@@ -119,7 +125,7 @@ describe("TaxService.createBulk (audit M3)", () => {
     });
 
     await expect(
-      new TaxService(outside as never, createInMemoryRepository() as never).createBulk("u1", {
+      new TaxService(outside as never, noAccounts()).createBulk("u1", {
         records: [{ ...base, frequency: "monthly", date: "2026-05-01" } as never],
         capPreviousRecordIds: [
           { id: "00000000-0000-4000-8000-000000000001", endDate: "2026-04-05" },
@@ -156,7 +162,7 @@ describe("TaxService.readReceipt (SEC-D, L4 legacy plaintext)", () => {
 
   it("serves a legacy plaintext receipt and writes back its encrypted form, not a 404", async () => {
     const { repo, qb } = repoWith(pdfDataUrl);
-    const service = new TaxService(repo as never, createInMemoryRepository() as never);
+    const service = new TaxService(repo as never, noAccounts());
 
     const file = await service.readReceipt("u1", RECORD_ID);
 
@@ -179,7 +185,7 @@ describe("TaxService.readReceipt (SEC-D, L4 legacy plaintext)", () => {
   it("still serves the receipt when the write-back fails", async () => {
     const { repo, qb } = repoWith(pdfDataUrl);
     qb.execute.mockRejectedValue(new Error("db down"));
-    const service = new TaxService(repo as never, createInMemoryRepository() as never);
+    const service = new TaxService(repo as never, noAccounts());
     await expect(service.readReceipt("u1", RECORD_ID)).resolves.toMatchObject({
       type: "application/pdf",
     });
@@ -187,7 +193,7 @@ describe("TaxService.readReceipt (SEC-D, L4 legacy plaintext)", () => {
 
   it("does not rewrite a receipt that is already encrypted", async () => {
     const { repo, qb } = repoWith(encryptReceiptData(pdfDataUrl, RECORD_ID));
-    const service = new TaxService(repo as never, createInMemoryRepository() as never);
+    const service = new TaxService(repo as never, noAccounts());
     await expect(service.readReceipt("u1", RECORD_ID)).resolves.toMatchObject({
       type: "application/pdf",
     });
@@ -196,7 +202,7 @@ describe("TaxService.readReceipt (SEC-D, L4 legacy plaintext)", () => {
 
   it("is a 404 for legacy plaintext that fails the receipt rules, and leaves it alone", async () => {
     const { repo, qb } = repoWith("data:application/pdf;base64,AAAA");
-    const service = new TaxService(repo as never, createInMemoryRepository() as never);
+    const service = new TaxService(repo as never, noAccounts());
     await expect(service.readReceipt("u1", RECORD_ID)).rejects.toBeInstanceOf(NotFoundException);
     expect(qb.execute).not.toHaveBeenCalled();
   });
@@ -214,10 +220,7 @@ describe("TaxService finance costs brought forward records", () => {
   };
 
   it("refuses one that is not a yearly rental expense, even with the contract check off", async () => {
-    const service = new TaxService(
-      createInMemoryRepository() as never,
-      createInMemoryRepository() as never,
-    );
+    const service = new TaxService(createInMemoryRepository() as never, noAccounts());
     await expect(
       service.createRecord("u1", { ...bf, frequency: "monthly" } as never),
     ).rejects.toBeInstanceOf(BadRequestException);
@@ -227,10 +230,7 @@ describe("TaxService finance costs brought forward records", () => {
   });
 
   it("checks an update on the merged record, not only the fields sent", async () => {
-    const service = new TaxService(
-      createInMemoryRepository() as never,
-      createInMemoryRepository() as never,
-    );
+    const service = new TaxService(createInMemoryRepository() as never, noAccounts());
     const created = await service.createRecord("u1", bf as never);
     // Each change alone looks harmless; on this record it would make it an income or monthly.
     await expect(
@@ -272,10 +272,7 @@ describe("TaxService known categories (one list per source, from the engine)", (
   };
 
   it("refuses an unknown category on create with a 400 on the category field, contract check off", async () => {
-    const service = new TaxService(
-      createInMemoryRepository() as never,
-      createInMemoryRepository() as never,
-    );
+    const service = new TaxService(createInMemoryRepository() as never, noAccounts());
     const response = await categoryIssue(
       service.createRecord("u1", { ...rent, category: "Rent" } as never),
     );
@@ -286,16 +283,13 @@ describe("TaxService known categories (one list per source, from the engine)", (
   });
 
   it("refuses a known category under the wrong source", async () => {
-    const service = new TaxService(
-      createInMemoryRepository() as never,
-      createInMemoryRepository() as never,
-    );
+    const service = new TaxService(createInMemoryRepository() as never, noAccounts());
     await categoryIssue(service.createRecord("u1", { ...rent, source: "savings" } as never));
   });
 
   it("refuses a bulk request with one unknown category before opening a transaction", async () => {
     const { outside, transaction } = withManager();
-    const service = new TaxService(outside as never, createInMemoryRepository() as never);
+    const service = new TaxService(outside as never, noAccounts());
     await categoryIssue(
       service.createBulk("u1", { records: [rent, { ...rent, category: "Repairs" }] } as never),
     );
@@ -305,7 +299,7 @@ describe("TaxService known categories (one list per source, from the engine)", (
   it("keeps a stored row with an unlisted category readable, editable and deletable", async () => {
     const repository = createInMemoryRepository();
     const service = await legacyRow(
-      new TaxService(repository as never, createInMemoryRepository() as never),
+      new TaxService(repository as never, noAccounts()),
       repository as never,
     );
     await expect(service.getRecord("u1", "legacy-1")).resolves.toMatchObject({ category: "Rent" });
@@ -319,7 +313,7 @@ describe("TaxService known categories (one list per source, from the engine)", (
   it("fails an edit of that row only on the category field while it stays unlisted", async () => {
     const repository = createInMemoryRepository();
     const service = await legacyRow(
-      new TaxService(repository as never, createInMemoryRepository() as never),
+      new TaxService(repository as never, noAccounts()),
       repository as never,
     );
     // The edit form sends the whole record back, category included.
@@ -339,10 +333,7 @@ describe("TaxService known categories (one list per source, from the engine)", (
   });
 
   it("checks a source change against the stored category, on the merged record", async () => {
-    const service = new TaxService(
-      createInMemoryRepository() as never,
-      createInMemoryRepository() as never,
-    );
+    const service = new TaxService(createInMemoryRepository() as never, noAccounts());
     const created = await service.createRecord("u1", rent as never);
     const response = await categoryIssue(
       service.updateRecord("u1", created.id, { source: "savings" } as never, undefined),
@@ -353,10 +344,7 @@ describe("TaxService known categories (one list per source, from the engine)", (
 
 describe("TaxService stores the category trimmed (contract check off)", () => {
   it("saves a padded listed category without the spaces, so the engine counts it", async () => {
-    const service = new TaxService(
-      createInMemoryRepository() as never,
-      createInMemoryRepository() as never,
-    );
+    const service = new TaxService(createInMemoryRepository() as never, noAccounts());
     const created = await service.createRecord("u1", {
       type: "expense",
       source: "rental",
@@ -399,19 +387,24 @@ describe("TaxService account links (slice 7)", () => {
   const MISSING = "00000000-0000-4000-8000-0000000000ff";
 
   const accounts = () =>
-    createInMemoryRepository([
-      { id: RENTAL, userId: "u1", type: "Property", accountSubtype: "rental" },
-      { id: BTL, userId: "u1", type: "Mortgage", accountSubtype: "btl_mortgage" },
-      { id: SAVER, userId: "u1", type: "Saving", accountSubtype: "easy_access" },
-      { id: ISA, userId: "u1", type: "Investment", accountSubtype: "stocks_and_shares_isa" },
-      { id: HOME, userId: "u1", type: "Property", accountSubtype: "home" },
-      { id: CURRENT, userId: "u1", type: "Current", accountSubtype: null },
-      { id: THEIRS, userId: "u2", type: "Property", accountSubtype: "rental" },
+    fakeRepository([
+      accountRow({ id: RENTAL, userId: "u1", type: "Property", accountSubtype: "rental" }),
+      accountRow({ id: BTL, userId: "u1", type: "Mortgage", accountSubtype: "btl_mortgage" }),
+      accountRow({ id: SAVER, userId: "u1", type: "Saving", accountSubtype: "easy_access" }),
+      accountRow({
+        id: ISA,
+        userId: "u1",
+        type: "Investment",
+        accountSubtype: "stocks_and_shares_isa",
+      }),
+      accountRow({ id: HOME, userId: "u1", type: "Property", accountSubtype: "home" }),
+      accountRow({ id: CURRENT, userId: "u1", type: "Current", accountSubtype: null }),
+      accountRow({ id: THEIRS, userId: "u2", type: "Property", accountSubtype: "rental" }),
     ]);
 
   const setup = () => {
     const records = createInMemoryRepository();
-    const service = new TaxService(records as never, accounts() as never);
+    const service = new TaxService(records as never, accounts());
     return { records, service };
   };
 
@@ -498,7 +491,7 @@ describe("TaxService account links (slice 7)", () => {
     const records = createInMemoryRepository();
     const transaction = vi.fn();
     Object.assign(records, { manager: { transaction } });
-    const service = new TaxService(records as never, accounts() as never);
+    const service = new TaxService(records as never, accounts());
     await refusal(
       service.createBulk("u1", {
         records: [
@@ -553,10 +546,10 @@ describe("TaxService when the linked account goes between the check and the save
       constraint: "FK_tax_records_account",
     });
     vi.spyOn(records, "save").mockRejectedValue(fkError);
-    const accounts = createInMemoryRepository([
-      { id: ACCOUNT, userId: "u1", type: "Property", accountSubtype: "rental" },
+    const accounts = fakeRepository([
+      accountRow({ id: ACCOUNT, userId: "u1", type: "Property", accountSubtype: "rental" }),
     ]);
-    const service = new TaxService(records as never, accounts as never);
+    const service = new TaxService(records as never, accounts);
     const error = await service
       .createRecord("u1", {
         type: "income",
@@ -576,7 +569,7 @@ describe("TaxService when the linked account goes between the check and the save
 });
 
 const service = (outside = createInMemoryRepository()) =>
-  new TaxService(outside as never, createInMemoryRepository() as never);
+  new TaxService(outside as never, noAccounts());
 
 describe("TaxService input checks before anything is written", () => {
   const CAP_ID = "00000000-0000-4000-8000-000000000001";
@@ -634,8 +627,8 @@ describe("TaxService input checks before anything is written", () => {
   });
 
   it("refuses an account id that is not a uuid without looking it up", async () => {
-    const accounts = createInMemoryRepository();
-    const tax = new TaxService(createInMemoryRepository() as never, accounts as never);
+    const accounts = noAccounts();
+    const tax = new TaxService(createInMemoryRepository() as never, accounts);
     await expect(
       tax.createRecord("u1", {
         type: "income",
@@ -664,7 +657,7 @@ describe("TaxService stores receipts encrypted on every write path (SEC-D)", () 
 
   it("encrypts a bulk record's receipt under the id the row is saved with", async () => {
     const { outside, inside } = withManager();
-    const service = new TaxService(outside as never, createInMemoryRepository() as never);
+    const service = new TaxService(outside as never, noAccounts());
 
     const [created] = await service.createBulk("u1", { records: [withReceipt as never] });
 
@@ -678,7 +671,7 @@ describe("TaxService stores receipts encrypted on every write path (SEC-D)", () 
 
   it("encrypts a receipt added by an update under the record's id", async () => {
     const records = createInMemoryRepository([{ ...base, id: "rec-1", userId: "u1" }]);
-    const service = new TaxService(records as never, createInMemoryRepository() as never);
+    const service = new TaxService(records as never, noAccounts());
 
     await service.updateRecord(
       "u1",
@@ -712,7 +705,7 @@ describe("TaxService legacy receipt write-back is scoped to the caller's row", (
       }),
       createQueryBuilder: vi.fn().mockReturnValue(qb),
     };
-    const service = new TaxService(repo as never, createInMemoryRepository() as never);
+    const service = new TaxService(repo as never, noAccounts());
 
     await service.readReceipt("u1", RECORD_ID);
 
@@ -728,8 +721,8 @@ describe("TaxService legacy receipt write-back is scoped to the caller's row", (
 describe("TaxService errors from a failed save", () => {
   const ACCOUNT = "00000000-0000-4000-8000-0000000000c1";
   const rentalAccount = () =>
-    createInMemoryRepository([
-      { id: ACCOUNT, userId: "u1", type: "Property", accountSubtype: "rental" },
+    fakeRepository([
+      accountRow({ id: ACCOUNT, userId: "u1", type: "Property", accountSubtype: "rental" }),
     ]);
   const rent = {
     type: "income",
@@ -743,7 +736,7 @@ describe("TaxService errors from a failed save", () => {
   const failedCreate = async (err: unknown) => {
     const records = createInMemoryRepository();
     vi.spyOn(records, "save").mockRejectedValue(err as never);
-    const service = new TaxService(records as never, rentalAccount() as never);
+    const service = new TaxService(records as never, rentalAccount());
     return service.createRecord("u1", rent as never).catch((error: unknown) => error);
   };
 
@@ -770,7 +763,7 @@ describe("TaxService errors from a failed save", () => {
         constraint: "FK_tax_records_account",
       }) as never,
     );
-    const service = new TaxService(records as never, rentalAccount() as never);
+    const service = new TaxService(records as never, rentalAccount());
     const error = await service
       .updateRecord("u1", "rec-1", { accountId: ACCOUNT }, undefined)
       .catch((error: unknown) => error);

@@ -1,14 +1,18 @@
 import { IsNull } from "typeorm";
-import type { Repository } from "typeorm";
+import type { FindManyOptions } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { BetaMember } from "../entities/beta-member.entity";
+import { singleWhere } from "../testing/fake-repository";
 import { BetaMembershipService } from "./beta-membership.service";
+import type { BetaMemberRepo } from "./beta-membership.service";
 
 function fakeMembers(activeIds: Array<string>) {
-  const exists = vi.fn(async ({ where }: { where: { userId: string } }) =>
-    activeIds.includes(where.userId),
-  );
-  return { repo: { exists } as unknown as Repository<BetaMember>, exists };
+  const exists = vi.fn(async (options?: FindManyOptions<BetaMember>) => {
+    const { userId } = singleWhere(options);
+    return typeof userId === "string" && activeIds.includes(userId);
+  });
+  const repo: BetaMemberRepo = { exists };
+  return { repo, exists };
 }
 
 describe("BetaMembershipService.isActiveMember", () => {
