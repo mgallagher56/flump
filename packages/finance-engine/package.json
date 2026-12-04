@@ -61,6 +61,11 @@
       "import": "./dist/pension-entry.js",
       "default": "./src/pension-entry.ts"
     },
+    "./retirement": {
+      "types": "./dist/retirement-entry.d.ts",
+      "import": "./dist/retirement-entry.js",
+      "default": "./src/retirement-entry.ts"
+    },
     "./home-strip": {
       "types": "./dist/home-strip-entry.d.ts",
       "import": "./dist/home-strip-entry.js",

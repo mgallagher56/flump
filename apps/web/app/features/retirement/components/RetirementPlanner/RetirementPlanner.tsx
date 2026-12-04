@@ -3,33 +3,23 @@ import type {
   UpsertRetirementPlanRequest,
 } from "@flump/api-contract";
 import {
-  applyBudgetEntryShare,
-  buildRetirementPlanInput,
-  calculateRetirementPlan,
-  contributionMonthlyFromPercent,
-  DEFAULT_RETIREMENT_GROWTH_CASES,
-  DEFAULT_RETIREMENT_INFLATION_RATE,
-  doesAccountCountTowardsRetirement,
-  getUkTaxYearRules,
-  resolveBudgetEntrySharePercent,
-  resolveUkTaxYear,
-  retirementBudgetLines,
-  selectRetirementCountedSeries,
-  toSnapshotRows,
-  UK_QUALIFYING_EARNINGS_LOWER,
-  UK_QUALIFYING_EARNINGS_UPPER,
-  contributionSliderHelper,
-  MAX_CONTRIBUTION_PERCENT,
+  parseRetirementAmount,
+  parseRetirementRate,
+  parseRetirementWhole,
+  RETIREMENT_GROWTH_CASES,
+  retirementFormMessage,
+  retirementPlanFormSeed,
+  retirementPlanSaveBody,
+  retirementWholePounds,
+  selectRetirementPage,
+  selectRetirementScenario,
 } from "@flump/finance-engine";
 import type {
   AccountDetailInput,
   BuildRetirementPlanInputArgs,
-  RetirementGrowthCase,
-  RetirementInputBuildResult,
-  RetirementInputOverrides,
-  RetirementPlanResult,
-  RetirementWithdrawalMethod,
-  WorkplacePensionInput,
+  RetirementCaseRow,
+  RetirementStripCard,
+  RetirementYearRow,
 } from "@flump/finance-engine";
 import { Calendar, ClipboardList } from "@flump/icons/web";
 import {
@@ -37,7 +27,6 @@ import {
   Checkbox,
   CollapsibleDrawer,
   CurrencyInput,
-  formatMoney,
   HeroFigure,
   InfoTip,
   KpiCard,
@@ -56,13 +45,12 @@ import {
   useTableSort,
   WholeNumberInput,
 } from "@repo/ui";
-import type { KpiStripItems } from "@repo/ui";
 import { useEffect, useMemo, useState } from "react";
-import type { FC, ReactNode } from "react";
+import type { FC } from "react";
 import { Link } from "react-router";
 import { londonDate } from "~/features/snapshot/snapshotModel";
 import { useScenarioState } from "~/hooks/useScenarioState";
-import { formatEstimate, roundEstimate } from "~/utils/roundEstimate";
+import { wholePoundsText } from "~/utils/roundEstimate";
 import { RetirementPotChart } from "../RetirementPotChart";
 import { SelfEmployedPensions } from "../SelfEmployedPensions";
 import { UnusedPensionSavings } from "../UnusedPensionSavings";
@@ -118,44 +106,16 @@ export const PENSION_DETAILS_PATH = "/app/pension#pension-details";
 /** The qualifying earnings InfoTip's hidden text, named by the checkbox (owner item 23). */
 const QUALIFYING_INFO_ID = "retirement-qualifying-info";
 
-const gbpFormatter = new Intl.NumberFormat("en-GB", {
-  style: "currency",
-  currency: "GBP",
-  maximumFractionDigits: 0,
-});
-const pctFormatter = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
-
-/** A saved, present-day figure: exact whole pounds. */
-function formatWholeGbp(amount: number): string {
-  const rounded = Math.round(amount);
-  if (rounded < 0) {
-    return `-${gbpFormatter.format(Math.abs(rounded))}`;
-  }
-  return gbpFormatter.format(rounded);
-}
-
-const pct = (rate: number) => `${pctFormatter.format(rate * 100)}%`;
-
-/** An exact nothing is a fact, not an estimate: "£0", never "~£0". */
-const formatEstimateOrNil = (amount: number): string =>
-  Math.round(amount) === 0 ? formatWholeGbp(0) : formatEstimate(amount);
-
-const GROWTH_CASES = ["lower", "middle", "higher"] as const;
-
-/** The headline income: after income tax, or before tax when income tax is refused. */
-const headlineIncome = (plan: RetirementPlanResult) =>
-  plan.estimatedYearlyIncomeAfterTaxGbp ?? plan.estimatedYearlyIncomeGbp;
-
 /** The three growth cases side by side. Sorting only: three rows whose order (lower, middle, higher) carries meaning. */
-const CaseTable: FC<{
-  plan: RetirementPlanResult;
-  caseLabel: (c: RetirementGrowthCase) => string;
-}> = ({ plan, caseLabel }) => {
+const CaseTable: FC<{ rows: ReadonlyArray<RetirementCaseRow>; incomeHeading: string }> = ({
+  rows,
+  incomeHeading,
+}) => {
   const { sortedRows, getSortProps } = useTableSort({
-    rows: GROWTH_CASES,
+    rows,
     columns: {
-      income: { value: (c) => headlineIncome(plan)[c], firstDirection: "desc" },
-      pot: { value: (c) => plan.projectedPotAtRetirementGbp[c], firstDirection: "desc" },
+      income: { value: (r) => r.incomeGbp, firstDirection: "desc" },
+      pot: { value: (r) => r.potGbp, firstDirection: "desc" },
     },
   });
   return (
@@ -164,7 +124,7 @@ const CaseTable: FC<{
         <tr>
           <th className={scheduleHeaderCell()}>Case</th>
           <Th bare className={scheduleHeaderCell()} {...getSortProps("income")}>
-            {plan.tax.refusal ? "Yearly income before tax" : "Yearly income after tax"}
+            {incomeHeading}
           </Th>
           <Th bare className={scheduleHeaderCell()} {...getSortProps("pot")}>
             Pots at retirement
@@ -172,13 +132,11 @@ const CaseTable: FC<{
         </tr>
       </thead>
       <tbody>
-        {sortedRows.map((c) => (
-          <tr key={c}>
-            <td className={scheduleCell()}>{caseLabel(c)}</td>
-            <td className={scheduleCell()}>{formatEstimate(headlineIncome(plan)[c])}</td>
-            <td className={scheduleCell()}>
-              {formatEstimate(plan.projectedPotAtRetirementGbp[c])}
-            </td>
+        {sortedRows.map((row) => (
+          <tr key={row.growthCase}>
+            <td className={scheduleCell()}>{row.label}</td>
+            <td className={scheduleCell()}>{row.income}</td>
+            <td className={scheduleCell()}>{row.pot}</td>
           </tr>
         ))}
       </tbody>
@@ -187,29 +145,20 @@ const CaseTable: FC<{
 };
 
 /** Income by age for the chosen case. A schedule: age order until a header sorts it, no filter. */
-const YearScheduleTable: FC<{
-  plan: RetirementPlanResult;
-  selectedCase: RetirementGrowthCase;
-}> = ({ plan, selectedCase }) => {
+const YearScheduleTable: FC<{ rows: ReadonlyArray<RetirementYearRow>; taxed: boolean }> = ({
+  rows,
+  taxed,
+}) => {
   // Income tax refused (Scottish rates not published): before-tax columns only.
-  const taxed = plan.tax.refusal === null;
-  const afterHousing = (r: RetirementPlanResult["yearlySchedule"][number]) =>
-    r.yearlyIncomeAfterTaxAndHousing ?? r.yearlyIncomeAfterHousing;
   const { sortedRows, getSortProps } = useTableSort({
-    rows: plan.yearlySchedule,
+    rows,
     columns: {
       age: { value: (r) => r.age },
-      beforeTax: { value: (r) => r.grossYearlyIncome[selectedCase], firstDirection: "desc" },
-      tax: { value: (r) => r.incomeTaxYearly?.[selectedCase] ?? 0, firstDirection: "desc" },
-      afterTax: {
-        value: (r) => r.yearlyIncomeAfterTax?.[selectedCase] ?? 0,
-        firstDirection: "desc",
-      },
-      housing: { value: (r) => r.housingCostYearlyGbp, firstDirection: "desc" },
-      afterHousing: {
-        value: (r) => afterHousing(r)[selectedCase],
-        firstDirection: "desc",
-      },
+      beforeTax: { value: (r) => r.beforeTaxGbp, firstDirection: "desc" },
+      tax: { value: (r) => r.taxGbp, firstDirection: "desc" },
+      afterTax: { value: (r) => r.afterTaxGbp, firstDirection: "desc" },
+      housing: { value: (r) => r.housingGbp, firstDirection: "desc" },
+      afterHousing: { value: (r) => r.afterHousingGbp, firstDirection: "desc" },
     },
   });
   return (
@@ -244,21 +193,11 @@ const YearScheduleTable: FC<{
         {sortedRows.map((row) => (
           <tr key={row.age}>
             <td className={scheduleCell()}>{row.age}</td>
-            <td className={scheduleCell()}>
-              {formatEstimate(row.grossYearlyIncome[selectedCase])}
-            </td>
-            {taxed && (
-              <td className={scheduleCell()}>
-                {formatEstimateOrNil(row.incomeTaxYearly?.[selectedCase] ?? 0)}
-              </td>
-            )}
-            {taxed && (
-              <td className={scheduleCell()}>
-                {formatEstimate(row.yearlyIncomeAfterTax?.[selectedCase] ?? 0)}
-              </td>
-            )}
-            <td className={scheduleCell()}>{formatEstimateOrNil(row.housingCostYearlyGbp)}</td>
-            <td className={scheduleCell()}>{formatEstimate(afterHousing(row)[selectedCase])}</td>
+            <td className={scheduleCell()}>{row.beforeTax}</td>
+            {taxed && <td className={scheduleCell()}>{row.tax}</td>}
+            {taxed && <td className={scheduleCell()}>{row.afterTax}</td>}
+            <td className={scheduleCell()}>{row.housing}</td>
+            <td className={scheduleCell()}>{row.afterHousing}</td>
           </tr>
         ))}
       </tbody>
@@ -266,146 +205,10 @@ const YearScheduleTable: FC<{
   );
 };
 
-const monthFormatter = new Intl.DateTimeFormat("en-GB", {
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-/** "2026-10" becomes "October 2026". */
-function formatMonthKey(key: string): string {
-  const [year, month] = key.split("-").map(Number);
-  if (!year || !month) {
-    return key;
-  }
-  return monthFormatter.format(new Date(Date.UTC(year, month - 1, 1)));
-}
-/** A percentage already in percent (6 means 6%). */
-const pctPoints = (points: number) => `${pctFormatter.format(points)}%`;
-
-/**
- * The workplace pension line under the assumptions: the chosen rates, or, for a rate that is not
- * set (owner decision 3), that it is not set and its contribution is not included. Never a
- * stand-in rate.
- */
-export function workplaceNote(workplace: WorkplacePensionInput): string {
-  const notSet = workplace.notSet ?? [];
-  const ownSet = !notSet.includes("pensionPercent");
-  const employerSet = !notSet.includes("pensionEmployerPercent");
-  const salary = formatWholeGbp(workplace.annualSalary);
-  if (ownSet && employerSet) {
-    return `Workplace pension: ${pctPoints(workplace.employeePercent)} from you and ${pctPoints(workplace.employerPercent)} from your employer, of your saved salary of ${salary}, from your pension details.`;
-  }
-  if (!ownSet && !employerSet) {
-    return "Workplace pension: your contribution and your employer's are not set, so they are not included.";
-  }
-  return ownSet
-    ? `Workplace pension: your employer's contribution is not set, so it is not included. ${pctPoints(workplace.employeePercent)} from you, of your saved salary of ${salary}, is included.`
-    : `Workplace pension: your contribution is not set, so it is not included. ${pctPoints(workplace.employerPercent)} from your employer, of your saved salary of ${salary}, is included.`;
-}
-
-/** "2026/27" in a sentence: "2026 to 2027" (copy guide 4.3). */
-function taxYearInSentence(year: string): string {
-  const start = Number.parseInt(year.slice(0, 4), 10);
-  return Number.isFinite(start) ? `${start} to ${start + 1}` : year;
-}
-
-const BEFORE_TAX_LINE = "The figures here are before income tax.";
-const UNTAXED_LINE =
-  "Withdrawals from ISAs, general investment accounts and cash savings are not taxed here. Capital gains tax, dividend tax and tax on savings interest are not included.";
-
-/**
- * The income tax lines under the assumptions (E33 S6 decisions D2 to D5): one tax year for every
- * year, the region (saved or assumed, the same line for everyone without one), how tax-free cash
- * is taken, and what is not taxed. The same words whichever method gives more (R1).
- */
-export function incomeTaxNotes(tax: RetirementPlanResult["tax"]): Array<string> {
-  if (tax.refusal) {
-    return [`${tax.refusal.notice} ${BEFORE_TAX_LINE}`, UNTAXED_LINE];
-  }
-  const region =
-    tax.region === "SCOTLAND"
-      ? "Scottish income tax bands are used, from your saved tax region."
-      : tax.regionAssumed
-        ? "No tax region is saved, so England, Wales and Northern Ireland bands are used."
-        : "England, Wales and Northern Ireland bands are used, from your saved tax region.";
-  const allowance = formatWholeGbp(tax.lumpSumAllowanceGbp);
-  const method =
-    tax.withdrawalMethod === "lumpSum"
-      ? `This illustration takes a tax-free lump sum at retirement: 25% of your pensions, up to the lump sum allowance of ${allowance}. The rest is taken evenly and taxed.`
-      : `25% of each pension withdrawal is tax-free until the lump sum allowance of ${allowance} is reached. The rest is taxed.`;
-  return [
-    `Income tax on pension withdrawals and the State Pension uses the ${taxYearInSentence(tax.taxYear)} tax year's allowances and bands for every year, in today's prices. ${region}`,
-    method,
-    UNTAXED_LINE,
-  ];
-}
-
-/**
- * A signed long-range change: "+~£1,200" or "−~£800" (U+2212, a minus sign, not a hyphen),
- * rounded to three significant figures.
- */
-function formatSignedEstimate(amount: number): string {
-  const rounded = roundEstimate(amount);
-  if (rounded === 0) {
-    return formatEstimate(0);
-  }
-  return `${rounded > 0 ? "+" : "\u2212"}${formatEstimate(Math.abs(rounded))}`;
-}
-
-/** Whole percentages read "5%", others keep one decimal place: "5.5%". */
-const percentDigits = (value: number): number => (Number.isInteger(value) ? 0 : 1);
-
-const CASE_NAMES: Record<RetirementGrowthCase, string> = {
-  lower: "Lower case",
-  middle: "Middle case",
-  higher: "Higher case",
-};
-
-const HOUSING_LABELS: Record<string, string> = {
-  "mortgage-ends-before-retirement": "Mortgage ends before retirement",
-  "mortgage-continues": "Mortgage payments continue",
-  "rent-for-life": "Rent for life",
-  "own-outright": "No housing payments",
-  custom: "Your own housing figure",
-};
-
-const MISSING_LABELS: Record<string, string> = {
-  birthYear: "your year of birth",
-  retirementAge: "your retirement age",
-  planToAge: "the age to plan to",
-};
-
-function joinList(items: Array<string>): string {
-  if (items.length <= 1) {
-    return items[0] ?? "";
-  }
-  return `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
-}
-
-function parseWhole(text: string): number | null {
-  const trimmed = text.trim();
-  if (trimmed === "") {
-    return null;
-  }
-  const n = Number(trimmed);
-  return Number.isInteger(n) ? n : Number.NaN;
-}
-
-function parseAmount(text: string): number | null {
-  const trimmed = text.trim().replaceAll(/[£,]/g, "");
-  if (trimmed === "") {
-    return null;
-  }
-  const n = Number(trimmed);
-  return Number.isFinite(n) && n >= 0 ? n : Number.NaN;
-}
-
-const asText = (n: number | null | undefined) => (n === null || n === undefined ? "" : String(n));
-
-function parseRate(text: string): number | null {
-  const trimmed = text.trim();
-  return trimmed === "" ? null : Number(trimmed);
-}
+/** One card of the strip, as the engine words it. */
+const kpiCard = (card: RetirementStripCard) => (
+  <KpiCard key={card.key} label={card.label} value={card.value} subtext={card.subtext} />
+);
 
 /**
  * Binds a shared numeric input to a text state. A number writes its text; text that does not parse
@@ -423,26 +226,6 @@ function bindNumber(setText: (text: string) => void) {
     },
   };
 }
-const rateText = (rate: number) => pctFormatter.format(rate * 100);
-
-interface Computed {
-  built: RetirementInputBuildResult;
-  plan: RetirementPlanResult | null;
-  failed: boolean;
-}
-
-/** Runs the shared builder and the engine; never throws during render (fails soft). */
-function compute(args: BuildRetirementPlanInputArgs): Computed {
-  const built = buildRetirementPlanInput(args);
-  if (!built.ok) {
-    return { built, plan: null, failed: false };
-  }
-  try {
-    return { built, plan: calculateRetirementPlan(built.input), failed: false };
-  } catch {
-    return { built, plan: null, failed: true };
-  }
-}
 
 export const RetirementPlanner: FC<RetirementPlannerProps> = ({
   planArgs,
@@ -456,101 +239,52 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
   isSelfEmployed = false,
 }) => {
   const savedPlan = planArgs.plan;
-  const budgetEntries = planArgs.budgetEntries ?? [];
 
   // ---- Saved figures (hero, KpiStrip): saved data only ----
-  const saved = useMemo(() => compute(planArgs), [planArgs]);
-  const savedResult = saved.plan;
-  const growthRates = savedResult?.assumptions.growthRates ??
-    savedPlan?.growthRates ?? { ...DEFAULT_RETIREMENT_GROWTH_CASES };
-  const inflationRate =
-    savedResult?.assumptions.inflationRate ??
-    savedPlan?.inflationRate ??
-    DEFAULT_RETIREMENT_INFLATION_RATE;
-  const caseLabel = (c: RetirementGrowthCase) => `${CASE_NAMES[c]} (${pct(growthRates[c])})`;
+  const page = useMemo(
+    () => selectRetirementPage({ planArgs, accountDetails, formatPounds: wholePoundsText }),
+    [planArgs, accountDetails],
+  );
+  const savedResult = page.saved.plan;
+  const workplace = page.workplace;
+  const caseLabels = page.caseLabels;
 
   // ---- Scenario (what-if): never written to saved data ----
-  const workplace = planArgs.workplacePension ?? null;
-  const savedEmployeePercent = workplace?.employeePercent ?? 0;
-  const scenarioSeed = useMemo(
-    () => ({
-      retirementAge: savedResult?.retirementAge ?? 0,
-      planToAge: savedResult?.planToAge ?? 0,
-      extraMonthly: 0,
-      employeePercent: savedEmployeePercent,
-      useQualifyingEarnings: workplace?.useQualifyingEarnings === true,
-      growthCase: "middle" as RetirementGrowthCase,
-      // The saved figures take 25% of each withdrawal tax-free; a lump sum is a what-if only.
-      withdrawalMethod: "ufpls" as RetirementWithdrawalMethod,
-    }),
-    [
-      savedResult?.retirementAge,
-      savedResult?.planToAge,
-      savedEmployeePercent,
-      workplace?.useQualifyingEarnings,
-    ],
-  );
-  const scenario = useScenarioState(scenarioSeed);
+  const scenario = useScenarioState(page.scenarioSeed);
   const selectedCase = scenario.values.growthCase;
-  const scenarioComputed = useMemo(() => {
-    if (!savedResult) {
-      return null;
-    }
-    const overrides: RetirementInputOverrides = {
-      retirementAge: scenario.values.retirementAge,
-      planToAge: Math.max(scenario.values.retirementAge + 1, scenario.values.planToAge),
-      // With a saved salary the contribution is a percentage of pay; without one, a £ amount.
-      ...(workplace
-        ? {
-            employeePercent: scenario.values.employeePercent,
-            useQualifyingEarnings: scenario.values.useQualifyingEarnings,
-          }
-        : { additionalMonthlyPensionContributionGbp: scenario.values.extraMonthly }),
-      withdrawalMethod: scenario.values.withdrawalMethod,
-    };
-    return compute({ ...planArgs, overrides });
-  }, [planArgs, savedResult, scenario.values, workplace]);
-  const scenarioResult = scenarioComputed?.plan ?? null;
+  const contributionEdited = scenario.isEdited("employeePercent");
+  const view = useMemo(
+    () =>
+      selectRetirementScenario({
+        page,
+        planArgs,
+        values: scenario.values,
+        isModified: scenario.isModified,
+        contributionEdited,
+        now: planArgs.now,
+        formatPounds: wholePoundsText,
+      }),
+    [page, planArgs, scenario.values, scenario.isModified, contributionEdited],
+  );
+  const scenarioResult = view.result;
 
   // ---- Saved plan details form ----
-  const [retirementAgeInput, setRetirementAgeInput] = useState(asText(savedPlan?.retirementAge));
-  const [planToAgeInput, setPlanToAgeInput] = useState(asText(savedPlan?.planToAge));
-  const [statePensionAgeInput, setStatePensionAgeInput] = useState(
-    asText(savedPlan?.statePensionAge),
-  );
-  const [qualifyingYearsInput, setQualifyingYearsInput] = useState(
-    asText(savedPlan?.statePensionQualifyingYears),
-  );
-  const [forecastInput, setForecastInput] = useState(
-    asText(savedPlan?.statePensionAnnualForecastGbp),
-  );
-  const [targetMode, setTargetMode] = useState<"typed" | "budget">(
-    savedPlan?.target?.kind ?? "typed",
-  );
-  const [typedTargetInput, setTypedTargetInput] = useState(
-    savedPlan?.target?.kind === "typed" ? String(savedPlan.target.yearlyAmount) : "",
-  );
+  const [seed] = useState(() => retirementPlanFormSeed(savedPlan));
+  const [retirementAgeInput, setRetirementAgeInput] = useState(seed.retirementAge);
+  const [planToAgeInput, setPlanToAgeInput] = useState(seed.planToAge);
+  const [statePensionAgeInput, setStatePensionAgeInput] = useState(seed.statePensionAge);
+  const [qualifyingYearsInput, setQualifyingYearsInput] = useState(seed.qualifyingYears);
+  const [forecastInput, setForecastInput] = useState(seed.forecast);
+  const [targetMode, setTargetMode] = useState<"typed" | "budget">(seed.targetMode);
+  const [typedTargetInput, setTypedTargetInput] = useState(seed.typedTarget);
   const [lineStatuses, setLineStatuses] = useState<Record<string, RetirementBudgetLineStatusDto>>(
-    () => {
-      const map: Record<string, RetirementBudgetLineStatusDto> = {};
-      if (savedPlan?.target?.kind === "budget") {
-        for (const item of savedPlan.target.lineSettings) {
-          map[item.budgetEntryId] = item.status ?? "continues";
-        }
-      }
-      return map;
-    },
+    seed.lineStatuses,
   );
-  const savedRates = savedPlan?.growthRates ?? DEFAULT_RETIREMENT_GROWTH_CASES;
-  const [lowerInput, setLowerInput] = useState(rateText(savedRates.lower));
-  const [middleInput, setMiddleInput] = useState(rateText(savedRates.middle));
-  const [higherInput, setHigherInput] = useState(rateText(savedRates.higher));
-  const [inflationInput, setInflationInput] = useState(
-    rateText(savedPlan?.inflationRate ?? DEFAULT_RETIREMENT_INFLATION_RATE),
-  );
-  const [excluded, setExcluded] = useState<Set<string>>(
-    () => new Set(savedPlan?.excludedAccountIds ?? []),
-  );
+  const [lowerInput, setLowerInput] = useState(seed.lower);
+  const [middleInput, setMiddleInput] = useState(seed.middle);
+  const [higherInput, setHigherInput] = useState(seed.higher);
+  const [inflationInput, setInflationInput] = useState(seed.inflation);
+  const [excluded, setExcluded] = useState<Set<string>>(() => new Set(seed.excludedAccountIds));
   const [formError, setFormError] = useState<string | null>(null);
   const [dirtyAfterSave, setDirtyAfterSave] = useState(false);
 
@@ -558,268 +292,87 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
     setDirtyAfterSave(false);
   }, [saveSuccess, isSaving]);
 
-  // The same lines the plan counts (`retirementBudgetLines`): a debt line linked to a loan shows
-  // the loan's payment, never its stored £0, and a linked line that is Not set is not listed.
-  const nonHousingBudgetLines = useMemo(
-    () => retirementBudgetLines(budgetEntries, planArgs.accounts),
-    [budgetEntries, planArgs.accounts],
-  );
-
-  const countedSeries = useMemo(() => {
-    const counted = saved.built.accounts.filter((a) => doesAccountCountTowardsRetirement(a));
-    return selectRetirementCountedSeries(counted, toSnapshotRows(accountDetails));
-  }, [saved.built.accounts, accountDetails]);
-
   const handleSave = () => {
     if (!onSavePlan) {
       return;
     }
-    const retirementAge = parseWhole(retirementAgeInput);
-    const planToAge = parseWhole(planToAgeInput);
-    const statePensionAge = parseWhole(statePensionAgeInput);
-    const qualifyingYears = parseWhole(qualifyingYearsInput);
-    const forecast = parseAmount(forecastInput);
-    const typedTarget = parseAmount(typedTargetInput);
-    const rates = [lowerInput, middleInput, higherInput].map((t) => Number(t.trim()));
-    const inflation = Number(inflationInput.trim());
-
-    const wholeOk = [retirementAge, planToAge, statePensionAge, qualifyingYears].every(
-      (n) => n === null || Number.isFinite(n),
+    const result = retirementPlanSaveBody(
+      {
+        retirementAge: retirementAgeInput,
+        planToAge: planToAgeInput,
+        statePensionAge: statePensionAgeInput,
+        qualifyingYears: qualifyingYearsInput,
+        forecast: forecastInput,
+        targetMode,
+        typedTarget: typedTargetInput,
+        lineStatuses,
+        lower: lowerInput,
+        middle: middleInput,
+        higher: higherInput,
+        inflation: inflationInput,
+        excludedAccountIds: [...excluded],
+      },
+      page.budgetLines.map(({ line }) => line),
     );
-    if (!wholeOk) {
-      return setFormError("Ages and qualifying years need to be whole numbers.");
-    }
-    if (Number.isNaN(forecast) || Number.isNaN(typedTarget)) {
-      return setFormError("Amounts need to be numbers in pounds.");
-    }
-    if (retirementAge !== null && planToAge !== null && planToAge <= retirementAge) {
-      return setFormError("The age to plan to needs to be later than the retirement age.");
-    }
-    if (rates.some((r) => !(r >= 0 && r <= 100)) || !(inflation >= -20 && inflation <= 50)) {
-      return setFormError("Growth rates go from 0% to 100% and inflation from -20% to 50%.");
+    if ("error" in result) {
+      return setFormError(result.error);
     }
     setFormError(null);
-
-    const payload: UpsertRetirementPlanRequest = {
-      retirementAge,
-      planToAge,
-      statePensionAge,
-      statePensionAnnualForecastGbp: forecast,
-      statePensionQualifyingYears: qualifyingYears,
-      growthRates: {
-        lower: (rates[0] ?? 0) / 100,
-        middle: (rates[1] ?? 0) / 100,
-        higher: (rates[2] ?? 0) / 100,
-      },
-      inflationRate: inflation / 100,
-      excludedAccountIds: [...excluded],
-      target:
-        targetMode === "typed"
-          ? typedTarget === null
-            ? null
-            : { kind: "typed", yearlyAmount: typedTarget }
-          : {
-              kind: "budget",
-              lineSettings: nonHousingBudgetLines.map((entry) => ({
-                budgetEntryId: entry.id,
-                status: lineStatuses[entry.id] ?? "continues",
-              })),
-            },
-    };
-    onSavePlan(payload, etag);
+    onSavePlan(result.body, etag);
   };
 
-  // ---- Hero ----
-  const missing = saved.built.ok === false ? saved.built.missing : [];
-  const taxRefusal = savedResult?.tax.refusal ?? null;
-  const heroLabel = savedResult
-    ? taxRefusal
-      ? `Estimated yearly income before tax from age ${savedResult.retirementAge}`
-      : `Estimated yearly income from age ${savedResult.retirementAge}`
-    : "Estimated yearly income in retirement";
-  let emptyPrompt: ReactNode;
-  let emptyAction: ReactNode;
-  if (missing.length > 0) {
-    emptyPrompt = `To see an estimate, add ${joinList(missing.map((m) => MISSING_LABELS[m] ?? m))}.`;
-    emptyAction = missing.includes("birthYear") ? (
-      <Link className={promptLink()} to={PROFILE_PATH}>
-        Add your year of birth
-      </Link>
-    ) : (
-      <a className={promptLink()} href="#retirement-plan-details">
-        Add your plan details
-      </a>
-    );
-  } else if (saved.failed) {
-    emptyPrompt =
-      "The estimate cannot be worked out from your saved details. Check your plan details below.";
-  }
-  const targetYearly = savedResult?.targetYearlyIncome ?? null;
-  const heroSubline =
-    targetYearly !== null
-      ? `Your target: ${formatWholeGbp(targetYearly)} a year.`
-      : "No target set yet.";
-
-  // ---- KpiStrip: yearly income after income tax by source (decisions RD3, S6 D1), saved data only ----
-  let kpis: KpiStripItems | null = null;
-  if (savedResult) {
-    // Income tax refused: the same items before tax, said so.
-    const bySource = savedResult.incomeAfterTaxBySource;
-    const taxWord = bySource ? "after income tax" : "before tax";
-    const housing = savedResult.housing;
-    const sp = savedResult.statePension;
-    const spAge = bySource?.age ?? sp?.statePensionAge ?? savedResult.retirementAge;
-    kpis = [
-      <KpiCard
-        key="sp"
-        label="State Pension"
-        value={
-          sp
-            ? formatWholeGbp(bySource ? bySource.statePensionGbp : sp.annualAmountGbp)
-            : "Not included yet"
-        }
-        subtext={
-          sp ? `A year from age ${spAge}, ${taxWord}` : "Add your State Pension details below"
-        }
-      />,
-      <KpiCard
-        key="pensions"
-        label="From pensions"
-        value={formatEstimateOrNil(
-          bySource ? bySource.pensionsGbp.middle : savedResult.annualPensionWithdrawalGbp.middle,
-        )}
-        subtext={
-          bySource
-            ? `A year from age ${bySource.age} after income tax, ${caseLabel("middle").toLowerCase()}`
-            : `A year before tax, ${caseLabel("middle").toLowerCase()}`
-        }
-      />,
-      <KpiCard
-        key="isa-savings"
-        label="From ISAs and savings"
-        value={formatEstimateOrNil(savedResult.annualOtherPotIncomeGbp.middle)}
-        subtext={`A year, ${caseLabel("middle").toLowerCase()}`}
-      />,
-      <KpiCard
-        key="housing"
-        label="Housing in retirement"
-        value={formatEstimateOrNil(housing.annualCostAtRetirementGbp)}
-        subtext={
-          housing.kind === "mortgage-continues" && housing.mortgageEndAge !== null
-            ? `A year, until age ${Math.ceil(housing.mortgageEndAge)}`
-            : housing.kind === "rent-for-life"
-              ? "A year, for life"
-              : (HOUSING_LABELS[housing.kind] ?? housing.kind)
-        }
-      />,
-    ];
-  }
-
-  // ---- Scenario outcome ----
-  // After income tax, or before tax when income tax is refused (the notice says so).
-  const scenarioTaxed = scenarioResult !== null && scenarioResult.tax.refusal === null;
-  const scenarioIncome = scenarioResult ? headlineIncome(scenarioResult)[selectedCase] : null;
-  const scenarioDifference =
-    (scenarioTaxed ? scenarioResult?.differenceYearlyAfterTax : scenarioResult?.differenceYearly)?.[
-      selectedCase
-    ] ?? null;
-  const scenarioFromSpa = scenarioResult?.estimatedYearlyIncomeBeforeStatePensionAgeGbp
-    ? scenarioTaxed
-      ? scenarioResult.estimatedYearlyIncomeFromStatePensionAgeAfterTaxGbp
-      : scenarioResult.estimatedYearlyIncomeFromStatePensionAgeGbp
-    : null;
-  const scenarioTax = scenarioResult?.estimatedIncomeTaxYearlyGbp?.[selectedCase] ?? null;
-  const scenarioLumpSum = scenarioResult?.tax.taxFreeLumpSumGbp?.[selectedCase] ?? null;
-  const spaForRow = scenarioResult?.statePension?.statePensionAge ?? null;
-  // Against the saved plan in the same growth case, so only the moved inputs count; hidden while
-  // nothing but the case has changed.
-  const rawChange =
-    scenario.isModified && scenarioIncome !== null && savedResult
-      ? scenarioIncome - headlineIncome(savedResult)[selectedCase]
-      : null;
-  const changeFromSaved = rawChange !== null && Math.round(rawChange) !== 0 ? rawChange : null;
-  const annualAllowance = getUkTaxYearRules(resolveUkTaxYear()).pensionAnnualAllowance;
-  const paidInYearly = scenarioResult?.pensionPaidInYearlyGbp ?? 0;
-  const aboveAllowance = scenarioResult !== null && paidInYearly > annualAllowance;
-  const wholeMoney = (n: number) => formatMoney(n, { fractionDigits: 0 }).text;
-  const targetSentence =
-    scenarioDifference !== null && scenarioResult?.targetYearlyIncome != null
-      ? `Your target: ${formatWholeGbp(scenarioResult.targetYearlyIncome)} a year. Difference: ${formatEstimate(scenarioDifference)} a year.`
-      : "Add your own yearly target in your plan details to compare.";
-  const taxSentence =
-    scenarioTax === null
-      ? null
-      : ` Estimated income tax: ${formatEstimateOrNil(scenarioTax)} a year.`;
-  const lumpSumSentence =
-    scenarioLumpSum === null || scenarioResult === null
-      ? null
-      : ` Tax-free lump sum at age ${scenarioResult.retirementAge}: ${formatEstimateOrNil(scenarioLumpSum)}.`;
-  const scenarioNote = (
-    <>
-      {targetSentence}
-      {taxSentence}
-      {lumpSumSentence}
-      {changeFromSaved !== null
-        ? ` Change from your saved plan: ${formatSignedEstimate(changeFromSaved)} a year.`
-        : null}
-      {aboveAllowance ? (
-        <>
-          {" "}
-          In this illustration {wholeMoney(paidInYearly)} a year is paid into pensions. The standard
-          annual allowance is {wholeMoney(annualAllowance)}.
-        </>
-      ) : null}
-    </>
-  );
-
-  const currentAge = saved.built.currentAge ?? 0;
-  const savedRetirementAge = savedResult?.retirementAge ?? currentAge;
-  const savedPlanToAge = savedResult?.planToAge ?? savedRetirementAge + 1;
-  const scenarioRetirementAge = scenario.values.retirementAge;
-  const scenarioPlanToAge = Math.max(scenarioRetirementAge + 1, scenario.values.planToAge);
-
-  const latestCounted = countedSeries.at(-1);
+  const hero = page.hero;
+  const message = retirementFormMessage({ formError, saveError, saveSuccess, dirtyAfterSave });
+  const drawer = view.drawer;
 
   return (
     <PageBody>
       <div className={plannerStack()}>
-        <PageHeader
-          title="Retirement plan"
-          subtitle={
-            taxRefusal
-              ? "Estimates in today's prices, before tax."
-              : "Estimates in today's prices, after income tax."
-          }
-        />
+        <PageHeader title="Retirement plan" subtitle={page.subtitle} />
 
         <HeroFigure
-          label={heroLabel}
-          value={savedResult ? formatEstimate(headlineIncome(savedResult).middle) : null}
+          label={hero.label}
+          value={hero.value}
           estimateLabel="Unverified estimate"
-          subline={heroSubline}
-          emptyPrompt={emptyPrompt}
-          emptyAction={emptyAction}
-          explain={`Built from the accounts that count towards retirement, your State Pension details and your housing in retirement, ${taxRefusal ? "before tax" : "after income tax"}, in today's prices, middle growth case.`}
+          subline={hero.subline}
+          emptyPrompt={hero.emptyPrompt ?? undefined}
+          emptyAction={
+            hero.emptyAction === "addBirthYear" ? (
+              <Link className={promptLink()} to={PROFILE_PATH}>
+                Add your year of birth
+              </Link>
+            ) : hero.emptyAction === "addPlanDetails" ? (
+              <a className={promptLink()} href="#retirement-plan-details">
+                Add your plan details
+              </a>
+            ) : undefined
+          }
+          explain={hero.explain}
         />
 
-        {taxRefusal && (
+        {page.refusalLine && (
           <p className={mutedNote()} id="retirement-tax-refusal">
-            {taxRefusal.notice} {BEFORE_TAX_LINE}
+            {page.refusalLine}
           </p>
         )}
 
-        {kpis && <KpiStrip items={kpis} />}
+        {page.strip && (
+          <KpiStrip
+            items={[
+              kpiCard(page.strip[0]),
+              kpiCard(page.strip[1]),
+              kpiCard(page.strip[2]),
+              kpiCard(page.strip[3]),
+            ]}
+          />
+        )}
 
         {savedResult && (
           <ScenarioZone
-            basis={`Starting from your saved plan: retiring at ${savedRetirementAge}, planning to age ${savedPlanToAge}.`}
+            basis={view.basis}
             collapsible
             showLabel="Show what-if: change your plan"
-            summary={
-              scenario.isModified
-                ? `Your illustration: retiring at ${scenarioRetirementAge}, planning to age ${scenarioPlanToAge}.`
-                : `Starts from your saved plan: retiring at ${savedRetirementAge}, planning to age ${savedPlanToAge}.`
-            }
+            summary={view.summary}
             isModified={scenario.isModified}
             onReset={scenario.reset}
             notice={<ProjectionNotice lead="Unverified estimate." />}
@@ -829,19 +382,19 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                 <div className={controlsCard()}>
                   <SliderField
                     label="Retirement age"
-                    value={scenarioRetirementAge}
-                    min={currentAge}
-                    max={Math.max(80, savedRetirementAge)}
-                    step={1}
+                    value={view.retirementAge}
+                    min={view.bounds.retirementAge.min}
+                    max={view.bounds.retirementAge.max}
+                    step={view.bounds.retirementAge.step}
                     onChange={(v) => scenario.set("retirementAge", v)}
                     formatValue={(v) => `Age ${v}`}
                   />
                   <SliderField
                     label="Plan to age"
-                    value={scenarioPlanToAge}
-                    min={scenarioRetirementAge + 1}
-                    max={Math.max(105, savedPlanToAge)}
-                    step={1}
+                    value={view.planToAge}
+                    min={view.bounds.planToAge.min}
+                    max={view.bounds.planToAge.max}
+                    step={view.bounds.planToAge.step}
                     onChange={(v) => scenario.set("planToAge", v)}
                     formatValue={(v) => `Age ${v}`}
                     helperText="The age you want your retirement money to last until."
@@ -851,20 +404,13 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                       <SliderField
                         label="Your contribution"
                         format="percent"
-                        fractionDigits={percentDigits(scenario.values.employeePercent)}
+                        fractionDigits={view.contributionDigits}
                         value={scenario.values.employeePercent}
-                        min={0}
-                        max={Math.max(MAX_CONTRIBUTION_PERCENT, savedEmployeePercent)}
-                        step={0.5}
+                        min={view.bounds.contribution.min}
+                        max={view.bounds.contribution.max}
+                        step={view.bounds.contribution.step}
                         // The pounds follow the basis ticked below: whole salary or pay that counts.
-                        helperText={contributionSliderHelper(
-                          contributionMonthlyFromPercent(scenario.values.employeePercent, {
-                            annualSalary: workplace.annualSalary,
-                            useQualifyingEarnings: scenario.values.useQualifyingEarnings,
-                          }),
-                          scenario.isEdited("employeePercent"),
-                          formatWholeGbp,
-                        )}
+                        helperText={view.contributionHelper}
                         onChange={(v) => scenario.set("employeePercent", v)}
                       />
                       <div className={checkboxRow}>
@@ -875,7 +421,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                           onChange={(e) => scenario.set("useQualifyingEarnings", e.target.checked)}
                         />
                         <InfoTip descriptionId={QUALIFYING_INFO_ID} term="Pay that counts">
-                          {`Counts only pay between ${formatWholeGbp(UK_QUALIFYING_EARNINGS_LOWER)} and ${formatWholeGbp(UK_QUALIFYING_EARNINGS_UPPER)} a year.`}
+                          {view.qualifyingEarningsTip}
                         </InfoTip>
                       </div>
                     </div>
@@ -883,18 +429,18 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                     <SliderField
                       label="Extra monthly contribution"
                       value={scenario.values.extraMonthly}
-                      min={0}
-                      max={2000}
-                      step={50}
+                      min={view.bounds.extraMonthly.min}
+                      max={view.bounds.extraMonthly.max}
+                      step={view.bounds.extraMonthly.step}
                       onChange={(v) => scenario.set("extraMonthly", v)}
-                      formatValue={(v) => formatWholeGbp(v)}
+                      formatValue={(v) => retirementWholePounds(v)}
                       helperText={EXTRA_CONTRIBUTION_HELPER}
                     />
                   )}
                   <div className={fieldGroup()}>
                     <span className={fieldLabel()}>Growth case</span>
                     <div className={toggleRow()}>
-                      {(["lower", "middle", "higher"] as const).map((c) => (
+                      {RETIREMENT_GROWTH_CASES.map((c) => (
                         <Button
                           key={c}
                           type="button"
@@ -903,7 +449,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                           aria-pressed={selectedCase === c}
                           onClick={() => scenario.set("growthCase", c)}
                         >
-                          {caseLabel(c)}
+                          {caseLabels[c]}
                         </Button>
                       ))}
                     </div>
@@ -938,29 +484,22 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                 <div className={resultsStack()}>
                   <ResultBlock
                     id="retirement-scenario-outcome"
-                    label={`Estimated yearly income from age ${scenarioResult?.retirementAge ?? scenarioRetirementAge}`}
-                    figure={scenarioIncome === null ? undefined : formatEstimate(scenarioIncome)}
+                    label={view.resultLabel}
+                    figure={view.resultFigure}
                     emptyPrompt="The estimate cannot be worked out for these figures."
-                    note={scenarioNote}
-                    row={
-                      scenarioFromSpa && spaForRow !== null
-                        ? {
-                            label: `From State Pension age (${spaForRow})`,
-                            value: `${formatEstimate(scenarioFromSpa[selectedCase])} a year`,
-                          }
-                        : undefined
-                    }
+                    note={view.note}
+                    row={view.row}
                   />
 
                   {/* Drawn from three years to retirement: fewer points make no useful chart. */}
-                  {scenarioResult && scenarioResult.accumulation.length >= 3 && (
+                  {scenarioResult && view.showChart && (
                     <RetirementPotChart
                       points={scenarioResult.accumulation}
                       growthCase={selectedCase}
                     />
                   )}
 
-                  {latestCounted && (
+                  {page.countedLine && (
                     <PageSection
                       title="Counted towards retirement"
                       titleAddon={
@@ -970,56 +509,39 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                       }
                       icon={Calendar}
                     >
-                      <p className={mutedNote()}>
-                        {formatMonthKey(latestCounted.month)}:{" "}
-                        {formatWholeGbp(latestCounted.totalCountedGbp)}
-                        {latestCounted.hasCarriedForward
-                          ? " (includes balances carried forward)"
-                          : ""}
-                      </p>
+                      <p className={mutedNote()}>{page.countedLine}</p>
                     </PageSection>
                   )}
 
-                  {scenarioResult && (
+                  {scenarioResult && drawer && (
                     <CollapsibleDrawer
                       title="Assumptions, pots and year by year"
                       itemCount={scenarioResult.yearlySchedule.length}
                       itemNoun={{ one: "year", other: "years" }}
                     >
                       <div className={resultsStack()}>
-                        <p className={mutedNote()}>
-                          Growth band: {pct(growthRates.lower)}, {pct(growthRates.middle)} and{" "}
-                          {pct(growthRates.higher)} a year before inflation, with{" "}
-                          {pct(inflationRate)} inflation. These are a reference for three cases, not
-                          a prediction. Figures are in today&apos;s prices, after income tax.
-                        </p>
+                        <p className={mutedNote()}>{drawer.growthBandLine}</p>
                         <p className={mutedNote()}>{CONTRIBUTION_BASIS_LINE}</p>
-                        {incomeTaxNotes(scenarioResult.tax).map((line) => (
+                        {drawer.incomeTaxNotes.map((line) => (
                           <p key={line} className={mutedNote()}>
                             {line}
                           </p>
                         ))}
-                        <p className={mutedNote()}>
-                          {scenarioResult.statePension
-                            ? `State Pension: ${formatWholeGbp(scenarioResult.statePension.annualAmountGbp)} a year from age ${scenarioResult.statePension.statePensionAge}, at ${scenarioResult.statePension.taxYear} rates.`
-                            : "State Pension is not included yet. Add your State Pension age and a forecast or qualifying years to include it."}
-                        </p>
-                        {workplace && (
+                        <p className={mutedNote()}>{drawer.statePensionLine}</p>
+                        {drawer.workplaceLine && (
                           <p className={mutedNote()}>
-                            {workplaceNote(workplace)}
-                            {workplace.isSalarySacrifice && workplace.passEmployerNi
-                              ? " Through salary sacrifice, your employer also adds the National Insurance it saves."
-                              : ""}{" "}
+                            {drawer.workplaceLine}{" "}
                             <Link className={promptLink()} to={PENSION_DETAILS_PATH}>
-                              {(workplace.notSet ?? []).length > 0
-                                ? "Add your rates on the Pension page"
-                                : "Change them on the Pension page"}
+                              {drawer.workplaceLinkLabel}
                             </Link>
                           </p>
                         )}
                         {!workplace && workplaceSalaryNotSet ? <WorkplaceSalaryNotSet /> : null}
-                        <CaseTable caseLabel={caseLabel} plan={scenarioResult} />
-                        <YearScheduleTable plan={scenarioResult} selectedCase={selectedCase} />
+                        <CaseTable
+                          rows={drawer.caseRows}
+                          incomeHeading={drawer.caseIncomeHeading}
+                        />
+                        <YearScheduleTable rows={drawer.yearRows} taxed={drawer.taxed} />
                       </div>
                     </CollapsibleDrawer>
                   )}
@@ -1050,7 +572,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                 </label>
                 <WholeNumberInput
                   id="ret-age-input"
-                  value={parseWhole(retirementAgeInput)}
+                  value={parseRetirementWhole(retirementAgeInput)}
                   {...bindNumber(setRetirementAgeInput)}
                 />
               </div>
@@ -1061,7 +583,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                 <WholeNumberInput
                   id="plan-to-age-input"
                   aria-describedby="plan-to-age-helper"
-                  value={parseWhole(planToAgeInput)}
+                  value={parseRetirementWhole(planToAgeInput)}
                   {...bindNumber(setPlanToAgeInput)}
                 />
                 <p className={mutedNote()} id="plan-to-age-helper">
@@ -1105,15 +627,15 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                   aria-label="Yearly target, spending after tax, in pounds"
                   aria-describedby="retirement-target-after-tax-note"
                   min={0}
-                  value={parseAmount(typedTargetInput)}
+                  value={parseRetirementAmount(typedTargetInput)}
                   {...bindNumber(setTypedTargetInput)}
                 />
               ) : (
                 <div className={budgetLinesList()}>
-                  {nonHousingBudgetLines.length === 0 ? (
+                  {page.budgetLines.length === 0 ? (
                     <p className={mutedNote()}>No spending lines other than housing saved yet.</p>
                   ) : (
-                    nonHousingBudgetLines.map((entry) => {
+                    page.budgetLines.map(({ line: entry, amountText }) => {
                       const currentStatus = lineStatuses[entry.id] ?? "continues";
                       return (
                         <div key={entry.id} className={budgetLineItem()}>
@@ -1125,11 +647,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                               data-testid={`retirement-budget-line-amount-${entry.id}`}
                               id={`retirement-budget-line-amount-${entry.id}`}
                             >
-                              {formatWholeGbp(applyBudgetEntryShare(entry.amount, entry))} /{" "}
-                              {entry.frequency}
-                              {entry.ownership === "joint"
-                                ? `, your ${resolveBudgetEntrySharePercent(entry)}% share`
-                                : null}
+                              {amountText}
                             </div>
                           </div>
                           <div className={toggleRow()}>
@@ -1168,7 +686,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                 </label>
                 <WholeNumberInput
                   id="sp-age-input"
-                  value={parseWhole(statePensionAgeInput)}
+                  value={parseRetirementWhole(statePensionAgeInput)}
                   {...bindNumber(setStatePensionAgeInput)}
                 />
                 <a
@@ -1187,7 +705,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                 <CurrencyInput
                   id="sp-forecast-input"
                   min={0}
-                  value={parseAmount(forecastInput)}
+                  value={parseRetirementAmount(forecastInput)}
                   {...bindNumber(setForecastInput)}
                 />
               </div>
@@ -1197,7 +715,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                 </label>
                 <WholeNumberInput
                   id="sp-years-input"
-                  value={parseWhole(qualifyingYearsInput)}
+                  value={parseRetirementWhole(qualifyingYearsInput)}
                   {...bindNumber(setQualifyingYearsInput)}
                 />
               </div>
@@ -1235,7 +753,11 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                     <label className={fieldLabel()} htmlFor={id}>
                       {label}
                     </label>
-                    <PercentInput id={id} value={parseRate(value)} {...bindNumber(setValue)} />
+                    <PercentInput
+                      id={id}
+                      value={parseRetirementRate(value)}
+                      {...bindNumber(setValue)}
+                    />
                   </div>
                 ))}
               </div>
@@ -1243,20 +765,20 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
 
             <CollapsibleDrawer
               title="Accounts that count towards retirement"
-              itemCount={saved.built.countableAccounts.length}
+              itemCount={page.accounts.length}
               itemNoun={{ one: "account", other: "accounts" }}
               openLabel="Hide accounts"
               closedLabel="Show accounts"
             >
-              {saved.built.countableAccounts.length === 0 ? (
+              {page.accounts.length === 0 ? (
                 <p className={mutedNote()}>No pensions, investments or savings saved yet.</p>
               ) : (
                 <div className={budgetLinesList()}>
-                  {saved.built.countableAccounts.map((account) => (
+                  {page.accounts.map((account) => (
                     <Checkbox
                       key={account.id}
-                      label={account.name || account.type}
-                      hint={`${account.type}, ${formatWholeGbp(account.balanceGbp)}`}
+                      label={account.label}
+                      hint={account.hint}
                       checked={!excluded.has(account.id)}
                       onChange={(e) => {
                         const counts = e.target.checked;
@@ -1276,16 +798,16 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
               )}
             </CollapsibleDrawer>
 
-            {(formError || saveError) && (
+            {message.alert && (
               <p className={mutedNote()} role="alert">
-                {formError ?? saveError}
+                {message.alert}
               </p>
             )}
 
-            {saveSuccess && !dirtyAfterSave && !formError && !saveError && (
+            {message.status && (
               // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree.
               <p className={mutedNote()} role="status">
-                {saveSuccess}
+                {message.status}
               </p>
             )}
 
