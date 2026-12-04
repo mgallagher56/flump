@@ -32,7 +32,7 @@ export function StatusBadge({ label, tone = "neutral", icon, testID }: StatusBad
           <Icon name={icon} size="sm" color="secondary" />
         </View>
       ) : null}
-      <Text textStyle="label.sm" style={styles[`${tone}Text`]}>
+      <Text textStyle="label.sm" wholeWords style={[styles.label, styles[`${tone}Text`]]}>
         {label}
       </Text>
     </View>
