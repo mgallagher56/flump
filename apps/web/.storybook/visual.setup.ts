@@ -8,7 +8,7 @@ import { page } from "vite-plus/test/browser";
  * baseline in apps/e2e/visual/__stories__/<theme>/. Baselines come only from
  * `bun run test:visual:docker:update`.
  */
-const theme = import.meta.env.VITE_SB_THEME;
+const theme: unknown = import.meta.env.VITE_SB_THEME;
 
 beforeAll(() => {
   // The grain layer is pre-rendered noise tiles (packages/ui/src/assets/grain): it carries no
