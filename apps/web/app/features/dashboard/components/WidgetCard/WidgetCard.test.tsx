@@ -1,13 +1,11 @@
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
-import path from "node:path";
 import { appLookRule } from "@repo/ui/testing/app-look";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PiggyBank } from "lucide-react";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { SampleModeProvider } from "~/context/SampleModeContext";
+import { pandaCss } from "../../../../../test/pandaCssgen";
 import { SECTION_PRIORITY } from "../../sectionOrder";
 import { WidgetCard } from "./WidgetCard";
 import type { WidgetCardProps } from "./WidgetCard";
@@ -62,6 +60,14 @@ const BOX: DOMRect = {
 };
 
 describe("WidgetCard", () => {
+  // Started here and awaited in the generated CSS test, so the other tests run while Panda works.
+  let generatedCss: Promise<string>;
+  beforeAll(() => {
+    generatedCss = pandaCss("app/features/dashboard/components/WidgetCard/WidgetCard.styles.ts");
+    // Reported by the test that awaits it, not as an unhandled rejection.
+    generatedCss.catch(() => undefined);
+  });
+
   beforeEach(() => {
     document.documentElement.removeAttribute("data-motion");
     vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
@@ -180,7 +186,7 @@ describe("WidgetCard", () => {
     ).toBe("none");
 
     // Recipe drops card material classes supplied by app-look, has no raw --colors-text-secondary
-    // override, and gates pointer/focus light off forced colours & print.
+    // override, and gates pointer/focus light off forced colours and print.
     expect(card.className).not.toContain("bg-c_surface.card");
     expect(card.className).not.toContain("bdr_card");
     expect(card.className).not.toContain("bx-sh_card");
@@ -234,27 +240,8 @@ describe("WidgetCard", () => {
     expect(card.matches(":has(:focus-visible)")).toBe(true);
   });
 
-  it("emits forced-colours and print resets alongside forced-colors: none gating in generated CSS", () => {
-    const webRoot = path.resolve(__dirname, "../../../../..");
-    const outDir = path.join(webRoot, "node_modules/.cache/flump-css-test");
-    const outFile = path.join(outDir, "widget-card.css");
-    mkdirSync(outDir, { recursive: true });
-    let css = "";
-    try {
-      execFileSync(
-        path.join(webRoot, "node_modules/.bin/panda"),
-        [
-          "cssgen",
-          "--minimal",
-          "--include=app/features/dashboard/components/WidgetCard/WidgetCard.styles.ts",
-          `--outfile=${outFile}`,
-        ],
-        { cwd: webRoot, stdio: "pipe" },
-      );
-      css = readFileSync(outFile, "utf8").replaceAll(/\s+/g, " ");
-    } finally {
-      rmSync(outFile, { force: true });
-    }
+  it("emits forced-colours and print resets alongside forced-colors: none gating in generated CSS", async () => {
+    const css = await generatedCss;
     expect(css).toContain("@media (forced-colors: active)");
     expect(css).toContain("[data-card] { background-image: none; }");
     expect(css).toContain("[data-card] { box-shadow: none; }");
