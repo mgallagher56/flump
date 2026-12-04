@@ -37,8 +37,8 @@ import {
  * working branch before it links chunks.
  */
 const FIGURE_WORKINGS_SHOWN =
-  (globalThis as { __FLUMP_OMIT_FIGURE_WORKINGS__?: boolean }).__FLUMP_OMIT_FIGURE_WORKINGS__ !==
-  true;
+  (globalThis as typeof globalThis & { __FLUMP_OMIT_FIGURE_WORKINGS__?: boolean })
+    .__FLUMP_OMIT_FIGURE_WORKINGS__ !== true;
 
 export type KpiDeltaDirection = "up" | "down" | "flat";
 /** `liability`: a falling balance is good news (positive tone), a rising one is danger. */
