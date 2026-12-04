@@ -6,7 +6,7 @@ import {
   documentScenes,
   walkDocument,
 } from "@repo/ui/illustration-data";
-import type { DocumentPiece, DocumentScene } from "@repo/ui/illustration-data";
+import type { DocumentScene, DocumentShape } from "@repo/ui/illustration-data";
 import { render, screen } from "@testing-library/react-native";
 import { processColor } from "react-native";
 import { hostElements, stringProp } from "../../testing/hostTree";
@@ -44,6 +44,9 @@ function fillOf(node: HostElement | undefined): number | undefined {
 }
 
 const byText = (a: string, b: string) => a.localeCompare(b);
+
+/** A percentage string such as "-50%" as a fraction. */
+const pct = (v: string) => Number.parseFloat(v) / 100;
 
 describe("DocumentPicture", () => {
   it("is decoration: hidden from screen readers and takes no touches", async () => {
@@ -91,8 +94,8 @@ describe("DocumentPicture", () => {
     const fade = blur * 3;
     const picture = documentDefinitions[scene];
     const corners: Array<[number, number]> = [];
-    const visit = (pieces: ReadonlyArray<unknown>, ox: number, oy: number) => {
-      for (const p of pieces as ReadonlyArray<DocumentPiece>) {
+    const visit = (pieces: ReadonlyArray<DocumentShape>, ox: number, oy: number) => {
+      for (const p of pieces) {
         if (p.kind !== "piece") {
           continue;
         }
@@ -116,7 +119,6 @@ describe("DocumentPicture", () => {
             ]);
           }
           // The filter region, as fractions of the shadow box, holds the whole blur.
-          const pct = (v: string) => Number.parseFloat(v) / 100;
           const shadowWidth = p.width - inset * 2;
           expect(-pct(SHADOW_FILTER_REGION.x) * shadowWidth).toBeGreaterThanOrEqual(fade);
           expect(-pct(SHADOW_FILTER_REGION.y) * p.height).toBeGreaterThanOrEqual(fade);
