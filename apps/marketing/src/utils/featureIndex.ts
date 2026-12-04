@@ -70,7 +70,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         name: "Guided setup",
         line: "Add your figures in four short steps",
         detail: [
-          "Enter your income, housing, savings and any debts in four steps. Rough figures are enough.",
+          "Enter your income, housing, savings and any debts in four steps. Ballpark figures are enough.",
           "You can save and come back to it later.",
         ],
         app: { page: "onboarding" },
@@ -191,7 +191,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         line: "List what comes in and what goes out",
         detail: [
           "List your income and your regular spending by category, such as housing and bills.",
-          "Rent and mortgage payments are counted the same way. Rough totals are enough to start.",
+          "Rent and mortgage payments are counted the same way. Ballpark figures are enough to start.",
         ],
         app: { page: "budget", section: "category-list" },
         more: areaLink("budget", "what-you-see"),

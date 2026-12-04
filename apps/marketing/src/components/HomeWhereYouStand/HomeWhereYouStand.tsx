@@ -34,10 +34,10 @@ import {
 import { EXAMPLE_TOTALS, whereYouStand } from "./whereYouStand";
 import type { RoughTotals } from "./whereYouStand";
 
-export const WHERE_YOU_STAND_TITLE = "Try it with rough numbers";
+export const WHERE_YOU_STAND_TITLE = "Try it with ballpark figures";
 
 const WHERE_YOU_STAND_SUBTITLE =
-  "Change the example figures to your own rough totals and see the three figures your Home page starts with. Nothing is saved or sent.";
+  "Change the example figures to your own ballpark figures and see the three figures your Home page starts with. Nothing is saved or sent.";
 
 /** The Budget page, where left over and breathing room are explained in full. */
 const BUDGET_PAGE_PATH = "/features/budget";
@@ -91,10 +91,10 @@ export function whereYouStandMoment({ gsap }: GsapKit, root: HTMLElement): undef
 }
 
 /**
- * "Try it with rough numbers" on the home page: five rough totals in, the three figures the app's
+ * "Try it with ballpark figures" on the home page: five ballpark figures in, the three figures the app's
  * Home page leads with out (net worth, left over each month, breathing room), worked out by the
  * same sums as the app (`whereYouStand`). No tax is worked out, so it needs no estimate
- * notice. It follows the steps above it: enter rough figures, see where you stand. Figures are
+ * notice. It follows the steps above it: enter ballpark figures, see where you stand. Figures are
  * neutral text (MK6): a negative net worth or a short month is stated, never coloured.
  */
 export const HomeWhereYouStand: FC = () => {

@@ -12,10 +12,10 @@ const meta: Meta<typeof MarketingBand> = {
   parameters: { layout: "fullscreen" },
   args: {
     id: "story-band",
-    title: "Start with rough figures",
+    title: "Start in minutes",
     subtitle: "A band in its tone, with a bubble field at its edges.",
     bubbles: "a",
-    stop: "Rough figures",
+    stop: "Start in minutes",
   },
   render: (args) => (
     <div className={clip}>
@@ -31,8 +31,8 @@ type Story = StoryObj<typeof MarketingBand>;
 
 const assertBand: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
-  const band = canvas.getByRole("region", { name: "Start with rough figures" });
-  await expect(band).toHaveAttribute("data-home-section-name", "Rough figures");
+  const band = canvas.getByRole("region", { name: "Start in minutes" });
+  await expect(band).toHaveAttribute("data-home-section-name", "Start in minutes");
 };
 
 export const Light: Story = {

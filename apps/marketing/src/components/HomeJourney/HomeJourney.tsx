@@ -197,7 +197,7 @@ export const HomeJourney: FC = () => {
       <div className={s.intro} data-journey-intro="">
         <div className={s.head}>
           <h2 className={s.title} id="journey-title">
-            From rough figures to one picture
+            From ballpark figures to one picture
           </h2>
           <p className={s.lead}>
             Five areas, one at a time: what you have, what comes in and goes out, your pay, what you

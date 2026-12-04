@@ -32,7 +32,7 @@ export const HOME_FAQS: Array<HomeFaqEntry> = [
   {
     id: "bank",
     q: "Do I have to connect my bank accounts?",
-    a: "No. You type in your own figures. Rough totals are enough to start in each area: accounts, budget, pay, savings and pension, and debt and borrowing.",
+    a: "No. You type in your own figures. Ballpark figures are enough to start in each area: accounts, budget, pay, savings and pension, and debt and borrowing.",
   },
   {
     id: "cover",
@@ -42,7 +42,7 @@ export const HOME_FAQS: Array<HomeFaqEntry> = [
   {
     id: "start",
     q: "How do I get started?",
-    a: "Enter a few rough numbers: your salary, rent or mortgage, bills, savings, pension and any debts. Flump shows your net worth, what is left over each month and your breathing room straight away. You can add detail whenever you want.",
+    a: "Enter a few ballpark figures: your salary, rent or mortgage, bills, savings, pension and any debts. Flump shows your net worth, what is left over each month and your breathing room straight away. You can add detail whenever you want.",
   },
   {
     id: "pricing",

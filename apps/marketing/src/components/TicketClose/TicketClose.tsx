@@ -35,7 +35,7 @@ export interface TicketCloseProps {
  */
 export const TicketClose: FC<TicketCloseProps> = ({
   tone,
-  text = "Start with a few rough figures.",
+  text = "Start with a few ballpark figures.",
   titleId = "feature-cta-title",
   picture = <CloseStack />,
   signIn = false,

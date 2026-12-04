@@ -5,7 +5,7 @@ import {
 } from "@flump/finance-engine";
 import type { BudgetEntryItem, FinancialPictureInput, ProfileFacts } from "@flump/finance-engine";
 
-/** The visitor's rough totals. `null` is an empty field: not set, never £0. */
+/** The visitor's ballpark figures. `null` is an empty field: not set, never £0. */
 export interface RoughTotals {
   /** Cash and savings: current and savings accounts, the money breathing room draws on. */
   cash: number | null;
@@ -102,7 +102,7 @@ export function pictureInputFor(totals: RoughTotals): FinancialPictureInput {
 }
 
 /**
- * Net worth, left over each month and breathing room from the visitor's rough totals. Net worth
+ * Net worth, left over each month and breathing room from the visitor's ballpark figures. Net worth
  * and left over come from `buildFinancialPicture`. Breathing room uses the engine's one ratio
  * (`monthsOfCoverFor`) over everything that goes out: the picture would add estimated minimum
  * payments on the loan on top, which the visitor's "goes out" already holds. No tax is worked out.

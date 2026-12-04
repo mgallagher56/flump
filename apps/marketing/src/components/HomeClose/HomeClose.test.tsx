@@ -22,7 +22,7 @@ describe("HomeClose", () => {
     expect(band.getAttribute("data-home-section-name")).toBe("Get started");
     expect(screen.getByRole("region", { name: "Ready to see where you stand?" })).toBe(band);
     const card = within(band).getByTestId("home-final-cta");
-    expect(within(card).getByText("Start with a few rough numbers.")).toBeDefined();
+    expect(within(card).getByText("Start with a few ballpark figures.")).toBeDefined();
   });
 
   it("offers the interactive preview, then a quiet sign-in line for people with an invite link, and no invite request", () => {
