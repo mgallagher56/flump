@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { decideScope, jobText, legScope, scopeOrFailSafe } from "./mobile-e2e-scope";
+import { decideScope, diffArgs, jobText, legScope, scopeOrFailSafe } from "./mobile-e2e-scope";
 import type { ScopeInput } from "./mobile-e2e-scope";
 
 const pr = (changed: Array<string>, extra: Partial<ScopeInput> = {}): ScopeInput => ({
@@ -132,14 +134,16 @@ describe("fail safe: a change that cannot be read runs every flow (owner, 4 Dece
 
 const repoRoot = resolve(import.meta.dir, "..");
 const mobileRoot = join(repoRoot, "apps/mobile");
-const skipDirs = new Set(["node_modules", "dist", ".expo", "android", "ios"]);
+const skipDirs = new Set(["node_modules", "dist", ".expo"]);
+// Only the app's own generated native folders; a source folder named ios or android is scanned.
+const nativeDirs = new Set([join(mobileRoot, "android"), join(mobileRoot, "ios")]);
 const sourceFiles = (dir: string): Array<string> =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) {
-      return skipDirs.has(entry.name) ? [] : sourceFiles(path);
+      return skipDirs.has(entry.name) || nativeDirs.has(path) ? [] : sourceFiles(path);
     }
-    return /\.(ts|tsx|js|json)$/.test(entry.name) ? [path] : [];
+    return /\.(ts|tsx|js|jsx|mjs|cjs|json)$/.test(entry.name) ? [path] : [];
   });
 
 describe("every file outside the app that its bundle reads runs the flows", () => {
@@ -216,5 +220,47 @@ describe("jobText: the part of the workflow this job depends on", () => {
 
   test("a workflow without the job is compared whole", () => {
     expect(jobText("name: CI\njobs:\n  lint:\n")).toBe("name: CI\njobs:\n  lint:\n");
+  });
+});
+
+describe("renames: moving a file out of a watched path runs the flows", () => {
+  test("the diff lists both paths of a rename", () => {
+    expect(diffArgs("abc")).toEqual(["diff", "--name-only", "--no-renames", "abc...HEAD"]);
+  });
+
+  test("a rename out of a watched path, read with that diff, runs every flow", () => {
+    const repo = mkdtempSync(join(tmpdir(), "mobile-e2e-scope-"));
+    const run = (...args: Array<string>) => {
+      const out = spawnSync(
+        "git",
+        ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@t", ...args],
+        {
+          encoding: "utf8",
+        },
+      );
+      if (out.status !== 0) {
+        throw new Error(out.stderr);
+      }
+      return out.stdout;
+    };
+    try {
+      run("init", "-q");
+      const from = "packages/ui/src/assets/orbs/teal-dark.webp";
+      mkdirSync(join(repo, dirname(from)), { recursive: true });
+      writeFileSync(join(repo, from), "the same bytes either side of the move\n".repeat(20));
+      run("add", "-A");
+      run("commit", "-q", "-m", "base");
+      const base = run("rev-parse", "HEAD").trim();
+      mkdirSync(join(repo, "docs"));
+      run("mv", from, "docs/teal-dark.webp");
+      run("commit", "-q", "-m", "move");
+      const changed = run(...diffArgs(base))
+        .split("\n")
+        .filter(Boolean);
+      expect(changed.sort()).toEqual(["docs/teal-dark.webp", from]);
+      expect(decideScope(pr(changed))).toMatchObject({ run: true, flows: "full" });
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
   });
 });
