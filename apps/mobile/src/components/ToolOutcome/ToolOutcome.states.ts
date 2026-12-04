@@ -71,4 +71,15 @@ export const toolOutcomeStates = {
       },
     ],
   },
+  /**
+   * Pence where the engine says to show them: the pay rise tool for £52,000 with a 5% salary
+   * sacrifice and Plan 2.
+   */
+  pence: {
+    headline: {
+      label: "Estimated take-home from the next £1,000",
+      value: { kind: "money", amount: 611.8, fractionDigits: 2 },
+      caption: "The rest goes to tax and other deductions.",
+    },
+  },
 } satisfies Record<string, ToolOutcomeProps>;
