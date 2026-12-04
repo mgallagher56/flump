@@ -10,6 +10,16 @@ import {
   OVERDRAFT_EXAMPLE,
   OVERDRAFT_LIMITS,
   overdraftTool,
+  PAY_RISE_EXTRA_PENSION_START,
+  PAY_RISE_LIMITS,
+  deductionRowsShown,
+  floorAtZero,
+  joinStudentLoanPlans,
+  parseStudentLoanPlans,
+  payRiseExampleValues,
+  payRiseSavedValues,
+  payRiseTool,
+  penceDigits,
   percentFractionDigits,
   SECTION24_TOOL_EXAMPLE,
   SECTION24_TOOL_LIMITS,
@@ -17,6 +27,7 @@ import {
   STUDENT_LOAN_TOOL_EXAMPLE,
   STUDENT_LOAN_TOOL_LIMITS,
   studentLoanTool,
+  SUPPORTED_UK_TAX_YEARS,
   TAX_TRAP_CHILDCARE_LIMIT,
   TAX_TRAP_EXAMPLE,
   TAX_TRAP_LIMITS,
@@ -28,6 +39,9 @@ import {
 import type {
   DebtMethodCard,
   DebtMethodsRow,
+  PayRisePensionMethod,
+  PayRiseSaved,
+  PayRiseValues,
   StudentLoanToolPlan,
   UkTaxRegion,
 } from "@flump/finance-engine/calculators";
@@ -40,11 +54,12 @@ import { CollapsibleDrawer } from "../../components/CollapsibleDrawer";
 import { DataList } from "../../components/DataList";
 import { DebtRowsEditor } from "../../components/DebtRowsEditor";
 import { FormField } from "../../components/FormField";
-import { formatWholePounds } from "../../components/Money/Money";
+import { formatPounds, formatWholePounds } from "../../components/Money/Money";
 import { ProjectionNotice } from "../../components/ProjectionNotice";
 import { Screen } from "../../components/Screen";
 import { SelectField } from "../../components/SelectField";
 import { StatusBadge } from "../../components/StatusBadge";
+import { Switch } from "../../components/Switch";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner";
 import { Text } from "../../components/Text";
 import { ToolInputs } from "../../components/ToolInputs";
@@ -54,6 +69,8 @@ import type { ToolFigure } from "../../components/ToolOutcome/ToolOutcome";
 import {
   CALCULATORS,
   DEBT_METHODS,
+  DEDUCTION_ROWS,
+  DEDUCTIONS,
   dateAvalancheSooner,
   dateSnowballSooner,
   debtMethodsAnnouncement,
@@ -64,6 +81,13 @@ import {
   OVERDRAFT,
   overdraftAnnouncement,
   overdraftMonthLine,
+  PAY_RISE,
+  PAY_RISE_CHART_ON_WEBSITE,
+  PAY_RISE_FROM_PAY,
+  PAY_RISE_PENSION_METHODS,
+  PAY_RISE_PLAN_LABELS,
+  payRiseAnnouncement,
+  payRisePensionSentence,
   SECTION24,
   section24Announcement,
   section24CarriedForward,
@@ -100,6 +124,11 @@ export interface CalculatorProps {
   slug: ToolSlug;
   /** The tool's page on the website, with its guide and common questions (ruling 3). */
   guide: WebLink;
+  /**
+   * The saved pay details Pay hands over (ruling 6): the pay rise tool starts from them in place
+   * of web's examples. Read once, when the tool opens; nothing typed goes back.
+   */
+  fromPay?: PayRiseSaved;
 }
 
 /** Under the stack header, which pads the top. */
@@ -112,7 +141,7 @@ const EDGES = ["right", "bottom", "left"] as const;
 const PIN_SHARE = 1 / 3;
 
 /** The tool's place on the page, handed to its layout. */
-type Page = CalculatorProps;
+type Page = Pick<CalculatorProps, "slug" | "guide">;
 
 /**
  * One calculator (E12 S14, plan 9.10f), as web's `/tools/<slug>`: the line under the title (the
@@ -120,10 +149,10 @@ type Page = CalculatorProps;
  * then the website link to the tool's guide. Nothing is read, saved or sent, so there is no
  * loading, empty, error or offline state: the tools work with no connection (ruling 7). Every
  * figure, limit, starting value and state choice is the engine's
- * (`@flump/finance-engine/calculators`). The pay rise tool comes in PR D; until then its page holds
- * the line and the website link.
+ * (`@flump/finance-engine/calculators`). The pay rise tool alone may start from saved pay, when
+ * Pay opens it (`fromPay`).
  */
-export function Calculator({ slug, guide }: CalculatorProps) {
+export function Calculator({ slug, guide, fromPay }: CalculatorProps) {
   const page: Page = { slug, guide };
   switch (slug) {
     case "uk-debt-snowball-vs-avalanche-calculator":
@@ -140,6 +169,8 @@ export function Calculator({ slug, guide }: CalculatorProps) {
       return <Section24 page={page} />;
     case "uk-100k-tax-trap-calculator":
       return <TaxTrap page={page} />;
+    case "uk-pay-rise-take-home-calculator":
+      return <PayRise page={page} fromPay={fromPay} />;
     default:
       return <ToolPage page={page} />;
   }
@@ -1133,6 +1164,329 @@ function TaxTrap({ page }: { page: Page }) {
             ) : null}
           </View>
         </CollapsibleDrawer>
+      }
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// What you keep from a pay rise (the next £1,000)
+
+type PayRiseKey = "grossPay" | "bonus" | "pensionAmount" | "children" | "extraPension";
+
+/** Web's order (`EXPLORER_COPY.pensionMethodOptions`). */
+const PENSION_METHODS: ReadonlyArray<PayRisePensionMethod> = [
+  "none",
+  "salary-sacrifice",
+  "net-pay",
+  "relief-at-source",
+];
+const PENSION_METHOD_OPTIONS = PENSION_METHODS.map((value) => ({
+  value,
+  label: PAY_RISE_PENSION_METHODS[value],
+}));
+
+/** Web's list: the latest year first. */
+const TAX_YEAR_OPTIONS = [...SUPPORTED_UK_TAX_YEARS]
+  .reverse()
+  .map((year) => ({ value: year, label: year }));
+
+/** Web's `pensionAmountLabel`: for relief at source the amount is what the person pays. */
+const pensionAmountLabel = (method: PayRisePensionMethod) =>
+  method === "relief-at-source" ? PAY_RISE.pensionAmountReliefAtSource : PAY_RISE.pensionAmount;
+
+/**
+ * Web's `MarginalRateExplorerStandalone` with `TakeHomeDeltaPanel`: take-home from the next £1,000,
+ * the deductions list, the extra pension sentence and the left-out loan line, from web's examples,
+ * or from the saved pay Pay hands over (ruling 6). The curve chart stays on the website (ruling 5).
+ * Scotland in a year with no Scottish rates shows the engine's line in place of every figure.
+ */
+function PayRise({ page, fromPay }: { page: Page; fromPay?: PayRiseSaved }) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  // Read once: the hand-over only seeds the tool, as web's `useScenarioState` seeds its values.
+  const [start] = useState<PayRiseValues>(() =>
+    fromPay ? payRiseSavedValues(fromPay) : payRiseExampleValues(),
+  );
+  const [typed, setTyped] = useState<Record<PayRiseKey, number | null>>({
+    grossPay: start.grossPay,
+    bonus: start.bonus,
+    pensionAmount: start.pensionAmount,
+    children: start.children,
+    extraPension: start.extraPension,
+  });
+  const [region, setRegion] = useState<UkTaxRegion>(start.region);
+  const [pensionMethod, setPensionMethod] = useState<PayRisePensionMethod>(start.pensionMethod);
+  const [studentLoans, setStudentLoans] = useState(start.studentLoans);
+  const [childBenefit, setChildBenefit] = useState(start.childBenefit);
+  const [taxYear, setTaxYear] = useState(start.taxYear);
+  // Once opened, the extra pension field stays, even blank or at £0 (web keeps its slider).
+  const [pensionOpen, setPensionOpen] = useState(start.extraPension > 0);
+  const values = useMemo<PayRiseValues>(
+    () => ({
+      grossPay: floorAtZero(typed.grossPay),
+      bonus: floorAtZero(typed.bonus),
+      region,
+      pensionMethod,
+      pensionAmount: floorAtZero(typed.pensionAmount),
+      studentLoans,
+      childBenefit,
+      children: floorAtZero(typed.children),
+      taxYear,
+      extraPension: floorAtZero(typed.extraPension),
+    }),
+    [typed, region, pensionMethod, studentLoans, childBenefit, taxYear],
+  );
+  const tool = useMemo(() => payRiseTool(values), [values]);
+  const { refusal, delta, pension, plansForYear, loanLeftOut } = tool;
+  const change = (key: PayRiseKey, value: number | null) =>
+    setTyped((was) => ({ ...was, [key]: value }));
+  const selectedPlans = parseStudentLoanPlans(studentLoans);
+  const togglePlan = (plan: string, on: boolean) => {
+    const next = new Set<string>(selectedPlans);
+    if (on) {
+      next.add(plan);
+    } else {
+      next.delete(plan);
+    }
+    setStudentLoans(joinStudentLoanPlans(next));
+  };
+  const field = (
+    key: PayRiseKey,
+    label: string,
+    kind: "money" | "whole" = "money",
+  ): ToolField<PayRiseKey> => ({
+    key,
+    label,
+    kind,
+    limit: PAY_RISE_LIMITS[key],
+    value: typed[key],
+  });
+
+  const inputs = (
+    <>
+      {fromPay ? (
+        <Text textStyle="body.sm" color="secondary" testID="pay-rise-from-pay">
+          {PAY_RISE_FROM_PAY}
+        </Text>
+      ) : null}
+      <ToolInputs
+        fields={[field("grossPay", PAY_RISE.grossPay), field("bonus", PAY_RISE.bonus)]}
+        onChange={change}
+      />
+      {/* Every input past the first two, as web's drawer; the figures live here, so closing it
+          keeps them. */}
+      <CollapsibleDrawer
+        label={PAY_RISE.moreDetails}
+        openLabel={PAY_RISE.moreDetails}
+        testID="pay-rise-options"
+      >
+        <View style={styles.paragraphs}>
+          <FormField label={PAY_RISE.region}>
+            <SelectField
+              label={PAY_RISE.region}
+              options={REGION_OPTIONS}
+              value={region}
+              onChange={setRegion}
+              testID="pay-rise-region"
+            />
+          </FormField>
+          <FormField label={PAY_RISE.pensionMethod}>
+            <SelectField
+              label={PAY_RISE.pensionMethod}
+              options={PENSION_METHOD_OPTIONS}
+              value={pensionMethod}
+              onChange={setPensionMethod}
+              testID="pay-rise-pension-method"
+            />
+          </FormField>
+          {pensionMethod === "none" ? null : (
+            <ToolInputs
+              fields={[field("pensionAmount", pensionAmountLabel(pensionMethod))]}
+              onChange={change}
+            />
+          )}
+          <Text textStyle="label.md" accessibilityRole="header">
+            {PAY_RISE.studentLoans}
+          </Text>
+          {/* Only the plans with a published threshold for the year (the engine's list). */}
+          {plansForYear.map((plan) => (
+            <Switch
+              key={plan}
+              label={PAY_RISE_PLAN_LABELS[plan]}
+              value={selectedPlans.includes(plan)}
+              onValueChange={(on) => togglePlan(plan, on)}
+              testID={`pay-rise-loan-${plan}`}
+            />
+          ))}
+          <Switch
+            label={PAY_RISE.childBenefit}
+            value={childBenefit}
+            onValueChange={setChildBenefit}
+            testID="pay-rise-child-benefit"
+          />
+          {childBenefit ? (
+            <ToolInputs
+              fields={[field("children", PAY_RISE.children, "whole")]}
+              onChange={change}
+            />
+          ) : null}
+          <FormField label={PAY_RISE.taxYear}>
+            <SelectField
+              label={PAY_RISE.taxYear}
+              options={TAX_YEAR_OPTIONS}
+              value={tool.year}
+              onChange={setTaxYear}
+              testID="pay-rise-tax-year"
+            />
+          </FormField>
+          {pensionOpen ? (
+            <ToolInputs fields={[field("extraPension", PAY_RISE.extraPension)]} onChange={change} />
+          ) : (
+            <Button
+              label={PAY_RISE.modelPension}
+              variant="secondary"
+              size="sm"
+              style={styles.guide}
+              testID="pay-rise-model-pension"
+              onPress={() => {
+                setPensionOpen(true);
+                if (values.extraPension === 0) {
+                  change("extraPension", PAY_RISE_EXTRA_PENSION_START);
+                }
+              }}
+            />
+          )}
+        </View>
+      </CollapsibleDrawer>
+    </>
+  );
+
+  if (refusal) {
+    // Refused, never carried forward: the tax year and the engine's line, no figure, no notice.
+    return (
+      <ToolLayout
+        page={page}
+        announcement={undefined}
+        outcome={
+          <View style={styles.outcome}>
+            <View style={styles.badge}>
+              <StatusBadge label={asAtTaxYear(tool.year)} testID="pay-rise-year" />
+            </View>
+            <Refusal text={refusal.notice} />
+          </View>
+        }
+        inputs={inputs}
+        notice={false}
+      />
+    );
+  }
+
+  const { ratesYear } = delta.before;
+  // Whole pounds unless any figure in the list has pence; then every one shows pence (web's rule).
+  const listDigits = penceDigits([
+    delta.deltaGross,
+    delta.deltaTakeHome,
+    ...DEDUCTION_ROWS.map(({ key }) => delta.components[key]),
+  ]);
+  const rows = deductionRowsShown(DEDUCTION_ROWS, delta.components);
+  const pensionFigures = pension
+    ? ([values.extraPension, -pension.deltaTakeHome, pension.deltaPensionGross] as const)
+    : null;
+  const pensionSentence = pensionFigures
+    ? payRisePensionSentence(...pensionFigures, penceDigits(pensionFigures))
+    : null;
+  const assumptions = (pension ? pension.after.assumptions : delta.before.assumptions).filter(
+    (a): a is { code: TaxAssumptionCode; unverified: boolean } => isNamedAssumption(a.code),
+  );
+  return (
+    <ToolLayout
+      page={page}
+      announcement={payRiseAnnouncement(delta.deltaTakeHome, tool.takeHomeDigits)}
+      noticeLead={tool.unverified ? UNVERIFIED_LEAD : undefined}
+      outcome={
+        <View style={styles.outcome}>
+          <View style={styles.badge}>
+            <StatusBadge label={asAtTaxYear(ratesYear)} testID="pay-rise-year" />
+          </View>
+          {/* Draws nothing when the rates are the calendar year's confirmed ones. */}
+          <TaxRatesStatusBanner
+            rates={{
+              calendarYear: tool.banner.calendarYear,
+              ratesYear,
+              isFallback: tool.banner.isFallback,
+              kind: tool.banner.kind,
+            }}
+          />
+          <ToolOutcome
+            headline={{
+              label: PAY_RISE.kpiNextThousand,
+              value: {
+                kind: "money",
+                amount: delta.deltaTakeHome,
+                fractionDigits: tool.takeHomeDigits,
+              },
+              caption: PAY_RISE.kpiNextThousandSubtext,
+            }}
+          />
+          {loanLeftOut ? (
+            <Text textStyle="body.sm" color="secondary" tabular testID="pay-rise-loan-left-out">
+              {loanLeftOut}
+            </Text>
+          ) : null}
+        </View>
+      }
+      inputs={inputs}
+      drawers={
+        <>
+          <View style={styles.guide}>
+            <Button
+              label={page.guide.exact ? PAY_RISE_CHART_ON_WEBSITE : OPEN_FLUMP_WEBSITE}
+              accessibilityLabel={websiteButtonName(page.guide, PAY_RISE_CHART_ON_WEBSITE)}
+              variant="link"
+              size="sm"
+              accessibilityRole="link"
+              testID="pay-rise-chart"
+              onPress={() => void Linking.openURL(page.guide.url)}
+            />
+          </View>
+          <CollapsibleDrawer
+            label={DEDUCTIONS.tableCaption}
+            openLabel={DEDUCTIONS.tableCaption}
+            testID="pay-rise-deductions"
+          >
+            <DataList
+              rows={rows.map(({ key, label }) => ({
+                id: key,
+                label,
+                figure: formatPounds(delta.components[key], listDigits),
+              }))}
+              testID="pay-rise-deductions-list"
+            />
+          </CollapsibleDrawer>
+          {pensionSentence ? (
+            <Text textStyle="body.sm" color="secondary" tabular testID="pay-rise-pension">
+              {pensionSentence}
+            </Text>
+          ) : null}
+          {assumptions.length > 0 ? (
+            <CollapsibleDrawer
+              label={DEDUCTIONS.assumptionsHeading}
+              openLabel={DEDUCTIONS.assumptionsHeading}
+              testID="pay-rise-assumptions"
+            >
+              <View style={styles.paragraphs}>
+                {assumptions.map((a) => (
+                  <Text key={a.code} textStyle="body.sm" color="secondary">
+                    {a.unverified
+                      ? `${TAX_ASSUMPTIONS[a.code]} ${NOT_CONFIRMED}`
+                      : TAX_ASSUMPTIONS[a.code]}
+                  </Text>
+                ))}
+              </View>
+            </CollapsibleDrawer>
+          ) : null}
+        </>
       }
     />
   );
