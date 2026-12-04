@@ -26,6 +26,19 @@ export const arrowUpDown: NativeGlyph = {
   ],
 };
 
+export const banknote: NativeGlyph = {
+  lucide: "Banknote",
+  parts: [
+    {
+      role: "body",
+      d: "M4.5 6h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z",
+    },
+    { role: "detail", d: "M9.25 12a2.75 2.75 0 1 0 5.5 0a2.75 2.75 0 1 0 -5.5 0Z", w: 1.75 },
+    { role: "detail", d: "M6 12h.01", w: 2.2 },
+    { role: "detail", d: "M18 12h.01", w: 2.2 },
+  ],
+};
+
 export const barChart3: NativeGlyph = {
   lucide: "BarChart3",
   parts: [
@@ -892,6 +905,7 @@ export const zap: NativeGlyph = {
 /** Every glyph by its kebab name (the source file name). */
 export const nativeGlyphs = {
   "arrow-up-down": arrowUpDown,
+  banknote,
   "bar-chart-3": barChart3,
   bot,
   briefcase,

@@ -55,9 +55,12 @@ interface HostNode {
   children: Array<HostNode> | null;
 }
 /** The host nodes of a type under the node with this test id, in the rendered tree. */
-function hostsUnder(testID: string, type: string): Array<HostNode> {
+function hostsUnder(testID: string, type: string, skipMasks = false): Array<HostNode> {
   const found: Array<HostNode> = [];
   const walk = (node: HostNode, inside: boolean) => {
+    if (skipMasks && node.type === "RNSVGMask") {
+      return;
+    }
     const here = inside || node.props?.testID === testID;
     if (here && node.type === type) {
       found.push(node);
@@ -93,9 +96,8 @@ beforeAll(async () => {
 
 const svgs = () => screen.queryAllByTestId(/^tab-.+-icon$/, { includeHiddenElements: true });
 
-const glyphOf = (key: string) =>
-  hostsUnder(`tab-${key}-icon`, "RNSVGGroup").find((g) => g.props.strokeWidth !== undefined)?.props
-    .stroke;
+/** The ink of the tab glyph's solid form: its first part outside the mask (the cut-outs). */
+const glyphOf = (key: string) => hostsUnder(`tab-${key}-icon`, "RNSVGPath", true)[0]?.props?.stroke;
 
 const ringOf = (key: string) => hostsUnder(`tab-${key}-icon`, "RNSVGCircle")[1]?.props;
 

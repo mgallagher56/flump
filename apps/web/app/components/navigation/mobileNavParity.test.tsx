@@ -2,8 +2,7 @@
 
 import { fileURLToPath } from "node:url";
 import { Ellipsis, webGlyphs } from "@flump/icons/web";
-// The shapes test below only: mobile's hand-ported shapes are lucide's until M3 (W6 phase 2).
-import * as lucide from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Minus } from "lucide-react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
@@ -26,7 +25,6 @@ import type { NavRouteItem } from "./navConfig";
  */
 const MOBILE_NAV = new URL("../../../../mobile/src/navigation/", import.meta.url);
 
-type IconShape = readonly [string, Readonly<Record<string, string>>];
 interface MobileTab {
   key: string;
   label: string;
@@ -56,14 +54,14 @@ const loadMobile = async () => {
     /* @vite-ignore */ fileURLToPath(new URL("navItems.ts", MOBILE_NAV))
   )) as MobileNav;
   const icons = (await import(
-    /* @vite-ignore */ fileURLToPath(new URL("iconShapes.ts", MOBILE_NAV))
+    /* @vite-ignore */ fileURLToPath(new URL("directionShapes.ts", MOBILE_NAV))
   )) as {
-    ICON_SHAPES: Record<string, ReadonlyArray<IconShape>>;
+    DIRECTION_SHAPES: Record<string, ReadonlyArray<string>>;
   };
   const switches = (await import(
     /* @vite-ignore */ fileURLToPath(new URL("pageSwitches.ts", MOBILE_NAV))
   )) as MobileSwitches;
-  return { ...nav, ...switches, ICON_SHAPES: icons.ICON_SHAPES };
+  return { ...nav, ...switches, DIRECTION_SHAPES: icons.DIRECTION_SHAPES };
 };
 
 const EN: Record<string, string> = enCommon;
@@ -208,55 +206,30 @@ describe("the mobile More list mirrors the phone drawer", () => {
   });
 });
 
-describe("the mobile icon shapes are lucide's", () => {
-  it.each([
-    "house",
-    "scale",
-    "wallet",
-    "calculator",
-    "banknote",
-    "ellipsis",
-    "piggy-bank",
-    "coins",
-    "briefcase",
-    "trending-down",
-    "building-2",
-    "settings",
-    "bot",
-    "log-out",
-    "menu",
-    "chevron-right",
-    "chevron-left",
-    "file-text",
-    "monitor",
-    "sun",
-    "moon",
-    "credit-card",
-    "eye-off",
-    "chart-line",
-    "shield-check",
-    "hand-coins",
-    "users",
-    "landmark",
-    "history",
-    "circle-dashed",
-  ])("%s draws the same shapes", async (name) => {
-    const { ICON_SHAPES } = await loadMobile();
-    // Web draws the stamp glyphs since W6; the app keeps lucide's shapes until M3 replaces
-    // iconShapes.ts with @flump/icons/native, so the shapes are checked against lucide's.
-    const component = (lucide as unknown as Record<string, unknown>)[pascalOf(name)] as Parameters<
-      typeof createElement
-    >[0];
-    const markup = renderToStaticMarkup(createElement(component));
+/**
+ * The direction glyphs stay with lucide on every platform (G16): the app keeps them as plain path
+ * data. Every other glyph the app draws comes from @flump/icons/native (M3), generated from the
+ * same source files as web's, so only these need pinning here.
+ */
+const LUCIDE_DIRECTION = [
+  ["chevron-right", ChevronRight],
+  ["chevron-left", ChevronLeft],
+  ["arrow-up", ArrowUp],
+  ["arrow-down", ArrowDown],
+  ["minus", Minus],
+] as const;
+
+describe("the mobile direction glyphs are lucide's", () => {
+  it("covers exactly the direction glyphs the app draws", async () => {
+    const { DIRECTION_SHAPES } = await loadMobile();
+    expect(Object.keys(DIRECTION_SHAPES).sort()).toEqual(LUCIDE_DIRECTION.map(([n]) => n).sort());
+  });
+
+  it.each(LUCIDE_DIRECTION)("%s draws the same shapes", async (name, icon) => {
+    const { DIRECTION_SHAPES } = await loadMobile();
+    const markup = renderToStaticMarkup(createElement(icon));
     const inner = markup.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
-    const mobile = (ICON_SHAPES[name] ?? [])
-      .map(([tag, attrs]) => {
-        const list = Object.entries(attrs)
-          .map(([k, v]) => `${k}="${v}"`)
-          .join(" ");
-        return `<${tag} ${list}></${tag}>`;
-      })
-      .join("");
+    const mobile = (DIRECTION_SHAPES[name] ?? []).map((d) => `<path d="${d}"></path>`).join("");
     expect(mobile).toBe(inner);
   });
 });

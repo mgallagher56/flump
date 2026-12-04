@@ -8,8 +8,12 @@
  * are web's English locale strings.
  */
 
-/** A shape in `iconShapes.ts`, named as lucide names it. */
-export type IconName =
+/**
+ * A stamp glyph the app draws, by its source file's name in `packages/icons/svg` (lucide's kebab
+ * name). `Icon` draws it from `@flump/icons/native` (M3); web's `mobileNavParity.test.tsx` checks
+ * each tab and More row names the same glyph web's navigation uses.
+ */
+export type StampIconName =
   | "house"
   | "scale"
   | "wallet"
@@ -25,11 +29,6 @@ export type IconName =
   | "bot"
   | "log-out"
   | "menu"
-  | "chevron-right"
-  | "chevron-left"
-  | "arrow-up"
-  | "arrow-down"
-  | "minus"
   | "file-text"
   | "monitor"
   | "sun"
@@ -45,7 +44,23 @@ export type IconName =
   | "landmark"
   | "history"
   | "zap"
-  | "folder";
+  | "folder"
+  | "clipboard-list"
+  | "pause"
+  | "play";
+
+/**
+ * A direction glyph (spec 3.5): these stay lucide's line shapes, as on web (`directionShapes.ts`).
+ */
+export type DirectionIconName =
+  | "chevron-right"
+  | "chevron-left"
+  | "arrow-up"
+  | "arrow-down"
+  | "minus";
+
+/** Any glyph the app draws. */
+export type IconName = StampIconName | DirectionIconName;
 
 export interface TabItem {
   /** Web's key. */

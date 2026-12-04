@@ -4,7 +4,7 @@ import Svg, { Circle, Defs, G } from "react-native-svg";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
-import { IconShapes } from "../Icon/Icon";
+import { IconArt } from "../Icon/Icon";
 import { MAX_ICON_SCALE, svgId } from "../Icon/Icon.styles";
 import { GradientDef } from "../TokenGradient";
 import {
@@ -20,7 +20,7 @@ import {
 import type { IconTileSize, IconTileTone } from "./IconTile.styles";
 
 export interface IconTileProps {
-  /** The glyph, one of the app's lucide shapes. */
+  /** The glyph, drawn in its solid form (a direction glyph keeps its line shape). */
   name: IconName;
   /** The area's tone: `apricot` for debt (never rose), `teal` for the mortgage. */
   tone: IconTileTone;
@@ -37,7 +37,7 @@ export interface IconTileProps {
 
 /**
  * The full stamp (spec 3.2, round four; web's W1 `IconTile`): a round paper seal lit from 40%
- * across and 30% down, a pressed ring in the area's ink, and the glyph in that ink. Rings at every
+ * across and 30% down, a pressed ring in the area's ink, and the glyph's solid form in that ink. Rings at every
  * size (ruling 4). Always decorative: the heading or row beside it says what it is, so it is hidden
  * from screen readers. It grows with the phone's text size, up to `MAX_ICON_SCALE`, as `Icon` does.
  */
@@ -73,15 +73,8 @@ export function IconTile({ name, tone, size = 40, growWithText = true, testID }:
           strokeOpacity={RING_OPACITY[theme.scheme]}
           strokeWidth={(STAMP_RING.outer - STAMP_RING.inner) * side}
         />
-        <G
-          transform={`translate(${inset} ${inset}) scale(${glyph / 24})`}
-          fill="none"
-          stroke={ink}
-          strokeWidth={STAMP_GLYPH_STROKE}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <IconShapes name={name} />
+        <G transform={`translate(${inset} ${inset}) scale(${glyph / 24})`}>
+          <IconArt name={name} ink={ink} lineWidth={STAMP_GLYPH_STROKE} />
         </G>
       </Svg>
     </View>

@@ -26,7 +26,7 @@ const natives: ReadonlyArray<NativeGlyph> = Object.values(nativeGlyphs);
 describe("the generated web and native modules (G16)", () => {
   it("carry the same glyphs under the same names", () => {
     expect(primaries.map(([name]) => name).sort()).toEqual(natives.map((g) => g.lucide).sort());
-    expect(primaries.length).toBe(83);
+    expect(primaries.length).toBe(84);
   });
 
   it("carry the same parts: role, path data and weight, in order", () => {

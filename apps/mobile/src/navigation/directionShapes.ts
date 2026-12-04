@@ -1,0 +1,19 @@
+/**
+ * The direction glyphs (spec 3.5: chevrons, arrows and minus), which stay with lucide on every
+ * platform (W6, G16), copied as plain path data so the app needs no icon dependency (E12 S4). From
+ * lucide-react 1.74.0, ISC licence (https://lucide.dev/license), drawn on a 24 by 24 grid with a
+ * 2 point round stroke. Every other glyph is a stamp glyph from `@flump/icons/native` (M3). Plain
+ * data (one type import, erased): web's `mobileNavParity.test.tsx` checks each against
+ * lucide-react's own shape.
+ */
+import type { DirectionIconName } from "./navItems";
+
+/** Each glyph's `<path>` data, in lucide's order. */
+export const DIRECTION_SHAPES: Readonly<Record<DirectionIconName, ReadonlyArray<string>>> = {
+  "chevron-right": ["m9 18 6-6-6-6"],
+  "chevron-left": ["m15 18-6-6 6-6"],
+  // The Home hero's change line (E12 S5), as web's HeroFigure delta.
+  "arrow-up": ["m5 12 7-7 7 7", "M12 19V5"],
+  "arrow-down": ["M12 5v14", "m19 12-7 7-7-7"],
+  minus: ["M5 12h14"],
+};
