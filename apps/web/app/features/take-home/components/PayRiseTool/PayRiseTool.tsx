@@ -1,3 +1,4 @@
+import { PAY_RISE_MAX, PAY_RISE_STEP } from "@flump/finance-engine";
 import {
   Button,
   formatMoney,
@@ -9,10 +10,6 @@ import {
 import { ArrowRight } from "lucide-react";
 import type { FC } from "react";
 import { actionRow, outcome, outcomeUnit } from "./PayRiseTool.styles";
-
-/** The slider's range: £0 to £20,000 a year, in £500 steps. The pill takes any figure in range. */
-export const PAY_RISE_MAX = 20_000;
-export const PAY_RISE_STEP = 500;
 
 export interface PayRiseToolProps {
   /** Pay rise being tried, before tax, in pounds a year. */
@@ -55,7 +52,8 @@ export const PayRiseTool: FC<PayRiseToolProps> = ({
     }
     contentLabel="Illustration result"
     controls={
-      // The same control as "The next £1,000": a slider with an editable value pill.
+      // The same control as "The next £1,000": a slider with an editable value pill, £0 to the
+      // engine's PAY_RISE_MAX in PAY_RISE_STEP steps; the pill takes any figure in range.
       <SliderField
         format="currency"
         label="Pay rise a year, before tax"

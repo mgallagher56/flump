@@ -1,4 +1,4 @@
-import { selectTakeHome } from "@flump/finance-engine";
+import { selectPayPage } from "@flump/finance-engine";
 import { findFigures } from "@repo/ui/testing";
 import { fireEvent } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
@@ -14,7 +14,7 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 // A pass-through, so a test can stand in for the engine's result and prove the page reads it.
 vi.mock("@flump/finance-engine", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@flump/finance-engine")>();
-  return { ...actual, selectTakeHome: vi.fn(actual.selectTakeHome) };
+  return { ...actual, selectPayPage: vi.fn(actual.selectPayPage) };
 });
 
 const scenarioSpy = vi.hoisted(() => vi.fn());
@@ -138,19 +138,23 @@ describe("<TakeHomeCalculator /> saved figures", () => {
     // Stand-in values the page could only show by reading them from the engine's result.
     const actual =
       await vi.importActual<typeof import("@flump/finance-engine")>("@flump/finance-engine");
-    vi.mocked(selectTakeHome).mockImplementation((...args) => {
-      const real = actual.selectTakeHome(...args);
-      if (real.status !== "known" || real.value.basis !== "worked-out") {
+    vi.mocked(selectPayPage).mockImplementation((...args) => {
+      const real = actual.selectPayPage(...args);
+      if (real.state.kind !== "workedOut") {
         return real;
       }
+      const takeHome = real.state.takeHome;
       return {
         ...real,
-        value: {
-          ...real.value,
-          monthlyParts: { ...real.value.monthlyParts, nationalInsurance: 777 },
-          workings: {
-            ...real.value.workings,
-            payBeforeTax: { ...real.value.workings.payBeforeTax, total: 2999 },
+        state: {
+          ...real.state,
+          takeHome: {
+            ...takeHome,
+            monthlyParts: { ...takeHome.monthlyParts, nationalInsurance: 777 },
+            workings: {
+              ...takeHome.workings,
+              payBeforeTax: { ...takeHome.workings.payBeforeTax, total: 2999 },
+            },
           },
         },
       };
@@ -168,7 +172,7 @@ describe("<TakeHomeCalculator /> saved figures", () => {
       const table = getByRole("table", { name: "Where your pay goes each month" });
       expect(table.textContent).toContain("£777");
     } finally {
-      vi.mocked(selectTakeHome).mockImplementation(actual.selectTakeHome);
+      vi.mocked(selectPayPage).mockImplementation(actual.selectPayPage);
     }
   });
 
