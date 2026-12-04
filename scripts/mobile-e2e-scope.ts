@@ -9,7 +9,10 @@
  * - A pull request that changes only shared packages the app uses: the smoke set
  *   (`engine-check`, `sign-in`), in light.
  * - Any other pull request: nothing; the job still reports a pass in seconds, so the required
- *   check is never left pending.
+ *   check is never left pending (owner, 4 December 2026: skip Android e2e on pull requests that
+ *   do not touch mobile).
+ * - Fail safe: a pull request whose changed files come back empty, or whose diff this script
+ *   cannot read, runs every flow in light. A wrongly skipped run is worse than a wasted one.
  *
  * The job runs as two parallel legs, one per theme (`THEME` is the leg's theme): every flow in
  * both themes no longer fits one job's 45 minutes (28 flows, 2 December 2026). Each leg runs the
@@ -39,13 +42,22 @@ export interface ScopeInput {
   readonly appLockChanged: boolean;
 }
 
-/** Changes that run every flow: the app, its e2e files, and this job's own steps and scripts. */
+/**
+ * Changes that run every flow: the app, its e2e files, this job's own steps and scripts, what
+ * installs the app's dependencies, and the files outside the app that its bundle reads by path
+ * (the scope test checks every such path in the app's source is listed here).
+ */
 const FULL = [
   /^apps\/mobile\//,
+  // tsconfig.json "paths" maps @repo/ui/illustration-data here, and Metro reads it.
+  /^packages\/ui\/src\/primitives\/Illustration\/Illustration\.documents\.ts$/,
+  // OrbGroup.styles.ts requires these images into the bundle.
+  /^packages\/ui\/src\/assets\/orbs\//,
   /^scripts\/(check-android-backup|android-apk-cache-key|mobile-e2e-scope)\.ts$/,
   /^\.github\/actions\//,
   /^package\.json$/,
   /^bunfig\.toml$/,
+  /^\.npmrc$/,
   /^\.node-version$/,
 ];
 /** Workspace packages the app uses (its `@flump/*` dependencies), and their shared tsconfig. */
@@ -65,6 +77,9 @@ export function decideScope(input: ScopeInput): Scope {
   if (input.event !== "pull_request") {
     return { run: true, flows: "full", themes: "light dark", reason: `${input.event} event` };
   }
+  if (input.changed.length === 0) {
+    return failSafeScope("no changed files were found");
+  }
   const full = input.changed.find((f) => FULL.some((re) => re.test(f)));
   if (full) {
     return { run: true, flows: "full", themes: "light", reason: `${full} changed` };
@@ -80,6 +95,24 @@ export function decideScope(input: ScopeInput): Scope {
     return { run: true, flows: "smoke", themes: "light", reason: `${shared} changed` };
   }
   return { run: false, flows: "none", themes: "light", reason: "nothing the app uses changed" };
+}
+
+/** What a pull request runs when the change cannot be read: every flow, in light. */
+export function failSafeScope(why: string): Scope {
+  return { run: true, flows: "full", themes: "light", reason: `${why}, so every flow runs` };
+}
+
+/** The scope for this event, or the fail-safe scope if reading the change throws. */
+export function scopeOrFailSafe(event: string, read: () => ScopeInput): Scope {
+  if (event !== "pull_request") {
+    return decideScope({ event, changed: [], jobChanged: false, appLockChanged: false });
+  }
+  try {
+    return decideScope(read());
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return failSafeScope(`the change could not be read (${message.split("\n")[0]})`);
+  }
 }
 
 export type Theme = "light" | "dark";
@@ -142,9 +175,12 @@ const closure = (text: string) => {
 
 if (import.meta.main) {
   const event = process.env.GITHUB_EVENT_NAME ?? "";
-  const base = process.env.BASE_REF ?? "";
-  let input: ScopeInput = { event, changed: [], jobChanged: false, appLockChanged: false };
-  if (event === "pull_request") {
+  const theme = process.env.THEME;
+  if (theme !== "light" && theme !== "dark") {
+    throw new Error("THEME must be light or dark");
+  }
+  const decided = scopeOrFailSafe(event, () => {
+    const base = process.env.BASE_REF ?? "";
     if (!base) {
       throw new Error("BASE_REF is not set on a pull_request event");
     }
@@ -154,7 +190,7 @@ if (import.meta.main) {
       .filter(Boolean);
     const at = (ref: string, path: string) => git(["show", `${ref}:${path}`]);
     const workflow = ".github/workflows/ci-pipeline.yml";
-    input = {
+    return {
       event,
       changed,
       jobChanged:
@@ -164,12 +200,8 @@ if (import.meta.main) {
         changed.includes("bun.lock") &&
         closure(at(mergeBase, "bun.lock")) !== closure(at("HEAD", "bun.lock")),
     };
-  }
-  const theme = process.env.THEME;
-  if (theme !== "light" && theme !== "dark") {
-    throw new Error("THEME must be light or dark");
-  }
-  const scope = legScope(decideScope(input), theme);
+  });
+  const scope = legScope(decided, theme);
   const lines = [
     `run=${scope.run}`,
     `flows=${scope.flows}`,

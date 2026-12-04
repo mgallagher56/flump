@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { decideScope, jobText, legScope } from "./mobile-e2e-scope";
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { decideScope, jobText, legScope, scopeOrFailSafe } from "./mobile-e2e-scope";
 import type { ScopeInput } from "./mobile-e2e-scope";
 
 const pr = (changed: Array<string>, extra: Partial<ScopeInput> = {}): ScopeInput => ({
@@ -29,7 +31,10 @@ describe("decideScope: which flows and themes the mobile e2e job runs", () => {
       ".github/actions/bun-setup/action.yml",
       "package.json",
       "bunfig.toml",
+      ".npmrc",
       ".node-version",
+      "packages/ui/src/primitives/Illustration/Illustration.documents.ts",
+      "packages/ui/src/assets/orbs/teal-dark.webp",
     ]) {
       expect(decideScope(pr(["docs/x.md", file]))).toEqual({
         run: true,
@@ -80,7 +85,7 @@ describe("decideScope: which flows and themes the mobile e2e job runs", () => {
       ["packages/ui/src/Button/Button.tsx"],
       ["apps/web/app/root.tsx", "docs/audit/EPICS.md"],
       ["apps/mobile-old.md"],
-      [],
+      ["packages/ui/src/primitives/Illustration/Illustration.tsx"],
     ]) {
       expect(decideScope(pr(changed))).toEqual({
         run: false,
@@ -88,6 +93,75 @@ describe("decideScope: which flows and themes the mobile e2e job runs", () => {
         themes: "light",
         reason: "nothing the app uses changed",
       });
+    }
+  });
+});
+
+describe("fail safe: a change that cannot be read runs every flow (owner, 4 December 2026)", () => {
+  test("a pull request with no changed files runs every flow in light", () => {
+    expect(decideScope(pr([]))).toMatchObject({ run: true, flows: "full", themes: "light" });
+  });
+
+  test("a pull request whose diff throws runs every flow in light", () => {
+    const scope = scopeOrFailSafe("pull_request", () => {
+      throw new Error("git merge-base origin/main HEAD failed: no merge base\nmore");
+    });
+    expect(scope).toEqual({
+      run: true,
+      flows: "full",
+      themes: "light",
+      reason:
+        "the change could not be read (git merge-base origin/main HEAD failed: no merge base), so every flow runs",
+    });
+  });
+
+  test("a readable pull request is decided as usual", () => {
+    expect(scopeOrFailSafe("pull_request", () => pr(["apps/web/app/root.tsx"])).run).toBe(false);
+    expect(scopeOrFailSafe("pull_request", () => pr(["apps/mobile/app/index.tsx"])).run).toBe(true);
+  });
+
+  test("push and manual runs never read the diff and run every flow in both themes", () => {
+    for (const event of ["push", "workflow_dispatch"]) {
+      const scope = scopeOrFailSafe(event, () => {
+        throw new Error("must not be called");
+      });
+      expect(scope).toMatchObject({ run: true, flows: "full", themes: "light dark" });
+    }
+  });
+});
+
+const repoRoot = resolve(import.meta.dir, "..");
+const mobileRoot = join(repoRoot, "apps/mobile");
+const skipDirs = new Set(["node_modules", "dist", ".expo", "android", "ios"]);
+const sourceFiles = (dir: string): Array<string> =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      return skipDirs.has(entry.name) ? [] : sourceFiles(path);
+    }
+    return /\.(ts|tsx|js|json)$/.test(entry.name) ? [path] : [];
+  });
+
+describe("every file outside the app that its bundle reads runs the flows", () => {
+  // Test files run in the mobile checks job, not on the emulator; the e2e harness is a unit test.
+  const shipped = sourceFiles(mobileRoot).filter(
+    (file) => !/\.(test|harness)\.tsx?$/.test(file) && !file.endsWith("jest.config.js"),
+  );
+  const outside = shipped.flatMap((file) =>
+    [...readFileSync(file, "utf8").matchAll(/["'`](\.\.?\/[^"'`\s]+)/g)].flatMap(([, ref]) => {
+      const path = relative(repoRoot, resolve(dirname(file), ref ?? ""));
+      return path.startsWith("apps/mobile/") ? [] : [path];
+    }),
+  );
+
+  test("finds the paths the app reads from packages/ui", () => {
+    expect(outside).toContain("packages/ui/src/primitives/Illustration/Illustration.documents.ts");
+    expect(outside.some((path) => path.startsWith("packages/ui/src/assets/orbs/"))).toBe(true);
+  });
+
+  test("each of them makes a pull request run the flows", () => {
+    for (const path of new Set(outside)) {
+      expect({ path, run: decideScope(pr([path])).run }).toEqual({ path, run: true });
     }
   });
 });
@@ -116,7 +190,7 @@ describe("legScope: what one theme's leg of the job runs", () => {
   });
 
   test("a leg never runs when the change needs nothing", () => {
-    const scope = decideScope(pr([]));
+    const scope = decideScope(pr(["docs/x.md"]));
     expect(legScope(scope, "light")).toEqual(scope);
     expect(legScope(scope, "dark").run).toBe(false);
   });
