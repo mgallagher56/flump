@@ -74,8 +74,8 @@ export const BreathingRoomPreview: FC<BreathingRoomPreviewProps> = ({
   const effectiveEssentials = Math.max(MIN_ESSENTIALS, baselineEssentials + spendingChange);
   const effectiveSavings = Math.max(0, baselineSavings + savingsChange);
   const updatedMonths = monthsOfCoverFor(effectiveSavings, effectiveEssentials) ?? baselineMonths;
-  // The difference between the two figures as shown (each to the nearest half month), so the
-  // change matches what is read: 4.5 to 5.5 months is "+1 month", never "+0.8 months".
+  // The difference between the two figures as read (to the nearest half month, whole months from
+  // a year), so the change matches the screen: 4.5 to 5.5 months is "+1 month", never "+0.8".
   const deltaMonths =
     breathingRoomShownMonths(updatedMonths) - breathingRoomShownMonths(baselineMonths);
   const deltaText =

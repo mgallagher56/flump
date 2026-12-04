@@ -14,7 +14,7 @@ import {
 export const BREATHING_ROOM_LABEL = "Breathing room";
 export const BREATHING_ROOM_DESCRIPTION = "How long your savings would cover the essentials.";
 
-/** "4.7 months", "1 month", "1 year 1 month", "10+ years". Plain wording: no target is implied. */
+/** "4.5 months", "1 month", "1 year 1 month", "10+ years". Plain wording: no target is implied. */
 export const formatBreathingRoomMonths = (months: number): string =>
   formatBreathingRoomFigure(months);
 

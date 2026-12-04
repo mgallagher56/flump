@@ -10,7 +10,6 @@ import { graphFigure } from "./JourneySample.styles";
 import {
   formatGbp,
   formatGbpHundreds,
-  formatMonths,
   SAMPLE_BUDGET,
   SAMPLE_DEBT,
   SAMPLE_HOME,
@@ -118,9 +117,10 @@ describe("JourneySample", () => {
       ),
     ).toEqual(SAMPLE_BUDGET.segments.map((seg) => seg.label));
     expect(screen.getByText(formatGbp(SAMPLE_BUDGET.leftOver))).toBeTruthy();
-    if (SAMPLE_HOME.monthsOfCover !== null) {
-      expect(screen.getAllByText(formatMonths(SAMPLE_HOME.monthsOfCover))).toHaveLength(2);
-    }
+    // The homeowner sample: 21,000 / 2,060 = 10.19, stored 10.2, shown to the nearest half month
+    // as 10.
+    expect(SAMPLE_HOME.monthsOfCover).toBe(10.2);
+    expect(screen.getAllByText("10 months")).toHaveLength(2);
   });
 
   it("shows the Home page's three figures, net worth as the lead tile", () => {
