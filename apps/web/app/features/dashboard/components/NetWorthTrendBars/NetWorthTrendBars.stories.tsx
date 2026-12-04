@@ -10,7 +10,7 @@ const carried = (month: string, netWorth: number) => ({ month, netWorth, allCarr
 
 const trendOf = (
   points: Parameters<typeof selectNetWorthTrend>[0],
-  options: Parameters<typeof selectNetWorthTrend>[1] = { fitted: true },
+  options: Parameters<typeof selectNetWorthTrend>[1] = {},
 ): NetWorthTrend => {
   const trend = selectNetWorthTrend(points, options);
   if (!trend) {
@@ -86,7 +86,7 @@ const WITH_TODAY = trendOf(
     rec("2026-10", 635_755),
     rec("2026-11", 641_700),
   ],
-  { fitted: true, now: { month: "2026-12", netWorth: 641_700 } },
+  { now: { month: "2026-12", netWorth: 641_700 } },
 );
 
 const meta: Meta<typeof NetWorthTrendBars> = {

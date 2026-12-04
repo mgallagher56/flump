@@ -12,7 +12,9 @@ export type ButtonVariant =
   | "ghost"
   | "link"
   | "danger"
-  | "dangerSubtle";
+  | "dangerSubtle"
+  | "choice"
+  | "choiceStrong";
 /**
  * The web sizes, less the deprecated `icon`, and `inline`: a link in running text, web's
  * `basisLink` (NetWorthBasisLine.styles, body.sm, regular weight, underlined, on the text edge).
@@ -92,7 +94,27 @@ export const VARIANT_COLOURS: Record<ButtonVariant, VariantColours> = {
     ripple: "status.danger.bg",
     pressed: { fill: "status.danger.bg" },
   },
+  // The monthly check-in's choices (A10; web's `checkInButton`): teal outline on the card, its
+  // hover (here, pressed) a soft mint fill with the edge moved to primary, never black.
+  choice: {
+    fill: "surface.card",
+    label: "primary",
+    edge: "primary.border",
+    ripple: "primary.subtleHover",
+    pressed: { fill: "primary.subtleHover", edge: "primary" },
+  },
+  // Its Update: the same, resting on the soft mint (`primary.subtle`).
+  choiceStrong: {
+    fill: "primary.subtle",
+    label: "primary",
+    edge: "primary.border",
+    ripple: "primary.subtleHover",
+    pressed: { fill: "primary.subtleHover", edge: "primary" },
+  },
 };
+
+/** The check-in's choices draw disabled dashed and grey, so a disabled Update cannot pass for one. */
+export const DASHED_WHEN_DISABLED: ReadonlySet<ButtonVariant> = new Set(["choice", "choiceStrong"]);
 
 export const SIZE_TEXT: Record<ButtonSize, FixedTextStyleKey> = {
   sm: "label.md",
@@ -162,6 +184,12 @@ export const createStyles = (theme: Theme) => {
       boxShadow: undefined,
     },
     disabledQuiet: { backgroundColor: "transparent", borderColor: "transparent" },
+    // Web's disabled check-in choice: no fill, a dashed `border.strong` edge, secondary words.
+    disabledDashed: {
+      backgroundColor: "transparent",
+      borderStyle: "dashed",
+      borderColor: theme.colors["border.strong"],
+    },
     label: { fontWeight: "700", textAlign: "center" },
     // A link's words line up on the left when they wrap, as the links listed beside it (200% text).
     linkLabel: { textDecorationLine: "underline", textAlign: "left" },

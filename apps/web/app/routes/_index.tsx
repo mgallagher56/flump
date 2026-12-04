@@ -188,7 +188,6 @@ export const loader = async (args: LoaderFunctionArgs) => {
   // The hero's trend bars: fitted heights across the last recorded months plus today's figure when
   // this month has no check-in yet (G7, G8). Returns null when there are no recorded months.
   const netWorthTrend = selectNetWorthTrend(history.series, {
-    fitted: true,
     now: netWorth !== null ? { month: currentMonth, netWorth } : null,
   });
 

@@ -67,6 +67,7 @@ async function home(
 }
 
 /** Lets every read answer and the screen hear of it, inside act. */
+const HIDDEN = { includeHiddenElements: true } as const;
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
 
 const textColour = (words: string) => textStyle(screen.getByText(words).props.style).color;
@@ -106,7 +107,7 @@ describe("Home", () => {
     await home(fakeApi(routes(household(RISING))));
     // 2,100 + 50,000 today; 1,900 + 49,880 in October.
     expect(await screen.findByText("£52,100")).toBeOnTheScreen();
-    expect(screen.getByText("Net worth")).toBeOnTheScreen();
+    expect(screen.getByText("Net worth", HIDDEN)).toBeTruthy();
     expect(screen.getByText("£320 since October")).toBeOnTheScreen();
     expect(
       screen.getByLabelText("Net worth, £52,100, up £320 since October").props.accessible,
@@ -117,6 +118,18 @@ describe("Home", () => {
     );
     // Nothing is left out under the default choices with these accounts.
     expect(screen.queryByTestId("net-worth-basis-line")).toBeNull();
+  });
+
+  it("explains net worth with its working beside the label (W5)", async () => {
+    await home(fakeApi(routes(household(RISING))));
+    await screen.findByText("£52,100");
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(screen.getByRole("button", { name: "How net worth is worked out" }));
+    // By hand: 2,100 + 50,000 owned, nothing owed, so 52,100 - 0 = 52,100.
+    expect(screen.getByTestId("home-hero-working-body")).toHaveTextContent(
+      "How this is worked out£52,100 what you own − £0 what you owe = £52,100.",
+    );
   });
 
   it("a fall reads like a rise and keeps the ordinary text colour; a negative figure too", async () => {
@@ -193,7 +206,7 @@ describe("Home", () => {
     expect(await screen.findByText("£3,400")).toBeOnTheScreen();
     expect(screen.getByText("£40 since October")).toBeOnTheScreen();
     expect(screen.getByText("Not counting your property or mortgage.")).toBeOnTheScreen();
-    expect(screen.getByText("Net worth")).toBeOnTheScreen();
+    expect(screen.getByText("Net worth", HIDDEN)).toBeTruthy();
   });
 
   it("a counted home estimate is named in the label", async () => {
@@ -207,7 +220,7 @@ describe("Home", () => {
         ),
       ),
     );
-    expect(await screen.findByText("Net worth, including your home estimate")).toBeOnTheScreen();
+    expect(await screen.findByText("Net worth, including your home estimate", HIDDEN)).toBeTruthy();
     expect(screen.getByText("£251,000")).toBeOnTheScreen();
   });
 
@@ -222,8 +235,8 @@ describe("Home", () => {
       ),
     );
     expect(await screen.findByText("£1,000")).toBeOnTheScreen();
-    expect(screen.getByText("Net worth")).toBeOnTheScreen();
-    expect(screen.queryByText("Net worth, including your home estimate")).toBeNull();
+    expect(screen.getByText("Net worth", HIDDEN)).toBeTruthy();
+    expect(screen.queryByText("Net worth, including your home estimate", HIDDEN)).toBeNull();
   });
 
   it("no accounts: the prompt and a way to add one in the app (S8), never £0", async () => {
@@ -274,7 +287,8 @@ describe("Home", () => {
         screen.getByTestId("home-hero-loading-skeleton-slot", { includeHiddenElements: true }).props
           .style,
       ).height,
-    ).toBe(56);
+      // The plot is drawn 76 points high, web's 4.75rem.
+    ).toBe(76);
     // The answer comes 50 ms later; the blocks stay until 400 ms after they showed.
     await act(async () => {
       answer(h.accounts);

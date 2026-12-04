@@ -255,8 +255,8 @@ function NetWorth({
         value={null}
         loading
         loadingLabel={HOME.loading}
-        // Room for the trend bars, which most households with a few check-ins have: a hero
-        // without them (under three recorded months) is that much shorter when it arrives.
+        // Room for the trend bars, which every household with a recorded month has: a hero
+        // without them (no check-in yet) is that much shorter when it arrives.
         loadingSlotHeight={TREND_PLOT_HEIGHT}
         testID="home-hero-loading"
       />
@@ -284,6 +284,7 @@ function NetWorth({
         label={hero.homeCounted ? HOME.heroLabelWithHome : HOME.heroLabel}
         value={hero.netWorth}
         change={hero.change ? changeLine(hero.change, hero.currentMonth) : null}
+        working={hero.working}
         testID="home-hero"
       >
         {hero.trend ? (

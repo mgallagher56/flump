@@ -62,6 +62,8 @@ describe("Button", () => {
     ["outline", null, "primary", "primary"],
     ["danger", "status.danger.solid", null, "text.onContrast"],
     ["dangerSubtle", null, "status.danger.border", "status.danger.text"],
+    ["choice", "surface.card", "primary.border", "primary"],
+    ["choiceStrong", "primary.subtle", "primary.border", "primary"],
   ] as const)("%s uses the web recipe's tokens", async (variant, fill, edge, label) => {
     await render(
       <ThemeProvider scheme="light">
@@ -159,6 +161,43 @@ describe("Button", () => {
       jest.useRealTimers();
       expect(boxOf("Go").backgroundColor).toBe(resting.box.backgroundColor);
       expect(labelOf("Go").color).toBe(resting.label);
+    },
+  );
+
+  // The check-in's choices (web's checkInButton:hover): soft mint fill, edge moved to primary.
+  it.each(["choice", "choiceStrong"] as const)(
+    "%s while pressed takes the soft mint fill with a primary edge",
+    async (variant) => {
+      await render(
+        <ThemeProvider scheme="light">
+          <Button variant={variant} label="Go" />
+        </ThemeProvider>,
+      );
+      await pressDown("Go");
+      expect(boxOf("Go").backgroundColor).toBe("rgba(189, 220, 212, 0.82)");
+      expect(boxOf("Go").borderColor).toBe(light.colors.primary);
+      expect(labelOf("Go").color).toBe(light.colors.primary);
+    },
+  );
+
+  it.each(["light", "dark"] as const)(
+    "%s: a check-in choice has the buttonOutline shadow; disabled, it is dashed and grey",
+    async (scheme) => {
+      const theme = scheme === "light" ? light : dark;
+      await render(
+        <ThemeProvider scheme={scheme}>
+          <Button variant="choice" label="Keep" />
+          <Button variant="choiceStrong" disabled label="Update" />
+        </ThemeProvider>,
+      );
+      expect(boxOf("Keep").boxShadow).toBe(OUTLINE_SHADOW[scheme]);
+      expect(boxOf("Keep").borderStyle).toBeUndefined();
+      const off = boxOf("Update");
+      expect(screen.getByRole("button", { name: "Update" })).toBeDisabled();
+      expect(off.backgroundColor).toBe("transparent");
+      expect(off.borderStyle).toBe("dashed");
+      expect(off.borderColor).toBe(theme.colors["border.strong"]);
+      expect(labelOf("Update").color).toBe(theme.colors["text.secondary"]);
     },
   );
 

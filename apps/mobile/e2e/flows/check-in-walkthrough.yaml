@@ -82,6 +82,14 @@ appId: app.flump.mobile
     visible:
       id: "home"
     timeout: 30000
+# The row sits last on Home, under the fold on CI's 320 x 640 dp emulator: scroll to the end first,
+# so its absence is seen where it would be, not just off screen.
+- repeat:
+    times: 3
+    commands:
+      - scroll
+- assertNotVisible:
+    id: "check-in-row"
 - assertNotVisible: "Start monthly check-in"
 - runScript:
     file: ../scripts/assert-check-in.js
