@@ -34,7 +34,9 @@ Self Assessment has no record filter yet, so flow 5 adds and edits records but d
 | 5. Add and edit Self Assessment income and cost records | 1280 keyboard | 0 | 99 | 64 | 2 (0 + 2) |
 | 6. Update salary and pension, then model pension and mortgage changes | 1280 mouse | 12 | 21 | 0 | 2 (2 + 0) |
 | 6. Update salary and pension, then model pension and mortgage changes | 375 touch | 12 | 21 | 0 | 3 (2 + 1) |
-| 6. Update salary and pension, then model pension and mortgage changes | 1280 keyboard | 0 | 81 | 59 | 2 (2 + 0) |
+| 6. Update salary and pension, then model pension and mortgage changes | 1280 keyboard | 0 | 89 | 67 | 2 (2 + 0) |
 | 7. New-user setup to the first dashboard figure | 1280 mouse | 9 (1 select picks) | 7 | 0 | 1 (1 + 0) |
 | 7. New-user setup to the first dashboard figure | 375 touch | 9 (1 select picks) | 7 | 0 | 1 (1 + 0) |
 | 7. New-user setup to the first dashboard figure | 1280 keyboard | 0 | 46 | 34 | 1 (1 + 0) |
+
+Raised by the coordinator on 4 Dec 2026 (app redesign W5, explained figures): flow 6, 1280 keyboard, tab hops 59 to 67 and keystrokes 81 to 89, as measured in CI on PR 1036. W5's working triggers on the pension and mortgage pages are focusable buttons by design, and keyboard access to every working is required. Set to the measured figures by hand, since the regenerating run needs the full stack; no other flow changed.

@@ -202,8 +202,8 @@
         },
         "desktop-keyboard": {
           "clicks": 0,
-          "keystrokes": 81,
-          "tabHops": 59,
+          "keystrokes": 89,
+          "tabHops": 67,
           "routeChanges": 2,
           "dialogOpens": 0,
           "dialogCloses": 0,
