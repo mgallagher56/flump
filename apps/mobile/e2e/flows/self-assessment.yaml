@@ -50,6 +50,13 @@ appId: app.flump.mobile
     timeout: 15000
 - tapOn:
     id: "self-assessment-add-button"
+# Centred, so the menu item is not left half under the gesture bar.
+- scrollUntilVisible:
+    element:
+      id: "self-assessment-add-self-employed"
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
 - tapOn:
     id: "self-assessment-add-self-employed"
 - extendedWaitUntil:
@@ -99,14 +106,16 @@ appId: app.flump.mobile
 - takeScreenshot: self-assessment-source-${THEME}
 - tapOn:
     text: "Teaching.*"
+# The sheet's first field shows it is open; Delete sits below its fold, so it is scrolled to.
 - extendedWaitUntil:
     visible:
-      id: "tax-record-form-delete"
+      id: "tax-record-form-name"
     timeout: 10000
 - scrollUntilVisible:
     element:
       id: "tax-record-form-delete"
     direction: DOWN
+    centerElement: true
     timeout: 15000
 - tapOn:
     id: "tax-record-form-delete"
