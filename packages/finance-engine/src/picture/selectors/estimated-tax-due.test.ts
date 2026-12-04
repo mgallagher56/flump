@@ -279,7 +279,7 @@ describe("selectEstimatedTaxDue: the Class 4 annual maximum note on working 26",
     // Income Tax on 70,000: 57,430 taxable = 37,700 x 20% (7,540) + 19,730 x 40% (7,892) = 15,432.
     // PAYE on the salary: 27,430 x 20% = 5,486. 15,432 + 393.67 - 5,486 = 10,339.67 -> £10,340.
     expect(workingText(employee(40_000), [designWork(31_000)])).toBe(
-      "£15,432 total Income Tax + £394 Class 4 National Insurance \u2212 £5,486 tax already taken through PAYE = £10,340 estimated to pay. 2026/27 tax year, England, Wales and Northern Ireland rates. Class 4 is £394, not £1,046, because National Insurance has a yearly maximum when you also pay Class 1 on a salary. This assumes £2,194 of Class 1 at the main rate on the salary above, from one job.",
+      "£15,432 total Income Tax + £394 Class 4 National Insurance \u2212 £5,486 tax already taken through PAYE = £10,340 estimated to pay. 2026/27 tax year, England, Wales and Northern Ireland rates. Class 4 is £394, not £1,046, because National Insurance has a yearly maximum when you also pay Class 1 on a salary. This assumes £2,194 of Class 1 at the main rate on your salary, from one job.",
     );
   });
 

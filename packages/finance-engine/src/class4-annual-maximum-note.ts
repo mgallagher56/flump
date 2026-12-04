@@ -20,5 +20,5 @@ export function class4AnnualMaximumNote(result: Class4AnnualMaximumNoteInput): s
   if (!result.class4AnnualMaximumApplied) {
     return null;
   }
-  return `Class 4 is ${formatWorkingPounds(result.seClass4NIDue)}, not ${formatWorkingPounds(result.class4BeforeAnnualMaximum)}, because National Insurance has a yearly maximum when you also pay Class 1 on a salary. This assumes ${formatWorkingPounds(result.class1AssumedAtMainRate)} of Class 1 at the main rate on the salary above, from one job.`;
+  return `Class 4 is ${formatWorkingPounds(result.seClass4NIDue)}, not ${formatWorkingPounds(result.class4BeforeAnnualMaximum)}, because National Insurance has a yearly maximum when you also pay Class 1 on a salary. This assumes ${formatWorkingPounds(result.class1AssumedAtMainRate)} of Class 1 at the main rate on your salary, from one job.`;
 }
