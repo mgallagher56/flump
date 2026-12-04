@@ -822,71 +822,91 @@ describe("TabBar", () => {
     }
   });
 
-  it("backstop: switches to scroll when a visible label wraps to two lines and latches for the same key", async () => {
+  it("backstop: a label that wraps steps the bar down one layout (one row to two rows to scroll) and latches for the same key", async () => {
+    const wrapHome = async (lineHeight: number) => {
+      await fireEvent(screen.getByText("Home"), "textLayout", {
+        nativeEvent: {
+          lines: [
+            { text: "Hom", width: 38, height: lineHeight },
+            { text: "e", width: 10, height: lineHeight },
+          ],
+        },
+      });
+    };
     phone(1.5, 411);
     await renderBar("home", "light", 1.5);
     await fireEvent(screen.getByTestId("tab-bar"), "layout", {
       nativeEvent: { layout: { width: 403, height: 48 } },
     });
     await measureLabels({ home: 47.6, accounts: 74.25, budget: 55.8, taxAndPay: 29.4, more: 40.8 });
-    expect(screen.queryByTestId("tab-scroll")).toBeNull();
+    expect(rows()).toHaveLength(1);
 
     // Single-line textLayout keeps the fixed row.
     await fireEvent(screen.getByText("Home"), "textLayout", {
       nativeEvent: { lines: [{ text: "Home", width: 47.6, height: 23.6 }] },
     });
+    expect(rows()).toHaveLength(1);
+
+    // A wrap in one row takes two rows, not the scrolling row.
+    await wrapHome(23.6);
     expect(screen.queryByTestId("tab-scroll")).toBeNull();
+    expect(rows().map((row) => row.tabs)).toEqual([
+      ["tab-home", "tab-accounts", "tab-budget"],
+      ["tab-taxAndPay", "tab-more"],
+    ]);
 
-    // Two-line textLayout switches to scroll.
-    await fireEvent(screen.getByText("Home"), "textLayout", {
-      nativeEvent: {
-        lines: [
-          { text: "Hom", width: 38, height: 23.6 },
-          { text: "e", width: 10, height: 23.6 },
-        ],
-      },
-    });
-    expect(screen.getByTestId("tab-scroll").props.horizontal).toBe(true);
-
-    // Repeated layout events for the same (width, textScale, labels) key stay in scroll mode.
+    // Repeated layout events for the same (width, textScale, labels) key stay in two rows.
     await fireEvent(screen.getByTestId("tab-bar"), "layout", {
-      nativeEvent: { layout: { width: 403, height: 48 } },
+      nativeEvent: { layout: { width: 403, height: 104 } },
     });
     await fireEvent(
       screen.getByTestId("tab-measure-home", { includeHiddenElements: true }),
       "layout",
-      {
-        nativeEvent: { layout: { width: 47.6, height: 24 } },
-      },
+      { nativeEvent: { layout: { width: 47.6, height: 24 } } },
     );
+    expect(rows()).toHaveLength(2);
+
+    // A wrap in two rows takes the scrolling row.
+    await wrapHome(23.6);
     expect(screen.getByTestId("tab-scroll").props.horizontal).toBe(true);
 
-    // Changing the bar width changes the key and allows fixed layout again.
+    // Changing the bar width changes the key and allows one fixed row again.
     await fireEvent(screen.getByTestId("tab-bar"), "layout", {
       nativeEvent: { layout: { width: 600, height: 48 } },
     });
     expect(screen.queryByTestId("tab-scroll")).toBeNull();
+    expect(rows()).toHaveLength(1);
 
-    // Equal mode also switches to scroll and latches on two-line textLayout.
+    // Equal mode at the normal size steps down to two rows (still with icons) and latches.
     phone(1, 411);
     await renderBar("home", "light", 1);
     await fireEvent(screen.getByTestId("tab-bar"), "layout", {
       nativeEvent: { layout: { width: 403, height: 48 } },
     });
-    expect(screen.queryByTestId("tab-scroll")).toBeNull();
-    await fireEvent(screen.getByText("Home"), "textLayout", {
-      nativeEvent: {
-        lines: [
-          { text: "Hom", width: 26, height: 16.8 },
-          { text: "e", width: 8, height: 16.8 },
-        ],
-      },
-    });
-    expect(screen.getByTestId("tab-scroll").props.horizontal).toBe(true);
+    expect(rows()).toHaveLength(1);
+    await wrapHome(16.8);
+    expect(rows()).toHaveLength(2);
+    expect(svgs()).toHaveLength(5);
     await fireEvent(screen.getByTestId("tab-bar"), "layout", {
       nativeEvent: { layout: { width: 403, height: 48 } },
     });
-    expect(screen.getByTestId("tab-scroll").props.horizontal).toBe(true);
+    expect(rows()).toHaveLength(2);
+  });
+
+  it("in two rows, a tab on the second row is selectable and the current one wears the pill", async () => {
+    jest.useFakeTimers();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    phone(2, 320);
+    const onSelect = await renderBar("more");
+    expect(rows()).toHaveLength(2);
+    expect(screen.getByRole("tab", { name: "More", selected: true })).toBeOnTheScreen();
+    expect(screen.getByTestId("tab-more-face", { includeHiddenElements: true })).toBeTruthy();
+    expect(flat<ViewStyle>(screen.getByRole("tab", { name: "More" }).props.style)).toMatchObject({
+      backgroundColor: light.colors["primary.subtle"],
+    });
+    await user.press(screen.getByRole("tab", { name: "Pay" }));
+    await user.press(screen.getByRole("tab", { name: "More" }));
+    expect(onSelect.mock.calls).toEqual([["taxAndPay"]]);
   });
 
   it("keeps the measuring row unconstrained, uses the wider of onLayout and onTextLayout, and ignores stale-key callbacks", async () => {
