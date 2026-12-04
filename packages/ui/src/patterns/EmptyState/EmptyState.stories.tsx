@@ -206,6 +206,28 @@ export const DocumentAreaDebt: Story = {
     await expect(svg?.getAttribute("data-scene")).toBe("empty-debt");
     await expect(svg?.getAttribute("aria-hidden")).toBe("true");
     await expect(canvasElement.querySelectorAll('[data-orb-emphasis="quiet"]')).toHaveLength(2);
+    // The panel clips its corner orbs from md (48rem); below md it clips nothing, so a phone never
+    // crops the picture's shadow (STYLE-GUIDE 8.3). DocumentAreaDebtPhone runs the narrow side.
+    const panel = canvasElement.querySelector<HTMLElement>("#debt-empty");
+    const fromMd = window.matchMedia("(min-width: 48rem)").matches;
+    await expect(panel === null ? null : getComputedStyle(panel).overflow).toBe(
+      fromMd ? "hidden" : "visible",
+    );
+  },
+};
+
+/** Below md (320px wide): the corner orbs are hidden and the panel does not clip the picture. */
+export const DocumentAreaDebtPhone: Story = {
+  ...DocumentAreaDebt,
+  parameters: { viewport: { defaultViewport: "mobile1" } },
+  play: async (context) => {
+    await expect(window.matchMedia("(min-width: 48rem)").matches).toBe(false);
+    await DocumentAreaDebt.play?.(context);
+    for (const orb of context.canvasElement.querySelectorAll<HTMLElement>(
+      '[data-orb-emphasis="quiet"]',
+    )) {
+      await expect(getComputedStyle(orb).display).toBe("none");
+    }
   },
 };
 
