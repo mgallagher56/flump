@@ -30,7 +30,7 @@ export const garethExpected: PersonaExpected = {
     surplus: 100, // 4,000 - (2,300 + 1,300 + 300)
   },
   cover: {
-    monthsOfCover: 7.9, // 18,100 / 2,300
+    monthsOfCover: 46.1, // (18,100 cash + 88,000 ISA) / 2,300 = 46.13
     essentialCommitments: 2300,
     safeToSpendMonthly: 400, // 4,000 - 2,300 - 1,300
   },

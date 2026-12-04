@@ -20,7 +20,8 @@ describe("breathing room wording", () => {
     expect(formatMonthsOfCover(1.04)).toBe("1 month");
     expect(formatMonthsOfCover(0.96)).toBe("1 month");
     expect(breathingRoomPhrase(1.04)).toBe("about 1 month");
-    expect(formatMonthsOfCover(4.74)).toBe("4.7 months");
+    // 4.74 is 4.7 to one decimal place, nearest half 4.5.
+    expect(formatMonthsOfCover(4.74)).toBe("4.5 months");
     expect(formatMonthsOfCover(130)).toBe("10+ years");
     expect(formatMonthsOfCover(-2)).toBe("0 months");
   });

@@ -30,7 +30,7 @@ export const priyaExpected: PersonaExpected = {
     surplus: 1109, // 5,809 - (3,350 + 800 + 550)
   },
   cover: {
-    monthsOfCover: 8.5, // 28,400 / 3,350
+    monthsOfCover: 22.8, // (28,400 cash + 48,000 investments) / 3,350 = 22.806
     essentialCommitments: 3350,
     safeToSpendMonthly: 1659, // 5,809 - 3,350 - 800
   },

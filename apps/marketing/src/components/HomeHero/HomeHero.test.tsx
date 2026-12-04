@@ -689,8 +689,8 @@ describe("heroFiguresFor", () => {
       // Current £1,850 + ISA £4,200 = £6,050 (the default basis leaves the student loan out)
       netWorth: "£6,050",
       leftOverMonthly: "£752",
-      // £6,050 over essentials 850 + 120 + 220 + 90 = £1,280 a month: 4.73, so about 4.7 months
-      breathingRoom: "About 4.7 months",
+      // £6,050 over essentials 850 + 120 + 220 + 90 = £1,280 a month: 4.73, stored 4.7, shown to the nearest half as about 4.5 months
+      breathingRoom: "About 4.5 months",
     });
   });
 

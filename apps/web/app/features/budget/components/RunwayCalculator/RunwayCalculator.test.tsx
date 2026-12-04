@@ -22,7 +22,7 @@ describe("RunwayCalculator", () => {
   const mockAccounts = [
     { id: "acc-1", name: "Main Current", type: "Current", balance: 2000, currency: "GBP" },
     { id: "acc-2", name: "Emergency Fund", type: "Saving", balance: 8000, currency: "GBP" },
-    { id: "acc-3", name: "Vanguard S&S ISA", type: "Investment", balance: 15_000, currency: "GBP" },
+    { id: "acc-3", name: "Vanguard S&S ISA", type: "Investment", balance: 3000, currency: "GBP" },
     { id: "acc-4", name: "Workplace Pension", type: "Pension", balance: 50_000, currency: "GBP" },
     { id: "acc-5", name: "Home Mortgage", type: "Mortgage", balance: -200_000, currency: "GBP" },
   ];
@@ -81,11 +81,12 @@ describe("RunwayCalculator", () => {
     expect(screen.queryByRole("button", { name: /savings page/i })).toBeNull();
   });
 
-  it("starts from the saved figure: current and savings cash over essentials", () => {
+  it("starts from the saved figure: current, savings and investments over essentials", () => {
     render(<RunwayCalculator accountDetails={[]} accounts={mockAccounts} entries={mockEntries} />);
-    // £2,000 + £8,000 cash over £1,500 essentials = 6.7 months. Investments are not cash.
-    expect(outcomeFigure()).toBe("6.7 months");
-    expect(supporting("Money to draw on")).toBe("£10,000");
+    // £2,000 + £8,000 + £3,000 ISA = £13,000 over £1,500 essentials = 8.67, stored 8.7, shown to
+    // the nearest half month as 8.5. The pension is left out.
+    expect(outcomeFigure()).toBe("8.5 months");
+    expect(supporting("Money to draw on")).toBe("£13,000");
     // One supporting figure: the essential spending line is gone. The basis line names what the
     // zone starts from, without repeating a figure (UX-GUIDELINES S5).
     expect(results().queryByText("Essential spending to cover each month")).toBeNull();
@@ -145,8 +146,9 @@ describe("RunwayCalculator", () => {
       />,
     );
     // The passed baseline's £100 of debt minimums outside the budget is counted: £10,000 over
-    // £1,600 = 6.3 months. A recomputation from these props would have no debt and give 6.7.
-    expect(outcomeFigure()).toBe("6.3 months");
+    // £1,600 = 6.3 months, shown as 6.5. A recomputation from these props would have no debt and
+    // give £13,000 over £1,500 = 8.7, shown as 8.5.
+    expect(outcomeFigure()).toBe("6.5 months");
   });
 
   it("collapsible starts the zone closed, with a one-line summary and a button naming it", () => {
@@ -179,7 +181,7 @@ describe("RunwayCalculator", () => {
     expect(document.querySelector('[data-figure="monthsOfCover"]')).toBeNull();
   });
 
-  it("switching investments on is an illustration: nothing is saved", () => {
+  it("switching investments off is an illustration: nothing is saved", () => {
     const onScenarioChange = vi.fn();
     render(
       <RunwayCalculator
@@ -191,15 +193,15 @@ describe("RunwayCalculator", () => {
     );
     openMoreOptions();
     const isa = screen.getByRole("switch", { name: "Vanguard S&S ISA" }) as HTMLInputElement;
-    expect(isa.checked).toBe(false);
-    fireEvent.click(isa);
+    // The saved figure counts investments (owner, 4 December 2026), so the switch starts on.
     expect(isa.checked).toBe(true);
-    // £25,000 over £1,500 = 16.67, 16.7 months to one decimal place; from a year the whole months
-    // round down (D9, 27 November 2026): 16 months = 1 year 4 months (was 1 year 5 months, half up).
-    expect(outcomeFigure()).toBe("1 year 4 months");
-    expect(supporting("Money to draw on")).toBe("£25,000");
+    fireEvent.click(isa);
+    expect(isa.checked).toBe(false);
+    // £10,000 over £1,500 = 6.67, stored 6.7, shown to the nearest half month as 6.5.
+    expect(outcomeFigure()).toBe("6.5 months");
+    expect(supporting("Money to draw on")).toBe("£10,000");
     expect(onScenarioChange).toHaveBeenCalledWith(
-      expect.objectContaining({ includedAccounts: expect.objectContaining({ "acc-3": true }) }),
+      expect.objectContaining({ includedAccounts: expect.objectContaining({ "acc-3": false }) }),
     );
     expect(localStorage.getItem("flump_runway_calculator_settings")).toBeNull();
   });
@@ -227,13 +229,13 @@ describe("RunwayCalculator", () => {
       <RunwayCalculator accountDetails={[]} accounts={mockAccounts} entries={entriesWithIncome} />,
     );
     // Other income starts excluded, so the untouched illustration matches the saved figure.
-    expect(outcomeFigure()).toBe("6.7 months");
+    expect(outcomeFigure()).toBe("8.5 months");
     openMoreOptions();
     const toggle = screen.getByRole("switch", { name: "Freelance Writing" }) as HTMLInputElement;
     expect(toggle.checked).toBe(false);
     fireEvent.click(toggle);
-    // £10,000 over £1,200 = 8.3 months.
-    expect(outcomeFigure()).toBe("8.3 months");
+    // £13,000 over £1,200 = 10.83, stored 10.8, shown as 11 months.
+    expect(outcomeFigure()).toBe("11 months");
   });
 
   it("leaves out the linked take-home line, and reads no stored primary-income flag", () => {
@@ -259,8 +261,8 @@ describe("RunwayCalculator", () => {
     render(
       <RunwayCalculator accountDetails={[]} accounts={mockAccounts} entries={entriesWithIncome} />,
     );
-    // Other income starts excluded, so the saved figure is unchanged: £10,000 over £1,500.
-    expect(outcomeFigure()).toBe("6.7 months");
+    // Other income starts excluded, so the saved figure is unchanged: £13,000 over £1,500.
+    expect(outcomeFigure()).toBe("8.5 months");
     openMoreOptions();
     expect(screen.queryByRole("switch", { name: "Take-home pay" })).toBeNull();
     expect(screen.getByRole("switch", { name: "Salary" })).toBeDefined();
@@ -296,9 +298,9 @@ describe("RunwayCalculator", () => {
     expect(onScenarioChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ severanceLump: 5000, extraMonthlyCut: 250 }),
     );
-    // £15,000 over £1,250 = 12 months.
-    expect(supporting("Money to draw on")).toBe("£15,000");
-    expect(outcomeFigure()).toBe("1 year");
+    // £18,000 over £1,250 = 14.4 months: 14 whole months = 1 year 2 months.
+    expect(supporting("Money to draw on")).toBe("£18,000");
+    expect(outcomeFigure()).toBe("1 year 2 months");
     expect(localStorage.getItem("flump_runway_calculator_settings")).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
@@ -315,16 +317,16 @@ describe("RunwayCalculator", () => {
         onScenarioChange={onScenarioChange}
       />,
     );
-    // £10,000 + £6,000 severance over £1,500 = 10.7 months.
-    expect(outcomeFigure()).toBe("10.7 months");
-    expect(supporting("Money to draw on")).toBe("£16,000");
+    // £13,000 + £6,000 severance over £1,500 = 12.67, stored 12.7: 12 whole months = 1 year.
+    expect(outcomeFigure()).toBe("1 year");
+    expect(supporting("Money to draw on")).toBe("£19,000");
 
     fireEvent.click(screen.getByRole("button", { name: "Reset to saved figures" }));
     expect(onScenarioChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ severanceLump: 0, extraMonthlyCut: 0 }),
     );
-    expect(outcomeFigure()).toBe("6.7 months");
-    expect(supporting("Money to draw on")).toBe("£10,000");
+    expect(outcomeFigure()).toBe("8.5 months");
+    expect(supporting("Money to draw on")).toBe("£13,000");
   });
 
   it("adds debt minimums that are not budget lines, as the saved figure does", () => {
@@ -346,8 +348,9 @@ describe("RunwayCalculator", () => {
         entries={mockEntries}
       />,
     );
-    // £10,000 over £1,500 + £100 = 6.3 months, the same as the saved figure.
-    expect(outcomeFigure()).toBe("6.3 months");
+    // £13,000 over £1,500 + £100 = 8.125, stored 8.1, shown as 8 months, the same as the saved
+    // figure.
+    expect(outcomeFigure()).toBe("8 months");
   });
 });
 
@@ -379,9 +382,9 @@ describe("RunwayCalculator untouched illustration equals the saved figure", () =
         ]}
       />,
     );
-    // £6,000 over £1,050 (900 + 100 + 50) = 5.71, shown as 5.7 months: the debt and pets rows
-    // are counted, as in the saved figure.
-    expect(outcomeFigure()).toBe("5.7 months");
+    // £6,000 over £1,050 (900 + 100 + 50) = 5.71, stored 5.7, shown as 5.5 months: the debt and
+    // pets rows are counted, as in the saved figure.
+    expect(outcomeFigure()).toBe("5.5 months");
     // Which spending counts is each entry's Essential flag, set beside the saved figure (item
     // 32b), so the illustration has no spending switches of its own.
     openMoreOptions();

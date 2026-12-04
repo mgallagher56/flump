@@ -4,8 +4,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { EXAMPLE_TOTALS, pictureInputFor, whereYouStand } from "./whereYouStand";
 
 describe("whereYouStand: the app's figures from five ballpark figures", () => {
-  it("works the example out as the app would: £14,000, £500 left over, about 3.2 months", () => {
-    // 6,000 + 20,000 - 12,000 = 14,000; 2,400 - 1,900 = 500; 6,000 / 1,900 = 3.16, so 3.2.
+  it("works the example out as the app would: £14,000, £500 left over, about 3 months", () => {
+    // 6,000 + 20,000 - 12,000 = 14,000; 2,400 - 1,900 = 500; 6,000 / 1,900 = 3.16, stored 3.2, shown to the nearest half month as 3.
     const result = whereYouStand(EXAMPLE_TOTALS);
     expect(result).toEqual({
       netWorth: 14_000,
@@ -13,7 +13,7 @@ describe("whereYouStand: the app's figures from five ballpark figures", () => {
       incomeOnly: null,
       breathingRoomMonths: 3.2,
     });
-    expect(breathingRoomValue(result.breathingRoomMonths)).toBe("About 3.2 months");
+    expect(breathingRoomValue(result.breathingRoomMonths)).toBe("About 3 months");
   });
 
   it("reads net worth and left over from the engine's own financial picture", () => {

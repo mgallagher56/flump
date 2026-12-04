@@ -128,8 +128,8 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
       buildWorkspacePicture({ accounts, accountDetails, budgetEntries: entries }).monthsOfCover,
     [baselineProp, accounts, accountDetails, entries],
   );
-  // The engine's setup: the saved figure, the accounts to draw on (current and savings on,
-  // investments off), other income (off: income stopping is the question) and the spending the
+  // The engine's setup: the saved figure, the accounts to draw on (every account the
+  // saved figure counts, switched on), other income (off: income stopping is the question) and the spending the
   // saved figure counts (essential rows and debt payments), with balances from its snapshot.
   const setup = useMemo(
     () => runwaySetup(baseline, entries, accounts, accountDetails),
