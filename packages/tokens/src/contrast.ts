@@ -195,6 +195,14 @@ export const PRIMARY_FOREGROUND_OK: Record<string, Array<Theme>> = {
  * - Dark (#6fd0ba, L 0.5204): 6.39 / 6.60 / 6.81:1; at 0 the ground is (46.2,57.9,59.9),
  *   L 0.0393, and (0.5204+0.05)/(0.0393+0.05) = 6.39:1. The dark card is darker than the washed
  *   canvas, so it too only raises the ratio.
+ *
+ * On hover the outline button fills with surface.subtle (opaque) under the same card gradient and
+ * grain, and its ink turns primary.emphasis (Button.styles.ts). The card layer again only raises
+ * the ratio, so the row measures it at alpha 0 (subtle, then grain). Working at card 0 / 0.35 / 0.7:
+ * - Light (#084f45, L 0.0608): 7.74 / 8.02 / 8.31:1; at 0 the ground is subtle under the grain's
+ *   black at 0.031, (223.8,234.5,230.6), L 0.807, and (0.807+0.05)/(0.0608+0.05) = 7.74:1.
+ * - Dark (#9be3d2, L 0.6655): 7.65 / 8.03 / 8.42:1; at 0 the ground is subtle under the grain's
+ *   light at 0.078, (54.4,59.3,66.5), L 0.0436, and (0.6655+0.05)/(0.0436+0.05) = 7.65:1.
  */
 export const WASH_PAIRS: Array<Pair> = [
   ...["text.primary", "text.secondary"].map((fg): Pair => ({
@@ -236,6 +244,15 @@ export const WASH_PAIRS: Array<Pair> = [
       role: "text",
     },
   ]),
+  // Save and exit on hover: the outline button's own subtle face (see above).
+  {
+    fg: "primary.emphasis",
+    bg: "material.grain.standard",
+    under: ["surface.subtle"],
+    themes: BOTH,
+    min: 4.5,
+    role: "text",
+  },
 ];
 
 const GRAINS = ["material.grain.standard", "material.grain.figure"];
