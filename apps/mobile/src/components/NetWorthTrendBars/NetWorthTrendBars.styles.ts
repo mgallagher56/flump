@@ -1,43 +1,51 @@
 import { StyleSheet } from "react-native";
-import type { DimensionValue } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider";
 
-/** The plot's height in points: about web's drawn size on a phone. The hero's loading state keeps this much room. */
-export const TREND_PLOT_HEIGHT = 56;
-/** The widest a bar gets; slots share the width, so thirteen slots (seven bars, six breaks) fit. */
-const BAR_MAX_WIDTH = 24;
-/** About web's 1.5 point outline at the drawn size, so a very small month still shows. */
-const BAR_STROKE = 1.5;
-const ZERO_STROKE = 1;
+/**
+ * Web's plot geometry (A3, Q4, Q6; `NetWorthTrendBars.tsx`): a 280 by 100 drawing whose plot runs
+ * from y 10 to the baseline at y 92, 18 wide bars with a 7 radius, 2.5 radius gap dots and a 1.5
+ * zero line. Drawn 76 points high (web's 4.75rem), its width in proportion.
+ */
+export const TREND_VIEW = {
+  width: 280,
+  height: 100,
+  top: 10,
+  base: 92,
+  barWidth: 18,
+  barRadius: 7,
+  gapDotRadius: 2.5,
+  zeroStroke: 1.5,
+} as const;
 
-/** The engine's percentage of the plot as a style value. */
-export const percent = (value: number): DimensionValue => `${value}%`;
+/** The plot's height in points (web's 4.75rem). The hero's loading state keeps this much room. */
+export const TREND_PLOT_HEIGHT = 76;
 
-/** Every mark in the hero's ink (web's `currentColor`), so a fall has no colour of its own. */
-export const createStyles = (theme: Theme) =>
+/** The plot's width in points: the drawing's own proportion at that height. */
+export const TREND_PLOT_WIDTH = Math.round(
+  (TREND_PLOT_HEIGHT * TREND_VIEW.width) / TREND_VIEW.height,
+);
+
+/**
+ * Earlier bars, gap dots and the zero line at 60% of the hero's ink, the latest bar at full
+ * strength: web's `MARK_OPACITY`, which clears 3:1 on `surface.hero` in both themes (its
+ * working is in web's component).
+ */
+export const MARK_OPACITY = 0.6;
+
+const round2 = (n: number): number => Math.round(n * 100) / 100;
+
+/** Web's `xFor`: the centre of slot `i` of `n`, one slot sitting near the right. */
+export const xFor = (i: number, n: number): number =>
+  n === 1 ? TREND_VIEW.width - 24 : round2(12 + (i * (TREND_VIEW.width - 36)) / (n - 1));
+
+/** The marks' two inks: the hero's text for the quiet marks, the hero figure's for the latest. */
+export const trendInk = (theme: Theme) => ({
+  earlier: theme.colors["text.onHero"],
+  latest: theme.colors["text.heroFigure"],
+});
+
+export const createStyles = () =>
   StyleSheet.create({
     root: { alignSelf: "stretch" },
-    plot: {
-      height: TREND_PLOT_HEIGHT,
-      flexDirection: "row",
-      gap: theme.spacing["2"],
-      maxWidth: BAR_MAX_WIDTH * 13 + theme.spacing["2"] * 12,
-    },
-    slot: { flex: 1, maxWidth: BAR_MAX_WIDTH, height: "100%" },
-    bar: {
-      position: "absolute",
-      left: 0,
-      right: 0,
-      borderWidth: BAR_STROKE,
-      borderColor: theme.colors["text.primary"],
-    },
-    latest: { backgroundColor: theme.colors["text.primary"] },
-    earlier: { backgroundColor: "transparent" },
-    zero: {
-      position: "absolute",
-      left: 0,
-      right: 0,
-      height: ZERO_STROKE,
-      backgroundColor: theme.colors["text.primary"],
-    },
+    plot: { width: TREND_PLOT_WIDTH, height: TREND_PLOT_HEIGHT, maxWidth: "100%" },
   });

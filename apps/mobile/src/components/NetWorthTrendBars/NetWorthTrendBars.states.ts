@@ -1,14 +1,18 @@
 import { selectNetWorthTrend } from "@flump/finance-engine/net-worth";
-import type { NetWorthTrend } from "@flump/finance-engine/net-worth";
+import type { NetWorthTrend, NetWorthTrendNow } from "@flump/finance-engine/net-worth";
 import type { NetWorthTrendBarsProps } from "./NetWorthTrendBars";
 
-/** The engine's bars for recorded months, as Home gets them. */
-function trendOf(points: ReadonlyArray<readonly [string, number]>): NetWorthTrend {
+/** The engine's bars for recorded months, as Home gets them (fitted, with today when given). */
+function trendOf(
+  points: ReadonlyArray<readonly [string, number]>,
+  now: NetWorthTrendNow | null = null,
+): NetWorthTrend {
   const trend = selectNetWorthTrend(
     points.map(([month, netWorth]) => ({ month, netWorth, allCarried: false })),
+    { now },
   );
   if (!trend) {
-    throw new Error("A gallery trend needs three or more different months.");
+    throw new Error("A gallery trend needs a recorded month.");
   }
   return trend;
 }
@@ -26,11 +30,28 @@ export const netWorthTrendBarsStates = {
       ["2026-10", 52_100],
     ]),
   },
+  withToday: {
+    trend: trendOf(
+      [
+        ["2026-09", 51_780],
+        ["2026-10", 52_100],
+      ],
+      { month: "2026-11", netWorth: 52_400 },
+    ),
+  },
   withBreak: {
     trend: trendOf([
-      ["2026-06", 3000],
+      ["2026-04", 3000],
       ["2026-08", 3500],
       ["2026-09", 4000],
+    ]),
+  },
+  oneMonth: { trend: trendOf([["2026-10", 4000]]) },
+  level: {
+    trend: trendOf([
+      ["2026-08", 40_000],
+      ["2026-09", 40_050],
+      ["2026-10", 40_080],
     ]),
   },
   belowZero: {

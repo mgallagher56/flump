@@ -76,8 +76,8 @@ export interface HomeDashboardProps {
   /** The latest recorded month before this one, for the hero's one delta. */
   netWorthPrior?: PriorNetWorth | null;
   /**
-   * The hero's trend bars from `selectNetWorthTrend` (the last seven recorded months). Null with
-   * fewer than three recorded months: no bars are drawn and no line replaces them.
+   * The hero's trend bars from `selectNetWorthTrend` (the last seven recorded months, plus today's
+   * bar when this month has no check-in). Null with no recorded months: no bars are drawn.
    */
   netWorthTrend?: NetWorthTrend | null;
   userProfile?: Partial<UserProfile> | UserProfile;

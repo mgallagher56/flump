@@ -324,7 +324,7 @@ function StepCard({
           <Button
             label={CHECK_IN.change}
             accessibilityLabel={`${CHECK_IN.change} ${step.name}`}
-            variant="secondary"
+            variant="choice"
             testID="check-in-change"
             disabled={saving || offline}
             onPress={() => flow.edit(id)}
@@ -345,6 +345,7 @@ function StepCard({
           <View style={styles.actions}>
             <Button
               label={CHECK_IN.update}
+              variant="choiceStrong"
               testID="check-in-update"
               disabled={draft === null || offline}
               pending={saving}
@@ -353,7 +354,7 @@ function StepCard({
             {calc ? (
               <Button
                 label={CHECK_IN.keep}
-                variant="secondary"
+                variant="choice"
                 testID="check-in-keep"
                 disabled={saving || offline}
                 onPress={() => void flow.answer(step, { kind: "keepCalculated" })}
@@ -361,7 +362,7 @@ function StepCard({
             ) : (
               <Button
                 label={CHECK_IN.noChange}
-                variant="secondary"
+                variant="choice"
                 testID="check-in-no-change"
                 disabled={step.lastValue === null || saving || offline}
                 onPress={() => void flow.answer(step, { kind: "noChange" })}

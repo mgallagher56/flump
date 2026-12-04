@@ -9,6 +9,7 @@ import { Text } from "../Text";
 import { TokenGradient } from "../TokenGradient";
 import {
   createStyles,
+  DASHED_WHEN_DISABLED,
   pressedColours,
   pressedStyle,
   rippleFor,
@@ -61,12 +62,17 @@ export function Button({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const colours = VARIANT_COLOURS[variant];
   const quiet = variant === "ghost" || variant === "link";
-  const labelColour = disabled ? theme.colors["text.muted"] : theme.colors[colours.label];
+  const dashed = disabled && DASHED_WHEN_DISABLED.has(variant);
+  const labelColour = dashed
+    ? theme.colors["text.secondary"]
+    : disabled
+      ? theme.colors["text.muted"]
+      : theme.colors[colours.label];
   const pressedLabel = colours.pressed.label ? theme.colors[colours.pressed.label] : labelColour;
   const shadow =
     variant === "primary"
       ? styles.primaryShadow
-      : variant === "outline" || variant === "secondary"
+      : variant === "outline" || variant === "secondary" || DASHED_WHEN_DISABLED.has(variant)
         ? styles.outlineShadow
         : null;
   // A filled primary button's glyphs stay plain, with no stamp paper (spec 3.5).
@@ -110,6 +116,7 @@ export function Button({
         pressed ? pressedColours(colours.pressed, theme) : null,
         disabled ? styles.disabled : null,
         disabled && quiet ? styles.disabledQuiet : null,
+        dashed ? styles.disabledDashed : null,
         pressedStyle(pressed, Platform.OS),
         style,
       ]}

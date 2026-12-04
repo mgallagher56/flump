@@ -10,7 +10,7 @@ const carried = (month: string, netWorth: number) => ({ month, netWorth, allCarr
 
 const trendOf = (
   points: Parameters<typeof selectNetWorthTrend>[0],
-  options: Parameters<typeof selectNetWorthTrend>[1] = { fitted: true },
+  options: Parameters<typeof selectNetWorthTrend>[1] = {},
 ): NetWorthTrend => {
   const trend = selectNetWorthTrend(points, options);
   if (!trend) {
@@ -108,7 +108,6 @@ describe("NetWorthTrendBars", () => {
     const { container, rerender } = render(
       <NetWorthTrendBars
         trend={trendOf([rec("2026-10", 630_000), rec("2026-11", 641_700)], {
-          fitted: true,
           now: { month: "2026-12", netWorth: 641_700 },
         })}
       />,
@@ -134,7 +133,6 @@ describe("NetWorthTrendBars", () => {
         trend={trendOf(
           [rec("2026-10", 630_000), rec("2026-11", 641_700), rec("2026-12", 641_700)],
           {
-            fitted: true,
             now: { month: "2026-12", netWorth: 641_700 },
           },
         )}
@@ -418,7 +416,7 @@ describe("NetWorthTrendBars", () => {
     it.each(cases)(
       "$name",
       ({ points, now = null, expectedRectCount, expectedDots, expectedItems }) => {
-        const trend = trendOf(points, { fitted: true, now });
+        const trend = trendOf(points, { now });
         const { container } = render(<NetWorthTrendBars trend={trend} />);
 
         const bars = rects(container);
