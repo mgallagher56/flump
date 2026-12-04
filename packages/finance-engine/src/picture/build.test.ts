@@ -5,6 +5,7 @@ import { PortfolioSnapshot } from "../portfolio.js";
 import type { RawAccount } from "../portfolio.js";
 import type { TaxRecord } from "../tax-calculator.js";
 import type { UkTaxYear } from "../types.js";
+import { UNREAD_MONTHLY_PAY_PARTS, UNREAD_TAKE_HOME_WORKINGS } from "./__fixtures__/workings.js";
 import type { BudgetRowLike } from "./budget-rows.js";
 import {
   budgetEntryFromRow,
@@ -107,6 +108,8 @@ describe("linkedBudgetRowsFor", () => {
       pension: 0,
       taxYear: "2026/27",
       region: "ENGLAND_NI_WALES",
+      monthlyParts: UNREAD_MONTHLY_PAY_PARTS,
+      workings: UNREAD_TAKE_HOME_WORKINGS,
     });
     const result = linkedBudgetRowsFor(input({ budget: [row({ id: "bill", amount: 100 })] }), {
       takeHome: passed,

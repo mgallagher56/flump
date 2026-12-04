@@ -389,7 +389,7 @@ describe("figure-working core model and sentence formatter", () => {
         fc.array(
           fc.record({
             labelKey: fc.constantFrom("a", "b", "c", "d"),
-            sign: fc.constantFrom("+", "-") as fc.Arbitrary<"+" | "-">,
+            sign: fc.constantFrom<"+" | "-">("+", "-"),
             pence: fc.integer({ min: -10_000_000, max: 10_000_000 }),
           }),
           { minLength: 1, maxLength: 8 },

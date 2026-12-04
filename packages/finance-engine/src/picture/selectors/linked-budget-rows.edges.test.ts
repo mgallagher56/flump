@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
 import { PortfolioSnapshot } from "../../portfolio.js";
 import type { RawAccount } from "../../portfolio.js";
+import { UNREAD_MONTHLY_PAY_PARTS, UNREAD_TAKE_HOME_WORKINGS } from "../__fixtures__/workings.js";
 import { figureKnown, figureUnknown } from "../figure.js";
 import {
   accountFitsBudgetLink,
@@ -157,6 +158,8 @@ const takeHome = (monthly: number) =>
     pension: 0,
     taxYear: "2026/27",
     region: "ENGLAND_NI_WALES",
+    monthlyParts: UNREAD_MONTHLY_PAY_PARTS,
+    workings: UNREAD_TAKE_HOME_WORKINGS,
   });
 
 describe("the stored link kinds", () => {
