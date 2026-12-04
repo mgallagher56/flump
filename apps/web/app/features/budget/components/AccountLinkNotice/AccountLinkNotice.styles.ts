@@ -18,11 +18,7 @@ export const accountLinkNotice = sva({
       mr: "0",
       py: "3",
       px: "3.5",
-      bg: {
-        base: "material.paper.fill",
-        _dark: "surface.overlay",
-        _systemDark: "surface.overlay",
-      },
+      bg: "surface.slip",
       borderWidth: "1px",
       borderStyle: "solid",
       borderColor: "material.paper.edge",

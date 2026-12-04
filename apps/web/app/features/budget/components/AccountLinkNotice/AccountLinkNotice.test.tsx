@@ -70,9 +70,9 @@ describe("AccountLinkNotice", () => {
     expect(link?.className).toContain("[@media_(pointer:_coarse)]:min-h_touch");
     expect(keep?.className).toContain("[@media_(pointer:_coarse)]:min-h_touch");
     const noteClasses = note.className.split(" ");
-    expect(noteClasses).toContain("bg_material.paper.fill");
-    expect(noteClasses).toContain("dark:bg_surface.overlay");
-    expect(noteClasses).toContain("systemDark:bg_surface.overlay");
+    // One semantic fill for both themes (surface.slip), with no per-component dark override.
+    expect(noteClasses).toContain("bg_surface.slip");
+    expect(noteClasses.filter((c) => c.includes("ark:bg_"))).toEqual([]);
     expect(noteClasses).toContain("bd-c_material.paper.edge");
     expect(noteClasses).toContain("mt_0");
     expect(noteClasses).toContain("mr_0");
