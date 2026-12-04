@@ -244,10 +244,10 @@ function firstCell(budget: HomeStripBudget): HomeStripFirstCell {
 }
 
 function secondCell(facts: HomeStripFacts): HomeStripSecondCell {
-  if ((facts.consumerDebt ?? 0) > 0) {
+  if (facts.consumerDebt !== null && facts.consumerDebt > 0) {
     const owed: Extract<HomeStripSecondCell, { kind: "owed" }> = {
       kind: "owed",
-      figure: facts.consumerDebt as number,
+      figure: facts.consumerDebt,
     };
     if (facts.consumerDebtWorking !== undefined) {
       owed.working = facts.consumerDebtWorking;

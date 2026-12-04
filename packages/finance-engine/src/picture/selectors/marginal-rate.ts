@@ -126,13 +126,16 @@ export function nextThresholdAbove(
   grossPay: number,
 ): NextIncomeThreshold | null {
   let best: UkIncomeThreshold | null = null;
+  // best.grossAt, kept as a number: set together with best, so null exactly when best is.
+  let bestAt: number | null = null;
   for (const t of thresholds) {
     // Under 50p away rounds to "£0 above your pay", so the next one is shown instead.
     if (t.grossAt === null || t.grossAt < grossPay + 0.5) {
       continue;
     }
-    if (!best || (best.grossAt as number) > t.grossAt) {
+    if (bestAt === null || bestAt > t.grossAt) {
       best = t;
+      bestAt = t.grossAt;
     }
   }
   if (!best || best.grossAt === null) {

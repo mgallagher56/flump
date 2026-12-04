@@ -188,5 +188,5 @@ export function joinNetWorthLeftOut(leftOut: ReadonlyArray<NetWorthLeftOut>): st
   if (words.length <= 1) {
     return words.join("");
   }
-  return `${words.slice(0, -1).join(", ")} or ${words[words.length - 1]}`;
+  return `${words.slice(0, -1).join(", ")} or ${words.slice(-1).join("")}`;
 }

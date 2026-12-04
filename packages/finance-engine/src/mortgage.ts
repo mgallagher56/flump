@@ -483,11 +483,12 @@ export function estimateMortgageAtFixEnd(
   const repaymentType = input.repaymentType ?? "repayment";
   const isInterestOnly = repaymentType === "interest-only" || repaymentType === "interest_only";
 
+  // The typeof tests add nothing to Number.isFinite, which is false for anything but a number.
+  const savedPaymentGbp = input.currentMonthlyPaymentGbp;
   const hasSavedPayment =
-    Number.isFinite(input.currentMonthlyPaymentGbp) &&
-    (input.currentMonthlyPaymentGbp as number) > 0;
+    typeof savedPaymentGbp === "number" && Number.isFinite(savedPaymentGbp) && savedPaymentGbp > 0;
   const monthlyPaymentDuringFixGbp = hasSavedPayment
-    ? Math.round((input.currentMonthlyPaymentGbp as number) * 100) / 100
+    ? Math.round(savedPaymentGbp * 100) / 100
     : monthlyPaymentForKind(balance, currentRate, totalTermMonths, repaymentType);
 
   const balanceAtFixEndGbp = isInterestOnly
@@ -500,9 +501,11 @@ export function estimateMortgageAtFixEnd(
       });
 
   const remainingTermAtFixEndMonths = Math.max(0, totalTermMonths - monthsProjected);
-  const comparisonRate = Number.isFinite(input.comparisonAnnualRatePct)
-    ? Math.max(0, input.comparisonAnnualRatePct as number)
-    : currentRate;
+  const comparisonInputPct = input.comparisonAnnualRatePct;
+  const comparisonRate =
+    typeof comparisonInputPct === "number" && Number.isFinite(comparisonInputPct)
+      ? Math.max(0, comparisonInputPct)
+      : currentRate;
 
   const rates = compareMortgageRates({
     loanGbp: balanceAtFixEndGbp,
@@ -688,7 +691,7 @@ export function simulateMortgageOverpayment(
 
   const monthsSaved = Math.max(0, totalMonths - overpayMonthsToZero);
   const interestSaved = Math.max(0, standardTotalInterest - overpayTotalInterest);
-  const finalOverpayBalance = overpayBalances[overpayBalances.length - 1] ?? 0;
+  const finalOverpayBalance = overpayBalances.at(-1) ?? 0;
   const principalReduced = Math.max(0, loanAmount - finalOverpayBalance);
 
   return {

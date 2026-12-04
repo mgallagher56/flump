@@ -90,7 +90,8 @@ function homeMortgagePayments(
   return {
     monthly: round2(total),
     estimated,
-    sharePercent: shares.size === 1 ? [...shares][0]! : null,
+    // A set of size one holds one number, so the null after ?? is never reached.
+    sharePercent: shares.size === 1 ? ([...shares].at(0) ?? null) : null,
   };
 }
 

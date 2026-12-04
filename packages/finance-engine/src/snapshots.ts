@@ -210,17 +210,19 @@ export function selectNetWorthSeries(
     const added: Array<string> = [];
     for (const id of ids) {
       const recorded = byAccount.get(id)?.get(idx);
+      // `current` holds only numbers, so get() is undefined exactly when has() is false.
+      const currentBalance = idx === balancesAt ? current.get(id) : undefined;
       if (recorded !== undefined) {
         if (!known.has(id)) {
           added.push(id);
         }
         known.set(id, recorded);
         anyRecorded = true;
-      } else if (idx === balancesAt && current.has(id)) {
+      } else if (currentBalance !== undefined) {
         if (!known.has(id)) {
           added.push(id);
         }
-        known.set(id, current.get(id)!);
+        known.set(id, currentBalance);
       }
       const value = known.get(id);
       if (value === undefined) {
@@ -257,9 +259,12 @@ export function selectNetWorthSeries(
 /** Month-on-month change for each consecutive pair of points: current minus previous. */
 export function selectMonthDeltas(series: ReadonlyArray<NetWorthPoint>): Array<MonthDelta> {
   const deltas: Array<MonthDelta> = [];
-  for (let i = 1; i < series.length; i++) {
-    const prev = series[i - 1]!;
-    const cur = series[i]!;
+  let prev: NetWorthPoint | undefined;
+  for (const cur of series) {
+    if (prev === undefined) {
+      prev = cur;
+      continue;
+    }
     deltas.push({
       month: cur.month,
       previousMonth: prev.month,
@@ -267,6 +272,7 @@ export function selectMonthDeltas(series: ReadonlyArray<NetWorthPoint>): Array<M
       assetsChange: round2(cur.totalAssets - prev.totalAssets),
       liabilitiesChange: round2(cur.totalLiabilities - prev.totalLiabilities),
     });
+    prev = cur;
   }
   return deltas;
 }
