@@ -928,17 +928,17 @@ export interface Class4AnnualMaximumInput {
   class2For53Weeks?: number;
 }
 
+/** A rate as a working writes it, to 2 decimal places at most: 0.06 is "6%", 0.0973 is "9.73%". */
+function percentText(rate: number): string {
+  return `${Number((rate * 100).toFixed(2))}%`;
+}
+
 /**
  * The amounts reg 100(3) works with, unrounded, so a working can show how the maximum is reached.
  * In Cases 2 and 3 the maximum is `step4 + step8 + step9` (rounded once, to the penny), where
  * `step4 = max(0, step2 + class2For53Weeks - class1AtMainRate - class2Paid)`. In Case 1 it is
  * Step Four itself, and Steps Five to Nine are not used.
  */
-/** A rate as a working writes it, to 2 decimal places at most: 0.06 is "6%", 0.0973 is "9.73%". */
-function percentText(rate: number): string {
-  return `${Number((rate * 100).toFixed(2))}%`;
-}
-
 export interface Class4AnnualMaximumSteps {
   /** The main Class 4 percentage Steps Two and Five use, as written: "6%", "9.73%". */
   mainPercentText: string;
@@ -983,6 +983,9 @@ export interface Class4AnnualMaximum {
  * count the Class 2 paid. Class 4 due is the lesser of the Class 4 on the profits and this maximum.
  * Read 2026-12-03: https://www.legislation.gov.uk/uksi/2001/1004/regulation/100 and
  * https://www.legislation.gov.uk/uksi/2001/1004/regulation/100/2023-04-06; HMRC NIM24175 to NIM24188.
+ * For 2022/23 the Health and Social Care Levy (Repeal) Act 2022, Sch para 6(2), reads reg 100(3)
+ * with 9.73% in Steps Two and Five and 2.73% in Steps Eight and Nine (read 2026-12-04:
+ * https://www.legislation.gov.uk/ukpga/2022/43/schedule/paragraph/6), the engine's 2022/23 rates.
  */
 export function calculateClass4AnnualMaximum(input: Class4AnnualMaximumInput): Class4AnnualMaximum {
   const { lowerProfitsLimit: lpl, upperProfitsLimit: upl, mainRate, upperRate } = input;
