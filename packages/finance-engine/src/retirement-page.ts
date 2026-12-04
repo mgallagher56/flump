@@ -1,0 +1,1336 @@
+/**
+ * The Retirement plan page's sums, rounding, choices and sentences (E12 S21 PR A), moved from web's
+ * page unchanged: the loader's mapping into `buildRetirementPlanInput`, the saved figures (header
+ * line, hero, refusal line, strip, counted line, accounts and budget lines), the what-if (seed,
+ * overrides, bounds, result, note, chart rows, drawer), the two rule drawers' lines, and what a
+ * save sends. Web's page and the mobile app's Retirement screen both call these.
+ *
+ * Every figure is `calculateRetirementPlan`'s; nothing here changes a tax figure. A sentence that
+ * carries a rounded estimate ("~£206,000") takes the caller's pound formatter, as
+ * `contributionSliderHelper` does, so each app keeps its own currency text. Exact whole pounds
+ * ("£20,000") use the page's own en-GB formatter, as web's page did.
+ *
+ * This file reaches no tax vector catalogue, no sign-off check, no take-home what-if and not the
+ * Pension page (`retirement-entry.test.ts` pins all seven).
+ */
+
+import type { BudgetEntryItem } from "./ai-context-pack.js";
+import { applyBudgetEntryShare, resolveBudgetEntrySharePercent } from "./budget-entry-share.js";
+import { toSnapshotRows } from "./check-in.js";
+import type { AccountDetailInput } from "./check-in.js";
+import { contributionSliderHelper, MAX_CONTRIBUTION_PERCENT } from "./contribution-phrases.js";
+import { budgetEntryFromRow } from "./picture/budget-rows.js";
+import type { BudgetRowLike } from "./picture/budget-rows.js";
+import type { RawAccount } from "./portfolio.js";
+import { buildRetirementPlanInput, retirementBudgetLines } from "./retirement-input.js";
+import type {
+  BuildRetirementPlanInputArgs,
+  RetirementBudgetLine,
+  RetirementInputBuildResult,
+  RetirementInputMissingField,
+  RetirementInputOverrides,
+  RetirementSavedPlanInput,
+} from "./retirement-input.js";
+import type { RetirementWithdrawalMethod } from "./retirement-tax.js";
+import {
+  calculateRetirementPlan,
+  DEFAULT_RETIREMENT_GROWTH_CASES,
+  DEFAULT_RETIREMENT_INFLATION_RATE,
+  doesAccountCountTowardsRetirement,
+  selectRetirementCountedSeries,
+} from "./retirement.js";
+import type {
+  BudgetLineRetirementStatus,
+  RetirementAccumulationPoint,
+  RetirementGrowthBand,
+  RetirementGrowthCase,
+  RetirementHousingKind,
+  RetirementPlanResult,
+} from "./retirement.js";
+import { roundEstimate } from "./round-estimate.js";
+import { arePensionInheritanceRulesInForce } from "./uk-pension-death-rules.js";
+import type {
+  UkPensionInheritanceRules,
+  UkSelfEmployedPensionRules,
+} from "./uk-pension-death-rules.js";
+import {
+  getUkPensionAllowances,
+  getUkStatePensionRules,
+  getUkTaxYearRules,
+  reliefAtSourceGross,
+  resolveUkTaxYear,
+} from "./uk-tax-year.js";
+import {
+  contributionMonthlyFromPercent,
+  UK_QUALIFYING_EARNINGS_LOWER,
+  UK_QUALIFYING_EARNINGS_UPPER,
+  workplacePensionFromProfile,
+  workplaceSalaryNotSet,
+} from "./workplace-pension.js";
+import type { WorkplacePensionInput } from "./workplace-pension.js";
+
+/** Pounds as the calling app writes them ("£206,000"); used inside a rounded estimate. */
+export type PoundsFormatter = (value: number) => string;
+
+// ---------------------------------------------------------------------------------------------
+// Formatting, en-GB, made on first use (a module-level `new` is a side effect bundlers keep)
+
+let wholePoundsFormatter: Intl.NumberFormat | undefined;
+let pencePoundsFormatter: Intl.NumberFormat | undefined;
+let percentFormatter: Intl.NumberFormat | undefined;
+let monthFormatter: Intl.DateTimeFormat | undefined;
+let ruleDateFormatter: Intl.DateTimeFormat | undefined;
+
+const wholePoundsFormat = () =>
+  (wholePoundsFormatter ??= new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency: "GBP",
+    maximumFractionDigits: 0,
+  }));
+const pencePoundsFormat = () =>
+  (pencePoundsFormatter ??= new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency: "GBP",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }));
+const percentFormat = () =>
+  (percentFormatter ??= new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }));
+const monthFormat = () =>
+  (monthFormatter ??= new Intl.DateTimeFormat("en-GB", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }));
+const ruleDateFormat = () =>
+  (ruleDateFormatter ??= new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }));
+
+/** A saved, present-day figure: exact whole pounds, a hyphen before a negative ("-£5"). */
+export function retirementWholePounds(amount: number): string {
+  const rounded = Math.round(amount);
+  if (rounded < 0) {
+    return `-${wholePoundsFormat().format(Math.abs(rounded))}`;
+  }
+  return wholePoundsFormat().format(rounded);
+}
+
+/** "~£206,000": a long-range estimate rounded to three significant figures (Rule B9). */
+export const formatEstimate = (value: number, formatPounds: PoundsFormatter): string =>
+  `~${formatPounds(roundEstimate(value))}`;
+
+/** An exact nothing is a fact, not an estimate: "£0", never "~£0". */
+export const formatEstimateOrNil = (amount: number, formatPounds: PoundsFormatter): string =>
+  Math.round(amount) === 0 ? retirementWholePounds(0) : formatEstimate(amount, formatPounds);
+
+/**
+ * A signed long-range change: "+~£1,200" or "−~£800" (U+2212, a minus sign, not a hyphen),
+ * rounded to three significant figures.
+ */
+export function formatSignedEstimate(amount: number, formatPounds: PoundsFormatter): string {
+  const rounded = roundEstimate(amount);
+  if (rounded === 0) {
+    return formatEstimate(0, formatPounds);
+  }
+  return `${rounded > 0 ? "+" : "−"}${formatEstimate(Math.abs(rounded), formatPounds)}`;
+}
+
+/** A rate as a decimal shown as a percentage: 0.045 is "4.5%". */
+export const retirementRatePercent = (rate: number): string =>
+  `${percentFormat().format(rate * 100)}%`;
+
+/** A rate as a decimal shown in a percentage field, without the sign: 0.045 is "4.5". */
+export const retirementRateText = (rate: number): string => percentFormat().format(rate * 100);
+
+/** Rule figures in whole pounds: "£325,000". */
+const rulePounds = (n: number): string => wholePoundsFormat().format(n);
+
+/** A percentage already in percent (6 means 6%). */
+const percentPoints = (points: number): string => `${percentFormat().format(points)}%`;
+
+/** "2026-10" becomes "October 2026"; anything else is kept as it is. */
+export function formatMonthKey(key: string): string {
+  const [year, month] = key.split("-").map(Number);
+  if (!year || !month) {
+    return key;
+  }
+  return monthFormat().format(new Date(Date.UTC(year, month - 1, 1)));
+}
+
+/** "2026/27" in a sentence: "2026 to 2027" (copy guide 4.3). */
+export function taxYearInSentence(year: string): string {
+  const start = Number.parseInt(year.slice(0, 4), 10);
+  return Number.isFinite(start) ? `${start} to ${start + 1}` : year;
+}
+
+/** Whole percentages read "5%", others keep one decimal place: "5.5%". */
+export const contributionPercentDigits = (value: number): number =>
+  Number.isInteger(value) ? 0 : 1;
+
+// ---------------------------------------------------------------------------------------------
+// The saved rows, into the shared engine builder (web's `retirementInput.ts`, moved whole)
+
+/** The saved data the Retirement plan reads, as plain values. */
+export interface RetirementSavedData {
+  userProfile: {
+    birthYear?: number | null;
+    housingStatus?: string | null;
+    monthlyHousingCost?: number | null;
+    /** Saved employment type: self-employed or other has no workplace pension. */
+    employmentType?: string | null;
+    /** Saved workplace pension facts, from the Pension page's details. */
+    annualSalary?: number | null;
+    pensionPercent?: number | null;
+    pensionEmployerPercent?: number | null;
+    isSalarySacrifice?: boolean | null;
+    isSalarySacrificeEmployerNi?: boolean | null;
+    /** Saved tax region, for income tax in retirement (Scotland has its own bands). */
+    taxRegion?: string | null;
+  } | null;
+  accounts: ReadonlyArray<RawAccount>;
+  budgetEntries: ReadonlyArray<BudgetEntryItem>;
+  retirementPlan: RetirementSavedPlanInput | null;
+}
+
+/** The same saved data with the budget lines as the API sends them (`budgetEntryFromRow`). */
+export interface RetirementPageRows extends Omit<RetirementSavedData, "budgetEntries"> {
+  budgetEntries: ReadonlyArray<BudgetRowLike>;
+}
+
+const EMPLOYMENT_TYPES = ["employed", "self-employed", "other"] as const;
+
+const employmentTypeOf = (profile: NonNullable<RetirementSavedData["userProfile"]>) =>
+  EMPLOYMENT_TYPES.find((type) => type === profile.employmentType) ?? null;
+
+/**
+ * The saved workplace pension from the profile's pension fields, or null without a salary or for
+ * a self-employed or other employment type.
+ */
+function workplacePensionFromSaved(
+  profile: RetirementSavedData["userProfile"],
+): WorkplacePensionInput | null {
+  if (!profile) {
+    return null;
+  }
+  return workplacePensionFromProfile({
+    employmentType: employmentTypeOf(profile),
+    annualSalary: profile.annualSalary ?? null,
+    pensionPercent: profile.pensionPercent ?? undefined,
+    pensionEmployerPercent: profile.pensionEmployerPercent ?? undefined,
+    isSalarySacrifice: profile.isSalarySacrifice ?? undefined,
+    isSalarySacrificeEmployerNi: profile.isSalarySacrificeEmployerNi ?? undefined,
+  });
+}
+
+/** True when a workplace pension rate is saved but no salary is (the engine's one rule). */
+export function retirementWorkplaceSalaryNotSet(
+  profile: RetirementSavedData["userProfile"],
+): boolean {
+  if (!profile) {
+    return false;
+  }
+  return workplaceSalaryNotSet({
+    employmentType: employmentTypeOf(profile),
+    annualSalary: profile.annualSalary ?? null,
+    pensionPercent: profile.pensionPercent ?? null,
+    pensionEmployerPercent: profile.pensionEmployerPercent ?? null,
+  });
+}
+
+/**
+ * The page's mapping into the shared engine builder (`buildRetirementPlanInput`). The MCP tools
+ * use `retirementArgsFromContextInput` over the same saved data; a parity test keeps the two
+ * giving identical figures. A birth year counts only as a whole number.
+ */
+export function retirementArgsFromSaved(
+  data: RetirementSavedData,
+  now: Date,
+): BuildRetirementPlanInputArgs {
+  const birthYear = data.userProfile?.birthYear;
+  return {
+    plan: data.retirementPlan,
+    birthYear: typeof birthYear === "number" && Number.isInteger(birthYear) ? birthYear : null,
+    now,
+    housingStatus: data.userProfile?.housingStatus ?? null,
+    monthlyHousingCostGbp: data.userProfile?.monthlyHousingCost ?? null,
+    accounts: data.accounts,
+    budgetEntries: data.budgetEntries,
+    workplacePension: workplacePensionFromSaved(data.userProfile),
+    taxRegion: data.userProfile?.taxRegion ?? null,
+  };
+}
+
+/** `retirementArgsFromSaved` from the API's rows: each budget row read by `budgetEntryFromRow`. */
+export const retirementArgsFromRows = (
+  rows: RetirementPageRows,
+  now: Date,
+): BuildRetirementPlanInputArgs =>
+  retirementArgsFromSaved(
+    { ...rows, budgetEntries: rows.budgetEntries.map((row, idx) => budgetEntryFromRow(row, idx)) },
+    now,
+  );
+
+/** True when the saved employment type is self-employed (E33 S7, the self-employed view). */
+export const isRetirementSelfEmployed = (profile: RetirementSavedData["userProfile"]): boolean =>
+  profile?.employmentType === "self-employed";
+
+/** The version a save is checked against: the saved plan's `updatedAt`, quoted, or none yet. */
+export const retirementPlanVersion = (updatedAt: string | null | undefined): string | null =>
+  updatedAt ? `"${updatedAt}"` : null;
+
+// ---------------------------------------------------------------------------------------------
+// Build then calculate
+
+export interface RetirementComputed {
+  built: RetirementInputBuildResult;
+  plan: RetirementPlanResult | null;
+  /** The builder had what it needed but the engine could not work the plan out. */
+  failed: boolean;
+}
+
+/** Runs the shared builder and the engine; never throws (fails soft). */
+export function computeRetirementPlan(args: BuildRetirementPlanInputArgs): RetirementComputed {
+  const built = buildRetirementPlanInput(args);
+  if (!built.ok) {
+    return { built, plan: null, failed: false };
+  }
+  try {
+    return { built, plan: calculateRetirementPlan(built.input), failed: false };
+  } catch {
+    return { built, plan: null, failed: true };
+  }
+}
+
+/** The headline income: after income tax, or before tax when income tax is refused. */
+export const retirementHeadlineIncome = (
+  plan: RetirementPlanResult,
+): RetirementGrowthBand<number> =>
+  plan.estimatedYearlyIncomeAfterTaxGbp ?? plan.estimatedYearlyIncomeGbp;
+
+// ---------------------------------------------------------------------------------------------
+// The saved figures: header line, hero, refusal, strip, counted line, accounts, budget lines
+
+export const RETIREMENT_GROWTH_CASES = ["lower", "middle", "higher"] as const;
+
+const CASE_NAMES: Record<RetirementGrowthCase, string> = {
+  lower: "Lower case",
+  middle: "Middle case",
+  higher: "Higher case",
+};
+
+const HOUSING_LABELS: Record<RetirementHousingKind, string> = {
+  "mortgage-ends-before-retirement": "Mortgage ends before retirement",
+  "mortgage-continues": "Mortgage payments continue",
+  "rent-for-life": "Rent for life",
+  "own-outright": "No housing payments",
+  custom: "Your own housing figure",
+};
+
+const MISSING_LABELS: Record<RetirementInputMissingField, string> = {
+  birthYear: "your year of birth",
+  retirementAge: "your retirement age",
+  planToAge: "the age to plan to",
+};
+
+function joinList(items: Array<string>): string {
+  if (items.length <= 1) {
+    return items[0] ?? "";
+  }
+  return `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+}
+
+const BEFORE_TAX_LINE = "The figures here are before income tax.";
+const UNTAXED_LINE =
+  "Withdrawals from ISAs, general investment accounts and cash savings are not taxed here. Capital gains tax, dividend tax and tax on savings interest are not included.";
+
+/** Where the hero's prompt sends the person: the Profile's year of birth, or the plan form. */
+export type RetirementHeroAction = "addBirthYear" | "addPlanDetails";
+
+export interface RetirementHero {
+  label: string;
+  /** The middle case, rounded, or null when there is no estimate. */
+  value: string | null;
+  subline: string;
+  explain: string;
+  /** Why there is no estimate, or null when there is one. */
+  emptyPrompt: string | null;
+  emptyAction: RetirementHeroAction | null;
+}
+
+export interface RetirementStripCard {
+  key: "sp" | "pensions" | "isa-savings" | "housing";
+  label: string;
+  value: string;
+  subtext: string;
+}
+
+/** The strip's four cards, in order: State Pension, pensions, ISAs and savings, housing. */
+export type RetirementStrip = readonly [
+  RetirementStripCard,
+  RetirementStripCard,
+  RetirementStripCard,
+  RetirementStripCard,
+];
+
+export interface RetirementAccountRow {
+  id: string;
+  label: string;
+  /** "Pension, £120,000": the type and the balance at the person's share. */
+  hint: string;
+}
+
+export interface RetirementBudgetLineRow {
+  line: RetirementBudgetLine;
+  /** "£80 / monthly, your 50% share": a joint line at the person's share, as the plan counts it. */
+  amountText: string;
+}
+
+/** What the what-if zone starts from: the saved plan, the saved rate, the middle case. */
+// A type, not an interface: a what-if state keyed by input name takes it as a plain record.
+export type RetirementScenarioValues = {
+  retirementAge: number;
+  planToAge: number;
+  extraMonthly: number;
+  employeePercent: number;
+  useQualifyingEarnings: boolean;
+  growthCase: RetirementGrowthCase;
+  withdrawalMethod: RetirementWithdrawalMethod;
+};
+
+export interface RetirementPageInput {
+  /** The saved data for the shared engine builder (no what-if overrides). */
+  planArgs: BuildRetirementPlanInputArgs;
+  /** The saved monthly check-in values, for "Counted towards retirement". */
+  accountDetails: ReadonlyArray<AccountDetailInput>;
+  formatPounds: PoundsFormatter;
+}
+
+export interface RetirementPage {
+  saved: RetirementComputed;
+  growthRates: RetirementGrowthBand<number>;
+  inflationRate: number;
+  /** "Middle case (5%)": each case with its growth rate. */
+  caseLabels: Record<RetirementGrowthCase, string>;
+  /** "Estimates in today's prices, after income tax." (or "before tax."). */
+  subtitle: string;
+  hero: RetirementHero;
+  /** The refusal notice and the before-tax line, or null when income tax is worked out. */
+  refusalLine: string | null;
+  strip: RetirementStrip | null;
+  /** "October 2026: £149,000", from the latest check-in, or null without one. */
+  countedLine: string | null;
+  workplace: WorkplacePensionInput | null;
+  savedEmployeePercent: number;
+  currentAge: number;
+  savedRetirementAge: number;
+  savedPlanToAge: number;
+  scenarioSeed: RetirementScenarioValues;
+  accounts: Array<RetirementAccountRow>;
+  budgetLines: Array<RetirementBudgetLineRow>;
+}
+
+const stripCards = (
+  plan: RetirementPlanResult,
+  caseLabels: Record<RetirementGrowthCase, string>,
+  formatPounds: PoundsFormatter,
+): RetirementStrip => {
+  // Income tax refused: the same items before tax, said so.
+  const bySource = plan.incomeAfterTaxBySource;
+  const taxWord = bySource ? "after income tax" : "before tax";
+  const housing = plan.housing;
+  const sp = plan.statePension;
+  const spAge = bySource?.age ?? sp?.statePensionAge ?? plan.retirementAge;
+  const middle = caseLabels.middle.toLowerCase();
+  return [
+    {
+      key: "sp",
+      label: "State Pension",
+      value: sp
+        ? retirementWholePounds(bySource ? bySource.statePensionGbp : sp.annualAmountGbp)
+        : "Not included yet",
+      subtext: sp ? `A year from age ${spAge}, ${taxWord}` : "Add your State Pension details below",
+    },
+    {
+      key: "pensions",
+      label: "From pensions",
+      value: formatEstimateOrNil(
+        bySource ? bySource.pensionsGbp.middle : plan.annualPensionWithdrawalGbp.middle,
+        formatPounds,
+      ),
+      subtext: bySource
+        ? `A year from age ${bySource.age} after income tax, ${middle}`
+        : `A year before tax, ${middle}`,
+    },
+    {
+      key: "isa-savings",
+      label: "From ISAs and savings",
+      value: formatEstimateOrNil(plan.annualOtherPotIncomeGbp.middle, formatPounds),
+      subtext: `A year, ${middle}`,
+    },
+    {
+      key: "housing",
+      label: "Housing in retirement",
+      value: formatEstimateOrNil(housing.annualCostAtRetirementGbp, formatPounds),
+      subtext:
+        housing.kind === "mortgage-continues" && housing.mortgageEndAge !== null
+          ? `A year, until age ${Math.ceil(housing.mortgageEndAge)}`
+          : housing.kind === "rent-for-life"
+            ? "A year, for life"
+            : HOUSING_LABELS[housing.kind],
+    },
+  ];
+};
+
+const heroOf = (saved: RetirementComputed, formatPounds: PoundsFormatter): RetirementHero => {
+  const plan = saved.plan;
+  const refusal = plan?.tax.refusal ?? null;
+  const missing = saved.built.ok === false ? saved.built.missing : [];
+  let emptyPrompt: string | null = null;
+  let emptyAction: RetirementHeroAction | null = null;
+  if (missing.length > 0) {
+    emptyPrompt = `To see an estimate, add ${joinList(missing.map((m) => MISSING_LABELS[m]))}.`;
+    emptyAction = missing.includes("birthYear") ? "addBirthYear" : "addPlanDetails";
+  } else if (saved.failed) {
+    emptyPrompt =
+      "The estimate cannot be worked out from your saved details. Check your plan details below.";
+  }
+  const target = plan?.targetYearlyIncome ?? null;
+  return {
+    label: plan
+      ? refusal
+        ? `Estimated yearly income before tax from age ${plan.retirementAge}`
+        : `Estimated yearly income from age ${plan.retirementAge}`
+      : "Estimated yearly income in retirement",
+    value: plan ? formatEstimate(retirementHeadlineIncome(plan).middle, formatPounds) : null,
+    subline:
+      target !== null
+        ? `Your target: ${retirementWholePounds(target)} a year.`
+        : "No target set yet.",
+    explain: `Built from the accounts that count towards retirement, your State Pension details and your housing in retirement, ${refusal ? "before tax" : "after income tax"}, in today's prices, middle growth case.`,
+    emptyPrompt,
+    emptyAction,
+  };
+};
+
+/** The page's saved figures, from saved data only: no what-if input reaches them. */
+export function selectRetirementPage({
+  planArgs,
+  accountDetails,
+  formatPounds,
+}: RetirementPageInput): RetirementPage {
+  const savedPlan = planArgs.plan;
+  const saved = computeRetirementPlan(planArgs);
+  const plan = saved.plan;
+  const growthRates = plan?.assumptions.growthRates ??
+    savedPlan?.growthRates ?? { ...DEFAULT_RETIREMENT_GROWTH_CASES };
+  const inflationRate =
+    plan?.assumptions.inflationRate ??
+    savedPlan?.inflationRate ??
+    DEFAULT_RETIREMENT_INFLATION_RATE;
+  const caseLabels = {
+    lower: `${CASE_NAMES.lower} (${retirementRatePercent(growthRates.lower)})`,
+    middle: `${CASE_NAMES.middle} (${retirementRatePercent(growthRates.middle)})`,
+    higher: `${CASE_NAMES.higher} (${retirementRatePercent(growthRates.higher)})`,
+  };
+  const refusal = plan?.tax.refusal ?? null;
+
+  const counted = saved.built.accounts.filter((a) => doesAccountCountTowardsRetirement(a));
+  const latestCounted = selectRetirementCountedSeries(counted, toSnapshotRows(accountDetails)).at(
+    -1,
+  );
+
+  const workplace = planArgs.workplacePension ?? null;
+  const savedEmployeePercent = workplace?.employeePercent ?? 0;
+  const currentAge = saved.built.currentAge ?? 0;
+  const savedRetirementAge = plan?.retirementAge ?? currentAge;
+
+  return {
+    saved,
+    growthRates,
+    inflationRate,
+    caseLabels,
+    subtitle: refusal
+      ? "Estimates in today's prices, before tax."
+      : "Estimates in today's prices, after income tax.",
+    hero: heroOf(saved, formatPounds),
+    refusalLine: refusal ? `${refusal.notice} ${BEFORE_TAX_LINE}` : null,
+    strip: plan ? stripCards(plan, caseLabels, formatPounds) : null,
+    countedLine: latestCounted
+      ? `${formatMonthKey(latestCounted.month)}: ${retirementWholePounds(latestCounted.totalCountedGbp)}${latestCounted.hasCarriedForward ? " (includes balances carried forward)" : ""}`
+      : null,
+    workplace,
+    savedEmployeePercent,
+    currentAge,
+    savedRetirementAge,
+    savedPlanToAge: plan?.planToAge ?? savedRetirementAge + 1,
+    scenarioSeed: {
+      retirementAge: plan?.retirementAge ?? 0,
+      planToAge: plan?.planToAge ?? 0,
+      extraMonthly: 0,
+      employeePercent: savedEmployeePercent,
+      useQualifyingEarnings: workplace?.useQualifyingEarnings === true,
+      growthCase: "middle",
+      // The saved figures take 25% of each withdrawal tax-free; a lump sum is a what-if only.
+      withdrawalMethod: "ufpls",
+    },
+    accounts: saved.built.countableAccounts.map((account) => ({
+      id: account.id,
+      label: account.name || account.type,
+      hint: `${account.type}, ${retirementWholePounds(account.balanceGbp)}`,
+    })),
+    // The same lines the plan counts (`retirementBudgetLines`): a debt line linked to a loan shows
+    // the loan's payment, never its stored £0, and a linked line that is Not set is not listed.
+    budgetLines: retirementBudgetLines(planArgs.budgetEntries ?? [], planArgs.accounts).map(
+      (line) => ({
+        line,
+        amountText: `${retirementWholePounds(applyBudgetEntryShare(line.amount, line))} / ${line.frequency}${line.ownership === "joint" ? `, your ${resolveBudgetEntrySharePercent(line)}% share` : ""}`,
+      }),
+    ),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// The what-if
+
+/** An input's range. */
+export interface RetirementInputBounds {
+  min: number;
+  max: number;
+  step: number;
+}
+
+export interface RetirementScenarioRow {
+  label: string;
+  value: string;
+}
+
+export interface RetirementCaseRow {
+  growthCase: RetirementGrowthCase;
+  label: string;
+  incomeGbp: number;
+  potGbp: number;
+  income: string;
+  pot: string;
+}
+
+/** One year of the year-by-year table, with the numbers it sorts on and the words it shows. */
+export interface RetirementYearRow {
+  age: number;
+  beforeTaxGbp: number;
+  /** 0 when income tax is refused (the column is then not shown). */
+  taxGbp: number;
+  afterTaxGbp: number;
+  housingGbp: number;
+  afterHousingGbp: number;
+  beforeTax: string;
+  tax: string;
+  afterTax: string;
+  housing: string;
+  afterHousing: string;
+}
+
+export interface RetirementDrawer {
+  /** "Growth band: ..." (carries web's "after income tax" even when tax is refused). */
+  growthBandLine: string;
+  incomeTaxNotes: Array<string>;
+  statePensionLine: string;
+  /** The workplace pension sentence, with the National Insurance one when it applies. */
+  workplaceLine: string | null;
+  workplaceLinkLabel: string | null;
+  caseIncomeHeading: string;
+  caseRows: Array<RetirementCaseRow>;
+  /** False when income tax is refused: before-tax columns only. */
+  taxed: boolean;
+  yearRows: Array<RetirementYearRow>;
+}
+
+export interface RetirementScenarioInput {
+  page: RetirementPage;
+  planArgs: BuildRetirementPlanInputArgs;
+  values: RetirementScenarioValues;
+  /** True once any what-if input differs from the seed. */
+  isModified: boolean;
+  /** True once the contribution input has been changed. */
+  contributionEdited: boolean;
+  /** For the annual allowance's tax year. */
+  now: Date;
+  formatPounds: PoundsFormatter;
+}
+
+export interface RetirementScenario {
+  computed: RetirementComputed | null;
+  result: RetirementPlanResult | null;
+  retirementAge: number;
+  /** Never below the retirement age plus one. */
+  planToAge: number;
+  basis: string;
+  summary: string;
+  bounds: {
+    retirementAge: RetirementInputBounds;
+    planToAge: RetirementInputBounds;
+    contribution: RetirementInputBounds;
+    extraMonthly: RetirementInputBounds;
+  };
+  contributionDigits: number;
+  contributionHelper: string | undefined;
+  qualifyingEarningsTip: string;
+  resultLabel: string;
+  resultFigure: string | undefined;
+  /** The result's note: the target, tax, lump sum, change and allowance sentences in order. */
+  note: string;
+  row: RetirementScenarioRow | undefined;
+  /** The chart is drawn from three years to retirement: fewer points make no useful chart. */
+  showChart: boolean;
+  drawer: RetirementDrawer | null;
+}
+
+/** The what-if's ceilings and steps (web's sliders). */
+export const RETIREMENT_EXTRA_MONTHLY_MAX = 2000;
+const RETIREMENT_AGE_CEILING = 80;
+const PLAN_TO_AGE_CEILING = 105;
+
+/**
+ * The workplace pension line under the assumptions: the chosen rates, or, for a rate that is not
+ * set (owner decision 3), that it is not set and its contribution is not included. Never a
+ * stand-in rate.
+ */
+export function workplaceNote(workplace: WorkplacePensionInput): string {
+  const notSet = workplace.notSet ?? [];
+  const ownSet = !notSet.includes("pensionPercent");
+  const employerSet = !notSet.includes("pensionEmployerPercent");
+  const salary = retirementWholePounds(workplace.annualSalary);
+  if (ownSet && employerSet) {
+    return `Workplace pension: ${percentPoints(workplace.employeePercent)} from you and ${percentPoints(workplace.employerPercent)} from your employer, of your saved salary of ${salary}, from your pension details.`;
+  }
+  if (!ownSet && !employerSet) {
+    return "Workplace pension: your contribution and your employer's are not set, so they are not included.";
+  }
+  return ownSet
+    ? `Workplace pension: your employer's contribution is not set, so it is not included. ${percentPoints(workplace.employeePercent)} from you, of your saved salary of ${salary}, is included.`
+    : `Workplace pension: your contribution is not set, so it is not included. ${percentPoints(workplace.employerPercent)} from your employer, of your saved salary of ${salary}, is included.`;
+}
+
+/**
+ * The income tax lines under the assumptions (E33 S6 decisions D2 to D5): one tax year for every
+ * year, the region (saved or assumed, the same line for everyone without one), how tax-free cash
+ * is taken, and what is not taxed. The same words whichever method gives more (R1).
+ */
+export function incomeTaxNotes(tax: RetirementPlanResult["tax"]): Array<string> {
+  if (tax.refusal) {
+    return [`${tax.refusal.notice} ${BEFORE_TAX_LINE}`, UNTAXED_LINE];
+  }
+  const region =
+    tax.region === "SCOTLAND"
+      ? "Scottish income tax bands are used, from your saved tax region."
+      : tax.regionAssumed
+        ? "No tax region is saved, so England, Wales and Northern Ireland bands are used."
+        : "England, Wales and Northern Ireland bands are used, from your saved tax region.";
+  const allowance = retirementWholePounds(tax.lumpSumAllowanceGbp);
+  const method =
+    tax.withdrawalMethod === "lumpSum"
+      ? `This illustration takes a tax-free lump sum at retirement: 25% of your pensions, up to the lump sum allowance of ${allowance}. The rest is taken evenly and taxed.`
+      : `25% of each pension withdrawal is tax-free until the lump sum allowance of ${allowance} is reached. The rest is taxed.`;
+  return [
+    `Income tax on pension withdrawals and the State Pension uses the ${taxYearInSentence(tax.taxYear)} tax year's allowances and bands for every year, in today's prices. ${region}`,
+    method,
+    UNTAXED_LINE,
+  ];
+}
+
+const drawerOf = (
+  plan: RetirementPlanResult,
+  page: RetirementPage,
+  workplace: WorkplacePensionInput | null,
+  growthCase: RetirementGrowthCase,
+  formatPounds: PoundsFormatter,
+): RetirementDrawer => {
+  const { growthRates, inflationRate } = page;
+  const taxed = plan.tax.refusal === null;
+  const headline = retirementHeadlineIncome(plan);
+  const sp = plan.statePension;
+  return {
+    // Web's words: "after income tax" even when income tax is refused (ruling 6, a later commit).
+    growthBandLine: `Growth band: ${retirementRatePercent(growthRates.lower)}, ${retirementRatePercent(growthRates.middle)} and ${retirementRatePercent(growthRates.higher)} a year before inflation, with ${retirementRatePercent(inflationRate)} inflation. These are a reference for three cases, not a prediction. Figures are in today's prices, after income tax.`,
+    incomeTaxNotes: incomeTaxNotes(plan.tax),
+    statePensionLine: sp
+      ? `State Pension: ${retirementWholePounds(sp.annualAmountGbp)} a year from age ${sp.statePensionAge}, at ${sp.taxYear} rates.`
+      : "State Pension is not included yet. Add your State Pension age and a forecast or qualifying years to include it.",
+    workplaceLine: workplace
+      ? `${workplaceNote(workplace)}${workplace.isSalarySacrifice && workplace.passEmployerNi ? " Through salary sacrifice, your employer also adds the National Insurance it saves." : ""}`
+      : null,
+    workplaceLinkLabel: workplace
+      ? (workplace.notSet ?? []).length > 0
+        ? "Add your rates on the Pension page"
+        : "Change them on the Pension page"
+      : null,
+    caseIncomeHeading: plan.tax.refusal ? "Yearly income before tax" : "Yearly income after tax",
+    caseRows: RETIREMENT_GROWTH_CASES.map((c) => ({
+      growthCase: c,
+      label: page.caseLabels[c],
+      incomeGbp: headline[c],
+      potGbp: plan.projectedPotAtRetirementGbp[c],
+      income: formatEstimate(headline[c], formatPounds),
+      pot: formatEstimate(plan.projectedPotAtRetirementGbp[c], formatPounds),
+    })),
+    taxed,
+    yearRows: plan.yearlySchedule.map((r) => {
+      const tax = r.incomeTaxYearly?.[growthCase] ?? 0;
+      const afterTax = r.yearlyIncomeAfterTax?.[growthCase] ?? 0;
+      const afterHousing = (r.yearlyIncomeAfterTaxAndHousing ?? r.yearlyIncomeAfterHousing)[
+        growthCase
+      ];
+      return {
+        age: r.age,
+        beforeTaxGbp: r.grossYearlyIncome[growthCase],
+        taxGbp: tax,
+        afterTaxGbp: afterTax,
+        housingGbp: r.housingCostYearlyGbp,
+        afterHousingGbp: afterHousing,
+        beforeTax: formatEstimate(r.grossYearlyIncome[growthCase], formatPounds),
+        tax: formatEstimateOrNil(tax, formatPounds),
+        afterTax: formatEstimate(afterTax, formatPounds),
+        housing: formatEstimateOrNil(r.housingCostYearlyGbp, formatPounds),
+        afterHousing: formatEstimate(afterHousing, formatPounds),
+      };
+    }),
+  };
+};
+
+const noteOf = (
+  result: RetirementPlanResult | null,
+  page: RetirementPage,
+  values: RetirementScenarioValues,
+  isModified: boolean,
+  now: Date,
+  formatPounds: PoundsFormatter,
+): string => {
+  const growthCase = values.growthCase;
+  const savedResult = page.saved.plan;
+  // After income tax, or before tax when income tax is refused (the notice says so).
+  const taxed = result?.tax.refusal === null;
+  const income = result ? retirementHeadlineIncome(result)[growthCase] : null;
+  const difference =
+    (taxed ? result?.differenceYearlyAfterTax : result?.differenceYearly)?.[growthCase] ?? null;
+  const tax = result?.estimatedIncomeTaxYearlyGbp?.[growthCase] ?? null;
+  const lumpSum = result?.tax.taxFreeLumpSumGbp?.[growthCase] ?? null;
+  // Against the saved plan in the same growth case, so only the moved inputs count; hidden while
+  // nothing but the case has changed, and when it rounds to £0.
+  const rawChange =
+    isModified && income !== null && savedResult
+      ? income - retirementHeadlineIncome(savedResult)[growthCase]
+      : null;
+  const change = rawChange !== null && Math.round(rawChange) !== 0 ? rawChange : null;
+  const annualAllowance = getUkTaxYearRules(
+    resolveUkTaxYear(undefined, now),
+  ).pensionAnnualAllowance;
+  const paidInYearly = result?.pensionPaidInYearlyGbp ?? 0;
+  const aboveAllowance = result !== null && paidInYearly > annualAllowance;
+  const parts = [
+    difference !== null && result?.targetYearlyIncome != null
+      ? `Your target: ${retirementWholePounds(result.targetYearlyIncome)} a year. Difference: ${formatEstimate(difference, formatPounds)} a year.`
+      : "Add your own yearly target in your plan details to compare.",
+  ];
+  if (tax !== null) {
+    parts.push(` Estimated income tax: ${formatEstimateOrNil(tax, formatPounds)} a year.`);
+  }
+  if (lumpSum !== null && result !== null) {
+    parts.push(
+      ` Tax-free lump sum at age ${result.retirementAge}: ${formatEstimateOrNil(lumpSum, formatPounds)}.`,
+    );
+  }
+  if (change !== null) {
+    parts.push(
+      ` Change from your saved plan: ${formatSignedEstimate(change, formatPounds)} a year.`,
+    );
+  }
+  if (aboveAllowance) {
+    parts.push(
+      ` In this illustration ${formatPounds(paidInYearly)} a year is paid into pensions. The standard annual allowance is ${formatPounds(annualAllowance)}.`,
+    );
+  }
+  return parts.join("");
+};
+
+/**
+ * The what-if: the saved plan with the zone's inputs over it. It never writes to saved data, and
+ * no hero or strip figure reads it. With a saved salary the contribution is a percentage of pay;
+ * without one, extra pounds a month.
+ */
+export function selectRetirementScenario({
+  page,
+  planArgs,
+  values,
+  isModified,
+  contributionEdited,
+  now,
+  formatPounds,
+}: RetirementScenarioInput): RetirementScenario {
+  const workplace = page.workplace;
+  const retirementAge = values.retirementAge;
+  const planToAge = Math.max(retirementAge + 1, values.planToAge);
+  let computed: RetirementComputed | null = null;
+  if (page.saved.plan) {
+    const overrides: RetirementInputOverrides = {
+      retirementAge,
+      planToAge,
+      ...(workplace
+        ? {
+            employeePercent: values.employeePercent,
+            useQualifyingEarnings: values.useQualifyingEarnings,
+          }
+        : { additionalMonthlyPensionContributionGbp: values.extraMonthly }),
+      withdrawalMethod: values.withdrawalMethod,
+    };
+    computed = computeRetirementPlan({ ...planArgs, overrides });
+  }
+  const result = computed?.plan ?? null;
+  const income = result ? retirementHeadlineIncome(result)[values.growthCase] : null;
+  const fromSpa = result?.estimatedYearlyIncomeBeforeStatePensionAgeGbp
+    ? result.tax.refusal === null
+      ? result.estimatedYearlyIncomeFromStatePensionAgeAfterTaxGbp
+      : result.estimatedYearlyIncomeFromStatePensionAgeGbp
+    : null;
+  const spaForRow = result?.statePension?.statePensionAge ?? null;
+  const { savedRetirementAge, savedPlanToAge } = page;
+
+  return {
+    computed,
+    result,
+    retirementAge,
+    planToAge,
+    basis: `Starting from your saved plan: retiring at ${savedRetirementAge}, planning to age ${savedPlanToAge}.`,
+    summary: isModified
+      ? `Your illustration: retiring at ${retirementAge}, planning to age ${planToAge}.`
+      : `Starts from your saved plan: retiring at ${savedRetirementAge}, planning to age ${savedPlanToAge}.`,
+    bounds: {
+      retirementAge: {
+        min: page.currentAge,
+        max: Math.max(RETIREMENT_AGE_CEILING, savedRetirementAge),
+        step: 1,
+      },
+      planToAge: {
+        min: retirementAge + 1,
+        max: Math.max(PLAN_TO_AGE_CEILING, savedPlanToAge),
+        step: 1,
+      },
+      contribution: {
+        min: 0,
+        max: Math.max(MAX_CONTRIBUTION_PERCENT, page.savedEmployeePercent),
+        step: 0.5,
+      },
+      extraMonthly: { min: 0, max: RETIREMENT_EXTRA_MONTHLY_MAX, step: 50 },
+    },
+    contributionDigits: contributionPercentDigits(values.employeePercent),
+    // The pounds follow the basis chosen: whole salary or pay that counts.
+    contributionHelper: workplace
+      ? contributionSliderHelper(
+          contributionMonthlyFromPercent(values.employeePercent, {
+            annualSalary: workplace.annualSalary,
+            useQualifyingEarnings: values.useQualifyingEarnings,
+          }),
+          contributionEdited,
+          retirementWholePounds,
+        )
+      : undefined,
+    qualifyingEarningsTip: `Counts only pay between ${retirementWholePounds(UK_QUALIFYING_EARNINGS_LOWER)} and ${retirementWholePounds(UK_QUALIFYING_EARNINGS_UPPER)} a year.`,
+    resultLabel: `Estimated yearly income from age ${result?.retirementAge ?? retirementAge}`,
+    resultFigure: income === null ? undefined : formatEstimate(income, formatPounds),
+    note: noteOf(result, page, values, isModified, now, formatPounds),
+    row:
+      fromSpa && spaForRow !== null
+        ? {
+            label: `From State Pension age (${spaForRow})`,
+            value: `${formatEstimate(fromSpa[values.growthCase], formatPounds)} a year`,
+          }
+        : undefined,
+    showChart: result !== null && result.accumulation.length >= 3,
+    drawer: result ? drawerOf(result, page, workplace, values.growthCase, formatPounds) : null,
+  };
+}
+
+/**
+ * Shown when a workplace pension rate is saved but no salary is (`workplaceSalaryNotSet`): the
+ * contribution in pounds cannot be worked out, so the projection leaves it out and says so.
+ */
+export const WORKPLACE_SALARY_NOT_SET_TEXT =
+  "Workplace pension: your salary is not set, so your contributions are not included.";
+
+// ---------------------------------------------------------------------------------------------
+// Pot each year
+
+export const RETIREMENT_POT_CHART_COPY = {
+  title: "Pot each year",
+  paidIn: "Paid in",
+  growth: "Growth",
+  ageColumn: "Age",
+  potColumn: "Estimated pot",
+  caption: "Estimated pots by age, in today's prices",
+} as const;
+
+export interface PotChartRow {
+  age: number;
+  yearIndex: number;
+  pot: number;
+  paidIn: number;
+  /** Pot minus paid in, never below £0 (a lower case can fall short of what was paid in). */
+  growth: number;
+}
+
+/** One row per year for the chosen growth case: what was paid in and the growth on top. */
+export const potChartRows = (
+  points: ReadonlyArray<RetirementAccumulationPoint>,
+  growthCase: RetirementGrowthCase,
+): Array<PotChartRow> =>
+  points.map((p) => {
+    const pot = p.potGbp[growthCase];
+    return {
+      age: p.age,
+      yearIndex: p.yearIndex,
+      pot,
+      paidIn: p.paidInGbp,
+      growth: Math.max(0, pot - p.paidInGbp),
+    };
+  });
+
+/** Today's row is a saved figure, exact; every later year is an estimate, rounded with "~". */
+export const potChartYearFigure = (
+  n: number,
+  yearIndex: number,
+  formatPounds: PoundsFormatter,
+): string => (yearIndex === 0 ? formatPounds(Math.round(n)) : formatEstimate(n, formatPounds));
+
+/** The one line under the chart's title, with one figure (P10.1). */
+export const potChartSummary = (
+  rows: ReadonlyArray<PotChartRow>,
+  formatPounds: PoundsFormatter,
+): string => {
+  const last = rows.at(-1);
+  return last
+    ? `Reaches ${formatEstimate(last.pot, formatPounds)} at retirement, in today's prices.`
+    : "Your estimated pots each year to retirement, in today's prices.";
+};
+
+// ---------------------------------------------------------------------------------------------
+// The two rule drawers
+
+/** "2027-04-06" as "6 April 2027". */
+export const formatRuleDate = (iso: string): string =>
+  ruleDateFormat().format(new Date(`${iso}T00:00:00Z`));
+
+/** 1 -> "first", up to 12; the payment deadline is the sixth month. */
+const ORDINALS = [
+  "",
+  "first",
+  "second",
+  "third",
+  "fourth",
+  "fifth",
+  "sixth",
+  "seventh",
+  "eighth",
+  "ninth",
+  "tenth",
+  "eleventh",
+  "twelfth",
+];
+
+/** "£2,000,000" as "£2 million" when it is whole millions. */
+function millions(amount: number): string {
+  return amount % 1_000_000 === 0 ? `£${amount / 1_000_000} million` : rulePounds(amount);
+}
+
+/** Every line of "What happens to unused pension savings", built from the engine's rules. */
+export function unusedPensionSavingsLines(rules: UkPensionInheritanceRules) {
+  const from = formatRuleDate(rules.appliesToDeathsFrom);
+  const gbp = rulePounds;
+  return {
+    intro:
+      "UK rules for pension savings left when someone dies. This is general information, the same for everyone, and does not use your figures.",
+    notYetLaw: `These rules are proposed and not yet law. They may change before ${from}.`,
+    notBefore: `These rules apply to deaths on or after ${from}. They do not apply before that date.`,
+    inheritanceTax: [
+      `From ${from}, most unused pension savings and pension death benefits count as part of a person's estate for inheritance tax.`,
+      "An estate is everything a person owns when they die.",
+      "Anything left to a spouse or civil partner, or to charity, is free of inheritance tax.",
+      "Death in service benefits and scheme pensions paid to dependants are not counted.",
+      "The people dealing with the estate report the pension and pay any tax. They can usually ask the pension scheme to pay its share.",
+      `Inheritance tax is due by the end of the ${ORDINALS[rules.paymentDueMonthAfterDeath] ?? `${rules.paymentDueMonthAfterDeath}th`} month after the death.`,
+    ],
+    thresholds: [
+      `Inheritance tax is usually charged at ${Math.round(rules.rate * 100)}% on the part of an estate above its tax-free thresholds.`,
+      `The standard threshold is ${gbp(rules.nilRateBandGbp)}. A further ${gbp(rules.residenceNilRateBandGbp)} can apply when a home passes to children or grandchildren.`,
+      `The further threshold reduces by £1 for every £${rules.residenceTaperDivisor} of estate above ${millions(rules.residenceTaperThresholdGbp)}.`,
+      `Unused thresholds can pass to a surviving spouse or civil partner. These figures are fixed until ${formatRuleDate(rules.thresholdsFixedUntil)}.`,
+    ],
+    incomeTax: [
+      `After a death before age ${rules.incomeTaxFreeBeforeAge}, the pension is usually free of income tax. Lump sums are tax-free up to the lump sum and death benefit allowance, ${gbp(rules.lumpSumAndDeathBenefitAllowanceGbp)} for most people.`,
+      `After a death at ${rules.incomeTaxFreeBeforeAge} or over, the pension is taxed as income of the person who receives it.`,
+      "Inheritance tax paid on the pension is taken off the amount taxed as income.",
+    ],
+    noEstimate:
+      "Flump does not estimate inheritance tax. It does not hold details of a will, gifts or other belongings.",
+    checked: `Rules checked on ${formatRuleDate(rules.checkedOn)}.`,
+  };
+}
+
+/**
+ * Which status line the unused pension savings drawer shows: "not yet law" while the rules are
+ * proposed, "not before" once enacted until they apply (today in the UK), then none.
+ */
+export function unusedPensionSavingsNotice(
+  rules: UkPensionInheritanceRules,
+  todayIso: string,
+): "notYetLaw" | "notBefore" | null {
+  if (rules.status !== "enacted") {
+    return "notYetLaw";
+  }
+  return arePensionInheritanceRulesInForce(todayIso, rules) ? null : "notBefore";
+}
+
+/** "2026/27" as "2026 to 2027". */
+function taxYearWords(year: string): string {
+  const [start, end] = year.split("/");
+  return `${start} to ${start?.slice(0, 2)}${end}`;
+}
+
+/** The example payment for relief at source: £80 paid. */
+const EXAMPLE_PAYMENT_GBP = 80;
+
+/** Every line of "Pensions when you are self-employed", built from the engine's rules. */
+export function selfEmployedPensionLines(rules: UkSelfEmployedPensionRules) {
+  const gbp = rulePounds;
+  const grossed = reliefAtSourceGross(EXAMPLE_PAYMENT_GBP, rules.taxYear);
+  const minYears = getUkStatePensionRules(rules.taxYear).minQualifyingYears;
+  const annualAllowance = getUkPensionAllowances(rules.taxYear).pensionAnnualAllowance;
+  return {
+    intro: `Shown because your employment type is self-employed. UK rules for the ${taxYearWords(rules.taxYear)} tax year.`,
+    facts: [
+      "There is no employer paying in and no automatic enrolment. A self-employed person can set up their own pension.",
+      `In most personal pensions, the provider adds basic rate tax relief. A payment of ${gbp(EXAMPLE_PAYMENT_GBP)} becomes ${gbp(grossed)} in the pension.`,
+      "Higher and additional rate relief is claimed through Self Assessment. Scottish income tax rates give different amounts.",
+      `Tax relief covers contributions up to a year's UK earnings. Where earnings are lower, it covers up to ${gbp(rules.basicAmountGbp)} a year, including the relief.`,
+      `Contributions above the annual allowance, ${gbp(annualAllowance)} for most people, can lead to a tax charge.`,
+      "Pension contributions do not reduce Class 4 National Insurance.",
+      `With profits of ${gbp(rules.class2SmallProfitsThresholdGbp)} or more, Class 2 National Insurance is treated as paid. That adds a qualifying year for the State Pension.`,
+      `Below that, voluntary Class 2 contributions cost ${pencePoundsFormat().format(rules.class2VoluntaryWeeklyGbp)} a week. Any new State Pension takes at least ${minYears} qualifying years.`,
+    ],
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// "Your plan details": the form's seed, its checks and what a save sends
+
+/** A whole number from typed text: null when empty, NaN when it is not a whole number. */
+export function parseRetirementWhole(text: string): number | null {
+  const trimmed = text.trim();
+  if (trimmed === "") {
+    return null;
+  }
+  const n = Number(trimmed);
+  return Number.isInteger(n) ? n : Number.NaN;
+}
+
+/** Pounds from typed text ("£1,200"): null when empty, NaN when not a number of 0 or more. */
+export function parseRetirementAmount(text: string): number | null {
+  const trimmed = text.trim().replaceAll(/[£,]/g, "");
+  if (trimmed === "") {
+    return null;
+  }
+  const n = Number(trimmed);
+  return Number.isFinite(n) && n >= 0 ? n : Number.NaN;
+}
+
+/** A percentage from typed text: null when empty. */
+export function parseRetirementRate(text: string): number | null {
+  const trimmed = text.trim();
+  return trimmed === "" ? null : Number(trimmed);
+}
+
+const asText = (n: number | null | undefined) => (n === null || n === undefined ? "" : String(n));
+
+export type RetirementTargetMode = "typed" | "budget";
+
+/** The form's fields as typed text, with the target and the accounts left out. */
+export interface RetirementPlanForm {
+  retirementAge: string;
+  planToAge: string;
+  statePensionAge: string;
+  qualifyingYears: string;
+  forecast: string;
+  targetMode: RetirementTargetMode;
+  typedTarget: string;
+  /** Each budget line's setting by its id; a line not here continues. */
+  lineStatuses: Record<string, BudgetLineRetirementStatus>;
+  /** Growth rates and inflation as percentages ("5" is 5%). */
+  lower: string;
+  middle: string;
+  higher: string;
+  inflation: string;
+  excludedAccountIds: Array<string>;
+}
+
+/** The form as the saved plan fills it: rates times 100, a budget line with no status continues. */
+export function retirementPlanFormSeed(
+  savedPlan: RetirementSavedPlanInput | null | undefined,
+): RetirementPlanForm {
+  const lineStatuses: Record<string, BudgetLineRetirementStatus> = {};
+  if (savedPlan?.target?.kind === "budget") {
+    for (const item of savedPlan.target.lineSettings) {
+      lineStatuses[item.budgetEntryId] = item.status ?? "continues";
+    }
+  }
+  const rates = savedPlan?.growthRates ?? DEFAULT_RETIREMENT_GROWTH_CASES;
+  return {
+    retirementAge: asText(savedPlan?.retirementAge),
+    planToAge: asText(savedPlan?.planToAge),
+    statePensionAge: asText(savedPlan?.statePensionAge),
+    qualifyingYears: asText(savedPlan?.statePensionQualifyingYears),
+    forecast: asText(savedPlan?.statePensionAnnualForecastGbp),
+    targetMode: savedPlan?.target?.kind ?? "typed",
+    typedTarget: savedPlan?.target?.kind === "typed" ? String(savedPlan.target.yearlyAmount) : "",
+    lineStatuses,
+    lower: retirementRateText(rates.lower),
+    middle: retirementRateText(rates.middle),
+    higher: retirementRateText(rates.higher),
+    inflation: retirementRateText(savedPlan?.inflationRate ?? DEFAULT_RETIREMENT_INFLATION_RATE),
+    excludedAccountIds: [...(savedPlan?.excludedAccountIds ?? [])],
+  };
+}
+
+/** What a save sends (`PUT /retirement-plan`); rates as decimals. */
+export interface RetirementPlanSaveBody {
+  retirementAge: number | null;
+  planToAge: number | null;
+  statePensionAge: number | null;
+  statePensionAnnualForecastGbp: number | null;
+  statePensionQualifyingYears: number | null;
+  growthRates: RetirementGrowthBand<number>;
+  inflationRate: number;
+  excludedAccountIds: Array<string>;
+  target:
+    | { kind: "typed"; yearlyAmount: number }
+    | {
+        kind: "budget";
+        lineSettings: Array<{ budgetEntryId: string; status: BudgetLineRetirementStatus }>;
+      }
+    | null;
+}
+
+export type RetirementPlanSaveResult =
+  | { ok: true; body: RetirementPlanSaveBody }
+  | { ok: false; error: string };
+
+/**
+ * The form's four checks, in order, then the body: rates divided by 100, the typed target (none
+ * when empty) or every listed budget line with its setting. Never names the housing override,
+ * the cash savings rate or rent growth: the server keeps what is saved.
+ */
+export function retirementPlanSaveBody(
+  form: RetirementPlanForm,
+  budgetLines: ReadonlyArray<Pick<RetirementBudgetLine, "id">>,
+): RetirementPlanSaveResult {
+  const retirementAge = parseRetirementWhole(form.retirementAge);
+  const planToAge = parseRetirementWhole(form.planToAge);
+  const statePensionAge = parseRetirementWhole(form.statePensionAge);
+  const qualifyingYears = parseRetirementWhole(form.qualifyingYears);
+  const forecast = parseRetirementAmount(form.forecast);
+  const typedTarget = parseRetirementAmount(form.typedTarget);
+  const rates = [form.lower, form.middle, form.higher].map((t) => Number(t.trim()));
+  const inflation = Number(form.inflation.trim());
+
+  const wholeOk = [retirementAge, planToAge, statePensionAge, qualifyingYears].every(
+    (n) => n === null || Number.isFinite(n),
+  );
+  if (!wholeOk) {
+    return { ok: false, error: "Ages and qualifying years need to be whole numbers." };
+  }
+  if (Number.isNaN(forecast) || Number.isNaN(typedTarget)) {
+    return { ok: false, error: "Amounts need to be numbers in pounds." };
+  }
+  if (retirementAge !== null && planToAge !== null && planToAge <= retirementAge) {
+    return { ok: false, error: "The age to plan to needs to be later than the retirement age." };
+  }
+  if (rates.some((r) => !(r >= 0 && r <= 100)) || !(inflation >= -20 && inflation <= 50)) {
+    return { ok: false, error: "Growth rates go from 0% to 100% and inflation from -20% to 50%." };
+  }
+  return {
+    ok: true,
+    body: {
+      retirementAge,
+      planToAge,
+      statePensionAge,
+      statePensionAnnualForecastGbp: forecast,
+      statePensionQualifyingYears: qualifyingYears,
+      growthRates: {
+        lower: (rates[0] ?? 0) / 100,
+        middle: (rates[1] ?? 0) / 100,
+        higher: (rates[2] ?? 0) / 100,
+      },
+      inflationRate: inflation / 100,
+      excludedAccountIds: [...form.excludedAccountIds],
+      target:
+        form.targetMode === "typed"
+          ? typedTarget === null
+            ? null
+            : { kind: "typed", yearlyAmount: typedTarget }
+          : {
+              kind: "budget",
+              lineSettings: budgetLines.map((entry) => ({
+                budgetEntryId: entry.id,
+                status: form.lineStatuses[entry.id] ?? "continues",
+              })),
+            },
+    },
+  };
+}
+
+export interface RetirementFormMessage {
+  alert: string | null;
+  status: string | null;
+}
+
+/** The form's message: a check or the server's error, else the saved line while unchanged. */
+export function retirementFormMessage({
+  formError,
+  saveError,
+  saveSuccess,
+  dirtyAfterSave,
+}: {
+  formError: string | null;
+  saveError: string | null;
+  saveSuccess: string | null;
+  dirtyAfterSave: boolean;
+}): RetirementFormMessage {
+  return {
+    alert: formError || saveError ? (formError ?? saveError) : null,
+    status: saveSuccess && !dirtyAfterSave && !formError && !saveError ? saveSuccess : null,
+  };
+}
+
+/** The line shown once a save has been answered. */
+export const RETIREMENT_PLAN_SAVED = "Retirement plan saved.";
+
+export interface RetirementSaveMessages {
+  saveError: string | null;
+  saveSuccess: string | null;
+}
+
+/**
+ * Which save message the page passes down: the server's error or the saved line, only once the
+ * save is answered (nothing while it is still sending).
+ */
+export function retirementSaveMessages(idle: boolean, answer: unknown): RetirementSaveMessages {
+  const data = idle && answer && typeof answer === "object" ? answer : null;
+  const failed =
+    data !== null && "success" in data && data.success === false && "error" in data
+      ? data.error
+      : null;
+  return {
+    saveError: typeof failed === "string" ? failed : null,
+    saveSuccess: data !== null && "ok" in data && data.ok ? RETIREMENT_PLAN_SAVED : null,
+  };
+}

@@ -11,6 +11,7 @@
  * no tax vector catalogue (ruling 1).
  */
 
+import { MAX_CONTRIBUTION_PERCENT } from "./contribution-phrases.js";
 import type { FigureWorking } from "./figure-working.js";
 import type { ProfileFacts, StoredProfile } from "./picture/input.js";
 import { profileFactsFromProfile, salarySacrificeFromProfile } from "./picture/input.js";
@@ -73,14 +74,15 @@ const percentText = (n: number): string => percentFormat().format(n);
 const percentOneText = (n: number): string => `${percentOneFormat().format(n)}%`;
 
 // ---------------------------------------------------------------------------------------------
-// The contribution rules and phrases (shared with the Retirement plan)
+// The contribution rules and phrases (shared with the Retirement plan). The ceiling and the input
+// helper live in `contribution-phrases.ts`, so the Retirement entry does not reach this file.
 
-/** Highest contribution the what-if inputs offer, as a percentage of pay. */
-export const MAX_CONTRIBUTION_PERCENT = 40;
-
-/** The what-if input's ceiling: 40%, or the saved rate when that is higher. */
-export const contributionInputMax = (savedPercent: number): number =>
-  Math.max(MAX_CONTRIBUTION_PERCENT, savedPercent);
+export {
+  contributionInputMax,
+  contributionMonthlyHint,
+  contributionSliderHelper,
+  MAX_CONTRIBUTION_PERCENT,
+} from "./contribution-phrases.js";
 
 /**
  * A saved pension rate as the user gave it, or null when it was never answered. The profile
@@ -90,43 +92,11 @@ export const contributionInputMax = (savedPercent: number): number =>
 export const savedPensionRate = (value: number | null | undefined): number | null =>
   typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
 
-/** Helper text under a what-if contribution input once it has been changed. */
-const CONTRIBUTION_EDITED_TEXT = "Edited. Not saved.";
-
 /** "5% of salary", or undefined when the rate is not known. */
 export const contributionPercentHint = (percent: number | null | undefined): string | undefined =>
   typeof percent === "number" && Number.isFinite(percent)
     ? `${percentText(percent)}% of salary`
     : undefined;
-
-/** "About £175 a month", or undefined when the pounds are not known (no salary saved). */
-export const contributionMonthlyHint = (
-  monthly: number | null | undefined,
-  formatPounds: (value: number) => string,
-): string | undefined =>
-  typeof monthly === "number" && Number.isFinite(monthly)
-    ? `About ${formatPounds(monthly)} a month`
-    : undefined;
-
-/**
- * The helper under a what-if contribution input: the pounds a month the rate comes to (left out
- * without a salary), then "Edited. Not saved." once the input has been changed.
- */
-export const contributionSliderHelper = (
-  monthly: number | null | undefined,
-  edited: boolean,
-  formatPounds: (value: number) => string,
-): string | undefined => {
-  const parts: Array<string> = [];
-  const pounds = contributionMonthlyHint(monthly, formatPounds);
-  if (pounds) {
-    parts.push(`${pounds}.`);
-  }
-  if (edited) {
-    parts.push(CONTRIBUTION_EDITED_TEXT);
-  }
-  return parts.length > 0 ? parts.join(" ") : undefined;
-};
 
 /**
  * Where the rate is the fact being described: "5% of salary, about £175 a month", or the

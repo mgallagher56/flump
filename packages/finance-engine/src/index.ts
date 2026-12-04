@@ -47,6 +47,7 @@ export * from "./recorded-month-comparison.js";
 export * from "./recorded-return.js";
 export * from "./retirement.js";
 export * from "./retirement-input.js";
+export * from "./retirement-page.js";
 export * from "./retirement-tax.js";
 export * from "./round-estimate.js";
 export * from "./sample-households.js";
