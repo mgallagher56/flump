@@ -97,6 +97,9 @@ describe("DocumentPicture", () => {
           continue;
         }
         if (p.shadow && !p.bare) {
+          // Offsets add up but a parent's turn is not applied, so a shadow inside another piece
+          // would be under-checked: none is, and this keeps it that way.
+          expect(ox === 0 && oy === 0).toBe(true);
           // The shadow box's corners, turned with the piece about its middle.
           const a = (p.rotate * Math.PI) / 180;
           const [cx, cy] = [p.width / 2, p.height / 2];

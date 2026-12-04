@@ -20,8 +20,11 @@ stamp=android/.flump-native-fingerprint
 # @expo/fingerprint is a dependency of expo, not of the app, so it is resolved from expo.
 fingerprint="$(node -e '
   const fp = require(require.resolve("@expo/fingerprint", { paths: [require.resolve("expo/package.json")] }));
-  fp.createFingerprintAsync(".", { platforms: ["android"] }).then((f) => console.log(f.hash));
-')"
+  fp.createFingerprintAsync(".", { platforms: ["android"] }).then(
+    (f) => console.log(f.hash),
+    (error) => { console.error(error); process.exit(1); },
+  );
+')" || fingerprint=""
 if [ -z "$fingerprint" ]; then
   echo "Could not work out the native fingerprint" >&2
   exit 1

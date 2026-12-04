@@ -31,11 +31,22 @@ case "$theme_arg" in
   both) themes="light dark" ;;
   *) echo "Unknown theme ${theme_arg}. ${usage}" >&2; exit 2 ;;
 esac
-# Flow names joined by commas run just those flows; run-android-flows.sh checks each one exists.
-if [[ ! $flow_set =~ ^[a-z0-9,-]+$ ]]; then
-  echo "Unknown flow set ${flow_set}. ${usage}" >&2
-  exit 2
-fi
+# Flow names joined by commas run just those flows. Each must be a flow, checked here so a
+# misspelt name stops before minutes of building (run-android-flows.sh checks again).
+case "$flow_set" in
+  full | smoke) ;;
+  *)
+    IFS=, read -ra flow_names <<< "$flow_set"
+    flows_dir="$(cd "$(dirname "$0")" && pwd)/flows"
+    [ "${#flow_names[@]}" -gt 0 ] || flow_names=("")
+    for name in "${flow_names[@]}"; do
+      if [[ ! $name =~ ^[a-z0-9-]+$ ]] || [ ! -f "$flows_dir/${name}.yaml" ]; then
+        echo "Unknown flow set ${flow_set}. ${usage}" >&2
+        exit 2
+      fi
+    done
+    ;;
+esac
 
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 cd "$root"
