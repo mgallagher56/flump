@@ -30,7 +30,7 @@ export const SavingsDebtStep: FC<SavingsDebtStepProps> = ({
   const classes = savingsDebtStepRecipe();
   return (
     <StepFrame
-      description="Rough balances are enough to work out your net worth. Leave a box empty if you do not know the figure."
+      description="Ballpark balances are enough to work out your net worth. Leave a box empty if you do not know the figure."
       focusOnMount={focusOnMount}
       summary={summary}
       id="savings"

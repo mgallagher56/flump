@@ -29,7 +29,7 @@ type Story = StoryObj<typeof HomeJourney>;
 const assertJourney: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await expect(
-    canvas.getByRole("heading", { level: 2, name: "From rough figures to one picture" }),
+    canvas.getByRole("heading", { level: 2, name: "From ballpark figures to one picture" }),
   ).toBeVisible();
   await expect(canvas.getAllByRole("heading", { level: 2 })).toHaveLength(7);
   await expect(canvas.getByText("6 of 6")).toBeVisible();

@@ -135,7 +135,7 @@ export const HousingStep: FC<HousingStepProps> = ({
       ) : null}
 
       <FormField
-        hint="A rough total is fine. You can split it into budget categories later."
+        hint="A ballpark figure is fine. You can split it into budget categories later."
         id="baseline-other-outgoings"
         label="Other monthly spending (bills, food, travel, subscriptions)"
       >

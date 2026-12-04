@@ -25,8 +25,8 @@ import {
 export const ROUGH_FIGURE_STEPS = [
   {
     id: "enter",
-    title: "Enter rough figures",
-    body: "Type in rough totals for what you own, what you owe, what comes in and what goes out. No bank login is needed.",
+    title: "Enter ballpark figures",
+    body: "Type in ballpark figures for what you own, what you owe, what comes in and what goes out. No bank login is needed.",
   },
   {
     id: "see",
@@ -36,7 +36,7 @@ export const ROUGH_FIGURE_STEPS = [
   {
     id: "detail",
     title: "Add detail when you're ready",
-    body: "Swap a rough total for the figure on your statement, one account at a time, whenever it suits you. The more you add, the more accurate your picture.",
+    body: "Swap a ballpark figure for the figure on your statement, one account at a time, whenever it suits you. The more you add, the more accurate your picture.",
   },
   {
     id: "check-in",
@@ -122,7 +122,7 @@ export const HomeRoughFigures: FC = () => {
     <MarketingBand
       bubbles="a"
       id="rough-figures"
-      stop="Rough figures"
+      stop="Start in minutes"
       title="Start in minutes"
       tone="card"
     >

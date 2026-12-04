@@ -802,7 +802,7 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
           dashed: true,
         },
         text(20, 78, "1", 24, "primary", { weight: 700, font: "display", numeric: true }),
-        text(20, 98, ["Rough", "figures"], 14, "ink", { weight: 700, lineHeight: 18 }),
+        text(20, 98, ["Ballpark", "figures"], 14, "ink", { weight: 700, lineHeight: 18 }),
         text(20, 137, "£3,249 in", 13, "inkSecondary", { numeric: true }),
         text(110, 78, "2", 24, "primary", { weight: 700, font: "display", numeric: true }),
         text(110, 98, ["Your", "picture"], 14, "ink", { weight: 700, lineHeight: 18 }),

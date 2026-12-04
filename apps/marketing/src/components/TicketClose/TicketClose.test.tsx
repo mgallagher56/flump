@@ -8,7 +8,7 @@ describe("TicketClose", () => {
     const band = screen.getByRole("region", { name: "Ready to see your own figures?" });
     expect(band.getAttribute("data-tone-band")).toBe("card");
     expect(screen.getByRole("heading", { level: 2 }).id).toBe("feature-cta-title");
-    expect(screen.getByText("Start with a few rough figures.")).toBeDefined();
+    expect(screen.getByText("Start with a few ballpark figures.")).toBeDefined();
     const card = screen.getByTestId("feature-final-cta");
     expect(
       within(card)
@@ -51,7 +51,7 @@ describe("TicketClose", () => {
     expect(screen.getByRole("heading", { level: 2 }).id).toBe("pay-cta-title");
     expect(band.getAttribute("aria-labelledby")).toBe("pay-cta-title");
     expect(screen.getByText("Start with your salary.")).toBeDefined();
-    expect(screen.queryByText("Start with a few rough figures.")).toBeNull();
+    expect(screen.queryByText("Start with a few ballpark figures.")).toBeNull();
   });
 
   it("takes the tone it is given", () => {
@@ -64,11 +64,15 @@ describe("TicketClose", () => {
   });
   it("takes the page's own line and question id (the preview page's close)", () => {
     render(
-      <TicketClose text="Enter a few rough numbers." titleId="preview-cta-title" tone="canvas" />,
+      <TicketClose
+        text="Enter a few ballpark figures."
+        titleId="preview-cta-title"
+        tone="canvas"
+      />,
     );
     const band = screen.getByRole("region", { name: "Ready to see your own figures?" });
     expect(band.getAttribute("aria-labelledby")).toBe("preview-cta-title");
-    expect(within(band).getByText("Enter a few rough numbers.")).toBeDefined();
-    expect(screen.queryByText("Start with a few rough figures.")).toBeNull();
+    expect(within(band).getByText("Enter a few ballpark figures.")).toBeDefined();
+    expect(screen.queryByText("Start with a few ballpark figures.")).toBeNull();
   });
 });

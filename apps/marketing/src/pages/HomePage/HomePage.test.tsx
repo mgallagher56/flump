@@ -92,7 +92,7 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     expect(outsideJourney.map((stop) => stop.getAttribute("data-home-section-name"))).toEqual([
       "One picture",
       "Five areas",
-      "Rough figures",
+      "Start in minutes",
       "Try it",
       "Security",
       "More detail",
@@ -171,7 +171,7 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     const journey = within(journeyEl);
     // Prototype 11: the journey's heading, then each stop as its own section headed at level 2.
     expect(journey.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
-      "From rough figures to one picture",
+      "From ballpark figures to one picture",
       ...JOURNEY_STOPS,
     ]);
     expect(journey.getAllByRole("region").map((r) => r.getAttribute("aria-labelledby"))).toEqual(
@@ -188,11 +188,11 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     expect(journey.getAllByRole("link", { name: "Interactive preview" })).toHaveLength(1);
   });
 
-  it("starts with rough figures, then offers more detail, each linked to its area", () => {
+  it("starts in minutes, then offers more detail, each linked to its area", () => {
     renderHome();
     const steps = within(screen.getByRole("region", { name: "Start in minutes" }));
     expect(steps.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
-      "Enter rough figures",
+      "Enter ballpark figures",
       "See where you stand",
       "Add detail when you're ready",
       "Check in once a month",
@@ -208,9 +208,9 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     );
   });
 
-  it("tries rough numbers with no tax and no estimate notice, links Budget, and no calculator page", () => {
+  it("tries ballpark figures with no tax and no estimate notice, links Budget, and no calculator page", () => {
     const { container } = renderHome();
-    const tryIt = within(screen.getByRole("region", { name: "Try it with rough numbers" }));
+    const tryIt = within(screen.getByRole("region", { name: "Try it with ballpark figures" }));
     expect(tryIt.getByRole("link", { name: "About budget in Flump" }).getAttribute("href")).toBe(
       "/features/budget",
     );
@@ -227,10 +227,10 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     const order = [
       "All your money. One clear picture.",
       "Flump features",
-      "From rough figures to one picture",
+      "From ballpark figures to one picture",
       ...JOURNEY_STOPS,
       "Start in minutes",
-      "Try it with rough numbers",
+      "Try it with ballpark figures",
       "Security and privacy",
       "More detail when you want it",
       "Frequently asked questions",

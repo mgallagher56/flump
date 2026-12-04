@@ -3,7 +3,7 @@ import { breathingRoomValue, buildFinancialPicture, monthsOfCoverFor } from "@fl
 import { describe, expect, it } from "vite-plus/test";
 import { EXAMPLE_TOTALS, pictureInputFor, whereYouStand } from "./whereYouStand";
 
-describe("whereYouStand: the app's figures from five rough totals", () => {
+describe("whereYouStand: the app's figures from five ballpark figures", () => {
   it("works the example out as the app would: £14,000, £500 left over, about 3.2 months", () => {
     // 6,000 + 20,000 - 12,000 = 14,000; 2,400 - 1,900 = 500; 6,000 / 1,900 = 3.16, so 3.2.
     const result = whereYouStand(EXAMPLE_TOTALS);

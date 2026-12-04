@@ -8,7 +8,7 @@ const renderCta = () =>
       cta={{ href: "/login", label: "Sign in" }}
       data-testid="closing"
       id="get-started"
-      text="Start with a few rough numbers."
+      text="Start with a few ballpark figures."
       title="Ready to see where you stand?"
       titleId="closing-title"
     />,
@@ -23,7 +23,7 @@ describe("ClosingCta", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "Ready to see where you stand?" }).className,
     ).toContain("c_text.onContrast");
-    expect(screen.getByText("Start with a few rough numbers.").className).toContain(
+    expect(screen.getByText("Start with a few ballpark figures.").className).toContain(
       "c_text.onContrast",
     );
   });
@@ -43,7 +43,7 @@ describe("ClosingCta", () => {
         cta={{ href: "/login", label: "Sign in" }}
         id="get-started"
         illustration={<svg data-testid="scene" />}
-        text="Start with a few rough numbers."
+        text="Start with a few ballpark figures."
         title="Ready to see where you stand?"
         titleId="closing-title"
       />,

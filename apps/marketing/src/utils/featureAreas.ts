@@ -84,7 +84,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     facts: [
       "List your income and your regular spending. Rent and mortgage payments are counted the same way.",
       "Flump shows what is left over each month, or how much you are short.",
-      "It also shows your breathing room: how long your savings would cover the essentials. Rough totals are enough to start.",
+      "It also shows your breathing room: how long your savings would cover the essentials. Ballpark figures are enough to start.",
     ],
     depth: [
       "Split spending into essential and flexible",

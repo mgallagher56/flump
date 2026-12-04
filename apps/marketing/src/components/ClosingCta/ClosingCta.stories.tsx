@@ -10,7 +10,7 @@ const meta: Meta<typeof ClosingCta> = {
     id: "get-started",
     titleId: "closing-title",
     title: "Ready to see where you stand?",
-    text: "Start with a few rough numbers.",
+    text: "Start with a few ballpark figures.",
     cta: { href: "#", label: "Sign in" },
   },
 };

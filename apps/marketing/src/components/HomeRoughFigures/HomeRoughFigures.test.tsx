@@ -40,7 +40,7 @@ describe("HomeRoughFigures", () => {
     render(<HomeRoughFigures />);
     const band = within(screen.getByRole("region", { name: "Start in minutes" }));
     expect(band.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
-      "Enter rough figures",
+      "Enter ballpark figures",
       "See where you stand",
       "Add detail when you're ready",
       "Check in once a month",
@@ -52,10 +52,10 @@ describe("HomeRoughFigures", () => {
     expect(document.querySelector("[data-steps-line]")?.getAttribute("style")).toBeNull();
   });
 
-  it("is the band's stop, named Rough figures", () => {
+  it("is the band's stop, named Start in minutes", () => {
     render(<HomeRoughFigures />);
     const band = screen.getByRole("region", { name: "Start in minutes" });
-    expect(band.getAttribute("data-home-section-name")).toBe("Rough figures");
+    expect(band.getAttribute("data-home-section-name")).toBe("Start in minutes");
     expect(band.id).toBe("rough-figures");
   });
 
