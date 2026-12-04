@@ -30,7 +30,8 @@ export interface PotListProps {
  * and "Current pot" or "Past pot", and its balance only when there are two or more (one pot's
  * balance is the hero). Each row is the one control that opens the pot's edit form; past eight
  * rows the rest sit behind "Show all pots". Offline the rows are read-only. Nothing with no pots:
- * the hero carries the one prompt. The Retirement screen (S21) uses it too.
+ * the hero carries the one prompt. Only the Pension screen uses it: Retirement (S21) lists the
+ * counted accounts read-only in its plan details instead.
  */
 export function PotList({ pots, onEdit, testID = "pot-list" }: PotListProps) {
   const theme = useTheme();

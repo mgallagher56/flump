@@ -16,8 +16,8 @@ export interface PensionRulesProps {
 /**
  * "UK pension rules", as web's `PensionRules` (E12 S12): one quiet drawer, closed by default, of
  * saved facts and UK rules, one figure a line. Every sentence is the engine's (ruling 6), so no
- * allowance or percentage is typed here. It holds no projection. The Retirement screen (S21) uses
- * it too.
+ * allowance or percentage is typed here. It holds no projection. Only the Pension screen uses it:
+ * Retirement (S21) has its own rule drawers (`RulesDrawer`).
  */
 export function PensionRules({ lines, testID = "pension-rules" }: PensionRulesProps) {
   const theme = useTheme();

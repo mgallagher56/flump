@@ -1,0 +1,521 @@
+import { getUkCalendarDate } from "@flump/finance-engine/check-in";
+import {
+  RETIREMENT_EXTRA_MONTHLY_MAX,
+  retirementPlanFormSeed,
+  retirementWholePounds,
+  selectRetirementScenario,
+} from "@flump/finance-engine/retirement";
+import type {
+  RetirementInputBounds,
+  RetirementScenarioValues,
+} from "@flump/finance-engine/retirement";
+import { useContext, useMemo, useRef, useState } from "react";
+import { Linking, View } from "react-native";
+import type { ScrollViewInstance } from "react-native";
+import { Button } from "../../components/Button";
+import { DataList } from "../../components/DataList";
+import { ErrorState } from "../../components/ErrorState";
+import { HeroFigure } from "../../components/HeroFigure";
+import { KpiStrip } from "../../components/KpiStrip";
+import { MoneyHelperGuidance } from "../../components/MoneyHelperGuidance";
+import { RetirementWhatIf } from "../../components/RetirementWhatIf";
+import type { RetirementInputKey } from "../../components/RetirementWhatIf/RetirementWhatIf";
+import { RulesDrawer } from "../../components/RulesDrawer";
+import { ScenarioZone } from "../../components/ScenarioZone";
+import { Screen } from "../../components/Screen";
+import { Text } from "../../components/Text";
+import { CHECK_IN } from "../../copy/checkIn";
+import { OPEN_FLUMP_WEBSITE } from "../../copy/navigation";
+import { NOT_SET, contributionInputError } from "../../copy/pension";
+import {
+  ageInputError,
+  extraMonthlyInputError,
+  PLAN_DETAILS,
+  RETIREMENT_PAGE,
+  ZONE,
+} from "../../copy/retirement";
+import { useBudgetEntriesQuery } from "../../data/budget";
+import { useCheckInQueries } from "../../data/checkIn";
+import { useRetirementPlan } from "../../data/retirementPlan";
+import { useDelayedLoading } from "../../data/useDelayedLoading";
+import {
+  selfEmployedPensionsDrawer,
+  unusedPensionSavingsDrawer,
+} from "../../features/retirement/rulesDrawers";
+import { retirementPounds, useRetirementData } from "../../features/retirement/useRetirementData";
+import type {
+  RetirementDataState,
+  RetirementReady,
+} from "../../features/retirement/useRetirementData";
+import { ShellContext } from "../../navigation/shell";
+import type { WebLink } from "../../navigation/shell";
+import { useTheme } from "../../theme/ThemeProvider";
+import { NotSetUp } from "../NotSetUp";
+import { Offline } from "../Offline";
+import { TermsRequired } from "../TermsRequired";
+import { createStyles } from "./Retirement.styles";
+
+/** Under the stack header, which pads the top. */
+const EDGES = ["right", "bottom", "left"] as const;
+
+/** The website pages the Retirement screen links to: what the app does not have yet. */
+export interface RetirementWebLinks {
+  setUp: WebLink;
+  /** Web's Profile, age and pay, where the year of birth is added. */
+  profile: WebLink;
+}
+
+export interface RetirementProps {
+  onSignOut: () => void;
+  marketingOrigin: string;
+  links: RetirementWebLinks;
+  /** The app's Pension page ("Change them on the Pension page", ruling 8). */
+  onOpenPension: () => void;
+  /** Injected clock for tests. */
+  now?: () => Date;
+}
+
+/**
+ * Retirement plan (E12 S21, plan 9.10f): web's Retirement plan page for the same rows, in its
+ * order: the line under the header's title, the hero with its prompts and `explain`, the refusal
+ * line, the strip of four, the what-if closed under them, the two rule drawers, the MoneyHelper
+ * line, then "Your plan details", read only until the form comes (PR C). The hero and strip are
+ * built on saved data only; the what-if's inputs send nothing and move no saved figure. Every
+ * figure and sentence comes from the engine (`@flump/finance-engine/retirement`).
+ */
+export function Retirement({
+  onSignOut,
+  marketingOrigin,
+  links,
+  onOpenPension,
+  now = () => new Date(),
+}: RetirementProps) {
+  const shell = useContext(ShellContext);
+  const offline = shell?.offline ?? false;
+  const data = useRetirementData({ offline, now });
+  const { refreshAll } = useCheckInQueries();
+  const budget = useBudgetEntriesQuery();
+  const plan = useRetirementPlan();
+  const skeleton = useDelayedLoading(data.status === "loading");
+  const scroll = useRef<ScrollViewInstance>(null);
+  const detailsY = useRef<number | null>(null);
+  if (data.status === "error" && data.problem === "termsNotAccepted") {
+    return (
+      <TermsRequired
+        marketingOrigin={marketingOrigin}
+        onRetry={data.retry}
+        onSignOut={onSignOut}
+        edges={EDGES}
+      />
+    );
+  }
+  if (data.status === "notSetUp") {
+    return <NotSetUp setUp={links.setUp} edges={EDGES} />;
+  }
+  if (data.status === "offline") {
+    // Restored offline with no sealed plan: this page alone shows Offline (ruling 1).
+    return <Offline onRetry={shell?.retry ?? (() => {})} onSignOut={onSignOut} />;
+  }
+  const onRefresh = () =>
+    Promise.all([refreshAll(), budget.refetch(), plan.refetch()]).then(() => undefined);
+  const showDetails = () => {
+    if (detailsY.current !== null) {
+      scroll.current?.scrollTo({ y: detailsY.current, animated: false });
+    }
+  };
+  return (
+    <Screen edges={EDGES} testID="retirement" onRefresh={onRefresh} scrollRef={scroll}>
+      {/* The title is the header's page title ("Retirement plan"). */}
+      {data.status === "ready" ? (
+        <Text color="secondary" testID="retirement-subtitle">
+          {data.page.subtitle}
+        </Text>
+      ) : null}
+      <Body
+        data={data}
+        skeleton={skeleton}
+        links={links}
+        onOpenPension={onOpenPension}
+        onShowDetails={showDetails}
+        onDetailsLayout={(y) => {
+          detailsY.current = y;
+        }}
+      />
+    </Screen>
+  );
+}
+
+interface ReadyProps {
+  links: RetirementWebLinks;
+  onOpenPension: () => void;
+  /** "Add your plan details": scrolls to "Your plan details". */
+  onShowDetails: () => void;
+  onDetailsLayout: (y: number) => void;
+}
+
+function Body({
+  data,
+  skeleton,
+  ...props
+}: {
+  data: Exclude<RetirementDataState, { status: "notSetUp" } | { status: "offline" }>;
+  skeleton: boolean;
+} & ReadyProps) {
+  if (data.status === "error") {
+    // Never the hero's prompt for a failed read; out of step never blames the connection.
+    return (
+      <ErrorState
+        heading={RETIREMENT_PAGE.loadErrorHeading}
+        body={
+          data.problem === "outOfStep" ? CHECK_IN.loadErrorOutOfStepBody : CHECK_IN.loadErrorBody
+        }
+        retryLabel={CHECK_IN.tryAgain}
+        testID="retirement-error"
+        retryTestID="retirement-retry"
+        onRetry={data.retry}
+      />
+    );
+  }
+  if (data.status === "loading") {
+    return skeleton ? (
+      <HeroFigure
+        label={RETIREMENT_PAGE.title}
+        value={null}
+        loading
+        loadingLabel={RETIREMENT_PAGE.loading}
+        testID="retirement-hero-loading"
+      />
+    ) : null;
+  }
+  return <Ready data={data} {...props} />;
+}
+
+/** What the person typed into the what-if, on screen only: never saved, never sent. */
+interface ScenarioEdits {
+  /** The values the what-if works from: each the last one its input could take. */
+  values: Partial<RetirementScenarioValues>;
+  /** What each typed input holds: null while blank or unreadable. */
+  typed: Partial<Record<RetirementInputKey, number | null>>;
+  errors: Partial<Record<RetirementInputKey, string>>;
+}
+
+const NO_EDITS: ScenarioEdits = { values: {}, typed: {}, errors: {} };
+
+/** Within the engine's bounds, in its steps (ages whole, the percentage in halves). */
+const fits = (value: number | null, bounds: RetirementInputBounds, halves = false) =>
+  value !== null &&
+  value >= bounds.min &&
+  value <= bounds.max &&
+  (halves ? Number.isInteger(value * 2) : Number.isInteger(value));
+
+function Ready({
+  data,
+  links,
+  onOpenPension,
+  onShowDetails,
+  onDetailsLayout,
+}: { data: RetirementReady } & ReadyProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const { page, planArgs, today } = data;
+  const [zoneOpen, setZoneOpen] = useState(false);
+  const [edits, setEdits] = useState<ScenarioEdits>(NO_EDITS);
+  const seed = page.scenarioSeed;
+  const values = useMemo(() => ({ ...seed, ...edits.values }), [seed, edits.values]);
+  const changed = (Object.keys(edits.values) as Array<keyof RetirementScenarioValues>).filter(
+    (key) => edits.values[key] !== seed[key],
+  );
+  const isModified = changed.length > 0;
+  const contributionEdited = changed.includes("employeePercent");
+  const scenario = useMemo(
+    () =>
+      selectRetirementScenario({
+        page,
+        planArgs,
+        values,
+        isModified,
+        contributionEdited,
+        now: today,
+        formatPounds: retirementPounds,
+      }),
+    [page, planArgs, values, isModified, contributionEdited, today],
+  );
+
+  const onType = (key: RetirementInputKey, value: number | null) => {
+    const { bounds } = scenario;
+    const range: Record<RetirementInputKey, RetirementInputBounds> = {
+      retirementAge: bounds.retirementAge,
+      planToAge: bounds.planToAge,
+      employeePercent: bounds.contribution,
+      extraMonthly: bounds.extraMonthly,
+    };
+    const ok = fits(value, range[key], key === "employeePercent");
+    const error =
+      key === "employeePercent"
+        ? contributionInputError(range[key].max)
+        : key === "extraMonthly"
+          ? extraMonthlyInputError(retirementWholePounds(RETIREMENT_EXTRA_MONTHLY_MAX))
+          : ageInputError(range[key].min, range[key].max);
+    setEdits((was) => ({
+      values: ok && value !== null ? { ...was.values, [key]: value } : was.values,
+      typed: { ...was.typed, [key]: value },
+      errors: { ...was.errors, [key]: ok ? undefined : error },
+    }));
+  };
+  const onChange = <K extends "useQualifyingEarnings" | "growthCase" | "withdrawalMethod">(
+    key: K,
+    value: RetirementScenarioValues[K],
+  ) => setEdits((was) => ({ ...was, values: { ...was.values, [key]: value } }));
+
+  const hero = page.hero;
+  const birthYearLink = links.profile;
+  const heroAction =
+    hero.emptyAction === "addBirthYear"
+      ? {
+          label: birthYearLink.exact ? RETIREMENT_PAGE.addBirthYearOnWebsite : OPEN_FLUMP_WEBSITE,
+          onPress: () => void Linking.openURL(birthYearLink.url),
+          testID: "retirement-add-birth-year",
+        }
+      : hero.emptyAction === "addPlanDetails"
+        ? {
+            label: RETIREMENT_PAGE.addPlanDetails,
+            onPress: onShowDetails,
+            testID: "retirement-add-plan-details",
+          }
+        : undefined;
+  const announcement =
+    isModified && scenario.resultFigure ? `${scenario.resultLabel}, ${scenario.resultFigure}` : "";
+
+  return (
+    <>
+      <HeroFigure
+        label={hero.label}
+        value={null}
+        text={hero.value ?? undefined}
+        caption={hero.value ? hero.subline : null}
+        estimateLabel={RETIREMENT_PAGE.estimateLabel}
+        emptyPrompt={hero.emptyPrompt ?? undefined}
+        emptyAction={heroAction}
+        explain={hero.explain}
+        testID="retirement-hero"
+      />
+      {page.refusalLine ? (
+        <Text color="secondary" tabular testID="retirement-refusal">
+          {page.refusalLine}
+        </Text>
+      ) : null}
+      {page.strip ? (
+        <KpiStrip
+          stackAll
+          items={page.strip.map((card) => ({
+            key: card.key,
+            label: card.label,
+            value: null,
+            text: card.value,
+            caption: card.subtext,
+          }))}
+          testID="retirement-strip"
+        />
+      ) : null}
+      {page.saved.plan ? (
+        <ScenarioZone
+          title={ZONE.title}
+          collapsible
+          open={zoneOpen}
+          onOpenChange={setZoneOpen}
+          showLabel={ZONE.show}
+          basis={scenario.basis}
+          summary={scenario.summary}
+          isModified={isModified || Object.keys(edits.typed).length > 0}
+          onReset={() => setEdits(NO_EDITS)}
+          announcement={announcement}
+          noticeLead={ZONE.noticeLead}
+          testID="retirement-what-if-zone"
+        >
+          <RetirementWhatIf
+            scenario={scenario}
+            values={values}
+            caseLabels={page.caseLabels}
+            hasWorkplace={page.workplace !== null}
+            typed={{
+              retirementAge:
+                "retirementAge" in edits.typed
+                  ? (edits.typed.retirementAge ?? null)
+                  : values.retirementAge,
+              planToAge:
+                "planToAge" in edits.typed ? (edits.typed.planToAge ?? null) : scenario.planToAge,
+              employeePercent:
+                "employeePercent" in edits.typed
+                  ? (edits.typed.employeePercent ?? null)
+                  : values.employeePercent,
+              extraMonthly:
+                "extraMonthly" in edits.typed
+                  ? (edits.typed.extraMonthly ?? null)
+                  : values.extraMonthly,
+            }}
+            errors={edits.errors}
+            onType={onType}
+            onChange={onChange}
+            countedLine={page.countedLine}
+            workplaceSalaryNotSet={data.workplaceSalaryNotSet}
+            onOpenPension={onOpenPension}
+          />
+        </ScenarioZone>
+      ) : null}
+      <RulesDrawer
+        {...unusedPensionSavingsDrawer(getUkCalendarDate(today))}
+        testID="retirement-unused-savings"
+      />
+      {data.isSelfEmployed ? (
+        <RulesDrawer {...selfEmployedPensionsDrawer()} testID="retirement-self-employed" />
+      ) : null}
+      <MoneyHelperGuidance testID="retirement-moneyhelper" />
+      <View
+        style={styles.details}
+        testID="retirement-plan-details"
+        onLayout={(e) => onDetailsLayout(e.nativeEvent.layout.y)}
+      >
+        <PlanDetails data={data} />
+      </View>
+    </>
+  );
+}
+
+/** A saved value, or web's "Not set" for an empty one (never 0). */
+const orNotSet = (text: string) => (text === "" ? NOT_SET : text);
+
+/**
+ * "Your plan details", read only (PR B): the saved values web's form opens with, as a list, with
+ * no control and no save. The form and "Save plan" come in PR C.
+ */
+function PlanDetails({ data }: { data: RetirementReady }) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const { page, savedPlan } = data;
+  const form = retirementPlanFormSeed(savedPlan);
+  const percent = (t: string) => `${t}%`;
+  const excluded = new Set(form.excludedAccountIds);
+  const counted = page.accounts.filter((account) => !excluded.has(account.id));
+  return (
+    <>
+      <Text accessibilityRole="header" textStyle="heading.sm">
+        {PLAN_DETAILS.title}
+      </Text>
+      <Text color="secondary">{PLAN_DETAILS.readOnlyDescription}</Text>
+      <DataList
+        rows={[
+          {
+            id: "retirement-age",
+            label: PLAN_DETAILS.retirementAge,
+            figure: orNotSet(form.retirementAge),
+          },
+          { id: "plan-to-age", label: PLAN_DETAILS.planToAge, figure: orNotSet(form.planToAge) },
+        ]}
+        testID="retirement-plan-details-ages"
+      />
+      <Text textStyle="body.sm" color="secondary">
+        {PLAN_DETAILS.planToAgeHelper}
+      </Text>
+      <DataList
+        caption={PLAN_DETAILS.target}
+        rows={
+          form.targetMode === "typed"
+            ? [
+                {
+                  id: "target",
+                  label: PLAN_DETAILS.typedTarget,
+                  figure:
+                    savedPlan.target?.kind === "typed"
+                      ? retirementWholePounds(savedPlan.target.yearlyAmount)
+                      : NOT_SET,
+                },
+              ]
+            : page.budgetLines.length === 0
+              ? [
+                  {
+                    id: "target",
+                    label: PLAN_DETAILS.budgetTarget,
+                    figure: PLAN_DETAILS.noBudgetLines,
+                  },
+                ]
+              : page.budgetLines.map(({ line, amountText }) => {
+                  const status = form.lineStatuses[line.id] ?? "continues";
+                  return {
+                    id: line.id,
+                    label: line.name,
+                    figure: amountText,
+                    // A saved "changes" line has no word on web's form either.
+                    note:
+                      status === "continues"
+                        ? PLAN_DETAILS.continues
+                        : status === "stops"
+                          ? PLAN_DETAILS.stops
+                          : null,
+                  };
+                })
+        }
+        testID="retirement-plan-details-target"
+      />
+      <DataList
+        rows={[
+          {
+            id: "sp-age",
+            label: PLAN_DETAILS.statePensionAge,
+            figure: orNotSet(form.statePensionAge),
+          },
+          {
+            id: "sp-forecast",
+            label: PLAN_DETAILS.forecast,
+            figure:
+              typeof savedPlan.statePensionAnnualForecastGbp === "number"
+                ? retirementWholePounds(savedPlan.statePensionAnnualForecastGbp)
+                : NOT_SET,
+          },
+          {
+            id: "sp-years",
+            label: PLAN_DETAILS.qualifyingYears,
+            figure: orNotSet(form.qualifyingYears),
+          },
+        ]}
+        testID="retirement-plan-details-state-pension"
+      />
+      <Button
+        label={PLAN_DETAILS.statePensionAgeLink}
+        variant="link"
+        size="sm"
+        accessibilityRole="link"
+        style={styles.link}
+        testID="retirement-plan-details-gov-uk"
+        onPress={() => void Linking.openURL(PLAN_DETAILS.statePensionAgeUrl)}
+      />
+      <DataList
+        caption={PLAN_DETAILS.growth}
+        rows={[
+          { id: "lower", label: PLAN_DETAILS.lower, figure: percent(form.lower) },
+          { id: "middle", label: PLAN_DETAILS.middle, figure: percent(form.middle) },
+          { id: "higher", label: PLAN_DETAILS.higher, figure: percent(form.higher) },
+          { id: "inflation", label: PLAN_DETAILS.inflation, figure: percent(form.inflation) },
+        ]}
+        testID="retirement-plan-details-growth"
+      />
+      {counted.length === 0 ? (
+        <View style={styles.group}>
+          <Text textStyle="label.md" color="secondary">
+            {PLAN_DETAILS.accounts}
+          </Text>
+          <Text color="secondary">{PLAN_DETAILS.noAccounts}</Text>
+        </View>
+      ) : (
+        <DataList
+          caption={PLAN_DETAILS.accounts}
+          rows={counted.map((account) => ({
+            id: account.id,
+            label: account.label,
+            figure: account.hint,
+          }))}
+          testID="retirement-plan-details-accounts"
+        />
+      )}
+    </>
+  );
+}

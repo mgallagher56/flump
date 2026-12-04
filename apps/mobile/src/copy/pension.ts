@@ -54,11 +54,10 @@ export const SUMMARY = {
 export const inPots = (count: number) =>
   `In ${count} ${count === 1 ? "pension pot" : "pension pots"}`;
 
-/** Web's line under the strip; the plan is on the website until S21. */
+/** Web's line under the strip; the link opens the app's Retirement plan page (S21). */
 export const RETIREMENT = {
   sentence: "Your retirement plan shows what your pots could give you each year.",
   link: "Open your retirement plan",
-  linkOnWebsite: "Open your retirement plan on the website",
 } as const;
 
 /** Web's `PensionDetails` and `PensionAccountsList`. */

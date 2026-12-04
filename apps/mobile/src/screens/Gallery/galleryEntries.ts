@@ -75,6 +75,8 @@ import { ListRow } from "../../components/ListRow";
 import { listRowStates } from "../../components/ListRow/ListRow.states";
 import { Money } from "../../components/Money";
 import { moneyStates } from "../../components/Money/Money.states";
+import { MoneyHelperGuidance } from "../../components/MoneyHelperGuidance";
+import { moneyHelperGuidanceStates } from "../../components/MoneyHelperGuidance/MoneyHelperGuidance.states";
 import { MortgageDetails } from "../../components/MortgageDetails";
 import { mortgageDetailsStates } from "../../components/MortgageDetails/MortgageDetails.states";
 import { MortgageWhatIf } from "../../components/MortgageWhatIf";
@@ -122,6 +124,14 @@ import { QuickBalanceUpdate } from "../../components/QuickBalanceUpdate";
 import { quickBalanceUpdateStates } from "../../components/QuickBalanceUpdate/QuickBalanceUpdate.states";
 import { RecordedReturns } from "../../components/RecordedReturns";
 import { recordedReturnsStates } from "../../components/RecordedReturns/RecordedReturns.states";
+import { RetirementPotChart } from "../../components/RetirementPotChart";
+import { retirementPotChartStates } from "../../components/RetirementPotChart/RetirementPotChart.states";
+import { RetirementWhatIf } from "../../components/RetirementWhatIf";
+import { retirementWhatIfStates } from "../../components/RetirementWhatIf/RetirementWhatIf.states";
+import { RetirementYearList } from "../../components/RetirementYearList";
+import { retirementYearListStates } from "../../components/RetirementYearList/RetirementYearList.states";
+import { RulesDrawer } from "../../components/RulesDrawer";
+import { rulesDrawerStates } from "../../components/RulesDrawer/RulesDrawer.states";
 import { SavedFiguresFrame } from "../../components/SavedFiguresFrame";
 import { savedFiguresFrameStates } from "../../components/SavedFiguresFrame/SavedFiguresFrame.states";
 import { SavingsList } from "../../components/SavingsList";
@@ -348,6 +358,11 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PensionDetails", PensionDetails, pensionDetailsStates),
   entry("PensionRules", PensionRules, pensionRulesStates),
   entry("ContributionWhatIf", ContributionWhatIf, contributionWhatIfStates),
+  entry("RetirementWhatIf", RetirementWhatIf, retirementWhatIfStates),
+  entry("RetirementPotChart", RetirementPotChart, retirementPotChartStates),
+  entry("RetirementYearList", RetirementYearList, retirementYearListStates),
+  entry("RulesDrawer", RulesDrawer, rulesDrawerStates),
+  entry("MoneyHelperGuidance", MoneyHelperGuidance, moneyHelperGuidanceStates),
   entry("TaxWorkings", TaxWorkings, taxWorkingsStates),
   entry("PaymentDates", PaymentDates, paymentDatesStates),
   entry("MtdNotice", MtdNotice, mtdNoticeStates),

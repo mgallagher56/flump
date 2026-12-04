@@ -57,8 +57,8 @@ const ROW_ORDER: ReadonlyArray<ContributionChangeRowKey> = [
  * one outcome. Missing facts say what to add, a year with no published rates says so in one line in
  * place of a figure (never £0), the saved rate reads "No change", and a change shows the take-home
  * pay a month with its tax year badge, what reaches the pension, the relief sentence and the parts
- * behind "Show details". Every figure is the engine's, passed in, so the Retirement screen (S21)
- * shows the same. Typing here saves and sends nothing.
+ * behind "Show details". Every figure is the engine's, passed in. Only the Pension screen uses it:
+ * Retirement (S21) has its own what-if (`RetirementWhatIf`). Typing here saves and sends nothing.
  */
 export function ContributionWhatIf({
   percent,
