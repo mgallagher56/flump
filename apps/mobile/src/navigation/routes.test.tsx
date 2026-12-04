@@ -251,6 +251,7 @@ describe("the signed-in routes", () => {
     ["/page/mortgage", "Your mortgage"],
     ["/page/debt", "Cards and loans"],
     ["/pay", "Take-home pay"],
+    ["/page/savings", "Your savings"],
   ])("%s carries web's page title in the header, said once", async (url, title) => {
     await openApp(url);
     expect(await screen.findAllByRole("header", { name: title })).toHaveLength(1);

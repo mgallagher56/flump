@@ -1,5 +1,6 @@
 import { Redirect, router, Stack, useLocalSearchParams } from "expo-router";
 import { MORTGAGE } from "../../../src/copy/mortgage";
+import { SAVINGS } from "../../../src/copy/savings";
 import { findMorePage } from "../../../src/navigation/navItems";
 import {
   DEBTS_WEB_ROUTE,
@@ -13,6 +14,7 @@ import { Debt } from "../../../src/screens/Debt";
 import { Mortgage } from "../../../src/screens/Mortgage";
 import { OfflineReading } from "../../../src/screens/OfflineReading";
 import { PageNotFound } from "../../../src/screens/PageNotFound";
+import { Savings } from "../../../src/screens/Savings";
 
 /** Web's "Compare paying off early with saving" and "Overpay or save": one calculator. */
 const OVERPAY_OR_SAVE_WEB_ROUTE = "/tools/mortgage-overpayment-vs-isa-calculator";
@@ -27,9 +29,10 @@ const editAccount = (id: string) =>
 
 /**
  * A page from the More list, also opened by `flump://page/<key>` (E12 S4). Cards and loans and
- * Mortgage are the app's own (E12 S11); the rest link to the same page on the website until their
- * slice. Settings is the app's own list (E12 S9). An unknown key gets one way back, to More.
- * Restored without reaching Flump, Debt and Mortgage show the saved figures with their age (S7).
+ * Mortgage are the app's own (E12 S11), and Savings (E12 S12); the rest link to the same page on
+ * the website until their slice. Settings is the app's own list (E12 S9). An unknown key gets one
+ * way back, to More. Restored without reaching Flump, these show the saved figures with their age
+ * (S7).
  */
 export default function MorePageRoute() {
   const { key } = useLocalSearchParams<{ key: string }>();
@@ -40,9 +43,16 @@ export default function MorePageRoute() {
   const page = findMorePage(key ?? "");
   return (
     <>
-      {/* Mortgage's page title is web's own, "Your mortgage", not its More list label. */}
+      {/* Mortgage's and Savings' page titles are web's own ("Your mortgage", "Your savings"). */}
       <Stack.Screen
-        options={{ title: page?.key === "mortgage" ? MORTGAGE.title : (page?.label ?? "") }}
+        options={{
+          title:
+            page?.key === "mortgage"
+              ? MORTGAGE.title
+              : page?.key === "savings"
+                ? SAVINGS.title
+                : (page?.label ?? ""),
+        }}
       />
       {page?.key === "debt" ? (
         <OfflineReading>
@@ -73,6 +83,19 @@ export default function MorePageRoute() {
             onAddMortgage={() => addAccount("Mortgage")}
             onEditMortgage={editAccount}
             onOpenAccounts={() => router.navigate("/accounts")}
+          />
+        </OfflineReading>
+      ) : page?.key === "savings" ? (
+        <OfflineReading>
+          <Savings
+            onSignOut={shell.signOut}
+            marketingOrigin={shell.marketingOrigin}
+            links={{
+              setUp: webLink(shell, SET_UP_WEB_ROUTE),
+              mortgageEstimates: webLink(shell, MORTGAGE_ESTIMATES_WEB_ROUTE),
+            }}
+            onAddAccount={() => addAccount("Saving")}
+            onEditAccount={editAccount}
           />
         </OfflineReading>
       ) : page ? (
