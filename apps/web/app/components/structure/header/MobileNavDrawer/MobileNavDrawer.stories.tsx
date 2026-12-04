@@ -118,12 +118,7 @@ export const Phone320Dark: Story = { ...Phone320, globals: { theme: "dark" } };
 /** Real pointer and keyboard input, which `:hover` and `:focus-visible` need; null outside Vitest. */
 const realInput = async () => {
   try {
-    const { userEvent: real } = (await import("vite-plus/test/browser")) as unknown as {
-      userEvent: {
-        hover: (element: Element) => Promise<void>;
-        keyboard: (text: string) => Promise<void>;
-      };
-    };
+    const { userEvent: real } = await import("vite-plus/test/browser");
     return real;
   } catch {
     return null;
