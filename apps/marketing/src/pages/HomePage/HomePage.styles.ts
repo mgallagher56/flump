@@ -57,9 +57,10 @@ export const mainContent = cva({
     // "Try it with ballpark figures" (4 Dec 2026, in place of the pay rise tool): the five fields
     // stack below 60rem, then sit in one row whose hints wrap less as the page widens. Measured on
     // the production build with reduced motion: 1461.3px at 390, 841.2px at 768, 687.8px at 1000,
-    // 668.0px at 1100 and 669.2px at 1280 and 1440.
+    // 668.0px at 1100 and 669.2px at 1280 and 1440. Later on 4 Dec 2026 investments joined the
+    // first field and left the second field's hint, which no longer wraps at 390: 1440.3px there.
     "& > :nth-child(5)": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1461px" },
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1440px" },
       "@media (min-width: 48rem) and (max-width: 59.99rem)": { containIntrinsicSize: "auto 841px" },
       "@media (min-width: 60rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 688px" },
       "@media (min-width: 64rem)": { containIntrinsicSize: "auto 669px" },
