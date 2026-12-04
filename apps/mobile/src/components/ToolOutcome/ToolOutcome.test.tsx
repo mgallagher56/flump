@@ -62,6 +62,22 @@ describe("ToolOutcome", () => {
     ).toBeOnTheScreen();
   });
 
+  it("shows pence when the engine says to, and whole pounds otherwise", async () => {
+    await render(ui(toolOutcomeStates.pence));
+    expect(screen.getByTestId("tool-outcome-headline-figure")).toHaveTextContent("£611.80");
+    expect(
+      screen.getByLabelText(
+        "Estimated take-home from the next £1,000, £611.80, The rest goes to tax and other deductions.",
+      ),
+    ).toBeOnTheScreen();
+    await render(
+      ui({
+        headline: { label: "Whole", value: { kind: "money", amount: 611.8, fractionDigits: 0 } },
+      }),
+    );
+    expect(screen.getByTestId("tool-outcome-headline-figure")).toHaveTextContent("£612");
+  });
+
   it("reads nothing on arrival, then the new outcome once the inputs settle", async () => {
     jest.useFakeTimers();
     const announce = jest
