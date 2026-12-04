@@ -27,8 +27,8 @@ const VARIANTS = [
 
 /**
  * Visual regression guard (E15 Phase 8). Full-page screenshots of every main screen at two
- * widths and two themes, plus cheap layout assertions. Baselines are Linux-only: they are
- * generated in CI in the Playwright image (see README "Visual regression").
+ * widths and two themes, plus cheap layout assertions. Baselines are Linux x64 only: make them
+ * with `bun run test:visual:docker:update`, never on a Mac (see README "Visual regression").
  */
 export default defineConfig({
   testDir: "./visual",
