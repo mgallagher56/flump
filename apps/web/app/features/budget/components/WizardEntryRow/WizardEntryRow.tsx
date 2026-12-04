@@ -1,11 +1,10 @@
 import { BUDGET_FREQUENCIES } from "@flump/api-contract";
 import { Trash2 } from "@flump/icons/web";
-import { Button, CurrencyInput, Icon, Money } from "@repo/ui";
+import { Button, CurrencyInput, Icon, Money, Select } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import type { BudgetEntry } from "~/types/budget";
 import { oneOf } from "~/utils/optionValue";
-import { nativeSelect } from "../BudgetEntryDialog";
 import {
   amountField,
   entryControls,
@@ -79,9 +78,10 @@ export const WizardEntryRow: FC<WizardEntryRowProps> = ({
               }}
             />
           </div>
-          <select
+          <Select
             aria-label={`Frequency for ${entry.name}`}
-            className={`${nativeSelect()} ${frequencySelect()}`}
+            className={frequencySelect()}
+            size="sm"
             value={entry.frequency}
             onChange={(e) => {
               const frequency = oneOf(BUDGET_FREQUENCIES, e.target.value);
@@ -93,7 +93,7 @@ export const WizardEntryRow: FC<WizardEntryRowProps> = ({
             <option value="monthly">a month</option>
             <option value="annual">a year</option>
             <option value="weekly">a week</option>
-          </select>
+          </Select>
         </div>
       )}
       <Button

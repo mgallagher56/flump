@@ -4,6 +4,7 @@ import {
   Button,
   Card,
   CollapsibleDrawer,
+  ConfirmDialog,
   Icon,
   Money,
   PageSection,
@@ -13,7 +14,6 @@ import { useState } from "react";
 import type { FC } from "react";
 import { Link, useFetcher } from "react-router";
 import type { Account } from "~/containers/accounts/types";
-import { ConfirmDialog } from "~/features/feedback/components/ConfirmDialog";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { AddSavingsAccountDialog } from "../AddSavingsAccountDialog";
 import {

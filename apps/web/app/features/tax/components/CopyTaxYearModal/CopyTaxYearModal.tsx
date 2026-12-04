@@ -11,14 +11,18 @@ import type { TaxRecord, TaxSource } from "@flump/finance-engine";
 import { Copy, Filter } from "@flump/icons/web";
 import {
   Button,
+  Checkbox,
   CurrencyInput,
+  controlProps,
   Dialog,
   FormField,
   Icon,
+  Select,
   StatusBadge,
   TextInput,
   Th,
   useTableSort,
+  VisuallyHidden,
 } from "@repo/ui";
 import { ArrowRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -27,7 +31,6 @@ import { useFetcher } from "react-router";
 import { PAYE_SALARY_CATEGORY } from "~/features/tax/tax-labels";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { oneOf } from "~/utils/optionValue";
-import { nativeSelect } from "../../select.styles";
 import { FREQUENCY_LABEL, SOURCE_LABEL } from "../../tax-labels";
 import * as s from "./CopyTaxYearModal.styles";
 
@@ -166,6 +169,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
 
   const allSelected =
     candidateRecords.length > 0 && candidateRecords.every((r) => rowStates[r.id]?.selected);
+  const someSelected = candidateRecords.some((r) => rowStates[r.id]?.selected);
 
   const toggleSelectAll = () => {
     const nextVal = !allSelected;
@@ -277,16 +281,13 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
             <div className={s.yearField()}>
               <FormField label="Copy from">
                 {(field) => (
-                  // TODO(E15 T2.2b): swap for the @repo/ui Select primitive when it lands.
-                  <select
-                    id={field.id}
-                    aria-describedby={field.describedBy}
-                    className={nativeSelect()}
+                  <Select
+                    {...controlProps(field)}
                     value={sourceYear}
                     onChange={(e) => setSourceYear(e.target.value)}
                   >
                     {yearOptions}
-                  </select>
+                  </Select>
                 )}
               </FormField>
             </div>
@@ -296,15 +297,13 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
             <div className={s.yearField()}>
               <FormField label="Copy to">
                 {(field) => (
-                  <select
-                    id={field.id}
-                    aria-describedby={field.describedBy}
-                    className={nativeSelect()}
+                  <Select
+                    {...controlProps(field)}
                     value={targetYear}
                     onChange={(e) => setTargetYear(e.target.value)}
                   >
                     {yearOptions}
-                  </select>
+                  </Select>
                 )}
               </FormField>
             </div>
@@ -312,10 +311,8 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
 
           <FormField label="Income source">
             {(field) => (
-              <select
-                id={field.id}
-                aria-describedby={field.describedBy}
-                className={nativeSelect()}
+              <Select
+                {...controlProps(field)}
                 value={sectionFilter}
                 onChange={(e) => {
                   const filter = oneOf(SECTION_FILTERS, e.target.value);
@@ -329,7 +326,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
                 <option value="self-employed">Self-employed only</option>
                 <option value="paye">PAYE employment only</option>
                 <option value="savings">Savings and dividends only</option>
-              </select>
+              </Select>
             )}
           </FormField>
 
@@ -376,15 +373,11 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
             </Button>
           </div>
 
-          <label className={s.checkLabel()}>
-            <input
-              type="checkbox"
-              className={s.checkbox()}
-              checked={capPreviousOpenEnded}
-              onChange={(e) => setCapPreviousOpenEnded(e.target.checked)}
-            />
-            End the earlier records with no end date on 31 March
-          </label>
+          <Checkbox
+            checked={capPreviousOpenEnded}
+            label="End the earlier records with no end date on 31 March"
+            onChange={(e) => setCapPreviousOpenEnded(e.target.checked)}
+          />
         </div>
 
         <section
@@ -400,12 +393,12 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
               <thead className={s.headRow()}>
                 <tr>
                   <th className={s.th({ align: "center", narrow: true })}>
-                    <input
-                      type="checkbox"
-                      className={s.checkbox()}
+                    <Checkbox
                       checked={allSelected}
+                      className={s.tableCheckbox()}
+                      indeterminate={someSelected && !allSelected}
+                      label={<VisuallyHidden>Select all records</VisuallyHidden>}
                       onChange={toggleSelectAll}
-                      aria-label="Select all records"
                     />
                   </th>
                   <Th bare className={s.th()} {...getSortProps("name")}>
@@ -440,11 +433,10 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
                   return (
                     <tr key={record.id} className={s.row({ selected: st.selected })}>
                       <td className={s.td({ align: "center" })}>
-                        <input
-                          type="checkbox"
-                          className={s.checkbox()}
-                          aria-label={`Copy ${record.name}`}
+                        <Checkbox
                           checked={st.selected}
+                          className={s.tableCheckbox()}
+                          label={<VisuallyHidden>{`Copy ${record.name}`}</VisuallyHidden>}
                           onChange={(e) =>
                             setRowStates((prev) => ({
                               ...prev,

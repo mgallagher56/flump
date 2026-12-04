@@ -1,8 +1,8 @@
 import type { TaxRecord, TaxSource } from "@flump/finance-engine";
+import { ConfirmDialog } from "@repo/ui";
 import { useRef, useState } from "react";
 import type { ReactElement } from "react";
 import { useFetcher } from "react-router";
-import { ConfirmDialog } from "~/features/feedback/components/ConfirmDialog";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { versionField } from "~/services/conflict";
 import { TaxReceiptDialog } from "../components/TaxReceiptDialog";
