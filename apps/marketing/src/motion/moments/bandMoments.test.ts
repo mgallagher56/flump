@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { GsapKit } from "../loadGsapKit";
 import { MOMENT_END } from "./arrive";
 import {
@@ -90,19 +90,36 @@ const unstackKit = (units: number) => {
   const gsap = { timeline: vi.fn(() => tl), set: vi.fn() };
   const ScrollTrigger = { create: vi.fn() };
   const kit = { gsap, ScrollTrigger } as unknown as GsapKit;
+  type Callback = (self: { kill: () => void }) => void;
   const trigger = () =>
     ScrollTrigger.create.mock.calls[0]?.[0] as Record<string, unknown> & {
-      onEnter: () => void;
-      onLeave: () => void;
+      onEnter: Callback;
+      onLeave: Callback;
+      onEnterBack: Callback;
       onRefresh: () => void;
     };
   return { kit, gsap, tl, trigger, done: () => complete() };
 };
 
+/** A list whose top is `top` px down a 1000px window (its start, 85%, is 850px down). */
+const listAt = (items: Array<unknown>, top: number) => {
+  vi.stubGlobal("window", { innerHeight: 1000 });
+  return {
+    querySelectorAll: vi.fn(() => items),
+    getBoundingClientRect: vi.fn(() => ({ top })),
+  } as unknown as HTMLElement;
+};
+
+const self = () => ({ kill: vi.fn() });
+
 const sheet = (offsetTop: number, child?: unknown) =>
   ({ offsetTop, querySelector: vi.fn(() => child ?? null) }) as unknown as HTMLElement;
 
 describe("unstackMoment (prototype 10's cascade)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("stacks the sheets on the first, 7px apart and 20px back, the rest at 85%, then deals them out in turn", () => {
     const { kit, gsap, tl } = unstackKit(0.98);
     const sheets = [sheet(0), sheet(80), sheet(160)];
@@ -130,24 +147,54 @@ describe("unstackMoment (prototype 10's cascade)", () => {
 
   it("plays once when the list's top reaches 85% of the window, never scrubbed", () => {
     const { kit, tl, trigger } = unstackKit(0.98);
-    const root = rootWith([sheet(0), sheet(80)]);
+    const root = listAt([sheet(0), sheet(80)], 840);
     unstackMoment("li")(kit, root);
-    expect(trigger()).toMatchObject({ trigger: root, start: "top 85%", once: true });
+    expect(trigger()).toMatchObject({ trigger: root, start: "top 85%" });
     expect(trigger().scrub).toBeUndefined();
     expect(tl.play).not.toHaveBeenCalled();
-    trigger().onEnter();
+    const entered = self();
+    trigger().onEnter(entered);
+    expect(tl.play).toHaveBeenCalledTimes(1);
+    expect(entered.kill).toHaveBeenCalledTimes(1);
+    trigger().onEnterBack(self());
     expect(tl.play).toHaveBeenCalledTimes(1);
   });
 
   it("plays when arriving from below the band, and restacks on a refresh only before it plays", () => {
     const { kit, gsap, tl, trigger } = unstackKit(0.98);
-    unstackMoment("li")(kit, rootWith([sheet(0), sheet(80)]));
+    unstackMoment("li")(kit, listAt([sheet(0), sheet(80)], -2000));
     trigger().onRefresh();
     expect(gsap.set).toHaveBeenCalledTimes(2);
-    trigger().onLeave();
+    trigger().onLeave(self());
     expect(tl.play).toHaveBeenCalledTimes(1);
     trigger().onRefresh();
     expect(gsap.set).toHaveBeenCalledTimes(2);
+  });
+
+  it("waits in the stack when the scroll passes a start measured before a band above grew", () => {
+    const { kit, gsap, tl, trigger } = unstackKit(0.98);
+    const top = { value: 1300 };
+    const root = listAt([sheet(0), sheet(80)], 0);
+    vi.mocked(root.getBoundingClientRect).mockImplementation(() => ({ top: top.value }) as DOMRect);
+    unstackMoment("li")(kit, root);
+    // Scroll anchoring moved the reader past the old start and end; the list is still below.
+    const early = self();
+    trigger().onLeave(early);
+    expect(tl.play).not.toHaveBeenCalled();
+    expect(early.kill).not.toHaveBeenCalled();
+    // The refresh measures again and restacks; the reader then reaches the real start.
+    trigger().onRefresh();
+    expect(gsap.set).toHaveBeenCalledTimes(2);
+    top.value = 850;
+    trigger().onEnter(self());
+    expect(tl.play).toHaveBeenCalledTimes(1);
+  });
+
+  it("plays when a refresh after an early pass finds the reader already inside the band", () => {
+    const { kit, tl, trigger } = unstackKit(0.98);
+    unstackMoment("li")(kit, listAt([sheet(0), sheet(80)], 400));
+    trigger().onEnterBack(self());
+    expect(tl.play).toHaveBeenCalledTimes(1);
   });
 
   it("plays the whole cascade in the arrive's time (1.54 × 1.6 s), however many sheets", () => {
