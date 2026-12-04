@@ -28,7 +28,7 @@ export const widgetCard = cva({
       borderRadius: "inherit",
       pointerEvents: "none",
       opacity: "0",
-      backgroundImage: "var(--gradients-pointer-light)",
+      backgroundImage: "token(gradients.pointerLight)",
       _motionSafe: {
         transitionProperty: "opacity",
         transitionDuration: "fast",
