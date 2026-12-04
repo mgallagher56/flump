@@ -32,6 +32,7 @@ import {
 } from "@repo/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
+import { downloadCsv } from "~/utils/downloadCsv";
 import { oneOf } from "~/utils/optionValue";
 import {
   actionRow,
@@ -114,18 +115,6 @@ function parseNonNegativeDecimal(raw: string): number | null {
 
 function money(value: number): string {
   return formatMoney(value, { fractionDigits: Number.isInteger(value) ? 0 : 2 }).text;
-}
-
-function triggerCsvDownload(filename: string, csvContent: string): void {
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.setAttribute("download", filename);
-  document.body.append(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
 }
 
 export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
@@ -289,7 +278,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         clientName: entry.clientName,
       })),
     );
-    triggerCsvDownload(`work-log-${todayIso}.csv`, csv);
+    downloadCsv(`work-log-${todayIso}.csv`, csv);
   };
 
   const handleExportInvoicesCsv = () => {
@@ -309,7 +298,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         total: inv.total,
       })),
     );
-    triggerCsvDownload(`invoices-${todayIso}.csv`, csv);
+    downloadCsv(`invoices-${todayIso}.csv`, csv);
   };
 
   useEffect(() => {

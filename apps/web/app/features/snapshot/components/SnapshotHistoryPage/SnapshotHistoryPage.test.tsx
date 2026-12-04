@@ -393,6 +393,57 @@ describe("SnapshotHistoryPage", () => {
     expect(screen.getByRole("dialog", { name: "Add an earlier month" })).toBeDefined();
   });
 
+  it("downloads the history as a spreadsheet, made on the device from the charted months", async () => {
+    let blob: Blob | undefined;
+    const origCreate = URL.createObjectURL;
+    const origRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn((b: Blob) => {
+      blob = b;
+      return "blob:history";
+    });
+    URL.revokeObjectURL = vi.fn();
+    const names: Array<string | null> = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      names.push(this.getAttribute("download"));
+    });
+    try {
+      renderPage({
+        accountDetails: [
+          row(CURRENT, 2026, 10, 2000),
+          row(MORTGAGE, 2026, 10, -150_000),
+          row(CURRENT, 2026, 11, 2100),
+        ],
+        today: "2026-11-20",
+      });
+      await userEvent.click(screen.getByRole("button", { name: "Download spreadsheet" }));
+      expect(names).toEqual(["flump-net-worth-history-2026-11-20.csv"]);
+      if (!blob) {
+        throw new Error("no file was offered");
+      }
+      const text = new TextDecoder().decode(new Uint8Array(await blob.arrayBuffer()).slice(3));
+      // November has no mortgage row and no balance is saved, so its cell is blank and net worth
+      // carries -150,000:
+      // October 2,000 - 150,000 = -148,000; November 2,100 - 150,000 = -147,900.
+      expect(text.split("\r\n").slice(0, 4)).toEqual([
+        "Account,Group,October 2026,November 2026",
+        "Current account,Cash,2000.00,2100.00",
+        "Mortgage,Mortgages,-150000.00,",
+        "Net worth,,-148000.00,-147900.00",
+      ]);
+    } finally {
+      click.mockRestore();
+      URL.createObjectURL = origCreate;
+      URL.revokeObjectURL = origRevoke;
+    }
+  });
+
+  it("offers no download before any month is recorded", () => {
+    renderPage();
+    expect(screen.queryByRole("button", { name: "Download spreadsheet" })).toBeNull();
+  });
+
   describe("net worth choices", () => {
     const twoMonths = [row(CURRENT, 2026, 9, 2000), row(CURRENT, 2026, 10, 2100)];
 

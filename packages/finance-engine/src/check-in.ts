@@ -67,6 +67,9 @@ const toNumber = (value: unknown): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
+/** Whether a saved balance is set, read as `selectSavedNetWorthSeries` reads it (D22). */
+export const hasSavedBalance = (value: unknown): boolean => toNumber(value) !== null;
+
 /**
  * The calculated balance for a loan or mortgage: the latest recorded figure, with one month of
  * interest and one regular payment for each month since (the engine's amortisation step). Null
