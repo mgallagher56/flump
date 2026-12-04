@@ -119,7 +119,13 @@ export function BudgetCategoryList({
           const words = [label, meta, figure].filter(Boolean).join(", ");
           const identity = (
             <>
-              <IconTile name={categoryIcon(row.category)} tone="rose" size={32} />
+              {/* A fixed size at large text, as an account row's tile: the name needs the width more. */}
+              <IconTile
+                name={categoryIcon(row.category)}
+                tone="rose"
+                size={32}
+                growWithText={false}
+              />
               <View style={styles.name}>
                 <Text>{label}</Text>
                 {meta ? (
