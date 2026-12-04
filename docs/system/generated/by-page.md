@@ -50,7 +50,7 @@ What each page, tool and service writes, reads and shows.
 - Code: `apps/web/app/routes/app.accounts.history.tsx`
 - Writes: none
 - Reads: [Account balance today](by-fact.md#account-balance), [Balance for each past month](by-fact.md#balance-history), [Net worth choices (count the home, count the student loan)](by-fact.md#net-worth-choices), [Check-in day of the month](by-fact.md#check-in-day)
-- Shows figures: [Net worth today](by-fact.md#net-worth), [Net worth over time](by-fact.md#net-worth-over-time), [Change since the first month on a chart](by-fact.md#series-change)
+- Shows figures: [Net worth today](by-fact.md#net-worth), [Net worth over time](by-fact.md#net-worth-over-time), [Where your money is held each month, by group and share](by-fact.md#holdings-over-time), [What you owe each month, by debts, mortgages and student loans](by-fact.md#debts-over-time), [Change since the first month on a chart](by-fact.md#series-change)
 
 ## Monthly check-in
 

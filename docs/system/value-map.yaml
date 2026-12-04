@@ -263,6 +263,14 @@ links:
       findings: [CH-3],
       statement: "The check-in reminder shows until this month's check-in is finished, and an unrelated edit does not hide it.",
     }
+  - {
+      id: L74,
+      group: A. Accounts and balances,
+      verdict: holds,
+      checked: code,
+      findings: [],
+      statement: "On History, what you own minus what you owe each month is that month's net worth over time, carried months and the net worth choices included.",
+    }
   # B. Home and mortgage
   - {
       id: L08,
@@ -2223,9 +2231,41 @@ figures:
       - { surface: dashboard, path: apps/web/app/routes/_index.tsx }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/getBalanceHistory.ts }
       - { surface: context-pack, path: packages/finance-engine/src/ai-context-pack.ts }
-    links: [L05, L51, L68]
+    links: [L05, L51, L68, L74]
     verdict: broken
     findings: [CH-1, CH-2, CH-5]
+
+  - id: holdings-over-time
+    name: Where your money is held each month, by group and share
+    area: accounts
+    computed_by:
+      { function: selectHoldingsOverTime, path: packages/finance-engine/src/snapshot-holdings.ts }
+    other_paths: []
+    inputs: [balance-history, account-balance, account-type, ownership-share, net-worth-choices]
+    shown_on:
+      - {
+          surface: history,
+          path: apps/web/app/features/snapshot/components/HoldingsOverTimeSection/HoldingsOverTimeSection.tsx,
+          note: "over the page's net worth series, so each month adds up with what you owe to net worth (E30 v2)",
+        }
+    links: [L74]
+    verdict: holds
+
+  - id: debts-over-time
+    name: What you owe each month, by debts, mortgages and student loans
+    area: accounts
+    computed_by:
+      { function: selectDebtsOverTime, path: packages/finance-engine/src/snapshot-holdings.ts }
+    other_paths: []
+    inputs: [balance-history, account-balance, account-type, ownership-share, net-worth-choices]
+    shown_on:
+      - {
+          surface: history,
+          path: apps/web/app/features/snapshot/components/DebtsOverTimeSection/DebtsOverTimeSection.tsx,
+          note: "over the page's net worth series; student loans only when net worth counts them (E30 v2)",
+        }
+    links: [L74]
+    verdict: holds
 
   - id: net-worth-change
     name: Net worth change since last month

@@ -48,6 +48,12 @@ export interface CollapsibleDrawerProps {
    * `badge`, `subtitle` and `closedLabel` are ignored.
    */
   variant?: "card" | "quiet";
+  /**
+   * Quiet variant only: words read after the visible text by assistive tech, so several "Show
+   * data" buttons on one page each say which chart they open ("Show data: what you owe by
+   * month"). The accessible name still starts with the visible text (WCAG 2.5.3).
+   */
+  nameContext?: string;
   children: ReactNode;
   className?: string;
 }
@@ -82,6 +88,7 @@ export const CollapsibleDrawer: FC<CollapsibleDrawerProps> = ({
   openLabel,
   closedLabel,
   variant = "card",
+  nameContext,
   children,
   className,
 }) => {
@@ -94,16 +101,22 @@ export const CollapsibleDrawer: FC<CollapsibleDrawerProps> = ({
       : `${countFormat.format(itemCount)} ${itemCount === 1 ? itemNoun.one : itemNoun.other}`;
 
   if (variant === "quiet") {
+    const visible = isOpen ? quietOpenLabel(title, openLabel) : title;
+    // The name starts with the visible text (WCAG 2.5.3), then says which chart or figure.
+    const contextName = nameContext
+      ? `${visible}${countText ? ` ${countText}` : ""}: ${nameContext}`
+      : undefined;
     return (
       <div className={cx(drawerQuietContainer(), className)}>
         <button
           aria-controls={isOpen ? bodyId : undefined}
           aria-expanded={isOpen}
+          aria-label={contextName}
           className={drawerQuietButton()}
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
         >
-          {isOpen ? quietOpenLabel(title, openLabel) : title}
+          {visible}
           {countText && <span className={drawerCount()}>{countText}</span>}
           <span aria-hidden="true" className={drawerChevron({ open: isOpen })}>
             <Icon icon={ChevronDown} size="sm" />

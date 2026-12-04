@@ -233,6 +233,20 @@ flowchart LR
   g_net_worth_over_time -.-> s_dashboard
   g_net_worth_over_time -.-> s_mcp_read
   g_net_worth_over_time -.-> s_context_pack
+  g_holdings_over_time{{"Where your money is held each month, by group and share"}}
+  f_balance_history ==> g_holdings_over_time
+  f_account_balance ==> g_holdings_over_time
+  f_account_type ==> g_holdings_over_time
+  f_ownership_share ==> g_holdings_over_time
+  f_net_worth_choices ==> g_holdings_over_time
+  g_holdings_over_time -.-> s_history
+  g_debts_over_time{{"What you owe each month, by debts, mortgages and student loans"}}
+  f_balance_history ==> g_debts_over_time
+  f_account_balance ==> g_debts_over_time
+  f_account_type ==> g_debts_over_time
+  f_ownership_share ==> g_debts_over_time
+  f_net_worth_choices ==> g_debts_over_time
+  g_debts_over_time -.-> s_history
   g_net_worth_change{{"Net worth change since last month"}}
   f_balance_history ==> g_net_worth_change
   f_account_balance ==> g_net_worth_change

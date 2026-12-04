@@ -4,6 +4,9 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import {
   EXAMPLE_ACCOUNTS,
   exampleDetails,
+  HOLDINGS_ACCOUNTS,
+  HOLDINGS_MONTHS,
+  holdingsDetails,
   ONE_MONTH,
   TREND_MONTHS,
   TWO_MONTHS,
@@ -107,3 +110,31 @@ export const WithWorking: Story = {
 };
 
 export const WithWorkingDark: Story = { ...WithWorking, globals: { theme: "dark" } };
+
+/**
+ * A wider spread of accounts (E30 v2): below the net worth chart, behind "Show what you own and owe
+ * over time" (opened here so visual regression covers it), where the money is held by group and
+ * what is owed, both over the same months, with a carried gap and this month's saved balances.
+ */
+export const HoldingsAndDebts: Story = {
+  args: {
+    accounts: HOLDINGS_ACCOUNTS,
+    accountDetails: holdingsDetails(HOLDINGS_MONTHS),
+    basis: { countProperty: true, countStudentLoan: true },
+  },
+  globals: { theme: "light" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const toggle = canvas.getByRole("button", { name: "Show what you own and owe over time" });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(
+      canvas.getByRole("region", { name: "Where your money is held over time" }),
+    ).toBeDefined();
+    const debts = canvas.getByRole("region", { name: "Debts over time" });
+    await expect(within(debts).getAllByText(/^What you owe changed by £/)[0]).toBeDefined();
+  },
+};
+
+export const HoldingsAndDebtsDark: Story = { ...HoldingsAndDebts, globals: { theme: "dark" } };

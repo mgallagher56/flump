@@ -130,6 +130,33 @@ describe("CollapsibleDrawer Primitive", () => {
       expect(trigger.getAttribute("aria-expanded")).toBe("false");
     });
 
+    it("adds the name context after the visible text, open or closed", () => {
+      render(
+        <>
+          <CollapsibleDrawer nameContext="what you own by month" title="Show data" variant="quiet">
+            <div>Own table</div>
+          </CollapsibleDrawer>
+          <CollapsibleDrawer
+            itemCount={3}
+            itemNoun={{ one: "month", other: "months" }}
+            nameContext="what you owe by month"
+            title="Show data"
+            variant="quiet"
+          >
+            <div>Owe table</div>
+          </CollapsibleDrawer>
+        </>,
+      );
+      const own = screen.getByRole("button", { name: "Show data: what you own by month" });
+      // The visible text stays "Show data"; only the accessible name gains the context.
+      expect(own.textContent).toBe("Show data");
+      fireEvent.click(own);
+      expect(screen.getByRole("button", { name: "Hide data: what you own by month" })).toBe(own);
+      expect(
+        screen.getByRole("button", { name: "Show data 3 months: what you owe by month" }),
+      ).toBeDefined();
+    });
+
     it("uses openLabel while open, and keeps a title that does not start with Show", () => {
       const { unmount } = render(
         <CollapsibleDrawer openLabel="Close the table" title="Show data" variant="quiet">
