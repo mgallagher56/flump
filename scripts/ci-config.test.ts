@@ -12,7 +12,7 @@ import {
   signClientIp,
   verifiedClientIp,
 } from "../apps/backend/src/security/signed-client-ip";
-import smokeConfig from "../apps/e2e/playwright.config";
+import smokeConfig, { SOLO_SPECS } from "../apps/e2e/playwright.config";
 import {
   MAX_QUARANTINED,
   QUARANTINE,
@@ -247,6 +247,8 @@ describe("merge gate (BE-01)", () => {
       steps?: Array<{ env?: Record<string, string> }>;
     };
     expect(shard.strategy?.matrix?.specs).toEqual(["home", "marketing", "rest"]);
+    // A spec named in SOLO_SPECS is left out of rest, so it must have its own matrix leg or it runs nowhere.
+    expect(shard.strategy?.matrix?.specs).toEqual([...Object.keys(SOLO_SPECS), "rest"]);
     expect(shard.steps?.some((step) => step.env?.E2E_SPECS === "${{ matrix.specs }}")).toBe(true);
   });
 

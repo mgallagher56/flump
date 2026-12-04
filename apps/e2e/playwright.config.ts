@@ -28,7 +28,7 @@ const LINK_SPECS = /tests\/links\/.*\.spec\.ts$/;
 // rest shard's 16 minutes of chromium test time). E2E_SPECS=home runs the home page spec alone,
 // E2E_SPECS=marketing the other marketing pages spec alone, and E2E_SPECS=rest every other spec,
 // defined as everything but those two so no spec can fall between them. Unset, everything runs.
-const SOLO_SPECS = {
+export const SOLO_SPECS = {
   home: /tests\/marketing-home\.spec\.ts$/,
   marketing: /tests\/marketing-pages\.spec\.ts$/,
 } as const;
