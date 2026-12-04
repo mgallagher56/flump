@@ -115,6 +115,14 @@ export function scopeOrFailSafe(event: string, read: () => ScopeInput): Scope {
   }
 }
 
+/**
+ * The `git diff` that lists a pull request's changed files. `--no-renames` lists both paths of a
+ * rename: without it only the new path shows, and moving a file out of a watched path would skip.
+ */
+export function diffArgs(mergeBase: string): Array<string> {
+  return ["diff", "--name-only", "--no-renames", `${mergeBase}...HEAD`];
+}
+
 export type Theme = "light" | "dark";
 
 /** What the leg for one theme runs: the decided scope, in that theme alone. */
@@ -185,9 +193,7 @@ if (import.meta.main) {
       throw new Error("BASE_REF is not set on a pull_request event");
     }
     const mergeBase = git(["merge-base", `origin/${base}`, "HEAD"]).trim();
-    const changed = git(["diff", "--name-only", `${mergeBase}...HEAD`])
-      .split("\n")
-      .filter(Boolean);
+    const changed = git(diffArgs(mergeBase)).split("\n").filter(Boolean);
     const at = (ref: string, path: string) => git(["show", `${ref}:${path}`]);
     const workflow = ".github/workflows/ci-pipeline.yml";
     return {
