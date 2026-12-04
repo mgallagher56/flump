@@ -1,11 +1,12 @@
+import { persistOnboardingSeed } from "@flump/finance-engine";
+import type { OnboardingSeedPayload } from "@flump/finance-engine";
 import {
   floorAtZero,
-  persistOnboardingSeed,
   STUDENT_LOAN_TOOL_EXAMPLE,
   STUDENT_LOAN_TOOL_LIMITS,
   studentLoanTool,
-} from "@flump/finance-engine";
-import type { OnboardingSeedPayload, StudentLoanToolPlan } from "@flump/finance-engine";
+} from "@flump/finance-engine/calculators";
+import type { StudentLoanToolPlan } from "@flump/finance-engine/calculators";
 import { ArrowRight } from "lucide-react";
 import type { FC } from "react";
 import { useMemo, useState } from "react";

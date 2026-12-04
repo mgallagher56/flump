@@ -1,12 +1,12 @@
+import { persistOnboardingSeed } from "@flump/finance-engine";
+import type { OnboardingSeedPayload } from "@flump/finance-engine";
 import {
   floorAtZero,
   MORTGAGE_ISA_EXAMPLE,
   MORTGAGE_ISA_LIMITS,
   mortgageTermYears,
   mortgageVsIsaTool,
-  persistOnboardingSeed,
-} from "@flump/finance-engine";
-import type { OnboardingSeedPayload } from "@flump/finance-engine";
+} from "@flump/finance-engine/calculators";
 import { formatDuration } from "@flump/format";
 import { ArrowRight } from "lucide-react";
 import type { FC } from "react";
