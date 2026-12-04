@@ -24,6 +24,10 @@ const themeInitScript = (): Plugin => ({
 export default defineConfig({
   plugins: lazyPlugins(() => [react(), themeInitScript()]),
   define: {
+    // The site never shows a working ("How this is worked out"), so the build drops the engine's
+    // working builders and the FigureWorking trigger (packages/finance-engine
+    // figure-workings-switch.ts, HeroFigure and KpiCard in packages/ui).
+    "globalThis.__FLUMP_OMIT_FIGURE_WORKINGS__": "true",
     "import.meta.env.VITE_SHOW_PAID_PLAN": JSON.stringify(showPaidPlan ? "true" : "false"),
   },
   resolve: {

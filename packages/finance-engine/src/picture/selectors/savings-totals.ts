@@ -1,4 +1,5 @@
 import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
+import { FIGURE_WORKINGS_BUILT, OMITTED_FIGURE_WORKING } from "../../figure-workings-switch.js";
 import type { PortfolioSnapshot, ResolvedAccount } from "../../portfolio.js";
 
 /** Saving and Investment accounts in total. Pounds, plain numbers (not a Figure). */
@@ -33,26 +34,14 @@ export function selectSavingsTotals(snapshot: PortfolioSnapshot): SavingsTotals 
   const accounts = snapshot.getResolvedAccounts().filter((a) => SAVINGS_TYPES.has(a.rawType));
   const balance = accounts.reduce((sum, a) => sum + a.nominalBalance, 0);
   const monthlyContributions = accounts.reduce((sum, a) => sum + a.monthlyContribution, 0);
-  const parts: Array<FigureWorkingPart> = accounts.map((a) => ({
-    labelKey: a.id,
-    label: a.name,
-    sign: "+",
-    amount: a.nominalBalance,
-  }));
-  const hasJoint = accounts.some((a) => a.sharePercent < 100);
   return {
     balance,
     monthlyContributions,
     accountCount: accounts.length,
     weightedRate: weightedRateOf(accounts, balance),
-    working: {
-      kind: "sum",
-      figureLabel: "total savings",
-      parts,
-      total: balance,
-      resultLabel: "in savings in total",
-      notes: hasJoint ? ["Joint accounts count your share only."] : undefined,
-    },
+    working: FIGURE_WORKINGS_BUILT
+      ? savingsTotalWorking(accounts, balance)
+      : OMITTED_FIGURE_WORKING,
   };
 }
 
@@ -70,4 +59,27 @@ function weightedRateOf(accounts: ReadonlyArray<ResolvedAccount>, balance: numbe
   }
   const weightedSum = accounts.reduce((sum, a) => sum + a.nominalBalance * a.interestRate, 0);
   return Math.round((weightedSum / balance) * 100) / 100;
+}
+
+/** The total savings working, over the accounts `selectSavingsTotals` counts. */
+function savingsTotalWorking(
+  accounts: ReadonlyArray<ResolvedAccount>,
+  balance: number,
+): FigureWorking {
+  const parts: Array<FigureWorkingPart> = accounts.map((a) => ({
+    labelKey: a.id,
+    label: a.name,
+    sign: "+",
+    amount: a.nominalBalance,
+  }));
+  const hasJoint = accounts.some((a) => a.sharePercent < 100);
+
+  return {
+    kind: "sum",
+    figureLabel: "total savings",
+    parts,
+    total: balance,
+    resultLabel: "in savings in total",
+    notes: hasJoint ? ["Joint accounts count your share only."] : undefined,
+  };
 }

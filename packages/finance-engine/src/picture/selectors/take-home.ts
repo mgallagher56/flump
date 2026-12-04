@@ -1,5 +1,6 @@
 import { formatWorkingPounds } from "../../figure-working.js";
 import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
+import { FIGURE_WORKINGS_BUILT, OMITTED_FIGURE_WORKING } from "../../figure-workings-switch.js";
 import { normalizeStudentLoanPlan, pickEnginePlan } from "../../profile.js";
 import type { UkStudentLoanPlan, UkTaxRegion, UkTaxYear } from "../../types.js";
 import {
@@ -69,6 +70,13 @@ export interface TakeHomeWorkings {
   secondCard: FigureWorking;
   thirdCard: FigureWorking;
 }
+
+const OMITTED_TAKE_HOME_WORKINGS: TakeHomeWorkings = {
+  takeHome: OMITTED_FIGURE_WORKING,
+  payBeforeTax: OMITTED_FIGURE_WORKING,
+  secondCard: OMITTED_FIGURE_WORKING,
+  thirdCard: OMITTED_FIGURE_WORKING,
+};
 
 /**
  * Take-home pay. `basis` says where it comes from:
@@ -294,6 +302,63 @@ export function selectTakeHome(
     // The selector's own monthly figure (below), so the hero and every other surface agree.
     takeHomeMonthly: Math.round(annualRaw / 12),
   });
+
+  return figureKnown<TakeHome>(
+    {
+      basis: "worked-out",
+      monthly: Math.round(annualRaw / 12),
+      annual,
+      incomeTax: result.incomeTaxGbp,
+      nationalInsurance,
+      studentLoan,
+      pension,
+      taxYear,
+      region,
+      monthlyParts: parts,
+      workings: FIGURE_WORKINGS_BUILT
+        ? takeHomeWorkings({
+            f,
+            salary,
+            pensionPercent,
+            taxYear,
+            region,
+            assumptions,
+            result,
+            parts,
+          })
+        : OMITTED_TAKE_HOME_WORKINGS,
+    },
+    assumptions.length > 0 ? "assumption" : "derived",
+    assumptions,
+  );
+}
+
+interface TakeHomeWorkingsInput {
+  f: ProfileFacts;
+  salary: number;
+  pensionPercent: number;
+  taxYear: UkTaxYear;
+  region: UkTaxRegion;
+  assumptions: ReadonlyArray<string>;
+  result: ReturnType<typeof calculateUkTax>;
+  parts: MonthlyPayParts;
+}
+
+/** The four take-home workings, from the figures `selectTakeHome` has already worked out. */
+function takeHomeWorkings({
+  f,
+  salary,
+  pensionPercent,
+  taxYear,
+  region,
+  assumptions,
+  result,
+  parts,
+}: TakeHomeWorkingsInput): TakeHomeWorkings {
+  const selfEmployed = f.employmentType === "self-employed";
+  const nationalInsurance = result.nationalInsuranceGbp;
+  const pension = result.employeePensionDeductionGbp;
+  const studentLoan = result.studentLoanDeductionGbp;
   const monthlyGross = Math.round(salary / 12);
   const taxAndNi = parts.incomeTax + parts.nationalInsurance;
   const pensionAndLoan = parts.pension + parts.studentLoan;
@@ -469,39 +534,23 @@ export function selectTakeHome(
 
   const salaryNeedsPence = Math.round(Math.round(salary) / 12) !== monthlyGross;
 
-  return figureKnown<TakeHome>(
-    {
-      basis: "worked-out",
-      monthly: Math.round(annualRaw / 12),
-      annual,
-      incomeTax: result.incomeTaxGbp,
-      nationalInsurance,
-      studentLoan,
-      pension,
-      taxYear,
-      region,
-      monthlyParts: parts,
-      workings: {
-        takeHome: {
-          kind: "sum",
-          figureLabel: "take-home pay",
-          parts: takeHomeParts,
-          total: parts.takeHome,
-          resultLabel: "take-home pay a month",
-          notes: [...rateNotes, ...takeHomeMoved],
-        },
-        payBeforeTax: {
-          kind: "formula",
-          figureLabel: "monthly pay before tax",
-          sentence: `${formatWorkingPounds(salary, { showPence: salaryNeedsPence })} saved salary before tax divided by 12 = ${formatWorkingPounds(monthlyGross)} a month.`,
-          total: monthlyGross,
-          showPence: salaryNeedsPence,
-        },
-        secondCard,
-        thirdCard,
-      },
+  return {
+    takeHome: {
+      kind: "sum",
+      figureLabel: "take-home pay",
+      parts: takeHomeParts,
+      total: parts.takeHome,
+      resultLabel: "take-home pay a month",
+      notes: [...rateNotes, ...takeHomeMoved],
     },
-    assumptions.length > 0 ? "assumption" : "derived",
-    assumptions,
-  );
+    payBeforeTax: {
+      kind: "formula",
+      figureLabel: "monthly pay before tax",
+      sentence: `${formatWorkingPounds(salary, { showPence: salaryNeedsPence })} saved salary before tax divided by 12 = ${formatWorkingPounds(monthlyGross)} a month.`,
+      total: monthlyGross,
+      showPence: salaryNeedsPence,
+    },
+    secondCard,
+    thirdCard,
+  };
 }
