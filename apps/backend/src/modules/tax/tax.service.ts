@@ -249,6 +249,9 @@ export interface BulkTaxRecordsBody {
   capPreviousRecordIds?: Array<TaxRecordCap>;
 }
 
+/** The accounts the service reads, to check a record's account link. */
+type TaxAccountReads = Pick<Repository<Account>, "findOne">;
+
 @Injectable()
 export class TaxService {
   private readonly logger = new Logger(TaxService.name);
@@ -257,7 +260,7 @@ export class TaxService {
     @InjectRepository(TaxRecord)
     private readonly taxRecordRepository: Repository<TaxRecord>,
     @InjectRepository(Account)
-    private readonly accountRepository: Repository<Account>,
+    private readonly accountRepository: TaxAccountReads,
   ) {}
 
   /**

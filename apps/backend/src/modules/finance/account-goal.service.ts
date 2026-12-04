@@ -1,7 +1,7 @@
 import type { AccountGoalDto, UpsertAccountGoalRequest } from "@flump/api-contract";
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import type { Repository } from "typeorm";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
@@ -19,13 +19,19 @@ export function toPublicGoal(row: AccountGoal): AccountGoalDto {
   };
 }
 
+/** What the service uses of the goal repository. */
+type AccountGoalRepo = Pick<Repository<AccountGoal>, "delete" | "findOne" | "manager">;
+
+/** The accounts the service reads, to check the goal's account is the user's. */
+type GoalAccountReads = Pick<Repository<Account>, "findOne">;
+
 @Injectable()
 export class AccountGoalService {
   constructor(
     @InjectRepository(Account)
-    private readonly accountRepository: Repository<Account>,
+    private readonly accountRepository: GoalAccountReads,
     @InjectRepository(AccountGoal)
-    private readonly goalRepository: Repository<AccountGoal>,
+    private readonly goalRepository: AccountGoalRepo,
   ) {}
 
   async getGoal(

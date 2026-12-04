@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { In, Repository } from "typeorm";
+import { In } from "typeorm";
+import type { Repository } from "typeorm";
 import { safeErrorSummary } from "../../common/log-safe";
 import { BankConnection } from "../../entities/bank-connection.entity";
 import { revokeConnectionConsentDetailed } from "./bank-connection-consent";
@@ -25,6 +26,9 @@ export interface BankConsentRevoker {
   revokeAll(userId: string, connections: ReadonlyArray<BankConnectionRef>): Promise<void>;
 }
 
+/** What the revoker uses of its repository: one read of the stored tokens. */
+type BankConnectionReads = Pick<Repository<BankConnection>, "find">;
+
 /**
  * BE-12 (audit H10): revokes consent at each provider before the rows are deleted. Called outside
  * the deleting transaction. It reads the stored tokens itself (the refs carry ids only), calls each
@@ -37,7 +41,7 @@ export class ProviderBankConsentRevoker implements BankConsentRevoker {
 
   constructor(
     @InjectRepository(BankConnection)
-    private readonly connections: Repository<BankConnection>,
+    private readonly connections: BankConnectionReads,
     private readonly providers: BankProviderRegistry,
   ) {}
 

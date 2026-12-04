@@ -9,7 +9,7 @@ import type { AcceptanceDocument, LegalPage } from "@flump/business-details";
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { In } from "typeorm";
-import type { Repository } from "typeorm";
+import type { InsertResult, QueryDeepPartialEntity, Repository } from "typeorm";
 import type { TermsAcceptanceCheck } from "../../auth/terms-acceptance";
 import { TermsAcceptance } from "../../entities/terms-acceptance.entity";
 
@@ -17,6 +17,24 @@ import { TermsAcceptance } from "../../entities/terms-acceptance.entity";
 const CACHE_LIMIT = 10_000;
 /** How long a positive result is trusted before the table is read again. */
 export const AGREED_CACHE_MS = 30_000;
+
+/** The insert `accept` builds inside its transaction: the chain it calls, and the result it reads. */
+export interface TermsAcceptanceInsert {
+  into(target: typeof TermsAcceptance): TermsAcceptanceInsert;
+  values(values: QueryDeepPartialEntity<TermsAcceptance>): TermsAcceptanceInsert;
+  orIgnore(): TermsAcceptanceInsert;
+  execute(): Promise<Pick<InsertResult, "raw">>;
+}
+
+/** The transaction manager `accept` writes through. */
+export interface TermsAcceptanceManager {
+  createQueryBuilder(): { insert(): TermsAcceptanceInsert };
+}
+
+/** What the service uses of its repository: two reads, and a transaction for the insert. */
+export type TermsAcceptanceRepo = Pick<Repository<TermsAcceptance>, "count" | "find"> & {
+  manager: { transaction<R>(work: (manager: TermsAcceptanceManager) => Promise<R>): Promise<R> };
+};
 
 export interface LegalVersionPair {
   termsVersion: string;
@@ -53,7 +71,7 @@ export class TermsAcceptanceService implements TermsAcceptanceCheck {
 
   constructor(
     @InjectRepository(TermsAcceptance)
-    private readonly repository: Repository<TermsAcceptance>,
+    private readonly repository: TermsAcceptanceRepo,
   ) {}
 
   async hasAgreedToTermsInForce(userId: string, now: Date = new Date()): Promise<boolean> {

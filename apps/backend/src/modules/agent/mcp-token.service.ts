@@ -3,7 +3,8 @@ import { AuthenticationError, hashPatToken, WRITE_STAGE_SCOPE } from "@flump/mcp
 import type { McpTokenRecord, McpTokenStoreAdapter } from "@flump/mcp";
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { IsNull, Repository } from "typeorm";
+import { IsNull } from "typeorm";
+import type { Repository } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { grantConsent, withdrawConsent } from "../../audit/consents";
 import { BETA_MEMBERSHIP_CHECK, isBetaUserIdAllowed } from "../../auth/beta-access";
@@ -18,6 +19,12 @@ import { McpToken } from "../../entities/mcp-token.entity";
 const PAT_EXPIRY_DAYS = [7, 30, 90, 365] as const;
 const DEFAULT_PAT_EXPIRY_DAYS = 90;
 
+/** What the service uses of its repository. */
+type McpTokenRepo = Pick<
+  Repository<McpToken>,
+  "count" | "create" | "createQueryBuilder" | "find" | "findOne" | "manager" | "query"
+>;
+
 /** Token store adapter for the MCP handler, plus personal access token CRUD. */
 @Injectable()
 export class McpTokenService implements McpTokenStoreAdapter {
@@ -25,7 +32,7 @@ export class McpTokenService implements McpTokenStoreAdapter {
 
   constructor(
     @InjectRepository(McpToken)
-    private readonly mcpTokenRepository: Repository<McpToken>,
+    private readonly mcpTokenRepository: McpTokenRepo,
     @Inject(BETA_MEMBERSHIP_CHECK) private readonly betaMembership: BetaMembershipCheck,
     @Inject(TERMS_ACCEPTANCE_CHECK) private readonly termsAcceptance: TermsAcceptanceCheck,
   ) {}

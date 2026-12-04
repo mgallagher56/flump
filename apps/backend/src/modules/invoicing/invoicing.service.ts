@@ -209,15 +209,27 @@ function toInvoiceDto(row: Invoice, entries: Array<WorkLogEntry>): InvoiceDto {
   };
 }
 
+/** What the service uses of the settings repository. */
+type InvoicingSettingsRepo = Pick<Repository<InvoicingSettings>, "findOne" | "manager">;
+
+/** What the service uses of the work log repository. */
+type WorkLogRepo = Pick<
+  Repository<WorkLogEntry>,
+  "create" | "createQueryBuilder" | "find" | "manager" | "save"
+>;
+
+/** What the service uses of the invoice repository. */
+type InvoiceRepo = Pick<Repository<Invoice>, "createQueryBuilder" | "find" | "findOne" | "manager">;
+
 @Injectable()
 export class InvoicingService {
   constructor(
     @InjectRepository(InvoicingSettings)
-    private readonly settingsRepository: Repository<InvoicingSettings>,
+    private readonly settingsRepository: InvoicingSettingsRepo,
     @InjectRepository(WorkLogEntry)
-    private readonly workLogRepository: Repository<WorkLogEntry>,
+    private readonly workLogRepository: WorkLogRepo,
     @InjectRepository(Invoice)
-    private readonly invoiceRepository: Repository<Invoice>,
+    private readonly invoiceRepository: InvoiceRepo,
   ) {}
 
   async getSettings(userId: string): Promise<InvoicingSettingsView> {
