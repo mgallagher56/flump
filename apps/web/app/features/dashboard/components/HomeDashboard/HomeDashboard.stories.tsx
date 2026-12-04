@@ -1,4 +1,5 @@
 import { selectNetWorthTrend, selectPensionRateShare } from "@flump/finance-engine";
+import type { FigureWorking } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { SampleModeProvider } from "~/context/SampleModeContext";
@@ -187,3 +188,67 @@ export const Sample: Story = {
     await expect(canvas.getAllByRole("img", { name: "Locked in this example" })[0]).toBeDefined();
   },
 };
+
+// Engine-shaped workings for the strip's left over and what you owe (W5 / G15).
+const surplusWorking: FigureWorking = {
+  kind: "sum",
+  figureLabel: "left over each month",
+  parts: [
+    { labelKey: "in", label: "money in", sign: "+", amount: 4000 },
+    { labelKey: "out", label: "going out", sign: "-", amount: 2500 },
+  ],
+  total: 1500,
+  resultLabel: "left over each month",
+};
+
+const consumerDebtWorking: FigureWorking = {
+  kind: "sum",
+  figureLabel: "what you owe",
+  parts: [
+    { labelKey: "card", label: "Credit card", sign: "+", amount: 900 },
+    { labelKey: "loan", label: "Car loan", sign: "+", amount: 3100 },
+  ],
+  total: 4000,
+  resultLabel: "you owe in total",
+  notes: ["Student loans and mortgages are left out."],
+};
+
+const withWorkingPlay: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const body = within(canvasElement.ownerDocument.body);
+  const trigger = canvas.getAllByRole("button", {
+    name: "How left over each month is worked out",
+  })[0];
+  if (!trigger) {
+    throw new Error("Working trigger missing");
+  }
+  await expect(
+    canvas.getAllByRole("button", { name: "How what you owe is worked out" })[0],
+  ).toBeDefined();
+  await userEvent.click(trigger);
+  const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
+  await expect(dialog).toHaveTextContent("£4,000 money in");
+  await expect(dialog).toHaveTextContent("£1,500 left over each month");
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+};
+
+/** The strip's left over and what you owe each open the engine's working. */
+export const WithWorking: Story = {
+  args: {
+    budgetData: {
+      budgetKnown: true,
+      monthlyIncome: 4000,
+      monthlyExpenses: 2500,
+      monthlySurplus: 1500,
+      monthsOfCover: 6.2,
+      surplusWorking,
+    },
+    consumerDebtTotal: 4000,
+    consumerDebtWorking,
+  },
+  globals: { theme: "light" },
+  play: withWorkingPlay,
+};
+
+export const WithWorkingDark: Story = { ...WithWorking, globals: { theme: "dark" } };
