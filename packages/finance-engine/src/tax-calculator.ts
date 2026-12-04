@@ -487,12 +487,25 @@ export function rentalSharesFromAccounts(
       byAccountId[a.id] = resolveAccountSharePercent(a);
     }
   }
-  const propertyShares = [...new Set([...rentalIds].map((id) => byAccountId[id] as number))];
+  const propertyShares = [
+    ...new Set(
+      [...rentalIds].map((id) => {
+        const share = byAccountId[id];
+        // Unreachable: the loop above sets a share for every rental property's id.
+        if (share === undefined) {
+          throw new Error(`No share for rental property ${id}`);
+        }
+        return share;
+      }),
+    ),
+  ];
+  // The shares are numbers, so the first is undefined only for none and the second only for one.
+  const [firstShare, secondShare] = propertyShares;
   const unlinked: RentalShares["unlinked"] =
-    propertyShares.length === 0
+    firstShare === undefined
       ? { share: 100, basis: "no-rental-property" }
-      : propertyShares.length === 1
-        ? { share: propertyShares[0] as number, basis: "only-rental" }
+      : secondShare === undefined
+        ? { share: firstShare, basis: "only-rental" }
         : { share: 100, basis: "shares-differ" };
   return { byAccountId, unlinked };
 }
@@ -721,8 +734,7 @@ export function calculateUKTax(
     if (isFinanceCostsBroughtForwardRecord(record)) {
       continue;
     }
-    for (let i = 0; i < months.length; i++) {
-      const month = months[i]!;
+    for (const [i, month] of months.entries()) {
       const val = getRecordValueForMonth(record, month);
       if (val > 0) {
         if (record.source === "rental") {

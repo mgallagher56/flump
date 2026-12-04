@@ -93,11 +93,13 @@ export function describeBreathingRoom(
  */
 export function formatBreathingRoomFigure(months: number | null | undefined): string {
   const wording = describeBreathingRoom(months);
-  if (!wording) {
+  // describeBreathingRoom is null exactly when the months are not known, so the second test
+  // never differs from the first: it only lets TypeScript see `months` as a number below.
+  if (!wording || !isKnown(months)) {
     return "Not set";
   }
   if (wording.leadIn === "More than") {
-    return `${Math.floor((months as number) / 12)}+ years`;
+    return `${Math.floor(months / 12)}+ years`;
   }
   if (wording.leadIn === "Less than") {
     // Lower case: the figure alone mostly sits inside a sentence ("Savings cover under 0.5 months").

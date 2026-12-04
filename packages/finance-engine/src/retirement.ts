@@ -1402,10 +1402,10 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
   // The first year from State Pension age, as an index from the retirement age (0 when it has
   // started by then). It can fall after planToAge, when the State Pension starts after the plan.
   // An included State Pension always has an age (isStatePensionIncluded).
+  // Null without a State Pension; an included one always has a non-null age.
+  const includedStatePensionAge = statePension?.statePensionAge ?? null;
   const statePensionYearIndex =
-    statePension === null
-      ? null
-      : Math.max(0, (statePension.statePensionAge as number) - retirementAge);
+    includedStatePensionAge === null ? null : Math.max(0, includedStatePensionAge - retirementAge);
 
   // A Scottish taxpayer in a year with no Scottish rates: no tax figures, the before-tax ones stand.
   const taxRefusal = scottishRatesRefusal(getUkTaxYearRules(taxYear), region);

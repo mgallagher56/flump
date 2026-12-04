@@ -246,12 +246,13 @@ export function selectTakeHome(
   if (f.employmentType !== "self-employed" && f.isSalarySacrifice === null) {
     missing.push("isSalarySacrifice");
   }
-  if (missing.length > 0) {
+  // A null salary or pension percent is already in `missing`, so the extra tests never differ.
+  if (missing.length > 0 || f.annualSalary === null || f.pensionPercent === null) {
     return figureUnknown(missing, "not-set");
   }
 
-  const salary = f.annualSalary as number;
-  const pensionPercent = f.pensionPercent as number;
+  const salary = f.annualSalary;
+  const pensionPercent = f.pensionPercent;
 
   let taxYear: UkTaxYear;
   try {

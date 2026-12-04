@@ -79,7 +79,11 @@ export const STUDENT_LOAN_THRESHOLDS: Record<
   string,
   { threshold: number; rate: number; writeOffYears: number }
 > = (() => {
-  const year = UK_STUDENT_LOANS[resolveUkTaxYear()]!;
+  const year = UK_STUDENT_LOANS[resolveUkTaxYear()];
+  // Every supported year has a student loan table; without one, `year.plans` would have thrown.
+  if (!year) {
+    throw new Error("No student loan table for the current tax year");
+  }
   const out: Record<string, { threshold: number; rate: number; writeOffYears: number }> = {};
   for (const [key, plan] of Object.entries(year.plans)) {
     const entry = {

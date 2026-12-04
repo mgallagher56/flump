@@ -19,7 +19,7 @@ import type {
   StudentLoanEvaluationResult,
   ZeroPercentCliffResult,
 } from "./types.js";
-import { addUkCalendarMonths } from "./uk-tax-year-calendar.js";
+import { addUkCalendarMonths, UnsupportedUkTaxYearError } from "./uk-tax-year-calendar.js";
 import {
   calculateStudentLoanRepayment,
   getUkCalendarDate,
@@ -480,7 +480,7 @@ export function calculateDebtSchedule(
       promoRevertAssumed: [],
       schedule: [],
       crossoverProjection: crossover,
-      fiveYearPostDebtWealthGbp: crossover[crossover.length - 1]?.projectedWealthGbp ?? 0,
+      fiveYearPostDebtWealthGbp: crossover.at(-1)?.projectedWealthGbp ?? 0,
     };
   }
 
@@ -539,10 +539,8 @@ export function calculateDebtSchedule(
   let unachievableReason: DebtPayoffResult["unachievableReason"];
   if (!payoffAchievable) {
     const previousRemaining =
-      schedule.length >= 2
-        ? (schedule[schedule.length - 2]?.remainingDebtGbp ?? 0)
-        : totalStartingDebt;
-    const lastRemaining = schedule[schedule.length - 1]?.remainingDebtGbp ?? main.remainingGbp;
+      schedule.length >= 2 ? (schedule.at(-2)?.remainingDebtGbp ?? 0) : totalStartingDebt;
+    const lastRemaining = schedule.at(-1)?.remainingDebtGbp ?? main.remainingGbp;
     unachievableReason =
       lastRemaining >= previousRemaining ? "BALANCE_GROWING" : "MAX_MONTHS_REACHED";
   }
@@ -553,8 +551,7 @@ export function calculateDebtSchedule(
     displayDate,
     expectedReturn,
   );
-  const fiveYearPostDebtWealth =
-    crossoverProjection[crossoverProjection.length - 1]?.projectedWealthGbp ?? 0;
+  const fiveYearPostDebtWealth = crossoverProjection.at(-1)?.projectedWealthGbp ?? 0;
 
   return {
     strategy,
@@ -835,9 +832,13 @@ export function evaluateUkStudentLoan(
   // calculateStudentLoanRepayment throws UnsupportedUkTaxYearError if the plan has no
   // verified entry for this year (e.g. Plan 4 in 2020/21).
   const annualRepayment = calculateStudentLoanRepayment(annualSalary, key, rules);
+  // Unreachable: calculateStudentLoanRepayment has just thrown this same error for a missing entry.
+  if (!entry) {
+    throw new UnsupportedUkTaxYearError(rules.year, `student loan ${key}`);
+  }
   const cfg = {
-    threshold: entry!.threshold,
-    rate: entry!.rate,
+    threshold: entry.threshold,
+    rate: entry.rate,
     writeOffYears: STUDENT_LOAN_WRITE_OFF_YEARS[key],
   };
   const monthlyRepayment = roundPence(annualRepayment / 12);
@@ -855,7 +856,7 @@ export function evaluateUkStudentLoan(
   const noRepaymentDue = !isStudentLoanRepayable(rules, key);
 
   const reasoning = noRepaymentDue
-    ? `No ${entry!.name} repayments were due in the ${taxYearInWords(rules.year)} tax year.`
+    ? `No ${entry.name} repayments were due in the ${taxYearInWords(rules.year)} tax year.`
     : nothingOwed
       ? "There is no balance left to repay."
       : willLikelyRepayBeforeWriteOff

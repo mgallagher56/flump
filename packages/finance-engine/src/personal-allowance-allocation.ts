@@ -163,12 +163,19 @@ export function allocatePersonalAllowance(
   // then to savings. So keeping the first point strictly lower picks, among equal lowest, the one
   // closest to today's.
   points.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  // Never empty: nLines and mLines each hold fixed entries, so the loops above push many points.
+  const firstPoint = points[0];
+  if (firstPoint === undefined) {
+    throw new Error("No allowance placements to compare");
+  }
   let best = 0;
-  let bestPence = pence(...(points[0] as [number, number]));
+  let bestPoint = firstPoint;
+  let bestPence = pence(...firstPoint);
   for (const [k, point] of points.entries()) {
     const p = pence(...point);
     if (p < bestPence) {
       best = k;
+      bestPoint = point;
       bestPence = p;
     }
   }
@@ -177,7 +184,7 @@ export function allocatePersonalAllowance(
     const onSavings = Math.min(used - onNonSavings, savings);
     return { onNonSavings, onSavings, onDividends: used - onNonSavings - onSavings };
   }
-  const [n, m] = points[best] as [number, number];
+  const [n, m] = bestPoint;
   return {
     onNonSavings: nonSavings - n,
     onSavings: savings - (m - n),
