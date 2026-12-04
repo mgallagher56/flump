@@ -182,6 +182,7 @@ export const TYPECHECKED_PROJECTS = [
   "packages/business-details/tsconfig.json",
   "packages/finance-engine/tsconfig.json",
   "packages/format/tsconfig.json",
+  "packages/icons/tsconfig.json",
   "packages/mcp/tsconfig.json",
   "packages/observability/tsconfig.json",
   "packages/tokens/tsconfig.json",
