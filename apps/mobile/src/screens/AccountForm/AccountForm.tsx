@@ -360,7 +360,7 @@ function Fields({ form }: { form: Form }) {
           label={fieldSet.potStatus.legend}
           options={fieldSet.potStatus.options}
           value={values.isCurrent ? "current" : "past"}
-          onChange={(v) => form.set("isCurrent", v === "current")}
+          onChange={(v) => form.setPotStatus(v === "current")}
           busy={!editable}
           testID="account-form-pot-status"
         />

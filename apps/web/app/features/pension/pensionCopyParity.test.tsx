@@ -162,8 +162,9 @@ describe("the mobile Pension screen says what web's Pension page says", () => {
     expect(scenario).toContain(
       'Add your salary in{" "} <Link className={noSalaryLink()} to="/app/profile#settings-age-and-pay"> Profile </Link>{" "} to see the effect of a change on your take-home pay.',
     );
-    // Typed inputs say "ballpark figures" (copy guide), never "rough".
-    expect(ZONE.inputHint).toContain("ballpark figures");
+    // What is typed is a "ballpark figure" (copy guide), never "rough"; what Flump works out is
+    // an estimate, never ballpark.
+    expect(ZONE.inputHint).toBe("Type a percentage of your salary. A ballpark figure is fine.");
   });
 
   it("the take-home effect: web's words, the shared row names and the badge", async () => {
