@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import type { ReactNode, Ref } from "react";
-import { RefreshControl, ScrollView, TextInput, View } from "react-native";
+import { Platform, RefreshControl, ScrollView, StatusBar, TextInput, View } from "react-native";
 import type {
   LayoutChangeEvent,
   NativeScrollEvent,
@@ -53,6 +53,13 @@ export interface ScreenProps {
   scrollRef?: Ref<ScrollViewInstance>;
   /** Rendered over the page outside the scroll view so status notices never shift scroll content. */
   overlay?: ReactNode;
+  /**
+   * The page of a full-screen sheet (a `Modal`). Android draws the sheet's window under a
+   * transparent status bar but tells the safe area there nothing of it, so content scrolled behind
+   * the clock (S13 device check, pay details and add record). There the top is padded by the
+   * status bar's own height on the canvas colour instead. iOS's page sheet starts below the bar.
+   */
+  sheet?: boolean;
   testID?: string;
 }
 
@@ -76,11 +83,17 @@ export function Screen({
   keyboardAware = false,
   scrollRef,
   overlay,
+  sheet = false,
   testID,
 }: ScreenProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const overlayEdges = useMemo(() => edges.filter((edge) => edge !== "top"), [edges]);
+  const statusBarTop = sheet && Platform.OS === "android" && edges.includes("top");
+  const pageEdges = useMemo(
+    () => (statusBarTop ? overlayEdges : edges),
+    [statusBarTop, overlayEdges, edges],
+  );
   const content = [styles.content, centred ? styles.centred : null];
   const scrollingTitle = useScrollingTitle();
   const body = (
@@ -268,7 +281,11 @@ export function Screen({
   );
 
   return (
-    <SafeAreaView style={styles.screen} edges={edges} testID={testID}>
+    <SafeAreaView
+      style={[styles.screen, statusBarTop ? { paddingTop: StatusBar.currentHeight ?? 0 } : null]}
+      edges={pageEdges}
+      testID={testID}
+    >
       {keyboardAware ? (
         <ScrollFieldIntoView.Provider value={showFocusedField}>{page}</ScrollFieldIntoView.Provider>
       ) : (
