@@ -362,3 +362,17 @@ describe("selectEstimatedTaxDue: the Class 4 annual maximum working reconciles o
     );
   });
 });
+
+describe("selectEstimatedTaxDue: the Class 4 note is chosen at the rounding the sum shows", () => {
+  it("salary 40,845 and profit 12,575: the sum is in pence, so £0.10 and £0.30 differ and both show", () => {
+    // Design work 13,575 - 1,000 = 12,575 profit, 5 in the main band. Class 1 at the main rate:
+    // 28,275 x 8% = 2,262.00, so step 4 = 0 (Case 3). Normal Class 4: 5 x 6% = 0.30.
+    // Maximum: 5 x 2% = 0.10. In whole pounds both read £0, but the £0.10 part puts the sum in
+    // pence, so the note is chosen in pence and shows, with the cap working.
+    // Income Tax on 53,420: 40,850 taxable = 7,540 + 3,150 x 40% (1,260) = 8,800. PAYE 5,655.
+    // 8,800 + 0.10 - 5,655 = 3,145.10.
+    expect(workingText(employee(40_845), [designWork(13_575)])).toBe(
+      "£8,800.00 total Income Tax + £0.10 Class 4 National Insurance − £5,655.00 tax already taken through PAYE = £3,145.10 estimated to pay. 2026/27 tax year, England, Wales and Northern Ireland rates. Class 4 is £0.10, not £0.30, because National Insurance has a yearly maximum when you also pay Class 1 on a salary. This assumes £2,262.00 of Class 1 at the main rate on your salary, from one job. Class 1 of £2,262.00 covers all £2,262.00 at 6% on the £37,700.00 between the profit limits, so the yearly maximum is £0.10 at 2% on the £5.00 of profit between the profit limits = £0.10.",
+    );
+  });
+});
