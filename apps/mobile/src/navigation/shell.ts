@@ -13,6 +13,11 @@ export interface Shell {
    * screens that read data then show `Offline`.
    */
   readonly saved?: SavedFigures | null;
+  /**
+   * Whether a figure saved at this time may still show offline (7 days, the clock not turned back):
+   * for a page that judges its own optional read (the retirement plan). Absent with no cache.
+   */
+  readonly isSavedFresh?: (savedAt: number) => boolean;
   /** Offline, the saved figures are still being read. */
   readonly restoringSaved?: boolean;
   /** A quiet reconnect from the saved figures' Try again is running. */
