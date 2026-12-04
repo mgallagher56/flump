@@ -1,6 +1,6 @@
+import { Download, MoreHorizontal, Pencil, Trash2 } from "@flump/icons/web";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
-import { Download, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { css } from "../../../styled-system/css";
 import { Button } from "../Button";

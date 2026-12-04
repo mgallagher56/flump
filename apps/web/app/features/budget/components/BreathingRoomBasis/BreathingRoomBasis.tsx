@@ -1,7 +1,7 @@
 import { selectBreathingRoomBasis } from "@flump/finance-engine";
 import type { BreathingRoomFixedReason, RawAccount, RawAccountDetail } from "@flump/finance-engine";
+import { Landmark, ListChecks } from "@flump/icons/web";
 import { CollapsibleDrawer, IconTile, Money, Switch } from "@repo/ui";
-import { Landmark, ListChecks } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { FC } from "react";
 import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";

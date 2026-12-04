@@ -1,16 +1,11 @@
-import type { Meta, StoryObj } from "@storybook/react";
-import { expect, within } from "@storybook/test";
 import {
   AlertTriangle,
-  ArrowRight,
-  Banknote,
   Calculator,
   Calendar,
-  Check,
   CheckCircle,
-  ChevronDown,
   Clock,
   CreditCard,
+  Download,
   Home,
   Info,
   Landmark,
@@ -19,21 +14,24 @@ import {
   PieChart,
   PiggyBank,
   Plus,
-  Shield,
+  PoundSterling,
+  ShieldCheck,
   SlidersHorizontal,
   Trash2,
   TrendingDown,
   TrendingUp,
-  X,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+} from "@flump/icons/web";
+import type { IconComponent } from "@flump/icons/web";
+import type { Meta, StoryObj } from "@storybook/react";
+import { expect, within } from "@storybook/test";
+import { ArrowRight, Check, ChevronDown, X } from "lucide-react";
 import { css } from "../../../styled-system/css";
+import { Button } from "../Button";
 import { Icon } from "./Icon";
 
-const GALLERY: ReadonlyArray<readonly [string, LucideIcon]> = [
+const GALLERY: ReadonlyArray<readonly [string, IconComponent]> = [
   ["AlertTriangle", AlertTriangle],
   ["ArrowRight", ArrowRight],
-  ["Banknote", Banknote],
   ["Calculator", Calculator],
   ["Calendar", Calendar],
   ["Check", Check],
@@ -49,7 +47,8 @@ const GALLERY: ReadonlyArray<readonly [string, LucideIcon]> = [
   ["PieChart", PieChart],
   ["PiggyBank", PiggyBank],
   ["Plus", Plus],
-  ["Shield", Shield],
+  ["PoundSterling", PoundSterling],
+  ["ShieldCheck", ShieldCheck],
   ["SlidersHorizontal", SlidersHorizontal],
   ["Trash2", Trash2],
   ["TrendingDown", TrendingDown],
@@ -67,7 +66,7 @@ const IconGallery = () => (
       gap: "24px",
     })}
   >
-    <h1 className={css({ textStyle: "heading.lg" })}>Icons (Lucide)</h1>
+    <h1 className={css({ textStyle: "heading.lg" })}>Icons</h1>
     <ul
       className={css({
         display: "grid",
@@ -142,7 +141,7 @@ export const Gallery: Story = {
 
 export const Dark: Story = { globals: { theme: "dark" } };
 
-const STAMPED: ReadonlyArray<readonly [string, LucideIcon]> = [
+const STAMPED: ReadonlyArray<readonly [string, IconComponent]> = [
   ["Info", Info],
   ["AlertTriangle", AlertTriangle],
   ["Plus", Plus],
@@ -210,4 +209,72 @@ export const SmallStampDark: Story = {
   globals: { theme: "dark" },
   render: () => <StampRow />,
   play: stampPlay,
+};
+
+const FormsRow = () => (
+  <div
+    className={css({
+      p: "24px",
+      backgroundColor: "surface.card",
+      color: "text.primary",
+      display: "flex",
+      flexWrap: "wrap",
+      gap: "16px",
+      alignItems: "center",
+    })}
+  >
+    <Button>
+      <Icon icon={Plus} size="sm" stamp="small" />
+      Add account
+    </Button>
+    <Button>
+      <Icon icon={Download} size="sm" />
+      Download
+    </Button>
+    <Button variant="outline">
+      <Icon icon={Plus} size="sm" stamp="small" />
+      Add account
+    </Button>
+    <Button variant="outline">
+      <Icon icon={Download} size="sm" />
+      Download
+    </Button>
+  </div>
+);
+
+/** Whether the glyph's `form` group shows (a lucide glyph has none, and fails the check). */
+const formShows = (svg: Element, form: string) => {
+  const group = svg.querySelector(`:scope > g[data-glyph-form="${form}"]`);
+  return group !== null && getComputedStyle(group).display !== "none";
+};
+
+const formsPlay: Story["play"] = async ({ canvasElement }) => {
+  const [primary, outline] = [
+    canvasElement.querySelectorAll('[data-variant="primary"] svg'),
+    canvasElement.querySelectorAll('[data-variant="outline"] svg'),
+  ];
+  await expect([primary.length, outline.length]).toEqual([2, 2]);
+  // A filled primary button takes the line form (A2); the outline button keeps the solid form.
+  for (const svg of Array.from(primary)) {
+    await expect([formShows(svg, "line"), formShows(svg, "solid")]).toEqual([true, false]);
+  }
+  for (const svg of Array.from(outline)) {
+    await expect([formShows(svg, "line"), formShows(svg, "solid")]).toEqual([false, true]);
+  }
+};
+
+/**
+ * A stamp glyph's two forms (W6): the solid form in the small stamp and everywhere else, the line
+ * form on a filled primary button (A2) and in forced colours (R9).
+ */
+export const Forms: Story = {
+  globals: { theme: "light" },
+  render: () => <FormsRow />,
+  play: formsPlay,
+};
+
+export const FormsDark: Story = {
+  globals: { theme: "dark" },
+  render: () => <FormsRow />,
+  play: formsPlay,
 };

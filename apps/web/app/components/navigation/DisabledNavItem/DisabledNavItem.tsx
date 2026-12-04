@@ -1,5 +1,5 @@
+import { Lock } from "@flump/icons/web";
 import { Icon } from "@repo/ui";
-import { Lock } from "lucide-react";
 import { useId } from "react";
 import type { FC, ReactNode } from "react";
 import { useTranslation } from "react-i18next";

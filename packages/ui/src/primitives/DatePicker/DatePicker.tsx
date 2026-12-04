@@ -1,5 +1,6 @@
+import { Calendar } from "@flump/icons/web";
 import * as RadixPopover from "@radix-ui/react-popover";
-import { ArrowLeft, Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { FC, KeyboardEvent } from "react";
 import { cx } from "../../../styled-system/css";

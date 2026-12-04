@@ -1,7 +1,7 @@
 import { LEGAL_PAGES } from "@flump/business-details";
+import { FileText } from "@flump/icons/web";
 import { Card, PageSection, StoragePreference } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
-import { FileText } from "lucide-react";
 import type { FC } from "react";
 import { compactCard, compactSection, sectionCard } from "~/features/settings/settings.styles";
 import { legalHref, useMarketingOrigin } from "~/utils/legalLinks";

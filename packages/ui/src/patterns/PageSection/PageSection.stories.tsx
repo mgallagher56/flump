@@ -1,6 +1,6 @@
+import { LifeBuoy, WalletCards } from "@flump/icons/web";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "@storybook/test";
-import { LifeBuoy, WalletCards } from "lucide-react";
 import { css } from "../../../styled-system/css";
 import { Card } from "../../primitives/Card/Card";
 import { Money } from "../../primitives/Money/Money";

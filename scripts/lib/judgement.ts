@@ -9,7 +9,9 @@ const JUDGEMENT_TOKEN = /\bstatus\.(?:danger|warning)\b/g;
 /** Lucide names, including the legacy `AlertTriangle` alias and the `*Icon` export forms. */
 const JUDGEMENT_ICONS = ["Flame", "TriangleAlert", "AlertTriangle", "Siren", "Skull"];
 const ICON_NAME = `(?:${JUDGEMENT_ICONS.join("|")})(?:Icon)?`;
-const LUCIDE_IMPORT = /\bimport\s*(?:type\s*)?\{([^}]*)\}\s*from\s*["']lucide-react["']/g;
+/** lucide-react, or the stamp glyphs that replace its glyphs under the same names (W6). */
+const LUCIDE_IMPORT =
+  /\bimport\s*(?:type\s*)?\{([^}]*)\}\s*from\s*["'](?:lucide-react|@flump\/icons\/web)["']/g;
 
 /**
  * Components whose job is to show an error, a warning about Flump itself, or a destructive
@@ -96,7 +98,7 @@ function stripComments(source: string): string {
   return source.replaceAll(/\/\*[\s\S]*?\*\//g, "").replaceAll(/(^|[^:])\/\/.*$/gm, "$1");
 }
 
-/** Judgement tokens plus references to a judgement icon imported from lucide-react. */
+/** Judgement tokens plus references to a judgement icon imported from lucide-react or @flump/icons. */
 export function countJudgementUses(source: string): number {
   const code = stripComments(source);
   let total = code.match(JUDGEMENT_TOKEN)?.length ?? 0;

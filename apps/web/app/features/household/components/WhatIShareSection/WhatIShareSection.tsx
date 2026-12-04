@@ -1,5 +1,5 @@
+import { Eye } from "@flump/icons/web";
 import { Card, InlineAlert, PageSection, Switch } from "@repo/ui";
-import { Eye } from "lucide-react";
 import type { FC } from "react";
 import { shareStack } from "./WhatIShareSection.styles";
 

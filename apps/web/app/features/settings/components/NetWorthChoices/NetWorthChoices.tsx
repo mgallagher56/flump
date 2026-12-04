@@ -1,5 +1,5 @@
+import { Scale } from "@flump/icons/web";
 import { Card, PageSection, Switch } from "@repo/ui";
-import { Scale } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { FC } from "react";
 import { sectionCard, statusText } from "~/features/settings/settings.styles";

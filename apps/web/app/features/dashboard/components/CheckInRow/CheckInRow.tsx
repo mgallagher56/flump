@@ -1,5 +1,5 @@
+import { CalendarCheck } from "@flump/icons/web";
 import { Button, Icon, usePointerLight, VisuallyHidden } from "@repo/ui";
-import { CalendarCheck } from "lucide-react";
 import { useId } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";

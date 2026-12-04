@@ -1,5 +1,5 @@
+import { PiggyBank } from "@flump/icons/web";
 import { fireEvent, screen, within } from "@testing-library/react";
-import { PiggyBank } from "lucide-react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
 import NavMenu from "./NavMenu";

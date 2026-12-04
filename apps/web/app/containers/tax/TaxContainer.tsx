@@ -18,6 +18,7 @@ import type {
   TaxRecord,
   TaxSource,
 } from "@flump/finance-engine";
+import { MoreHorizontal } from "@flump/icons/web";
 import {
   Button,
   ButtonLink,
@@ -32,7 +33,6 @@ import {
   ProjectionNotice,
   TaxRatesStatusBanner,
 } from "@repo/ui";
-import { MoreHorizontal } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useLoaderData, useRevalidator, useSearchParams } from "react-router";

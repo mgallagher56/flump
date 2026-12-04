@@ -1,5 +1,5 @@
+import { Trash2 } from "@flump/icons/web";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { Trash2 } from "lucide-react";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { Menu } from "./Menu";
 import type { MenuEntry } from "./Menu";

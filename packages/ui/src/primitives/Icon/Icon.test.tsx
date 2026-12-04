@@ -1,3 +1,5 @@
+import { Info, TrendingUp } from "@flump/icons/web";
+import type { IconComponent } from "@flump/icons/web";
 import { render, screen } from "@testing-library/react";
 import {
   ArrowDown,
@@ -11,9 +13,7 @@ import {
   ChevronRight,
   ChevronUp,
   ExternalLink,
-  Info,
   Minus,
-  TrendingUp,
   X,
 } from "lucide-react";
 import { describe, expect, it } from "vite-plus/test";
@@ -28,7 +28,10 @@ const DIRECTION_CLASSES = (APP_LOOK_CSS.match(/:where\(:not\(([^)]*)\)\)/)?.[1] 
   .split(",")
   .map((name) => name.trim().slice(1));
 
-const classOf = (glyph: typeof Info) =>
+const lineFormOf = (container: HTMLElement) =>
+  container.querySelector('svg > g[data-glyph-form="line"] > g');
+
+const classOf = (glyph: IconComponent) =>
   [...(render(<Icon icon={glyph} />).container.querySelector("svg")?.classList ?? [])].find(
     (name) => name.startsWith("lucide-"),
   ) ?? "";
@@ -58,12 +61,33 @@ describe("Icon", () => {
   });
 
   it("uses the token stroke width by default and allows override", () => {
-    const { container, rerender } = render(<Icon icon={TrendingUp} />);
+    // A direction glyph from lucide-react takes it on the svg.
+    const { container, rerender } = render(<Icon icon={ArrowUp} />);
     expect(container.querySelector("svg")?.getAttribute("stroke-width")).toBe(
       String(ICON_STROKE_WIDTH),
     );
-    rerender(<Icon icon={TrendingUp} strokeWidth={2.5} />);
+    rerender(<Icon icon={ArrowUp} strokeWidth={2.5} />);
     expect(container.querySelector("svg")?.getAttribute("stroke-width")).toBe("2.5");
+    // A stamp glyph takes it on its line form only; its solid form keeps its own weights.
+    rerender(<Icon icon={TrendingUp} />);
+    expect(lineFormOf(container)?.getAttribute("stroke-width")).toBe(String(ICON_STROKE_WIDTH));
+    rerender(<Icon icon={TrendingUp} strokeWidth={2.5} />);
+    expect(lineFormOf(container)?.getAttribute("stroke-width")).toBe("2.5");
+  });
+
+  it("draws a stamp glyph's solid form, with its line form for primary buttons and forced colours", () => {
+    const { container } = render(<Icon icon={Info} stamp="small" />);
+    const svg = domAs(container.querySelector("svg"), SVGSVGElement);
+    expect(svg.getAttribute("data-form")).toBe("auto");
+    expect(svg.querySelector('g[data-glyph-form="solid"]')?.getAttribute("display")).toBeNull();
+    expect(svg.querySelector('g[data-glyph-form="line"]')?.getAttribute("display")).toBe("none");
+    const primary = '[data-variant="primary"]) svg[data-form="auto"] > g[data-glyph-form=';
+    expect(appLookRule(`${primary}"solid"]`)).toEqual({ display: "none" });
+    expect(appLookRule(`${primary}"line"]`)).toEqual({ display: "inline" });
+    const forced = "@media (forced-colors: active)";
+    const auto = 'svg[data-form="auto"] > g[data-glyph-form=';
+    expect(appLookRule(`${auto}"solid"]`, forced)).toEqual({ display: "none" });
+    expect(appLookRule(`${auto}"line"]`, forced)).toEqual({ display: "inline" });
   });
 
   it("draws no stamp unless asked", () => {
@@ -77,10 +101,10 @@ describe("Icon", () => {
     const { container } = render(<Icon icon={Info} size="sm" stamp="small" />);
     const svg = container.querySelector("svg");
     expect(svg?.getAttribute("data-stamp")).toBe("small");
-    // The 2.2 stroke is CSS under the web app's look, outranking the plain 1.75 attribute, so
-    // the marketing site's glyph stays plain.
+    // The 2.2 stroke is CSS under the web app's look, outranking a direction glyph's plain 1.75
+    // attribute, so the marketing site's glyph stays plain. A stamp glyph's line form carries 1.75.
     expect(STAMP_STROKE_WIDTH).toBe(2.2);
-    expect(svg?.getAttribute("stroke-width")).toBe("1.75");
+    expect(lineFormOf(container)?.getAttribute("stroke-width")).toBe("1.75");
     expect(svg?.hasAttribute("data-stamp-stroke")).toBe(true);
     expect(appLookRule("svg[data-stamp-stroke]")["stroke-width"]).toBe(String(STAMP_STROKE_WIDTH));
     // The glyph box stays 16px: 3px of padding and -3px of margin, so the control never grows.
@@ -98,7 +122,7 @@ describe("Icon", () => {
   it("lets an explicit stroke width win over the stamp's", () => {
     const { container } = render(<Icon icon={Info} stamp="small" strokeWidth={3} />);
     const svg = container.querySelector("svg");
-    expect(svg?.getAttribute("stroke-width")).toBe("3");
+    expect(lineFormOf(container)?.getAttribute("stroke-width")).toBe("3");
     expect(svg?.hasAttribute("data-stamp-stroke")).toBe(false);
   });
 

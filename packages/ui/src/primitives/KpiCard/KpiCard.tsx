@@ -1,6 +1,6 @@
 import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine";
+import type { IconComponent } from "@flump/icons/web";
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { FigureWorking } from "../FigureWorking/FigureWorking";
@@ -113,7 +113,7 @@ export interface KpiCardProps {
 /** True when the text holds any digit 0 to 9 (a figure, not a word value). */
 const hasDigit = (text: string): boolean => [...text].some((c) => c >= "0" && c <= "9");
 
-const DELTA_ICON: Record<KpiDeltaDirection, LucideIcon> = {
+const DELTA_ICON: Record<KpiDeltaDirection, IconComponent> = {
   up: ArrowUp,
   down: ArrowDown,
   flat: Minus,

@@ -1,5 +1,6 @@
 import { netWorthBasisFromProfile } from "@flump/finance-engine";
 import type { NetWorthChoicesAvailable } from "@flump/finance-engine";
+import { Camera, Landmark, LayoutGrid, Trash2, UserRound } from "@flump/icons/web";
 import {
   Button,
   ButtonLink,
@@ -13,7 +14,6 @@ import {
   TextInput,
   useOptionalToast,
 } from "@repo/ui";
-import { Camera, Landmark, LayoutGrid, Trash2, UserRound } from "lucide-react";
 import { useRef, useState } from "react";
 import type { ChangeEvent, FC, MouseEvent } from "react";
 import { useNavigate } from "react-router";

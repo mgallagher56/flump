@@ -1,6 +1,6 @@
 import { isCheckInDue as isCheckInDueOn } from "@flump/finance-engine";
+import { CalendarCheck } from "@flump/icons/web";
 import { Button, Icon } from "@repo/ui";
-import { CalendarCheck } from "lucide-react";
 import { useId } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";

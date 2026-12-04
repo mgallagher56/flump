@@ -1,6 +1,6 @@
+import { Lightbulb } from "@flump/icons/web";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "@storybook/test";
-import { Lightbulb } from "lucide-react";
 import { Button } from "../../primitives/Button/Button";
 import { Icon } from "../../primitives/Icon/Icon";
 import { CoachCard } from "./CoachCard";

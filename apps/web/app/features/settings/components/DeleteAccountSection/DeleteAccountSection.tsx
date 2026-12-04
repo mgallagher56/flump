@@ -1,6 +1,6 @@
+import { UserX } from "@flump/icons/web";
 import { Button, Card, ConfirmDialog, PageSection } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
-import { UserX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import { DELETE_ACCOUNT_CONFIRMATION, RECENT_LOGIN_MESSAGE } from "~/features/settings/account";

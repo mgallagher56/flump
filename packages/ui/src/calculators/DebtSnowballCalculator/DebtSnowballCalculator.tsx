@@ -1,6 +1,7 @@
 import { compareAvalancheAndSnowball, persistOnboardingSeed } from "@flump/finance-engine";
 import type { DebtItem, OnboardingSeedPayload, PayoffResult } from "@flump/finance-engine";
-import { ArrowRight, Plus } from "lucide-react";
+import { Plus } from "@flump/icons/web";
+import { ArrowRight } from "lucide-react";
 import type { FC } from "react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ProjectionNotice } from "../../patterns/ProjectionNotice/ProjectionNotice";

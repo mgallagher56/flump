@@ -3,8 +3,8 @@ import {
   isOwedAccountType,
   selectAccountBalanceSeries,
 } from "@flump/finance-engine";
+import { History } from "@flump/icons/web";
 import { Card, EmptyState, PageSection } from "@repo/ui";
-import { History } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { useMemo } from "react";
 import { useLoaderData } from "react-router";

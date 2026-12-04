@@ -1,4 +1,4 @@
-import { AlertCircle } from "lucide-react";
+import { AlertCircle } from "@flump/icons/web";
 import { useId } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";

@@ -1,6 +1,6 @@
+import { Lock } from "@flump/icons/web";
 import { Icon } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
-import { Lock } from "lucide-react";
 import { forwardRef } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";

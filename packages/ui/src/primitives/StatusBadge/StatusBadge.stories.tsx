@@ -1,6 +1,7 @@
+import { Clock, Info, TriangleAlert } from "@flump/icons/web";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "@storybook/test";
-import { Check, Clock, Info, TriangleAlert } from "lucide-react";
+import { Check } from "lucide-react";
 import { css } from "../../../styled-system/css";
 import { Icon } from "../Icon";
 import { StatusBadge } from "./StatusBadge";

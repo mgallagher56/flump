@@ -106,6 +106,24 @@
     filter: drop-shadow(0 1px 0 var(--colors-material-stamp-glint));
   }
 
+  /*
+   * ---- Stamp glyph forms (W6; A2, R9). A glyph from @flump/icons renders both its forms
+   * (`data-form="auto"`), the line form hidden by its own display attribute, so the solid form
+   * shows in the seal, in the small stamp and anywhere no rule says otherwise. A filled primary
+   * button takes the line form, as forced colours does below. lucide-react's direction glyphs
+   * carry no forms and stay lines.
+   */
+  :where([data-look="app"] :is(button, a)[data-variant="primary"])
+    svg[data-form="auto"]
+    > g[data-glyph-form="solid"] {
+    display: none;
+  }
+  :where([data-look="app"] :is(button, a)[data-variant="primary"])
+    svg[data-form="auto"]
+    > g[data-glyph-form="line"] {
+    display: inline;
+  }
+
   /* ---- Button: lit faces and depth (spec 2.5). ---- */
   :where([data-look="app"]) :is(button, a)[data-variant]:where([data-variant="primary"]) {
     background-image: var(--gradients-button-primary);
@@ -395,6 +413,13 @@
     }
     :where([data-look="app"]) span[data-tile-tone] > svg {
       filter: none;
+    }
+    /* Every stamp glyph in its line form, inked in the system colour its ring or text takes. */
+    svg[data-form="auto"] > g[data-glyph-form="solid"] {
+      display: none;
+    }
+    svg[data-form="auto"] > g[data-glyph-form="line"] {
+      display: inline;
     }
     :where([data-look="app"] a:not([data-variant])) span[data-tile-tone] {
       border-color: LinkText;

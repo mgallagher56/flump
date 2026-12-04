@@ -1,6 +1,7 @@
+import { Pencil, Plus, Trash2 } from "@flump/icons/web";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
-import { ArrowRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { flex } from "../../../styled-system/patterns";
 import { Icon } from "../Icon/Icon";
 import { Button, ButtonLink, IconButton } from "./Button";

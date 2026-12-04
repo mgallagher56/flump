@@ -13,6 +13,7 @@ import {
   scottishRatesRefusal,
 } from "@flump/finance-engine";
 import type { TaxRecord, TaxSource } from "@flump/finance-engine";
+import { List, Plus } from "@flump/icons/web";
 import {
   Button,
   CollapsibleDrawer,
@@ -25,7 +26,7 @@ import {
   PageSection,
   ProjectionNotice,
 } from "@repo/ui";
-import { ArrowLeft, List, Plus } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useMemo } from "react";
 import type { FC } from "react";
 import { Link, useLoaderData, useSearchParams } from "react-router";

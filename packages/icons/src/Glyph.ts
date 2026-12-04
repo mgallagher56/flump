@@ -2,8 +2,10 @@
  * The runtime behind every generated web glyph (`web.generated.ts`). A glyph takes the props call
  * sites give lucide-react glyphs, so a call site changes its import path only.
  *
- * Forms: the solid form by default; `form="line"` draws the line form, for filled primary buttons
- * and forced colours. Ink is `currentColor` only (the `color` prop sets the CSS colour it reads);
+ * Forms: with no `form`, both forms render, the line form hidden by its `display="none"` attribute,
+ * so the solid form shows wherever no stylesheet says otherwise; the web app's stylesheet
+ * (`@repo/ui` app-look.css) shows the line form instead inside filled primary buttons and under
+ * forced colours (A2, R9). `form="solid"` or `form="line"` draws that form alone. Ink is `currentColor` only (the `color` prop sets the CSS colour it reads);
  * the solid form cuts its details out with an SVG mask whose id comes from `useId`, so two of the
  * same glyph on one page never share a mask. No gradient, no filter: the stamp supplies the
  * material.
@@ -25,10 +27,19 @@ export interface GlyphProps extends Omit<SVGProps<SVGSVGElement>, "ref"> {
   absoluteStrokeWidth?: boolean;
   /** Sets the CSS colour the glyph inks with (`currentColor`), as lucide's `color`. */
   color?: string;
-  /** `solid` (default) or `line` (filled primary buttons and forced colours). */
+  /**
+   * `solid` or `line` draws that form alone. Omitted, both render and the solid form shows unless
+   * a stylesheet switches to the line form (filled primary buttons, forced colours).
+   */
   form?: GlyphForm;
   ref?: Ref<SVGSVGElement>;
 }
+
+/**
+ * Any glyph a stamp or an icon slot takes: a stamp glyph from this package, or a lucide-react
+ * direction glyph (chevrons, arrows, close, tick, external link, minus), which stay with the library.
+ */
+export type IconComponent = ComponentType<GlyphProps>;
 
 export type GlyphComponent = ComponentType<GlyphProps> & {
   /** The glyph's parts, as in its SVG source (the stamp sheet and the parity tests read them). */
@@ -122,7 +133,7 @@ export function createGlyph({ name, classes, parts }: GlyphSpec): GlyphComponent
     strokeWidth = GLYPH_WEIGHTS.line,
     absoluteStrokeWidth: _absolute,
     color,
-    form = "solid",
+    form,
     className,
     style,
     children,
@@ -140,12 +151,27 @@ export function createGlyph({ name, classes, parts }: GlyphSpec): GlyphComponent
         viewBox: "0 0 24 24",
         fill: "none",
         "aria-hidden": labelled ? undefined : true,
-        "data-form": form,
+        "data-form": form ?? "auto",
         className: className ? `lucide ${classes} ${className}` : `lucide ${classes}`,
         style: color === undefined ? style : { ...style, color },
         ...rest,
       },
-      form === "line" ? lineParts(parts, strokeWidth) : solidParts(parts, maskId),
+      form === "line" ? lineParts(parts, strokeWidth) : null,
+      form === "solid" ? solidParts(parts, maskId) : null,
+      form === undefined
+        ? [
+            createElement(
+              "g",
+              { key: "solid", "data-glyph-form": "solid" },
+              solidParts(parts, maskId),
+            ),
+            createElement(
+              "g",
+              { key: "line", "data-glyph-form": "line", display: "none" },
+              lineParts(parts, strokeWidth),
+            ),
+          ]
+        : null,
       children,
     );
   }

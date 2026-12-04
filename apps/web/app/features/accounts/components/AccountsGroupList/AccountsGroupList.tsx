@@ -10,9 +10,6 @@ import type {
   NetWorthLeftOut,
   NetWorthWorkings,
 } from "@flump/finance-engine";
-import { Card, DataList, FigureWorking, HeroFigure, IconTile, Money, PageSection } from "@repo/ui";
-import type { DataListItem, IconTileDomain } from "@repo/ui";
-import { cx } from "@repo/ui/styled-system/css";
 import {
   CreditCard,
   EyeOff,
@@ -24,8 +21,11 @@ import {
   ShieldCheck,
   Users,
   Wallet,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+} from "@flump/icons/web";
+import type { IconComponent } from "@flump/icons/web";
+import { Card, DataList, FigureWorking, HeroFigure, IconTile, Money, PageSection } from "@repo/ui";
+import type { DataListItem, IconTileDomain } from "@repo/ui";
+import { cx } from "@repo/ui/styled-system/css";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
 import { AccountTypeEnum } from "~/containers/accounts/utils";
@@ -142,7 +142,7 @@ export const TYPE_LABEL: Record<string, string> = {
   [STUDENT_LOAN]: "Student loan",
 };
 
-const TYPE_ICON: Record<string, LucideIcon> = {
+const TYPE_ICON: Record<string, IconComponent> = {
   [CURRENT]: Wallet,
   [SAVING]: PiggyBank,
   [INVESTMENT]: LineChart,
@@ -235,7 +235,7 @@ interface GroupProps {
   title: string;
   /** One line saying what the group is (E17 5A section header). */
   description: string;
-  icon: LucideIcon;
+  icon: IconComponent;
   domain?: IconTileDomain;
   rows: Array<AccountRow>;
   total?: { id: string; text: string; value: number; working?: FigureWorkingModel };

@@ -1,5 +1,5 @@
+import { PiggyBank } from "@flump/icons/web";
 import { render, screen } from "@testing-library/react";
-import { PiggyBank } from "lucide-react";
 import { describe, expect, it } from "vite-plus/test";
 import { domAs } from "../../testing";
 import { appLookRule } from "../../testing/appLookRules";

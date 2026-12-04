@@ -10,7 +10,7 @@ import type {
   FigureWorkingGapSize,
   FigureWorking as FigureWorkingModel,
 } from "@flump/finance-engine";
-import { Info } from "lucide-react";
+import { Info } from "@flump/icons/web";
 import { useEffect } from "react";
 import type { FC } from "react";
 import { cx } from "../../../styled-system/css";

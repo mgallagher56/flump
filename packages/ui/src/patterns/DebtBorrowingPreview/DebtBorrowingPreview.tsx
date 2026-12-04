@@ -1,6 +1,6 @@
 import { buildFinancialPicture, PortfolioSnapshot, SAMPLE_HOUSEHOLDS } from "@flump/finance-engine";
 import type { SampleHouseholdKey } from "@flump/finance-engine";
-import { CreditCard, GraduationCap, House } from "lucide-react";
+import { CreditCard, GraduationCap, House } from "@flump/icons/web";
 import type { FC } from "react";
 import { IconTile } from "../../primitives/IconTile/IconTile";
 import type { IconTileDomain } from "../../primitives/IconTile/IconTile";

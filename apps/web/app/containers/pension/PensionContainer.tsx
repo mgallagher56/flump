@@ -11,8 +11,8 @@ import {
   selectPensionMonthlyGoingIn,
   selectPensionPotsTotal,
 } from "@flump/finance-engine";
+import { Plus } from "@flump/icons/web";
 import { Button, EmptyState, Icon, InfoTip, PageBody, PageHeader } from "@repo/ui";
-import { Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useLoaderData, useLocation } from "react-router";

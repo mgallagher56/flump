@@ -28,6 +28,7 @@
     "@flump/banking": "workspace:*",
     "@flump/business-details": "workspace:*",
     "@flump/finance-engine": "workspace:*",
+    "@flump/icons": "workspace:*",
     "@flump/observability": "workspace:*",
     "@react-router/express": "7.18.7",
     "@react-router/node": "7.18.7",

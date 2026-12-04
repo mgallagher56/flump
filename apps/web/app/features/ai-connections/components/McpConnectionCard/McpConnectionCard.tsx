@@ -1,3 +1,4 @@
+import { Bot, ClipboardCopy, Copy, Download, KeyRound } from "@flump/icons/web";
 import {
   Button,
   Card,
@@ -16,7 +17,7 @@ import {
   VisuallyHidden,
 } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
-import { Bot, Check, ClipboardCopy, Copy, Download, KeyRound } from "lucide-react";
+import { Check } from "lucide-react";
 import { useCallback, useState } from "react";
 import type { FC } from "react";
 import { sectionCard, statusText, tabStack } from "~/features/settings/settings.styles";
