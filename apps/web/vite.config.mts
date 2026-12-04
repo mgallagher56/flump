@@ -203,7 +203,7 @@ export default defineConfig(({ mode, isSsrBuild }) => {
           plugins: [
             storybookTest({
               configDir: `${configDir}/.storybook`,
-              ...(storyVisual ? { tags: { include: ["visual"] } } : {}),
+              tags: storyVisual ? { include: ["visual"] } : undefined,
             }),
           ],
           // Axe must see one theme tree. With VITE_SB_THEME unset (a bare `bunx vitest run
@@ -233,7 +233,7 @@ export default defineConfig(({ mode, isSsrBuild }) => {
           },
           test: {
             name: "storybook",
-            ...(storyVisual ? { setupFiles: ["./.storybook/visual.setup.ts"] } : {}),
+            setupFiles: storyVisual ? ["./.storybook/visual.setup.ts"] : [],
             browser: {
               enabled: true,
               headless: true,
