@@ -43,7 +43,7 @@ When a change removes violations, the baselines go stale and CI fails. Regenerat
 2. `bun run format` (Oxfmt)
 3. `bun run lint:fix` (the safe fixes only)
 
-**Leave to CI:** the slow suites: the full `bun run test` across the monorepo, Storybook a11y (light and dark), the full E2E smoke run, mobile e2e, visual regression and the Docker images. Run one of these locally (in a slot) only when it is quicker than waiting for CI, or to reproduce or debug a CI failure.
+**Leave to CI:** the slow suites: the full `bun run test` across the monorepo, Storybook a11y (light and dark), the full E2E smoke run, visual regression and the Docker images. Android e2e is not in CI: run `bun run test:e2e:android` on a local emulator before a change to `apps/mobile` or a package it uses is ready (`apps/mobile/e2e/README.md`). Run one of these locally (in a slot) only when it is quicker than waiting for CI, or to reproduce or debug a CI failure.
 
 **After pushing:** wait for CI on the pushed commit. A PR is ready to merge only when every CI check on its latest commit is green; say so only then. The two advisory jobs, "Visual regression" and "Accessibility gate", are the exception: they do not block a merge, but read a red one and say in the PR what it found. If CI fails, read the failing job (`gh run view <id> --log-failed`), fix it and push again. Never ask for a merge on pending or failing CI, and never merge on the strength of local checks alone.
 

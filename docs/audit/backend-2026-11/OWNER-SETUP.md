@@ -128,13 +128,12 @@ Required status checks. These names are copied from `.github/required-checks.jso
 | `🎭 E2E smoke` | CI Pipeline | 1 to 1.5 min |
 | `🐳 Docker images` | CI Pipeline | 2 to 3 min when an image input changed; 20 s otherwise |
 | `📱 Mobile checks` | CI Pipeline | about 1 min; a few seconds when nothing the app uses changed |
-| `🤖 Mobile e2e (Android)` | CI Pipeline | on a pull request: about 9.5 min when the app changed and the APK is cached (about 21 min when it is built), about 4.5 min when only shared packages changed (smoke set), a few seconds otherwise; light only on pull requests. On `main` and nightly at 02:23 UTC: every flow in light and dark with a fresh build, about 35 min, inside the 45 min timeout (in `required-checks.json` since 25 November 2026, after seven green runs in a row on `main`; narrowed on 26 November 2026, see `apps/mobile/e2e/README.md`) |
 | `🛡️ Dependency audit` | CI Pipeline | 20 s |
 | `🔑 Secret scan (gitleaks)` | Security Scan | 10 s |
 | `🔎 SAST (Semgrep CE)` | Security Scan | 1.5 to 2 min |
 | `💾 Backup and restore roundtrip` | Backup restore test (BE-03) | about 1.5 min |
 
-The jobs run in parallel, so a PR still finishes in about 3 minutes, or about 10 when the mobile app or a package it uses changed. Remove the old `♿ Storybook a11y` entries or the old Semgrep name if the picker still lists them under their previous names.
+The jobs run in parallel, so a PR finishes in about 3 minutes. `🤖 Mobile e2e (Android)` was required from 25 November to 4 December 2026; the job is gone (Android e2e runs locally, `bun run test:e2e:android`), so remove it from the branch rule or every pull request waits for it. Remove the old `♿ Storybook a11y` entries or the old Semgrep name if the picker still lists them under their previous names.
 
 Not required, on purpose:
 

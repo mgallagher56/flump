@@ -18,6 +18,7 @@
     "migrate:vite-plus-imports": "bun scripts/vite-plus-imports.ts",
     "test": "turbo run test && bun test ./scripts",
     "test:e2e": "bun run --cwd apps/e2e e2e",
+    "test:e2e:android": "bash apps/mobile/e2e/run-local.sh",
     "test:visual": "bun run --cwd apps/e2e e2e:visual",
     "test:a11y": "bun run --cwd apps/e2e e2e:a11y",
     "test:interaction": "bun run --cwd apps/e2e e2e:interaction",

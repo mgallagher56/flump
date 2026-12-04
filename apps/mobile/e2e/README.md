@@ -1,6 +1,6 @@
 # Mobile end-to-end tests (`apps/mobile/e2e`)
 
-Maestro flows on an Android emulator against a local fixture server (E12 slice S2c, plan section 9.5). CI never signs in to real WorkOS and never calls a real backend.
+Maestro flows on an Android emulator against a local fixture server (E12 slice S2c, plan section 9.5). The flows never sign in to real WorkOS and never call a real backend.
 
 | Path                    | What it is                                                                                                                                                                                                                                                                                                                                                        |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -33,28 +33,27 @@ The `data` scenario key chooses `ok` (the default), `unavailable` (the four rout
 
 Nothing in `app/` or `src/` may import from `e2e/` (Oxlint), and the production bundle check fails on the fixture address or `__fixture`.
 
-## CI: `🤖 Mobile e2e (Android)`
+## Running the flows: `bun run test:e2e:android`
 
-On GitHub's Linux runner: `expo prebuild`, the debug APK, the fixture server and Metro on the runner, an API 34 emulator, then `run-android-flows.sh`. Light and dark run as two parallel legs, `🤖 Mobile e2e (Android, light)` and `(Android, dark)`: with 28 flows, both themes in one job hit the 45-minute limit on main (2 December 2026). Each leg uploads its screenshots and logs as the `mobile-e2e-android-<theme>` artifact for 7 days. Read-only permissions, no secrets, no Maestro Cloud, Maestro analytics off. No retries: a red run is read from the artifact. The required check is `🤖 Mobile e2e (Android)`, which passes only when both legs passed; it reports on every pull request, where the dark leg passes in seconds.
+Android e2e is not in CI (owner, 4 December 2026: it took up to 70 minutes a run). Run it on your own machine before merging a change to the app, and after a change to a shared package it uses (`finance-engine`, `api-contract`, `api-client`, `tokens`, `format`, `business-details`).
 
-What runs (owner, 26 November 2026; `scripts/mobile-e2e-scope.ts`, its reason is in the job summary):
+Start an emulator in Android Studio's Device Manager (API 34, Google APIs), then from the repo root:
 
-| Event                                                                                                                                                                                          | Flows                            | Themes      |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | ----------- |
-| Push to `main`, and nightly at 02:23 UTC                                                                                                                                                       | every flow                       | light, dark |
-| Pull request changing `apps/mobile/**`, this job's scripts or workflow block, `.github/actions/`, the root `package.json`, `bunfig.toml`, `.node-version`, or the app's packages in `bun.lock` | every flow                       | light       |
-| Pull request changing only the shared packages the app uses (`finance-engine`, `api-contract`, `api-client`, `tokens`, `format`, `business-details`, `typescript-config`) or `turbo.json`      | smoke: `engine-check`, `sign-in` | light       |
-| Any other pull request                                                                                                                                                                         | none: the job passes in seconds  |             |
+```bash
+bun run test:e2e:android              # every flow, light
+bun run test:e2e:android both         # every flow, light and dark (what CI used to run on main)
+bun run test:e2e:android light smoke  # engine-check and sign-in only
+```
 
-The debug APK holds no JavaScript (Metro serves it), so it is cached. `scripts/android-apk-cache-key.ts` keys it on the prebuild output, `package.json`, the app config, the app's transitive lockfile set (native modules, Gradle plugins and Hermes included), the JDK and Android tools, and the workflow's prebuild and Gradle steps; every module autolinking would build must be in that set. Anything it cannot account for gives no key and the APK is built. Restores take an exact key only. Prebuild and the backup check run on a hit too. The nightly run always builds. The job summary says whether the APK was built or restored, and the key's inputs.
+`run-local.sh` needs `adb` on PATH and a JDK 17; it installs the pinned Maestro on first use if `maestro` is not on PATH. It builds the shared packages, runs `expo prebuild` (which replaces the generated `android/` folder), checks the backup rules leave out the secure store, builds the debug APK for the emulator's CPU, stops any Metro on port 8081, starts the fixture server and a Metro with the fixture values and no `.env` file, then runs `run-android-flows.sh`. Screenshots, JUnit reports and logs go to `E2E_OUT` (default: a new temporary folder, printed at the end). The fixture server and Metro are stopped when it exits.
 
-The runner runs one flow at a time and, before each flow and each theme switch, stops the app and waits for its screens to go. A flow's `clearState` on a live screen let Android's delayed task removal kill the freshly launched app (a black screen, seen twice on 25 November). If the screens stay, the run fails rather than retries. The emulator has 4096 MB: with the AVD default of 2560 MB, the first sign-in after boot ran it out of memory, Zygote could not fork Chrome's process and the flow stayed on the sign-in screen (26 November). A failed flow does not stop the others; each flow writes its own JUnit report. Every screenshot a flow that ran takes (`takeScreenshot: <name>-${THEME}`) must exist for each theme that ran.
+The runner runs one flow at a time and, before each flow and each theme switch, stops the app and waits for its screens to go. A flow's `clearState` on a live screen let Android's delayed task removal kill the freshly launched app (a black screen, seen twice on 25 November). If the screens stay, the run fails rather than retries. Give the emulator 4096 MB of RAM: with the AVD default of 2560 MB, the first sign-in after boot ran it out of memory, Zygote could not fork Chrome's process and the flow stayed on the sign-in screen (26 November). A failed flow does not stop the others; each flow writes its own JUnit report. Every screenshot a flow that ran takes (`takeScreenshot: <name>-${THEME}`) must exist for each theme that ran. No retries: a red run is read from the screenshots and logs.
 
 It proves Hermes at runtime on Android only. iOS is a hand check on a Mac.
 
-## By hand
+## By hand, step by step
 
-Android Studio with an emulator running, then from `apps/mobile`.
+What `run-local.sh` does, for when you want Metro and the app on screen while you write a flow. Android Studio with an emulator running, then from `apps/mobile`.
 
 **Never alongside the real settings.** A debug build loads its JavaScript from Metro on port 8081, whatever port a second Metro uses, so a second Metro for the fixture does nothing while the real one runs: the app keeps loading the real bundle (seen 26 November 2026). And Expo reads `.env.local` unless told not to, while Metro's cache can keep values from an earlier start. So: stop every other Metro first, start this one with `EXPO_NO_DOTENV=1` (Expo then reads no `.env` file at all, so the real `.env.local` cannot leak in) and `--clear` (no cached values).
 
@@ -73,4 +72,4 @@ You know it took when Sign in comes straight back signed in with no WorkOS page:
 ### Large text and the iPhone
 
 - **Tabs at large text.** From 150% text the tab bar is a sideways-scrolling row of labels (phone audit P19), so a tab can sit past the bar's edge, where `tapOn` cannot reach it. A flow that may run at large text taps tabs through `subflows/tap-tab.yaml` with `TAB` set to the tab's test id; it swipes the bar until the tab shows. The sign-out subflow already does.
-- **`hideKeyboard` on the iPhone.** On the iOS simulator Maestro's `hideKeyboard` fails on the number pad, which has no return key (seen 2 December 2026 with `debt.yaml`). CI runs Android only, where it works, so the flows keep it; for an iPhone check by hand, run a copy without that step.
+- **`hideKeyboard` on the iPhone.** On the iOS simulator Maestro's `hideKeyboard` fails on the number pad, which has no return key (seen 2 December 2026 with `debt.yaml`). The local runner is Android only, where it works, so the flows keep it; for an iPhone check by hand, run a copy without that step.
