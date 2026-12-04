@@ -7,6 +7,8 @@ import {
 } from "@flump/banking/server";
 import type { ConsumedOAuthState, IssuedOAuthState } from "@flump/banking/server";
 import type { EntityManager } from "typeorm";
+import { z } from "zod";
+import { parseRows } from "../../common/parse-rows";
 
 export { withPkceChallenge };
 
@@ -17,6 +19,15 @@ export { withPkceChallenge };
 // the `bank_access` consent in the transaction that stores the tokens (see finance.service.ts).
 // No callback route exists yet (bank connections are off, D11); `consumeOAuthState` is what it
 // must call before exchanging the code.
+
+/** The columns consumeOAuthState reads back, as pg returns them (bank_oauth_states DDL). */
+const ConsumedStateRow = z.object({
+  user_id: z.string(),
+  institution_id: z.string(),
+  code_verifier: z.string(),
+  redirect_uri: z.string(),
+  expires_at: z.date(),
+});
 
 /** Creates and stores a fresh state and PKCE verifier for one consent redirect. */
 export async function issueOAuthState(
@@ -67,15 +78,10 @@ export async function consumeOAuthState(
      RETURNING "user_id", "institution_id", "code_verifier", "redirect_uri", "expires_at"`,
     [stateHash],
   );
-  // A DELETE RETURNING through query() yields [rows, count] on the pg driver.
-  const rows = (Array.isArray(result) && Array.isArray(result[0]) ? result[0] : result) as Array<{
-    user_id: string;
-    institution_id: string;
-    code_verifier: string;
-    redirect_uri: string;
-    expires_at: Date;
-  }>;
-  const row = rows[0];
+  // A DELETE RETURNING through query() yields [rows, count] on the pg driver; parseRows reads
+  // both shapes. A row that does not parse throws after the delete: the state is spent and the
+  // consent fails closed (the person starts it again), as for a tampered state.
+  const [row] = parseRows("oauth.consume-state", ConsumedStateRow, result);
   if (!row) {
     return null;
   }

@@ -1,5 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { EntityManager } from "typeorm";
+import { z } from "zod";
+import { parseRows } from "../../common/parse-rows";
 
 /** The statement that serialises a user's reset and erasure. Exported so tests can match it. */
 export const DATA_LOCK_STATEMENT = "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))";
@@ -120,6 +122,9 @@ export async function lockUserDataShared(manager: EntityManager, userId: string)
   await manager.query(SHARED_DATA_LOCK_STATEMENT, [lockKey(userId)]);
 }
 
+/** A lock probe's row: pg_try_advisory_xact_lock_shared returns a boolean. */
+const LockedRow = z.object({ locked: z.boolean() });
+
 /**
  * The shared lock without waiting: false while an erasure or reset holds the exclusive lock or waits
  * for it (Postgres refuses a shared request that conflicts with a queued exclusive one too). Shared
@@ -129,9 +134,15 @@ export async function tryLockUserDataShared(
   manager: EntityManager,
   userId: string,
 ): Promise<boolean> {
-  const [row] = await manager.query<Array<{ locked: boolean }>>(
-    `SELECT pg_try_advisory_xact_lock_shared(hashtextextended($1, 0)) AS "locked"`,
-    [lockKey(userId)],
+  // A transaction-scoped lock taken inside the caller's transaction: a row that does not parse
+  // throws there, and UserDataWriteFence rolls that transaction back, which frees the lock.
+  const [row] = parseRows(
+    "user-data-lock.try-shared",
+    LockedRow,
+    await manager.query(
+      `SELECT pg_try_advisory_xact_lock_shared(hashtextextended($1, 0)) AS "locked"`,
+      [lockKey(userId)],
+    ),
   );
   return row?.locked === true;
 }

@@ -1,5 +1,7 @@
 import type { DataSource } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { RowShapeError } from "../common/parse-rows";
+import { at } from "../testing/must";
 import { PgRateLimitStore } from "./pg-rate-limit.store";
 
 // Unit tests with a fake DataSource: the SQL itself is covered by
@@ -8,7 +10,8 @@ import { PgRateLimitStore } from "./pg-rate-limit.store";
 const MIN = 60_000;
 const T0 = 1_794_632_012_000;
 
-type Row = { count: number | null; retry: number | null };
+/** A statement's row: loosely typed, so a test can answer one the store's schema refuses. */
+type Row = { count: unknown; retry: unknown };
 
 /** A fake DataSource whose hit statement answers from `answer(params)`. */
 function fakeDataSource(answer: (params: Array<unknown>) => Array<Row> | Promise<Array<Row>>) {
@@ -64,6 +67,22 @@ describe("PgRateLimitStore (unit)", () => {
     // A given clock reaches the statement as that instant; none means the database clock (null).
     expect(first[1]).toEqual(new Date(T0));
     expect(second[1]).toBeNull();
+  });
+
+  it("peeks at the keyed bucket of that window at the caller's clock, and reads no row as open", async () => {
+    const { dataSource, calls } = fakeDataSource(() => []);
+    const store = new PgRateLimitStore(dataSource);
+    const window = { limit: 5, windowMs: MIN };
+    expect(await store.peek("mcp:fail:203.0.113.7", window, T0)).toEqual({
+      allowed: true,
+      retryAfterSeconds: 0,
+    });
+    await store.hit("mcp:fail:203.0.113.7", [window], T0);
+    const peeked = at(calls, 0);
+    const hit = at(calls, 1);
+    // The same bucket a hit on that window counts in, and the same instant.
+    expect(peeked).toEqual([hit[0], new Date(T0)]);
+    expect(peeked[0]).toMatch(/^rl1:[0-9a-f]{32}$/);
   });
 
   it("refuses when the statement returns no row, never lets it through", async () => {
@@ -123,5 +142,58 @@ describe("PgRateLimitStore (unit)", () => {
     await expect(store.hit("k", windows, T0)).rejects.toBe(failure);
     expect(runner.rollbackTransaction).not.toHaveBeenCalled();
     expect(runner.release).toHaveBeenCalledTimes(1);
+  });
+});
+
+/** A count of "1": what pg gives for an int8, not the integer column the schema declares. */
+const STRING_COUNT = (): Array<Row> => [{ count: "1", retry: 60 }];
+
+/** The RowShapeError for `label` and `paths`: its message names the query and the paths only. */
+const shapeError = (label: string, ...paths: Array<string>) =>
+  new RowShapeError(label, paths).message;
+
+describe("PgRateLimitStore: a row that does not parse", () => {
+  const one = [{ limit: 5, windowMs: MIN }];
+  const two = [
+    { limit: 3, windowMs: 15 * MIN },
+    { limit: 10, windowMs: 24 * 60 * MIN },
+  ];
+
+  it("passes a RowShapeError on from a single-window hit, naming the column, never allowing", async () => {
+    const { dataSource } = fakeDataSource(STRING_COUNT);
+    const hit = new PgRateLimitStore(dataSource).hit("k", one, T0);
+    await expect(hit).rejects.toBeInstanceOf(RowShapeError);
+    await expect(hit).rejects.toThrow(shapeError("rate-limit.hit", "[0].count"));
+  });
+
+  it("refuses a retry that is not a number too", async () => {
+    const { dataSource } = fakeDataSource(() => [{ count: null, retry: "30" }]);
+    await expect(new PgRateLimitStore(dataSource).hit("k", one, T0)).rejects.toThrow(
+      shapeError("rate-limit.hit", "[0].retry"),
+    );
+  });
+
+  it("rolls a multi-window hit back and releases the runner, so no quota is spent", async () => {
+    const { dataSource, runner } = fakeDataSource(STRING_COUNT);
+    await expect(new PgRateLimitStore(dataSource).hit("k", two, T0)).rejects.toBeInstanceOf(
+      RowShapeError,
+    );
+    expect(runner.rollbackTransaction).toHaveBeenCalledTimes(1);
+    expect(runner.commitTransaction).not.toHaveBeenCalled();
+    expect(runner.release).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes a RowShapeError on from peek instead of reading the bucket as open", async () => {
+    const { dataSource } = fakeDataSource(STRING_COUNT);
+    await expect(
+      new PgRateLimitStore(dataSource).peek("k", { limit: 5, windowMs: MIN }, T0),
+    ).rejects.toThrow(shapeError("rate-limit.peek", "[0].count"));
+  });
+
+  it("refuses a peek row with a null count: peek joins the bucket row, so its count is never null", async () => {
+    const { dataSource } = fakeDataSource(() => [{ count: null, retry: 5 }]);
+    await expect(
+      new PgRateLimitStore(dataSource).peek("k", { limit: 5, windowMs: MIN }, T0),
+    ).rejects.toThrow(shapeError("rate-limit.peek", "[0].count"));
   });
 });

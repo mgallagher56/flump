@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { EntityManager } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { RowShapeError } from "../../common/parse-rows";
 import { consumeOAuthState, issueOAuthState, withPkceChallenge } from "./bank-connection-oauth";
 
 interface FakeStateRow {
@@ -155,6 +156,26 @@ describe("bank-connection-oauth (M4, database-free unit tests)", () => {
     const t0 = new Date("2026-11-16T12:00:00.000Z");
     await expect(consumeOAuthState(manager, "", "monzo", t0)).resolves.toBeNull();
     await expect(consumeOAuthState(manager, "x".repeat(129), "monzo", t0)).resolves.toBeNull();
+  });
+
+  it("refuses a spent state row that does not parse with RowShapeError, never verifying it", async () => {
+    // expires_at is a timestamptz, which pg gives as a Date; a string means the driver changed.
+    const { manager, rows } = createFakeOAuthStateManager();
+    const t0 = new Date("2026-11-16T12:00:00.000Z");
+    const issued = await issueOAuthState(manager, {
+      userId: "user-123",
+      institutionId: "monzo",
+      redirectUri: "https://app.example/callback",
+      now: t0,
+    });
+    for (const row of rows.values()) {
+      Object.assign(row, { expires_at: "2026-11-16T12:10:00.000Z" });
+    }
+    await expect(consumeOAuthState(manager, issued.state, "monzo", t0)).rejects.toThrow(
+      new RowShapeError("oauth.consume-state", ["[0].expires_at"]).message,
+    );
+    // Spent all the same: the delete ran, so the state cannot be replayed (fails closed).
+    expect(rows.size).toBe(0);
   });
 
   it("attaches PKCE S256 query parameters to an authorization URL", () => {

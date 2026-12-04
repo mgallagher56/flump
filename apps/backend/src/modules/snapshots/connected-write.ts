@@ -1,6 +1,11 @@
 import type { Repository } from "typeorm";
+import { z } from "zod";
+import { parseRows } from "../../common/parse-rows";
 import type { AccountDetail } from "../../entities/account-detail.entity";
 import type { Account } from "../../entities/account.entity";
+
+/** A `RETURNING 1` row: no column is read. */
+const ReturnedRow = z.object({});
 
 export interface ConnectedSnapshotWrite {
   accountId: string;
@@ -28,7 +33,7 @@ export async function writeConnectedSnapshot(
   w: ConnectedSnapshotWrite,
 ): Promise<boolean> {
   if (typeof details.query === "function") {
-    const rows: Array<unknown> = await details.query(
+    const result: unknown = await details.query(
       `WITH d AS (
          INSERT INTO "account_details"
            ("account_id", "user_id", "year", "month", "value", "as_of_date", "source", "updated_at")
@@ -44,9 +49,10 @@ export async function writeConnectedSnapshot(
        RETURNING 1`,
       [w.accountId, w.userId, w.year, w.month, w.value, w.asOfDate],
     );
-    // A DML RETURNING through Repository.query yields [rows, count] on some drivers.
-    const flat = Array.isArray(rows[0]) ? (rows[0] as Array<unknown>) : rows;
-    return flat.length > 0;
+    // A DML RETURNING through Repository.query yields [rows, count] on pg; parseRows reads both
+    // shapes. Only whether a row came back is read. The bank sync calls this inside its
+    // per-account savepoint, so a row that does not parse rolls that account back.
+    return parseRows("connected-snapshot.write", ReturnedRow, result).length > 0;
   }
 
   const existing = details.findOne
