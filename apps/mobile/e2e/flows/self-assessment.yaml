@@ -115,7 +115,6 @@ appId: app.flump.mobile
     element:
       id: "tax-record-form-delete"
     direction: DOWN
-    centerElement: true
     timeout: 15000
 - tapOn:
     id: "tax-record-form-delete"
