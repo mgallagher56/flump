@@ -114,6 +114,15 @@ describe("<PensionSummary />", () => {
     expect(getByRole("button", { name: "How going in each month is worked out" })).toBeDefined();
   });
 
+  test("names no group around the summary with fewer than two workings", () => {
+    const { getByRole, queryByRole } = customRender(
+      <PensionSummary {...props} workings={{ totalValue: workings?.totalValue }} />,
+    );
+    expect(getByRole("button", { name: "How total in your pots is worked out" }).tabIndex).toBe(0);
+    expect(queryByRole("group", { name: "How your pension figures are worked out" })).toBeNull();
+    expect(queryByRole("toolbar")).toBeNull();
+  });
+
   test("the two workings are one Tab stop, and the arrow keys move between them", async () => {
     const user = userEvent.setup();
     const { getByRole } = customRender(
@@ -124,8 +133,8 @@ describe("<PensionSummary />", () => {
     );
     const total = getByRole("button", { name: "How total in your pots is worked out" });
     const goingIn = getByRole("button", { name: "How going in each month is worked out" });
-    const toolbar = getByRole("toolbar", { name: "How your pension figures are worked out" });
-    expect(toolbar.contains(total) && toolbar.contains(goingIn)).toBe(true);
+    const group = getByRole("group", { name: "How your pension figures are worked out" });
+    expect(group.contains(total) && group.contains(goingIn)).toBe(true);
 
     await user.tab();
     expect(document.activeElement).toBe(total);

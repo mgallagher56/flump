@@ -45,24 +45,28 @@ function nextIndex(key: string, index: number, count: number): number | null {
 export interface FigureWorkingGroupProps {
   children: ReactNode;
   /**
-   * The toolbar's accessible name, read before the first trigger's own name: what the figures
-   * are, in sentence case ("How your pension figures are worked out").
+   * The group's accessible name, read before the first trigger's own name once it holds two or
+   * more triggers: what the figures are, in sentence case ("How your pension figures are worked
+   * out").
    */
   label: string;
 }
 
 /**
- * Makes the "How this is worked out" triggers inside it one Tab stop (a roving tabindex, as in the
- * WAI-ARIA toolbar pattern): Tab reaches one trigger, the arrow keys move between them (Right and
- * Down forward, Left and Up back, wrapping; Home and End to the first and last), and Enter or Space
- * opens the focused one as before. Tab comes back to the trigger last used. If the focused
- * trigger unmounts (its card goes to loading), focus moves to the trigger that becomes the Tab stop.
+ * Makes the "How this is worked out" triggers inside it one Tab stop with a roving tabindex: Tab
+ * reaches one trigger, the arrow keys move between them (Right and Down forward, Left and Up back,
+ * wrapping, so the keys still make sense when the cards stack on a phone; Home and End to the first
+ * and last), and Enter or Space opens the focused one as before. Tab comes back to the trigger last
+ * used. If the focused trigger unmounts (its card goes to loading), focus moves to the trigger that
+ * becomes the Tab stop, unless focus has already gone somewhere else.
  *
- * The triggers sit in different cards (a hero figure and its KPI strip), so the group renders no
- * box of its own (`display: contents`) and keeps the page's layout. It is a named `toolbar`, which
- * tells a screen reader the arrow keys move within it; Chromium keeps a `display: contents` element
- * with a role in the accessibility tree. Each grouped trigger keeps its figure-specific name. A
- * single trigger stays an ordinary Tab stop, and before the page hydrates every trigger is one.
+ * It wraps whole cards (a hero figure and its KPI strip), with headings, figures and other Tab
+ * stops between the triggers, so it is not a toolbar (which holds only its controls). With two or
+ * more triggers it is a named `group`, which may hold any content, so a screen reader announces
+ * the label on entering it. With none or one it has no role or name, and a lone trigger stays an
+ * ordinary Tab stop, as is every trigger before the page hydrates. The group renders no box of its
+ * own (`display: contents`) and keeps the page's layout; Chromium keeps a `display: contents`
+ * element with a role in the accessibility tree. Each trigger keeps its figure-specific name.
  */
 export const FigureWorkingGroup: FC<FigureWorkingGroupProps> = ({ children, label }) => {
   // The mounted triggers in document order.
@@ -100,6 +104,8 @@ export const FigureWorkingGroup: FC<FigureWorkingGroupProps> = ({ children, labe
     [triggers],
   );
 
+  // Only a set of triggers is announced as a group; none or one needs no name of its own.
+  const grouped = triggers.length >= 2;
   const tabStop = chosen && triggers.includes(chosen) ? chosen : (triggers[0] ?? null);
 
   useLayoutEffect(() => {
@@ -122,10 +128,10 @@ export const FigureWorkingGroup: FC<FigureWorkingGroupProps> = ({ children, labe
   return (
     <FigureWorkingGroupContext.Provider value={value}>
       <div
-        aria-label={label}
+        aria-label={grouped ? label : undefined}
         className={figureWorkingGroupRecipe()}
         data-figure-working-group=""
-        role="toolbar"
+        role={grouped ? "group" : undefined}
       >
         {children}
       </div>
