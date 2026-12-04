@@ -13,4 +13,9 @@ export const listRowStates = {
     tile: { name: "trending-down", tone: "apricot" },
     onPress: noop,
   },
+  smallTile: {
+    label: "Pension",
+    tile: { name: "coins", tone: "teal", size: 24 },
+    onPress: noop,
+  },
 } satisfies Record<string, ListRowProps>;
