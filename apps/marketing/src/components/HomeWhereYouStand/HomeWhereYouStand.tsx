@@ -67,7 +67,7 @@ const HAVE_FIELDS: ReadonlyArray<{ key: Field; label: string; hint?: string }> =
   {
     key: "cash",
     label: "Savings and investments",
-    hint: "Current, savings and investment accounts",
+    hint: "Bank, savings and investments",
   },
   {
     key: "otherAssets",
