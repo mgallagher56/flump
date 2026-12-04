@@ -12,7 +12,7 @@ describe("class4AnnualMaximumNote", () => {
         class1AssumedAtMainRate: 2194.4,
       }),
     ).toBe(
-      "Class 4 is £394, not £1,046, because National Insurance has a yearly maximum when you also pay Class 1 on a salary. This assumes £2,194 of Class 1 at the main rate on the salary above, from one job.",
+      "Class 4 is £394, not £1,046, because National Insurance has a yearly maximum when you also pay Class 1 on a salary. This assumes £2,194 of Class 1 at the main rate on your salary, from one job.",
     );
   });
 
