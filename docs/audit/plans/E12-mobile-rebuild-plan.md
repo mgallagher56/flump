@@ -1278,12 +1278,12 @@ Existing calls reused: `buildRetirementPlanInput`, `calculateRetirementPlan`, `r
 - **New `src/data/retirementPlan.ts`.** `AppRetirementPlan` is a loose pick of `RetirementPlanDto` without `userId` (the cache holds no id of the person, `offlineCache.ts:23`); `queryKeys.retirementPlan()`; `useRetirementPlan`; `useSaveRetirementPlan`.
 - **The save.** `PUT /retirement-plan`, the body from the engine's `retirementPlanSaveBody`, parsed by the strict `UpsertRetirementPlanRequest` before sending. `If-Match` comes from `ifMatchFor(plan.updatedAt)` (`profile.ts:94`) and is left off for a first save. One save at a time, as `useSaveProfile` (`profile.ts:166`).
   - A 412 reads the plan again; the form restarts from the fresh plan with the out-of-step line and nothing is saved.
-  - On success the answer goes into the query and the query is invalidated, so the sealed copy follows. A hand-set value is not sealed (`offlineCache.ts:291`).
+  - On success the answer goes into the query and the query is invalidated, so the sealed copy follows. A hand-set value can be sealed, beside the next read's save, but each save first parses every read through its own schema (`CACHED_READS[name].schema`) and leaves out one that fails, so a hand-set plan is sealed only as `AppRetirementPlan` (no `userId`).
   - The body never names `housingOverride`, `cashSavingsNominalRate` or `realRentGrowthRate`: web sends none, and the server keeps what is saved (`retirement.service.ts:94`). A test asserts their absence.
   - A saved "changes" status goes back unchanged, as web (`:538`, `:625`).
 - **Profile.** `PensionProfile` (`profile.ts:49`) lacks `birthYear`, `housingStatus` and `monthlyHousingCost`. A `RetirementProfile` pick beside it adds them, as `parsePensionProfile` does.
 - **Hook.** New `src/features/retirement/useRetirementData.ts`, as `usePensionData.ts`, with `now` read once per screen.
-- **Offline cache.** Ruling 1.
+- **Offline cache.** Ruling 1. The plan's saved time stays its own: the shared oldest time and the 7-day check that wipes the cache are the five required reads' alone. The Retirement page judges its plan (`OfflineReading`'s `ownSavedAt`): its notice gives the older of the plan and the five, and past 7 days the plan is dropped and this page alone shows `Offline`, the five staying.
 
 **Components.** New, each with the colocated set and a gallery entry:
 
