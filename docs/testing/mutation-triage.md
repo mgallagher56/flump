@@ -4270,3 +4270,21 @@ The three lint refactor commits (flatMap, `.at()`, type guards in place of casts
 | pay-page L150 | ConditionalExpression and EqualityOperator on `savedSalary > 0` | Equivalent | A worked-out take-home needs a saved salary above £0, so the guard is always true in that state.                    |
 | pay-page L158 | EqualityOperator `salary > 0` → `>= 0`                          | Equivalent | A salary of 0 is falsy and stops at `salary &&`, so both give 0.                                                    |
 | pay-page L179 | EqualityOperator `salaryIncrease <= 0` → `< 0`                  | Equivalent | A rise of £0 works out the same salary again, so the change is 0 either way.                                        |
+
+## The Self Assessment pages in the engine (E12 S13 PR 2, 4 December 2026)
+
+`--mutate src/self-assessment-page.ts` (whole file, forced). 425 faults, 411 killed, 13 survivors, 1 not covered (96.71%). Every survivor is web's own guard, moved unchanged so that no figure changes.
+
+| Line                      | Fault                                                           | Class      | Reason                                                                                                                    |
+| ------------------------- | --------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
+| self-assessment-page L80  | Regex: `^` or `$` dropped from the year param pattern           | Equivalent | Any extra character leaves a year that is not supported, so `isSupportedUkTaxYear` still returns null.                    |
+| self-assessment-page L136 | StringLiteral on `split("/")` (not covered)                     | Equivalent | `parseInt` of the whole "2026/27" stops at the slash and gives 2026 either way.                                           |
+| self-assessment-page L185 | ConditionalExpression `result !== undefined` → `true`           | Equivalent | Without an estimate the income is 0, so `income > 0` is already false.                                                    |
+| self-assessment-page L303 | EqualityOperator `< TAPER_NOTE_START` → `<=`                    | Equivalent | At the taper start the in-band test before it has already returned.                                                       |
+| self-assessment-page L427 | ConditionalExpression on `typeof a.id === "string"`             | Equivalent | An account without an id has no share in `rentalSharesFromAccounts`, so the share guard at L490 leaves it out.            |
+| self-assessment-page L430 | ConditionalExpression and LogicalOperator in `isRentalProperty` | Equivalent | An account wrongly taken as a rental property has no share (the engine's own rule decides shares), so L490 leaves it out. |
+| self-assessment-page L480 | MethodExpression: the linked filter dropped                     | Equivalent | An unlinked record adds a null or unknown id, which no account with a share matches.                                      |
+| self-assessment-page L482 | MethodExpression: the `hasId` filter dropped                    | Equivalent | A rental property without an id adds a null id, which no listed account matches.                                          |
+| self-assessment-page L490 | ConditionalExpression `sharePercent !== undefined` → `true`     | Equivalent | Every id in `used` is a linked record's account or a rental property, and both always have a share.                       |
+| self-assessment-page L513 | ConditionalExpression `only !== undefined` → `true`             | Equivalent | A set of size 1 always has a first value.                                                                                 |
+| self-assessment-page L676 | StringLiteral `region: "ENGLAND_NI_WALES"` → `""`               | Equivalent | `calculateUKTax` uses Scottish rates only for `"SCOTLAND"`; any other region is the UK bands.                             |

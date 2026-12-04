@@ -1,4 +1,4 @@
-import { getRecordAnnualTotalForTaxYear, isRecordActiveInTaxYear } from "@flump/finance-engine";
+import { selfAssessmentSourceSummary } from "@flump/finance-engine";
 import type { TaxRecord, TaxSource } from "@flump/finance-engine";
 import type { IconComponent } from "@flump/icons/web";
 import { Icon, IconTile, Money } from "@repo/ui";
@@ -49,21 +49,11 @@ export const TaxIncomeSectionCard: FC<TaxIncomeSectionCardProps> = ({
   selectedTaxYear,
   showTotal = true,
 }) => {
-  const sectionRecords = useMemo(
-    () => records.filter((r) => r.source === source && isRecordActiveInTaxYear(r, selectedTaxYear)),
+  // The engine's record count and income less expenses for the source in the year.
+  const { count, net } = useMemo(
+    () => selfAssessmentSourceSummary(records, source, selectedTaxYear),
     [records, source, selectedTaxYear],
   );
-
-  const net = useMemo(
-    () =>
-      sectionRecords.reduce((sum, r) => {
-        const yearly = getRecordAnnualTotalForTaxYear(r, selectedTaxYear);
-        return r.type === "income" ? sum + yearly : sum - yearly;
-      }, 0),
-    [sectionRecords, selectedTaxYear],
-  );
-
-  const count = sectionRecords.length;
   if (count === 0) {
     return null;
   }

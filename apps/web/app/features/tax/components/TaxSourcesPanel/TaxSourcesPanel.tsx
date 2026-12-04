@@ -1,4 +1,8 @@
-import { isRecordActiveInTaxYear } from "@flump/finance-engine";
+import {
+  isRecordActiveInTaxYear,
+  SELF_ASSESSMENT_SOURCE_ORDER,
+  selfAssessmentSourceRows,
+} from "@flump/finance-engine";
 import type { TaxRecord } from "@flump/finance-engine";
 import { Briefcase, Home, Laptop, Layers, PiggyBank } from "@flump/icons/web";
 import type { IconComponent } from "@flump/icons/web";
@@ -22,9 +26,6 @@ const SOURCE_ICON: Record<(typeof SOURCE_OPTIONS)[number]["value"], IconComponen
   savings: PiggyBank,
   paye: Briefcase,
 };
-
-/** Non-PAYE sources first: they are what the page is for. */
-const ORDER = ["self-employed", "rental", "savings", "paye"] as const;
 
 interface BtlSourceAccount {
   id: string;
@@ -61,10 +62,10 @@ export const TaxSourcesPanel: FC<TaxSourcesPanelProps> = ({
   const labels = Object.fromEntries(SOURCE_OPTIONS.map((o) => [o.value, o.label]));
   // With one source outside PAYE, its income less expenses is the strip's "Income after expenses": the
   // row keeps its name and count and leaves the figure to the strip, beside the bill it sets.
-  const nonPayeSources = new Set(
-    records
-      .filter((r) => r.source !== "paye" && isRecordActiveInTaxYear(r, taxYear))
-      .map((r) => r.source),
+  const showTotal = new Set(
+    selfAssessmentSourceRows(records, taxYear)
+      .filter((row) => row.showTotal)
+      .map((row) => row.source),
   );
 
   return (
@@ -79,13 +80,14 @@ export const TaxSourcesPanel: FC<TaxSourcesPanelProps> = ({
       title="Income sources"
     >
       <ul className={list()}>
-        {ORDER.map((source) => (
+        {/* Non-PAYE sources first: they are what the page is for. */}
+        {SELF_ASSESSMENT_SOURCE_ORDER.map((source) => (
           <TaxIncomeSectionCard
             key={source}
             icon={SOURCE_ICON[source]}
             records={records}
             selectedTaxYear={taxYear}
-            showTotal={source === "paye" || nonPayeSources.size > 1}
+            showTotal={showTotal.has(source)}
             source={source}
             title={labels[source] ?? source}
           />

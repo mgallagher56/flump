@@ -20,7 +20,6 @@
   "apps/web/app/features/settings/account.server.ts": 1,
   "apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx": 1,
   "apps/web/app/features/snapshot/snapshotModel.ts": 1,
-  "apps/web/app/features/tax/components/TaxHeadline/TaxHeadline.tsx": 1,
   "apps/web/app/features/tax/hooks/useTaxRecordEditor.tsx": 1,
   "apps/web/app/utils/londonMonth.ts": 1,
   "packages/finance-engine/src/picture/selectors/isa-allowance-used.ts": 3,

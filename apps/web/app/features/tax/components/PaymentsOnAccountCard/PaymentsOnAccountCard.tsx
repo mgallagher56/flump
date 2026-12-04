@@ -1,4 +1,4 @@
-import { calculateSelfAssessmentPayments, isSupportedUkTaxYear } from "@flump/finance-engine";
+import { selfAssessmentPaymentDates } from "@flump/finance-engine";
 import { Card, Money } from "@repo/ui";
 import type { FC } from "react";
 import {
@@ -39,15 +39,18 @@ export const PaymentsOnAccountCard: FC<PaymentsOnAccountCardProps> = ({
   taxYear,
   taxDeductedAtSource,
 }) => {
-  const tax = Math.max(0, Math.round(annualSelfAssessmentTax));
-  if (tax <= 0 || !isSupportedUkTaxYear(taxYear)) {
+  // The engine rounds the bill to the pound and gives the dates and amounts; none when no bill.
+  const payments = selfAssessmentPaymentDates(
+    annualSelfAssessmentTax,
+    taxYear,
+    taxDeductedAtSource,
+  );
+  if (!payments) {
     return null;
   }
-
-  const payments = calculateSelfAssessmentPayments({ taxYear, bill: tax, taxDeductedAtSource });
   const january = formatDue(payments.january.date);
   // The July date is shown either way, so the card says plainly when nothing is due then.
-  const july = formatDue(payments.january.date.replace("-01-31", "-07-31"));
+  const july = formatDue(payments.july.date);
   const withPaymentsOnAccount = payments.paymentsOnAccountDue;
 
   return (
@@ -74,7 +77,7 @@ export const PaymentsOnAccountCard: FC<PaymentsOnAccountCardProps> = ({
             <h4 className={deadlineName()}>Due {july}</h4>
             {withPaymentsOnAccount ? (
               <>
-                <Money fractionDigits={0} size="md" value={payments.paymentOnAccount} />
+                <Money fractionDigits={0} size="md" value={payments.july.amount ?? 0} />
                 <span className={caption()}>Second payment on account</span>
               </>
             ) : (
