@@ -51,6 +51,16 @@
       "import": "./dist/mortgage-entry.js",
       "default": "./src/mortgage-entry.ts"
     },
+    "./savings": {
+      "types": "./dist/savings-entry.d.ts",
+      "import": "./dist/savings-entry.js",
+      "default": "./src/savings-entry.ts"
+    },
+    "./pension": {
+      "types": "./dist/pension-entry.d.ts",
+      "import": "./dist/pension-entry.js",
+      "default": "./src/pension-entry.ts"
+    },
     "./home-strip": {
       "types": "./dist/home-strip-entry.d.ts",
       "import": "./dist/home-strip-entry.js",
