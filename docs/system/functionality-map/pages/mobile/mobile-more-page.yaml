@@ -3,7 +3,7 @@ app: mobile
 route: /page/:key
 title: A More page
 auth: required
-purpose: A page opened from the More list, also by flump://page/<key> (E12 S4). Cards and loans (debt) and Mortgage show web's Debt and Mortgage pages for the same rows (E12 S11), with their what-ifs (nothing in them is saved or sent) and edits through the account form. Self Assessment (tax) shows web's Self Assessment page for the same records (E12 S13), off until switched on, with the estimated bill, its workings and payment dates, the income sources, the Making Tax Digital notice and the records, added, edited and deleted in a sheet; offline it shows Offline. Every other key, until its own slice, says the page is on the Flump website for now and opens the same web page in the system browser; that placeholder shows no figures and reads nothing. flump://page/settings opens the Settings list instead (E12 S9). An unknown key shows not found with one way back, to More.
+purpose: A page opened from the More list, also by flump://page/<key> (E12 S4). Cards and loans (debt) and Mortgage show web's Debt and Mortgage pages for the same rows (E12 S11), with their what-ifs (nothing in them is saved or sent) and edits through the account form. Self Assessment (tax) shows web's Self Assessment page for the same records (E12 S13), off until switched on, with the estimated bill, its workings and payment dates, the income sources, the Making Tax Digital notice and the records, added, edited and deleted in a sheet; offline it shows Offline. Calculators (tools) lists web's eight calculators in web's order, each opening in the app (E12 S14); it reads nothing. Every other key, until its own slice, says the page is on the Flump website for now and opens the same web page in the system browser; that placeholder shows no figures and reads nothing. flump://page/settings opens the Settings list instead (E12 S9). An unknown key shows not found with one way back, to More.
 route_file: apps/mobile/app/(app)/page/[key].tsx
 
 sections:
@@ -141,6 +141,9 @@ sections:
     component: apps/mobile/src/components/TaxRecordList/TaxRecordList.tsx
     facts_read:
       - tax-records
+
+  - id: calculators-list
+    component: apps/mobile/src/components/ToolList/ToolList.tsx
 
   - id: placeholder
     component: apps/mobile/src/screens/ComingSoon/ComingSoon.tsx

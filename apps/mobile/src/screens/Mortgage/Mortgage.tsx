@@ -71,8 +71,6 @@ export interface MortgageWebLinks {
   setUp: WebLink;
   /** Web's "Mortgage estimates" (S22). */
   estimates: WebLink;
-  /** Web's "Overpay or save" calculator. */
-  overpayOrSave: WebLink;
   /** Web's Mortgage page, where the buy to let properties and their yields are listed (S13). */
   btlProperties: WebLink;
 }
@@ -81,6 +79,8 @@ export interface MortgageProps {
   onSignOut: () => void;
   marketingOrigin: string;
   links: MortgageWebLinks;
+  /** Opens the app's "Mortgage overpayment or ISA" calculator: web's "Overpay or save" (S14). */
+  onOpenOverpayOrSave: () => void;
   /** Opens S8's account form to add a mortgage. */
   onAddMortgage: () => void;
   /** Opens S8's account form for this mortgage; delete sits inside it. */
@@ -105,6 +105,7 @@ export function Mortgage({
   onSignOut,
   marketingOrigin,
   links,
+  onOpenOverpayOrSave,
   onAddMortgage,
   onEditMortgage,
   onOpenAccounts,
@@ -184,6 +185,7 @@ export function Mortgage({
         data={data}
         skeleton={skeleton}
         links={links}
+        onOpenOverpayOrSave={onOpenOverpayOrSave}
         onAddMortgage={onAddMortgage}
         onEditMortgage={onEditMortgage}
         onOpenAccounts={onOpenAccounts}
@@ -195,6 +197,7 @@ export function Mortgage({
 
 interface ReadyProps {
   links: MortgageWebLinks;
+  onOpenOverpayOrSave: () => void;
   onAddMortgage: () => void;
   onEditMortgage: (id: string) => void;
   onOpenAccounts: () => void;
@@ -239,6 +242,7 @@ function Ready({
   page,
   btlTerm,
   links,
+  onOpenOverpayOrSave,
   onAddMortgage,
   onEditMortgage,
   onOpenAccounts,
@@ -391,6 +395,7 @@ function Ready({
         page={page}
         btlTerm={btlTerm}
         links={links}
+        onOpenOverpayOrSave={onOpenOverpayOrSave}
         today={today}
         details={
           <MortgageDetails
@@ -420,12 +425,14 @@ function Zone({
   page,
   btlTerm,
   links,
+  onOpenOverpayOrSave,
   today,
   details,
 }: {
   page: MortgagePageFromRows;
   btlTerm: number;
   links: MortgageWebLinks;
+  onOpenOverpayOrSave: () => void;
   today: () => Date;
   details: ReactNode;
 }) {
@@ -446,6 +453,7 @@ function Zone({
       page={page}
       saved={saved}
       links={links}
+      onOpenOverpayOrSave={onOpenOverpayOrSave}
       today={today}
       details={details}
     />
@@ -456,12 +464,14 @@ function ZoneFor({
   page,
   saved,
   links,
+  onOpenOverpayOrSave,
   today,
   details,
 }: {
   page: MortgagePageFromRows;
   saved: MortgageScenarioValues;
   links: MortgageWebLinks;
+  onOpenOverpayOrSave: () => void;
   today: () => Date;
   details: ReactNode;
 }) {
@@ -483,7 +493,6 @@ function ZoneFor({
   const { payment, withOverpayment } = scenarioMonthlyPayment(values, page.mortgageType);
   const announcement =
     isModified && payment > 0 ? zoneAnnouncement(withOverpayment, values.overpayment) : "";
-  const overpayOrSave = links.overpayOrSave;
   return (
     <>
       {page.refinanceWarning ? (
@@ -544,9 +553,8 @@ function ZoneFor({
           delta={delta}
           onDeltaChange={setDelta}
           overpayOrSave={{
-            label: overpayOrSave.exact ? ZONE.overpayOrSaveOnWebsite : OPEN_FLUMP_WEBSITE,
-            accessibilityLabel: websiteButtonName(overpayOrSave, ZONE.overpayOrSaveOnWebsite),
-            onPress: open(overpayOrSave),
+            label: ZONE.overpayOrSave,
+            onPress: onOpenOverpayOrSave,
           }}
           today={month}
         />

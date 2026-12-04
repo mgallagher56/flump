@@ -210,8 +210,9 @@ export const ZONE = {
   tools: "Mortgage what-if tools",
   overpay: "Overpay",
   rateChange: "Rate change",
+  /** Web's third tool: the app's own "Mortgage overpayment or ISA" calculator since S14. */
   overpayOrSave: "Overpay or save",
-  /** Web's third tool is on the website for now (S13, S22). */
+  /** Unused since S14 opened the tool in the app; kept while web's mortgage parity test pins it. */
   overpayOrSaveOnWebsite: "Overpay or save on the website",
   startingFigures: "Starting figures",
 } as const;

@@ -31,6 +31,8 @@ export default function SignedInLayout() {
         <Stack.Screen name="accounts/new" options={{ title: ACCOUNT_FORM.addTitle }} />
         <Stack.Screen name="accounts/[id]/edit" options={{ title: ACCOUNT_FORM.editTitle }} />
         <Stack.Screen name="page/[key]" />
+        {/* The page sets the tool's name. */}
+        <Stack.Screen name="calculators/[slug]" />
         <Stack.Screen name="+not-found" />
       </Stack>
     </SessionGate>

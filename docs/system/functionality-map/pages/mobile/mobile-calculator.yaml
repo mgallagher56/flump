@@ -1,0 +1,23 @@
+id: mobile-calculator
+app: mobile
+route: /calculators/:slug
+title: A calculator
+auth: required
+purpose: One of web's eight calculators, also opened by flump://calculators/<slug> (E12 S14), as web's /tools/<slug>. The tool's line, the outcome above typed inputs held at the engine's limits, closed drawers, the one projection notice and a website link to the tool's guide and common questions. Starts from web's examples; nothing is read, saved or sent, so it works the same offline. Debt payoff methods, the 0% balance transfer, overdraft interest and mortgage overpayment or ISA are built; the other four show their line and the website link until PR C and D. An unknown slug shows not found with one way back, to More.
+route_file: apps/mobile/app/(app)/calculators/[slug].tsx
+
+sections:
+  - id: outcome
+    component: apps/mobile/src/components/ToolOutcome/ToolOutcome.tsx
+
+  - id: inputs
+    component: apps/mobile/src/components/ToolInputs/ToolInputs.tsx
+
+  - id: debt-rows
+    component: apps/mobile/src/components/DebtRowsEditor/DebtRowsEditor.tsx
+
+  - id: drawers-and-notice
+    component: apps/mobile/src/screens/Calculator/Calculator.tsx
+
+  - id: not-found
+    component: apps/mobile/src/screens/PageNotFound/PageNotFound.tsx
