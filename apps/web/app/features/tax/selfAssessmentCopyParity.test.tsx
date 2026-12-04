@@ -2,13 +2,13 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { checkMtdQualifyingIncome } from "@flump/finance-engine";
+import { checkMtdQualifyingIncome, getCategoriesForSource } from "@flump/finance-engine";
 import type { MtdIncomeTaxPosition, TaxRecordFields } from "@flump/finance-engine";
 import { DELTA_PANEL_COPY } from "@repo/ui";
 import { describe, expect, it } from "vite-plus/test";
 import { MTD_NOTICE_DETAILS_LABEL, mtdNoticeCopy } from "./mtdNotice";
 import type { MtdNoticeCopy } from "./mtdNotice";
-import { RENTAL_SHARE_NOTICE, SCOTTISH_BANDS_NOTE } from "./tax-labels";
+import { categoryShortLabel, RENTAL_SHARE_NOTICE, SCOTTISH_BANDS_NOTE } from "./tax-labels";
 
 /**
  * The mobile Self Assessment pages say what web's say (E12 S13, plan 9.10d). The app keeps its
@@ -33,6 +33,9 @@ interface MobileSelfAssessment {
   recordCount(n: number): string;
   noticeLead(scottish: boolean, shareNotice: "no-rental-property" | "shares-differ" | null): string;
   categoryHint(id: string): string | undefined;
+  CATEGORY_SHORT_LABEL: Readonly<Record<string, string>>;
+  categoryShortLabel(category: { id: string; name: string }): string;
+  savedSalaryLine(salary: number | null): string;
   mtdNoticeCopy(position: MtdIncomeTaxPosition): MtdNoticeCopy | null;
 }
 
@@ -181,6 +184,31 @@ describe("the mobile Self Assessment pages say what web's say", () => {
       expect(WEB.includes(copy.categoryHint(id) ?? "-")).toBe(true);
     }
     expect(copy.categoryHint("rental_income")).toBeUndefined();
+  });
+
+  it("the short category names are web's, id for id, and every engine category reads the same", async () => {
+    const copy = await load();
+    for (const [id, words] of Object.entries(copy.CATEGORY_SHORT_LABEL)) {
+      expect(categoryShortLabel({ id, name: "-" })).toBe(words);
+    }
+    // Both ways: a short name web has and the app lacks would fall back to the engine's name.
+    for (const source of ["self-employed", "rental", "savings", "paye"] as const) {
+      for (const category of getCategoriesForSource(source)) {
+        expect(copy.categoryShortLabel(category)).toBe(categoryShortLabel(category));
+      }
+    }
+  });
+
+  it("the saved salary line leads with web's salary hint", async () => {
+    const m = await load();
+    const hint = "The salary your employer pays through PAYE";
+    expect(WEB.includes(`hint="${hint}"`)).toBe(true);
+    expect(m.savedSalaryLine(null)).toBe(
+      `${hint}: not saved. The estimate reads it from your pay details.`,
+    );
+    expect(m.savedSalaryLine(60_000)).toBe(
+      `${hint}: £60,000 a year before tax. The estimate reads it from your pay details.`,
+    );
   });
 
   it("the words built from a figure or a date are web's", async () => {

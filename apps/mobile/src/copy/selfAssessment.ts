@@ -136,13 +136,18 @@ export const WORKINGS = {
   editSalary: "Edit pay details on the Pay tab",
   /** Web's `NotSet` link on the salary line. */
   notSet: "Not set",
+  /** Web's hint on its salary field, so the line says which salary it means. */
+  salaryHint: "The salary your employer pays through PAYE",
 } as const;
 
-/** Mobile only: the saved salary the estimate reads (decision 4). */
+/**
+ * Mobile only: the saved salary the estimate reads (decision 4), led by web's salary hint so a
+ * self-employed person reads it as the PAYE salary, not their own income.
+ */
 export const savedSalaryLine = (salary: number | null) =>
   salary === null
-    ? "No salary saved. The estimate reads the salary saved in your pay details."
-    : `Your saved salary before tax: ${pounds(salary)} a year. The estimate reads it from your pay details.`;
+    ? `${WORKINGS.salaryHint}: not saved. The estimate reads it from your pay details.`
+    : `${WORKINGS.salaryHint}: ${pounds(salary)} a year before tax. The estimate reads it from your pay details.`;
 
 /** Web's `Workings for 2026/27` heading. */
 export const workingsTitle = (taxYear: string) => `Workings for ${taxYear}`;
@@ -440,7 +445,7 @@ export const TYPE_OPTIONS = [
 ] as const;
 
 /** Web's `CATEGORY_SHORT_LABEL`: short names for the category list. */
-const CATEGORY_SHORT_LABEL = {
+export const CATEGORY_SHORT_LABEL = {
   rental_income: "Rental income",
   rent_rates_insurance: "Rent, rates and insurance",
   legal_management_fees: "Legal and management fees",

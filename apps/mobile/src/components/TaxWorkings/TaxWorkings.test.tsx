@@ -72,7 +72,7 @@ describe("TaxWorkings", () => {
     const onEditSalary = jest.fn();
     await draw({ ...taxWorkingsStates.sharesDiffer, onEditSalary });
     expect(screen.getByTestId("tax-workings-salary")).toHaveTextContent(
-      "Your saved salary before tax: £60,000 a year. The estimate reads it from your pay details.",
+      "The salary your employer pays through PAYE: £60,000 a year before tax. The estimate reads it from your pay details.",
     );
     expect(screen.queryByRole("textbox")).toBeNull();
     await userEvent
@@ -85,7 +85,7 @@ describe("TaxWorkings", () => {
     await draw(taxWorkingsStates.unknown);
     expect(screen.queryByRole("header", { name: "Workings for 2026/27" })).toBeNull();
     expect(screen.getByTestId("tax-workings-salary")).toHaveTextContent(
-      "No salary saved. The estimate reads the salary saved in your pay details.",
+      "The salary your employer pays through PAYE: not saved. The estimate reads it from your pay details.",
     );
     expect(screen.queryByText("£0")).toBeNull();
   });
