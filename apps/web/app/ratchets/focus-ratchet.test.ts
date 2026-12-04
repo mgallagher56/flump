@@ -9,7 +9,6 @@ import { describe, expect, test } from "vite-plus/test";
 // with `data-focus-managed`.
 const ALLOWLIST: ReadonlySet<string> = new Set([
   "features/tax/components/CopyTaxYearModal/CopyTaxYearModal.tsx",
-  "features/feedback/components/ConfirmDialog/ConfirmDialog.styles.ts",
 ]);
 
 const APP_DIR = path.resolve(__dirname, "..");

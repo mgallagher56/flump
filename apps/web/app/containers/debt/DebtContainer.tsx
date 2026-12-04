@@ -9,6 +9,7 @@ import type { DebtItem, DebtPageDebt } from "@flump/finance-engine";
 import {
   Button,
   CollapsibleDrawer,
+  ConfirmDialog,
   DebtHelpLink,
   EmptyState,
   PageBody,
@@ -30,7 +31,6 @@ import {
   debtItemToAccountPayload,
   debtTypeToAccountSubtype,
 } from "~/features/debt/utils/debtAccountMapping";
-import { ConfirmDialog } from "~/features/feedback/components/ConfirmDialog";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useScenarioState } from "~/hooks/useScenarioState";

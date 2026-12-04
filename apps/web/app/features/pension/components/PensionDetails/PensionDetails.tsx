@@ -2,6 +2,7 @@ import { contributionMonthlyFromPercent } from "@flump/finance-engine";
 import { ClipboardList, Pencil } from "@flump/icons/web";
 import {
   Button,
+  Checkbox,
   CollapsibleDrawer,
   CurrencyInput,
   controlProps,
@@ -21,8 +22,6 @@ import {
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import {
   buttonRow,
-  checkHint,
-  checkRow,
   checkStack,
   detailsRoot,
   editGrid,
@@ -165,50 +164,34 @@ const DetailsForm: FC<FormProps> = ({
           )}
         </FormField>
         <div className={checkStack()}>
-          <label className={checkRow()} htmlFor="pension-salary-sacrifice-checkbox">
-            <input
-              checked={sacrifice}
-              id="pension-salary-sacrifice-checkbox"
-              type="checkbox"
-              onChange={(e) => {
-                setMethodChanged(true);
-                setSacrifice(e.target.checked);
-                if (!e.target.checked) {
-                  setEmployerNi(false);
-                }
-              }}
-            />
-            <span>
-              Paid by salary sacrifice
-              <span className={checkHint()}>
-                Taken from your pay before Income Tax and National Insurance.
-              </span>
-            </span>
-          </label>
-          <label
-            className={checkRow()}
-            data-disabled={!sacrifice}
-            htmlFor="pension-employer-ni-checkbox"
-          >
-            <input
-              checked={sacrifice && employerNi}
-              disabled={!sacrifice}
-              id="pension-employer-ni-checkbox"
-              type="checkbox"
-              onChange={(e) => {
-                setMethodChanged(true);
-                setEmployerNi(e.target.checked);
-              }}
-            />
-            <span>
-              Employer adds its National Insurance
-              <span className={checkHint()}>
-                {sacrifice
-                  ? "Your employer adds the National Insurance it no longer pays to your pension."
-                  : "Only with salary sacrifice"}
-              </span>
-            </span>
-          </label>
+          <Checkbox
+            checked={sacrifice}
+            hint="Taken from your pay before Income Tax and National Insurance."
+            id="pension-salary-sacrifice-checkbox"
+            label="Paid by salary sacrifice"
+            onChange={(e) => {
+              setMethodChanged(true);
+              setSacrifice(e.target.checked);
+              if (!e.target.checked) {
+                setEmployerNi(false);
+              }
+            }}
+          />
+          <Checkbox
+            checked={sacrifice && employerNi}
+            disabled={!sacrifice}
+            hint={
+              sacrifice
+                ? "Your employer adds the National Insurance it no longer pays to your pension."
+                : "Only with salary sacrifice"
+            }
+            id="pension-employer-ni-checkbox"
+            label="Employer adds its National Insurance"
+            onChange={(e) => {
+              setMethodChanged(true);
+              setEmployerNi(e.target.checked);
+            }}
+          />
         </div>
       </div>
       <div className={buttonRow()}>

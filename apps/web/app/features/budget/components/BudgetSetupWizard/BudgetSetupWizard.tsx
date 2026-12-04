@@ -17,6 +17,8 @@ import { CheckCircle2, Circle, PiggyBank, Plus, Rocket } from "@flump/icons/web"
 import {
   Button,
   Card,
+  Checkbox,
+  ConfirmDialog,
   CurrencyInput,
   FormField,
   Icon,
@@ -28,7 +30,6 @@ import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useRef, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
-import { ConfirmDialog } from "~/features/feedback/components/ConfirmDialog";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import type { BudgetEntry } from "~/types/budget";
 import { linkedSourceText } from "../../linkedEntries";
@@ -41,8 +42,6 @@ import {
   addRow,
   callout,
   calloutText,
-  checkbox,
-  checkboxLabel,
   choiceCard,
   choiceGrid,
   choiceText,
@@ -551,16 +550,13 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
           </FormField>
         </div>
         {currentStep !== "income" && (
-          <label className={checkboxLabel()}>
-            <input
-              checked={newIsEssential}
-              className={checkbox()}
-              id="budget-essential-expense-checkbox"
-              type="checkbox"
-              onChange={(e) => setNewIsEssential(e.target.checked)}
-            />
-            Essential spending. Untick for flexible spending.
-          </label>
+          <Checkbox
+            checked={newIsEssential}
+            hint="Untick for flexible spending."
+            id="budget-essential-expense-checkbox"
+            label="Essential spending"
+            onChange={(e) => setNewIsEssential(e.target.checked)}
+          />
         )}
         <div className={addActions()}>
           <Button disabled={adding} type="button" variant="ghost" onClick={resetAddForm}>

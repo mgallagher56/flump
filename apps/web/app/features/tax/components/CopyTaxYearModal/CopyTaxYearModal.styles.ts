@@ -94,30 +94,9 @@ export const mutedText = cva({
   base: { textStyle: "body.sm", color: "text.muted", margin: 0 },
 });
 
-export const checkLabel = cva({
-  base: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "2",
-    textStyle: "body.sm",
-    color: "text.secondary",
-    cursor: "pointer",
-  },
-});
-
-export const checkbox = cva({
-  base: {
-    accentColor: "primary",
-    width: "4",
-    height: "4",
-    cursor: "pointer",
-    _focusVisible: {
-      outlineWidth: "2px",
-      outlineStyle: "solid",
-      outlineColor: "border.focusRing",
-      outlineOffset: "2px",
-    },
-  },
+/** Table-cell checkbox: its label is visually hidden, so centre the 44px control. */
+export const tableCheckbox = cva({
+  base: { alignItems: "center" },
 });
 
 export const tableScroll = cva({

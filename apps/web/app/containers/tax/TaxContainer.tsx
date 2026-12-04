@@ -23,6 +23,7 @@ import {
   Button,
   ButtonLink,
   CollapsibleDrawer,
+  ConfirmDialog,
   DELTA_PANEL_COPY,
   EmptyState,
   Icon,
@@ -36,7 +37,6 @@ import {
 import { useCallback, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useLoaderData, useRevalidator, useSearchParams } from "react-router";
-import { ConfirmDialog } from "~/features/feedback/components/ConfirmDialog";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { AddIncomeMenu } from "~/features/tax/components/AddIncomeMenu";
 import { CalculatedFigures } from "~/features/tax/components/CalculatedFigures";

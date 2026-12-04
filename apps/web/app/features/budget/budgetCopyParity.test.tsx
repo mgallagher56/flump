@@ -255,7 +255,7 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
       expect(dialog).toContain(`label="${label}"`);
     }
     expect(dialog).toContain(`"${e.editTitle}"`);
-    expect(dialog).toContain(`${e.essential}\n`);
+    expect(dialog).toContain(`label="${e.essential}"`);
     expect(dialog).toContain(`"${e.save}"`);
     expect(dialog).toContain(`${e.cancel}\n`);
     for (const { value, label } of m.FREQUENCY_OPTIONS) {

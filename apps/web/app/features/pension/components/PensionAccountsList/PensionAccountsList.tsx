@@ -1,10 +1,9 @@
 import { Pencil } from "@flump/icons/web";
-import { Button, CollapsibleDrawer, Icon, Money, VisuallyHidden } from "@repo/ui";
+import { Button, CollapsibleDrawer, ConfirmDialog, Icon, Money, VisuallyHidden } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import { useFetcher, useNavigate } from "react-router";
 import type { Account } from "~/containers/accounts/types";
-import { ConfirmDialog } from "~/features/feedback/components/ConfirmDialog";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { AddPensionAccountDialog } from "../AddPensionAccountDialog";
 import {
