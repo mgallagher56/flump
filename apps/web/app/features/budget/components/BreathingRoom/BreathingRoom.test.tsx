@@ -29,7 +29,7 @@ const known = (months: number, liquidCash: number) =>
       },
       liquidCash: {
         kind: "sum",
-        figureLabel: "your savings",
+        figureLabel: "money to draw on",
         parts: [{ labelKey: "s1", label: "Savings", sign: "+", amount: liquidCash }],
         total: liquidCash,
       },
@@ -121,7 +121,7 @@ describe("BreathingRoom", () => {
         },
         liquidCash: {
           kind: "sum",
-          figureLabel: "your savings",
+          figureLabel: "money to draw on",
           parts: [{ labelKey: "s1", label: "Saver", sign: "+", amount: 4200 }],
           total: 4200,
         },
@@ -135,7 +135,9 @@ describe("BreathingRoom", () => {
     });
     render(<BreathingRoom figure={figureWithWorkings} />);
     expect(screen.getByRole("button", { name: "How breathing room is worked out" })).toBeDefined();
-    expect(screen.getByRole("button", { name: "How your savings are worked out" })).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "How money to draw on is worked out" }),
+    ).toBeDefined();
     expect(
       screen.getByRole("button", { name: "How essential spending each month is worked out" }),
     ).toBeDefined();
