@@ -137,6 +137,9 @@ function storedShare(
   return { ownership: "joint", sharePercent: share };
 }
 
+/** What the service uses of the profile repository: the custom categories it reads and writes. */
+type BudgetProfileRepo = Pick<Repository<UserProfile>, "create" | "findOne" | "save">;
+
 /** Budget entries and custom categories (BE-13, audit M19): the logic the controller used to hold. */
 @Injectable()
 export class BudgetService {
@@ -144,7 +147,7 @@ export class BudgetService {
     @InjectRepository(BudgetEntry)
     private readonly budgetEntryRepository: Repository<BudgetEntry>,
     @InjectRepository(UserProfile)
-    private readonly userProfileRepository: Repository<UserProfile>,
+    private readonly userProfileRepository: BudgetProfileRepo,
     @InjectRepository(Account)
     private readonly accountRepository: Repository<Account>,
   ) {}

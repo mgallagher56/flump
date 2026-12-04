@@ -10,7 +10,7 @@ import {
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import type { Repository } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { grantConsentOnce, withdrawConsent } from "../../audit/consents";
 import { safeErrorSummary } from "../../common/log-safe";
@@ -46,12 +46,18 @@ const CONNECTION_ORDER: KeysetOrder = {
   direction: "DESC",
 };
 
+/** What the service uses of its repository. */
+type BankConnectionRepo = Pick<
+  Repository<BankConnection>,
+  "createQueryBuilder" | "find" | "findOne" | "findOneOrFail" | "manager"
+>;
+
 @Injectable()
 export class FinanceService {
   private readonly logger = new Logger(FinanceService.name);
   constructor(
     @InjectRepository(BankConnection)
-    private readonly bankConnectionRepository: Repository<BankConnection>,
+    private readonly bankConnectionRepository: BankConnectionRepo,
     private readonly providerRegistry: BankProviderRegistry,
     private readonly configService: ConfigService,
     private readonly accountIntakeService: AccountIntakeService,

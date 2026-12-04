@@ -2,7 +2,7 @@ import type { RetirementPlanDto, UpsertRetirementPlanRequest } from "@flump/api-
 import type { RetirementSavedPlanInput } from "@flump/finance-engine";
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import type { Repository } from "typeorm";
 import { accountDeletedException } from "../../auth/recent-login";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
@@ -155,11 +155,17 @@ const view = (row: RetirementPlan): RetirementPlanView => ({
   updatedAt: row.updatedAt,
 });
 
+/** What the service uses of its repository. */
+type RetirementPlanRepo = Pick<
+  Repository<RetirementPlan>,
+  "create" | "findOne" | "manager" | "save"
+>;
+
 @Injectable()
 export class RetirementService {
   constructor(
     @InjectRepository(RetirementPlan)
-    private readonly retirementPlanRepository: Repository<RetirementPlan>,
+    private readonly retirementPlanRepository: RetirementPlanRepo,
     private readonly accountDeletion: AccountDeletionService,
   ) {}
 

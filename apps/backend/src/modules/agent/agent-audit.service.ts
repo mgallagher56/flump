@@ -84,6 +84,16 @@ function safeClientName(raw: unknown): string | null {
 const clampInt = (n: unknown): number =>
   typeof n === "number" && Number.isFinite(n) ? Math.min(INT_MAX, Math.max(0, Math.round(n))) : 0;
 
+/** The transaction manager `record` writes through: the audit row's insert. */
+interface AgentAuditManager {
+  getRepository(target: typeof AgentAuditEvent): Pick<Repository<AgentAuditEvent>, "insert">;
+}
+
+/** What the service uses of its repository: the activity list's query, and the insert's transaction. */
+export type AgentAuditRepo = Pick<Repository<AgentAuditEvent>, "createQueryBuilder"> & {
+  manager: { transaction<R>(work: (manager: AgentAuditManager) => Promise<R>): Promise<R> };
+};
+
 /**
  * The agent audit trail (E17-N17): one row per MCP `tools/call`, identifiers and timings only.
  * McpService feeds it from the in-process MCP handler (E17 re-plan PR D), so a client cannot skip
@@ -91,9 +101,7 @@ const clampInt = (n: unknown): number =>
  */
 @Injectable()
 export class AgentAuditService {
-  constructor(
-    @InjectRepository(AgentAuditEvent) private readonly events: Repository<AgentAuditEvent>,
-  ) {}
+  constructor(@InjectRepository(AgentAuditEvent) private readonly events: AgentAuditRepo) {}
 
   /** HMAC-SHA256 of the canonical JSON of `args` under `MCP_AUDIT_HMAC_KEY`; null when unset. */
   fingerprint(args: unknown, key = process.env.MCP_AUDIT_HMAC_KEY): string | null {
