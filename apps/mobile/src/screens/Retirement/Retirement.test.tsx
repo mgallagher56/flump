@@ -373,12 +373,11 @@ describe("Retirement", () => {
       await retirement(fakeApi(planRoutes(ownerRetirementHousehold())));
       await screen.findByTestId("retirement-hero");
       await openZone();
-      const planTo = () => screen.getByTestId("retirement-what-if-plan-to-age");
       await typeIn("retirement-what-if-plan-to-age", "70");
-      expect(planTo()).toHaveProp("value", "70");
+      expect(screen.getByTestId("retirement-what-if-plan-to-age")).toHaveProp("value", "70");
       // By hand: retiring at 75, the age planned to is at least 75 + 1 = 76, above the typed 70.
       await typeIn("retirement-what-if-retirement-age", "75");
-      expect(planTo()).toHaveProp("value", "76");
+      expect(screen.getByTestId("retirement-what-if-plan-to-age")).toHaveProp("value", "76");
       // Closed, the zone's summary names the ages the result uses.
       await openZone();
       expect(screen.getByTestId("retirement-what-if-zone-summary")).toHaveTextContent(
@@ -387,7 +386,7 @@ describe("Retirement", () => {
       await openZone();
       // Back to 65: 70 is above 66 again, so the typed 70 is what the result uses once more.
       await typeIn("retirement-what-if-retirement-age", "65");
-      expect(planTo()).toHaveProp("value", "70");
+      expect(screen.getByTestId("retirement-what-if-plan-to-age")).toHaveProp("value", "70");
       // Closed, the zone's summary names the ages the result uses.
       await openZone();
       expect(screen.getByTestId("retirement-what-if-zone-summary")).toHaveTextContent(
