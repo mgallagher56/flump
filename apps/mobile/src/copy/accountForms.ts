@@ -10,6 +10,9 @@
  * change, plainly, under the field.
  */
 export const ACCOUNT_FORM = {
+  /** Web's Pension dialog: under the monthly amount of a past pot, which takes none (S12). */
+  pastPotMonthly:
+    "Past pots take no regular payments. Their value can still change with investment returns.",
   /** Web's `t("addAccount")`: the add form's title and its save button. */
   addTitle: "Add account",
   /** Web's `t("editAccount")`. */
