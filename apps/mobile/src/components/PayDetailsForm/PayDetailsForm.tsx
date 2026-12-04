@@ -246,6 +246,8 @@ export function PayDetailsForm({
       <FormField label={PAY_DETAILS.pension} error={pensionError}>
         <PercentInput
           value={pension}
+          // The contract's PensionPercent keeps up to 4 decimal places.
+          decimals={4}
           onValueChange={(value, text) => {
             setPension(value);
             setPensionText(text);
