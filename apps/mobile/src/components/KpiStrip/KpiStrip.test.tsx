@@ -394,6 +394,13 @@ describe("KpiStrip", () => {
     });
 
     it("stackAll: four figures each on its own line at the normal text size, no row", async () => {
+      // The engine's four cards for the sample household, never typed figures.
+      expect(kpiStripStates.retirementFigures.items.map((item) => item.key)).toEqual([
+        "sp",
+        "pensions",
+        "isa-savings",
+        "housing",
+      ]);
       await strip(kpiStripStates.retirementFigures);
       expect(direction()).toBe("column");
       expect(screen.queryByTestId("kpi-strip-row")).toBeNull();
