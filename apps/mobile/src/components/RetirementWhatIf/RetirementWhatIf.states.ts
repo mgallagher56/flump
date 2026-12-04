@@ -1,0 +1,52 @@
+import { samplePage, sampleScenario } from "../../features/retirement/retirementSample";
+import type { RetirementWhatIfProps } from "./RetirementWhatIf";
+
+const noop = () => {};
+
+/** The props each state shares: the sample household's page and the saved values typed. */
+function state(
+  values: Parameters<typeof sampleScenario>[0] = {},
+  extra: Partial<RetirementWhatIfProps> = {},
+): RetirementWhatIfProps {
+  const { values: all, scenario } = sampleScenario(values);
+  return {
+    scenario,
+    values: all,
+    caseLabels: samplePage.caseLabels,
+    hasWorkplace: samplePage.workplace !== null,
+    typed: {
+      retirementAge: all.retirementAge,
+      planToAge: scenario.planToAge,
+      employeePercent: all.employeePercent,
+      extraMonthly: all.extraMonthly,
+    },
+    errors: {},
+    onType: noop,
+    onChange: noop,
+    countedLine: "October 2026: £106,000",
+    workplaceSalaryNotSet: false,
+    onOpenPension: noop,
+    ...extra,
+  };
+}
+
+/**
+ * Named prop sets for the dev gallery and the tests (in place of Storybook stories): the sample
+ * household (`retirementSample.ts`), every figure from the engine.
+ */
+export const retirementWhatIfStates = {
+  /** The saved plan, as the zone opens. */
+  saved: state(),
+  /** Retiring at 60, a lump sum at retirement, the lower case. */
+  changed: state({ retirementAge: 60, withdrawalMethod: "lumpSum", growthCase: "lower" }),
+  /** No saved salary: extra pounds a month in place of the percentage. */
+  noSalary: state({}, { hasWorkplace: false }),
+  /** A typed age out of bounds: its line, and no figure. */
+  outOfBounds: state(
+    {},
+    {
+      typed: { retirementAge: 12, planToAge: 90, employeePercent: 8, extraMonthly: 0 },
+      errors: { retirementAge: "Enter an age from 44 to 80." },
+    },
+  ),
+} satisfies Record<string, RetirementWhatIfProps>;

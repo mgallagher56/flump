@@ -59,6 +59,19 @@ export const heroFigureStates = {
     caption: "After tax and deductions",
     estimateLabel: "Unverified estimate",
   },
+  /**
+   * Web's Retirement plan hero (S21): the engine's rounded estimate in words, labelled inside the
+   * hero, with web's `explain` behind an InfoTip beside the label (ruling 3).
+   */
+  retirement: {
+    label: "Estimated yearly income from age 65",
+    value: null,
+    text: "~£24,600",
+    caption: "Your target: £30,000 a year.",
+    estimateLabel: "Unverified estimate",
+    explain:
+      "Built from the accounts that count towards retirement, your State Pension details and your housing in retirement, after income tax, in today's prices, middle growth case.",
+  },
   loading: {
     label: "Net worth",
     value: null,

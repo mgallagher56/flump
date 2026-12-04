@@ -76,6 +76,11 @@ export interface KpiStripProps {
    * website's home page). Defaults to the page's own words.
    */
   websiteLabel?: string;
+  /**
+   * With `items`: every figure on its own line at any text size, as web's strip of four stacks on a
+   * phone (the Retirement screen, S21). Off by default: two sit side by side.
+   */
+  stackAll?: boolean;
   /** Defaults to "kpi-strip". */
   testID?: string;
 }
@@ -313,6 +318,7 @@ export function KpiStrip({
   onAddBudget,
   onAddSpending,
   websiteLabel,
+  stackAll = false,
   testID = "kpi-strip",
 }: KpiStripProps) {
   const theme = useTheme();
@@ -371,7 +377,7 @@ export function KpiStrip({
     };
     // Two figures sit side by side; a third goes full width underneath (the approved Mortgage
     // capture, S11). From 150% text every figure stacks.
-    if (stacked || items.length === 1) {
+    if (stacked || stackAll || items.length === 1) {
       return (
         <View style={styles.column} testID={testID}>
           {items.map((item) => card(item, false))}

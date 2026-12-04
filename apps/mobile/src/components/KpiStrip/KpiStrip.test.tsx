@@ -393,6 +393,20 @@ describe("KpiStrip", () => {
       expect(screen.getByTestId(`kpi-strip-${keys[2]}`)).toBeTruthy();
     });
 
+    it("stackAll: four figures each on its own line at the normal text size, no row", async () => {
+      await strip(kpiStripStates.retirementFigures);
+      expect(direction()).toBe("column");
+      expect(screen.queryByTestId("kpi-strip-row")).toBeNull();
+      for (const key of ["sp", "pensions", "isa-savings", "housing"]) {
+        expect(screen.getByTestId(`kpi-strip-${key}`)).toBeTruthy();
+      }
+    });
+
+    it("without stackAll, four figures put the first two side by side", async () => {
+      await strip({ ...kpiStripStates.retirementFigures, stackAll: false });
+      expect(screen.getByTestId("kpi-strip-row")).toBeTruthy();
+    });
+
     it("three figures at 150% text: all stacked, no row", async () => {
       windowSize(390, 1.5);
       await strip(kpiStripStates.mortgageFigures);

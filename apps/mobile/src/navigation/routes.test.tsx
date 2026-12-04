@@ -30,6 +30,7 @@ import type { ApiClient } from "../data/apiClient";
 import { ApiProvider } from "../data/ApiProvider";
 import { fakeApi, testQueryClient } from "../data/fakeApi";
 import { household, routes } from "../features/check-in/checkInTestData";
+import { OWNER_PLAN, retirementPlanDto } from "../features/retirement/retirementTestData";
 import { stringProp } from "../testing/hostTree";
 import { ThemeProvider } from "../theme/ThemeProvider";
 import { clearPayRiseHandOver, openPayRiseFromPay } from "./payRiseHandOver";
@@ -92,7 +93,11 @@ async function openApp(
   h = data,
 ) {
   const app = fakeSession(initial);
-  const api = fakeApi(routes(h));
+  const api = fakeApi(
+    routes(h, {
+      "GET /retirement-plan": () => ({ plan: retirementPlanDto(h.profile.userId, OWNER_PLAN) }),
+    }),
+  );
   current = {
     app: {
       session: app.session,
@@ -259,6 +264,7 @@ describe("the signed-in routes", () => {
     ["/page/debt", "Cards and loans"],
     ["/pay", "Take-home pay"],
     ["/page/savings", "Your savings"],
+    ["/page/retirement", "Retirement plan"],
     ["/page/tax", "Self Assessment"],
     ["/self-assessment/rental?year=2026-27", "Rental property"],
   ])("%s carries web's page title in the header, said once", async (url, title) => {
@@ -266,9 +272,16 @@ describe("the signed-in routes", () => {
     expect(await screen.findAllByRole("header", { name: title })).toHaveLength(1);
   });
 
-  it("flump://page/retirement opens the Retirement page", async () => {
+  it("flump://page/retirement is the app's own Retirement plan, not a placeholder (S21)", async () => {
     const { router } = await openApp("/page/retirement");
     expect(router.getPathname()).toBe("/page/retirement");
+    expect(await screen.findByTestId("retirement")).toBeOnTheScreen();
+    expect(screen.queryByText(/This page is not in the app yet/)).toBeNull();
+  });
+
+  it("flump://page/connectAi opens its placeholder page", async () => {
+    const { router } = await openApp("/page/connectAi");
+    expect(router.getPathname()).toBe("/page/connectAi");
     expect(
       screen.getByText("This page is not in the app yet. You can use it on the Flump website."),
     ).toBeOnTheScreen();
@@ -439,14 +452,14 @@ describe("the signed-in routes", () => {
   });
 
   it("a link opened signed out shows sign-in, then its own screen once signed in", async () => {
-    const { app, router } = await openApp("/page/retirement", {
+    const { app, router } = await openApp("/page/connectAi", {
       status: "signedOut",
       notice: null,
     });
     expect(screen.getByRole("button", { name: "Sign in" })).toBeOnTheScreen();
     expect(screen.queryByRole("tab")).toBeNull();
     await act(async () => app.set({ status: "signedIn" }));
-    expect(router.getPathname()).toBe("/page/retirement");
+    expect(router.getPathname()).toBe("/page/connectAi");
     expect(screen.getByText(/This page is not in the app yet/)).toBeOnTheScreen();
   });
 

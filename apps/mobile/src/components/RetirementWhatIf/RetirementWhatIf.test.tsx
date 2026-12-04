@@ -1,0 +1,147 @@
+import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { ThemeProvider } from "../../theme/ThemeProvider";
+import { RetirementWhatIf } from "./RetirementWhatIf";
+import type { RetirementWhatIfProps } from "./RetirementWhatIf";
+import { retirementWhatIfStates } from "./RetirementWhatIf.states";
+
+const draw = async (props: RetirementWhatIfProps) => {
+  const onType = jest.fn();
+  const onChange = jest.fn();
+  const onOpenPension = jest.fn();
+  const view = await render(
+    <ThemeProvider scheme="light">
+      <RetirementWhatIf
+        {...props}
+        onType={onType}
+        onChange={onChange}
+        onOpenPension={onOpenPension}
+      />
+    </ThemeProvider>,
+  );
+  return { view, onType, onChange, onOpenPension };
+};
+const ID = "retirement-what-if";
+
+describe("RetirementWhatIf", () => {
+  it("typed ages and the contribution go to the caller as numbers", async () => {
+    const { onType } = await draw(retirementWhatIfStates.saved);
+    await fireEvent.changeText(screen.getByTestId(`${ID}-retirement-age`), "60");
+    expect(onType).toHaveBeenLastCalledWith("retirementAge", 60);
+    await fireEvent.changeText(screen.getByTestId(`${ID}-plan-to-age`), "");
+    expect(onType).toHaveBeenLastCalledWith("planToAge", null);
+    await fireEvent.changeText(screen.getByTestId(`${ID}-contribution`), "9.5");
+    expect(onType).toHaveBeenLastCalledWith("employeePercent", 9.5);
+  });
+
+  it("with a saved salary: the percentage and the pay that counts switch with its tip", async () => {
+    const { onChange } = await draw(retirementWhatIfStates.saved);
+    expect(screen.queryByTestId(`${ID}-extra-monthly`)).toBeNull();
+    await userEvent.setup().press(screen.getByTestId(`${ID}-qualifying`));
+    expect(onChange).toHaveBeenCalledWith("useQualifyingEarnings", true);
+    await userEvent.setup().press(screen.getByRole("button", { name: "About Pay that counts" }));
+    // UK qualifying earnings for 2026/27: £6,240 to £50,270 a year.
+    expect(
+      screen.getByText("Counts only pay between £6,240 and £50,270 a year."),
+    ).toBeOnTheScreen();
+  });
+
+  it("without a saved salary: extra pounds a month with web's helper, no percentage", async () => {
+    const { onType } = await draw(retirementWhatIfStates.noSalary);
+    expect(screen.queryByTestId(`${ID}-contribution`)).toBeNull();
+    expect(
+      screen.getByText("The amount going into the pension each month, including any tax relief."),
+    ).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByTestId(`${ID}-extra-monthly`), "150");
+    expect(onType).toHaveBeenLastCalledWith("extraMonthly", 150);
+  });
+
+  it("the growth case and tax-free cash are option lists in web's words and order", async () => {
+    const { onChange } = await draw(retirementWhatIfStates.saved);
+    const user = userEvent.setup();
+    await user.press(screen.getByRole("radio", { name: "Higher case (6%)" }));
+    expect(onChange).toHaveBeenCalledWith("growthCase", "higher");
+    await user.press(screen.getByRole("radio", { name: "Lump sum at retirement" }));
+    expect(onChange).toHaveBeenCalledWith("withdrawalMethod", "lumpSum");
+    expect(screen.getByRole("radio", { name: "25% of each withdrawal" })).toBeChecked();
+  });
+
+  it("the result reads the engine's label, figure, note and State Pension age row as one item", async () => {
+    const props = retirementWhatIfStates.saved;
+    await draw(props);
+    const { scenario } = props;
+    expect(screen.getByTestId(`${ID}-outcome`)).toHaveTextContent(scenario.resultFigure ?? "");
+    expect(screen.getByTestId(`${ID}-note`)).toHaveTextContent(scenario.note);
+    expect(scenario.row?.label).toBe("From State Pension age (67)");
+    expect(screen.getByTestId(`${ID}-row`)).toHaveTextContent(
+      `${scenario.row?.label}${scenario.row?.value}`,
+    );
+  });
+
+  it("an input out of bounds shows its line and no figure, chart or drawer", async () => {
+    await draw(retirementWhatIfStates.outOfBounds);
+    expect(screen.getByText("Enter an age from 44 to 80.")).toBeOnTheScreen();
+    expect(screen.queryByTestId(`${ID}-result`)).toBeNull();
+    expect(screen.queryByTestId(`${ID}-chart`)).toBeNull();
+    expect(screen.queryByTestId(`${ID}-assumptions`)).toBeNull();
+    // The saved check-ins are no what-if figure: they stay.
+    expect(screen.getByTestId(`${ID}-counted`)).toBeOnTheScreen();
+  });
+
+  it("no figure for the inputs: web's line in its place, never £0", async () => {
+    await draw({
+      ...retirementWhatIfStates.saved,
+      scenario: { ...retirementWhatIfStates.saved.scenario, resultFigure: undefined },
+    });
+    expect(
+      screen.getByText("The estimate cannot be worked out for these figures."),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText("£0")).toBeNull();
+  });
+
+  it("the drawer holds the assumptions, the cases and the years, and opens the Pension page", async () => {
+    const { onOpenPension } = await draw(retirementWhatIfStates.saved);
+    const user = userEvent.setup();
+    await user.press(screen.getByText("Assumptions, pots and year by year"));
+    expect(
+      screen.getByText(
+        "Monthly pension contributions are counted as the full amount going into the pension, including tax relief the provider adds.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId(`${ID}-years-case-middle`)).toBeOnTheScreen();
+    await user.press(screen.getByRole("link", { name: "Change them on the Pension page" }));
+    expect(onOpenPension).toHaveBeenCalledTimes(1);
+  });
+
+  it("a rate saved without a salary: the drawer says so and links to the Pension page", async () => {
+    const { onOpenPension } = await draw({
+      ...retirementWhatIfStates.noSalary,
+      scenario: {
+        ...retirementWhatIfStates.noSalary.scenario,
+        drawer: retirementWhatIfStates.noSalary.scenario.drawer
+          ? { ...retirementWhatIfStates.noSalary.scenario.drawer, workplaceLine: null }
+          : null,
+      },
+      workplaceSalaryNotSet: true,
+    });
+    const user = userEvent.setup();
+    await user.press(screen.getByText("Assumptions, pots and year by year"));
+    expect(
+      screen.getByText(
+        "Workplace pension: your salary is not set, so your contributions are not included.",
+      ),
+    ).toBeOnTheScreen();
+    await user.press(screen.getByRole("link", { name: "Add your salary on the Pension page" }));
+    expect(onOpenPension).toHaveBeenCalledTimes(1);
+  });
+
+  it("Counted towards retirement: web's heading, its tip and the saved line", async () => {
+    await draw(retirementWhatIfStates.saved);
+    expect(screen.getByText("October 2026: £106,000")).toBeOnTheScreen();
+    await userEvent
+      .setup()
+      .press(screen.getByRole("button", { name: "About Counted towards retirement" }));
+    expect(
+      screen.getByText("The accounts that count towards retirement, from your monthly check-ins."),
+    ).toBeOnTheScreen();
+  });
+});
