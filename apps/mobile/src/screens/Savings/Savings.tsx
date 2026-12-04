@@ -281,7 +281,8 @@ function Ready({
 
 /** True when any value differs from where the zone started (web's `useScenarioState`). */
 function differs<T extends object>(values: T, saved: T): boolean {
-  return (Object.keys(saved) as Array<keyof T>).some((key) => values[key] !== saved[key]);
+  const current = new Map(Object.entries(values));
+  return Object.entries(saved).some(([key, value]) => current.get(key) !== value);
 }
 
 /**
@@ -324,7 +325,7 @@ function WhatIf({
     [forecastValues, page.total],
   );
   const deposit = useMemo(() => depositOutcome(depositValues), [depositValues]);
-  const [year, month] = currentMonth.split("-").map(Number) as [number, number];
+  const [year = 0, month = 0] = currentMonth.split("-").map(Number);
   const reachedBy =
     deposit.kind === "months" ? depositReachedBy({ year, month }, deposit.months) : null;
   const forecastModified = differs(forecastValues, savedForecast);

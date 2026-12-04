@@ -8,7 +8,8 @@ import {
   savingsRenterHousehold,
 } from "../../features/savings/savingsTestData";
 import { ShellContext } from "../../navigation/shell";
-import { stringProp } from "../../testing/hostTree";
+import type { Shell } from "../../navigation/shell";
+import { hostElements, stringProp } from "../../testing/hostTree";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Savings } from "./Savings";
 import type { SavingsWebLinks } from "./Savings";
@@ -21,11 +22,19 @@ const LINKS: SavingsWebLinks = {
 
 type Api = ReturnType<typeof fakeApi>;
 
+const shell = (offline: boolean): Shell => ({
+  offline,
+  signOut: jest.fn(),
+  retry: jest.fn(),
+  marketingOrigin: "https://m.test.invalid",
+  webAppOrigin: null,
+});
+
 async function savings(api: Api, { offline = false }: { offline?: boolean } = {}) {
   const props = { onSignOut: jest.fn(), onAddAccount: jest.fn(), onEditAccount: jest.fn() };
   const { ui } = withApi(
     <ThemeProvider scheme="light">
-      <ShellContext.Provider value={{ offline } as never}>
+      <ShellContext.Provider value={shell(offline)}>
         <Savings {...props} marketingOrigin="https://m.test.invalid" links={LINKS} now={NOW} />
       </ShellContext.Provider>
     </ThemeProvider>,
@@ -41,33 +50,32 @@ const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
 /** The home owner's hero, read out as one item. By hand: 7,600 + 10,000 = 17,600 in 2 accounts. */
 const OWNER_HERO = "Total savings, £17,600, Across 2 savings and investment accounts";
 
+/** A promise settled from outside, for an answer the test holds back. */
+function deferred<T>() {
+  const resolvers: Array<(value: T) => void> = [];
+  const promise = new Promise<T>((resolve) => {
+    resolvers.push(resolve);
+  });
+  return {
+    promise,
+    resolve: (value: T) => {
+      for (const r of resolvers) {
+        r(value);
+      }
+    },
+  };
+}
+
 /** Every test id on screen, in the order a screen reader meets them. */
 function testIdsInOrder(): Array<string> {
-  const ids: Array<string> = [];
-  const walk = (node: unknown) => {
-    if (!node || typeof node !== "object") {
-      return;
-    }
-    const n = node as { props?: { testID?: string }; children?: Array<unknown> };
-    if (n.props?.testID) {
-      ids.push(n.props.testID);
-    }
-    for (const child of n.children ?? []) {
-      walk(child);
-    }
-  };
-  const json = screen.toJSON();
-  for (const root of Array.isArray(json) ? json : [json]) {
-    walk(root);
-  }
-  return ids;
+  return hostElements().flatMap((node) => stringProp(node, "testID") ?? []);
 }
 
 beforeAll(async () => {
   // The first render in a file loads the engine and React Native's components (as Debt's).
   await savings(fakeApi(routes(savingsOwnerHousehold())));
   await screen.findByTestId("savings-hero");
-  screen.unmount();
+  await screen.unmount();
 }, 30_000);
 
 describe("Savings", () => {
@@ -224,15 +232,12 @@ describe("Savings", () => {
     });
 
     it("loading: nothing at first, then the hero's blocks after 200ms, then the figures", async () => {
-      let answer: (rows: unknown) => void = () => undefined;
       const h = savingsOwnerHousehold();
+      const rows = deferred<typeof h.details>();
       await savings(
         fakeApi(
           routes(h, {
-            "GET /account-details": () =>
-              new Promise((r) => {
-                answer = r;
-              }),
+            "GET /account-details": () => rows.promise,
           }),
         ),
       );
@@ -240,7 +245,7 @@ describe("Savings", () => {
       expect(screen.queryByTestId("savings-hero-loading")).toBeNull();
       await act(async () => jest.advanceTimersByTimeAsync(250));
       expect(screen.getByLabelText("Loading your savings")).toBeOnTheScreen();
-      await act(async () => answer(h.details));
+      await act(async () => rows.resolve(h.details));
       await act(async () => jest.advanceTimersByTimeAsync(500));
       expect(screen.getByLabelText(OWNER_HERO)).toBeOnTheScreen();
     });
