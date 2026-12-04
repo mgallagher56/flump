@@ -21,7 +21,6 @@ import type { PensionWebLinks } from "./Pension";
 /** The website's pages (placeholder addresses). */
 const LINKS: PensionWebLinks = {
   setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
-  retirement: { url: "https://app.test.invalid/app/retirement", exact: true },
   profile: { url: "https://app.test.invalid/app/profile#settings-age-and-pay", exact: true },
   region: { url: "https://app.test.invalid/app/profile?tab=profile", exact: true },
 };
@@ -41,7 +40,12 @@ async function pension(
   api: Api,
   { offline = false, scheme = "light" }: { offline?: boolean; scheme?: "light" | "dark" } = {},
 ) {
-  const props = { onSignOut: jest.fn(), onAddPot: jest.fn(), onEditPot: jest.fn() };
+  const props = {
+    onSignOut: jest.fn(),
+    onAddPot: jest.fn(),
+    onEditPot: jest.fn(),
+    onOpenRetirement: jest.fn(),
+  };
   const { ui } = withApi(
     <ThemeProvider scheme={scheme}>
       <ShellContext.Provider value={shellFor(offline)}>
@@ -305,7 +309,12 @@ describe("Pension", () => {
     it("a Scottish taxpayer in 2027/28: the refusal line in place of a figure", async () => {
       const h = ownerPensionHousehold();
       const api = fakeApi(routes({ ...h, profile: { ...h.profile, taxRegion: "SCOTLAND" } }));
-      const props = { onSignOut: jest.fn(), onAddPot: jest.fn(), onEditPot: jest.fn() };
+      const props = {
+        onSignOut: jest.fn(),
+        onAddPot: jest.fn(),
+        onEditPot: jest.fn(),
+        onOpenRetirement: jest.fn(),
+      };
       const { ui } = withApi(
         <ThemeProvider scheme="light">
           <ShellContext.Provider value={shellFor(false)}>
@@ -376,13 +385,12 @@ describe("Pension", () => {
       expect([...order].sort((a, b) => a - b)).toEqual(order);
     });
 
-    it("Open your retirement plan opens the website until S21", async () => {
-      await pension(fakeApi(routes(ownerPensionHousehold())));
+    it("Open your retirement plan opens the app's Retirement plan page, not the website (S21)", async () => {
+      const props = await pension(fakeApi(routes(ownerPensionHousehold())));
       await screen.findByLabelText(OWNER_HERO);
-      await user().press(
-        screen.getByRole("link", { name: "Open your retirement plan on the website" }),
-      );
-      expect(Linking.openURL).toHaveBeenCalledWith(LINKS.retirement.url);
+      await user().press(screen.getByRole("link", { name: "Open your retirement plan" }));
+      expect(props.onOpenRetirement).toHaveBeenCalledTimes(1);
+      expect(Linking.openURL).not.toHaveBeenCalledWith(expect.stringContaining("/app/retirement"));
     });
 
     it("a pot row opens S8's edit form; Add pension pot opens the add form", async () => {

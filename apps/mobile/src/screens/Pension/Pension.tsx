@@ -62,8 +62,6 @@ const EDGES = ["right", "bottom", "left"] as const;
 /** The website pages the Pension screen links to: what the app does not have yet. */
 export interface PensionWebLinks {
   setUp: WebLink;
-  /** Web's Retirement plan (S21). */
-  retirement: WebLink;
   /** Web's Profile, where the employment type and the rest of the pay facts are added. */
   profile: WebLink;
   /** Web's Profile settings, where the tax region is set. */
@@ -78,6 +76,8 @@ export interface PensionProps {
   onAddPot: () => void;
   /** Opens S8's account form for this pot ("Current pot" or "Past pot"); delete sits inside it. */
   onEditPot: (id: string) => void;
+  /** Opens the app's Retirement plan page (S21). */
+  onOpenRetirement: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
@@ -102,6 +102,7 @@ export function Pension({
   links,
   onAddPot,
   onEditPot,
+  onOpenRetirement,
   now = () => new Date(),
 }: PensionProps) {
   const data = usePensionData(now);
@@ -148,6 +149,7 @@ export function Pension({
         links={links}
         onAddPot={onAddPot}
         onEditPot={onEditPot}
+        onOpenRetirement={onOpenRetirement}
       />
     </Screen>
   );
@@ -157,6 +159,7 @@ interface ReadyProps {
   links: PensionWebLinks;
   onAddPot: () => void;
   onEditPot: (id: string) => void;
+  onOpenRetirement: () => void;
 }
 
 function Body({
@@ -214,6 +217,7 @@ function Ready({
   links,
   onAddPot,
   onEditPot,
+  onOpenRetirement,
 }: { page: PensionPage; today: Date } & ReadyProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -337,14 +341,13 @@ function Ready({
       <View style={styles.retirement} testID="pension-retirement">
         <Text>{RETIREMENT.sentence}</Text>
         <Button
-          label={linkLabel(links.retirement, RETIREMENT.linkOnWebsite)}
-          accessibilityLabel={websiteButtonName(links.retirement, RETIREMENT.linkOnWebsite)}
+          label={RETIREMENT.link}
           variant="link"
           size="sm"
           accessibilityRole="link"
           style={styles.action}
           testID="pension-retirement-link"
-          onPress={open(links.retirement)}
+          onPress={onOpenRetirement}
         />
       </View>
       <PensionDetails

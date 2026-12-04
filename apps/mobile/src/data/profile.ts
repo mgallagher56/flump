@@ -68,6 +68,28 @@ export function parsePensionProfile(profile: unknown): PensionProfile | null {
   return parsed.success ? parsed.data : null;
 }
 
+/**
+ * The Retirement screen's facts (E12 S21): the Pension screen's, with the year of birth and the
+ * housing the plan reads (as web's `retirementArgsFromRows`), each optional. Kept apart, as
+ * `PensionProfile` is, so a value only these facts hold puts only the Retirement screen out of step.
+ */
+const RetirementProfile = PensionProfile.extend(
+  UserProfileResponse.pick({
+    birthYear: true,
+    housingStatus: true,
+    monthlyHousingCost: true,
+  })
+    .partial()
+    .loose().shape,
+).loose();
+export type RetirementProfile = ReturnType<typeof RetirementProfile.parse>;
+
+/** The Retirement screen's profile facts from the cached answer, or null when they do not parse. */
+export function parseRetirementProfile(profile: unknown): RetirementProfile | null {
+  const parsed = RetirementProfile.safeParse(profile ?? {});
+  return parsed.success ? parsed.data : null;
+}
+
 /** What a save may change: the contract's PATCH body. */
 export type ProfileUpdate = UpdateProfileRequest;
 

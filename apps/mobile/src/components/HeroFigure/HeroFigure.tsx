@@ -8,7 +8,9 @@ import { Card } from "../Card";
 import { FigureWorking } from "../FigureWorking";
 import { GrainLayer } from "../GrainLayer";
 import { Icon } from "../Icon";
+import { InfoTip } from "../InfoTip";
 import { Money, spokenPounds } from "../Money/Money";
+import { fitScale } from "../Money/Money.styles";
 import { Text } from "../Text";
 import { CHANGE_ICON, createStyles, skeletonHeights } from "./HeroFigure.styles";
 
@@ -31,8 +33,13 @@ interface HeroAction {
 export interface HeroFigureProps {
   /** What the figure is ("Net worth"). */
   label: string;
-  /** Pounds. `null` shows "Not set", never £0. */
+  /** Pounds. `null` shows "Not set", never £0. Ignored when `text` is given. */
   value: number | null;
+  /**
+   * A figure already in words, shown and read in place of pounds: the engine's rounded estimate
+   * ("~£24,600"), as web's hero takes a string value (S21).
+   */
+  text?: string;
   /** One short line of context under the figure ("Recorded in October"). Not with `change`. */
   caption?: string | null;
   /** One change under the figure, an arrow and its words in the figure's own colour. */
@@ -69,6 +76,11 @@ export interface HeroFigureProps {
    * figures never carry it. Read after the label; not drawn while the figure is unknown or loading.
    */
   estimateLabel?: string;
+  /**
+   * Plain-English explanation behind an `InfoTip` beside the label, as web's hero `explain` and
+   * `KpiStrip`'s (S21 ruling 3). The working, when there is one, takes its place. Only with a figure.
+   */
+  explain?: string;
   testID?: string;
 }
 
@@ -85,6 +97,7 @@ export interface HeroFigureProps {
 export function HeroFigure({
   label,
   value,
+  text,
   caption,
   change,
   emptyPrompt,
@@ -98,6 +111,7 @@ export function HeroFigure({
   working,
   captionWorking,
   estimateLabel,
+  explain,
   testID,
 }: HeroFigureProps) {
   const theme = useTheme();
@@ -139,7 +153,7 @@ export function HeroFigure({
   }
 
   // With no figure the action must stay its own control, so the block is not one item.
-  if (value === null && (emptyPrompt || emptyAction)) {
+  if (value === null && text === undefined && (emptyPrompt || emptyAction)) {
     return (
       <Card testID={testID} style={styles.plain}>
         <Text textStyle="label.md" color="onCardSecondary">
@@ -168,12 +182,15 @@ export function HeroFigure({
 
   const line = change ? change.spoken : caption;
   // "Not set" is no headline: an unknown figure takes the ordinary card, as on web.
-  const known = value !== null;
+  const known = value !== null || text !== undefined;
   const shownEstimate = known && estimateLabel ? estimateLabel : null;
-  const spoken = [label, shownEstimate, spokenPounds(value, signed), line]
+  const spoken = [label, shownEstimate, text ?? spokenPounds(value, signed), line]
     .filter(Boolean)
     .join(", ");
   const shownWorking = known && working ? working : null;
+  // The working, when there is one, replaces the free-text explanation (G15), as on a KPI card.
+  const shownExplain = known && !shownWorking && explain ? explain : null;
+  const besideLabel = shownWorking !== null || shownExplain !== null;
   const shownCaptionWorking = known && caption && !change && captionWorking ? captionWorking : null;
   const hiddenFromReader = {
     accessibilityElementsHidden: true,
@@ -183,9 +200,9 @@ export function HeroFigure({
     <Text
       textStyle="label.md"
       color={known ? "onHero" : "onCardSecondary"}
-      // With the working's button beside it, the label sits outside the figure's one item; the
-      // item still reads it first, so it is hidden here rather than read twice.
-      {...(shownWorking ? hiddenFromReader : {})}
+      // With the working's or the explanation's button beside it, the label sits outside the
+      // figure's one item; the item still reads it first, so it is hidden here rather than read twice.
+      {...(besideLabel ? hiddenFromReader : {})}
     >
       {label}
     </Text>
@@ -196,6 +213,10 @@ export function HeroFigure({
         <FigureWorking working={shownWorking} testID={testID ? `${testID}-working` : undefined}>
           {labelNode}
         </FigureWorking>
+      ) : shownExplain ? (
+        <InfoTip term={label} body={shownExplain} testID={testID ? `${testID}-explain` : undefined}>
+          {labelNode}
+        </InfoTip>
       ) : null}
       {/* Busy is cleared outright as well: a screen reader never hears a loaded figure as busy. */}
       <View
@@ -204,7 +225,7 @@ export function HeroFigure({
         accessibilityState={{ busy: false }}
         style={styles.group}
       >
-        {shownWorking ? null : labelNode}
+        {besideLabel ? null : labelNode}
         {shownEstimate ? (
           <View style={styles.estimate} testID={testID ? `${testID}-estimate` : undefined}>
             <Text textStyle="label.sm" color="onHero">
@@ -212,13 +233,28 @@ export function HeroFigure({
             </Text>
           </View>
         ) : null}
-        <Money
-          value={value}
-          size={known ? "hero" : "lg"}
-          signed={signed}
-          color={known ? "heroFigure" : "secondary"}
-          testID={testID ? `${testID}-figure` : undefined}
-        />
+        {text !== undefined ? (
+          // One line, shrinking where it cannot fit, as `Money` draws a figure.
+          <Text
+            textStyle="numeric.hero"
+            color="heroFigure"
+            tabular
+            lineClamp={1}
+            adjustsFontSizeToFit
+            minimumFontScale={fitScale("hero", theme)}
+            testID={testID ? `${testID}-figure` : undefined}
+          >
+            {text}
+          </Text>
+        ) : (
+          <Money
+            value={value}
+            size={known ? "hero" : "lg"}
+            signed={signed}
+            color={known ? "heroFigure" : "secondary"}
+            testID={testID ? `${testID}-figure` : undefined}
+          />
+        )}
         {change ? (
           <View style={styles.change} testID={testID ? `${testID}-change` : undefined}>
             <Icon

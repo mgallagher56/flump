@@ -2,7 +2,9 @@ import { Redirect, router, Stack, useLocalSearchParams } from "expo-router";
 import { CALCULATORS } from "../../../src/copy/calculators";
 import { MORTGAGE } from "../../../src/copy/mortgage";
 import { PENSION } from "../../../src/copy/pension";
+import { RETIREMENT_PAGE } from "../../../src/copy/retirement";
 import { SAVINGS } from "../../../src/copy/savings";
+import { useRetirementPlan } from "../../../src/data/retirementPlan";
 import {
   openSelfAssessmentSource,
   selfAssessmentLinks,
@@ -24,13 +26,12 @@ import { Mortgage } from "../../../src/screens/Mortgage";
 import { OfflineReading } from "../../../src/screens/OfflineReading";
 import { PageNotFound } from "../../../src/screens/PageNotFound";
 import { Pension } from "../../../src/screens/Pension";
+import { Retirement } from "../../../src/screens/Retirement";
 import { Savings } from "../../../src/screens/Savings";
 import { SelfAssessment } from "../../../src/screens/SelfAssessment";
 
 /** Web's "Mortgage estimates" page (S22). */
 const MORTGAGE_ESTIMATES_WEB_ROUTE = "/app/mortgage-estimates";
-/** Web's Retirement plan (S21). */
-const RETIREMENT_WEB_ROUTE = "/app/retirement";
 
 /**
  * Web's "Compare paying off early with saving": the same calculator on the website until the Debt
@@ -48,14 +49,17 @@ const addAccount = (type: string) => router.push({ pathname: "/accounts/new", pa
 /** S8's edit form; delete sits inside it. */
 const editAccount = (id: string) =>
   router.push({ pathname: "/accounts/[id]/edit", params: { id } });
+/** Another page of the More list, on top of this one so Back returns here. */
+const openPage = (key: "pension" | "retirement") =>
+  router.push({ pathname: "/page/[key]", params: { key } });
 
 /**
  * A page from the More list, also opened by `flump://page/<key>` (E12 S4). Cards and loans and
  * Mortgage are the app's own (E12 S11), and Savings and Pension (E12 S12); the rest link to the same
- * page on the website until their slice. Settings is the app's own list (E12 S9), and Calculators
- * (E12 S14), which reads nothing, so it is not wrapped in `OfflineReading`. An unknown key
- * gets one way back, to More. Restored without reaching Flump, these show the saved figures with
- * their age (S7).
+ * page on the website until their slice. Retirement is the app's own since S21. Settings is the
+ * app's own list (E12 S9), and Calculators (E12 S14), which reads nothing, so it is not wrapped in
+ * `OfflineReading`. An unknown key gets one way back, to More. Restored without reaching Flump,
+ * these show the saved figures with their age (S7).
  */
 export default function MorePageRoute() {
   const { key } = useLocalSearchParams<{ key: string }>();
@@ -66,7 +70,7 @@ export default function MorePageRoute() {
   const page = findMorePage(key ?? "");
   return (
     <>
-      {/* Mortgage's, Savings' and Calculators' page titles are web's own ("Your mortgage"). */}
+      {/* Page titles are web's own ("Your mortgage", "Your savings", "Retirement plan"). */}
       <Stack.Screen
         options={{
           title:
@@ -78,7 +82,9 @@ export default function MorePageRoute() {
                   ? PENSION.title
                   : page?.key === "tools"
                     ? CALCULATORS.title
-                    : (page?.label ?? ""),
+                    : page?.key === "retirement"
+                      ? RETIREMENT_PAGE.title
+                      : (page?.label ?? ""),
         }}
       />
       {page?.key === "debt" ? (
@@ -132,14 +138,16 @@ export default function MorePageRoute() {
             marketingOrigin={shell.marketingOrigin}
             links={{
               setUp: webLink(shell, SET_UP_WEB_ROUTE),
-              retirement: webLink(shell, RETIREMENT_WEB_ROUTE),
               profile: webLink(shell, SALARY_WEB_ROUTE),
               region: webLink(shell, PROFILE_SETTINGS_WEB_ROUTE),
             }}
             onAddPot={() => addAccount("Pension")}
             onEditPot={editAccount}
+            onOpenRetirement={() => openPage("retirement")}
           />
         </OfflineReading>
+      ) : page?.key === "retirement" ? (
+        <RetirementPage />
       ) : page?.key === "tax" ? (
         // Self Assessment is the app's own (E12 S13); offline it shows Offline (decision 5).
         <SelfAssessment
@@ -158,5 +166,27 @@ export default function MorePageRoute() {
         <PageNotFound way="more" onGo={() => router.navigate("/more")} />
       )}
     </>
+  );
+}
+
+/**
+ * Retirement (S21). Its plan is an optional sealed read (ruling 1): restored offline with the other
+ * figures but no plan, this page alone shows `Offline`, with no saved-figures notice above it.
+ */
+function RetirementPage() {
+  const shell = useShell();
+  const plan = useRetirementPlan();
+  return (
+    <OfflineReading readable={plan.data !== undefined}>
+      <Retirement
+        onSignOut={shell.signOut}
+        marketingOrigin={shell.marketingOrigin}
+        links={{
+          setUp: webLink(shell, SET_UP_WEB_ROUTE),
+          profile: webLink(shell, SALARY_WEB_ROUTE),
+        }}
+        onOpenPension={() => openPage("pension")}
+      />
+    </OfflineReading>
   );
 }
