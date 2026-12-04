@@ -23,10 +23,22 @@ const numberTokens = (text: string): Array<string> =>
 const FIGURE_VALUE = "[data-hero-figure-value], [data-kpi-value], [data-widget-figure]";
 
 /**
- * The figure a trigger explains: the nearest ancestor of the trigger that holds a figure value.
- * A hero keeps its own element id ("hero-figure") while its working is named for the figure
- * ("home-net-worth-working"), so the working id does not name the figure's element.
+ * Workings whose id names no element, so their figure is the nearest one to the trigger. A hero
+ * keeps its own element id ("hero-figure") while its working is named for the figure
+ * ("home-net-worth-working"), and the Home pension card's rate-share working is named apart from
+ * its card ("widget-card-pension"). Every other working id must name exactly one element.
  */
+const WORKINGS_WITHOUT_NAMED_FIGURE: ReadonlySet<string> = new Set([
+  "home-net-worth-working",
+  "net-worth-change-working",
+  "savings-total-working",
+  "take-home-pay-working",
+  "pension-total-working",
+  "budget-left-over-working",
+  "widget-pension-rate-share-working",
+]);
+
+/** The figure a trigger explains: the nearest ancestor of the trigger that holds a figure value. */
 const FIGURE_OF_TRIGGER =
   "xpath=ancestor::*[.//*[@data-hero-figure-value or @data-kpi-value or @data-widget-figure]][1]";
 
@@ -71,14 +83,22 @@ test.describe("Explained figures (G15 / W5)", () => {
 
         // A figure that carries the working's name as its element id ("budget-safe-to-spend" for
         // "budget-safe-to-spend-working") is the figure; it may sit inside another figure's card,
-        // such as a hero's subline or a list total. Otherwise the figure is found from the trigger.
-        const namedFigure = page.locator(`[id="${resolvedWorkingId.replace(/-working$/, "")}"]`);
+        // such as a hero's subline or a list total. Only the workings known to name no element
+        // are paired with the nearest figure; any other missing or repeated id fails.
+        const figureId = resolvedWorkingId.replace(/-working$/, "");
+        const namedFigure = page.locator(`[id="${figureId}"]`);
+        const namedCount = await namedFigure.count();
+        expect(namedCount, `more than one element has the id "${figureId}"`).toBeLessThanOrEqual(1);
         let valueEl;
-        if ((await namedFigure.count()) === 1) {
+        if (namedCount === 1) {
           // Its value is a marked figure value or a [data-figure] figure inside it, else itself.
           const namedValue = namedFigure.locator(`${FIGURE_VALUE}, [data-figure]`);
           valueEl = (await namedValue.count()) > 0 ? namedValue.first() : namedFigure;
         } else {
+          expect(
+            WORKINGS_WITHOUT_NAMED_FIGURE.has(resolvedWorkingId),
+            `no element has the id "${figureId}" for the working "${resolvedWorkingId}"`,
+          ).toBe(true);
           const figureContainer = trigger.locator(FIGURE_OF_TRIGGER);
           await expect(figureContainer).toHaveCount(1);
           valueEl = figureContainer.locator(FIGURE_VALUE).first();
