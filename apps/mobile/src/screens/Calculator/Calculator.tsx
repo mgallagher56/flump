@@ -10,12 +10,28 @@ import {
   OVERDRAFT_EXAMPLE,
   OVERDRAFT_LIMITS,
   overdraftTool,
+  percentFractionDigits,
+  SECTION24_TOOL_EXAMPLE,
+  SECTION24_TOOL_LIMITS,
+  section24Tool,
+  STUDENT_LOAN_TOOL_EXAMPLE,
+  STUDENT_LOAN_TOOL_LIMITS,
+  studentLoanTool,
+  TAX_TRAP_CHILDCARE_LIMIT,
+  TAX_TRAP_EXAMPLE,
+  TAX_TRAP_LIMITS,
+  taxTrapTool,
   ZERO_PERCENT_EXAMPLE,
   ZERO_PERCENT_LIMITS,
   zeroPercentTool,
 } from "@flump/finance-engine/calculators";
-import type { DebtMethodCard, DebtMethodsRow } from "@flump/finance-engine/calculators";
-import { formatDuration } from "@flump/format";
+import type {
+  DebtMethodCard,
+  DebtMethodsRow,
+  StudentLoanToolPlan,
+  UkTaxRegion,
+} from "@flump/finance-engine/calculators";
+import { formatDuration, formatPercent } from "@flump/format";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Linking, useWindowDimensions, View } from "react-native";
@@ -23,9 +39,13 @@ import { Button } from "../../components/Button";
 import { CollapsibleDrawer } from "../../components/CollapsibleDrawer";
 import { DataList } from "../../components/DataList";
 import { DebtRowsEditor } from "../../components/DebtRowsEditor";
+import { FormField } from "../../components/FormField";
 import { formatWholePounds } from "../../components/Money/Money";
 import { ProjectionNotice } from "../../components/ProjectionNotice";
 import { Screen } from "../../components/Screen";
+import { SelectField } from "../../components/SelectField";
+import { StatusBadge } from "../../components/StatusBadge";
+import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner";
 import { Text } from "../../components/Text";
 import { ToolInputs } from "../../components/ToolInputs";
 import type { ToolField } from "../../components/ToolInputs/ToolInputs";
@@ -40,14 +60,36 @@ import {
   MORTGAGE_ISA,
   mortgageIsaAnnouncement,
   mortgageIsaSooner,
+  NOT_CONFIRMED,
   OVERDRAFT,
   overdraftAnnouncement,
   overdraftMonthLine,
+  SECTION24,
+  section24Announcement,
+  section24CarriedForward,
+  STUDENT_LOAN,
+  STUDENT_LOAN_PLANS,
+  studentLoanAnnouncement,
+  studentLoanRate,
+  studentLoanWrittenOff,
+  TAX_ASSUMPTIONS,
+  TAX_TRAP,
+  TAX_TRAP_CHILDCARE_LINK,
+  TAX_TRAP_CHILDCARE_URL,
+  TAX_TRAP_REGIONS,
+  taxTrapAnnouncement,
+  taxTrapChildcareNote,
+  taxTrapChildcareStatus,
+  taxTrapFactLine,
+  taxTrapTaperNote,
+  UNVERIFIED_LEAD,
   ZERO_PERCENT,
   ZERO_PERCENT_NOTHING_OWED_ANNOUNCEMENT,
   zeroPercentAnnouncement,
 } from "../../copy/calculators";
+import type { TaxAssumptionCode } from "../../copy/calculators";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
+import { asAtTaxYear } from "../../copy/pension";
 import type { WebLink } from "../../navigation/shell";
 import { findTool } from "../../navigation/toolItems";
 import type { ToolSlug } from "../../navigation/toolItems";
@@ -78,8 +120,8 @@ type Page = CalculatorProps;
  * then the website link to the tool's guide. Nothing is read, saved or sent, so there is no
  * loading, empty, error or offline state: the tools work with no connection (ruling 7). Every
  * figure, limit, starting value and state choice is the engine's
- * (`@flump/finance-engine/calculators`). The student loan, Section 24, income above £100,000 and
- * pay rise tools come in PR C and D; until then their page holds the line and the website link.
+ * (`@flump/finance-engine/calculators`). The pay rise tool comes in PR D; until then its page holds
+ * the line and the website link.
  */
 export function Calculator({ slug, guide }: CalculatorProps) {
   const page: Page = { slug, guide };
@@ -92,6 +134,12 @@ export function Calculator({ slug, guide }: CalculatorProps) {
       return <Overdraft page={page} />;
     case "mortgage-overpayment-vs-isa-calculator":
       return <MortgageOrIsa page={page} />;
+    case "uk-student-loan-overpay-or-invest-calculator":
+      return <StudentLoan page={page} />;
+    case "section-24-landlord-tax-calculator":
+      return <Section24 page={page} />;
+    case "uk-100k-tax-trap-calculator":
+      return <TaxTrap page={page} />;
     default:
       return <ToolPage page={page} />;
   }
@@ -201,20 +249,29 @@ function Explainer({
   );
 }
 
-/** The parts every tool has, in web's order: outcome, inputs, drawers, the one notice. */
+/**
+ * The parts every tool has, in web's order: outcome, inputs, drawers, the one notice. A refused
+ * estimate (the engine's line in place of the outcome) has no drawers and no notice, as on web.
+ */
 function ToolLayout({
   page,
   outcome,
   announcement,
   inputs,
   drawers,
+  notice = true,
+  noticeLead,
 }: {
   page: Page;
   outcome: ReactNode;
   /** Read from the page, not the outcome, which moves when it pins (`ToolPage`). */
-  announcement: string;
+  announcement: string | undefined;
   inputs: ReactNode;
-  drawers: ReactNode;
+  drawers?: ReactNode;
+  /** False while the engine refuses an estimate: there is no projection to qualify. */
+  notice?: boolean;
+  /** The notice's own first sentence: web's "Unverified estimate" lead on the tax tools. */
+  noticeLead?: string;
 }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -222,10 +279,19 @@ function ToolLayout({
     <ToolPage page={page} outcome={outcome} announcement={announcement}>
       <View style={styles.tool}>
         {inputs}
-        <View style={styles.drawers}>{drawers}</View>
-        <ProjectionNotice />
+        {drawers ? <View style={styles.drawers}>{drawers}</View> : null}
+        {notice ? <ProjectionNotice lead={noticeLead} /> : null}
       </View>
     </ToolPage>
+  );
+}
+
+/** The engine's one line where it gives no estimate: never a figure, never £0. */
+function Refusal({ text }: { text: string }) {
+  return (
+    <Text color="secondary" testID="calculator-refusal">
+      {text}
+    </Text>
   );
 }
 
@@ -613,6 +679,460 @@ function MortgageOrIsa({ page }: { page: Page }) {
           ]}
           testID="mortgage-isa-explainer"
         />
+      }
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// UK student loan
+
+type StudentLoanKey = "salary" | "balance";
+
+function StudentLoan({ page }: { page: Page }) {
+  const [plan, setPlan] = useState<StudentLoanToolPlan>(STUDENT_LOAN_TOOL_EXAMPLE.plan);
+  const [values, setValues] = useState<Record<StudentLoanKey, number | null>>({
+    salary: STUDENT_LOAN_TOOL_EXAMPLE.salary,
+    balance: STUDENT_LOAN_TOOL_EXAMPLE.balance,
+  });
+  // A plan with no published threshold for the year is refused, and a year that collects nothing
+  // on the plan has no estimate either: the engine's one line stands in place of the figures.
+  const { state } = useMemo(() => studentLoanTool({ plan, ...values }), [plan, values]);
+  const fields: ReadonlyArray<ToolField<StudentLoanKey>> = [
+    {
+      key: "salary",
+      label: STUDENT_LOAN.salary,
+      kind: "money",
+      limit: STUDENT_LOAN_TOOL_LIMITS.salary,
+      value: values.salary,
+    },
+    {
+      key: "balance",
+      label: STUDENT_LOAN.balance,
+      kind: "money",
+      limit: STUDENT_LOAN_TOOL_LIMITS.balance,
+      value: values.balance,
+    },
+  ];
+  const inputs = (
+    <>
+      <FormField label={STUDENT_LOAN.plan}>
+        <SelectField
+          label={STUDENT_LOAN.plan}
+          options={STUDENT_LOAN_PLANS}
+          value={plan}
+          onChange={setPlan}
+          testID="student-loan-plan"
+        />
+      </FormField>
+      <ToolInputs
+        fields={fields}
+        onChange={(key, value) => setValues((was) => ({ ...was, [key]: value }))}
+      />
+    </>
+  );
+  if (state.kind === "notice") {
+    return (
+      <ToolLayout
+        page={page}
+        announcement={state.notice}
+        outcome={<Refusal text={state.notice} />}
+        inputs={inputs}
+        notice={false}
+      />
+    );
+  }
+  // The question is "paid off or written off first", so the worded answer leads; the monthly
+  // repayment supports it.
+  return (
+    <ToolLayout
+      page={page}
+      announcement={studentLoanAnnouncement(state.monthlyRepayment, state.annualRepayment)}
+      outcome={
+        <ToolOutcome
+          headline={{
+            label: STUDENT_LOAN.kpiOutcome,
+            value: {
+              kind: "text",
+              text:
+                state.outcome === "nothingOwed"
+                  ? STUDENT_LOAN.outcomeNothingOwed
+                  : state.outcome === "repaid"
+                    ? STUDENT_LOAN.outcomeRepaid
+                    : studentLoanWrittenOff(state.writeOffYears),
+            },
+            caption:
+              state.outcome === "nothingOwed"
+                ? STUDENT_LOAN.reasonNothingOwed
+                : state.outcome === "repaid"
+                  ? STUDENT_LOAN.reasonRepaid
+                  : STUDENT_LOAN.reasonWrittenOff,
+          }}
+          supporting={[
+            {
+              label: STUDENT_LOAN.kpiMonth,
+              value: { kind: "money", amount: state.monthlyRepayment },
+              caption: STUDENT_LOAN.kpiMonthSubtext,
+            },
+          ]}
+        />
+      }
+      inputs={inputs}
+      drawers={
+        <Explainer
+          title={STUDENT_LOAN.explainerTitle}
+          paragraphs={[
+            `${studentLoanRate(state.ratePercent, state.threshold)} ${STUDENT_LOAN.explainer}`,
+          ]}
+          testID="student-loan-explainer"
+        />
+      }
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tax on rental income under Section 24
+
+type Section24Key =
+  | "rentalIncome"
+  | "mortgageInterest"
+  | "otherIncome"
+  | "allowableExpenses"
+  | "broughtForward";
+
+function Section24({ page }: { page: Page }) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const [values, setValues] = useState<Record<Section24Key, number | null>>({
+    rentalIncome: SECTION24_TOOL_EXAMPLE.rentalIncome,
+    mortgageInterest: SECTION24_TOOL_EXAMPLE.mortgageInterest,
+    otherIncome: SECTION24_TOOL_EXAMPLE.otherIncome,
+    allowableExpenses: SECTION24_TOOL_EXAMPLE.allowableExpenses,
+    broughtForward: SECTION24_TOOL_EXAMPLE.broughtForward,
+  });
+  const tool = useMemo(() => section24Tool(values), [values]);
+  const change = (key: Section24Key, value: number | null) =>
+    setValues((was) => ({ ...was, [key]: value }));
+  const field = (key: Section24Key, label: string, hint?: string): ToolField<Section24Key> => ({
+    key,
+    label,
+    hint,
+    kind: "money",
+    limit: SECTION24_TOOL_LIMITS[key],
+    value: values[key],
+  });
+  return (
+    <ToolLayout
+      page={page}
+      announcement={section24Announcement(tool.tax, tool.cashLeft)}
+      noticeLead={UNVERIFIED_LEAD}
+      outcome={
+        <View style={styles.outcome}>
+          {/* Can be below zero: a landlord can owe tax and still make a cash loss. A minus sign in
+              the default ink, never red. */}
+          <ToolOutcome
+            headline={{
+              label: SECTION24.kpiTax,
+              value: { kind: "money", amount: tool.tax },
+              caption: SECTION24.kpiTaxSubtext,
+            }}
+            supporting={[
+              {
+                label: SECTION24.kpiCash,
+                value: { kind: "money", amount: tool.cashLeft },
+                caption: SECTION24.kpiCashSubtext,
+              },
+              {
+                label: SECTION24.kpiRate,
+                value: { kind: "percent", percent: tool.effectiveTaxRate },
+                caption: SECTION24.kpiRateSubtext,
+              },
+            ]}
+          />
+          {tool.showCarriedForward ? (
+            <Text textStyle="body.sm" color="secondary" tabular testID="section-24-carried-forward">
+              {section24CarriedForward(tool.carriedForward)}
+            </Text>
+          ) : null}
+        </View>
+      }
+      inputs={
+        <>
+          <ToolInputs
+            fields={[
+              field("rentalIncome", SECTION24.rentalIncome),
+              field("mortgageInterest", SECTION24.mortgageInterest),
+              field("otherIncome", SECTION24.otherIncome, SECTION24.otherIncomeHelper),
+            ]}
+            onChange={change}
+          />
+          {/* The figures live here, so closing a drawer keeps them. */}
+          <CollapsibleDrawer
+            label={SECTION24.otherCosts}
+            openLabel={SECTION24.otherCosts}
+            testID="section-24-costs"
+          >
+            <ToolInputs
+              fields={[field("allowableExpenses", SECTION24.allowableExpenses)]}
+              onChange={change}
+              testID="section-24-costs-inputs"
+            />
+          </CollapsibleDrawer>
+          <CollapsibleDrawer
+            label={SECTION24.broughtForwardDrawer}
+            openLabel={SECTION24.broughtForwardDrawer}
+            testID="section-24-brought-forward"
+          >
+            <ToolInputs
+              fields={[
+                field("broughtForward", SECTION24.broughtForward, SECTION24.broughtForwardHelper),
+              ]}
+              onChange={change}
+              testID="section-24-brought-forward-inputs"
+            />
+          </CollapsibleDrawer>
+        </>
+      }
+      drawers={
+        <Explainer
+          title={SECTION24.explainerTitle}
+          paragraphs={[SECTION24.explainer, SECTION24.explainerMethod, SECTION24.explainerLoss]}
+          testID="section-24-explainer"
+        />
+      }
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Income above £100,000 (pensions and the Personal Allowance)
+
+type TaxTrapKey = "grossIncome" | "contribution";
+
+const REGION_OPTIONS: ReadonlyArray<{ value: UkTaxRegion; label: string }> = [
+  { value: "ENGLAND_NI_WALES", label: TAX_TRAP_REGIONS.ENGLAND_NI_WALES },
+  { value: "SCOTLAND", label: TAX_TRAP_REGIONS.SCOTLAND },
+];
+
+const isNamedAssumption = (code: string): code is TaxAssumptionCode => code in TAX_ASSUMPTIONS;
+
+/** "62%", or "42.5%" when the share is not whole (the engine's `percentFractionDigits`). */
+const share = (pct: number) => formatPercent(pct, { fractionDigits: percentFractionDigits(pct) });
+
+function TaxTrap({ page }: { page: Page }) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const [values, setValues] = useState<Record<TaxTrapKey, number | null>>({
+    grossIncome: TAX_TRAP_EXAMPLE.grossIncome,
+    contribution: TAX_TRAP_EXAMPLE.contribution,
+  });
+  const [region, setRegion] = useState<UkTaxRegion>(TAX_TRAP_EXAMPLE.region);
+  // Refused, never carried forward: Scotland in a year with no Scottish rates has no estimate.
+  const tool = useMemo(() => taxTrapTool({ ...values, region }), [values, region]);
+  const { refusal, change, nextBefore, nextAfter } = tool;
+  const { before, after } = change;
+  const fields: ReadonlyArray<ToolField<TaxTrapKey>> = [
+    {
+      key: "grossIncome",
+      label: TAX_TRAP.grossIncome,
+      kind: "money",
+      limit: TAX_TRAP_LIMITS.grossIncome,
+      value: values.grossIncome,
+    },
+    {
+      // The engine's input ceiling, or the pay if that is lower; not an allowance. The field
+      // shows the contribution worked out, as web's slider, and stays blank while blank.
+      key: "contribution",
+      label: TAX_TRAP.contribution,
+      hint: TAX_TRAP.contributionHelp,
+      kind: "money",
+      limit: { ...TAX_TRAP_LIMITS.contribution, max: tool.maxContribution },
+      value: values.contribution === null ? null : tool.sacrifice,
+    },
+  ];
+  const inputs = (
+    <>
+      <ToolInputs
+        fields={fields}
+        onChange={(key, value) => setValues((was) => ({ ...was, [key]: value }))}
+      />
+      <FormField label={TAX_TRAP.region}>
+        <SelectField
+          label={TAX_TRAP.region}
+          options={REGION_OPTIONS}
+          value={region}
+          onChange={setRegion}
+          testID="tax-trap-region"
+        />
+      </FormField>
+    </>
+  );
+  if (refusal) {
+    return (
+      <ToolLayout
+        page={page}
+        announcement={undefined}
+        outcome={
+          <View style={styles.outcome}>
+            <View style={styles.badge}>
+              <StatusBadge label={asAtTaxYear(tool.year)} testID="tax-trap-year" />
+            </View>
+            <Refusal text={refusal.notice} />
+          </View>
+        }
+        inputs={inputs}
+        notice={false}
+      />
+    );
+  }
+  const assumptions = after.assumptions.filter(
+    (a): a is { code: TaxAssumptionCode; unverified: boolean } => isNamedAssumption(a.code),
+  );
+  const factRows = [
+    {
+      id: "ani",
+      label: TAX_TRAP.factAdjustedNetIncome,
+      before: formatWholePounds(before.adjustedNetIncome),
+      after: formatWholePounds(after.adjustedNetIncome),
+    },
+    {
+      id: "pa",
+      label: TAX_TRAP.factPersonalAllowance,
+      before: formatWholePounds(before.personalAllowance),
+      after: formatWholePounds(after.personalAllowance),
+    },
+    {
+      id: "takeHome",
+      label: TAX_TRAP.factTakeHome,
+      before: formatWholePounds(before.takeHome),
+      after: formatWholePounds(after.takeHome),
+    },
+    {
+      id: "next",
+      label: TAX_TRAP.factNextThousand,
+      before: share(nextBefore.effectiveMarginalRatePct),
+      after: share(nextAfter.effectiveMarginalRatePct),
+    },
+  ];
+  return (
+    <ToolLayout
+      page={page}
+      announcement={
+        tool.announcement
+          ? taxTrapAnnouncement(
+              tool.announcement.contribution,
+              tool.announcement.takeHomeChange,
+              tool.announcement.reachesPension,
+            )
+          : undefined
+      }
+      // For an unverified estimate the one notice leads with the full sentence; no badge repeats it.
+      noticeLead={tool.unverified ? UNVERIFIED_LEAD : undefined}
+      outcome={
+        <View style={styles.outcome}>
+          <View style={styles.badge}>
+            <StatusBadge label={asAtTaxYear(before.ratesYear)} testID="tax-trap-year" />
+          </View>
+          {/* Only for a fallback or provisional year, so a normal year still shows one notice. */}
+          {tool.banner.show ? (
+            <TaxRatesStatusBanner
+              rates={{
+                calendarYear: tool.banner.calendarYear,
+                ratesYear: before.ratesYear,
+                isFallback: tool.banner.isFallback,
+                kind: tool.banner.kind,
+              }}
+            />
+          ) : null}
+          {/* One outcome and one supporting figure; the Personal Allowance and the before and
+              after figures are in the details. */}
+          <ToolOutcome
+            headline={{
+              label: tool.takeHome.down
+                ? TAX_TRAP.kpiTakeHomeReduction
+                : TAX_TRAP.kpiTakeHomeChange,
+              value: { kind: "money", amount: tool.takeHome.amount },
+              caption: tool.hasContribution ? TAX_TRAP.kpiTakeHomeSubtext : TAX_TRAP.noContribution,
+            }}
+            supporting={[
+              {
+                label: tool.taxAndNi.down
+                  ? TAX_TRAP.kpiTaxAndNiReduction
+                  : TAX_TRAP.kpiTaxAndNiChange,
+                value: { kind: "money", amount: tool.taxAndNi.amount },
+                caption: tool.hasContribution
+                  ? TAX_TRAP.kpiTaxAndNiSubtext
+                  : TAX_TRAP.noContributionTaxAndNi,
+              },
+            ]}
+          />
+        </View>
+      }
+      inputs={inputs}
+      drawers={
+        <CollapsibleDrawer
+          label={TAX_TRAP.details}
+          openLabel={TAX_TRAP.details}
+          testID="tax-trap-details"
+        >
+          <View style={styles.paragraphs}>
+            <Text textStyle="body.sm" color="secondary" tabular testID="tax-trap-fact-line">
+              {taxTrapFactLine(tool.taperStart)}
+            </Text>
+            <DataList
+              caption={TAX_TRAP.factsCaption}
+              rows={factRows.map((row) => ({
+                id: row.id,
+                label: row.label,
+                figure: row.before,
+                spoken: `${TAX_TRAP.beforeColumn} ${row.before}`,
+                detail: { label: TAX_TRAP.afterColumn, figure: row.after },
+              }))}
+              testID="tax-trap-facts"
+            />
+            <Text textStyle="body.sm" color="secondary" tabular testID="tax-trap-taper-note">
+              {taxTrapTaperNote(tool.taperStart, tool.taperEnd)}
+            </Text>
+            <Text textStyle="label.md" accessibilityRole="header">
+              {TAX_TRAP.childcareHeading}
+            </Text>
+            <Text textStyle="body.sm" color="secondary" tabular testID="tax-trap-childcare-status">
+              {taxTrapChildcareStatus(
+                after.adjustedNetIncome,
+                tool.childcareOver,
+                TAX_TRAP_CHILDCARE_LIMIT,
+              )}
+            </Text>
+            <Text textStyle="body.sm" color="secondary" tabular>
+              {taxTrapChildcareNote(TAX_TRAP_CHILDCARE_LIMIT)}
+            </Text>
+            <View style={styles.guide}>
+              <Button
+                label={TAX_TRAP_CHILDCARE_LINK}
+                variant="link"
+                size="sm"
+                accessibilityRole="link"
+                testID="tax-trap-childcare-link"
+                onPress={() => void Linking.openURL(TAX_TRAP_CHILDCARE_URL)}
+              />
+            </View>
+            {assumptions.length > 0 ? (
+              <>
+                <Text textStyle="label.md" accessibilityRole="header">
+                  {TAX_TRAP.assumptionsHeading}
+                </Text>
+                {assumptions.map((a) => (
+                  <Text key={a.code} textStyle="body.sm" color="secondary">
+                    {a.unverified
+                      ? `${TAX_ASSUMPTIONS[a.code]} ${NOT_CONFIRMED}`
+                      : TAX_ASSUMPTIONS[a.code]}
+                  </Text>
+                ))}
+              </>
+            ) : null}
+          </View>
+        </CollapsibleDrawer>
       }
     />
   );

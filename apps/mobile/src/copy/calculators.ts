@@ -188,3 +188,172 @@ export const mortgageIsaSooner = (sooner: string) =>
 /** Web's `mortgageIsaAnnouncement`. */
 export const mortgageIsaAnnouncement = (interestSaved: number, isaGrowth: number) =>
   `Illustration: overpaying, estimated interest saved ${money(interestSaved)}. ISA, estimated growth ${money(isaGrowth)}.`;
+
+/**
+ * Web's `DELTA_PANEL_COPY.unverifiedBanner`: the projection notice's lead on Section 24, and on
+ * income above £100,000 when a rule it uses is not yet signed off.
+ */
+export const UNVERIFIED_LEAD =
+  "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them.";
+
+/** Web's `STUDENT_LOAN_COPY`, the words the tool shows. */
+export const STUDENT_LOAN = {
+  plan: "Student loan plan",
+  salary: "Yearly salary before tax",
+  balance: "Student loan balance",
+  kpiMonth: "Estimated repayment a month",
+  kpiMonthSubtext: "A share of pay above the plan's threshold, taken from your salary.",
+  kpiOutcome: "Estimated outcome",
+  outcomeRepaid: "Paid off before write-off",
+  outcomeNothingOwed: "No balance to repay",
+  reasonRepaid: "Estimate: repayments at this salary pay off the balance before it is written off.",
+  reasonWrittenOff:
+    "Estimate: repayments at this salary do not pay off the balance, so the rest is written off then.",
+  reasonNothingOwed: "There is no balance left to repay.",
+  explainerTitle: "How this is worked out",
+  explainer:
+    "This is a rough check, not a year-by-year projection. It assumes interest of 6.5% a year and that your salary stays the same.",
+} as const;
+
+/** Web's `STUDENT_LOAN_COPY.plans`, in web's order. */
+export const STUDENT_LOAN_PLANS = [
+  { value: "plan1", label: "Plan 1 (England or Wales before 2012, Northern Ireland)" },
+  { value: "plan2", label: "Plan 2 (2012–2023 England/Wales)" },
+  { value: "plan4", label: "Plan 4 (Scotland)" },
+  { value: "plan5", label: "Plan 5 (England, from 2023)" },
+  { value: "postgrad", label: "Postgraduate loan (master's or doctoral)" },
+] as const;
+
+/** "Written off after 30 years". */
+export const studentLoanWrittenOff = (years: number) => `Written off after ${years} years`;
+/** "Repayments on this plan are 9% of pay above £29,385 a year." */
+export const studentLoanRate = (ratePercent: number, threshold: number) =>
+  `Repayments on this plan are ${new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 }).format(ratePercent)}% of pay above ${money(threshold)} a year.`;
+/** Web's `studentLoanAnnouncement`. */
+export const studentLoanAnnouncement = (monthly: number, annual: number) =>
+  `Illustration: estimated repayment ${money(monthly)} a month, ${money(annual)} a year`;
+
+/** Web's `SECTION24_COPY`, the words the tool shows. */
+export const SECTION24 = {
+  rentalIncome: "Rental income a year, before costs",
+  mortgageInterest: "Mortgage interest a year",
+  otherIncome: "Other taxable income a year",
+  otherIncomeHelper: "Salary or profits.",
+  otherCosts: "Other allowable costs",
+  allowableExpenses: "Other allowable costs a year (repairs, agent fees)",
+  kpiTax: "Estimated tax on rental income",
+  kpiTaxSubtext: "After the tax credit for mortgage interest.",
+  kpiCash: "Estimated cash left a year",
+  kpiCashSubtext: "After costs, interest and tax.",
+  kpiRate: "Tax share of taxable profit",
+  kpiRateSubtext: "Rent less costs, before interest.",
+  broughtForwardDrawer: "Unused interest from earlier years",
+  broughtForward: "Mortgage interest not yet used from earlier years",
+  broughtForwardHelper: "Shown on your last tax return, if you have any.",
+  explainerTitle: "How Section 24 works",
+  explainer:
+    "Mortgage interest is not deducted from rental profit. Instead, the tax is reduced by 20% of the interest. The reduction is at most 20% of the rental profit, or of your income above the Personal Allowance if that is lower. Interest that cannot be used this year carries forward to the next. Rent of £1,000 or less is not taxed. Above that, the estimate takes off the £1,000 property allowance instead of your costs when that gives less tax. Then there is no reduction for interest. The estimate uses England, Wales and Northern Ireland rates for a sole owner. Flump does not file your tax return.",
+  explainerMethod:
+    "No law sets out the tax on rental income on its own. The estimate is your tax with the rent minus your tax without it.",
+  explainerLoss:
+    "Tax is worked out before mortgage interest is taken off. So the tax can be more than the cash the property makes, and the cash left can be below zero.",
+} as const;
+
+/** Web's `section24CarriedForward`. */
+export const section24CarriedForward = (amount: number) =>
+  `${money(amount)} of mortgage interest could not be used this year. It carries forward to next year.`;
+/** Web's `section24Announcement`: a cash loss keeps its minus sign. */
+export const section24Announcement = (tax: number, cash: number) =>
+  `Illustration: estimated tax on rental income ${money(tax)} a year. Estimated cash left ${money(cash)} a year.`;
+
+/** Web's `TAX_TRAP_COPY` (`TaxTrapCalculator/copy.ts`), the words the tool shows. */
+export const TAX_TRAP = {
+  grossIncome: "Pay before tax a year",
+  contribution: "Pension contribution a year",
+  contributionHelp: "Modelled as salary sacrifice.",
+  region: "Where you pay tax",
+  kpiTakeHomeReduction: "Estimated reduction in take-home pay",
+  kpiTakeHomeChange: "Estimated change in take-home pay",
+  kpiTakeHomeSubtext: "The whole contribution goes into your pension.",
+  noContribution: "With no pension contribution, take-home pay stays the same.",
+  kpiTaxAndNiReduction: "Estimated reduction in Income Tax and National Insurance",
+  kpiTaxAndNiChange: "Estimated change in Income Tax and National Insurance",
+  kpiTaxAndNiSubtext: "Because the contribution lowers adjusted net income.",
+  noContributionTaxAndNi: "With no pension contribution, these stay the same.",
+  details: "Show details",
+  factsCaption: "Estimated figures before and with this contribution",
+  beforeColumn: "Before",
+  afterColumn: "With this contribution",
+  factAdjustedNetIncome: "Adjusted net income",
+  factPersonalAllowance: "Personal Allowance",
+  factTakeHome: "Take-home pay a year",
+  factNextThousand: "Share deducted from the next £1,000",
+  childcareHeading: "Childcare support",
+  assumptionsHeading: "How this is worked out",
+} as const;
+
+/** Web's `TAX_TRAP_COPY.regionOptions`. */
+export const TAX_TRAP_REGIONS = {
+  ENGLAND_NI_WALES: "England, Wales or Northern Ireland",
+  SCOTLAND: "Scotland",
+} as const;
+
+/**
+ * Web's `TAX_TRAP_COPY.childcareNote`, with the income line from the engine
+ * (`TAX_TRAP_CHILDCARE_LIMIT`) so no tax figure is typed here.
+ */
+export const taxTrapChildcareNote = (limit: number) =>
+  `Tax-Free Childcare and the extended funded childcare hours for working parents in England are not available if either parent's adjusted net income is over ${money(limit)}. The universal 15 hours for 3- and 4-year-olds are not income-tested.`;
+/**
+ * Web's `childcareSource` without "(opens in a new tab)": on a phone the link opens the browser.
+ * Mobile only, pinned to web's words by the parity test.
+ */
+export const TAX_TRAP_CHILDCARE_LINK = "Childcare rules on GOV.UK";
+/** Web's `CHILDCARE_URL`. */
+export const TAX_TRAP_CHILDCARE_URL = "https://www.gov.uk/tax-free-childcare";
+
+/** Web's `factLine`. `taperStart` is the engine's, from the year's rules. */
+export const taxTrapFactLine = (taperStart: number) =>
+  `Above ${money(taperStart)} of adjusted net income, the Personal Allowance goes down as adjusted net income rises. A pension contribution lowers adjusted net income.`;
+/** Web's `taperNote` then `taperRange`, as the details show them, one after the other. */
+export const taxTrapTaperNote = (taperStart: number, taperEnd: number) =>
+  `The Personal Allowance goes down by £1 for every £2 of adjusted net income over ${money(taperStart)}, until it reaches £0. Taper: adjusted net income from ${money(taperStart)} to ${money(taperEnd)}.`;
+/** Web's `childcareStatus`, with the line from the engine (`TAX_TRAP_CHILDCARE_LIMIT`). */
+export const taxTrapChildcareStatus = (ani: number, over: boolean, limit: number) =>
+  over
+    ? `With this contribution, adjusted net income is an estimated ${money(ani)}: over ${money(limit)}.`
+    : `With this contribution, adjusted net income is an estimated ${money(ani)}: ${money(limit)} or less.`;
+/** Web's `pensionPreviewSentence`, the tool's announcement. */
+export const taxTrapAnnouncement = (
+  contribution: number,
+  takeHomeChange: number,
+  reaches: number,
+) =>
+  `An extra ${money(contribution)} a year into your pension would lower take-home by an estimated ${money(takeHomeChange)}, and ${money(reaches)} would reach your pension.`;
+
+/** Web's `ASSUMPTION_COPY`: each assumption the engine names under "How this is worked out". */
+export const TAX_ASSUMPTIONS = {
+  annualMethod: "Worked out on a full year's pay, not pay period by pay period.",
+  regionAssumed: "Uses England, Wales and Northern Ireland rates because no region is set.",
+  childBenefitExcluded: "Take-home does not include the Child Benefit you receive.",
+  hicbcIndividualBasis:
+    "The Child Benefit charge assumes you are the higher earner in your household.",
+  hicbcPartnerNotModelled:
+    "The Child Benefit charge would fall on your partner, so it is not included.",
+  childBenefitWeeks:
+    "Child Benefit is counted for each week that starts in the tax year, 52 or 53.",
+  pensionPctOfSalary: "A pension percentage is taken from salary, not bonus.",
+  pensionCappedAtEarnings: "The pension contribution is limited to your pay.",
+  pensionMethodAssumed: "The pension contribution is modelled as salary sacrifice.",
+  reliefAtSourceBandExtension:
+    "Relief at source widens the basic rate band by the contribution plus its tax relief.",
+  reliefAtSourceScotland: "Relief at source for Scottish rates is not yet confirmed.",
+  multipleUndergraduatePlans:
+    "With more than one undergraduate plan, repayments are worked out once, on the lowest threshold.",
+  scheduledRuleIllustration: "Illustration: the April 2029 change is not yet law and may change.",
+  studentLoanUnderScheduledCap:
+    "How student loans work under the April 2029 change is not yet known.",
+} as const;
+export type TaxAssumptionCode = keyof typeof TAX_ASSUMPTIONS;
+/** Web's `DELTA_PANEL_COPY.notConfirmed`, after an assumption whose rule is not yet signed off. */
+export const NOT_CONFIRMED = "(not yet confirmed)";
