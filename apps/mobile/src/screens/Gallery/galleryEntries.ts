@@ -40,6 +40,8 @@ import { DebtHelpLink } from "../../components/DebtHelpLink";
 import { debtHelpLinkStates } from "../../components/DebtHelpLink/DebtHelpLink.states";
 import { DebtList } from "../../components/DebtList";
 import { debtListStates } from "../../components/DebtList/DebtList.states";
+import { DebtRowsEditor } from "../../components/DebtRowsEditor";
+import { debtRowsEditorStates } from "../../components/DebtRowsEditor/DebtRowsEditor.states";
 import { DocumentPicture } from "../../components/DocumentPicture";
 import { documentPictureStates } from "../../components/DocumentPicture/DocumentPicture.states";
 import { EmptyState } from "../../components/EmptyState";
@@ -162,6 +164,12 @@ import { toastStates } from "../../components/Toast/Toast.states";
 import { TokenGradient } from "../../components/TokenGradient";
 import type { TokenGradientProps } from "../../components/TokenGradient/TokenGradient";
 import { tokenGradientStates } from "../../components/TokenGradient/TokenGradient.states";
+import { ToolInputs } from "../../components/ToolInputs";
+import { toolInputsStates } from "../../components/ToolInputs/ToolInputs.states";
+import { ToolList } from "../../components/ToolList";
+import { toolListStates } from "../../components/ToolList/ToolList.states";
+import { ToolOutcome } from "../../components/ToolOutcome";
+import { toolOutcomeStates } from "../../components/ToolOutcome/ToolOutcome.states";
 import { WholeNumberInput } from "../../components/WholeNumberInput";
 import { wholeNumberInputStates } from "../../components/WholeNumberInput/WholeNumberInput.states";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -345,4 +353,8 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("MtdNotice", MtdNotice, mtdNoticeStates),
   entry("TaxRecordList", TaxRecordList, taxRecordListStates),
   entry("TaxRecordForm", TaxRecordForm, taxRecordFormStates),
+  entry("ToolList", ToolList, toolListStates),
+  entry("ToolOutcome", ToolOutcome, toolOutcomeStates),
+  entry("ToolInputs", ToolInputs, toolInputsStates),
+  entry("DebtRowsEditor", DebtRowsEditor, debtRowsEditorStates),
 ];

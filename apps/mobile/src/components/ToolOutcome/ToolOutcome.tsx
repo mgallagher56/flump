@@ -1,0 +1,115 @@
+import { useEffect, useMemo, useRef } from "react";
+import { AccessibilityInfo, View } from "react-native";
+import { useTheme } from "../../theme/ThemeProvider";
+import { Card } from "../Card";
+import { formatWholePounds } from "../Money/Money";
+import { Text } from "../Text";
+import { createStyles } from "./ToolOutcome.styles";
+
+/** A figure the engine worked out, or the engine's words in its place ("No balance to repay"). */
+type ToolValue =
+  | { readonly kind: "money"; readonly amount: number }
+  | { readonly kind: "text"; readonly text: string };
+
+export interface ToolFigure {
+  readonly label: string;
+  readonly value: ToolValue;
+  /** One line under the value, as web's `KpiCard` subtext. */
+  readonly caption?: string;
+}
+
+export interface ToolOutcomeProps {
+  /** The one outcome. */
+  headline: ToolFigure;
+  /** At most two supporting figures (E16 P1, #703): the rest sits behind closed drawers. */
+  supporting?: readonly [] | readonly [ToolFigure] | readonly [ToolFigure, ToolFigure];
+  /** The outcome in web's words, read out once the inputs have settled; never on arrival. */
+  announcement: string;
+  /** Defaults to "tool-outcome". */
+  testID?: string;
+}
+
+/** Web's `LiveRegion` debounce on every calculator: the result is read once typing stops. */
+export const SETTLE_MS = 1000;
+
+const shown = (value: ToolValue) =>
+  value.kind === "money" ? formatWholePounds(value.amount) : value.text;
+
+/**
+ * A calculator's outcome (E12 S14), as web's plain outcome cards: one headline, up to two
+ * supporting figures, each with its label and caption. It is an estimate from typed figures, not
+ * a saved one, so it uses no `HeroFigure` or `KpiStrip`, no colour judges it and a minus sign is
+ * in the default ink. The figures are passed in from the engine; this only lays them out.
+ */
+export function ToolOutcome({
+  headline,
+  supporting = [],
+  announcement,
+  testID = "tool-outcome",
+}: ToolOutcomeProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const first = useRef(announcement);
+  useEffect(() => {
+    // Nothing is read on arrival: only a change the person made.
+    if (announcement === first.current) {
+      return;
+    }
+    first.current = "";
+    const timer = setTimeout(() => {
+      AccessibilityInfo.announceForAccessibility(announcement);
+    }, SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [announcement]);
+  return (
+    <Card testID={testID}>
+      <View style={styles.base}>
+        <Figure figure={headline} headline testID={`${testID}-headline`} />
+        {supporting.map((figure, i) => (
+          <View key={figure.label} style={styles.supporting}>
+            <Figure figure={figure} testID={`${testID}-supporting-${i}`} />
+          </View>
+        ))}
+      </View>
+    </Card>
+  );
+}
+
+function Figure({
+  figure,
+  headline = false,
+  testID,
+}: {
+  figure: ToolFigure;
+  headline?: boolean;
+  testID: string;
+}) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const value = shown(figure.value);
+  const isMoney = figure.value.kind === "money";
+  return (
+    <View
+      accessible
+      accessibilityLabel={[figure.label, value, figure.caption].filter(Boolean).join(", ")}
+      style={styles.figure}
+      testID={testID}
+    >
+      <Text textStyle="label.md" color="secondary">
+        {figure.label}
+      </Text>
+      <Text
+        textStyle={headline ? "heading.lg" : isMoney ? "heading.sm" : "body.md"}
+        tabular
+        testID={isMoney ? `${testID}-figure` : `${testID}-text`}
+      >
+        {value}
+      </Text>
+      {figure.caption ? (
+        <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-caption`}>
+          {figure.caption}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
