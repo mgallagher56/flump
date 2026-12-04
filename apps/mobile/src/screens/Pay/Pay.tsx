@@ -291,6 +291,7 @@ function Ready({
       <DetailsSheet
         visible={sheetOpen}
         initial={detailsFrom(facts)}
+        version={facts.updatedAt ?? null}
         offline={offline}
         links={links}
         onClose={() => setSheetOpen(false)}
@@ -528,6 +529,7 @@ function DetailsSheet({
 }: {
   visible: boolean;
   initial: PayDetailsValues;
+  version: string | null;
   offline: boolean;
   links: PayWebLinks;
   onClose: () => void;
@@ -552,6 +554,7 @@ function DetailsSheet({
 /** The form and its save through the one profile write (`PATCH /user-profile` with `If-Match`). */
 function SheetContent({
   initial,
+  version,
   offline,
   links,
   onClose,
@@ -559,6 +562,8 @@ function SheetContent({
   onSaving,
 }: {
   initial: PayDetailsValues;
+  /** The saved profile's `updatedAt`: the form starts again from what is saved when it moves. */
+  version: string | null;
   offline: boolean;
   links: PayWebLinks;
   onClose: () => void;
@@ -590,7 +595,10 @@ function SheetContent({
 
   return (
     <Screen testID="pay-details-sheet" keyboardAware ref={sheetScroll}>
+      {/* After a 412 the profile is read again; keyed on its version, the form shows that latest
+          version (the conflict words stay, held here), so the next Save cannot overwrite it. */}
       <PayDetailsForm
+        key={version ?? ""}
         initial={initial}
         saving={saving}
         error={error}

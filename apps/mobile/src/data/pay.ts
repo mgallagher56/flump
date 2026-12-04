@@ -18,6 +18,7 @@ const PayProfile = UserProfileResponse.pick({
   isSalarySacrificeEmployerNi: true,
   monthlyTakeHome: true,
   onboardingCompleted: true,
+  updatedAt: true,
 })
   .partial()
   .loose();
