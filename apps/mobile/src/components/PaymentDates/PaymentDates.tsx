@@ -1,0 +1,83 @@
+import type { SelfAssessmentPaymentDates } from "@flump/finance-engine/self-assessment";
+import { useMemo } from "react";
+import { View } from "react-native";
+import { dueOn, PAYMENT_DATES } from "../../copy/selfAssessment";
+import { useTheme } from "../../theme/ThemeProvider";
+import { Card } from "../Card";
+import { Money, spokenPounds } from "../Money/Money";
+import { Text } from "../Text";
+import { createStyles } from "./PaymentDates.styles";
+
+export interface PaymentDatesProps {
+  /** The engine's schedule (`selfAssessmentPaymentDates`): its dates, amounts and reason. */
+  payments: SelfAssessmentPaymentDates;
+  /** Defaults to "payment-dates". */
+  testID?: string;
+}
+
+/**
+ * When the estimated bill is paid, as web's `PaymentsOnAccountCard`: 31 January and 31 July after
+ * the tax year, each read as one item ("Due 31 January 2028, £4,068, This year's bill plus the
+ * first payment towards next year"). The dates, the £1,000 and 80% rules and the amounts come
+ * from the engine; this card only lays them out. Neutral throughout: a deadline is a fact.
+ */
+export function PaymentDates({ payments, testID = "payment-dates" }: PaymentDatesProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const withPayments = payments.paymentsOnAccountDue;
+  const january = dueOn(payments.january.date);
+  const july = dueOn(payments.july.date);
+  const januaryCaption = withPayments
+    ? PAYMENT_DATES.januaryWithPayment
+    : PAYMENT_DATES.januaryOnly;
+  const julyCaption = withPayments
+    ? PAYMENT_DATES.julyPayment
+    : payments.reason === "mostly-taken-at-source"
+      ? PAYMENT_DATES.noJulyTakenAtSource
+      : PAYMENT_DATES.noJulyUnderThreshold;
+  const julyAmount = withPayments ? payments.july.amount : null;
+  return (
+    <Card testID={testID} padding="lg">
+      <View style={styles.body}>
+        <Text accessibilityRole="header" textStyle="heading.sm">
+          {PAYMENT_DATES.title}
+        </Text>
+        {withPayments ? (
+          <Text textStyle="body.sm" color="secondary" testID={`${testID}-intro`}>
+            {PAYMENT_DATES.intro}
+          </Text>
+        ) : null}
+        <View
+          accessible
+          accessibilityLabel={`${january}, ${spokenPounds(payments.january.amount)}, ${januaryCaption}`}
+          style={styles.deadline}
+          testID={`${testID}-january`}
+        >
+          <Text textStyle="label.md">{january}</Text>
+          <Money value={payments.january.amount} testID={`${testID}-january-amount`} />
+          <Text textStyle="body.sm" color="secondary">
+            {januaryCaption}
+          </Text>
+        </View>
+        <View
+          accessible
+          accessibilityLabel={
+            julyAmount === null
+              ? `${july}, ${julyCaption}`
+              : `${july}, ${spokenPounds(julyAmount)}, ${julyCaption}`
+          }
+          style={styles.deadline}
+          testID={`${testID}-july`}
+        >
+          <Text textStyle="label.md">{july}</Text>
+          {julyAmount === null ? null : (
+            <Money value={julyAmount} testID={`${testID}-july-amount`} />
+          )}
+          <Text textStyle="body.sm" color="secondary">
+            {julyCaption}
+          </Text>
+        </View>
+      </View>
+    </Card>
+  );
+}

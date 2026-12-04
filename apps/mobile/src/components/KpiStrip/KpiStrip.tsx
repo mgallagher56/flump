@@ -46,6 +46,11 @@ interface KpiItem {
   emptyAction?: KpiAction;
   /** With no figure: why it is left out, in place of an action (web's text `emptyAction`). */
   emptyNote?: string;
+  /**
+   * With no figure: the words in its place, as web's `notSetLabel` ("No expenses recorded"),
+   * keeping `emptyAction`. Defaults to "Not set".
+   */
+  notSetLabel?: string;
 }
 
 export interface KpiStripProps {
@@ -341,7 +346,7 @@ export function KpiStrip({
           key={item.key}
           label={item.label}
           value={item.value}
-          text={item.text}
+          text={unknown && item.notSetLabel ? item.notSetLabel : item.text}
           note={unknown ? item.emptyNote : undefined}
           caption={item.caption}
           explain={item.explain}

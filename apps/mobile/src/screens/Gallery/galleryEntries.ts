@@ -77,6 +77,8 @@ import { MortgageDetails } from "../../components/MortgageDetails";
 import { mortgageDetailsStates } from "../../components/MortgageDetails/MortgageDetails.states";
 import { MortgageWhatIf } from "../../components/MortgageWhatIf";
 import { mortgageWhatIfStates } from "../../components/MortgageWhatIf/MortgageWhatIf.states";
+import { MtdNotice } from "../../components/MtdNotice";
+import { mtdNoticeStates } from "../../components/MtdNotice/MtdNotice.states";
 import { NetWorthBasisLine } from "../../components/NetWorthBasisLine";
 import { netWorthBasisLineStates } from "../../components/NetWorthBasisLine/NetWorthBasisLine.states";
 import { NetWorthTrendBars } from "../../components/NetWorthTrendBars";
@@ -94,6 +96,8 @@ import { PayDetailsForm } from "../../components/PayDetailsForm";
 import { payDetailsFormStates } from "../../components/PayDetailsForm/PayDetailsForm.states";
 import { PayExtraTool } from "../../components/PayExtraTool";
 import { payExtraToolStates } from "../../components/PayExtraTool/PayExtraTool.states";
+import { PaymentDates } from "../../components/PaymentDates";
+import { paymentDatesStates } from "../../components/PaymentDates/PaymentDates.states";
 import { PayRiseTool } from "../../components/PayRiseTool";
 import { payRiseToolStates } from "../../components/PayRiseTool/PayRiseTool.states";
 import { PensionDetails } from "../../components/PensionDetails";
@@ -141,6 +145,12 @@ import { TabBar } from "../../components/TabBar";
 import { tabBarStates } from "../../components/TabBar/TabBar.states";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner";
 import { taxRatesStatusBannerStates } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner.states";
+import { TaxRecordForm } from "../../components/TaxRecordForm";
+import { taxRecordFormStates } from "../../components/TaxRecordForm/TaxRecordForm.states";
+import { TaxRecordList } from "../../components/TaxRecordList";
+import { taxRecordListStates } from "../../components/TaxRecordList/TaxRecordList.states";
+import { TaxWorkings } from "../../components/TaxWorkings";
+import { taxWorkingsStates } from "../../components/TaxWorkings/TaxWorkings.states";
 import { Text } from "../../components/Text";
 import { textStates } from "../../components/Text/Text.states";
 import { TextField } from "../../components/TextField";
@@ -330,4 +340,9 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PensionDetails", PensionDetails, pensionDetailsStates),
   entry("PensionRules", PensionRules, pensionRulesStates),
   entry("ContributionWhatIf", ContributionWhatIf, contributionWhatIfStates),
+  entry("TaxWorkings", TaxWorkings, taxWorkingsStates),
+  entry("PaymentDates", PaymentDates, paymentDatesStates),
+  entry("MtdNotice", MtdNotice, mtdNoticeStates),
+  entry("TaxRecordList", TaxRecordList, taxRecordListStates),
+  entry("TaxRecordForm", TaxRecordForm, taxRecordFormStates),
 ];
