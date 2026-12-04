@@ -21,9 +21,7 @@ export const TREND_VIEW = {
 export const TREND_PLOT_HEIGHT = 76;
 
 /** The plot's width in points: the drawing's own proportion at that height. */
-const TREND_PLOT_WIDTH = Math.round(
-  (TREND_PLOT_HEIGHT * TREND_VIEW.width) / TREND_VIEW.height,
-);
+const TREND_PLOT_WIDTH = Math.round((TREND_PLOT_HEIGHT * TREND_VIEW.width) / TREND_VIEW.height);
 
 /**
  * Earlier bars, gap dots and the zero line at 60% of the hero's ink, the latest bar at full
