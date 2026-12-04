@@ -2,10 +2,12 @@ import { payRiseSavedValues } from "@flump/finance-engine/calculators";
 import { selectPayPage } from "@flump/finance-engine/pay";
 import type { StoredProfile } from "@flump/finance-engine/pay";
 import {
+  clearPayRiseHandOver,
+  openPayRiseFromPay,
+  PAY_RISE_HAND_OVER_MS,
   PAY_RISE_SLUG,
-  payRiseFromPayHref,
   payRiseHandOver,
-  payRiseHandOverFromParams,
+  peekPayRiseHandOver,
 } from "./payRiseHandOver";
 
 /** Pay's page for a saved profile, as `usePayData` builds it. */
@@ -22,6 +24,15 @@ const EMPLOYEE: StoredProfile & { annualSalary: number } = {
 };
 
 describe("the Pay hand-over to the pay rise tool", () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date("2026-12-04T12:00:00Z") });
+    clearPayRiseHandOver();
+  });
+  afterEach(() => {
+    clearPayRiseHandOver();
+    jest.useRealTimers();
+  });
+
   it("hands over the saved pay facts as web's take-home page does", () => {
     expect(payRiseHandOver(payPage(EMPLOYEE))).toEqual({
       salary: 52_000,
@@ -41,25 +52,38 @@ describe("the Pay hand-over to the pay rise tool", () => {
     expect(saved.pensionPercent).toBe(0);
   });
 
-  it("goes through the route's params and back unchanged", () => {
-    const page = payPage(EMPLOYEE);
-    const href = payRiseFromPayHref(page);
-    expect(href.pathname).toBe("/calculators/[slug]");
-    expect(href.params).toEqual({
-      slug: PAY_RISE_SLUG,
-      from: "pay",
-      salary: "52000",
-      region: "ENGLAND",
-      loans: "PLAN_2",
-      sacrifice: "1",
-      pension: "5",
-      year: "2026/27",
+  it("opens the tool's plain route, with nothing of the saved pay in it", () => {
+    const push = jest.fn();
+    openPayRiseFromPay({ push }, payPage(EMPLOYEE));
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith({
+      pathname: "/calculators/[slug]",
+      params: { slug: PAY_RISE_SLUG },
     });
-    expect(payRiseHandOverFromParams(href.params)).toEqual(payRiseHandOver(page));
+  });
+
+  it("leaves the saved pay in memory until the tool takes it, once", () => {
+    expect(peekPayRiseHandOver()).toBeUndefined();
+    openPayRiseFromPay({ push: jest.fn() }, payPage(EMPLOYEE));
+    // Read more than once as the tool first renders: the same details each time.
+    expect(peekPayRiseHandOver()).toEqual(payRiseHandOver(payPage(EMPLOYEE)));
+    expect(peekPayRiseHandOver()).toEqual(payRiseHandOver(payPage(EMPLOYEE)));
+    clearPayRiseHandOver();
+    expect(peekPayRiseHandOver()).toBeUndefined();
+  });
+
+  it("a hand-over the tool never took is dropped after its wait", () => {
+    openPayRiseFromPay({ push: jest.fn() }, payPage(EMPLOYEE));
+    jest.advanceTimersByTime(PAY_RISE_HAND_OVER_MS);
+    // On the edge: still there.
+    expect(peekPayRiseHandOver()).toBeDefined();
+    jest.advanceTimersByTime(1);
+    expect(peekPayRiseHandOver()).toBeUndefined();
   });
 
   it("the tool's starting values from the hand-over: the engine's, with the pension in pounds", () => {
-    const saved = payRiseHandOverFromParams(payRiseFromPayHref(payPage(EMPLOYEE)).params);
+    openPayRiseFromPay({ push: jest.fn() }, payPage(EMPLOYEE));
+    const saved = peekPayRiseHandOver();
     if (!saved) {
       throw new Error("expected the hand-over");
     }
@@ -72,24 +96,6 @@ describe("the Pay hand-over to the pay rise tool", () => {
       studentLoans: "plan2",
       childBenefit: false,
       taxYear: "2026/27",
-    });
-  });
-
-  it("no hand-over without from=pay: the list and plain links start from web's examples", () => {
-    expect(payRiseHandOverFromParams({})).toBeUndefined();
-    expect(payRiseHandOverFromParams({ salary: "52000" })).toBeUndefined();
-  });
-
-  it("a param that is not a number reads 0, and no plans reads none", () => {
-    expect(
-      payRiseHandOverFromParams({ from: "pay", salary: "lots", pension: "", loans: "", year: "x" }),
-    ).toEqual({
-      salary: 0,
-      taxRegion: null,
-      studentLoanPlans: [],
-      isSalarySacrifice: false,
-      pensionPercent: 0,
-      taxYear: "x",
     });
   });
 });
