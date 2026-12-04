@@ -126,7 +126,7 @@ export const ZONE = {
 export const contributionInputError = (max: number) =>
   `Enter a percentage from 0 to ${max}, in steps of 0.5.`;
 
-/** Web's `PENSION_TAKE_HOME_COPY`, and the shared take-home words it reads from `@repo/ui`. */
+/** Web's `PENSION_TAKE_HOME_COPY`, and the shared take-home words it reads from the shared UI package. */
 export const TAKE_HOME = {
   outcomeLabel: "Change in take-home pay",
   perMonth: "a month",
