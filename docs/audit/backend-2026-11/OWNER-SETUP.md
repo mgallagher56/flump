@@ -133,7 +133,7 @@ Required status checks. These names are copied from `.github/required-checks.jso
 | `🔎 SAST (Semgrep CE)` | Security Scan | 1.5 to 2 min |
 | `💾 Backup and restore roundtrip` | Backup restore test (BE-03) | about 1.5 min |
 
-The jobs run in parallel, so a PR finishes in about 3 minutes. `🤖 Mobile e2e (Android)` was required from 25 November to 4 December 2026; the job is gone (Android e2e runs locally, `bun run test:e2e:android`), so remove it from the branch rule or every pull request waits for it. Remove the old `♿ Storybook a11y` entries or the old Semgrep name if the picker still lists them under their previous names.
+The jobs run in parallel, so a PR finishes in about 3 minutes. `🤖 Mobile e2e (Android)` left `required-checks.json` on 4 December 2026 (it was listed but never added to the branch rule); Android e2e runs locally with `bun run test:e2e:android`. Remove the old `♿ Storybook a11y` entries or the old Semgrep name if the picker still lists them under their previous names.
 
 Not required, on purpose:
 
