@@ -480,7 +480,7 @@ Mapped pages: 58 | Sections: 320 | Excluded routes: 25
 ### home: All your money. One clear picture. | Flump
 
 - Route: `/` (auth: `public`, file: `apps/marketing/src/pages/HomePage/HomePage.tsx`)
-- Purpose: Introduce Flump's five money areas, let visitors try their own rough numbers, read the FAQ, and open the interactive preview or sign in with an invite link.
+- Purpose: Introduce Flump's five money areas, let visitors try their own ballpark figures, read the FAQ, and open the interactive preview or sign in with an invite link.
 
 | Section           | Component                                                               | Facts read | Figures |
 | ----------------- | ----------------------------------------------------------------------- | ---------- | ------- |
