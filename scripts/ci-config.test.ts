@@ -482,11 +482,11 @@ describe("supply chain (BE-01 L8, M17, E36 2(a))", () => {
       };
     };
     expect(bunfig.install?.minimumReleaseAge).toBe(604_800);
-    // The one exemption: cross-spawn, owner-approved 1 Dec 2026 for GHSA-ghv9-86vm-4v8m, out after
-    // 6 Dec 2026. An exempt package must be pinned to one exact version in the root overrides, so
-    // nothing newer can arrive under the exemption.
+    // No package is exempt. SECURITY.md allows a temporary exemption for an urgent advisory fix;
+    // an exempt package must be pinned to one exact version in the root overrides, so nothing
+    // newer can arrive under the exemption.
     const excludes = bunfig.install?.minimumReleaseAgeExcludes ?? [];
-    expect(excludes).toEqual(["cross-spawn"]);
+    expect(excludes).toEqual([]);
     const overrides = (
       JSON.parse(readFileSync(resolve(repoRoot, "package.json"), "utf8")) as {
         overrides?: Record<string, string>;
@@ -495,7 +495,6 @@ describe("supply chain (BE-01 L8, M17, E36 2(a))", () => {
     for (const name of excludes) {
       expect(overrides?.[name]).toMatch(/^\d+\.\d+\.\d+$/);
     }
-    expect(overrides?.["cross-spawn"]).toBe("7.1.2");
   });
 
   test("renovate.json enforces a 7-day minimumReleaseAge for npm packages with no shorter 3-day override (E36 2(a))", () => {
