@@ -152,6 +152,14 @@ function renderedNames(id: string, job: Job): Array<string> {
   );
 }
 
+/** Runs .github/scripts/e2e-needed.sh on these changed paths and returns its run=… line. */
+function e2eNeeded(paths: Array<string>): string {
+  return execFileSync("bash", [resolve(repoRoot, ".github/scripts/e2e-needed.sh")], {
+    input: paths.join("\n"),
+    encoding: "utf8",
+  }).trim();
+}
+
 /** Evaluates a job `if:` for a pull_request event. Only the shapes these workflows use. */
 function runsOnPullRequest(condition: string | undefined): boolean {
   if (!condition) {
@@ -255,17 +263,12 @@ describe("merge gate (BE-01)", () => {
   // Owner, 4 Dec 2026: a PR that touches only what the smoke suite cannot reach skips the shards'
   // steps. The skip must be narrow: anything else, an empty diff and every push to main run.
   test("the E2E shards skip only when every changed path is out of the suite's reach", () => {
-    const needed = (paths: Array<string>) =>
-      execFileSync("bash", [resolve(repoRoot, ".github/scripts/e2e-needed.sh")], {
-        input: paths.join("\n"),
-        encoding: "utf8",
-      }).trim();
     for (const paths of [
       ["docs/testing/test-speed-baseline.md"],
       ["apps/mobile/src/App.tsx", "README.md"],
       ["scripts/check-copy.ts", ".github/workflows/backup.yml"],
     ]) {
-      expect(needed(paths)).toBe("run=false");
+      expect(e2eNeeded(paths)).toBe("run=false");
     }
     for (const paths of [
       [],
@@ -278,7 +281,7 @@ describe("merge gate (BE-01)", () => {
       ["bun.lock"],
       ["docs/a.md", "apps/e2e/tests/api-proxy.spec.ts"],
     ]) {
-      expect(needed(paths)).toBe("run=true");
+      expect(e2eNeeded(paths)).toBe("run=true");
     }
 
     const ci = readWorkflow("ci-pipeline.yml");
