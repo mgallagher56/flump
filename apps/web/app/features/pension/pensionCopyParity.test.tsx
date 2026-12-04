@@ -100,11 +100,10 @@ describe("the mobile Pension screen says what web's Pension page says", () => {
     expect(summary).toContain(`promptTo("${s.updateDetails}"`);
   });
 
-  it("the retirement line, with the plan on the website until S21", async () => {
+  it("the retirement line, its link opening the app's own Retirement plan page (S21)", async () => {
     const { RETIREMENT } = await load();
     expect(container).toContain(`${RETIREMENT.sentence}{" "}`);
     expect(container).toContain(`${RETIREMENT.link} </Link>`);
-    expect(RETIREMENT.linkOnWebsite).toBe(`${RETIREMENT.link} on the website`);
   });
 
   it("Your details: the heading, the pots and the salary and contributions", async () => {
