@@ -10,4 +10,5 @@ export const exportDataSectionStates = {
   rateLimited: { state: "rateLimited", onDownload },
   failed: { state: "failed", onDownload },
   offline: { state: "idle", disabled: true, onDownload },
+  quiet: { state: "idle", quiet: true, onDownload },
 } satisfies Record<string, ExportDataSectionProps>;
