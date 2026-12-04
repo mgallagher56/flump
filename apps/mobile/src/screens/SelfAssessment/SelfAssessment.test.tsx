@@ -1,7 +1,7 @@
 import { CreateTaxRecordRequest, UpdateTaxRecordRequest } from "@flump/api-contract";
 import type { TaxRecordDto } from "@flump/api-contract";
 import { act, render, screen, userEvent, within } from "@testing-library/react-native";
-import { Alert, Linking } from "react-native";
+import { Alert, Linking, StyleSheet } from "react-native";
 import { OFFLINE_HEADING } from "../../copy/auth";
 import { fail, fakeApi, fakePage, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
@@ -163,6 +163,13 @@ describe("SelfAssessment", () => {
       // One source: web shows its record count and no total (the hero holds the figure).
       const row = screen.getByTestId("self-assessment-source-self-employed");
       expect(row.props.accessibilityLabel).toBe("Self-employed, 1 record");
+      // Jest's window is at 200% text: the row stacks and the name breaks only between words
+      // ("Self-employ / ed", S13 device check at 320 points).
+      expect(StyleSheet.flatten(row.props.style)).toMatchObject({ alignItems: "flex-start" });
+      const words = screen.getByTestId("self-assessment-source-self-employed-words");
+      const name = within(words).getByText("Self-employed").props;
+      expect(name.numberOfLines).toBeUndefined();
+      expect(name.onTextLayout).toBeDefined();
       await user().press(row);
       expect(onOpenSource).toHaveBeenCalledWith("self-employed", "2026-27");
     });
