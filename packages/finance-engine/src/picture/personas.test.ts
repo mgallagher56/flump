@@ -594,7 +594,11 @@ describe.each(NAMES)("persona %s: financial picture (E23 section 2)", (name) => 
       }
       expect(cover.value.months).toBe(c.monthsOfCover);
       expect(cover.value.monthlyEssentials).toBe(c.essentialCommitments);
-      expect(cover.value.liquidCash).toBe(expected.portfolio.liquidCash);
+      // Breathing room draws on cash, savings and investments (owner, 4 December 2026); no
+      // persona holds an investment below £0, so the two hand-derived totals add.
+      expect(cover.value.liquidCash).toBe(
+        expected.portfolio.liquidCash + expected.portfolio.investments,
+      );
     }
     if (c.safeToSpendMonthly === null) {
       expect(sts.status).toBe("unknown");

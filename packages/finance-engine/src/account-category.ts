@@ -52,3 +52,26 @@ export function categorizeAccountType(rawType?: string | null): AccountCategory 
 export function isLiabilityCategory(category: AccountCategory): boolean {
   return category === "debt" || category === "mortgages";
 }
+
+/**
+ * Whether pensions count towards breathing room. They are left out because a pension usually
+ * cannot be drawn on before pension age (owner, 4 December 2026). To count them, set this to true
+ * and change the copy that states the rule: the working note in `months-of-cover.ts`, and
+ * `BREATHING_ROOM_DETAIL` and the basis card's note on web (`utils/breathingRoom.ts`,
+ * `BreathingRoomBasis.tsx`) and mobile (`copy/budget.ts`).
+ */
+export const BREATHING_ROOM_COUNTS_PENSIONS = false;
+
+/**
+ * The one rule for the accounts breathing room draws on: current, savings and investment accounts
+ * (owner, 4 December 2026: a stocks and shares ISA counts). Debts, mortgages, property and student
+ * loans never do; pensions only when `BREATHING_ROOM_COUNTS_PENSIONS` is true.
+ */
+export function countsTowardBreathingRoom(category: AccountCategory): boolean {
+  return (
+    category === "cash" ||
+    category === "savings" ||
+    category === "investments" ||
+    (BREATHING_ROOM_COUNTS_PENSIONS && category === "pensions")
+  );
+}

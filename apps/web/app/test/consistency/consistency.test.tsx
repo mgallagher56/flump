@@ -207,14 +207,19 @@ interface Reading {
   decimals: number;
 }
 
-/** Reads en-GB figures: "£1,888", "+£800", "minus £300", "4.7 months", "£264.69". */
-function parseFigure(el: Element): { value: number; decimals: number } {
+/** Reads en-GB figures: "£1,888", "+£800", "minus £300", "4.5 months", "1 year 10 months", "£264.69". */
+function parseFigure(el: Element) {
   const text = el.textContent ?? "";
   // "10 years" (after "More than") or "10+ years" is any figure over 120 months: read it as its
   // lower bound, marked with -1.
   const years = text.match(/(\d+)\+? years$/);
-  if (years) {
+  if (years && !/^About/.test(text)) {
     return { value: Number(years[1]) * 12, decimals: -1 };
+  }
+  // Breathing room from a year: "About 1 year 10 months" is 22 whole months, marked with -2.
+  const yearForm = text.match(/(\d+) years?(?: (\d+) months?)?$/);
+  if (yearForm) {
+    return { value: Number(yearForm[1]) * 12 + Number(yearForm[2] ?? 0), decimals: -2 };
   }
   const match = text.replaceAll(",", "").match(/\d+(\.\d+)?/);
   if (!match) {
@@ -238,6 +243,20 @@ function collect(container: HTMLElement, surface: string): Array<Reading> {
 function matches(reading: Reading, expected: number): boolean {
   if (reading.decimals === -1) {
     return expected > 120 && expected >= reading.value;
+  }
+  // Breathing room is shown from its one-decimal figure: from a year as the whole months below
+  // it (D9), under a year to the nearest half month (owner, 4 December 2026), worked here by hand.
+  if (reading.key === "monthsOfCover") {
+    const tenths = Math.round(expected * 10) / 10;
+    if (reading.decimals === -2) {
+      return Math.max(12, Math.floor(tenths)) === reading.value;
+    }
+    // Above 0 but under a quarter reads "Less than 0.5 months" (the lead-in can sit outside the
+    // figure's element, so the 0.5 is what is read).
+    if (tenths > 0 && tenths < 0.25) {
+      return reading.value === 0.5;
+    }
+    return Math.round(tenths * 2) / 2 === reading.value;
   }
   const factor = 10 ** reading.decimals;
   return Math.round(expected * factor) / factor === reading.value;

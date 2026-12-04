@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
-import { categorizeAccountType, isLiabilityCategory } from "./account-category.js";
+import {
+  BREATHING_ROOM_COUNTS_PENSIONS,
+  categorizeAccountType,
+  countsTowardBreathingRoom,
+  isLiabilityCategory,
+} from "./account-category.js";
 
 describe("categorizeAccountType", () => {
   it("puts a missing or empty type in other", () => {
@@ -48,5 +53,24 @@ describe("isLiabilityCategory", () => {
     expect(isLiabilityCategory("mortgages")).toBe(true);
     expect(isLiabilityCategory("studentLoans")).toBe(false);
     expect(isLiabilityCategory("savings")).toBe(false);
+  });
+});
+
+describe("countsTowardBreathingRoom (owner, 4 December 2026)", () => {
+  it("counts current, savings and investment accounts", () => {
+    expect(countsTowardBreathingRoom("cash")).toBe(true);
+    expect(countsTowardBreathingRoom("savings")).toBe(true);
+    expect(countsTowardBreathingRoom("investments")).toBe(true);
+  });
+
+  it("leaves pensions out while the switch is off", () => {
+    expect(BREATHING_ROOM_COUNTS_PENSIONS).toBe(false);
+    expect(countsTowardBreathingRoom("pensions")).toBe(false);
+  });
+
+  it("never counts debts, mortgages, property, student loans or other", () => {
+    for (const category of ["debt", "mortgages", "property", "studentLoans", "other"] as const) {
+      expect(countsTowardBreathingRoom(category)).toBe(false);
+    }
   });
 });

@@ -48,7 +48,7 @@ describe("HomeWhereYouStand", () => {
     const html = renderToString(demo);
     expect(html).toContain("£14,000");
     expect(html).toContain("£500");
-    expect(html).toContain("About 3.2 months");
+    expect(html).toContain("About 3 months");
     expect(html).not.toContain("data-moving");
   });
 
@@ -57,7 +57,7 @@ describe("HomeWhereYouStand", () => {
     expect(screen.getByRole("group", { name: "What you have" })).toBeDefined();
     expect(screen.getByRole("group", { name: "Each month" })).toBeDefined();
     for (const label of [
-      "Cash and savings",
+      "Savings and investments",
       "Everything else you own",
       "What you owe",
       "Comes in each month",
@@ -71,7 +71,7 @@ describe("HomeWhereYouStand", () => {
 
   it("updates as the visitor types, the money gliding to its new value", () => {
     render(demo);
-    type("Cash and savings", "9500");
+    type("Savings and investments", "9500");
     // 9,500 + 20,000 - 12,000 = 17,500, heard at once; 9,500 / 1,900 = 5 months.
     expect(heard("where-net-worth")).toBe("£17,500");
     expect(screen.getByTestId("where-breathing-room").textContent).toBe("About 5 months");

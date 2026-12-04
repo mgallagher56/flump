@@ -18,20 +18,42 @@ const row = (over: Partial<BudgetEntryItem>): BudgetEntryItem => ({
 });
 
 describe("selectMonthsOfCover", () => {
-  it("divides liquid cash by essential commitments, to one decimal place", () => {
+  it("divides current, savings and investment balances by essential commitments, to one decimal place", () => {
+    // Investments count (owner, 4 December 2026); the pension does not.
+    // 1,500 + 2,200 + 5,000 = 8,700 to draw on; 8,700 / 1,000 = 8.7 months.
     const fig = selectMonthsOfCover(
       [row({ amount: 1000 }), row({ amount: 40, isEssential: false })],
       new PortfolioSnapshot([
         { id: "cur", name: "Current", type: "Current", balance: 1500 },
         { id: "sav", name: "Saver", type: "Saving", balance: 2200 },
-        // Investments and pensions are not cash.
-        { id: "isa", name: "S&S ISA", type: "Investment", balance: 50_000 },
+        { id: "isa", name: "S&S ISA", type: "Investment", balance: 5000 },
+        { id: "pen", name: "Workplace pension", type: "Pension", balance: 50_000 },
       ]),
     );
     if (!isFigureKnown(fig)) {
       throw new Error("expected known");
     }
-    expect(fig.value).toMatchObject({ months: 3.7, liquidCash: 3700, monthlyEssentials: 1000 });
+    expect(fig.value).toMatchObject({ months: 8.7, liquidCash: 8700, monthlyEssentials: 1000 });
+    // The working lists the investment beside the cash accounts, and not the pension.
+    expect(
+      fig.value.workings.liquidCash.kind === "sum" &&
+        fig.value.workings.liquidCash.parts.map((p) => p.label),
+    ).toEqual(["Current", "Saver", "S&S ISA"]);
+  });
+
+  it("leaves an investment below £0 out, as an overdrawn account is", () => {
+    // 2,000 cash; the investment at -300 adds nothing. 2,000 / 1,000 = 2 months.
+    const fig = selectMonthsOfCover(
+      [row({ amount: 1000 })],
+      new PortfolioSnapshot([
+        { id: "sav", name: "Saver", type: "Saving", balance: 2000 },
+        { id: "gia", name: "GIA", type: "Investment", balance: -300 },
+      ]),
+    );
+    if (!isFigureKnown(fig)) {
+      throw new Error("expected known");
+    }
+    expect(fig.value).toMatchObject({ months: 2, liquidCash: 2000 });
   });
 
   it("counts a joint rent row and a joint savings account at the user's share (E34 C1)", () => {

@@ -24,6 +24,7 @@ const accounts = [
   { id: "cur", name: "Current account", type: "Current" as const, balance: 1200 },
   { id: "sav", name: "Easy saver", type: "Saving" as const, balance: 3000 },
   { id: "isa", name: "Stocks ISA", type: "Investment" as const, balance: 9000 },
+  { id: "pen", name: "Workplace pension", type: "Pension" as const, balance: 40_000 },
 ];
 
 const open = () =>
@@ -58,8 +59,10 @@ describe("BreathingRoomBasis", () => {
     const accountsCard = screen.getByRole("region", { name: "Accounts it draws on" });
     expect(within(accountsCard).getByText("Current account")).toBeDefined();
     expect(within(accountsCard).getByText("Easy saver")).toBeDefined();
-    // The engine counts current and savings accounts only.
-    expect(within(accountsCard).queryByText("Stocks ISA")).toBeNull();
+    // The engine counts current, savings and investment accounts (owner, 4 December 2026).
+    expect(within(accountsCard).getByText("Stocks ISA")).toBeDefined();
+    expect(within(accountsCard).queryByText("Workplace pension")).toBeNull();
+    expect(within(accountsCard).getByText("Pensions are not counted.")).toBeDefined();
     expect(within(accountsCard).getByText("View or update your savings accounts")).toBeDefined();
     expect(screen.getByRole("region", { name: "Spending it covers" })).toBeDefined();
   });

@@ -7,9 +7,9 @@ import type { BudgetEntryItem, FinancialPictureInput, ProfileFacts } from "@flum
 
 /** The visitor's ballpark figures. `null` is an empty field: not set, never £0. */
 export interface RoughTotals {
-  /** Cash and savings: current and savings accounts, the money breathing room draws on. */
+  /** Savings and investments: current, savings and investment accounts, what breathing room draws on. */
   cash: number | null;
-  /** Everything else they own: pension, investments, a home. */
+  /** Everything else they own: a pension, a home. */
   otherAssets: number | null;
   /** What they owe: a mortgage, loans and cards. */
   owed: number | null;
@@ -37,7 +37,7 @@ export interface WhereYouStand {
   leftOver: number | null;
   /** What comes in, when nothing goes out yet: the strip then shows the income alone. */
   incomeOnly: number | null;
-  /** Months the cash and savings would cover what goes out, or null with nothing going out. */
+  /** Months the savings and investments would cover what goes out, or null with nothing going out. */
   breathingRoomMonths: number | null;
 }
 
@@ -86,7 +86,12 @@ export function pictureInputFor(totals: RoughTotals): FinancialPictureInput {
     netWorthBasis: DEFAULT_NET_WORTH_BASIS,
     profile: NO_PROFILE,
     accounts: [
-      { id: "demo-cash", name: "Cash and savings", type: "Saving", balance: amount(totals.cash) },
+      {
+        id: "demo-cash",
+        name: "Savings and investments",
+        type: "Saving",
+        balance: amount(totals.cash),
+      },
       {
         id: "demo-other",
         name: "Everything else",
