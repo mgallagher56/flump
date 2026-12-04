@@ -3,10 +3,9 @@ import {
   calculatedSavingsInterest,
   isIsaAccount,
   isRecordActiveInTaxYear,
-  rentalSharesFromAccounts,
   resolveAccountSharePercent,
 } from "@flump/finance-engine";
-import type { MonthlyBalance, RentalShares, TaxRecord, TaxSource } from "@flump/finance-engine";
+import type { MonthlyBalance, TaxRecord, TaxSource } from "@flump/finance-engine";
 
 /**
  * The account fields the Self Assessment pages read: which accounts a record can be linked to,
@@ -164,85 +163,4 @@ export function calculatedInterestOffers({
     }
   }
   return offers;
-}
-
-const rentalRecordsInYear = (records: ReadonlyArray<TaxRecord>, taxYear: string) =>
-  records.filter((r) => r.source === "rental" && isRecordActiveInTaxYear(r, taxYear));
-
-/** True for a rental record whose link names an account the shares know. */
-const isLinked = (record: TaxRecord, shares: RentalShares) =>
-  !!record.accountId && shares.byAccountId[record.accountId] !== undefined;
-
-/**
- * Why unlinked rental records are counted in full, when they are: no rental property saved
- * (`no-rental-property`), or rental properties with different shares (`shares-differ`). null when
- * every rental record in the year is linked, or the one share of the rental properties applies.
- */
-export function rentalShareNotice(
-  accounts: ReadonlyArray<TaxAccount>,
-  records: ReadonlyArray<TaxRecord>,
-  taxYear: string,
-): "no-rental-property" | "shares-differ" | null {
-  const shares = rentalSharesFromAccounts(accounts);
-  const unlinked = rentalRecordsInYear(records, taxYear).some((r) => !isLinked(r, shares));
-  if (!unlinked) {
-    return null;
-  }
-  const { basis } = shares.unlinked;
-  return basis === "only-rental" ? null : basis;
-}
-
-export interface RentalShareLine {
-  accountId: string;
-  name: string;
-  sharePercent: number;
-}
-
-/**
- * The share each rental property or buy-to-let mortgage gives the year's rental records, read
- * from Accounts: each account a record is linked to, and the rental properties whose one share
- * the unlinked records use.
- */
-export function rentalShareLines(
-  accounts: ReadonlyArray<TaxAccount>,
-  records: ReadonlyArray<TaxRecord>,
-  taxYear: string,
-): Array<RentalShareLine> {
-  const shares = rentalSharesFromAccounts(accounts);
-  const inYear = rentalRecordsInYear(records, taxYear);
-  const used = new Set(inYear.filter((r) => isLinked(r, shares)).map((r) => r.accountId));
-  if (shares.unlinked.basis === "only-rental" && inYear.some((r) => !isLinked(r, shares))) {
-    for (const a of accounts.filter(hasId).filter(isRentalProperty)) {
-      used.add(a.id);
-    }
-  }
-  const lines: Array<RentalShareLine> = [];
-  for (const a of accounts) {
-    if (hasId(a) && used.has(a.id)) {
-      lines.push({
-        accountId: a.id,
-        name: a.name?.trim() || "Rental property",
-        sharePercent: shares.byAccountId[a.id],
-      });
-    }
-  }
-  return lines;
-}
-
-/**
- * The one share every rental record in the year uses, or null when they use different shares
- * (or there are none). The source page's allowance comparison names it.
- */
-export function uniformRentalShare(
-  accounts: ReadonlyArray<TaxAccount>,
-  records: ReadonlyArray<TaxRecord>,
-  taxYear: string,
-): number | null {
-  const shares = rentalSharesFromAccounts(accounts);
-  const used = new Set(
-    rentalRecordsInYear(records, taxYear).map((r) =>
-      isLinked(r, shares) ? shares.byAccountId[r.accountId] : shares.unlinked.share,
-    ),
-  );
-  return used.size === 1 ? [...used][0] : null;
 }

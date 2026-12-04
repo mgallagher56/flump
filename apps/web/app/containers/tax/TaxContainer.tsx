@@ -1,23 +1,16 @@
 import {
-  calculateEstimatedTax,
   categorizeAccountType,
-  estimateInputsFor,
   getCurrentUKTaxYear,
   getPreviousTaxYear,
   getTaxYearForRecordDate,
   getUkTaxYearContext,
   isBuyToLetAccount,
   isRecordActiveInTaxYear,
-  isSupportedUkTaxYear,
   ratesContextForYear,
+  selectSelfAssessmentPage,
+  taxYearFromParam,
 } from "@flump/finance-engine";
-import type {
-  MtdIncomeTaxPosition,
-  TaxCalculationResult,
-  TaxEstimateMissingFact,
-  TaxRecord,
-  TaxSource,
-} from "@flump/finance-engine";
+import type { MtdIncomeTaxPosition, TaxRecord, TaxSource } from "@flump/finance-engine";
 import { MoreHorizontal } from "@flump/icons/web";
 import {
   Button,
@@ -48,16 +41,10 @@ import { TaxReservePanel } from "~/features/tax/components/TaxReservePanel";
 import { TaxSourcesPanel } from "~/features/tax/components/TaxSourcesPanel";
 import { TaxYearBar } from "~/features/tax/components/TaxYearBar";
 import { TaxYearComparison } from "~/features/tax/components/TaxYearComparison";
-import { availableTaxYears, resolveSelectedTaxYear } from "~/features/tax/hooks/taxYears";
 import { useTaxRecordEditor } from "~/features/tax/hooks/useTaxRecordEditor";
-import {
-  calculatedInterestOffers,
-  rentalShareLines,
-  rentalShareNotice,
-} from "~/features/tax/linkedAccounts";
+import { calculatedInterestOffers } from "~/features/tax/linkedAccounts";
 import type { TaxAccount } from "~/features/tax/linkedAccounts";
 import { mtdNoticeCopy } from "~/features/tax/mtdNotice";
-import { SOURCE_PAGE_ORDER, taxYearFromParam } from "~/features/tax/source-pages";
 import {
   ACCOUNTS_PATH,
   addableEstimateFact,
@@ -253,17 +240,39 @@ const SelfAssessmentPage: FC<{
   }
   const [isProfileSaving, setIsProfileSaving] = useState<boolean>(false);
 
-  // Current tax year plus any year with records, limited to years the engine supports (E22).
-  const availableYears = useMemo(
-    () => availableTaxYears(initialRecords, currentTaxYear),
-    [currentTaxYear, initialRecords],
-  );
-
   // A source page's back link carries its year (`?year=2026-27`), so the list opens on it.
   const [chosenYear, setChosenYear] = useState<string>(
     () => taxYearFromParam(searchParams.get("year")) ?? currentTaxYear,
   );
-  const selectedTaxYear = resolveSelectedTaxYear(chosenYear, availableYears, currentTaxYear);
+
+  // The engine's page (selectSelfAssessmentPage): the years on offer (the current year plus any
+  // supported year with records, E22), the year shown, each year's estimate through the engine's
+  // one rule (estimateInputsFor, as the Dashboard), and the shown year's figures. A
+  // self-employed person's salary is not PAYE pay, and a year whose estimate depends on a fact
+  // not set has no figure; a year whose rates are not published is refused, never a zero.
+  const employmentType = userProfile?.employmentType ?? null;
+  const taxRegion = userProfile?.taxRegion ?? null;
+  const page = useMemo(
+    () =>
+      selectSelfAssessmentPage({
+        records: initialRecords,
+        accounts: taxAccounts,
+        facts: { employmentType, annualSalary: payeSalary, taxRegion },
+        chosenYear,
+        currentTaxYear,
+      }),
+    [
+      initialRecords,
+      taxAccounts,
+      employmentType,
+      payeSalary,
+      taxRegion,
+      chosenYear,
+      currentTaxYear,
+    ],
+  );
+  const availableYears = page.years;
+  const selectedTaxYear = page.taxYear;
 
   const [isCopyModalOpen, setIsCopyModalOpen] = useState<boolean>(false);
 
@@ -279,42 +288,11 @@ const SelfAssessmentPage: FC<{
     onSuccess: () => setTaxYearToDelete(null),
   });
 
-  // The engine's one rule (estimateInputsFor), as the Dashboard: a self-employed person's salary
-  // is not PAYE pay, and a year whose estimate depends on a fact not set has no figure.
-  const employmentType = userProfile?.employmentType ?? null;
-  const taxRegion = userProfile?.taxRegion ?? null;
-  const { calculatedTaxYearsData, missingByYear, refusedByYear } = useMemo(() => {
-    const results: Record<string, TaxCalculationResult> = {};
-    const missing: Record<string, Array<TaxEstimateMissingFact>> = {};
-    // Years refused because the person's rates are not published (Scottish 2027/28): the notice
-    // stands in for the figure, never a zero or a carried-forward estimate.
-    const refused: Record<string, string> = {};
-    for (const year of availableYears) {
-      // calculateUKTax is strict and throws for unsupported years (E22).
-      if (!isSupportedUkTaxYear(year)) {
-        continue;
-      }
-      const inputs = estimateInputsFor(
-        { employmentType, annualSalary: payeSalary, taxRegion, accounts: taxAccounts },
-        initialRecords,
-        year,
-      );
-      if (inputs.status === "known") {
-        results[year] = calculateEstimatedTax(inputs);
-      } else if (inputs.status === "refused") {
-        refused[year] = inputs.refusal.notice;
-      } else {
-        missing[year] = inputs.missing;
-      }
-    }
-    return { calculatedTaxYearsData: results, missingByYear: missing, refusedByYear: refused };
-  }, [availableYears, initialRecords, payeSalary, employmentType, taxRegion, taxAccounts]);
-
-  const activeYearData: TaxCalculationResult | undefined = calculatedTaxYearsData[selectedTaxYear];
+  const activeYearData = page.result;
   // The fact to add when the selected year's estimate cannot be worked out.
-  const missingFact = addableEstimateFact(missingByYear[selectedTaxYear]);
+  const missingFact = addableEstimateFact(page.missing);
   // The one quiet line in place of the bill when the selected year's rates are not published.
-  const refusalNotice = refusedByYear[selectedTaxYear] ?? null;
+  const refusalNotice = page.refusalNotice;
 
   const handleSaveProfile = useCallback(() => {
     setIsProfileSaving(true);
@@ -335,21 +313,16 @@ const SelfAssessmentPage: FC<{
     () => initialRecords.filter((r) => getTaxYearForRecordDate(r.date) === selectedTaxYear),
     [initialRecords, selectedTaxYear],
   );
-  const hasRecordsInYear = initialRecords.some((r) => isRecordActiveInTaxYear(r, selectedTaxYear));
+  const hasRecordsInYear = page.hasRecordsInYear;
   // The records drawer groups the year's records by income source.
-  const sourceGroups = SOURCE_PAGE_ORDER.filter((source) =>
-    initialRecords.some((r) => r.source === source && isRecordActiveInTaxYear(r, selectedTaxYear)),
-  );
+  const sourceGroups = page.recordSources;
   // Records that count towards none of the years on offer (dated outside the supported years,
   // saved before the dialog checked). They stay listed under every year, so each can still be
   // opened, changed or deleted.
+  const otherDateRecords = page.otherDateRecords;
   const isOtherDate = useCallback(
-    (r: TaxRecord) => !availableYears.some((year) => isRecordActiveInTaxYear(r, year)),
-    [availableYears],
-  );
-  const otherDateRecords = useMemo(
-    () => initialRecords.filter(isOtherDate),
-    [initialRecords, isOtherDate],
+    (r: TaxRecord) => otherDateRecords.includes(r),
+    [otherDateRecords],
   );
 
   const confirmDeleteTaxYear = () => {
@@ -388,8 +361,8 @@ const SelfAssessmentPage: FC<{
   const showEstimate = activeYearData !== undefined;
   // Rental records counted in full until they are linked (owner decision 6), and the share each
   // linked property gives, read from Accounts.
-  const shareNotice = rentalShareNotice(taxAccounts, initialRecords, selectedTaxYear);
-  const shareLines = rentalShareLines(taxAccounts, initialRecords, selectedTaxYear);
+  const shareNotice = page.shareNotice;
+  const shareLines = page.shareLines;
   const offers = calculatedInterestOffers({
     accounts: taxAccounts,
     records: initialRecords,
@@ -494,7 +467,7 @@ const SelfAssessmentPage: FC<{
           <TaxReservePanel
             taxYear={selectedTaxYear}
             result={activeYearData}
-            totalIncome={activeYearData?.totalGrossIncome || (payeSalary ?? 0)}
+            totalIncome={page.workingsTotalIncome}
             payeSalary={payeSalary}
             onPayeSalaryChange={setPayeSalary}
             rentalShares={shareLines}
@@ -600,8 +573,8 @@ const SelfAssessmentPage: FC<{
             <TaxYearComparison
               years={availableYears}
               selectedYear={selectedTaxYear}
-              refusedYears={refusedByYear}
-              results={calculatedTaxYearsData}
+              refusedYears={page.estimates.refused}
+              results={page.estimates.results}
               salaryKnown={payeSalary !== null}
             />
           </CollapsibleDrawer>

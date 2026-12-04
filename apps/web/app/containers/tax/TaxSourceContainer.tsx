@@ -1,18 +1,10 @@
 import {
-  calculateEstimatedTax,
-  calculateUKTax,
-  compareExpensesWithAllowance,
-  estimateInputsFor,
-  estimateOptionsFor,
   getCurrentUKTaxYear,
-  getUkTaxYearRules,
-  isLegacySalaryRecord,
   isRecordActiveInTaxYear,
-  isSupportedUkTaxYear,
-  recordedTotalsForTaxYear,
-  scottishRatesRefusal,
+  selectSelfAssessmentSource,
+  taxYearToParam,
 } from "@flump/finance-engine";
-import type { TaxRecord, TaxSource } from "@flump/finance-engine";
+import type { TaxSource } from "@flump/finance-engine";
 import { List, Plus } from "@flump/icons/web";
 import {
   Button,
@@ -34,20 +26,10 @@ import { AllowanceComparison } from "~/features/tax/components/AllowanceComparis
 import { CalculatedFigures } from "~/features/tax/components/CalculatedFigures";
 import { TaxRecordsTable } from "~/features/tax/components/TaxRecordsTable";
 import { TaxYearBar } from "~/features/tax/components/TaxYearBar";
-import { availableTaxYears, resolveSelectedTaxYear } from "~/features/tax/hooks/taxYears";
 import { useTaxRecordEditor } from "~/features/tax/hooks/useTaxRecordEditor";
-import {
-  calculatedInterestOffers,
-  rentalShareNotice,
-  uniformRentalShare,
-} from "~/features/tax/linkedAccounts";
+import { calculatedInterestOffers } from "~/features/tax/linkedAccounts";
 import type { TaxAccount } from "~/features/tax/linkedAccounts";
-import {
-  selfAssessmentPath,
-  sourcePagePath,
-  taxYearFromParam,
-  taxYearToParam,
-} from "~/features/tax/source-pages";
+import { selfAssessmentPath, sourcePagePath } from "~/features/tax/source-pages";
 import {
   addableEstimateFact,
   ESTIMATE_MISSING_PROMPT,
@@ -67,10 +49,6 @@ const DESCRIPTION: Record<TaxSource, string> = {
   paye: "Bonuses, taxable benefits and pension contributions on top of your salary.",
 };
 
-/** The year's income and expenses for one source, before any allowance (engine). */
-const sourceTotals = (records: Array<TaxRecord>, source: TaxSource, taxYear: string) =>
-  recordedTotalsForTaxYear(records, taxYear, source);
-
 /**
  * One income source's page: its income and expenses for a tax year, the allowance beside the
  * recorded expenses (self-employed and rental), and its records, with adding, editing and
@@ -83,103 +61,58 @@ const TaxSourceContainer: FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const currentTaxYear = getCurrentUKTaxYear();
 
-  const years = useMemo(
-    () => availableTaxYears(records, currentTaxYear),
-    [records, currentTaxYear],
+  // The estimate uses the saved profile salary and region, and each rental property's share from
+  // Accounts, as the list page does, through the engine's one rule (estimateInputsFor): a
+  // self-employed person's salary is not PAYE pay, and an estimate that depends on a fact not set
+  // is unknown, as on the Dashboard. The source's totals do not depend on the salary, so the
+  // engine reads them from its ledger either way (selectSelfAssessmentSource).
+  const employmentType = userProfile?.employmentType ?? null;
+  const taxRegion = userProfile?.taxRegion ?? null;
+  const annualSalary = salaryProfileFirst(userProfile);
+  const yearParam = searchParams.get("year");
+  const page = useMemo(
+    () =>
+      selectSelfAssessmentSource({
+        source,
+        records,
+        accounts: taxAccounts,
+        facts: { employmentType, annualSalary, taxRegion },
+        yearParam,
+        currentTaxYear,
+      }),
+    [
+      source,
+      records,
+      taxAccounts,
+      employmentType,
+      annualSalary,
+      taxRegion,
+      yearParam,
+      currentTaxYear,
+    ],
   );
-  const taxYear = resolveSelectedTaxYear(
-    taxYearFromParam(searchParams.get("year")),
-    years,
-    currentTaxYear,
-  );
+  const { years, taxYear } = page;
   const selectYear = (year: string) =>
     setSearchParams({ year: taxYearToParam(year) }, { replace: true, preventScrollReset: true });
 
   const editor = useTaxRecordEditor({ records, taxYear, accounts: taxAccounts });
 
-  // The estimate uses the saved profile salary and region, and each rental property's share from
-  // Accounts, as the list page does, through the engine's one rule (estimateInputsFor): a
-  // self-employed person's salary is not PAYE pay, and an estimate that depends on a fact not set
-  // is unknown, as on the Dashboard.
-  const employmentType = userProfile?.employmentType ?? null;
-  const taxRegion = userProfile?.taxRegion ?? null;
-  const annualSalary = salaryProfileFirst(userProfile);
-  const inputs = useMemo(
-    () =>
-      estimateInputsFor(
-        { employmentType, annualSalary, taxRegion, accounts: taxAccounts },
-        records,
-        taxYear,
-      ),
-    [employmentType, annualSalary, taxRegion, taxAccounts, records, taxYear],
-  );
-  // The source's gross income and expenses do not depend on the salary, so they are read from
-  // the ledger either way. What the estimate used (the allowance, a tie) is read only when known.
-  const result = useMemo(() => {
-    if (inputs.status === "known") {
-      return calculateEstimatedTax(inputs);
-    }
-    const options = estimateOptionsFor({ taxRegion, accounts: taxAccounts });
-    // Only the source's income and expense totals are read from this ledger, and they do not
-    // depend on the region. A year with no Scottish rates would refuse the ledger, so the totals
-    // are read under the other UK bands; no tax figure from it is shown (`estimate` stays unset).
-    const scottishRefused =
-      isSupportedUkTaxYear(taxYear) &&
-      scottishRatesRefusal(getUkTaxYearRules(taxYear), options.region) !== null;
-    return calculateUKTax(
-      taxYear,
-      // A legacy PAYE salary record never stands in for the saved salary (slice 6).
-      records.filter((r) => !isLegacySalaryRecord(r)),
-      0,
-      100,
-      scottishRefused ? { ...options, region: "ENGLAND_NI_WALES" } : options,
-    );
-  }, [taxYear, records, inputs, taxRegion, taxAccounts]);
   // One share for every rental record in the year, when they share one, for the comparison's note.
-  const rentalShare = uniformRentalShare(taxAccounts, records, taxYear);
+  const rentalShare = page.rentalShare;
   const offers =
     source === "rental" || source === "savings"
       ? calculatedInterestOffers({ accounts: taxAccounts, records, taxYear }).filter((o) =>
           source === "rental" ? o.kind === "mortgage_interest" : o.kind === "savings_interest",
         )
       : [];
-  const shareNotice = source === "rental" ? rentalShareNotice(taxAccounts, records, taxYear) : null;
-  const estimate = inputs.status === "known" ? result : undefined;
-  const missingFact = inputs.status === "unknown" ? addableEstimateFact(inputs.missing) : null;
+  const shareNotice = page.shareNotice;
+  const estimate = page.estimate;
+  const missingFact = page.missing ? addableEstimateFact(page.missing) : null;
   // The one quiet line in place of the estimate when the year's rates are not published.
-  const refusalNotice = inputs.status === "refused" ? inputs.refusal.notice : null;
+  const refusalNotice = page.refusalNotice;
 
   const label = SOURCE_LABEL[source];
-  const { income, expenses } = sourceTotals(records, source, taxYear);
-  const recordCount = records.filter(
-    (r) => r.source === source && isRecordActiveInTaxYear(r, taxYear),
-  ).length;
-
-  const comparison =
-    source === "self-employed" && (income > 0 || expenses > 0)
-      ? {
-          value: compareExpensesWithAllowance({
-            source,
-            taxYear,
-            grossIncome: result.seIncomeGross,
-            recordedExpenses: result.seExpenses,
-          }),
-          used: estimate ? estimate.tradingAllowanceUsed : null,
-        }
-      : source === "rental" && (income > 0 || expenses > 0)
-        ? {
-            // The person's share of each record, from its account (owner decision 6).
-            value: compareExpensesWithAllowance({
-              source,
-              taxYear,
-              grossIncome: result.rentalIncomeGrossShare,
-              recordedExpenses: result.rentalExpensesExclInterestShare,
-              financeCosts: result.rentalMortgageInterestShare,
-              ownershipSharePct: 100,
-            }),
-            used: estimate ? estimate.propertyAllowanceUsed : null,
-          }
-        : null;
+  const { income, expenses, recordCount, comparison } = page;
 
   const addButtons = (
     <span className={addActions()}>

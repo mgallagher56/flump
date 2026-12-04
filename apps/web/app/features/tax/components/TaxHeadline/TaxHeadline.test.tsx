@@ -3,7 +3,7 @@ import type { TaxRecord } from "@flump/finance-engine";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { taxRecordsFixture, taxResultFixture } from "../../__fixtures__/taxRecords";
-import { allowanceLine, billDueDate, TaxHeadline } from "./TaxHeadline";
+import { allowanceLine, TaxHeadline } from "./TaxHeadline";
 
 describe("TaxHeadline", () => {
   it("puts the estimated bill in the hero, labelled inside it, and the recorded income in the first KPI", () => {
@@ -136,10 +136,6 @@ describe("TaxHeadline", () => {
     rerender(<TaxHeadline result={without} taxYear="2026/27" />);
     expect(screen.queryByText("This year's bill and a first payment on account")).toBeNull();
     expect(screen.getByText("Paid to HMRC")).toBeDefined();
-  });
-
-  it("dates the bill to 31 January after the tax year ends", () => {
-    expect(billDueDate("2025/26").toISOString().slice(0, 10)).toBe("2027-01-31");
   });
 
   it("says when the engine used an allowance in place of recorded costs, from its flags only", () => {

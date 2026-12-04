@@ -1,12 +1,6 @@
 import type { TaxRecord } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
-import {
-  calculatedInterestOffers,
-  linkableAccountsFor,
-  linkFits,
-  rentalShareLines,
-  rentalShareNotice,
-} from "./linkedAccounts";
+import { calculatedInterestOffers, linkableAccountsFor, linkFits } from "./linkedAccounts";
 import type { TaxAccount } from "./linkedAccounts";
 
 const flat: TaxAccount = {
@@ -171,44 +165,5 @@ describe("calculatedInterestOffers", () => {
     expect(calculatedInterestOffers({ accounts: [saver], records, taxYear: "2026/27" })).toEqual(
       [],
     );
-  });
-});
-
-describe("rentalShareNotice", () => {
-  const rent = record({ type: "income", category: "rental_income", accountId: null });
-
-  it("says rent counts in full when no rental property is saved", () => {
-    expect(rentalShareNotice([], [rent], "2026/27")).toBe("no-rental-property");
-  });
-  it("asks for links when rental properties have different shares", () => {
-    const other = { ...flat, id: "p2", sharePercent: 100, ownership: "sole" };
-    expect(rentalShareNotice([flat, other], [rent], "2026/27")).toBe("shares-differ");
-  });
-  it("says nothing with one rental property, or when every rental record is linked", () => {
-    expect(rentalShareNotice([flat], [rent], "2026/27")).toBeNull();
-    const other = { ...flat, id: "p2", sharePercent: 100, ownership: "sole" };
-    expect(rentalShareNotice([flat, other], [{ ...rent, accountId: "p1" }], "2026/27")).toBeNull();
-  });
-  it("says nothing without rental records in the year", () => {
-    expect(rentalShareNotice([], [], "2026/27")).toBeNull();
-  });
-});
-
-describe("rentalShareLines", () => {
-  it("names each linked property and the share it uses", () => {
-    const rent = record({ type: "income", category: "rental_income", accountId: "p1" });
-    expect(rentalShareLines([flat, btl], [rent], "2026/27")).toEqual([
-      { accountId: "p1", name: "Flat 2", sharePercent: 50 },
-    ]);
-  });
-  it("names the one rental property when unlinked records use its share", () => {
-    const rent = record({ type: "income", category: "rental_income", accountId: null });
-    expect(rentalShareLines([flat], [rent], "2026/27")).toEqual([
-      { accountId: "p1", name: "Flat 2", sharePercent: 50 },
-    ]);
-  });
-  it("names none when the records are counted in full with no property", () => {
-    const rent = record({ type: "income", category: "rental_income", accountId: null });
-    expect(rentalShareLines([], [rent], "2026/27")).toEqual([]);
   });
 });
