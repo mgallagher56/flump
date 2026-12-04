@@ -44,7 +44,10 @@ type Story = StoryObj<typeof TermsAcceptanceScreen>;
 
 /** A card's width with its content on one line: a hidden max-content copy beside it, measured. */
 const maxContentWidth = (card: HTMLElement): number => {
-  const probe = card.cloneNode(true) as HTMLElement;
+  const probe = card.cloneNode(true);
+  if (!(probe instanceof HTMLElement)) {
+    throw new Error("a card's copy is not an element");
+  }
   probe.removeAttribute("id");
   for (const withId of probe.querySelectorAll("[id]")) {
     withId.removeAttribute("id");

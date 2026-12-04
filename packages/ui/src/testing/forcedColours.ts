@@ -18,17 +18,21 @@ interface RunnerCommands {
   setForcedColours: (mode: ForcedColoursMode) => Promise<void>;
 }
 
+/** Whether the runner's commands include setForcedColours (apps/web/vite.config.mts). */
+const hasForcedColours = (commands: unknown): commands is RunnerCommands =>
+  typeof commands === "object" &&
+  commands !== null &&
+  "setForcedColours" in commands &&
+  typeof commands.setForcedColours === "function";
+
 /** The runner's browser commands, or null outside the Storybook Vitest runner. */
 async function runnerCommands(): Promise<RunnerCommands | null> {
   if (!("__vitest_browser__" in globalThis)) {
     return null;
   }
   try {
-    const { commands } = (await import("vite-plus/test/browser")) as unknown as {
-      commands: Partial<RunnerCommands>;
-    };
-    const { setForcedColours } = commands;
-    return typeof setForcedColours === "function" ? { setForcedColours } : null;
+    const { commands } = await import("vite-plus/test/browser");
+    return hasForcedColours(commands) ? commands : null;
   } catch {
     return null;
   }
