@@ -7,13 +7,13 @@ import { readSource, repoRoot, trackedFiles } from "./lib/scan";
 
 /** A string literal naming a weak hash or cipher, in any quote style and any case. */
 const WEAK_ALGORITHM =
-  /["'`](md5|sha-?1|aes-?(?:128|192)[a-z0-9-]*|[a-z0-9-]+-(?:ecb|cbc|ctr)|des(?:-ede3?)?(?:-[a-z0-9]+)?|rc4(?:-[a-z0-9]+)?|bf(?:-[a-z0-9]+)?|blowfish)["'`]/gi;
+  /["'`]((?:(?:rsa|id|hmac|ecdsa-with|dsa-with)-)?(?:md[45]|sha-?1|aes-?(?:128|192)[a-z0-9-]*|des(?:3|-ede3?)?(?:-[a-z0-9]+)?|rc4(?:-[a-z0-9]+)?|bf(?:-[a-z0-9]+)?|blowfish)|[a-z0-9-]+-(?:ecb|cbc|ctr))["'`]/gi;
 
 /** expo-crypto's AES key sizes below 256 bits, and its MD5 and SHA-1 digests. */
 const WEAK_EXPO_AES = /\b(AESKeySize\.(?:AES128|AES192)|CryptoDigestAlgorithm\.(?:MD5|SHA1))\b/g;
 
 /** `modulusLength: 2048` and the like. */
-const RSA_MODULUS = /\bmodulusLength\s*:\s*(\d+)/g;
+const RSA_MODULUS = /\bmodulusLength["']?\s*:\s*(\d+)/g;
 
 /** The smallest RSA key for production code (NCSC and NIST guidance for keys used past 2030). */
 export const MIN_RSA_BITS = 3072;
