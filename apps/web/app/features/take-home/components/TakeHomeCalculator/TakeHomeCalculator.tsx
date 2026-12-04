@@ -1,11 +1,10 @@
 import {
+  DEFAULT_RAISE,
   getUkTaxYearContext,
-  isFigureKnown,
-  profileFactsFromProfile,
-  selectTakeHome,
-  studentLoanThresholdNotPublishedNotice,
+  selectPayPage,
+  selectPayRise,
 } from "@flump/finance-engine";
-import type { MissingKey } from "@flump/finance-engine";
+import type { PayThirdCard } from "@flump/finance-engine";
 import {
   ButtonLink,
   DELTA_PANEL_COPY,
@@ -40,7 +39,6 @@ import {
   zoneLink,
 } from "./TakeHomeCalculator.styles";
 
-const DEFAULT_RAISE = 5000;
 const TOOLS = [
   { value: "pay-rise", label: "A pay rise" },
   { value: "next-pound", label: EXPLORER_COPY.tabNextThousand },
@@ -49,11 +47,11 @@ const PROFILE_HREF = "/app/profile";
 /** Salary lives in the age and pay section of the Profile tab. */
 const SALARY_HREF = "/app/profile#settings-age-and-pay";
 
-/** Plain names for the facts take-home needs, for the one setup prompt. */
-const MISSING_LABELS: Partial<Record<MissingKey, string>> = {
-  employmentType: "employment type",
-  pensionPercent: "pension contribution",
-  isSalarySacrifice: "pension method",
+/** The strip's third card, by the deductions it holds (the engine's choice). */
+const THIRD_CARD_LABELS: Record<PayThirdCard, string> = {
+  pensionAndStudentLoan: "Pension and student loan",
+  pension: "Pension",
+  studentLoan: "Student loan",
 };
 
 /** en-GB whole-number percentage, e.g. 0.234 to "23%". */
@@ -61,11 +59,6 @@ const percentFormat = new Intl.NumberFormat("en-GB", {
   style: "percent",
   maximumFractionDigits: 0,
 });
-
-const listWords = (words: Array<string>): string =>
-  words.length <= 1
-    ? (words[0] ?? "")
-    : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
 
 export interface TakeHomeCalculatorProps {
   /** Saved salary before tax, a year; 0, null or undefined when none is saved. */
@@ -97,36 +90,27 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   const profile = savedProfile ?? rootProfile;
   const { formatCurrency } = useFormatCurrency();
   const inRouter = useInRouterContext();
-  const savedSalary = initialSalary && initialSalary > 0 ? initialSalary : 0;
 
   // One decision about which rates apply today. When the calendar is past the latest supported
   // year the banner says "Using {ratesYear} rates"; there is no silent fallback.
   const ratesContext = useMemo(() => getUkTaxYearContext(), []);
   const taxYear = ratesContext.ratesYear;
 
-  // Saved figures only, through the one take-home selector every signed-in figure uses.
-  const facts = useMemo(
-    () => ({
-      ...profileFactsFromProfile(profile),
-      annualSalary: savedSalary > 0 ? savedSalary : null,
-    }),
-    [profile, savedSalary],
+  // Saved figures only: the engine's page, over the one take-home selector every signed-in
+  // figure uses. Which state shows, the strip's cards and every sum come from it.
+  const page = useMemo(
+    () => selectPayPage({ profile, annualSalary: initialSalary, taxYear }),
+    [profile, initialSalary, taxYear],
   );
-  const saved = useMemo(() => selectTakeHome(facts, { taxYear }), [facts, taxYear]);
+  const { facts, savedSalary, state } = page;
 
   const [salaryIncrease, setSalaryIncrease] = useState<number>(DEFAULT_RAISE);
   const [tool, setTool] = useState("pay-rise");
 
-  const monthlyIncrease = useMemo(() => {
-    if (!isFigureKnown(saved) || salaryIncrease <= 0) {
-      return 0;
-    }
-    const raised = selectTakeHome(facts, {
-      taxYear,
-      overrides: { annualSalary: savedSalary + salaryIncrease },
-    });
-    return isFigureKnown(raised) ? raised.value.monthly - saved.value.monthly : 0;
-  }, [saved, facts, taxYear, savedSalary, salaryIncrease]);
+  const monthlyIncrease = useMemo(
+    () => selectPayRise(page, salaryIncrease),
+    [page, salaryIncrease],
+  );
 
   // "The next £1,000" starts from the same saved figures and resets with the zone.
   const nextPound = useNextPoundScenario({
@@ -178,32 +162,32 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
     />
   );
 
-  if (!isFigureKnown(saved)) {
-    // No estimate can be worked out, so the hero is the page's one setup prompt: with no salary it
-    // asks for one; with a salary but other facts missing it says what to add, and the saved
-    // salary shows beneath. No breakdown, no zone, never a £0 figure (P3, P12.2).
-    if (saved.missing.includes("annualSalary")) {
-      return (
-        <div className={calculatorRoot()}>
-          <HeroFigure
-            emptyAction={profileLink("Add salary", "primary", SALARY_HREF)}
-            emptyPrompt="Add your salary before tax to see an estimate of your take-home pay."
-            label={heroLabel}
-            value={undefined}
-          />
-        </div>
-      );
-    }
-    const others = listWords(saved.missing.flatMap((key) => MISSING_LABELS[key] ?? []));
+  // No estimate can be worked out, so the hero is the page's one setup prompt: with no salary it
+  // asks for one; with a salary but other facts missing it says what to add, and the saved salary
+  // shows beneath. No breakdown, no zone, never a £0 figure (P3, P12.2).
+  if (state.kind === "noSalary") {
     return (
       <div className={calculatorRoot()}>
         <HeroFigure
-          emptyAction={others ? profileLink("Add your details", "primary") : undefined}
+          emptyAction={profileLink("Add salary", "primary", SALARY_HREF)}
+          emptyPrompt="Add your salary before tax to see an estimate of your take-home pay."
+          label={heroLabel}
+          value={undefined}
+        />
+      </div>
+    );
+  }
+  if (state.kind === "missingFacts" || state.kind === "refused") {
+    const missing = state.kind === "missingFacts";
+    return (
+      <div className={calculatorRoot()}>
+        <HeroFigure
+          emptyAction={missing ? profileLink("Add your details", "primary") : undefined}
           emptyPrompt={
-            others
-              ? `Add your ${others} to see an estimate of your take-home pay.`
+            missing
+              ? `Add your ${state.missingWords} to see an estimate of your take-home pay.`
               : // Refused (Scottish rates not published for the year): the engine's one line.
-                (saved.notice ?? "Take-home pay cannot be worked out for this tax year yet.")
+                (state.notice ?? "Take-home pay cannot be worked out for this tax year yet.")
           }
           label={heroLabel}
           value={undefined}
@@ -213,13 +197,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
     );
   }
 
-  const v = saved.value;
-  // A student loan plan with no published threshold for the year is left out of the figure, so
-  // the hero says so rather than leaving it to the details.
-  const loanLeftOutNotice = studentLoanThresholdNotPublishedNotice(taxYear);
-  const loanLeftOut = saved.assumptions?.includes(loanLeftOutNotice) ?? false;
-
-  if (v.basis === "typed") {
+  if (state.kind === "typed") {
     // No salary saved, but a take-home typed as net pay (owner decision 2 option A): that figure
     // is the hero as entered, not an estimate. Tax, National Insurance and pension need pay before
     // tax, so they are "Not set" behind one prompt to add the salary, and there is no pay-rise
@@ -229,7 +207,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
         <HeroFigure
           label={heroLabel}
           subline="The take-home pay you entered"
-          value={v.monthly}
+          value={state.monthly}
           valueFormat={{ fractionDigits: 0 }}
         />
         <KpiStrip
@@ -249,14 +227,11 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
   }
 
   const salary = savedSalary;
-  const shareNotTakenHome = salary > 0 ? (salary - v.annual) / salary : 0;
-  const payAfterPension = Math.max(0, salary - v.pension);
+  const { loanLeftOutNotice, otherAssumptions, payAfterPension, shareNotTakenHome, strip } = state;
+  const v = state.takeHome;
   // The engine's own monthly parts and card totals, from the same call as the workings (Law 16):
   // nothing is re-worked or added up here, pay before tax and the details table included.
   const parts = v.monthlyParts;
-  const taxAndNi = v.workings.secondCard.total ?? null;
-  const pensionAndLoan = v.workings.thirdCard.total ?? 0;
-  const hasPensionOrLoan = parts.pension > 0 || parts.studentLoan > 0;
 
   // The hero is the answer: the estimated monthly take-home pay, marked as an estimate inside the
   // hero. The strip is the saved pay before tax, a month, then what comes off in two cards, so
@@ -268,7 +243,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
     <HeroFigure
       estimateLabel={DELTA_PANEL_COPY.unverifiedBadge}
       label={heroLabel}
-      subline={loanLeftOut ? loanLeftOutNotice : "After tax and deductions"}
+      subline={loanLeftOutNotice ?? "After tax and deductions"}
       value={parts.takeHome}
       valueFormat={{ fractionDigits: 0 }}
       working={v.workings.takeHome}
@@ -286,52 +261,48 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
       working={v.workings.payBeforeTax}
     />
   );
-  const secondCard = hasPensionOrLoan ? (
-    <KpiCard
-      id="take-home-tax-and-ni"
-      key="tax"
-      label="Tax and National Insurance"
-      value={taxAndNi}
-      valueFormat={{ fractionDigits: 0 }}
-      working={v.workings.secondCard}
-    />
-  ) : (
-    <KpiCard
-      id="take-home-income-tax"
-      key="income-tax"
-      label="Income Tax"
-      notSetLabel="None"
-      value={parts.incomeTax > 0 ? parts.incomeTax : null}
-      valueFormat={{ fractionDigits: 0 }}
-      working={v.workings.secondCard}
-    />
-  );
-  const pensionLabel =
-    parts.pension > 0 && parts.studentLoan > 0
-      ? "Pension and student loan"
-      : parts.pension > 0
-        ? "Pension"
-        : "Student loan";
-  const thirdCard = hasPensionOrLoan ? (
-    <KpiCard
-      id="take-home-pension-and-loan"
-      key="pension"
-      label={pensionLabel}
-      value={pensionAndLoan}
-      valueFormat={{ fractionDigits: 0 }}
-      working={v.workings.thirdCard}
-    />
-  ) : (
-    <KpiCard
-      id="take-home-ni"
-      key="ni"
-      label="National Insurance"
-      notSetLabel="None"
-      value={parts.nationalInsurance > 0 ? parts.nationalInsurance : null}
-      valueFormat={{ fractionDigits: 0 }}
-      working={v.workings.thirdCard}
-    />
-  );
+  const secondCard =
+    strip.kind === "taxAndNiThenDeductions" ? (
+      <KpiCard
+        id="take-home-tax-and-ni"
+        key="tax"
+        label="Tax and National Insurance"
+        value={strip.taxAndNationalInsurance}
+        valueFormat={{ fractionDigits: 0 }}
+        working={v.workings.secondCard}
+      />
+    ) : (
+      <KpiCard
+        id="take-home-income-tax"
+        key="income-tax"
+        label="Income Tax"
+        notSetLabel="None"
+        value={strip.incomeTax}
+        valueFormat={{ fractionDigits: 0 }}
+        working={v.workings.secondCard}
+      />
+    );
+  const thirdCard =
+    strip.kind === "taxAndNiThenDeductions" ? (
+      <KpiCard
+        id="take-home-pension-and-loan"
+        key="pension"
+        label={THIRD_CARD_LABELS[strip.thirdCard]}
+        value={strip.deductions}
+        valueFormat={{ fractionDigits: 0 }}
+        working={v.workings.thirdCard}
+      />
+    ) : (
+      <KpiCard
+        id="take-home-ni"
+        key="ni"
+        label="National Insurance"
+        notSetLabel="None"
+        value={strip.nationalInsurance}
+        valueFormat={{ fractionDigits: 0 }}
+        working={v.workings.thirdCard}
+      />
+    );
 
   // Content for the breakdown's one quiet "Show details" disclosure, under its table.
   const details = (
@@ -353,13 +324,11 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
         </div>
       </dl>
       <TaxEstimateNote className={detailNote()} taxYear={taxYear} />
-      {saved.assumptions
-        ?.filter((a) => a !== loanLeftOutNotice)
-        .map((a) => (
-          <p key={a} className={detailNote()}>
-            {a}
-          </p>
-        ))}
+      {otherAssumptions.map((a) => (
+        <p key={a} className={detailNote()}>
+          {a}
+        </p>
+      ))}
     </>
   );
 
