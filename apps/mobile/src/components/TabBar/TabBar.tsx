@@ -80,8 +80,8 @@ function EdgeFade({
  * is at least 48 by 48 (Pressable). At large text the icons go; cells stay equal while the longest
  * label fits every cell and share space by label width when the sum fits. When one row cannot hold
  * the labels the tabs take two fixed rows, so every tab stays on screen; only when even that fails
- * (the largest iOS sizes on the smallest phones) does the row scroll sideways, with an edge fade
- * cue and the active tab scrolled into view.
+ * (the two largest iOS accessibility sizes, or smaller ones on the narrowest phones) does the row
+ * scroll sideways, with an edge fade cue and the active tab scrolled into view.
  */
 export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
   const theme = useTheme();
@@ -135,19 +135,30 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
     return widths;
   }, [items, measureKey, measured]);
 
+  // The backstop: a label that wraps on the device steps the bar down one layout for this width,
+  // text size and labels (one row to two rows, two rows to the scrolling row).
+  const backstopKey = `${width}\0${measureKey}`;
+  const [forced, setForced] = useState<{
+    readonly key: string;
+    readonly level: "rows" | "scroll";
+  } | null>(null);
+  const forcedLevel = forced?.key === backstopKey ? forced.level : null;
   const layout = tabLayout({
     labels,
     width,
     fontSize: theme.textStyles[LABEL_STYLE].fontSize * textScale,
     textScale,
     measuredLabelWidths,
+    skipOneRow: forcedLevel === "rows",
   });
-  const backstopKey = `${width}\0${measureKey}`;
-  const [forcedScrollKey, setForcedScrollKey] = useState<string | null>(null);
-  const isScroll = layout.mode === "scroll" || forcedScrollKey === backstopKey;
+  const isScroll = layout.mode === "scroll" || forcedLevel === "scroll";
+  const wrapLevel = layout.mode === "rows" ? "scroll" : "rows";
 
   const scrollRef = useRef<ScrollViewInstance | null>(null);
-  const cellsRef = useRef<Record<string, { x: number; width: number }>>({});
+  // Each cell's last layout, tagged with the layout it was measured in: a new layout remounts the
+  // cells in other positions (a second row's cells start at 0), so an old entry is never used.
+  const cellsRef = useRef<Record<string, { x: number; width: number; layoutKey: string }>>({});
+  const cellLayoutKey = isScroll ? "scroll" : layout.mode;
   const scrollXRef = useRef(0);
   const scrolledForKey = useRef<string | null>(null);
   const lastSentX = useRef<number | null>(null);
@@ -175,7 +186,7 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
       return;
     }
     const cell = cellsRef.current[activeKey];
-    if (!cell) {
+    if (!cell || cell.layoutKey !== cellLayoutKey) {
       return;
     }
     if (scrolledForKey.current === activeKey && contentWidth > 0) {
@@ -196,7 +207,7 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
       lastSentX.current = target;
       scrollRef.current?.scrollTo({ x: target, animated: false });
     }
-  }, [activeKey, contentWidth, edgePadding, isScroll, width]);
+  }, [activeKey, cellLayoutKey, contentWidth, edgePadding, isScroll, width]);
 
   useEffect(() => {
     scrolledForKey.current = null;
@@ -233,7 +244,7 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
         style={cellStyle}
         onLayout={(event) => {
           const { x, width: cellWidth } = event.nativeEvent.layout;
-          cellsRef.current[item.key] = { x, width: cellWidth };
+          cellsRef.current[item.key] = { x, width: cellWidth, layoutKey: cellLayoutKey };
           if (item.key === activeKey) {
             scrollActiveIntoView();
           }
@@ -278,7 +289,7 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
                 ? undefined
                 : (event) => {
                     if (event.nativeEvent.lines.length > 1) {
-                      setForcedScrollKey(backstopKey);
+                      setForced({ key: backstopKey, level: wrapLevel });
                     }
                   }
             }
