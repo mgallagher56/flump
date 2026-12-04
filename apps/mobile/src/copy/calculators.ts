@@ -1,5 +1,5 @@
 /**
- * The Calculators words (E12 S14, plan 9.10f), copied word for word from web's tools so both apps
+ * The Calculators words (E12 S14, plan 9.10g), copied word for word from web's tools so both apps
  * say the same: each calculator's `*_COPY` and announcement (`packages/ui/src/calculators`), and
  * the `/tools` index's title and line. Web's `calculatorsCopyParity.test.tsx` pins each one to
  * web's own. The tool names and the line under each are in `src/navigation/toolItems.ts`.

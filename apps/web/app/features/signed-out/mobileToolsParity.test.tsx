@@ -8,7 +8,7 @@ import { TOOL_ICONS } from "@repo/ui/tools/icons";
 import { describe, expect, it } from "vite-plus/test";
 
 /**
- * The mobile app's Calculators list mirrors web's catalogue (E12 S14, plan 9.10f test 2). The app
+ * The mobile app's Calculators list mirrors web's catalogue (E12 S14, plan 9.10g test 2). The app
  * keeps plain data (`apps/mobile/src/navigation/toolItems.ts`), since it does not depend on
  * `@repo/ui`; this test, run by web's suite so a web-only change fails at once, pins every field.
  * The mobile file sits outside this project, so it is loaded by path, as `mobileNavParity.test.tsx`.

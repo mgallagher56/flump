@@ -24,7 +24,7 @@ import { TOOLS_INDEX_DESCRIPTION, TOOLS_INDEX_TITLE } from "@repo/ui/tools";
 import { describe, expect, it } from "vite-plus/test";
 
 /**
- * The mobile Calculators screens say what web's tools say (E12 S14, plan 9.10f). The app keeps its
+ * The mobile Calculators screens say what web's tools say (E12 S14, plan 9.10g). The app keeps its
  * words in `apps/mobile/src/copy/calculators.ts`; this test, run by web's suite so a web-only
  * change fails at once, pins each one to web's own `*_COPY` constant and announcement. The mobile
  * file sits outside this project, so it is loaded by path (as `savingsCopyParity.test.tsx`). The
