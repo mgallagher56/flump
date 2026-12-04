@@ -452,14 +452,15 @@ describe("the committed baseline file", () => {
 
   it("keeps the plans' CSS and lazy figures, and the first-load floors larger than the rule", () => {
     // First-load script floors only where the hand-set figure is larger than 5% of the baseline:
-    // home's plan figure, AreaPage as signed by the coordinator (27 and 28 Nov 2026) and AI
+    // home's plan figure, AreaPage as signed by the coordinator (27 and 28 Nov 2026, raised to
+    // 40 KB on 4 Dec 2026 for W5's working sentences in the HomeClose chunk) and AI
     // connection's family figure. PreviewPage's floor was dropped when its baseline was re-set
     // (3 Dec 2026). Every page keeps the plans' 25 KB of CSS and its lazy script figure.
     const css = 25_000;
     const floors = {
       HomePage: { firstLoadJsGzip: 25_000, cssGzip: css, lazyJsGzip: 230_000 },
       FeaturesIndexPage: { cssGzip: css, lazyJsGzip: 230_000 },
-      AreaPage: { firstLoadJsGzip: 32_000, cssGzip: css, lazyJsGzip: 230_000 },
+      AreaPage: { firstLoadJsGzip: 40_000, cssGzip: css, lazyJsGzip: 230_000 },
       AiConnectionPage: { firstLoadJsGzip: 15_000, cssGzip: css, lazyJsGzip: 230_000 },
       PreviewPage: { cssGzip: css, lazyJsGzip: 80_000 },
       PricingPage: { cssGzip: css, lazyJsGzip: 80_000 },
