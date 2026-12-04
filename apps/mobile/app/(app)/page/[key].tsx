@@ -1,4 +1,5 @@
 import { Redirect, router, Stack, useLocalSearchParams } from "expo-router";
+import { CALCULATORS } from "../../../src/copy/calculators";
 import { MORTGAGE } from "../../../src/copy/mortgage";
 import { PENSION } from "../../../src/copy/pension";
 import { SAVINGS } from "../../../src/copy/savings";
@@ -16,6 +17,7 @@ import {
   useShell,
   webLink,
 } from "../../../src/navigation/shell";
+import { Calculators } from "../../../src/screens/Calculators";
 import { ComingSoon } from "../../../src/screens/ComingSoon";
 import { Debt } from "../../../src/screens/Debt";
 import { Mortgage } from "../../../src/screens/Mortgage";
@@ -25,12 +27,21 @@ import { Pension } from "../../../src/screens/Pension";
 import { Savings } from "../../../src/screens/Savings";
 import { SelfAssessment } from "../../../src/screens/SelfAssessment";
 
-/** Web's "Compare paying off early with saving" and "Overpay or save": one calculator. */
-const OVERPAY_OR_SAVE_WEB_ROUTE = "/tools/mortgage-overpayment-vs-isa-calculator";
 /** Web's "Mortgage estimates" page (S22). */
 const MORTGAGE_ESTIMATES_WEB_ROUTE = "/app/mortgage-estimates";
 /** Web's Retirement plan (S21). */
 const RETIREMENT_WEB_ROUTE = "/app/retirement";
+
+/**
+ * Web's "Compare paying off early with saving": the same calculator on the website until the Debt
+ * screen's test is updated for the in-app link (S14 PR B left it, see the parity log).
+ */
+const OVERPAY_OR_SAVE_WEB_ROUTE = "/tools/mortgage-overpayment-vs-isa-calculator";
+/** One calculator in the app (E12 S14). */
+const openTool = (slug: string) =>
+  router.push({ pathname: "/calculators/[slug]", params: { slug } });
+/** Web's "Overpay or save" on the Mortgage screen: the app's own calculator (S14). */
+const openOverpayOrSave = () => openTool("mortgage-overpayment-vs-isa-calculator");
 
 /** S8's add form, opened on a starting type. */
 const addAccount = (type: string) => router.push({ pathname: "/accounts/new", params: { type } });
@@ -41,7 +52,8 @@ const editAccount = (id: string) =>
 /**
  * A page from the More list, also opened by `flump://page/<key>` (E12 S4). Cards and loans and
  * Mortgage are the app's own (E12 S11), and Savings and Pension (E12 S12); the rest link to the same
- * page on the website until their slice. Settings is the app's own list (E12 S9). An unknown key
+ * page on the website until their slice. Settings is the app's own list (E12 S9), and Calculators
+ * (E12 S14), which reads nothing, so it is not wrapped in `OfflineReading`. An unknown key
  * gets one way back, to More. Restored without reaching Flump, these show the saved figures with
  * their age (S7).
  */
@@ -54,7 +66,7 @@ export default function MorePageRoute() {
   const page = findMorePage(key ?? "");
   return (
     <>
-      {/* Mortgage's and Savings' page titles are web's own ("Your mortgage", "Your savings"). */}
+      {/* Mortgage's, Savings' and Calculators' page titles are web's own ("Your mortgage"). */}
       <Stack.Screen
         options={{
           title:
@@ -64,7 +76,9 @@ export default function MorePageRoute() {
                 ? SAVINGS.title
                 : page?.key === "pension"
                   ? PENSION.title
-                  : (page?.label ?? ""),
+                  : page?.key === "tools"
+                    ? CALCULATORS.title
+                    : (page?.label ?? ""),
         }}
       />
       {page?.key === "debt" ? (
@@ -90,9 +104,9 @@ export default function MorePageRoute() {
             links={{
               setUp: webLink(shell, SET_UP_WEB_ROUTE),
               estimates: webLink(shell, MORTGAGE_ESTIMATES_WEB_ROUTE),
-              overpayOrSave: webLink(shell, OVERPAY_OR_SAVE_WEB_ROUTE),
               btlProperties: webLink(shell, MORTGAGE_WEB_ROUTE),
             }}
+            onOpenOverpayOrSave={openOverpayOrSave}
             onAddMortgage={() => addAccount("Mortgage")}
             onEditMortgage={editAccount}
             onOpenAccounts={() => router.navigate("/accounts")}
@@ -136,6 +150,8 @@ export default function MorePageRoute() {
           onOpenPay={() => router.navigate("/pay")}
           onOpenAccounts={() => router.navigate("/accounts")}
         />
+      ) : page?.key === "tools" ? (
+        <Calculators onOpenTool={openTool} />
       ) : page ? (
         <ComingSoon pageKey={page.key} label={page.label} webRoute={page.webRoute} />
       ) : (

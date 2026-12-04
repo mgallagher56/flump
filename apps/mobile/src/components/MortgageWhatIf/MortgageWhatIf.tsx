@@ -67,7 +67,7 @@ export interface MortgageWhatIfProps {
   /** The rate change in points, or null while blank. */
   delta: number | null;
   onDeltaChange: (delta: number | null) => void;
-  /** Web's third tool, "Overpay or save", on the website for now. */
+  /** Web's third tool, "Overpay or save": the app's own calculator since S14. */
   overpayOrSave: { label: string; accessibilityLabel?: string; onPress: () => void };
   /** The month the yearly table counts from. */
   today: Date;
@@ -81,7 +81,7 @@ const shown = (value: number) => (value > 0 ? value : null);
 /**
  * The mortgage what-if (E12 S11), web's tools with typed amounts in place of sliders and web's
  * yearly table and summary sentence in place of the chart: Overpay and Rate change, a link to
- * "Overpay or save" on the website, and "Starting figures" one step away. Every figure is the
+ * the "Overpay or save" calculator, and "Starting figures" one step away. Every figure is the
  * engine's (`selectOverpayment`, `selectRateChange`, `roundRateChange`); it reads and writes
  * scenario state only, never saved data.
  */

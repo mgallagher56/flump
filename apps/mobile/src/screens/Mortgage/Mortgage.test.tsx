@@ -17,10 +17,6 @@ type Account = AccountListResponse[number];
 const LINKS: MortgageWebLinks = {
   setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
   estimates: { url: "https://app.test.invalid/app/mortgage-estimates", exact: true },
-  overpayOrSave: {
-    url: "https://app.test.invalid/tools/mortgage-overpayment-vs-isa-calculator",
-    exact: true,
-  },
   btlProperties: { url: "https://app.test.invalid/app/mortgage", exact: true },
 };
 
@@ -35,6 +31,7 @@ async function mortgage(
     onAddMortgage: jest.fn(),
     onEditMortgage: jest.fn(),
     onOpenAccounts: jest.fn(),
+    onOpenOverpayOrSave: jest.fn(),
   };
   const { ui } = withApi(
     <ThemeProvider scheme={scheme}>
@@ -403,6 +400,16 @@ describe("Mortgage", () => {
       expect(screen.getByLabelText("Total interest (estimate), £86,602")).toBeOnTheScreen();
       expect(screen.getByLabelText("Total to pay (estimate), £272,602")).toBeOnTheScreen();
       expect(screen.getByText("31.8% of the total is interest")).toBeOnTheScreen();
+    });
+
+    it("Overpay or save opens the app's own calculator, not the website (S14)", async () => {
+      const props = await mortgage(fakeApi(routes(ownerHousehold())));
+      await screen.findByLabelText(OWNER_HERO);
+      await user().press(screen.getByRole("button", { name: /Show what-if/ }));
+      jest.mocked(Linking.openURL).mockClear();
+      await user().press(screen.getByRole("link", { name: "Overpay or save" }));
+      expect(props.onOpenOverpayOrSave).toHaveBeenCalledTimes(1);
+      expect(Linking.openURL).not.toHaveBeenCalled();
     });
 
     it("Edit in Your details opens S8's form for the mortgage", async () => {

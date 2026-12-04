@@ -12,6 +12,7 @@ import NotFoundRoute from "../../app/(app)/+not-found";
 import * as signedInLayout from "../../app/(app)/_layout";
 import AccountDetailRoute from "../../app/(app)/accounts/[id]";
 import NetWorthHistoryRoute from "../../app/(app)/accounts/history";
+import CalculatorRoute from "../../app/(app)/calculators/[slug]";
 import MorePageRoute from "../../app/(app)/page/[key]";
 import SelfAssessmentSourceRoute from "../../app/(app)/self-assessment/[source]";
 import SettingsRoute from "../../app/(app)/settings/index";
@@ -113,6 +114,7 @@ async function openApp(
       "(app)/accounts/[id]": AccountDetailRoute,
       "(app)/accounts/history": NetWorthHistoryRoute,
       "(app)/page/[key]": MorePageRoute,
+      "(app)/calculators/[slug]": CalculatorRoute,
       "(app)/self-assessment/[source]": SelfAssessmentSourceRoute,
       "(app)/settings/index": SettingsRoute,
       "(app)/settings/profile": SettingsProfileRoute,
@@ -285,6 +287,44 @@ describe("the signed-in routes", () => {
   it("an unknown Self Assessment source says so and offers one way back, to More", async () => {
     const { router } = await openApp("/self-assessment/lottery");
     noRouterPage();
+    expect(screen.getByRole("header", { name: "We could not find that page" })).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByRole("button", { name: "Go to More" }));
+    expect(router.getPathname()).toBe("/more");
+  });
+
+  it("flump://page/tools is the app's Calculators list, each tool opening in the app (S14)", async () => {
+    const { router } = await openApp("/page/tools");
+    expect(
+      await screen.findAllByRole("header", { name: "UK money calculators, free during the beta" }),
+    ).toHaveLength(1);
+    expect(screen.queryByText(/This page is not in the app yet/)).toBeNull();
+    await userEvent
+      .setup()
+      .press(screen.getByTestId("tool-list-overdraft-cost-and-payoff-calculator"));
+    expect(router.getPathname()).toBe("/calculators/overdraft-cost-and-payoff-calculator");
+    expect(
+      await screen.findAllByRole("header", { name: "Overdraft interest cost calculator" }),
+    ).toHaveLength(1);
+    expect(screen.getByTestId("calculator-overdraft-cost-and-payoff-calculator")).toBeOnTheScreen();
+  });
+
+  it.each(["/page/tools", "/calculators/overdraft-cost-and-payoff-calculator"])(
+    "restored offline, %s still works: it reads nothing (S14 ruling 7)",
+    async (url) => {
+      await openApp(url, { status: "restoredOffline" });
+      expect(screen.queryByRole("header", { name: "We could not reach Flump" })).toBeNull();
+      expect(
+        await screen.findByText(
+          url === "/page/tools"
+            ? "Calculators for UK debt, mortgages, student loans and tax."
+            : "Estimated interest a year",
+        ),
+      ).toBeOnTheScreen();
+    },
+  );
+
+  it("an unknown calculator says so and offers one way back, to More", async () => {
+    const { router } = await openApp("/calculators/nope");
     expect(screen.getByRole("header", { name: "We could not find that page" })).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByRole("button", { name: "Go to More" }));
     expect(router.getPathname()).toBe("/more");
