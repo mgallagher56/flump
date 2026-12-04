@@ -19,13 +19,16 @@ import {
   summarizeInvoicingKpis,
 } from "@flump/finance-engine";
 import {
+  Checkbox,
   CollapsibleDrawer,
   formatMoney,
   KpiCard,
   KpiStrip,
   PageBody,
   PageHeader,
+  Select,
   Tabs,
+  VisuallyHidden,
 } from "@repo/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
@@ -485,12 +488,13 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                   {isBilled ? (
                     <span className={fieldHelper()}>Billed</span>
                   ) : (
-                    <input
-                      type="checkbox"
-                      id={`select-work-log-${entry.id}`}
-                      data-testid={`select-work-log-${entry.id}`}
-                      aria-label={`Select ${entry.description} for draft invoice`}
+                    <Checkbox
                       checked={isSelected}
+                      data-testid={`select-work-log-${entry.id}`}
+                      id={`select-work-log-${entry.id}`}
+                      label={
+                        <VisuallyHidden>{`Select ${entry.description} for draft invoice`}</VisuallyHidden>
+                      }
                       onChange={() => handleToggleSelectEntry(entry.id)}
                     />
                   )}
@@ -731,10 +735,9 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             <label className={fieldLabel()} htmlFor="work-log-filter-status">
               Filter entries
             </label>
-            <select
+            <Select
               id="work-log-filter-status"
               data-testid="work-log-filter-status"
-              className={textInputStyle()}
               value={billedFilter}
               onChange={(e) => {
                 const filter = oneOf(BILLED_FILTERS, e.target.value);
@@ -746,7 +749,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
               <option value="all">All entries</option>
               <option value="unbilled">Unbilled entries</option>
               <option value="billed">Billed entries</option>
-            </select>
+            </Select>
           </div>
 
           <div className={fieldGroup()}>

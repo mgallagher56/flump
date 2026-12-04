@@ -58,7 +58,8 @@ export const amountField = cva({
 });
 
 export const frequencySelect = cva({
-  base: { width: "auto", minWidth: "84px" },
+  // Room for the longest option ("a month") beside the Select chevron.
+  base: { width: "auto", minWidth: "116px" },
 });
 
 /** Where a linked entry's figure comes from, under its name. */

@@ -197,21 +197,6 @@ export const addActions = cva({
   base: { display: "flex", justifyContent: "flex-end", gap: "8px", flexWrap: "wrap" },
 });
 
-export const checkboxLabel = cva({
-  base: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "10px",
-    textStyle: "body.sm",
-    color: "text.secondary",
-    cursor: "pointer",
-  },
-});
-
-export const checkbox = cva({
-  base: { width: "18px", height: "18px", accentColor: "primary.solid", cursor: "pointer" },
-});
-
 export const tipBox = cva({
   base: {
     display: "flex",

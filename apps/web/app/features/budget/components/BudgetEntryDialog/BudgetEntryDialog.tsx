@@ -2,25 +2,20 @@ import { BUDGET_FREQUENCIES } from "@flump/api-contract";
 import { defaultIsEssential } from "@flump/finance-engine";
 import {
   Button,
+  Checkbox,
   CurrencyInput,
   controlProps,
   DatePicker,
   Dialog,
   FormField,
+  Select,
   TextInput,
 } from "@repo/ui";
 import { useState } from "react";
 import type { FC, FormEvent } from "react";
 import type { BudgetEntry } from "~/types/budget";
 import { oneOf } from "~/utils/optionValue";
-import {
-  checkbox,
-  checkboxLabel,
-  entryForm,
-  fieldRow,
-  formActions,
-  nativeSelect,
-} from "./BudgetEntryDialog.styles";
+import { entryForm, fieldRow, formActions } from "./BudgetEntryDialog.styles";
 
 export interface EntryFormValues {
   name: string;
@@ -117,9 +112,8 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
           </FormField>
           <FormField label="How often">
             {(field) => (
-              <select
-                className={nativeSelect()}
-                id={field.id}
+              <Select
+                {...controlProps(field)}
                 value={values.frequency}
                 onChange={(e) => {
                   const frequency = oneOf(BUDGET_FREQUENCIES, e.target.value);
@@ -131,7 +125,7 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
                 <option value="monthly">Monthly</option>
                 <option value="annual">Yearly</option>
                 <option value="weekly">Weekly</option>
-              </select>
+              </Select>
             )}
           </FormField>
         </div>
@@ -159,15 +153,11 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
           </FormField>
         )}
         {!isIncome && (
-          <label className={checkboxLabel()}>
-            <input
-              checked={values.isEssential}
-              className={checkbox()}
-              type="checkbox"
-              onChange={(e) => set("isEssential", e.target.checked)}
-            />
-            Essential spending
-          </label>
+          <Checkbox
+            checked={values.isEssential}
+            label="Essential spending"
+            onChange={(e) => set("isEssential", e.target.checked)}
+          />
         )}
         <div className={formActions()}>
           <Button type="button" variant="ghost" onClick={onClose}>

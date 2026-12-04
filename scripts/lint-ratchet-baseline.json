@@ -1050,7 +1050,6 @@
     "apps/web/app/features/dashboard/components/WidgetVisibilityPanel/WidgetVisibilityPanel.test.tsx": 3,
     "apps/web/app/features/debt/components/AddDebtDialog/AddDebtDialog.test.tsx": 13,
     "apps/web/app/features/debt/components/UkDebtInstrumentsCard/UkDebtInstrumentsCard.test.tsx": 1,
-    "apps/web/app/features/feedback/components/ConfirmDialog/ConfirmDialog.test.tsx": 7,
     "apps/web/app/features/feedback/components/RouteErrorState/RouteErrorState.test.tsx": 2,
     "apps/web/app/features/household/components/HouseholdTab/HouseholdTab.test.tsx": 2,
     "apps/web/app/features/household/components/InvitationLinkPanel/InvitationLinkPanel.test.tsx": 3,

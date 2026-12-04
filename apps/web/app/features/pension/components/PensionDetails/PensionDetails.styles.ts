@@ -39,27 +39,9 @@ export const checkStack = cva({
   base: {
     display: "flex",
     flexDirection: "column",
-    gap: "8px",
+    gap: "4px",
     gridColumn: { base: "auto", sm: "1 / -1" },
   },
-});
-
-export const checkRow = cva({
-  base: {
-    display: "flex",
-    alignItems: "flex-start",
-    gap: "10px",
-    textStyle: "body.md",
-    color: "text.primary",
-    minHeight: "44px",
-    cursor: "pointer",
-    "& input": { marginTop: "4px", width: "18px", height: "18px", accentColor: "primary.solid" },
-    "&[data-disabled='true']": { color: "text.muted", cursor: "not-allowed" },
-  },
-});
-
-export const checkHint = cva({
-  base: { display: "block", textStyle: "body.sm", color: "text.muted" },
 });
 
 export const factList = cva({

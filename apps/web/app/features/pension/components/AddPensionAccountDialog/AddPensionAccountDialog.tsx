@@ -9,26 +9,17 @@ import {
   Icon,
   InlineAlert,
   PercentInput,
+  RadioCardGroup,
   TextInput,
 } from "@repo/ui";
+import type { RadioCardOption } from "@repo/ui";
 import { useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
 import { useFetcher } from "react-router";
 import type { Account } from "~/containers/accounts/types";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { versionField } from "~/services/conflict";
-import {
-  accountForm,
-  deleteAction,
-  fieldRow,
-  formActions,
-  statusGroup,
-  statusHint,
-  statusLegend,
-  statusName,
-  statusOption,
-  statusOptions,
-} from "./AddPensionAccountDialog.styles";
+import { accountForm, deleteAction, fieldRow, formActions } from "./AddPensionAccountDialog.styles";
 
 export interface AddPensionAccountDialogProps {
   accountToEdit?: Account | null;
@@ -57,6 +48,11 @@ const COMMON_PROVIDERS = [
   "AJ Bell",
   "Standard Life",
   "Fidelity",
+];
+
+const POT_STATUS_OPTIONS: ReadonlyArray<RadioCardOption> = [
+  { value: "current", label: "Current pot", description: "Active workplace pension or SIPP" },
+  { value: "past", label: "Past pot", description: "Previous employer or frozen pot" },
 ];
 
 const toNumberOrNull = (value: unknown): number | null =>
@@ -163,42 +159,19 @@ const PotForm: FC<PotFormProps> = ({ accountToEdit, onClose, onDeleteRequest }) 
         )}
       </FormField>
 
-      <fieldset className={statusGroup()}>
-        <legend className={statusLegend()}>Pot status</legend>
-        <div className={statusOptions()}>
-          {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- the label wraps the radio and its text sits two spans deep, past the rule's search depth. */}
-          <label className={statusOption({ selected: isCurrent })}>
-            <input
-              checked={isCurrent}
-              name="pot-status"
-              type="radio"
-              value="current"
-              onChange={() => setIsCurrent(true)}
-            />
-            <span>
-              <span className={statusName()}>Current pot</span>
-              <span className={statusHint()}>Active workplace pension or SIPP</span>
-            </span>
-          </label>
-          {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- the label wraps the radio and its text sits two spans deep, past the rule's search depth. */}
-          <label className={statusOption({ selected: !isCurrent })}>
-            <input
-              checked={!isCurrent}
-              name="pot-status"
-              type="radio"
-              value="past"
-              onChange={() => {
-                setIsCurrent(false);
-                setMonthlyContribution(null);
-              }}
-            />
-            <span>
-              <span className={statusName()}>Past pot</span>
-              <span className={statusHint()}>Previous employer or frozen pot</span>
-            </span>
-          </label>
-        </div>
-      </fieldset>
+      <RadioCardGroup
+        legend="Pot status"
+        name="pot-status"
+        options={POT_STATUS_OPTIONS}
+        value={isCurrent ? "current" : "past"}
+        onValueChange={(next) => {
+          const current = next === "current";
+          setIsCurrent(current);
+          if (!current) {
+            setMonthlyContribution(null);
+          }
+        }}
+      />
 
       <div className={fieldRow()}>
         <FormField label="Current value">
