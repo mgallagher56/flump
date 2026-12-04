@@ -63,7 +63,6 @@ import {
 
 /** The section's fixed words (E30 v2 V4). Neutral whichever figure is higher (R1). */
 export const FORECAST_COPY = {
-  drawer: "Show recorded against estimate",
   chartTitle: "Recorded net worth against the estimate",
   method:
     "The estimate starts from your recorded net worth in the month you pick. Each account then grows or pays down at its saved rate and monthly payment.",

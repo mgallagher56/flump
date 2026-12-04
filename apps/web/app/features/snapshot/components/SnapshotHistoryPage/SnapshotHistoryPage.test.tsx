@@ -471,7 +471,8 @@ describe("SnapshotHistoryPage", () => {
     await userEvent.click(toggle);
     // The current account has no saved rate, so the estimate stays at July's £2,000. October was
     // recorded at £1,900: £100 different.
-    expect(screen.getByTestId("snapshot-forecast")).toBeDefined();
+    // The comparison loads when the drawer first opens.
+    expect(await screen.findByTestId("snapshot-forecast")).toBeDefined();
     expect(document.getElementById("snapshot-forecast-difference")?.textContent).toBe("£100");
     expect(screen.getByLabelText("Start month")).toHaveProperty("value", "2026-07");
   });
