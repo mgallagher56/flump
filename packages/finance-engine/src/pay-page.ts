@@ -32,7 +32,7 @@ export const MISSING_LABELS: Partial<Record<MissingKey, string>> = {
 export const listWords = (words: ReadonlyArray<string>): string =>
   words.length <= 1
     ? (words[0] ?? "")
-    : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
+    : `${words.slice(0, -1).join(", ")} and ${words.at(-1) ?? ""}`;
 
 type WorkedOutTakeHome = Extract<TakeHome, { basis: "worked-out" }>;
 
