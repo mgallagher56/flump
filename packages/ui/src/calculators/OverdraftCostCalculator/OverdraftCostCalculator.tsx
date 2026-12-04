@@ -1,4 +1,10 @@
-import { calculateOverdraftCost, persistOnboardingSeed } from "@flump/finance-engine";
+import {
+  floorAtZero,
+  OVERDRAFT_EXAMPLE,
+  OVERDRAFT_LIMITS,
+  overdraftTool,
+  persistOnboardingSeed,
+} from "@flump/finance-engine";
 import type { OnboardingSeedPayload } from "@flump/finance-engine";
 import { ArrowRight } from "lucide-react";
 import type { FC } from "react";
@@ -50,9 +56,6 @@ const money = (n: number) => formatMoney(n).text;
 export const overdraftAnnouncement = (annual: string) =>
   `Illustration: estimated overdraft interest ${annual} a year`;
 
-const BALANCE_MAX = 25_000;
-const RATE_MAX = 60;
-
 /** What the button pre-fills for sign-up: only the balance the visitor entered. */
 export type OverdraftSeedPayload = OnboardingSeedPayload & {
   mode: "DEBT";
@@ -73,23 +76,24 @@ export interface OverdraftCostCalculatorProps {
 
 /**
  * Signed-out tool: a year's interest on an arranged overdraft. Every figure comes from the
- * engine's `calculateOverdraftCost`; this component only clamps inputs and formats results.
+ * engine's `overdraftTool`, which also holds the limits, examples and floors; this component
+ * formats the results.
  */
 export const OverdraftCostCalculator: FC<OverdraftCostCalculatorProps> = ({
   onSaveAndContinue,
   ctaText = OVERDRAFT_DEFAULT_CTA,
   persistSeed = true,
-  initialBalance = 1200,
-  initialRate = 39.9,
+  initialBalance = OVERDRAFT_EXAMPLE.balance,
+  initialRate = OVERDRAFT_EXAMPLE.rate,
   embedded = false,
 }) => {
-  // Clamped so a negative entry never reaches the engine (a negative rate would give a negative cost).
-  const [balance, setBalance] = useState(Math.max(0, initialBalance));
-  const [rate, setRate] = useState(Math.max(0, initialRate));
+  // Held at 0 so a negative entry never reaches the engine (a negative rate would give a negative cost).
+  const [balance, setBalance] = useState(floorAtZero(initialBalance));
+  const [rate, setRate] = useState(floorAtZero(initialRate));
 
-  const cost = useMemo(() => calculateOverdraftCost(balance, rate), [balance, rate]);
+  const tool = useMemo(() => overdraftTool({ balance, rate }), [balance, rate]);
 
-  const announcement = overdraftAnnouncement(money(cost.annualPoundCost));
+  const announcement = overdraftAnnouncement(money(tool.annualCost));
 
   const handleSave = () => {
     const payload: OverdraftSeedPayload = {
@@ -113,22 +117,22 @@ export const OverdraftCostCalculator: FC<OverdraftCostCalculatorProps> = ({
       <SliderField
         format="currency"
         label={OVERDRAFT_COPY.balance}
-        max={BALANCE_MAX}
-        min={0}
-        step={50}
+        max={OVERDRAFT_LIMITS.balance.max}
+        min={OVERDRAFT_LIMITS.balance.min}
+        step={OVERDRAFT_LIMITS.balance.step}
         value={balance}
-        onChange={(v) => setBalance(Math.max(0, v))}
+        onChange={(v) => setBalance(floorAtZero(v))}
       />
       <SliderField
         format="percent"
         fractionDigits={1}
         helperText={OVERDRAFT_COPY.rateHelp}
         label={OVERDRAFT_COPY.rate}
-        max={RATE_MAX}
-        min={0}
-        step={0.1}
+        max={OVERDRAFT_LIMITS.rate.max}
+        min={OVERDRAFT_LIMITS.rate.min}
+        step={OVERDRAFT_LIMITS.rate.step}
         value={rate}
-        onChange={(v) => setRate(Math.max(0, v))}
+        onChange={(v) => setRate(floorAtZero(v))}
       />
     </div>
   );
@@ -143,10 +147,10 @@ export const OverdraftCostCalculator: FC<OverdraftCostCalculatorProps> = ({
           label={OVERDRAFT_COPY.kpiYear}
           subtext={
             <>
-              <Money value={cost.monthlyPoundCost} /> {OVERDRAFT_COPY.monthLine}
+              <Money value={tool.monthlyCost} /> {OVERDRAFT_COPY.monthLine}
             </>
           }
-          value={cost.annualPoundCost}
+          value={tool.annualCost}
         />
       </div>
 

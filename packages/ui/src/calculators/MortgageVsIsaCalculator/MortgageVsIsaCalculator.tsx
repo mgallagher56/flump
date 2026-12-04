@@ -1,4 +1,11 @@
-import { calculateMortgageVsIsa, persistOnboardingSeed } from "@flump/finance-engine";
+import {
+  floorAtZero,
+  MORTGAGE_ISA_EXAMPLE,
+  MORTGAGE_ISA_LIMITS,
+  mortgageTermYears,
+  mortgageVsIsaTool,
+  persistOnboardingSeed,
+} from "@flump/finance-engine";
 import type { OnboardingSeedPayload } from "@flump/finance-engine";
 import { formatDuration } from "@flump/format";
 import { ArrowRight } from "lucide-react";
@@ -73,15 +80,6 @@ const money = (n: number) => formatMoney(n).text;
 export const mortgageIsaAnnouncement = (interestSaved: string, isaGrowth: string) =>
   `Illustration: overpaying, estimated interest saved ${interestSaved}. ISA, estimated growth ${isaGrowth}.`;
 
-const BALANCE_MAX = 1_000_000;
-const RATE_MAX = 15;
-const EXTRA_MAX = 3000;
-const GROWTH_MAX = 15;
-const TERM_MIN = 1;
-const TERM_MAX = 40;
-
-const clampTerm = (v: number) => Math.min(TERM_MAX, Math.max(TERM_MIN, Math.round(v) || TERM_MIN));
-
 /** What the button pre-fills for sign-up (shape unchanged from earlier versions). */
 export type MortgageVsIsaSeedPayload = OnboardingSeedPayload & {
   annualIncome: number;
@@ -114,40 +112,38 @@ export interface MortgageVsIsaCalculatorProps {
 /**
  * Signed-out tool: the interest a monthly overpayment would save next to what the same money
  * might grow to in an ISA. Neither is presented as the better choice. Every figure comes from the
- * engine's `calculateMortgageVsIsa`; this component only clamps inputs and formats results.
+ * engine's `mortgageVsIsaTool`, which also holds the limits, examples, clamps and caption choice;
+ * this component formats the results.
  */
 export const MortgageVsIsaCalculator: FC<MortgageVsIsaCalculatorProps> = ({
   onSaveAndContinue,
   ctaText = MORTGAGE_ISA_DEFAULT_CTA,
   persistSeed = true,
-  initialBalance = 240_000,
-  initialRate = 4.5,
-  initialExtra = 350,
-  initialIsaGrowth = 7,
-  initialTermYears = 20,
+  initialBalance = MORTGAGE_ISA_EXAMPLE.balance,
+  initialRate = MORTGAGE_ISA_EXAMPLE.rate,
+  initialExtra = MORTGAGE_ISA_EXAMPLE.extra,
+  initialIsaGrowth = MORTGAGE_ISA_EXAMPLE.isaGrowth,
+  initialTermYears = MORTGAGE_ISA_EXAMPLE.termYears,
   embedded = false,
   shortForm = false,
 }) => {
-  // Clamped so a negative entry never reaches the engine.
-  const [balance, setBalance] = useState(Math.max(0, initialBalance));
-  const [rate, setRate] = useState(Math.max(0, initialRate));
-  const [extra, setExtra] = useState(Math.max(0, initialExtra));
-  const [isaGrowth, setIsaGrowth] = useState(Math.max(0, initialIsaGrowth));
-  const [termYears, setTermYears] = useState(clampTerm(initialTermYears));
+  // Held at 0 so a negative entry never reaches the engine.
+  const [balance, setBalance] = useState(floorAtZero(initialBalance));
+  const [rate, setRate] = useState(floorAtZero(initialRate));
+  const [extra, setExtra] = useState(floorAtZero(initialExtra));
+  const [isaGrowth, setIsaGrowth] = useState(floorAtZero(initialIsaGrowth));
+  const [termYears, setTermYears] = useState(mortgageTermYears(initialTermYears));
 
-  const result = useMemo(
-    () => calculateMortgageVsIsa(balance, rate, termYears, extra, isaGrowth),
+  const tool = useMemo(
+    () => mortgageVsIsaTool({ balance, rate, termYears, extra, isaGrowth }),
     [balance, rate, termYears, extra, isaGrowth],
   );
+  const { result } = tool;
 
   const announcement = mortgageIsaAnnouncement(
     money(result.interestSaved),
     money(result.isaGrowth),
   );
-
-  // The engine's netWealthDelta is ISA growth less interest saved. The headline shows its size
-  // under one fixed label, so neither option is named as the larger.
-  const delta = result.netWealthDelta;
 
   const handleSave = () => {
     const payload: MortgageVsIsaSeedPayload = {
@@ -172,30 +168,30 @@ export const MortgageVsIsaCalculator: FC<MortgageVsIsaCalculatorProps> = ({
       <SliderField
         format="currency"
         label={MORTGAGE_ISA_COPY.balance}
-        max={BALANCE_MAX}
-        min={0}
-        step={5000}
+        max={MORTGAGE_ISA_LIMITS.balance.max}
+        min={MORTGAGE_ISA_LIMITS.balance.min}
+        step={MORTGAGE_ISA_LIMITS.balance.step}
         value={balance}
-        onChange={(v) => setBalance(Math.max(0, v))}
+        onChange={(v) => setBalance(floorAtZero(v))}
       />
       <SliderField
         format="percent"
         fractionDigits={2}
         label={MORTGAGE_ISA_COPY.rate}
-        max={RATE_MAX}
-        min={0}
-        step={0.05}
+        max={MORTGAGE_ISA_LIMITS.rate.max}
+        min={MORTGAGE_ISA_LIMITS.rate.min}
+        step={MORTGAGE_ISA_LIMITS.rate.step}
         value={rate}
-        onChange={(v) => setRate(Math.max(0, v))}
+        onChange={(v) => setRate(floorAtZero(v))}
       />
       <SliderField
         format="currency"
         label={MORTGAGE_ISA_COPY.extra}
-        max={EXTRA_MAX}
-        min={0}
-        step={25}
+        max={MORTGAGE_ISA_LIMITS.extra.max}
+        min={MORTGAGE_ISA_LIMITS.extra.min}
+        step={MORTGAGE_ISA_LIMITS.extra.step}
         value={extra}
-        onChange={(v) => setExtra(Math.max(0, v))}
+        onChange={(v) => setExtra(floorAtZero(v))}
       />
       <CollapsibleDrawer
         closedLabel=""
@@ -207,19 +203,19 @@ export const MortgageVsIsaCalculator: FC<MortgageVsIsaCalculatorProps> = ({
             format="percent"
             fractionDigits={2}
             label={MORTGAGE_ISA_COPY.isaGrowth}
-            max={GROWTH_MAX}
-            min={0}
-            step={0.25}
+            max={MORTGAGE_ISA_LIMITS.isaGrowth.max}
+            min={MORTGAGE_ISA_LIMITS.isaGrowth.min}
+            step={MORTGAGE_ISA_LIMITS.isaGrowth.step}
             value={isaGrowth}
-            onChange={(v) => setIsaGrowth(Math.max(0, v))}
+            onChange={(v) => setIsaGrowth(floorAtZero(v))}
           />
           <SliderField
             label={MORTGAGE_ISA_COPY.term}
-            max={TERM_MAX}
-            min={TERM_MIN}
-            step={1}
+            max={MORTGAGE_ISA_LIMITS.termYears.max}
+            min={MORTGAGE_ISA_LIMITS.termYears.min}
+            step={MORTGAGE_ISA_LIMITS.termYears.step}
             value={termYears}
-            onChange={(v) => setTermYears(clampTerm(v))}
+            onChange={(v) => setTermYears(mortgageTermYears(v))}
           />
         </div>
       </CollapsibleDrawer>
@@ -230,11 +226,10 @@ export const MortgageVsIsaCalculator: FC<MortgageVsIsaCalculatorProps> = ({
     <KpiCard
       label={MORTGAGE_ISA_COPY.kpiDifference}
       subtext={MORTGAGE_ISA_COPY.kpiDifferenceSubtext}
-      value={Math.abs(delta)}
+      value={tool.difference}
     />
   );
 
-  const showSooner = balance > 0 && extra > 0 && result.monthsShaved > 0;
   const content = (
     <div className={mortgageIsaContent()}>
       {/* Illustration outcomes, not saved figures. The headline is the difference between the
@@ -248,9 +243,9 @@ export const MortgageVsIsaCalculator: FC<MortgageVsIsaCalculatorProps> = ({
         <KpiCard
           label={MORTGAGE_ISA_COPY.kpiInterestSaved}
           subtext={
-            balance <= 0
+            tool.interestCaption === "noBalance"
               ? MORTGAGE_ISA_COPY.kpiInterestSavedNoBalance
-              : extra <= 0
+              : tool.interestCaption === "noExtra"
                 ? MORTGAGE_ISA_COPY.kpiInterestSavedNoExtra
                 : MORTGAGE_ISA_COPY.kpiInterestSavedSubtext
           }
@@ -279,7 +274,7 @@ export const MortgageVsIsaCalculator: FC<MortgageVsIsaCalculatorProps> = ({
       <CollapsibleDrawer title={MORTGAGE_ISA_COPY.explainerTitle} variant="quiet">
         <div className={mortgageIsaExplainer()}>
           <p>
-            {showSooner
+            {tool.showSooner
               ? `${MORTGAGE_ISA_COPY.explainerSooner(formatDuration(result.monthsShaved))} `
               : null}
             {MORTGAGE_ISA_COPY.explainer}

@@ -1,5 +1,11 @@
-import { evaluateUkStudentLoanOrRefusal, persistOnboardingSeed } from "@flump/finance-engine";
-import type { OnboardingSeedPayload, StudentLoanEvaluationResult } from "@flump/finance-engine";
+import {
+  floorAtZero,
+  persistOnboardingSeed,
+  STUDENT_LOAN_TOOL_EXAMPLE,
+  STUDENT_LOAN_TOOL_LIMITS,
+  studentLoanTool,
+} from "@flump/finance-engine";
+import type { OnboardingSeedPayload, StudentLoanToolPlan } from "@flump/finance-engine";
 import { ArrowRight } from "lucide-react";
 import type { FC } from "react";
 import { useMemo, useState } from "react";
@@ -28,7 +34,7 @@ import {
   studentLoanTitle,
 } from "./StudentLoanCalculator.styles";
 
-export type StudentLoanPlanOption = "plan1" | "plan2" | "plan4" | "plan5" | "postgrad";
+export type StudentLoanPlanOption = StudentLoanToolPlan;
 
 const money = (n: number) => formatMoney(n).text;
 const whole = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
@@ -75,9 +81,6 @@ export const STUDENT_LOAN_DEFAULT_CTA = "Continue to sign up";
 export const studentLoanAnnouncement = (monthly: string, annual: string) =>
   `Illustration: estimated repayment ${monthly} a month, ${annual} a year`;
 
-const SALARY_MAX = 200_000;
-const BALANCE_MAX = 150_000;
-
 /** What the button pre-fills for sign-up (shape unchanged from earlier versions). */
 export type StudentLoanSeedPayload = Omit<OnboardingSeedPayload, "studentLoanPlan"> & {
   annualIncome: number;
@@ -105,55 +108,47 @@ export interface StudentLoanCalculatorProps {
 /**
  * Signed-out tool: the repayment a UK student loan plan takes from a salary, and whether those
  * repayments are projected to pay off the balance before it is written off. Facts only: it makes
- * no suggestion about overpaying or investing. Figures come from the engine's
- * `evaluateUkStudentLoan`; this component only clamps inputs and formats results.
+ * no suggestion about overpaying or investing. Figures, limits, floors and the outcome come from
+ * the engine's `studentLoanTool`; this component formats the results.
  */
 export const StudentLoanCalculator: FC<StudentLoanCalculatorProps> = ({
   onSaveAndContinue,
   ctaText = STUDENT_LOAN_DEFAULT_CTA,
   persistSeed = true,
-  initialPlan = "plan2",
-  initialSalary = 38_000,
-  initialBalance = 45_000,
+  initialPlan = STUDENT_LOAN_TOOL_EXAMPLE.plan,
+  initialSalary = STUDENT_LOAN_TOOL_EXAMPLE.salary,
+  initialBalance = STUDENT_LOAN_TOOL_EXAMPLE.balance,
   embedded = false,
   taxYear,
 }) => {
   const [plan, setPlan] = useState<StudentLoanPlanOption>(initialPlan);
-  // Clamped so a negative entry never reaches the engine.
-  const [salary, setSalary] = useState(Math.max(0, initialSalary));
-  const [balance, setBalance] = useState(Math.max(0, initialBalance));
+  // Held at 0 so a negative entry never reaches the engine.
+  const [salary, setSalary] = useState(floorAtZero(initialSalary));
+  const [balance, setBalance] = useState(floorAtZero(initialBalance));
 
-  const outcome = useMemo(
-    () => evaluateUkStudentLoanOrRefusal(plan, salary, balance, taxYear),
+  // A plan with no published threshold for the year (Plan 1 and Plan 4 in 2027/28) is refused,
+  // and a year that collects nothing on the plan (Plan 5 before 2026/27) has no estimate either:
+  // the engine's one line stands in place of the estimate, so no threshold is ever shown beside a
+  // repayment of £0.
+  const { state } = useMemo(
+    () => studentLoanTool({ plan, salary, balance, taxYear }),
     [plan, salary, balance, taxYear],
   );
-  // A plan with no published threshold for the year (Plan 1 and Plan 4 in 2027/28) is refused:
-  // the engine's one line stands in place of the estimate, never a carried-forward one.
-  // A year that collects nothing on the plan (Plan 5 before 2026/27) has no estimate either: the
-  // engine's line ("No Plan 5 repayments were due in the 2025 to 2026 tax year.") stands in its place, so no
-  // threshold is ever shown beside a repayment of £0.
-  const known: StudentLoanEvaluationResult | null =
-    outcome.status === "known" ? outcome.evaluation : null;
-  const evaluation = known?.noRepaymentDue ? null : known;
-  const refusalNotice =
-    outcome.status === "refused"
-      ? outcome.refusal.notice
-      : known?.noRepaymentDue
-        ? known.reasoning
-        : null;
+  const evaluation = state.kind === "estimate" ? state : null;
+  const refusalNotice = state.kind === "notice" ? state.notice : null;
 
-  const nothingOwed = balance <= 0;
-  const repaid = evaluation?.projectedOutcome === "repaid_before_write_off";
-  const outcomeValue = nothingOwed
-    ? STUDENT_LOAN_COPY.outcomeNothingOwed
-    : repaid
-      ? STUDENT_LOAN_COPY.outcomeRepaid
-      : STUDENT_LOAN_COPY.outcomeWrittenOff(evaluation?.writeOffYears ?? 0);
-  const outcomeReason = nothingOwed
-    ? STUDENT_LOAN_COPY.reasonNothingOwed
-    : repaid
-      ? STUDENT_LOAN_COPY.reasonRepaid
-      : STUDENT_LOAN_COPY.reasonWrittenOff;
+  const outcomeValue =
+    evaluation?.outcome === "nothingOwed"
+      ? STUDENT_LOAN_COPY.outcomeNothingOwed
+      : evaluation?.outcome === "repaid"
+        ? STUDENT_LOAN_COPY.outcomeRepaid
+        : STUDENT_LOAN_COPY.outcomeWrittenOff(evaluation?.writeOffYears ?? 0);
+  const outcomeReason =
+    evaluation?.outcome === "nothingOwed"
+      ? STUDENT_LOAN_COPY.reasonNothingOwed
+      : evaluation?.outcome === "repaid"
+        ? STUDENT_LOAN_COPY.reasonRepaid
+        : STUDENT_LOAN_COPY.reasonWrittenOff;
 
   const announcement = evaluation
     ? studentLoanAnnouncement(money(evaluation.monthlyRepayment), money(evaluation.annualRepayment))
@@ -193,20 +188,20 @@ export const StudentLoanCalculator: FC<StudentLoanCalculatorProps> = ({
       <SliderField
         format="currency"
         label={STUDENT_LOAN_COPY.salary}
-        max={SALARY_MAX}
-        min={0}
-        step={500}
+        max={STUDENT_LOAN_TOOL_LIMITS.salary.max}
+        min={STUDENT_LOAN_TOOL_LIMITS.salary.min}
+        step={STUDENT_LOAN_TOOL_LIMITS.salary.step}
         value={salary}
-        onChange={(v) => setSalary(Math.max(0, v))}
+        onChange={(v) => setSalary(floorAtZero(v))}
       />
       <SliderField
         format="currency"
         label={STUDENT_LOAN_COPY.balance}
-        max={BALANCE_MAX}
-        min={0}
-        step={500}
+        max={STUDENT_LOAN_TOOL_LIMITS.balance.max}
+        min={STUDENT_LOAN_TOOL_LIMITS.balance.min}
+        step={STUDENT_LOAN_TOOL_LIMITS.balance.step}
         value={balance}
-        onChange={(v) => setBalance(Math.max(0, v))}
+        onChange={(v) => setBalance(floorAtZero(v))}
       />
     </div>
   );
@@ -250,7 +245,7 @@ export const StudentLoanCalculator: FC<StudentLoanCalculatorProps> = ({
         <div className={studentLoanExplainer()}>
           <p>
             {STUDENT_LOAN_COPY.explainerRate(
-              whole.format(evaluation.rate),
+              whole.format(evaluation.ratePercent),
               money(evaluation.threshold),
             )}{" "}
             {STUDENT_LOAN_COPY.explainer}
