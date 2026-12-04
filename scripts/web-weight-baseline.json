@@ -9,7 +9,7 @@
     },
     "routes/_index": {
       "baseline": {
-        "firstLoadJsGzip": 420377,
+        "firstLoadJsGzip": 396709,
         "cssGzip": 41406
       }
     },
@@ -39,91 +39,91 @@
     },
     "routes/app.accounts._index": {
       "baseline": {
-        "firstLoadJsGzip": 429578,
+        "firstLoadJsGzip": 404988,
         "cssGzip": 41406
       }
     },
     "routes/app.accounts.$account": {
       "baseline": {
-        "firstLoadJsGzip": 557853,
+        "firstLoadJsGzip": 529637,
         "cssGzip": 41406
       }
     },
     "routes/app.accounts.history": {
       "baseline": {
-        "firstLoadJsGzip": 553315,
+        "firstLoadJsGzip": 529029,
         "cssGzip": 41406
       }
     },
     "routes/app.budget": {
       "baseline": {
-        "firstLoadJsGzip": 436476,
+        "firstLoadJsGzip": 408536,
         "cssGzip": 41406
       }
     },
     "routes/app.debt": {
       "baseline": {
-        "firstLoadJsGzip": 566322,
+        "firstLoadJsGzip": 539220,
         "cssGzip": 41406
       }
     },
     "routes/app.imports._index": {
       "baseline": {
-        "firstLoadJsGzip": 389268,
+        "firstLoadJsGzip": 360311,
         "cssGzip": 41406
       }
     },
     "routes/app.imports.$id": {
       "baseline": {
-        "firstLoadJsGzip": 408898,
+        "firstLoadJsGzip": 382556,
         "cssGzip": 41406
       }
     },
     "routes/app.invites": {
       "baseline": {
-        "firstLoadJsGzip": 273102,
+        "firstLoadJsGzip": 272976,
         "cssGzip": 41406
       }
     },
     "routes/app.invoicing": {
       "baseline": {
-        "firstLoadJsGzip": 408209,
+        "firstLoadJsGzip": 380666,
         "cssGzip": 41406
       }
     },
     "routes/app.mortgage": {
       "baseline": {
-        "firstLoadJsGzip": 581064,
+        "firstLoadJsGzip": 554055,
         "cssGzip": 41406
       }
     },
     "routes/app.mortgage-estimates": {
       "baseline": {
-        "firstLoadJsGzip": 426151,
+        "firstLoadJsGzip": 398251,
         "cssGzip": 41406
       }
     },
     "routes/app.onboarding": {
       "baseline": {
-        "firstLoadJsGzip": 394337,
+        "firstLoadJsGzip": 365396,
         "cssGzip": 41406
       }
     },
     "routes/app.pension": {
       "baseline": {
-        "firstLoadJsGzip": 425741,
+        "firstLoadJsGzip": 398197,
         "cssGzip": 41406
       }
     },
     "routes/app.profile": {
       "baseline": {
-        "firstLoadJsGzip": 429995,
+        "firstLoadJsGzip": 399720,
         "cssGzip": 41406
       }
     },
     "routes/app.retirement": {
       "baseline": {
-        "firstLoadJsGzip": 549308,
+        "firstLoadJsGzip": 520588,
         "cssGzip": 41406
       }
     },
@@ -135,25 +135,25 @@
     },
     "routes/app.savings": {
       "baseline": {
-        "firstLoadJsGzip": 561085,
+        "firstLoadJsGzip": 533625,
         "cssGzip": 41406
       }
     },
     "routes/app.self-assessment": {
       "baseline": {
-        "firstLoadJsGzip": 453815,
+        "firstLoadJsGzip": 426062,
         "cssGzip": 41406
       }
     },
     "routes/app.self-assessment_.$source": {
       "baseline": {
-        "firstLoadJsGzip": 457984,
+        "firstLoadJsGzip": 430098,
         "cssGzip": 41406
       }
     },
     "routes/app.take-home": {
       "baseline": {
-        "firstLoadJsGzip": 435902,
+        "firstLoadJsGzip": 407654,
         "cssGzip": 41406
       }
     },
@@ -225,13 +225,13 @@
     },
     "routes/tools._index": {
       "baseline": {
-        "firstLoadJsGzip": 270934,
+        "firstLoadJsGzip": 270381,
         "cssGzip": 41406
       }
     },
     "routes/tools.$slug": {
       "baseline": {
-        "firstLoadJsGzip": 439343,
+        "firstLoadJsGzip": 410943,
         "cssGzip": 41406
       }
     }
