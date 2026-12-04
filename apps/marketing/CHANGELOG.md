@@ -1,5 +1,36 @@
 # Changelog
 
+## [1.47.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.46.0...flump/marketing-v1.47.0) (2026-12-04)
+
+
+### Features ✨
+
+* **marketing:** "Start in minutes" steps, try rough numbers, steady section control ([591e420](https://github.com/mgallagher56/flump/commit/591e4208abcf2e0f50c2308eb0c7730d24780271))
+
+
+### Bug Fixes 🪲
+
+* **figure:** count investments in breathing room and show it to the nearest half month ([221e0f8](https://github.com/mgallagher56/flump/commit/221e0f85c489fbfa97b2331faefb96e0524b94b5))
+* **figure:** home page sample and what-if change read breathing room as shown (review) ([211a5ec](https://github.com/mgallagher56/flump/commit/211a5ec28795d08626d8cdf42de1c04bfaa6c503))
+* **marketing:** apply the forced-colours line-form glyph switch on marketing ([1e3f942](https://github.com/mgallagher56/flump/commit/1e3f9423a04d085c795ffe8eba02e75b59cd1f9b))
+* **marketing:** await the try-it story's events (lint ratchet) ([e6b8ca4](https://github.com/mgallagher56/flump/commit/e6b8ca4db9ee8b3783baf4b733371184e45215f0))
+* **marketing:** draw the section control's sizing labels from attributes ([b7a92fa](https://github.com/mgallagher56/flump/commit/b7a92fa59b7fa8a63924e65e39ed1f632c794325))
+* **marketing:** drop the journey sample's unused months re-export (knip) ([78c22d1](https://github.com/mgallagher56/flump/commit/78c22d1af858949b7ba5afe4646ed790da6104c2))
+* **marketing:** keep the demo's savings hint clear of a wrap at 390px (MK11) ([2a85e33](https://github.com/mgallagher56/flump/commit/2a85e3310274a61d1f06b59f81115bdda6c83b7c))
+* **marketing:** reserve the try-it band's new height at 390px (MK11) ([d894d61](https://github.com/mgallagher56/flump/commit/d894d61aa47f1fdf8c646c294779c84ec7a88499))
+* **marketing:** review fixes for the home try-it band and More detail sheets ([9fe17e5](https://github.com/mgallagher56/flump/commit/9fe17e568b3a07f0b14aa2c6d3025411337d242a))
+* **marketing:** step bodies clear of a wrap, so the 390px reserve holds on CI ([96ea1fc](https://github.com/mgallagher56/flump/commit/96ea1fcf6f4d2484fbbc5f3d389d344d2b9edee1))
+
+
+### Performance ⚡️
+
+* **marketing:** leave figure workings out of the marketing build ([18df535](https://github.com/mgallagher56/flump/commit/18df5357ef8739f28717e781d4739b1cab752a61))
+
+
+### Tests 🧪
+
+* **visual:** story screenshots in Vitest, page shots trimmed to key pages ([4945e17](https://github.com/mgallagher56/flump/commit/4945e1756f53edd9a94e13478486edc42875e190))
+
 ## [1.46.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.45.1...flump/marketing-v1.46.0) (2026-12-04)
 
 
