@@ -1,0 +1,123 @@
+# E12 S12: Savings for the home-owning household of apps/e2e/support/personas.ts (easy access
+# savings and a Cash ISA, each with a rate and a monthly amount), opened from More: the hero and
+# the strip by test id, then the hero's "How this is worked out". The what-if opens and takes £500
+# a month; the result shows, the hero is still there and the server has saved nothing. Then one row
+# opens S8's edit form for that account. Jest covers the empty, error, terms, out of step and
+# offline states (Savings.test.tsx).
+# The runner runs it in light and in dark, stopping and settling the app first; no retries.
+appId: app.flump.mobile
+---
+- runScript:
+    file: ../scripts/fixture.js
+    env:
+      SCENARIO: '{"data": "owner"}'
+- runFlow: ../subflows/launch-signed-out.yaml
+- runFlow: ../subflows/sign-in-to-home.yaml
+- tapOn:
+    id: "tab-more"
+- scrollUntilVisible:
+    element:
+      id: "more-row-savings"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "more-row-savings"
+- extendedWaitUntil:
+    visible:
+      id: "savings-hero"
+    timeout: 30000
+# Every check scrolls to what it checks, as debt.yaml: a control can sit a few points under the fold.
+- scrollUntilVisible:
+    element:
+      id: "savings-figures-monthly"
+    direction: DOWN
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "savings-figures-interest"
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: savings-owner-${THEME}
+# The hero's working opens in place.
+- scrollUntilVisible:
+    element:
+      id: "savings-hero-working-trigger"
+    direction: UP
+    timeout: 15000
+- tapOn:
+    id: "savings-hero-working-trigger"
+- scrollUntilVisible:
+    element:
+      id: "savings-hero-working-body"
+    direction: DOWN
+    timeout: 15000
+# Closed again, so its lines (which name each account) do not match the row tapped below.
+- scrollUntilVisible:
+    element:
+      id: "savings-hero-working-trigger"
+    direction: UP
+    timeout: 15000
+- tapOn:
+    id: "savings-hero-working-trigger"
+- scrollUntilVisible:
+    element:
+      id: "savings-what-if-toggle"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "savings-what-if-toggle"
+- scrollUntilVisible:
+    element:
+      id: "savings-tools-grow-monthly"
+    direction: DOWN
+    timeout: 15000
+# The field opens on the saved £300 a month; clear it before typing.
+- tapOn:
+    id: "savings-tools-grow-monthly"
+- eraseText: 10
+- inputText: "500"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "savings-tools-grow-outcome"
+    direction: DOWN
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: "~£.*"
+    direction: DOWN
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "savings-what-if-reset"
+    direction: DOWN
+    timeout: 15000
+# A what-if input saves and sends nothing; the saved figures stand.
+- runScript:
+    file: ../scripts/assert-account-data.js
+    env:
+      ACCOUNT_WRITES: "0"
+- takeScreenshot: savings-what-if-${THEME}
+- scrollUntilVisible:
+    element:
+      id: "savings-hero"
+    direction: UP
+    timeout: 15000
+# One row opens S8's edit form for that account. Account ids are made at runtime, so by its name.
+- scrollUntilVisible:
+    element:
+      text: "Cash ISA.*"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    text: "Cash ISA.*"
+- extendedWaitUntil:
+    visible:
+      id: "account-form-name"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "account-form-delete"
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: savings-edit-${THEME}
