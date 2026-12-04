@@ -4258,3 +4258,15 @@ The three lint refactor commits (flatMap, `.at()`, type guards in place of casts
 | tax-calculator L495 to L496                      | ConditionalExpression; BlockStatement, StringLiteral (NoCo)                              | Not worth killing | An unreachable guard: the loop above sets a share for every rental property's id.                                                                                                                        |
 | uk-tax-year-calendar L85 to L86; L130 to L132    | ConditionalExpression, LogicalOperator (8 Timeout); BlockStatement, StringLiteral (NoCo) | Not worth killing | Unreachable guards: getUkCalendarDate always builds "year-month-day", and SUPPORTED_UK_TAX_YEARS is a non-empty constant.                                                                                |
 | uk-tax L84 to L85                                | ConditionalExpression; BlockStatement, StringLiteral (NoCo)                              | Not worth killing | An unreachable guard: every supported tax year has a student loan table.                                                                                                                                 |
+
+## The Take-home pay page in the engine (E12 S13 PR 1, 4 December 2026)
+
+`--mutate src/pay-page.ts` (whole file, forced). 129 faults, 123 killed, 4 survivors, 2 not covered (95.35%). Every survivor is web's own guard, moved unchanged so that no figure changes.
+
+| Line          | Fault                                                           | Class      | Reason                                                                                                              |
+| ------------- | --------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| pay-page L35  | StringLiteral on `words.at(-1) ?? ""` (not covered)             | Equivalent | The branch runs only with two or more words, so the last word always exists.                                        |
+| pay-page L131 | ArrayDeclaration on `MISSING_LABELS[key] ?? []` (not covered)   | Equivalent | `selectTakeHome` can miss only the salary (handled first) and the three labelled facts, so the fallback never runs. |
+| pay-page L150 | ConditionalExpression and EqualityOperator on `savedSalary > 0` | Equivalent | A worked-out take-home needs a saved salary above £0, so the guard is always true in that state.                    |
+| pay-page L158 | EqualityOperator `salary > 0` → `>= 0`                          | Equivalent | A salary of 0 is falsy and stops at `salary &&`, so both give 0.                                                    |
+| pay-page L179 | EqualityOperator `salaryIncrease <= 0` → `< 0`                  | Equivalent | A rise of £0 works out the same salary again, so the change is 0 either way.                                        |
