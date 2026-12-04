@@ -2,8 +2,10 @@ import { BackendError } from "./backend-error.js";
 import { callBackend, DEFAULT_TIMEOUT_MS, stringField } from "./transport.js";
 import type {
   CallOptions,
+  CallResult,
   ContractSchema,
   EmptyCallOptions,
+  ListCallOptions,
   MaybeEmptyCallOptions,
   SchemaCallOptions,
 } from "./transport.js";
@@ -58,6 +60,15 @@ export interface ApiClient {
     options: Omit<MaybeEmptyCallOptions<T>, ClientOwned>,
   ): Promise<T | undefined>;
   request<T>(path: string, options: Omit<SchemaCallOptions<T>, ClientOwned>): Promise<T>;
+  /**
+   * GETs one page of a list at `/v1<path>`: its rows and the `X-Next-Cursor` header (null on the
+   * last page), with the same token and 401 refresh as `request`. The caller sends the cursor back
+   * as `query.cursor` and decides what a page that fails means (a partial list is never a list).
+   */
+  requestPage<T>(
+    path: string,
+    options: Omit<ListCallOptions<T>, ClientOwned>,
+  ): Promise<{ data: Array<T>; nextCursor: string | null }>;
   getClientPolicy(signal?: AbortSignal): Promise<ClientPolicyResult>;
 }
 
@@ -161,11 +172,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     }
   }
 
-  async function attempt<T>(
+  async function attemptResult<T>(
     path: string,
     token: string | null,
     opts: CallOptions<T>,
-  ): Promise<T | undefined> {
+  ): Promise<CallResult<T | undefined>> {
     const headers: Record<string, string> = {};
     if (token) {
       headers.Authorization = `Bearer ${token}`;
@@ -174,7 +185,15 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       headers["X-Flump-Client"] = clientHeader;
     }
     const cfg = { baseUrl: options.baseUrl, fetch: doFetch, headers: () => headers };
-    const { data } = await callBackend<T>(cfg, path, { ...opts, timeoutMs });
+    return callBackend<T>(cfg, path, { ...opts, timeoutMs });
+  }
+
+  async function attempt<T>(
+    path: string,
+    token: string | null,
+    opts: CallOptions<T>,
+  ): Promise<T | undefined> {
+    const { data } = await attemptResult(path, token, opts);
     return data;
   }
 
@@ -187,12 +206,33 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   ): Promise<T | undefined>;
   function request<T>(path: string, opts: Omit<SchemaCallOptions<T>, ClientOwned>): Promise<T>;
   async function request<T>(path: string, opts: RequestOptions<T>): Promise<T | undefined> {
+    return withToken(path, opts.signal, (token) => attempt(path, token, opts));
+  }
+
+  async function requestPage<T>(
+    path: string,
+    opts: Omit<ListCallOptions<T>, ClientOwned>,
+  ): Promise<{ data: Array<T>; nextCursor: string | null }> {
+    const call: CallOptions<Array<T>> = { ...opts, method: "GET" };
+    const { data, nextCursor } = await withToken(path, opts.signal, (token) =>
+      attemptResult(path, token, call),
+    );
+    // A schema call never answers empty: `allowEmpty` is not offered on a page.
+    return { data: data ?? [], nextCursor };
+  }
+
+  /** Runs one call with the access token, refreshing once on a 401 and retrying exactly once. */
+  async function withToken<R>(
+    path: string,
+    signal: AbortSignal | undefined,
+    run: (token: string) => Promise<R>,
+  ): Promise<R> {
     const token = await readToken(path);
     if (!token) {
       throw new BackendError("unauthorised", path);
     }
     try {
-      return await attempt(path, token, opts);
+      return await run(token);
     } catch (error) {
       if (!isUnauthorised(error)) {
         throw error;
@@ -202,7 +242,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     // A request that raced a refresh may hold a stale token: retry with the new one, no second refresh.
     let current = await readToken(path);
     if (current === token || !current) {
-      const outcome = await waitForRefresh(path, opts.signal);
+      const outcome = await waitForRefresh(path, signal);
       if (outcome === "retryable") {
         throw new BackendError("unavailable", path);
       }
@@ -215,7 +255,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       }
     }
     // Retry exactly once; a second 401 propagates as `unauthorised`.
-    return attempt(path, current, opts);
+    return run(current);
   }
 
   async function getClientPolicy(signal?: AbortSignal): Promise<ClientPolicyResult> {
@@ -240,5 +280,5 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     }
   }
 
-  return { request, getClientPolicy };
+  return { request, requestPage, getClientPolicy };
 }
