@@ -101,7 +101,7 @@ export const DRIFT_DURATION = durations.drift;
 export const DRIFT_EASING = easings.drift;
 
 /** How many straight pieces one drift cycle is drawn with: 0.25 s each over 16 s, too small to see. */
-export const DRIFT_SAMPLES = 64;
+const DRIFT_SAMPLES = 64;
 
 /**
  * How far along its move an orb is (0 at rest, 1 at the middle of the cycle) at each sample of the
