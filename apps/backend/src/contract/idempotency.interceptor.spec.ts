@@ -1,6 +1,9 @@
 import { BadRequestException, ConflictException, Logger } from "@nestjs/common";
 import { lastValueFrom, of } from "rxjs";
+import type { Observable } from "rxjs";
+import { DataSource } from "typeorm";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { RowShapeError } from "../common/parse-rows";
 import {
   canonicalJson,
   IdempotencyInterceptor,
@@ -371,5 +374,123 @@ describe("IdempotencyInterceptor edge cases", () => {
     ).catch((error: unknown) => error);
     expect(err).toBeInstanceOf(ConflictException);
     expect(retry).not.toHaveBeenCalled();
+  });
+});
+
+/** The RowShapeError message for `label` and `paths`: the query and the paths only, no value. */
+const shapeError = (label: string, ...paths: Array<string>) =>
+  new RowShapeError(label, paths).message;
+
+/**
+ * A real (unconnected) DataSource whose statements answer from `answers`, logging each statement's
+ * kind and where it ran. Its transaction logs ROLLBACK exactly when the callback fails, which is
+ * when a real one rolls back.
+ */
+const answeringDataSource = (answers: { insert: Array<object>; select: Array<object> }) => {
+  const log: Array<string> = [];
+  const statement =
+    (where: string) =>
+    async (sql: string): Promise<Array<object>> => {
+      const kind = sql.trim().split(/\s+/)[0] ?? "";
+      log.push(`${where}:${kind}`);
+      if (kind === "INSERT") {
+        return answers.insert;
+      }
+      return kind === "SELECT" ? answers.select : [];
+    };
+  const dataSource = Object.assign(new DataSource({ type: "postgres" }), {
+    query: statement("outside"),
+    transaction: async <T>(
+      work: (m: { query: ReturnType<typeof statement> }) => Promise<T>,
+    ): Promise<T> => {
+      try {
+        return await work({ query: statement("tx") });
+      } catch (error) {
+        log.push("tx:ROLLBACK");
+        throw error;
+      }
+    },
+  });
+  return { interceptor: new IdempotencyInterceptor(dataSource), log };
+};
+
+/** The request through `interceptor`, with `handle` as the route handler. */
+const throughInterceptor = (
+  interceptor: IdempotencyInterceptor,
+  res: { setHeader: (name: string, value: string) => void },
+  handle: () => Observable<unknown>,
+) =>
+  lastValueFrom(
+    interceptor.intercept(
+      httpContext(
+        {
+          method: "POST",
+          route: { path: "/accounts" },
+          user: { id: "u1" },
+          body: {},
+          headers: { "idempotency-key": "k" },
+        },
+        res,
+      ),
+      { handle },
+    ),
+  );
+
+describe("IdempotencyInterceptor: a row that does not parse", () => {
+  it("parses the claim's insert inside the transaction, so it rolls back and the handler never runs", async () => {
+    const { interceptor, log } = answeringDataSource({ insert: [{ id: 7 }], select: [] });
+    const handle = vi.fn(() => of({ id: "a" }));
+    await expect(throughInterceptor(interceptor, { setHeader: vi.fn() }, handle)).rejects.toThrow(
+      shapeError("idempotency.claim.insert", "[0].id"),
+    );
+    expect(log).toEqual(["tx:DELETE", "tx:INSERT", "tx:ROLLBACK"]);
+    expect(handle).not.toHaveBeenCalled();
+  });
+
+  it("fails the request on a stored row that does not parse, replays nothing and deletes nothing", async () => {
+    // status_code is a smallint: pg gives a number, never the string "201".
+    const stored = {
+      request_hash: requestHash({}),
+      status_code: "201",
+      response_body: { id: "a" },
+      response_headers: { etag: '"1"' },
+    };
+    const { interceptor, log } = answeringDataSource({ insert: [], select: [stored] });
+    const res = { setHeader: vi.fn() };
+    const handle = vi.fn(() => of({ id: "b" }));
+    await expect(throughInterceptor(interceptor, res, handle)).rejects.toThrow(
+      shapeError("idempotency.claim.stored", "[0].status_code"),
+    );
+    expect(log).toEqual(["tx:DELETE", "tx:INSERT", "outside:SELECT"]);
+    expect(res.setHeader).not.toHaveBeenCalled();
+    expect(handle).not.toHaveBeenCalled();
+  });
+
+  it("refuses stored headers that are not strings, rather than set them on the response", async () => {
+    const stored = {
+      request_hash: requestHash({}),
+      status_code: 201,
+      response_body: { id: "a" },
+      response_headers: { etag: 1 },
+    };
+    const { interceptor } = answeringDataSource({ insert: [], select: [stored] });
+    const res = { setHeader: vi.fn() };
+    await expect(throughInterceptor(interceptor, res, () => of({ id: "b" }))).rejects.toThrow(
+      shapeError("idempotency.claim.stored", "[0].response_headers.etag"),
+    );
+    expect(res.setHeader).not.toHaveBeenCalled();
+  });
+
+  it("replays a stored null body and null headers as they are", async () => {
+    const stored = {
+      request_hash: requestHash({}),
+      status_code: 204,
+      response_body: null,
+      response_headers: null,
+    };
+    const { interceptor } = answeringDataSource({ insert: [], select: [stored] });
+    const res = { setHeader: vi.fn() };
+    expect(await throughInterceptor(interceptor, res, () => of({ id: "b" }))).toBeNull();
+    expect(res.setHeader.mock.calls).toEqual([["Idempotent-Replayed", "true"]]);
   });
 });

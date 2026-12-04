@@ -1,7 +1,9 @@
 import { BankSyncOrchestrator, isBankProviderError } from "@flump/banking/server";
 import { Logger } from "@nestjs/common";
 import type { DataSource, EntityManager } from "typeorm";
+import { z } from "zod";
 import { safeErrorSummary } from "../../common/log-safe";
+import { parseRows } from "../../common/parse-rows";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
@@ -74,13 +76,18 @@ export interface OAuthClientCredentials {
   clientSecret?: string;
 }
 
-/** Rows from a DML RETURNING through query(): pg yields [rows, count] for UPDATE and DELETE. */
-function returnedRows<T>(result: unknown): Array<T> {
-  if (Array.isArray(result) && Array.isArray(result[0])) {
-    return result[0] as Array<T>;
-  }
-  return (Array.isArray(result) ? result : []) as Array<T>;
-}
+// Row shapes of the raw queries below, typed as pg returns them (bank_connections and accounts
+// DDL): uuid and text as strings, numeric as a string, a nullable column as nullable. parseRows
+// reads both the SELECT row array and the [rows, count] pg gives an UPDATE or DELETE RETURNING.
+
+/** The taken lease (`sync_started_at::text`) and the access token stored at that moment. */
+const LeaseRow = z.object({ lease: z.string(), accessToken: z.string().nullable() });
+/** A RETURNING "id" of bank_connections or accounts (uuid). */
+const IdRow = z.object({ id: z.string() });
+/** A `SELECT 1` probe: only whether a row came back is read. */
+const ProbeRow = z.object({});
+/** The existing connected account an upsert found (balance is numeric(12,2)). */
+const ExistingAccountRow = z.object({ id: z.string(), type: z.string(), balance: z.string() });
 
 function isUsableProviderAccount(pa: ProviderAccount): boolean {
   return (
@@ -131,7 +138,7 @@ export class BankConnectionSync {
    * another sync for this connection holds it.
    */
   async claim(connectionId: string, userId: string): Promise<SyncLease | null> {
-    const result = await this.dataSource.query(
+    const result: unknown = await this.dataSource.query(
       `UPDATE "bank_connections" SET "sync_started_at" = now()
        WHERE "id" = $1 AND "user_id" = $2
          AND ("sync_started_at" IS NULL
@@ -139,7 +146,9 @@ export class BankConnectionSync {
        RETURNING "sync_started_at"::text AS "lease", "access_token" AS "accessToken"`,
       [connectionId, userId, SYNC_LEASE_MS / 1000],
     );
-    const row = returnedRows<{ lease: string; accessToken: string | null }>(result)[0];
+    // Outside a transaction, so a row that does not parse leaves the lease taken: it lapses after
+    // SYNC_LEASE_MS like a crashed sync's, and the error fails this sync (no status is written).
+    const [row] = parseRows("bank-sync.claim", LeaseRow, result);
     if (!row) {
       return null;
     }
@@ -175,7 +184,7 @@ export class BankConnectionSync {
     status: "connected" | "needs_reconnect" | "error",
     judged: JudgedToken,
   ): Promise<boolean> {
-    const result =
+    const result: unknown =
       status === "connected"
         ? await this.dataSource.query(
             `UPDATE "bank_connections"
@@ -192,7 +201,9 @@ export class BankConnectionSync {
              RETURNING "id"`,
             [connectionId, userId, lease, [...judged], status],
           );
-    return returnedRows(result).length > 0;
+    // A row that does not parse throws after the status was written; runSync logs it and still
+    // releases the lease, and the next sync writes its own status.
+    return parseRows("bank-sync.record-status", IdRow, result).length > 0;
   }
 
   /**
@@ -296,7 +307,12 @@ export class BankConnectionSync {
       let prevAccessCipher = conn.accessToken;
       let prevRefreshCipher = conn.refreshToken;
       for (let attempt = 0; attempt < 3; attempt++) {
-        const updated = returnedRows<{ id: string }>(
+        // Autocommit on purpose: a row that does not parse throws after the new tokens are stored,
+        // so a rotated refresh token is kept (a rollback would lose it). runSync records no status
+        // (the judged token is no longer stored, B1), and the next sync reads the stored tokens.
+        const updated = parseRows(
+          "bank-sync.token-cas",
+          IdRow,
           await this.dataSource.query(
             `UPDATE "bank_connections"
                 SET "access_token" = $1,
@@ -418,11 +434,12 @@ export class BankConnectionSync {
     await this.dataSource.transaction(async (manager) => {
       // Holds off a concurrent disconnect until this commits, and stops here if it already ran:
       // a sync never writes accounts back for a connection the user removed.
-      const live = await manager.query(
+      const live: unknown = await manager.query(
         `SELECT 1 FROM "bank_connections" WHERE "id" = $1 AND "user_id" = $2 FOR SHARE`,
         [connectionId, userId],
       );
-      if (returnedRows(live).length === 0) {
+      // Inside the transaction: a row that does not parse rolls it back, nothing is written.
+      if (parseRows("bank-sync.live-connection", ProbeRow, live).length === 0) {
         throw new ConnectionGoneError();
       }
       for (const [index, pa] of providerAccounts.entries()) {
@@ -461,7 +478,11 @@ export class BankConnectionSync {
     const value = storedBalance(pa.type, pa.balance);
     const details = manager.getRepository(AccountDetail);
 
-    const inserted = returnedRows<{ id: string }>(
+    // Inside the per-account savepoint: a row that does not parse rolls this account back and it
+    // is skipped, as for any other upsert error.
+    const inserted = parseRows(
+      "bank-sync.upsert-account.insert",
+      IdRow,
       await manager.query(
         `INSERT INTO "accounts"
            ("user_id", "name", "type", "balance", "currency", "connection_id", "external_account_id")
@@ -476,7 +497,9 @@ export class BankConnectionSync {
 
     let accountId = inserted[0]?.id;
     if (!accountId) {
-      const [existing] = returnedRows<{ id: string; type: string; balance: string }>(
+      const [existing] = parseRows(
+        "bank-sync.upsert-account.existing",
+        ExistingAccountRow,
         await manager.query(
           `SELECT "id", "type", "balance" FROM "accounts"
            WHERE "user_id" = $1 AND "connection_id" = $2 AND "external_account_id" = $3

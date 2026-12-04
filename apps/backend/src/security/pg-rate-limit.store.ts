@@ -1,5 +1,7 @@
 import { Logger } from "@nestjs/common";
 import type { DataSource, QueryRunner } from "typeorm";
+import { z } from "zod";
+import { parseRows } from "../common/parse-rows";
 import { rateLimitStorageKey } from "./keyed-ref";
 import type { RateLimitDecision, RateLimitWindow, SharedRateLimitStore } from "./rate-limit.store";
 
@@ -76,7 +78,11 @@ const at = (now: number | undefined) => (now === undefined ? null : new Date(now
  * its window (at most a day) plus the next sweep. Rows written before BE-15 with raw keys simply
  * expire.
  *
- * Errors propagate; the caller decides fail-open or fail-closed per bucket.
+ * Errors propagate; the caller decides fail-open or fail-closed per bucket. That includes a
+ * RowShapeError from a row that does not parse: UserRateLimitInterceptor answers 503 for the
+ * fail-closed classes and falls back to memory for the rest, as for a database error. A
+ * single-window hit is one autocommitted statement, so its hit is already counted when the row
+ * fails to parse (it can only refuse sooner); a multi-window hit rolls back and spends nothing.
  */
 export class PgRateLimitStore implements SharedRateLimitStore {
   private readonly logger = new Logger("RateLimit");
@@ -127,11 +133,11 @@ export class PgRateLimitStore implements SharedRateLimitStore {
   }
 
   async peek(key: string, window: RateLimitWindow, now?: number): Promise<RateLimitDecision> {
-    const rows: Array<{ count: number; retry: number }> = await this.dataSource.query(PEEK_SQL, [
-      bucketId(key, window),
-      at(now),
-    ]);
-    const row = rows[0];
+    const [row] = parseRows(
+      "rate-limit.peek",
+      PeekRow,
+      await this.dataSource.query(PEEK_SQL, [bucketId(key, window), at(now)]),
+    );
     if (!row || row.count < window.limit) {
       return { allowed: true, retryAfterSeconds: 0 };
     }
@@ -158,10 +164,16 @@ export class PgRateLimitStore implements SharedRateLimitStore {
   }
 }
 
-interface HitRow {
-  count: number | null;
-  retry: number | null;
-}
+/**
+ * HIT_SQL's row, as pg returns it: `count` is the integer column through a scalar subquery (null
+ * when the window refused), `retry` an int cast of an expression (nullable as far as the driver
+ * is concerned).
+ */
+const HitRowSchema = z.object({ count: z.number().nullable(), retry: z.number().nullable() });
+type HitRow = z.output<typeof HitRowSchema>;
+
+/** PEEK_SQL's row: the integer `count` column and an int `retry`, from an inner join. */
+const PeekRow = z.object({ count: z.number(), retry: z.number() });
 
 async function hitOne(
   db: Queryable,
@@ -169,13 +181,12 @@ async function hitOne(
   w: RateLimitWindow,
   now: number | undefined,
 ): Promise<HitRow> {
-  const rows: Array<HitRow> = await db.query(HIT_SQL, [
-    bucketId(key, w),
-    at(now),
-    w.windowMs,
-    w.limit,
-  ]);
-  return rows[0] ?? { count: null, retry: null };
+  const [row] = parseRows(
+    "rate-limit.hit",
+    HitRowSchema,
+    await db.query(HIT_SQL, [bucketId(key, w), at(now), w.windowMs, w.limit]),
+  );
+  return row ?? { count: null, retry: null };
 }
 
 function summarise(results: ReadonlyArray<[RateLimitWindow, HitRow]>): RateLimitDecision {
