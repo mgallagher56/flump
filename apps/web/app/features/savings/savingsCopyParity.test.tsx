@@ -73,10 +73,12 @@ interface MobileSavings {
   reachedByLabel(month: { year: number; month: number }): string;
 }
 
-const load = async () =>
-  (await import(
+const load = async (): Promise<MobileSavings> => {
+  const words: MobileSavings = await import(
     /* @vite-ignore */ fileURLToPath(new URL("copy/savings.ts", MOBILE_SRC))
-  )) as MobileSavings;
+  );
+  return words;
+};
 
 const source = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 const container = source("../../containers/savings/SavingsContainer.tsx");
