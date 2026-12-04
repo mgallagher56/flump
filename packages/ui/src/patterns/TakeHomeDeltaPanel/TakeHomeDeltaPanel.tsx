@@ -1,3 +1,4 @@
+import { deductionRowsShown, penceDigits } from "@flump/finance-engine";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { CollapsibleDrawer } from "../../primitives/CollapsibleDrawer/CollapsibleDrawer";
@@ -78,8 +79,6 @@ export interface TakeHomeDeltaPanelProps {
   className?: string;
 }
 
-const hasPence = (n: number) => Math.abs(Math.round(n * 100) % 100) > 0;
-
 /** Explains where the next slice of pay goes. Pure presentational: callers pass engine output. */
 export const TakeHomeDeltaPanel: FC<TakeHomeDeltaPanelProps> = ({
   deltaGross,
@@ -103,22 +102,21 @@ export const TakeHomeDeltaPanel: FC<TakeHomeDeltaPanelProps> = ({
 }) => {
   const Heading = headingLevel;
   const figures = [deltaGross, takeHome, ...Object.values(components)];
-  const fractionDigits = figures.some(hasPence) ? 2 : 0;
+  const fractionDigits = penceDigits(figures);
   const money = (n: number) => formatMoney(n, { fractionDigits }).text;
 
-  const rows = DELTA_TABLE_ROWS.filter(({ key }) => components[key] > 0);
+  const rows = deductionRowsShown(DELTA_TABLE_ROWS, components);
   const known = assumptions.filter((a): a is { code: AssumptionCode; unverified: boolean } =>
     Object.hasOwn(ASSUMPTION_COPY, a.code),
   );
 
   let previewText: string | null = null;
   if (pensionPreview) {
-    const pd =
-      hasPence(pensionPreview.contribution) ||
-      hasPence(pensionPreview.takeHomeChange) ||
-      hasPence(pensionPreview.reachesPension)
-        ? 2
-        : 0;
+    const pd = penceDigits([
+      pensionPreview.contribution,
+      pensionPreview.takeHomeChange,
+      pensionPreview.reachesPension,
+    ]);
     const pm = (n: number) => formatMoney(n, { fractionDigits: pd }).text;
     previewText = pensionPreviewSentence(
       pm(pensionPreview.contribution),

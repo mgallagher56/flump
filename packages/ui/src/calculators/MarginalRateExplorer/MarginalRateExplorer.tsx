@@ -1,18 +1,28 @@
 import {
-  availableStudentLoanPlans,
-  getUkTaxYearContext,
-  getUkTaxYearRules,
-  isSupportedUkTaxYear,
+  floorAtZero,
+  joinStudentLoanPlans,
   marginalRateCurve,
+  PAY_RISE_CURVE_MAX,
+  PAY_RISE_CURVE_STEP,
+  PAY_RISE_DELTA_GROSS,
+  PAY_RISE_EXTRA_PENSION_START,
+  PAY_RISE_LIMITS,
+  parseStudentLoanPlans,
+  payRiseChartThresholds,
+  payRiseCurveScenario,
+  payRiseExampleValues,
+  payRiseScenario,
+  payRiseTool,
   persistOnboardingSeed,
-  ratesContextForYear,
   SUPPORTED_UK_TAX_YEARS,
-  scottishRatesRefusal,
-  studentLoanThresholdNotPublishedNotice,
-  whatIfGrossChange,
-  whatIfSacrificeChange,
 } from "@flump/finance-engine";
-import type { UkIncomeScenario, UkStudentLoanPlanKey, UkTaxYear } from "@flump/finance-engine";
+import type {
+  PayRisePensionMethod,
+  PayRiseValues,
+  UkIncomeScenario,
+  UkStudentLoanPlanKey,
+  UkTaxRegion,
+} from "@flump/finance-engine";
 import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
@@ -64,27 +74,11 @@ import {
   explorerRoot,
 } from "./MarginalRateExplorer.styles";
 
-export type MarginalRateExplorerRegion = "ENGLAND_NI_WALES" | "SCOTLAND";
-export type MarginalRateExplorerPensionMethod =
-  | "none"
-  | "salary-sacrifice"
-  | "net-pay"
-  | "relief-at-source";
+export type MarginalRateExplorerRegion = UkTaxRegion;
+export type MarginalRateExplorerPensionMethod = PayRisePensionMethod;
 
 /** Flat values, so the signed-in app can hold them in `useScenarioState`. */
-export type MarginalRateExplorerValues = {
-  grossPay: number;
-  bonus: number;
-  region: MarginalRateExplorerRegion;
-  pensionMethod: MarginalRateExplorerPensionMethod;
-  pensionAmount: number;
-  /** Plan keys joined with "+" ("plan2+postgrad"); "" for none. */
-  studentLoans: string;
-  childBenefit: boolean;
-  children: number;
-  taxYear: string;
-  extraPension: number;
-};
+export type MarginalRateExplorerValues = PayRiseValues;
 
 /**
  * Example starting values. The tax year is worked out when this is called (not at module load), so
@@ -100,59 +94,18 @@ export function pensionAmountLabel(method: MarginalRateExplorerPensionMethod): s
     : EXPLORER_COPY.pensionAmount;
 }
 
-export function getMarginalRateExplorerDefaults(now?: Date): MarginalRateExplorerValues {
-  return {
-    grossPay: 39_000,
-    bonus: 0,
-    region: "ENGLAND_NI_WALES",
-    pensionMethod: "none",
-    pensionAmount: 0,
-    studentLoans: "",
-    childBenefit: false,
-    children: 1,
-    taxYear: getUkTaxYearContext(now).ratesYear,
-    extraPension: 0,
-  };
-}
+/** The engine's example starting values (`payRiseExampleValues`). */
+export const getMarginalRateExplorerDefaults = (now?: Date): MarginalRateExplorerValues =>
+  payRiseExampleValues(now);
 
-const DELTA_GROSS = 1000;
-const CURVE_MAX = 150_000;
-const EXTRA_PENSION_START = 1000;
 /** The chart's shorter title in a ScenarioZone, where the outcome above already names the £1,000. */
 const ZONE_CHART_TITLE = "Share deducted, by pay";
-const PLAN_ORDER: ReadonlyArray<UkStudentLoanPlanKey> = [
-  "plan1",
-  "plan2",
-  "plan4",
-  "plan5",
-  "postgrad",
-];
 
-export const parseStudentLoanPlans = (value: string): Array<UkStudentLoanPlanKey> => {
-  const picked = new Set(value.split("+"));
-  return PLAN_ORDER.filter((k) => picked.has(k));
-};
+export { parseStudentLoanPlans };
 
-const resolveYear = (year: string): UkTaxYear =>
-  isSupportedUkTaxYear(year) ? year : getUkTaxYearContext().ratesYear;
-
-/** The engine scenario for a set of explorer values (extra pension excluded). */
-export function explorerScenario(v: MarginalRateExplorerValues): UkIncomeScenario {
-  const taxYear = resolveYear(v.taxYear);
-  const available = new Set(availableStudentLoanPlans(getUkTaxYearRules(taxYear)));
-  const studentLoans = parseStudentLoanPlans(v.studentLoans).filter((k) => available.has(k));
-  return {
-    taxYear,
-    region: v.region,
-    salary: Math.max(0, v.grossPay),
-    bonus: Math.max(0, v.bonus),
-    ...(v.pensionMethod !== "none" && {
-      pension: { method: v.pensionMethod, amount: Math.max(0, v.pensionAmount) },
-    }),
-    ...(studentLoans.length > 0 && { studentLoans }),
-    ...(v.childBenefit && { childBenefit: { children: Math.max(1, Math.round(v.children)) } }),
-  };
-}
+/** The engine scenario for a set of explorer values (extra pension excluded): `payRiseScenario`. */
+export const explorerScenario = (v: MarginalRateExplorerValues): UkIncomeScenario =>
+  payRiseScenario(v);
 
 export interface MarginalRateExplorerProps {
   values: MarginalRateExplorerValues;
@@ -218,78 +171,44 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
   } = values;
 
   const nowTime = now?.getTime();
-  const context = useMemo(
-    () => getUkTaxYearContext(nowTime === undefined ? undefined : new Date(nowTime)),
-    [nowTime],
-  );
-  // The engine is always given an explicit year, so its own `isFallback` is always false. The
-  // banner follows the calendar instead: today's tax year has no rates yet and the year in use is
-  // the one standing in for it.
-  const resolvedYear = resolveYear(taxYear);
-  const isFallback = context.isFallback && resolvedYear === context.ratesYear;
-  const bannerKind = ratesContextForYear(resolvedYear, context).kind;
   // Refused, never carried forward: Scotland in a year with no Scottish rates has no estimate.
-  // The figures below are then worked out on the other UK bands only so the hooks run in the same
-  // order every render; none of them is shown, the refusal line is.
-  const refusal = useMemo(
-    () => scottishRatesRefusal(getUkTaxYearRules(resolveYear(taxYear)), region),
-    [taxYear, region],
+  // The figures are then worked out on the other UK bands; none of them is shown, the refusal
+  // line is.
+  const tool = useMemo(
+    () => payRiseTool(values, nowTime === undefined ? undefined : new Date(nowTime)),
+    [values, nowTime],
   );
-  const workedRegion: MarginalRateExplorerRegion = refusal ? "ENGLAND_NI_WALES" : region;
-  const scenario = useMemo(
-    () =>
-      explorerScenario({
-        grossPay,
-        bonus,
-        region: workedRegion,
-        pensionMethod,
-        pensionAmount,
-        studentLoans,
-        childBenefit,
-        children,
-        taxYear,
-        extraPension: 0,
-      }),
-    [
-      grossPay,
-      bonus,
-      region,
-      pensionMethod,
-      pensionAmount,
-      studentLoans,
-      childBenefit,
-      children,
-      taxYear,
-      workedRegion,
-    ],
-  );
+  const { refusal, workedRegion, delta, pension, plansForYear, loanLeftOut } = tool;
 
   // The curve's shape does not depend on your own pay, so it is worked out (about 600 take-home
   // runs) only when another input changes, never while the gross pay or bonus sliders move.
   const curveScenario = useMemo(
     () =>
-      explorerScenario({
-        grossPay: 0,
-        bonus: 0,
-        region: workedRegion,
-        pensionMethod,
-        pensionAmount,
-        studentLoans,
-        childBenefit,
-        children,
-        taxYear,
-        extraPension: 0,
-      }),
+      payRiseCurveScenario(
+        {
+          grossPay: 0,
+          bonus: 0,
+          region: workedRegion,
+          pensionMethod,
+          pensionAmount,
+          studentLoans,
+          childBenefit,
+          children,
+          taxYear,
+          extraPension: 0,
+        },
+        workedRegion,
+      ),
     [workedRegion, pensionMethod, pensionAmount, studentLoans, childBenefit, children, taxYear],
   );
   const curve = useMemo(
-    () => marginalRateCurve(curveScenario, { from: 0, to: CURVE_MAX, step: 250 }),
+    () =>
+      marginalRateCurve(curveScenario, {
+        from: 0,
+        to: PAY_RISE_CURVE_MAX,
+        step: PAY_RISE_CURVE_STEP,
+      }),
     [curveScenario],
-  );
-  const delta = useMemo(() => whatIfGrossChange(scenario, DELTA_GROSS), [scenario]);
-  const pension = useMemo(
-    () => (extraPension > 0 ? whatIfSacrificeChange(scenario, extraPension) : null),
-    [scenario, extraPension],
   );
 
   // Once opened, the extra pension slider stays mounted when dragged to £0 (so focus is kept). It
@@ -304,15 +223,9 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
     }
   }, [extraPension]);
 
-  const plansForYear = useMemo(
-    () => availableStudentLoanPlans(getUkTaxYearRules(resolveYear(taxYear))),
-    [taxYear],
-  );
   const selectedPlans = parseStudentLoanPlans(studentLoans);
-  // A chosen plan with no published threshold for the year is left out, and the result says so.
-  const loanLeftOut = selectedPlans.some((plan) => !plansForYear.includes(plan))
-    ? studentLoanThresholdNotPublishedNotice(resolveYear(taxYear))
-    : null;
+  // A chosen plan with no published threshold for the year is left out, and the result says so
+  // (`loanLeftOut`).
   const togglePlan = (plan: UkStudentLoanPlanKey, on: boolean) => {
     const next = new Set(selectedPlans);
     if (on) {
@@ -320,16 +233,15 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
     } else {
       next.delete(plan);
     }
-    onChange("studentLoans", PLAN_ORDER.filter((k) => next.has(k)).join("+"));
+    onChange("studentLoans", joinStudentLoanPlans(next));
   };
 
   const thresholds = useMemo(
     () =>
-      curve.thresholds.flatMap((t) =>
-        t.grossAt !== null && t.grossAt >= 0 && t.grossAt <= CURVE_MAX
-          ? [{ gross: t.grossAt, label: thresholdLabel(t) }]
-          : [],
-      ),
+      payRiseChartThresholds(curve.thresholds).map((t) => ({
+        gross: t.grossAt,
+        label: thresholdLabel(t),
+      })),
     [curve],
   );
   const points = useMemo(
@@ -341,22 +253,20 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
     [curve],
   );
 
-  const yourGross = delta.before.grossPay;
-  const inRange = yourGross <= CURVE_MAX;
-  const takeHomeDigits = Number.isInteger(delta.deltaTakeHome) ? 0 : 2;
+  const { yourGross, inRange, takeHomeDigits } = tool;
   // In a ScenarioZone the chart carries one visible line saying the outcome in words (P10.1).
   // Elsewhere no figure is in the summary when your pay is on the chart: the cards show it.
   const zoneSummary = inScenarioZone && inRange;
   const summary = zoneSummary
     ? zoneChartSummary(
-        formatMoney(DELTA_GROSS, { fractionDigits: 0 }).text,
+        formatMoney(PAY_RISE_DELTA_GROSS, { fractionDigits: 0 }).text,
         formatMoney(delta.deltaTakeHome, { fractionDigits: 0 }).text,
       )
-    : chartSummary(inRange, formatMoney(CURVE_MAX).text);
+    : chartSummary(inRange, formatMoney(PAY_RISE_CURVE_MAX).text);
   const announcement = liveTakeHomeMessage(
     formatMoney(delta.deltaTakeHome, { fractionDigits: takeHomeDigits }).text,
   );
-  const unverified = delta.before.isUnverifiedEstimate || delta.after.isUnverifiedEstimate;
+  const { unverified } = tool;
 
   const set = onChange;
 
@@ -364,9 +274,9 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
     <SliderField
       format="currency"
       label={EXPLORER_COPY.grossPay}
-      max={150_000}
-      min={0}
-      step={500}
+      max={PAY_RISE_LIMITS.grossPay.max}
+      min={PAY_RISE_LIMITS.grossPay.min}
+      step={PAY_RISE_LIMITS.grossPay.step}
       value={grossPay}
       onChange={(v) => set("grossPay", v)}
     />
@@ -380,9 +290,9 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
       <SliderField
         format="currency"
         label={EXPLORER_COPY.bonus}
-        max={50_000}
-        min={0}
-        step={500}
+        max={PAY_RISE_LIMITS.bonus.max}
+        min={PAY_RISE_LIMITS.bonus.min}
+        step={PAY_RISE_LIMITS.bonus.step}
         value={bonus}
         onChange={(v) => set("bonus", v)}
       />
@@ -436,9 +346,9 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
             <SliderField
               format="currency"
               label={pensionAmountLabel(pensionMethod)}
-              max={40_000}
-              min={0}
-              step={100}
+              max={PAY_RISE_LIMITS.pensionAmount.max}
+              min={PAY_RISE_LIMITS.pensionAmount.min}
+              step={PAY_RISE_LIMITS.pensionAmount.step}
               value={pensionAmount}
               onChange={(v) => set("pensionAmount", v)}
             />
@@ -463,9 +373,9 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
           {childBenefit ? (
             <SliderField
               label={EXPLORER_COPY.children}
-              max={6}
-              min={1}
-              step={1}
+              max={PAY_RISE_LIMITS.children.max}
+              min={PAY_RISE_LIMITS.children.min}
+              step={PAY_RISE_LIMITS.children.step}
               value={children}
               onChange={(v) => set("children", v)}
             />
@@ -476,7 +386,7 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
                 aria-describedby={field.describedBy}
                 id={field.id}
                 options={[...SUPPORTED_UK_TAX_YEARS].reverse().map((y) => ({ value: y, label: y }))}
-                value={resolveYear(taxYear)}
+                value={tool.year}
                 onChange={(e) => set("taxYear", e.target.value)}
               />
             )}
@@ -485,9 +395,9 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
             <SliderField
               format="currency"
               label={EXPLORER_COPY.extraPension}
-              max={20_000}
-              min={0}
-              step={100}
+              max={PAY_RISE_LIMITS.extraPension.max}
+              min={PAY_RISE_LIMITS.extraPension.min}
+              step={PAY_RISE_LIMITS.extraPension.step}
               value={extraPension}
               onChange={(v) => {
                 zeroFromSlider.current = v === 0;
@@ -503,7 +413,7 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
                 zeroFromSlider.current = false;
                 setPensionOpen(true);
                 if (extraPension === 0) {
-                  set("extraPension", EXTRA_PENSION_START);
+                  set("extraPension", PAY_RISE_EXTRA_PENSION_START);
                 }
               }}
             >
@@ -563,7 +473,7 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
       />
       <TakeHomeDeltaPanel
         assumptions={pension ? pension.after.assumptions : delta.before.assumptions}
-        calendarYear={bannerKind === "provisional" ? resolvedYear : context.calendarYear}
+        calendarYear={tool.banner.calendarYear}
         collapseTable
         components={delta.components}
         disclosureExtra={
@@ -585,8 +495,8 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
         mergeDisclosures={inScenarioZone}
         deltaGross={delta.deltaGross}
         headingLevel={sectionHeading}
-        isFallback={isFallback}
-        kind={bannerKind}
+        isFallback={tool.banner.isFallback}
+        kind={tool.banner.kind}
         isUnverifiedEstimate={unverified}
         pensionPreview={
           pension
@@ -618,7 +528,7 @@ export const MarginalRateExplorer: FC<MarginalRateExplorerProps> = ({
           refusal ? (
             <div className={explorerContent()}>
               <div className={explorerBadges()}>
-                <StatusBadge variant="neutral">{asAtTaxYear(resolveYear(taxYear))}</StatusBadge>
+                <StatusBadge variant="neutral">{asAtTaxYear(tool.year)}</StatusBadge>
               </div>
               <p className={explorerOutcomeCaption()} data-testid="explorer-refusal">
                 {refusal.notice}
@@ -686,7 +596,7 @@ export const MarginalRateExplorerStandalone: FC<MarginalRateExplorerStandalonePr
   const showCta = onSaveAndContinue !== undefined || ctaText !== undefined;
   const handleSave = () => {
     const payload: PayRiseSeedPayload = {
-      annualIncome: Math.max(0, values.grossPay),
+      annualIncome: floorAtZero(values.grossPay),
       inferredModules: ["tax", "pension"],
       timestamp: Date.now(),
     };
