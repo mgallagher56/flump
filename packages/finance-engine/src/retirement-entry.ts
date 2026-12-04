@@ -29,7 +29,6 @@ export {
 export {
   computeRetirementPlan,
   contributionPercentDigits,
-  formatEstimate,
   formatEstimateOrNil,
   formatMonthKey,
   formatRuleDate,
@@ -107,7 +106,7 @@ export {
   type RetirementPlanResult,
   selectRetirementCountedSeries,
 } from "./retirement.js";
-export { roundEstimate } from "./round-estimate.js";
+export { formatEstimate, roundEstimate } from "./round-estimate.js";
 export {
   arePensionInheritanceRulesInForce,
   UK_PENSION_INHERITANCE_RULES,

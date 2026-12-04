@@ -4,7 +4,6 @@ import type { BuildRetirementPlanInputArgs, RetirementSavedPlanInput } from "./r
 import {
   computeRetirementPlan,
   contributionPercentDigits,
-  formatEstimate,
   formatEstimateOrNil,
   formatMonthKey,
   formatRuleDate,
@@ -39,6 +38,7 @@ import {
 } from "./retirement-page.js";
 import type { RetirementPlanForm, RetirementScenarioValues } from "./retirement-page.js";
 import type { RetirementPlanResult } from "./retirement.js";
+import { formatEstimate } from "./round-estimate.js";
 import {
   UK_PENSION_INHERITANCE_RULES,
   UK_SELF_EMPLOYED_PENSION_RULES,

@@ -13,14 +13,14 @@ import {
   retirementWholePounds,
   selectRetirementPage,
   selectRetirementScenario,
-} from "@flump/finance-engine";
+} from "@flump/finance-engine/retirement";
 import type {
   AccountDetailInput,
   BuildRetirementPlanInputArgs,
   RetirementCaseRow,
   RetirementStripCard,
   RetirementYearRow,
-} from "@flump/finance-engine";
+} from "@flump/finance-engine/retirement";
 import { Calendar, ClipboardList } from "@flump/icons/web";
 import {
   Button,

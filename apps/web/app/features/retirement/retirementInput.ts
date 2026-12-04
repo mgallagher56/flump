@@ -7,5 +7,5 @@ export {
   isRetirementSelfEmployed as isSelfEmployedFromLoader,
   retirementArgsFromSaved as retirementArgsFromLoader,
   retirementWorkplaceSalaryNotSet as workplaceSalaryNotSetFromLoader,
-} from "@flump/finance-engine";
-export type { RetirementSavedData as RetirementLoaderData } from "@flump/finance-engine";
+} from "@flump/finance-engine/retirement";
+export type { RetirementSavedData as RetirementLoaderData } from "@flump/finance-engine/retirement";

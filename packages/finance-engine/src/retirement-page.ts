@@ -47,7 +47,7 @@ import type {
   RetirementHousingKind,
   RetirementPlanResult,
 } from "./retirement.js";
-import { roundEstimate } from "./round-estimate.js";
+import { formatEstimate, roundEstimate } from "./round-estimate.js";
 import { arePensionInheritanceRulesInForce } from "./uk-pension-death-rules.js";
 import type {
   UkPensionInheritanceRules,
@@ -118,10 +118,6 @@ export function retirementWholePounds(amount: number): string {
   }
   return wholePoundsFormat().format(rounded);
 }
-
-/** "~£206,000": a long-range estimate rounded to three significant figures (Rule B9). */
-export const formatEstimate = (value: number, formatPounds: PoundsFormatter): string =>
-  `~${formatPounds(roundEstimate(value))}`;
 
 /** An exact nothing is a fact, not an estimate: "£0", never "~£0". */
 export const formatEstimateOrNil = (amount: number, formatPounds: PoundsFormatter): string =>
