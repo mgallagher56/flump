@@ -163,7 +163,7 @@ describe("chart series and rows", () => {
   it("gives each group one fixed colour whichever groups are drawn, the rest in grey", () => {
     // Pensions keep series6 whether they are drawn second (phone) or fourth (wide screen).
     expect(holdingsSeries({ shown: ["cash", "pensions"], rest: ["savings", "other"] })).toEqual([
-      { key: "cash", name: "Cash", color: "series7" },
+      { key: "cash", name: "Cash", color: "series4" },
       { key: "pensions", name: "Pensions", color: "series6" },
       { key: "rest", name: "Everything else", color: "series8" },
     ]);
@@ -174,24 +174,22 @@ describe("chart series and rows", () => {
     ).toEqual(["wealth", "series6", "primary", "series8"]);
   });
 
-  it("gives cash a spare colour only when investments are drawn too, never a shared one", () => {
-    // Investments take olive gold; primary (property) and wealth (savings) are drawn, so cash
-    // takes series6, the first spare no drawn group has.
+  it("gives cash its own colour, never one another group has", () => {
+    // Cash is violet (series4) whichever groups are drawn with it.
     expect(
       holdingsSeries({ shown: ["cash", "savings", "investments", "property"], rest: [] }).map(
         (s) => s.color,
       ),
-    ).toEqual(["series6", "wealth", "series7", "primary"]);
-    // With nothing else in its way cash takes primary, the first spare.
+    ).toEqual(["series4", "wealth", "series7", "primary"]);
     expect(
       holdingsSeries({ shown: ["cash", "investments"], rest: ["pensions"] }).map((s) => s.color),
-    ).toEqual(["primary", "series7", "series8"]);
-    // Every drawn colour differs.
-    const drawn = holdingsSeries({
-      shown: ["cash", "investments", "pensions"],
-      rest: ["property"],
+    ).toEqual(["series4", "series7", "series8"]);
+    // Every named group drawn at once (other folds into the rest), each a different colour.
+    const all = holdingsSeries({
+      shown: ["cash", "savings", "investments", "pensions", "property"],
+      rest: ["other"],
     }).map((s) => s.color);
-    expect(drawn).toEqual(["primary", "series7", "series6", "series8"]);
+    expect(new Set(all).size).toBe(all.length);
   });
 
   it("needs a legend at 4 series or when a series has no segment in the last month", () => {

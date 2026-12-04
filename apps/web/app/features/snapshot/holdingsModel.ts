@@ -68,13 +68,12 @@ export const OWED_GROUP_LABELS: Record<OwedGroup, string> = {
  * "Everything else" is grey; it always holds "other" when drawn, so the two are never on screen
  * together and grey always means the rest.
  *
- * The violet and rose series are for orb-like elements only (MC1) and apricot is what you owe, so
- * four colours serve five named groups. Cash shares olive gold with investments, and only when
- * both are drawn does cash take the colour of a group that is not drawn (`CASH_SPARE_COLOURS`), so
- * two series never share a colour in one chart. Every segment is also named in words (C3, C4).
+ * Cash is violet (`series4`), the one chart series allowed outside orb-like elements for this
+ * chart (MC1 allow-list, owner, 4 Dec 2026), so each named group keeps its own colour wherever it is
+ * drawn. Apricot stays for what you owe. Every segment is also named in words (C3, C4).
  */
 const HELD_COLOURS: Record<HeldGroup, ChartColorRole> = {
-  cash: "series7",
+  cash: "series4",
   savings: "wealth",
   investments: "series7",
   pensions: "series6",
@@ -82,18 +81,6 @@ const HELD_COLOURS: Record<HeldGroup, ChartColorRole> = {
   other: "series8",
 };
 
-/** Cash's colour when investments are drawn too: the first one no drawn group has. */
-const CASH_SPARE_COLOURS: ReadonlyArray<ChartColorRole> = ["primary", "wealth", "series6"];
-
-/** A group's colour among the groups drawn with it (see `HELD_COLOURS`). */
-function heldColour(group: HeldGroup, shown: ReadonlyArray<HeldGroup>): ChartColorRole {
-  if (group !== "cash" || !shown.includes("investments")) {
-    return HELD_COLOURS[group];
-  }
-  const used = new Set(shown.flatMap((g) => (g === "cash" ? [] : [HELD_COLOURS[g]])));
-  // At most 4 series are drawn, so at most 3 groups besides cash: one spare is always free.
-  return CASH_SPARE_COLOURS.find((c) => !used.has(c)) ?? HELD_COLOURS.cash;
-}
 const REST_COLOUR: ChartColorRole = "series8";
 
 /**
@@ -147,7 +134,7 @@ export function holdingsSeries(groups: HoldingsChartGroups): Array<StackedSeries
   const shown = groups.shown.map((g) => ({
     key: g,
     name: HELD_GROUP_LABELS[g],
-    color: heldColour(g, groups.shown),
+    color: HELD_COLOURS[g],
   }));
   return groups.rest.length > 0
     ? [...shown, { key: REST_KEY, name: HOLDINGS_COPY.rest, color: REST_COLOUR }]
