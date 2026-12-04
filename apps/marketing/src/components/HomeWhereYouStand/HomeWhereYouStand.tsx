@@ -64,11 +64,15 @@ const GlideMoney: FC<{ value: number }> = ({ value }) => {
 };
 
 const HAVE_FIELDS: ReadonlyArray<{ key: Field; label: string; hint?: string }> = [
-  { key: "cash", label: "Cash and savings", hint: "Current and savings accounts" },
+  {
+    key: "cash",
+    label: "Savings and investments",
+    hint: "Current, savings and investment accounts",
+  },
   {
     key: "otherAssets",
     label: "Everything else you own",
-    hint: "Pension, investments and your home, if you own one",
+    hint: "Pension and your home, if you own one",
   },
   { key: "owed", label: "What you owe", hint: "Mortgage, loans and cards" },
 ];

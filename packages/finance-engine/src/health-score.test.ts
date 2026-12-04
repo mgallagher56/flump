@@ -386,9 +386,11 @@ describe("stage 2 breathing room score", () => {
   it("states the months covered and observes only under 3 months", () => {
     expect(runway(1500).components[0]?.comment).toContain("1.5 months");
     // Yield 4.5% and no debt leave the runway as the only possible observation.
+    // 2,900 / 1,000 = 2.9 months, which reads to the nearest half: 3 months. The score still
+    // uses 2.9, so it is under 3 and observed.
     const under = runway(2900);
     expect(under.observations).toHaveLength(1);
-    expect(under.observations[0]).toContain("2.9 months");
+    expect(under.observations[0]).toContain("Cash covers 3 months");
     expect(runway(3000).observations).toEqual([]);
   });
 

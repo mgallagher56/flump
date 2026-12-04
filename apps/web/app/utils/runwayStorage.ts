@@ -28,7 +28,7 @@ export function clearRunwaySettings(): void {
   }
 }
 
-/** Current and savings accounts: the cash the saved months-of-cover figure counts. */
+/** Current and savings accounts. Breathing room also counts investments: `countsTowardBreathingRoom`. */
 export function isCashAccountType(type?: string): boolean {
   if (!type) {
     return false;

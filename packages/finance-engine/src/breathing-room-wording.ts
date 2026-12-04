@@ -7,21 +7,26 @@
  * years and months, "1 year", "1 year 1 month" (18 November 2026); the whole months round down
  * (fable-decider and owner, 27 November 2026, DECISIONS.md D9), superseding 18 November's half up.
  *
- * Rounding happens once: the figure is taken to one decimal place (half up, as stored). Under 12 it
- * reads as that ("About 9.3 months"); from 12 (so 11.96 never reads "About 12 months") the year form
- * takes the whole months below it: 12.5 is "1 year", 16.47 (16.5) is "1 year 4 months", 23.6 is
- * "1 year 11 months", 23.99 (24.0) is "2 years". The stored one-decimal value and the raw ratio read
- * the same. Above 120 months the cap reads "More than 10 years". "About" stays in front of the year
- * form: it is still an estimate.
+ * Under a year the figure shows to the nearest half month, halves rounding up (owner, 4 December
+ * 2026): 4.3 reads "About 4.5 months", 4.47 "About 4.5 months", 4.8 "About 5 months", 4.2 "About 4
+ * months". The stored figure keeps one decimal place (half up), and rounding that to the nearest
+ * half gives the same answer as rounding the raw ratio, because no raw value inside a tenth sits
+ * either side of a quarter. Two edges:
+ * - Above 0 but under a quarter of a month (0.1 or 0.2 stored) reads "Less than 0.5 months", never
+ *   "About 0 months", which would say there is nothing to draw on. Exactly 0 stays "About 0 months".
+ * - A figure that rounds to 12 or more (11.75 up) takes the year form: "About 1 year".
+ * From 12 the year form takes the whole months below the one-decimal figure (D9, 27 November
+ * 2026): 12.5 is "1 year", 16.47 (16.5) is "1 year 4 months", 23.6 is "1 year 11 months". Above
+ * 120 months the cap reads "More than 10 years". "About" stays in front: it is still an estimate.
  */
 
 /** Months above which the figure reads "More than N years". */
 export const BREATHING_ROOM_CAP_MONTHS = 120;
 
 export interface BreathingRoomWording {
-  /** "About", or "More than" above the cap. */
-  leadIn: "About" | "More than";
-  /** "1.5 months", "1 month", "1 year 1 month", "10 years". */
+  /** "About", "More than" above the cap, or "Less than" under a quarter of a month. */
+  leadIn: "About" | "More than" | "Less than";
+  /** "1.5 months", "1 month", "0.5 months", "1 year 1 month", "10 years". */
   figure: string;
 }
 
@@ -42,6 +47,15 @@ const yearsAndMonths = (wholeMonths: number): string => {
 const isKnown = (months: number | null | undefined): months is number =>
   typeof months === "number" && Number.isFinite(months);
 
+/**
+ * The months as shown under a year: the one-decimal figure to the nearest half, halves up. 4.3 is
+ * 4.5 and 4.8 is 5. For a difference between two shown figures, so it matches what is read.
+ */
+export function breathingRoomShownMonths(months: number): number {
+  const tenths = Math.round(Math.max(0, months) * 10) / 10;
+  return Math.round(tenths * 2) / 2;
+}
+
 /** The lead-in and the figure, or null when the figure is not known. */
 export function describeBreathingRoom(
   months: number | null | undefined,
@@ -57,17 +71,24 @@ export function describeBreathingRoom(
   }
   const value = Math.max(0, months);
   const tenths = Math.round(value * 10) / 10;
-  if (tenths < 12) {
-    // The plural follows the figure as shown, so 1.04 reads "1 month", not "1 months".
-    const shown = oneDecimal.format(tenths);
+  if (tenths > 0 && tenths < 0.25) {
+    return { leadIn: "Less than", figure: "0.5 months" };
+  }
+  const halves = breathingRoomShownMonths(value);
+  if (halves < 12) {
+    // The plural follows the figure as shown, so 1.2 reads "1 month", not "1 months".
+    const shown = oneDecimal.format(halves);
     return { leadIn: "About", figure: `${shown} ${shown === "1" ? "month" : "months"}` };
   }
   // Whole months below the one-decimal figure: never rounded up a second time (16.47 is 16.5, and
-  // half up again would read 17 months).
-  return { leadIn: "About", figure: yearsAndMonths(Math.floor(tenths)) };
+  // half up again would read 17 months). 11.75 to 11.9 round to 12, so they read "1 year".
+  return { leadIn: "About", figure: yearsAndMonths(Math.max(12, Math.floor(tenths))) };
 }
 
-/** The figure alone: "1.5 months", "1 year 1 month", "10+ years" above the cap, or "Not set". */
+/**
+ * The figure alone: "1.5 months", "1 year 1 month", "10+ years" above the cap, "under 0.5 months"
+ * under a quarter of a month, or "Not set".
+ */
 export function formatBreathingRoomFigure(months: number | null | undefined): string {
   const wording = describeBreathingRoom(months);
   if (!wording) {
@@ -76,10 +97,17 @@ export function formatBreathingRoomFigure(months: number | null | undefined): st
   if (wording.leadIn === "More than") {
     return `${Math.floor((months as number) / 12)}+ years`;
   }
+  if (wording.leadIn === "Less than") {
+    // Lower case: the figure alone mostly sits inside a sentence ("Savings cover under 0.5 months").
+    return `under ${wording.figure}`;
+  }
   return wording.figure;
 }
 
-/** As a value: "About 1.5 months", "About 1 year 1 month", "More than 10 years", or "Not set". */
+/**
+ * As a value: "About 1.5 months", "About 1 year 1 month", "More than 10 years", "Less than 0.5
+ * months", or "Not set".
+ */
 export function breathingRoomValue(months: number | null | undefined): string {
   const wording = describeBreathingRoom(months);
   return wording ? `${wording.leadIn} ${wording.figure}` : "Not set";

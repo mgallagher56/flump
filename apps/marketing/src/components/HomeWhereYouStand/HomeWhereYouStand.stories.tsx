@@ -31,7 +31,7 @@ type Story = StoryObj<typeof HomeWhereYouStand>;
 const assertTyping: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await expect(canvas.getByTestId("where-net-worth")).toHaveTextContent("£14,000");
-  await expect(canvas.getByTestId("where-breathing-room")).toHaveTextContent("About 3.2 months");
+  await expect(canvas.getByTestId("where-breathing-room")).toHaveTextContent("About 3 months");
   const cash = canvas.getByTestId("where-input-cash");
   await fireEvent.change(cash, { target: { value: "9500" } });
   await fireEvent.blur(cash);

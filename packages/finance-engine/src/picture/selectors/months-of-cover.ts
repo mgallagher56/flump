@@ -1,3 +1,4 @@
+import { countsTowardBreathingRoom } from "../../account-category.js";
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
 import { breathingRoomPhrase } from "../../breathing-room-wording.js";
 import { formatWorkingPounds, withPenceRounding } from "../../figure-working.js";
@@ -26,7 +27,10 @@ const OMITTED_MONTHS_OF_COVER_WORKINGS: MonthsOfCoverWorkings = {
 export interface MonthsOfCover {
   /** Liquid cash over monthly essential commitments, to one decimal place. */
   months: number;
-  /** Current and savings balances, each at least 0 (an overdraft is debt, not netted here). */
+  /**
+   * Current, savings and investment balances (`countsTowardBreathingRoom`), each at least 0 (an
+   * overdraft is debt, not netted here).
+   */
   liquidCash: number;
   /**
    * Monthly essential commitments (the ones safe to spend uses) plus essential savings rows
@@ -38,7 +42,7 @@ export interface MonthsOfCover {
 }
 
 const LIQUID_CASH_NOTE =
-  "Current and savings accounts count at your share. Investments, pensions and overdrawn accounts are left out.";
+  "Current, savings and investment accounts count at your share. Pensions and overdrawn accounts are left out.";
 
 /**
  * The one place the ratio is worked out and rounded (one decimal place). The saved figure and any
@@ -54,7 +58,7 @@ export function monthsOfCoverFor(moneyToDrawOn: number, monthlyEssentials: numbe
 
 /**
  * Breathing room on screen ("months of cover" and "emergency runway" internally): how long liquid cash would cover essential
- * commitments if income stopped. Saved data only: no account preference, no scenario inputs.
+ * commitments if income stopped. Current, savings and investment accounts count; pensions do not. Saved data only: no account preference, no scenario inputs.
  */
 export function selectMonthsOfCover(
   budget: ReadonlyArray<BudgetEntryItem>,
@@ -72,7 +76,7 @@ export function selectMonthsOfCover(
     return figureUnknown(["budgetEssentials"], "not-set");
   }
   const commitments = essentialCommitments(budget, snapshot);
-  const liquidCash = snapshot.getTotalLiquidCash();
+  const liquidCash = snapshot.getBreathingRoomFunds();
   // An essential savings row is a saving the person would keep paying, so it is covered too.
   const monthlyEssentials =
     Math.round((commitments.total + commitments.essentialSavings) * 100) / 100;
@@ -101,7 +105,7 @@ function monthsOfCoverWorkings(
 ): MonthsOfCoverWorkings {
   const liquidParts: Array<FigureWorkingPart> = snapshot
     .getResolvedAccounts()
-    .filter((a) => (a.category === "cash" || a.category === "savings") && a.nominalBalance > 0)
+    .filter((a) => countsTowardBreathingRoom(a.category) && a.nominalBalance > 0)
     .map((a) => ({
       labelKey: a.id,
       label: a.name,
