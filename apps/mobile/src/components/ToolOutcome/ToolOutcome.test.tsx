@@ -1,3 +1,4 @@
+import { light } from "@flump/tokens/native";
 import { act, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -42,6 +43,18 @@ describe("ToolOutcome", () => {
       "No balance to repay",
     );
     expect(screen.queryByText(/£0/)).toBeNull();
+  });
+
+  it("shows a loss with a minus sign in the default ink, and a whole percentage", async () => {
+    await render(ui(toolOutcomeStates.lossAndPercent));
+    const loss = screen.getByTestId("tool-outcome-supporting-0-figure");
+    expect(loss).toHaveTextContent("-£6,200");
+    // No colour of its own: the default ink.
+    expect(loss).toHaveStyle({ color: light.colors["text.primary"] });
+    expect(screen.getByTestId("tool-outcome-supporting-1-figure")).toHaveTextContent("20%");
+    expect(
+      screen.getByLabelText("Tax share of taxable profit, 20%, Rent less costs, before interest."),
+    ).toBeOnTheScreen();
   });
 
   it("reads nothing on arrival, then the new outcome once the inputs settle", async () => {
