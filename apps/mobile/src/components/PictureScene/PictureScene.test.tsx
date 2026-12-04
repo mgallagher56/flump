@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
-import { asElement, stringProp } from "../../testing/hostTree";
+import { asElement, hostElements, stringProp } from "../../testing/hostTree";
 import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { PictureScene } from "./PictureScene";
@@ -18,9 +18,13 @@ jest.mock("../../../../../packages/ui/src/assets/orbs/rose-dark.webp", () => "ro
 const HIDDEN = { includeHiddenElements: true } as const;
 
 let reduceTransparency = false;
+let darkerColours = false;
 beforeEach(() => {
   reduceTransparency = false;
-  jest.spyOn(AccessibilityInfo, "isDarkerSystemColorsEnabled").mockResolvedValue(false);
+  darkerColours = false;
+  jest
+    .spyOn(AccessibilityInfo, "isDarkerSystemColorsEnabled")
+    .mockImplementation(() => Promise.resolve(darkerColours));
   jest
     .spyOn(AccessibilityInfo, "isReduceTransparencyEnabled")
     .mockImplementation(() => Promise.resolve(reduceTransparency));
@@ -28,10 +32,13 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-async function draw(scheme: "light" | "dark" = "light") {
+async function draw(
+  scheme: "light" | "dark" = "light",
+  scene: "check-in" | "check-in-done" = "check-in-done",
+) {
   await render(
     <ThemeProvider scheme={scheme}>
-      <PictureScene scene="check-in-done" testID="s" />
+      <PictureScene scene={scene} testID="s" />
     </ThemeProvider>,
   );
   // Let the phone's display settings answer.
@@ -40,6 +47,10 @@ async function draw(scheme: "light" | "dark" = "light") {
 
 const sourceOf = (testID: string) =>
   stringProp(asElement(screen.getByTestId(testID, HIDDEN).children[0]), "source");
+
+/** The style of the orb picture inside an orb's disc. */
+const inner = (testID: string) =>
+  viewStyle(asElement(screen.getByTestId(testID, HIDDEN).children[0])?.props.style);
 
 describe("PictureScene", () => {
   it("is decoration: hidden from screen readers and from touches", async () => {
@@ -74,6 +85,38 @@ describe("PictureScene", () => {
     expect(screen.queryByTestId("s-orb-left", HIDDEN)).toBeNull();
     expect(screen.queryByTestId("s-orb-right", HIDDEN)).toBeNull();
     expect(screen.getByTestId("s-picture", HIDDEN)).toBeTruthy();
+  });
+
+  it("drops the orbs under iOS Increase contrast too", async () => {
+    darkerColours = true;
+    await draw();
+    expect(screen.queryByTestId("s-orb-left", HIDDEN)).toBeNull();
+    expect(screen.getByTestId("s-picture", HIDDEN)).toBeTruthy();
+  });
+
+  it("paints both orbs over the picture, as web's positioned orbs", async () => {
+    await draw();
+    const ids = hostElements()
+      .map((node) => stringProp(node, "testID"))
+      .filter((id) => id === "s-picture" || id === "s-orb-left" || id === "s-orb-right");
+    expect(ids).toEqual(["s-picture", "s-orb-left", "s-orb-right"]);
+  });
+
+  it("draws each orb picture at 140% of its disc, centred", async () => {
+    await draw();
+    // 40 x 1.4 = 56, offset (40 - 56) / 2 = -8; 24 x 1.4 = 33.6, offset -4.8.
+    expect(inner("s-orb-left")).toMatchObject({ width: 56, height: 56, left: -8, top: -8 });
+    expect(inner("s-orb-right").width).toBeCloseTo(33.6);
+    expect(inner("s-orb-right").height).toBeCloseTo(33.6);
+    expect(inner("s-orb-right").left).toBeCloseTo(-4.8);
+  });
+
+  it("pads only the finished screen's scene, as web's summaryScene", async () => {
+    await draw("light", "check-in");
+    expect(viewStyle(screen.getByTestId("s", HIDDEN).props.style).paddingVertical).toBeUndefined();
+    await draw("light", "check-in-done");
+    // spacing 1 is 4.
+    expect(viewStyle(screen.getByTestId("s", HIDDEN).props.style).paddingVertical).toBe(4);
   });
 
   it.each(Object.entries(pictureSceneStates))("%s draws", async (_name, props) => {
