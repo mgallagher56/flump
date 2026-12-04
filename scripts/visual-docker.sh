@@ -11,9 +11,9 @@
 #
 # It copies the working tree (tracked and untracked files, minus .gitignore'd ones) into a
 # throwaway container, so the checkout's own node_modules and build output are never touched.
-# Afterwards the report and diffs land in apps/e2e/playwright-report-visual and
-# apps/e2e/test-results-visual; with --update the changed baselines land in
-# apps/e2e/visual/__screenshots__. It removes only the containers and network it created
+# Afterwards page diffs land in apps/e2e/test-results-visual (report: playwright-report-visual) and
+# story diffs in apps/e2e/test-results-stories; with --update the changed baselines land in
+# apps/e2e/visual/__screenshots__ and __stories__. It removes only the containers and network it created
 # (named flump-visual-*), never any other container or volume. It keeps a runner image
 # (flump-visual-runner:<hash>) and two cache volumes for this worktree between runs; see
 # apps/e2e/README.md "Visual regression" for how to remove them.
@@ -39,6 +39,11 @@ for arg in "$@"; do
     *) PW_ARGS+=("$arg") ;;
   esac
 done
+
+if [[ "$STORIES" == 0 && "$PAGES" == 0 ]]; then
+  echo "visual-docker: --stories and --pages together run nothing; pass one, or neither for both" >&2
+  exit 1
+fi
 
 if ! docker info >/dev/null 2>&1; then
   echo "visual-docker: Docker is not running. Start Docker Desktop (or dockerd) and try again." >&2
@@ -258,13 +263,9 @@ for dir in playwright-report-visual test-results-visual; do
   rm -rf "${E2E:?}/$dir"
   docker cp "$RUN_NAME:/work/apps/e2e/$dir" "$E2E/$dir" >/dev/null 2>&1 || true
 done
-# Story diffs (Vitest writes them beside the test files, under .vitest-attachments).
+# Story diffs (resolveDiffPath in apps/web/vite.config.mts).
 rm -rf "${E2E:?}/test-results-stories"
-docker exec "$RUN_NAME" bash -c 'cd /work && find . -path ./node_modules -prune -o -type d -name .vitest-attachments -print' |
-  while IFS= read -r dir; do
-    mkdir -p "$E2E/test-results-stories/$dir"
-    docker cp "$RUN_NAME:/work/$dir/." "$E2E/test-results-stories/$dir/" >/dev/null 2>&1 || true
-  done
+docker cp "$RUN_NAME:/work/apps/e2e/test-results-stories" "$E2E/test-results-stories" >/dev/null 2>&1 || true
 # New story baselines are written even without --update (as Playwright does for a new route).
 mkdir -p "$E2E/visual/__stories__"
 docker cp "$RUN_NAME:/work/apps/e2e/visual/__stories__/." "$E2E/visual/__stories__/" >/dev/null 2>&1 || true
@@ -273,6 +274,6 @@ if [[ "$UPDATE" == 1 ]]; then
   echo "visual-docker: baselines written to apps/e2e/visual/__screenshots__ and __stories__. Look at the changed images (git status) before committing."
 fi
 if [[ "$STATUS" != 0 ]]; then
-  echo "visual-docker: the run failed. Diffs: apps/e2e/test-results-visual. Report: bunx playwright show-report apps/e2e/playwright-report-visual"
+  echo "visual-docker: the run failed. Diffs: apps/e2e/test-results-stories and apps/e2e/test-results-visual. Page report: bunx playwright show-report apps/e2e/playwright-report-visual"
 fi
 exit "$STATUS"
