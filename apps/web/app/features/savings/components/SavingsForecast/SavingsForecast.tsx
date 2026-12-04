@@ -1,4 +1,11 @@
 import {
+  formatSavingsDuration as formatDuration,
+  formatSavingsYears as formatYears,
+  selectSavingsForecast,
+  TODAYS_MONEY_INFLATION,
+} from "@flump/finance-engine";
+import type { SavingsForecastValues as EngineForecastValues } from "@flump/finance-engine";
+import {
   CHART_AXIS_DEFAULTS,
   ChartFigure,
   Checkbox,
@@ -47,14 +54,6 @@ import {
   outcomeSupport,
   outcomeSupportItem,
 } from "./SavingsForecast.styles";
-import {
-  formatDuration,
-  formatYears,
-  GOAL_SEARCH_MONTHS,
-  monthsToGoal,
-  projectSavings,
-  TODAYS_MONEY_INFLATION,
-} from "./savingsForecast.utils";
 
 /** Scenario inputs only. Unknown saved values stay null (an empty field), never 0. */
 // A type alias (not an interface) so it satisfies useScenarioState's record constraint.
@@ -65,8 +64,6 @@ export type SavingsForecastValues = {
   todaysMoney: boolean;
   goal: number | null;
 };
-
-export const DEFAULT_FORECAST_YEARS = 5;
 
 /** InfoTip descriptions the controls name in aria-describedby (owner item 23). */
 const TODAYS_MONEY_INFO_ID = "forecast-todays-money-info";
@@ -108,14 +105,9 @@ const CHIP_ANCHOR_GAP = 9;
 /** Whole pounds, en-GB (P8). */
 const money = (n: number): string => pounds.format(Math.round(n));
 
-const runProjection = (values: SavingsForecastValues, starting: number, payRise: number) =>
-  projectSavings({
-    starting,
-    monthly: (values.monthly ?? 0) + payRise,
-    rate: values.rate ?? 0,
-    years: values.years,
-    todaysMoney: values.todaysMoney,
-  });
+/** The engine's forecast (E12 S12): the typed monthly amount plus any handed-over pay rise. */
+const runForecast = (values: EngineForecastValues, starting: number, payRise: number) =>
+  selectSavingsForecast(values, starting, payRise);
 
 /** The one outcome line, for the zone's announcement. */
 export function forecastOutcomeText(
@@ -123,7 +115,7 @@ export function forecastOutcomeText(
   startingBalance: number,
   payRiseMonthly = 0,
 ): string {
-  const result = runProjection(values, startingBalance, payRiseMonthly);
+  const result = runForecast(values, startingBalance, payRiseMonthly).projection;
   if (result.flat) {
     return FORECAST_PROMPT;
   }
@@ -180,10 +172,11 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
   payRise,
   startYear = new Date().getFullYear(),
 }) => {
-  const result = useMemo(
-    () => runProjection(values, startingBalance, payRiseMonthly),
+  const forecast = useMemo(
+    () => runForecast(values, startingBalance, payRiseMonthly),
     [values, startingBalance, payRiseMonthly],
   );
+  const result = forecast.projection;
 
   const chartData = useMemo(
     () => result.points.map((p) => ({ label: String(startYear + p.year), balance: p.balance })),
@@ -197,16 +190,7 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
   const last = chartData.at(-1);
   const endLabel = `In ${formatYears(values.years)}`;
 
-  const goal = values.goal !== null && values.goal > 0 ? values.goal : null;
-  const goalResult =
-    goal === null
-      ? null
-      : monthsToGoal({
-          starting: startingBalance,
-          monthly: (values.monthly ?? 0) + payRiseMonthly,
-          effectiveRate: result.effectiveRate,
-          goal,
-        });
+  const goalResult = forecast.goal;
   const goalText =
     goalResult === null
       ? null
@@ -214,7 +198,7 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
         ? "Your starting amount is already above your goal."
         : goalResult.status === "months"
           ? `Estimated time to reach your goal: ${formatDuration(goalResult.months)}`
-          : `This estimate does not reach your goal within ${formatYears(GOAL_SEARCH_MONTHS / 12)}.`;
+          : `This estimate does not reach your goal within ${formatYears(forecast.goalSearchYears)}.`;
 
   const controls = (
     <div className={forecastControls()}>

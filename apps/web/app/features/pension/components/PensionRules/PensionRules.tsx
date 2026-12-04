@@ -1,6 +1,6 @@
-import { getUkTaxYearRules, resolveUkTaxYear } from "@flump/finance-engine";
-import { CollapsibleDrawer, formatMoney } from "@repo/ui";
-import { useMemo } from "react";
+import { pensionRulesLines } from "@flump/finance-engine";
+import { CollapsibleDrawer } from "@repo/ui";
+import { useMemo, useState } from "react";
 import type { FC } from "react";
 import { rulesList } from "./PensionRules.styles";
 
@@ -13,8 +13,6 @@ export interface PensionRulesProps {
   passEmployerNi: boolean;
 }
 
-const money = (n: number) => formatMoney(n, { fractionDigits: Number.isInteger(n) ? 0 : 2 }).text;
-
 /**
  * "UK pension rules": one quiet drawer of saved facts and UK rules, one figure per item (E16
  * P1.6). Closed by default, so none of these count in the first view. It holds no projection:
@@ -26,31 +24,26 @@ export const PensionRules: FC<PensionRulesProps> = ({
   isSalarySacrifice,
   passEmployerNi,
 }) => {
-  const rules = useMemo(() => getUkTaxYearRules(resolveUkTaxYear()), []);
+  // The lines and the year's figures in them are the engine's (E12 S12), for today's tax year.
+  // Today is read once, when the panel first renders.
+  const [today] = useState(() => new Date());
+  const lines = useMemo(
+    () =>
+      pensionRulesLines({
+        annualPaidIn,
+        methodSet,
+        isSalarySacrifice,
+        passEmployerNi,
+        today,
+      }),
+    [annualPaidIn, methodSet, isSalarySacrifice, passEmployerNi, today],
+  );
   return (
     <CollapsibleDrawer title="UK pension rules" variant="quiet">
       <ul className={rulesList()} data-testid="pension-rules" id="pension-rules">
-        {annualPaidIn !== null && (
-          <li>At your saved figures, {money(Math.round(annualPaidIn))} a year is paid in.</li>
-        )}
-        <li>The standard annual allowance is {money(rules.pensionAnnualAllowance)} a year.</li>
-        {rules.pensionLumpSumAllowance !== null && (
-          <li>The tax-free lump sum allowance is {money(rules.pensionLumpSumAllowance)}.</li>
-        )}
-        <li>The full new State Pension is {money(rules.statePension.fullNewAnnual)} a year.</li>
-        <li>
-          The auto-enrolment minimum is 8% of the pay that counts for your pension. At least 3% of
-          that comes from your employer.
-        </li>
-        <li>
-          {!methodSet
-            ? "Contribution method: not set in your details."
-            : isSalarySacrifice
-              ? passEmployerNi
-                ? "Paid by salary sacrifice, and your employer adds its National Insurance, from your details."
-                : "Paid by salary sacrifice, from your details."
-              : "Not paid by salary sacrifice, from your details."}
-        </li>
+        {lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
       </ul>
     </CollapsibleDrawer>
   );

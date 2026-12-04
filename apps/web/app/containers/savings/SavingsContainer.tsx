@@ -1,9 +1,9 @@
 import {
-  balanceWeightedRate,
-  estimateSavingsInterestNext12Months,
+  DEFAULT_FORECAST_YEARS,
+  defaultDepositTarget,
   getUkTaxYearContext,
-  PortfolioSnapshot,
-  totalMonthlySavingWithWorking,
+  savingsZoneSummary,
+  selectSavingsPage,
 } from "@flump/finance-engine";
 import type { FigureWorking } from "@flump/finance-engine";
 import { Plus } from "@flump/icons/web";
@@ -23,20 +23,12 @@ import type { FC } from "react";
 import { Link, useLoaderData, useLocation, useNavigate } from "react-router";
 import type { Account } from "~/containers/accounts/types";
 import { AddSavingsAccountDialog } from "~/features/savings/components/AddSavingsAccountDialog";
-import {
-  DepositTimeline,
-  defaultDepositTarget,
-  depositOutcomeText,
-} from "~/features/savings/components/DepositTimeline";
+import { DepositTimeline, depositOutcomeText } from "~/features/savings/components/DepositTimeline";
 import type { DepositTimelineValues } from "~/features/savings/components/DepositTimeline";
 import { InvestmentReturns } from "~/features/savings/components/InvestmentReturns";
 import { PayRiseScenario } from "~/features/savings/components/PayRiseScenario";
+import { SavingsAccountsList } from "~/features/savings/components/SavingsAccountsList";
 import {
-  isIsaAccount,
-  SavingsAccountsList,
-} from "~/features/savings/components/SavingsAccountsList";
-import {
-  DEFAULT_FORECAST_YEARS,
   forecastOutcomeText,
   SavingsForecast,
 } from "~/features/savings/components/SavingsForecast";
@@ -56,15 +48,10 @@ export const parsePayRise = (state: unknown): number => {
   return Number.isFinite(value) && value > 0 ? Math.round(value) : 0;
 };
 
-const isSavingsType = (acc: Account) => acc.type === "Saving" || acc.type === "Investment";
-
 type Tool = "forecast" | "deposit";
 
 /** The drawer and the zone share one name, so the drawer's button is named for what it opens. */
 const SCENARIO_TITLE = "Model a change to your savings";
-
-/** The text with a full stop at the end, unless it already ends with one. */
-export const withFullStop = (text: string): string => (text.endsWith(".") ? text : `${text}.`);
 
 interface SavingsLoaderWorkings {
   savingsBalanceWorking?: FigureWorking | null;
@@ -118,59 +105,44 @@ const SavingsContainer: FC = () => {
     }
   }, [location?.state]);
 
-  // Saved figures only: these feed the hero and the KPI strip, and seed the scenario inputs.
-  const savingsAccounts = useMemo(() => {
-    const snapshot = new PortfolioSnapshot(accounts, accountDetails);
-    return accounts.filter(isSavingsType).map((acc) => ({
-      ...acc,
-      balance: snapshot.getAccount(acc.id)?.nominalBalance ?? (Number(acc.balance) || 0),
-    }));
-  }, [accounts, accountDetails]);
-
   // No checklist write here: the Dashboard reads the savings step as done once a savings account
   // exists, so opening this page never writes to the profile (LD-2, CS-6).
 
-  // The total and the ISA allowance used come from the shared loader's picture (audit slice 3),
-  // the figures the Dashboard and the AI read.
+  // Saved figures only: these feed the hero and the KPI strip, and seed the scenario inputs. The
+  // total and the ISA allowance used come from the shared loader's picture (audit slice 3), the
+  // figures the Dashboard and the AI read; the rest are the engine's Savings page sums (E12 S12).
   const savingsBalance: number = loaderData?.savingsBalance ?? 0;
   const isaAllowanceUsed: number | null = loaderData?.isaAllowanceUsed ?? null;
-
-  const saved = useMemo(() => {
-    const total = savingsBalance;
-    // `balance` is at the user's share (PortfolioSnapshot), while `monthlyContribution` is the
-    // whole stored saving: the engine scales it by the share so both are on one basis.
-    const { total: monthly, working: monthlyWorking } =
-      totalMonthlySavingWithWorking(savingsAccounts);
-    return {
-      total,
-      totalWorking: savingsBalanceWorking,
-      monthly,
-      monthlyWorking,
-      // Seeds the what-if forecast only. The headline shows interest in pounds instead: one
-      // blended rate across ISA and non-ISA savings hides that ISA interest is tax-free.
-      averageRate: balanceWeightedRate(savingsAccounts),
-      interest: estimateSavingsInterestNext12Months(savingsAccounts),
-      isaUsed: isaAllowanceUsed,
-      isaWorking: isaAllowanceWorking,
-    };
-  }, [
-    savingsAccounts,
-    savingsBalance,
-    isaAllowanceUsed,
-    savingsBalanceWorking,
-    isaAllowanceWorking,
-  ]);
+  const saved = useMemo(
+    () =>
+      selectSavingsPage({
+        accounts,
+        details: accountDetails,
+        savingsBalance,
+        savingsBalanceWorking,
+        isaAllowanceUsed,
+        isaAllowanceWorking,
+      }),
+    [
+      accounts,
+      accountDetails,
+      savingsBalance,
+      isaAllowanceUsed,
+      savingsBalanceWorking,
+      isaAllowanceWorking,
+    ],
+  );
 
   // What-if inputs, in memory only (useScenarioState): nothing here reaches saved data.
   const savedForecast = useMemo<SavingsForecastValues>(
     () => ({
       monthly: saved.monthly,
-      rate: saved.averageRate === null ? null : Math.round(saved.averageRate * 10) / 10,
+      rate: saved.seedRate,
       years: DEFAULT_FORECAST_YEARS,
       todaysMoney: false,
       goal: null,
     }),
-    [saved.monthly, saved.averageRate],
+    [saved.monthly, saved.seedRate],
   );
   const forecast = useScenarioState(savedForecast);
 
@@ -203,7 +175,7 @@ const SavingsContainer: FC = () => {
         ? depositOutcomeText(deposit.values)
         : "";
 
-  const hasAccounts = savingsAccounts.length > 0;
+  const hasAccounts = saved.accountCount > 0;
   const ratesContext = useMemo(() => getUkTaxYearContext(), []);
 
   return (
@@ -229,9 +201,9 @@ const SavingsContainer: FC = () => {
       {hasAccounts ? (
         <>
           <SavingsSummaryCards
-            accountCount={savingsAccounts.length}
+            accountCount={saved.accountCount}
             interest={saved.interest}
-            hasIsaAccount={savingsAccounts.some((acc) => isIsaAccount(acc))}
+            hasIsaAccount={saved.hasIsaAccount}
             isaUsed={saved.isaUsed}
             monthlySaving={saved.monthly}
             totalSavingsBalance={saved.total}
@@ -244,9 +216,9 @@ const SavingsContainer: FC = () => {
           />
 
           <SavingsAccountsList
-            accounts={savingsAccounts}
+            accounts={saved.accounts}
             partnerMode={partnerMode}
-            savedAccounts={accounts.filter(isSavingsType)}
+            savedAccounts={saved.savedAccounts}
           />
 
           <InvestmentReturns accounts={accounts} accountDetails={accountDetails} />
@@ -268,11 +240,7 @@ const SavingsContainer: FC = () => {
             showLabel="Show what-if: grow your savings"
             summary={
               <span className={zoneSummary()}>
-                {announcement
-                  ? `Your illustration: ${withFullStop(announcement)}`
-                  : saved.monthly > 0
-                    ? `Starts from your savings of ${formatCurrency(saved.total)} and ${formatCurrency(saved.monthly)} a month going in.`
-                    : `Starts from your savings of ${formatCurrency(saved.total)}.`}
+                {savingsZoneSummary(announcement, saved.total, saved.monthly, formatCurrency)}
               </span>
             }
             notice={<ProjectionNotice />}

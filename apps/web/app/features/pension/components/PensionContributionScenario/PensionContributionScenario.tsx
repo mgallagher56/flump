@@ -1,4 +1,11 @@
-import { contributionMonthlyFromPercent } from "@flump/finance-engine";
+import {
+  contributionChangeYearly,
+  contributionInputMax,
+  contributionMonthlyFromPercent,
+  contributionSliderHelper,
+  pensionZoneSummary,
+  selectContributionChange,
+} from "@flump/finance-engine";
 import type { ProfileFacts } from "@flump/finance-engine";
 import {
   DELTA_PANEL_COPY,
@@ -10,21 +17,12 @@ import {
 import { useMemo } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
-import {
-  contributionSliderHelper,
-  MAX_CONTRIBUTION_PERCENT,
-} from "~/features/pension/contribution";
 import type { ScenarioState } from "~/hooks/useScenarioState";
-import {
-  computePensionTakeHomeEffect,
-  isTakeHomeEffectUnverified,
-  PensionTakeHomeEffect,
-} from "../PensionTakeHomeEffect";
+import { PensionTakeHomeEffect } from "../PensionTakeHomeEffect";
 import { noSalaryLink, noSalaryNote } from "./PensionContributionScenario.styles";
 
 export const PENSION_SCENARIO_ZONE_ID = "pension-scenario-zone";
 export const PENSION_ZONE_TITLE = "Model a change to your contribution";
-export { MAX_CONTRIBUTION_PERCENT };
 
 /** The zone's one what-if input, in memory only (`useScenarioState`), seeded from saved data. */
 export type PensionContributionScenarioValues = {
@@ -59,32 +57,14 @@ export interface PensionContributionScenarioProps {
 
 export const PENSION_ZONE_SHOW_LABEL = "Show what-if: change your contribution";
 
-const percentText = (value: number): string =>
-  `${new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 }).format(value)}%`;
+// Formats the pounds in the slider's helper text. The zone summary (from the engine) sits in
+// ScenarioZone's summary line, which sets tabular-nums. SliderField's helper text does not set
+// tabular-nums yet: a gap from before the S12 engine move, left for a packages/ui change.
 const wholePounds = new Intl.NumberFormat("en-GB", {
   style: "currency",
   currency: "GBP",
   maximumFractionDigits: 0,
 });
-
-/**
- * The closed zone's one line: the saved starting figures, or the contribution being illustrated
- * once it differs from the saved one. ScenarioZone renders it in its summary line, which sets
- * tabular-nums, and the figures are formatted en-GB here.
- */
-export const pensionZoneSummary = (
-  salary: number,
-  savedPercent: number,
-  scenarioPercent: number,
-  isModified: boolean,
-): string => {
-  if (isModified) {
-    return `Your illustration: a contribution of ${percentText(scenarioPercent)} instead of ${percentText(savedPercent)}.`;
-  }
-  const monthly = contributionMonthlyFromPercent(savedPercent, { annualSalary: salary });
-  const pounds = monthly === null ? "" : `, about ${wholePounds.format(monthly)} a month`;
-  return `Starts from your contribution of ${percentText(savedPercent)} of your ${wholePounds.format(salary)} salary${pounds}.`;
-};
 
 /**
  * The Pension page's one ScenarioZone (decision RD6): the effect of changing your contribution on
@@ -103,12 +83,17 @@ export const PensionContributionScenario: FC<PensionContributionScenarioProps> =
   onOpenChange,
 }) => {
   const { values } = scenario;
-  const deltaYear = (salary * (values.contributionPercent - savedEmployeePercent)) / 100;
+  // The change, its take-home effect and the input's ceiling are the engine's (E12 S12).
+  const deltaYear = contributionChangeYearly(
+    salary,
+    values.contributionPercent,
+    savedEmployeePercent,
+  );
   const effect = useMemo(
-    () => computePensionTakeHomeEffect(takeHomeFacts, deltaYear),
+    () => selectContributionChange(takeHomeFacts, deltaYear),
     [takeHomeFacts, deltaYear],
   );
-  const showsTax = hasSalary && isTakeHomeEffectUnverified(effect);
+  const showsTax = hasSalary && effect.isUnverified;
   const notice = (
     <ProjectionNotice
       lead={showsTax || showsOtherTaxFigure ? DELTA_PANEL_COPY.unverifiedBanner : undefined}
@@ -160,7 +145,7 @@ export const PensionContributionScenario: FC<PensionContributionScenarioProps> =
               wholePounds.format,
             )}
             label="Your contribution"
-            max={Math.max(MAX_CONTRIBUTION_PERCENT, savedEmployeePercent)}
+            max={contributionInputMax(savedEmployeePercent)}
             min={0}
             step={0.5}
             value={values.contributionPercent}

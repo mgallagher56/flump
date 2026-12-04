@@ -1,13 +1,13 @@
-import { incomeScenarioFromFacts, whatIfSacrificeChange } from "@flump/finance-engine";
+import {
+  incomeScenarioFromFacts,
+  selectContributionChange,
+  whatIfSacrificeChange,
+} from "@flump/finance-engine";
 import type { ProfileFacts } from "@flump/finance-engine";
 import { formatMoney } from "@repo/ui";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import {
-  computePensionTakeHomeEffect,
-  PENSION_TAKE_HOME_COPY,
-  PensionTakeHomeEffect,
-} from "./PensionTakeHomeEffect";
+import { PENSION_TAKE_HOME_COPY, PensionTakeHomeEffect } from "./PensionTakeHomeEffect";
 
 vi.mock("react-router", () => ({
   Link: ({ children, to }: { children: React.ReactNode; to: string }) => (
@@ -25,7 +25,7 @@ const FACTS: ProfileFacts = {
 };
 
 const renderEffect = (facts: ProfileFacts, deltaYear: number) =>
-  render(<PensionTakeHomeEffect effect={computePensionTakeHomeEffect(facts, deltaYear)} />);
+  render(<PensionTakeHomeEffect effect={selectContributionChange(facts, deltaYear)} />);
 
 afterEach(() => {
   vi.useRealTimers();
@@ -87,11 +87,7 @@ describe("<PensionTakeHomeEffect /> in 2027/28 (refused rates)", () => {
   const IN_2027_28 = { now: new Date("2027-05-01T12:00:00Z") };
 
   it("shows the Scottish refusal line in place of the outcome", () => {
-    const effect = computePensionTakeHomeEffect(
-      { ...FACTS, taxRegion: "SCOTLAND" },
-      2400,
-      IN_2027_28,
-    );
+    const effect = selectContributionChange({ ...FACTS, taxRegion: "SCOTLAND" }, 2400, IN_2027_28);
     expect(effect.result).toBeNull();
     render(<PensionTakeHomeEffect effect={effect} />);
     expect(
@@ -103,7 +99,7 @@ describe("<PensionTakeHomeEffect /> in 2027/28 (refused rates)", () => {
   });
 
   it("leaves out Plan 4 and says so beside the result", () => {
-    const effect = computePensionTakeHomeEffect(
+    const effect = selectContributionChange(
       { ...FACTS, studentLoanPlans: ["PLAN_4"] },
       2400,
       IN_2027_28,
@@ -117,7 +113,7 @@ describe("<PensionTakeHomeEffect /> in 2027/28 (refused rates)", () => {
   it("shows the provisional banner in 2027/28", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2027-05-01T12:00:00Z"));
-    const effect = computePensionTakeHomeEffect(FACTS, 2400, IN_2027_28);
+    const effect = selectContributionChange(FACTS, 2400, IN_2027_28);
     render(<PensionTakeHomeEffect effect={effect} />);
     const banner = screen.getByRole("status");
     expect(banner.textContent).toContain("2027/28 rates are provisional");
@@ -126,7 +122,7 @@ describe("<PensionTakeHomeEffect /> in 2027/28 (refused rates)", () => {
   it("shows the fallback banner in 2028/29", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2028-05-01T12:00:00Z"));
-    const effect = computePensionTakeHomeEffect(FACTS, 2400, {
+    const effect = selectContributionChange(FACTS, 2400, {
       now: new Date("2028-05-01T12:00:00Z"),
     });
     render(<PensionTakeHomeEffect effect={effect} />);

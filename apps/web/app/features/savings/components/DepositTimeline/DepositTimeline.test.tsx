@@ -1,3 +1,4 @@
+import { defaultDepositTarget } from "@flump/finance-engine";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -5,7 +6,6 @@ import {
   DEPOSIT_EMPTY_TEXT,
   DEPOSIT_OUTCOME_LABEL,
   DepositTimeline,
-  defaultDepositTarget,
   depositOutcomeText,
   depositRanges,
   reachedByMonth,

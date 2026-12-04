@@ -1,4 +1,8 @@
-import { contributionMonthlyFromPercent } from "@flump/finance-engine";
+import {
+  contributionMonthlyFromPercent,
+  contributionMonthlyHint,
+  contributionRateText,
+} from "@flump/finance-engine";
 import { ClipboardList, Pencil } from "@flump/icons/web";
 import {
   Button,
@@ -14,11 +18,7 @@ import {
 import { Check, X } from "lucide-react";
 import { useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
-import {
-  contributionMonthlyHint,
-  contributionRateText,
-  NOT_SET,
-} from "~/features/pension/contribution";
+import { NOT_SET } from "~/features/pension/contribution";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import {
   buttonRow,

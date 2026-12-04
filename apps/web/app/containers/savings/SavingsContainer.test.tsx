@@ -90,8 +90,9 @@ vi.mock("recharts", async () => {
   };
 });
 
+import { withFullStop } from "@flump/finance-engine";
 import { INTEREST_LABEL } from "~/features/savings/components/SavingsSummaryCards/SavingsSummaryCards";
-import SavingsContainer, { parsePayRise, withFullStop } from "./SavingsContainer";
+import SavingsContainer, { parsePayRise } from "./SavingsContainer";
 
 const zone = () => screen.getByRole("region", { name: "Model a change to your savings" });
 

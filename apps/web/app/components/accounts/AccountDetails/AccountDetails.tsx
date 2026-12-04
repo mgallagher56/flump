@@ -2,13 +2,14 @@ import {
   describeJointWholeHistory,
   isOwedAccountType,
   selectAccountBalanceSeries,
+  recordedReturnBalances,
 } from "@flump/finance-engine";
 import { History } from "@flump/icons/web";
 import { Card, EmptyState, PageSection } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import { useMemo } from "react";
 import { useLoaderData } from "react-router";
-import RecordedReturn, { recordedReturnBalances } from "~/components/accounts/RecordedReturn";
+import RecordedReturn from "~/components/accounts/RecordedReturn";
 import AccountDetailChart from "~/components/charts/AccountDetailChart";
 import { londonMonth } from "~/features/snapshot/snapshotModel";
 import type { loader } from "~/routes/app.accounts.$account";
@@ -69,7 +70,8 @@ const AccountDetails: FC = () => {
   );
   const isInvestment = account?.type === "Investment";
   const returnBalances = useMemo(
-    () => (isInvestment ? recordedReturnBalances(accountDetails as Array<never>) : []),
+    () =>
+      isInvestment ? recordedReturnBalances(accountDetails as Array<never>, londonMonth()) : [],
     [accountDetails, isInvestment],
   );
 

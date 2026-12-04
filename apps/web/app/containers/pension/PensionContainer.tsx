@@ -1,15 +1,8 @@
 import {
-  calculate100kTaxTrap,
-  getCurrentUKTaxYear,
-  getUkTaxYearRules,
-  isInTaxTrapAlertBand,
-  PortfolioSnapshot,
-  profileFactsFromProfile,
-  resolveUkTaxYear,
-  salarySacrificeFromProfile,
-  scottishRatesRefusal,
-  selectPensionMonthlyGoingIn,
-  selectPensionPotsTotal,
+  pensionDetailsSaveBody,
+  selectPensionPage,
+  taxTrapContributionSentence,
+  trapContributionPercent,
 } from "@flump/finance-engine";
 import { Plus } from "@flump/icons/web";
 import { Button, EmptyState, Icon, InfoTip, PageBody, PageHeader } from "@repo/ui";
@@ -20,7 +13,6 @@ import type { Account } from "~/containers/accounts/types";
 import { AddPensionAccountDialog } from "~/features/pension/components/AddPensionAccountDialog";
 import { PensionAccountsList } from "~/features/pension/components/PensionAccountsList";
 import {
-  MAX_CONTRIBUTION_PERCENT,
   PENSION_SCENARIO_ZONE_ID,
   PensionContributionScenario,
 } from "~/features/pension/components/PensionContributionScenario";
@@ -28,12 +20,10 @@ import { PensionDetails } from "~/features/pension/components/PensionDetails";
 import type { PensionDetailsSaveValues } from "~/features/pension/components/PensionDetails";
 import { PensionRules } from "~/features/pension/components/PensionRules";
 import { PensionSummary } from "~/features/pension/components/PensionSummary";
-import { savedPensionRate } from "~/features/pension/contribution";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { normalizeProfile, useUserProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.pension";
-import { roundTo2dp } from "~/utils/roundTo2dp";
 import {
   REGION_ASSUMPTION_LABEL,
   REGION_SETTINGS_PATH,
@@ -70,151 +60,48 @@ const PensionContainer: FC = () => {
   // The scenario zone starts closed below the saved figures; "Model this contribution" opens it.
   const [isZoneOpen, setIsZoneOpen] = useState(false);
   const { hash } = useLocation();
+  // Today is read once, when the page first renders, for the tax year the figures use.
+  const [today] = useState(() => new Date());
 
-  // Filter pension accounts and calculate current balances
-  const pensionAccounts = useMemo(() => {
-    const snapshot = new PortfolioSnapshot(accounts, accountDetails);
-    return accounts
-      .filter((acc) => acc.type === "Pension")
-      .map((acc) => {
-        const resolved = snapshot.getAccount(acc.id);
-        const isCurrent = acc.isCurrent !== false;
-        return {
-          ...acc,
-          balance: resolved?.nominalBalance ?? (Number(acc.balance) || 0),
-          interestRate:
-            acc.interestRate !== undefined && acc.interestRate !== null
-              ? Number(acc.interestRate)
-              : null,
-          isCurrent,
-          monthlyContribution:
-            isCurrent && acc.monthlyContribution !== undefined && acc.monthlyContribution !== null
-              ? Number(acc.monthlyContribution)
-              : 0,
-        };
-      });
-  }, [accounts, accountDetails]);
-
-  const pots = useMemo(() => {
-    const snapshot = new PortfolioSnapshot(accounts, accountDetails);
-    return selectPensionPotsTotal(snapshot);
-  }, [accounts, accountDetails]);
-  const totalValue = pots.total;
-
-  // Direct monthly contributions set on individual pension pots (current pots only)
-  const directMonthlyContrib = useMemo(() => {
-    return pensionAccounts
-      .filter((acc) => acc.isCurrent !== false)
-      .reduce((sum, acc) => sum + (Number(acc.monthlyContribution) || 0), 0);
-  }, [pensionAccounts]);
-
-  // No salary is a real state: the zone prompts for it instead of assuming a figure.
-  const storedSalary: number | null = profile.annualSalary ?? userProfile?.annualSalary ?? null;
-  const hasSalary = storedSalary !== null && storedSalary > 0;
-  const annualSalary = storedSalary ?? 0;
-  // A rate never answered is null and reads "Not set" (owner decision 3, slice 6). A stored 5%
-  // and 3% is the user's own choice, shown as chosen. No stand-in rate is ever used.
-  const savedEmployeePercent = savedPensionRate(
-    profile.pensionPercent ?? userProfile?.pensionPercent,
-  );
-  const savedEmployerPercent = savedPensionRate(
-    profile.pensionEmployerPercent ?? userProfile?.pensionEmployerPercent,
-  );
-  const ratesNotSet = savedEmployeePercent === null || savedEmployerPercent === null;
-  // An unset rate counts as no contribution where a figure needs a number (the scenario seed and
-  // the £100,000 line), as the engine does; figures that show the rate itself stay unknown.
-  const employeePercent = savedEmployeePercent ?? 0;
-  // The contribution method counts only when the user chose it; null reads "Not set"
-  // (salarySacrificeFromProfile, shared with the engine's take-home).
-  const storedSalarySacrifice = salarySacrificeFromProfile({
-    isSalarySacrifice: profile.isSalarySacrifice ?? userProfile?.isSalarySacrifice,
-  });
-  const methodSet = storedSalarySacrifice !== null;
-  const isSalarySacrifice = storedSalarySacrifice ?? false;
-  const isSalarySacrificeEmployerNi =
-    profile.isSalarySacrificeEmployerNi ?? userProfile?.isSalarySacrificeEmployerNi ?? false;
-  const employmentType = profile.employmentType ?? userProfile?.employmentType ?? null;
-
-  const goingIn = useMemo(
+  // Every saved figure, the "UK pension rules" lines and the £100,000 line are the engine's
+  // Pension page sums (E12 S12), from this page's loader data. A rate never answered is null and
+  // reads "Not set" (owner decision 3, slice 6); no stand-in rate is ever used. The take-home tool
+  // reads only answered pension facts (`takeHomeFacts`).
+  const page = useMemo(
     () =>
-      selectPensionMonthlyGoingIn({
-        annualSalary: hasSalary ? annualSalary : null,
-        employeePercent: savedEmployeePercent,
-        employerPercent: savedEmployerPercent,
-        isSalarySacrifice,
-        passEmployerNi: Boolean(isSalarySacrificeEmployerNi),
-        directMonthly: directMonthlyContrib,
-        taxYear: getCurrentUKTaxYear(),
+      selectPensionPage({
+        accounts,
+        details: accountDetails,
+        profile,
+        fallbackProfile: userProfile,
+        today,
       }),
-    [
-      annualSalary,
-      directMonthlyContrib,
-      hasSalary,
-      isSalarySacrifice,
-      isSalarySacrificeEmployerNi,
-      savedEmployeePercent,
-      savedEmployerPercent,
-    ],
+    [accounts, accountDetails, profile, userProfile, today],
   );
-
-  // Saved profile facts for the take-home engine. Region and student-loan plans come from the
-  // profile, so a Scottish or Plan 2 user gets the right figures. Read only.
-  const savedFacts = useMemo(() => {
-    const stored: Record<string, unknown> = { ...userProfile };
-    for (const [key, value] of Object.entries(profile)) {
-      if (value !== null && value !== undefined) {
-        stored[key] = value;
-      }
-    }
-    return {
-      ...profileFactsFromProfile(stored),
-      annualSalary,
-      employmentType: employmentType ?? null,
-      isSalarySacrifice,
-      pensionPercent: employeePercent,
-    };
-  }, [annualSalary, employeePercent, employmentType, isSalarySacrifice, profile, userProfile]);
-
-  // The take-home tool reads only answered pension facts: an unanswered percentage or method
-  // stays null so the tool asks for it instead of presuming one.
-  const takeHomeFacts = useMemo(
-    () => ({
-      ...savedFacts,
-      pensionPercent: savedEmployeePercent,
-      isSalarySacrifice: storedSalarySacrifice,
-    }),
-    [savedFacts, savedEmployeePercent, storedSalarySacrifice],
-  );
+  const { facts, takeHomeFacts, taxTrap } = page;
+  const {
+    annualSalary,
+    hasSalary,
+    savedEmployeePercent,
+    savedEmployerPercent,
+    employeePercent,
+    methodSet,
+    isSalarySacrifice,
+    isSalarySacrificeEmployerNi,
+  } = facts;
 
   // Scenario input lives in memory only: no storage, no URL, no network. Seeded from saved data.
   const scenarioSeed = useMemo(() => ({ contributionPercent: employeePercent }), [employeePercent]);
   const scenario = useScenarioState(scenarioSeed);
 
-  const hasPots = pensionAccounts.length > 0;
   // With a salary, the total needs both rates: one that is not set makes it unknown, never 0.
-  const monthlyTotal = goingIn.monthlyTotal;
+  const monthlyTotal = page.monthlyTotal;
   // No checklist write here: the Dashboard reads the pension step as done once a pot exists, so
   // opening this page never writes to the profile (LD-2, CS-6).
 
+  // What a save sends (clamps, two places, the method only when changed) is the engine's.
   const handleSaveDetails = async (values: PensionDetailsSaveValues) => {
-    const salaryValue = Math.max(0, values.annualSalary ?? 0);
-    await updateProfile({
-      ...(salaryValue > 0 ? { annualSalary: salaryValue } : {}),
-      // A blank rate is saved as not set (null), never as 0 or a stand-in.
-      pensionPercent:
-        values.employeePercent === null ? null : roundTo2dp(Math.max(0, values.employeePercent)),
-      pensionEmployerPercent:
-        values.employerPercent === null ? null : roundTo2dp(Math.max(0, values.employerPercent)),
-      // The method is written only when the user changed it: the form starts from a guess when
-      // no method is stored, and saving that guess would turn it into a choice.
-      ...(values.methodChanged
-        ? {
-            isSalarySacrifice: values.isSalarySacrifice,
-            isSalarySacrificeEmployerNi:
-              values.isSalarySacrifice && values.isSalarySacrificeEmployerNi,
-          }
-        : {}),
-    });
+    await updateProfile(pensionDetailsSaveBody(values));
   };
 
   // The dashboard links to #pension-details: scroll to the section and move focus to its heading.
@@ -240,38 +127,15 @@ const PensionContainer: FC = () => {
   // One source for the £100,000 line and its "Model this contribution" seed: the saved profile,
   // the same figures the zone projects from, so the seeded contribution lands at £100,000. The
   // region is the saved one too (PP-9); without a saved region the rates are the labelled
-  // England, Wales and Northern Ireland assumption.
-  const knownRegion =
-    savedFacts.taxRegion === null
-      ? null
-      : savedFacts.taxRegion === "SCOTLAND"
-        ? "SCOTLAND"
-        : "ENGLAND_NI_WALES";
-  const taxTrap = useMemo(() => {
-    // The note reads only adjusted net income and the contribution back to £100,000, which no
-    // band decides. A year with no Scottish rates refuses the Scottish bands, so those two are
-    // read under the other UK bands; no rate from that analysis is shown.
-    const scottishRefused =
-      knownRegion === "SCOTLAND" &&
-      scottishRatesRefusal(getUkTaxYearRules(resolveUkTaxYear()), knownRegion) !== null;
-    return calculate100kTaxTrap(
-      annualSalary,
-      employeePercent,
-      isSalarySacrifice,
-      scottishRefused ? "ENGLAND_NI_WALES" : (knownRegion ?? "ENGLAND_NI_WALES"),
-    );
-  }, [annualSalary, employeePercent, isSalarySacrifice, knownRegion]);
-  // Saved profile figures only (adjusted net income after the saved contribution).
-  const showTrapNote = isInTaxTrapAlertBand(taxTrap.adjustedNetIncome);
+  // England, Wales and Northern Ireland assumption. Saved figures only, never scenario inputs.
+  const { knownRegion, showTrapNote } = taxTrap;
 
   // Seeds the zone's contribution input only. Nothing is saved (advice boundary R5).
   const handleModelTaxTrapContribution = (contributionReq: number) => {
-    if (annualSalary <= 0) {
+    const percent = trapContributionPercent(employeePercent, annualSalary, contributionReq);
+    if (percent === null) {
       return;
     }
-    const needed = employeePercent + (Math.max(0, contributionReq) / annualSalary) * 100;
-    // Rounded up to the slider's half-percent step, so the illustration reaches £100,000.
-    const percent = Math.min(MAX_CONTRIBUTION_PERCENT, Math.ceil(needed * 2) / 2);
     scenario.set("contributionPercent", percent);
     setIsZoneOpen(true);
     setScrollToZone((n) => n + 1);
@@ -290,7 +154,7 @@ const PensionContainer: FC = () => {
   );
 
   // Nothing saved yet: the header and one prompt, with no strip, zone or drawer (E16 P12.2).
-  if (!hasPots && !hasSalary) {
+  if (page.isEmpty) {
     return (
       <PageBody>
         <PageHeader illustration="empty-pension" title="Your pension" />
@@ -316,12 +180,12 @@ const PensionContainer: FC = () => {
       />
 
       <PensionSummary
-        includesPotPayments={hasSalary && directMonthlyContrib > 0}
+        includesPotPayments={page.includesPotPayments}
         monthlyTotal={monthlyTotal}
-        potsCount={pensionAccounts.length}
-        ratesNotSet={hasSalary && ratesNotSet}
-        totalValue={totalValue}
-        workings={{ totalValue: pots.working, monthlyTotal: goingIn.working }}
+        potsCount={page.pots.length}
+        ratesNotSet={page.ratesNotSet}
+        totalValue={page.potsTotal}
+        workings={{ totalValue: page.potsWorking, monthlyTotal: page.monthlyWorking }}
         onAddPot={openAddPot}
       />
 
@@ -349,11 +213,11 @@ const PensionContainer: FC = () => {
         onEditingChange={setIsEditingDetails}
         onSave={handleSaveDetails}
       >
-        <PensionAccountsList accounts={pensionAccounts} />
+        <PensionAccountsList accounts={page.pots} />
       </PensionDetails>
 
       <PensionRules
-        annualPaidIn={monthlyTotal === null ? null : monthlyTotal * 12}
+        annualPaidIn={page.annualPaidIn}
         isSalarySacrifice={isSalarySacrifice}
         methodSet={methodSet}
         passEmployerNi={isSalarySacrificeEmployerNi}
@@ -376,9 +240,7 @@ const PensionContainer: FC = () => {
       {showTrapNote && (
         <div className={trapLine} data-testid="pension-trap-note" id="pension-trap-note">
           <p className={trapText}>
-            {taxTrap.isInTaxTrap
-              ? "Your adjusted net income is above £100,000, where the Personal Allowance reduces."
-              : "The Personal Allowance reduces when adjusted net income is above £100,000."}
+            {taxTrap.sentence}
             {/* The rates assumption sits behind the "i" (owner item 23); its link is in the popover. */}
             {!knownRegion && (
               <>
@@ -392,17 +254,18 @@ const PensionContainer: FC = () => {
               </>
             )}
           </p>
-          {taxTrap.isInTaxTrap && (
+          {taxTrap.analysis.isInTaxTrap && (
             <p className={trapText}>
-              In this estimate, an extra contribution of{" "}
-              {formatCurrency(taxTrap.contributionRequiredToEscapeGbp)} a year brings it back to
-              that line.{" "}
+              {taxTrapContributionSentence(
+                taxTrap.analysis.contributionRequiredToEscapeGbp,
+                formatCurrency,
+              )}{" "}
               <Button
                 size="sm"
                 type="button"
                 variant="outline"
                 onClick={() =>
-                  handleModelTaxTrapContribution(taxTrap.contributionRequiredToEscapeGbp)
+                  handleModelTaxTrapContribution(taxTrap.analysis.contributionRequiredToEscapeGbp)
                 }
               >
                 Model this contribution

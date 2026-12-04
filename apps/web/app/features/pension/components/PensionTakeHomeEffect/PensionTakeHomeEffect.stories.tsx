@@ -1,7 +1,8 @@
+import { selectContributionChange } from "@flump/finance-engine";
 import type { ProfileFacts } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "storybook/test";
-import { computePensionTakeHomeEffect, PensionTakeHomeEffect } from "./PensionTakeHomeEffect";
+import { PensionTakeHomeEffect } from "./PensionTakeHomeEffect";
 
 const FACTS: ProfileFacts = {
   annualSalary: 60_000,
@@ -16,7 +17,7 @@ const meta: Meta<typeof PensionTakeHomeEffect> = {
   title: "3. Patterns/Pension/PensionTakeHomeEffect",
   component: PensionTakeHomeEffect,
   parameters: { layout: "padded" },
-  args: { effect: computePensionTakeHomeEffect(FACTS, 1200) },
+  args: { effect: selectContributionChange(FACTS, 1200) },
 };
 
 export default meta;
@@ -31,11 +32,11 @@ export const WithChange: Story = {
 
 export const NetPay: Story = {
   args: {
-    effect: computePensionTakeHomeEffect(
+    effect: selectContributionChange(
       { ...FACTS, annualSalary: 110_000, taxRegion: "SCOTLAND", isSalarySacrifice: false },
       2400,
     ),
   },
 };
 
-export const NoChange: Story = { args: { effect: computePensionTakeHomeEffect(FACTS, 0) } };
+export const NoChange: Story = { args: { effect: selectContributionChange(FACTS, 0) } };
