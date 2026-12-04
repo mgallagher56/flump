@@ -1,10 +1,13 @@
 import { Redirect, router, Stack, useLocalSearchParams } from "expo-router";
 import { MORTGAGE } from "../../../src/copy/mortgage";
 import { SAVINGS } from "../../../src/copy/savings";
+import { PENSION } from "../../../src/copy/pension";
 import { findMorePage } from "../../../src/navigation/navItems";
 import {
   DEBTS_WEB_ROUTE,
   MORTGAGE_WEB_ROUTE,
+  PROFILE_SETTINGS_WEB_ROUTE,
+  SALARY_WEB_ROUTE,
   SET_UP_WEB_ROUTE,
   useShell,
   webLink,
@@ -15,11 +18,14 @@ import { Mortgage } from "../../../src/screens/Mortgage";
 import { OfflineReading } from "../../../src/screens/OfflineReading";
 import { PageNotFound } from "../../../src/screens/PageNotFound";
 import { Savings } from "../../../src/screens/Savings";
+import { Pension } from "../../../src/screens/Pension";
 
 /** Web's "Compare paying off early with saving" and "Overpay or save": one calculator. */
 const OVERPAY_OR_SAVE_WEB_ROUTE = "/tools/mortgage-overpayment-vs-isa-calculator";
 /** Web's "Mortgage estimates" page (S22). */
 const MORTGAGE_ESTIMATES_WEB_ROUTE = "/app/mortgage-estimates";
+/** Web's Retirement plan (S21). */
+const RETIREMENT_WEB_ROUTE = "/app/retirement";
 
 /** S8's add form, opened on a starting type. */
 const addAccount = (type: string) => router.push({ pathname: "/accounts/new", params: { type } });
@@ -33,6 +39,9 @@ const editAccount = (id: string) =>
  * the website until their slice. Settings is the app's own list (E12 S9). An unknown key gets one
  * way back, to More. Restored without reaching Flump, these show the saved figures with their age
  * (S7).
+ * Mortgage are the app's own (E12 S11), and Pension (S12); the rest link to the same page on the website until their
+ * slice. Settings is the app's own list (E12 S9). An unknown key gets one way back, to More.
+ * Restored without reaching Flump, Debt, Mortgage and Pension show the saved figures with their age (S7).
  */
 export default function MorePageRoute() {
   const { key } = useLocalSearchParams<{ key: string }>();
@@ -51,6 +60,8 @@ export default function MorePageRoute() {
               ? MORTGAGE.title
               : page?.key === "savings"
                 ? SAVINGS.title
+              : page?.key === "pension"
+                ? PENSION.title
                 : (page?.label ?? ""),
         }}
       />
@@ -88,6 +99,9 @@ export default function MorePageRoute() {
       ) : page?.key === "savings" ? (
         <OfflineReading>
           <Savings
+      ) : page?.key === "pension" ? (
+        <OfflineReading>
+          <Pension
             onSignOut={shell.signOut}
             marketingOrigin={shell.marketingOrigin}
             links={{
@@ -96,6 +110,12 @@ export default function MorePageRoute() {
             }}
             onAddAccount={() => addAccount("Saving")}
             onEditAccount={editAccount}
+              retirement: webLink(shell, RETIREMENT_WEB_ROUTE),
+              profile: webLink(shell, SALARY_WEB_ROUTE),
+              region: webLink(shell, PROFILE_SETTINGS_WEB_ROUTE),
+            }}
+            onAddPot={() => addAccount("Pension")}
+            onEditPot={editAccount}
           />
         </OfflineReading>
       ) : page ? (
