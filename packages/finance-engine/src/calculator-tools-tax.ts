@@ -258,6 +258,24 @@ export interface TaxTrapTool {
   announcement: { contribution: number; takeHomeChange: number; reachesPension: number } | null;
 }
 
+/**
+ * The two headline cards. Take-home shows a reduction (a positive amount under a "reduction"
+ * label) only with a contribution and a fall of at least 50p, otherwise "change" and £0. Income
+ * Tax plus NI shows a reduction at 50p or more down, and its size either way.
+ */
+export function taxTrapHeadline(
+  sacrifice: number,
+  deltaTakeHome: number,
+  taxAndNiChange: number,
+): { takeHome: { down: boolean; amount: number }; taxAndNi: { down: boolean; amount: number } } {
+  const takeHomeCost = -deltaTakeHome;
+  const takeHomeDown = sacrifice > 0 && takeHomeCost >= 0.5;
+  return {
+    takeHome: { down: takeHomeDown, amount: takeHomeDown ? takeHomeCost : 0 },
+    taxAndNi: { down: taxAndNiChange <= -0.5, amount: Math.abs(taxAndNiChange) },
+  };
+}
+
 const resolveTaxTrapYear = (year: string | undefined, fallback: UkTaxYear): UkTaxYear =>
   year && isSupportedUkTaxYear(year) ? year : fallback;
 
@@ -286,10 +304,11 @@ export function taxTrapTool(input: TaxTrapToolInput): TaxTrapTool {
     TAX_TRAP_NEXT_POUNDS,
   );
 
-  const taxAndNi = change.components.incomeTax + change.components.nationalInsurance;
-  // Under 50p either way reads as no change.
-  const takeHomeCost = -change.deltaTakeHome;
-  const takeHomeDown = sacrifice > 0 && takeHomeCost >= 0.5;
+  const headline = taxTrapHeadline(
+    sacrifice,
+    change.deltaTakeHome,
+    change.components.incomeTax + change.components.nationalInsurance,
+  );
   return {
     year,
     banner: {
@@ -305,8 +324,8 @@ export function taxTrapTool(input: TaxTrapToolInput): TaxTrapTool {
     change,
     nextBefore,
     nextAfter,
-    takeHome: { down: takeHomeDown, amount: takeHomeDown ? takeHomeCost : 0 },
-    taxAndNi: { down: taxAndNi <= -0.5, amount: Math.abs(taxAndNi) },
+    takeHome: headline.takeHome,
+    taxAndNi: headline.taxAndNi,
     hasContribution: sacrifice > 0,
     taperStart: rules.ewni.personalAllowanceTaperStart,
     taperEnd: rules.taperEnd,

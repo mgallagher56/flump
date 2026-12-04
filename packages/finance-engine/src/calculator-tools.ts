@@ -334,12 +334,33 @@ export interface DebtMethodsTool {
   announcement: DebtMethodsAnnouncement;
 }
 
-const methodCard = (result: PayoffResult, nothingOwed: boolean): DebtMethodCard =>
+/** One method's interest card: nothing owed, its total interest, or not paid off. */
+export const debtMethodCard = (result: PayoffResult, nothingOwed: boolean): DebtMethodCard =>
   nothingOwed
     ? { kind: "nothingOwed", totalInterest: result.totalInterest }
     : result.payoffAchievable
       ? { kind: "paidOff", totalInterest: result.totalInterest }
       : { kind: "notPaidOff" };
+
+/** The headline date and its caption: nothing owed, not paid off, or the earlier method's date. */
+export function debtMethodsDate(
+  comparison: { avalanche: PayoffResult; snowball: PayoffResult },
+  nothingOwed: boolean,
+): DebtMethodsDate {
+  const { avalanche, snowball } = comparison;
+  if (nothingOwed) {
+    return { kind: "nothingOwed" };
+  }
+  if (!avalanche.payoffAchievable || !snowball.payoffAchievable) {
+    return { kind: "notPaidOff" };
+  }
+  if (avalanche.months === snowball.months) {
+    return { kind: "same", date: avalanche.debtFreeDate };
+  }
+  return avalanche.months < snowball.months
+    ? { kind: "avalancheSooner", date: avalanche.debtFreeDate, otherDate: snowball.debtFreeDate }
+    : { kind: "snowballSooner", date: snowball.debtFreeDate, otherDate: avalanche.debtFreeDate };
+}
 
 export function debtMethodsTool(input: DebtMethodsToolInput): DebtMethodsTool {
   const engineDebts = debtMethodsEngineDebts(input.debts);
@@ -349,25 +370,6 @@ export function debtMethodsTool(input: DebtMethodsToolInput): DebtMethodsTool {
   const bothPaidOff = avalanche.payoffAchievable === true && snowball.payoffAchievable === true;
   const totalDebt = engineDebts.reduce((sum, d) => sum + (d.balance ?? 0), 0);
   const nothingOwed = totalDebt <= 0;
-  // The earlier of the two dates; the caption names which method it is.
-  const earliest = avalanche.months <= snowball.months ? avalanche : snowball;
-  const date: DebtMethodsDate = nothingOwed
-    ? { kind: "nothingOwed" }
-    : !bothPaidOff
-      ? { kind: "notPaidOff" }
-      : avalanche.months === snowball.months
-        ? { kind: "same", date: earliest.debtFreeDate }
-        : avalanche.months < snowball.months
-          ? {
-              kind: "avalancheSooner",
-              date: earliest.debtFreeDate,
-              otherDate: snowball.debtFreeDate,
-            }
-          : {
-              kind: "snowballSooner",
-              date: earliest.debtFreeDate,
-              otherDate: avalanche.debtFreeDate,
-            };
   return {
     engineDebts,
     extraPayment,
@@ -375,9 +377,9 @@ export function debtMethodsTool(input: DebtMethodsToolInput): DebtMethodsTool {
     bothPaidOff,
     totalDebt,
     nothingOwed,
-    date,
-    avalanche: methodCard(avalanche, nothingOwed),
-    snowball: methodCard(snowball, nothingOwed),
+    date: debtMethodsDate(comparison, nothingOwed),
+    avalanche: debtMethodCard(avalanche, nothingOwed),
+    snowball: debtMethodCard(snowball, nothingOwed),
     showDetails: bothPaidOff && !nothingOwed,
     announcement: debtMethodsAnnouncement(comparison, nothingOwed),
   };
