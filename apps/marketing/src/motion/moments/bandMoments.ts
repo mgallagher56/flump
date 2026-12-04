@@ -114,8 +114,8 @@ const UNSTACK = {
   sheet: 0.5,
   /** The gap between neighbouring sheets setting off, in units. */
   stagger: 0.12,
-  /** Where the cascade starts: the list's top at 85% of the window. */
-  start: "top 85%",
+  /** Where the cascade starts: the list's top at this share of the window down (85%). */
+  startShare: 0.85,
 } as const;
 
 /**
@@ -167,17 +167,28 @@ export const unstackMoment =
       gsap.set(moving, { clearProps: "transform,transformOrigin,opacity" });
     });
     let played = false;
-    const play = () => {
+    // A band above can grow while the list waits below its start (the journey's scene going live
+    // adds about 5,000px at 1440px): the browser's scroll anchoring keeps the reader where they are
+    // by moving the scroll position, which passes this trigger's start and end as last measured
+    // before `useGsapMoment`'s refresh measures them again. So the cascade plays only once the list
+    // really has reached its start, and the trigger is let go then rather than at its end (`once`
+    // would let it go on that early pass and leave the sheets stacked for good).
+    const play = (self: ScrollTrigger) => {
+      if (played || root.getBoundingClientRect().top > window.innerHeight * UNSTACK.startShare) {
+        return;
+      }
       played = true;
+      self.kill();
       tl.play();
     };
     ScrollTrigger.create({
       trigger: root,
-      start: UNSTACK.start,
-      once: true,
+      start: `top ${UNSTACK.startShare * 100}%`,
       onEnter: play,
       // Arriving from below the band (a link, a reload) still plays it, never leaving the stack.
       onLeave: play,
+      // A refresh after an early pass can find the reader already inside the band.
+      onEnterBack: play,
       // The list laid out again before its turn (a band above it grew): stack it on the new places.
       onRefresh: () => {
         if (!played) {
