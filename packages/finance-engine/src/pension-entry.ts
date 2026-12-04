@@ -1,10 +1,9 @@
 /**
  * The Pension page on its own (`@flump/finance-engine/pension`), for the mobile app (E12 S12).
  * Metro does not drop unused exports, so importing the package root bundles all of it, including
- * the tax vector catalogue. This entry reaches the take-home core (`uk-take-home-core.ts`) and the
- * UK tax rules, but not `uk-take-home.ts`, `uk-what-if.ts`, the vector catalogue or its sign-off
- * (`tax-year-verification.ts`): the contribution what-if runs on the core, labelled from the
- * sign-off table (ruling 1). `pension-entry.test.ts` keeps them out. The pot list, the saved
+ * the tax vector catalogue. This entry reaches the take-home what-if (`uk-what-if.ts`) and the UK
+ * tax rules, whose sign-off label comes from the generated sign-off table, but no vector catalogue
+ * (ruling 1). `pension-entry.test.ts` keeps the catalogue out. The pot list, the saved
  * contribution facts, `selectContributionChange` and the phrases are separate functions, so the
  * Retirement screen (S21) can use them too.
  */
@@ -61,5 +60,5 @@ export {
   trapContributionPercent,
 } from "./pension-page.js";
 export { getUkTaxYearContext, type UkTaxYearContext } from "./uk-tax-year-calendar.js";
-export type { UkComponentDeltas, UkWhatIfResult } from "./uk-what-if-core.js";
+export type { UkComponentDeltas, UkWhatIfResult } from "./uk-what-if.js";
 export { contributionMonthlyFromPercent } from "./workplace-pension.js";

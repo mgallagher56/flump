@@ -25,17 +25,16 @@ function reach(file: string, seen = new Set<string>()): Set<string> {
 }
 
 describe("the pension entry", () => {
-  // Ruling 1 (E12 S12): the contribution what-if runs on the take-home core, so the phone bundles
-  // neither the vector catalogue nor its sign-off check.
-  it("reaches the take-home core but no vector catalogue, sign-off check or labelled take-home", () => {
+  // Ruling 1 (E12 S12): the contribution what-if labels from the generated sign-off table, so the
+  // phone bundles no vector catalogue.
+  it("reaches the what-if and the sign-off table but no vector catalogue", () => {
     const files = [...reach(resolve(__dirname, "pension-entry.ts"))];
     expect(files.some((f) => f.endsWith("/pension-page.ts"))).toBe(true);
-    expect(files.some((f) => f.endsWith("/uk-take-home-core.ts"))).toBe(true);
-    expect(files.some((f) => f.endsWith("/uk-what-if-core.ts"))).toBe(true);
+    expect(files.some((f) => f.endsWith("/uk-what-if.ts"))).toBe(true);
+    expect(files.some((f) => f.endsWith("/uk-take-home.ts"))).toBe(true);
+    expect(files.some((f) => f.endsWith("/tax-year-verification.ts"))).toBe(true);
+    expect(files.some((f) => f.endsWith("/tax-signoff-table.generated.ts"))).toBe(true);
     expect(files.filter((f) => f.includes("test-vectors"))).toEqual([]);
-    expect(files.some((f) => f.endsWith("tax-year-verification.ts"))).toBe(false);
-    expect(files.some((f) => f.endsWith("/uk-take-home.ts"))).toBe(false);
-    expect(files.some((f) => f.endsWith("/uk-what-if.ts"))).toBe(false);
     expect(files.some((f) => f.endsWith("/marginal-rate.ts"))).toBe(false);
     expect(files.some((f) => f.endsWith("/retirement.ts"))).toBe(false);
     expect(files.some((f) => f.endsWith("/picture/build.ts"))).toBe(false);
