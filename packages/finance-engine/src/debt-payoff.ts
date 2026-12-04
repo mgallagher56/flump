@@ -989,7 +989,7 @@ export function buildDebtFreeDateWorking(input: {
         amount: formatWorkingPounds(input.monthlyMinimumTotal),
       },
     ],
-    result: { label: "Debt-free by", amount: input.debtFreeDate },
+    result: { label: "Estimated debt-free by", amount: input.debtFreeDate },
     layoutNotes: [
       "Worked out month by month from your balances and APRs, with no new borrowing. A cleared debt's payment moves to the next.",
       ...notes,

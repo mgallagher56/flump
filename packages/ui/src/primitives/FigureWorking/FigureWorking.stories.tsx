@@ -47,6 +47,27 @@ const formulaWorking: FigureWorkingModel = {
   notes: ["Lump sums, transfers and Junior ISAs are not counted."],
 };
 
+/** A sentence working laid out: its lines, its answer and its short notes (the ISA allowance). */
+const formulaLinesWorking: FigureWorkingModel = {
+  ...formulaWorking,
+  lines: [
+    { label: "Saved into adult ISAs each month", amount: "£500" },
+    { op: "\u00d7", label: "Months since 6 April", amount: "8" },
+  ],
+  result: { label: "Paid into ISAs this tax year", amount: "£4,000" },
+  layoutNotes: ["Lump sums, transfers and Junior ISAs are not counted."],
+};
+
+/** A working whose answer is a date, the longest amount a working shows. */
+const debtFreeWorking: FigureWorkingModel = {
+  kind: "formula",
+  figureLabel: "debt-free date",
+  sentence: "Estimated payoff in September 2031 at minimum payments of £305 a month.",
+  lines: [{ label: "Minimum payments a month", amount: "£305" }],
+  result: { label: "Estimated debt-free by", amount: "September 2031" },
+  layoutNotes: ["Worked out month by month from your balances and APRs, with no new borrowing."],
+};
+
 const meta: Meta<typeof FigureWorking> = {
   title: "2. Primitives/FigureWorking",
   component: FigureWorking,
@@ -80,6 +101,36 @@ export const PenceFallback: Story = {
 
 export const FormulaSentence: Story = {
   args: { working: formulaWorking, defaultOpen: true },
+};
+
+export const FormulaLines: Story = {
+  args: { working: formulaLinesWorking, defaultOpen: true },
+};
+
+/** 320px wide at 200% text, with a date for an answer: nothing runs off the side. */
+export const NarrowLongAmount: Story = {
+  args: { working: debtFreeWorking, defaultOpen: true },
+  decorators: [
+    (Story) => (
+      <div className={css({ maxWidth: "320px", padding: "4" })}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const root = canvasElement.ownerDocument.documentElement;
+    const prevFontSize = root.style.fontSize;
+    root.style.fontSize = "200%";
+    try {
+      const body = within(canvasElement.ownerDocument.body);
+      const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
+      await waitFor(() => expect(dialog).toBeVisible(), { timeout: 3000 });
+      await expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth + 1);
+      await expect(body.getByText("September 2031")).toBeVisible();
+    } finally {
+      root.style.fontSize = prevFontSize;
+    }
+  },
 };
 
 export const OpensAndReturnsFocus: Story = {

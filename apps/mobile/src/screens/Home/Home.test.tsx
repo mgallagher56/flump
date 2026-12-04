@@ -128,7 +128,7 @@ describe("Home", () => {
       .press(screen.getByRole("button", { name: "How net worth is worked out" }));
     // By hand: 2,100 + 50,000 owned, nothing owed, so 52,100 - 0 = 52,100.
     expect(screen.getByTestId("home-hero-working-body")).toHaveTextContent(
-      "How this is worked outWhat you own£52,100−What you owe£0=Net worth£52,100",
+      /^How this is worked outWhat you own£52,100−What you owe£0=Net worth£52,100(?![\d.,])/,
     );
   });
 
@@ -953,7 +953,7 @@ describe("Home's two-figure strip (S5b)", () => {
     await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(trigger);
     // By hand, as Budget's: 2,085 money in - 1,960 going out = 125 left over each month.
     expect(screen.getByTestId("kpi-strip-first-working-body")).toHaveTextContent(
-      /^How this is worked outMoney in£2,085−Going out£1,960=Left over each month£125/,
+      /^How this is worked outMoney in£2,085−Going out£1,960=Left over each month£125(?![\d.,])/,
     );
     expect(announce).toHaveBeenCalledWith(
       expect.stringMatching(/^How this is worked out\. Money in £2,085/),

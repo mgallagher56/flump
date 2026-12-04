@@ -30,7 +30,12 @@ export type FigureWorking =
        */
       showPence?: boolean;
       notes?: ReadonlyArray<string>;
-      /** The notes the panel shows under the lines in place of `notes`: short, two at most. */
+      /**
+       * The answer line's label when the figure's own label would not read right in front of the
+       * amount ("Take-home pay a month", "Estimated to pay"). Defaults to `figureLabel`.
+       */
+      resultName?: string;
+      /** The notes the panel shows under the lines in place of `notes`: short, one line each. */
       layoutNotes?: ReadonlyArray<string>;
     }
   | {
@@ -47,7 +52,7 @@ export type FigureWorking =
       result?: FigureWorkingLine;
       /**
        * The notes shown under `lines` in place of `notes`, when the sentence said something the
-       * lines do not (an assumption, a cap). Short: one line each, two at most.
+       * lines do not (an assumption, a cap). Short: one line each.
        */
       layoutNotes?: ReadonlyArray<string>;
       total?: number;
@@ -371,8 +376,9 @@ interface FormattedSum {
   text: string;
   sentence: string;
   showPence: boolean;
-  rows: Array<FormattedFigureWorkingRow>;
-  result: FormattedFigureWorkingRow;
+  /** Null for a sum with no parts: there is nothing to lay out, so its sentence shows. */
+  rows: Array<FormattedFigureWorkingRow> | null;
+  result: FormattedFigureWorkingRow | null;
 }
 
 const LINE_OPERATORS: Readonly<Record<FigureWorkingLineOp | "=", FigureWorkingOperator>> = {
@@ -383,10 +389,17 @@ const LINE_OPERATORS: Readonly<Record<FigureWorkingLineOp | "=", FigureWorkingOp
   "=": { visual: "=", spoken: "equals" },
 };
 
-/** "your savings" as a line's label: "Your savings". Only the first letter changes. */
+/**
+ * "your savings" as a line's label: "Your savings". Only the first letter changes, and only when
+ * the first word has no capital already, so a name someone typed ("eToro", "iSave") is kept.
+ */
 export function workingLineLabel(label: string): string {
   const trimmed = label.trim();
-  return trimmed.length === 0 ? trimmed : `${trimmed.charAt(0).toUpperCase()}${trimmed.slice(1)}`;
+  const firstWord = trimmed.split(/\s/u)[0] ?? "";
+  if (trimmed.length === 0 || firstWord !== firstWord.toLowerCase()) {
+    return trimmed;
+  }
+  return `${trimmed.charAt(0).toUpperCase()}${trimmed.slice(1)}`;
 }
 
 function cleanNotes(notes?: ReadonlyArray<string>): Array<string> {
@@ -404,14 +417,14 @@ function formatSumWorking(working: Extract<FigureWorking, { kind: "sum" }>): For
   const totalText = formatWorkingPounds(total, { showPence, signDisplay });
   const result: FormattedFigureWorkingRow = {
     op: LINE_OPERATORS["="],
-    label: workingLineLabel(working.figureLabel),
+    label: workingLineLabel(working.resultName ?? working.figureLabel),
     amount: totalText,
   };
   const rows: Array<FormattedFigureWorkingRow> = [];
 
   if (parts.length === 0) {
     const base = `${totalText}${resultLabel ? ` ${resultLabel}` : ""}.`;
-    return { text: appendNotes(base, notes), sentence: base, showPence, rows, result };
+    return { text: appendNotes(base, notes), sentence: base, showPence, rows: null, result: null };
   }
 
   let expression = "";

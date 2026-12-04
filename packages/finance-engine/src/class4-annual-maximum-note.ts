@@ -59,7 +59,7 @@ export function class4AnnualMaximumShortNote(
   const capped = formatWorkingPounds(result.seClass4NIDue, format);
   const uncapped = formatWorkingPounds(result.class4BeforeAnnualMaximum, format);
   const class1 = formatWorkingPounds(result.class1AssumedAtMainRate, format);
-  return `Class 4 is capped at ${capped}, not ${uncapped}, as you also pay Class 1 on a salary (${class1} assumed, from one job).`;
+  return `Class 4 is capped at ${capped}, not ${uncapped}, as you also pay Class 1 on a salary. Assumes ${class1} of main-rate Class 1, from one job.`;
 }
 
 /** The parts of a tax result the Class 4 annual maximum working reads. */
