@@ -37,6 +37,12 @@ import {
   selectPensionRateShare,
 } from "./workplace-pension.js";
 
+/**
+ * The Pay sweep and the budget property test each take 14 to 17 seconds on a CI runner (run
+ * 47247434731), well past the 5 second default. Their full coverage stays; they get more time.
+ */
+const SWEEP_TIMEOUT_MS = 60_000;
+
 /** A monthly budget row that is not income and not essential, in everyday spending. */
 function budgetRow(
   id: string,
@@ -660,122 +666,126 @@ describe("all FigureWorking builders beside real engine functions", () => {
     expect(selfThird.text).not.toMatch(/employee/i);
   });
 
-  it("Pay sweep £13,000 to £150,000: every sentence reproduces its shown result and monthly part", () => {
-    const configs: Array<{
-      pensionPercent: number;
-      pensionMethod?: "net-pay" | "relief-at-source" | "salary-sacrifice";
-      isSalarySacrifice: boolean;
-      studentLoanPlans: Array<string>;
-      taxRegion: "ENGLAND" | "SCOTLAND";
-      employmentType: "employed" | "self-employed";
-    }> = [
-      {
-        pensionPercent: 0,
-        isSalarySacrifice: false,
-        studentLoanPlans: [],
-        taxRegion: "ENGLAND",
-        employmentType: "employed",
-      },
-      {
-        pensionPercent: 5,
-        pensionMethod: "net-pay",
-        isSalarySacrifice: false,
-        studentLoanPlans: [],
-        taxRegion: "ENGLAND",
-        employmentType: "employed",
-      },
-      {
-        pensionPercent: 5,
-        pensionMethod: "relief-at-source",
-        isSalarySacrifice: false,
-        studentLoanPlans: [],
-        taxRegion: "ENGLAND",
-        employmentType: "employed",
-      },
-      {
-        pensionPercent: 5,
-        pensionMethod: "net-pay",
-        isSalarySacrifice: false,
-        studentLoanPlans: ["PLAN_2"],
-        taxRegion: "ENGLAND",
-        employmentType: "employed",
-      },
-      {
-        pensionPercent: 0,
-        isSalarySacrifice: false,
-        studentLoanPlans: ["PLAN_2"],
-        taxRegion: "SCOTLAND",
-        employmentType: "employed",
-      },
-      {
-        pensionPercent: 0,
-        isSalarySacrifice: false,
-        studentLoanPlans: [],
-        taxRegion: "ENGLAND",
-        employmentType: "self-employed",
-      },
-    ];
+  it(
+    "Pay sweep £13,000 to £150,000: every sentence reproduces its shown result and monthly part",
+    () => {
+      const configs: Array<{
+        pensionPercent: number;
+        pensionMethod?: "net-pay" | "relief-at-source" | "salary-sacrifice";
+        isSalarySacrifice: boolean;
+        studentLoanPlans: Array<string>;
+        taxRegion: "ENGLAND" | "SCOTLAND";
+        employmentType: "employed" | "self-employed";
+      }> = [
+        {
+          pensionPercent: 0,
+          isSalarySacrifice: false,
+          studentLoanPlans: [],
+          taxRegion: "ENGLAND",
+          employmentType: "employed",
+        },
+        {
+          pensionPercent: 5,
+          pensionMethod: "net-pay",
+          isSalarySacrifice: false,
+          studentLoanPlans: [],
+          taxRegion: "ENGLAND",
+          employmentType: "employed",
+        },
+        {
+          pensionPercent: 5,
+          pensionMethod: "relief-at-source",
+          isSalarySacrifice: false,
+          studentLoanPlans: [],
+          taxRegion: "ENGLAND",
+          employmentType: "employed",
+        },
+        {
+          pensionPercent: 5,
+          pensionMethod: "net-pay",
+          isSalarySacrifice: false,
+          studentLoanPlans: ["PLAN_2"],
+          taxRegion: "ENGLAND",
+          employmentType: "employed",
+        },
+        {
+          pensionPercent: 0,
+          isSalarySacrifice: false,
+          studentLoanPlans: ["PLAN_2"],
+          taxRegion: "SCOTLAND",
+          employmentType: "employed",
+        },
+        {
+          pensionPercent: 0,
+          isSalarySacrifice: false,
+          studentLoanPlans: [],
+          taxRegion: "ENGLAND",
+          employmentType: "self-employed",
+        },
+      ];
 
-    const salaries = new Set<number>([13_037, 40_068]);
-    for (let s = 13_000; s <= 150_000; s += 137) {
-      salaries.add(s);
-    }
+      const salaries = new Set<number>([13_037, 40_068]);
+      for (let s = 13_000; s <= 150_000; s += 137) {
+        salaries.add(s);
+      }
 
-    for (const cfg of configs) {
-      for (const annualSalary of salaries) {
-        const res = selectTakeHome(
-          {
-            annualSalary,
-            employmentType: cfg.employmentType,
-            pensionPercent: cfg.pensionPercent,
-            isSalarySacrifice: cfg.isSalarySacrifice,
-            pensionMethod: cfg.pensionMethod,
-            taxRegion: cfg.taxRegion,
-            studentLoanPlans: cfg.studentLoanPlans,
-            monthlyTakeHome: null,
-          },
-          { taxYear: "2026/27" },
-        );
-        expect(isFigureKnown(res)).toBe(true);
-        if (!isFigureKnown(res) || res.value.basis !== "worked-out") {
-          continue;
-        }
-
-        const { monthlyParts: parts, workings } = res.value;
-        expectSumMatches(workings.takeHome, parts.takeHome);
-        assertPayFormulaArithmetic(
-          formatFigureWorking(workings.payBeforeTax).text,
-          Math.round(annualSalary / 12),
-        );
-
-        const pensionAndLoan = parts.pension + parts.studentLoan;
-        if (pensionAndLoan > 0) {
-          expectSumMatches(workings.secondCard, parts.incomeTax + parts.nationalInsurance);
-        } else {
-          assertPayFormulaArithmetic(
-            formatFigureWorking(workings.secondCard).text,
-            parts.incomeTax,
+      for (const cfg of configs) {
+        for (const annualSalary of salaries) {
+          const res = selectTakeHome(
+            {
+              annualSalary,
+              employmentType: cfg.employmentType,
+              pensionPercent: cfg.pensionPercent,
+              isSalarySacrifice: cfg.isSalarySacrifice,
+              pensionMethod: cfg.pensionMethod,
+              taxRegion: cfg.taxRegion,
+              studentLoanPlans: cfg.studentLoanPlans,
+              monthlyTakeHome: null,
+            },
+            { taxYear: "2026/27" },
           );
-        }
+          expect(isFigureKnown(res)).toBe(true);
+          if (!isFigureKnown(res) || res.value.basis !== "worked-out") {
+            continue;
+          }
 
-        if (parts.pension > 0 && parts.studentLoan > 0) {
-          expectSumMatches(workings.thirdCard, pensionAndLoan);
-        } else if (parts.pension > 0) {
-          assertPayFormulaArithmetic(formatFigureWorking(workings.thirdCard).text, parts.pension);
-        } else if (parts.studentLoan > 0) {
+          const { monthlyParts: parts, workings } = res.value;
+          expectSumMatches(workings.takeHome, parts.takeHome);
           assertPayFormulaArithmetic(
-            formatFigureWorking(workings.thirdCard).text,
-            parts.studentLoan,
+            formatFigureWorking(workings.payBeforeTax).text,
+            Math.round(annualSalary / 12),
           );
-        } else {
-          assertPayFormulaArithmetic(
-            formatFigureWorking(workings.thirdCard).text,
-            parts.nationalInsurance,
-          );
+
+          const pensionAndLoan = parts.pension + parts.studentLoan;
+          if (pensionAndLoan > 0) {
+            expectSumMatches(workings.secondCard, parts.incomeTax + parts.nationalInsurance);
+          } else {
+            assertPayFormulaArithmetic(
+              formatFigureWorking(workings.secondCard).text,
+              parts.incomeTax,
+            );
+          }
+
+          if (parts.pension > 0 && parts.studentLoan > 0) {
+            expectSumMatches(workings.thirdCard, pensionAndLoan);
+          } else if (parts.pension > 0) {
+            assertPayFormulaArithmetic(formatFigureWorking(workings.thirdCard).text, parts.pension);
+          } else if (parts.studentLoan > 0) {
+            assertPayFormulaArithmetic(
+              formatFigureWorking(workings.thirdCard).text,
+              parts.studentLoan,
+            );
+          } else {
+            assertPayFormulaArithmetic(
+              formatFigureWorking(workings.thirdCard).text,
+              parts.nationalInsurance,
+            );
+          }
         }
       }
-    }
-  });
+    },
+    SWEEP_TIMEOUT_MS,
+  );
 
   it("16-18. Debt: Law 16 single-source totalDebt, debt-free date, and paying each month", () => {
     // Card 2,650 (APR 24.9%, min 100) + Loan 14,300 (APR 6%, min 350) + Overdrawn current 350 = 17,300
@@ -1417,86 +1427,96 @@ describe("all FigureWorking builders beside real engine functions", () => {
     );
   });
 
-  it("property: budget workings add up exactly with weekly, yearly, joint and pence rows", () => {
-    // Round 2 blocker: each row is rounded to the penny but left over and spending are rounded
-    // once, so the parts could miss the total by 1p and opening the working threw. Every budget
-    // working must now carry its own stated rounding part, add up as shown, and never throw.
-    const rowArb = fc.record({
-      pence: fc.integer({ min: 1, max: 500_000 }),
-      frequency: fc.constantFrom("monthly", "weekly", "annual"),
-      joint: fc.boolean(),
-      share: fc.constantFrom(null, 25, 33, 40, 50, 60, 70),
-      kind: fc.constantFrom("essential", "debt", "other", "savings"),
-    });
-    const snap = new PortfolioSnapshot(
-      [
-        { id: "c", name: "Current", type: "Current", balance: 1500.37 },
-        { id: "card", name: "Card", type: "Credit Card", balance: -900, monthlyContribution: 27.5 },
-      ],
-      [],
-    );
-    fc.assert(
-      fc.property(
-        fc.array(rowArb, { minLength: 1, maxLength: 3 }),
-        fc.array(rowArb, { minLength: 1, maxLength: 8 }),
-        (incomeRows, spendRows) => {
-          const toRow = (r: (typeof incomeRows)[number], i: number, isIncome: boolean) => ({
-            id: `${isIncome ? "in" : "out"}${i}`,
-            name: `${isIncome ? "Income" : "Row"} ${i}`,
-            amount: r.pence / 100,
-            frequency: r.frequency,
-            isIncome,
-            isEssential: !isIncome && (r.kind === "essential" || r.kind === "debt"),
-            category: isIncome
-              ? "income"
-              : r.kind === "savings"
-                ? "savings"
-                : r.kind === "debt"
-                  ? "debt"
-                  : r.kind === "essential"
-                    ? "bills"
-                    : "expenses",
-            ownership: r.joint ? "joint" : "sole",
-            sharePercent: r.joint ? r.share : null,
-          });
-          const rows = [
-            ...incomeRows.map((r, i) => toRow(r, i, true)),
-            ...spendRows.map((r, i) => toRow(r, i, false)),
-          ];
-          const bt = selectBudgetTotals(rows);
-          if (!isFigureKnown(bt)) {
-            return;
-          }
-          const w = bt.value.workings;
-          // A joint 1p yearly row is under half a penny a month, so it can leave no income.
-          if (bt.value.hasIncome) {
-            expectSumMatches(w.surplus, bt.value.surplus);
-            expectSumMatches(w.income, bt.value.income);
-          }
-          if (w.shortfall) {
-            expectSumMatches(w.shortfall, Math.abs(bt.value.surplus));
-          }
-          expectSumMatches(w.goingOut);
-          expectSumMatches(w.outgoings, bt.value.outgoings);
+  it(
+    "property: budget workings add up exactly with weekly, yearly, joint and pence rows",
+    () => {
+      // Round 2 blocker: each row is rounded to the penny but left over and spending are rounded
+      // once, so the parts could miss the total by 1p and opening the working threw. Every budget
+      // working must now carry its own stated rounding part, add up as shown, and never throw.
+      const rowArb = fc.record({
+        pence: fc.integer({ min: 1, max: 500_000 }),
+        frequency: fc.constantFrom("monthly", "weekly", "annual"),
+        joint: fc.boolean(),
+        share: fc.constantFrom(null, 25, 33, 40, 50, 60, 70),
+        kind: fc.constantFrom("essential", "debt", "other", "savings"),
+      });
+      const snap = new PortfolioSnapshot(
+        [
+          { id: "c", name: "Current", type: "Current", balance: 1500.37 },
+          {
+            id: "card",
+            name: "Card",
+            type: "Credit Card",
+            balance: -900,
+            monthlyContribution: 27.5,
+          },
+        ],
+        [],
+      );
+      fc.assert(
+        fc.property(
+          fc.array(rowArb, { minLength: 1, maxLength: 3 }),
+          fc.array(rowArb, { minLength: 1, maxLength: 8 }),
+          (incomeRows, spendRows) => {
+            const toRow = (r: (typeof incomeRows)[number], i: number, isIncome: boolean) => ({
+              id: `${isIncome ? "in" : "out"}${i}`,
+              name: `${isIncome ? "Income" : "Row"} ${i}`,
+              amount: r.pence / 100,
+              frequency: r.frequency,
+              isIncome,
+              isEssential: !isIncome && (r.kind === "essential" || r.kind === "debt"),
+              category: isIncome
+                ? "income"
+                : r.kind === "savings"
+                  ? "savings"
+                  : r.kind === "debt"
+                    ? "debt"
+                    : r.kind === "essential"
+                      ? "bills"
+                      : "expenses",
+              ownership: r.joint ? "joint" : "sole",
+              sharePercent: r.joint ? r.share : null,
+            });
+            const rows = [
+              ...incomeRows.map((r, i) => toRow(r, i, true)),
+              ...spendRows.map((r, i) => toRow(r, i, false)),
+            ];
+            const bt = selectBudgetTotals(rows);
+            if (!isFigureKnown(bt)) {
+              return;
+            }
+            const w = bt.value.workings;
+            // A joint 1p yearly row is under half a penny a month, so it can leave no income.
+            if (bt.value.hasIncome) {
+              expectSumMatches(w.surplus, bt.value.surplus);
+              expectSumMatches(w.income, bt.value.income);
+            }
+            if (w.shortfall) {
+              expectSumMatches(w.shortfall, Math.abs(bt.value.surplus));
+            }
+            expectSumMatches(w.goingOut);
+            expectSumMatches(w.outgoings, bt.value.outgoings);
 
-          const moc = selectMonthsOfCover(rows, snap);
-          if (isFigureKnown(moc)) {
-            expectSumMatches(moc.value.workings.liquidCash, moc.value.liquidCash);
-            expectSumMatches(moc.value.workings.monthlyEssentials, moc.value.monthlyEssentials);
-          }
-          const sts = selectSafeToSpend(
-            { status: "unknown", missing: ["annualSalary"] },
-            rows,
-            snap,
-          );
-          if (isFigureKnown(sts) && sts.value.working.kind === "sum") {
-            expectSumMatches(sts.value.working, sts.value.monthly);
-          }
-        },
-      ),
-      { seed: 20_261_203, numRuns: 3000 },
-    );
-  });
+            const moc = selectMonthsOfCover(rows, snap);
+            if (isFigureKnown(moc)) {
+              expectSumMatches(moc.value.workings.liquidCash, moc.value.liquidCash);
+              expectSumMatches(moc.value.workings.monthlyEssentials, moc.value.monthlyEssentials);
+            }
+            const sts = selectSafeToSpend(
+              { status: "unknown", missing: ["annualSalary"] },
+              rows,
+              snap,
+            );
+            if (isFigureKnown(sts) && sts.value.working.kind === "sum") {
+              expectSumMatches(sts.value.working, sts.value.monthly);
+            }
+          },
+        ),
+        { seed: 20_261_203, numRuns: 3000 },
+      );
+    },
+    SWEEP_TIMEOUT_MS,
+  );
 
   it("a negative income row is never written off as rounding: the money in working is left out", () => {
     // `amount` is signed money in the API, so a -£50 income row can reach the engine. Money in
