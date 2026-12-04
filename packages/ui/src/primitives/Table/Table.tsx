@@ -1,4 +1,5 @@
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { ArrowUpDown } from "@flump/icons/web";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { FC, HTMLAttributes, ReactNode, TdHTMLAttributes, ThHTMLAttributes } from "react";
 import { cx } from "../../../styled-system/css";

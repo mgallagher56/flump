@@ -64,9 +64,73 @@ export const figureWorkingTriggerRecipe = cva({
 
 export const figureWorkingBodyRecipe = cva({
   base: {
-    margin: "0",
+    display: "flex",
+    flexDirection: "column",
+    gap: "2",
     textStyle: "body.sm",
     color: "text.secondary",
     fontVariantNumeric: "tabular-nums",
   },
+});
+
+/** One line per amount: sign, what it is, amount, with the amounts lined up on the right. */
+export const figureWorkingRowsRecipe = cva({
+  base: {
+    display: "grid",
+    gridTemplateColumns: "1.25em minmax(0, 1fr) auto",
+    columnGap: "2",
+    rowGap: "1.5",
+    margin: "0",
+    padding: "0",
+    // An empty marker, not "none": Safari keeps the list's semantics ("list, 3 items") only
+    // when its list style is not none.
+    listStyleType: '""',
+  },
+});
+
+export const figureWorkingRowRecipe = cva({
+  base: {
+    display: "grid",
+    gridColumn: "1 / -1",
+    gridTemplateColumns: "subgrid",
+    alignItems: "baseline",
+    // Without subgrid each line takes the list's own three columns, so it still reads in a line.
+    "@supports not (grid-template-columns: subgrid)": {
+      gridTemplateColumns: "1.25em minmax(0, 1fr) auto",
+      columnGap: "2",
+    },
+  },
+  variants: {
+    result: {
+      true: {
+        borderTopWidth: "1px",
+        borderTopStyle: "solid",
+        borderTopColor: "border",
+        paddingTop: "1.5",
+        marginTop: "0.5",
+      },
+    },
+  },
+});
+
+export const figureWorkingOpRecipe = cva({
+  base: { color: "text.muted", fontWeight: "semibold" },
+});
+
+export const figureWorkingLabelRecipe = cva({
+  base: { minWidth: "0", overflowWrap: "break-word" },
+  variants: { result: { true: { color: "text.primary", fontWeight: "semibold" } } },
+});
+
+export const figureWorkingAmountRecipe = cva({
+  base: { textAlign: "right", color: "text.primary", fontWeight: "medium" },
+  variants: { result: { true: { fontWeight: "bold" } } },
+});
+
+export const figureWorkingSentenceRecipe = cva({
+  base: { margin: "0" },
+});
+
+export const figureWorkingNoteRecipe = cva({
+  base: { margin: "0", fontSize: "xs", lineHeight: "1.45", color: "text.muted" },
 });

@@ -42,14 +42,61 @@ describe("FigureWorking", () => {
     await userEvent
       .setup()
       .press(screen.getByRole("button", { name: "How left over each month is worked out" }));
-    // Worked by hand: 3,200 − 2,750 = 450, with the page's own labels and a real minus sign.
-    const shown = "£3,200 money in − £2,750 going out = £450 left over each month.";
+    // Worked by hand: 3,200 − 2,750 = 450, one line per amount with a real minus sign.
     const spoken =
-      "How this is worked out. £3,200 money in minus £2,750 going out equals £450 left over each month.";
+      "How this is worked out. Money in £3,200. minus Going out £2,750. equals Left over each month £450";
     expect(screen.getByTestId("working-title")).toHaveTextContent("How this is worked out");
-    expect(screen.getByText(shown)).toBeOnTheScreen();
+    expect(screen.getByTestId("working-body")).toHaveTextContent(
+      /^How this is worked outMoney in£3,200−Going out£2,750=Left over each month£450$/,
+    );
     expect(screen.getByTestId("working-body").props.accessibilityLabel).toBe(spoken);
     expect(announce).toHaveBeenCalledWith(spoken);
+  });
+
+  it("speaks a negative answer with minus, not as a bare sign", async () => {
+    // Worked by hand: 2,000 − 2,080 = −80, a short month.
+    await renderWorking({
+      working: {
+        kind: "sum",
+        figureLabel: "left over each month",
+        parts: [
+          { labelKey: "in", label: "Money in", sign: "+", amount: 2000 },
+          { labelKey: "out", label: "Going out", sign: "-", amount: 2080 },
+        ],
+        total: -80,
+      },
+    });
+    await userEvent
+      .setup()
+      .press(screen.getByRole("button", { name: "How left over each month is worked out" }));
+    expect(screen.getByTestId("working-body").props.accessibilityLabel).toBe(
+      "How this is worked out. Money in £2,000. minus Going out £2,080. equals Left over each month minus £80",
+    );
+  });
+
+  it("shows a sum's note as its own line under the answer", async () => {
+    await renderWorking(figureWorkingStates.sumWithNote);
+    await userEvent
+      .setup()
+      .press(screen.getByRole("button", { name: "How left over each month is worked out" }));
+    expect(screen.getByTestId("working-body")).toHaveTextContent(
+      /^How this is worked outMoney in£3,200−Going out£2,750=Left over each month£450Money in is your income after tax\.$/,
+    );
+  });
+
+  it("lays out a sentence working's lines, answer and layout note", async () => {
+    await renderWorking(figureWorkingStates.formulaLines);
+    await userEvent
+      .setup()
+      .press(
+        screen.getByRole("button", { name: "How paid into ISAs this tax year is worked out" }),
+      );
+    expect(screen.getByTestId("working-body")).toHaveTextContent(
+      /^How this is worked outSaved into adult ISAs each month£500×Months since 6 April8=Paid into ISAs this tax year£4,000Lump sums, transfers and Junior ISAs are not counted\.$/,
+    );
+    expect(screen.getByTestId("working-body").props.accessibilityLabel).toBe(
+      "How this is worked out. Saved into adult ISAs each month £500. times Months since 6 April 8. equals Paid into ISAs this tax year £4,000. Lump sums, transfers and Junior ISAs are not counted.",
+    );
   });
 
   it("shows a date or count working as its sentence", async () => {

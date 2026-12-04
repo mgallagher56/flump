@@ -114,7 +114,7 @@ describe("Accounts", () => {
       .press(screen.getByRole("button", { name: "How net worth is worked out" }));
     // By hand: 427,000 owned - 195,600 owed = 231,400, the figure on the hero.
     expect(screen.getByTestId("accounts-hero-working-body")).toHaveTextContent(
-      "How this is worked out£427,000 what you own − £195,600 what you owe = £231,400.",
+      /^How this is worked outWhat you own£427,000−What you owe£195,600=Net worth£231,400(?![\d.,])/,
     );
   });
 

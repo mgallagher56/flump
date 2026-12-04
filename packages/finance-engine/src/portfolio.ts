@@ -1,4 +1,8 @@
-import { categorizeAccountType, isLiabilityCategory } from "./account-category.js";
+import {
+  categorizeAccountType,
+  countsTowardBreathingRoom,
+  isLiabilityCategory,
+} from "./account-category.js";
 import type { AccountCategory } from "./account-category.js";
 import { applyAccountShare, resolveAccountSharePercent } from "./joint-share.js";
 import type { AccountOwnership, AccountShareInput } from "./joint-share.js";
@@ -348,6 +352,16 @@ export class PortfolioSnapshot {
   getTotalLiquidCash(): number {
     return this.resolvedAccounts
       .filter((a) => a.category === "cash" || a.category === "savings")
+      .reduce((sum, a) => sum + Math.max(0, a.nominalBalance), 0);
+  }
+
+  /**
+   * The money breathing room draws on (`countsTowardBreathingRoom`), each balance at no less than
+   * £0: an overdrawn account is debt, not netted here.
+   */
+  getBreathingRoomFunds(): number {
+    return this.resolvedAccounts
+      .filter((a) => countsTowardBreathingRoom(a.category))
       .reduce((sum, a) => sum + Math.max(0, a.nominalBalance), 0);
   }
 

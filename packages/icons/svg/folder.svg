@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="Folder"
+  data-label="Imports"
+  data-group="Empty states and pages"
+  data-tone="neutral">
+  <path data-role="body" d="M4.5 4.5h4.4a1 1 0 0 1 .8.4L11.5 7h8a2 2 0 0 1 2 2v9.5a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-12a2 2 0 0 1 2-2Z"/>
+  <path data-role="detail" d="M3 10h18"/>
+</svg>

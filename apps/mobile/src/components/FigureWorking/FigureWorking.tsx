@@ -2,13 +2,20 @@ import {
   FIGURE_WORKING_TITLE,
   figureWorkingButtonLabel,
   formatFigureWorking,
+  spokenWorkingText,
 } from "@flump/finance-engine/accounts";
 import type {
   FigureWorking as FigureWorkingModel,
   FormattedFigureWorking,
+  FormattedFigureWorkingRow,
 } from "@flump/finance-engine/accounts";
+import { useMemo } from "react";
 import type { ReactNode } from "react";
+import { View } from "react-native";
+import { useTheme } from "../../theme/ThemeProvider";
 import { InfoTip } from "../InfoTip";
+import { Text } from "../Text";
+import { createStyles } from "./FigureWorking.styles";
 
 export interface FigureWorkingProps {
   /** The engine's working for the figure on this line, built by the same call as the figure. */
@@ -39,6 +46,70 @@ export function formattedOrNull(
   }
 }
 
+/** One line as a screen reader hears it: the sign as a word, then what it is and its amount. */
+function spokenRow(row: FormattedFigureWorkingRow): string {
+  return [row.op?.spoken, row.label, spokenWorkingText(row.amount)].filter(Boolean).join(" ");
+}
+
+/** What a screen reader hears for a laid-out working: each line, its sign as a word, then notes. */
+function spokenWorking(formatted: FormattedFigureWorking): string {
+  if (!formatted.rows || !formatted.result) {
+    return formatted.spoken;
+  }
+  return [...formatted.rows.map(spokenRow), spokenRow(formatted.result), ...formatted.notes].join(
+    ". ",
+  );
+}
+
+function WorkingRow({ row, result }: { row: FormattedFigureWorkingRow; result?: boolean }) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  return (
+    <View style={[styles.row, result ? styles.result : null]}>
+      <Text textStyle="body.sm" color="muted" style={styles.op}>
+        {row.op?.visual ?? ""}
+      </Text>
+      <Text
+        textStyle={result ? "label.md" : "body.sm"}
+        color={result ? "primary" : "secondary"}
+        style={styles.label}
+      >
+        {row.label}
+      </Text>
+      <Text textStyle={result ? "label.md" : "body.sm"} tabular style={styles.amount}>
+        {row.amount}
+      </Text>
+    </View>
+  );
+}
+
+/** The working laid out: one line per amount, the answer on its own line, then short notes. */
+function WorkingLines({ formatted }: { formatted: FormattedFigureWorking }) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  return (
+    <View style={styles.lines}>
+      {formatted.rows && formatted.result ? (
+        <>
+          {formatted.rows.map((row, index) => (
+            <WorkingRow key={`${index}-${row.label}`} row={row} />
+          ))}
+          <WorkingRow result row={formatted.result} />
+        </>
+      ) : (
+        <Text textStyle="body.sm" tabular color="secondary">
+          {formatted.sentence}
+        </Text>
+      )}
+      {formatted.notes.map((note) => (
+        <Text key={note} textStyle="label.sm" color="muted" style={styles.note}>
+          {note}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
 /**
  * An explained figure's button (W5, G15; web's `FigureWorking`): a small stamp "i" beside the
  * figure's label, named for its figure ("How left over each month is worked out"), that opens
@@ -57,7 +128,8 @@ export function FigureWorking({ working, children, fill, testID }: FigureWorking
       label={figureWorkingButtonLabel(working.figureLabel)}
       title={FIGURE_WORKING_TITLE}
       body={formatted.text}
-      spokenBody={formatted.spoken}
+      spokenBody={spokenWorking(formatted)}
+      content={<WorkingLines formatted={formatted} />}
       stamp
       fill={fill}
       testID={testID}

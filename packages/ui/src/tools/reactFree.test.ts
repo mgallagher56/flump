@@ -5,7 +5,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 /**
  * `@repo/ui/tools` is read by the marketing server for the sitemap, so the index and everything it
- * imports must stay free of React (and of anything that pulls React in, such as lucide-react).
+ * imports must stay free of React (and of anything that pulls React in, such as lucide-react or @flump/icons).
  */
 const collect = (file: string, seen = new Set<string>()): Set<string> => {
   if (seen.has(file)) {
@@ -35,7 +35,9 @@ describe("@repo/ui/tools stays React-free", () => {
   it.each(files)("%s imports no React", (file) => {
     const text = readFileSync(file, "utf8");
     const specs = [...text.matchAll(/(?:from|import)\s+["']([^"']+)["']/g)].map((m) => m[1]);
-    expect(specs.filter((s) => /^(react|react-dom|lucide-react)(\/|$)/.test(s ?? ""))).toEqual([]);
+    expect(
+      specs.filter((s) => /^(react|react-dom|lucide-react|@flump\/icons)(\/|$)/.test(s ?? "")),
+    ).toEqual([]);
     expect(file).not.toMatch(/\.tsx$/);
   });
 });

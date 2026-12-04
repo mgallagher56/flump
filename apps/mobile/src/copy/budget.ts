@@ -138,7 +138,7 @@ export const BREATHING_ROOM = {
   description: "How long your savings would cover the essentials.",
   /** Behind web's info tip; the app shows it under the description. */
   detail:
-    "Savings means the accounts you can draw on: your current and savings accounts. The essentials are your essential spending and minimum debt payments.",
+    "Savings means the accounts you can draw on: your current, savings and investment accounts. The essentials are your essential spending and minimum debt payments.",
   emptyPrompt: "Add your essential spending to see this.",
   /** Opens the app's own Accounts tab, where the savings accounts are listed (S6). */
   viewSavings: "View your savings accounts",
@@ -161,8 +161,8 @@ export const BASIS = {
   intro:
     "Breathing room is the money in these accounts over the spending switched on here. A switch sets whether that entry is essential in your budget.",
   accountsHeading: "Accounts it draws on",
-  noAccounts: "No current or savings accounts yet.",
-  notCounted: "Investments and pensions are not counted.",
+  noAccounts: "No current, savings or investment accounts yet.",
+  notCounted: "Pensions are not counted.",
   /** Opens the app's own Accounts tab (S6). */
   viewOrUpdate: "View or update your savings accounts",
   spendingHeading: "Spending it covers",

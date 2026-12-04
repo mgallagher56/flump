@@ -297,6 +297,8 @@ function budgetWorkings({
         parts: surplusSum.parts,
         total: surplus,
         resultLabel: isShort ? "each month" : "left over each month",
+        // A short budget's left over is below £0: "Left over each month −£80", never "Short −£80".
+        resultName: "left over each month",
         notes: withNote([BUDGET_SURPLUS_NOTE, ...assumptionNotes], surplusSum.note),
       }
     : null;

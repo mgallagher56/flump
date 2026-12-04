@@ -1,6 +1,6 @@
 import { BUDGET_FREQUENCIES } from "@flump/api-contract";
+import { Trash2 } from "@flump/icons/web";
 import { Button, CurrencyInput, Icon, Money } from "@repo/ui";
-import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { FC } from "react";
 import type { BudgetEntry } from "~/types/budget";

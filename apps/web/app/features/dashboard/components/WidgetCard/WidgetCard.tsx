@@ -1,8 +1,9 @@
 import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine";
+import { Lock } from "@flump/icons/web";
+import type { IconComponent } from "@flump/icons/web";
 import { FigureWorking, Icon, IconTile, usePointerLight } from "@repo/ui";
 import type { FigureWorkingId } from "@repo/ui";
-import { ArrowRight, Lock } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
 import { useSampleMode } from "~/context/SampleModeContext";
@@ -33,7 +34,7 @@ export interface WidgetCardProps {
   id: DashboardWidgetKey;
   /** The section's name, shown as the card heading. */
   title: string;
-  icon: LucideIcon;
+  icon: IconComponent;
   /** What the figure is ("Savings and investments"). */
   label: string;
   /** The card's one figure. `null` shows "Not set" (E16 P3.1). */

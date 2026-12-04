@@ -8,6 +8,7 @@ import {
   isRecordActiveInTaxYear,
 } from "@flump/finance-engine";
 import type { TaxRecord, TaxSource } from "@flump/finance-engine";
+import { Copy, Filter } from "@flump/icons/web";
 import {
   Button,
   CurrencyInput,
@@ -19,7 +20,7 @@ import {
   Th,
   useTableSort,
 } from "@repo/ui";
-import { ArrowRight, Copy, Filter } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { useFetcher } from "react-router";

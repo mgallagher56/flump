@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="ListChecks"
+  data-label="Setup checklist"
+  data-group="Status and notices"
+  data-tone="neutral"
+  data-status="true">
+  <path data-role="stem" d="M3.5 7l2 2 3.5-3.5"/>
+  <path data-role="stem" d="M3.5 16l2 2 3.5-3.5"/>
+  <path data-role="stem" d="M12.5 7.5h8"/>
+  <path data-role="stem" d="M12.5 16.5h8"/>
+</svg>

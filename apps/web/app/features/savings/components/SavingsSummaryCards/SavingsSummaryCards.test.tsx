@@ -200,7 +200,7 @@ describe("SavingsSummaryCards", () => {
       trigger.focus();
       await user.keyboard(key);
       const dialog = await screen.findByRole("dialog", { name: "How this is worked out" });
-      expect(dialog.textContent).toContain("£15,000 Saver");
+      expect(dialog.textContent).toContain("Saver £15,000");
       expect(screen.getByTestId("savings-total-working")).toBeDefined();
       await user.keyboard("{Escape}");
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

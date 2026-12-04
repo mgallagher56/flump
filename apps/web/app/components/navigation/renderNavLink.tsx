@@ -1,6 +1,6 @@
+import { Lock } from "@flump/icons/web";
 import { Icon } from "@repo/ui";
 import type { AppNavRenderLink } from "@repo/ui";
-import { Lock } from "lucide-react";
 import { Link } from "react-router";
 
 export interface RenderNavLinkOptions {

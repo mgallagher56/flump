@@ -1,5 +1,5 @@
+import { TrendingDown } from "@flump/icons/web";
 import type { Meta, StoryObj } from "@storybook/react";
-import { TrendingDown } from "lucide-react";
 import { expect, within } from "storybook/test";
 import { DisabledNavItem } from "./DisabledNavItem";
 

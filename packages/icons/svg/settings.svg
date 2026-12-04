@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="Settings"
+  data-label="Settings"
+  data-group="Navigation and areas"
+  data-tone="neutral"
+  data-simplified="Six flat-topped teeth, not eight rounded ones: they blur into a disc at 16px.">
+  <path data-role="body" d="M9.75 5.48L10.24 2.97A9.2 9.2 0 0 1 13.76 2.97L14.25 5.48A6.9 6.9 0 0 1 16.53 6.79L18.94 5.96A9.2 9.2 0 0 1 20.7 9L18.77 10.68A6.9 6.9 0 0 1 18.77 13.32L20.7 15A9.2 9.2 0 0 1 18.94 18.04L16.53 17.21A6.9 6.9 0 0 1 14.25 18.52L13.76 21.03A9.2 9.2 0 0 1 10.24 21.03L9.75 18.52A6.9 6.9 0 0 1 7.47 17.21L5.06 18.04A9.2 9.2 0 0 1 3.3 15L5.23 13.32A6.9 6.9 0 0 1 5.23 10.68L3.3 9A9.2 9.2 0 0 1 5.06 5.96L7.47 6.79A6.9 6.9 0 0 1 9.75 5.48Z"/>
+  <path data-role="hole" d="M9.2 12a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0Z"/>
+</svg>

@@ -1,7 +1,7 @@
 import { selectBreathingRoomBasis } from "@flump/finance-engine";
 import type { BreathingRoomFixedReason, RawAccount, RawAccountDetail } from "@flump/finance-engine";
+import { Landmark, ListChecks } from "@flump/icons/web";
 import { CollapsibleDrawer, IconTile, Money, Switch } from "@repo/ui";
-import { Landmark, ListChecks } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { FC } from "react";
 import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";
@@ -42,7 +42,7 @@ export const BreathingRoomBasis: FC<BreathingRoomBasisProps> = ({
 }) => {
   const slots = breathingRoomBasis();
   const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(() => new Set());
-  // The engine's rules: current and savings accounts to draw on, spending above £0 a month.
+  // The engine's rules: current, savings and investment accounts to draw on, spending above £0 a month.
   const { drawOn, spending, counted } = useMemo(
     () => selectBreathingRoomBasis(entries, accounts, accountDetails),
     [entries, accounts, accountDetails],
@@ -96,9 +96,9 @@ export const BreathingRoomBasis: FC<BreathingRoomBasisProps> = ({
               ))}
             </ul>
           ) : (
-            <p className={slots.empty}>No current or savings accounts yet.</p>
+            <p className={slots.empty}>No current, savings or investment accounts yet.</p>
           )}
-          <p className={slots.note}>Investments and pensions are not counted.</p>
+          <p className={slots.note}>Pensions are not counted.</p>
           <SampleAwareLink
             className={slots.link}
             data-testid="breathing-basis-savings-link"

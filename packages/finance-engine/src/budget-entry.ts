@@ -9,6 +9,7 @@
 export {
   type BreathingRoomWording,
   breathingRoomPhrase,
+  breathingRoomShownMonths,
   breathingRoomValue,
   describeBreathingRoom,
   formatBreathingRoomFigure,

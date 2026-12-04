@@ -4,6 +4,7 @@ import type {
   NetWorthLeftOut,
   RecordedMonthComparison,
 } from "@flump/finance-engine";
+import { ChartLine } from "@flump/icons/web";
 import {
   Button,
   CollapsibleDrawer,
@@ -13,7 +14,6 @@ import {
   PageHeader,
   PageSection,
 } from "@repo/ui";
-import { ChartLine } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { FC, MouseEvent } from "react";
 import { Link } from "react-router";

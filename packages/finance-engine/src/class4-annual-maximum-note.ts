@@ -44,6 +44,24 @@ export function class4AnnualMaximumNote(
   return `Class 4 is ${capped}, not ${uncapped}, because National Insurance has a yearly maximum when you also pay Class 1 on a salary. This assumes ${formatWorkingPounds(result.class1AssumedAtMainRate, format)} of Class 1 at the main rate on your salary, from one job.`;
 }
 
+/**
+ * `class4AnnualMaximumNote` in one short line, for a working laid out line by line: the same
+ * amounts and the same Class 1 assumption, fewer words. Null exactly when that note is null.
+ */
+export function class4AnnualMaximumShortNote(
+  result: Class4AnnualMaximumNoteInput,
+  opts: Class4AnnualMaximumNoteOptions = {},
+): string | null {
+  if (class4AnnualMaximumNote(result, opts) === null) {
+    return null;
+  }
+  const format = { showPence: opts.showPence === true };
+  const capped = formatWorkingPounds(result.seClass4NIDue, format);
+  const uncapped = formatWorkingPounds(result.class4BeforeAnnualMaximum, format);
+  const class1 = formatWorkingPounds(result.class1AssumedAtMainRate, format);
+  return `Class 4 is capped at ${capped}, not ${uncapped}, as you also pay Class 1 on a salary. Assumes ${class1} of main-rate Class 1, from one job.`;
+}
+
 /** The parts of a tax result the Class 4 annual maximum working reads. */
 export type Class4AnnualMaximumWorkingInput = Pick<
   TaxCalculationResult,

@@ -1,5 +1,5 @@
+import { CircleCheck } from "@flump/icons/web";
 import { Button, Icon, Text } from "@repo/ui";
-import { CircleCheck } from "lucide-react";
 import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { seedBannerRecipe } from "./SeedBanner.styles";

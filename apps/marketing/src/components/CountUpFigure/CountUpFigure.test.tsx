@@ -34,7 +34,10 @@ describe("figure formats", () => {
   it("writes en-GB pounds and months", () => {
     expect(formatGbpHundreds(1249)).toBe("£1,200");
     // 10.24 to one decimal: 10.2
-    expect(formatMonths(10.24)).toBe("10.2 months");
+    // 10.24 is 10.2 to one decimal place, nearest half month 10.
+    expect(formatMonths(10.24)).toBe("10 months");
+    // 4.73 is 4.7, nearest half 4.5.
+    expect(formatMonths(4.73)).toBe("4.5 months");
     expect(figureFormat("months")(8)).toBe("8 months");
     // An unknown name falls back to whole pounds.
     expect(figureFormat("nope")(1234.6)).toBe("£1,235");

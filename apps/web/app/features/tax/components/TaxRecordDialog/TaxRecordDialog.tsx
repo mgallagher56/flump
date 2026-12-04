@@ -1,6 +1,7 @@
 import { TAX_RECORD_TYPES } from "@flump/api-contract";
 import { SUPPORTED_UK_TAX_YEARS } from "@flump/finance-engine";
 import type { TaxRecord, TaxSource } from "@flump/finance-engine";
+import { Camera, FileText, Image as ImageIcon, Upload } from "@flump/icons/web";
 import {
   Button,
   CollapsibleDrawer,
@@ -13,7 +14,6 @@ import {
   Select,
   TextInput,
 } from "@repo/ui";
-import { Camera, FileText, Image as ImageIcon, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FC, FormEvent } from "react";
 import { isAcceptableReceiptFile, RECEIPT_ACCEPT } from "~/containers/tax/receipt-file";

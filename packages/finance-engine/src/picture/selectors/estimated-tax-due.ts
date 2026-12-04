@@ -1,5 +1,6 @@
 import {
   class4AnnualMaximumNote,
+  class4AnnualMaximumShortNote,
   class4AnnualMaximumWorking,
 } from "../../class4-annual-maximum-note.js";
 import { formatWorkingPounds, sumWorkingShowsPence } from "../../figure-working.js";
@@ -129,6 +130,20 @@ function estimatedTaxDueWorking(
     return { notes: [...baseNotes, penceNote, class4Working], showPence: true };
   };
 
+  // The panel's notes: the rates, any finance cost credit, and the Class 4 maximum in one line.
+  // How the maximum is reached stays in `notes` (the Tax page's full working), not the panel.
+  const shortNotes = (showPence: boolean): Array<string> => {
+    const rates = `Estimated at ${taxYear} rates for ${region === "SCOTLAND" ? "Scotland" : "England, Wales and Northern Ireland"}.`;
+    const credit =
+      result.rentalPropertyTaxCredit > 0
+        ? [
+            `Includes a ${formatWorkingPounds(Math.round(result.rentalPropertyTaxCredit))} finance cost tax credit.`,
+          ]
+        : [];
+    const class4 = class4AnnualMaximumShortNote(result, { showPence });
+    return [rates, ...credit, ...(class4 === null ? [] : [class4])];
+  };
+
   let working: FigureWorking;
   if (result.netAdditionalTaxToPay <= 0) {
     const coveredLabel =
@@ -140,8 +155,34 @@ function estimatedTaxDueWorking(
         result.payeTaxDue > 0
           ? `${coveredLabel} of ${formatWorkingPounds(Math.round(result.totalTaxDue))} is covered by ${formatWorkingPounds(Math.round(result.payeTaxDue))} taken through PAYE, leaving £0 extra to pay.`
           : `Income outside PAYE of ${formatWorkingPounds(Math.round(untaxedIncome))} falls within allowances, leaving £0 to pay.`,
+      // No subtraction is written: PAYE can be more than the tax, and the figure stops at £0.
+      lines:
+        result.payeTaxDue > 0
+          ? [
+              {
+                label: result.totalNIDue > 0 ? "Tax and National Insurance" : "Income Tax",
+                amount: formatWorkingPounds(Math.round(result.totalTaxDue)),
+              },
+              {
+                label: "Taken through PAYE",
+                amount: formatWorkingPounds(Math.round(result.payeTaxDue)),
+              },
+            ]
+          : [
+              {
+                label: "Income outside PAYE",
+                amount: formatWorkingPounds(Math.round(untaxedIncome)),
+              },
+            ],
+      result: { label: "Estimated to pay", amount: "£0" },
       total: 0,
       notes: withClass4Note(false).notes,
+      layoutNotes: [
+        result.payeTaxDue > 0
+          ? "PAYE covers it, so there is nothing extra to pay."
+          : "It falls within your allowances.",
+        ...shortNotes(false),
+      ],
     };
   } else {
     const parts: Array<FigureWorkingPart> = [
@@ -172,10 +213,12 @@ function estimatedTaxDueWorking(
     const sum: SumWorking = {
       kind: "sum",
       figureLabel: "tax due this tax year",
+      resultName: "estimated to pay",
       parts,
       total: result.netAdditionalTaxToPay,
       resultLabel: "estimated to pay",
       notes: class4.notes,
+      layoutNotes: shortNotes(class4.showPence),
     };
     if (class4.showPence) {
       sum.showPence = true;

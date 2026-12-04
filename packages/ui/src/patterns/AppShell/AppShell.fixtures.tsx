@@ -1,4 +1,4 @@
-import { Home, Landmark, LineChart, PiggyBank, Wallet } from "lucide-react";
+import { Home, Landmark, LineChart, PiggyBank, Wallet } from "@flump/icons/web";
 import { Icon } from "../../primitives/Icon/Icon";
 import type { AppNavItem } from "./AppNav.types";
 

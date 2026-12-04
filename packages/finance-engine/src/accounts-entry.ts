@@ -32,9 +32,11 @@ export {
   type FigureWorkingSign,
   type FigureWorkingToken,
   type FormattedFigureWorking,
+  type FormattedFigureWorkingRow,
   figureWorkingButtonLabel,
   formatFigureWorking,
   formatWorkingPounds,
+  spokenWorkingText,
   sumWorkingParts,
 } from "./figure-working.js";
 export {

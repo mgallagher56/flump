@@ -1,12 +1,12 @@
-import type { LucideIcon } from "lucide-react";
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Monitor, Moon, Sun } from "@flump/icons/web";
+import type { IconComponent } from "@flump/icons/web";
 import type { FC } from "react";
 import { cx } from "../../../styled-system/css";
 import type { ThemePreference } from "../../hooks/useThemePreference";
 import { Icon } from "../../primitives/Icon/Icon";
 import { themeToggleCycle, themeToggleGroup, themeToggleOption } from "./ThemeToggle.styles";
 
-type ThemeOption = { value: ThemePreference; label: string; icon: LucideIcon };
+type ThemeOption = { value: ThemePreference; label: string; icon: IconComponent };
 
 const SYSTEM_OPTION: ThemeOption = { value: "system", label: "System theme", icon: Monitor };
 

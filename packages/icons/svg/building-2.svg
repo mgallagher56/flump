@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="Building2"
+  data-label="Mortgage"
+  data-group="Navigation and areas"
+  data-tone="teal"
+  data-simplified="Four windows and a door; the side wing is one block.">
+  <path data-role="body" d="M5 3.5h8a1 1 0 0 1 1 1v16H4v-16a1 1 0 0 1 1-1Z"/>
+  <path data-role="body" d="M14 9.5h5a1 1 0 0 1 1 1v10h-6Z"/>
+  <path data-role="detail" data-w="2" d="M7.25 7.5h.01"/>
+  <path data-role="detail" data-w="2" d="M10.75 7.5h.01"/>
+  <path data-role="detail" data-w="2" d="M7.25 11.5h.01"/>
+  <path data-role="detail" data-w="2" d="M10.75 11.5h.01"/>
+  <path data-role="detail" data-w="1.6" d="M8 20.5V16h2v4.5"/>
+</svg>

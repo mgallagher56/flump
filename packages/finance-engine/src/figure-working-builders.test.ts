@@ -401,14 +401,15 @@ describe("all FigureWorking builders beside real engine functions", () => {
   });
 
   it("9-11. Budget: breathing room months, savings liquidCash, monthly essentials", () => {
-    // Liquid cash: Current 3,000 + Saving 6,000 = 9,000 (Investment 10,000 left out, Overdrawn current 0)
+    // To draw on: Current 3,000 + Saving 6,000 + Investment 3,000 = 12,000 (Pension 10,000 left out)
     // Essentials: Rent 1,200 + debt account minimum 150 + essential savings 150 = 1,500
-    // Months = 9,000 / 1,500 = 6.0 months ("about 6 months")
+    // Months = 12,000 / 1,500 = 8.0 months ("about 8 months")
     const snapshot = new PortfolioSnapshot(
       [
         { id: "c1", name: "Main current", type: "Current", balance: 3000 },
         { id: "s1", name: "Emergency fund", type: "Saving", balance: 6000 },
-        { id: "inv1", name: "Stocks", type: "Investment", balance: 10_000 },
+        { id: "inv1", name: "Stocks", type: "Investment", balance: 3000 },
+        { id: "pen1", name: "Pension", type: "Pension", balance: 10_000 },
         { id: "cc1", name: "Card", type: "Credit Card", balance: -2000, monthlyContribution: 150 },
       ],
       [],
@@ -442,18 +443,18 @@ describe("all FigureWorking builders beside real engine functions", () => {
     if (!isFigureKnown(moc)) {
       return;
     }
-    expect(moc.value.months).toBe(6);
-    expect(moc.value.liquidCash).toBe(9000);
+    expect(moc.value.months).toBe(8);
+    expect(moc.value.liquidCash).toBe(12_000);
     expect(moc.value.monthlyEssentials).toBe(1500);
 
     const monthsFmt = formatFigureWorking(moc.value.workings.months);
     expect(monthsFmt.text).toBe(
-      "£9,000 savings divided by £1,500 essential spending a month = about 6 months. Current and savings accounts count at your share. Investments, pensions and overdrawn accounts are left out.",
+      "£12,000 savings divided by £1,500 essential spending a month = about 8 months. Current, savings and investment accounts count at your share. Pensions and overdrawn accounts are left out.",
     );
-    const cashFmt = expectSumMatches(moc.value.workings.liquidCash, 9000);
+    const cashFmt = expectSumMatches(moc.value.workings.liquidCash, 12_000);
     expect(cashFmt.buttonLabel).toBe("How your savings are worked out");
     expect(cashFmt.text).toBe(
-      "£3,000 Main current + £6,000 Emergency fund = £9,000 to draw on. Current and savings accounts count at your share. Investments, pensions and overdrawn accounts are left out.",
+      "£3,000 Main current + £6,000 Emergency fund + £3,000 Stocks = £12,000 to draw on. Current, savings and investment accounts count at your share. Pensions and overdrawn accounts are left out.",
     );
     const essFmt = expectSumMatches(moc.value.workings.monthlyEssentials, 1500);
     expect(essFmt.text).toBe(
@@ -1423,7 +1424,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
     }
     expect(moc.value.months).toBe(0);
     expect(formatFigureWorking(moc.value.workings.months).text).toBe(
-      "With no savings to draw on, 0 months of £1,560 essential spending a month are covered. Current and savings accounts count at your share. Investments, pensions and overdrawn accounts are left out.",
+      "With no savings to draw on, 0 months of £1,560 essential spending a month are covered. Current, savings and investment accounts count at your share. Pensions and overdrawn accounts are left out.",
     );
   });
 

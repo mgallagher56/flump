@@ -599,9 +599,12 @@ describe("KpiStrip workings (W5, G15)", () => {
     await userEvent
       .setup()
       .press(screen.getByRole("button", { name: "How money in each month is worked out" }));
-    expect(
-      screen.getByText("£2,000 salary + £85 interest = £2,085 money in each month."),
-    ).toBeOnTheScreen();
+    // One line per amount: Salary £2,000, + Interest £85, = Money in each month £2,085.
+    for (const line of ["Salary", "£2,000", "Interest", "£85"]) {
+      expect(screen.getByText(line)).toBeOnTheScreen();
+    }
+    // The answer line: its amount shows twice, on the figure and in the working.
+    expect(screen.getAllByText("£2,085")).toHaveLength(2);
     expect(screen.getByLabelText("Money in each month, £2,085, After tax")).toBeOnTheScreen();
   });
 

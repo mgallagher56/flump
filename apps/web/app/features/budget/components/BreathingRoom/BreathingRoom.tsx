@@ -1,7 +1,7 @@
 import { isFigureKnown } from "@flump/finance-engine";
 import type { Figure, MonthsOfCover } from "@flump/finance-engine";
+import { LifeBuoy } from "@flump/icons/web";
 import { FigureWorking, InfoTip, Money, PageSection, ResultBlock } from "@repo/ui";
-import { LifeBuoy } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";
 import {

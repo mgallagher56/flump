@@ -5,12 +5,15 @@ import {
   figureWorkingGapSize,
   figureWorkingMismatch,
   formatFigureWorking,
+  tokenizeWorkingText,
 } from "@flump/finance-engine";
 import type {
+  FigureWorkingOperator,
+  FormattedFigureWorkingRow,
   FigureWorkingGapSize,
   FigureWorking as FigureWorkingModel,
 } from "@flump/finance-engine";
-import { Info } from "lucide-react";
+import { Info } from "@flump/icons/web";
 import { useEffect } from "react";
 import type { FC } from "react";
 import { cx } from "../../../styled-system/css";
@@ -20,7 +23,17 @@ import { Icon } from "../Icon";
 import { Popover } from "../Popover";
 import type { PopoverProps } from "../Popover";
 import { VisuallyHidden } from "../VisuallyHidden";
-import { figureWorkingBodyRecipe, figureWorkingTriggerRecipe } from "./FigureWorking.styles";
+import {
+  figureWorkingAmountRecipe,
+  figureWorkingBodyRecipe,
+  figureWorkingLabelRecipe,
+  figureWorkingNoteRecipe,
+  figureWorkingOpRecipe,
+  figureWorkingRowRecipe,
+  figureWorkingRowsRecipe,
+  figureWorkingSentenceRecipe,
+  figureWorkingTriggerRecipe,
+} from "./FigureWorking.styles";
 
 declare const process: { env: { NODE_ENV?: string } };
 
@@ -68,25 +81,74 @@ export interface FigureWorkingProps {
   className?: string;
 }
 
+/** A sign, shown as itself and spoken as a word ("minus", "divided by"). */
+const Operator: FC<{ op: FigureWorkingOperator | null }> = ({ op }) => (
+  <span className={figureWorkingOpRecipe()}>
+    {op ? (
+      <>
+        <span aria-hidden="true">{op.visual}</span>
+        <VisuallyHidden>{op.spoken} </VisuallyHidden>
+      </>
+    ) : null}
+  </span>
+);
+
+/** Text with each sign shown as itself and spoken as a word, so "−£80" is heard as "minus £80". */
+const SpokenSigns: FC<{ text: string }> = ({ text }) => (
+  <>
+    {tokenizeWorkingText(text).map((token, index) =>
+      token.kind === "text" ? (
+        <span key={`${index}-${token.kind}`}>{token.value}</span>
+      ) : (
+        <span key={`${index}-${token.kind}`}>
+          <span aria-hidden="true">{token.visual}</span>
+          <VisuallyHidden> {token.spoken} </VisuallyHidden>
+        </span>
+      ),
+    )}
+  </>
+);
+
+const WorkingRow: FC<{ row: FormattedFigureWorkingRow; result?: boolean }> = ({ row, result }) => (
+  <li
+    className={figureWorkingRowRecipe({ result })}
+    data-figure-working-row={result ? "result" : ""}
+  >
+    <Operator op={row.op} />
+    <span className={figureWorkingLabelRecipe({ result })}>{row.label} </span>
+    <span className={figureWorkingAmountRecipe({ result })}>
+      <SpokenSigns text={row.amount} />
+    </span>
+  </li>
+);
+
 /**
- * Formats and renders the working sentence only once the popover is mounted/open, keeping initial
- * closed page renders free of formatting work.
+ * Formats and renders the working only once the popover is mounted/open, keeping initial closed
+ * page renders free of formatting work. A working with lines shows one line per amount and the
+ * answer on its own line; one without shows its sentence. Notes follow, one short line each.
  */
 const FigureWorkingBody: FC<{ working: FigureWorkingModel }> = ({ working }) => {
   const formatted = formatFigureWorking(working);
   return (
-    <p className={figureWorkingBodyRecipe()} data-figure-working-body="">
-      {formatted.tokens.map((token, index) =>
-        token.kind === "text" ? (
-          <span key={`${index}-${token.kind}`}>{token.value}</span>
-        ) : (
-          <span key={`${index}-${token.kind}`}>
-            <span aria-hidden="true">{token.visual}</span>
-            <VisuallyHidden> {token.spoken} </VisuallyHidden>
-          </span>
-        ),
+    <div className={figureWorkingBodyRecipe()} data-figure-working-body="">
+      {formatted.rows && formatted.result ? (
+        <ul className={figureWorkingRowsRecipe()}>
+          {formatted.rows.map((row, index) => (
+            <WorkingRow key={`${index}-${row.label}`} row={row} />
+          ))}
+          <WorkingRow result row={formatted.result} />
+        </ul>
+      ) : (
+        <p className={figureWorkingSentenceRecipe()}>
+          <SpokenSigns text={formatted.sentence} />
+        </p>
       )}
-    </p>
+      {formatted.notes.map((note) => (
+        <p className={figureWorkingNoteRecipe()} key={note}>
+          {note}
+        </p>
+      ))}
+    </div>
   );
 };
 

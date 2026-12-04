@@ -1,4 +1,4 @@
-import { CalendarCheck } from "lucide-react";
+import { CalendarCheck } from "@flump/icons/web";
 import type { FC } from "react";
 import { css } from "../../../styled-system/css";
 import { Icon } from "../../primitives/Icon";

@@ -60,7 +60,7 @@ const workingPlay: Story["play"] = async ({ canvasElement }) => {
   const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
   await expect(dialog).toHaveTextContent(
     // The text content includes the spoken "equals" beside the sign.
-    "5% your contribution + 3% employer contribution = equals 8% of your pay.",
+    "Your contribution 5%+plus Employer contribution 3%=equals Paid in as a share of pay 8%",
   );
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());

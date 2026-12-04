@@ -379,7 +379,7 @@
     "apps/web/app/services/api-proxy.server.ts": 2,
     "apps/web/app/services/backend-fetch.server.test.ts": 3,
     "apps/web/app/services/client-ip.server.ts": 2,
-    "apps/web/app/test/consistency/consistency.test.tsx": 4,
+    "apps/web/app/test/consistency/consistency.test.tsx": 2,
     "apps/web/app/test/consistency/picture-loader.contract.test.ts": 1,
     "apps/web/app/test/fixtures/contractResponses.ts": 27,
     "apps/web/app/test/profileBackend.ts": 1,

@@ -182,6 +182,7 @@ function safeToSpendWorking({
     working = {
       kind: "sum",
       figureLabel: "safe to spend",
+      resultName: "safe to spend a month",
       parts: sum.parts,
       total: monthlyDiscretionary,
       resultLabel: "safe to spend a month",
@@ -197,6 +198,22 @@ function safeToSpendWorking({
       // No subtraction is written: the engine floors the figure at £0, so the sentence says the
       // commitments are more than money in and that safe to spend stops at £0 (F4).
       sentence: `Essential bills, debt and savings of ${formatWorkingPounds(totalCommitments, { showPence: floorShowsPence })} are more than money in of ${formatWorkingPounds(incomeMonthly, { showPence: floorShowsPence })}, so safe to spend stops at £0 a month.`,
+      // No subtraction here either: the lines are the two amounts, and the answer stops at £0.
+      lines: [
+        {
+          label: "Money in",
+          amount: formatWorkingPounds(incomeMonthly, { showPence: floorShowsPence }),
+        },
+        {
+          label: "Essential bills, debt and savings",
+          amount: formatWorkingPounds(totalCommitments, { showPence: floorShowsPence }),
+        },
+      ],
+      result: { label: "Safe to spend a month", amount: "£0" },
+      layoutNotes: [
+        "Bills, debt and savings are more than money in, so this stops at £0.",
+        ...deductionNotes,
+      ],
       total: 0,
       notes: deductionNotes.length > 0 ? deductionNotes : undefined,
     };

@@ -119,6 +119,9 @@ function noIsaSavingWorking(today: Date): FigureWorking {
     kind: "formula",
     figureLabel: "paid into ISAs this tax year",
     sentence: `No regular monthly saving is set on your adult ISA accounts, so nothing is counted against the ${allowanceText}.`,
+    lines: [{ label: "Saved into adult ISAs each month", amount: "£0" }],
+    result: { label: "Paid into ISAs this tax year", amount: "£0" },
+    layoutNotes: [`Nothing is counted against the ${allowanceText}.`, ...ISA_WORKING_NOTES],
     total: 0,
     notes: ISA_WORKING_NOTES,
   };
@@ -149,10 +152,30 @@ function isaSavingWorking({
     raw > allowance
       ? `${monthlyText} a month \u00d7 ${monthLabel} since 6 April = ${productText}, capped at the ${formatWorkingPounds(allowance)} annual ISA allowance.`
       : `${monthlyText} a month \u00d7 ${monthLabel} since 6 April = ${productText} paid into adult ISAs.`;
+  const capped = raw > allowance;
   return {
     kind: "formula",
     figureLabel: "paid into ISAs this tax year",
     sentence,
+    // Capped: the part over the allowance is its own line, so the lines add up to the answer.
+    lines: [
+      { label: "Saved into adult ISAs each month", amount: monthlyText },
+      { op: "\u00d7", label: "Months since 6 April", amount: String(months) },
+      ...(capped
+        ? [
+            {
+              op: "-" as const,
+              label: "Over the annual ISA allowance",
+              amount: formatWorkingPounds(shownProduct - allowance, { showPence }),
+            },
+          ]
+        : []),
+    ],
+    result: {
+      label: "Paid into ISAs this tax year",
+      amount: capped ? formatWorkingPounds(allowance, { showPence }) : productText,
+    },
+    layoutNotes: ISA_WORKING_NOTES,
     total: used,
     showPence,
     notes: ISA_WORKING_NOTES,

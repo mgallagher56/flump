@@ -3,8 +3,8 @@ import type {
   PropertyAllowanceExclusion,
   TradingAllowanceExclusion,
 } from "@flump/finance-engine";
+import { Scale } from "@flump/icons/web";
 import { CollapsibleDrawer, Money, PageSection, VisuallyHidden } from "@repo/ui";
-import { Scale } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import {
   exclusions,

@@ -1,6 +1,6 @@
+import { Eraser } from "@flump/icons/web";
 import { Button, Card, ConfirmDialog, PageSection } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
-import { Eraser } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import { useNavigate } from "react-router";

@@ -1,4 +1,4 @@
-import { Info } from "lucide-react";
+import { Info } from "@flump/icons/web";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { Icon } from "../../primitives/Icon";

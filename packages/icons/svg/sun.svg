@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="Sun"
+  data-label="Light theme"
+  data-group="Empty states and pages"
+  data-tone="neutral"
+  data-unlabelled="true">
+  <path data-role="body" d="M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0Z"/>
+  <path data-role="stem" d="M19.5 12L21.5 12"/>
+  <path data-role="stem" d="M17.3 17.3L18.72 18.72"/>
+  <path data-role="stem" d="M12 19.5L12 21.5"/>
+  <path data-role="stem" d="M6.7 17.3L5.28 18.72"/>
+  <path data-role="stem" d="M4.5 12L2.5 12"/>
+  <path data-role="stem" d="M6.7 6.7L5.28 5.28"/>
+  <path data-role="stem" d="M12 4.5L12 2.5"/>
+  <path data-role="stem" d="M17.3 6.7L18.72 5.28"/>
+</svg>

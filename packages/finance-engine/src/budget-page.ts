@@ -1,3 +1,4 @@
+import { countsTowardBreathingRoom } from "./account-category.js";
 import type { BudgetEntryItem } from "./ai-context-pack.js";
 import { budgetCountsWorkedOutTakeHome } from "./home-strip.js";
 import { selectBudgetFigures } from "./picture/budget-figures.js";
@@ -420,7 +421,7 @@ export function breathingRoomFixedReason(entry: {
 }
 
 export interface BreathingRoomBasisFacts<A, E> {
-  /** Current and savings accounts, each at its latest balance and never below £0. */
+  /** Current, savings and investment accounts, each at its latest balance and never below £0. */
   drawOn: Array<{ account: A; balance: number }>;
   /** Spending rows above £0 a month, each with whether it counts and why it always does. */
   spending: Array<{
@@ -440,11 +441,11 @@ export function selectBreathingRoomBasis<A extends RawAccount, E extends BudgetP
   details: ReadonlyArray<RawAccountDetail>,
 ): BreathingRoomBasisFacts<A, E> {
   const snapshot = new PortfolioSnapshot([...accounts], [...details]);
-  // The engine's own rule for money to draw on: current and savings accounts.
+  // The engine's own rule for money to draw on, as the saved figure counts it.
   const drawOn = accounts
     .filter((a) => {
       const category = a.id ? snapshot.getAccount(a.id)?.category : undefined;
-      return category === "cash" || category === "savings";
+      return category !== undefined && countsTowardBreathingRoom(category);
     })
     .map((account) => ({
       account,
@@ -491,13 +492,13 @@ export interface RunwaySetup<A, E> {
   saved: MonthsOfCover | null;
   /** Debt minimums the saved figure counts that are not budget rows. */
   debtNotInBudget: number;
-  /** Current, savings and investment accounts, each with its latest balance. */
+  /** The accounts the saved figure draws on, each with its latest balance. */
   poolAccounts: Array<{ account: A; balance: number }>;
   /** Income rows the person typed (no linked line): kept only when switched on. */
   otherIncome: Array<{ entry: E; monthly: number }>;
   /** Spending and savings rows. */
   expenses: Array<{ entry: E; monthly: number }>;
-  /** Current and savings on, investments off. */
+  /** Every account the saved figure draws on, switched on. */
   defaultAccounts: Record<string, boolean>;
   /** Every other income row off: income stopping is the question. */
   defaultIncome: Record<string, boolean>;
@@ -518,7 +519,7 @@ export function runwaySetup<A extends RawAccount & { id: string }, E extends Bud
   const poolAccounts = accounts
     .filter((a) => {
       const category = categoryOf(a.id);
-      return category === "cash" || category === "savings" || category === "investments";
+      return category !== undefined && countsTowardBreathingRoom(category);
     })
     .map((account) => ({ account, balance: snapshot.getLatestBalance(account.id) }));
   // Take-home pay is the income that stops, so every linked line is left out.
@@ -536,12 +537,8 @@ export function runwaySetup<A extends RawAccount & { id: string }, E extends Bud
     poolAccounts,
     otherIncome,
     expenses,
-    defaultAccounts: Object.fromEntries(
-      poolAccounts.map(({ account }) => {
-        const category = categoryOf(account.id);
-        return [account.id, category === "cash" || category === "savings"];
-      }),
-    ),
+    // The saved figure counts every pool account, so each starts switched on.
+    defaultAccounts: Object.fromEntries(poolAccounts.map(({ account }) => [account.id, true])),
     defaultIncome: Object.fromEntries(otherIncome.map(({ entry }) => [entry.id, false])),
     // Debt-payment rows always count in the saved figure, whatever their essential flag.
     defaultExpenses: Object.fromEntries(

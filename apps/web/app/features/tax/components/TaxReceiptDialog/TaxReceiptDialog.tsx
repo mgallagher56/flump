@@ -1,6 +1,6 @@
 import type { TaxRecord } from "@flump/finance-engine";
+import { FileText } from "@flump/icons/web";
 import { Button, Dialog, Icon } from "@repo/ui";
-import { FileText } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { FC } from "react";
 import {

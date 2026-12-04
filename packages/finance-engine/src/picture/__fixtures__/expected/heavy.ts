@@ -36,7 +36,7 @@ export const heavyExpected: PersonaExpected = {
     surplus: 2195, // 6,990 - (3,245 + 900 + 650)
   },
   cover: {
-    monthsOfCover: 7.7, // 27,050 / (3,245 - 120 budgeted debt + max(410 minimums, 120))
+    monthsOfCover: 17.8, // (27,050 cash + 36,000 investments) / (3,245 - 120 budgeted debt + max(410 minimums, 120)) = 17.84
     essentialCommitments: 3535,
     // Audit slice 5: from the budget's income, as left over is: 6,990 - 3,535 - 900 = 2,555.
     safeToSpendMonthly: 2555,

@@ -401,7 +401,7 @@ export interface FlumpAiContextPack {
     plannedSavingsMonthly: number | null;
     monthlySurplus: number | null;
     safeToSpend: SafeToSpendResult | null;
-    /** Months of cover: liquid cash over essential commitments. */
+    /** Months of cover: current, savings and investment balances over essential commitments. */
     emergencyRunwayMonths: number | null;
     /**
      * The saved entries. A row the person linked to a saved fact carries the resolved figure a
@@ -852,7 +852,10 @@ function buildObservations(args: {
     out.push(`Debts total ${gbp(args.consumerDebtGbp)}, not counting mortgages and student loans.`);
   }
   if (args.monthsOfCover !== null) {
-    out.push(`Cash covers ${formatBreathingRoomFigure(args.monthsOfCover)} of essential spending.`);
+    // Breathing room draws on current, savings and investment accounts, so not "cash" alone.
+    out.push(
+      `Savings cover ${formatBreathingRoomFigure(args.monthsOfCover)} of essential spending.`,
+    );
   }
   if (args.leftOverMonthly !== null) {
     out.push(

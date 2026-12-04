@@ -134,14 +134,14 @@ at 375 and 1280 wide, light and dark (four Playwright projects). Before each sho
 household-dependent routes (`RENTER_ROUTES` in `visual/routes.ts`: dashboard, accounts, budget,
 debt, mortgage, pension, savings, take-home) as `<route>-renter-<width>-<theme>.png`. It runs
 through Playwright project `dependencies`, so when any homeowner shot fails the renter pass is
-skipped for that run; a baseline regeneration run (`update=true`) passes and so always reaches it.
+skipped for that run; an `:update` run passes and so always reaches it.
 
-It runs in its own workflow, `.github/workflows/visual-regression.yml` ("Visual regression"),
-on pull requests and by hand, alongside the required CI Pipeline jobs. It never runs on push to
-`main`, so it cannot hold up Railway deploys.
+It is **not a CI job** (owner, 4 December 2026): it runs locally, in Docker, before you push
+any change that can move a pixel (see "Run it before pushing" below).
 
-**Deterministic output.** The job runs in the `mcr.microsoft.com/playwright:v1.65.1-noble`
-container with its own empty database, seeded by the same global setup as the smoke suite. The
+**Deterministic output.** `scripts/visual-docker.sh` runs the suite in the Playwright image pinned in
+`visual/visual.Dockerfile` (linux/amd64, emulated on Apple Silicon) with its own empty Postgres,
+seeded by the same global setup as the smoke suite. The
 three servers run under libfaketime, starting at `FROZEN_NOW` in `support/clock.ts`
 (`E2E_FREEZE_CLOCK=1`), and the browser clock is installed at the same instant, so month labels,
 check-in prompts and chart axes never move. Animations are off, motion is reduced, fonts are
@@ -157,47 +157,51 @@ budget; it needs no mask and is not a regression. To hide something that changes
 give it a `data-visual-mask` attribute.
 
 **Baselines** live in `visual/__screenshots__/<route>-<project>.png`. They are only valid when
-generated in that container on Linux x64: font rendering differs on macOS and on Apple Silicon,
-so never commit baselines from your own machine.
+made by `scripts/visual-docker.sh`: font rendering differs on macOS and on Apple Silicon, so never
+commit baselines from a plain `bun run test:visual` on your own machine. On 4 December 2026 the
+Docker run reproduced the old CI job exactly: the same 32 failing shots with the same pixel counts.
+
+### Run it before pushing
+
+From the repo root, with Docker running (OrbStack or Docker Desktop on the Mac, `dockerd` in a
+Linux cloud session):
+
+```sh
+bun run test:visual:docker                          # compare with the committed baselines
+bun run test:visual:docker:update                   # rewrite baselines that differ or are missing
+bun run test:visual:docker -- --grep marketing-home # extra arguments go to Playwright
+```
+
+It copies the working tree (tracked and untracked files, not ignored ones) into a throwaway
+container, installs, builds and runs there, so your checkout's `node_modules` and build output are
+untouched. The first run builds a local runner image (the Playwright image plus faketime and Bun)
+and takes a few minutes longer; after that a full run takes about four minutes on a Linux host and
+longer on Apple Silicon, which emulates amd64. Diffs land in `test-results-visual` and the report
+in `playwright-report-visual` (`bunx playwright show-report playwright-report-visual`). With
+`:update`, only the changed images are rewritten in `visual/__screenshots__`.
+
+It removes the containers and network it made (named `flump-visual-*`, labelled as AGENTS.md
+section 18 asks) on exit, failure or interrupt, and never touches any other container. To make
+later runs quicker it keeps the runner image (`flump-visual-runner:<hash>`, about 2 GB) and two
+cache volumes for the worktree (`flump-visual-bun-cache-<hash>`, `flump-visual-turbo-cache-<hash>`,
+labelled with the worktree, so `scripts/ops/clean-test-dbs.sh` removes them with it). Remove the
+image with `docker image rm` when you no longer need it. Behind a proxy on the host's loopback (a
+cloud agent session) it uses host networking, ports 4190, 3190, 3191 and 55432, and trusts the
+proxy's CA.
 
 ### Updating baselines
 
-After an intended visual change, a Playwright bump (which changes Chromium), or a new container
-or runner image. At `threshold: 0.015` a Chromium or font-rendering change can move many shots by
-a few colour levels at once: if a run fails on pages nobody touched, with similar pixel counts
-across them, refresh the baselines in CI as below in a pull request of its own, and check the diff
-images show rendering only, not a real change:
+After an intended visual change, a Playwright bump (which changes Chromium) or a new pinned image:
 
-1. Push the branch, then run the workflow on it:
-   `gh workflow run visual-regression.yml --ref <branch> -f update=true`
-   (or Actions → Visual regression → Run workflow, ticking "Regenerate baselines").
-   The manual trigger works once this workflow is on `main`.
-2. Download the regenerated images over the old ones and commit them:
+1. Run `bun run test:visual:docker:update`.
+2. Look at every changed image (`git status`, then the diff in the PR) before committing; that
+   review is the point. At `threshold: 0.015` a Chromium or font change can move many shots by a
+   few colour levels at once: if pages nobody touched change with similar pixel counts, refresh
+   them in a pull request of its own and check the change is rendering only.
+3. Commit the images in the same pull request as the change that moved them.
 
-   ```sh
-   gh run download <run-id> -n visual-baselines -D apps/e2e/visual/__screenshots__
-   ```
-
-3. Look at the changed images in the PR diff before committing; that review is the point.
-
-A pull request run also writes any **missing** baseline (a new route) into the same
-`visual-baselines` artifact, so a new row in `visual/routes.ts` needs no manual run. When shots
-differ, the `visual-report` artifact holds the expected, actual and diff images and the HTML
-report.
-
-Locally, `bun run test:visual` (from the repo root, after `bun run build`) runs the layout checks
-and compares against the committed baselines. Like the smoke suite it reuses any server already listening
-on its ports, which may be another checkout's build: pick free `E2E_*_PORT` values if unsure. Expect pixel differences on macOS; use it for the
-layout checks and to try new routes, and let CI produce the images.
-
-### Making it required
-
-It starts as a non-required check with `continue-on-error: true`. Once it has passed on about
-20 pull requests in a row without a flaky failure:
-
-1. Remove `continue-on-error: true` from the `visual` job.
-2. In GitHub, Settings → Rules (or Branches → branch protection for `main`), add the status check
-   "🖼️ Visual regression" to the required checks.
+Without Docker, `bun run test:visual` (after `bun run build`) still runs the layout checks
+(overflow, gradient stops, titles) on your machine; expect pixel differences there.
 
 ## Design sweep
 

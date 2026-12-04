@@ -1,4 +1,5 @@
 import { accountFieldSet } from "@flump/finance-engine";
+import { Trash2 } from "@flump/icons/web";
 import {
   Button,
   CurrencyInput,
@@ -10,7 +11,6 @@ import {
   PercentInput,
   TextInput,
 } from "@repo/ui";
-import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
 import { useFetcher } from "react-router";

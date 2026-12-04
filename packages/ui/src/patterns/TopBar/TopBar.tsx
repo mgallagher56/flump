@@ -1,4 +1,5 @@
-import { ChevronDown, Menu } from "lucide-react";
+import { Menu } from "@flump/icons/web";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";

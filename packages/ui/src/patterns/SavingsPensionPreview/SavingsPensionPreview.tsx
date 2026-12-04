@@ -6,7 +6,7 @@ import {
   workplacePensionFromProfile,
 } from "@flump/finance-engine";
 import type { SampleHouseholdKey } from "@flump/finance-engine";
-import { PiggyBank, Sprout } from "lucide-react";
+import { PiggyBank, Sprout } from "@flump/icons/web";
 import type { FC } from "react";
 import { IconTile } from "../../primitives/IconTile/IconTile";
 import { formatMoney } from "../../primitives/Money/Money";

@@ -299,7 +299,7 @@ Light shadows are tinted with the deep-green ink (`rgba(15,42,42,a)`), never gre
 
 Rewritten for the app redesign (W1, 2 Dec 2026): every icon tile is a stamp, and inline icons may carry a small stamp.
 
-- One icon set: Lucide, through the `Icon` primitive. Sizes 16, 20 (default) and 24px; stroke 1.75; colour inherits from the parent's semantic token. The stamp carries these library glyphs until Flump's own stamp artwork is approved (A16, slice W6); `Icon` and `IconTile` keep taking a glyph component, so W6 changes where a glyph comes from, not how a call site uses it.
+- One icon set: Flump's stamp glyphs (`@flump/icons/web`, the take B set the owner approved on 4 December 2026, A16, slice W6), through the `Icon` primitive and `IconTile`. Sizes 16, 20 (default) and 24px; colour inherits from the parent's semantic token. A glyph shows its solid form in the seal, in the small stamp and inline, and its line form on filled primary buttons and in forced colours. The direction glyphs (chevrons, arrows, close, tick, external link, minus) stay lucide-react lines at stroke 1.75; apps/web and packages/ui import nothing else from lucide-react (G16, `scripts/check-lucide-imports.ts`). The marketing site's own imports stay on lucide-react; shared @repo/ui components it renders carry the stamp glyphs.
 - Icons support a label. An icon alone is allowed only for close, back, menu, search, edit, delete, info and theme, and then the control has an accessible name and a 44px target.
 - Money is `PoundSterling`. Never a dollar glyph.
 - No icon that dramatises a financial situation: no flames, skulls, warning triangles or alarm bells on ordinary debts or balances.

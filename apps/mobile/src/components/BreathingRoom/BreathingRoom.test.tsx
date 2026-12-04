@@ -15,8 +15,8 @@ const draw = (props: BreathingRoomProps) =>
 describe("BreathingRoom", () => {
   it("shows the saved figure in words with where it comes from", async () => {
     await draw(breathingRoomStates.renter);
-    // 5.08 months to one decimal place: "About 5.1 months" (the engine's wording).
-    expect(screen.getByLabelText("Breathing room, About 5.1 months")).toBeOnTheScreen();
+    // 5.08 months is 5.1 to one decimal place, nearest half 5: "About 5 months" (the engine's wording).
+    expect(screen.getByLabelText("Breathing room, About 5 months")).toBeOnTheScreen();
     expect(
       screen.getByText("From your savings of £8,200 and essentials of £1,615 a month."),
     ).toBeOnTheScreen();
@@ -101,7 +101,7 @@ describe("BreathingRoom", () => {
   it("with no accounts or spending, says so", async () => {
     await draw(breathingRoomStates.notSet);
     await userEvent.setup().press(screen.getByRole("button", { name: "Show what counts" }));
-    expect(screen.getByText("No current or savings accounts yet.")).toBeOnTheScreen();
+    expect(screen.getByText("No current, savings or investment accounts yet.")).toBeOnTheScreen();
     expect(screen.getByText("No spending entries yet.")).toBeOnTheScreen();
     expect(screen.getByText("0 accounts, 0 of 0 spending entries")).toBeOnTheScreen();
   });

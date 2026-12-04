@@ -11,14 +11,14 @@ import {
   Settings,
   TrendingDown,
   Wallet,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+} from "@flump/icons/web";
+import type { IconComponent } from "@flump/icons/web";
 import type { AppPageKey } from "~/utils/pageConfig";
 
 export interface NavRouteItem {
   key: string;
   route?: string;
-  icon?: LucideIcon;
+  icon?: IconComponent;
   description?: string;
   /** Not a switchable module: always shown (e.g. Take-home pay). */
   alwaysOn?: boolean;
@@ -54,7 +54,7 @@ export const DRAWER_FOOTER_ROUTES = [
   { key: "settings", route: "/app/profile", icon: Settings },
   { key: "connectAi", route: CONNECT_AI_ROUTE, icon: Bot },
   { key: "tools", label: "freeCalculators", route: "/tools", icon: Calculator },
-] as const satisfies ReadonlyArray<NavRouteItem & { route: string; icon: LucideIcon }>;
+] as const satisfies ReadonlyArray<NavRouteItem & { route: string; icon: IconComponent }>;
 
 export const HOME_NAV_ROUTE: NavRouteItem = { key: "home", route: "/", icon: House };
 
@@ -173,7 +173,7 @@ export interface BottomBarTab {
   key: string;
   label: string;
   to: string;
-  icon: LucideIcon;
+  icon: IconComponent;
 }
 
 /**

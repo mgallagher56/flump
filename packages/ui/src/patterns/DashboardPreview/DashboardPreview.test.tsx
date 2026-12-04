@@ -13,7 +13,7 @@ import { DashboardPreview } from "./DashboardPreview";
 //     savings 150 (ISA saving); discretionary 200 (going out).
 //     spending each month = essentials + discretionary = 1,280 + 200 = 1,480.
 //     left over = 2,382 - 1,280 - 200 - 150 = 752.
-//   breathing room: liquid cash 6,050 / essentials 1,280 = 4.73, so about 4.7 months.
+//   breathing room: liquid cash 6,050 / essentials 1,280 = 4.73, stored 4.7, shown as about 4.5 months.
 //   accounts tracked: 3.
 //
 // homeowner (homeowner.ts):
@@ -25,7 +25,7 @@ import { DashboardPreview } from "./DashboardPreview";
 //     + 280 card and loan payments (60 + 220) = 2,060; savings 300; discretionary 250.
 //     spending each month = 2,060 + 250 = 2,310. left over = 3,249 - 2,060 - 250 - 300 = 639.
 //   breathing room: liquid cash 21,000 / (1,780 non-debt essentials + the larger of the 280
-//     minimums and the 280 debt row, counted once = 2,060) = 10.19, so about 10.2 months.
+//     minimums and the 280 debt row, counted once = 2,060) = 10.19, stored 10.2, shown as about 10 months.
 //   mortgage card: 186,000 balance; loan to value 186,000 / 310,000 = 60%.
 //   accounts tracked: 6.
 const EXPECTED = {
@@ -34,7 +34,7 @@ const EXPECTED = {
     leftOver: "£752",
     owed: "£41,500",
     spending: "£1,480",
-    breathingRoom: "Breathing room: about 4.7 months",
+    breathingRoom: "Breathing room: about 4.5 months",
     accounts: "3",
   },
   homeowner: {
@@ -43,7 +43,7 @@ const EXPECTED = {
     owed: "£9,000",
     pensions: "£96,000",
     spending: "£2,310",
-    breathingRoom: "Breathing room: about 10.2 months",
+    breathingRoom: "Breathing room: about 10 months",
     accounts: "6",
     mortgage: "£186,000",
     ltv: "60% loan to value",

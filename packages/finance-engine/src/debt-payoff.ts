@@ -968,6 +968,14 @@ export function buildDebtFreeDateWorking(input: {
       kind: "formula",
       figureLabel: "debt-free date",
       sentence: `At minimum payments of ${formatWorkingPounds(input.monthlyMinimumTotal)} a month, interest is not cleared fast enough to pay off the balance.`,
+      lines: [
+        {
+          label: "Minimum payments a month",
+          amount: formatWorkingPounds(input.monthlyMinimumTotal),
+        },
+      ],
+      result: { label: "Debt-free date", amount: "Not reached" },
+      layoutNotes: ["Interest builds faster than these payments clear it.", ...notes],
       notes: notes.length > 0 ? notes : undefined,
     };
   }
@@ -975,6 +983,17 @@ export function buildDebtFreeDateWorking(input: {
     kind: "formula",
     figureLabel: "debt-free date",
     sentence: `Estimated payoff in ${input.debtFreeDate} at minimum payments of ${formatWorkingPounds(input.monthlyMinimumTotal)} a month. It is worked out month by month from your saved balances, APRs and minimum payments. It assumes no new borrowing, and a cleared debt's payment moves to the next debt.`,
+    lines: [
+      {
+        label: "Minimum payments a month",
+        amount: formatWorkingPounds(input.monthlyMinimumTotal),
+      },
+    ],
+    result: { label: "Estimated debt-free by", amount: input.debtFreeDate },
+    layoutNotes: [
+      "Worked out month by month from your balances and APRs, with no new borrowing. A cleared debt's payment moves to the next.",
+      ...notes,
+    ],
     notes: notes.length > 0 ? notes : undefined,
   };
 }

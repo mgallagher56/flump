@@ -295,7 +295,7 @@ describe("the page's rows and the linked source line (characterisation)", () => 
 });
 
 describe("what breathing room counts (characterisation)", () => {
-  it("lists cash and savings accounts at no less than £0, and counts essential, housing and debt rows", () => {
+  it("lists current, savings and investment accounts at no less than £0, and counts essential, housing and debt rows", () => {
     const accounts = [
       { id: "cur", name: "Current", type: "Current", balance: 1200 },
       { id: "sav", name: "Easy saver", type: "Saving", balance: 3000 },
@@ -318,17 +318,18 @@ describe("what breathing room counts (characterisation)", () => {
         onSetEssential={vi.fn()}
       />,
     );
-    // Draws on: Current, Easy saver and the overdrawn Joint current (shown as £0) = 3 accounts.
+    // Draws on: Current, Easy saver, Stocks ISA and the overdrawn Joint current (shown as £0) =
+    // 4 accounts.
     // Spending (not income, above £0): Rent, Energy, Streaming, Loan payment = 4; counted: Rent
     // (housing), Energy (essential), Loan payment (debt) = 3.
-    expect(screen.getByText("3 accounts, 3 of 4 spending entries")).toBeTruthy();
+    expect(screen.getByText("4 accounts, 3 of 4 spending entries")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /What Breathing room counts/ }));
     const accountsCard = screen.getByRole("region", { name: "Accounts it draws on" });
     expect(
       within(accountsCard)
         .getAllByRole("listitem")
         .map((li) => li.textContent),
-    ).toEqual(["Current£1,200", "Easy saver£3,000", "Joint current£0"]);
+    ).toEqual(["Current£1,200", "Easy saver£3,000", "Stocks ISA£9,000", "Joint current£0"]);
     expect(screen.getByText(/Debt payments are always counted/)).toBeTruthy();
     expect(screen.getByText(/From your housing details, always counted/)).toBeTruthy();
   });
@@ -374,48 +375,48 @@ describe("the breathing room illustration (characterisation)", () => {
       screen.getByRole("button", { name: "Accounts and income in this illustration" }),
     );
 
-  it("starts from the saved figure: current and savings on, investments off, debt and essentials counted", () => {
-    // Cash 2,000 + 8,000 = 10,000. Essentials 1,000 + 500 + debt 250 = 1,750 a month.
-    // 10,000 / 1,750 = 5.714..., 5.7 months.
+  it("starts from the saved figure: current, savings and investments on, debt and essentials counted", () => {
+    // 2,000 + 8,000 + ISA 15,000 = 25,000 (the pension is left out). Essentials 1,000 + 500 +
+    // debt 250 = 1,750 a month. 25,000 / 1,750 = 14.285..., 14.3: 14 whole months = 1 year 2 months.
     const z = zone();
-    expect(z.outcome()).toBe("5.7 months");
-    expect(z.pool()).toBe("£10,000");
+    expect(z.outcome()).toBe("1 year 2 months");
+    expect(z.pool()).toBe("£25,000");
     expect(z.reset()).toBeNull();
   });
 
   it("adds a lump sum to the money to draw on", () => {
-    // 10,000 + 5,000 = 15,000; 15,000 / 1,750 = 8.571..., 8.6 months.
+    // 25,000 + 5,000 = 30,000; 30,000 / 1,750 = 17.142..., 17.1: 1 year 5 months.
     const z = zone();
     type("Redundancy pay or lump sum", "5000");
-    expect(z.pool()).toBe("£15,000");
-    expect(z.outcome()).toBe("8.6 months");
+    expect(z.pool()).toBe("£30,000");
+    expect(z.outcome()).toBe("1 year 5 months");
     expect(z.reset()).not.toBeNull();
   });
 
   it("caps the lump sum at £100,000", () => {
-    // 250,000 is held at 100,000: 10,000 + 100,000 = 110,000.
+    // 250,000 is held at 100,000: 25,000 + 100,000 = 125,000.
     const z = zone();
     type("Redundancy pay or lump sum", "250000");
-    expect(z.pool()).toBe("£110,000");
+    expect(z.pool()).toBe("£125,000");
   });
 
   it("takes a monthly cut off the essentials", () => {
-    // 1,750 - 250 = 1,500; 10,000 / 1,500 = 6.666..., 6.7 months.
+    // 1,750 - 250 = 1,500; 25,000 / 1,500 = 16.666..., 16.7: 1 year 4 months.
     const z = zone();
     type("Spending you would cut each month", "250");
-    expect(z.outcome()).toBe("6.7 months");
+    expect(z.outcome()).toBe("1 year 4 months");
   });
 
-  it("counts an investment account switched on, and other income kept", () => {
+  it("leaves an investment account out when switched off, and counts other income kept", () => {
     const z = zone();
     openOptions();
-    // Investments start off; on, the pool is 10,000 + 15,000 = 25,000.
+    // Investments start on; off, the pool is 25,000 - 15,000 = 10,000.
     fireEvent.click(screen.getByRole("switch", { name: /Stocks ISA/ }));
-    expect(z.pool()).toBe("£25,000");
+    expect(z.pool()).toBe("£10,000");
     fireEvent.click(screen.getByRole("switch", { name: /Stocks ISA/ }));
-    // Side income kept: 1,750 - 400 = 1,350; 10,000 / 1,350 = 7.407..., 7.4 months.
+    // Side income kept: 1,750 - 400 = 1,350; 25,000 / 1,350 = 18.518..., 18.5: 1 year 6 months.
     fireEvent.click(screen.getByRole("switch", { name: /Side income/ }));
-    expect(z.outcome()).toBe("7.4 months");
+    expect(z.outcome()).toBe("1 year 6 months");
   });
 
   it("with no essential spending there is no saved figure and nothing to show", () => {
@@ -431,10 +432,10 @@ describe("the breathing room illustration (characterisation)", () => {
         entries={[entries[2] as BudgetEntry]}
       />,
     );
-    // Nothing essential: 0 a month to pay, so no figure; the pool is the default 10,000.
+    // Nothing essential: 0 a month to pay, so no figure; the pool is the default 25,000.
     expect(screen.queryByTestId("runway-outcome")).toBeNull();
     expect(within(screen.getByTestId("runway-result")).getByRole("definition").textContent).toBe(
-      "£10,000",
+      "£25,000",
     );
   });
 });

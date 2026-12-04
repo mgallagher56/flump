@@ -15,13 +15,13 @@ export const BREATHING_ROOM_LABEL = "Breathing room";
 export const BREATHING_ROOM_DESCRIPTION = "How long your savings would cover the essentials.";
 /** Behind the info tip, never in the description. */
 export const BREATHING_ROOM_DETAIL =
-  "Savings means the accounts you can draw on: your current and savings accounts. The essentials are your essential spending and minimum debt payments.";
+  "Savings means the accounts you can draw on: your current, savings and investment accounts. The essentials are your essential spending and minimum debt payments.";
 export const MONEY_TO_DRAW_ON_LABEL = "Money to draw on";
 
 export type { BreathingRoomWording } from "@flump/finance-engine";
 
 /**
- * "4.7 months", "1 month", "1 year 1 month", "10+ years". The wording lives in the engine
+ * "4.5 months", "1 month", "1 year 1 month", "10+ years". The wording lives in the engine
  * (`breathing-room-wording.ts`) so web, marketing and AI text read the same.
  */
 export const formatMonthsOfCover = (months: number): string => formatBreathingRoomFigure(months);

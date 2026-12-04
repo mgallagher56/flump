@@ -1,4 +1,9 @@
-import { buildFinancialPicture, monthsOfCoverFor, SAMPLE_HOUSEHOLDS } from "@flump/finance-engine";
+import {
+  breathingRoomShownMonths,
+  buildFinancialPicture,
+  monthsOfCoverFor,
+  SAMPLE_HOUSEHOLDS,
+} from "@flump/finance-engine";
 import type { SampleHouseholdKey } from "@flump/finance-engine";
 import { useState } from "react";
 import type { FC } from "react";
@@ -69,7 +74,10 @@ export const BreathingRoomPreview: FC<BreathingRoomPreviewProps> = ({
   const effectiveEssentials = Math.max(MIN_ESSENTIALS, baselineEssentials + spendingChange);
   const effectiveSavings = Math.max(0, baselineSavings + savingsChange);
   const updatedMonths = monthsOfCoverFor(effectiveSavings, effectiveEssentials) ?? baselineMonths;
-  const deltaMonths = Math.round((updatedMonths - baselineMonths) * 10) / 10;
+  // The difference between the two figures as read (to the nearest half month, whole months from
+  // a year), so the change matches the screen: 4.5 to 5.5 months is "+1 month", never "+0.8".
+  const deltaMonths =
+    breathingRoomShownMonths(updatedMonths) - breathingRoomShownMonths(baselineMonths);
   const deltaText =
     deltaMonths === 0
       ? "No change compared to saved figures"
