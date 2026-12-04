@@ -118,7 +118,8 @@ export const ForcedColours: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
-    await expect(dialog).toBeVisible();
+    // The popover fades in from opacity 0; wait for the fade to finish.
+    await waitFor(() => expect(dialog).toBeVisible(), { timeout: 3000 });
     const style = getComputedStyle(dialog);
     await expect(Number.parseFloat(style.borderTopWidth)).toBeGreaterThanOrEqual(1);
     if (window.matchMedia("(forced-colors: active)").matches) {
@@ -147,7 +148,8 @@ export const LargeText200: Story = {
     try {
       const body = within(canvasElement.ownerDocument.body);
       const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
-      await expect(dialog).toBeVisible();
+      // The popover fades in from opacity 0; wait for the fade to finish.
+      await waitFor(() => expect(dialog).toBeVisible(), { timeout: 3000 });
       await expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth + 1);
     } finally {
       root.style.fontSize = prevFontSize;
