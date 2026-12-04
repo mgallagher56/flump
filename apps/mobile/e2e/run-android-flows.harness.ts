@@ -132,7 +132,10 @@ for s in ${SHOTS.filter((s) => s !== opts.skipShot).join(" ")}; do : > "$s-$them
 ${opts.failFlow ? `[ "$flow" = "${opts.failFlow}" ] && exit 1` : ""}
 exit 0
 `;
-  const bin = isolatedPath(dir, { fakes: { adb, maestro }, tools: ["find", "sed"] });
+  const bin = isolatedPath(dir, {
+    fakes: { adb, maestro },
+    tools: ["find", "sed"],
+  });
   const args = [join(dir, "app.apk"), join(dir, "out"), opts.themes ?? "light dark"];
   const result = spawnSync(join(bin, "bash"), [script, ...args, opts.flowSet ?? "full"], {
     encoding: "utf8",
