@@ -1,0 +1,66 @@
+import { useMemo } from "react";
+import { View } from "react-native";
+import type { IconName } from "../../navigation/navItems";
+import { useTheme } from "../../theme/ThemeProvider";
+import { Card } from "../Card";
+import { Icon } from "../Icon";
+import { IconTile } from "../IconTile";
+import type { IconTileTone } from "../IconTile/IconTile.styles";
+import { Pressable } from "../Pressable";
+import { Text } from "../Text";
+import { createStyles } from "./ToolList.styles";
+
+interface ToolListItem {
+  readonly slug: string;
+  readonly title: string;
+  readonly description: string;
+  readonly icon: IconName;
+  /** The tool's domain colour: debt apricot (never rose), mortgage teal, pay rose, tax violet. */
+  readonly tone: IconTileTone;
+}
+
+export interface ToolListProps {
+  tools: ReadonlyArray<ToolListItem>;
+  onOpen: (slug: string) => void;
+  /** Each row's test id is `<testID>-<slug>`. Defaults to "tool-list". */
+  testID?: string;
+}
+
+/**
+ * The calculators, as web's `/tools` tiles in one column (E12 S14): each row a domain tile, the
+ * tool's name and the line under it, and one control, the whole row, that opens it. The order is
+ * the list's, which is web's.
+ */
+export function ToolList({ tools, onOpen, testID = "tool-list" }: ToolListProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  return (
+    <Card padding="none" testID={testID}>
+      {tools.map((tool, i) => (
+        <Pressable
+          key={tool.slug}
+          accessibilityRole="link"
+          accessibilityLabel={`${tool.title}. ${tool.description}`}
+          testID={`${testID}-${tool.slug}`}
+          style={({ pressed }) => [
+            styles.row,
+            i > 0 ? styles.divided : null,
+            pressed ? styles.pressed : null,
+          ]}
+          onPress={() => onOpen(tool.slug)}
+        >
+          <IconTile name={tool.icon} tone={tool.tone} testID={`${testID}-${tool.slug}-tile`} />
+          <View style={styles.words}>
+            <Text textStyle="body.md" wholeWords>
+              {tool.title}
+            </Text>
+            <Text textStyle="body.sm" color="secondary">
+              {tool.description}
+            </Text>
+          </View>
+          <Icon name="chevron-right" size="sm" />
+        </Pressable>
+      ))}
+    </Card>
+  );
+}
