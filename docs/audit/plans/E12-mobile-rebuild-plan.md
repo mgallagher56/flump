@@ -1187,6 +1187,7 @@ Existing calls reused: `selectSavingsTotals`, `totalMonthlySavingWithWorking`, `
 - **PR A, engine moves (3 days):** `savings-page.ts`, `pension-page.ts`, both entries, reach and characterisation tests, web calling them, and this section. No mobile file.
 - **PR B, Savings screen (2 days)** and **PR C, Pension screen (3 days)**: each opens after A merges, on main, in parallel. They share only `page/[key].tsx`, the gallery list and `IconTile`; whichever merges second rebases.
 
+<<<<<<< HEAD
 ### 9.10f S21. Retirement
 
 Specified 4 December 2026 by a Fable planning agent. The thread building it took the recommended ruling for each open question the same day (rulings at the end). Three PRs, none stacked on an open one.
@@ -1336,6 +1337,8 @@ Changed: `HeroFigure` gains `explain` (it has none today, `HeroFigure.tsx:36-71`
 - **PR B, the page read-only (2.5 days):** the plan read, the optional sealed read, the screen through the MoneyHelper line, "Your plan details" as a read-only list, the Pension link, the fixture route, the flow's first half. Opens after A merges.
 - **PR C, the form and save (1.5 days):** `RetirementPlanForm`, `useSaveRetirementPlan`, conflict handling, the flow's second half. Opens after B merges; it shares `src/screens/Retirement/` with B, so it is not run in parallel.
 
+=======
+>>>>>>> 90d1fca (fix(mobile): drop the Pay hand-over when a seed would pass the pay rise limits)
 ### 9.10g S14. Calculators
 
 Specified 4 December 2026 by a Fable planning agent. The thread building it took the recommended answer to each open question the same day (rulings at the end). Every tax figure and legal sentence below is signed by an independent fable decider before its PR merges.

@@ -247,19 +247,41 @@ describe("Calculator: what you keep from a pay rise", () => {
       },
     );
 
-    it("seeds past the input limits are held at them, as typing is", async () => {
-      // PAY_RISE_LIMITS: pay up to £150,000, pension up to £40,000, never below £0.
-      await show({ ...SAVED, salary: 1e300, pensionPercent: 500 });
-      expect(screen.getByTestId("tool-inputs-grossPay")).toHaveDisplayValue("150,000");
-      await open("pay-rise-options");
-      expect(screen.getByTestId("tool-inputs-pensionAmount")).toHaveDisplayValue("40,000");
-    });
+    it.each([
+      // £400,000 at 10% would hold pay at £150,000 but seed £40,000 of pension from £400,000.
+      { salary: 400_000, pensionPercent: 10 },
+      { salary: 1e300, pensionPercent: 500 },
+      // 5% of £1,000,000 = £50,000: pay is past its limit and pension past £40,000.
+      { salary: 1_000_000, pensionPercent: 5 },
+      // £150,000 is inside the pay limit, but 30% (£45,000) is past the £40,000 pension limit.
+      { salary: 150_000, pensionPercent: 30 },
+      // A negative pension seed is below £0.
+      { salary: 52_000, pensionPercent: -50 },
+    ])(
+      "a seed past the input limits ($salary at $pensionPercent%) drops the hand-over: web's example and no from-Pay line",
+      async ({ salary, pensionPercent }) => {
+        await show({ ...SAVED, salary, pensionPercent });
+        expect(screen.queryByTestId("pay-rise-from-pay")).toBeNull();
+        expect(screen.getByTestId("tool-inputs-grossPay")).toHaveDisplayValue("39,000");
+        await open("pay-rise-options");
+        // No pension (the example's method is none, so there is no amount field) and no loan.
+        expect(screen.queryByTestId("tool-inputs-pensionAmount")).toBeNull();
+        expect(screen.getByTestId("pay-rise-loan-plan2")).toHaveProp("accessibilityState", {
+          checked: false,
+          busy: false,
+          disabled: false,
+        });
+        // Web's example, £39,000 with no loan and no pension: 1,000 - 200 - 80 = £720.
+        expect(headline()).toHaveTextContent("£720");
+      },
+    );
 
-    it("a negative pension seed is held at £0", async () => {
-      await show({ ...SAVED, salary: 10_000_000, pensionPercent: -50 });
+    it("seeds at the input limits are used: £150,000 at 20% seeds £30,000 of pension", async () => {
+      await show({ ...SAVED, salary: 150_000, pensionPercent: 20 });
+      expect(screen.getByTestId("pay-rise-from-pay")).toBeTruthy();
       expect(screen.getByTestId("tool-inputs-grossPay")).toHaveDisplayValue("150,000");
       await open("pay-rise-options");
-      expect(screen.getByTestId("tool-inputs-pensionAmount")).toHaveDisplayValue("0");
+      expect(screen.getByTestId("tool-inputs-pensionAmount")).toHaveDisplayValue("30,000");
     });
 
     it("changes no saved figure and sends no request while typed into", async () => {

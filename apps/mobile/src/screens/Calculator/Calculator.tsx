@@ -145,7 +145,7 @@ const PIN_SHARE = 1 / 3;
 type Page = Pick<CalculatorProps, "slug" | "guide">;
 
 /**
- * One calculator (E12 S14, plan 9.10f), as web's `/tools/<slug>`: the line under the title (the
+ * One calculator (E12 S14, plan 9.10g), as web's `/tools/<slug>`: the line under the title (the
  * header names the tool), the outcome above the inputs, closed drawers, the one projection notice,
  * then the website link to the tool's guide. Nothing is read, saved or sent, so there is no
  * loading, empty, error or offline state: the tools work with no connection (ruling 7). Every
@@ -1202,32 +1202,49 @@ const finiteOrZero = (n: number) => (Number.isFinite(n) ? n : 0);
 /** The saved salary as the tool reads it: 0 when it is missing or not a number. */
 const savedSalary = (saved: PayRiseSaved) => finiteOrZero(saved.salary);
 
+/** Where the pay rise tool starts, and whether that is the saved pay Pay handed over. */
+interface PayRiseStart {
+  values: PayRiseValues;
+  fromPay: boolean;
+}
+
+/** The seeded figures that have input limits. */
+const PAY_RISE_SEED_KEYS = ["grossPay", "bonus", "pensionAmount", "extraPension"] as const;
+
 /**
- * The values the tool starts from: web's examples, or the engine's from the saved pay Pay hands
- * over, held inside the same limits as typing (`holdAtLimit`), so a seed never goes past what a
- * person could type. A tax year the tool does not list falls back to the example's.
+ * The values the tool starts from, and whether they are the saved pay Pay hands over: web's
+ * examples, or the engine's from the saved pay. If any seed would go past what a person could
+ * type (`PAY_RISE_LIMITS`), the hand-over is not used at all, since holding one figure at its
+ * limit would leave the others worked from the unheld salary (£400,000 at 10% would seed
+ * £150,000 pay with £40,000 pension). A saved salary of 0 or not a number seeds web's example pay,
+ * so the from-Pay line does not show. A tax year the tool does not list falls back to the
+ * example's.
  */
-function payRiseStart(fromPay: PayRiseSaved | undefined): PayRiseValues {
+function payRiseStart(fromPay: PayRiseSaved | undefined): PayRiseStart {
   const example = payRiseExampleValues();
   if (!fromPay) {
-    return example;
+    return { values: example, fromPay: false };
   }
   const seeded = payRiseSavedValues({
     ...fromPay,
     salary: savedSalary(fromPay),
     pensionPercent: finiteOrZero(fromPay.pensionPercent),
   });
-  const hold = (key: Exclude<PayRiseKey, "children">) =>
-    holdAtLimit(finiteOrZero(seeded[key]), PAY_RISE_LIMITS[key]);
+  const withinLimits = PAY_RISE_SEED_KEYS.every((key) => {
+    const value = seeded[key];
+    return Number.isFinite(value) && holdAtLimit(value, PAY_RISE_LIMITS[key]) === value;
+  });
+  if (!withinLimits) {
+    return { values: example, fromPay: false };
+  }
   return {
-    ...seeded,
-    grossPay: hold("grossPay"),
-    bonus: hold("bonus"),
-    pensionAmount: hold("pensionAmount"),
-    extraPension: hold("extraPension"),
-    taxYear: (SUPPORTED_UK_TAX_YEARS as ReadonlyArray<string>).includes(seeded.taxYear)
-      ? seeded.taxYear
-      : example.taxYear,
+    values: {
+      ...seeded,
+      taxYear: (SUPPORTED_UK_TAX_YEARS as ReadonlyArray<string>).includes(seeded.taxYear)
+        ? seeded.taxYear
+        : example.taxYear,
+    },
+    fromPay: savedSalary(fromPay) > 0,
   };
 }
 
@@ -1241,9 +1258,8 @@ function PayRise({ page, fromPay }: { page: Page; fromPay?: PayRiseSaved }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   // Read once: the hand-over only seeds the tool, as web's `useScenarioState` seeds its values.
-  const [start] = useState<PayRiseValues>(() => payRiseStart(fromPay));
-  // The line says the tool starts from saved pay only when there was a saved salary to start from.
-  const startsFromPay = fromPay !== undefined && savedSalary(fromPay) > 0;
+  // The line says the tool starts from saved pay only when the saved pay was used.
+  const [{ values: start, fromPay: startsFromPay }] = useState(() => payRiseStart(fromPay));
   const [typed, setTyped] = useState<Record<PayRiseKey, number | null>>({
     grossPay: start.grossPay,
     bonus: start.bonus,
