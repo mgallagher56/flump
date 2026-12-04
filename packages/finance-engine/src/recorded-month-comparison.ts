@@ -104,13 +104,14 @@ export function selectRecordedMonthComparison(
   const currentIdx = index(current);
 
   const recorded = series
-    .map((p) => {
+    .flatMap((p) => {
       const parsed = parse(p.month);
-      return parsed && !p.allCarried && Number.isFinite(p.netWorth)
-        ? { point: p, parsed, idx: index(parsed) }
-        : null;
+      if (!parsed || p.allCarried || !Number.isFinite(p.netWorth)) {
+        return [];
+      }
+      const idx = index(parsed);
+      return idx <= currentIdx ? [{ point: p, parsed, idx }] : [];
     })
-    .filter((r): r is NonNullable<typeof r> => r !== null && r.idx <= currentIdx)
     .sort((a, b) => a.idx - b.idx);
   // One entry per month: a duplicate month keeps the last one given.
   const byMonth = new Map(recorded.map((r) => [r.idx, r]));

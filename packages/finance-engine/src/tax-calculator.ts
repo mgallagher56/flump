@@ -481,7 +481,7 @@ export function rentalSharesFromAccounts(
   const withIds = accounts.filter(
     (a): a is RentalShareAccount & { id: string } => typeof a.id === "string",
   );
-  const rentalIds = new Set(withIds.filter(isRentalProperty).map((a) => a.id));
+  const rentalIds = new Set(withIds.flatMap((a) => (isRentalProperty(a) ? [a.id] : [])));
   for (const a of withIds) {
     if (isRentalProperty(a) || a.type === "Mortgage") {
       byAccountId[a.id] = resolveAccountSharePercent(a);

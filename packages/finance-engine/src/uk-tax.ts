@@ -63,9 +63,11 @@ export { getCurrentUKTaxYear };
  */
 export function toStudentLoanPlanKey(plan: string): UkStudentLoanPlanKey | undefined {
   const key = plan.toLowerCase().replaceAll(/[^a-z0-9]/g, "");
-  return Object.hasOwn(STUDENT_LOAN_WRITE_OFF_YEARS, key)
-    ? (key as UkStudentLoanPlanKey)
-    : undefined;
+  return isStudentLoanPlanKey(key) ? key : undefined;
+}
+
+function isStudentLoanPlanKey(key: string): key is UkStudentLoanPlanKey {
+  return Object.hasOwn(STUDENT_LOAN_WRITE_OFF_YEARS, key);
 }
 
 /**

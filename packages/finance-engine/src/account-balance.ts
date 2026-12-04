@@ -197,10 +197,13 @@ export function selectAccountBalance(
   const type = account.type;
   const { cy, cm } = parseMonth(currentMonth);
   const history = details
-    .map(toMonthRow)
-    .filter((row) =>
-      row.accountId ? !id || row.accountId === id : options.detailsAreThisAccounts === true,
-    )
+    .flatMap((detail) => {
+      const row = toMonthRow(detail);
+      const ours = row.accountId
+        ? !id || row.accountId === id
+        : options.detailsAreThisAccounts === true;
+      return ours ? [row] : [];
+    })
     // Not in the future. The casts keep JavaScript's comparison of a missing month or year.
     .filter(
       (row) => !((row.year as number) > cy || (row.year === cy && (row.month as number) > cm)),
@@ -286,13 +289,15 @@ export function selectAccountBalanceSeries(
   const { cy, cm } = parseMonth(currentMonth);
   const type = account.type ?? undefined;
   const past = details
-    .map((d) => ({
-      month: Number(d.month),
-      year: Number(d.year),
-      value: toShownBalance(type, Number(d.value)),
-      source: d.source,
-    }))
-    .filter((d) => !(d.year > cy || (d.year === cy && d.month > cm)))
+    .flatMap((detail) => {
+      const d = {
+        month: Number(detail.month),
+        year: Number(detail.year),
+        value: toShownBalance(type, Number(detail.value)),
+        source: detail.source,
+      };
+      return d.year > cy || (d.year === cy && d.month > cm) ? [] : [d];
+    })
     .sort((a, b) => (a.year !== b.year ? a.year - b.year : a.month - b.month));
   const hasCurrent = past.some((d) => d.year === cy && d.month === cm);
   const saved = account.balance;
@@ -399,20 +404,24 @@ export function selectAccountGroups<T extends { type?: string | null; balance?: 
   return {
     own: counted.filter((row) => !isOwedAccountType(row.type) && !overdrawn(row)).sort(byType),
     owe: counted
-      .filter((row) => isOwedAccountType(row.type) || overdrawn(row))
-      .map((row) =>
-        overdrawn(row)
-          ? {
-              ...row,
-              balance: Math.abs(row.balance ?? 0),
-              // A current account is overdrawn; anything else below zero is a balance to check.
-              // The same test as Home's owed figure (`getTotalConsumerDebt`: category "cash").
-              ...(categorizeAccountType(row.type ?? "") === "cash"
-                ? {}
-                : { belowZeroToCheck: true as const }),
-            }
-          : row,
-      )
+      .flatMap((row) => {
+        if (!isOwedAccountType(row.type) && !overdrawn(row)) {
+          return [];
+        }
+        return [
+          overdrawn(row)
+            ? {
+                ...row,
+                balance: Math.abs(row.balance ?? 0),
+                // A current account is overdrawn; anything else below zero is a balance to check.
+                // The same test as Home's owed figure (`getTotalConsumerDebt`: category "cash").
+                ...(categorizeAccountType(row.type ?? "") === "cash"
+                  ? {}
+                  : { belowZeroToCheck: true as const }),
+              }
+            : row,
+        ];
+      })
       .sort(byType),
     notCounted: rows.filter((row) => isLeftOutOfNetWorth(row.type, leftOut)).sort(byType),
   };

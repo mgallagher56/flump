@@ -96,9 +96,9 @@ export function budgetPageCategories(
   customCategories: ReadonlyArray<string>,
   entries: ReadonlyArray<{ category: string }>,
 ): Array<string> {
-  const fromEntries = entries
-    .map((e) => e.category)
-    .filter((c) => !STANDARD_BUDGET_CATEGORIES.includes(c));
+  const fromEntries = entries.flatMap((e) =>
+    STANDARD_BUDGET_CATEGORIES.includes(e.category) ? [] : [e.category],
+  );
   return Array.from(new Set([...STANDARD_BUDGET_CATEGORIES, ...customCategories, ...fromEntries]));
 }
 
@@ -442,26 +442,27 @@ export function selectBreathingRoomBasis<A extends RawAccount, E extends BudgetP
 ): BreathingRoomBasisFacts<A, E> {
   const snapshot = new PortfolioSnapshot([...accounts], [...details]);
   // The engine's own rule for money to draw on, as the saved figure counts it.
-  const drawOn = accounts
-    .filter((a) => {
-      const category = a.id ? snapshot.getAccount(a.id)?.category : undefined;
-      return category !== undefined && countsTowardBreathingRoom(category);
-    })
-    .map((account) => ({
-      account,
-      balance: Math.max(0, snapshot.getLatestBalance(account.id ?? "")),
-    }));
-  const spending = entries
-    .filter((e) => !isIncomeEntry(e) && budgetRowMonthly(e) > 0)
-    .map((entry) => {
-      const fixedReason = breathingRoomFixedReason(entry);
-      return {
+  const drawOn = accounts.flatMap((account) => {
+    const category = account.id ? snapshot.getAccount(account.id)?.category : undefined;
+    return category !== undefined && countsTowardBreathingRoom(category)
+      ? [{ account, balance: Math.max(0, snapshot.getLatestBalance(account.id ?? "")) }]
+      : [];
+  });
+  const spending = entries.flatMap((entry) => {
+    // `> 0`, not `<= 0` negated, so a NaN monthly figure stays left out as before.
+    if (!(!isIncomeEntry(entry) && budgetRowMonthly(entry) > 0)) {
+      return [];
+    }
+    const fixedReason = breathingRoomFixedReason(entry);
+    return [
+      {
         entry,
         monthly: budgetRowMonthly(entry),
         fixedReason,
         counted: entry.isEssential || fixedReason !== null,
-      };
-    });
+      },
+    ];
+  });
   return { drawOn, spending, counted: spending.filter((s) => s.counted).length };
 }
 
@@ -516,19 +517,19 @@ export function runwaySetup<A extends RawAccount & { id: string }, E extends Bud
   const saved = isFigureKnown(baseline) ? baseline.value : null;
   const snapshot = new PortfolioSnapshot([...accounts], [...details]);
   const categoryOf = (id: string) => snapshot.getAccount(id)?.category;
-  const poolAccounts = accounts
-    .filter((a) => {
-      const category = categoryOf(a.id);
-      return category !== undefined && countsTowardBreathingRoom(category);
-    })
-    .map((account) => ({ account, balance: snapshot.getLatestBalance(account.id) }));
+  const poolAccounts = accounts.flatMap((account) => {
+    const category = categoryOf(account.id);
+    return category !== undefined && countsTowardBreathingRoom(category)
+      ? [{ account, balance: snapshot.getLatestBalance(account.id) }]
+      : [];
+  });
   // Take-home pay is the income that stops, so every linked line is left out.
-  const otherIncome = entries
-    .filter((e) => e.isIncome && !e.linked)
-    .map((entry) => ({ entry, monthly: budgetRowMonthly(entry) }));
-  const expenses = entries
-    .filter((e) => !e.isIncome)
-    .map((entry) => ({ entry, monthly: budgetRowMonthly(entry) }));
+  const otherIncome = entries.flatMap((entry) =>
+    entry.isIncome && !entry.linked ? [{ entry, monthly: budgetRowMonthly(entry) }] : [],
+  );
+  const expenses = entries.flatMap((entry) =>
+    entry.isIncome ? [] : [{ entry, monthly: budgetRowMonthly(entry) }],
+  );
   return {
     saved,
     debtNotInBudget: saved

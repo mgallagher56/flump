@@ -408,6 +408,9 @@ export function financialBaselineToUserProfileUpdate(
   };
 }
 
+const isActiveModule = (m: string): m is ActiveModule =>
+  ["accounts", "debt", "budget", "pension", "mortgage", "forecast", "tax"].includes(m);
+
 /**
  * Hydrates a FinancialBaseline from an OnboardingSeedPayload.
  */
@@ -452,11 +455,10 @@ export function hydrateBaselineFromSeed(seed: AnySeedPayload, userId = ""): Fina
   const rawModules: Array<string> = Array.isArray(seedAny.inferredModules)
     ? seedAny.inferredModules
     : [];
-  let enabledModules: Array<ActiveModule> = rawModules
-    .map((m) => (m === "savings" ? "accounts" : m))
-    .filter((m): m is ActiveModule =>
-      ["accounts", "debt", "budget", "pension", "mortgage", "forecast", "tax"].includes(m),
-    );
+  let enabledModules: Array<ActiveModule> = rawModules.flatMap((raw) => {
+    const m = raw === "savings" ? "accounts" : raw;
+    return isActiveModule(m) ? [m] : [];
+  });
 
   // Deduplicate
   enabledModules = Array.from(new Set(enabledModules));

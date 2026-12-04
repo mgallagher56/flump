@@ -681,6 +681,7 @@ export interface StepFigure {
 }
 
 const KNOWN_SOURCES = new Set<string>(["manual", "confirmed", "calculated"]);
+const isKnownSource = (source: string): source is CheckInSource => KNOWN_SOURCES.has(source);
 
 export function stepFigure(
   step: CheckInStep,
@@ -695,7 +696,7 @@ export function stepFigure(
   const source = step.recorded.source;
   return {
     value: step.recorded.value,
-    source: source && KNOWN_SOURCES.has(source) ? (source as CheckInSource) : null,
+    source: source && isKnownSource(source) ? source : null,
     fromSession: false,
   };
 }

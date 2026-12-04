@@ -1201,11 +1201,11 @@ export function calculateRetirementPlan(input: RetirementPlanInput): RetirementP
 
   // Year-by-year path to retirement, summed from the same per-pot projections.
   const pathPot: RetirementGrowthBand<Array<number>> = {
-    lower: new Array(yearsToRetirement + 1).fill(0),
-    middle: new Array(yearsToRetirement + 1).fill(0),
-    higher: new Array(yearsToRetirement + 1).fill(0),
+    lower: Array.from({ length: yearsToRetirement + 1 }, () => 0),
+    middle: Array.from({ length: yearsToRetirement + 1 }, () => 0),
+    higher: Array.from({ length: yearsToRetirement + 1 }, () => 0),
   };
-  const pathPaidIn: Array<number> = new Array(yearsToRetirement + 1).fill(0);
+  const pathPaidIn: Array<number> = Array.from({ length: yearsToRetirement + 1 }, () => 0);
   const addToPath = (
     projected: RealPotProjectionResult,
     forCases: ReadonlyArray<RetirementGrowthCase>,
@@ -1662,16 +1662,20 @@ export function selectRetirementCountedSeries(
   rows: ReadonlyArray<SnapshotRow>,
   options: { through?: string; currentBalances?: ReadonlyMap<string, number> } = {},
 ): Array<RetirementCountedPoint> {
-  const countedAccounts = accounts
-    .filter((a) => Boolean(a.id) && doesAccountCountTowardsRetirement(a))
-    .map((a) => ({
-      id: String(a.id),
-      type: String(a.type ?? "Pension"),
-      // The name too, so the share resolves as it does for the balance (an ISA cannot be joint).
-      ...(a.name !== undefined ? { name: a.name } : {}),
-      ...(a.ownership !== undefined ? { ownership: a.ownership } : {}),
-      ...(a.sharePercent !== undefined ? { sharePercent: a.sharePercent } : {}),
-    }));
+  const countedAccounts = accounts.flatMap((a) =>
+    Boolean(a.id) && doesAccountCountTowardsRetirement(a)
+      ? [
+          {
+            id: String(a.id),
+            type: String(a.type ?? "Pension"),
+            // The name too, so the share resolves as it does for the balance (an ISA cannot be joint).
+            ...(a.name !== undefined ? { name: a.name } : {}),
+            ...(a.ownership !== undefined ? { ownership: a.ownership } : {}),
+            ...(a.sharePercent !== undefined ? { sharePercent: a.sharePercent } : {}),
+          },
+        ]
+      : [],
+  );
 
   if (countedAccounts.length === 0) {
     return [];
