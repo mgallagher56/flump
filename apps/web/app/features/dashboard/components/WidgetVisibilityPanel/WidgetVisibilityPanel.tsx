@@ -1,4 +1,4 @@
-import { Button, Checkbox, Icon, IconButton, InlineAlert, Sheet, VisuallyHidden } from "@repo/ui";
+import { Button, Icon, IconButton, InlineAlert, Sheet, VisuallyHidden } from "@repo/ui";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
@@ -6,6 +6,7 @@ import type { DashboardWidgetKey } from "~/utils/pageConfig";
 import { WIDGET_ICONS } from "../../widgetIcons";
 import {
   panelBody,
+  panelCheckbox,
   panelDescription,
   panelInert,
   panelItem,
@@ -13,7 +14,6 @@ import {
   panelMoveGroup,
   panelOrderFooter,
   panelRow,
-  panelRowContent,
   panelRowHint,
   panelRowLabel,
   panelRowStatus,
@@ -190,35 +190,34 @@ export const WidgetVisibilityPanel: FC<WidgetVisibilityPanelProps> = ({
             const last = index === widgetKeys.length - 1;
             return (
               <li className={panelItem()} key={key}>
-                <Checkbox
-                  aria-describedby={disabled ? "widget-visibility-rule" : undefined}
-                  checked={checked}
-                  className={panelRow()}
-                  data-testid={inputId}
-                  disabled={disabled}
-                  id={inputId}
-                  onChange={() => onToggle(key)}
-                  label={
-                    <span className={panelRowContent()}>
-                      <Icon icon={WIDGET_ICONS[key]} size="md" />
-                      <span className={panelRowText()}>
-                        <span className={panelRowTitle()}>
-                          <span className={panelRowLabel()}>{copy.label}</span>
-                          {status ? (
-                            <span
-                              className={panelRowStatus({ shown: status === SHOWING_LABEL })}
-                              data-testid={`${inputId}-status`}
-                              id={`${inputId}-status`}
-                            >
-                              {status}
-                            </span>
-                          ) : null}
+                <label className={panelRow()} htmlFor={inputId}>
+                  <input
+                    aria-describedby={disabled ? "widget-visibility-rule" : undefined}
+                    checked={checked}
+                    disabled={disabled}
+                    className={panelCheckbox()}
+                    data-testid={inputId}
+                    id={inputId}
+                    type="checkbox"
+                    onChange={() => onToggle(key)}
+                  />
+                  <Icon icon={WIDGET_ICONS[key]} size="md" />
+                  <span className={panelRowText()}>
+                    <span className={panelRowTitle()}>
+                      <span className={panelRowLabel()}>{copy.label}</span>
+                      {status ? (
+                        <span
+                          className={panelRowStatus({ shown: status === SHOWING_LABEL })}
+                          data-testid={`${inputId}-status`}
+                          id={`${inputId}-status`}
+                        >
+                          {status}
                         </span>
-                        <span className={panelRowHint()}>{copy.description}</span>
-                      </span>
+                      ) : null}
                     </span>
-                  }
-                />
+                    <span className={panelRowHint()}>{copy.description}</span>
+                  </span>
+                </label>
                 {canReorder ? (
                   <span className={panelMoveGroup()}>
                     {/* aria-disabled, not disabled: the end buttons stay focusable, so focus is
