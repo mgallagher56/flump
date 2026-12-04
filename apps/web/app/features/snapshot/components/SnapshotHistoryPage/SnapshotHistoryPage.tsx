@@ -1,4 +1,9 @@
-import { resolveNetWorthScope, selectRecordedMonthComparison } from "@flump/finance-engine";
+import {
+  formatSnapshotHistoryCsv,
+  resolveNetWorthScope,
+  selectRecordedMonthComparison,
+  snapshotCsvFileName,
+} from "@flump/finance-engine";
 import type {
   NetWorthBasis,
   NetWorthLeftOut,
@@ -22,6 +27,7 @@ import {
   leftOutSentence,
 } from "~/features/accounts/components/NetWorthBasisLine";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
+import { downloadCsv } from "~/utils/downloadCsv";
 import {
   buildSnapshotHistory,
   changeSinceSentence,
@@ -37,7 +43,13 @@ import type { CheckInMode } from "../CheckInSheet";
 import { MonthlyChangeTable } from "../MonthlyChangeTable";
 import { CHECK_IN_ROUTE } from "../MonthlyCheckInCard";
 import { MIN_CHART_MONTHS, NetWorthHistoryChart } from "../NetWorthHistoryChart";
-import { changesBody, flushLink, heroPromptLink, sectionStack } from "./SnapshotHistoryPage.styles";
+import {
+  changesBody,
+  downloadRow,
+  flushLink,
+  heroPromptLink,
+  sectionStack,
+} from "./SnapshotHistoryPage.styles";
 
 /** Opened from "?checkIn=1", the check-in returns focus to the page's check-in button. */
 const RETURN_FOCUS_TO = firstShownElement(["snapshot-open-check-in"]);
@@ -89,6 +101,7 @@ export const HISTORY_COPY = {
   showChanges: "Show changes by account",
   startCheckIn: "Start monthly check-in",
   seeCheckIn: "See this month's check-in",
+  downloadSpreadsheet: "Download spreadsheet",
 } as const;
 
 /** The summary below three recorded months: "Net worth recorded for October 2026: £800." */
@@ -217,6 +230,13 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
     }
     e.preventDefault();
     setSheet("checkIn");
+  };
+  // The spreadsheet is made here from the series the chart draws, and saved on the device only.
+  const downloadSpreadsheet = () => {
+    downloadCsv(
+      snapshotCsvFileName(today ?? londonDateIn(currentMonth)),
+      formatSnapshotHistoryCsv(series, accounts, currentMonth),
+    );
   };
   // The hero's one quiet notice: neutral, in the hero's own ink, never a warning.
   const heroSubline = comparison ? (
@@ -367,6 +387,21 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
               recordedMonths={recordedMonths}
               summary={summary}
             />
+            {/* Its own row under the chart: beside "Add earlier months" it crowded the "Show data"
+                trigger at 375 px (axe target-size). */}
+            <div className={downloadRow()}>
+              <Button
+                className={flushLink()}
+                data-testid="snapshot-download-csv"
+                id="snapshot-download-csv"
+                onClick={downloadSpreadsheet}
+                size="sm"
+                type="button"
+                variant="link"
+              >
+                {HISTORY_COPY.downloadSpreadsheet}
+              </Button>
+            </div>
           </PageSection>
 
           {changes ? (

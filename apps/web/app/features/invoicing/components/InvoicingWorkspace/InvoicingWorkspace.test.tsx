@@ -302,7 +302,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     );
   });
 
-  it("supports Self Assessment sync on paid invoices, print view, and CSV export (E37 S3)", () => {
+  it("supports Self Assessment sync on paid invoices, print view, and CSV export (E37 S3)", async () => {
     const onSyncInvoiceToTax = vi.fn();
     const printSpy = vi.fn();
     const origPrint = window.print;
@@ -385,7 +385,8 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       // Export invoices CSV
       fireEvent.click(screen.getByTestId("export-invoices-csv-btn"));
       expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
-      expect(revokeObjectUrlSpy).toHaveBeenCalledWith("blob:mock-csv");
+      // The shared download helper revokes the URL on the next task.
+      await vi.waitFor(() => expect(revokeObjectUrlSpy).toHaveBeenCalledWith("blob:mock-csv"));
 
       // Switch to Work log tab and export work log CSV
       const workLogTab = screen.getByRole("tab", { name: "Work log" });
