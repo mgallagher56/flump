@@ -4,6 +4,7 @@ import {
 } from "../../class4-annual-maximum-note.js";
 import { formatWorkingPounds, sumWorkingShowsPence } from "../../figure-working.js";
 import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
+import { FIGURE_WORKINGS_BUILT, OMITTED_FIGURE_WORKING } from "../../figure-workings-switch.js";
 import { incomeOutsidePaye } from "../../tax-calculator.js";
 import type { RentalShareAccount, TaxRecord } from "../../tax-calculator.js";
 import { calculateEstimatedTax, estimateInputsFor } from "../../tax-estimate-inputs.js";
@@ -80,10 +81,31 @@ export function selectEstimatedTaxDue(
   const result = calculateEstimatedTax(inputs);
   const untaxedIncome = incomeOutsidePaye(result).income;
   const amount = Math.round(result.netAdditionalTaxToPay);
+
+  // Scottish taxpayers are worked out on Scottish bands (decision 7), so no region assumption.
+  return figureKnown<EstimatedTaxDue>(
+    {
+      amount,
+      taxYear,
+      untaxedIncome: Math.round(untaxedIncome * 100) / 100,
+      working: FIGURE_WORKINGS_BUILT
+        ? estimatedTaxDueWorking(result, taxYear, inputs.options.region, untaxedIncome)
+        : OMITTED_FIGURE_WORKING,
+    },
+    "derived",
+    [],
+  );
+}
+
+/** The tax due working, from the estimate `selectEstimatedTaxDue` has worked out. */
+function estimatedTaxDueWorking(
+  result: ReturnType<typeof calculateEstimatedTax>,
+  taxYear: UkTaxYear,
+  region: string | undefined,
+  untaxedIncome: number,
+): FigureWorking {
   const regionLabel =
-    inputs.options.region === "SCOTLAND"
-      ? "Scottish rates"
-      : "England, Wales and Northern Ireland rates";
+    region === "SCOTLAND" ? "Scottish rates" : "England, Wales and Northern Ireland rates";
   const baseNotes = [`${taxYear} tax year, ${regionLabel}.`];
   if (result.rentalPropertyTaxCredit > 0) {
     baseNotes.push(
@@ -161,15 +183,5 @@ export function selectEstimatedTaxDue(
     working = sum;
   }
 
-  // Scottish taxpayers are worked out on Scottish bands (decision 7), so no region assumption.
-  return figureKnown<EstimatedTaxDue>(
-    {
-      amount,
-      taxYear,
-      untaxedIncome: Math.round(untaxedIncome * 100) / 100,
-      working,
-    },
-    "derived",
-    [],
-  );
+  return working;
 }

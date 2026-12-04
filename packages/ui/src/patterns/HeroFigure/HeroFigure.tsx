@@ -13,6 +13,16 @@ import type { MoneyProps } from "../../primitives/Money/Money";
 import { VisuallyHidden } from "../../primitives/VisuallyHidden/VisuallyHidden";
 import { heroFigure } from "./HeroFigure.styles";
 
+/**
+ * `globalThis.__FLUMP_OMIT_FIGURE_WORKINGS__` is replaced with `true` by the marketing site's Vite
+ * `define`: it never shows a working, so its bundle leaves out the trigger and the engine's working
+ * formatter. Undefined everywhere else. Read in this module, not imported, so the bundler drops the
+ * working branch before it links chunks.
+ */
+const FIGURE_WORKINGS_SHOWN =
+  (globalThis as { __FLUMP_OMIT_FIGURE_WORKINGS__?: boolean }).__FLUMP_OMIT_FIGURE_WORKINGS__ !==
+  true;
+
 const DELTA_ICON: Record<KpiDeltaDirection, LucideIcon> = {
   up: ArrowUp,
   down: ArrowDown,
@@ -173,7 +183,7 @@ export const HeroFigure: FC<HeroFigureProps> = ({
         <p className={slots.label} id={labelId}>
           {label}
         </p>
-        {working ? (
+        {FIGURE_WORKINGS_SHOWN && working ? (
           <FigureWorking id={workingId ?? `${id}-working`} working={working} />
         ) : explain ? (
           <InfoTip term={label}>{explain}</InfoTip>

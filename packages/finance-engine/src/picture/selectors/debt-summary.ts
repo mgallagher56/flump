@@ -5,6 +5,7 @@ import {
   normalizeDebtItem,
 } from "../../debt-payoff.js";
 import type { FigureWorking } from "../../figure-working.js";
+import { FIGURE_WORKINGS_BUILT, OMITTED_FIGURE_WORKING } from "../../figure-workings-switch.js";
 import { isHighInterestDebt } from "../../health-score.js";
 import type { PortfolioSnapshot } from "../../portfolio.js";
 import type { DebtItem, PromoRevertAssumption } from "../../types.js";
@@ -79,32 +80,72 @@ export function selectDebtSummary(
     totalInterest: debtFreeDate === null ? null : minimumOnly.totalInterestPaidGbp,
     promoRevertAssumed: minimumOnly.promoRevertAssumed,
     debts,
-    workings: {
-      totalDebt: buildConsumerDebtWorking(snapshot) ?? {
-        kind: "sum",
-        figureLabel: "what you owe",
-        parts: debts.map((d) => ({
-          labelKey: d.id,
-          label: d.name,
-          sign: "+",
-          amount: d.balance ?? d.balanceGbp ?? 0,
-        })),
-        total: totalDebt,
-        resultLabel: "you owe in total",
-        notes: ["Student loans and mortgages are left out."],
-      },
-      debtFreeDate: buildDebtFreeDateWorking({
-        payoffAchievable: debtFreeDate !== null,
-        debtFreeDate,
-        monthlyMinimumTotal,
-        promoRevertAssumed: minimumOnly.promoRevertAssumed.length > 0,
-        minimumEstimated: monthlyMinimumEstimated,
-      }),
-      monthlyMinimumTotal: buildDebtMinimumsWorking({
-        debts,
-        monthlyMinimumTotal,
-        minimumEstimated: monthlyMinimumEstimated,
-      }),
+    workings: FIGURE_WORKINGS_BUILT
+      ? debtSummaryWorkings(snapshot, {
+          debts,
+          totalDebt,
+          debtFreeDate,
+          monthlyMinimumTotal,
+          monthlyMinimumEstimated,
+          promoRevertAssumed: minimumOnly.promoRevertAssumed,
+        })
+      : OMITTED_DEBT_SUMMARY_WORKINGS,
+  };
+}
+
+type DebtSummaryWorkings = DebtSummary["workings"];
+
+const OMITTED_DEBT_SUMMARY_WORKINGS: DebtSummaryWorkings = {
+  totalDebt: OMITTED_FIGURE_WORKING,
+  debtFreeDate: OMITTED_FIGURE_WORKING,
+  monthlyMinimumTotal: OMITTED_FIGURE_WORKING,
+};
+
+/** The three debt summary workings, from the figures `selectDebtSummary` has worked out. */
+function debtSummaryWorkings(
+  snapshot: PortfolioSnapshot,
+  {
+    debts,
+    totalDebt,
+    debtFreeDate,
+    monthlyMinimumTotal,
+    monthlyMinimumEstimated,
+    promoRevertAssumed,
+  }: Pick<
+    DebtSummary,
+    | "debts"
+    | "totalDebt"
+    | "debtFreeDate"
+    | "monthlyMinimumTotal"
+    | "monthlyMinimumEstimated"
+    | "promoRevertAssumed"
+  >,
+): DebtSummaryWorkings {
+  return {
+    totalDebt: buildConsumerDebtWorking(snapshot) ?? {
+      kind: "sum",
+      figureLabel: "what you owe",
+      parts: debts.map((d) => ({
+        labelKey: d.id,
+        label: d.name,
+        sign: "+",
+        amount: d.balance ?? d.balanceGbp ?? 0,
+      })),
+      total: totalDebt,
+      resultLabel: "you owe in total",
+      notes: ["Student loans and mortgages are left out."],
     },
+    debtFreeDate: buildDebtFreeDateWorking({
+      payoffAchievable: debtFreeDate !== null,
+      debtFreeDate,
+      monthlyMinimumTotal,
+      promoRevertAssumed: promoRevertAssumed.length > 0,
+      minimumEstimated: monthlyMinimumEstimated,
+    }),
+    monthlyMinimumTotal: buildDebtMinimumsWorking({
+      debts,
+      monthlyMinimumTotal,
+      minimumEstimated: monthlyMinimumEstimated,
+    }),
   };
 }

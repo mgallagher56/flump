@@ -2,6 +2,7 @@ import type { BudgetEntryItem } from "../../ai-context-pack.js";
 import { breathingRoomPhrase } from "../../breathing-room-wording.js";
 import { formatWorkingPounds, withPenceRounding } from "../../figure-working.js";
 import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
+import { FIGURE_WORKINGS_BUILT, OMITTED_FIGURE_WORKING } from "../../figure-workings-switch.js";
 import type { PortfolioSnapshot } from "../../portfolio.js";
 import { figureKnown, figureUnknown, isFigureKnown } from "../figure.js";
 import type { Figure } from "../figure.js";
@@ -15,6 +16,12 @@ export interface MonthsOfCoverWorkings {
   liquidCash: FigureWorking;
   monthlyEssentials: FigureWorking;
 }
+
+const OMITTED_MONTHS_OF_COVER_WORKINGS: MonthsOfCoverWorkings = {
+  months: OMITTED_FIGURE_WORKING,
+  liquidCash: OMITTED_FIGURE_WORKING,
+  monthlyEssentials: OMITTED_FIGURE_WORKING,
+};
 
 export interface MonthsOfCover {
   /** Liquid cash over monthly essential commitments, to one decimal place. */
@@ -71,6 +78,27 @@ export function selectMonthsOfCover(
     Math.round((commitments.total + commitments.essentialSavings) * 100) / 100;
   const months = monthsOfCoverFor(liquidCash, monthlyEssentials) ?? 0;
 
+  return figureKnown<MonthsOfCover>({
+    months,
+    liquidCash,
+    monthlyEssentials,
+    commitments,
+    workings: FIGURE_WORKINGS_BUILT
+      ? monthsOfCoverWorkings(snapshot, commitments, { months, liquidCash, monthlyEssentials })
+      : OMITTED_MONTHS_OF_COVER_WORKINGS,
+  });
+}
+
+/** The three breathing-room workings, from the figures `selectMonthsOfCover` has worked out. */
+function monthsOfCoverWorkings(
+  snapshot: PortfolioSnapshot,
+  commitments: EssentialCommitments,
+  {
+    months,
+    liquidCash,
+    monthlyEssentials,
+  }: Pick<MonthsOfCover, "months" | "liquidCash" | "monthlyEssentials">,
+): MonthsOfCoverWorkings {
   const liquidParts: Array<FigureWorkingPart> = snapshot
     .getResolvedAccounts()
     .filter((a) => (a.category === "cash" || a.category === "savings") && a.nominalBalance > 0)
@@ -123,39 +151,33 @@ export function selectMonthsOfCover(
     essNotes.push(essSum.note);
   }
 
-  return figureKnown<MonthsOfCover>({
-    months,
-    liquidCash,
-    monthlyEssentials,
-    commitments,
-    workings: {
-      months: {
-        kind: "formula",
-        figureLabel: "breathing room",
-        // With nothing to draw on there is no division to show, so none is written (F5).
-        sentence:
-          liquidCash > 0
-            ? `${formatWorkingPounds(liquidCash)} savings divided by ${formatWorkingPounds(monthlyEssentials)} essential spending a month = ${breathingRoomPhrase(months)}.`
-            : `With no savings to draw on, 0 months of ${formatWorkingPounds(monthlyEssentials)} essential spending a month are covered.`,
-        total: months,
-        notes: [LIQUID_CASH_NOTE],
-      },
-      liquidCash: {
-        kind: "sum",
-        figureLabel: "your savings",
-        parts: liquidParts,
-        total: liquidCash,
-        resultLabel: "to draw on",
-        notes: [LIQUID_CASH_NOTE],
-      },
-      monthlyEssentials: {
-        kind: "sum",
-        figureLabel: "essential spending each month",
-        parts: essSum.parts,
-        total: monthlyEssentials,
-        resultLabel: "in essential spending each month",
-        notes: essNotes.length > 0 ? essNotes : undefined,
-      },
+  return {
+    months: {
+      kind: "formula",
+      figureLabel: "breathing room",
+      // With nothing to draw on there is no division to show, so none is written (F5).
+      sentence:
+        liquidCash > 0
+          ? `${formatWorkingPounds(liquidCash)} savings divided by ${formatWorkingPounds(monthlyEssentials)} essential spending a month = ${breathingRoomPhrase(months)}.`
+          : `With no savings to draw on, 0 months of ${formatWorkingPounds(monthlyEssentials)} essential spending a month are covered.`,
+      total: months,
+      notes: [LIQUID_CASH_NOTE],
     },
-  });
+    liquidCash: {
+      kind: "sum",
+      figureLabel: "your savings",
+      parts: liquidParts,
+      total: liquidCash,
+      resultLabel: "to draw on",
+      notes: [LIQUID_CASH_NOTE],
+    },
+    monthlyEssentials: {
+      kind: "sum",
+      figureLabel: "essential spending each month",
+      parts: essSum.parts,
+      total: monthlyEssentials,
+      resultLabel: "in essential spending each month",
+      notes: essNotes.length > 0 ? essNotes : undefined,
+    },
+  };
 }
