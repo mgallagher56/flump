@@ -171,7 +171,7 @@
     background-color: var(--colors-primary-subtle);
     color: var(--colors-primary);
   }
-  /* On a device that hovers only, so the edge never sticks after a tap. */
+  /* Only on devices that can hover, so the edge never sticks after a tap. */
   @media (hover: hover) {
     :where(
         [data-look="app"]
