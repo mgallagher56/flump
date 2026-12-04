@@ -11,6 +11,11 @@ export const createStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing["3"],
       paddingVertical: theme.spacing["density.rowPadY"],
     },
-    divided: { borderTopWidth: 1, borderTopColor: theme.colors["border.subtle"] },
+    divided: {
+      borderTopWidth: 1,
+      borderTopColor: theme.colors["border.subtle"],
+    },
+    // The label wraps by word; the figure beside it keeps its own width, or goes under it at large text.
     label: { flex: 1, gap: theme.spacing["1"] },
+    figure: { flexShrink: 0 },
   });

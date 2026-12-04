@@ -73,6 +73,7 @@ import { withSelfAssessment } from "../../navigation/pageSwitches";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { NotSetUp } from "../NotSetUp";
 import { Offline } from "../Offline";
 import { TermsRequired } from "../TermsRequired";
@@ -585,40 +586,51 @@ function Ready({
   );
 }
 
-/** One income source in "Income sources": web's row, opening the source's page on the year. */
+/**
+ * One income source in "Income sources": web's row, opening the source's page on the year. From
+ * 150% text the total goes under the name, so the name never shares its line with the figure and
+ * splits mid-word ("Self-employ / ed", S13 device check at 200% on 320 points), as AccountRow.
+ */
 function SourceRow({ row, onPress }: { row: SelfAssessmentSourceRow; onPress: () => void }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const stacked = useLargeText();
   const label = SOURCE_LABEL[row.source];
   const meta = recordCount(row.count);
   const spoken = row.showTotal
     ? `${label}, ${meta}, ${spokenPounds(row.net)} ${SOURCES.amountCaption}`
     : `${label}, ${meta}`;
+  const total = row.showTotal ? (
+    <View style={stacked ? null : styles.sourceTotal}>
+      <Text tabular testID={`self-assessment-source-${row.source}-net`}>
+        {formatWholePounds(row.net)}
+      </Text>
+      <Text textStyle="body.sm" color="secondary">
+        {SOURCES.amountCaption}
+      </Text>
+    </View>
+  ) : null;
   return (
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={spoken}
-      style={({ pressed }) => [styles.sourceRow, pressed ? styles.pressed : null]}
+      style={({ pressed }) => [
+        styles.sourceRow,
+        stacked ? styles.sourceRowStacked : null,
+        pressed ? styles.pressed : null,
+      ]}
       testID={`self-assessment-source-${row.source}`}
       onPress={onPress}
     >
-      <IconTile name={SOURCE_TILE[row.source]} tone="violet" />
-      <View style={styles.sourceText}>
-        <Text>{label}</Text>
+      <IconTile name={SOURCE_TILE[row.source]} tone="violet" growWithText={!stacked} />
+      <View style={styles.sourceText} testID={`self-assessment-source-${row.source}-words`}>
+        <Text wholeWords>{label}</Text>
         <Text textStyle="body.sm" color="secondary" tabular>
           {meta}
         </Text>
+        {stacked ? total : null}
       </View>
-      {row.showTotal ? (
-        <View style={styles.sourceTotal}>
-          <Text tabular testID={`self-assessment-source-${row.source}-net`}>
-            {formatWholePounds(row.net)}
-          </Text>
-          <Text textStyle="body.sm" color="secondary">
-            {SOURCES.amountCaption}
-          </Text>
-        </View>
-      ) : null}
+      {stacked ? null : total}
       <Icon name="chevron-right" size="sm" />
     </Pressable>
   );
@@ -861,7 +873,7 @@ export function RecordSheet({
       onRequestClose={saving ? undefined : onClose}
     >
       {sheet && initial ? (
-        <Screen testID="tax-record-sheet" keyboardAware ref={sheetScroll}>
+        <Screen testID="tax-record-sheet" keyboardAware sheet ref={sheetScroll}>
           <TaxRecordForm
             key={sheetKey}
             mode={sheet.mode}
