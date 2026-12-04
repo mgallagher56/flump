@@ -6,9 +6,8 @@
  * `buildTaxSignoffTable` writes the raw facts the table holds, with no provisional rule applied.
  */
 import type { TaxVerification } from "../tax-year-verification.js";
-import { SUPPORTED_UK_TAX_YEARS } from "../types.js";
+import { PROVISIONAL_UK_TAX_YEARS, SUPPORTED_UK_TAX_YEARS } from "../types.js";
 import type { TaxSignoffRow, TaxSignoffTable, UkTaxFeature } from "../types.js";
-import { PROVISIONAL_UK_TAX_YEARS } from "../types.js";
 import { yearVerification } from "./signoff.js";
 import type { SignableVector } from "./signoff.js";
 import { UK_SELF_ASSESSMENT_VECTORS } from "./uk-self-assessment.vectors.js";
