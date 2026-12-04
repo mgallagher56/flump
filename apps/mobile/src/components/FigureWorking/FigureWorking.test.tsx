@@ -69,7 +69,7 @@ describe("FigureWorking", () => {
     expect(() => formattedOrNull(doesNotAddUp, true)).toThrow(/parts sum to 450, total is 500/);
   });
 
-  it("leaves a working that does not add up out of a release build, keeping the label", async () => {
+  it("leaves a working that does not add up out of a release build", () => {
     expect(formattedOrNull(doesNotAddUp, false)).toBeNull();
     expect(formattedOrNull(figureWorkingStates.sum.working, false)?.text).toBe(
       "£3,200 money in − £2,750 going out = £450 left over each month.",
