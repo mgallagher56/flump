@@ -3,7 +3,7 @@ app: mobile
 route: /calculators/:slug
 title: A calculator
 auth: required
-purpose: One of web's eight calculators, also opened by flump://calculators/<slug> (E12 S14), as web's /tools/<slug>. The tool's line, the outcome above typed inputs held at the engine's limits, closed drawers, the one projection notice and a website link to the tool's guide and common questions. Starts from web's examples; nothing is read, saved or sent, so it works the same offline. Seven are built, debt payoff methods, the 0% balance transfer, overdraft interest, mortgage overpayment or ISA, the UK student loan, Section 24 and income above £100,000 (with the tax year, the rates banner and the Unverified estimate lead where web shows them). The pay rise tool shows its line and the website link until PR D. An unknown slug shows not found with one way back, to More.
+purpose: One of web's eight calculators, also opened by flump://calculators/<slug> (E12 S14), as web's /tools/<slug>. The tool's line, the outcome above typed inputs held at the engine's limits, closed drawers, the one projection notice and a website link to the tool's guide and common questions. Starts from web's examples; nothing is read, saved or sent, so it works the same offline. All eight are built (the tax tools with the tax year, the rates banner and the Unverified estimate lead where web shows them); the pay rise tool links its chart on the website, and when its route carries the saved pay details Pay hands over it starts from them instead. An unknown slug shows not found with one way back, to More.
 route_file: apps/mobile/app/(app)/calculators/[slug].tsx
 
 sections:

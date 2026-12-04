@@ -357,3 +357,82 @@ export const TAX_ASSUMPTIONS = {
 export type TaxAssumptionCode = keyof typeof TAX_ASSUMPTIONS;
 /** Web's `DELTA_PANEL_COPY.notConfirmed`, after an assumption whose rule is not yet signed off. */
 export const NOT_CONFIRMED = "(not yet confirmed)";
+
+/** Web's `EXPLORER_COPY` (`TakeHomeDeltaPanel/copy.ts`), the words the pay rise tool shows. */
+export const PAY_RISE = {
+  grossPay: "Pay before tax a year",
+  bonus: "Bonus a year",
+  region: "Where you pay tax",
+  pensionMethod: "Pension contribution type",
+  pensionAmount: "Pension contribution a year",
+  pensionAmountReliefAtSource: "What you pay into your pension a year (tax relief is added on top)",
+  moreDetails: "Salary and deduction options",
+  studentLoans: "Student loan plans",
+  childBenefit: "Include Child Benefit",
+  children: "Children receiving Child Benefit",
+  taxYear: "Tax year",
+  kpiNextThousand: "Estimated take-home from the next £1,000",
+  kpiNextThousandSubtext: "The rest goes to tax and other deductions.",
+  modelPension: "Model a pension contribution",
+  extraPension: "Extra pension contribution",
+} as const;
+
+/** Web's `EXPLORER_COPY.pensionMethodOptions`, in web's order. */
+export const PAY_RISE_PENSION_METHODS = {
+  none: "None",
+  "salary-sacrifice": "Salary sacrifice",
+  "net-pay": "Net pay arrangement",
+  "relief-at-source": "Relief at source",
+} as const;
+
+/** Web's `STUDENT_LOAN_PLAN_LABELS`: the pay rise tool's plan switches. */
+export const PAY_RISE_PLAN_LABELS = {
+  plan1: "Plan 1",
+  plan2: "Plan 2",
+  plan4: "Plan 4",
+  plan5: "Plan 5",
+  postgrad: "Postgraduate loan",
+} as const;
+
+/** Web's `DELTA_PANEL_COPY`, the words of the deductions list and its drawers. */
+export const DEDUCTIONS = {
+  tableCaption: "Where the next £1,000 goes",
+  assumptionsHeading: "How this is worked out",
+} as const;
+
+/** Web's `DELTA_TABLE_ROWS`: each deduction's name, in web's order. */
+export const DEDUCTION_ROWS = [
+  { key: "incomeTax", label: "Income Tax" },
+  { key: "nationalInsurance", label: "National Insurance" },
+  { key: "studentLoan", label: "Student loan" },
+  { key: "hicbc", label: "Child Benefit charge" },
+  { key: "pension", label: "Pension" },
+] as const;
+
+/**
+ * Mobile only: the curve chart stays on the website (ruling 5), on the tool's own page there.
+ */
+export const PAY_RISE_CHART_ON_WEBSITE = "See the chart on the website";
+
+/**
+ * Mobile only: over the inputs when the tool is opened from Pay, which hands over the saved pay
+ * details to start from (ruling 6). Nothing typed here goes back to them.
+ */
+export const PAY_RISE_FROM_PAY =
+  "This starts from your saved pay details. Nothing you change here is saved.";
+
+/** Pounds, with pence only when the engine says to (`penceDigits`, `takeHomeDigits`). */
+const pounds = (n: number, digits: 0 | 2) => formatCurrency(n, "GBP", { fractionDigits: digits });
+
+/** Web's `pensionPreviewSentence`, with the three figures in pence when any has some. */
+export const payRisePensionSentence = (
+  contribution: number,
+  takeHomeChange: number,
+  reaches: number,
+  digits: 0 | 2,
+) =>
+  `An extra ${pounds(contribution, digits)} a year into your pension would lower take-home by an estimated ${pounds(takeHomeChange, digits)}, and ${pounds(reaches, digits)} would reach your pension.`;
+
+/** Web's `liveTakeHomeMessage`, the pay rise tool's announcement. */
+export const payRiseAnnouncement = (takeHome: number, digits: 0 | 2) =>
+  `Take-home from the next £1,000: an estimated ${pounds(takeHome, digits)}`;
