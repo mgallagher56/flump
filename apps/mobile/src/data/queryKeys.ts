@@ -16,4 +16,9 @@ export const queryKeys = {
   budgetEntries: () => [...all, "budget-entries"] as const,
   /** Not in the offline cache (S13 decision 5): Self Assessment shows `Offline` instead. */
   taxRecords: () => [...all, "tax-records"] as const,
+  /**
+   * The saved retirement plan (S21). In the offline cache as an optional read (ruling 1): only the
+   * Retirement page needs it, so a phone without it still restores the other reads.
+   */
+  retirementPlan: () => [...all, "retirement-plan"] as const,
 };

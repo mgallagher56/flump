@@ -17,8 +17,12 @@
  * - Loaded back only through the same contract parsing as a live answer (`parseResponse` with the
  *   read's own schema), so a cache from an older app is read with today's defaults, and one that
  *   no longer parses is dropped, never shown.
- * - All or nothing: the figures show offline only when every read is saved and none is older than
- *   7 days. A partial picture (accounts without their months) could show a wrong net worth.
+ * - All or nothing for the required reads: the figures show offline only when every one is saved
+ *   and none is older than 7 days. A partial picture (accounts without their months) could show a
+ *   wrong net worth. An optional read (the retirement plan, S21 ruling 1) is put back only when it
+ *   too is saved, fresh and still parses; when it is not, it alone is skipped, the rest restore,
+ *   and only the page that needs it shows `Offline`. When it is put back, its time counts towards
+ *   the oldest, so nothing on screen is ever older than the age the notice gives.
  * - Never over a fresher answer already in memory.
  * - The names inside the file are the reads' own (`accounts`), never an id, a token or a name.
  * - Sealed for the signed-in person (`owner`, a hash of their `sub`): no owner, no cache.
@@ -33,6 +37,7 @@ import type { CacheStore } from "./cacheStore";
 import { AppAccountDetailList, AppAccountList, AppCheckIns } from "./checkIn";
 import { AppProfile } from "./profile";
 import { queryKeys } from "./queryKeys";
+import { AppRetirementPlan } from "./retirementPlan";
 
 /** Kept this long, then dropped (O4: "7 days"). */
 export const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -43,6 +48,8 @@ export const CACHE_FORMAT = 2;
 
 interface CachedRead {
   key: QueryKey;
+  /** Skipped, not fatal, when missing, too old or no longer parsing (S21 ruling 1). */
+  optional?: true;
   /** The same schema the live read parses with. */
   schema: { safeParse(value: unknown): { success: boolean; data?: unknown } };
 }
@@ -55,11 +62,16 @@ export const CACHED_READS = {
   userProfile: { key: queryKeys.userProfile(), schema: AppProfile.nullable() },
   checkIns: { key: queryKeys.checkIns(), schema: AppCheckIns },
   budgetEntries: { key: queryKeys.budgetEntries(), schema: AppBudgetEntryList },
+  // Only the Retirement page reads it; the shell fetches it quietly (S21 ruling 1). Its schema
+  // drops the person's id, so the file never holds it.
+  retirementPlan: { key: queryKeys.retirementPlan(), schema: AppRetirementPlan, optional: true },
 } satisfies Record<string, CachedRead>;
 
 type ReadName = keyof typeof CACHED_READS;
 const isReadName = (name: string): name is ReadName => Object.hasOwn(CACHED_READS, name);
 const READ_NAMES = Object.keys(CACHED_READS).filter(isReadName);
+const isOptional = (name: ReadName): boolean =>
+  (CACHED_READS[name] as CachedRead).optional === true;
 
 /** What the file holds. */
 interface Envelope {
@@ -95,30 +107,44 @@ export interface OfflineCache {
 const keyOf = (key: QueryKey) => JSON.stringify(key);
 const CACHED_KEYS = new Map(READ_NAMES.map((name) => [keyOf(CACHED_READS[name].key), name]));
 
-/** Each read parsed as a live answer is, or null when any is missing, too old or out of step. */
+/** One saved read parsed as a live answer is, or null when it is missing, too old or out of step. */
+function usableRead(
+  envelope: Envelope,
+  name: ReadName,
+  now: number,
+): { savedAt: number; data: unknown } | null {
+  const saved = envelope.reads[name];
+  if (typeof saved !== "object" || saved === null) {
+    return null;
+  }
+  const { savedAt } = saved;
+  if (typeof savedAt !== "number" || !Number.isFinite(savedAt)) {
+    return null;
+  }
+  if (savedAt > now + CLOCK_SKEW_MS || now - savedAt > MAX_AGE_MS) {
+    return null;
+  }
+  const schema: ContractSchema<unknown> = CACHED_READS[name].schema;
+  const parsed = parseResponse(schema, saved.data);
+  return parsed.success ? { savedAt, data: parsed.data } : null;
+}
+
+/**
+ * Each read parsed as a live answer is, or null when any required read is missing, too old or out
+ * of step. An optional read that is not usable is left out alone.
+ */
 function usableReads(
   envelope: Envelope,
   now: number,
 ): Map<ReadName, { savedAt: number; data: unknown }> | null {
   const out = new Map<ReadName, { savedAt: number; data: unknown }>();
   for (const name of READ_NAMES) {
-    const saved = envelope.reads[name];
-    if (typeof saved !== "object" || saved === null) {
+    const read = usableRead(envelope, name, now);
+    if (read) {
+      out.set(name, read);
+    } else if (!isOptional(name)) {
       return null;
     }
-    const { savedAt } = saved;
-    if (typeof savedAt !== "number" || !Number.isFinite(savedAt)) {
-      return null;
-    }
-    if (savedAt > now + CLOCK_SKEW_MS || now - savedAt > MAX_AGE_MS) {
-      return null;
-    }
-    const schema: ContractSchema<unknown> = CACHED_READS[name].schema;
-    const parsed = parseResponse(schema, saved.data);
-    if (!parsed.success) {
-      return null;
-    }
-    out.set(name, { savedAt, data: parsed.data });
   }
   return out;
 }
@@ -222,7 +248,13 @@ export function createOfflineCache(deps: {
     // The latest time seen goes back into the file, so a clock turned back before the next start
     // is caught then. The store runs this before any later wipe.
     try {
-      await deps.store.write(JSON.stringify({ ...envelope, seenAt: highWater }), owner);
+      // Only what was usable goes back, as parsed: an optional read that was skipped (too old, or no
+      // longer parsing) leaves the file, and nothing a read's schema drops is ever kept.
+      const kept: Envelope["reads"] = Object.fromEntries(reads);
+      await deps.store.write(
+        JSON.stringify({ ...envelope, seenAt: highWater, reads: kept }),
+        owner,
+      );
     } catch {
       // A locked or full store: the time in memory still guards this run.
     }

@@ -6,10 +6,12 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { OWNER_UNAVAILABLE } from "../auth/tokenStore";
 import { household } from "../features/check-in/checkInTestData";
+import { OWNER_PLAN, retirementPlanDto } from "../features/retirement/retirementTestData";
 import type { CacheStore } from "./cacheStore";
-import { testQueryClient } from "./fakeApi";
+import { fakeApi, testQueryClient } from "./fakeApi";
 import { CACHE_FORMAT, CACHED_READS, createOfflineCache, MAX_AGE_MS } from "./offlineCache";
 import { queryKeys } from "./queryKeys";
+import { fetchRetirementPlan } from "./retirementPlan";
 
 // 27 November 2026, 12:00 UTC.
 const NOW = Date.UTC(2026, 10, 27, 12, 0, 0);
@@ -584,5 +586,156 @@ describe("an owner that cannot be read just now", () => {
     await settle();
     stop();
     expect(store.write).not.toHaveBeenCalled();
+  });
+});
+
+describe("the retirement plan, an optional read (S21 ruling 1)", () => {
+  /** The plan as the API answers it, with the person's id, and as the app keeps it, without. */
+  const PLAN_DTO = retirementPlanDto(h.profile.userId, OWNER_PLAN);
+  const { userId: _userId, ...PLAN } = PLAN_DTO;
+  const DAY = 24 * HOUR;
+  /** The five reads saved at `savedAt`, with the plan's entry laid over them. */
+  const withPlan = (savedAt: number, plan: { savedAt: number; data: unknown } | undefined) =>
+    JSON.stringify({
+      format: CACHE_FORMAT,
+      seenAt: savedAt,
+      reads: { ...allSavedAt(savedAt), ...(plan ? { retirementPlan: plan } : {}) },
+    });
+
+  it("is in the cache, marked optional, under the plan's own name", () => {
+    expect(CACHED_READS.retirementPlan.key).toEqual(queryKeys.retirementPlan());
+    expect(CACHED_READS.retirementPlan.optional).toBe(true);
+    const optional = Object.entries(CACHED_READS)
+      .filter(([, read]) => "optional" in read)
+      .map(([name]) => name);
+    expect(optional).toEqual(["retirementPlan"]);
+  });
+
+  it("an envelope without the plan still restores the five", async () => {
+    const store = memoryStore();
+    store.text = withPlan(NOW - HOUR, undefined);
+    const cache = createOfflineCache({ store, now: () => NOW, owner: OWNER });
+    const queryClient = testQueryClient();
+    expect(await cache.restore(queryClient)).toEqual({ savedAt: NOW - HOUR });
+    for (const name of NAMES) {
+      expect(queryClient.getQueryData(CACHED_READS[name].key)).toEqual(ANSWERS[name]);
+    }
+    expect(queryClient.getQueryData(queryKeys.retirementPlan())).toBeUndefined();
+    expect(store.wipe).not.toHaveBeenCalled();
+  });
+
+  it("a usable plan comes back with its own time, which counts towards the oldest", async () => {
+    const store = memoryStore();
+    store.text = withPlan(NOW - HOUR, { savedAt: NOW - 3 * HOUR, data: PLAN });
+    const cache = createOfflineCache({ store, now: () => NOW, owner: OWNER });
+    const queryClient = testQueryClient();
+    // The plan, 3 hours old, is older than the five (1 hour): the notice gives its age.
+    expect(await cache.restore(queryClient)).toEqual({ savedAt: NOW - 3 * HOUR });
+    expect(queryClient.getQueryData(queryKeys.retirementPlan())).toEqual(PLAN);
+    expect(queryClient.getQueryState(queryKeys.retirementPlan())?.dataUpdatedAt).toBe(
+      NOW - 3 * HOUR,
+    );
+  });
+
+  it("a plan past 7 days drops only the plan: the five restore and the file keeps them alone", async () => {
+    const store = memoryStore();
+    // 7 days and 1 ms old; the five were read an hour ago.
+    store.text = withPlan(NOW - HOUR, { savedAt: NOW - 7 * DAY - 1, data: PLAN });
+    const cache = createOfflineCache({ store, now: () => NOW, owner: OWNER });
+    const queryClient = testQueryClient();
+    expect(await cache.restore(queryClient)).toEqual({ savedAt: NOW - HOUR });
+    expect(queryClient.getQueryData(queryKeys.retirementPlan())).toBeUndefined();
+    expect(queryClient.getQueryData(queryKeys.accounts())).toEqual(ANSWERS.accounts);
+    expect(store.wipe).not.toHaveBeenCalled();
+    expect(Object.keys(JSON.parse(store.text ?? "{}").reads).sort()).toEqual([...NAMES].sort());
+  });
+
+  it("a plan exactly 7 days old still comes back (the edge)", async () => {
+    const store = memoryStore();
+    store.text = withPlan(NOW - HOUR, { savedAt: NOW - 7 * DAY, data: PLAN });
+    const queryClient = testQueryClient();
+    await createOfflineCache({ store, now: () => NOW, owner: OWNER }).restore(queryClient);
+    expect(queryClient.getQueryData(queryKeys.retirementPlan())).toEqual(PLAN);
+  });
+
+  it.each([
+    ["a field it cannot read", { ...PLAN, retirementAge: "65" }],
+    ["not an object", "plan"],
+    ["null", null],
+  ])("an unparseable plan (%s) drops only the plan", async (_name, data) => {
+    const store = memoryStore();
+    store.text = withPlan(NOW - HOUR, { savedAt: NOW - HOUR, data });
+    const cache = createOfflineCache({ store, now: () => NOW, owner: OWNER });
+    const queryClient = testQueryClient();
+    expect(await cache.restore(queryClient)).toEqual({ savedAt: NOW - HOUR });
+    expect(queryClient.getQueryData(queryKeys.retirementPlan())).toBeUndefined();
+    expect(queryClient.getQueryData(queryKeys.budgetEntries())).toEqual(ANSWERS.budgetEntries);
+    expect(JSON.parse(store.text ?? "{}").reads.retirementPlan).toBeUndefined();
+  });
+
+  it.each([
+    ["no savedAt", { data: PLAN }],
+    ["a savedAt that is not a number", { savedAt: "yesterday", data: PLAN }],
+    [
+      "a savedAt more than 5 minutes ahead of the clock",
+      { savedAt: NOW + 5 * 60_000 + 1, data: PLAN },
+    ],
+  ])("a plan entry with %s drops only the plan", async (_name, entry) => {
+    const store = memoryStore();
+    store.text = JSON.stringify({
+      format: CACHE_FORMAT,
+      seenAt: NOW - HOUR,
+      reads: { ...allSavedAt(NOW - HOUR), retirementPlan: entry },
+    });
+    const queryClient = testQueryClient();
+    const cache = createOfflineCache({ store, now: () => NOW, owner: OWNER });
+    expect(await cache.restore(queryClient)).toEqual({ savedAt: NOW - HOUR });
+    expect(queryClient.getQueryData(queryKeys.retirementPlan())).toBeUndefined();
+  });
+
+  it("a required read missing still shows nothing, even with a usable plan", async () => {
+    const store = memoryStore();
+    const { checkIns: _missing, ...rest } = allSavedAt(NOW - HOUR);
+    store.text = JSON.stringify({
+      format: CACHE_FORMAT,
+      seenAt: NOW - HOUR,
+      reads: { ...rest, retirementPlan: { savedAt: NOW - HOUR, data: PLAN } },
+    });
+    const queryClient = testQueryClient();
+    const cache = createOfflineCache({ store, now: () => NOW, owner: OWNER });
+    expect(await cache.restore(queryClient)).toBeNull();
+    expect(queryClient.getQueryData(queryKeys.retirementPlan())).toBeUndefined();
+    expect(store.wipe).toHaveBeenCalledTimes(1);
+  });
+
+  it("userId is never in the file: the plan read through the API is saved without it", async () => {
+    const store = memoryStore();
+    const cache = createOfflineCache({ store, now: () => NOW, owner: OWNER });
+    const queryClient = testQueryClient();
+    const stop = cache.watch(queryClient, () => true);
+    const api = fakeApi({ "GET /retirement-plan": () => ({ plan: PLAN_DTO }) });
+    await fetchAll(queryClient, NOW - HOUR);
+    await queryClient.fetchQuery({
+      queryKey: queryKeys.retirementPlan(),
+      queryFn: ({ signal }) => fetchRetirementPlan(api.client, signal),
+    });
+    await settle();
+    stop();
+    const text = store.text ?? "";
+    const saved = JSON.parse(text);
+    expect(saved.reads.retirementPlan.data).toEqual(PLAN);
+    expect(saved.reads.retirementPlan.data).not.toHaveProperty("userId");
+    expect(JSON.stringify(saved.reads.retirementPlan)).not.toContain(h.profile.userId);
+  });
+
+  it("a plan in a file that carries a userId comes back, and goes back into the file, without it", async () => {
+    const store = memoryStore();
+    store.text = withPlan(NOW - HOUR, { savedAt: NOW - HOUR, data: PLAN_DTO });
+    const queryClient = testQueryClient();
+    await createOfflineCache({ store, now: () => NOW, owner: OWNER }).restore(queryClient);
+    expect(queryClient.getQueryData(queryKeys.retirementPlan())).toEqual(PLAN);
+    const plan = JSON.parse(store.text ?? "{}").reads.retirementPlan;
+    expect(plan.data).not.toHaveProperty("userId");
+    expect(plan.savedAt).toBe(NOW - HOUR);
   });
 });
