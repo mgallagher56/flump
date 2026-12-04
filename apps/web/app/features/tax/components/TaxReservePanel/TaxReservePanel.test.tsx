@@ -178,7 +178,7 @@ describe("TaxReservePanel", () => {
     setup(100_000, 60_000, result);
     expect(
       screen.getByText(
-        "Class 4 is £549, not £1,646, because National Insurance has a yearly maximum when you also pay Class 1 on a salary. This assumes £3,016 of Class 1 at the main rate on the salary above, from one job.",
+        "Class 4 is £549, not £1,646, because National Insurance has a yearly maximum when you also pay Class 1 on a salary. This assumes £3,016 of Class 1 at the main rate on your salary, from one job.",
       ),
     ).toBeDefined();
     const class4 = screen.getByText("National Insurance on self-employed profit (Class 4)");
