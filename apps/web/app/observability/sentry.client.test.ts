@@ -1,7 +1,7 @@
 import { assertSafeOptions, PRIVATE_DATA_COLLECTION, scrubBreadcrumb } from "@flump/observability";
 import { setFigureWorkingHiddenReporter } from "@repo/ui";
 import * as Sentry from "@sentry/react";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
 import { captureFigureWorkingHidden, DENY_URLS, init } from "./sentry.client";
 import { WITHHELD } from "./withhold";
 
@@ -127,6 +127,19 @@ describe("hidden figure workings", () => {
     expect(setFigureWorkingHiddenReporter).toHaveBeenCalledExactlyOnceWith(
       captureFigureWorkingHidden,
     );
+  });
+
+  it("types the reported id as a working id: one ending in -working, or unnamed", () => {
+    expectTypeOf<Parameters<typeof captureFigureWorkingHidden>[0]["workingId"]>().toEqualTypeOf<
+      `${string}-working` | "unnamed"
+    >();
+    // @ts-expect-error a working id is named for its figure and ends in "-working"
+    captureFigureWorkingHidden({ workingId: "budget-left-over", gap: "pounds" });
+    captureFigureWorkingHidden({ workingId: "unnamed", gap: "pence" });
+    expect(vi.mocked(Sentry.captureException).mock.calls.map(([, hint]) => hint)).toEqual([
+      { tags: { figure_working: "budget-left-over", figure_working_gap: "pounds" } },
+      { tags: { figure_working: "unnamed", figure_working_gap: "pence" } },
+    ]);
   });
 
   it("reports the working id and gap size as tags, which survive scrubbing, and no amounts", () => {
