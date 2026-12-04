@@ -15,6 +15,11 @@ export interface ExportDataSectionProps {
   /** Offline: the button is disabled (the page says why, once). */
   disabled?: boolean;
   onDownload: () => void;
+  /**
+   * A quiet compact row under another card (the terms and not-invited screens, A6): a smaller
+   * heading, the words closer together and a small button. The words do not change.
+   */
+  quiet?: boolean;
 }
 
 const MESSAGES: Partial<Record<ExportState, { text: string; tone: "info" | "danger" }>> = {
@@ -27,14 +32,19 @@ const MESSAGES: Partial<Record<ExportState, { text: string; tone: "info" | "dang
  * "Download your data" (E12 S9): web's section, with one sentence before anything is shared that
  * the file holds all the person's figures and leaves Flump's protection once shared.
  */
-export function ExportDataSection({ state, disabled = false, onDownload }: ExportDataSectionProps) {
+export function ExportDataSection({
+  state,
+  disabled = false,
+  onDownload,
+  quiet = false,
+}: ExportDataSectionProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const pending = state === "pending";
   const message = MESSAGES[state];
   return (
-    <View style={styles.base}>
-      <Text accessibilityRole="header" textStyle="heading.sm">
+    <View style={[styles.base, quiet ? styles.quiet : null]}>
+      <Text accessibilityRole="header" textStyle={quiet ? "label.md" : "heading.sm"}>
         {WEB_EXPORT.heading}
       </Text>
       <Text color="secondary">{WEB_EXPORT.description}</Text>
@@ -42,6 +52,7 @@ export function ExportDataSection({ state, disabled = false, onDownload }: Expor
       <Button
         label={pending ? WEB_EXPORT.pending : WEB_EXPORT.button}
         variant="outline"
+        size={quiet ? "sm" : undefined}
         pending={pending}
         disabled={disabled}
         testID="export-data-button"
