@@ -43,7 +43,9 @@ export type IconName =
   | "hand-coins"
   | "users"
   | "landmark"
-  | "history";
+  | "history"
+  | "zap"
+  | "folder";
 
 export interface TabItem {
   /** Web's key. */

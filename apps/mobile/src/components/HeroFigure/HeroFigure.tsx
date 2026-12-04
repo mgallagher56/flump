@@ -1,9 +1,11 @@
+import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine/accounts";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Button } from "../Button";
 import { Card } from "../Card";
+import { FigureWorking } from "../FigureWorking";
 import { GrainLayer } from "../GrainLayer";
 import { Icon } from "../Icon";
 import { Money, spokenPounds } from "../Money/Money";
@@ -51,6 +53,16 @@ export interface HeroFigureProps {
   notSetLabel?: string;
   /** Drawn under the figure and its change (the trend bars), with its own text alternative. */
   children?: ReactNode;
+  /**
+   * The engine's working for a known figure (W5, G15): a small stamp "i" beside the label that
+   * opens "How this is worked out" in place. Left out while the figure is unknown.
+   */
+  working?: FigureWorkingModel | null;
+  /**
+   * The working for a figure named in the caption (Budget's safe to spend, W5): its button beside
+   * the caption, which then sits under the figure's item and is still read as part of it.
+   */
+  captionWorking?: FigureWorkingModel | null;
   testID?: string;
 }
 
@@ -77,6 +89,8 @@ export function HeroFigure({
   signed = false,
   notSetLabel,
   children,
+  working,
+  captionWorking,
   testID,
 }: HeroFigureProps) {
   const theme = useTheme();
@@ -149,8 +163,30 @@ export function HeroFigure({
   const spoken = [label, spokenPounds(value, signed), line].filter(Boolean).join(", ");
   // "Not set" is no headline: an unknown figure takes the ordinary card, as on web.
   const known = value !== null;
+  const shownWorking = known && working ? working : null;
+  const shownCaptionWorking = known && caption && !change && captionWorking ? captionWorking : null;
+  const hiddenFromReader = {
+    accessibilityElementsHidden: true,
+    importantForAccessibility: "no-hide-descendants" as const,
+  };
+  const labelNode = (
+    <Text
+      textStyle="label.md"
+      color={known ? "onHero" : "onCardSecondary"}
+      // With the working's button beside it, the label sits outside the figure's one item; the
+      // item still reads it first, so it is hidden here rather than read twice.
+      {...(shownWorking ? hiddenFromReader : {})}
+    >
+      {label}
+    </Text>
+  );
   const content = (
     <>
+      {shownWorking ? (
+        <FigureWorking working={shownWorking} testID={testID ? `${testID}-working` : undefined}>
+          {labelNode}
+        </FigureWorking>
+      ) : null}
       {/* Busy is cleared outright as well: a screen reader never hears a loaded figure as busy. */}
       <View
         accessible
@@ -158,9 +194,7 @@ export function HeroFigure({
         accessibilityState={{ busy: false }}
         style={styles.group}
       >
-        <Text textStyle="label.md" color={known ? "onHero" : "onCardSecondary"}>
-          {label}
-        </Text>
+        {shownWorking ? null : labelNode}
         <Money
           value={value}
           size={known ? "hero" : "lg"}
@@ -184,12 +218,22 @@ export function HeroFigure({
               {change.text}
             </Text>
           </View>
-        ) : caption ? (
+        ) : caption && !shownCaptionWorking ? (
           <Text textStyle="body.sm" color={known ? "onHero" : "onCardSecondary"}>
             {caption}
           </Text>
         ) : null}
       </View>
+      {shownCaptionWorking ? (
+        <FigureWorking
+          working={shownCaptionWorking}
+          testID={testID ? `${testID}-caption-working` : undefined}
+        >
+          <Text textStyle="body.sm" color="onHero" {...hiddenFromReader}>
+            {caption}
+          </Text>
+        </FigureWorking>
+      ) : null}
       {children}
     </>
   );

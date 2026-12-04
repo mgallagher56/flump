@@ -639,7 +639,7 @@ describe("Home's two-figure strip (S5b)", () => {
     expect(
       await screen.findByText("Add your budget to see what is left over each month"),
     ).toBeOnTheScreen();
-    expect(screen.queryByText("What you owe")).toBeNull();
+    expect(screen.queryByText("What you owe", { includeHiddenElements: true })).toBeNull();
     expect(screen.queryByText("£0")).toBeNull();
     await userEvent
       .setup()
@@ -658,7 +658,7 @@ describe("Home's two-figure strip (S5b)", () => {
     await home(fakeApi(routes(household(NO_DEBT, undefined, RENTER_BUDGET))));
     expect(await screen.findByLabelText(LEFT_OVER_EXPLAINED)).toBeOnTheScreen();
     expect(screen.getByLabelText("Pension pots, £9,000, From your accounts")).toBeOnTheScreen();
-    expect(screen.queryByText("What you owe")).toBeNull();
+    expect(screen.queryByText("What you owe", { includeHiddenElements: true })).toBeNull();
   });
 
   it("neither debt nor pension: the one figure", async () => {
@@ -724,7 +724,10 @@ describe("Home's two-figure strip (S5b)", () => {
     expect(screen.queryByText("£0")).toBeNull();
     expect(screen.queryByTestId("kpi-strip-prompt")).toBeNull();
     expect(screen.queryByTestId("tax-rates-status-banner")).toBeNull();
-    expect(screen.getByText("What you owe")).toBeOnTheScreen();
+    expect(screen.getByText("What you owe", { includeHiddenElements: true })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "How what you owe is worked out" }),
+    ).toBeOnTheScreen();
   });
 
   it("a student loan plan with no threshold for the year: the figure stands and says what it leaves out", async () => {
@@ -924,19 +927,23 @@ describe("Home's two-figure strip (S5b)", () => {
     expect(screen.queryByTestId("home-error")).toBeNull();
   });
 
-  it("offers an accessible info tip for Left over each month with web's exact wording", async () => {
+  it("explains Left over each month with its working, in place of the info tip (W5, G15)", async () => {
     const announce = jest
       .spyOn(AccessibilityInfo, "announceForAccessibility")
       .mockImplementation(() => {});
-    const explain =
-      "The income in your budget, minus your bills, living costs and what you put aside for savings each month.";
     await home(fakeApi(routes(household(RENTER, undefined, RENTER_BUDGET))));
-    const trigger = await screen.findByRole("button", { name: "About Left over each month" });
-    expect(screen.queryByText(explain)).toBeNull();
-
+    const trigger = await screen.findByRole("button", {
+      name: "How left over each month is worked out",
+    });
+    expect(screen.queryByRole("button", { name: "About Left over each month" })).toBeNull();
     await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(trigger);
-    expect(screen.getByText(explain)).toBeOnTheScreen();
-    expect(announce).toHaveBeenCalledWith(explain);
+    // By hand, as Budget's: 2,085 money in - 1,960 going out = 125 left over each month.
+    expect(screen.getByTestId("kpi-strip-first-working-body")).toHaveTextContent(
+      /^How this is worked out£2,085 money in − £1,960 going out = £125 left over each month\./,
+    );
+    expect(announce).toHaveBeenCalledWith(
+      expect.stringMatching(/^How this is worked out\. £2,085/),
+    );
   });
 });
 

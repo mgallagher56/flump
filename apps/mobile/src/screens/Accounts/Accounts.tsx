@@ -203,7 +203,12 @@ function Body({
           />
         )}
       </View>
-      <HeroFigure label={ACCOUNTS.heroLabel} value={list.netWorth} testID="accounts-hero" />
+      <HeroFigure
+        label={ACCOUNTS.heroLabel}
+        value={list.netWorth}
+        working={list.workings.netWorth}
+        testID="accounts-hero"
+      />
       {/* Web's netWorthAfter: the basis line and the history link side by side when they fit,
           in one inline link style, then the check-in button, close together under the hero. */}
       <View style={styles.afterHero} testID="accounts-after-hero">
@@ -237,7 +242,15 @@ function Body({
           title={ACCOUNTS.ownTitle}
           description={ACCOUNTS.ownDescription}
           tile={GROUP_TILE.own}
-          total={list.own.length > 1 ? { label: ACCOUNTS.ownTotal, value: list.totalOwn } : null}
+          total={
+            list.own.length > 1
+              ? {
+                  label: ACCOUNTS.ownTotal,
+                  value: list.totalOwn,
+                  working: list.workings.totalAssets,
+                }
+              : null
+          }
           testID="accounts-own"
         >
           {list.own.map(row)}
@@ -248,7 +261,15 @@ function Body({
           title={ACCOUNTS.oweTitle}
           description={ACCOUNTS.oweDescription}
           tile={GROUP_TILE.owe}
-          total={list.owe.length > 1 ? { label: ACCOUNTS.oweTotal, value: list.totalOwe } : null}
+          total={
+            list.owe.length > 1
+              ? {
+                  label: ACCOUNTS.oweTotal,
+                  value: list.totalOwe,
+                  working: list.workings.totalLiabilities,
+                }
+              : null
+          }
           footnote={list.countedStudentLoan ? studentLoanFootnote(true) : null}
           testID="accounts-owe"
         >

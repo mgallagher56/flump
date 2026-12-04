@@ -1,8 +1,9 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { stringProp } from "../../testing/hostTree";
+import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
-import { BudgetCategoryList } from "./BudgetCategoryList";
+import { BudgetCategoryList, categoryIcon } from "./BudgetCategoryList";
 import type { BudgetCategoryListProps } from "./BudgetCategoryList";
 import { budgetCategoryListStates } from "./BudgetCategoryList.states";
 
@@ -14,6 +15,16 @@ const draw = (props: BudgetCategoryListProps) =>
   );
 
 describe("BudgetCategoryList", () => {
+  it("draws the ledger: web's stamp per category and the amount bold in its own column (A7)", async () => {
+    // Web's categoryIcons.ts; a custom category takes the folder.
+    expect(
+      ["housing", "bills", "expenses", "savings", "income", "debt", "Pets"].map(categoryIcon),
+    ).toEqual(["house", "zap", "credit-card", "piggy-bank", "briefcase", "landmark", "folder"]);
+    await draw(budgetCategoryListStates.renter);
+    const amount = screen.getByText("£950", { includeHiddenElements: true });
+    expect(textStyle(amount.props.style)).toMatchObject({ fontWeight: "600", fontSize: 18 });
+  });
+
   it("lists the rows in the engine's order, each one control naming the tenure and figure", async () => {
     await draw(budgetCategoryListStates.renter);
     expect(screen.getByRole("header", { name: "Where your money goes" })).toBeOnTheScreen();

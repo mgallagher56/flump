@@ -145,8 +145,15 @@ describe("Budget", () => {
       expect(
         screen.getByLabelText("Going out each month, £1,960, Bills, spending and savings"),
       ).toBeOnTheScreen();
-      expect(screen.getByLabelText("Money in minus Going out equals Left over")).toBeOnTheScreen();
-      expect(screen.getByText("Money in − Going out = Left over")).toBeOnTheScreen();
+      // The equation line is gone (owner, 3 Dec 2026): its sum is the hero's working.
+      expect(screen.queryByTestId("budget-equation")).toBeNull();
+      // Its working, from the same figures: 2,085 money in - 1,960 going out = 125.
+      await user().press(
+        screen.getByRole("button", { name: "How left over each month is worked out" }),
+      );
+      expect(screen.getByTestId("budget-hero-working-body")).toHaveTextContent(
+        /^How this is worked out£2,085 money in − £1,960 going out = £125 left over each month\./,
+      );
       // Where the money goes, ranked: housing 950; expenses 250 + 120 + 90 + 25 + 80 = 565;
       // bills 115 + 80 + 40 + 60 = 295; savings 150. Income is not a spending category.
       expect(
@@ -159,13 +166,32 @@ describe("Budget", () => {
       ).toEqual(["Housing, Renting, £950", "Expenses, £565", "Bills, £295", "Savings, £150"]);
     });
 
+    it("gives each calculated figure web has a working its own button", async () => {
+      await budget(fakeApi(routes(renterHousehold())));
+      await screen.findByLabelText(HERO);
+      expect(
+        screen
+          .getAllByRole("button")
+          .map((b) => stringProp(b, "accessibilityLabel"))
+          .filter((l: string | undefined) => l?.endsWith("worked out")),
+      ).toEqual([
+        // W5's seven Budget workings, in the page's order.
+        "How left over each month is worked out",
+        "How safe to spend is worked out",
+        "How money in each month is worked out",
+        "How going out each month is worked out",
+        "How breathing room is worked out",
+        "How your savings are worked out",
+        "How essential spending each month is worked out",
+      ]);
+    });
+
     it("shows web's sections in web's order", async () => {
       await budget(fakeApi(routes(renterHousehold())));
       await screen.findByLabelText(HERO);
       const order = [
         "budget-hero",
         "budget-figures",
-        "budget-equation",
         "budget-categories",
         "breathing-room",
         "runway",
@@ -394,7 +420,7 @@ describe("Budget", () => {
       ).toBeOnTheScreen();
     });
 
-    it("a short budget says Short each month in the ordinary colours, with the equation", async () => {
+    it("a short budget says Short each month in the ordinary colours, with its working", async () => {
       const h = renterHousehold([
         ...RENTER_BUDGET,
         { name: "Car", category: "expenses", amount: 200 },
@@ -402,7 +428,11 @@ describe("Budget", () => {
       await budget(fakeApi(routes(h)));
       // 2,085 - (1,960 + 200) = -75: short by £75, shown as £75 under "Short each month".
       expect(await screen.findByLabelText(/^Short each month, £75, /)).toBeOnTheScreen();
-      expect(screen.getByTestId("budget-equation")).toHaveTextContent(/Short/);
+      // Its working says the same: 2,160 going out - 2,085 money in = 75 short.
+      await user().press(screen.getByRole("button", { name: /^How short each month/ }));
+      expect(screen.getByTestId("budget-hero-working-body")).toHaveTextContent(
+        /^How this is worked out£2,160 going out − £2,085 money in = £75 short each month\./,
+      );
       expect(screen.queryByLabelText(/^Left over each month/)).toBeNull();
     });
   });

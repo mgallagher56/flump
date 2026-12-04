@@ -20,6 +20,14 @@ export interface InfoTipProps {
   initiallyOpen?: boolean;
   /** Optional label node placed beside the trigger; the expanded panel stays full width below. */
   children?: ReactNode;
+  /** A heading over the body in the panel ("How this is worked out"), read before it. */
+  title?: string;
+  /** What a screen reader hears for the body, when it differs from the text ("minus", "equals"). */
+  spokenBody?: string;
+  /** The "i" on the small stamp (spec 3.4), as an explained figure's button is (G15). */
+  stamp?: boolean;
+  /** The label slot takes the row's width, the "i" at its end (a total row: words, then figure). */
+  fill?: boolean;
   testID?: string;
 }
 
@@ -33,6 +41,10 @@ export function InfoTip({
   label,
   initiallyOpen = false,
   children,
+  title,
+  spokenBody,
+  stamp = false,
+  fill = false,
   testID,
 }: InfoTipProps) {
   const theme = useTheme();
@@ -40,11 +52,12 @@ export function InfoTip({
   const [open, setOpen] = useState(initiallyOpen);
   const textScale = useTextScale();
 
+  const spoken = [title, spokenBody ?? body].filter(Boolean).join(". ");
   const toggle = () => {
     const next = !open;
     setOpen(next);
     if (next) {
-      AccessibilityInfo.announceForAccessibility(body);
+      AccessibilityInfo.announceForAccessibility(spoken);
     }
   };
 
@@ -62,7 +75,7 @@ export function InfoTip({
       testID={testID ? `${testID}-trigger` : undefined}
       onPress={toggle}
     >
-      <Icon name="info" size="sm" color="secondary" />
+      <Icon name="info" size="sm" color="secondary" stamp={stamp ? "small" : "none"} />
     </Pressable>
   );
 
@@ -70,15 +83,25 @@ export function InfoTip({
     <View style={styles.base} testID={testID}>
       {children ? (
         <View style={styles.row} testID={testID ? `${testID}-row` : undefined}>
-          <View style={styles.labelSlot}>{children}</View>
+          <View style={[styles.labelSlot, fill ? styles.fill : null]}>{children}</View>
           {trigger}
         </View>
       ) : (
         trigger
       )}
       {open ? (
-        <View accessible style={styles.panel} testID={testID ? `${testID}-body` : undefined}>
-          <Text textStyle="body.sm" color="secondary">
+        <View
+          accessible
+          accessibilityLabel={title || spokenBody ? spoken : undefined}
+          style={styles.panel}
+          testID={testID ? `${testID}-body` : undefined}
+        >
+          {title ? (
+            <Text textStyle="label.md" testID={testID ? `${testID}-title` : undefined}>
+              {title}
+            </Text>
+          ) : null}
+          <Text textStyle="body.sm" tabular={title !== undefined} color="secondary">
             {body}
           </Text>
         </View>

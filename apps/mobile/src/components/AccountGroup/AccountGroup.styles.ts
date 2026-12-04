@@ -19,4 +19,12 @@ export const createStyles = (theme: Theme) =>
       borderTopColor: theme.colors["border.subtle"],
     },
     totalLabel: { flex: 1 },
+    totalLine: { flexDirection: "row", alignItems: "center", gap: theme.spacing["3"] },
+    // With a working the row's padding and rule go round the line and its button together.
+    totalWithWorking: {
+      paddingHorizontal: theme.spacing["4"],
+      paddingVertical: theme.spacing["density.rowPadY"],
+      borderTopWidth: 1,
+      borderTopColor: theme.colors["border.subtle"],
+    },
   });

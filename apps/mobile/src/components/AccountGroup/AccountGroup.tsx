@@ -1,9 +1,11 @@
+import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine/accounts";
 import { Children, useMemo } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Card } from "../Card";
+import { FigureWorking } from "../FigureWorking";
 import type { IconTileTone } from "../IconTile/IconTile.styles";
 import { formatWholePounds, Money } from "../Money/Money";
 import { SectionHeader } from "../SectionHeader";
@@ -14,6 +16,8 @@ import { createStyles } from "./AccountGroup.styles";
 interface AccountGroupTotal {
   label: string;
   value: number;
+  /** The engine's working for the total (W5): its button at the end of the total's line. */
+  working?: FigureWorkingModel | null;
 }
 
 export interface AccountGroupProps {
@@ -70,17 +74,19 @@ export function AccountGroup({
             ),
           )}
           {total ? (
-            <View
-              accessible
-              accessibilityLabel={`${total.label}, ${formatWholePounds(total.value).replace(/^-/, "minus ")}`}
-              style={styles.total}
-              testID={testID ? `${testID}-total` : undefined}
-            >
-              <Text textStyle="label.md" style={styles.totalLabel}>
-                {total.label}
-              </Text>
-              <Money value={total.value} size="md" />
-            </View>
+            total.working ? (
+              <View style={styles.totalWithWorking}>
+                <FigureWorking
+                  working={total.working}
+                  fill
+                  testID={testID ? `${testID}-total-working` : undefined}
+                >
+                  <TotalLine total={total} styles={styles} testID={testID} />
+                </FigureWorking>
+              </View>
+            ) : (
+              <TotalLine total={total} styles={styles} testID={testID} framed />
+            )
           ) : null}
         </View>
       </Card>
@@ -89,6 +95,34 @@ export function AccountGroup({
           {footnote}
         </Text>
       ) : null}
+    </View>
+  );
+}
+
+/** The total, one element ("Total you own, £427,000"). */
+function TotalLine({
+  total,
+  styles,
+  testID,
+  framed = false,
+}: {
+  total: AccountGroupTotal;
+  styles: ReturnType<typeof createStyles>;
+  testID?: string;
+  /** Carries the row's padding and rule itself (no working's row around it). */
+  framed?: boolean;
+}) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${total.label}, ${formatWholePounds(total.value).replace(/^-/, "minus ")}`}
+      style={[styles.totalLine, framed ? styles.total : null]}
+      testID={testID ? `${testID}-total` : undefined}
+    >
+      <Text textStyle="label.md" style={styles.totalLabel}>
+        {total.label}
+      </Text>
+      <Money value={total.value} size="md" />
     </View>
   );
 }
