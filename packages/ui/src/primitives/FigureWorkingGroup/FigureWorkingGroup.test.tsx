@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { FigureWorking } from "../FigureWorking";
-import { FIGURE_WORKING_GROUP_HINT, FigureWorkingGroup } from "./FigureWorkingGroup";
+import { FigureWorkingGroup } from "./FigureWorkingGroup";
 import { figureWorkingGroupRecipe } from "./FigureWorkingGroup.styles";
 
 beforeAll(() => {
@@ -39,7 +39,11 @@ function Page({ grouped = true }: { grouped?: boolean }) {
   return (
     <>
       <button type="button">Before</button>
-      {grouped ? <FigureWorkingGroup>{figures}</FigureWorkingGroup> : figures}
+      {grouped ? (
+        <FigureWorkingGroup label="How these figures are worked out">{figures}</FigureWorkingGroup>
+      ) : (
+        figures
+      )}
       <button type="button">After</button>
     </>
   );
@@ -50,13 +54,26 @@ function Removable() {
   const [shown, setShown] = useState(true);
   return (
     <>
-      <FigureWorkingGroup>
+      <FigureWorkingGroup label="How these figures are worked out">
         <FigureWorking working={totalWorking} />
         {shown ? <FigureWorking working={goingInWorking} /> : null}
       </FigureWorkingGroup>
       <button type="button" onClick={() => setShown(false)}>
         Remove
       </button>
+    </>
+  );
+}
+
+/** Two grouped workings, the second shown or not by a prop, so it goes without moving focus. */
+function Shrinking({ shown, withAfter = false }: { shown: boolean; withAfter?: boolean }) {
+  return (
+    <>
+      <FigureWorkingGroup label="How these figures are worked out">
+        <FigureWorking working={totalWorking} />
+        {shown ? <FigureWorking working={goingInWorking} /> : null}
+      </FigureWorkingGroup>
+      {withAfter ? <button type="button">After</button> : null}
     </>
   );
 }
@@ -85,7 +102,7 @@ describe("FigureWorkingGroup", () => {
     await user.tab();
     await user.tab();
     expect(document.activeElement).toBe(trigger("going in each month"));
-    expect(trigger("going in each month").getAttribute("aria-describedby")).toBeNull();
+    expect(screen.queryByRole("toolbar")).toBeNull();
   });
 
   it("moves with the arrow keys, wrapping, and Home and End", async () => {
@@ -164,24 +181,22 @@ describe("FigureWorkingGroup", () => {
     expect(document.activeElement).toBe(trigger("going in each month"));
   });
 
-  it("describes each grouped trigger with the arrow-key hint, keeping its own name", () => {
+  it("is a toolbar named by its label, with no hint text in each trigger's description", () => {
     render(<Page />);
+    const toolbar = screen.getByRole("toolbar", { name: "How these figures are worked out" });
     for (const figure of ["total in your pots", "going in each month", "cash"]) {
-      const button = trigger(figure);
-      const hintId = button.getAttribute("aria-describedby");
-      expect(hintId).toBeTruthy();
-      expect(document.getElementById(hintId ?? "")?.textContent).toBe(FIGURE_WORKING_GROUP_HINT);
+      expect(toolbar.contains(trigger(figure))).toBe(true);
+      expect(trigger(figure).getAttribute("aria-describedby")).toBeNull();
     }
   });
 
-  it("keeps a lone trigger an ordinary Tab stop with no hint", () => {
+  it("keeps a lone trigger an ordinary Tab stop", () => {
     render(
-      <FigureWorkingGroup>
+      <FigureWorkingGroup label="How these figures are worked out">
         <FigureWorking working={totalWorking} />
       </FigureWorkingGroup>,
     );
     expect(trigger("total in your pots").tabIndex).toBe(0);
-    expect(trigger("total in your pots").getAttribute("aria-describedby")).toBeNull();
   });
 
   it("hands the Tab stop to the first trigger when the chosen one goes", async () => {
@@ -193,7 +208,25 @@ describe("FigureWorkingGroup", () => {
     expect(trigger("going in each month").tabIndex).toBe(0);
     await user.click(screen.getByRole("button", { name: "Remove" }));
     expect(trigger("total in your pots").tabIndex).toBe(0);
-    expect(trigger("total in your pots").getAttribute("aria-describedby")).toBeNull();
+  });
+
+  it("moves focus to the new Tab stop when the focused trigger goes", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Shrinking shown />);
+    await user.tab();
+    await user.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(trigger("going in each month"));
+    rerender(<Shrinking shown={false} />);
+    await waitFor(() => expect(document.activeElement).toBe(trigger("total in your pots")));
+    expect(trigger("total in your pots").tabIndex).toBe(0);
+  });
+
+  it("leaves focus alone when a trigger without focus goes", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Shrinking shown withAfter />);
+    await user.click(screen.getByRole("button", { name: "After" }));
+    rerender(<Shrinking shown={false} withAfter />);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "After" }));
   });
 
   it("draws no box of its own, so the page layout is unchanged", () => {
