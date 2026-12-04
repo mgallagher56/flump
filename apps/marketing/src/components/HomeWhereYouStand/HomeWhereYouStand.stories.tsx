@@ -33,8 +33,8 @@ const assertTyping: Story["play"] = async ({ canvasElement }) => {
   await expect(canvas.getByTestId("where-net-worth")).toHaveTextContent("£14,000");
   await expect(canvas.getByTestId("where-breathing-room")).toHaveTextContent("About 3.2 months");
   const cash = canvas.getByTestId("where-input-cash");
-  fireEvent.change(cash, { target: { value: "9500" } });
-  fireEvent.blur(cash);
+  await fireEvent.change(cash, { target: { value: "9500" } });
+  await fireEvent.blur(cash);
   await expect(canvas.getByTestId("where-breathing-room")).toHaveTextContent("About 5 months");
   // The glide is durations.marketing.glide (588 ms), but a busy test browser may throttle frames.
   await waitFor(
