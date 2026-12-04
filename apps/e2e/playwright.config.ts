@@ -22,15 +22,21 @@ const NEW_USER_SPEC = /new-user-[^/]*\.spec\.ts$/;
 // ("renter-…"), so the project switches persona, and spends a reset, once.
 const LINK_SPECS = /tests\/links\/.*\.spec\.ts$/;
 
-// The CI smoke job runs in two shards (coordinator, 1 Dec 2026), split by spec file because the
-// links project depends on the whole chromium project, which Playwright's --shard would run in
-// each shard. E2E_SPECS=home runs the home page spec alone; E2E_SPECS=rest runs every other spec,
-// defined as everything but the home spec so no spec can fall between them. Unset, everything runs.
-const HOME_SPEC = /tests\/marketing-home\.spec\.ts$/;
+// The CI smoke job runs in three shards, split by spec file because the links project depends on
+// the whole chromium project, which Playwright's --shard would run in each shard (coordinator,
+// 1 Dec 2026; marketing split out 4 Dec 2026, when marketing-pages.spec.ts was about 11 of the
+// rest shard's 16 minutes of chromium test time). E2E_SPECS=home runs the home page spec alone,
+// E2E_SPECS=marketing the other marketing pages spec alone, and E2E_SPECS=rest every other spec,
+// defined as everything but those two so no spec can fall between them. Unset, everything runs.
+const SOLO_SPECS = {
+  home: /tests\/marketing-home\.spec\.ts$/,
+  marketing: /tests\/marketing-pages\.spec\.ts$/,
+} as const;
 const specs = process.env.E2E_SPECS;
-if (specs !== undefined && specs !== "home" && specs !== "rest") {
-  throw new Error(`E2E_SPECS must be "home", "rest" or unset, not "${specs}"`);
+if (specs !== undefined && specs !== "rest" && !Object.hasOwn(SOLO_SPECS, specs)) {
+  throw new Error(`E2E_SPECS must be "home", "marketing", "rest" or unset, not "${specs}"`);
 }
+const soloSpec = specs === "home" || specs === "marketing" ? SOLO_SPECS[specs] : undefined;
 
 // Known-flaky tests (quarantine.ts) are left out of the gating run and named in the CI summary.
 // E2E_QUARANTINE=only runs just those, to check whether one is still flaky.
@@ -72,12 +78,18 @@ export default defineConfig({
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"], extraHTTPHeaders: clientAddressHeaders("chromium") },
-      ...(specs === "home"
-        ? { testMatch: HOME_SPEC }
-        : { testIgnore: [NEW_USER_SPEC, LINK_SPECS, ...(specs === "rest" ? [HOME_SPEC] : [])] }),
+      ...(soloSpec
+        ? { testMatch: soloSpec }
+        : {
+            testIgnore: [
+              NEW_USER_SPEC,
+              LINK_SPECS,
+              ...(specs === "rest" ? Object.values(SOLO_SPECS) : []),
+            ],
+          }),
     },
-    // The home shard runs the home spec only: no links or new-user specs.
-    ...(specs === "home"
+    // The home and marketing shards run their one spec only: no links or new-user specs.
+    ...(soloSpec
       ? []
       : [
           {
