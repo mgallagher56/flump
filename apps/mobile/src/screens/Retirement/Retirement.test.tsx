@@ -3,10 +3,11 @@ import type { RetirementPage } from "@flump/finance-engine/retirement";
 import { formatCurrency } from "@flump/format";
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import type { ReactNode } from "react";
 import { Linking } from "react-native";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import { queryKeys } from "../../data/queryKeys";
-import { AppRetirementPlan } from "../../data/retirementPlan";
+import { AppRetirementPlan, usePlanReading } from "../../data/retirementPlan";
 import { NOW, routes } from "../../features/check-in/checkInTestData";
 import {
   ownerRetirementHousehold,
@@ -49,6 +50,21 @@ const shellFor = (offline: boolean, savedAt: number | null = null): Shell => ({
   webAppOrigin: null,
 });
 
+/** The page as the app's route wraps it: its plan judged by its own age (`usePlanReading`). */
+function PlanRoute({ now, children }: { now: () => number; children: ReactNode }) {
+  const plan = usePlanReading();
+  return (
+    <OfflineReading
+      readable={plan.readable}
+      ownSavedAt={plan.ownSavedAt}
+      onOwnTooOld={plan.onOwnTooOld}
+      now={now}
+    >
+      {children}
+    </OfflineReading>
+  );
+}
+
 async function retirement(
   api: Api,
   {
@@ -77,13 +93,7 @@ async function retirement(
   const { ui } = withApi(
     <ThemeProvider scheme={scheme}>
       <ShellContext.Provider value={shell}>
-        {shell.offline ? (
-          <OfflineReading readable={sealedPlan !== undefined} now={() => now().getTime()}>
-            {screenUi}
-          </OfflineReading>
-        ) : (
-          screenUi
-        )}
+        {shell.offline ? <PlanRoute now={() => now().getTime()}>{screenUi}</PlanRoute> : screenUi}
       </ShellContext.Provider>
     </ThemeProvider>,
     api.client,

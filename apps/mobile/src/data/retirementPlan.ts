@@ -11,7 +11,8 @@
 import type { ApiClient } from "@flump/api-client";
 import { RetirementPlanDto, RetirementPlanResponse } from "@flump/api-contract";
 import type { QueryClient } from "@tanstack/react-query";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
 import { useApi } from "./ApiProvider";
 import { queryKeys } from "./queryKeys";
 
@@ -58,6 +59,25 @@ const planQuery = (api: ApiClient | null) => ({
 export function useRetirementPlan() {
   const api = useApi();
   return useQuery(planQuery(api));
+}
+
+/**
+ * What the Retirement page tells `OfflineReading` about its plan (ruling 1): whether one is held,
+ * the time Flump sent it (the sealed copy's own, which the shell's saved time leaves out), and the
+ * way to drop it once it is past 7 days, so only this page shows `Offline`.
+ */
+export function usePlanReading() {
+  const plan = useRetirementPlan();
+  const queryClient = useQueryClient();
+  const held = plan.data !== undefined;
+  const onOwnTooOld = useCallback(() => {
+    queryClient.removeQueries({ queryKey: queryKeys.retirementPlan(), exact: true });
+  }, [queryClient]);
+  return {
+    readable: held,
+    ownSavedAt: held ? plan.dataUpdatedAt : null,
+    onOwnTooOld,
+  };
 }
 
 /** The reads Home starts (`useHomeData`): once all have answered, the plan is read quietly. */

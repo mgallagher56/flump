@@ -21,8 +21,13 @@
  *   and none is older than 7 days. A partial picture (accounts without their months) could show a
  *   wrong net worth. An optional read (the retirement plan, S21 ruling 1) is put back only when it
  *   too is saved, fresh and still parses; when it is not, it alone is skipped, the rest restore,
- *   and only the page that needs it shows `Offline`. When it is put back, its time counts towards
- *   the oldest, so nothing on screen is ever older than the age the notice gives.
+ *   and only the page that needs it shows `Offline`. When it is put back it keeps its own time and
+ *   never counts towards the oldest, which is the required reads' alone: an old plan neither ages
+ *   nor wipes what every other screen shows. Its page judges it (`OfflineReading`'s `ownSavedAt`):
+ *   that page's notice gives the older of the two, and past 7 days the plan alone goes.
+ * - Each save parses every read through its own schema first and leaves out one that fails, so a
+ *   value set by hand reaches the file only as the read's schema keeps it (a plan never with
+ *   `userId`).
  * - Never over a fresher answer already in memory.
  * - The names inside the file are the reads' own (`accounts`), never an id, a token or a name.
  * - Sealed for the signed-in person (`owner`, a hash of their `sub`): no owner, no cache.
@@ -72,6 +77,15 @@ const isReadName = (name: string): name is ReadName => Object.hasOwn(CACHED_READ
 const READ_NAMES = Object.keys(CACHED_READS).filter(isReadName);
 const isOptional = (name: ReadName): boolean =>
   (CACHED_READS[name] as CachedRead).optional === true;
+const OPTIONAL_KEYS = new Set(
+  READ_NAMES.filter(isOptional).map((name) => JSON.stringify(CACHED_READS[name].key)),
+);
+
+/**
+ * Whether `key` is an optional read's (the retirement plan): its time never counts towards the
+ * saved figures' oldest, since only its own page judges its age.
+ */
+export const isOptionalRead = (key: QueryKey): boolean => OPTIONAL_KEYS.has(JSON.stringify(key));
 
 /** What the file holds. */
 interface Envelope {
@@ -81,7 +95,10 @@ interface Envelope {
   reads: Partial<Record<ReadName, { savedAt: number; data: unknown }>>;
 }
 
-/** What was put back: the oldest saved time among the reads, for the "last updated" line. */
+/**
+ * What was put back: the oldest saved time among the required reads, for the "last updated" line
+ * and the 7-day check. An optional read's time is its query's own.
+ */
 export interface SavedFigures {
   savedAt: number;
 }
@@ -237,13 +254,16 @@ export function createOfflineCache(deps: {
     for (const [name, { savedAt, data }] of reads) {
       const key = CACHED_READS[name].key;
       const live = queryClient.getQueryState(key);
+      // An optional read's time stays its own (its query's `dataUpdatedAt`): only its page judges
+      // it, so an old plan never ages, or wipes, the figures every other screen shows.
+      const counts = !isOptional(name);
       // A fresher answer is already in memory: keep it, and its own time.
       if (live?.data !== undefined) {
-        oldest = Math.min(oldest, live.dataUpdatedAt);
+        oldest = counts ? Math.min(oldest, live.dataUpdatedAt) : oldest;
         continue;
       }
       queryClient.setQueryData(key, data, { updatedAt: savedAt });
-      oldest = Math.min(oldest, savedAt);
+      oldest = counts ? Math.min(oldest, savedAt) : oldest;
     }
     // The latest time seen goes back into the file, so a clock turned back before the next start
     // is caught then. The store runs this before any later wipe.

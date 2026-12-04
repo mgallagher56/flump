@@ -17,6 +17,7 @@ import type { CacheStore } from "../../data/cacheStore";
 import { fail, fakeApi, testQueryClient } from "../../data/fakeApi";
 import { CACHE_FORMAT, createOfflineCache } from "../../data/offlineCache";
 import type { OfflineCache } from "../../data/offlineCache";
+import { usePlanReading } from "../../data/retirementPlan";
 import type { Connectivity } from "../../device/connectivity";
 import { DEVICE_LOCK_KEY } from "../../device/storageKeys";
 import { HOMEOWNER, personaHousehold } from "../../features/accounts/accountsTestData";
@@ -27,6 +28,7 @@ import {
   RECONNECT_EVERY_MS,
   RECONNECT_STEPS_MS,
 } from "../../features/offline/useSavedFigures";
+import { OWNER_PLAN, retirementPlanDto } from "../../features/retirement/retirementTestData";
 import { fakeApp } from "../../testing/fakeAppSession";
 import type { FakeApp } from "../../testing/fakeAppSession";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -35,6 +37,7 @@ import { Accounts } from "../Accounts";
 import { Budget } from "../Budget";
 import { OfflineReading } from "../OfflineReading";
 import { Pay } from "../Pay";
+import { Retirement } from "../Retirement";
 import { SessionGate } from "./SessionGate";
 
 const NOW_MS = NOW().getTime();
@@ -850,5 +853,145 @@ describe("the connection drops mid-session (E12 S7 follow-up)", () => {
         Array(5).fill(NOW_MS - HOUR),
       );
     }
+  });
+});
+
+/** The Retirement page as the app's route wraps it: its plan judged by its own age. */
+function RetirementRoute({ clock }: { clock: () => number }) {
+  const plan = usePlanReading();
+  return (
+    <OfflineReading
+      readable={plan.readable}
+      ownSavedAt={plan.ownSavedAt}
+      onOwnTooOld={plan.onOwnTooOld}
+      now={clock}
+    >
+      <Retirement
+        onSignOut={jest.fn()}
+        marketingOrigin="https://m.test.invalid"
+        links={{ setUp: LINKS.setUp, profile: LINKS.setUp }}
+        onOpenPension={jest.fn()}
+        now={NOW}
+      />
+    </OfflineReading>
+  );
+}
+
+describe("the retirement plan's own age (S21 ruling 1)", () => {
+  const DAY = 24 * HOUR;
+
+  /** The home owner's five reads sealed at `restAt`, and their plan sealed at `planAt`. */
+  function storeWithPlan(restAt: number, planAt: number) {
+    const h = personaHousehold(HOMEOWNER);
+    const { userId: _userId, ...plan } = retirementPlanDto(h.profile.userId, OWNER_PLAN);
+    const data = {
+      accounts: h.accounts,
+      accountDetails: h.details,
+      userProfile: h.profile,
+      checkIns: h.checkIns,
+      budgetEntries: h.budgetEntries,
+    };
+    const reads = {
+      ...Object.fromEntries(
+        Object.entries(data).map(([name, value]) => [name, { savedAt: restAt, data: value }]),
+      ),
+      retirementPlan: { savedAt: planAt, data: plan },
+    };
+    const store: CacheStore = {
+      read: jest.fn(async () => JSON.stringify({ format: CACHE_FORMAT, seenAt: restAt, reads })),
+      write: jest.fn(async () => {}),
+      wipe: jest.fn(async () => true),
+    };
+    return store;
+  }
+
+  /** Accounts and Retirement side by side, restored offline from `store`. */
+  async function startBoth(store: CacheStore, clock: () => number) {
+    const cache = createOfflineCache({ store, now: clock, owner: OWNER });
+    const app = fakeApp({ status: "restoredOffline" }, { offlineCache: cache });
+    const api = fakeApi(
+      Object.fromEntries(
+        [
+          "GET /accounts",
+          "GET /account-details",
+          "GET /user-profile",
+          "GET /snapshots/check-ins",
+          "GET /budget-entries",
+          "GET /retirement-plan",
+        ].map((route) => [route, () => fail("unauthorised")]),
+      ),
+    );
+    const queryClient = testQueryClient();
+    await render(
+      <ThemeProvider scheme="light">
+        <SessionProvider app={app.app}>
+          <ApiProvider client={api.client} queryClient={queryClient}>
+            <SessionGate>
+              <OfflineReading now={clock}>
+                <Accounts
+                  onSignOut={jest.fn()}
+                  onOpenAccount={jest.fn()}
+                  onAddAccount={jest.fn()}
+                  onAddEstimate={jest.fn()}
+                  onOpenHistory={jest.fn()}
+                  onOpenCheckIn={jest.fn()}
+                  onChangeWhatCounts={jest.fn()}
+                  marketingOrigin="https://m.test.invalid"
+                  links={LINKS}
+                  now={NOW}
+                />
+              </OfflineReading>
+              <RetirementRoute clock={clock} />
+            </SessionGate>
+          </ApiProvider>
+        </SessionProvider>
+      </ThemeProvider>,
+    );
+    expect(await screen.findByLabelText(TOTAL)).toBeOnTheScreen();
+    return queryClient;
+  }
+
+  it("an older plan ages only its own page: Accounts gives the five's time, Retirement the plan's", async () => {
+    const store = storeWithPlan(NOW_MS - HOUR, NOW_MS - 3 * HOUR);
+    await startBoth(store, () => NOW_MS);
+    expect(await screen.findByTestId("retirement")).toBeOnTheScreen();
+    const notices = screen.getAllByTestId("saved-figures-notice");
+    expect(notices).toHaveLength(2);
+    // Accounts: the five, an hour old. Retirement: the older of the five and its plan, 3 hours.
+    expect(notices[0]).toHaveTextContent(SAVED_FIGURES.lastUpdated("1 hour ago"), {
+      exact: false,
+    });
+    expect(notices[1]).toHaveTextContent(SAVED_FIGURES.lastUpdated("3 hours ago"), {
+      exact: false,
+    });
+  });
+
+  it("a plan 6 days 23 hours old with the rest an hour old: an hour later the five stay and the plan goes", async () => {
+    let clock = NOW_MS;
+    const store = storeWithPlan(NOW_MS - HOUR, NOW_MS - 7 * DAY + HOUR);
+    const queryClient = await startBoth(store, () => clock);
+    expect(await screen.findByTestId("retirement")).toBeOnTheScreen();
+    // An hour (and a minute) later: the plan is 7 days and 1 minute old, past the limit; the five
+    // are 2 hours and 1 minute old.
+    clock = NOW_MS + HOUR + 60_000;
+    await act(async () => jest.advanceTimersByTimeAsync(AGE_CHECK_EVERY_MS));
+    expect(screen.queryByTestId("retirement")).toBeNull();
+    expect(screen.getByText(OFFLINE_HEADING)).toBeOnTheScreen();
+    expect(queryClient.getQueryData(["flump", "retirement-plan"])).toBeUndefined();
+    // The five stay, with their own notice, and nothing was wiped.
+    expect(screen.getByLabelText(TOTAL)).toBeOnTheScreen();
+    expect(screen.getAllByTestId("saved-figures-notice")).toHaveLength(1);
+    expect(store.wipe).not.toHaveBeenCalled();
+  });
+
+  it("a plan within 7 days stays on its page", async () => {
+    let clock = NOW_MS;
+    const store = storeWithPlan(NOW_MS - HOUR, NOW_MS - 7 * DAY + 2 * HOUR);
+    await startBoth(store, () => clock);
+    expect(await screen.findByTestId("retirement")).toBeOnTheScreen();
+    clock = NOW_MS + HOUR;
+    await act(async () => jest.advanceTimersByTimeAsync(AGE_CHECK_EVERY_MS));
+    expect(screen.getByTestId("retirement")).toBeOnTheScreen();
+    expect(screen.getAllByTestId("saved-figures-notice")).toHaveLength(2);
   });
 });

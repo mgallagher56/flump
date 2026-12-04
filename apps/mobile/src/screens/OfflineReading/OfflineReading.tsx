@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { AppState } from "react-native";
 import { SavedFiguresFrame } from "../../components/SavedFiguresFrame";
 import { useShownOnline } from "../../features/offline/useShownOnline";
 import { useShell } from "../../navigation/shell";
@@ -22,6 +23,8 @@ const AGE_REFRESH_MS = 60_000;
 export function OfflineReading({
   children,
   readable = true,
+  ownSavedAt = null,
+  onOwnTooOld,
   now = Date.now,
 }: {
   children: ReactNode;
@@ -31,14 +34,40 @@ export function OfflineReading({
    * notice above it.
    */
   readable?: boolean;
+  /**
+   * When this screen's own optional read (the retirement plan) was sent by Flump: its page judges
+   * it, since the shell's saved time is the required reads' alone. The notice gives the older of
+   * the two, and past 7 days (or with the clock turned back) the screen shows `Offline` and
+   * `onOwnTooOld` drops the read; the other screens' figures stay.
+   */
+  ownSavedAt?: number | null;
+  onOwnTooOld?: () => void;
   /** The phone's clock, injected in tests. */
   now?: () => number;
 }) {
   const shell = useShell();
-  // Drawn again each minute, so "2 hours ago" does not go stale while the app stays open.
+  // Drawn again each minute, so "2 hours ago" does not go stale while the app stays open, and the
+  // own read's age is judged again.
   const [, setTick] = useState(0);
-  const saved = readable ? shell.saved : null;
+  const ownTooOld =
+    shell.offline &&
+    readable &&
+    typeof ownSavedAt === "number" &&
+    shell.isSavedFresh !== undefined &&
+    !shell.isSavedFresh(ownSavedAt);
+  const saved = readable && !ownTooOld ? shell.saved : null;
   const showing = Boolean(shell.offline && saved);
+  const savedAt =
+    shell.offline && saved
+      ? typeof ownSavedAt === "number"
+        ? Math.min(saved.savedAt, ownSavedAt)
+        : saved.savedAt
+      : null;
+  useEffect(() => {
+    if (ownTooOld) {
+      onOwnTooOld?.();
+    }
+  }, [ownTooOld, onOwnTooOld]);
   // Shown online at least once: its figures are in memory, so nothing replaces it while the cache
   // is read.
   const shownOnline = useShownOnline(shell.offline);
@@ -47,7 +76,16 @@ export function OfflineReading({
       return;
     }
     const timer = setInterval(() => setTick((n) => n + 1), AGE_REFRESH_MS);
-    return () => clearInterval(timer);
+    // iOS stops timers in the background: drawn again whenever the app comes back to the front.
+    const subscription = AppState.addEventListener("change", (next) => {
+      if (next === "active") {
+        setTick((n) => n + 1);
+      }
+    });
+    return () => {
+      clearInterval(timer);
+      subscription.remove();
+    };
   }, [showing]);
   if (shell.offline && !saved) {
     if (!shell.restoringSaved) {
@@ -59,7 +97,7 @@ export function OfflineReading({
   }
   return (
     <SavedFiguresFrame
-      savedAt={shell.offline && saved ? saved.savedAt : null}
+      savedAt={savedAt}
       now={now()}
       checking={shell.checking ?? false}
       onTryAgain={shell.tryAgainQuietly ?? shell.retry}

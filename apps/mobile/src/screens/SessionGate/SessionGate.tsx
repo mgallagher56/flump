@@ -71,6 +71,7 @@ export function SessionGate({ children }: { children?: ReactNode }) {
         ? {
             offline: status === "restoredOffline",
             saved: savedFigures.saved,
+            isSavedFresh: savedFigures.isFresh,
             restoringSaved: savedFigures.restoring,
             checking: savedFigures.checking,
             tryAgainQuietly: savedFigures.tryAgain,
@@ -84,6 +85,7 @@ export function SessionGate({ children }: { children?: ReactNode }) {
       app,
       status,
       savedFigures.saved,
+      savedFigures.isFresh,
       savedFigures.restoring,
       savedFigures.checking,
       savedFigures.tryAgain,
