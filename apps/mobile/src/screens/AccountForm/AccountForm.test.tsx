@@ -420,6 +420,43 @@ describe("AccountForm: edit and delete", () => {
     expect(props.onSaved).toHaveBeenCalledTimes(1);
   });
 
+  it("a pension pot is marked past with web's Pot status, and only the status is sent (S12)", async () => {
+    const h = household();
+    const id = h.idOf("Workplace pension");
+    const api = fakeApi(routes(h, { [`PATCH /accounts/${id}`]: () => ({ id }) }));
+    await form(api, { kind: "edit", id });
+    expect(screen.getByText("Pot status")).toBeOnTheScreen();
+    expect(screen.getByTestId("account-form-pot-status-detail")).toHaveTextContent(
+      "Active workplace pension or SIPP",
+    );
+    await press("account-form-pot-status-past");
+    expect(screen.getByTestId("account-form-pot-status-detail")).toHaveTextContent(
+      "Previous employer or frozen pot",
+    );
+    // A past pot takes no regular payment: the field says so and takes nothing.
+    expect(
+      screen.getByText(
+        "Past pots take no regular payments. Their value can still change with investment returns.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId("account-form-monthly").props.editable).toBe(false);
+    await save();
+    expect(posts(api)).toEqual([
+      {
+        method: "PATCH",
+        path: `/accounts/${id}`,
+        body: { isCurrent: false },
+        ifMatch: `"${NOW().toISOString()}"`,
+      },
+    ]);
+  });
+
+  it("no other type has a pot status", async () => {
+    const h = household();
+    await form(fakeApi(routes(h)), { kind: "edit", id: h.idOf("Mortgage") });
+    expect(screen.queryByTestId("account-form-pot-status")).toBeNull();
+  });
+
   it("allows editing an overdrawn Current account (-50) and changing its type to Credit Card (web parity)", async () => {
     const h = household([{ name: "Overdrawn current", type: "Current", balance: -50 }]);
     const id = h.idOf("Overdrawn current");
