@@ -36,6 +36,7 @@ export {
   figureWorkingButtonLabel,
   formatFigureWorking,
   formatWorkingPounds,
+  spokenWorkingText,
   sumWorkingParts,
 } from "./figure-working.js";
 export {

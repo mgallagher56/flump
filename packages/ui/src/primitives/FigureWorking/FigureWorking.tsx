@@ -93,6 +93,22 @@ const Operator: FC<{ op: FigureWorkingOperator | null }> = ({ op }) => (
   </span>
 );
 
+/** Text with each sign shown as itself and spoken as a word, so "−£80" is heard as "minus £80". */
+const SpokenSigns: FC<{ text: string }> = ({ text }) => (
+  <>
+    {tokenizeWorkingText(text).map((token, index) =>
+      token.kind === "text" ? (
+        <span key={`${index}-${token.kind}`}>{token.value}</span>
+      ) : (
+        <span key={`${index}-${token.kind}`}>
+          <span aria-hidden="true">{token.visual}</span>
+          <VisuallyHidden> {token.spoken} </VisuallyHidden>
+        </span>
+      ),
+    )}
+  </>
+);
+
 const WorkingRow: FC<{ row: FormattedFigureWorkingRow; result?: boolean }> = ({ row, result }) => (
   <li
     className={figureWorkingRowRecipe({ result })}
@@ -100,7 +116,9 @@ const WorkingRow: FC<{ row: FormattedFigureWorkingRow; result?: boolean }> = ({ 
   >
     <Operator op={row.op} />
     <span className={figureWorkingLabelRecipe({ result })}>{row.label} </span>
-    <span className={figureWorkingAmountRecipe({ result })}>{row.amount}</span>
+    <span className={figureWorkingAmountRecipe({ result })}>
+      <SpokenSigns text={row.amount} />
+    </span>
   </li>
 );
 
@@ -122,16 +140,7 @@ const FigureWorkingBody: FC<{ working: FigureWorkingModel }> = ({ working }) => 
         </ul>
       ) : (
         <p className={figureWorkingSentenceRecipe()}>
-          {tokenizeWorkingText(formatted.sentence).map((token, index) =>
-            token.kind === "text" ? (
-              <span key={`${index}-${token.kind}`}>{token.value}</span>
-            ) : (
-              <span key={`${index}-${token.kind}`}>
-                <span aria-hidden="true">{token.visual}</span>
-                <VisuallyHidden> {token.spoken} </VisuallyHidden>
-              </span>
-            ),
-          )}
+          <SpokenSigns text={formatted.sentence} />
         </p>
       )}
       {formatted.notes.map((note) => (

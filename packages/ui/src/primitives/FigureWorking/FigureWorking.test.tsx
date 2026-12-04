@@ -85,6 +85,29 @@ describe("FigureWorking", () => {
     expect(figureWorkingBodyRecipe.raw({})).toHaveProperty(["fontVariantNumeric"], "tabular-nums");
   });
 
+  it("speaks a negative answer with minus, not as a bare sign", async () => {
+    // Worked by hand: 2,000 − 2,080 = −80, a short month.
+    render(
+      <FigureWorking
+        working={{
+          kind: "sum",
+          figureLabel: "left over each month",
+          parts: [
+            { labelKey: "in", label: "Money in", sign: "+", amount: 2000 },
+            { labelKey: "out", label: "Going out", sign: "-", amount: 2080 },
+          ],
+          total: -80,
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "How left over each month is worked out" }));
+    const dialog = await screen.findByRole("dialog", { name: "How this is worked out" });
+    const result = dialog.querySelector("[data-figure-working-row='result']");
+    expect(result?.textContent?.replaceAll(/\s+/g, " ").trim()).toBe(
+      "=equals Left over each month − minus £80",
+    );
+  });
+
   it.each([
     ["Enter", "{Enter}"],
     ["Space", " "],
