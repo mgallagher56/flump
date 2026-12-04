@@ -57,7 +57,11 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByText("1.5 months")[0]).toBeDefined();
-    await expect(canvas.getAllByText(/From your savings of £4,200/)[0]).toBeDefined();
+    // The sentence is split across Money spans, so the whole paragraph's text is asserted.
+    const source = canvas.getByTestId("breathing-room-source");
+    await expect(source.textContent).toBe(
+      "From your savings of £4,200 and essentials of £2,800 a month. View your savings accounts",
+    );
   },
 };
 
