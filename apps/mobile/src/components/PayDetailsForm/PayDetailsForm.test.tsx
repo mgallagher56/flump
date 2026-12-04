@@ -1,0 +1,148 @@
+import { render, screen, userEvent } from "@testing-library/react-native";
+import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { ThemeProvider } from "../../theme/ThemeProvider";
+import { PayDetailsForm } from "./PayDetailsForm";
+import type { PayDetailsFormProps } from "./PayDetailsForm";
+import { payDetailsFormStates } from "./PayDetailsForm.states";
+
+const draw = (props: PayDetailsFormProps) =>
+  render(
+    <ThemeProvider scheme="light">
+      <PayDetailsForm {...props} />
+    </ThemeProvider>,
+  );
+
+const user = () => userEvent.setup();
+const SALARY = "Yearly salary before tax";
+const PENSION = "Your pension contribution (% of salary)";
+
+describe("PayDetailsForm", () => {
+  it("starts from the saved facts with web's labels and options", async () => {
+    await draw(payDetailsFormStates.saved);
+    expect(screen.getByLabelText(SALARY)).toHaveDisplayValue("32,000");
+    expect(screen.getByLabelText(PENSION)).toHaveDisplayValue("5");
+    for (const chosen of ["Employed", "England", "None", "No salary sacrifice"]) {
+      expect(screen.getByRole("radio", { name: new RegExp(`^${chosen}`) })).toBeChecked();
+    }
+    expect(
+      screen.getByRole("radio", {
+        name: /^Not set \(England, Wales and Northern Ireland rates assumed\)/,
+      }),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole("radio", { name: /^Plan 4 \(Scotland\)/ })).toBeOnTheScreen();
+  });
+
+  it("sends only the fields changed: a new salary alone", async () => {
+    const onSave = jest.fn();
+    await draw({ ...payDetailsFormStates.saved, onSave });
+    await user().clear(screen.getByLabelText(SALARY));
+    await user().type(screen.getByLabelText(SALARY), "36000");
+    await user().press(screen.getByRole("button", { name: "Save details" }));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave).toHaveBeenCalledWith({ annualSalary: 36_000 });
+  });
+
+  it("each choice in the contract's words: region, plan, employment and the method", async () => {
+    const onSave = jest.fn();
+    await draw({ ...payDetailsFormStates.notSet, onSave });
+    await user().press(screen.getByRole("radio", { name: /^Scotland/ }));
+    await user().press(screen.getByRole("radio", { name: /^Plan 2/ }));
+    await user().press(screen.getByRole("radio", { name: /^Self-employed/ }));
+    await user().press(screen.getByRole("radio", { name: /^Salary sacrifice/ }));
+    await user().press(screen.getByRole("button", { name: "Save details" }));
+    expect(onSave).toHaveBeenCalledWith({
+      taxRegion: "SCOTLAND",
+      studentLoanPlans: ["PLAN_2"],
+      employmentType: "self-employed",
+      isSalarySacrifice: true,
+    });
+  });
+
+  it("Not set goes back to null; None is an empty plan list; no sacrifice clears the employer's NI", async () => {
+    const onSave = jest.fn();
+    await draw({ ...payDetailsFormStates.saved, onSave });
+    await user().press(screen.getByRole("radio", { name: /^Not set \(England/ }));
+    await user().press(screen.getByRole("radio", { name: /^Not set \(no loan assumed\)/ }));
+    await user().press(screen.getByRole("radio", { name: /^Salary sacrifice/ }));
+    await user().press(screen.getByRole("radio", { name: /^No salary sacrifice/ }));
+    await user().press(screen.getByRole("button", { name: "Save details" }));
+    expect(onSave).toHaveBeenCalledWith({
+      taxRegion: null,
+      studentLoanPlans: null,
+      isSalarySacrifice: false,
+      isSalarySacrificeEmployerNi: false,
+    });
+  });
+
+  it("several saved plans are one option, kept unless one is picked", async () => {
+    const onSave = jest.fn();
+    await draw({ ...payDetailsFormStates.twoPlans, onSave });
+    expect(screen.getByRole("radio", { name: /^Plan 1 and Postgraduate loan/ })).toBeChecked();
+    await user().press(screen.getByRole("radio", { name: /^Plan 5/ }));
+    await user().press(screen.getByRole("radio", { name: /^Plan 1 and Postgraduate loan/ }));
+    await user().press(screen.getByRole("button", { name: "Save details" }));
+    // Back on the saved pair, nothing is sent and the sheet closes as on Cancel.
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("a saved pension rate emptied keeps its saved value; a new one is sent", async () => {
+    const onSave = jest.fn();
+    const onCancel = jest.fn();
+    await draw({ ...payDetailsFormStates.saved, onSave, onCancel });
+    await user().clear(screen.getByLabelText(PENSION));
+    await user().press(screen.getByRole("button", { name: "Save details" }));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    await user().type(screen.getByLabelText(PENSION), "8");
+    await user().press(screen.getByRole("button", { name: "Save details" }));
+    expect(onSave).toHaveBeenCalledWith({ pensionPercent: 8 });
+  });
+
+  it("a rate over 100 or a salary below zero says what to fix and sends nothing", async () => {
+    const onSave = jest.fn();
+    await draw({ ...payDetailsFormStates.saved, onSave });
+    await user().clear(screen.getByTestId("pay-details-pension"));
+    await user().type(screen.getByTestId("pay-details-pension"), "101");
+    await user().press(screen.getByRole("button", { name: "Save details" }));
+    expect(screen.getByText("Enter a percentage from 0 to 100.")).toBeOnTheScreen();
+    // The control says its error with its name, as every form field does.
+    expect(
+      screen.getByLabelText(`${PENSION}. Enter a percentage from 0 to 100.`),
+    ).toBeOnTheScreen();
+    await user().clear(screen.getByTestId("pay-details-pension"));
+    await user().type(screen.getByTestId("pay-details-pension"), "100");
+    await user().clear(screen.getByTestId("pay-details-salary"));
+    await user().type(screen.getByTestId("pay-details-salary"), "-5");
+    await user().press(screen.getByRole("button", { name: "Save details" }));
+    expect(screen.queryByText("Enter a percentage from 0 to 100.")).toBeNull();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("offline: what was typed stays, Save is off and says why", async () => {
+    const onSave = jest.fn();
+    await draw({ ...payDetailsFormStates.offline, onSave });
+    expect(screen.getByTestId("pay-details-offline")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
+    await user().press(screen.getByRole("button", { name: "Save details" }));
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("the website links for year of birth and the other pension fields", async () => {
+    const onPress = jest.fn();
+    await draw({
+      ...payDetailsFormStates.saved,
+      elsewhere: [{ label: "Your pension on the website", onPress }],
+    });
+    expect(
+      screen.getByText(
+        "Year of birth, your employer's contribution and whether your employer adds its National Insurance are on the Flump website for now.",
+      ),
+    ).toBeOnTheScreen();
+    await user().press(screen.getByRole("link", { name: "Your pension on the website" }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(Object.entries(payDetailsFormStates))("%s holds at 200%% text", async (_n, props) => {
+    await expectHoldsAtDoubleText(<PayDetailsForm {...props} />);
+  });
+});
