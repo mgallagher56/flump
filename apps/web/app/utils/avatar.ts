@@ -4,7 +4,7 @@
  * - "Marc Gallagher" -> "MG"
  * - "Marc" -> "MA"
  * - "m" -> "M"
- * - "mgrdevuk@gmail.com" -> "MG"
+ * - "mg@example.invalid" -> "MG"
  * - "test.user@example.com" -> "TU"
  */
 export function getUserInitials(nameOrEmail?: string | null): string {

@@ -95,6 +95,7 @@ const backendEnvSchema = z.looseObject({
   DB_SSL: lowerEnum(["true", "false", "no-verify"]),
   DB_SSL_CA: text(),
   DB_SYNCHRONIZE: bool(),
+  DB_MIGRATIONS_RUN: bool(),
   DB_POOL_MAX: int(1, 100),
   DB_POOL_CONNECTION_TIMEOUT_MS: int(100, 60_000),
   DB_POOL_IDLE_TIMEOUT_MS: int(1000, 600_000),

@@ -4,7 +4,7 @@ export default {
   id,
   aud: "authenticated",
   role: "authenticated",
-  email: "mgrdevuk@gmail.com",
+  email: "mg@example.invalid",
   email_confirmed_at: "2023-07-15T08:12:24.869498Z",
   phone: "",
   confirmation_sent_at: "2023-07-15T08:11:44.85572Z",
@@ -21,7 +21,7 @@ export default {
       identity_id: id,
       user_id: id,
       identity_data: {
-        email: "mgrdevuk@gmail.com",
+        email: "mg@example.invalid",
         sub: id,
       },
       provider: "email",

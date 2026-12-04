@@ -204,7 +204,9 @@ export function resolveDbConfig(env: Env): DbConfig {
     connection,
     ssl,
     synchronize: env.DB_SYNCHRONIZE === "true" && !strict,
-    migrationsRun: strict,
+    // DB_MIGRATIONS_RUN=false: the app connects as a role with no schema rights and migrations
+    // run as their own step under the migration role (docs/runbooks/database-roles.md, E36 H4).
+    migrationsRun: strict && env.DB_MIGRATIONS_RUN?.trim().toLowerCase() !== "false",
     pool: resolvePoolConfig(env),
     warnings,
   };
