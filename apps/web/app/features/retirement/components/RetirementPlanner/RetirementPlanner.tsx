@@ -18,6 +18,8 @@ import {
   toSnapshotRows,
   UK_QUALIFYING_EARNINGS_LOWER,
   UK_QUALIFYING_EARNINGS_UPPER,
+  contributionSliderHelper,
+  MAX_CONTRIBUTION_PERCENT,
 } from "@flump/finance-engine";
 import type {
   AccountDetailInput,
@@ -58,10 +60,6 @@ import type { KpiStripItems } from "@repo/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
-import {
-  contributionSliderHelper,
-  MAX_CONTRIBUTION_PERCENT,
-} from "~/features/pension/contribution";
 import { londonDate } from "~/features/snapshot/snapshotModel";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { formatEstimate, roundEstimate } from "~/utils/roundEstimate";

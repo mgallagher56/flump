@@ -1,12 +1,12 @@
 // @vitest-environment node
-import { describe, expect, it } from "vite-plus/test";
 import {
   contributionMonthlyHint,
   contributionPercentHint,
   contributionRateText,
   contributionSliderHelper,
   MAX_CONTRIBUTION_PERCENT,
-} from "./contribution";
+} from "@flump/finance-engine";
+import { describe, expect, it } from "vite-plus/test";
 
 /**
  * The four contribution phrases and the what-if ceiling as web words them today, pinned before

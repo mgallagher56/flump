@@ -1,13 +1,24 @@
+import type { RawAccount, RawAccountDetail } from "@flump/finance-engine";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const loader = vi.hoisted(() => ({
-  accounts: [] as Array<Record<string, unknown>>,
-  accountDetails: [] as Array<Record<string, unknown>>,
+  accounts: [] as Array<RawAccount>,
+  accountDetails: [] as Array<RawAccountDetail>,
 }));
-const mockLocation = vi.hoisted(() => ({
-  current: { pathname: "/app/savings", hash: "", state: null as unknown },
+interface MockLocation {
+  pathname: string;
+  hash: string;
+  state: { payRise?: number } | null;
+}
+
+interface MockLocationBox {
+  current: MockLocation;
+}
+
+const mockLocation = vi.hoisted((): MockLocationBox => ({
+  current: { pathname: "/app/savings", hash: "", state: null },
 }));
 
 vi.mock("react-router", async () => {
@@ -19,8 +30,8 @@ vi.mock("react-router", async () => {
     useInRouterContext: () => false,
     useLoaderData: () => {
       const picture = buildWorkspacePicture({
-        accounts: loader.accounts as never,
-        accountDetails: loader.accountDetails as never,
+        accounts: loader.accounts,
+        accountDetails: loader.accountDetails,
       });
       return {
         accounts: loader.accounts,
@@ -60,7 +71,7 @@ vi.mock("recharts", async () => {
 
 import SavingsContainer from "./SavingsContainer";
 
-type Row = Record<string, unknown>;
+type Row = RawAccount;
 
 /** The homeowner of `apps/e2e/support/personas.ts`, savings rows only (the page lists no others). */
 const OWNER: Array<Row> = [
@@ -122,7 +133,7 @@ const MIXED: Array<Row> = [
 ];
 
 /** The investment's recorded months: Jan to Jun 2026, with a "No change" month and a future one. */
-const MIXED_DETAILS: Array<Row> = [
+const MIXED_DETAILS: Array<RawAccountDetail> = [
   { accountId: "m-ss", month: 1, year: 2026, value: 10_000 },
   { accountId: "m-ss", month: 2, year: 2026, value: 10_400 },
   { accountId: "m-ss", month: 3, year: 2026, value: 10_400, source: "confirmed" },
@@ -154,7 +165,7 @@ const text = (selector: string): string | null =>
 
 const pageText = (): string => document.body.textContent ?? "";
 
-function firstView(accounts: Array<Row>, details: Array<Row> = []) {
+function firstView(accounts: Array<Row>, details: Array<RawAccountDetail> = []) {
   loader.accounts = accounts;
   loader.accountDetails = details;
   const view = render(<SavingsContainer />);
@@ -291,8 +302,8 @@ function forecast(accounts: Array<Row>, change?: () => void) {
   }
   const rows = [...document.querySelectorAll("table tbody tr")];
   const open = {
-    rate: (screen.getByRole("slider", { name: /Rate \(AER\)/i }) as HTMLInputElement).value,
-    monthly: (screen.getByRole("slider", { name: /Monthly amount/i }) as HTMLInputElement).value,
+    rate: screen.getByRole<HTMLInputElement>("slider", { name: /Rate \(AER\)/i }).value,
+    monthly: screen.getByRole<HTMLInputElement>("slider", { name: /Monthly amount/i }).value,
     outcome: pageText().match(/Estimated balance in \d+ years?~£[\d,]+/)?.[0] ?? null,
     split: text("#savings-forecast-split"),
     goal: text("#savings-forecast-goal"),
@@ -311,7 +322,7 @@ function closedSummary(): string | null {
 
 const setGoal = (value: number) => {
   fireEvent.click(screen.getByRole("button", { name: /Goal and inflation options/ }));
-  const input = screen.getByRole("textbox", { name: /Your own goal/ }) as HTMLInputElement;
+  const input = screen.getByRole<HTMLInputElement>("textbox", { name: /Your own goal/ });
   fireEvent.change(input, { target: { value: String(value) } });
   fireEvent.blur(input);
 };
@@ -431,7 +442,7 @@ function deposit(accounts: Array<Row>, change?: () => void) {
   });
   const result = document.querySelector("#deposit-timeline-result");
   const open = {
-    target: (screen.getByRole("slider", { name: /Target amount/i }) as HTMLInputElement).value,
+    target: screen.getByRole<HTMLInputElement>("slider", { name: /Target amount/i }).value,
     result: result?.textContent ?? null,
   };
   return { ...open, summary: closedSummary() };

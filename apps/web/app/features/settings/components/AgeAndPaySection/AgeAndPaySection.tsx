@@ -1,7 +1,10 @@
 import {
   contributionMonthlyFromPercent,
+  contributionMonthlyHint,
   contributionPercentFromMonthly,
+  contributionPercentHint,
   getUkCalendarDate,
+  savedPensionRate,
 } from "@flump/finance-engine";
 import { CalendarDays } from "@flump/icons/web";
 import {
@@ -24,11 +27,8 @@ import { Link, useInRouterContext } from "react-router";
 import {
   CONTRIBUTION_UNIT_ITEMS,
   CONTRIBUTION_UNIT_LABEL,
-  contributionMonthlyHint,
-  contributionPercentHint,
   NO_SALARY_FOR_MONTHLY,
   NOT_SET,
-  savedPensionRate,
 } from "~/features/pension/contribution";
 import type { ContributionUnit } from "~/features/pension/contribution";
 import { fieldGrid, sectionCard, statusText } from "~/features/settings/settings.styles";

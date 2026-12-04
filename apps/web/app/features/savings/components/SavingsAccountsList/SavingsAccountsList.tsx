@@ -1,4 +1,4 @@
-import { ACCOUNT_SUBTYPE_LABEL } from "@flump/finance-engine";
+import { ACCOUNT_SUBTYPE_LABEL, savingsRowBalance } from "@flump/finance-engine";
 import { Pencil, PiggyBank } from "@flump/icons/web";
 import {
   Button,
@@ -87,7 +87,7 @@ export const SavingsAccountsList: FC<SavingsAccountsListProps> = ({
             {/* Every row shows its one figure, a single account too, so no row is a bare name (P65). */}
             <span className={balance()}>
               <VisuallyHidden>Balance </VisuallyHidden>
-              <Money size="sm" value={Math.round(Number(acc.balance) || 0)} />
+              <Money size="sm" value={savingsRowBalance(acc.balance)} />
             </span>
             <span className={actionsCell()}>
               <Button

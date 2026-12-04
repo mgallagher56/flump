@@ -1,3 +1,4 @@
+import { payRiseYearly } from "@flump/finance-engine";
 import { Button, Icon, Money } from "@repo/ui";
 import { X } from "lucide-react";
 import type { FC } from "react";
@@ -18,7 +19,7 @@ export const PayRiseScenario: FC<PayRiseScenarioProps> = ({ monthlyIncrease, onR
   <div className={rowRoot()}>
     <p className={rowText()}>
       Pay rise from the take-home pay tool:{" "}
-      <Money size="md" value={Math.round(monthlyIncrease * 12)} /> a year
+      <Money size="md" value={payRiseYearly(monthlyIncrease)} /> a year
     </p>
     <Button size="sm" variant="outline" onClick={onRemove}>
       <Icon icon={X} size="sm" />

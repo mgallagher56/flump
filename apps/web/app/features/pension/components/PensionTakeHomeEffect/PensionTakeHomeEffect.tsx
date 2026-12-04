@@ -1,10 +1,9 @@
-import {
-  getUkTaxYearContext,
-  incomeScenarioFromFacts,
-  scenarioWithPublishedRates,
-  whatIfSacrificeChange,
+import { getUkTaxYearContext } from "@flump/finance-engine";
+import type {
+  ContributionChange,
+  ContributionChangeRowKey,
+  UkWhatIfResult,
 } from "@flump/finance-engine";
-import type { ProfileFacts, UkTakeHomeOptions, UkWhatIfResult } from "@flump/finance-engine";
 import {
   asAtTaxYear,
   CollapsibleDrawer,
@@ -52,64 +51,16 @@ export const PENSION_TAKE_HOME_COPY = {
   methodAssumed: "Assumes the change is paid by salary sacrifice.",
 } as const;
 
-export interface PensionTakeHomeEffectData {
-  /** Saved facts still missing before the engine can work out take-home pay. */
-  missing: ReadonlyArray<string>;
-  /** `null` when facts are missing or the change is zero. */
-  result: UkWhatIfResult | null;
-  /** True when the saved facts carry no pension method, so salary sacrifice is assumed. */
-  methodAssumed: boolean;
-  /**
-   * The one line shown in place of the outcome when the year's rates for this person are not
-   * published (Scottish 2027/28); null otherwise. Never a zero or a carried-forward figure.
-   */
-  refusalNotice: string | null;
-  /** What the result leaves out (a student loan plan with no published threshold). */
-  notes: ReadonlyArray<string>;
-}
-
-/**
- * The engine's take-home effect of changing the yearly pension contribution by `deltaYear`
- * pounds. Pure: the zone also reads it to decide whether the notice needs the unverified lead.
- */
-export const computePensionTakeHomeEffect = (
-  facts: ProfileFacts,
-  deltaYear: number,
-  opts: UkTakeHomeOptions = {},
-): PensionTakeHomeEffectData => {
-  const { scenario, missing } = incomeScenarioFromFacts(facts);
-  const rounded = Math.round(deltaYear);
-  const methodAssumed = scenario.pension === undefined;
-  const checked = scenarioWithPublishedRates(scenario, opts);
-  if (checked.status === "refused") {
-    return {
-      missing,
-      result: null,
-      methodAssumed,
-      refusalNotice: missing.length === 0 ? checked.refusal.notice : null,
-      notes: [],
-    };
-  }
-  return {
-    missing,
-    result:
-      missing.length === 0 && rounded !== 0
-        ? whatIfSacrificeChange(checked.scenario, rounded, opts)
-        : null,
-    methodAssumed,
-    refusalNotice: null,
-    notes: checked.notes,
-  };
-};
-
-export const isTakeHomeEffectUnverified = (effect: PensionTakeHomeEffectData): boolean =>
-  Boolean(effect.result?.before.isUnverifiedEstimate || effect.result?.after.isUnverifiedEstimate);
+/** The engine's take-home effect of a contribution change (E12 S12). */
+export type PensionTakeHomeEffectData = ContributionChange;
 
 export interface PensionTakeHomeEffectProps {
   effect: PensionTakeHomeEffectData;
 }
 
-const COMPONENT_ROWS = DELTA_TABLE_ROWS.filter((r) => r.key !== "pension");
+const COMPONENT_ROWS = DELTA_TABLE_ROWS.filter(
+  (r): r is { key: ContributionChangeRowKey; label: string } => r.key !== "pension",
+);
 const money = (n: number) => formatMoney(n, { fractionDigits: 0 }).text;
 const signed = (n: number) => formatMoney(n, { fractionDigits: 0, signDisplay: "always" }).text;
 
@@ -161,7 +112,7 @@ const ComponentTable: FC<{
  */
 export const PensionTakeHomeEffect: FC<PensionTakeHomeEffectProps> = ({ effect }) => {
   const context = useMemo(() => getUkTaxYearContext(), []);
-  const { missing, result } = effect;
+  const { missing, result, figures } = effect;
 
   if (missing.length > 0) {
     return (
@@ -190,7 +141,7 @@ export const PensionTakeHomeEffect: FC<PensionTakeHomeEffectProps> = ({ effect }
       </p>
     );
   }
-  if (!result) {
+  if (!result || !figures) {
     // At the saved contribution the outcome slot still reads as an outcome: "No change".
     return (
       <div
@@ -215,16 +166,16 @@ export const PensionTakeHomeEffect: FC<PensionTakeHomeEffectProps> = ({ effect }
     );
   }
 
-  const { before, after } = result;
-  const takeHomeMonthly = result.deltaTakeHome / 12;
-  const pensionMonthly = result.deltaPensionGross / 12;
-  const reliefMonthly = Math.abs(pensionMonthly) - Math.abs(takeHomeMonthly);
-  const rows = COMPONENT_ROWS.filter(({ key }) => result.components[key] !== 0);
-  const methodNote = effect.methodAssumed
-    ? PENSION_TAKE_HOME_COPY.methodAssumed
-    : after.pensionMethod === "net-pay"
-      ? PENSION_TAKE_HOME_COPY.methodNetPay
-      : PENSION_TAKE_HOME_COPY.methodSalarySacrifice;
+  // The monthly figures, the parts that change and the method are the engine's (E12 S12).
+  const { before } = result;
+  const { takeHomeMonthly, pensionMonthly, reliefMonthly } = figures;
+  const rows = COMPONENT_ROWS.filter(({ key }) => figures.rowKeys.includes(key));
+  const methodNote =
+    figures.method === "assumed"
+      ? PENSION_TAKE_HOME_COPY.methodAssumed
+      : figures.method === "net-pay"
+        ? PENSION_TAKE_HOME_COPY.methodNetPay
+        : PENSION_TAKE_HOME_COPY.methodSalarySacrifice;
 
   return (
     <div
@@ -261,7 +212,7 @@ export const PensionTakeHomeEffect: FC<PensionTakeHomeEffectProps> = ({ effect }
           </>
         }
         note={[
-          `${PENSION_TAKE_HOME_COPY.reliefLabel}: ${money(Math.max(0, reliefMonthly))} ${PENSION_TAKE_HOME_COPY.perMonth}.`,
+          `${PENSION_TAKE_HOME_COPY.reliefLabel}: ${money(reliefMonthly)} ${PENSION_TAKE_HOME_COPY.perMonth}.`,
           // What the change leaves out (a plan with no published threshold) is said beside it.
           ...effect.notes,
         ].join(" ")}

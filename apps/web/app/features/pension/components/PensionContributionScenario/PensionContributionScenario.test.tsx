@@ -1,3 +1,4 @@
+import { pensionZoneSummary } from "@flump/finance-engine";
 import type { ProfileFacts } from "@flump/finance-engine";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { useEffect } from "react";
@@ -8,7 +9,6 @@ import {
   PENSION_ZONE_SHOW_LABEL,
   PENSION_ZONE_TITLE,
   PensionContributionScenario,
-  pensionZoneSummary,
 } from "./PensionContributionScenario";
 import type { PensionContributionScenarioState } from "./PensionContributionScenario";
 

@@ -1,8 +1,19 @@
+import type { PensionProfile, RawAccount } from "@flump/finance-engine";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const loader = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
+interface LoaderValue {
+  accounts?: Array<RawAccount>;
+  accountDetails?: Array<never>;
+  userProfile?: PensionProfile;
+}
+
+interface LoaderBox {
+  value: LoaderValue;
+}
+
+const loader = vi.hoisted((): LoaderBox => ({ value: {} }));
 const mockUpdateProfile = vi.hoisted(() => vi.fn());
 
 vi.mock("react-router", () => ({
@@ -35,11 +46,9 @@ vi.mock("~/hooks/useFormatCurrency", () => ({
 
 import PensionContainer from "./PensionContainer";
 
-type Row = Record<string, unknown>;
-
 interface Household {
-  profile: Row;
-  accounts: Array<Row>;
+  profile: PensionProfile;
+  accounts: Array<RawAccount>;
 }
 
 /** The homeowner of `apps/e2e/support/personas.ts`: £58,000, 8% and 5%, net pay, one pot. */
@@ -325,9 +334,9 @@ function whatIf(household: Household, percent: number | null) {
   if (details) {
     fireEvent.click(details);
   }
-  const slider = screen.queryByRole("slider", {
+  const slider = screen.queryByRole<HTMLInputElement>("slider", {
     name: /Your contribution/,
-  }) as HTMLInputElement | null;
+  });
   return {
     effect: text("#pension-take-home-effect"),
     table: [...document.querySelectorAll("#pension-take-home-effect table tbody tr")].map(
@@ -435,9 +444,9 @@ describe("Model this contribution", () => {
     load(TAPER);
     render(<PensionContainer />);
     fireEvent.click(screen.getByRole("button", { name: "Model this contribution" }));
-    expect(
-      (screen.getByRole("slider", { name: /Your contribution/ }) as HTMLInputElement).value,
-    ).toBe("11");
+    expect(screen.getByRole<HTMLInputElement>("slider", { name: /Your contribution/ }).value).toBe(
+      "11",
+    );
   });
 });
 
