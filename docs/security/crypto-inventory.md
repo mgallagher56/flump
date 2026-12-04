@@ -2,7 +2,7 @@
 
 E36 slice H5. Every place Flump encrypts, hashes, signs or makes random secrets, what it uses, where the key lives and how it is rotated. The repository is public, so this names variables and files, never values or hosts. Written 4 December 2026 against `main` at `c3ffcf8`. Facts marked **[U]** were not confirmed in a primary source.
 
-Keep it current: a PR that adds or changes a use of `node:crypto`, `expo-crypto`, Web Crypto or a crypto library adds or edits its row here. `bun scripts/check-crypto-strength.ts` (in `check:laws`) refuses MD5, SHA-1, AES below 256 bits, unauthenticated cipher modes, DES, RC4, Blowfish, expo-crypto's 128 and 192-bit AES keys and RSA below 3,072 bits (2,048 in test fixtures).
+Keep it current: a PR that adds or changes a use of `node:crypto`, `expo-crypto`, Web Crypto or a crypto library adds or edits its row here. `bun scripts/check-crypto-strength.ts` (in `check:laws`) refuses MD5, SHA-1, AES below 256 bits, unauthenticated cipher modes, DES, RC4, Blowfish, expo-crypto's 128 and 192-bit AES keys and MD5 or SHA-1 digests and RSA below 3,072 bits (2,048 in test fixtures).
 
 ## 1. Data at rest, encrypted by Flump
 

@@ -9,8 +9,8 @@ import { readSource, repoRoot, trackedFiles } from "./lib/scan";
 const WEAK_ALGORITHM =
   /["'`](md5|sha-?1|aes-?(?:128|192)[a-z0-9-]*|[a-z0-9-]+-(?:ecb|cbc|ctr)|des(?:-ede3?)?(?:-[a-z0-9]+)?|rc4(?:-[a-z0-9]+)?|bf(?:-[a-z0-9]+)?|blowfish)["'`]/gi;
 
-/** expo-crypto's AES key sizes below 256 bits. */
-const WEAK_EXPO_AES = /\bAESKeySize\.(AES128|AES192)\b/g;
+/** expo-crypto's AES key sizes below 256 bits, and its MD5 and SHA-1 digests. */
+const WEAK_EXPO_AES = /\b(AESKeySize\.(?:AES128|AES192)|CryptoDigestAlgorithm\.(?:MD5|SHA1))\b/g;
 
 /** `modulusLength: 2048` and the like. */
 const RSA_MODULUS = /\bmodulusLength\s*:\s*(\d+)/g;
@@ -30,7 +30,7 @@ export function findWeakCrypto(source: string, isFixture = false): Array<string>
     found.push(match[1] ?? "");
   }
   for (const match of source.matchAll(WEAK_EXPO_AES)) {
-    found.push(`AESKeySize.${match[1]}`);
+    found.push(match[1] ?? "");
   }
   const floor = isFixture ? MIN_RSA_BITS_FIXTURE : MIN_RSA_BITS;
   for (const match of source.matchAll(RSA_MODULUS)) {

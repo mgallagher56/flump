@@ -7,7 +7,8 @@
 --                   audit_events, read-only on the migrations table
 --   flump_readonly  backups and support: SELECT only
 --
--- Run as a superuser (or the database owner) with psql, in one transaction:
+-- Run as a superuser with psql, in one transaction (a non-superuser cannot hand objects to
+-- flump_migrator, and the transaction then fails with nothing changed):
 --   psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -1 -f scripts/ops/db-roles.sql
 -- Idempotent: safe to run again after new tables appear. It sets no passwords: the roles are made
 -- LOGIN with no password, so nobody can sign in as them until the owner runs \password for each.
@@ -32,7 +33,7 @@ GRANT USAGE ON SCHEMA public TO flump_app, flump_readonly;
 
 DO $$
 BEGIN
-  EXECUTE format('GRANT CONNECT, TEMPORARY ON DATABASE %I TO flump_migrator, flump_app, flump_readonly', current_database());
+  EXECUTE format('GRANT CONNECT ON DATABASE %I TO flump_migrator, flump_app, flump_readonly', current_database());
 END
 $$;
 
@@ -69,6 +70,7 @@ BEGIN
       FROM pg_proc p
       JOIN pg_namespace n ON n.oid = p.pronamespace
      WHERE n.nspname = 'public'
+       AND p.prokind = 'f'
        AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
   LOOP
     EXECUTE format('ALTER FUNCTION %s OWNER TO flump_migrator', obj.sig);
@@ -80,8 +82,10 @@ $$;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO flump_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO flump_app;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO flump_app;
--- The audit trail is append-only for the app: no UPDATE at all (the trigger refuses it too), and
--- DELETE still has to pass the SEC-F guard trigger, which the app can no longer drop.
+-- The audit trail: no UPDATE at all (the trigger refuses it too), and the app can no longer drop
+-- or disable the guard triggers. DELETE still works once a transaction declares a reason
+-- (SEC-F), so the guard stops app bugs, not an attacker who can run arbitrary SQL as the app.
+-- Moving the purge into a SECURITY DEFINER function is the follow-up that would close that.
 REVOKE UPDATE ON public.audit_events FROM flump_app;
 -- /health/ready counts applied migrations; only the migrator writes that table.
 REVOKE INSERT, UPDATE, DELETE ON public.migrations FROM flump_app;
