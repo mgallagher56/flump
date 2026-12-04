@@ -38,8 +38,9 @@ export const createStyles = (theme: Theme) =>
       justifyContent: "center",
       width: "100%",
       maxWidth: 360,
-      paddingVertical: theme.spacing["1"],
     },
+    // Only the finished screen's scene has web's vertical padding (`summaryScene` py 1).
+    sceneDone: { paddingVertical: theme.spacing["1"] },
     left: { ...disc(SCENE_ORBS.left.size), left: theme.spacing["2"], top: theme.spacing["2"] },
     leftPicture: picture(SCENE_ORBS.left.size),
     right: {
