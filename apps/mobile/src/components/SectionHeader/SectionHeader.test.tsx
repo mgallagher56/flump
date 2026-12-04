@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-import { hostElements } from "../../testing/hostTree";
+import { inkedPaths } from "../../testing/hostTree";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -9,11 +9,10 @@ import { sectionHeaderStates } from "./SectionHeader.states";
 
 const HIDDEN = { includeHiddenElements: true } as const;
 
-/** The stamp's glyph group: the one react-native-svg group with a stroke width (IconTile's test). */
+/** The stamp glyph's ink: its first part outside the mask (the mask holds the cut-outs). */
 function glyphStroke(): unknown {
-  return hostElements().find(
-    (node) => node.type === "RNSVGGroup" && node.props.strokeWidth !== undefined,
-  )?.props.stroke;
+  const stroke: unknown = inkedPaths()[0]?.props.stroke;
+  return stroke;
 }
 /** react-native-svg hands a solid colour to native as an unsigned ARGB integer. */
 const brush = (hex: string) => ({

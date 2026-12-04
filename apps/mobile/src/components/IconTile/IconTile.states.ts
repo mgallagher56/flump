@@ -16,4 +16,8 @@ export const iconTileStates = {
   /** A tab bar seal at rest: the label's text.secondary ink. */
   restingSeal: { name: "wallet", tone: "secondary", size: 32 },
   smallest: { name: "building-2", tone: "teal", size: 16 },
+  /** Your details on the mortgage page (web's MortgageSummary tile). */
+  details: { name: "clipboard-list", tone: "teal" },
+  /** The Pay tab's seal. */
+  pay: { name: "banknote", tone: "secondary", size: 32 },
 } satisfies Record<string, IconTileProps>;

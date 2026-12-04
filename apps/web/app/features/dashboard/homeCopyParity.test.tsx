@@ -60,7 +60,6 @@ interface MobileStrip {
 interface MobileShell {
   BUDGET_WEB_ROUTE: string;
 }
-type IconShape = readonly [string, Readonly<Record<string, string>>];
 
 const load = async <T,>(path: string) =>
   (await import(/* @vite-ignore */ fileURLToPath(new URL(path, MOBILE_SRC)))) as T;
@@ -152,20 +151,13 @@ describe("the mobile Home hero says what web's Home says", () => {
   ] as const)(
     "the change arrow %s draws lucide's shape, as web's HeroFigure",
     async (name, icon) => {
-      const { ICON_SHAPES } = await load<{ ICON_SHAPES: Record<string, ReadonlyArray<IconShape>> }>(
-        "navigation/iconShapes.ts",
-      );
+      const { DIRECTION_SHAPES } = await load<{
+        DIRECTION_SHAPES: Record<string, ReadonlyArray<string>>;
+      }>("navigation/directionShapes.ts");
       const inner = renderToStaticMarkup(createElement(icon))
         .replace(/^<svg[^>]*>/, "")
         .replace(/<\/svg>$/, "");
-      const mobile = (ICON_SHAPES[name] ?? [])
-        .map(
-          ([tag, attrs]) =>
-            `<${tag} ${Object.entries(attrs)
-              .map(([k, v]) => `${k}="${v}"`)
-              .join(" ")}></${tag}>`,
-        )
-        .join("");
+      const mobile = (DIRECTION_SHAPES[name] ?? []).map((d) => `<path d="${d}"></path>`).join("");
       expect(mobile).toBe(inner);
     },
   );
