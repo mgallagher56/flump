@@ -131,11 +131,15 @@ export function selectBudgetTotals(
     if (row.isIncome) {
       if (monthly > 0) {
         hasIncome = true;
+      }
+      // `amount` is signed in the API, so an income row can be negative. Money in counts it, so
+      // the working lists it as a part taken away: a gap left by a missing row is never rounding.
+      if (monthly !== 0) {
         incomeParts.push({
           labelKey: row.id,
           label: row.name,
-          sign: "+",
-          amount: monthly,
+          sign: monthly > 0 ? "+" : "-",
+          amount: Math.abs(monthly),
         });
         if (row.ownership === "joint") {
           incomeHasJoint = true;

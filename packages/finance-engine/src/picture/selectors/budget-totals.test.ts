@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
+import { formatFigureWorking } from "../../figure-working.js";
 import { isFigureKnown } from "../figure.js";
 import { budgetRowMonthly, selectBudgetTotals } from "./budget-totals.js";
 
@@ -213,5 +214,77 @@ describe("selectBudgetTotals carries what the take-home leaves out", () => {
       throw new Error("expected known");
     }
     expect(fig.provenance).toBe("derived");
+  });
+});
+
+describe("selectBudgetTotals money in working shows a negative income row as itself", () => {
+  // Pay £2,400 and a Refund row of -£0.01, both monthly. Money in: 2,400.00 - 0.01 = £2,399.99.
+  // One positive part and the total are 2 roundings, so rounding can give at most 1p: a parts list
+  // of Pay alone misses by exactly 1p and would wrongly call the -1p row "rounding".
+  // The working must write the row: £2,400.00 Pay - £0.01 Refund = £2,399.99, with no rounding.
+  const pennyRows = [
+    row({ id: "pay", category: "income", name: "Pay", amount: 2400, isIncome: true }),
+    row({ id: "refund", category: "income", name: "Refund", amount: -0.01, isIncome: true }),
+  ];
+
+  it("lists the -1p row as a subtracted part, not a rounding part", () => {
+    const fig = selectBudgetTotals(pennyRows);
+    if (!isFigureKnown(fig) || fig.value.workings.income?.kind !== "sum") {
+      throw new Error("expected a money in sum");
+    }
+    expect(fig.value.income).toBe(2399.99);
+    const income = fig.value.workings.income;
+    expect(income.parts).toEqual([
+      { labelKey: "pay", label: "Pay", sign: "+", amount: 2400 },
+      { labelKey: "refund", label: "Refund", sign: "-", amount: 0.01 },
+    ]);
+    expect(income.notes).toBeUndefined();
+    expect(formatFigureWorking(income).text).toBe(
+      "\u00a32,400.00 Pay \u2212 \u00a30.01 Refund = \u00a32,399.99 money in each month.",
+    );
+  });
+
+  it("still states real rounding beside a negative row", () => {
+    // Three weekly £1 rows: each 1 x 52 / 12 = 4.3333 a month, shown as £4.33. A -£0.02 row.
+    // Money in: 3 x 4.33333 - 0.02 = 12.98 (12.97999 rounded once). Parts: 4.33 x 3 - 0.02 =
+    // 12.97, so 1p is real rounding (5 roundings allow 2p) and the -2p row is its own part.
+    const fig = selectBudgetTotals([
+      row({
+        id: "a",
+        category: "income",
+        name: "A",
+        amount: 1,
+        frequency: "weekly",
+        isIncome: true,
+      }),
+      row({
+        id: "b",
+        category: "income",
+        name: "B",
+        amount: 1,
+        frequency: "weekly",
+        isIncome: true,
+      }),
+      row({
+        id: "c",
+        category: "income",
+        name: "C",
+        amount: 1,
+        frequency: "weekly",
+        isIncome: true,
+      }),
+      row({ id: "fee", category: "income", name: "Fee", amount: -0.02, isIncome: true }),
+    ]);
+    if (!isFigureKnown(fig) || fig.value.workings.income?.kind !== "sum") {
+      throw new Error("expected a money in sum");
+    }
+    expect(fig.value.income).toBe(12.98);
+    expect(fig.value.workings.income.parts.map((p) => [p.labelKey, p.sign, p.amount])).toEqual([
+      ["a", "+", 4.33],
+      ["b", "+", 4.33],
+      ["c", "+", 4.33],
+      ["fee", "-", 0.02],
+      ["rounding", "+", 0.01],
+    ]);
   });
 });
