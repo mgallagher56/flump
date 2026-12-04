@@ -67,7 +67,7 @@ const EDGES = ["right", "bottom", "left"] as const;
  * The outcome stays in view while the inputs scroll only when it takes under this share of the
  * screen's height (ruling 9); taller, at 200% text say, it scrolls with the page.
  */
-export const PIN_SHARE = 1 / 3;
+const PIN_SHARE = 1 / 3;
 
 /** The tool's place on the page, handed to its layout. */
 type Page = CalculatorProps;
