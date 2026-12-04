@@ -13,6 +13,7 @@ import { ErrorState } from "../../components/ErrorState";
 import { FormField } from "../../components/FormField";
 import { InlineAlert } from "../../components/InlineAlert";
 import { Money } from "../../components/Money";
+import { PictureScene } from "../../components/PictureScene";
 import { Screen } from "../../components/Screen";
 import { Skeleton } from "../../components/Skeleton";
 import { StatusBadge } from "../../components/StatusBadge";
@@ -238,6 +239,8 @@ function Cards({
         />
       ) : null}
       {flow.finishFailed ? <InlineAlert message={CHECK_IN.finishError} /> : null}
+      {/* Web's check-in picture, under the first step on a phone (CheckInSheet, A11). */}
+      {index === 0 ? <PictureScene scene="check-in" testID="check-in-scene" /> : null}
     </Screen>
   );
 }
