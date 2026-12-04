@@ -1,0 +1,193 @@
+/**
+ * The Pay tab's words (E12 S13, plan 9.10d), copied from web's Take-home pay page so both apps say
+ * the same: `TakeHomeContainer`, `TakeHomeCalculator`, `TakeHomeBreakdown`, `PayRiseTool`,
+ * `TaxEstimateNote`, `DELTA_PANEL_COPY` and, for the pay details sheet, the fields of web's
+ * `AgeAndPaySection`, `ProfileTab` and `PensionDetails`. Web's `payCopyParity.test.tsx` pins each
+ * one to web's own. Where a web link opens a page the app does not have, the words say "on the
+ * website" after web's own.
+ *
+ * Copy guide rules: plain en-GB, sentence case, no exclamation marks or em dashes. "Estimate" for
+ * what Flump works out; facts only, with no advice about pay or pensions (advice policy R1). The
+ * figures come from the engine (`selectPayPage`, `selectPayRise`); these functions only put them
+ * into words.
+ */
+import type { PayThirdCard } from "@flump/finance-engine/pay";
+import { formatCurrency, formatPercent } from "@flump/format";
+
+/** Whole pounds, as web's `formatCurrency`: "£2,107". */
+const pounds = (value: number) => formatCurrency(value);
+
+/** Web's `PageHeader` on the Take-home pay page. */
+export const PAY = {
+  title: "Take-home pay",
+  description: "What you take home each month, and what a pay rise would change.",
+  /** Opens the pay details sheet. Mobile only: web edits these on Profile and Pension. */
+  editDetails: "Edit pay details",
+  /** Read out while the figures load. Mobile only. */
+  loading: "Loading your take-home pay",
+  /** When the page's read fails. Mobile only. */
+  loadErrorHeading: "We could not show your take-home pay",
+} as const;
+
+/** Web's hero, its prompts and the strip (`TakeHomeCalculator`). */
+export const HERO = {
+  label: "Monthly take-home pay",
+  /** Web's `DELTA_PANEL_COPY.unverifiedBadge`, inside the hero. */
+  estimateLabel: "Unverified estimate",
+  workedOut: "After tax and deductions",
+  typed: "The take-home pay you entered",
+  noSalary: "Add your salary before tax to see an estimate of your take-home pay.",
+  addSalary: "Add salary",
+  addDetails: "Add your details",
+  /** Web's line when the engine gives none for a refused year. */
+  refusedFallback: "Take-home pay cannot be worked out for this tax year yet.",
+} as const;
+
+/** Web's prompt when a salary is saved but other facts are missing. */
+export const missingFactsPrompt = (missingWords: string) =>
+  `Add your ${missingWords} to see an estimate of your take-home pay.`;
+
+export const STRIP = {
+  salary: "Salary before tax",
+  salaryCaption: "A year",
+  payBeforeTax: "Monthly pay before tax",
+  payBeforeTaxCaption: "Your saved salary, a month",
+  taxAndNi: "Tax and National Insurance",
+  incomeTax: "Income Tax",
+  nationalInsurance: "National Insurance",
+  pension: "Pension",
+  /** Web's `notSetLabel` on a part that is nothing: never £0. */
+  none: "None",
+  /** The typed take-home's one prompt in place of the parts. */
+  typedPromptTitle: "Add your salary before tax to see what comes off your pay",
+  typedPromptDescription: "Income Tax, National Insurance and pension are worked out from it.",
+} as const;
+
+/** Web's `THIRD_CARD_LABELS`: the strip's third card, by the deductions it holds. */
+export const THIRD_CARD_LABELS: Record<PayThirdCard, string> = {
+  pensionAndStudentLoan: "Pension and student loan",
+  pension: "Pension",
+  studentLoan: "Student loan",
+};
+
+/** Web's `TakeHomeBreakdown` and the details under its table. */
+export const DETAILS = {
+  show: "Show details",
+  tableCaption: "Where your pay goes each month",
+  shareNotTakenHome: "Share of pay not taken home",
+  shareNotTakenHomeHint:
+    "Tax, National Insurance, pension and student loan as a share of pay before tax",
+  payAfterPension: "Pay after pension, before tax",
+  payAfterPensionHint: "Your salary before tax, less your pension contribution",
+} as const;
+
+/** Web's `PAY_PART_LABELS`: each pay part, named once on the page, in the table. */
+export const PAY_PART_LABELS = {
+  incomeTax: "Income Tax",
+  nationalInsurance: "National Insurance",
+  pension: "Pension",
+  studentLoan: "Student loan",
+  takeHome: "Take-home pay",
+} as const;
+
+/** Web's share of pay not taken home: a whole percentage, en-GB ("21%"). */
+export const sharePercent = (share: number) => formatPercent(share, { fraction: true });
+
+/** Web's `TaxEstimateNote` under the details. */
+export const taxEstimateNote = (taxYear: string) =>
+  `Estimate for ${taxYear}, based on the figures you entered`;
+
+/** Web's what-if zone around "A pay rise". */
+export const ZONE = {
+  title: "Model a change to your pay",
+  show: "Show what-if: change your pay",
+  /** Web's `DELTA_PANEL_COPY.unverifiedBanner`, first in the zone's notice. */
+  unverifiedBanner:
+    "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them.",
+  /** Web's tab name for "The next £1,000" (`EXPLORER_COPY.tabNextThousand`), on the website. */
+  nextThousandOnWebsite: "The next £1,000 on the website",
+} as const;
+
+/** Web's summary while the zone is closed and nothing has changed. */
+export const zoneSummarySaved = (salary: number) =>
+  `Starts from your saved salary of ${pounds(salary)} a year and your take-home pay above.`;
+
+/** Web's summary once a pay rise is tried that adds something. */
+export const zoneSummaryModified = (salaryIncrease: number, monthlyIncrease: number) =>
+  `Your illustration: a ${pounds(salaryIncrease)} pay rise adds an estimated ${pounds(monthlyIncrease)} a month to your take-home pay.`;
+
+/** Web's announcement once the pay rise changes. */
+export const zoneAnnouncement = (monthlyIncrease: number) =>
+  `estimated change in take-home pay ${pounds(monthlyIncrease)} a month`;
+
+/** Web's `PayRiseTool`, with a typed amount in place of the slider. */
+export const PAY_RISE = {
+  label: "Pay rise a year, before tax",
+  result: "Change in take-home pay",
+  /** After the signed figure: "+£283 a month". */
+  unit: "a month",
+} as const;
+
+/** The pay details sheet: web's field labels and options, where web edits each. */
+export const PAY_DETAILS = {
+  /** The sheet's heading. Mobile only. */
+  title: "Pay details",
+  /** Web's `AgeAndPaySection`. */
+  salary: "Yearly salary before tax",
+  employmentType: "Employment type",
+  /** Web's `ProfileTab` "How we work out your tax". */
+  taxRegion: "Where do you pay tax?",
+  studentLoan: "Student loan plan",
+  /** Web's `AgeAndPaySection` in "% of salary". */
+  pension: "Your pension contribution (% of salary)",
+  /** Web's `PensionDetails` "Method", with its words for each answer. */
+  method: "Method",
+  methodSacrifice: "Salary sacrifice",
+  methodNoSacrifice: "No salary sacrifice",
+  /** Web's salary sacrifice checkbox hint. */
+  methodHint: "Taken from your pay before Income Tax and National Insurance.",
+  notSet: "Not set",
+  save: "Save details",
+  cancel: "Cancel",
+  /** Web's percentage check (the account forms' rate). */
+  pensionProblem: "Enter a percentage from 0 to 100.",
+  /** The rest of the profile, on the website for now (S12). Mobile only. */
+  elsewhere:
+    "Year of birth, your employer's contribution and whether your employer adds its National Insurance are on the Flump website for now.",
+  ageAndPayOnWebsite: "Your age and pay on the website",
+  pensionOnWebsite: "Your pension on the website",
+} as const;
+
+/** Web's `EMPLOYMENT_TYPE_OPTIONS`. */
+export const EMPLOYMENT_TYPE_OPTIONS = [
+  { value: "", label: "Not set" },
+  { value: "employed", label: "Employed" },
+  { value: "self-employed", label: "Self-employed" },
+  { value: "other", label: "Other" },
+] as const;
+
+/** Web's `TAX_REGION_OPTIONS`. */
+export const TAX_REGION_OPTIONS = [
+  { value: "", label: "Not set (England, Wales and Northern Ireland rates assumed)" },
+  { value: "ENGLAND", label: "England" },
+  { value: "WALES", label: "Wales" },
+  { value: "SCOTLAND", label: "Scotland" },
+  { value: "NORTHERN_IRELAND", label: "Northern Ireland" },
+] as const;
+
+/** Web's "not set" student loan option, then `STUDENT_LOAN_OPTIONS`. */
+export const STUDENT_LOAN_NOT_SET = "Not set (no loan assumed)";
+export const STUDENT_LOAN_OPTIONS = [
+  { value: "NONE", label: "None" },
+  { value: "PLAN_1", label: "Plan 1" },
+  { value: "PLAN_2", label: "Plan 2" },
+  { value: "PLAN_4", label: "Plan 4 (Scotland)" },
+  { value: "PLAN_5", label: "Plan 5" },
+  { value: "POSTGRAD", label: "Postgraduate loan" },
+] as const;
+
+/** Web's `formatPlan`, for several saved plans shown as one option ("Plan 1 and Plan 2"). */
+export const formatPlans = (plans: ReadonlyArray<string>) =>
+  plans
+    .map((plan) => (plan === "POSTGRAD" ? "Postgraduate loan" : plan.replace("PLAN_", "Plan ")))
+    .join(" and ");

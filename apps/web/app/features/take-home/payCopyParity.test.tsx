@@ -1,0 +1,196 @@
+// @vitest-environment node
+
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { DELTA_PANEL_COPY, EXPLORER_COPY } from "@repo/ui";
+import { describe, expect, it } from "vite-plus/test";
+import { PAY_PART_LABELS } from "./components/TakeHomeBreakdown/TakeHomeBreakdown";
+
+/**
+ * The mobile Pay tab says what web's Take-home pay page says (E12 S13, plan 9.10d). The app keeps
+ * its words in `apps/mobile/src/copy/pay.ts`; this test, run by web's suite so a web-only change
+ * fails at once, pins them to web's own constants and inline words. The mobile file sits outside
+ * this project, so it is loaded by path (as `budgetCopyParity.test.tsx`). Where a web link opens a
+ * page the app does not have, the app's words are web's with "on the website". The pay details
+ * sheet takes each field's label and options from where web edits it. The words only the app
+ * needs (the sheet's heading, its Save and the website line) follow web's style.
+ */
+const MOBILE_SRC = new URL("../../../../mobile/src/", import.meta.url);
+
+type Words = Record<string, string>;
+type Options = ReadonlyArray<{ value: string; label: string }>;
+interface MobilePay {
+  PAY: Words;
+  HERO: Words;
+  STRIP: Words;
+  THIRD_CARD_LABELS: Words;
+  DETAILS: Words;
+  PAY_PART_LABELS: Words;
+  ZONE: Words;
+  PAY_RISE: Words;
+  PAY_DETAILS: Words;
+  EMPLOYMENT_TYPE_OPTIONS: Options;
+  TAX_REGION_OPTIONS: Options;
+  STUDENT_LOAN_OPTIONS: Options;
+  STUDENT_LOAN_NOT_SET: string;
+  missingFactsPrompt(words: string): string;
+  sharePercent(share: number): string;
+  taxEstimateNote(taxYear: string): string;
+  zoneSummarySaved(salary: number): string;
+  zoneSummaryModified(rise: number, monthly: number): string;
+  zoneAnnouncement(monthly: number): string;
+  formatPlans(plans: ReadonlyArray<string>): string;
+}
+
+const load = async (): Promise<MobilePay> => {
+  const copy: MobilePay = await import(
+    /* @vite-ignore */ fileURLToPath(new URL("copy/pay.ts", MOBILE_SRC))
+  );
+  return copy;
+};
+
+const source = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+const container = source("../../containers/takeHome/TakeHomeContainer.tsx");
+const calculator = source("./components/TakeHomeCalculator/TakeHomeCalculator.tsx");
+const breakdown = source("./components/TakeHomeBreakdown/TakeHomeBreakdown.tsx");
+const payRise = source("./components/PayRiseTool/PayRiseTool.tsx");
+const estimateNote = source("../../components/tax/TaxEstimateNote/TaxEstimateNote.tsx");
+const ageAndPay = source("../settings/components/AgeAndPaySection/AgeAndPaySection.tsx");
+const profileTab = source("../settings/components/ProfileTab/ProfileTab.tsx");
+const pensionDetails = source("../pension/components/PensionDetails/PensionDetails.tsx");
+const accountRate = source("../../../../mobile/src/copy/accountForms.ts");
+
+/** Each option of a web constant, as its source writes it. */
+const expectOptions = (text: string, options: Options) => {
+  for (const { value, label } of options) {
+    expect(text).toContain(`{ value: "${value}", label: "${label}" }`);
+  }
+};
+
+describe("the mobile Pay tab says what web's Take-home pay page says", () => {
+  it("the page header", async () => {
+    const { PAY } = await load();
+    expect(container).toContain(`description="${PAY.description}"`);
+    expect(container).toContain(`title="${PAY.title}"`);
+  });
+
+  it("the hero, its estimate label and its prompts", async () => {
+    const m = await load();
+    const h = m.HERO;
+    expect(calculator).toContain(`const heroLabel = "${h.label}";`);
+    expect(h.estimateLabel).toBe(DELTA_PANEL_COPY.unverifiedBadge);
+    expect(calculator).toContain("estimateLabel={DELTA_PANEL_COPY.unverifiedBadge}");
+    expect(calculator).toContain(`subline={loanLeftOutNotice ?? "${h.workedOut}"}`);
+    expect(calculator).toContain(`subline="${h.typed}"`);
+    expect(calculator).toContain(`emptyPrompt="${h.noSalary}"`);
+    expect(calculator).toContain(`profileLink("${h.addSalary}", "primary", SALARY_HREF)`);
+    expect(calculator).toContain(`profileLink("${h.addDetails}", "primary")`);
+    expect(calculator).toContain(`(state.notice ?? "${h.refusedFallback}")`);
+    expect(calculator).toContain(
+      "`Add your ${state.missingWords} to see an estimate of your take-home pay.`",
+    );
+    expect(m.missingFactsPrompt("employment type and pension method")).toBe(
+      "Add your employment type and pension method to see an estimate of your take-home pay.",
+    );
+  });
+
+  it("the strip, its labels and the typed take-home's one prompt", async () => {
+    const m = await load();
+    const s = m.STRIP;
+    expect(calculator).toContain(`label="${s.salary}"`);
+    expect(calculator).toContain(`subtext="${s.salaryCaption}"`);
+    expect(calculator).toContain(`label="${s.payBeforeTax}"`);
+    expect(calculator).toContain(`subtext="${s.payBeforeTaxCaption}"`);
+    expect(calculator).toContain(`label="${s.taxAndNi}"`);
+    expect(calculator).toContain(`label="${s.incomeTax}"`);
+    expect(calculator).toContain(`label="${s.nationalInsurance}"`);
+    expect(calculator).toContain(`label="${s.pension}"`);
+    expect(calculator).toContain(`notSetLabel="${s.none}"`);
+    expect(calculator).toContain(`title: "${s.typedPromptTitle}"`);
+    expect(calculator).toContain(`description: "${s.typedPromptDescription}"`);
+    for (const [key, label] of Object.entries(m.THIRD_CARD_LABELS)) {
+      expect(calculator).toContain(`${key}: "${label}"`);
+    }
+  });
+
+  it("Show details: the table, the two detail figures and the estimate note", async () => {
+    const m = await load();
+    const d = m.DETAILS;
+    expect(breakdown).toContain(`title="${d.show}"`);
+    expect(breakdown).toContain(`caption="${d.tableCaption}"`);
+    expect(m.PAY_PART_LABELS).toEqual(PAY_PART_LABELS);
+    expect(calculator).toContain(`>${d.shareNotTakenHome}</dt>`);
+    expect(calculator).toContain(d.shareNotTakenHomeHint);
+    expect(calculator).toContain(`>${d.payAfterPension}</dt>`);
+    expect(calculator).toContain(`>${d.payAfterPensionHint}</dd>`);
+    // Web's en-GB whole percentage: 0.217375 is 22%, 0.21 is 21%.
+    expect(m.sharePercent(0.217375)).toBe("22%");
+    expect(m.sharePercent(0.21)).toBe("21%");
+    expect(estimateNote).toContain("Estimate for {taxYear}, based on the figures you entered");
+    expect(m.taxEstimateNote("2026/27")).toBe(
+      "Estimate for 2026/27, based on the figures you entered",
+    );
+  });
+
+  it("the what-if zone, its notice, summaries and announcement", async () => {
+    const m = await load();
+    const z = m.ZONE;
+    expect(calculator).toContain(`title="${z.title}"`);
+    expect(calculator).toContain(`showLabel="${z.show}"`);
+    expect(z.unverifiedBanner).toBe(DELTA_PANEL_COPY.unverifiedBanner);
+    expect(calculator).toContain(
+      "notice={<ProjectionNotice lead={DELTA_PANEL_COPY.unverifiedBanner} />}",
+    );
+    expect(z.nextThousandOnWebsite).toBe(`${EXPLORER_COPY.tabNextThousand} on the website`);
+    expect(calculator).toContain(
+      "`Starts from your saved salary of ${formatCurrency(salary)} a year and your take-home pay above.`",
+    );
+    expect(m.zoneSummarySaved(32_000)).toBe(
+      "Starts from your saved salary of £32,000 a year and your take-home pay above.",
+    );
+    expect(calculator).toContain(
+      "`Your illustration: a ${formatCurrency(salaryIncrease)} pay rise adds an estimated ${formatCurrency(monthlyIncrease)} a month to your take-home pay.`",
+    );
+    expect(m.zoneSummaryModified(10_000, 566)).toBe(
+      "Your illustration: a £10,000 pay rise adds an estimated £566 a month to your take-home pay.",
+    );
+    expect(calculator).toContain(
+      "`estimated change in take-home pay ${formatCurrency(monthlyIncrease)} a month`",
+    );
+    expect(m.zoneAnnouncement(283)).toBe("estimated change in take-home pay £283 a month");
+  });
+
+  it("A pay rise", async () => {
+    const { PAY_RISE } = await load();
+    expect(payRise).toContain(`label="${PAY_RISE.label}"`);
+    expect(payRise).toContain(`label="${PAY_RISE.result}"`);
+    expect(payRise).toContain(`<span className={outcomeUnit()}>${PAY_RISE.unit}</span>`);
+  });
+
+  it("the pay details sheet: each field's label and options from where web edits it", async () => {
+    const m = await load();
+    const p = m.PAY_DETAILS;
+    expect(ageAndPay).toContain(`label="${p.salary}"`);
+    expect(ageAndPay).toContain(`label="${p.employmentType}"`);
+    expectOptions(ageAndPay, m.EMPLOYMENT_TYPE_OPTIONS);
+    expect(ageAndPay).toContain("label={`Your pension contribution (${unitLabel})`}");
+    expect(ageAndPay).toContain('"% of salary"');
+    expect(p.pension).toBe("Your pension contribution (% of salary)");
+    expect(profileTab).toContain(`label="${p.taxRegion}"`);
+    expectOptions(profileTab, m.TAX_REGION_OPTIONS);
+    expect(profileTab).toContain(`label="${p.studentLoan}"`);
+    expect(profileTab).toContain(`>${m.STUDENT_LOAN_NOT_SET}</option>`);
+    expectOptions(profileTab, m.STUDENT_LOAN_OPTIONS);
+    expect(m.formatPlans(["PLAN_1", "POSTGRAD"])).toBe("Plan 1 and Postgraduate loan");
+    expect(pensionDetails).toContain(`<dt>${p.method}</dt>`);
+    expect(pensionDetails).toContain(`: "${p.methodSacrifice}"`);
+    expect(pensionDetails).toContain(`: "${p.methodNoSacrifice}"`);
+    expect(pensionDetails).toContain(`hint="${p.methodHint}"`);
+    expect(pensionDetails).toContain(`NOT_SET`);
+    expect(p.notSet).toBe("Not set");
+    expect(pensionDetails).toContain(p.save);
+    expect(pensionDetails).toContain(`${p.cancel}\n`);
+    // The rate's check is the account forms' own words, already pinned to web.
+    expect(accountRate).toContain(`rate: "${p.pensionProblem}"`);
+  });
+});
