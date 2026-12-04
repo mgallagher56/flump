@@ -434,7 +434,7 @@ describe("Calculator", () => {
     }
   });
 
-  it("the four tools PR C and D build show only the line and the guide link for now", async () => {
+  it("the pay rise tool PR D builds shows only the line and the guide link for now", async () => {
     await show("uk-pay-rise-take-home-calculator");
     expect(screen.queryByTestId("tool-outcome")).toBeNull();
     expect(screen.queryByTestId("projection-notice")).toBeNull();
