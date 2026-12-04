@@ -61,8 +61,12 @@ describe("AppLockSetting", () => {
     expect(
       StyleSheet.flatten(
         screen.getByTestId("switch-track", { includeHiddenElements: true }).props.style,
-      ).backgroundColor,
-    ).toBe(light.colors["border.strong"]);
+      ),
+    ).toMatchObject({
+      // The enabled off track: hollow sunken fill with the input border, not the disabled one.
+      backgroundColor: light.colors["surface.sunken"],
+      borderColor: light.colors["border.input"],
+    });
     await userEvent.setup().press(toggle());
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.queryByText(APP_LOCK.noScreenLock)).toBeNull();
