@@ -201,4 +201,23 @@ describe("retention and the audit_events delete guard (SEC-F)", () => {
     );
     expect(calls).toEqual(["UNLOCK", "ROLLBACK", "UNLOCK"]);
   });
+
+  it("a lock row that does not parse releases the lock, then throws", async () => {
+    const calls: Array<string> = [];
+    const db: Queryable = {
+      query: async (sql) => {
+        if (sql.includes("pg_try_advisory_lock")) {
+          return [{ locked: "t" }];
+        }
+        if (sql.includes("pg_advisory_unlock")) {
+          calls.push("UNLOCK");
+        } else {
+          calls.push("OTHER");
+        }
+        return [];
+      },
+    };
+    await expect(runRetentionPurge(db, NOW, other)).rejects.toThrow("retention.try-lock");
+    expect(calls).toEqual(["UNLOCK"]);
+  });
 });

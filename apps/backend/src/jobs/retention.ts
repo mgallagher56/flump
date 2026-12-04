@@ -407,11 +407,17 @@ export async function runRetentionPurge(
   options: RetentionRunOptions = {},
 ): Promise<RetentionReport> {
   const trigger = options.trigger ?? "command";
-  const [lock] = parseRows(
-    "retention.try-lock",
-    LockedRow,
-    await db.query("SELECT pg_try_advisory_lock($1) AS locked", [RETENTION_LOCK_KEY]),
-  );
+  const lockResult: unknown = await db.query("SELECT pg_try_advisory_lock($1) AS locked", [
+    RETENTION_LOCK_KEY,
+  ]);
+  let lock: { locked: boolean } | undefined;
+  try {
+    [lock] = parseRows("retention.try-lock", LockedRow, lockResult);
+  } catch (error) {
+    // The lock may be held even though its row did not parse: release it so later runs proceed.
+    await releaseLock(db);
+    throw error;
+  }
   if (!lock?.locked) {
     return { skipped: true, skipReason: "locked", deleted: {}, inactiveAccountsDue: 0 };
   }
