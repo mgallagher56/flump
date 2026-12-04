@@ -25,7 +25,7 @@ export const motionCard = cva({
     maxWidth: "2xl",
     py: "3.5",
     px: "4.5",
-    // The heading drops above the switch where the two do not fit side by side.
+    // The card stacks below the `sm` breakpoint: the heading drops above the switch.
     smDown: { gridTemplateColumns: "minmax(0, 1fr)", rowGap: "2" },
   },
 });

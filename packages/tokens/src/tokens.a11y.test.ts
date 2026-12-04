@@ -10,6 +10,7 @@ import {
   PASSING_PAIRS,
   POINTER_LIGHT_PAIRS,
   PRIMARY_FOREGROUND_OK,
+  SLIP_FOCUS_PAIR,
   SLIP_PAIRS,
   pairLabel,
   parseColor,
@@ -1323,6 +1324,22 @@ describe("W4 follow-ups slip surface and its contrast rows", () => {
   it("is part of the shared matrix, so the native theme runs it too", () => {
     for (const pair of SLIP_PAIRS) {
       expect(PASSING_PAIRS).toContain(pair);
+    }
+  });
+
+  it("keeps the focus ring at 3:1 on the slip, at its exact ratio", () => {
+    expect(PASSING_PAIRS).toContain(SLIP_FOCUS_PAIR);
+    const ring = PASSING_PAIRS.find((p) => p.fg === "border.focusRing" && p.bg === "surface.slip");
+    expect(ring && [ring.fg, ring.bg, ring.min, ring.role, ring.themes]).toEqual([
+      "border.focusRing",
+      "surface.slip",
+      3,
+      "ui",
+      BOTH,
+    ]);
+    const expected = { light: 6.197, dark: 7.218 };
+    for (const theme of BOTH) {
+      expect(ring && sharedPairContrast(ring, theme, resolveColor)).toBeCloseTo(expected[theme], 2);
     }
   });
 });

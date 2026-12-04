@@ -222,3 +222,5 @@ export const PauseMotion: Story = {
     }
   },
 };
+
+export const PauseMotionDark: Story = { ...PauseMotion, globals: { theme: "dark" } };

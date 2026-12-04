@@ -313,6 +313,19 @@ export const SLIP_PAIRS: Array<Pair> = [
 ].map((fg): Pair => ({ fg, bg: "surface.slip", themes: BOTH, min: 4.5, role: "text" }));
 
 /**
+ * W4 follow-ups (coordinator sign-off, 4 Dec 2026): the focus ring on the slip's Link and Keep
+ * buttons clears 3:1 on the fill in both themes. Measured (WCAG): light 6.20:1 on mint.950,
+ * Midnight 7.22:1 on the overlay step.
+ */
+export const SLIP_FOCUS_PAIR: Pair = {
+  fg: "border.focusRing",
+  bg: "surface.slip",
+  themes: BOTH,
+  min: 3,
+  role: "ui",
+};
+
+/**
  * W4 (app redesign; coordinator sign-off, 3 Dec 2026): primary on the check-in Update and No change
  * hover fill (primary.subtleHover, 82% opaque), over the card and over the sheet's overlay.
  * Measured (WCAG): light 4.68:1 and 4.64:1, Midnight 6.39:1 and 6.14:1.
@@ -420,6 +433,7 @@ export const PASSING_PAIRS: Array<Pair> = [
   ...GRAIN_PAIRS,
   ...MINT_CARD_PAIRS,
   ...SLIP_PAIRS,
+  SLIP_FOCUS_PAIR,
   ...SUBTLE_HOVER_PAIRS,
   ...POINTER_LIGHT_PAIRS,
   ...TEXTS.flatMap((fg) =>
