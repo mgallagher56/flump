@@ -71,7 +71,7 @@ describe("ORB_COLOUR_ALLOW_LIST", () => {
     }
   });
 
-  it("holds exactly the signed-off entries: main's six on 27 Nov 2026, the M1 orb-like components, prototype 11's colours, the K2 logo, then the app's orb image and header group (G6), the web-only stamp inks (W1), mobile's IconTile mirroring web's (M1, coordinator 3 Dec 2026) (a new one needs sign-off)", () => {
+  it("holds exactly the signed-off entries: main's six on 27 Nov 2026, the M1 orb-like components, prototype 11's colours, the K2 logo, then the app's orb image and header group (G6), the web-only stamp inks (W1), mobile's IconTile mirroring web's (M1, coordinator 3 Dec 2026), cash in the holdings chart (owner, 4 Dec 2026) (a new one needs sign-off)", () => {
     expect(ORB_COLOUR_ALLOW_LIST.map((e) => e.path)).toEqual([
       "packages/ui/src/primitives/IconTile/",
       "apps/mobile/src/components/IconTile/IconTile.styles.ts",
@@ -91,6 +91,7 @@ describe("ORB_COLOUR_ALLOW_LIST", () => {
       "apps/mobile/src/components/FlumpLogo/",
       "packages/ui/src/primitives/OrbImage/",
       "packages/ui/src/patterns/OrbGroup/",
+      "apps/web/app/features/snapshot/holdingsModel.ts",
     ]);
   });
 
