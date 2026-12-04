@@ -1,3 +1,4 @@
+import { forcedColoursOn } from "@repo/ui/testing";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import MobileNavDrawer from "./MobileNavDrawer";
@@ -113,3 +114,75 @@ export const Phone320: Story = {
 };
 
 export const Phone320Dark: Story = { ...Phone320, globals: { theme: "dark" } };
+
+/** Real pointer and keyboard input, which `:hover` and `:focus-visible` need; null outside Vitest. */
+const realInput = async () => {
+  try {
+    const { userEvent: real } = (await import("vite-plus/test/browser")) as unknown as {
+      userEvent: {
+        hover: (element: Element) => Promise<void>;
+        keyboard: (text: string) => Promise<void>;
+      };
+    };
+    return real;
+  } catch {
+    return null;
+  }
+};
+
+/** The colour a system colour keyword resolves to here, as getComputedStyle reports colours. */
+const systemColour = (doc: Document, keyword: string) => {
+  const probe = doc.createElement("span");
+  probe.style.color = keyword;
+  doc.body.append(probe);
+  const colour = getComputedStyle(probe).color;
+  probe.remove();
+  return colour;
+};
+
+/**
+ * Forced colours drop the drawer's hover fill, so a hovered row draws a 1px Highlight outline
+ * inside its edge (navPill.styles.ts). A row that is focused and hovered at once keeps its 2px
+ * focus ring instead. Rendered in forced colours by the Storybook test runner
+ * (@repo/ui/testing, forcedColours.ts); in the Storybook UI, turn forced colours on to see it.
+ */
+export const ForcedColours: Story = {
+  globals: { theme: "light" },
+  parameters: { forcedColors: "active", viewport: { defaultViewport: "mobile2" } },
+  play: async ({ canvasElement }) => {
+    const doc = canvasElement.ownerDocument;
+    const dialog = within(doc.body).getByRole("dialog");
+    const grid = within(dialog).getByTestId("mobile-drawer-footer-grid");
+    const tile = within(grid)
+      .getAllByRole("link")
+      .find((link) => link.getAttribute("aria-current") !== "page");
+    await expect(tile).toBeDefined();
+    const forced = await forcedColoursOn();
+    const real = await realInput();
+    if (!forced || tile === undefined || real === null) {
+      return;
+    }
+
+    await real.hover(tile);
+    await expect(tile.matches(":hover")).toBe(true);
+    await expect(tile.matches(":focus-visible")).toBe(false);
+    const hovered = getComputedStyle(tile);
+    await expect(hovered.outlineStyle).toBe("solid");
+    await expect(hovered.outlineWidth).toBe("1px");
+    await expect(hovered.outlineOffset).toBe("-1px");
+    await expect(hovered.outlineColor).toBe(systemColour(doc, "Highlight"));
+
+    // Reach the tile by keyboard so it is focus-visible, with the pointer still over it.
+    tile.focus();
+    await real.keyboard("{Shift>}{Tab}{/Shift}");
+    await real.keyboard("{Tab}");
+    await real.hover(tile);
+    await expect(doc.activeElement).toBe(tile);
+    await expect(tile.matches(":focus-visible")).toBe(true);
+    await expect(tile.matches(":hover")).toBe(true);
+    const focused = getComputedStyle(tile);
+    await expect(focused.outlineStyle).toBe("solid");
+    await expect(focused.outlineWidth).toBe("2px");
+    await expect(focused.outlineOffset).toBe("2px");
+  },
+};
