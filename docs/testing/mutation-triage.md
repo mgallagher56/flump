@@ -4002,10 +4002,10 @@ Measured with `--mutate "src/uk-tax-year.ts:926-944,src/uk-take-home.ts:214-220,
 
 Measured with `--mutate "src/net-worth-trend.ts"` in `packages/finance-engine`. 183 faults after W2, 181 killed after the zero-line level test was added, 2 equivalent.
 
-| Line                    | Fault                                                  | Class      | Reason                                                                                                                 |
-| ----------------------- | ------------------------------------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------- |
-| net-worth-trend.ts L206 | EqualityOperator `p.netWorth >= 0` to `p.netWorth > 0` | Equivalent | Only a month at exactly 0 takes the other branch, and then `high - 0` and `high` give the same top.                    |
-| net-worth-trend.ts L152 | ConditionalExpression `idx !== null` to `true`         | Equivalent | `lastRecordedIdx` is a valid month's index, so `>= 0` (`"0000-01"` is 0), and in JS `null > lastRecordedIdx` is false. |
+| Line                    | Fault                                                  | Class      | Reason                                                                                                                                      |
+| ----------------------- | ------------------------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| net-worth-trend.ts L160 | ConditionalExpression `idx !== null` to `true`         | Equivalent | `lastRecordedIdx` is a month index, never below 0 (`"0000-01"` is 0), and `null > lastRecordedIdx` is false in JS, as `null` compares as 0. |
+| net-worth-trend.ts L222 | EqualityOperator `p.netWorth >= 0` to `p.netWorth > 0` | Equivalent | Only a month at exactly 0 takes the other branch, and then `high - 0` and `high` give the same top.                                         |
 
 ## MTD for Income Tax qualifying income (E28 A1, 25 November 2026)
 
