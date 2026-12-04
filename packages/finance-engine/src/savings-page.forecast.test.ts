@@ -1,13 +1,13 @@
 // @vitest-environment node
-import { calculateRealRate, DEFAULT_RETIREMENT_INFLATION_RATE } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
+import { calculateRealRate, DEFAULT_RETIREMENT_INFLATION_RATE } from "./real-rate.js";
 import {
-  formatDuration,
-  formatRate,
+  formatSavingsDuration as formatDuration,
+  formatSavingsRate as formatRate,
   monthsToGoal,
   projectSavings,
   TODAYS_MONEY_INFLATION,
-} from "./savingsForecast.utils";
+} from "./savings-page.js";
 
 describe("projectSavings", () => {
   it("compounds monthly and splits paid in from interest", () => {
