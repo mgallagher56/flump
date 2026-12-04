@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react-native";
 import { Dimensions } from "react-native";
-import { hostElements } from "../../testing/hostTree";
+import { hostElements, inkedPaths } from "../../testing/hostTree";
 import type { HostElement } from "../../testing/hostTree";
 import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -28,7 +28,18 @@ const brush = (hex: string) => ({
 const signed = (hex: string) => 0xff_00_00_00 | Number.parseInt(hex.slice(1), 16) | 0;
 
 const ring = () => hostsOfType("RNSVGCircle")[1];
-const glyph = () => hostsOfType("RNSVGGroup").find((g) => g.props.strokeWidth !== undefined);
+/** The group that places the glyph in the seal (the glyph's own 0.92 scale sits inside it). */
+const glyph = () =>
+  hostsOfType("RNSVGGroup").find((g) => {
+    const matrix: unknown = g.props.matrix;
+    return Array.isArray(matrix) && matrix[0] !== 0.92;
+  });
+/** The inks of the glyph's parts. */
+const glyphInks = (): Array<unknown> =>
+  inkedPaths().map((p) => {
+    const stroke: unknown = p.props.stroke;
+    return stroke;
+  });
 
 describe("IconTile", () => {
   // Inks copied from native.generated.ts (spec table 3.1), not read from the component.
@@ -55,7 +66,8 @@ describe("IconTile", () => {
           </ThemeProvider>,
         );
         expect(ring()?.props).toMatchObject({ stroke: brush(ink), strokeOpacity: opacity });
-        expect(glyph()?.props.stroke).toEqual(brush(ink));
+        // trending-down is two stems, inked in the tone.
+        expect(glyphInks()).toEqual([brush(ink), brush(ink)]);
       }
     },
   );
@@ -133,7 +145,8 @@ describe("IconTile", () => {
       expect(ring()?.props.strokeWidth).toBeCloseTo(0.014 * size, 6);
       const drawn = points * 0.84;
       const inset = (size - drawn) / 2;
-      expect(glyph()?.props.strokeWidth).toBe(2.1);
+      // The glyph's solid form: building-2's windows cut out through a mask.
+      expect(hostsOfType("RNSVGMask")).toHaveLength(1);
       const matrix = glyph()?.props.matrix as Array<number>;
       expect(matrix[0]).toBeCloseTo(drawn / 24, 6);
       expect(matrix[4]).toBeCloseTo(inset, 6);

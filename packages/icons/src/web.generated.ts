@@ -15,6 +15,17 @@ export const ArrowUpDown = /* @__PURE__ */ createGlyph({
   ],
 });
 
+export const Banknote = /* @__PURE__ */ createGlyph({
+  name: "Banknote",
+  classes: "lucide-banknote",
+  parts: [
+    ["body", "M4.5 6h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z"],
+    ["detail", "M9.25 12a2.75 2.75 0 1 0 5.5 0a2.75 2.75 0 1 0 -5.5 0Z", 1.75],
+    ["detail", "M6 12h.01", 2.2],
+    ["detail", "M18 12h.01", 2.2],
+  ],
+});
+
 export const BarChart3 = /* @__PURE__ */ createGlyph({
   name: "BarChart3",
   classes: "lucide-bar-chart-3 lucide-chart-column",
@@ -926,6 +937,7 @@ export const webGlyphs = {
   AlertCircle: CircleAlert,
   AlertTriangle: TriangleAlert,
   ArrowUpDown,
+  Banknote,
   BarChart3,
   Bot,
   Briefcase,

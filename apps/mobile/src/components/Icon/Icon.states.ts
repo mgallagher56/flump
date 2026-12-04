@@ -13,4 +13,8 @@ export const iconStates = {
   /** A direction glyph asked for a stamp: it stays plain (spec 3.5). */
   directionUnstamped: { name: "chevron-right", stamp: "small" },
   debt: { name: "trending-down", color: "apricot" },
+  /** The Pay tab's Banknote (take B, owner approved 4 December 2026). */
+  pay: { name: "banknote" },
+  /** A glyph with a slash, inked over its own cut. */
+  slashed: { name: "eye-off" },
 } satisfies Record<string, IconProps>;

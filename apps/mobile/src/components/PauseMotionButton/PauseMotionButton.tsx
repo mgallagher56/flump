@@ -1,10 +1,7 @@
 import { useMemo } from "react";
-import { View } from "react-native";
-import Svg, { Path, Rect } from "react-native-svg";
 import { MOTION } from "../../copy/settings";
 import { useTheme } from "../../theme/ThemeProvider";
-import { useTextScale } from "../../theme/useTextScale";
-import { ICON_SIZES, ICON_STROKE, MAX_ICON_SCALE } from "../Icon/Icon.styles";
+import { Icon } from "../Icon";
 import { Pressable } from "../Pressable";
 import { createStyles } from "./PauseMotionButton.styles";
 
@@ -14,42 +11,6 @@ export interface PauseMotionButtonProps {
   /** Called with the new choice when pressed. */
   onChange: (paused: boolean) => void;
   testID?: string;
-}
-
-/**
- * Pause and Play on lucide's 24 grid, drawn here because the app's glyph set (`iconShapes.ts`) has
- * neither yet. The stamp glyph work (M3) can move them into the set.
- */
-function Glyph({ paused, color }: { paused: boolean; color: string }) {
-  const side = Math.round(ICON_SIZES.md * Math.min(Math.max(useTextScale(), 1), MAX_ICON_SCALE));
-  return (
-    <View
-      style={{ width: side, height: side }}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      testID={paused ? "pause-motion-play" : "pause-motion-pause"}
-    >
-      <Svg
-        width={side}
-        height={side}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke={color}
-        strokeWidth={ICON_STROKE.plain}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        {paused ? (
-          <Path d="M6 3 L20 12 L6 21 Z" />
-        ) : (
-          <>
-            <Rect x={14} y={4} width={4} height={16} rx={1} />
-            <Rect x={6} y={4} width={4} height={16} rx={1} />
-          </>
-        )}
-      </Svg>
-    </View>
-  );
 }
 
 /**
@@ -78,7 +39,12 @@ export function PauseMotionButton({
       ]}
       onPress={() => onChange(!paused)}
     >
-      <Glyph paused={paused} color={theme.colors.primary} />
+      {/* The stamp set's Pause and Play (M3), in the teal web's button uses. */}
+      <Icon
+        name={paused ? "play" : "pause"}
+        color="accent"
+        testID={paused ? "pause-motion-play" : "pause-motion-pause"}
+      />
     </Pressable>
   );
 }

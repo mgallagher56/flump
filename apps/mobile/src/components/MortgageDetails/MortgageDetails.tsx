@@ -48,7 +48,7 @@ function Fact({ label, value, testID }: { label: string; value: string; testID?:
 }
 
 /**
- * "Your details", as web's `MortgageSummary` (E12 S11): the teal tile and heading, the one Edit
+ * "Your details", as web's `MortgageSummary` (E12 S11): the teal tile (web's clipboard list, M3) and heading, the one Edit
  * button, the Saved line, and the saved facts the hero and strip do not already show: type, the
  * mortgage account, repayment type, years left and "Your equity" (the engine's
  * `estimateHomeEquity`, at the person's own share, in the ordinary text colour whatever its sign).
@@ -76,7 +76,7 @@ export function MortgageDetails({
   return (
     <View style={styles.base} testID={testID}>
       <View style={styles.header}>
-        <IconTile name="building-2" tone="teal" testID={`${testID}-tile`} />
+        <IconTile name="clipboard-list" tone="teal" testID={`${testID}-tile`} />
         <View style={styles.headerText}>
           <Text accessibilityRole="header" textStyle="heading.sm">
             {DETAILS.title}

@@ -43,6 +43,29 @@ export function hostElements(root: HostElement | null = screen.toJSON()): Array<
   return found;
 }
 
+/**
+ * The `RNSVGPath`s under `root` that draw ink: every path outside a mask. A stamp glyph's solid
+ * form keeps its cut-outs (details, holes, a slash's gap) in its mask.
+ */
+export function inkedPaths(root: HostElement | null = screen.toJSON()): Array<HostElement> {
+  const found: Array<HostElement> = [];
+  const walk = (node: HostChild) => {
+    if (typeof node === "string" || node.type === "RNSVGMask") {
+      return;
+    }
+    if (node.type === "RNSVGPath") {
+      found.push(node);
+    }
+    for (const child of node.children) {
+      walk(child);
+    }
+  };
+  if (root !== null) {
+    walk(root);
+  }
+  return found;
+}
+
 /** The node's `name` prop when it is a string; undefined otherwise. */
 export function stringProp(node: HasProps | undefined, name: string): string | undefined {
   const value: unknown = node?.props[name];
