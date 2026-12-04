@@ -2,6 +2,7 @@ import {
   FIGURE_WORKING_TITLE,
   figureWorkingButtonLabel,
   formatFigureWorking,
+  spokenWorkingText,
 } from "@flump/finance-engine/accounts";
 import type {
   FigureWorking as FigureWorkingModel,
@@ -47,7 +48,7 @@ export function formattedOrNull(
 
 /** One line as a screen reader hears it: the sign as a word, then what it is and its amount. */
 function spokenRow(row: FormattedFigureWorkingRow): string {
-  return [row.op?.spoken, row.label, row.amount].filter(Boolean).join(" ");
+  return [row.op?.spoken, row.label, spokenWorkingText(row.amount)].filter(Boolean).join(" ");
 }
 
 /** What a screen reader hears for a laid-out working: each line, its sign as a word, then notes. */
