@@ -1134,7 +1134,6 @@
     "apps/web/app/containers/tax/TaxSourceContainer.tsx": 6,
     "apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx": 1,
     "apps/web/app/features/onboarding/useSeedHydration.ts": 3,
-    "apps/web/app/features/take-home/components/TakeHomeCalculator/TakeHomeCalculator.tsx": 1,
     "apps/web/app/routes/_index.tsx": 1,
     "apps/web/app/routes/app.accounts.history.tsx": 1,
     "apps/web/app/routes/app.onboarding.tsx": 1,
@@ -2381,7 +2380,6 @@
   "unicorn/prefer-at": {
     "apps/marketing/src/components/HomeFeatures/HomeFeatures.tsx": 1,
     "apps/web/app/components/structure/header/MobileNavDrawer/MobileNavDrawer.test.tsx": 2,
-    "apps/web/app/features/take-home/components/TakeHomeCalculator/TakeHomeCalculator.tsx": 1,
     "apps/web/app/routes/_index.tsx": 1,
     "packages/finance-engine/src/debt-payoff.test.ts": 1,
     "packages/finance-engine/src/persistence.test.ts": 1,
