@@ -401,7 +401,7 @@ export interface FlumpAiContextPack {
     plannedSavingsMonthly: number | null;
     monthlySurplus: number | null;
     safeToSpend: SafeToSpendResult | null;
-    /** Months of cover: liquid cash over essential commitments. */
+    /** Months of cover: current, savings and investment balances over essential commitments. */
     emergencyRunwayMonths: number | null;
     /**
      * The saved entries. A row the person linked to a saved fact carries the resolved figure a

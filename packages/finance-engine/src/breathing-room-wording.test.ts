@@ -120,6 +120,10 @@ describe("breathingRoomShownMonths", () => {
     [4.24, 4],
     [4.25, 4.5],
     [-1, 0],
+    // 11.7 is still under a year; 11.75 reads "1 year" (12); 14.6 reads "1 year 2 months" (14).
+    [11.7, 11.5],
+    [11.75, 12],
+    [14.6, 14],
   ])("shows %s as %s", (months, shown) => {
     expect(breathingRoomShownMonths(months)).toBe(shown);
   });

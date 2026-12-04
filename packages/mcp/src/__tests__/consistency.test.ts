@@ -570,7 +570,7 @@ describe("linked budget lines: the AI tools count the saved fact, never the stor
     expect(b.essentialMonthlyGbp).toBe(1150);
     expect(b.discretionaryMonthlyGbp).toBe(100);
     expect(b.monthlySurplusBeforeDebtGbp).toBe(-202);
-    // Breathing room: cash 5,000 / essentials 1,150 = 4.347..., shown as 4.3 months.
+    // Breathing room: cash 5,000 / essentials 1,150 = 4.347..., stored as 4.3 (the app reads it as about 4.5 months).
     const snap = (await callResult(getFinancialSnapshotResult, h, "get_financial_snapshot")).result;
     expect(snap.monthlySurplusAfterStoredMinimumsGbp).toBe(-202);
     expect(snap.monthlyEssentialSpendGbp).toBe(1150);
