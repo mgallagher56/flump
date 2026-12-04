@@ -222,8 +222,7 @@ function drawShapes(shapes: ReadonlyArray<DocumentShape>, paint: Paint): ReactNo
  * meaning. It fills the width it is given up to its size and keeps its shape, so the whole picture
  * always shows. It never moves.
  *
- * Self-contained on purpose: the owner has not yet chosen native drawing over exported images (Q7),
- * so this one component is what a swap to images would replace.
+ * Native drawing from the shared picture data is the owner's choice (Q7, 4 Dec 2026).
  */
 export function DocumentPicture({ scene, size = "md", testID }: DocumentPictureProps) {
   const theme = useTheme();
