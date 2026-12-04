@@ -2,7 +2,8 @@
 # workplace pot, £58,000 at 8% and 5%), opened from More: the hero and "Going in each month" by
 # test id, then the what-if opened with 10% typed (the take-home result shows and
 # scripts/assert-account-data.js with ACCOUNT_WRITES fails the flow unless nothing was saved), then
-# the "UK pension rules" drawer. Jest covers the empty, prompt, error, terms, out of step and offline
+# the "UK pension rules" drawer, then the retirement link opens the app's own Retirement plan
+# page (S21), not the website. Jest covers the empty, prompt, error, terms, out of step and offline
 # states, the £100,000 line and the details form (Pension.test.tsx).
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
 appId: app.flump.mobile
@@ -75,3 +76,15 @@ appId: app.flump.mobile
     direction: DOWN
     timeout: 15000
 - takeScreenshot: pension-rules-${THEME}
+# The retirement link opens the app's own page (S21), not the website.
+- scrollUntilVisible:
+    element:
+      id: "pension-retirement-link"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "pension-retirement-link"
+- extendedWaitUntil:
+    visible:
+      id: "retirement-hero"
+    timeout: 30000
