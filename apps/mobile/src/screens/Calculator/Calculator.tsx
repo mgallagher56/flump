@@ -18,7 +18,7 @@ import type { DebtMethodCard, DebtMethodsRow } from "@flump/finance-engine/calcu
 import { formatDuration } from "@flump/format";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { Linking, View } from "react-native";
+import { Linking, useWindowDimensions, View } from "react-native";
 import { Button } from "../../components/Button";
 import { CollapsibleDrawer } from "../../components/CollapsibleDrawer";
 import { DataList } from "../../components/DataList";
@@ -64,6 +64,15 @@ export interface CalculatorProps {
 const EDGES = ["right", "bottom", "left"] as const;
 
 /**
+ * The outcome stays in view while the inputs scroll only when it takes under this share of the
+ * screen's height (ruling 9); taller, at 200% text say, it scrolls with the page.
+ */
+export const PIN_SHARE = 1 / 3;
+
+/** The tool's place on the page, handed to its layout. */
+type Page = CalculatorProps;
+
+/**
  * One calculator (E12 S14, plan 9.10f), as web's `/tools/<slug>`: the line under the title (the
  * header names the tool), the outcome above the inputs, closed drawers, the one projection notice,
  * then the website link to the tool's guide. Nothing is read, saved or sent, so there is no
@@ -73,15 +82,64 @@ const EDGES = ["right", "bottom", "left"] as const;
  * pay rise tools come in PR C and D; until then their page holds the line and the website link.
  */
 export function Calculator({ slug, guide }: CalculatorProps) {
+  const page: Page = { slug, guide };
+  switch (slug) {
+    case "uk-debt-snowball-vs-avalanche-calculator":
+      return <DebtMethods page={page} />;
+    case "0-percent-balance-transfer-payoff-calculator":
+      return <ZeroPercent page={page} />;
+    case "overdraft-cost-and-payoff-calculator":
+      return <Overdraft page={page} />;
+    case "mortgage-overpayment-vs-isa-calculator":
+      return <MortgageOrIsa page={page} />;
+    default:
+      return <ToolPage page={page} />;
+  }
+}
+
+/**
+ * The page around a tool: the line, the outcome, the tool, the website link. The outcome is
+ * measured where it is drawn; under a third of the screen it is held above the scrolling page
+ * (ruling 9), otherwise it scrolls in its place under the line.
+ */
+function ToolPage({
+  page: { slug, guide },
+  outcome,
+  children,
+}: {
+  page: Page;
+  outcome?: ReactNode;
+  children?: ReactNode;
+}) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const tool = findTool(slug);
+  const { height: screenHeight } = useWindowDimensions();
+  const [outcomeHeight, setOutcomeHeight] = useState<number | null>(null);
+  const pinned = outcomeHeight !== null && outcomeHeight < screenHeight * PIN_SHARE;
+  const measured = outcome ? (
+    <View
+      testID="calculator-outcome"
+      onLayout={(event) => {
+        const next = event.nativeEvent.layout.height;
+        setOutcomeHeight((was) => (was === next ? was : next));
+      }}
+    >
+      {outcome}
+    </View>
+  ) : null;
   return (
-    <Screen edges={EDGES} keyboardAware testID={`calculator-${slug}`}>
+    <Screen
+      edges={EDGES}
+      keyboardAware
+      header={pinned ? measured : undefined}
+      testID={`calculator-${slug}`}
+    >
       <Text color="secondary" testID="calculator-description">
         {tool?.description ?? ""}
       </Text>
-      <ToolBody slug={slug} />
+      {pinned ? null : measured}
+      {children}
       <View style={styles.guide}>
         <Button
           label={guide.exact ? CALCULATORS.guideOnWebsite : OPEN_FLUMP_WEBSITE}
@@ -95,21 +153,6 @@ export function Calculator({ slug, guide }: CalculatorProps) {
       </View>
     </Screen>
   );
-}
-
-function ToolBody({ slug }: { slug: ToolSlug }) {
-  switch (slug) {
-    case "uk-debt-snowball-vs-avalanche-calculator":
-      return <DebtMethods />;
-    case "0-percent-balance-transfer-payoff-calculator":
-      return <ZeroPercent />;
-    case "overdraft-cost-and-payoff-calculator":
-      return <Overdraft />;
-    case "mortgage-overpayment-vs-isa-calculator":
-      return <MortgageOrIsa />;
-    default:
-      return null;
-  }
 }
 
 /** A drawer of plain sentences, closed so the first view keeps to the outcome (web's P1). */
@@ -139,10 +182,12 @@ function Explainer({
 
 /** The parts every tool has, in web's order: outcome, inputs, drawers, the one notice. */
 function ToolLayout({
+  page,
   outcome,
   inputs,
   drawers,
 }: {
+  page: Page;
   outcome: ReactNode;
   inputs: ReactNode;
   drawers: ReactNode;
@@ -150,12 +195,13 @@ function ToolLayout({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   return (
-    <View style={styles.tool}>
-      {outcome}
-      {inputs}
-      <View style={styles.drawers}>{drawers}</View>
-      <ProjectionNotice />
-    </View>
+    <ToolPage page={page} outcome={outcome}>
+      <View style={styles.tool}>
+        {inputs}
+        <View style={styles.drawers}>{drawers}</View>
+        <ProjectionNotice />
+      </View>
+    </ToolPage>
   );
 }
 
@@ -176,7 +222,7 @@ const methodFigure = (label: string, card: DebtMethodCard): ToolFigure =>
         caption: card.kind === "nothingOwed" ? DEBT_METHODS.nothingOwedInterest : undefined,
       };
 
-function DebtMethods() {
+function DebtMethods({ page }: { page: Page }) {
   const [rows, setRows] = useState<ReadonlyArray<DebtMethodsRow>>(() =>
     DEBT_METHODS_EXAMPLE_DEBTS.map((row) => ({ ...row })),
   );
@@ -222,6 +268,7 @@ function DebtMethods() {
   ];
   return (
     <ToolLayout
+      page={page}
       outcome={
         <ToolOutcome
           headline={headline}
@@ -276,7 +323,7 @@ function DebtMethods() {
 
 type ZeroKey = "balance" | "months" | "rate";
 
-function ZeroPercent() {
+function ZeroPercent({ page }: { page: Page }) {
   const [values, setValues] = useState<Record<ZeroKey, number | null>>({
     balance: ZERO_PERCENT_EXAMPLE.balance,
     months: ZERO_PERCENT_EXAMPLE.months,
@@ -332,6 +379,7 @@ function ZeroPercent() {
   ];
   return (
     <ToolLayout
+      page={page}
       outcome={
         <ToolOutcome
           headline={{
@@ -377,7 +425,7 @@ function ZeroPercent() {
 
 type OverdraftKey = "balance" | "rate";
 
-function Overdraft() {
+function Overdraft({ page }: { page: Page }) {
   const [values, setValues] = useState<Record<OverdraftKey, number | null>>({
     balance: OVERDRAFT_EXAMPLE.balance,
     rate: OVERDRAFT_EXAMPLE.rate,
@@ -403,6 +451,7 @@ function Overdraft() {
   ];
   return (
     <ToolLayout
+      page={page}
       outcome={
         <ToolOutcome
           headline={{
@@ -435,7 +484,7 @@ function Overdraft() {
 
 type MortgageKey = "balance" | "rate" | "extra" | "isaGrowth" | "termYears";
 
-function MortgageOrIsa() {
+function MortgageOrIsa({ page }: { page: Page }) {
   const [values, setValues] = useState<Record<MortgageKey, number | null>>({
     balance: MORTGAGE_ISA_EXAMPLE.balance,
     rate: MORTGAGE_ISA_EXAMPLE.rate,
@@ -490,6 +539,7 @@ function MortgageOrIsa() {
   ];
   return (
     <ToolLayout
+      page={page}
       outcome={
         <ToolOutcome
           headline={{
