@@ -1,6 +1,8 @@
 import { Linking } from "react-native";
 import type { Edge } from "react-native-safe-area-context";
 import { Button } from "../../components/Button";
+import { Card } from "../../components/Card";
+import { DocumentPicture } from "../../components/DocumentPicture";
 import { Text } from "../../components/Text";
 import {
   OPEN_WEBSITE,
@@ -12,6 +14,7 @@ import {
 } from "../../copy/auth";
 import { AccountDataActions } from "../AccountDataActions";
 import { StatusMessage } from "../StatusMessage";
+import { styles } from "./TermsRequired.styles";
 
 export interface TermsRequiredProps {
   /** The website, where the terms are read and agreed. */
@@ -27,9 +30,29 @@ export interface TermsRequiredProps {
 }
 
 /**
+ * The welcome panel above the terms card (A6): the onboarding picture on a quiet panel, with no
+ * words of its own. Decorative, so screen readers skip it and go straight to the card.
+ */
+function WelcomePanel() {
+  return (
+    <Card
+      surface="subtle"
+      padding="sm"
+      style={[styles.welcome, styles.welcomePanel]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      testID="terms-welcome-panel"
+    >
+      <DocumentPicture scene="onboarding" size="sm" testID="terms-welcome-picture" />
+    </Card>
+  );
+}
+
+/**
  * Signed in, but the API answers 403 `terms_not_accepted` (PR #939) until the terms in force are
  * agreed. The phone does not show or record the agreement: it sends the person to the website, then
- * checks again. A plain way on, not an error.
+ * checks again. A plain way on, not an error. As web's terms page (A6): a welcome panel above the
+ * unchanged terms card, and the data rights as quiet rows under it with the way out.
  */
 export function TermsRequired({
   marketingOrigin,
@@ -38,8 +61,24 @@ export function TermsRequired({
   onDeleteAccount,
   edges,
 }: TermsRequiredProps) {
+  const after =
+    onDeleteAccount || onSignOut ? (
+      <>
+        {onDeleteAccount ? (
+          <AccountDataActions layout="quiet" onOpenDelete={onDeleteAccount} />
+        ) : null}
+        {onSignOut ? <Button label={SIGN_OUT} variant="ghost" onPress={onSignOut} /> : null}
+      </>
+    ) : undefined;
   return (
-    <StatusMessage heading={TERMS_REQUIRED_HEADING} body={TERMS_REQUIRED_BODY} edges={edges}>
+    <StatusMessage
+      heading={TERMS_REQUIRED_HEADING}
+      body={TERMS_REQUIRED_BODY}
+      edges={edges}
+      illustration={null}
+      before={<WelcomePanel />}
+      after={after}
+    >
       <Button
         label={OPEN_WEBSITE}
         accessibilityRole="link"
@@ -49,8 +88,6 @@ export function TermsRequired({
       />
       <Button label={TRY_AGAIN} variant="secondary" testID="terms-retry" onPress={onRetry} />
       <Text color="secondary">{TERMS_REQUIRED_NOTE}</Text>
-      {onDeleteAccount ? <AccountDataActions onOpenDelete={onDeleteAccount} /> : null}
-      {onSignOut ? <Button label={SIGN_OUT} variant="ghost" onPress={onSignOut} /> : null}
     </StatusMessage>
   );
 }

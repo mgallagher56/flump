@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -36,6 +36,16 @@ describe("SignIn", () => {
     expect(screen.getByRole("button", { name: "Sign in" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Create account" })).toBeOnTheScreen();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("the name and both ways in sit on one card; the legal links under it", async () => {
+    await show();
+    const card = within(screen.getByTestId("sign-in-card"));
+    expect(card.getByText("Finance without the fog")).toBeOnTheScreen();
+    expect(card.getByRole("button", { name: "Sign in" })).toBeOnTheScreen();
+    expect(card.getByRole("button", { name: "Create account" })).toBeOnTheScreen();
+    expect(card.queryAllByRole("link")).toHaveLength(0);
+    expect(screen.getAllByRole("link").length).toBeGreaterThanOrEqual(2);
   });
 
   it("Sign in and Create account call their actions", async () => {

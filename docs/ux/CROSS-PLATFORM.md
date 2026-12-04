@@ -198,6 +198,15 @@ We follow each platform's conventions for chrome and input, because people bring
 
 **Exception until M1: the redesign's materials (W1, 2 December 2026).** The web app has the grain, the stamps, the orb images with their drift and the Pause motion choice; the mobile app has none of them yet. Until M1, mobile keeps flat cards, plain glyphs (with today's current-tab mark), no orbs, and no ambient motion, so no Pause motion control. The tokens already reach mobile through the generated theme (`text.onCard.secondary`, `material.stamp.*`, `material.grain.*`, the radii and `durations.drift`), so M1 draws them without a token change. M1 removes this exception (plan section 4).
 
+**Exceptions from M2 (app redesign, 4 December 2026).** Each is deliberate and reviewed with the M2 branch.
+
+- **The motion choice lives on the phone.** Web keeps "Pause motion" in browser storage (`flump-motion`); mobile keeps it in the secure store (`flump.motion`), like the theme (Q2), cleared by the reinstall wipe. As on web, it follows the system setting until chosen, and the header's Pause motion button is left out while the system asks for reduced motion.
+- **The Motion card sits on Settings' first screen, after its list of pages.** Web puts its Motion card first on the Profile tab; mobile's Settings opens on a list of pages, so the card goes under that list, where the settings flows keep their places on a 320 by 640 screen.
+- **Pictures are drawn natively** (`DocumentPicture`, `react-native-svg`) from the same shape lists while Q7 (static exports) is undecided, in the system font, and with no settle on arrival yet (A11 owes it).
+- **The terms welcome panel always shows, with no words.** The phone cannot tell a first agreement from a changed one (it reads only 403 `terms_not_accepted`), so it shows the picture alone, without web's first-time or changed-terms line.
+- **The More footer keeps a "Settings and tools" heading** over its two-column set, so a screen reader hears the group named as the groups above it are.
+- **The sign-in screen takes the way-in card.** Web signs in on WorkOS's hosted page, so mobile's own sign-in screen uses the card of its other way-in screens, words and buttons unchanged.
+
 **X8.** A platform difference not in this table is either added here with a reason or removed. **Review only**. **X9.** The mobile app offers more than the website in a wrapper (native navigation, offline reading, device lock) and includes in-app account deletion; both stores require it. **Review only** (store review).
 
 ## 6. Shared assets

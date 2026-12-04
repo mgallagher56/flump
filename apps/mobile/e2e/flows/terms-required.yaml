@@ -12,12 +12,24 @@ appId: app.flump.mobile
     file: ../subflows/sign-in.yaml
     env:
       AFTER: "Please agree to our terms on the website"
+# The welcome panel sits above the terms card (A6), so on a short screen the buttons are below
+# the fold.
+- scrollUntilVisible:
+    element:
+      text: "Open the Flump website"
+    direction: DOWN
+    timeout: 10000
 - assertVisible: "Open the Flump website"
 - takeScreenshot: terms-required-${THEME}
 - runScript:
     file: ../scripts/scenario.js
     env:
       SCENARIO: '{"terms": "agreed"}'
+- scrollUntilVisible:
+    element:
+      id: "terms-retry"
+    direction: DOWN
+    timeout: 10000
 - tapOn:
     id: "terms-retry"
 - extendedWaitUntil:
