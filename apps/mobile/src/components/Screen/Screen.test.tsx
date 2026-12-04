@@ -606,4 +606,30 @@ describe("Screen", () => {
     expect(blurSpy).not.toHaveBeenCalled();
     jest.restoreAllMocks();
   });
+
+  it("holds a header above the scroll view, outside it, in the gutter", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Screen testID="s" header={<Text>Held</Text>}>
+          <Text>Scrolls</Text>
+        </Screen>
+      </ThemeProvider>,
+    );
+    const [held, scroller] = rootChildren();
+    expect(held?.props.testID).toBe("s-header");
+    expect(scroller?.type).toBe("RCTScrollView");
+    expect(flat(held?.props.style).paddingHorizontal).toBeGreaterThan(0);
+    expect(screen.getByText("Held")).toBeOnTheScreen();
+  });
+
+  it("draws no header without one", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Screen testID="s">
+          <Text>Scrolls</Text>
+        </Screen>
+      </ThemeProvider>,
+    );
+    expect(screen.queryByTestId("s-header")).toBeNull();
+  });
 });

@@ -54,6 +54,11 @@ export interface ScreenProps {
   /** Rendered over the page outside the scroll view so status notices never shift scroll content. */
   overlay?: ReactNode;
   /**
+   * Held above the scroll view, in the gutter, so it stays in view while the page scrolls under it
+   * (a calculator's outcome, S14 ruling 9). Keep it short: it takes room from the scrolling page.
+   */
+  header?: ReactNode;
+  /**
    * The page of a full-screen sheet (a `Modal`). Android draws the sheet's window under a
    * transparent status bar but tells the safe area there nothing of it, so content scrolled behind
    * the clock (S13 device check, pay details and add record). There the top is padded by the
@@ -83,6 +88,7 @@ export function Screen({
   keyboardAware = false,
   scrollRef,
   overlay,
+  header,
   sheet = false,
   testID,
 }: ScreenProps) {
@@ -286,6 +292,11 @@ export function Screen({
       edges={pageEdges}
       testID={testID}
     >
+      {header ? (
+        <View style={styles.header} testID={testID ? `${testID}-header` : undefined}>
+          {header}
+        </View>
+      ) : null}
       {keyboardAware ? (
         <ScrollFieldIntoView.Provider value={showFocusedField}>{page}</ScrollFieldIntoView.Provider>
       ) : (

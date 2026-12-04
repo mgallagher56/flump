@@ -15,6 +15,13 @@ export const createStyles = (theme: Theme) =>
       gap: theme.spacing["density.gap"],
     },
     centred: { justifyContent: "center" },
+    header: {
+      paddingHorizontal: theme.spacing["page.gutter.sm"],
+      paddingTop: theme.spacing["page.top.sm"],
+      paddingBottom: theme.spacing["density.gap"],
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors["border.subtle"],
+    },
     overlay: {
       position: "absolute",
       left: 0,
