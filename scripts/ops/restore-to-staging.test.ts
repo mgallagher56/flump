@@ -371,6 +371,11 @@ const pg = async (url: string) => {
   return client;
 };
 
+// Most real-Postgres tests run a full pg_dump or pg_restore (some two) plus psql calls, through
+// `docker run` wrappers where the host tools are too old. They take under a second on a quiet
+// CI runner, but one stalled past bun's default 5s on a busy one, so they get a longer limit.
+const DB_TEST_TIMEOUT_MS = 30_000;
+
 describe.skipIf(!DB_TESTS_ENABLED)("backup-dump + restore-to-staging (real Postgres)", () => {
   let tools: Tools;
   let sourceUrl = "";
@@ -463,165 +468,205 @@ describe.skipIf(!DB_TESTS_ENABLED)("backup-dump + restore-to-staging (real Postg
     rmSync(outDir, { recursive: true, force: true });
   }, 60_000);
 
-  test("backup-dump.sh writes a dump, schema, checksum and before-counts without printing PGURL", async () => {
-    const proc = Bun.spawnSync(
-      ["bash", BACKUP, "--out-dir", join(outDir, "backups"), "--owner", OWNER],
-      {
-        env: { ...process.env, ...tools, PGURL: sourceUrl },
-        stdout: "pipe",
-        stderr: "pipe",
-      },
-    );
-    const out = proc.stdout.toString() + proc.stderr.toString();
-    expect(proc.exitCode).toBe(0);
-    expect(out).not.toContain(new URL(sourceUrl).password);
-    expect(out).not.toContain(sourceUrl);
-    const value = (key: string) => new RegExp(`^${key}: (.+)$`, "m").exec(out)?.[1] ?? "";
-    dump = value("dump_file");
-    counts = value("counts_file");
-    expect(existsSync(dump)).toBe(true);
-    expect(existsSync(counts)).toBe(true);
-    expect(existsSync(value("sha256_file"))).toBe(true);
-    const tables = await withClient(async (c) => {
-      const r = await c.query<{ n: number }>(
-        "SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'",
+  test(
+    "backup-dump.sh writes a dump, schema, checksum and before-counts without printing PGURL",
+    async () => {
+      const proc = Bun.spawnSync(
+        ["bash", BACKUP, "--out-dir", join(outDir, "backups"), "--owner", OWNER],
+        {
+          env: { ...process.env, ...tools, PGURL: sourceUrl },
+          stdout: "pipe",
+          stderr: "pipe",
+        },
       );
-      return firstRow(r.rows).n;
-    });
-    expect(Number(value("table_data_entries"))).toBe(tables);
-  });
+      const out = proc.stdout.toString() + proc.stderr.toString();
+      expect(proc.exitCode).toBe(0);
+      expect(out).not.toContain(new URL(sourceUrl).password);
+      expect(out).not.toContain(sourceUrl);
+      const value = (key: string) => new RegExp(`^${key}: (.+)$`, "m").exec(out)?.[1] ?? "";
+      dump = value("dump_file");
+      counts = value("counts_file");
+      expect(existsSync(dump)).toBe(true);
+      expect(existsSync(counts)).toBe(true);
+      expect(existsSync(value("sha256_file"))).toBe(true);
+      const tables = await withClient(async (c) => {
+        const r = await c.query<{ n: number }>(
+          "SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'",
+        );
+        return firstRow(r.rows).n;
+      });
+      expect(Number(value("table_data_entries"))).toBe(tables);
+    },
+    DB_TEST_TIMEOUT_MS,
+  );
 
-  test("restores into an empty staging database; counts diff is clean and verify passes", async () => {
-    const r = restore(["--before-counts", counts, dump]);
-    expect(r.out).toContain("restore_seconds:");
-    expect(r.out).toContain("counts_diff: clean");
-    expect(r.out).toContain("verify_restore: PASS");
-    expect(r.exitCode).toBe(0);
-    expect(r.out).not.toContain(new URL(stagingUrl).password);
-    expect(r.out).not.toContain(stagingUrl);
-    const expected = await withClient(tableCounts);
-    const actual = await staging(tableCounts);
-    expect(actual).toEqual(expected);
-    expect(readFileSync(join(outDir, "staging-verify.txt"), "utf8")).toContain("RESULT|PASS");
-  });
+  test(
+    "restores into an empty staging database; counts diff is clean and verify passes",
+    async () => {
+      const r = restore(["--before-counts", counts, dump]);
+      expect(r.out).toContain("restore_seconds:");
+      expect(r.out).toContain("counts_diff: clean");
+      expect(r.out).toContain("verify_restore: PASS");
+      expect(r.exitCode).toBe(0);
+      expect(r.out).not.toContain(new URL(stagingUrl).password);
+      expect(r.out).not.toContain(stagingUrl);
+      const expected = await withClient(tableCounts);
+      const actual = await staging(tableCounts);
+      expect(actual).toEqual(expected);
+      expect(readFileSync(join(outDir, "staging-verify.txt"), "utf8")).toContain("RESULT|PASS");
+    },
+    DB_TEST_TIMEOUT_MS,
+  );
 
-  test("a second restore refuses (public is not empty) and changes nothing", async () => {
-    const before = await staging(tableCounts);
-    const r = restore([dump]);
-    expect(r.exitCode).toBe(2);
-    expect(r.out).toContain("not empty");
-    expect(await staging(tableCounts)).toEqual(before);
-  });
+  test(
+    "a second restore refuses (public is not empty) and changes nothing",
+    async () => {
+      const before = await staging(tableCounts);
+      const r = restore([dump]);
+      expect(r.exitCode).toBe(2);
+      expect(r.out).toContain("not empty");
+      expect(await staging(tableCounts)).toEqual(before);
+    },
+    DB_TEST_TIMEOUT_MS,
+  );
 
-  test("--replace with the wrong confirmation refuses and keeps the data", async () => {
-    const before = await staging(tableCounts);
-    const r = restore(["--replace", dump], "nope\n");
-    expect(r.exitCode).toBe(2);
-    expect(r.out).toContain("confirmation not given");
-    expect(await staging(tableCounts)).toEqual(before);
-  });
+  test(
+    "--replace with the wrong confirmation refuses and keeps the data",
+    async () => {
+      const before = await staging(tableCounts);
+      const r = restore(["--replace", dump], "nope\n");
+      expect(r.exitCode).toBe(2);
+      expect(r.out).toContain("confirmation not given");
+      expect(await staging(tableCounts)).toEqual(before);
+    },
+    DB_TEST_TIMEOUT_MS,
+  );
 
-  test("--replace with the typed confirmation drops public and restores again", async () => {
-    await staging((c) => c.query("CREATE TABLE leftover_from_before (x int)"));
-    const r = restore(["--replace", "--before-counts", counts, dump], "restore-into-staging\n");
-    expect(r.exitCode).toBe(0);
-    expect(r.out).toContain("counts_diff: clean");
-    expect(await staging(tableCounts)).toEqual(await withClient(tableCounts));
-    const leftover = await staging((c) =>
-      c.query<{ t: string | null }>("SELECT to_regclass('public.leftover_from_before') AS t"),
-    );
-    expect(firstRow(leftover.rows).t).toBeNull();
-  });
+  test(
+    "--replace with the typed confirmation drops public and restores again",
+    async () => {
+      await staging((c) => c.query("CREATE TABLE leftover_from_before (x int)"));
+      const r = restore(["--replace", "--before-counts", counts, dump], "restore-into-staging\n");
+      expect(r.exitCode).toBe(0);
+      expect(r.out).toContain("counts_diff: clean");
+      expect(await staging(tableCounts)).toEqual(await withClient(tableCounts));
+      const leftover = await staging((c) =>
+        c.query<{ t: string | null }>("SELECT to_regclass('public.leftover_from_before') AS t"),
+      );
+      expect(firstRow(leftover.rows).t).toBeNull();
+    },
+    DB_TEST_TIMEOUT_MS,
+  );
 
-  test("a wrong expected migration count fails verify-restore and the run", () => {
-    const bad = restore(["--replace", dump], "restore-into-staging\n", {});
-    expect(bad.exitCode).toBe(0); // sanity: the default test expectation (1) passes
-    const wrong = Bun.spawnSync(
-      [
-        "bash",
-        RESTORE,
-        "--owner",
-        OWNER,
-        "--expected-migrations",
-        "9",
-        "--out-dir",
-        outDir,
-        "--replace",
-        dump,
-      ],
-      {
-        env: { ...process.env, ...tools, PGURL: sourceUrl, STAGING_PGURL: stagingUrl },
-        stdin: new TextEncoder().encode("restore-into-staging\n"),
-        stdout: "pipe",
-        stderr: "pipe",
-      },
-    );
-    expect(wrong.exitCode).toBe(1);
-    expect(wrong.stdout.toString()).toContain("verify_restore: FAIL");
-    expect(readFileSync(join(outDir, "staging-verify.txt"), "utf8")).toContain("RESULT|FAIL");
-  });
+  test(
+    "a wrong expected migration count fails verify-restore and the run",
+    () => {
+      const bad = restore(["--replace", dump], "restore-into-staging\n", {});
+      expect(bad.exitCode).toBe(0); // sanity: the default test expectation (1) passes
+      const wrong = Bun.spawnSync(
+        [
+          "bash",
+          RESTORE,
+          "--owner",
+          OWNER,
+          "--expected-migrations",
+          "9",
+          "--out-dir",
+          outDir,
+          "--replace",
+          dump,
+        ],
+        {
+          env: { ...process.env, ...tools, PGURL: sourceUrl, STAGING_PGURL: stagingUrl },
+          stdin: new TextEncoder().encode("restore-into-staging\n"),
+          stdout: "pipe",
+          stderr: "pipe",
+        },
+      );
+      expect(wrong.exitCode).toBe(1);
+      expect(wrong.stdout.toString()).toContain("verify_restore: FAIL");
+      expect(readFileSync(join(outDir, "staging-verify.txt"), "utf8")).toContain("RESULT|FAIL");
+    },
+    DB_TEST_TIMEOUT_MS,
+  );
 
-  test("verify-restore.sql flags a sequence that is behind max(id), and a missing table", async () => {
-    const ok = restore(["--replace", dump], "restore-into-staging\n");
-    expect(ok.exitCode).toBe(0);
-    const pass = stagingPsql(VERIFY_SQL, { expected_migrations: "1" });
-    expect(pass.exitCode).toBe(0);
-    expect(pass.out).toContain("RESULT|PASS");
-    expect(pass.out).toMatch(/sequences_checked\|[1-9]/);
-    expect(pass.out).toContain("sequences_behind|0");
+  test(
+    "verify-restore.sql flags a sequence that is behind max(id), and a missing table",
+    async () => {
+      const ok = restore(["--replace", dump], "restore-into-staging\n");
+      expect(ok.exitCode).toBe(0);
+      const pass = stagingPsql(VERIFY_SQL, { expected_migrations: "1" });
+      expect(pass.exitCode).toBe(0);
+      expect(pass.out).toContain("RESULT|PASS");
+      expect(pass.out).toMatch(/sequences_checked\|[1-9]/);
+      expect(pass.out).toContain("sequences_behind|0");
 
-    await staging(async (c) => {
-      await c.query("SELECT setval(pg_get_serial_sequence('account_details', 'id'), 1, false)");
-    });
-    const behind = stagingPsql(VERIFY_SQL, { expected_migrations: "1" });
-    expect(behind.exitCode).not.toBe(0);
-    expect(behind.out).toContain("RESULT|FAIL");
+      await staging(async (c) => {
+        await c.query("SELECT setval(pg_get_serial_sequence('account_details', 'id'), 1, false)");
+      });
+      const behind = stagingPsql(VERIFY_SQL, { expected_migrations: "1" });
+      expect(behind.exitCode).not.toBe(0);
+      expect(behind.out).toContain("RESULT|FAIL");
 
-    await staging(async (c) => {
-      await c.query("DROP TABLE mcp_tokens CASCADE");
-    });
-    const missing = stagingPsql(VERIFY_SQL, { expected_migrations: "1" });
-    expect(missing.exitCode).not.toBe(0);
-    expect(missing.out).toContain("mcp_tokens|missing");
-  });
+      await staging(async (c) => {
+        await c.query("DROP TABLE mcp_tokens CASCADE");
+      });
+      const missing = stagingPsql(VERIFY_SQL, { expected_migrations: "1" });
+      expect(missing.exitCode).not.toBe(0);
+      expect(missing.out).toContain("mcp_tokens|missing");
+    },
+    DB_TEST_TIMEOUT_MS,
+  );
 
-  test("verify-restore.sql fails when no serial sequences are found", async () => {
-    expect(restore(["--replace", dump], "restore-into-staging\n").exitCode).toBe(0);
-    await staging((c) =>
-      c.query(`DO $$ DECLARE r record; BEGIN
+  test(
+    "verify-restore.sql fails when no serial sequences are found",
+    async () => {
+      expect(restore(["--replace", dump], "restore-into-staging\n").exitCode).toBe(0);
+      await staging((c) =>
+        c.query(`DO $$ DECLARE r record; BEGIN
         FOR r IN SELECT table_name, column_name FROM information_schema.columns
                  WHERE table_schema = 'public' AND column_default LIKE 'nextval(%' LOOP
           EXECUTE format('ALTER TABLE public.%I ALTER COLUMN %I DROP DEFAULT', r.table_name, r.column_name);
         END LOOP; END $$`),
-    );
-    const none = stagingPsql(VERIFY_SQL, { expected_migrations: "1" });
-    expect(none.exitCode).not.toBe(0);
-    expect(none.out).toContain("sequences_checked|0");
-    expect(none.out).toContain("RESULT|FAIL");
-  });
+      );
+      const none = stagingPsql(VERIFY_SQL, { expected_migrations: "1" });
+      expect(none.exitCode).not.toBe(0);
+      expect(none.out).toContain("sequences_checked|0");
+      expect(none.out).toContain("RESULT|FAIL");
+    },
+    DB_TEST_TIMEOUT_MS,
+  );
 
-  test("verify-restore.sql is read-only and needs expected_migrations", () => {
-    const code = VERIFY_SQL.split("\n")
-      .filter((line) => !line.trimStart().startsWith("--"))
-      .join("\n");
-    expect(code).toContain("BEGIN READ ONLY;");
-    expect(VERIFY_SQL.trimEnd().endsWith("ROLLBACK;")).toBe(true);
-    expect(code).not.toMatch(/^\s*(DELETE|UPDATE|INSERT|DROP|TRUNCATE|ALTER|CREATE)\b/im);
-    const missing = stagingPsql(VERIFY_SQL);
-    expect(missing.exitCode).not.toBe(0);
-    expect(missing.out).toContain("expected_migrations");
-  });
+  test(
+    "verify-restore.sql is read-only and needs expected_migrations",
+    () => {
+      const code = VERIFY_SQL.split("\n")
+        .filter((line) => !line.trimStart().startsWith("--"))
+        .join("\n");
+      expect(code).toContain("BEGIN READ ONLY;");
+      expect(VERIFY_SQL.trimEnd().endsWith("ROLLBACK;")).toBe(true);
+      expect(code).not.toMatch(/^\s*(DELETE|UPDATE|INSERT|DROP|TRUNCATE|ALTER|CREATE)\b/im);
+      const missing = stagingPsql(VERIFY_SQL);
+      expect(missing.exitCode).not.toBe(0);
+      expect(missing.out).toContain("expected_migrations");
+    },
+    DB_TEST_TIMEOUT_MS,
+  );
 
-  test("restore refuses once the marker is changed to flump-production", async () => {
-    expect(restore(["--replace", dump], "restore-into-staging\n").exitCode).toBe(0);
-    await withClient((c) => c.query(`COMMENT ON DATABASE "${stagingDb}" IS 'flump-production'`));
-    const before = await staging(tableCounts);
-    const r = restore(["--replace", dump], "restore-into-staging\n");
-    expect(r.exitCode).toBe(2);
-    expect(r.out).toContain("not 'flump-staging'");
-    expect(await staging(tableCounts)).toEqual(before);
-    await withClient((c) => c.query(`COMMENT ON DATABASE "${stagingDb}" IS 'flump-staging'`));
-  });
+  test(
+    "restore refuses once the marker is changed to flump-production",
+    async () => {
+      expect(restore(["--replace", dump], "restore-into-staging\n").exitCode).toBe(0);
+      await withClient((c) => c.query(`COMMENT ON DATABASE "${stagingDb}" IS 'flump-production'`));
+      const before = await staging(tableCounts);
+      const r = restore(["--replace", dump], "restore-into-staging\n");
+      expect(r.exitCode).toBe(2);
+      expect(r.out).toContain("not 'flump-staging'");
+      expect(await staging(tableCounts)).toEqual(before);
+      await withClient((c) => c.query(`COMMENT ON DATABASE "${stagingDb}" IS 'flump-staging'`));
+    },
+    DB_TEST_TIMEOUT_MS,
+  );
 });
 
 // The static contract of the scripts: they never trace commands (which would print URLs).
