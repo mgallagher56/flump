@@ -289,15 +289,15 @@ describe("selectBudgetTotals money in working shows a negative income row as its
   });
 });
 
-describe("selectBudgetTotals money in working: which rows are parts, and its notes", () => {
-  const incomeOf = (rows: Array<BudgetEntryItem>) => {
-    const fig = selectBudgetTotals(rows);
-    if (!isFigureKnown(fig) || fig.value.workings.income?.kind !== "sum") {
-      throw new Error("expected a money in sum");
-    }
-    return fig.value.workings.income;
-  };
+function incomeOf(rows: Array<BudgetEntryItem>) {
+  const fig = selectBudgetTotals(rows);
+  if (!isFigureKnown(fig) || fig.value.workings.income?.kind !== "sum") {
+    throw new Error("expected a money in sum");
+  }
+  return fig.value.workings.income;
+}
 
+describe("selectBudgetTotals money in working: which rows are parts, and its notes", () => {
   it("leaves a £0 income row out of the parts", () => {
     // £0 Salary and £1,500 Freelance: money in 1,500, one part.
     const income = incomeOf([
