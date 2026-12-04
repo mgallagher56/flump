@@ -34,6 +34,7 @@ import {
   taxYearInSentence,
   unusedPensionSavingsLines,
   unusedPensionSavingsNotice,
+  WORKPLACE_SALARY_NOT_SET_TEXT,
   workplaceNote,
 } from "./retirement-page.js";
 import type { RetirementPlanForm, RetirementScenarioValues } from "./retirement-page.js";
@@ -1114,5 +1115,196 @@ describe("your plan details", () => {
       saveSuccess: null,
     });
     expect(retirementSaveMessages(true, undefined)).toEqual({ saveError: null, saveSuccess: null });
+  });
+});
+
+/** The inheritance tax deadline sentence when the tax is due in month `n` after the death. */
+const dueMonthLine = (n: number) =>
+  unusedPensionSavingsLines({ ...UK_PENSION_INHERITANCE_RULES, paymentDueMonthAfterDeath: n })
+    .inheritanceTax[5];
+
+/**
+ * The edges each rule turns on, found by the mutation run (docs/testing/mutation-triage.md): a
+ * test here fails when the comparison, fallback or sentence it names is changed.
+ */
+describe("the edges each rule turns on", () => {
+  it("salary sacrifice and the employer's National Insurance carry through from the profile", () => {
+    const profile = {
+      employmentType: "employed",
+      annualSalary: 40_000,
+      pensionPercent: 5,
+      pensionEmployerPercent: 3,
+      isSalarySacrifice: true,
+      isSalarySacrificeEmployerNi: true,
+    };
+    const args = retirementArgsFromSaved(
+      { userProfile: profile, accounts: [], budgetEntries: [], retirementPlan: PLAN },
+      NOW,
+    );
+    expect(args.workplacePension).toMatchObject({ isSalarySacrifice: true, passEmployerNi: true });
+    // Only the employer's rate saved, and no salary: still the salary-not-set case.
+    expect(
+      retirementWorkplaceSalaryNotSet({
+        employmentType: "employed",
+        annualSalary: null,
+        pensionEmployerPercent: 3,
+      }),
+    ).toBe(true);
+  });
+
+  it("income tax refused and no State Pension: the strip asks for the details", () => {
+    const page = pageOf({
+      ...REFUSED,
+      plan: { ...PLAN, statePensionAge: null, statePensionAnnualForecastGbp: null },
+    });
+    expect(page.strip?.[0]?.subtext).toBe("Add your State Pension details below");
+  });
+
+  it("the difference is after income tax when it is worked out, and before tax when refused", () => {
+    // £1,000,000 over 20 years at 0% real growth is £50,000 a year. A quarter of each payment is
+    // tax-free, so £37,500 is taxed: (37,500 - 12,570) x 20% = £4,986, leaving £45,014.
+    // The difference after tax is 45,014 - 20,000 = £25,014, ~£25,000 (before tax it is £30,000).
+    const big = {
+      ...ARGS,
+      accounts: [{ id: "pen", name: "Workplace pension", type: "Pension", balance: 1_000_000 }],
+    };
+    expect(scenarioOf(big, {}, { isModified: false }).note).toBe(
+      "Your target: £20,000 a year. Difference: ~£25,000 a year. Estimated income tax: ~£4,990 a year.",
+    );
+    // Refused: £5,000 before tax against £20,000 is -£15,000, and no income tax sentence.
+    const refused = scenarioOf(REFUSED, {}, { isModified: false });
+    expect(refused.note).toBe("Your target: £20,000 a year. Difference: ~£-15,000 a year.");
+    // From 67 before tax: 5,000 + 11,000 = £16,000.
+    expect(refused.row).toEqual({
+      label: "From State Pension age (67)",
+      value: "~£16,000 a year",
+    });
+  });
+
+  it("paying in exactly the annual allowance is not more than it", () => {
+    const exact = {
+      ...ARGS,
+      birthYear: 1981,
+      workplacePension: { annualSalary: 150_000, employeePercent: 37, employerPercent: 3 },
+    };
+    // 37% + 3% of £150,000 is £60,000: the allowance itself, not above it.
+    expect(scenarioOf(exact).note).not.toContain("annual allowance");
+    expect(scenarioOf(exact, { employeePercent: 38 }).note).toContain(
+      " In this illustration £61,500 a year is paid into pensions.",
+    );
+  });
+
+  it("no saved plan: the result label still names the age from the what-if", () => {
+    const s = scenarioOf({ ...ARGS, birthYear: null }, { retirementAge: 63 });
+    expect(s.resultLabel).toBe("Estimated yearly income from age 63");
+  });
+
+  it("the workplace line without salary sacrifice is the note alone", () => {
+    const set = { annualSalary: 45_000, employeePercent: 5, employerPercent: 3 };
+    expect(scenarioOf({ ...ARGS, workplacePension: set }).drawer?.workplaceLine).toBe(
+      workplaceNote(set),
+    );
+    expect(WORKPLACE_SALARY_NOT_SET_TEXT).toBe(
+      "Workplace pension: your salary is not set, so your contributions are not included.",
+    );
+  });
+
+  it("every unused pension savings sentence, and each month's ordinal", () => {
+    const lines = unusedPensionSavingsLines(UK_PENSION_INHERITANCE_RULES);
+    expect(lines.intro).toBe(
+      "UK rules for pension savings left when someone dies. This is general information, the same for everyone, and does not use your figures.",
+    );
+    expect(lines.notBefore).toBe(
+      "These rules apply to deaths on or after 6 April 2027. They do not apply before that date.",
+    );
+    expect(lines.inheritanceTax).toEqual([
+      "From 6 April 2027, most unused pension savings and pension death benefits count as part of a person's estate for inheritance tax.",
+      "An estate is everything a person owns when they die.",
+      "Anything left to a spouse or civil partner, or to charity, is free of inheritance tax.",
+      "Death in service benefits and scheme pensions paid to dependants are not counted.",
+      "The people dealing with the estate report the pension and pay any tax. They can usually ask the pension scheme to pay its share.",
+      "Inheritance tax is due by the end of the sixth month after the death.",
+    ]);
+    expect(lines.incomeTax).toEqual([
+      "After a death before age 75, the pension is usually free of income tax. Lump sums are tax-free up to the lump sum and death benefit allowance, £1,073,100 for most people.",
+      "After a death at 75 or over, the pension is taxed as income of the person who receives it.",
+      "Inheritance tax paid on the pension is taken off the amount taxed as income.",
+    ]);
+    expect(lines.noEstimate).toBe(
+      "Flump does not estimate inheritance tax. It does not hold details of a will, gifts or other belongings.",
+    );
+    const words = [
+      "first",
+      "second",
+      "third",
+      "fourth",
+      "fifth",
+      "sixth",
+      "seventh",
+      "eighth",
+      "ninth",
+      "tenth",
+      "eleventh",
+      "twelfth",
+    ];
+    expect(words.map((_, i) => dueMonthLine(i + 1))).toEqual(
+      words.map((w) => `Inheritance tax is due by the end of the ${w} month after the death.`),
+    );
+  });
+
+  it("every self-employed fact, word for word", () => {
+    expect(selfEmployedPensionLines(UK_SELF_EMPLOYED_PENSION_RULES).facts).toEqual([
+      "There is no employer paying in and no automatic enrolment. A self-employed person can set up their own pension.",
+      "In most personal pensions, the provider adds basic rate tax relief. A payment of £80 becomes £100 in the pension.",
+      "Higher and additional rate relief is claimed through Self Assessment. Scottish income tax rates give different amounts.",
+      "Tax relief covers contributions up to a year's UK earnings. Where earnings are lower, it covers up to £3,600 a year, including the relief.",
+      "Contributions above the annual allowance, £60,000 for most people, can lead to a tax charge.",
+      "Pension contributions do not reduce Class 4 National Insurance.",
+      "With profits of £7,105 or more, Class 2 National Insurance is treated as paid. That adds a qualifying year for the State Pension.",
+      "Below that, voluntary Class 2 contributions cost £3.65 a week. Any new State Pension takes at least 10 qualifying years.",
+    ]);
+  });
+
+  it("only spaces typed is nothing typed", () => {
+    expect(parseRetirementWhole("   ")).toBeNull();
+    expect(parseRetirementRate("   ")).toBeNull();
+  });
+
+  it("the form seed: a missing figure is empty, and no target is a typed one left empty", () => {
+    expect(retirementPlanFormSeed(PLAN).qualifyingYears).toBe("");
+    expect(retirementPlanFormSeed({ ...PLAN, target: null })).toMatchObject({
+      targetMode: "typed",
+      typedTarget: "",
+      lineStatuses: {},
+    });
+  });
+
+  it("a failed check is never ok, and the age check needs both ages", () => {
+    for (const change of [
+      { retirementAge: "61.5" },
+      { forecast: "abc" },
+      { planToAge: "62" },
+      { lower: "101" },
+    ]) {
+      expect(retirementPlanSaveBody({ ...FORM, ...change }, []).ok).toBe(false);
+    }
+    // No retirement age: a plan-to age of 0 is not compared with anything.
+    expect(checkError({ retirementAge: "", planToAge: "0" })).toBeNull();
+  });
+
+  it("an empty check message is no alert, and only an object answer is read", () => {
+    expect(
+      retirementFormMessage({
+        formError: "",
+        saveError: null,
+        saveSuccess: null,
+        dirtyAfterSave: false,
+      }).alert,
+    ).toBeNull();
+    expect(retirementSaveMessages(true, "ok")).toEqual({ saveError: null, saveSuccess: null });
+    expect(retirementSaveMessages(true, { success: false, error: 5 })).toEqual({
+      saveError: null,
+      saveSuccess: null,
+    });
   });
 });
