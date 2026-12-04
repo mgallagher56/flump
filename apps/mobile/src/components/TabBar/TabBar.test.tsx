@@ -1105,6 +1105,10 @@ describe("tabLayout", () => {
   it.each([
     { barWidth: 312, scale: 1.0, expected: [["01234", "equal"]] },
     { barWidth: 360, scale: 1.0, expected: [["01234", "equal"]] },
+    { barWidth: 411, scale: 1.0, expected: [["01234", "equal"]] },
+    { barWidth: 360, scale: 1.15, expected: [["01234", "equal"]] },
+    { barWidth: 411, scale: 1.15, expected: [["01234", "equal"]] },
+    { barWidth: 360, scale: 1.3, expected: [["01234", "proportional"]] },
     { barWidth: 312, scale: 1.3, expected: [["01234", "proportional"]] },
     { barWidth: 411, scale: 1.3, expected: [["01234", "equal"]] },
     {
