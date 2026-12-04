@@ -134,6 +134,7 @@ export function TaxRecordForm({
   const [dateIso, setDateIso] = useState<string | null>(initial.date || null);
   const [dateBlank, setDateBlank] = useState(initial.date === "");
   const [endIso, setEndIso] = useState<string | null>(initial.endDate || null);
+  const [endBlank, setEndBlank] = useState(!initial.endDate);
   const [tried, setTried] = useState(false);
   const set = <K extends keyof TaxRecordDraft>(key: K, value: TaxRecordDraft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
@@ -168,8 +169,12 @@ export function TaxRecordForm({
     : dateIso === null || dateIso < EARLIEST_RECORD_DATE || dateIso > LATEST_RECORD_DATE
       ? DATE_RANGE_ERROR
       : null;
+  // The end date is optional, but a half-typed one is never sent as "carries on": web's picker
+  // cannot hold one, so the app says what the first date says for a date it cannot read.
+  const endDateError =
+    draft.frequency !== "one-off" && !endBlank && endIso === null ? DATE_RANGE_ERROR : null;
   const categoryError = unlisted ? RECORD_FORM.unlistedCategory : null;
-  const invalid = nameError ?? amountError ?? dateError ?? categoryError;
+  const invalid = nameError ?? amountError ?? dateError ?? endDateError ?? categoryError;
   const shown = (message: string | null) => (tried ? message : null);
 
   const submit = () => {
@@ -266,11 +271,18 @@ export function TaxRecordForm({
         />
       </FormField>
       {draft.frequency === "one-off" ? null : (
-        <FormField label={RECORD_FORM.endDate} hint={RECORD_FORM.endDateHint}>
+        <FormField
+          label={RECORD_FORM.endDate}
+          hint={RECORD_FORM.endDateHint}
+          error={shown(endDateError)}
+        >
           <DateField
             label={RECORD_FORM.endDate}
             value={draft.endDate}
-            onValueChange={({ iso }) => setEndIso(iso)}
+            onValueChange={({ iso, blank }) => {
+              setEndIso(iso);
+              setEndBlank(blank);
+            }}
             testID={`${testID}-end-date`}
           />
         </FormField>
