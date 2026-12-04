@@ -24,4 +24,31 @@ export const figureWorkingStates = {
       sentence: "£9,000 you could draw on, divided by £1,500 essential spending a month.",
     },
   },
+  /** A sum with a note under it: the note shows as its own short line. */
+  sumWithNote: {
+    working: {
+      kind: "sum",
+      figureLabel: "left over each month",
+      parts: [
+        { labelKey: "moneyIn", label: "money in", sign: "+", amount: 3200 },
+        { labelKey: "goingOut", label: "going out", sign: "-", amount: 2750 },
+      ],
+      total: 450,
+      notes: ["Money in is your income after tax."],
+    },
+  },
+  /** A sentence working laid out: £500 a month × 8 months = £4,000, with its layout note. */
+  formulaLines: {
+    working: {
+      kind: "formula",
+      figureLabel: "paid into ISAs this tax year",
+      sentence: "£500 a month × 8 months since 6 April = £4,000 paid into adult ISAs.",
+      lines: [
+        { label: "Saved into adult ISAs each month", amount: "£500" },
+        { op: "×", label: "Months since 6 April", amount: "8" },
+      ],
+      result: { label: "Paid into ISAs this tax year", amount: "£4,000" },
+      layoutNotes: ["Lump sums, transfers and Junior ISAs are not counted."],
+    },
+  },
 } satisfies Record<string, FigureWorkingProps>;

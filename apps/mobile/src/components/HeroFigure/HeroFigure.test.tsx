@@ -447,7 +447,12 @@ describe("HeroFigure workings (W5, G15)", () => {
     await userEvent
       .setup()
       .press(screen.getByRole("button", { name: "How left over each month is worked out" }));
-    expect(screen.getByText("Left over each month")).toBeOnTheScreen();
+    // One line per amount: Money in £3,200, − Going out £2,750, = Left over each month £450.
+    for (const line of ["Money in", "£3,200", "Going out", "£2,750"]) {
+      expect(screen.getByText(line)).toBeOnTheScreen();
+    }
+    // The answer line: its amount shows twice, on the figure and in the working.
+    expect(screen.getAllByText("£450")).toHaveLength(2);
   });
 
   it("has no working button while the figure is unknown", async () => {

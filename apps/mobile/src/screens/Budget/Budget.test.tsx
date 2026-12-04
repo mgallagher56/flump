@@ -152,7 +152,7 @@ describe("Budget", () => {
         screen.getByRole("button", { name: "How left over each month is worked out" }),
       );
       expect(screen.getByTestId("budget-hero-working-body")).toHaveTextContent(
-        /^How this is worked outMoney in£2,085−Going out£1,960=Left over each month£125/,
+        /^How this is worked outMoney in£2,085−Going out£1,960=Left over each month£125(?![\d.,])/,
       );
       // Where the money goes, ranked: housing 950; expenses 250 + 120 + 90 + 25 + 80 = 565;
       // bills 115 + 80 + 40 + 60 = 295; savings 150. Income is not a spending category.
@@ -431,7 +431,7 @@ describe("Budget", () => {
       // Its working says the same: 2,160 going out - 2,085 money in = 75 short.
       await user().press(screen.getByRole("button", { name: /^How short each month/ }));
       expect(screen.getByTestId("budget-hero-working-body")).toHaveTextContent(
-        /^How this is worked outGoing out£2,160−Money in£2,085=Short each month£75/,
+        /^How this is worked outGoing out£2,160−Money in£2,085=Short each month£75(?![\d.,])/,
       );
       expect(screen.queryByLabelText(/^Left over each month/)).toBeNull();
     });

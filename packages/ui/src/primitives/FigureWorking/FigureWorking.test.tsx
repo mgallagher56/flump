@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { FigureWorking, setFigureWorkingHiddenReporter } from "./FigureWorking";
@@ -72,6 +72,8 @@ describe("FigureWorking", () => {
       "−minus What you owe £310,950",
       "=equals Net worth £641,700",
     ]);
+    expect(within(dialog).getByRole("list").querySelectorAll("li")).toHaveLength(3);
+    expect(dialog.textContent).toMatch(/£641,700Accounts you have chosen not to count/);
 
     const hiddenSymbols = dialog.querySelectorAll("span[aria-hidden='true']");
     const hiddenText = [...hiddenSymbols].map((n) => n.textContent);
@@ -135,6 +137,34 @@ describe("FigureWorking", () => {
     fireEvent.pointerDown(screen.getByRole("button", { name: "Outside" }));
     fireEvent.click(screen.getByRole("button", { name: "Outside" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("lays out a formula working's lines and answer, with its layout notes in place of its notes", async () => {
+    render(
+      <FigureWorking
+        defaultOpen
+        working={{
+          kind: "formula",
+          figureLabel: "debt-free date",
+          sentence: "Estimated payoff in March 2029 at minimum payments of £305 a month.",
+          lines: [{ label: "Minimum payments a month", amount: "£305" }],
+          result: { label: "Estimated debt-free by", amount: "March 2029" },
+          notes: ["Not shown when laid out."],
+          layoutNotes: ["Worked out month by month, with no new borrowing."],
+        }}
+      />,
+    );
+    const dialog = await screen.findByRole("dialog");
+    const rows = [...dialog.querySelectorAll("[data-figure-working-row]")].map((row) =>
+      row.textContent?.replaceAll(/\s+/g, " ").trim(),
+    );
+    expect(rows).toEqual([
+      "Minimum payments a month £305",
+      "=equals Estimated debt-free by March 2029",
+    ]);
+    expect(dialog.textContent).toContain("Worked out month by month, with no new borrowing.");
+    expect(dialog.textContent).not.toContain("Not shown when laid out.");
+    expect(dialog.textContent).not.toContain("Estimated payoff in");
   });
 
   it("renders pence fallback sums and formula sentences with spoken times/equals", async () => {

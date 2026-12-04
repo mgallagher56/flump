@@ -82,7 +82,9 @@ export const figureWorkingRowsRecipe = cva({
     rowGap: "1.5",
     margin: "0",
     padding: "0",
-    listStyle: "none",
+    // An empty marker, not "none": Safari keeps the list's semantics ("list, 3 items") only
+    // when its list style is not none.
+    listStyleType: '""',
   },
 });
 
@@ -92,6 +94,11 @@ export const figureWorkingRowRecipe = cva({
     gridColumn: "1 / -1",
     gridTemplateColumns: "subgrid",
     alignItems: "baseline",
+    // Without subgrid each line takes the list's own three columns, so it still reads in a line.
+    "@supports not (grid-template-columns: subgrid)": {
+      gridTemplateColumns: "1.25em minmax(0, 1fr) auto",
+      columnGap: "2",
+    },
   },
   variants: {
     result: {
@@ -111,12 +118,12 @@ export const figureWorkingOpRecipe = cva({
 });
 
 export const figureWorkingLabelRecipe = cva({
-  base: { minWidth: "0", overflowWrap: "anywhere" },
+  base: { minWidth: "0", overflowWrap: "break-word" },
   variants: { result: { true: { color: "text.primary", fontWeight: "semibold" } } },
 });
 
 export const figureWorkingAmountRecipe = cva({
-  base: { textAlign: "right", whiteSpace: "nowrap", color: "text.primary", fontWeight: "medium" },
+  base: { textAlign: "right", color: "text.primary", fontWeight: "medium" },
   variants: { result: { true: { fontWeight: "bold" } } },
 });
 

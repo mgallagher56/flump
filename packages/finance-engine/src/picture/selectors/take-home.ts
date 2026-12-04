@@ -465,6 +465,7 @@ function takeHomeWorkings({
     secondCard = {
       kind: "sum",
       figureLabel: "tax and National Insurance",
+      resultName: "tax and National Insurance a month",
       parts: [
         { labelKey: "incomeTax", label: "Income Tax", sign: "+", amount: parts.incomeTax },
         {
@@ -500,6 +501,7 @@ function takeHomeWorkings({
     thirdCard = {
       kind: "sum",
       figureLabel: "pension and student loan",
+      resultName: "pension and student loan a month",
       parts: [
         { labelKey: "pension", label: "pension", sign: "+", amount: parts.pension },
         { labelKey: "studentLoan", label: "student loan", sign: "+", amount: parts.studentLoan },
@@ -531,7 +533,7 @@ function takeHomeWorkings({
       notes: pensionNotes.length > 0 ? pensionNotes : undefined,
       layoutNotes: [
         isReliefAtSource
-          ? "After basic-rate tax relief, which is added into your pension separately."
+          ? "Shown after basic-rate tax relief, which is added into your pension separately."
           : "Taken before tax.",
         ...(pensionFormula.roundingNote ? [pensionFormula.roundingNote] : []),
       ],
@@ -574,6 +576,7 @@ function takeHomeWorkings({
     takeHome: {
       kind: "sum",
       figureLabel: "take-home pay",
+      resultName: "take-home pay a month",
       parts: takeHomeParts,
       total: parts.takeHome,
       resultLabel: "take-home pay a month",

@@ -133,7 +133,7 @@ function estimatedTaxDueWorking(
   // The panel's notes: the rates, any finance cost credit, and the Class 4 maximum in one line.
   // How the maximum is reached stays in `notes` (the Tax page's full working), not the panel.
   const shortNotes = (showPence: boolean): Array<string> => {
-    const rates = `${taxYear} rates for ${region === "SCOTLAND" ? "Scotland" : "England, Wales and Northern Ireland"}.`;
+    const rates = `Estimated at ${taxYear} rates for ${region === "SCOTLAND" ? "Scotland" : "England, Wales and Northern Ireland"}.`;
     const credit =
       result.rentalPropertyTaxCredit > 0
         ? [
@@ -164,7 +164,7 @@ function estimatedTaxDueWorking(
                 amount: formatWorkingPounds(Math.round(result.totalTaxDue)),
               },
               {
-                label: "Already paid through PAYE",
+                label: "Taken through PAYE",
                 amount: formatWorkingPounds(Math.round(result.payeTaxDue)),
               },
             ]
@@ -174,12 +174,12 @@ function estimatedTaxDueWorking(
                 amount: formatWorkingPounds(Math.round(untaxedIncome)),
               },
             ],
-      result: { label: "Left to pay", amount: "£0" },
+      result: { label: "Estimated to pay", amount: "£0" },
       total: 0,
       notes: withClass4Note(false).notes,
       layoutNotes: [
         result.payeTaxDue > 0
-          ? "PAYE already covers it, so there is nothing extra to pay."
+          ? "PAYE covers it, so there is nothing extra to pay."
           : "It falls within your allowances.",
         ...shortNotes(false),
       ],
@@ -213,6 +213,7 @@ function estimatedTaxDueWorking(
     const sum: SumWorking = {
       kind: "sum",
       figureLabel: "tax due this tax year",
+      resultName: "estimated to pay",
       parts,
       total: result.netAdditionalTaxToPay,
       resultLabel: "estimated to pay",
