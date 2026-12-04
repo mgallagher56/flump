@@ -49,6 +49,8 @@ export interface TabLayoutInput {
   readonly textScale: number;
   /** Measured single-line label widths from the hidden measuring row, if all labels have reported. */
   readonly measuredLabelWidths?: ReadonlyArray<number>;
+  /** Skip the one-row layouts: a label wrapped in one row on the device (the backstop). */
+  readonly skipOneRow?: boolean;
 }
 
 const FLOAT_EPSILON = 1e-6;
@@ -101,6 +103,7 @@ export function tabLayout({
   fontSize,
   textScale,
   measuredLabelWidths,
+  skipOneRow = false,
 }: TabLayoutInput): TabLayout {
   const showIcons = textScale < LABEL_ONLY_FROM;
   const labelPadding = showIcons ? LABEL_PADDING : LABEL_ONLY_PADDING;
@@ -135,7 +138,7 @@ export function tabLayout({
   };
 
   const all = labels.map((_, i) => i);
-  const single = fitRow(all);
+  const single = skipOneRow ? null : fitRow(all);
   if (single !== null) {
     return {
       mode: single,
