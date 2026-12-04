@@ -18,6 +18,7 @@ import {
   propertyPrefillFor,
   resolveSharePercent,
   STUDENT_LOAN_PLAN_OPTIONS,
+  withPotStatus,
 } from "./account-form.js";
 import type { AccountFieldSet, AccountFormState } from "./account-form.js";
 
@@ -195,15 +196,56 @@ describe("the form's state", () => {
       linkedAccountId: "h1",
       ownership: "joint",
       sharePercent: 40,
-      isCurrent: true,
+      isCurrent: null,
     });
   });
 
-  it("only a saved false opens a past pot; a new form is a current pot", () => {
-    expect(accountFormFromSaved({ type: "Pension", isCurrent: false }).isCurrent).toBe(false);
-    expect(accountFormFromSaved({ type: "Pension", isCurrent: null }).isCurrent).toBe(true);
-    expect(accountFormFromSaved({ type: "Pension", isCurrent: true }).isCurrent).toBe(true);
-    expect(newAccountForm().isCurrent).toBe(true);
+  it("on a form with the pot status, only a saved false opens a past pot; a new one is current", () => {
+    const withStatus = { potStatus: true };
+    expect(accountFormFromSaved({ type: "Pension", isCurrent: false }, withStatus).isCurrent).toBe(
+      false,
+    );
+    expect(accountFormFromSaved({ type: "Pension", isCurrent: null }, withStatus).isCurrent).toBe(
+      true,
+    );
+    expect(accountFormFromSaved({ type: "Pension", isCurrent: true }, withStatus).isCurrent).toBe(
+      true,
+    );
+    expect(newAccountForm({}, withStatus).isCurrent).toBe(true);
+  });
+
+  it("a form without the pot status (web's generic dialog) holds none, even for a past pot", () => {
+    expect(accountFormFromSaved({ type: "Pension", isCurrent: false }).isCurrent).toBeNull();
+    expect(newAccountForm({ initialType: "Pension" }).isCurrent).toBeNull();
+  });
+
+  it("marking a pot past clears its monthly amount, so switching back starts it empty", () => {
+    const opened = accountFormFromSaved(
+      { type: "Pension", name: "Nest", monthlyContribution: 50 },
+      { potStatus: true },
+    );
+    const past = withPotStatus(opened, false);
+    expect(past).toMatchObject({ isCurrent: false, monthlyContribution: "" });
+    const back = withPotStatus(past, true);
+    expect(back).toMatchObject({ isCurrent: true, monthlyContribution: "" });
+    // Back to current with nothing typed clears the stored amount, as web's Pension dialog.
+    expect(
+      accountFormToSend({ editing: true, opened, current: back, linkedAccountId: "" }),
+    ).toEqual({ monthlyContribution: "" });
+    // A pot already current keeps what it has.
+    expect(withPotStatus(opened, true).monthlyContribution).toBe("50");
+  });
+
+  it("a saved past pot switched to current starts with no monthly amount, not the stored one", () => {
+    const opened = accountFormFromSaved(
+      { type: "Pension", name: "Old", monthlyContribution: 50, isCurrent: false },
+      { potStatus: true },
+    );
+    const current = withPotStatus(opened, true);
+    expect(current).toMatchObject({ isCurrent: true, monthlyContribution: "" });
+    expect(accountFormToSend({ editing: true, opened, current, linkedAccountId: "" })).toEqual({
+      isCurrent: "true",
+    });
   });
 
   it("an empty saved account opens as an empty Current, sole, at the default share", () => {
@@ -330,7 +372,7 @@ describe("accountFormValues", () => {
   });
 
   it("a pension posts its status; a past pot keeps no monthly amount", () => {
-    expect(accountFormValues({ ...everything, type: "Pension" })).toMatchObject({
+    expect(accountFormValues({ ...everything, type: "Pension", isCurrent: true })).toMatchObject({
       isCurrent: "true",
       monthlyContribution: "20",
     });
@@ -345,8 +387,41 @@ describe("accountFormValues", () => {
     ).toBe("20");
   });
 
+  it("without the pot status, a pension keeps and posts its monthly amount and no status", () => {
+    const pension = { ...everything, type: "Pension" };
+    expect(accountFormValues(pension).monthlyContribution).toBe("20");
+    expect("isCurrent" in accountFormValues(pension)).toBe(false);
+    // A saved past pot opened in web's generic dialog: a typed amount is still sent.
+    const opened = accountFormFromSaved({ type: "Pension", name: "Old", isCurrent: false });
+    expect(
+      accountFormToSend({
+        editing: true,
+        opened,
+        current: { ...opened, monthlyContribution: "30" },
+        linkedAccountId: "",
+      }),
+    ).toEqual({ monthlyContribution: "30" });
+    expect(
+      accountFormToSend({
+        editing: false,
+        opened: newAccountForm(),
+        current: form({ type: "Pension", name: "Nest", balance: "1", monthlyContribution: "30" }),
+        linkedAccountId: "",
+      }),
+    ).toEqual({
+      name: "Nest",
+      type: "Pension",
+      balance: "1",
+      monthlyContribution: "30",
+      ownership: "sole",
+    });
+  });
+
   it("an edit marking a pot past sends the status and clears its monthly amount", () => {
-    const opened = accountFormFromSaved({ type: "Pension", name: "Nest", monthlyContribution: 50 });
+    const opened = accountFormFromSaved(
+      { type: "Pension", name: "Nest", monthlyContribution: 50 },
+      { potStatus: true },
+    );
     expect(
       accountFormToSend({
         editing: true,
@@ -381,7 +456,7 @@ describe("accountFormValues", () => {
       accountFormToSend({
         editing: false,
         opened: newAccountForm(),
-        current: form({ type: "Pension", name: "Nest", balance: "100" }),
+        current: form({ type: "Pension", name: "Nest", balance: "100", isCurrent: true }),
         linkedAccountId: "",
       }),
     ).toEqual({ name: "Nest", type: "Pension", balance: "100", ownership: "sole" });

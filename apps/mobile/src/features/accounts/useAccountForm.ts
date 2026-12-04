@@ -17,6 +17,7 @@ import {
   propertyPrefillFor,
   resolveSharePercent,
   typeChangeFlipsSign,
+  withPotStatus,
 } from "@flump/finance-engine/account-form";
 import type {
   AccountFormState,
@@ -60,21 +61,27 @@ export interface UseAccountFormInput {
 
 const asText = (value: number | null): string => (value === null ? "" : String(value));
 
+/** This form shows the pension's "Pot status", as web's Pension dialog (S12). */
+const POT_STATUS = { potStatus: true } as const;
+
 /** The add form's start: web's estimate prefill for "Add an estimate", else blank. */
 function startFor(mode: AccountFormMode, prefill: PropertyPrefill | null): AccountFormState {
   if (mode.kind === "edit") {
-    return accountFormFromSaved(mode.account);
+    return accountFormFromSaved(mode.account, POT_STATUS);
   }
   if (!prefill) {
-    return newAccountForm(mode.type ? { initialType: mode.type } : {});
+    return newAccountForm(mode.type ? { initialType: mode.type } : {}, POT_STATUS);
   }
-  return newAccountForm({
-    initialName: prefill.name,
-    initialType: "Property",
-    initialSubtype: prefill.subtype,
-    initialOwnership: prefill.ownership,
-    initialSharePercent: prefill.sharePercent,
-  });
+  return newAccountForm(
+    {
+      initialName: prefill.name,
+      initialType: "Property",
+      initialSubtype: prefill.subtype,
+      initialOwnership: prefill.ownership,
+      initialSharePercent: prefill.sharePercent,
+    },
+    POT_STATUS,
+  );
 }
 
 export function useAccountForm({
@@ -175,6 +182,11 @@ export function useAccountForm({
     },
     [],
   );
+
+  /** The pension's pot status: marking it past clears the monthly amount, as web's dialog. */
+  const setPotStatus = useCallback((isCurrent: boolean) => {
+    setForm((prev) => withPotStatus(prev, isCurrent));
+  }, []);
 
   /** A typed figure: its value as text, and whether the control could read what was typed. */
   const setFigure = useCallback(
@@ -418,6 +430,7 @@ export function useAccountForm({
     typeFlipsSign: editing && typeChangeFlipsSign(saved?.type, form.type),
     becomesSole: Boolean(startedJoint && !fieldSet.joint),
     set,
+    setPotStatus,
     setFigure,
     setDate,
     setShare,

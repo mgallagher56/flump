@@ -320,3 +320,47 @@ describe("<EditAccountDialogBtn", () => {
     expect(sent).not.toHaveProperty("sharePercent");
   });
 });
+
+describe("a past pension pot in the generic dialog (no Pot status, S12)", () => {
+  beforeEach(() => {
+    mocks.mockUseLoaderData.mockReturnValue({
+      accounts: [
+        {
+          id: "p1",
+          name: "Old workplace pot",
+          type: "Pension",
+          balance: 12_000,
+          monthlyContribution: 40,
+          isCurrent: false,
+        },
+      ],
+    });
+    mocks.mockFetcherSubmit.mockClear();
+  });
+
+  test("shows the monthly amount, and a typed one is sent with no status", async () => {
+    const { getByText, getByLabelText, getByDisplayValue, queryByText, user } = customRender(
+      <AddEditAccountsDialogBtn isEditAccount accountId="p1" />,
+    );
+    await user.click(getByText("edit"));
+    expect(queryByText("Pot status")).toBeNull();
+    const monthly = getByLabelText("Extra paid in each month (optional)");
+    expect(getByDisplayValue("40")).toBe(monthly);
+    await user.clear(monthly);
+    await user.type(monthly, "60");
+    await user.tab();
+    await user.click(getByText("save"));
+    expect(lastSubmit()).toMatchObject({ intent: "update", monthlyContribution: "60" });
+    expect(lastSubmit()).not.toHaveProperty("isCurrent");
+  });
+
+  test("saved untouched, it sends neither the amount nor a status", async () => {
+    const { getByText, user } = customRender(
+      <AddEditAccountsDialogBtn isEditAccount accountId="p1" />,
+    );
+    await user.click(getByText("edit"));
+    await user.click(getByText("save"));
+    expect(lastSubmit()).not.toHaveProperty("monthlyContribution");
+    expect(lastSubmit()).not.toHaveProperty("isCurrent");
+  });
+});

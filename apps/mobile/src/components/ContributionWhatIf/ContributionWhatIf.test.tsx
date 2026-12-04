@@ -108,7 +108,7 @@ describe("ContributionWhatIf", () => {
     await draw({ ...contributionWhatIfStates.invalid, onPercentChange });
     expect(screen.getByText("Enter a percentage from 0 to 40, in steps of 0.5.")).toBeOnTheScreen();
     expect(
-      screen.getByText("Type a percentage of your salary. The result shows ballpark figures."),
+      screen.getByText("Type a percentage of your salary. A ballpark figure is fine."),
     ).toBeOnTheScreen();
     await fireEvent.changeText(screen.getByTestId("contribution-what-if-input"), "12.5");
     expect(onPercentChange).toHaveBeenLastCalledWith(12.5, "12.5");

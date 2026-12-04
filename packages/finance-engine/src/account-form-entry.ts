@@ -35,12 +35,14 @@ export {
   OWNERSHIP_OPTIONS,
   PROPERTY_SUBTYPE_OPTIONS,
   POT_STATUS_OPTIONS,
+  type PotStatusOption,
   type PropertyPrefill,
   propertyPrefillFor,
   resolveSharePercent,
   SAVINGS_SUBTYPE_OPTIONS,
   type SavedAccountForForm,
   STUDENT_LOAN_PLAN_OPTIONS,
+  withPotStatus,
 } from "./account-form.js";
 export { typeChangeFlipsSign } from "./account-type-change.js";
 export { isBuyToLetAccount } from "./buy-to-let.js";
