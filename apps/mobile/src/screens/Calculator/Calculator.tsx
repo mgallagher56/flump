@@ -14,6 +14,7 @@ import {
   PAY_RISE_LIMITS,
   deductionRowsShown,
   floorAtZero,
+  holdAtLimit,
   joinStudentLoanPlans,
   parseStudentLoanPlans,
   payRiseExampleValues,
@@ -1195,6 +1196,41 @@ const TAX_YEAR_OPTIONS = [...SUPPORTED_UK_TAX_YEARS]
 const pensionAmountLabel = (method: PayRisePensionMethod) =>
   method === "relief-at-source" ? PAY_RISE.pensionAmountReliefAtSource : PAY_RISE.pensionAmount;
 
+/** A handed-over figure that is not a finite number reads 0. */
+const finiteOrZero = (n: number) => (Number.isFinite(n) ? n : 0);
+
+/** The saved salary as the tool reads it: 0 when it is missing or not a number. */
+const savedSalary = (saved: PayRiseSaved) => finiteOrZero(saved.salary);
+
+/**
+ * The values the tool starts from: web's examples, or the engine's from the saved pay Pay hands
+ * over, held inside the same limits as typing (`holdAtLimit`), so a seed never goes past what a
+ * person could type. A tax year the tool does not list falls back to the example's.
+ */
+function payRiseStart(fromPay: PayRiseSaved | undefined): PayRiseValues {
+  const example = payRiseExampleValues();
+  if (!fromPay) {
+    return example;
+  }
+  const seeded = payRiseSavedValues({
+    ...fromPay,
+    salary: savedSalary(fromPay),
+    pensionPercent: finiteOrZero(fromPay.pensionPercent),
+  });
+  const hold = (key: Exclude<PayRiseKey, "children">) =>
+    holdAtLimit(finiteOrZero(seeded[key]), PAY_RISE_LIMITS[key]);
+  return {
+    ...seeded,
+    grossPay: hold("grossPay"),
+    bonus: hold("bonus"),
+    pensionAmount: hold("pensionAmount"),
+    extraPension: hold("extraPension"),
+    taxYear: (SUPPORTED_UK_TAX_YEARS as ReadonlyArray<string>).includes(seeded.taxYear)
+      ? seeded.taxYear
+      : example.taxYear,
+  };
+}
+
 /**
  * Web's `MarginalRateExplorerStandalone` with `TakeHomeDeltaPanel`: take-home from the next £1,000,
  * the deductions list, the extra pension sentence and the left-out loan line, from web's examples,
@@ -1205,9 +1241,9 @@ function PayRise({ page, fromPay }: { page: Page; fromPay?: PayRiseSaved }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   // Read once: the hand-over only seeds the tool, as web's `useScenarioState` seeds its values.
-  const [start] = useState<PayRiseValues>(() =>
-    fromPay ? payRiseSavedValues(fromPay) : payRiseExampleValues(),
-  );
+  const [start] = useState<PayRiseValues>(() => payRiseStart(fromPay));
+  // The line says the tool starts from saved pay only when there was a saved salary to start from.
+  const startsFromPay = fromPay !== undefined && savedSalary(fromPay) > 0;
   const [typed, setTyped] = useState<Record<PayRiseKey, number | null>>({
     grossPay: start.grossPay,
     bonus: start.bonus,
@@ -1265,7 +1301,7 @@ function PayRise({ page, fromPay }: { page: Page; fromPay?: PayRiseSaved }) {
 
   const inputs = (
     <>
-      {fromPay ? (
+      {startsFromPay ? (
         <Text textStyle="body.sm" color="secondary" testID="pay-rise-from-pay">
           {PAY_RISE_FROM_PAY}
         </Text>

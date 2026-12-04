@@ -4,26 +4,20 @@ import type { PayPage } from "@flump/finance-engine/pay";
 /**
  * The Pay hand-over (E12 S14, ruling 6): opened from Pay, the pay rise tool starts from the saved
  * pay details the Pay screen already holds, as web's take-home page seeds "The next £1,000"
- * (`TakeHomeCalculator.tsx`, `useNextPoundScenario`). The details travel in the route's params:
- * nothing is read again, stored or sent, and nothing typed in the tool goes back. Opened from the
- * Calculators list, with no params, the tool starts from web's examples. The engine turns these
- * details into the tool's values (`payRiseSavedValues`).
+ * (`TakeHomeCalculator.tsx`, `useNextPoundScenario`).
+ *
+ * The details never travel in the route: a `flump://calculators/<slug>` link can carry anything,
+ * so nothing in a URL may be labelled "your saved pay details". Pay leaves them here, in memory,
+ * right before it opens the tool, and the tool takes them once as it opens. A cold link, the
+ * Calculators list or a second visit finds nothing and starts from web's examples. Nothing is read
+ * again, stored or sent, and nothing typed in the tool goes back. The engine turns these details
+ * into the tool's values (`payRiseSavedValues`); the tool holds them inside its input limits.
  */
 
 export const PAY_RISE_SLUG = "uk-pay-rise-take-home-calculator";
 
-/** The route params that carry the hand-over: every value a string, as a route holds them. */
-interface PayRiseHandOverParams {
-  from: "pay";
-  salary: string;
-  region: string;
-  /** The saved plans, joined with ","; "" for none. */
-  loans: string;
-  /** "1" for salary sacrifice. */
-  sacrifice: "1" | "0";
-  pension: string;
-  year: string;
-}
+/** How long a hand-over waits for the tool to open before it is dropped, in milliseconds. */
+export const PAY_RISE_HAND_OVER_MS = 10_000;
 
 /**
  * The saved details as web's take-home page hands them to the tool: the saved salary (0 when none),
@@ -43,52 +37,38 @@ export function payRiseHandOver(page: PayPage): PayRiseSaved {
   };
 }
 
-/** The tool's route with the hand-over in its params, for `router.push`. */
-export function payRiseFromPayHref(page: PayPage) {
-  const saved = payRiseHandOver(page);
-  const params: PayRiseHandOverParams = {
-    from: "pay",
-    salary: String(saved.salary),
-    region: saved.taxRegion ?? "",
-    loans: (saved.studentLoanPlans ?? []).join(","),
-    sacrifice: saved.isSalarySacrifice ? "1" : "0",
-    pension: String(saved.pensionPercent),
-    year: saved.taxYear,
-  };
-  return { pathname: "/calculators/[slug]", params: { slug: PAY_RISE_SLUG, ...params } } as const;
+let pending: { saved: PayRiseSaved; at: number } | undefined;
+
+/** The tool's route, with no hand-over in it: the same route the Calculators list opens. */
+const PAY_RISE_HREF = {
+  pathname: "/calculators/[slug]",
+  params: { slug: PAY_RISE_SLUG },
+} as const;
+
+/** What `openPayRiseFromPay` needs of the router. */
+export interface PayRiseRouter {
+  push: (href: typeof PAY_RISE_HREF) => void;
 }
 
-/** The hand-over's params as a route may hold them: any of them missing, or given twice. */
-export type PayRiseHandOverRouteParams = Partial<
-  Record<keyof PayRiseHandOverParams, string | Array<string>>
->;
-
-const one = (value: string | ReadonlyArray<string> | undefined): string =>
-  typeof value === "string" ? value : (value?.[0] ?? "");
-
-/** A number from a param, or 0 when it is missing or not a number. */
-const numberFrom = (value: string | ReadonlyArray<string> | undefined): number => {
-  const n = Number(one(value));
-  return Number.isFinite(n) ? n : 0;
-};
+/** Pay opens the tool: it leaves its saved details for the tool to take once, then pushes it. */
+export function openPayRiseFromPay(router: PayRiseRouter, page: PayPage): void {
+  pending = { saved: payRiseHandOver(page), at: Date.now() };
+  router.push(PAY_RISE_HREF);
+}
 
 /**
- * The saved details back out of the route's params, or undefined when the tool was not opened from
- * Pay (the list, or a `flump://calculators/<slug>` link): it then starts from web's examples.
+ * The hand-over Pay left, if any, without taking it: the tool reads it as it first renders (React
+ * may call that more than once) and takes it with `clearPayRiseHandOver` once it has opened. One
+ * left longer ago than `PAY_RISE_HAND_OVER_MS` (the tool never opened) is dropped.
  */
-export function payRiseHandOverFromParams(
-  params: PayRiseHandOverRouteParams,
-): PayRiseSaved | undefined {
-  if (one(params.from) !== "pay") {
-    return undefined;
+export function peekPayRiseHandOver(): PayRiseSaved | undefined {
+  if (pending && Date.now() - pending.at > PAY_RISE_HAND_OVER_MS) {
+    pending = undefined;
   }
-  const loans = one(params.loans);
-  return {
-    salary: numberFrom(params.salary),
-    taxRegion: one(params.region) || null,
-    studentLoanPlans: loans ? loans.split(",") : [],
-    isSalarySacrifice: one(params.sacrifice) === "1",
-    pensionPercent: numberFrom(params.pension),
-    taxYear: one(params.year),
-  };
+  return pending?.saved;
+}
+
+/** The tool has taken the hand-over: the next visit starts from web's examples. */
+export function clearPayRiseHandOver(): void {
+  pending = undefined;
 }

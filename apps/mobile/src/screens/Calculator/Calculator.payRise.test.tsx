@@ -229,6 +229,39 @@ describe("Calculator: what you keep from a pay rise", () => {
       expect(deduction("studentLoan")).toHaveProp("accessibilityLabel", "Student loan, £90.00");
     });
 
+    it("no saved salary: web's £39,000 example and no from-Pay line", async () => {
+      await show({ ...SAVED, salary: 0 });
+      expect(screen.getByTestId("tool-inputs-grossPay")).toHaveDisplayValue("39,000");
+      expect(screen.queryByTestId("pay-rise-from-pay")).toBeNull();
+      // By hand: £39,000 with the saved Plan 2 and no pension (none without a saved salary):
+      // tax 20% x 1,000 = 200, NI 8% x 1,000 = 80, Plan 2 9% x 1,000 = 90; 1,000 - 370 = £630.
+      expect(headline()).toHaveTextContent("£630");
+    });
+
+    it.each([Number.NaN, Number.POSITIVE_INFINITY])(
+      "a salary that is not a finite number (%s) counts as none: no from-Pay line",
+      async (salary) => {
+        await show({ ...SAVED, salary });
+        expect(screen.getByTestId("tool-inputs-grossPay")).toHaveDisplayValue("39,000");
+        expect(screen.queryByTestId("pay-rise-from-pay")).toBeNull();
+      },
+    );
+
+    it("seeds past the input limits are held at them, as typing is", async () => {
+      // PAY_RISE_LIMITS: pay up to £150,000, pension up to £40,000, never below £0.
+      await show({ ...SAVED, salary: 1e300, pensionPercent: 500 });
+      expect(screen.getByTestId("tool-inputs-grossPay")).toHaveDisplayValue("150,000");
+      await open("pay-rise-options");
+      expect(screen.getByTestId("tool-inputs-pensionAmount")).toHaveDisplayValue("40,000");
+    });
+
+    it("a negative pension seed is held at £0", async () => {
+      await show({ ...SAVED, salary: 10_000_000, pensionPercent: -50 });
+      expect(screen.getByTestId("tool-inputs-grossPay")).toHaveDisplayValue("150,000");
+      await open("pay-rise-options");
+      expect(screen.getByTestId("tool-inputs-pensionAmount")).toHaveDisplayValue("0");
+    });
+
     it("changes no saved figure and sends no request while typed into", async () => {
       const before = structuredClone(SAVED);
       await show(SAVED);
