@@ -14,8 +14,11 @@ import { createStyles } from "./ScenarioZone.styles";
 export interface ScenarioZoneProps {
   /** The zone's heading ("Model a change to your budget"). */
   title: string;
-  /** While open: the saved figures it starts from, from saved values only. */
-  basis: string;
+  /**
+   * While open: the saved figures it starts from, from saved values only. Left out where web's
+   * zone has none (Take-home pay, S13): then no line shows while open.
+   */
+  basis?: string;
   /** While closed: one line in place of the basis (the starting point, or the illustration). */
   summary?: string;
   /** The inputs. Mounted only while open; their values live with the caller, so none is lost. */
@@ -85,6 +88,7 @@ export function ScenarioZone({
   const [ownOpened, setOwnOpened] = useState(false);
   const opened = openProp ?? ownOpened;
   const open = !collapsible || opened;
+  const headerLine = open ? basis : (summary ?? basis);
   const toggle = () => {
     setOwnOpened(!opened);
     onOpenChange?.(!opened);
@@ -110,14 +114,16 @@ export function ScenarioZone({
           </Text>
           <StatusBadge label={SCENARIO.badge} icon="circle-dashed" testID={`${testID}-badge`} />
         </View>
-        <Text
-          textStyle="body.sm"
-          color="secondary"
-          tabular
-          testID={open ? `${testID}-basis` : `${testID}-summary`}
-        >
-          {open ? basis : (summary ?? basis)}
-        </Text>
+        {headerLine ? (
+          <Text
+            textStyle="body.sm"
+            color="secondary"
+            tabular
+            testID={open ? `${testID}-basis` : `${testID}-summary`}
+          >
+            {headerLine}
+          </Text>
+        ) : null}
         {collapsible ? (
           <Pressable
             accessibilityRole="button"

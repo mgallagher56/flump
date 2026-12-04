@@ -485,4 +485,48 @@ describe("HeroFigure workings (W5, G15)", () => {
     ).toBeOnTheScreen();
     expect(screen.queryByText("Safe to spend: £700 a month.")).toBeNull();
   });
+
+  it("an estimate carries its label inside the hero, read after the label, in the hero's ink", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <HeroFigure {...heroFigureStates.estimate} testID="pay-hero" />
+      </ThemeProvider>,
+    );
+    expect(
+      screen.getByLabelText(
+        "Monthly take-home pay, Unverified estimate, £2,107, After tax and deductions",
+      ).props.accessible,
+    ).toBe(true);
+    expect(textOf("Unverified estimate").color).toBe(light.colors["text.onHero"]);
+    // An outlined pill in the same ink: never a status colour.
+    expect(boxOf("pay-hero-estimate").borderColor).toBe(light.colors["text.onHero"]);
+  });
+
+  it("leaves the estimate label out while the figure is unknown", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <HeroFigure
+          label="Monthly take-home pay"
+          value={null}
+          estimateLabel="Unverified estimate"
+          emptyPrompt="Add your salary before tax to see an estimate of your take-home pay."
+        />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByText("Unverified estimate")).toBeNull();
+  });
+
+  it("leaves the estimate label out while loading", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <HeroFigure
+          label="Monthly take-home pay"
+          value={null}
+          loading
+          estimateLabel="Unverified estimate"
+        />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByText("Unverified estimate", HIDDEN)).toBeNull();
+  });
 });
