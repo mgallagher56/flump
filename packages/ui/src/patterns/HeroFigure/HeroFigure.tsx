@@ -21,8 +21,8 @@ import { heroFigure } from "./HeroFigure.styles";
  * working branch before it links chunks.
  */
 const FIGURE_WORKINGS_SHOWN =
-  (globalThis as { __FLUMP_OMIT_FIGURE_WORKINGS__?: boolean }).__FLUMP_OMIT_FIGURE_WORKINGS__ !==
-  true;
+  (globalThis as typeof globalThis & { __FLUMP_OMIT_FIGURE_WORKINGS__?: boolean })
+    .__FLUMP_OMIT_FIGURE_WORKINGS__ !== true;
 
 const DELTA_ICON: Record<KpiDeltaDirection, LucideIcon> = {
   up: ArrowUp,

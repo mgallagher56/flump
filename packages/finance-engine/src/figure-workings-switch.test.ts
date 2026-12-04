@@ -8,18 +8,13 @@ import { SAMPLE_HOUSEHOLDS } from "./sample-households.js";
 
 const AS_OF = new Date("2026-11-15T12:00:00Z");
 
-/** The picture with every working left out: `working`, `workings` and `...Working` keys. */
-function withoutWorkings(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(withoutWorkings);
-  }
-  if (value === null || typeof value !== "object") {
-    return value;
-  }
-  return Object.fromEntries(
-    Object.entries(value)
-      .filter(([key]) => key !== "working" && key !== "workings" && !key.endsWith("Working"))
-      .map(([key, entry]) => [key, withoutWorkings(entry)]),
+const isWorkingKey = (key: string) =>
+  key === "working" || key === "workings" || key.endsWith("Working");
+
+/** The picture as JSON with every working left out: `working`, `workings` and `...Working` keys. */
+function withoutWorkings(picture: FinancialPicture): string {
+  return JSON.stringify(picture, (key: string, value: unknown) =>
+    isWorkingKey(key) ? undefined : value,
   );
 }
 
@@ -81,7 +76,7 @@ describe("figure workings switch", () => {
     async (_name, household) => {
       const shown = await pictureWithFlag(false, household.fixture);
       const omitted = await pictureWithFlag(true, household.fixture);
-      expect(withoutWorkings(omitted)).toEqual(withoutWorkings(shown));
+      expect(withoutWorkings(omitted)).toBe(withoutWorkings(shown));
       // The comparison is not empty: the figures it compares are there.
       expect(omitted.netWorth.netWorth).toBe(shown.netWorth.netWorth);
       expect(typeof shown.netWorth.netWorth).toBe("number");
