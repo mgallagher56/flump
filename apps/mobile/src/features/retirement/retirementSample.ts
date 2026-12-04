@@ -9,10 +9,7 @@ import {
   selectRetirementPage,
   selectRetirementScenario,
 } from "@flump/finance-engine/retirement";
-import type {
-  RetirementScenario,
-  RetirementScenarioValues,
-} from "@flump/finance-engine/retirement";
+import type { RetirementScenarioValues } from "@flump/finance-engine/retirement";
 import { retirementPounds } from "./useRetirementData";
 
 /** The check-in tests' clock: 20 November 2026, tax year 2026/27. */
@@ -56,10 +53,7 @@ export const samplePage = selectRetirementPage({
 });
 
 /** The what-if for the sample with these values laid over the saved plan. */
-export function sampleScenario(values: Partial<RetirementScenarioValues> = {}): {
-  values: RetirementScenarioValues;
-  scenario: RetirementScenario;
-} {
+export function sampleScenario(values: Partial<RetirementScenarioValues> = {}) {
   const all = { ...samplePage.scenarioSeed, ...values };
   return {
     values: all,

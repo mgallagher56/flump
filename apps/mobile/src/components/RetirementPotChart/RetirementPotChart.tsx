@@ -28,6 +28,9 @@ export interface RetirementPotChartProps {
   testID?: string;
 }
 
+/** A year's figure as web shows it: today's exact, every later year a rounded estimate. */
+const figure = (n: number, yearIndex: number) => potChartYearFigure(n, yearIndex, retirementPounds);
+
 /**
  * "Pot each year", as web's `RetirementPotChart` (E12 S21) on a phone: one series, the estimated
  * pot by age for the chosen growth case, drawn from the engine's fractions, with web's summary
@@ -45,8 +48,6 @@ export function RetirementPotChart({
   const rows = useMemo(() => potChartRows(points, growthCase), [points, growthCase]);
   const fractions = useMemo(() => selectChartFractions(rows.map((r) => r.pot)), [rows]);
   const last = rows.at(-1);
-  const figure = (n: number, yearIndex: number) =>
-    potChartYearFigure(n, yearIndex, retirementPounds);
   const copy = RETIREMENT_POT_CHART_COPY;
   const summary = potChartSummary(rows, retirementPounds);
   // Web shows the title and its one line over the chart; the figure below reads both out, so here
