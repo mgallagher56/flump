@@ -1,0 +1,86 @@
+# E12 S21: Retirement plan for the home-owning household of apps/e2e/support/personas.ts (born
+# 1982, a £96,000 workplace pot, the fixture server's saved plan: retire at 65, plan to 90), opened
+# from More: the hero by test id, then the what-if zone opened with a retirement age of 60 typed
+# (the result shows, the hero keeps its figure, and scripts/assert-account-data.js fails the flow
+# if anything was saved), then the "What happens to unused pension savings" drawer. Jest covers the
+# loading, error, terms, out of step and offline states, the prompts and "Your plan details"
+# (Retirement.test.tsx). The plan details form and its save come with S21 PR C.
+# The runner runs it in light and in dark, stopping and settling the app first; no retries.
+appId: app.flump.mobile
+---
+- runScript:
+    file: ../scripts/fixture.js
+    env:
+      SCENARIO: '{"data": "owner"}'
+- runFlow: ../subflows/launch-signed-out.yaml
+- runFlow: ../subflows/sign-in-to-home.yaml
+- tapOn:
+    id: "tab-more"
+- scrollUntilVisible:
+    element:
+      id: "more-row-retirement"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "more-row-retirement"
+- extendedWaitUntil:
+    visible:
+      id: "retirement-hero-figure"
+    timeout: 30000
+# The saved estimate, kept to check the what-if leaves it as it was.
+- copyTextFrom:
+    id: "retirement-hero-figure"
+- takeScreenshot: retirement-owner-${THEME}
+# Every check scrolls to what it checks, as mortgage.yaml (2 December 2026).
+- scrollUntilVisible:
+    element:
+      id: "retirement-what-if-zone-toggle"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "retirement-what-if-zone-toggle"
+- scrollUntilVisible:
+    element:
+      id: "retirement-what-if-retirement-age"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "retirement-what-if-retirement-age"
+# The input opens on the saved 65: clear it, then type the illustration.
+- eraseText: 4
+- inputText: "60"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "retirement-what-if-outcome"
+    direction: DOWN
+    timeout: 15000
+# A what-if input saves and sends nothing.
+- runScript:
+    file: ../scripts/assert-account-data.js
+    env:
+      ACCOUNT_WRITES: "0"
+      PROFILE_WRITES: "0"
+- takeScreenshot: retirement-what-if-${THEME}
+# The hero shows the saved estimate still.
+- scrollUntilVisible:
+    element:
+      id: "retirement-hero-figure"
+    direction: UP
+    timeout: 15000
+- assertVisible:
+    id: "retirement-hero-figure"
+    text: ${maestro.copiedText}
+- scrollUntilVisible:
+    element:
+      id: "retirement-unused-savings-toggle"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "retirement-unused-savings-toggle"
+- scrollUntilVisible:
+    element:
+      id: "retirement-unused-savings-body"
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: retirement-rules-${THEME}
