@@ -1,5 +1,40 @@
 # Changelog
 
+## [1.50.1](https://github.com/mgallagher56/flump/compare/flump/backend-v1.50.0...flump/backend-v1.50.1) (2026-12-04)
+
+
+### Bug Fixes 🪲
+
+* hand fixes for the Oxlint rules, ratchet baselines and blame-ignore list ([4b57fa4](https://github.com/mgallagher56/flump/commit/4b57fa485146cf6eaadfe7f54768af3eaa16673b))
+
+
+### Build 🛠️
+
+* bun run lint builds what the type check reads first (signed) ([578e888](https://github.com/mgallagher56/flump/commit/578e888713c2b9857f9bc1c28614eebaeb9d5ddb))
+* emit with tsrs in place of tsc; list files with tsrs (owner decision, 3 Dec 2026) ([a817b14](https://github.com/mgallagher56/flump/commit/a817b145a20e9c774a709415586569830c59f9df))
+* give every TypeScript file a real tsconfig for the lint's type check ([725ef15](https://github.com/mgallagher56/flump/commit/725ef15a4a0b0afe4ccb12740ae785c3814068a8))
+* move to Vite+ 1.8.0, with Oxlint and Oxfmt in place of Biome ([83b5c13](https://github.com/mgallagher56/flump/commit/83b5c132b1729c5a38e9f39bc1ffc53d5a929a74))
+* type-check with tsrs in place of tsc (owner decision, 3 Dec 2026) ([f72f949](https://github.com/mgallagher56/flump/commit/f72f949c9438916778906bc1c5a186202a3dd53c))
+
+
+### Refactor 🔥
+
+* judgement lint rules in production source (batch D, non-overlap files) ([771a5fd](https://github.com/mgallagher56/flump/commit/771a5fd94f0a7cc39ca593dceb032c51c821ffda))
+* mechanical lint fixes in backend, mobile, e2e, marketing and scripts (batch B) ([9ba3801](https://github.com/mgallagher56/flump/commit/9ba3801ad7d0bd76f48d0c0e2b69fd3c74cd62c0))
+* point vitest and vite imports at vite-plus (scripted) ([ff33ed1](https://github.com/mgallagher56/flump/commit/ff33ed191df05cb7481e8fda00ff9ca205d0fa86))
+* **tests:** judgement lint rules in tests, real types in place of casts (batch C, signed) ([29acce3](https://github.com/mgallagher56/flump/commit/29acce39f15ce8a71ffa0bf2bb6e34dbfa705e23))
+
+
+### Tests 🧪
+
+* deliberately invalid inputs proved by [@ts-expect-error](https://github.com/ts-expect-error), not cast (batch D4, ruled) ([45cc306](https://github.com/mgallagher56/flump/commit/45cc3066d2fb713a6b2fcb83b0b93b2397f69870))
+* response bodies parsed with contract schemas or narrowed by guards (batch D3, ruled) ([ebed3a3](https://github.com/mgallagher56/flump/commit/ebed3a39014bc6e2157cd523cc87849e10c05d76))
+
+
+### Miscellaneous 🙃
+
+* **security:** suppress 14 reviewed Semgrep false alarms ([dd1f12e](https://github.com/mgallagher56/flump/commit/dd1f12ef1b8a7e2e21f6616fe6c82cbde7de50c3))
+
 ## [1.50.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.49.0...flump/backend-v1.50.0) (2026-12-02)
 
 

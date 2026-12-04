@@ -1,5 +1,159 @@
 # Changelog
 
+## [1.59.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.58.0...flump/web-v1.59.0) (2026-12-04)
+
+
+### Features ✨
+
+* **finance-engine:** explain the Class 4 annual maximum on working 26 ([6f88770](https://github.com/mgallagher56/flump/commit/6f8877041052ea62be1e16398b8902945b15f6bb))
+* **mobile:** Accounts as the prototype: web's line and Add account under "Your accounts", each group under its stamp tile and every row with its type's tile ([8327f24](https://github.com/mgallagher56/flump/commit/8327f24dfa93e576a3c7eccb7beef8a0116ae9f6))
+* **mobile:** DebtList, PayExtraTool, MortgageDetails and MortgageWhatIf with web's words, pinned by debtCopyParity and mortgageCopyParity; AccountRow reads offline as a plain row (E12 S11) ([c20bc3a](https://github.com/mgallagher56/flump/commit/c20bc3a9e8da3269dc8dd452097e222440ff8f8e))
+* **mobile:** the Debt and Mortgage screens open from More in place of the website, with edits through the account form, which now opens on a starting type; an account's owner page link opens them in the app (E12 S11) ([5aa4ea6](https://github.com/mgallagher56/flump/commit/5aa4ea62a63b3af62af906b2a89d09d77cb9714b))
+* **tokens:** add surface.slip for the Budget account-link slip ([f0886f3](https://github.com/mgallagher56/flump/commit/f0886f3e98347ac21eb9559365202f586b6a6955))
+* **web:** add decorative welcome panel and quiet data rows to TermsAcceptanceScreen ([46ff54c](https://github.com/mgallagher56/flump/commit/46ff54cd142a403f145bf1576e3d39e5c759b3c8))
+* **web:** add onboarding art panel, progress card and step entrance motion ([3440435](https://github.com/mgallagher56/flump/commit/3440435e1aab3754a24fca1506c692b76237c3d7))
+* **web:** add pointer light to Home section cards and check-in row ([68e3d0e](https://github.com/mgallagher56/flump/commit/68e3d0ea2bb7ee4ecd26e71944af278f9925a5d2))
+* **web:** app redesign W1, foundation and restyled screens ([b0a514c](https://github.com/mgallagher56/flump/commit/b0a514c4d4050df3c5e766df152b89db82042676))
+* **web:** compact Settings Data sections and a prototype Motion card ([82ce1e5](https://github.com/mgallagher56/flump/commit/82ce1e54730ae7caa50d956db1895601e96e2863))
+* **web:** fill the check-in buttons' hover with primary.subtleHover ([c1bf66a](https://github.com/mgallagher56/flump/commit/c1bf66afb52d72de3fdaf6a3a56893e059c51964))
+* **web:** put the check-in net worth card on solid mint ([ee98f2c](https://github.com/mgallagher56/flump/commit/ee98f2cc4df55da42c4afa0a76769bbbc76c8e44))
+* **web:** remove the Budget equation pill on the owner's ruling ([77d0bff](https://github.com/mgallagher56/flump/commit/77d0bff826efbbcc3b61ab317df08713d0c04a60))
+* **web:** report a hidden figure working by id and gap size, with no figures ([d67be3e](https://github.com/mgallagher56/flump/commit/d67be3ec2f58e6eeda392ebc584bf0310f847173))
+* **web:** restyle BudgetCategoryList and AccountLinkNotice to Layout A ([1055467](https://github.com/mgallagher56/flump/commit/10554678de8d381f3dda48b1d1c6906a1c3f3f99))
+* **web:** restyle CheckInStep buttons and CheckInSummary finished layout ([f16344b](https://github.com/mgallagher56/flump/commit/f16344bf4dce2eda053424bfe4a134b0ce45e32f))
+* **web:** restyle Settings Data tab 2x2 grid and add MotionSetting card ([3e4d701](https://github.com/mgallagher56/flump/commit/3e4d70155fe485c8036653741d7bafedc81b242b))
+* **web:** restyle the menu rows, its footer set and the top bar's nav hover ([3c47980](https://github.com/mgallagher56/flump/commit/3c4798056bdae8bcc75fc207e2e0502490b213af))
+* **web:** update Home trend bars for fitted and zero-line rules ([2c95a25](https://github.com/mgallagher56/flump/commit/2c95a2506ad6cde6443cfd544cec2bb42bb28e82))
+* **web:** use not-found-app document picture and still orb on RouteErrorState ([3974072](https://github.com/mgallagher56/flump/commit/397407258b32386192281f5b811598c4a596284b))
+* **web:** use the figure-free not-found picture on every error screen ([8f22932](https://github.com/mgallagher56/flump/commit/8f229324c43e3acb481d71f7bd75c81b4899848c))
+* **web:** wire FigureWorking on Accounts, History and Budget and remove budget equation chip ([ee03650](https://github.com/mgallagher56/flump/commit/ee0365049205bbb560e3004e094063d550160544))
+* **web:** wire FigureWorking on Home hero, strip and section widgets ([da220f6](https://github.com/mgallagher56/flump/commit/da220f65adc12e1cf7efb4750ee8a7885ee0b9f9))
+* **web:** wire FigureWorking on Pay, Debt, Savings and Pension ([3847988](https://github.com/mgallagher56/flump/commit/384798815ac08ebd4978439a7cfb10dfde9a8b36))
+
+
+### Bug Fixes 🪲
+
+* clear the lint ratchet's new findings in W3's lines after the Vite+ rebase ([f23fc5b](https://github.com/mgallagher56/flump/commit/f23fc5b5acd13fe896075d2e9c40ea3d5fff9c9d))
+* clear the Oxlint findings in W2's own lines after the Vite+ rebase ([e403a4f](https://github.com/mgallagher56/flump/commit/e403a4f5f11c02d8a0e5a38f138fe17f22595245))
+* **engine:** drop the debt page's rebuilt total working ([b66a256](https://github.com/mgallagher56/flump/commit/b66a256e0b95ef3f45d25fe1bbe2d91715534717))
+* **engine:** end the pension share working on the figure the card shows ([b980b48](https://github.com/mgallagher56/flump/commit/b980b48d5d5ba9983e620372a9741599c99df61c))
+* **figure:** carry main's one monthly take-home into the engine's Pay parts ([fc78222](https://github.com/mgallagher56/flump/commit/fc782226d8fdfc6d4848ed19cc5ee16dde17e403))
+* **finance-engine:** apply the Class 4 annual maximum; one monthly take-home on Pay ([bcb94f3](https://github.com/mgallagher56/flump/commit/bcb94f3ff0a57b07d9ca15fbb4764b64f76b142c))
+* **finance-engine:** the Class 4 note says "on your salary" ([68746c5](https://github.com/mgallagher56/flump/commit/68746c537c28f2a0be8140de010591025b59a51e))
+* hand fixes for the Oxlint rules, ratchet baselines and blame-ignore list ([4b57fa4](https://github.com/mgallagher56/flump/commit/4b57fa485146cf6eaadfe7f54768af3eaa16673b))
+* hand fixes for W4's Oxlint findings after the Vite+ rebase ([db151da](https://github.com/mgallagher56/flump/commit/db151da2489ec0a1b968445ba0313c47c172c31f))
+* hand fixes on W5 lines for the Oxlint ratchet after the Vite+ rebase ([4769e89](https://github.com/mgallagher56/flump/commit/4769e89833c262f207dfe7b38f85b971bb02be2a))
+* **mobile:** Your debts reads "Select a debt to see or change its rate and minimum payment.", as mobile's row is the edit link with no Edit control; web keeps its sentence and its copy parity test names the difference (coordinator wording, 3 Dec 2026) ([df5da6a](https://github.com/mgallagher56/flump/commit/df5da6af4c41ff8f89907a37a5ac45eb1c1b75c6))
+* review follow-ups (batch D) ([4dc7197](https://github.com/mgallagher56/flump/commit/4dc71973625a3353db9c2071d7085592600d6fc5))
+* the type errors the new coverage found, in tests, stories, scripts and docs ([fb1f719](https://github.com/mgallagher56/flump/commit/fb1f719d699ef93dfd014370cc2df1cf4ea2f319))
+* two ratchet fixes and the signed route ceilings after rebasing over PR 1023 ([bc8c825](https://github.com/mgallagher56/flump/commit/bc8c8258727bb401901746180b9dc192317fb034))
+* **ui,web:** match drawer close button, labels, spacing and Midnight hairline to prototype ([4f1c523](https://github.com/mgallagher56/flump/commit/4f1c52388db335f99cc4a0cbbbcd605168164630))
+* **ui:** give each hero working its own id ([57bd7f2](https://github.com/mgallagher56/flump/commit/57bd7f2f8e2bc2a52c29a24d3902b1ddf1db6ef8))
+* **ui:** scope EmptyState area pictures, sm layout and forced-colours stories ([8259141](https://github.com/mgallagher56/flump/commit/8259141cdf160b993dba0d55977d9c3a58897fcc))
+* **w4:** sign the slip focus-ring row and tidy W4 follow-up wording ([7302cdb](https://github.com/mgallagher56/flump/commit/7302cdbb6625761837d9d0716454208c1780847b))
+* web typegen runs in the lint's pre-build; editing paths build only what is missing ([02aa7b9](https://github.com/mgallagher56/flump/commit/02aa7b9c546463981d35a72aabe5f373e7f11266))
+* **web:** address W4 review findings on BudgetCategoryList and AccountLinkNotice ([20e6842](https://github.com/mgallagher56/flump/commit/20e6842a9367aa39344d1777cdbe6972f765075d))
+* **web:** close Budget's safe to spend sentence with its working, clear of the figure ([493f26d](https://github.com/mgallagher56/flump/commit/493f26d801c48f6d91dcc2271f7684a2931ed8ab))
+* **web:** disable corner orbs on AccountDetails empty state ([59d8802](https://github.com/mgallagher56/flump/commit/59d8802b416952184d513a5b79e651f0030da773))
+* **web:** draw the finished check-in as the prototype does and fit its picture at 320px ([3c1553a](https://github.com/mgallagher56/flump/commit/3c1553a6b254e66c1a44c6e62928fd51d1734e06))
+* **web:** drop card material rules supplied by app-look data attributes ([29780c0](https://github.com/mgallagher56/flump/commit/29780c0b6fc5e378dd7711587f016b748264dba6))
+* **web:** drop the disabled check-in key's outline reset, which never applied ([6530d48](https://github.com/mgallagher56/flump/commit/6530d48b176c6e75f7169ab9bb59bf929eb22906))
+* **web:** enforce Law 16 single-source workings, fix hero contrast and BreathingRoom layout, wire paired working ids ([2d1a963](https://github.com/mgallagher56/flump/commit/2d1a96350c5b08dd7389904094a577bbf1468f6d))
+* **web:** find the budget ledger amount column by its class in the suggestion story ([de65f91](https://github.com/mgallagher56/flump/commit/de65f91bf715fda214962af628b8fd46b31ff2a2))
+* **web:** fix OnboardingFlow test ids, headings, tokens and 320px band ([d4971ad](https://github.com/mgallagher56/flump/commit/d4971ad356231764b908ebd770b5551696ce64f3))
+* **web:** fix TermsAcceptanceScreen welcome panel gating, a11y and tokens ([c8648b1](https://github.com/mgallagher56/flump/commit/c8648b126ed844be15d3465f63078f64ab055d8a))
+* **web:** give Home's short card the signed left over working ([b562f87](https://github.com/mgallagher56/flump/commit/b562f87a5caad6da49e29a04ef3a51078269f954))
+* **web:** give the DebtSummary working story the engine's total sentence ([811337d](https://github.com/mgallagher56/flump/commit/811337dec623364147a17de74f88710ab4d154ab))
+* **web:** give the drawer hover a Highlight outline in forced colours ([15e2586](https://github.com/mgallagher56/flump/commit/15e25860a3567e4038c2640105c70627ab985a6b))
+* **web:** keep OnboardingFlow step stage visible on entrance with sheetUp ([a174228](https://github.com/mgallagher56/flump/commit/a174228f768346a639d5493dd99edf90cd18e00a))
+* **web:** keep the focus ring over the forced-colours drawer hover outline ([fac213b](https://github.com/mgallagher56/flump/commit/fac213b1ec220ddc1d210c4c5094bd473f8675a6))
+* **web:** keep the Paying each month explain when the card has no working ([618f18d](https://github.com/mgallagher56/flump/commit/618f18d6d44e24c0e9ecf0fe6be328eed62029c7))
+* **web:** keep the Settings Data tab's page order the same as its grid at every width ([bfee117](https://github.com/mgallagher56/flump/commit/bfee117911eae480c6db7233afe1c6140f546821))
+* **web:** key the suggestion slip by row id and give the ledger amount its own hook ([5041daf](https://github.com/mgallagher56/flump/commit/5041daf9fffa5fa2764883d3c7207053e9eabc54))
+* **web:** label the menu's groups without landmarks and fit its footer set at 320px ([8efdb84](https://github.com/mgallagher56/flump/commit/8efdb841dda5cf9a28139787a749b3978c421ae5))
+* **web:** let the check-in buttons take Button's own control height ([dbee8a5](https://github.com/mgallagher56/flump/commit/dbee8a5a2db74e3009964f2b35400f3041c728f1))
+* **web:** make the drawer's hover a plain fill under text.primary ([40a8530](https://github.com/mgallagher56/flump/commit/40a8530d83befea0afc83352cd5498bc2de09b9f))
+* **web:** match check-in 390 sheet spacing, button sizing and net worth ink to prototype ([0ea5f9a](https://github.com/mgallagher56/flump/commit/0ea5f9a1d2c85a0c56cd30811df95a347e710df5))
+* **web:** match Settings Data order and heading size and Profile Motion spacing to prototype ([bf36780](https://github.com/mgallagher56/flump/commit/bf36780cada20b3cc01ee40e9d10e66c8bc4fb14))
+* **web:** match the BreathingRoom Default story's source line on the whole paragraph ([bc4ecd0](https://github.com/mgallagher56/flump/commit/bc4ecd09f8dd9e53f89907f0bc54a07a05d6c65d))
+* **web:** meet 3:1 contrast on trend marks and test every trend case ([55759e9](https://github.com/mgallagher56/flump/commit/55759e99fa782a23d64dea20f8e783f9db7b67e5))
+* **web:** place the drawer's rows and footer tiles as the prototype does ([aed8acd](https://github.com/mgallagher56/flump/commit/aed8acdccd014156c6708ea82a9486f04e056056))
+* **web:** prove the disabled Update ignores hover and focus, and hover the check-in buttons with proven tokens ([9c67a1b](https://github.com/mgallagher56/flump/commit/9c67a1bea4b289272a3f29c005b7aef153eaad93))
+* **web:** put terms card before welcome panel in DOM reading order ([8d66382](https://github.com/mgallagher56/flump/commit/8d6638236d5d0856a98f0aed637df73ff9e17ede))
+* **web:** put the 390 check-in sheet's top edge where the prototype has it ([e6344c0](https://github.com/mgallagher56/flump/commit/e6344c0535290ee3deb4e5ba9e6e763c845af7c7))
+* **web:** read pay before tax and the details table from the take-home result ([ef21480](https://github.com/mgallagher56/flump/commit/ef2148075a124db9575128664fc5b24709d89bd3))
+* **web:** read the Class 4 note only when the Tax page has a result ([9daa8b4](https://github.com/mgallagher56/flump/commit/9daa8b47ea063fc70fdda492b3e734b1801d6d8f))
+* **web:** read the take-home cards from the engine's own monthly parts ([1ed8563](https://github.com/mgallagher56/flump/commit/1ed8563b0a18437e0db1f61a6318e48e26aaef6a))
+* **web:** Settings Data headings at the prototype's 18px, and a comment the copy guard misread ([016bb6a](https://github.com/mgallagher56/flump/commit/016bb6ac8a5da883d3bafc20c297d69ddd07dcf8))
+* **web:** size RouteErrorState orb via CSS variable to avoid inline style ([c6f0af5](https://github.com/mgallagher56/flump/commit/c6f0af52f1100086717cc6a9f1d5a40c503d800c))
+* **web:** size the check-in picture area by the prototype's proportions ([69a7fd4](https://github.com/mgallagher56/flump/commit/69a7fd4f97558982659930eafefe8339f5e4f775))
+* **web:** stack the Motion card on phones and prove it fits at 320px ([04216cd](https://github.com/mgallagher56/flump/commit/04216cd70744c5fbe3847950764f513c1b50ce0b))
+* **web:** stop the check-in buttons' hover lift under Pause motion ([06ad7a1](https://github.com/mgallagher56/flump/commit/06ad7a18c1bcd9f90b6d51c03bc800a20f0cf545))
+* **web:** tone Budget suggestion slips for Midnight and match prototype spacing ([057d529](https://github.com/mgallagher56/flump/commit/057d52990810a6884bc2adf1bd649bbda3c33805))
+* **web:** unify Home card material, fix forced-colours specificity and add focus-light coverage ([dde52e2](https://github.com/mgallagher56/flump/commit/dde52e29882ecd81ec6b3624e823dcb5e4c3afa7))
+* **web:** W1 review round 1 ([93af0b6](https://github.com/mgallagher56/flump/commit/93af0b6d43011c0b88cd7de520cb89d782f21f64))
+* **web:** W1 review round 2 ([1397376](https://github.com/mgallagher56/flump/commit/1397376f37481d05fe63a42642430664f8a1e3b2))
+* **web:** W1 review round 3 ([b29a795](https://github.com/mgallagher56/flump/commit/b29a7954f629e512a8ed1af0815c059cfe732ce1))
+
+
+### Build 🛠️
+
+* bun run lint builds what the type check reads first (signed) ([578e888](https://github.com/mgallagher56/flump/commit/578e888713c2b9857f9bc1c28614eebaeb9d5ddb))
+* move to Vite+ 1.8.0, with Oxlint and Oxfmt in place of Biome ([83b5c13](https://github.com/mgallagher56/flump/commit/83b5c132b1729c5a38e9f39bc1ffc53d5a929a74))
+* type-check with tsrs in place of tsc (owner decision, 3 Dec 2026) ([f72f949](https://github.com/mgallagher56/flump/commit/f72f949c9438916778906bc1c5a186202a3dd53c))
+
+
+### Performance ⚡️
+
+* **ui:** keep the motion choice in the reduced-motion module so routes add no chunk ([467fd2c](https://github.com/mgallagher56/flump/commit/467fd2cec73a9c0042c7ab136e969564067bf81f))
+* **web:** draw document pictures with DocumentIllustration ([f93cf9b](https://github.com/mgallagher56/flump/commit/f93cf9bb0531cfeea53aaa20dc32f9fa47b92d15))
+* **web:** shorten the disabled check-in button's selector key to fit the CSS ceiling ([08f68b0](https://github.com/mgallagher56/flump/commit/08f68b03a98837a6a90178cc0618aee5c633a3d4))
+* **web:** the shell loads no finance engine on first load ([4dfdcb7](https://github.com/mgallagher56/flump/commit/4dfdcb709c215756d7b05fe4ab0d3f8bbda642bd))
+* **web:** trim the stylesheet every page loads ([7922ca3](https://github.com/mgallagher56/flump/commit/7922ca3eb48a33f28310c1088b05a9c50c7b8a7c))
+
+
+### Refactor 🔥
+
+* **engine:** the what-ifs' remaining sums move into the engine (payExtraLeftOver, scenarioMonthlyPayment, selectOverpayment, roundEstimate) and web calls them, so the mobile Debt and Mortgage screens add nothing themselves (E12 S11) ([c407e22](https://github.com/mgallagher56/flump/commit/c407e222800272bf22e2bff6b3b76e2797af607e))
+* judgement lint rules in production source (batch D, non-overlap files) ([771a5fd](https://github.com/mgallagher56/flump/commit/771a5fd94f0a7cc39ca593dceb032c51c821ffda))
+* point vitest and vite imports at vite-plus (scripted) ([ff33ed1](https://github.com/mgallagher56/flump/commit/ff33ed191df05cb7481e8fda00ff9ca205d0fa86))
+* **tests:** judgement lint rules in tests, real types in place of casts (batch C, signed) ([29acce3](https://github.com/mgallagher56/flump/commit/29acce39f15ce8a71ffa0bf2bb6e34dbfa705e23))
+* **ui:** give DocumentIllustration its own colocated primitive folder ([c30937c](https://github.com/mgallagher56/flump/commit/c30937c4c59a97aaad3b9a2290b2faf8154d5ed7))
+* **web:** derive OnboardingFlow stepId with typed guard ([43d9e4e](https://github.com/mgallagher56/flump/commit/43d9e4eae677d9309212614c5d80f65ecafde4a7))
+* **web:** draw the Settings Data sections compact through a prop ([082a7e8](https://github.com/mgallagher56/flump/commit/082a7e8eb6ef4a14dd6627e0745375fb247eba6a))
+* **web:** mechanical lint fixes (batch B) ([b6b1093](https://github.com/mgallagher56/flump/commit/b6b1093bb49da7c10d58f1edbf3f1c46b5c2c91b))
+* **web:** the Debt and Mortgage pages call the engine's page functions; web's payoffFormat, mortgageFormat, mortgagePayment and jointMortgage are deleted and their tests move to the engine, and the characterisation tests pass with only their imports changed (E12 S11) ([14500fa](https://github.com/mgallagher56/flump/commit/14500fa58b57710f48d66347ce84da510a7a1fb7))
+* **web:** use wash, translucent card and step duration tokens on onboarding and terms ([656845d](https://github.com/mgallagher56/flump/commit/656845d1107f04d8de39efa948897c86f4920f6a))
+
+
+### Tests 🧪
+
+* response bodies parsed with contract schemas or narrowed by guards (batch D3, ruled) ([ebed3a3](https://github.com/mgallagher56/flump/commit/ebed3a39014bc6e2157cd523cc87849e10c05d76))
+* **ui,web:** require forced-colour elements to exist in story play checks ([d2fc7a3](https://github.com/mgallagher56/flump/commit/d2fc7a3e328da94266e9fb9e6fae1b9c7941e5f7))
+* **ui,web:** working story plays assert the sentence the engine's working writes ([f59ace2](https://github.com/mgallagher56/flump/commit/f59ace2dac2816c384172a46e3975b9cb570db37))
+* **web,e2e:** add explained figures copy parity test and Playwright spec ([01ea281](https://github.com/mgallagher56/flump/commit/01ea2815aa7fb01776e470338ea82836c3e702d1))
+* **web,ui:** open a working with real Enter and Space keys ([d79d1d9](https://github.com/mgallagher56/flump/commit/d79d1d9fe10549ca2dd940f032091de0a16e6a8b))
+* **web:** add FigureWorking fixtures to Budget and Snapshot test mocks ([2db8ded](https://github.com/mgallagher56/flump/commit/2db8ded48721edd4973fac457bfb8c374e939041))
+* **web:** add HomeDashboard WithWorking light and dark stories for the strip's workings ([8bd6b8a](https://github.com/mgallagher56/flump/commit/8bd6b8a235a37421255e5061198bfa1def4ba3ea))
+* **web:** add WithWorking light and dark stories with play checks ([54bb7e1](https://github.com/mgallagher56/flump/commit/54bb7e1d1e8423863162df5a05ee50c748bb2a28))
+* **web:** characterisation tests pin the Debt and Mortgage pages' figures and rules before they move into the engine (E12 S11) ([17d69b2](https://github.com/mgallagher56/flump/commit/17d69b2dc486b87a162803bc667be5becdc414fd))
+* **web:** check onboarding behaviour, not generated class names ([8d8912a](https://github.com/mgallagher56/flump/commit/8d8912a8a9288e8faae60afdd03a3a8def053df7))
+* **web:** every option of four guarded controls is applied (batch D) ([fe9ab1b](https://github.com/mgallagher56/flump/commit/fe9ab1bd3114f631a30a428233459160696eda60))
+* **web:** fake clock and pin London month boundary in OverpaymentSimulator ([36c22e1](https://github.com/mgallagher56/flump/commit/36c22e1eabd930fc11442700f45aacd7867bf142))
+* **web:** guard the terms data rows' reach into Settings in a story play ([1dd4858](https://github.com/mgallagher56/flump/commit/1dd48584c630eba7da5c5f8ae853e89069190f0d))
+* **web:** make forced-colours, focus-light, PointerLit and trend direction checks unconditional ([9690507](https://github.com/mgallagher56/flump/commit/9690507808bf55f8806dfb3b7129844da1788f67))
+* **web:** make the check-in button style test title say what it checks ([ed489ed](https://github.com/mgallagher56/flump/commit/ed489ed61cec48ca275ee5ca7023df60ee75c9cb))
+* **web:** pin the terms welcome panel as exposed text that is not a heading ([9051ae7](https://github.com/mgallagher56/flump/commit/9051ae7bc04792a1ca7ea1be8eb93b1a8234cdf1))
+* **web:** prove Pause motion stops the check-in Update lift and that it returns ([bdfc2fe](https://github.com/mgallagher56/flump/commit/bdfc2febc93d8e81b3c4f0f514e5a549896c92f9))
+* **web:** the mobile icon parity check covers circle-dashed, the ScenarioZone chip's glyph (review N3) ([39eb6f5](https://github.com/mgallagher56/flump/commit/39eb6f53016f1c81d5bb44e320d698ca0e231030))
+* **web:** tighten the shell engine guard; follow the ui file naming ([63665fc](https://github.com/mgallagher56/flump/commit/63665fccb34a64975e2e4c7cb0c642593bb07f64))
+* **web:** wait for Button's transitions before comparing check-in colours ([a2fde83](https://github.com/mgallagher56/flump/commit/a2fde83f1e7662b92028403dbd5a0070c3a8af2d))
+
+
+### Miscellaneous 🙃
+
+* **security:** suppress 14 reviewed Semgrep false alarms ([dd1f12e](https://github.com/mgallagher56/flump/commit/dd1f12ef1b8a7e2e21f6616fe6c82cbde7de50c3))
+
 ## [1.58.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.57.0...flump/web-v1.58.0) (2026-12-02)
 
 

@@ -1,5 +1,57 @@
 # Changelog
 
+## [1.46.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.45.1...flump/marketing-v1.46.0) (2026-12-04)
+
+
+### Features ✨
+
+* **brand-book:** reuse the site's theme and motion keys; never store the nonced page ([cf5ec5f](https://github.com/mgallagher56/flump/commit/cf5ec5f317fab00d3ed89615d1ffc2b464ddbbeb))
+* **marketing:** serve the brand book at an unlisted /brand-book/ address ([c51136e](https://github.com/mgallagher56/flump/commit/c51136ed469fb13f7571c7b7fcae9a3c575b5058))
+* **web:** app redesign W1, foundation and restyled screens ([b0a514c](https://github.com/mgallagher56/flump/commit/b0a514c4d4050df3c5e766df152b89db82042676))
+
+
+### Bug Fixes 🪲
+
+* clear the typed lint's findings in W3's lines after rebasing onto main ([c9373c2](https://github.com/mgallagher56/flump/commit/c9373c276a1214d8e99e050f392234e62124ebee))
+* hand fixes for the Oxlint rules, ratchet baselines and blame-ignore list ([4b57fa4](https://github.com/mgallagher56/flump/commit/4b57fa485146cf6eaadfe7f54768af3eaa16673b))
+* **marketing:** grow the rough figures and security reserves by exactly their pictures' growth ([90a07d0](https://github.com/mgallagher56/flump/commit/90a07d0829794ce7bd4e41833108cf1ee7760830))
+* **marketing:** reserve document picture space so marketing home never shifts ([6b3ff92](https://github.com/mgallagher56/flump/commit/6b3ff9204f680d01bbc55ba46423587f02376933))
+* **marketing:** weight check measures code, not content hashes (signed) ([060bbcb](https://github.com/mgallagher56/flump/commit/060bbcbb1eb528cc2929cb588ca54bc3b6354ec7))
+* review follow-ups (batch D) ([4dc7197](https://github.com/mgallagher56/flump/commit/4dc71973625a3353db9c2071d7085592600d6fc5))
+* **scripts:** plain prefix checks in place of the token-reference regex (Semgrep regex DoS) ([8f0e407](https://github.com/mgallagher56/flump/commit/8f0e40735f211f9a063eac29d61b302faac4445c))
+* the type errors the new coverage found, in tests, stories, scripts and docs ([fb1f719](https://github.com/mgallagher56/flump/commit/fb1f719d699ef93dfd014370cc2df1cf4ea2f319))
+* **ui:** mark HeroFigure's value with its own attribute, clear of the marketing hero's ([56c7e6a](https://github.com/mgallagher56/flump/commit/56c7e6a117af8d18cbfb9f34c39bff6bd215cf8f))
+* **web:** W1 review round 3 ([b29a795](https://github.com/mgallagher56/flump/commit/b29a7954f629e512a8ed1af0815c059cfe732ce1))
+
+
+### Build 🛠️
+
+* bun run lint builds what the type check reads first (signed) ([578e888](https://github.com/mgallagher56/flump/commit/578e888713c2b9857f9bc1c28614eebaeb9d5ddb))
+* give every TypeScript file a real tsconfig for the lint's type check ([725ef15](https://github.com/mgallagher56/flump/commit/725ef15a4a0b0afe4ccb12740ae785c3814068a8))
+* move to Vite+ 1.8.0, with Oxlint and Oxfmt in place of Biome ([83b5c13](https://github.com/mgallagher56/flump/commit/83b5c132b1729c5a38e9f39bc1ffc53d5a929a74))
+* type-check with tsrs in place of tsc (owner decision, 3 Dec 2026) ([f72f949](https://github.com/mgallagher56/flump/commit/f72f949c9438916778906bc1c5a186202a3dd53c))
+
+
+### Performance ⚡️
+
+* **marketing:** draw document pictures with DocumentIllustration ([98e7a08](https://github.com/mgallagher56/flump/commit/98e7a085a04857d5cb794ec5319c883870fc5f9c))
+* **marketing:** Header reads the session cookie without the finance engine; ceilings lowered ([fb51fe6](https://github.com/mgallagher56/flump/commit/fb51fe60d8358b60f146ffd7bcb5768edb1b4e9b))
+* **marketing:** Terms reads the projection notice without loading the engine ([3c0ea73](https://github.com/mgallagher56/flump/commit/3c0ea73fdacd77608686f08dcae22987c7bb5e5f))
+
+
+### Refactor 🔥
+
+* judgement lint rules in production source (batch D, non-overlap files) ([771a5fd](https://github.com/mgallagher56/flump/commit/771a5fd94f0a7cc39ca593dceb032c51c821ffda))
+* mechanical lint fixes in backend, mobile, e2e, marketing and scripts (batch B) ([9ba3801](https://github.com/mgallagher56/flump/commit/9ba3801ad7d0bd76f48d0c0e2b69fd3c74cd62c0))
+* point vitest and vite imports at vite-plus (scripted) ([ff33ed1](https://github.com/mgallagher56/flump/commit/ff33ed191df05cb7481e8fda00ff9ca205d0fa86))
+* **tests:** judgement lint rules in tests, real types in place of casts (batch C, signed) ([29acce3](https://github.com/mgallagher56/flump/commit/29acce39f15ce8a71ffa0bf2bb6e34dbfa705e23))
+
+
+### Tests 🧪
+
+* fix three flaky tests at their cause ([4e89af8](https://github.com/mgallagher56/flump/commit/4e89af8212578d97a2f072952a778d917d4fec2f))
+* **marketing:** assert the hero's data-hero-value keys, not only their count ([f4ec644](https://github.com/mgallagher56/flump/commit/f4ec644b1b37c546af6b763591f8189cc62868b6))
+
 ## [1.45.1](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.45.0...flump/marketing-v1.45.1) (2026-12-02)
 
 
