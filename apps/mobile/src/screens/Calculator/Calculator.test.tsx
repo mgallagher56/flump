@@ -1,6 +1,6 @@
 import { dark, light } from "@flump/tokens/native";
-import { render, screen, userEvent, within } from "@testing-library/react-native";
-import { Linking } from "react-native";
+import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import { Dimensions, Linking } from "react-native";
 import { TOOL_ITEMS } from "../../navigation/toolItems";
 import type { ToolSlug } from "../../navigation/toolItems";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -42,6 +42,11 @@ async function retype(testID: string, text: string) {
     await u.type(screen.getByTestId(testID), text);
   }
 }
+
+/** A layout event for the measured outcome, `height` points tall. */
+const layout = (height: number) => ({
+  nativeEvent: { layout: { x: 0, y: 0, width: 320, height } },
+});
 
 const headline = () => screen.getByTestId("tool-outcome-headline");
 const figureIn = (testID: string) => within(screen.getByTestId(testID)).getAllByText(/./)[1];
@@ -144,8 +149,19 @@ describe("Calculator", () => {
   });
 
   describe("debt payoff methods", () => {
-    it("web's example gives web's figures (calculators.characterisation.json)", async () => {
+    it("web's example gives web's figures (calculators.characterisation.json, and by hand)", async () => {
       await show(DEBT);
+      // By hand: £250 a month in all (minimums 115 + 60, extra 75); the card is 24.9% / 12 =
+      // 2.075% a month, the loan 6.9% / 12 = 0.575%.
+      // Highest rate first: the card takes the extra, £190 a month; the loan at £60 clears in month
+      // 28 (n = -ln(1 - 1,500 x 0.00575 / 60) / ln(1.00575) = 27.1). After 27 months the card owes
+      // 4,500 x 1.02075^27 - 190 x (1.02075^27 - 1) / 0.02075 = £1,049, and the whole £250 clears
+      // it in 4.4 more months: month 32, December 2026 + 32 months = August 2029. Paid £7,864 for
+      // £6,000 owed: £1,864 interest.
+      // Smallest balance first: the loan takes the extra, £135 a month, and clears in month 12
+      // (n = -ln(1 - 1,500 x 0.00575 / 135) / ln(1.00575) = 11.5). After 11 months at £115 the card
+      // owes 4,500 x 1.02075^11 - 115 x (1.02075^11 - 1) / 0.02075 = £4,236, and £250 a month
+      // clears it in 21.1 more: month 33, September 2029. Paid £8,131 for £6,000: £2,131 interest.
       expect(within(headline()).getByText("August 2029")).toBeOnTheScreen();
       expect(
         screen.getByText("With the highest rate first. Smallest balance first: September 2029."),
@@ -192,8 +208,16 @@ describe("Calculator", () => {
   });
 
   describe("mortgage overpayment or ISA", () => {
-    it("web's example gives web's figures (calculators.characterisation.json)", async () => {
+    it("web's example gives web's figures (calculators.characterisation.json, and by hand)", async () => {
       await show(MORTGAGE);
+      // By hand: 4.5% / 12 = 0.375% a month over 240 months. The payment is
+      // 240,000 x 0.00375 / (1 - 1.00375^-240) = £1,518.36, so 240 x 1,518.36 - 240,000 = £124,406
+      // interest. Paying £1,868.36 (with the £350) takes
+      // n = -ln(1 - 240,000 x 0.00375 / 1,868.36) / ln(1.00375) = 175.6, so 176 months: 64 sooner,
+      // 5 years 4 months, with £88,057 interest. Saved: 124,406 - 88,057 = £36,349.
+      // The ISA: £350 at the start of each month for 240 months at 7% / 12 a month grows to
+      // 350 x (1.0058333^240 - 1) / 0.0058333 x 1.0058333 = £183,388, less £84,000 paid in = £99,388.
+      // The difference: 99,388 - 36,349 = £63,039.
       expect(figureIn("tool-outcome-headline")).toHaveTextContent("£63,039");
       expect(figureIn("tool-outcome-supporting-0")).toHaveTextContent("£36,349");
       expect(figureIn("tool-outcome-supporting-1")).toHaveTextContent("£99,388");
@@ -218,6 +242,79 @@ describe("Calculator", () => {
       await user().press(screen.getByRole("button", { name: "Mortgage term and ISA growth" }));
       await retype("mortgage-isa-more-inputs-termYears", "55");
       expect(screen.getByTestId("mortgage-isa-more-inputs-termYears")).toHaveDisplayValue("40");
+    });
+  });
+
+  describe("text a field cannot read", () => {
+    it("a rate with two decimals keeps the last rate and says what to type", async () => {
+      await show(OVERDRAFT);
+      await retype("tool-inputs-rate", "24.95");
+      expect(screen.getByTestId("tool-inputs-rate")).toHaveDisplayValue("24.95");
+      expect(
+        screen.getByText("Enter a percentage with up to 1 decimal place, such as 24.9."),
+      ).toBeOnTheScreen();
+      // By hand: the last rate read was 24.9% (typed on the way to 24.95):
+      // 1,200 x 24.9% = £298.80, shown £299, never £0.
+      expect(figureIn("tool-outcome-headline")).toHaveTextContent("£299");
+      await retype("tool-inputs-rate", "20");
+      expect(screen.queryByText(/^Enter a percentage/)).toBeNull();
+      // By hand: 1,200 x 20% = £240.
+      expect(figureIn("tool-outcome-headline")).toHaveTextContent("£240");
+    });
+
+    it("pounds with three decimals keep the last amount, in the account forms' words", async () => {
+      await show(OVERDRAFT);
+      await retype("tool-inputs-balance", "1000.555");
+      expect(screen.getByTestId("tool-inputs-balance")).toHaveDisplayValue("1000.555");
+      expect(
+        screen.getByText("Enter an amount in pounds, such as 250 or 250.50."),
+      ).toBeOnTheScreen();
+      // By hand: "1000.55" was the last amount read: 1,000.55 x 39.9% = £399.22, shown £399.
+      expect(figureIn("tool-outcome-headline")).toHaveTextContent("£399");
+    });
+
+    it("a debt's balance it cannot read keeps the debt's last balance", async () => {
+      await show(DEBT);
+      await user().type(screen.getByTestId("debt-rows-d1-balance"), ".123");
+      expect(
+        screen.getByText("Enter an amount in pounds, such as 250 or 250.50."),
+      ).toBeOnTheScreen();
+      // "4,500.12" was the last readable balance, a pence more than web's example: the same
+      // August 2029 and, by hand above, about £1,864 of interest, never nothing owed.
+      expect(within(headline()).getByText("August 2029")).toBeOnTheScreen();
+      expect(figureIn("tool-outcome-supporting-0")).toHaveTextContent("£1,864");
+    });
+  });
+
+  describe("outcome pinning (ruling 9)", () => {
+    it("an outcome under a third of the screen stays above the scrolling inputs", async () => {
+      await show(OVERDRAFT);
+      const screenHeight = Dimensions.get("window").height;
+      expect(screen.queryByTestId(`calculator-${OVERDRAFT}-header`)).toBeNull();
+      await fireEvent(
+        screen.getByTestId("calculator-outcome"),
+        "layout",
+        layout(screenHeight / 3 - 1),
+      );
+      const header = screen.getByTestId(`calculator-${OVERDRAFT}-header`);
+      expect(within(header).getByTestId("tool-outcome")).toBeOnTheScreen();
+      // The inputs are not in the held part: they scroll under it.
+      expect(within(header).queryByTestId("tool-inputs-balance")).toBeNull();
+      expect(screen.getByTestId("tool-inputs-balance")).toBeOnTheScreen();
+    });
+
+    it("an outcome of a third of the screen or more (200% text) scrolls with the page", async () => {
+      await show(OVERDRAFT);
+      const screenHeight = Dimensions.get("window").height;
+      await fireEvent(
+        screen.getByTestId("calculator-outcome"),
+        "layout",
+        layout(screenHeight / 3 - 1),
+      );
+      expect(screen.getByTestId(`calculator-${OVERDRAFT}-header`)).toBeOnTheScreen();
+      await fireEvent(screen.getByTestId("calculator-outcome"), "layout", layout(screenHeight / 3));
+      expect(screen.queryByTestId(`calculator-${OVERDRAFT}-header`)).toBeNull();
+      expect(screen.getByTestId("tool-outcome")).toBeOnTheScreen();
     });
   });
 
