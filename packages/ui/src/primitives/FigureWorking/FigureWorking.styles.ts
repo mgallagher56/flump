@@ -20,6 +20,9 @@ export const figureWorkingTriggerRecipe = cva({
       color: "text.muted",
     },
     "&&:hover": { color: "text.primary" },
+    // The stamp sits inline in a figure's label, so it never moves: no hover lift or press scale
+    // from the base button (opening a working must not shift the trigger or the line).
+    "&&:is(:hover, [data-hover], :active, [data-active])": { transform: "none" },
     "&&[data-state='open']": { color: "primary", backgroundColor: "primary.subtle" },
     "@media (any-pointer: coarse)": {
       "&&": {

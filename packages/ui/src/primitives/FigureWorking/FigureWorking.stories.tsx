@@ -110,6 +110,45 @@ export const OpensAndReturnsFocus: Story = {
   },
 };
 
+/**
+ * Opening a working moves nothing: the trigger's box is the same before and after it opens, while
+ * hovered and pressed. The base button lifts 2px on hover and scales on press; the stamp opts out
+ * (the e2e spec failed on a 1.87px shift when the pointer came to rest on the trigger).
+ */
+export const OpensWithoutMoving: Story = {
+  args: { working: netWorthWorking, id: "net-worth-working" },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const trigger = within(canvasElement).getByRole("button", {
+      name: "How net worth is worked out",
+    });
+    // No transition, so the box read below is the settled one, not a frame part way through.
+    trigger.style.transitionDuration = "0s";
+    const before = trigger.getBoundingClientRect();
+
+    // Panda's hover and active conditions also match these attributes, so this is the hovered
+    // and pressed state a real pointer gives.
+    trigger.setAttribute("data-hover", "");
+    trigger.setAttribute("data-active", "");
+    await expect(getComputedStyle(trigger).transform).toBe("none");
+
+    await userEvent.click(trigger);
+    await body.findByRole("dialog", { name: "How this is worked out" });
+    await expect(trigger).toHaveAttribute("data-state", "open");
+    await expect(getComputedStyle(trigger).transform).toBe("none");
+    const open = trigger.getBoundingClientRect();
+    await expect(Math.abs(open.x - before.x)).toBeLessThanOrEqual(0.5);
+    await expect(Math.abs(open.y - before.y)).toBeLessThanOrEqual(0.5);
+    await expect(Math.abs(open.width - before.width)).toBeLessThanOrEqual(0.5);
+    await expect(Math.abs(open.height - before.height)).toBeLessThanOrEqual(0.5);
+
+    trigger.removeAttribute("data-hover");
+    trigger.removeAttribute("data-active");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+  },
+};
+
 export const ForcedColours: Story = {
   args: { working: budgetLeftOverWorking, defaultOpen: true },
   parameters: {
