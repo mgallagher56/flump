@@ -16,7 +16,8 @@ export const createStyles = (theme: Theme) =>
     divided: { borderTopWidth: 1, borderTopColor: theme.colors["border.subtle"] },
     // The name wraps at large text rather than clip; the figure keeps its own width.
     name: { flex: 1, gap: theme.spacing["0"] },
-    // The ledger's amount column (A7): right-aligned, a figure never breaks or shrinks the name.
+    // The ledger's amount column (A7): right-aligned; the figure keeps its own width (Money
+    // shrinks a figure that cannot fit, never breaking it) and the name wraps beside it.
     amount: { alignItems: "flex-end", flexShrink: 0 },
     down: { transform: [{ rotate: "90deg" }] },
     up: { transform: [{ rotate: "-90deg" }] },
