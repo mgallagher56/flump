@@ -1,3 +1,5 @@
+import { persistOnboardingSeed } from "@flump/finance-engine";
+import type { OnboardingSeedPayload, PayoffResult } from "@flump/finance-engine";
 import {
   canAddDebt,
   canRemoveDebt,
@@ -11,14 +13,8 @@ import {
   debtRowRate,
   floorAtZero,
   newDebtRow,
-  persistOnboardingSeed,
-} from "@flump/finance-engine";
-import type {
-  DebtMethodCard,
-  DebtMethodsRow,
-  OnboardingSeedPayload,
-  PayoffResult,
-} from "@flump/finance-engine";
+} from "@flump/finance-engine/calculators";
+import type { DebtMethodCard, DebtMethodsRow } from "@flump/finance-engine/calculators";
 import { Plus } from "@flump/icons/web";
 import { ArrowRight } from "lucide-react";
 import type { FC } from "react";

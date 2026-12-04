@@ -3,8 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 
-// Loaded whole, so the entry can be compared export by export with the root and the tools.
-const root = await import("./index.js");
+// Loaded whole, so the entry can be compared export by export with the tools.
 const entry = await import("./calculators-entry.js");
 const tools = await import("./calculator-tools.js");
 const taxTools = await import("./calculator-tools-tax.js");
@@ -52,12 +51,16 @@ describe("the calculators entry", () => {
     expect(files.some((f) => f.endsWith("/picture/build.ts"))).toBe(false);
   });
 
-  it("the package root and the entry hand out the tools' own functions", () => {
-    expect(root.debtMethodsTool).toBe(tools.debtMethodsTool);
+  // The package root leaves the tools out: re-exported there, the web build hoisted all three
+  // modules into the shared engine chunk every signed-in page loads first (web weight, W1).
+  it("is the only way in: the package root does not re-export the tools", () => {
+    const index = readFileSync(resolve(__dirname, "index.ts"), "utf8");
+    expect(index).not.toMatch(/calculator-tools/);
+  });
+
+  it("hands out the tools' own functions", () => {
     expect(entry.debtMethodsTool).toBe(tools.debtMethodsTool);
-    expect(root.taxTrapTool).toBe(taxTools.taxTrapTool);
     expect(entry.taxTrapTool).toBe(taxTools.taxTrapTool);
-    expect(root.payRiseTool).toBe(payRise.payRiseTool);
     expect(entry.payRiseTool).toBe(payRise.payRiseTool);
     expect(entry.DEBT_METHODS_MAX_DEBTS).toBe(6);
   });

@@ -1,7 +1,12 @@
 import {
+  marginalRateCurve,
+  persistOnboardingSeed,
+  SUPPORTED_UK_TAX_YEARS,
+} from "@flump/finance-engine";
+import type { UkIncomeScenario, UkStudentLoanPlanKey, UkTaxRegion } from "@flump/finance-engine";
+import {
   floorAtZero,
   joinStudentLoanPlans,
-  marginalRateCurve,
   PAY_RISE_CURVE_MAX,
   PAY_RISE_CURVE_STEP,
   PAY_RISE_DELTA_GROSS,
@@ -13,16 +18,8 @@ import {
   payRiseExampleValues,
   payRiseScenario,
   payRiseTool,
-  persistOnboardingSeed,
-  SUPPORTED_UK_TAX_YEARS,
-} from "@flump/finance-engine";
-import type {
-  PayRisePensionMethod,
-  PayRiseValues,
-  UkIncomeScenario,
-  UkStudentLoanPlanKey,
-  UkTaxRegion,
-} from "@flump/finance-engine";
+} from "@flump/finance-engine/calculators";
+import type { PayRisePensionMethod, PayRiseValues } from "@flump/finance-engine/calculators";
 import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";

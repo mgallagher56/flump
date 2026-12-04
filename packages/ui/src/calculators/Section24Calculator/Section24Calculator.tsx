@@ -1,11 +1,11 @@
+import { persistOnboardingSeed } from "@flump/finance-engine";
+import type { OnboardingSeedPayload } from "@flump/finance-engine";
 import {
   floorAtZero,
-  persistOnboardingSeed,
   SECTION24_TOOL_EXAMPLE,
   SECTION24_TOOL_LIMITS,
   section24Tool,
-} from "@flump/finance-engine";
-import type { OnboardingSeedPayload } from "@flump/finance-engine";
+} from "@flump/finance-engine/calculators";
 import { ArrowRight } from "lucide-react";
 import type { FC } from "react";
 import { useMemo, useState } from "react";
