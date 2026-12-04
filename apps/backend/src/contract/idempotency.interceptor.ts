@@ -21,6 +21,8 @@ import { InjectDataSource } from "@nestjs/typeorm";
 import { catchError, from, mergeMap, of, throwError } from "rxjs";
 import type { Observable } from "rxjs";
 import type { DataSource } from "typeorm";
+import { z } from "zod";
+import { parseRows } from "../common/parse-rows";
 
 /**
  * `Idempotency-Key` on create POSTs (BE-09, audit M7). A client that retries a create with the
@@ -62,12 +64,21 @@ interface ResponseLike {
   getHeader?(name: string): number | string | Array<string> | undefined;
 }
 
-interface StoredRow {
-  request_hash: string;
-  status_code: number | null;
-  response_body: unknown;
-  response_headers: Record<string, string> | null;
-}
+/**
+ * A stored key, as pg returns it (idempotency_keys DDL): request_hash character(64), status_code a
+ * nullable smallint, response_body and response_headers nullable jsonb (parsed JSON; headers are
+ * written as an object of strings).
+ */
+const StoredRowSchema = z.object({
+  request_hash: z.string(),
+  status_code: z.number().nullable(),
+  response_body: z.json(),
+  response_headers: z.record(z.string(), z.string()).nullable(),
+});
+type StoredRow = z.output<typeof StoredRowSchema>;
+
+/** The INSERT's RETURNING "id" (uuid): present only when this request took the key. */
+const InsertedRow = z.object({ id: z.string() });
 
 /** The REPLAYED_HEADERS the handler set on `res`, as strings. */
 const replayedHeadersOf = (res: ResponseLike): Record<string, string> => {
@@ -198,7 +209,9 @@ export class IdempotencyInterceptor implements NestInterceptor {
     // key counts as unused too.
     // One transaction, so in a signed-in request the insert takes the user-data write fence
     // (UserDataWriteFence) and cannot land after the user's erasure.
-    const inserted: Array<unknown> = await this.dataSource.transaction(async (m) => {
+    // The insert's row is parsed inside the transaction, so a row that does not parse rolls the
+    // insert back and leaves no pending row holding the key.
+    const inserted = await this.dataSource.transaction(async (m) => {
       await m.query(
         `DELETE FROM "idempotency_keys"
        WHERE "user_id" = $1
@@ -207,22 +220,32 @@ export class IdempotencyInterceptor implements NestInterceptor {
                   AND "created_at" < now() - make_interval(secs => $5)))`,
         [...params, IDEMPOTENCY_KEY_TTL_HOURS, PENDING_TIMEOUT_SECONDS],
       );
-      return m.query(
-        `INSERT INTO "idempotency_keys" ("user_id", "route_id", "key", "request_hash")
+      return parseRows(
+        "idempotency.claim.insert",
+        InsertedRow,
+        await m.query(
+          `INSERT INTO "idempotency_keys" ("user_id", "route_id", "key", "request_hash")
        VALUES ($1, $2, $3, $4)
        ON CONFLICT ("user_id", "route_id", "key") DO NOTHING
        RETURNING "id"`,
-        [...params, hash],
+          [...params, hash],
+        ),
       );
     });
     if (inserted.length > 0) {
       return null;
     }
-    const [row]: Array<StoredRow> = await this.dataSource.query(
-      `SELECT "request_hash", "status_code", "response_body", "response_headers"
+    // A read only: a row that does not parse fails this request with 500 and changes nothing (this
+    // request inserted no row, and the stored result stays for a retry).
+    const [row] = parseRows(
+      "idempotency.claim.stored",
+      StoredRowSchema,
+      await this.dataSource.query(
+        `SELECT "request_hash", "status_code", "response_body", "response_headers"
        FROM "idempotency_keys"
        WHERE "user_id" = $1 AND "route_id" = $2 AND "key" = $3`,
-      params,
+        params,
+      ),
     );
     // Deleted between the insert and the read (the first request failed): let the client retry.
     if (!row || row.status_code === null) {

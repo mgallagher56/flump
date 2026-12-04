@@ -2,6 +2,7 @@ import { HttpException, Logger, ServiceUnavailableException } from "@nestjs/comm
 import { Reflector } from "@nestjs/core";
 import { lastValueFrom, of } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { RowShapeError } from "../common/parse-rows";
 import { RATE_LIMIT_CLASS, RATE_LIMIT_SKIP } from "./rate-limit.decorator";
 import type { RateLimitClass } from "./rate-limit.decorator";
 import { MemorySharedRateLimitStore, RateLimitStore } from "./rate-limit.store";
@@ -33,6 +34,15 @@ const broken = (code?: string): SharedRateLimitStore => ({
   reset: () => Promise.reject(new Error("db down")),
   refund: () => Promise.reject(new Error("db down")),
 });
+
+/** A store whose row did not parse: PgRateLimitStore passes the RowShapeError on unchanged. */
+const shapeMismatch = () => Promise.reject(new RowShapeError("rate-limit.hit", ["[0].count"]));
+const unparsable: SharedRateLimitStore = {
+  hit: shapeMismatch,
+  peek: shapeMismatch,
+  reset: shapeMismatch,
+  refund: shapeMismatch,
+};
 
 const run = (interceptor: UserRateLimitInterceptor, ctx: never) =>
   lastValueFrom(interceptor.intercept(ctx, { handle: () => of("ok") }));
@@ -119,6 +129,28 @@ describe("UserRateLimitInterceptor shared buckets (M10)", () => {
       await run(new UserRateLimitInterceptor(reflector, memory, shared), ctx);
       expect(hit).toHaveBeenCalledTimes(1);
       expect(memory.size()).toBe(0);
+    },
+  );
+
+  it.each(["credential", "tokenMint", "destructive"] as const)(
+    "fails closed for %s when a row does not parse (RowShapeError): 503, as for a store error",
+    async (cls) => {
+      const { ctx, reflector } = context(cls);
+      const memory = new RateLimitStore();
+      const interceptor = new UserRateLimitInterceptor(reflector, memory, unparsable);
+      await expect(run(interceptor, ctx)).rejects.toBeInstanceOf(ServiceUnavailableException);
+      expect(memory.size()).toBe(0);
+    },
+  );
+
+  it.each(["bank", "bulkWrite", "dataExport"] as const)(
+    "fails open for %s when a row does not parse (RowShapeError): counted in memory instead",
+    async (cls) => {
+      const { ctx, reflector } = context(cls);
+      const memory = new RateLimitStore();
+      const interceptor = new UserRateLimitInterceptor(reflector, memory, unparsable);
+      await expect(run(interceptor, ctx)).resolves.toBe("ok");
+      expect(memory.size()).toBe(1);
     },
   );
 

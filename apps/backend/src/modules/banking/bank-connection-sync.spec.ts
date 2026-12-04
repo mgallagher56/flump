@@ -1,7 +1,8 @@
 import { createCipheriv, createHash, randomBytes } from "node:crypto";
 import { BankAuthExpiredError, BankSyncOrchestrator } from "@flump/banking/server";
-import type { DataSource } from "typeorm";
+import { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { RowShapeError } from "../../common/parse-rows";
 import type { BankConnection } from "../../entities/bank-connection.entity";
 import { must } from "../../testing/must";
 import {
@@ -429,5 +430,78 @@ describe("BankConnectionSync.activeAccessToken (N7 / S11, S4, database-free)", (
     });
 
     expect(token.token).toBe("access-winner");
+  });
+});
+
+const SYNC_USER = ["sync", "unit", "user"].join("-");
+
+/** The RowShapeError message for `label` and `paths`: the query and the paths only, no value. */
+const shapeError = (label: string, ...paths: Array<string>) =>
+  new RowShapeError(label, paths).message;
+
+/** A sync over a real (unconnected) DataSource whose every raw query answers `result`. */
+function syncAnswering(result: Array<unknown>, findOne?: () => Promise<object>) {
+  const query = vi.fn(async () => result);
+  const dataSource = Object.assign(new DataSource({ type: "postgres" }), {
+    query,
+    getRepository: () => ({ findOne: vi.fn(findOne) }),
+  });
+  return { query, sync: new BankConnectionSync(dataSource) };
+}
+
+describe("BankConnectionSync: rows that do not parse (database-free)", () => {
+  const savedKey = process.env.BANKING_TOKEN_ENCRYPTION_KEY;
+
+  beforeEach(() => {
+    process.env.BANKING_TOKEN_ENCRYPTION_KEY = TEST_KEY;
+  });
+
+  afterEach(() => {
+    process.env.BANKING_TOKEN_ENCRYPTION_KEY = savedKey;
+  });
+
+  it("claim reads the lease and the stored token from the UPDATE's [rows, count]", async () => {
+    const { sync } = syncAnswering([[{ lease: "2026-12-04 10:00:00+00", accessToken: "c1" }], 1]);
+    expect(await sync.claim(CONN_ID, SYNC_USER)).toEqual({
+      id: "2026-12-04 10:00:00+00",
+      storedAccess: ["c1"],
+    });
+  });
+
+  it("claim reads no row as busy, and a null token as none stored", async () => {
+    expect(await syncAnswering([[], 0]).sync.claim(CONN_ID, SYNC_USER)).toBeNull();
+    const { sync } = syncAnswering([[{ lease: "2026-12-04 10:00:00+00", accessToken: null }], 1]);
+    expect((await sync.claim(CONN_ID, SYNC_USER))?.storedAccess).toEqual([]);
+  });
+
+  it("claim throws RowShapeError for a lease that is not text, never returning a lease", async () => {
+    // The SQL casts the lease to text; a Date would mean the cast was lost.
+    const { sync } = syncAnswering([[{ lease: new Date(0), accessToken: "c1" }], 1]);
+    const claimed = sync.claim(CONN_ID, SYNC_USER);
+    await expect(claimed).rejects.toBeInstanceOf(RowShapeError);
+    await expect(claimed).rejects.toThrow(shapeError("bank-sync.claim", "[0].lease"));
+  });
+
+  it("recordStatus throws RowShapeError for an id that is not a string, rather than report a write", async () => {
+    const { sync } = syncAnswering([[{ id: 1 }], 1]);
+    await expect(sync.recordStatus(CONN_ID, SYNC_USER, "lease", "connected", [])).rejects.toThrow(
+      shapeError("bank-sync.record-status", "[0].id"),
+    );
+  });
+
+  it("the token compare-and-swap throws RowShapeError once, without retrying or reading the row again", async () => {
+    const stored = {
+      id: CONN_ID,
+      accessToken: BankSyncOrchestrator.encryptToken("access-old", accessTokenAad(CONN_ID)),
+      refreshToken: BankSyncOrchestrator.encryptToken("refresh-old", refreshTokenAad(CONN_ID)),
+      expiresAt: new Date(Date.now() - 60_000),
+    };
+    const findOne = vi.fn(async () => stored);
+    const { sync, query } = syncAnswering([[{ id: 1 }], 1], findOne);
+    await expect(
+      sync.activeAccessToken(CONN_ID, makeProvider(), { clientId: "cid", clientSecret: "csecret" }),
+    ).rejects.toThrow(shapeError("bank-sync.token-cas", "[0].id"));
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(findOne).toHaveBeenCalledTimes(1);
   });
 });
