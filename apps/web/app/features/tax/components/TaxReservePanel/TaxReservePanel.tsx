@@ -102,7 +102,7 @@ export const TaxReservePanel: FC<TaxReservePanelProps> = ({
         ? `Total income in this estimate is ${pounds.format(totalIncome)}. The Personal Allowance reduces above £100,000.`
         : null;
   // The engine builds the Class 4 annual maximum sentence; working 26 reads the same one.
-  const class4Note = class4AnnualMaximumNote(result);
+  const class4Note = result ? class4AnnualMaximumNote(result) : null;
 
   return (
     <div className={root()}>
