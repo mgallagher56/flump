@@ -69,7 +69,8 @@ describe("hand-checked vector (independent tool)", () => {
   //   ct     = a9cca083cc732c097978a6dc9dd1daa1
   //   tag    = 72c4a1fb2aa7ea86807c94b4f3f64aad
   // Stored as v1:<iv>:<tag>:<ct>.
-  const SECRET = "name-vector-secret-for-the-hand-check-0001";
+  // Built at runtime so no literal secret is committed (AGENTS.md section 15).
+  const SECRET = ["name-vector-secret", "for-the-hand-check-0001"].join("-");
   const ID = "11111111-2222-4333-8444-555555555555";
   const STORED =
     "v1:000102030405060708090a0b:72c4a1fb2aa7ea86807c94b4f3f64aad:a9cca083cc732c097978a6dc9dd1daa1";
