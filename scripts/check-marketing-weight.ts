@@ -211,6 +211,18 @@ export function hashedNames(dir: string, manifest?: BuildManifest): Map<string, 
   return names;
 }
 
+/**
+ * The script and stylesheet files the manifest names whose content hash `hashedNames` could not
+ * find. The check relies on taking every hash out, so a naming change in the build (a new
+ * `entryFileNames` pattern, say) that hid them would put hash entropy back into every page's
+ * weight without a word; the check fails on any file listed here instead.
+ */
+export function unhashedManifestFiles(dir: string, manifest: BuildManifest): Array<string> {
+  const names = hashedNames(dir, manifest);
+  const files = Object.values(manifest).flatMap((chunk) => [chunk.file, ...(chunk.css ?? [])]);
+  return [...new Set(files)].filter((rel) => TEXT_FILE.test(rel) && !names.has(basename(rel)));
+}
+
 /** A file's text with every hashed file name it mentions given its placeholder. */
 export function withoutHashes(text: string, names: ReadonlyMap<string, string>): string {
   let out = text;
@@ -396,6 +408,14 @@ if (import.meta.main) {
       }
     }
     lowered[page] = { ...entry, baseline: loweredBaseline(measured, entry.baseline) };
+  }
+  const manifest = JSON.parse(readFileSync(join(resolve(dir), MANIFEST), "utf8")) as BuildManifest;
+  const unhashed = unhashedManifestFiles(resolve(dir), manifest);
+  console.log(
+    `${unhashed.length === 0 ? "ok  " : "FAIL"} every script and stylesheet the manifest names has its content hash taken out${unhashed.length ? `; no hash found in: ${unhashed.join(", ")}` : ""}`,
+  );
+  if (unhashed.length > 0) {
+    over.push("a manifest file name with no content hash the check can take out");
   }
   const setPiece = chunksShared(resolve(dir), "AreaPage", "HomePage", SET_PIECE_MARKER);
   console.log(

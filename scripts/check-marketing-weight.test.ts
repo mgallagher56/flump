@@ -19,6 +19,7 @@ import {
   percentBudget,
   reachableHolding,
   THREE_MARKER,
+  unhashedManifestFiles,
   withoutHashes,
 } from "./check-marketing-weight";
 import type { WeightBaseline, WeightFile, Weights } from "./check-marketing-weight";
@@ -234,6 +235,52 @@ describe("measureClientBuild", () => {
     });
     expect(names.has("promo-sale%20x.js")).toBe(false);
     expect(names.get("Card-C6PgI9el.js")).toBe("Card-________.js");
+  });
+
+  it("lists no manifest file when every script and stylesheet has its hash taken out", () => {
+    const root = build({
+      "assets/index-D-zqshdG.js": "export {};",
+      "assets/index-BnQ2sT7x.css": "body{}",
+      "assets/Card-C6PgI9el.js": "export {};",
+    });
+    const manifest = {
+      "index.html": {
+        file: "assets/index-D-zqshdG.js",
+        name: "index",
+        isEntry: true,
+        css: ["assets/index-BnQ2sT7x.css"],
+      },
+      "_Card.js": { file: "assets/Card-C6PgI9el.js", name: "Card" },
+    };
+    expect(unhashedManifestFiles(root, manifest)).toEqual([]);
+  });
+
+  it("lists each manifest script or stylesheet whose name has no hash the check can take out", () => {
+    const root = build({
+      "assets/index.js": "export {};",
+      "assets/Card.C6PgI9el.js": "export {};",
+      "assets/index.css": "body{}",
+      "assets/Card-C6PgI9el.js": "export {};",
+      "assets/logo.svg": "<svg/>",
+    });
+    const manifest = {
+      // No hash at all, and a hash after a dot where the check looks after a hyphen.
+      "index.html": {
+        file: "assets/index.js",
+        name: "index",
+        isEntry: true,
+        css: ["assets/index.css"],
+      },
+      "_Card.js": { file: "assets/Card.C6PgI9el.js", name: "Card" },
+      "_Ok.js": { file: "assets/Card-C6PgI9el.js", name: "Card" },
+      // Not a script or stylesheet: never measured as text, so not listed.
+      "logo.svg": { file: "assets/logo.svg" },
+    };
+    expect(unhashedManifestFiles(root, manifest)).toEqual([
+      "assets/index.js",
+      "assets/index.css",
+      "assets/Card.C6PgI9el.js",
+    ]);
   });
 
   it("keeps a hashed name's length, so a longer name still weighs more", () => {
