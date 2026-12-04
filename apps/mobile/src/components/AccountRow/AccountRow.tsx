@@ -31,6 +31,11 @@ export interface AccountRowProps {
    * (its rows link by the name), so Accounts turns it off; the Debt list keeps it (C1).
    */
   chevron?: boolean;
+  /**
+   * Draws the balance (default). Off where the screen already shows it: the Pension list with one
+   * pot, whose balance is the hero (web's `PensionAccountsList`, E12 S12).
+   */
+  showBalance?: boolean;
   /** What a screen reader hears after the row, saying where it goes ("Opens the edit form"). */
   accessibilityHint?: string;
   testID?: string;
@@ -53,6 +58,7 @@ export function AccountRow({
   tile,
   onPress,
   chevron = true,
+  showBalance = true,
   accessibilityHint,
   testID,
 }: AccountRowProps) {
@@ -64,7 +70,7 @@ export function AccountRow({
   const spoken = [
     name,
     typeLine?.replaceAll(" · ", ", "),
-    formatWholePounds(figure).replace(/^-/, "minus "),
+    showBalance ? formatWholePounds(figure).replace(/^-/, "minus ") : null,
     note,
   ]
     .filter(Boolean)
@@ -98,9 +104,9 @@ export function AccountRow({
             {note}
           </Text>
         ) : null}
-        {stacked ? balanceFigure : null}
+        {stacked && showBalance ? balanceFigure : null}
       </View>
-      {stacked ? null : balanceFigure}
+      {stacked || !showBalance ? null : balanceFigure}
     </>
   );
   if (!onPress) {

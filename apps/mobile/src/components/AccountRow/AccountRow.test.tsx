@@ -23,6 +23,19 @@ const at = (textScale: number) =>
   );
 
 describe("AccountRow", () => {
+  it("with the balance off, neither draws nor reads a figure (the Pension list's one pot)", async () => {
+    await render(ui(accountRowStates.balanceHidden));
+    expect(screen.getByRole("link", { name: "Workplace pension, Current pot" })).toBeOnTheScreen();
+    expect(screen.queryByText("£96,000")).toBeNull();
+  });
+
+  it("the balance is on by default", async () => {
+    await render(ui({ ...accountRowStates.balanceHidden, showBalance: undefined }));
+    expect(
+      screen.getByRole("link", { name: "Workplace pension, Current pot, £96,000" }),
+    ).toBeOnTheScreen();
+  });
+
   it("is one link read as name, type and balance, and opens the account", async () => {
     const onPress = jest.fn();
     await render(ui({ ...accountRowStates.jointDebt, onPress }));

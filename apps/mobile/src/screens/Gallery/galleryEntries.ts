@@ -28,6 +28,8 @@ import { collapsibleDrawerStates } from "../../components/CollapsibleDrawer/Coll
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import type { ConfirmDialogProps } from "../../components/ConfirmDialog/ConfirmDialog";
 import { confirmDialogStates } from "../../components/ConfirmDialog/ConfirmDialog.states";
+import { ContributionWhatIf } from "../../components/ContributionWhatIf";
+import { contributionWhatIfStates } from "../../components/ContributionWhatIf/ContributionWhatIf.states";
 import { CurrencyInput } from "../../components/CurrencyInput";
 import { currencyInputStates } from "../../components/CurrencyInput/CurrencyInput.states";
 import { DataList } from "../../components/DataList";
@@ -94,12 +96,18 @@ import { PayExtraTool } from "../../components/PayExtraTool";
 import { payExtraToolStates } from "../../components/PayExtraTool/PayExtraTool.states";
 import { PayRiseTool } from "../../components/PayRiseTool";
 import { payRiseToolStates } from "../../components/PayRiseTool/PayRiseTool.states";
+import { PensionDetails } from "../../components/PensionDetails";
+import { pensionDetailsStates } from "../../components/PensionDetails/PensionDetails.states";
+import { PensionRules } from "../../components/PensionRules";
+import { pensionRulesStates } from "../../components/PensionRules/PensionRules.states";
 import { PercentInput } from "../../components/PercentInput";
 import { percentInputStates } from "../../components/PercentInput/PercentInput.states";
 import { PhraseConfirm } from "../../components/PhraseConfirm";
 import { phraseConfirmStates } from "../../components/PhraseConfirm/PhraseConfirm.states";
 import { PictureScene } from "../../components/PictureScene";
 import { pictureSceneStates } from "../../components/PictureScene/PictureScene.states";
+import { PotList } from "../../components/PotList";
+import { potListStates } from "../../components/PotList/PotList.states";
 import { Pressable } from "../../components/Pressable";
 import { pressableStates } from "../../components/Pressable/Pressable.states";
 import { ProjectionNotice } from "../../components/ProjectionNotice";
@@ -318,4 +326,8 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("SavingsList", SavingsList, savingsListStates),
   entry("RecordedReturns", RecordedReturns, recordedReturnsStates),
   entry("SavingsWhatIf", SavingsWhatIf, savingsWhatIfStates),
+  entry("PotList", PotList, potListStates),
+  entry("PensionDetails", PensionDetails, pensionDetailsStates),
+  entry("PensionRules", PensionRules, pensionRulesStates),
+  entry("ContributionWhatIf", ContributionWhatIf, contributionWhatIfStates),
 ];
