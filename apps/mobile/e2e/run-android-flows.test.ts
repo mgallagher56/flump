@@ -8,6 +8,9 @@
  */
 import { run } from "./run-android-flows.harness";
 
+const scalePuts = (calls: Array<string>) =>
+  calls.filter((c) => /^shell settings (put|delete) global /.test(c));
+
 describe("run-android-flows.sh", () => {
   it("stops the app and waits for its screens to go before each theme switch", () => {
     const { result, calls } = run();
@@ -60,9 +63,6 @@ describe("run-android-flows.sh", () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Night mode did not switch to yes");
   });
-
-  const scalePuts = (calls: Array<string>) =>
-    calls.filter((c) => /^shell settings (put|delete) global /.test(c));
 
   it("turns the animation scales off before the app is installed and puts them back at the end", () => {
     const { result, calls } = run({ themes: "light", flowSet: "budget" });
