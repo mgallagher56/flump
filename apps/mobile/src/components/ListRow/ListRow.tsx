@@ -4,7 +4,7 @@ import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Icon } from "../Icon";
 import { IconTile } from "../IconTile";
-import type { IconTileTone } from "../IconTile/IconTile.styles";
+import type { IconTileSize, IconTileTone } from "../IconTile/IconTile.styles";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
 import { createStyles } from "./ListRow.styles";
@@ -13,8 +13,11 @@ export interface ListRowProps {
   label: string;
   /** Left out where the list has no icons (the Settings list, E12 S9). */
   icon?: IconName;
-  /** A domain tile at the start of the row, in place of the plain icon (the redesign's rows). */
-  tile?: { name: IconName; tone: IconTileTone };
+  /**
+   * A domain tile at the start of the row, in place of the plain icon (the redesign's rows). 40
+   * points unless `size` says otherwise (the More list's 24 point stamps, as web's drawer rows).
+   */
+  tile?: { name: IconName; tone: IconTileTone; size?: IconTileSize };
   onPress: () => void;
   /** `link` for a row that opens a page (the default); `button` for an action such as Sign out. */
   accessibilityRole?: "link" | "button";
@@ -44,7 +47,12 @@ export function ListRow({
       onPress={onPress}
     >
       {tile ? (
-        <IconTile name={tile.name} tone={tile.tone} testID={testID && `${testID}-tile`} />
+        <IconTile
+          name={tile.name}
+          tone={tile.tone}
+          size={tile.size}
+          testID={testID && `${testID}-tile`}
+        />
       ) : icon ? (
         <Icon name={icon} />
       ) : null}

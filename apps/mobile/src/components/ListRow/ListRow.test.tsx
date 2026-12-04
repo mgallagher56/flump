@@ -52,6 +52,19 @@ describe("ListRow", () => {
     expect(StyleSheet.flatten(tile.props.style)).toMatchObject({ width: 40, height: 40 });
   });
 
+  it("a tile takes the size it is given (the More list's 24 point stamps)", async () => {
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 390, height: 800, scale: 2, fontScale: 1 });
+    await render(
+      <ThemeProvider scheme="light">
+        <ListRow {...listRowStates.smallTile} testID="row" />
+      </ThemeProvider>,
+    );
+    const tile = screen.getByTestId("row-tile", { includeHiddenElements: true });
+    expect(StyleSheet.flatten(tile.props.style)).toMatchObject({ width: 24, height: 24 });
+  });
+
   it("no tile without one", async () => {
     await render(
       <ThemeProvider scheme="light">
