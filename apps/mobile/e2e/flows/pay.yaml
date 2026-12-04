@@ -81,10 +81,13 @@ appId: app.flump.mobile
     env:
       PROFILE_WRITES: "0"
 - takeScreenshot: pay-what-if-${THEME}
+# Scrolled to the badge itself, centred, so it is not left under the header with only the
+# bottom of the hero showing.
 - scrollUntilVisible:
     element:
-      id: "pay-hero"
+      id: "pay-hero-estimate"
     direction: UP
+    centerElement: true
     timeout: 15000
 - assertVisible:
     id: "pay-hero-estimate"
