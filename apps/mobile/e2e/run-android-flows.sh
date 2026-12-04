@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Runs Maestro flows on the booted Android emulator, once per theme (E12 S2c).
-# Called by CI's `🤖 Mobile e2e (Android)` job inside the emulator action.
+# Called by run-local.sh (bun run test:e2e:android) once the emulator, fixture server and Metro are up.
 #
 #   bash apps/mobile/e2e/run-android-flows.sh <debug-apk> <output-dir> <themes> <flow-set>
 #
 # <themes> is "light", "dark" or "light dark"; <flow-set> is "full" (every flow) or "smoke"
-# (engine-check and sign-in). scripts/mobile-e2e-scope.ts chooses both for each CI event.
+# (engine-check and sign-in).
 #
 # Flake policy: no retries. A failed flow fails the job; screenshots and Maestro's logs are in
-# <output-dir> (uploaded as an artifact) to read why.
+# <output-dir> to read why.
 set -euo pipefail
 
 usage="usage: run-android-flows.sh <debug-apk> <output-dir> <themes> <flow-set>"
@@ -49,7 +49,7 @@ failed=0
 # the run fails.
 stop_app_and_settle() {
   adb shell am force-stop "$app_id"
-  # SETTLE_TRIES is for the script's own test only; CI uses the default.
+  # SETTLE_TRIES is for the script's own test only; real runs use the default.
   for _ in $(seq 1 "${SETTLE_TRIES:-20}"); do
     if ! adb shell dumpsys activity activities | grep -q "ActivityRecord{[^}]* ${app_id}/"; then
       return 0

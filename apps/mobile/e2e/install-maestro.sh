@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the Maestro CLI for the Android e2e job (E12 S2c), at a pinned version, checked against
+# Installs the Maestro CLI for the Android e2e flows (E12 S2c, run by run-local.sh), at a pinned version, checked against
 # a SHA-256 committed here rather than one fetched from the same release as the binary.
 #
 #   bash apps/mobile/e2e/install-maestro.sh <dest-dir> [local-zip]
@@ -13,7 +13,7 @@ set -euo pipefail
 MAESTRO_VERSION="2.12.1"
 MAESTRO_SHA256="54dbb0716425626604973cbb374c585ca30272375d9ce15177a1152765ddd9d7"
 
-# No analytics or usage upload from CI; Maestro Cloud is never used.
+# No analytics or usage upload; Maestro Cloud is never used.
 export MAESTRO_CLI_NO_ANALYTICS=1
 export MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
 

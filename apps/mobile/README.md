@@ -27,7 +27,7 @@ Switch the phone or simulator between light and dark to see the theme follow it.
 
 Sign-in needs four values, all public configuration, never secrets (Expo puts every `EXPO_PUBLIC_*` value in the bundle): `EXPO_PUBLIC_API_URL` (the backend), `EXPO_PUBLIC_WORKOS_CLIENT_ID` (the WorkOS client id, `client_...`; never an API key), `EXPO_PUBLIC_MARKETING_URL` (the site with the legal pages) and, for the e2e build only, `EXPO_PUBLIC_WORKOS_API_URL` (defaults to `https://api.workos.com`). A missing or unsafe value shows "This build is misconfigured". One more, `EXPO_PUBLIC_WEB_APP_URL`, is the web app, where a page or action the app does not have yet opens (S4). A release build needs it and shows "This build is misconfigured" without it (S6, 27 November 2026); a development build may leave it out, and its website links then open the marketing site's home page and say "Open the Flump website". An unsafe value is refused like the others. Expo Go cannot finish a sign-in: it never receives the `flump://auth/callback` redirect, so a real sign-in needs a development build (`bunx expo run:android`). It must be HTTPS in a release build; a development build also accepts plain HTTP to `localhost`, `127.0.0.1`, `[::1]`, `10.0.2.2` (the Android emulator's name for your computer) or a `name.local` address.
 
-The Maestro flow `e2e/flows/engine-check.yaml` checks the device check on a debug Android build. CI's `🤖 Mobile e2e (Android)` job runs it on every run (light on pull requests, light and dark on `main` and nightly); to run it by hand, see `e2e/README.md`.
+The Maestro flow `e2e/flows/engine-check.yaml` checks the device check on a debug Android build. `bun run test:e2e:android` from the repo root runs it with the other flows on a local emulator (Android e2e is not in CI); see `e2e/README.md`.
 
 ## A real sign-in on your Android phone
 
@@ -82,7 +82,7 @@ With `expo-dev-client` installed, `bunx expo start` offers the development build
 | `bun run check:bundle`     | Fails if the export contains the device check, the gallery or the tax vectors, or if its source maps show a package bundled from two installs                                                                                  |
 | `bun run doctor`           | `expo-doctor`, tolerating only its same-version duplicate finding from Bun's isolated linker, and for 7 days a newly recommended SDK minor or patch release, as a warning with its due date (see `scripts/run-expo-doctor.ts`) |
 
-CI runs all of these in the `📱 Mobile checks` job on GitHub's Linux runners. It does not build a native app or run an emulator: the separate `🤖 Mobile e2e (Android)` job does, and proves Hermes at runtime on Android. Nothing in CI proves iOS.
+CI runs all of these in the `📱 Mobile checks` job on GitHub's Linux runners. It does not build a native app or run an emulator. The Maestro flows on an Android emulator run locally with `bun run test:e2e:android` (not in CI since 4 December 2026), and prove Hermes at runtime on Android. Nothing in CI proves Android or iOS at runtime.
 
 ## Rules
 

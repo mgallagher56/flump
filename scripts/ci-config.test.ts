@@ -21,18 +21,8 @@ import {
   quarantineSummary,
 } from "../apps/e2e/quarantine";
 import { webServers } from "../apps/e2e/support/servers";
-import { KEYED_STEPS, lockClosure, workflowStep } from "./android-apk-cache-key";
-import type { BunLock } from "./android-apk-cache-key";
-import { SHARED_PACKAGES } from "./mobile-e2e-scope";
 
 const repoRoot = resolve(import.meta.dir, "..");
-
-function defined<T>(value: T | undefined): T {
-  if (value === undefined) {
-    throw new Error("expected a value");
-  }
-  return value;
-}
 
 function readJson(file: string) {
   return JSON.parse(readFileSync(resolve(repoRoot, file), "utf8"));
@@ -883,158 +873,38 @@ describe("backend build", () => {
   });
 });
 
-const version = (text: string) => text.match(/bun-version: (\S+)/)?.[1];
+describe("Android e2e runs locally, not in CI (owner, 4 December 2026)", () => {
+  const workflows = readdirSync(resolve(repoRoot, ".github/workflows"))
+    .filter((name) => /\.ya?ml$/.test(name))
+    .map((name) => readFileSync(resolve(repoRoot, ".github/workflows", name), "utf8"));
 
-describe("mobile e2e job (E12 S2c)", () => {
-  const workflow = readFileSync(
-    resolve(import.meta.dir, "../.github/workflows/ci-pipeline.yml"),
-    "utf8",
-  );
-  const job = workflow.slice(
-    workflow.indexOf("  mobile-e2e-android:"),
-    workflow.indexOf("\n  docker-build:"),
-  );
-
-  test("blanks the workflow-wide Turbo secret, so no step or third-party action sees it", () => {
-    expect(job).toMatch(/\n {4}env:\n {6}TURBO_TOKEN: ""\n {6}TURBO_TEAM: ""\n/);
-  });
-
-  test("is read-only and does not keep the checkout's credentials", () => {
-    expect(job).toMatch(/\n {4}permissions:\n {6}contents: read\n(?! {6})/);
-    expect(job).toContain("persist-credentials: false");
-    expect(job).not.toContain("secrets.");
-  });
-
-  test("gives the emulator 4096 MB, enough for Chrome's first run on a fresh boot", () => {
-    // With the AVD default of 2560 MB, Zygote failed to fork Chrome's process (out of memory) in
-    // the first sign-in after boot and the flow stayed on the sign-in screen (run 45750932431).
-    const ram = job.match(/\n {10}ram-size: (\d+)M\n/);
-    expect(Number(ram?.[1])).toBeGreaterThanOrEqual(4096);
-  });
-
-  // Owner, 26 November 2026: a cached APK, light only on pull requests, the smoke set for
-  // shared-package pull requests, and a nightly full run.
-  const step = (name: string) => workflowStep(workflow, name);
-
-  test("the APK cache key covers the prebuild and Gradle steps, which exist as named", () => {
-    expect(KEYED_STEPS).toEqual([
-      "🤖 Expo prebuild (Android)",
-      "🤖 Debug APK (Gradle, unless cached)",
-    ]);
-    expect(step(defined(KEYED_STEPS[0]))).toContain("bunx expo prebuild --platform android");
-    expect(step(defined(KEYED_STEPS[1]))).toContain("./gradlew :app:assembleDebug");
-  });
-
-  test("the APK is restored only on an exact, non-empty key and never on the nightly run", () => {
-    const restore = step("📦 Restore the debug APK");
-    expect(restore).toContain("uses: actions/cache/restore@");
-    expect(restore).toContain("key: ${{ steps.apk-key.outputs.key }}");
-    expect(restore).toContain("steps.apk-key.outputs.key != ''");
-    expect(restore).toContain("github.event_name != 'schedule'");
-    expect(job).not.toContain("restore-keys");
-    expect(step("🔑 Debug APK cache key")).toContain("run: bun scripts/android-apk-cache-key.ts");
-    // The key reads the prebuild output, so it is worked out after prebuild.
-    expect(job.indexOf("bun scripts/android-apk-cache-key.ts")).toBeGreaterThan(
-      job.indexOf("bunx expo prebuild"),
-    );
-  });
-
-  test("Gradle runs unless the APK was restored, and the APK is saved only when built under a key", () => {
-    expect(step(defined(KEYED_STEPS[1]))).toContain("steps.apk-cache.outputs.cache-hit != 'true'");
-    const save = step("📦 Save the debug APK");
-    expect(save).toContain("uses: actions/cache/save@");
-    expect(save).toContain("steps.apk-cache.outputs.cache-hit != 'true'");
-    expect(save).toContain("steps.apk-key.outputs.key != ''");
-    expect(save).toContain("github.event_name != 'schedule'");
-  });
-
-  test("prebuild and the backup check run on a cache hit too, and the summary names the APK's source", () => {
-    for (const name of [defined(KEYED_STEPS[0]), "🔒 Backup leaves out the secure store"]) {
-      expect(step(name)).toContain("if: steps.changed.outputs.run == 'true'\n");
-    }
-    const summary = step("🧾 Say where the APK came from");
-    expect(summary).toContain("GITHUB_STEP_SUMMARY");
-    expect(summary).toContain("restored from the cache, key");
-  });
-
-  test("the scope script picks the themes and flow set, and the runner is given both", () => {
-    expect(step("🔎 What does this change run?")).toContain("run: bun scripts/mobile-e2e-scope.ts");
-    const flows = step("📱 Maestro flows on the emulator");
-    expect(flows).toContain("THEMES: ${{ steps.changed.outputs.themes }}");
-    expect(flows).toContain("FLOWS: ${{ steps.changed.outputs.flows }}");
-    expect(flows).toContain('run-android-flows.sh "$RUNNER_TEMP/apk/app-debug.apk"');
-    expect(flows).toContain('"$THEMES" "$FLOWS"');
-  });
-
-  test("light and dark run as parallel legs, each told its theme", () => {
-    // Both themes in one job hit the 45-minute limit on main (28 flows, 2 December 2026).
-    expect(job).toContain(
-      "    strategy:\n      fail-fast: false\n      matrix:\n        theme: [light, dark]\n",
-    );
-    expect(step("🔎 What does this change run?")).toContain("THEME: ${{ matrix.theme }}");
-    expect(step("📸 Upload screenshots and logs")).toContain(
-      "name: mobile-e2e-android-${{ matrix.theme }}",
-    );
-  });
-
-  test("the required check passes only when both legs passed, and reports when one failed", () => {
-    const result = workflow.slice(
-      workflow.indexOf("  mobile-e2e-android-result:"),
-      workflow.indexOf("\n  docker-build:"),
-    );
-    expect(result).toContain("    name: 🤖 Mobile e2e (Android)\n");
-    expect(result).toContain("    needs: [mobile-e2e-android]\n");
-    expect(result).toMatch(/\n {4}if: always\(\) && /);
-    expect(result).toContain("RESULT: ${{ needs.mobile-e2e-android.result }}");
-    expect(result).toContain('[ "$RESULT" = "success" ]');
-  });
-
-  test("the job runs on a nightly schedule, and the audit stays weekly", () => {
-    expect(workflow).toContain('    - cron: "23 2 * * *"\n');
-    expect(job).toContain(
-      "if: github.event_name != 'schedule' || github.event.schedule == '23 2 * * *'",
-    );
-    const audit = workflow.slice(workflow.indexOf("\n  audit:"));
-    expect(audit).toContain("if: github.event.schedule != '23 2 * * *'");
-  });
-
-  test("the job reports on every pull request: its first steps have no condition", () => {
-    for (const name of ["⬇️ Checkout repo", "⚙️ Setup Bun", "🔎 What does this change run?"]) {
-      expect(workflowStep(job, name)).not.toContain("if:");
+  test("no workflow runs the Maestro flows or boots an emulator", () => {
+    for (const text of workflows) {
+      expect(text).not.toContain("run-android-flows.sh");
+      expect(text).not.toContain("android-emulator-runner");
     }
   });
 
-  test("the smoke set's packages are exactly the workspace packages the app uses, transitively", () => {
-    const lock = Bun.JSONC.parse(readFileSync(resolve(repoRoot, "bun.lock"), "utf8")) as BunLock;
-    const workspaces = lockClosure(lock, "apps/mobile")
-      .map((line) => line.match(/@workspace:packages\/([\w-]+)$/)?.[1])
-      .filter((dir): dir is string => dir !== undefined);
-    // typescript-config is a devDependency of every package: how they are built, not run.
-    expect([...SHARED_PACKAGES].sort()).toEqual([...workspaces, "typescript-config"].sort());
-  });
-
-  test("the JDK is an exact version, so runners agree on the APK cache key", () => {
-    // "17" gave 17.0.21+9 on one runner and 17.0.21.1+2 on another (26 November 2026).
-    expect(step("⚙️ Setup Java")).toMatch(/java-version: "\d+\.\d+\.\d+(\.\d+)?\+\d+"$/m);
-  });
-
-  test("the job's Bun matches the Bun setup action's", () => {
-    const action = readFileSync(
-      resolve(import.meta.dir, "../.github/actions/bun-setup/action.yml"),
-      "utf8",
-    );
-    expect(version(step("⚙️ Setup Bun"))).toBe(version(action));
+  test("the local command runs them", () => {
+    const pkg = readJson("package.json") as { scripts: Record<string, string> };
+    expect(pkg.scripts["test:e2e:android"]).toBe("bash apps/mobile/e2e/run-local.sh");
+    expect(existsSync(resolve(repoRoot, "apps/mobile/e2e/run-local.sh"))).toBe(true);
   });
 });
 
-describe("mobile e2e job sign-in config (E12 S2a)", () => {
+describe("mobile e2e sign-in config (E12 S2a)", () => {
   const workflow = readFileSync(
     resolve(import.meta.dir, "../.github/workflows/ci-pipeline.yml"),
     "utf8",
   );
 
-  test("the only EXPO_PUBLIC_ values in CI are the fixture server's own", () => {
-    const values = [...workflow.matchAll(/^\s*(EXPO_PUBLIC_\w+):\s*(\S+)\s*$/gm)].map(
+  test("CI sets no EXPO_PUBLIC_ value: the e2e build's values live in the local runner", () => {
+    expect(workflow).not.toMatch(/^\s*EXPO_PUBLIC_\w+:/m);
+  });
+
+  test("the local runner uses only the fixture server's own values, the same as eas.json's e2e profile", () => {
+    const runner = readFileSync(resolve(repoRoot, "apps/mobile/e2e/run-local.sh"), "utf8");
+    const values = [...runner.matchAll(/^\s*export (EXPO_PUBLIC_\w+)=(\S+)\s*$/gm)].map(
       ([, name, value]) => `${name}=${value}`,
     );
     expect(values).toEqual([
@@ -1047,14 +917,11 @@ describe("mobile e2e job sign-in config (E12 S2a)", () => {
     ]);
   });
 
-  test("the e2e job checks the Android backup rules after prebuild", () => {
-    const job = workflow.slice(
-      workflow.indexOf("  mobile-e2e-android:"),
-      workflow.indexOf("\n  docker-build:"),
-    );
-    expect(job.indexOf("bun scripts/check-android-backup.ts apps/mobile/android")).toBeGreaterThan(
-      job.indexOf("expo prebuild"),
-    );
+  test("the local runner checks the Android backup rules after prebuild", () => {
+    const runner = readFileSync(resolve(repoRoot, "apps/mobile/e2e/run-local.sh"), "utf8");
+    expect(
+      runner.indexOf("bun scripts/check-android-backup.ts apps/mobile/android"),
+    ).toBeGreaterThan(runner.indexOf("expo prebuild"));
   });
 
   test("the eas.json e2e profile carries the same fixture values", () => {
