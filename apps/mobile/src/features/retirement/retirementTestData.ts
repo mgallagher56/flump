@@ -20,7 +20,8 @@ type PlanFields = Partial<Omit<RetirementPlanDto, "id" | "userId" | "createdAt" 
 
 /**
  * A plan as the API answers it, the person's id in it as the backend sends it. `saved: false` is
- * the default plan a person gets before the first save: no id, no times.
+ * the default plan a person gets before the first save: no id, no times, and the backend's default
+ * rates (`retirement.service.ts`: 2%, 5% and 8% growth, 2% inflation).
  */
 export function retirementPlanDto(
   userId: string,
@@ -38,8 +39,10 @@ export function retirementPlanDto(
     statePensionAge: null,
     statePensionAnnualForecastGbp: null,
     statePensionQualifyingYears: null,
-    growthRates: { lower: 0.02, middle: 0.04, higher: 0.06 },
-    inflationRate: 0.025,
+    growthRates: saved
+      ? { lower: 0.02, middle: 0.04, higher: 0.06 }
+      : { lower: 0.02, middle: 0.05, higher: 0.08 },
+    inflationRate: saved ? 0.025 : 0.02,
     cashSavingsNominalRate: null,
     realRentGrowthRate: 0,
     excludedAccountIds: [],
