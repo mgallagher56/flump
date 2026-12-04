@@ -1,3 +1,4 @@
+import { durations, easings } from "@flump/tokens/native";
 import { StyleSheet } from "react-native";
 import type { ImageSourcePropType } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider";
@@ -81,6 +82,45 @@ export const ORB_SLOTS = [
   { size: 24, right: 0, top: 30 },
   { size: 16, right: 80, top: 34 },
 ] as const;
+
+/**
+ * Each phone slot's drift (spec 5.2), copied from W1's `orbSlots` (`base`): the move at the middle
+ * of the cycle towards the group's middle (`dx`, `dy`, points), the size there (`scale`, 2.5 to 5%
+ * larger) and the phase, as a share of the cycle (web's negative `animationDelay`: 0, -0.075 and
+ * -0.13125 of `durations.drift`), so each orb is on its own phase.
+ */
+export const ORB_DRIFT = [
+  { dx: -5, dy: 3, scale: 1.025, phase: 0 },
+  { dx: -6, dy: -5, scale: 1.04, phase: 0.075 },
+  { dx: 7, dy: -4, scale: 1.05, phase: 0.13125 },
+] as const;
+
+/** One drift cycle, from the native tokens (16 s). */
+export const DRIFT_DURATION = durations.drift;
+/** The drift's sine ease from the native tokens, for `Easing.bezier`. */
+export const DRIFT_EASING = easings.drift;
+
+/** How many straight pieces one drift cycle is drawn with: 0.25 s each over 16 s, too small to see. */
+export const DRIFT_SAMPLES = 64;
+
+/**
+ * How far along its move an orb is (0 at rest, 1 at the middle of the cycle) at each sample of the
+ * cycle clock, for an `Animated` interpolation on the native driver. Web's `drift` keyframes run 0%
+ * rest, 50% moved, 100% rest, with `easings.drift` on each half; an orb with phase p is p of the
+ * way through its own cycle when the clock reads 0.
+ */
+export function driftFrames(phase: number, ease: (t: number) => number, samples = DRIFT_SAMPLES) {
+  const inputRange: Array<number> = [];
+  const outputRange: Array<number> = [];
+  for (let i = 0; i <= samples; i++) {
+    const clock = i / samples;
+    const own = (clock + phase) % 1;
+    const half = own < 0.5 ? own * 2 : (1 - own) * 2;
+    inputRange.push(clock);
+    outputRange.push(ease(half));
+  }
+  return { inputRange, outputRange };
+}
 /** The picture is drawn at 140% of its slot, centred (OrbImage.styles.ts `backgroundSize`). */
 const ORB_IMAGE_SCALE = 1.4;
 

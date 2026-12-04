@@ -11,6 +11,9 @@ jest.mock("expo-router", () => {
 
 const HIDDEN = { includeHiddenElements: true } as const;
 
+const atTextScale = (fontScale: number) =>
+  jest.spyOn(Dimensions, "get").mockReturnValue({ width: 390, height: 800, scale: 2, fontScale });
+
 async function more(enabledPages?: ReadonlyArray<string> | null) {
   const onOpenPage = jest.fn();
   const onSignOut = jest.fn();
@@ -87,10 +90,6 @@ describe("More", () => {
   });
 
   describe("the menu's grouping (A8)", () => {
-    const atTextScale = (fontScale: number) =>
-      jest
-        .spyOn(Dimensions, "get")
-        .mockReturnValue({ width: 390, height: 800, scale: 2, fontScale });
     afterEach(() => jest.restoreAllMocks());
 
     it("puts the groups on one card, and the Settings set and Sign out outside it", async () => {

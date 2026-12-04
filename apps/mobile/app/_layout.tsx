@@ -11,10 +11,12 @@ import { loadSignInConfig } from "../src/config";
 import { HOME_TITLE } from "../src/copy/brand";
 import { ApiProvider } from "../src/data/ApiProvider";
 import { createQueryClient } from "../src/data/queryClient";
+import { deviceMotionPreferenceStore } from "../src/device/motionPreference";
 import { deviceThemePreferenceStore } from "../src/device/themePreference";
 import { useUpdateRequired } from "../src/features/app-update/useUpdateRequired";
 import { useStackScreenOptions } from "../src/navigation/stackOptions";
 import { UpdateRequired } from "../src/screens/UpdateRequired";
+import { MotionProvider } from "../src/theme/MotionProvider";
 import { ThemeProvider, useTheme } from "../src/theme/ThemeProvider";
 
 /**
@@ -121,16 +123,20 @@ export default function RootLayout() {
   );
   // The colour theme choice, read before the first frame and kept through sign-out (E12 S9).
   const [themeStore] = useState(deviceThemePreferenceStore);
+  // The lasting Reduce motion choice, kept on this phone the same way (app redesign A9, G6).
+  const [motionStore] = useState(deviceMotionPreferenceStore);
   return (
     <ThemeProvider store={themeStore}>
-      {/* A null app makes the first route say why sign-in is off; dev screens still open. */}
-      <SessionProvider app={app} problem={problem}>
-        <DataLayer queryClient={queryClient}>
-          <UpdateGate>
-            <ThemedStack />
-          </UpdateGate>
-        </DataLayer>
-      </SessionProvider>
+      <MotionProvider store={motionStore}>
+        {/* A null app makes the first route say why sign-in is off; dev screens still open. */}
+        <SessionProvider app={app} problem={problem}>
+          <DataLayer queryClient={queryClient}>
+            <UpdateGate>
+              <ThemedStack />
+            </UpdateGate>
+          </DataLayer>
+        </SessionProvider>
+      </MotionProvider>
     </ThemeProvider>
   );
 }

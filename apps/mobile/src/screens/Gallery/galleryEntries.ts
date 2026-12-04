@@ -84,6 +84,8 @@ import { OrbGroup } from "../../components/OrbGroup";
 import type { OrbGroupProps } from "../../components/OrbGroup/OrbGroup";
 import { orbGroupStates } from "../../components/OrbGroup/OrbGroup.states";
 import { ORB_GROUP_BOX } from "../../components/OrbGroup/OrbGroup.styles";
+import { PauseMotionButton } from "../../components/PauseMotionButton";
+import { pauseMotionButtonStates } from "../../components/PauseMotionButton/PauseMotionButton.states";
 import { PayExtraTool } from "../../components/PayExtraTool";
 import { payExtraToolStates } from "../../components/PayExtraTool/PayExtraTool.states";
 import { PercentInput } from "../../components/PercentInput";
@@ -275,6 +277,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("OptionList", OptionList as ComponentType<OptionListProps<string>>, optionListStates),
   entry("TextField", TextField, textFieldStates),
   entry("ThemeCycleButton", ThemeCycleButton, themeCycleButtonStates),
+  entry("PauseMotionButton", PauseMotionButton, pauseMotionButtonStates),
   entry("ExportDataSection", ExportDataSection, exportDataSectionStates),
   entry("PhraseConfirm", PhraseConfirm, phraseConfirmStates),
   entry("AppLockSetting", AppLockSetting, appLockSettingStates),
