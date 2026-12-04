@@ -443,10 +443,11 @@ jobs:
   # Playwright smoke suite (apps/e2e): the built backend, web and marketing apps against a real
   # Postgres, signed in through the test-only cookie session (E2E_DEV_SESSION, development
   # builds only; see apps/e2e/README.md). Playwright starts the three servers itself.
-  # Two shards, split by spec file (coordinator, 1 Dec 2026): the home page spec alone, and every
-  # other spec (apps/e2e/playwright.config.ts, E2E_SPECS). One job no longer fits its 15 minutes
-  # at two workers, and three workers starved the runner. The required check is the aggregator
-  # below, under this job's old name.
+  # Three shards, split by spec file (coordinator, 1 Dec 2026; marketing added 4 Dec 2026): the home
+  # page spec alone, the marketing pages spec alone, and every other spec
+  # (apps/e2e/playwright.config.ts, E2E_SPECS). One job no longer fits its 15 minutes at two
+  # workers, and three workers starved the runner. The required check is the aggregator below,
+  # under this job's old name.
   e2e-smoke-shard:
     name: 🎭 E2E smoke (${{ matrix.specs }})
     if: github.event_name != 'schedule'
@@ -455,7 +456,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        specs: [home, rest]
+        specs: [home, marketing, rest]
     permissions:
       actions: write
       contents: read
@@ -553,7 +554,7 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: ✅ Both shards passed
+      - name: ✅ Every shard passed
         env:
           SHARDS: ${{ needs.e2e-smoke-shard.result }}
         run: |
