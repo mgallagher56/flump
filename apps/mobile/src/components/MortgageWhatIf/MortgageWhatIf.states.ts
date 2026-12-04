@@ -18,7 +18,7 @@ const base = {
   onToolChange: noop,
   delta: 1,
   onDeltaChange: noop,
-  overpayOrSave: { label: "Overpay or save on the website", onPress: noop },
+  overpayOrSave: { label: "Overpay or save", onPress: noop },
   today: TODAY,
 } as const;
 

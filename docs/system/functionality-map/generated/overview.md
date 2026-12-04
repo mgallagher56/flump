@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 59 | Sections: 334 | Excluded routes: 25
+Mapped pages: 60 | Sections: 340 | Excluded routes: 25
 
 ## web
 
@@ -665,6 +665,19 @@ Mapped pages: 59 | Sections: 334 | Excluded routes: 25
 | `runway-scenario` | `apps/mobile/src/components/ScenarioZone/ScenarioZone.tsx`             | `account-balance`, `budget-entries`                                                                                                            | `months-of-cover`                         |
 | `debt-help`       | `apps/mobile/src/components/DebtHelpLink/DebtHelpLink.tsx`             | -                                                                                                                                              | -                                         |
 
+### mobile-calculator: A calculator
+
+- Route: `/calculators/:slug` (auth: `required`, file: `apps/mobile/app/(app)/calculators/[slug].tsx`)
+- Purpose: One of web's eight calculators, also opened by flump://calculators/<slug> (E12 S14), as web's /tools/<slug>. The tool's line, the outcome above typed inputs held at the engine's limits, closed drawers, the one projection notice and a website link to the tool's guide and common questions. Starts from web's examples; nothing is read, saved or sent, so it works the same offline. Debt payoff methods, the 0% balance transfer, overdraft interest and mortgage overpayment or ISA are built; the other four show their line and the website link until PR C and D. An unknown slug shows not found with one way back, to More.
+
+| Section              | Component                                                      | Facts read | Figures |
+| -------------------- | -------------------------------------------------------------- | ---------- | ------- |
+| `outcome`            | `apps/mobile/src/components/ToolOutcome/ToolOutcome.tsx`       | -          | -       |
+| `inputs`             | `apps/mobile/src/components/ToolInputs/ToolInputs.tsx`         | -          | -       |
+| `debt-rows`          | `apps/mobile/src/components/DebtRowsEditor/DebtRowsEditor.tsx` | -          | -       |
+| `drawers-and-notice` | `apps/mobile/src/screens/Calculator/Calculator.tsx`            | -          | -       |
+| `not-found`          | `apps/mobile/src/screens/PageNotFound/PageNotFound.tsx`        | -          | -       |
+
 ### mobile-more: More
 
 - Route: `/more` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/more.tsx`)
@@ -677,7 +690,7 @@ Mapped pages: 59 | Sections: 334 | Excluded routes: 25
 ### mobile-more-page: A More page
 
 - Route: `/page/:key` (auth: `required`, file: `apps/mobile/app/(app)/page/[key].tsx`)
-- Purpose: A page opened from the More list, also by flump://page/<key> (E12 S4). Cards and loans (debt) and Mortgage show web's Debt and Mortgage pages for the same rows (E12 S11), with their what-ifs (nothing in them is saved or sent) and edits through the account form. Self Assessment (tax) shows web's Self Assessment page for the same records (E12 S13), off until switched on, with the estimated bill, its workings and payment dates, the income sources, the Making Tax Digital notice and the records, added, edited and deleted in a sheet; offline it shows Offline. Every other key, until its own slice, says the page is on the Flump website for now and opens the same web page in the system browser; that placeholder shows no figures and reads nothing. flump://page/settings opens the Settings list instead (E12 S9). An unknown key shows not found with one way back, to More.
+- Purpose: A page opened from the More list, also by flump://page/<key> (E12 S4). Cards and loans (debt) and Mortgage show web's Debt and Mortgage pages for the same rows (E12 S11), with their what-ifs (nothing in them is saved or sent) and edits through the account form. Self Assessment (tax) shows web's Self Assessment page for the same records (E12 S13), off until switched on, with the estimated bill, its workings and payment dates, the income sources, the Making Tax Digital notice and the records, added, edited and deleted in a sheet; offline it shows Offline. Calculators (tools) lists web's eight calculators in web's order, each opening in the app (E12 S14); it reads nothing. Every other key, until its own slice, says the page is on the Flump website for now and opens the same web page in the system browser; that placeholder shows no figures and reads nothing. flump://page/settings opens the Settings list instead (E12 S9). An unknown key shows not found with one way back, to More.
 
 | Section                              | Component                                                        | Facts read                                                                                                                                                            | Figures                                                                           |
 | ------------------------------------ | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -696,6 +709,7 @@ Mapped pages: 59 | Sections: 334 | Excluded routes: 25
 | `self-assessment-sources`            | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`      | `tax-records`                                                                                                                                                         | -                                                                                 |
 | `self-assessment-mtd-notice`         | `apps/mobile/src/components/MtdNotice/MtdNotice.tsx`             | `tax-records`, `employment-type`, `rental-share-for-tax`                                                                                                              | `mtd-qualifying-income`                                                           |
 | `self-assessment-records`            | `apps/mobile/src/components/TaxRecordList/TaxRecordList.tsx`     | `tax-records`                                                                                                                                                         | -                                                                                 |
+| `calculators-list`                   | `apps/mobile/src/components/ToolList/ToolList.tsx`               | -                                                                                                                                                                     | -                                                                                 |
 | `placeholder`                        | `apps/mobile/src/screens/ComingSoon/ComingSoon.tsx`              | -                                                                                                                                                                     | -                                                                                 |
 | `not-found`                          | `apps/mobile/src/screens/PageNotFound/PageNotFound.tsx`          | -                                                                                                                                                                     | -                                                                                 |
 
