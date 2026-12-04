@@ -7,10 +7,10 @@ import { HomeFeatures } from "../../components/HomeFeatures";
 import { HomeHero } from "../../components/HomeHero";
 import { HomeJourney } from "../../components/HomeJourney";
 import { HomeMoreDetail } from "../../components/HomeMoreDetail";
-import { HomePayRise } from "../../components/HomePayRise";
 import { HomeRoughFigures } from "../../components/HomeRoughFigures";
 import { HomeSecurity } from "../../components/HomeSecurity";
 import { HomeStopControl } from "../../components/HomeStopControl";
+import { HomeWhereYouStand } from "../../components/HomeWhereYouStand";
 import { MarketingPageShell } from "../../components/MarketingPageShell";
 import { PageMeta } from "../../components/PageMeta";
 import { SITE_TAGLINE } from "../../utils/site";
@@ -19,7 +19,9 @@ import { mainContent, pairBands } from "./HomePage.styles";
 /**
  * Marketing home, the new design language (ROLLOUT-PLAN slice M1, from prototype 11): the
  * assembling hero; the features carousel with dots; the six-stop journey with the orb; the rough
- * figures steps with the calendar page; the pay rise tool; security as a card like its neighbours;
+ * figures steps ("Start in minutes") with the calendar page; "Try it with rough numbers", where the
+ * visitor's own rough totals become net worth, left over and breathing room (it replaced the pay
+ * rise tool on 4 Dec 2026, owner: the Pay page keeps that tool); security as a card like its neighbours;
  * More detail beside the questions; the calm close. Bands alternate `card` and `canvas` with no
  * solid band (UX-GUIDELINES 12.2). The server render is the finished, still page (MK1): every
  * motion is an enhancement loaded after first paint, and none plays with reduced motion.
@@ -43,7 +45,7 @@ export const HomePage: FC = () => (
       <HomeFeatures />
       <HomeJourney />
       <HomeRoughFigures />
-      <HomePayRise />
+      <HomeWhereYouStand />
       <HomeSecurity />
       {/* Side by side on wide screens: two short lists that deal in, in order. */}
       <div className={pairBands()}>

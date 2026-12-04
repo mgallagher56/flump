@@ -17,7 +17,11 @@ import {
   stepTitle,
 } from "./HomeRoughFigures.styles";
 
-/** "Start with rough figures" (E42 S5): what the reader does, in three steps. */
+/**
+ * "Start in minutes" (E42 S5, renamed by the owner on 4 Dec 2026): what the reader does, in four
+ * steps. The third says the rough picture can grow sharper, kept optional in tone so it never
+ * takes back the promise that rough is fine; the check-in stays last as the ongoing habit.
+ */
 export const ROUGH_FIGURE_STEPS = [
   {
     id: "enter",
@@ -28,6 +32,11 @@ export const ROUGH_FIGURE_STEPS = [
     id: "see",
     title: "See where you stand",
     body: "Your Home page shows your net worth, what is left over each month and your breathing room.",
+  },
+  {
+    id: "detail",
+    title: "Add detail when you're ready",
+    body: "Swap a rough total for the figure on your statement, one account at a time, whenever it suits you. The more you add, the more accurate your picture.",
   },
   {
     id: "check-in",
@@ -42,6 +51,8 @@ export const ROUGH_FIGURE_STEPS = [
  * run over 1.4 times that, the calendar page over 1.6 times it.
  */
 const MOMENT_SCREENS = 0.55 * 1.4;
+/** The time between one step's circle filling and the next's, in timeline units. */
+const STEP_GAP = 1.1;
 /** How closely a scroll-linked moment follows the scroll, in seconds of soft lag (prototype 11). */
 export const SCROLL_LAG = 0.8;
 
@@ -68,12 +79,19 @@ export function roughFiguresMoment({ gsap }: GsapKit, root: HTMLElement): undefi
   }
   const items = Array.from(root.querySelectorAll("[data-step]"));
   const timeline = gsap.timeline({
-    scrollTrigger: momentScroll(steps, MOMENT_SCREENS * 1.4),
+    // Each step keeps prototype 11's pace: the run grows with the steps beyond its three.
+    scrollTrigger: momentScroll(steps, MOMENT_SCREENS * 1.4 * (items.length / 3)),
     defaults: { ease: "none" },
   });
-  timeline.fromTo(line, { scaleY: 0 }, { scaleY: 1, duration: 3 }, 0);
+  // The line reaches the last circle 0.8 after the one before it lights (3 units for three steps).
+  timeline.fromTo(
+    line,
+    { scaleY: 0 },
+    { scaleY: 1, duration: (items.length - 1) * STEP_GAP + 0.8 },
+    0,
+  );
   items.forEach((item, index) => {
-    const at = index * 1.1;
+    const at = index * STEP_GAP;
     const node = item.querySelector("[data-step-node]");
     if (node) {
       timeline.fromTo(node, { "--lit": 0 }, { "--lit": 1, duration: 0.5 }, at);
@@ -93,7 +111,7 @@ export function roughFiguresMoment({ gsap }: GsapKit, root: HTMLElement): undefi
 }
 
 /**
- * "Start with rough figures" (ROLLOUT-PLAN M1, from prototype 11): the three steps on one line,
+ * "Start in minutes" (ROLLOUT-PLAN M1, from prototype 11): the four steps on one line,
  * with the check-in calendar page beside them from 60rem.
  */
 export const HomeRoughFigures: FC = () => {
@@ -105,7 +123,7 @@ export const HomeRoughFigures: FC = () => {
       bubbles="a"
       id="rough-figures"
       stop="Rough figures"
-      title="Start with rough figures"
+      title="Start in minutes"
       tone="card"
     >
       <div className={roughLayout} ref={rootRef}>

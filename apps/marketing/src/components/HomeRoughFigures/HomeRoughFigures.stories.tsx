@@ -22,7 +22,8 @@ type Story = StoryObj<typeof HomeRoughFigures>;
 
 const assertSteps: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
-  await expect(canvas.getAllByRole("heading", { level: 3 })).toHaveLength(3);
+  await expect(canvas.getAllByRole("heading", { level: 3 })).toHaveLength(4);
+  await expect(canvas.getByText("Add detail when you're ready")).toBeVisible();
   await expect(canvas.getByText("Check in once a month")).toBeVisible();
 };
 

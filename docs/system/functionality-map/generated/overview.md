@@ -480,20 +480,20 @@ Mapped pages: 58 | Sections: 320 | Excluded routes: 25
 ### home: All your money. One clear picture. | Flump
 
 - Route: `/` (auth: `public`, file: `apps/marketing/src/pages/HomePage/HomePage.tsx`)
-- Purpose: Introduce Flump's five money areas, let visitors try the pay rise tool, read the FAQ, and open the interactive preview or sign in with an invite link.
+- Purpose: Introduce Flump's five money areas, let visitors try their own rough numbers, read the FAQ, and open the interactive preview or sign in with an invite link.
 
-| Section         | Component                                                             | Facts read | Figures |
-| --------------- | --------------------------------------------------------------------- | ---------- | ------- |
-| `site-header`   | `apps/marketing/src/components/Header/Header.tsx`                     | -          | -       |
-| `hero`          | `apps/marketing/src/components/HomeHero/HomeHero.tsx`                 | -          | -       |
-| `features`      | `apps/marketing/src/components/HomeFeatures/HomeFeatures.tsx`         | -          | -       |
-| `rough-figures` | `apps/marketing/src/components/HomeRoughFigures/HomeRoughFigures.tsx` | -          | -       |
-| `pay-rise`      | `apps/marketing/src/components/HomePayRise/HomePayRise.tsx`           | -          | -       |
-| `security`      | `apps/marketing/src/components/HomeSecurity/HomeSecurity.tsx`         | -          | -       |
-| `more-detail`   | `apps/marketing/src/components/HomeMoreDetail/HomeMoreDetail.tsx`     | -          | -       |
-| `faq`           | `apps/marketing/src/components/HomeFAQ/HomeFAQ.tsx`                   | -          | -       |
-| `get-started`   | `apps/marketing/src/components/HomeClose/HomeClose.tsx`               | -          | -       |
-| `site-footer`   | `apps/marketing/src/components/Footer/Footer.tsx`                     | -          | -       |
+| Section           | Component                                                               | Facts read | Figures |
+| ----------------- | ----------------------------------------------------------------------- | ---------- | ------- |
+| `site-header`     | `apps/marketing/src/components/Header/Header.tsx`                       | -          | -       |
+| `hero`            | `apps/marketing/src/components/HomeHero/HomeHero.tsx`                   | -          | -       |
+| `features`        | `apps/marketing/src/components/HomeFeatures/HomeFeatures.tsx`           | -          | -       |
+| `rough-figures`   | `apps/marketing/src/components/HomeRoughFigures/HomeRoughFigures.tsx`   | -          | -       |
+| `where-you-stand` | `apps/marketing/src/components/HomeWhereYouStand/HomeWhereYouStand.tsx` | -          | -       |
+| `security`        | `apps/marketing/src/components/HomeSecurity/HomeSecurity.tsx`           | -          | -       |
+| `more-detail`     | `apps/marketing/src/components/HomeMoreDetail/HomeMoreDetail.tsx`       | -          | -       |
+| `faq`             | `apps/marketing/src/components/HomeFAQ/HomeFAQ.tsx`                     | -          | -       |
+| `get-started`     | `apps/marketing/src/components/HomeClose/HomeClose.tsx`                 | -          | -       |
+| `site-footer`     | `apps/marketing/src/components/Footer/Footer.tsx`                       | -          | -       |
 
 ### not-found: We cannot find that page | Flump
 
