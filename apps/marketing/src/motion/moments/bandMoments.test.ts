@@ -96,6 +96,7 @@ const unstackKit = (units: number) => {
       onEnter: Callback;
       onLeave: Callback;
       onEnterBack: Callback;
+      onUpdate: Callback;
       onRefresh: () => void;
     };
   return { kit, gsap, tl, trigger, done: () => complete() };
@@ -188,6 +189,22 @@ describe("unstackMoment (prototype 10's cascade)", () => {
     top.value = 850;
     trigger().onEnter(self());
     expect(tl.play).toHaveBeenCalledTimes(1);
+  });
+
+  it("plays on a scroll inside the band once the list reaches its start, after an early enter", () => {
+    const { kit, tl, trigger } = unstackKit(0.98);
+    const top = { value: 1000 };
+    const root = listAt([sheet(0), sheet(80)], 0);
+    vi.mocked(root.getBoundingClientRect).mockImplementation(() => ({ top: top.value }) as DOMRect);
+    unstackMoment("li")(kit, root);
+    trigger().onEnter(self());
+    trigger().onUpdate(self());
+    expect(tl.play).not.toHaveBeenCalled();
+    top.value = 849;
+    const updated = self();
+    trigger().onUpdate(updated);
+    expect(tl.play).toHaveBeenCalledTimes(1);
+    expect(updated.kill).toHaveBeenCalledTimes(1);
   });
 
   it("plays when a refresh after an early pass finds the reader already inside the band", () => {
