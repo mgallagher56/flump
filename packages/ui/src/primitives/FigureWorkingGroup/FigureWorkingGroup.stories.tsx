@@ -103,7 +103,9 @@ export const Default: Story = {
 
     await userEvent.keyboard("{Enter}");
     const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
-    await expect(dialog).toHaveTextContent("£375 you");
+    await expect(dialog).toHaveTextContent(
+      "You £375+plus Your employer £265=equals Going in each month £640",
+    );
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
     await expect(goingIn).toHaveFocus();
