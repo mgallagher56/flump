@@ -113,5 +113,19 @@ export const nameText = css({
 /** The current stop's label, read by everyone. */
 export const labelCell = css({ gridArea: "1 / 1" });
 
-/** Every stop's label in the same cell, never seen or read: it only holds the width. */
-export const labelSizer = css({ gridArea: "1 / 1", visibility: "hidden" });
+/**
+ * Every stop's label in the same cell, never seen or read: it only holds the width. The words come
+ * from its `data-count` and `data-name` through generated content, so they are not text a reader,
+ * a search or a test could find; the name drops below 30rem as `nameText` does.
+ */
+export const labelSizer = css({
+  gridArea: "1 / 1",
+  visibility: "hidden",
+  fontVariantNumeric: "tabular-nums",
+  _before: { content: "attr(data-count)" },
+  _after: {
+    content: "' ' attr(data-name)",
+    display: "none",
+    "@media (min-width: 30rem)": { display: "inline" },
+  },
+});
