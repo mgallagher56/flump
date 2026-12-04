@@ -208,6 +208,11 @@ export function tokenizeWorkingText(text: string): Array<FigureWorkingToken> {
   return tokenizeOperators(text);
 }
 
+/** A working's text as a screen reader should hear it, each sign as a word ("−£80" is "minus £80"). */
+export function spokenWorkingText(text: string): string {
+  return tokensToSpoken(tokenizeOperators(text));
+}
+
 function tokenizeOperators(text: string): Array<FigureWorkingToken> {
   const tokens: Array<FigureWorkingToken> = [];
   let buffer = "";

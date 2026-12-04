@@ -53,6 +53,27 @@ describe("FigureWorking", () => {
     expect(announce).toHaveBeenCalledWith(spoken);
   });
 
+  it("speaks a negative answer with minus, not as a bare sign", async () => {
+    // Worked by hand: 2,000 − 2,080 = −80, a short month.
+    await renderWorking({
+      working: {
+        kind: "sum",
+        figureLabel: "left over each month",
+        parts: [
+          { labelKey: "in", label: "Money in", sign: "+", amount: 2000 },
+          { labelKey: "out", label: "Going out", sign: "-", amount: 2080 },
+        ],
+        total: -80,
+      },
+    });
+    await userEvent
+      .setup()
+      .press(screen.getByRole("button", { name: "How left over each month is worked out" }));
+    expect(screen.getByTestId("working-body").props.accessibilityLabel).toBe(
+      "How this is worked out. Money in £2,000. minus Going out £2,080. equals Left over each month minus £80",
+    );
+  });
+
   it("shows a sum's note as its own line under the answer", async () => {
     await renderWorking(figureWorkingStates.sumWithNote);
     await userEvent
