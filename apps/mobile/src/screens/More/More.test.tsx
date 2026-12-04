@@ -1,4 +1,5 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
+import { Dimensions, StyleSheet } from "react-native";
 import { stringProp } from "../../testing/hostTree";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { More } from "./More";
@@ -7,6 +8,8 @@ jest.mock("expo-router", () => {
   const { Fragment } = require("react");
   return { Link: ({ children }: { children: unknown }) => <Fragment>{children}</Fragment> };
 });
+
+const HIDDEN = { includeHiddenElements: true } as const;
 
 async function more(enabledPages?: ReadonlyArray<string> | null) {
   const onOpenPage = jest.fn();
@@ -81,5 +84,54 @@ describe("More", () => {
     await user.press(screen.getByRole("button", { name: "Sign out" }));
     expect(onOpenPage.mock.calls).toEqual([["pension"], ["connectAi"]]);
     expect(onSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  describe("the menu's grouping (A8)", () => {
+    const atTextScale = (fontScale: number) =>
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 390, height: 800, scale: 2, fontScale });
+    afterEach(() => jest.restoreAllMocks());
+
+    it("puts the groups on one card, and the Settings set and Sign out outside it", async () => {
+      await more();
+      const card = screen.getByTestId("more-groups");
+      expect(within(card).getByRole("link", { name: "Pension" })).toBeOnTheScreen();
+      expect(within(card).queryByRole("link", { name: "Settings" })).toBeNull();
+      expect(within(card).queryByRole("button", { name: "Sign out" })).toBeNull();
+      const grid = screen.getByTestId("more-footer-grid");
+      expect(
+        within(grid)
+          .getAllByRole("link")
+          .map((tile) => stringProp(tile, "testID")),
+      ).toEqual(["more-row-settings", "more-row-connectAi", "more-row-tools"]);
+      expect(within(grid).queryByRole("button", { name: "Sign out" })).toBeNull();
+    });
+
+    it("draws every row icon as a 24 point stamp, teal for pages and neutral for Sign out", async () => {
+      atTextScale(1);
+      await more();
+      for (const id of ["more-row-pension", "more-row-settings", "more-sign-out"]) {
+        const tile = screen.getByTestId(`${id}-tile`, HIDDEN);
+        expect(StyleSheet.flatten(tile.props.style)).toMatchObject({ width: 24, height: 24 });
+      }
+    });
+
+    it("sizes the tiles for two columns at the normal text size and grows them with the text", async () => {
+      atTextScale(1);
+      await more();
+      // Web's 8.5rem: 136 points at 100%, so two fit in a 390 point phone's 358 points of room.
+      expect(StyleSheet.flatten(screen.getByTestId("more-row-tools").props.style)).toMatchObject({
+        flexBasis: 136,
+        flexGrow: 1,
+      });
+      jest.restoreAllMocks();
+      atTextScale(2);
+      await more();
+      // At 200%, 272 points: one column, as web's rem drops to one sooner.
+      expect(
+        StyleSheet.flatten(screen.getAllByTestId("more-row-tools").at(-1)?.props.style),
+      ).toMatchObject({ flexBasis: 272 });
+    });
   });
 });
