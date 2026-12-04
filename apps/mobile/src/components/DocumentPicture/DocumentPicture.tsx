@@ -24,7 +24,14 @@ import Svg, {
 import { useTheme } from "../../theme/ThemeProvider";
 import type { Theme } from "../../theme/ThemeProvider";
 import { svgId } from "../Icon/Icon.styles";
-import { createStyles, pictureBox, roleColour } from "./DocumentPicture.styles";
+import {
+  bleedBox,
+  createStyles,
+  pictureBox,
+  roleColour,
+  SHADOW_BLEED,
+  SHADOW_FILTER_REGION,
+} from "./DocumentPicture.styles";
 import type { DocumentPictureSize } from "./DocumentPicture.styles";
 
 export interface DocumentPictureProps {
@@ -220,7 +227,7 @@ function drawShapes(shapes: ReadonlyArray<DocumentShape>, paint: Paint): ReactNo
  * drawn with react-native-svg from the same shape lists (`@repo/ui/illustration-data`, CROSS-PLATFORM
  * X2), in the theme's colours. Decorative: hidden from screen readers, the words beside it carry the
  * meaning. It fills the width it is given up to its size and keeps its shape, so the whole picture
- * always shows. It never moves.
+ * always shows; the pieces' soft shadows hang over the box, as on web (SHADOW_BLEED). It never moves.
  *
  * Native drawing from the shared picture data is the owner's choice (Q7, 4 Dec 2026).
  */
@@ -238,19 +245,23 @@ export function DocumentPicture({ scene, size = "md", testID }: DocumentPictureP
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Svg
-        width="100%"
-        height="100%"
-        viewBox={`0 0 ${DOCUMENT_GRID_WIDTH} ${picture.height}`}
-        preserveAspectRatio="xMidYMid meet"
-      >
-        <Defs>
-          <Filter id={shadowId} x="-20%" y="-20%" width="140%" height="160%">
-            <FeGaussianBlur stdDeviation={documentEffects.shadow.blur} />
-          </Filter>
-        </Defs>
-        {drawShapes(picture.pieces, paint)}
-      </Svg>
+      <View style={bleedBox(scene)}>
+        <Svg
+          width="100%"
+          height="100%"
+          viewBox={`${-SHADOW_BLEED} ${-SHADOW_BLEED} ${DOCUMENT_GRID_WIDTH + SHADOW_BLEED * 2} ${
+            picture.height + SHADOW_BLEED * 2
+          }`}
+          preserveAspectRatio="xMidYMid meet"
+        >
+          <Defs>
+            <Filter id={shadowId} {...SHADOW_FILTER_REGION}>
+              <FeGaussianBlur stdDeviation={documentEffects.shadow.blur} />
+            </Filter>
+          </Defs>
+          {drawShapes(picture.pieces, paint)}
+        </Svg>
+      </View>
     </View>
   );
 }

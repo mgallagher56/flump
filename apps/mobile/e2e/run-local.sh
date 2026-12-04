@@ -2,13 +2,15 @@
 # Runs the Android Maestro flows on your own machine, against the e2e fixture server. Android e2e is
 # not in CI (owner, 4 December 2026): this is the one way to run it. From the repo root:
 #
-#   bun run test:e2e:android [light|dark|both] [full|smoke]
+#   bun run test:e2e:android [light|dark|both] [full|smoke|<flow>,<flow>...] [--rebuild]
 #
-# Defaults: light, full. "both full" is what CI used to run on main. Needs an Android emulator
-# already booted (Android Studio's Device Manager), the Android SDK's adb on PATH and a JDK 17.
+# Defaults: light, full. "both full" is what CI used to run on main. --rebuild prebuilds the native
+# project even when nothing native changed. Needs an Android emulator already booted (Android
+# Studio's Device Manager), ANDROID_HOME set to the Android SDK, its adb on PATH and a JDK 17.
 # Maestro is installed at the pinned version on first use if it is not on PATH.
 #
-# What it does, in order: builds the shared packages, prebuilds the Android project, checks the
+# What it does, in order: builds the shared packages, prebuilds the Android project when something
+# native changed (prebuild-android.sh), checks the
 # backup rules leave out the secure store, builds the debug APK for the emulator's CPU, stops any
 # Metro on port 8081 (a debug build always loads from 8081, so a Metro with the real settings would
 # win), starts the fixture server and a Metro that reads no .env file, then runs every flow with
@@ -16,15 +18,24 @@
 # folder, printed at the end). The fixture server and Metro are stopped when it exits.
 set -euo pipefail
 
-usage="usage: run-local.sh [light|dark|both] [full|smoke]"
-theme_arg="${1:-light}"
-flow_set="${2:-full}"
+usage="usage: run-local.sh [light|dark|both] [full|smoke|<flow>,<flow>...] [--rebuild]"
+rebuild=""
+positional=()
+for arg in "$@"; do
+  if [ "$arg" = --rebuild ]; then rebuild=--rebuild; else positional+=("$arg"); fi
+done
+theme_arg="${positional[0]:-light}"
+flow_set="${positional[1]:-full}"
 case "$theme_arg" in
   light | dark) themes="$theme_arg" ;;
   both) themes="light dark" ;;
   *) echo "Unknown theme ${theme_arg}. ${usage}" >&2; exit 2 ;;
 esac
-case "$flow_set" in full | smoke) ;; *) echo "Unknown flow set ${flow_set}. ${usage}" >&2; exit 2 ;; esac
+# Flow names joined by commas run just those flows; run-android-flows.sh checks each one exists.
+if [[ ! $flow_set =~ ^[a-z0-9,-]+$ ]]; then
+  echo "Unknown flow set ${flow_set}. ${usage}" >&2
+  exit 2
+fi
 
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 cd "$root"
@@ -33,6 +44,13 @@ command -v adb >/dev/null 2>&1 || {
   echo "adb is not on PATH: add the Android SDK's platform-tools (Android Studio installs it)." >&2
   exit 1
 }
+# Gradle finds the SDK through ANDROID_HOME (or a local.properties that prebuild --clean removes):
+# without it the build fails minutes in with "SDK location not found".
+if [ -z "${ANDROID_HOME:-}" ] || [ ! -d "${ANDROID_HOME}" ]; then
+  echo "ANDROID_HOME is not set to the Android SDK folder: export ANDROID_HOME=\"\$HOME/Library/Android/sdk\"" >&2
+  echo "(Android Studio's default on a Mac; Settings > Languages & Frameworks > Android SDK shows yours)." >&2
+  exit 1
+fi
 if [ "$(adb get-state 2>/dev/null || true)" != "device" ]; then
   echo "No booted emulator: start one in Android Studio's Device Manager, then run this again." >&2
   echo "With more than one device attached, choose the emulator with ANDROID_SERIAL (see adb devices)." >&2
@@ -68,8 +86,7 @@ export EXPO_PUBLIC_WEB_APP_URL=https://app.flump.example
 echo "Building the shared packages"
 bunx turbo run build --filter=@flump/mobile^...
 
-echo "Prebuilding the Android project"
-(cd apps/mobile && CI=1 bunx expo prebuild --platform android --no-install --clean)
+bash apps/mobile/e2e/prebuild-android.sh apps/mobile ${rebuild:+"$rebuild"}
 
 # Storage design (E12 S2a): Auto Backup and device transfer must leave out the secure store.
 bun scripts/check-android-backup.ts apps/mobile/android

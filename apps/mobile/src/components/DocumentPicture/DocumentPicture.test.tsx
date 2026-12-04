@@ -1,6 +1,12 @@
 import { dark, light } from "@flump/tokens/native";
-import { documentDefinitions, documentScenes, walkDocument } from "@repo/ui/illustration-data";
-import type { DocumentScene } from "@repo/ui/illustration-data";
+import {
+  DOCUMENT_GRID_WIDTH,
+  documentDefinitions,
+  documentEffects,
+  documentScenes,
+  walkDocument,
+} from "@repo/ui/illustration-data";
+import type { DocumentPiece, DocumentScene } from "@repo/ui/illustration-data";
 import { render, screen } from "@testing-library/react-native";
 import { processColor } from "react-native";
 import { hostElements, stringProp } from "../../testing/hostTree";
@@ -9,6 +15,7 @@ import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { DocumentPicture } from "./DocumentPicture";
 import { documentPictureStates } from "./DocumentPicture.states";
+import { SHADOW_BLEED, SHADOW_FILTER_REGION } from "./DocumentPicture.styles";
 
 const HIDDEN = { includeHiddenElements: true } as const;
 
@@ -56,13 +63,75 @@ describe("DocumentPicture", () => {
       maxWidth: 280,
       aspectRatio: 300 / 214,
     });
+    // The drawing hangs over the box by the shadow's reach on every side, at the same scale.
     const [svg] = nodes("RNSVGSvgView");
     expect(svg?.props).toMatchObject({
-      vbWidth: 300,
-      vbHeight: 214,
+      minX: -34,
+      minY: -34,
+      vbWidth: 300 + 68,
+      vbHeight: 214 + 68,
       align: "xMidYMid",
       meetOrSlice: 0,
     });
+    const hang = viewStyle(nodes("View").find((node) => node.props.testID !== "p")?.props.style);
+    expect(hang).toMatchObject({
+      position: "absolute",
+      left: `${-(34 / 300) * 100}%`,
+      right: `${-(34 / 300) * 100}%`,
+      top: `${-(34 / 214) * 100}%`,
+      bottom: `${-(34 / 214) * 100}%`,
+    });
+  });
+
+  // The light "No bank login" pill's shadow was cut off in a straight line at the picture's
+  // bottom edge on Android (4 December 2026): react-native-svg clips to its view, where web's SVG
+  // lets the shadow overflow. Every shadow must fade out inside what is drawn.
+  it.each(documentScenes)("has room for every soft shadow in %s", (scene) => {
+    const { offsetY, inset, blur } = documentEffects.shadow;
+    const fade = blur * 3;
+    const picture = documentDefinitions[scene];
+    const corners: Array<[number, number]> = [];
+    const visit = (pieces: ReadonlyArray<unknown>, ox: number, oy: number) => {
+      for (const p of pieces as ReadonlyArray<DocumentPiece>) {
+        if (p.kind !== "piece") {
+          continue;
+        }
+        if (p.shadow && !p.bare) {
+          // The shadow box's corners, turned with the piece about its middle.
+          const a = (p.rotate * Math.PI) / 180;
+          const [cx, cy] = [p.width / 2, p.height / 2];
+          for (const [x, y] of [
+            [inset, offsetY],
+            [p.width - inset, offsetY],
+            [inset, offsetY + p.height],
+            [p.width - inset, offsetY + p.height],
+          ] as const) {
+            const [dx, dy] = [x - cx, y - cy];
+            corners.push([
+              ox + p.x + cx + dx * Math.cos(a) - dy * Math.sin(a),
+              oy + p.y + cy + dx * Math.sin(a) + dy * Math.cos(a),
+            ]);
+          }
+          // The filter region, as fractions of the shadow box, holds the whole blur.
+          const pct = (v: string) => Number.parseFloat(v) / 100;
+          const shadowWidth = p.width - inset * 2;
+          expect(-pct(SHADOW_FILTER_REGION.x) * shadowWidth).toBeGreaterThanOrEqual(fade);
+          expect(-pct(SHADOW_FILTER_REGION.y) * p.height).toBeGreaterThanOrEqual(fade);
+          const right = pct(SHADOW_FILTER_REGION.width) + pct(SHADOW_FILTER_REGION.x) - 1;
+          const below = pct(SHADOW_FILTER_REGION.height) + pct(SHADOW_FILTER_REGION.y) - 1;
+          expect(right * shadowWidth).toBeGreaterThanOrEqual(fade);
+          expect(below * p.height).toBeGreaterThanOrEqual(fade);
+        }
+        visit(p.shapes, ox + p.x, oy + p.y);
+      }
+    };
+    visit(picture.pieces, 0, 0);
+    for (const [x, y] of corners) {
+      expect(x - fade).toBeGreaterThanOrEqual(-SHADOW_BLEED);
+      expect(y - fade).toBeGreaterThanOrEqual(-SHADOW_BLEED);
+      expect(x + fade).toBeLessThanOrEqual(DOCUMENT_GRID_WIDTH + SHADOW_BLEED);
+      expect(y + fade).toBeLessThanOrEqual(picture.height + SHADOW_BLEED);
+    }
   });
 
   it("grows to 320 points by default, web's md", async () => {

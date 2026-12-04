@@ -60,4 +60,43 @@ describe("run-android-flows.sh", () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Night mode did not switch to yes");
   });
+
+  const scalePuts = (calls: Array<string>) =>
+    calls.filter((c) => /^shell settings (put|delete) global /.test(c));
+
+  it("turns the animation scales off before the app is installed and puts them back at the end", () => {
+    const { result, calls } = run({ themes: "light", flowSet: "budget" });
+    expect(result.status).toBe(0);
+    expect(scalePuts(calls)).toEqual([
+      "shell settings put global window_animation_scale 0",
+      "shell settings put global transition_animation_scale 0",
+      "shell settings put global animator_duration_scale 0",
+      "shell settings put global window_animation_scale 1.0",
+      "shell settings delete global transition_animation_scale",
+      "shell settings put global animator_duration_scale 0.5",
+    ]);
+    const lastOff = calls.indexOf("shell settings put global animator_duration_scale 0");
+    expect(lastOff).toBeLessThan(calls.findIndex((c) => c.startsWith("install ")));
+    expect(lastOff).toBeLessThan(calls.indexOf("maestro budget light"));
+  });
+
+  it("puts the animation scales back when the run fails", () => {
+    for (const opts of [{ screensStay: true }, { failFlow: "budget", flowSet: "budget" }]) {
+      const { result, calls } = run({ themes: "light", ...opts });
+      expect(result.status).toBe(1);
+      expect(scalePuts(calls).slice(-3)).toEqual([
+        "shell settings put global window_animation_scale 1.0",
+        "shell settings delete global transition_animation_scale",
+        "shell settings put global animator_duration_scale 0.5",
+      ]);
+    }
+  });
+
+  it("fails before installing when an animation scale will not turn off", () => {
+    const { result, calls } = run({ scaleStuck: "transition_animation_scale" });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("Could not turn off the emulator's transition_animation_scale");
+    expect(calls.some((c) => c.startsWith("install "))).toBe(false);
+    expect(calls.some((c) => c.startsWith("maestro "))).toBe(false);
+  });
 });
