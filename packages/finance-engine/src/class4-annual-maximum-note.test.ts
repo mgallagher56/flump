@@ -210,3 +210,47 @@ describe("class4AnnualMaximumWorking", () => {
     ).toBeNull();
   });
 });
+
+describe("class4AnnualMaximumWorking on made-up steps", () => {
+  // Made-up Case 3 steps, to reach lines the engine's own figures never give together.
+  const case3Steps = {
+    mainPercentText: "6%",
+    upperPercentText: "2%",
+    step1: 100,
+    step2: 6,
+    class2For53Weeks: 0,
+    class1AtMainRate: 10,
+    class2Paid: 0,
+    step4: 0,
+    step7: 0,
+    step8: 0,
+    profitsAboveUpperLimit: 500,
+    step9: 10,
+  };
+
+  it("leaves out a nil Step Eight: 500 x 2% = 10.00 above the upper limit only", () => {
+    expect(
+      class4AnnualMaximumWorking({
+        class4AnnualMaximumApplied: true,
+        seClass4NIDue: 10,
+        class4AnnualMaximum: { maximum: 10, case: 3, steps: case3Steps },
+      }),
+    ).toBe(
+      "Class 1 of £10.00 covers all £6.00 at 6% on the £100.00 between the profit limits, so the yearly maximum is £10.00 at 2% on £500.00 of profit above the upper limit = £10.00.",
+    );
+  });
+
+  it("is null with no lines to write: Steps Eight and Nine both nil", () => {
+    expect(
+      class4AnnualMaximumWorking({
+        class4AnnualMaximumApplied: true,
+        seClass4NIDue: 0,
+        class4AnnualMaximum: {
+          maximum: 0,
+          case: 3,
+          steps: { ...case3Steps, profitsAboveUpperLimit: 0, step9: 0 },
+        },
+      }),
+    ).toBeNull();
+  });
+});

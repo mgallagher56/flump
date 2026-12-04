@@ -288,3 +288,77 @@ describe("selectBudgetTotals money in working shows a negative income row as its
     ]);
   });
 });
+
+describe("selectBudgetTotals money in working: which rows are parts, and its notes", () => {
+  const incomeOf = (rows: Array<BudgetEntryItem>) => {
+    const fig = selectBudgetTotals(rows);
+    if (!isFigureKnown(fig) || fig.value.workings.income?.kind !== "sum") {
+      throw new Error("expected a money in sum");
+    }
+    return fig.value.workings.income;
+  };
+
+  it("leaves a £0 income row out of the parts", () => {
+    // £0 Salary and £1,500 Freelance: money in 1,500, one part.
+    const income = incomeOf([
+      row({ id: "salary", category: "income", name: "Salary", amount: 0, isIncome: true }),
+      row({ id: "free", category: "income", name: "Freelance", amount: 1500, isIncome: true }),
+    ]);
+    expect(income.parts.map((p) => p.labelKey)).toEqual(["free"]);
+  });
+
+  it("says a weekly or yearly row is shown as a monthly amount, a negative one included", () => {
+    // Pay £2,000 a month; a -£12 a year fee is -£1 a month. Money in: 2,000 - 1 = 1,999.
+    const income = incomeOf([
+      row({ id: "pay", category: "income", name: "Pay", amount: 2000, isIncome: true }),
+      row({
+        id: "fee",
+        category: "income",
+        name: "Fee",
+        amount: -12,
+        frequency: "annual",
+        isIncome: true,
+      }),
+    ]);
+    expect(income.total).toBe(1999);
+    expect(income.notes).toEqual(["Weekly and yearly entries are shown as a monthly amount."]);
+  });
+
+  it("says a weekly row is shown as a monthly amount", () => {
+    // £100 a week: 100 x 52 / 12 = 433.33 a month.
+    const income = incomeOf([
+      row({
+        id: "w",
+        category: "income",
+        name: "Shifts",
+        amount: 100,
+        frequency: "weekly",
+        isIncome: true,
+      }),
+    ]);
+    expect(income.notes).toEqual(["Weekly and yearly entries are shown as a monthly amount."]);
+  });
+
+  it("says joint income counts the user's share only", () => {
+    // Joint rent received £1,000 at 50%: £500.
+    const income = incomeOf([
+      row({
+        id: "j",
+        category: "income",
+        name: "Rent",
+        amount: 1000,
+        isIncome: true,
+        ownership: "joint",
+      }),
+    ]);
+    expect(income.total).toBe(500);
+    expect(income.notes).toEqual(["Joint income counts your share only."]);
+  });
+
+  it("adds no note for a sole monthly row", () => {
+    const income = incomeOf([
+      row({ id: "pay", category: "income", name: "Pay", amount: 2000, isIncome: true }),
+    ]);
+    expect(income.notes).toBeUndefined();
+  });
+});
