@@ -106,25 +106,28 @@ export function pairContrast(
   theme: Theme,
   resolveColor: (path: string, theme: Theme) => string,
 ): number {
-  const [base, ...overlays] = layerStack(pair);
-  if (base === undefined) {
+  const [bottom, ...overlays] = layerStack(pair);
+  if (bottom === undefined) {
     throw new Error(`${pairLabel(pair, theme)}: the layer stack under the bg is empty`);
   }
   const layerColor = (layer: string | AlphaLayer): string =>
     typeof layer === "string"
       ? resolveColor(layer, theme)
       : atAlpha(resolveColor(layer.path, theme), layer.alpha);
-  let under = layerColor(base);
+  // Composite the stack bottom first: each overlay over what lies beneath it.
+  let under = layerColor(bottom);
   for (const layer of overlays) {
     const rgb = toRgb(layerColor(layer), under);
     under = `rgb(${rgb.join(",")})`;
   }
   let bg = resolveColor(pair.bg, theme);
   if (pair.veil) {
-    const base = toRgb(bg, under);
+    // The veil is a flat colour laid over the bg at its own alpha.
+    const face = toRgb(bg, under);
     const veil = toRgb(resolveColor(pair.veil.path, theme));
     const { alpha } = pair.veil;
-    bg = `rgb(${base.map((c, i) => veil[i as 0 | 1 | 2] * alpha + c * (1 - alpha)).join(",")})`;
+    const mix = (channel: 0 | 1 | 2): number => veil[channel] * alpha + face[channel] * (1 - alpha);
+    bg = `rgb(${[mix(0), mix(1), mix(2)].join(",")})`;
   }
   const fg = resolveColor(pair.fg, theme);
   return contrast(pair.alpha === undefined ? fg : atAlpha(fg, pair.alpha), bg, under);
