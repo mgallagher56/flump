@@ -1,5 +1,5 @@
+import { Building2 } from "@flump/icons/web";
 import { Button, PageSection } from "@repo/ui";
-import { Building2 } from "lucide-react";
 import type { FC } from "react";
 import {
   btlCard,

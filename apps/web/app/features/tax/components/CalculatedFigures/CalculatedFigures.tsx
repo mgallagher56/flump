@@ -1,5 +1,5 @@
+import { Calculator } from "@flump/icons/web";
 import { Button, Card, PageSection } from "@repo/ui";
-import { Calculator } from "lucide-react";
 import type { FC } from "react";
 import type { CalculatedInterestOffer } from "../../linkedAccounts";
 import { accountName, actions, body, figure, line, list, title } from "./CalculatedFigures.styles";

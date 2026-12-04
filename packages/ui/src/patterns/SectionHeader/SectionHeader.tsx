@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { IconComponent } from "@flump/icons/web";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { Heading } from "../../primitives/Heading/Heading";
@@ -13,7 +13,7 @@ export interface SectionHeaderProps {
   /** One line saying what the section is. Never a figure (figures belong in the section). */
   description?: ReactNode;
   /** A Lucide icon for the tile. The tile is decorative: the title names the section. */
-  icon: LucideIcon;
+  icon: IconComponent;
   /** Tile colour from the area map. Ignored when `tone` is given. */
   domain?: IconTileDomain;
   /** Explicit tile colour. `accent` is the E17 Damson, for sections outside the areas. */

@@ -1,6 +1,6 @@
+import { Lock } from "@flump/icons/web";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, waitFor, within } from "@storybook/test";
-import { Lock } from "lucide-react";
 import { Icon } from "../../primitives/Icon/Icon";
 import { domAs } from "../../testing";
 import { sampleNavItems } from "../AppShell/AppShell.fixtures";

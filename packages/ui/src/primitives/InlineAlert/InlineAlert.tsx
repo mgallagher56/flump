@@ -1,5 +1,6 @@
-import { CircleAlert, CircleCheck, Info, MessageSquare, TriangleAlert, X } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { CircleAlert, CircleCheck, Info, MessageSquare, TriangleAlert } from "@flump/icons/web";
+import type { IconComponent } from "@flump/icons/web";
+import { X } from "lucide-react";
 import type { FC, HTMLAttributes, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { Icon } from "../Icon";
@@ -17,14 +18,16 @@ import {
 export type InlineAlertTone = "info" | "positive" | "warning" | "danger" | "neutral";
 
 /** Icon plus words per tone, so meaning never rests on colour alone. */
-export const INLINE_ALERT_TONE_META: Record<InlineAlertTone, { icon: LucideIcon; label: string }> =
-  {
-    info: { icon: Info, label: "Information" },
-    positive: { icon: CircleCheck, label: "Success" },
-    warning: { icon: TriangleAlert, label: "Warning" },
-    danger: { icon: CircleAlert, label: "Error" },
-    neutral: { icon: MessageSquare, label: "Note" },
-  };
+export const INLINE_ALERT_TONE_META: Record<
+  InlineAlertTone,
+  { icon: IconComponent; label: string }
+> = {
+  info: { icon: Info, label: "Information" },
+  positive: { icon: CircleCheck, label: "Success" },
+  warning: { icon: TriangleAlert, label: "Warning" },
+  danger: { icon: CircleAlert, label: "Error" },
+  neutral: { icon: MessageSquare, label: "Note" },
+};
 
 export interface InlineAlertProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
   tone?: InlineAlertTone;

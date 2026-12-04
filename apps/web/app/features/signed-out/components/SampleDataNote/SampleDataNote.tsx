@@ -1,5 +1,5 @@
+import { Info } from "@flump/icons/web";
 import { Icon } from "@repo/ui";
-import { Info } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { sampleNote } from "./SampleDataNote.styles";
 

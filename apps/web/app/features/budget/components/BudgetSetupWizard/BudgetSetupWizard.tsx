@@ -13,6 +13,7 @@ import {
   withLinkedBudgetRows,
 } from "@flump/finance-engine";
 import type { BudgetAccountLink, HousingPayment, PortfolioSnapshot } from "@flump/finance-engine";
+import { CheckCircle2, Circle, PiggyBank, Plus, Rocket } from "@flump/icons/web";
 import {
   Button,
   Card,
@@ -23,16 +24,7 @@ import {
   ProgressBar,
   TextInput,
 } from "@repo/ui";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  CheckCircle2,
-  Circle,
-  PiggyBank,
-  Plus,
-  Rocket,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useRef, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";

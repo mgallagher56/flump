@@ -1,7 +1,8 @@
 import type { TaxSource } from "@flump/finance-engine";
+import { Plus } from "@flump/icons/web";
 import { Button, Icon, Menu } from "@repo/ui";
 import type { MenuEntry } from "@repo/ui";
-import { ChevronDown, Plus } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import type { FC } from "react";
 import { trigger } from "./AddIncomeMenu.styles";
 

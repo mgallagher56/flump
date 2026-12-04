@@ -3,6 +3,7 @@ import {
   contributionPercentFromMonthly,
   getUkCalendarDate,
 } from "@flump/finance-engine";
+import { CalendarDays } from "@flump/icons/web";
 import {
   ButtonLink,
   Card,
@@ -17,7 +18,6 @@ import {
   WholeNumberInput,
 } from "@repo/ui";
 import type { FormFieldControlState } from "@repo/ui";
-import { CalendarDays } from "lucide-react";
 import { useRef, useState } from "react";
 import type { FC, FocusEvent, KeyboardEvent } from "react";
 import { Link, useInRouterContext } from "react-router";

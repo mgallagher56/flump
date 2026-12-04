@@ -96,7 +96,7 @@ Use the semantic shadow keys `xs`, `card`, `raised`, `overlay`, `focus` (`boxSha
 
 ### Icons
 
-Use the Lucide `Icon` primitive (`import { Icon } from "@repo/ui"`, glyphs from `lucide-react`). Do not add `react-icons` imports: `bun run check:laws` fails if a file gains one (baseline `scripts/react-icons-baseline.json` can only shrink). Icons are decorative (`aria-hidden`) unless they carry meaning alone, in which case pass `label`. Icon-only buttons take the label on the button. Mapping table: `docs/design/e15/iconography.md`.
+Use the `Icon` primitive (`import { Icon } from "@repo/ui"`). In apps/web and packages/ui glyphs come from `@flump/icons/web`, and only the direction glyphs (chevrons, arrows, close, tick, external link, minus) from `lucide-react` (G16, `scripts/check-lucide-imports.ts`); the marketing site keeps `lucide-react`. Do not add `react-icons` imports: `bun run check:laws` fails if a file gains one (baseline `scripts/react-icons-baseline.json` can only shrink). Icons are decorative (`aria-hidden`) unless they carry meaning alone, in which case pass `label`. Icon-only buttons take the label on the button. Mapping table: `docs/design/e15/iconography.md`.
 
 ### Prop vocabulary
 

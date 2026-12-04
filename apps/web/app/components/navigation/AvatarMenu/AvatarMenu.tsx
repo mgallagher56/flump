@@ -1,5 +1,6 @@
+import { Bot, Calculator, LogOut, MessageSquare, Settings } from "@flump/icons/web";
 import { focusWithoutJump, Icon } from "@repo/ui";
-import { Bot, Calculator, ChevronDown, LogOut, MessageSquare, Settings } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FC, KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";

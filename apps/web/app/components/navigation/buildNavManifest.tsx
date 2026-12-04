@@ -1,7 +1,7 @@
+import { Ellipsis } from "@flump/icons/web";
 import { Icon } from "@repo/ui";
 import type { AppNavChild, AppNavItem } from "@repo/ui";
 import type { TFunction } from "i18next";
-import { Ellipsis } from "lucide-react";
 import enCommon from "../../../public/locales/en/common.json";
 import {
   AUTH_NAV_ROUTES,

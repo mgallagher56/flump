@@ -1,8 +1,8 @@
 import { getRecordAnnualTotalForTaxYear, isRecordActiveInTaxYear } from "@flump/finance-engine";
 import type { TaxRecord, TaxSource } from "@flump/finance-engine";
+import type { IconComponent } from "@flump/icons/web";
 import { Icon, IconTile, Money } from "@repo/ui";
 import { ChevronRight } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { useMemo } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
@@ -25,7 +25,7 @@ const countFormat = new Intl.NumberFormat("en-GB");
 export interface TaxIncomeSectionCardProps {
   source: TaxSource;
   title: string;
-  icon: LucideIcon;
+  icon: IconComponent;
   records: Array<TaxRecord>;
   selectedTaxYear: string;
   /**

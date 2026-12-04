@@ -1,3 +1,4 @@
+import { Circle, CircleCheck } from "@flump/icons/web";
 import {
   Button,
   budgetSproutShapes,
@@ -7,7 +8,7 @@ import {
   SceneShapeList,
   useSetupProgressOnce,
 } from "@repo/ui";
-import { ChevronDown, ChevronUp, Circle, CircleCheck, X } from "lucide-react";
+import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";

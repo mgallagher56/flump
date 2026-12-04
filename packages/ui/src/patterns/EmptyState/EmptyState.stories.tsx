@@ -1,6 +1,6 @@
+import { AlertTriangle, BarChart3, PiggyBank } from "@flump/icons/web";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "@storybook/test";
-import { AlertTriangle, BarChart3, PiggyBank } from "lucide-react";
 import { css } from "../../../styled-system/css";
 import { clearSceneSettled } from "../../hooks/useSceneSettle";
 import { Button } from "../../primitives/Button/Button";

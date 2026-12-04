@@ -1,7 +1,7 @@
-import type { LucideIcon } from "lucide-react";
-import { Briefcase, CreditCard, Folder, Home, Landmark, PiggyBank, Zap } from "lucide-react";
+import { Briefcase, CreditCard, Folder, Home, Landmark, PiggyBank, Zap } from "@flump/icons/web";
+import type { IconComponent } from "@flump/icons/web";
 
-const CATEGORY_ICON_MAP: Record<string, LucideIcon> = {
+const CATEGORY_ICON_MAP: Record<string, IconComponent> = {
   housing: Home,
   bills: Zap,
   expenses: CreditCard,
@@ -12,4 +12,5 @@ const CATEGORY_ICON_MAP: Record<string, LucideIcon> = {
 };
 
 /** Line icon for a budget category. Custom categories share the folder icon. */
-export const categoryIcon = (category: string): LucideIcon => CATEGORY_ICON_MAP[category] ?? Folder;
+export const categoryIcon = (category: string): IconComponent =>
+  CATEGORY_ICON_MAP[category] ?? Folder;

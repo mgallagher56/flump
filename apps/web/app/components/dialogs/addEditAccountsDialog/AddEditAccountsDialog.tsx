@@ -20,6 +20,7 @@ import type {
   AccountOwnership,
   SavedAccountForForm,
 } from "@flump/finance-engine";
+import { Pencil } from "@flump/icons/web";
 import {
   Button,
   CurrencyInput,
@@ -35,7 +36,6 @@ import {
   useOptionalToast,
   WholeNumberInput,
 } from "@repo/ui";
-import { Pencil } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";

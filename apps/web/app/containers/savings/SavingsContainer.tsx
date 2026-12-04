@@ -6,6 +6,7 @@ import {
   totalMonthlySavingWithWorking,
 } from "@flump/finance-engine";
 import type { FigureWorking } from "@flump/finance-engine";
+import { Plus } from "@flump/icons/web";
 import {
   Button,
   EmptyState,
@@ -17,7 +18,6 @@ import {
   Tabs,
   TaxRatesStatusBanner,
 } from "@repo/ui";
-import { Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useLoaderData, useLocation, useNavigate } from "react-router";

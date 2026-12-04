@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { IconComponent } from "@flump/icons/web";
 import type { FC, SVGAttributes } from "react";
 import { ICON_STROKE_WIDTH, iconRecipe, iconSizePx } from "./Icon.styles";
 
@@ -8,13 +8,18 @@ export type IconProps = Omit<
   SVGAttributes<SVGSVGElement>,
   "children" | "aria-hidden" | "aria-label" | "role"
 > & {
-  /** A Lucide icon component, e.g. `import { TrendingUp } from "lucide-react"`. */
-  icon: LucideIcon;
+  /**
+   * A stamp glyph, e.g. `import { TrendingUp } from "@flump/icons/web"`, or a direction glyph from
+   * lucide-react (chevrons, arrows, close, tick, external link, minus). A stamp glyph shows its
+   * solid form, and its line form in a filled primary button and in forced colours (app-look.css).
+   */
+  icon: IconComponent;
   /** `sm` 16px, `md` 20px (default), `lg` 24px. */
   size?: IconSize;
   /**
-   * Stroke width, defaults to the design token (1.75). In the web app the small stamp draws it at
-   * 2.2 (STAMP_STROKE_WIDTH, through CSS) unless a width is given here.
+   * Stroke width, defaults to the design token (1.75): a direction glyph's lines and a stamp glyph's
+   * line form (its solid form keeps its own weights). In the web app the small stamp draws a
+   * direction glyph at 2.2 (STAMP_STROKE_WIDTH, through CSS) unless a width is given here.
    */
   strokeWidth?: number;
   /**
@@ -32,7 +37,7 @@ export type IconProps = Omit<
 };
 
 export const Icon: FC<IconProps> = ({
-  icon: LucideComponent,
+  icon: Glyph,
   size = "md",
   strokeWidth,
   stamp = "none",
@@ -40,14 +45,14 @@ export const Icon: FC<IconProps> = ({
   className,
   ...rest
 }) => {
-  // Direction glyphs stay plain: app-look.css skips them by their Lucide class (spec 3.5).
+  // Direction glyphs stay plain: app-look.css skips them by their lucide class (spec 3.5).
   const stamped = stamp === "small";
   const classes = [iconRecipe({ size }), className].filter(Boolean).join(" ");
   const a11y = label
     ? ({ role: "img", "aria-label": label } as const)
     : ({ "aria-hidden": true, focusable: false } as const);
   return (
-    <LucideComponent
+    <Glyph
       {...rest}
       {...a11y}
       className={classes}

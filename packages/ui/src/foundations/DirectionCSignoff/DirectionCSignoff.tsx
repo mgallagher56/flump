@@ -1,4 +1,5 @@
-import { ArrowUp, Check, Clock, Info, TriangleAlert } from "lucide-react";
+import { Clock, Info, TriangleAlert } from "@flump/icons/web";
+import { ArrowUp, Check } from "lucide-react";
 import type { FC } from "react";
 import { ChartFigure } from "../../patterns/ChartFigure/ChartFigure";
 import { CoachCard } from "../../patterns/CoachCard/CoachCard";

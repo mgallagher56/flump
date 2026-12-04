@@ -5,6 +5,7 @@ import type {
   NetWorthLeftOut,
   NetWorthTrend,
 } from "@flump/finance-engine";
+import { LayoutGrid, SlidersHorizontal } from "@flump/icons/web";
 import {
   Button,
   DELTA_PANEL_COPY,
@@ -18,7 +19,6 @@ import {
   TaxRatesStatusBanner,
   VisuallyHidden,
 } from "@repo/ui";
-import { LayoutGrid, SlidersHorizontal } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";

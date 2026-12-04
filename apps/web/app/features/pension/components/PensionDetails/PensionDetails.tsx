@@ -1,4 +1,5 @@
 import { contributionMonthlyFromPercent } from "@flump/finance-engine";
+import { ClipboardList, Pencil } from "@flump/icons/web";
 import {
   Button,
   CollapsibleDrawer,
@@ -9,7 +10,7 @@ import {
   PageSection,
   PercentInput,
 } from "@repo/ui";
-import { Check, ClipboardList, Pencil, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
 import {

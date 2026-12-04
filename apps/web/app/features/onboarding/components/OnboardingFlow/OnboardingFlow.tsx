@@ -1,4 +1,5 @@
 import { getUkTaxYearContext } from "@flump/finance-engine";
+import { TriangleAlert } from "@flump/icons/web";
 import {
   Card,
   DocumentIllustration,
@@ -9,7 +10,6 @@ import {
   usePrefersReducedMotion,
 } from "@repo/ui";
 import type { DocumentScene } from "@repo/ui";
-import { TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import type { UserProfile } from "~/hooks/useUserProfile";

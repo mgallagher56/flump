@@ -1,6 +1,6 @@
 import { buildFinancialPicture, SAMPLE_HOUSEHOLDS } from "@flump/finance-engine";
 import type { SampleHouseholdKey } from "@flump/finance-engine";
-import { CalendarCheck, CreditCard, House } from "lucide-react";
+import { CalendarCheck, CreditCard, House } from "@flump/icons/web";
 import type { FC, ReactElement, ReactNode } from "react";
 import { IconTile } from "../../primitives/IconTile/IconTile";
 import type { IconTileDomain } from "../../primitives/IconTile/IconTile";

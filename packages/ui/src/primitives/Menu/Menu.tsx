@@ -1,5 +1,5 @@
+import type { IconComponent } from "@flump/icons/web";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import type { LucideIcon } from "lucide-react";
 import type { FC, ReactElement } from "react";
 import { cx } from "../../../styled-system/css";
 import { Icon } from "../Icon";
@@ -20,7 +20,7 @@ export interface MenuActionItem {
   label: string;
   onSelect?: (event: Event) => void;
   /** Optional Lucide glyph (decorative). */
-  icon?: LucideIcon;
+  icon?: IconComponent;
   /** `danger` styles destructive actions (delete, disconnect). */
   tone?: "default" | "danger";
   disabled?: boolean;
