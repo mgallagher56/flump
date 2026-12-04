@@ -335,7 +335,6 @@ describe("merge gate (BE-01)", () => {
     for (const file of [
       "ci-pipeline.yml",
       "security-scan.yml",
-      "visual-regression.yml",
       "backup.yml",
       "load-smoke.yml",
       "mobile-device-apk.yml",
@@ -537,6 +536,7 @@ describe("supply chain (BE-01 L8, M17, E36 2(a))", () => {
       "apps/web/Dockerfile",
       "apps/marketing/Dockerfile",
       "scripts/ops/backup.Dockerfile",
+      "apps/e2e/visual/visual.Dockerfile",
     ]) {
       const dockerfile = readFileSync(resolve(repoRoot, file), "utf8");
       for (const line of dockerfile.split("\n").filter((l) => /^FROM\s+[^\s]+:/.test(l))) {
@@ -644,7 +644,6 @@ describe("CI hardening (SEC-E)", () => {
       "pr-description.yml",
       "release-please.yml",
       "security-scan.yml",
-      "visual-regression.yml",
     ]);
   });
 
