@@ -3,7 +3,8 @@
  * the reason and a way to try again (a failed read is never a prompt to add a salary, nor £0), or
  * ready with the page. It reads the one cached profile (`GET /user-profile`, sealed for offline
  * reading since S7), and every figure, working and rule comes from the engine's `selectPayPage`,
- * which web's Take-home pay page calls too: the app adds, subtracts and compares no money.
+ * which web's Take-home pay page calls too: the app does no money arithmetic (the screen makes
+ * only web's own above-zero checks on the engine's figures).
  */
 import { getUkTaxYearContext, selectPayPage } from "@flump/finance-engine/pay";
 import type { PayPage, UkTaxYearContext } from "@flump/finance-engine/pay";
