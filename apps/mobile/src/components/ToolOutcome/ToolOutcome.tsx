@@ -23,14 +23,37 @@ export interface ToolOutcomeProps {
   headline: ToolFigure;
   /** At most two supporting figures (E16 P1, #703): the rest sits behind closed drawers. */
   supporting?: readonly [] | readonly [ToolFigure] | readonly [ToolFigure, ToolFigure];
-  /** The outcome in web's words, read out once the inputs have settled; never on arrival. */
-  announcement: string;
+  /**
+   * The outcome in web's words, read out once the inputs have settled; never on arrival. Leave it
+   * out when the outcome can move to another place on the page (the calculator's pinned outcome):
+   * a move mounts it afresh, which would take the next change for an arrival, so the page reads it
+   * with `useSettledAnnouncement` from a part that stays put.
+   */
+  announcement?: string;
   /** Defaults to "tool-outcome". */
   testID?: string;
 }
 
 /** Web's `LiveRegion` debounce on every calculator: the result is read once typing stops. */
 export const SETTLE_MS = 1000;
+
+/**
+ * Reads `announcement` out once it has held for `SETTLE_MS`, as web's `LiveRegion`. Nothing is read
+ * on arrival, only a change the person made; `undefined` reads nothing.
+ */
+export function useSettledAnnouncement(announcement: string | undefined) {
+  const first = useRef(announcement);
+  useEffect(() => {
+    if (announcement === undefined || announcement === first.current) {
+      return;
+    }
+    first.current = undefined;
+    const timer = setTimeout(() => {
+      AccessibilityInfo.announceForAccessibility(announcement);
+    }, SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [announcement]);
+}
 
 const shown = (value: ToolValue) =>
   value.kind === "money" ? formatWholePounds(value.amount) : value.text;
@@ -49,18 +72,7 @@ export function ToolOutcome({
 }: ToolOutcomeProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const first = useRef(announcement);
-  useEffect(() => {
-    // Nothing is read on arrival: only a change the person made.
-    if (announcement === first.current) {
-      return;
-    }
-    first.current = "";
-    const timer = setTimeout(() => {
-      AccessibilityInfo.announceForAccessibility(announcement);
-    }, SETTLE_MS);
-    return () => clearTimeout(timer);
-  }, [announcement]);
+  useSettledAnnouncement(announcement);
   return (
     <Card testID={testID}>
       <View style={styles.base}>

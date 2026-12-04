@@ -29,7 +29,7 @@ import { Screen } from "../../components/Screen";
 import { Text } from "../../components/Text";
 import { ToolInputs } from "../../components/ToolInputs";
 import type { ToolField } from "../../components/ToolInputs/ToolInputs";
-import { ToolOutcome } from "../../components/ToolOutcome";
+import { ToolOutcome, useSettledAnnouncement } from "../../components/ToolOutcome";
 import type { ToolFigure } from "../../components/ToolOutcome/ToolOutcome";
 import {
   CALCULATORS,
@@ -99,16 +99,21 @@ export function Calculator({ slug, guide }: CalculatorProps) {
 
 /**
  * The page around a tool: the line, the outcome, the tool, the website link. The outcome is
- * measured where it is drawn; under a third of the screen it is held above the scrolling page
- * (ruling 9), otherwise it scrolls in its place under the line.
+ * measured where it is drawn; under a third of the screen it is held above the scrolling page with
+ * the line over it (ruling 9), so the line is still read first as on web; otherwise both scroll in
+ * their place. A move between the two mounts the outcome afresh, so its announcement is read from
+ * here, which stays put: an edit that pins or unpins the outcome is still read out.
  */
 function ToolPage({
   page: { slug, guide },
   outcome,
+  announcement,
   children,
 }: {
   page: Page;
   outcome?: ReactNode;
+  /** The outcome in web's words, read once the inputs settle (`useSettledAnnouncement`). */
+  announcement?: string;
   children?: ReactNode;
 }) {
   const theme = useTheme();
@@ -116,7 +121,14 @@ function ToolPage({
   const tool = findTool(slug);
   const { height: screenHeight } = useWindowDimensions();
   const [outcomeHeight, setOutcomeHeight] = useState<number | null>(null);
-  const pinned = outcomeHeight !== null && outcomeHeight < screenHeight * PIN_SHARE;
+  useSettledAnnouncement(announcement);
+  const pinned =
+    outcome !== undefined && outcomeHeight !== null && outcomeHeight < screenHeight * PIN_SHARE;
+  const description = (
+    <Text color="secondary" testID="calculator-description">
+      {tool?.description ?? ""}
+    </Text>
+  );
   const measured = outcome ? (
     <View
       testID="calculator-outcome"
@@ -132,13 +144,22 @@ function ToolPage({
     <Screen
       edges={EDGES}
       keyboardAware
-      header={pinned ? measured : undefined}
+      header={
+        pinned ? (
+          <View style={styles.held}>
+            {description}
+            {measured}
+          </View>
+        ) : undefined
+      }
       testID={`calculator-${slug}`}
     >
-      <Text color="secondary" testID="calculator-description">
-        {tool?.description ?? ""}
-      </Text>
-      {pinned ? null : measured}
+      {pinned ? null : (
+        <>
+          {description}
+          {measured}
+        </>
+      )}
       {children}
       <View style={styles.guide}>
         <Button
@@ -184,18 +205,21 @@ function Explainer({
 function ToolLayout({
   page,
   outcome,
+  announcement,
   inputs,
   drawers,
 }: {
   page: Page;
   outcome: ReactNode;
+  /** Read from the page, not the outcome, which moves when it pins (`ToolPage`). */
+  announcement: string;
   inputs: ReactNode;
   drawers: ReactNode;
 }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   return (
-    <ToolPage page={page} outcome={outcome}>
+    <ToolPage page={page} outcome={outcome} announcement={announcement}>
       <View style={styles.tool}>
         {inputs}
         <View style={styles.drawers}>{drawers}</View>
@@ -269,6 +293,7 @@ function DebtMethods({ page }: { page: Page }) {
   return (
     <ToolLayout
       page={page}
+      announcement={debtMethodsAnnouncement(tool.announcement, avalanche, snowball)}
       outcome={
         <ToolOutcome
           headline={headline}
@@ -276,7 +301,6 @@ function DebtMethods({ page }: { page: Page }) {
             methodFigure(DEBT_METHODS.kpiAvalanche, tool.avalanche),
             methodFigure(DEBT_METHODS.kpiSnowball, tool.snowball),
           ]}
-          announcement={debtMethodsAnnouncement(tool.announcement, avalanche, snowball)}
         />
       }
       inputs={
@@ -380,6 +404,11 @@ function ZeroPercent({ page }: { page: Page }) {
   return (
     <ToolLayout
       page={page}
+      announcement={
+        tool.announcement.kind === "nothingOwed"
+          ? ZERO_PERCENT_NOTHING_OWED_ANNOUNCEMENT
+          : zeroPercentAnnouncement(tool.announcement.monthlyPayment)
+      }
       outcome={
         <ToolOutcome
           headline={{
@@ -392,11 +421,6 @@ function ZeroPercent({ page }: { page: Page }) {
               : ZERO_PERCENT.kpiPaymentSubtext,
           }}
           supporting={supporting}
-          announcement={
-            tool.announcement.kind === "nothingOwed"
-              ? ZERO_PERCENT_NOTHING_OWED_ANNOUNCEMENT
-              : zeroPercentAnnouncement(tool.announcement.monthlyPayment)
-          }
         />
       }
       inputs={
@@ -452,6 +476,7 @@ function Overdraft({ page }: { page: Page }) {
   return (
     <ToolLayout
       page={page}
+      announcement={overdraftAnnouncement(tool.annualCost)}
       outcome={
         <ToolOutcome
           headline={{
@@ -459,7 +484,6 @@ function Overdraft({ page }: { page: Page }) {
             value: { kind: "money", amount: tool.annualCost },
             caption: overdraftMonthLine(tool.monthlyCost),
           }}
-          announcement={overdraftAnnouncement(tool.annualCost)}
         />
       }
       inputs={
@@ -540,6 +564,7 @@ function MortgageOrIsa({ page }: { page: Page }) {
   return (
     <ToolLayout
       page={page}
+      announcement={mortgageIsaAnnouncement(result.interestSaved, result.isaGrowth)}
       outcome={
         <ToolOutcome
           headline={{
@@ -564,7 +589,6 @@ function MortgageOrIsa({ page }: { page: Page }) {
               caption: MORTGAGE_ISA.kpiIsaGrowthSubtext,
             },
           ]}
-          announcement={mortgageIsaAnnouncement(result.interestSaved, result.isaGrowth)}
         />
       }
       inputs={
