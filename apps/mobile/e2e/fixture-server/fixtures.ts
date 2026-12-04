@@ -528,6 +528,7 @@ export const RENTER_FACTS = {
   housingStatus: "renting",
   monthlyHousingCost: 950,
   pensionPercent: 5,
+  pensionEmployerPercent: 4,
   isSalarySacrifice: false,
 } as const satisfies Partial<UserProfileResponse>;
 
@@ -541,6 +542,7 @@ export const HOMEOWNER_FACTS = {
   housingStatus: "mortgage",
   monthlyHousingCost: 1250,
   pensionPercent: 8,
+  pensionEmployerPercent: 5,
   isSalarySacrifice: false,
 } as const satisfies Partial<UserProfileResponse>;
 

@@ -1,0 +1,77 @@
+# E12 S12: Your pension for the home-owning household of apps/e2e/support/personas.ts (a £96,000
+# workplace pot, £58,000 at 8% and 5%), opened from More: the hero and "Going in each month" by
+# test id, then the what-if opened with 10% typed (the take-home result shows and
+# scripts/assert-account-data.js with ACCOUNT_WRITES fails the flow unless nothing was saved), then
+# the "UK pension rules" drawer. Jest covers the empty, prompt, error, terms, out of step and offline
+# states, the £100,000 line and the details form (Pension.test.tsx).
+# The runner runs it in light and in dark, stopping and settling the app first; no retries.
+appId: app.flump.mobile
+---
+- runScript:
+    file: ../scripts/fixture.js
+    env:
+      SCENARIO: '{"data": "owner"}'
+- runFlow: ../subflows/launch-signed-out.yaml
+- runFlow: ../subflows/sign-in-to-home.yaml
+- tapOn:
+    id: "tab-more"
+- scrollUntilVisible:
+    element:
+      id: "more-row-pension"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "more-row-pension"
+- extendedWaitUntil:
+    visible:
+      id: "pension-hero"
+    timeout: 30000
+# Every check scrolls to what it checks, as mortgage.yaml (2 December 2026).
+- scrollUntilVisible:
+    element:
+      id: "pension-figures-going-in"
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: pension-owner-${THEME}
+- scrollUntilVisible:
+    element:
+      id: "pension-what-if-zone-toggle"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "pension-what-if-zone-toggle"
+- scrollUntilVisible:
+    element:
+      id: "pension-what-if-input"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "pension-what-if-input"
+# The input opens on the saved 8%: clear it, then type the illustration.
+- eraseText: 6
+- inputText: "10"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "pension-what-if-result-take-home"
+    direction: DOWN
+    timeout: 15000
+# A what-if input saves and sends nothing.
+- runScript:
+    file: ../scripts/assert-account-data.js
+    env:
+      ACCOUNT_WRITES: "0"
+- takeScreenshot: pension-what-if-${THEME}
+- scrollUntilVisible:
+    element:
+      id: "pension-rules-toggle"
+    direction: UP
+    timeout: 15000
+- tapOn:
+    id: "pension-rules-toggle"
+- scrollUntilVisible:
+    element:
+      id: "pension-rules-list"
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: pension-rules-${THEME}
