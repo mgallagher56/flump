@@ -5,7 +5,7 @@ import { memoryMotionPreferenceStore } from "../../device/motionPreference";
 import type { MotionPreferenceStore } from "../../device/motionPreference";
 
 /** The person's lasting "Reduce motion" choice and the one way to change it. */
-export interface MotionChoice {
+interface MotionChoice {
   readonly chosen: boolean;
   setChosen: (reduce: boolean) => void;
 }
@@ -45,7 +45,7 @@ export function MotionProvider({ children, store }: MotionProviderProps) {
  * The phone's Reduce Motion setting, live. True until the phone answers, so nothing starts to move
  * before the app knows it may (as web's first render is still).
  */
-export function useSystemReducedMotion(): boolean {
+function useSystemReducedMotion(): boolean {
   const [reduced, setReduced] = useState(true);
   useEffect(() => {
     let live = true;
@@ -70,7 +70,7 @@ export function useSystemReducedMotion(): boolean {
 }
 
 /** Whether the app is on screen: false while it is in the background or the app switcher. */
-export function useAppActive(): boolean {
+function useAppActive(): boolean {
   const [active, setActive] = useState(() => AppState.currentState === "active");
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) =>
