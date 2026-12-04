@@ -15,6 +15,7 @@ export const createStyles = (theme: Theme) =>
       gap: theme.spacing["density.gap"],
     },
     centred: { justifyContent: "center" },
+    underHeader: { paddingTop: theme.spacing["density.gap"] },
     header: {
       paddingHorizontal: theme.spacing["page.gutter.sm"],
       paddingTop: theme.spacing["page.top.sm"],

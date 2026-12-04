@@ -1,6 +1,7 @@
 import { dark, light } from "@flump/tokens/native";
-import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
-import { Dimensions, Linking } from "react-native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import { AccessibilityInfo, Dimensions, Linking } from "react-native";
+import { SETTLE_MS } from "../../components/ToolOutcome/ToolOutcome";
 import { TOOL_ITEMS } from "../../navigation/toolItems";
 import type { ToolSlug } from "../../navigation/toolItems";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -315,6 +316,56 @@ describe("Calculator", () => {
       await fireEvent(screen.getByTestId("calculator-outcome"), "layout", layout(screenHeight / 3));
       expect(screen.queryByTestId(`calculator-${OVERDRAFT}-header`)).toBeNull();
       expect(screen.getByTestId("tool-outcome")).toBeOnTheScreen();
+    });
+
+    it("the line is held over a pinned outcome, read before it as on web", async () => {
+      await show(OVERDRAFT);
+      const screenHeight = Dimensions.get("window").height;
+      await fireEvent(
+        screen.getByTestId("calculator-outcome"),
+        "layout",
+        layout(screenHeight / 3 - 1),
+      );
+      const header = screen.getByTestId(`calculator-${OVERDRAFT}-header`);
+      const held = within(header).getAllByTestId(/^calculator-(description|outcome)$/);
+      expect(held).toEqual([
+        screen.getByTestId("calculator-description"),
+        screen.getByTestId("calculator-outcome"),
+      ]);
+      expect(screen.getAllByTestId("calculator-description")).toHaveLength(1);
+    });
+
+    it.each([
+      ["pins", 1, 0],
+      ["unpins", 0, 1],
+    ])("an edit that %s the outcome is still read out", async (_name, before, after) => {
+      const announce = jest
+        .spyOn(AccessibilityInfo, "announceForAccessibility")
+        .mockImplementation(() => {});
+      // React Native's preset already mocks it, so calls from an earlier test stay: start empty.
+      announce.mockClear();
+      await show(OVERDRAFT);
+      const screenHeight = Dimensions.get("window").height;
+      await fireEvent(
+        screen.getByTestId("calculator-outcome"),
+        "layout",
+        layout(screenHeight * before),
+      );
+      const pinnedBefore = screen.queryByTestId(`calculator-${OVERDRAFT}-header`) !== null;
+      await retype("tool-inputs-balance", "1000");
+      // The new figures change the outcome's height across the line: it moves, mounted afresh.
+      await fireEvent(
+        screen.getByTestId("calculator-outcome"),
+        "layout",
+        layout(screenHeight * after),
+      );
+      expect(screen.queryByTestId(`calculator-${OVERDRAFT}-header`) !== null).toBe(!pinnedBefore);
+      await act(async () => jest.advanceTimersByTime(SETTLE_MS));
+      // By hand: 1,000 x 39.9% = £399 a year.
+      expect(announce).toHaveBeenLastCalledWith(
+        "Illustration: estimated overdraft interest £399 a year",
+      );
+      expect(announce).toHaveBeenCalledTimes(1);
     });
   });
 
