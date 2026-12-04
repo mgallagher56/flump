@@ -1097,6 +1097,92 @@ Specified 4 December 2026 by a Fable planning agent; not started. Scope question
 
 **Estimate.** 7 to 7.5 agent-days: engine 2.5, Pay 1.5 to 2, Self Assessment 3.
 
+### 9.10e S12. Pension and savings
+
+Specified 4 December 2026 by a Fable planning agent. The thread building it took the recommended answer to each open question the same day (rulings at the end). Three PRs, none stacked on an open one.
+
+**Goal.** More's "Savings" and "Pension" rows show web's pages (`apps/web/app/containers/savings/SavingsContainer.tsx`, `apps/web/app/containers/pension/PensionContainer.tsx`) for the same rows: the same figures, order, words and states. Facts only, no recommendation (advice boundary policy).
+
+**Fixed**
+
+- The M1/M2 look: `Card` `variant` and `grain`, `IconTile`, `Icon` `stamp`, `HeroFigure`, `KpiStrip`, `ScenarioZone`. Area colours as web: savings sage, pension sky (parity log, 19 November). Layout target: the prototype's 390px Savings and Pension captures (`docs/design/app-redesign/reference/README.md`; the images are in the lanes' `reference-final/`, not the repository).
+- Headline figures on saved data; each what-if in a `ScenarioZone` that starts closed; no input saves or sends anything.
+- Every figure from the engine or the API. No tax figure is new or changed; a change found during the moves is its own commit, signed by a fable decider.
+- Each calculated figure shows "How this is worked out" from the same engine call as the figure, through mobile's `FigureWorking` (`apps/mobile/src/components/FigureWorking/`), taken by `HeroFigure` and `KpiStrip` through `working`. Web's `FigureWorkingGroup` needs no mobile twin (it is keyboard roving).
+- Breathing room (PR 1050) is not on either page. S12 changes nothing there.
+- Navigation edits stay inside `app/(app)/page/[key].tsx`, `shell.ts` and `ownerPageFor`. `navItems.ts`, `Icon`, `IconTile` glyphs and `TabBar` are untouched (M3, S13).
+
+**Scope**
+
+| In S12 | Linked "on the website" | Out |
+| --- | --- | --- |
+| Savings: header, rates sentence, hero, strip of up to three, "Your accounts", "Recorded returns", what-if with "How it could grow" and "Time to a target", empty state | "See mortgage estimates" (S22); Partner mode ownership controls (Settings) | Web's `AddSavingsAccountDialog` and `AddPensionAccountDialog` as separate forms |
+| Pension: empty state, hero, "Going in each month", retirement line, "Your details" (pots, salary and contributions, editable), "UK pension rules", contribution what-if with take-home effect, the £100,000 line with "Model this contribution" | "Open your retirement plan" (S21); "Set your region" (Settings) | The pay rise handed over from Take-home pay (with S13); the forecast chart's goal line; page illustrations |
+| Add, edit and delete through S8's account form | | `AnnualAllowancePill` (rendered on neither page) |
+
+**Engine moves first (S5 method).** Characterisation tests pin web's results and pass unchanged after; web's copies are deleted and web calls the engine; Stryker on the new files.
+
+`packages/finance-engine/src/savings-page.ts` (`selectSavingsPageFromRows`) takes:
+
+- `SavingsContainer.tsx:59` and `:122-128` (which accounts count, balance at the person's share), `:138-155` (the saved set), `:168` (seed rate rounded to one place), `:234` (has an ISA), `:271-275` (which summary line).
+- `SavingsSummaryCards.tsx:29-30` (`isReal`), `:41-45` (`shownParts`: rounding and total less ISA), `:47-57`, `:79`, `:94`, `:110` (which cards show), `:85`, `:101` (rounding).
+- `SavingsForecast/savingsForecast.utils.ts:10` (inflation in percent), `:51-54` (`effectiveRateOf`), `:57-70` (`projectSavings`), `:78-91` (`monthsToGoal`), `:99-110` (`formatDuration`), `:112-118`.
+- `SavingsForecast.tsx:111-118` and `:201-209` (monthly plus pay rise), `:217` (months to years).
+- `DepositTimeline.tsx:46-47` (`defaultDepositTarget`), `:80-97` (`outcomeOf`, with `stillToSave` at `:95`), `:118-119` (`reachedByMonth`).
+- `InvestmentReturns.tsx:33-39`, `:49-65` (which accounts, their rows) and `recordedReturnBalances` from `~/components/accounts/RecordedReturn`.
+- `SavingsAccountsList.tsx:90` (rounding).
+- `PayRiseScenario.tsx:21` (times 12) moves too, so S13 finds it there.
+
+`pension-page.ts` (`selectPensionPageFromRows`, `selectContributionChange`) takes:
+
+- `PensionContainer.tsx:75-96` (pots, current or past), `:105-109` (payments into pots summed), `:112-136` (saved salary, rates, method), `:162-187` (facts for take-home), `:193`, `:293` (empty rule), `:244-265` (region, the Scottish refusal fallback, the alert band), `:272-274` (the seeded percentage, rounded up to a half), `:319`, `:322`, `:356` (yearly paid in), `:200-216` (what a save sends: clamps, two places).
+- `PensionRules.tsx:34` (rounding), `:30` (which year's rules).
+- `PensionContributionScenario.tsx:76-86` (`pensionZoneSummary`), `:106` (pounds a year from the percentage change), `:163` (input ceiling).
+- `PensionTakeHomeEffect.tsx:75-103` (`computePensionTakeHomeEffect`, rounding at `:81`), `:105-106`, `:219-221` (monthly change, what reaches the pension, relief), `:222` (rows shown), `:264` (relief floor).
+- `features/pension/contribution.ts:7` (`MAX_CONTRIBUTION_PERCENT`), `:20-21` (`savedPensionRate`), `:42-88` (the four contribution phrases).
+
+Narrow entries `@flump/finance-engine/savings` and `/pension`, each with a reach test as `debt-entry.test.ts`, and both added to `apps/web/app/features/explainedFiguresCopyParity.test.ts`. The savings entry reaches no take-home, vector or sign-off file; `calculateRealRate` and the inflation rate come out of `retirement.ts` into a small file so the entry does not reach the retirement engine. The pension entry: question 1. For S21 the pension entry exports the pot list, saved contribution facts, `selectContributionChange` and the contribution phrases as separate functions, since web's Retirement planner shares `contribution.ts` today.
+
+Existing calls reused: `selectSavingsTotals`, `totalMonthlySavingWithWorking`, `estimateSavingsInterestNext12Months`, `balanceWeightedRate`, `selectIsaAllowanceDetails`, `projectCompoundSavings`, `calculateMonthsToSavingsGoal`, `monthsToTarget`, `estimateRecordedReturn`, `selectPensionPotsTotal`, `selectPensionMonthlyGoingIn`, `contributionMonthlyFromPercent`, `whatIfSacrificeChange`, `calculate100kTaxTrap`, `isInTaxTrapAlertBand`, `getUkTaxYearRules`, `getUkTaxYearContext`.
+
+**Screens**
+
+- **Savings** (`flump://page/savings`): title "Your savings" with its description; `TaxRatesStatusBanner`; hero "Total savings", "Across 3 savings and investment accounts"; strip of "Saved each month", "Interest over the next 12 months" (with web's before-tax and ISA sentences) and "Paid into ISAs this tax year" (or "None"), each hidden as web hides it, or the one prompt; each with its working. "Your accounts": a sage tile, name, kind and balance, one control opening S8's edit form. "Recorded returns" per investment account. "Model a change to your savings", closed with web's summary; tabs "How it could grow" (typed monthly amount, rate, years, today's money, goal) and "Time to a target". Empty: "No savings accounts yet", "Add an account".
+- **Pension** (`flump://page/pension`): title "Your pension"; hero "Total in your pots", "In 2 pension pots"; one cell "Going in each month" with web's caption, or web's two prompts ("Add your rates", "Add your salary"), never £0; the retirement line; "Your details" with "Your pots" ("Current pot" or "Past pot") and "Salary and contributions" ("Not set" where unanswered) with its edit form; "UK pension rules" drawer; "Model a change to your contribution" (typed percentage in half steps; result "Change in take-home pay", what reaches the pension, the relief sentence, the tax year badge, "Show details"; the no-salary prompt; the refusal line in place of a figure); the £100,000 line only in the alert band.
+- **States, both:** as S11: skeleton after 200ms, empty, error with Try again (never the empty state), terms, out of step; inside `OfflineReading` under `SavedFiguresFrame`, with add, edit and the details form hidden and the zones kept. 48 by 48 targets, AA in both themes, 200% text, 320 points.
+
+**Data.** No new endpoint or contract change. Reads: `/accounts`, `/account-details`, `/user-profile` (all sealed by S7). Writes: S8's `accountWrites.ts`; the details form through `useSaveProfile` (`src/data/profile.ts:138`, `If-Match`). `AppProfile` picks no salary or pension fields today; follow `parseBudgetProfile` in `src/data/budget.ts`. New `src/features/savings/useSavingsData.ts` and `src/features/pension/usePensionData.ts`, as `useDebtData.ts`.
+
+**Components.** New, each with the colocated set and a gallery entry: `SavingsList`, `RecordedReturns`, `SavingsWhatIf`, `PotList`, `PensionDetails`, `PensionRules`, `ContributionWhatIf` (takes the engine's result as props, so S21 reuses it with `PotList`), screens `src/screens/Savings/` and `src/screens/Pension/`. Changed: `IconTile` (sage and sky tones), `KpiStrip` only if a one-cell strip needs it. Reused: `HeroFigure`, `KpiStrip`, `FigureWorking`, `ScenarioZone`, `ProjectionNotice`, `TaxRatesStatusBanner`, `ChartFigure` (one series), `DataList`, `CollapsibleDrawer`, `OptionList`, `CurrencyInput`, `PercentInput`, `WholeNumberInput`, `Switch`, `StatusBadge`, `InfoTip`, `EmptyState`, `ErrorState`, `AccountForm`. Laws: colocated components, semantic tokens, `KpiStrip`, no money arithmetic in `apps/mobile/src`.
+
+**Copy.** `src/copy/savings.ts` and `src/copy/pension.ts`, word for word from web, pinned by new `savingsCopyParity.test.tsx` and `pensionCopyParity.test.tsx`. Fixed notices from `disclaimers.ts`. Typed inputs say "ballpark figures"; what Flump works out is an "estimate".
+
+**Tests**
+
+1. Engine: characterisation before and after with no expected value edited; by-hand values for each moved sum; reach tests; Stryker survivors triaged.
+2. Phone equals web: the owner, renter and `pension-only` fixtures through both paths, each figure compared, with by-hand figures in `Savings.test.tsx` and `Pension.test.tsx`.
+3. Jest per state; a scenario input sends no request (counted) and changes no saved figure; an unset rate shows "Not set" and never 0; the refusal shows no figure; offline hides writes.
+4. Maestro, local only (`bun run test:e2e:android`): two flows, about 3 minutes. `savings.yaml`: hero, open a working, open the what-if, type an amount, result shown, hero unchanged, open a row's edit form. `pension.yaml`: hero, "Going in each month", open the zone, type a percentage, result shown, rules drawer.
+5. Lint, types, `check:laws`, knip, web's visual run for PR A (expect no changed shot).
+
+**Parity log.** Close or update the rows of 13 Nov (scenario zone), 14 Nov (#687, #714), 17 Nov (RD6), 19 Nov (zones closed; slice 6 "Not set"; area colours), 22 Nov (#885 rates banner kind), 3 Dec (explained figures). New rows: the engine moves (no web change), then each screen with its linked list.
+
+**Open questions, with the rulings taken (4 December 2026)**
+
+1. The pension what-if reaches `uk-take-home.ts`, and so the vector catalogue and sign-off check (`home-strip-entry.test.ts` pins that it does). S13's Pay entry avoids it (`selectTakeHome` sits on `uk-take-home-core`), so S13 does not solve it. Ruling: PR A adds a core-only path for the contribution what-if on `uk-take-home-core` and `uk-tax`, with no figure change and the vector catalogue proving both paths agree; if that is not possible without a figure change, a fable decider rules on accepting the vectors in the phone bundle.
+2. S8's form has no "Current pot" answer (`isCurrent` is absent from `account-form.ts`). Ruling: add the field to the engine's field set in PR C, web's words.
+3. "Salary and contributions" editing. Ruling: in S12, through the existing profile save.
+4. The forecast chart. Ruling: the one-series `ChartFigure` with web's outcome sentences, the goal as a sentence only.
+5. Typed inputs in place of sliders. Ruling: yes, as S11.
+6. The "£100,000", "8%" and "3%" literals in web's sentences. Ruling: the engine hands mobile the finished sentences, so no threshold is typed in `apps/mobile`.
+
+**Tax sign-off.** No figure is new or changed. An independent fable decider confirms the values each screen shows before its PR merges: the ISA allowance used (`selectIsaAllowanceDetails`, `ISA_ALLOWANCE`), interest before tax (`estimateSavingsInterestNext12Months`), the rates sentence (`getUkTaxYearContext`), "Going in each month" with employer NI passed on (`selectPensionMonthlyGoingIn`, `calculateEmployerNISavings`), the annual and lump sum allowances and the full new State Pension (`uk-tax-year.ts`), the auto-enrolment 8% and 3%, the contribution what-if rows (`whatIfSacrificeChange`), the refusal and "Unverified estimate" lead, the £100,000 line (`calculate100kTaxTrap`, `isInTaxTrapAlertBand`) and today's money at 2% (an assumption, not a tax value).
+
+**PR split and estimate.** 8 agent-days (the list said 7; the extra day is the profile form).
+
+- **PR A, engine moves (3 days):** `savings-page.ts`, `pension-page.ts`, both entries, reach and characterisation tests, web calling them, and this section. No mobile file.
+- **PR B, Savings screen (2 days)** and **PR C, Pension screen (3 days)**: each opens after A merges, on main, in parallel. They share only `page/[key].tsx`, the gallery list and `IconTile`; whichever merges second rebases.
+
 ### 9.11 Later slices
 
 Each is specified in full when the slice before it merges, from the web page as it then is and the parity log. Fixed now:
