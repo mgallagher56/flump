@@ -55,7 +55,7 @@ describe("NetWorthHistoryChart", () => {
         summary="Net worth."
       />,
     );
-    const showData = screen.getByRole("button", { name: "Show data" });
+    const showData = screen.getByRole("button", { name: "Show data: net worth by month" });
     const link = screen.getByRole("button", { name: "Add earlier months" });
     const row = link.parentElement?.parentElement;
     expect(row.contains(showData)).toBe(true);

@@ -144,6 +144,7 @@ export const NetWorthHistoryChart: FC<NetWorthHistoryChartProps> = ({
         table={
           drawn ? <NetWorthMonthTable formatCurrency={formatCurrency} points={points} /> : undefined
         }
+        tableName="net worth by month"
       />
     </div>
   );

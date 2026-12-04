@@ -6,7 +6,7 @@ Each line is a statement a user would expect to be true, with the verdict from t
 
 | Verdict                                   | Count |
 | ----------------------------------------- | ----- |
-| Holds                                     | 45    |
+| Holds                                     | 46    |
 | Holds with a manual step or a delay       | 6     |
 | Broken                                    | 11    |
 | Duplicated (two stores that can disagree) | 11    |
@@ -26,6 +26,7 @@ Each line is a statement a user would expect to be true, with the verdict from t
 | L67 | Editing one field of an account on any page leaves its other saved values unchanged.                                                                     | Holds   | browser    | none     |
 | L68 | Correcting the latest recorded month, when no newer figure exists, also corrects today's balance.                                                        | Holds   | browser    | CH-2     |
 | L70 | The check-in reminder shows until this month's check-in is finished, and an unrelated edit does not hide it.                                             | Holds   | browser    | CH-3     |
+| L74 | On History, what you own minus what you owe each month is that month's net worth over time, carried months and the net worth choices included.           | Holds   | code       | none     |
 
 ## B. Home and mortgage
 

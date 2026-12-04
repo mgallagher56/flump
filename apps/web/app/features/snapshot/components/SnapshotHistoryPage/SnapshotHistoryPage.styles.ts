@@ -18,6 +18,16 @@ export const changesBody = cva({
   base: { minWidth: 0 },
 });
 
+/** The quiet drawer holding where your money is held and debts over time. */
+export const overTimeBody = cva({
+  base: { minWidth: 0 },
+});
+
+/** The two over-time sections inside that drawer, spaced as page sections are. */
+export const overTimeStack = cva({
+  base: { display: "flex", flexDirection: "column", gap: "page.section", minWidth: 0 },
+});
+
 /**
  * The hero's "{Month} not recorded yet" link: the hero's own ink, underlined so it reads as a link
  * without colour (never a warning colour). The focus ring is the hero ink too, so it shows on it.

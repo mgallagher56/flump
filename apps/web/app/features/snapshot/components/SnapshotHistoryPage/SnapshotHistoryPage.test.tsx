@@ -152,6 +152,10 @@ describe("sentences", () => {
   });
 });
 
+/** Opens the quiet drawer that holds where your money is held and debts over time. */
+const openOverTime = () =>
+  userEvent.click(screen.getByRole("button", { name: "Show what you own and owe over time" }));
+
 describe("SnapshotHistoryPage", () => {
   it("with no history, prompts for the first check-in", async () => {
     const { container } = renderPage();
@@ -352,7 +356,10 @@ describe("SnapshotHistoryPage", () => {
     expect(within(header).getByRole("button", { name: "Start monthly check-in" })).toBeDefined();
     expect(screen.getAllByRole("button", { name: "Start monthly check-in" })).toHaveLength(1);
     const backfill = screen.getByTestId("snapshot-open-backfill");
-    const showData = screen.getByRole("button", { name: "Show data" });
+    const showData = within(screen.getByRole("region", { name: "Net worth over time" })).getByRole(
+      "button",
+      { name: "Show data: net worth by month" },
+    );
     // One row, one style: the link and "Show data" share a parent row.
     expect(backfill.parentElement?.parentElement).toBe(showData.parentElement?.parentElement);
     // The whole page view, drawer closed (P1.3 target for history: 6).
@@ -368,6 +375,86 @@ describe("SnapshotHistoryPage", () => {
     expect(screen.queryByRole("tab")).toBeNull();
     expect(screen.getByTestId("snapshot-change-accounts")).toBeDefined();
     expect(screen.queryByRole("table", { name: "Net worth change by month" })).toBeNull();
+  });
+
+  describe("where your money is held and debts over time", () => {
+    const owedRows = [
+      row(MORTGAGE, 2026, 7, -9000),
+      row(MORTGAGE, 2026, 8, -8800),
+      row(MORTGAGE, 2026, 10, -8500),
+    ];
+
+    it("keeps both sections behind one closed quiet drawer, inside the figure budget", async () => {
+      const { container } = renderPage({ accountDetails: [...TREND, ...owedRows] });
+      const toggle = screen.getByRole("button", { name: "Show what you own and owe over time" });
+      expect(toggle.getAttribute("aria-expanded")).toBe("false");
+      expect(
+        screen.queryByRole("region", { name: "Where your money is held over time" }),
+      ).toBeNull();
+      expect(screen.queryByRole("region", { name: "Debts over time" })).toBeNull();
+      // The whole page view, drawers closed (P1.3 target for history: 6).
+      expectPageRules(container, { maxFigures: 6, projectionNotices: 0 });
+      await userEvent.click(toggle);
+      expect(toggle.getAttribute("aria-expanded")).toBe("true");
+      expect(
+        screen.getByRole("region", { name: "Where your money is held over time" }),
+      ).toBeDefined();
+      expect(screen.getByRole("region", { name: "Debts over time" })).toBeDefined();
+    });
+
+    it("shows both sections below the chart from three recorded months, over the same series", async () => {
+      renderPage({ accountDetails: [...TREND, ...owedRows] });
+      await openOverTime();
+      const holdings = screen.getByRole("region", { name: "Where your money is held over time" });
+      const debts = screen.getByRole("region", { name: "Debts over time" });
+      const chart = screen.getByRole("region", { name: "Net worth over time" });
+      // In page order: the chart, then what you own, then what you owe.
+      expect(
+        chart.compareDocumentPosition(holdings) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        holdings.compareDocumentPosition(debts) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      // November is carried from October (no saved balances here): cash 1,900, all of it.
+      expect(
+        within(holdings).getAllByText(/^The largest share is in cash \(100%\)\./).length,
+      ).toBeGreaterThan(0);
+      expect(document.getElementById("holdings-total")?.textContent).toBe("£1,900");
+      // July 9,000 owed; November carries October's 8,500.
+      expect(
+        within(debts).getAllByText(/^What you owe changed by £500 since July 2026\./).length,
+      ).toBeGreaterThan(0);
+      expect(document.getElementById("debts-total")?.textContent).toBe("£8,500");
+    });
+
+    it("shows neither section with two recorded months", () => {
+      renderPage({ accountDetails: [...TREND.slice(0, 2), ...owedRows.slice(0, 2)] });
+      expect(
+        screen.queryByRole("button", { name: "Show what you own and owe over time" }),
+      ).toBeNull();
+      expect(
+        screen.queryByRole("region", { name: "Where your money is held over time" }),
+      ).toBeNull();
+      expect(screen.queryByRole("region", { name: "Debts over time" })).toBeNull();
+    });
+
+    it("leaves out the debts section when nothing is owed in any month", async () => {
+      renderPage({ accountDetails: TREND });
+      await openOverTime();
+      expect(
+        screen.getByRole("region", { name: "Where your money is held over time" }),
+      ).toBeDefined();
+      expect(screen.queryByRole("region", { name: "Debts over time" })).toBeNull();
+    });
+
+    it("leaves out the holdings section when nothing is owned in any month", async () => {
+      renderPage({ accountDetails: owedRows });
+      await openOverTime();
+      expect(
+        screen.queryByRole("region", { name: "Where your money is held over time" }),
+      ).toBeNull();
+      expect(screen.getByRole("region", { name: "Debts over time" })).toBeDefined();
+    });
   });
 
   it("opens the check-in on arrival from the dashboard link", () => {
