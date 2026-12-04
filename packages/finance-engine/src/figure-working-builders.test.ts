@@ -1414,7 +1414,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
       "Essential bills, debt and savings of £1,800.45 are more than money in of £1,800.40, so safe to spend stops at £0 a month.",
     );
 
-    // F5: no savings to draw on (the current account is overdrawn). The figure reads "0 months".
+    // F5: no money to draw on (the current account is overdrawn). The figure reads "0 months".
     const moc = selectMonthsOfCover(
       rows,
       new PortfolioSnapshot([{ id: "c", name: "Current", type: "Current", balance: -120 }], []),
