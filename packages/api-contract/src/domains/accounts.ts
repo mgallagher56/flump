@@ -4,9 +4,11 @@ import {
   Currency,
   IsoDate,
   IsoDateTime,
+  ENCRYPTED_NAME_LOOKALIKE_MESSAGE,
+  EncryptedStoreName,
+  looksLikeEncryptedName,
   Money,
   MoneyNonNegative,
-  Name,
   Percent,
   ResponseMoney,
   Uuid,
@@ -95,7 +97,7 @@ export const SharePercent = z.number().int().min(1).max(100);
  * the contract is the stricter shape the web actually sends.
  */
 export const CreateAccountRequest = z.strictObject({
-  name: Name,
+  name: EncryptedStoreName,
   type: AccountType,
   /** Optional subtype (e.g. easy_access, cash_isa, stocks_and_shares_isa, residential_mortgage, btl_mortgage). */
   accountSubtype: AccountSubtype.nullish(),
@@ -137,7 +139,7 @@ export const CreateAccountRequest = z.strictObject({
  * `currency: null` is tolerated because the service treats it as "not provided".
  */
 export const UpdateAccountRequest = z.strictObject({
-  name: Name.optional(),
+  name: EncryptedStoreName.optional(),
   type: AccountType.optional(),
   accountSubtype: AccountSubtype.nullish(),
   /** Either sign is accepted; stored by the same rule as on create (a type change re-signs it). */
@@ -174,7 +176,7 @@ export const CreateMortgageWithPropertyRequest = z.strictObject({
     externalAccountId: true,
   }),
   property: z.strictObject({
-    name: Name.optional(),
+    name: EncryptedStoreName.optional(),
     /** The whole property's value, above 0. */
     balance: MoneyNonNegative.refine((v) => v > 0, "balance must be above 0"),
     ownership: AccountOwnership.optional(),
@@ -334,7 +336,12 @@ export type AccountGoalDto = z.infer<typeof AccountGoalDto>;
 export const UpsertAccountGoalRequest = z.strictObject({
   targetAmount: MoneyNonNegative.nullish(),
   targetDate: IsoDate.nullish(),
-  label: z.string().trim().max(120).nullish(),
+  label: z
+    .string()
+    .trim()
+    .max(120)
+    .refine((value) => !looksLikeEncryptedName(value), ENCRYPTED_NAME_LOOKALIKE_MESSAGE)
+    .nullish(),
 });
 export type UpsertAccountGoalRequest = z.infer<typeof UpsertAccountGoalRequest>;
 

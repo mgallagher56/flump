@@ -1,7 +1,6 @@
 import {
   decryptBankingToken,
   encryptBankingToken,
-  encryptedTokenVersion,
   resolveNameKeyring,
 } from "@flump/banking/server";
 import type { BankingKeyring } from "@flump/banking/server";
@@ -18,7 +17,22 @@ import type { BankingKeyring } from "@flump/banking/server";
  * version, a wrong key, another row's AAD or a flipped bit) is always an error, never plaintext. Only
  * a value that is not in the format at all is plaintext. Errors never carry a name, a ciphertext or
  * key material.
+ *
+ * The format is matched case-sensitively, lower-case hex only, as encryptName writes it and as the
+ * backfill, the dry run and the deploy 2 CHECK constraints match it. The bank token parser in
+ * packages/banking also accepts upper-case hex for bank token reads; a name in upper-case hex is
+ * plaintext here. The API contract refuses typed names in this format, so no stored plaintext name
+ * can look like ciphertext.
  */
+
+/** The name ciphertext format: `v<n>:<24 hex>:<32 hex>:<hex>`, lower-case hex only. */
+export const NAME_CIPHERTEXT_PATTERN = /^v([1-9][0-9]*):([0-9a-f]{24}):([0-9a-f]{32}):([0-9a-f]+)$/;
+
+/** The key version of a value in the name ciphertext format, or null for anything else. */
+export function nameCiphertextVersion(value: string): number | null {
+  const match = NAME_CIPHERTEXT_PATTERN.exec(value);
+  return match ? Number(match[1]) : null;
+}
 
 /** The protected column of each table. Nothing else is encrypted by this module. */
 export const NAME_COLUMNS = {
@@ -133,7 +147,7 @@ export function decryptName<T extends NameTable>(
   keyring?: BankingKeyring,
 ): string {
   const aad = nameAad(table, column, id);
-  const version = encryptedTokenVersion(stored);
+  const version = nameCiphertextVersion(stored);
   if (version === null) {
     throw new NameCipherError(
       "not_ciphertext",
@@ -175,7 +189,7 @@ export function readName<T extends NameTable>(
     return stored;
   }
   const rowId = checkId(table, column, id);
-  if (encryptedTokenVersion(stored) !== null) {
+  if (nameCiphertextVersion(stored) !== null) {
     return decryptName(table, column, rowId, stored, options.keyring);
   }
   if (mode === "strict") {
@@ -188,9 +202,11 @@ export function readName<T extends NameTable>(
 }
 
 /**
- * The value to store for a name. Off: unchanged. Null and "" pass through. A value that is already
- * ciphertext for this row is kept as it is (review fix 3); anything else, including a typed value
- * that only looks like ciphertext, is encrypted.
+ * The value to store for a name. Off: unchanged. Null and "" pass through. A value in the
+ * ciphertext format must already be ciphertext for this row, and is kept as it is (review fix 3);
+ * one that does not decrypt (an unknown key version, a wrong key, another row's value or a typed
+ * lookalike) throws and is never encrypted again, so a wrong key cannot double-encrypt a name.
+ * Anything else is plaintext and is encrypted.
  */
 export function writeName<T extends NameTable>(
   table: T,
@@ -206,12 +222,10 @@ export function writeName<T extends NameTable>(
   }
   const rowId = checkId(table, column, id);
   const keyring = options.keyring ?? resolveNameKeyring(process.env);
-  try {
-    // Already ciphertext for this row: kept as it is.
+  if (nameCiphertextVersion(plain) !== null) {
+    // Fail closed: throws unless this is ciphertext for this row under a configured key.
     decryptName(table, column, rowId, plain, keyring);
     return plain;
-  } catch {
-    // Plaintext, or a value that only looks like ciphertext (typed, or made for another row).
-    return encryptName(table, column, rowId, plain, keyring);
   }
+  return encryptName(table, column, rowId, plain, keyring);
 }

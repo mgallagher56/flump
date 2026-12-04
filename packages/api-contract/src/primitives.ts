@@ -81,5 +81,31 @@ export const IsoDateTime = z.string().refine((value) => !Number.isNaN(Date.parse
 });
 
 export const Name = z.string().trim().min(1).max(120);
+
+/**
+ * The stored format of an encrypted name (E36 H4): `v<n>:<24 hex>:<32 hex>:<hex>`, lower-case hex
+ * only. The backend copy is `NAME_CIPHERTEXT_PATTERN` in apps/backend/src/security/name-cipher.ts;
+ * a backend test checks the two are equal.
+ */
+export const NAME_CIPHERTEXT_PATTERN = /^v[1-9][0-9]*:[0-9a-f]{24}:[0-9a-f]{32}:[0-9a-f]+$/;
+
+/** True when a typed value could be read back as an encrypted name. */
+export function looksLikeEncryptedName(value: string): boolean {
+  return NAME_CIPHERTEXT_PATTERN.test(value);
+}
+
+/** The refusal for a typed name in the encrypted format. */
+export const ENCRYPTED_NAME_LOOKALIKE_MESSAGE =
+  "Choose a different name. This one is in a format Flump keeps for stored data.";
+
+/**
+ * A name the backend stores encrypted (account names, goal labels and AI connection names). Typed
+ * input in the encrypted format is refused, so no stored plaintext can look like ciphertext. This
+ * narrows request input only.
+ */
+export const EncryptedStoreName = Name.refine(
+  (value) => !looksLikeEncryptedName(value),
+  ENCRYPTED_NAME_LOOKALIKE_MESSAGE,
+);
 export const Notes = z.string().max(2000);
 export const Currency = z.string().regex(/^[A-Z]{3}$/, "must be a 3-letter ISO currency code");

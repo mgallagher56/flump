@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { encryptedTokenVersion } from "@flump/banking/server";
 import { EventSubscriber } from "typeorm";
 import type {
   EntitySubscriberInterface,
@@ -105,9 +104,11 @@ export function encryptInsertedName(
 }
 
 /**
- * beforeUpdate: encrypts under the entity's id, or the loaded row's. A values-only update (a query
- * builder or `repo.update`, which TypeORM 1.1.3 passes with no id) keeps a value already in the
- * ciphertext format (the caller encrypted it with writeName, review fix 3) and refuses plaintext.
+ * beforeUpdate: encrypts under the entity's id, or the loaded row's, where writeName also refuses
+ * ciphertext that does not decrypt under that row. A values-only update (a query builder or
+ * `repo.update`, which TypeORM 1.1.3 passes with no id) that sets a non-empty protected value is
+ * refused whatever the value: without the row id its AAD cannot be checked, so a value copied from
+ * another row would be stored unverified. Such a write uses `save` or raw SQL with writeName.
  */
 export function encryptUpdatedName(
   metadata: NameEntityMetadata | undefined,
@@ -121,12 +122,9 @@ export function encryptUpdatedName(
   const id = idOf(entity, databaseEntity);
   const value = textAt(entity, target.property);
   if (id === undefined && value !== undefined && value !== "") {
-    if (encryptedTokenVersion(value) !== null) {
-      return;
-    }
     throw new NameCipherError(
       "missing_id",
-      `${target.table}.${target.column} is updated without its row id; encrypt it with writeName first.`,
+      `${target.table}.${target.column} is updated without its row id; use save, or raw SQL with writeName.`,
     );
   }
   encryptInPlace(entity, target, id);
@@ -151,7 +149,7 @@ export function restorePlainName(entity: ObjectLiteral | undefined): void {
  *
  * - afterLoad decrypts (find, findOne, query builder getMany, relations).
  * - beforeInsert gives the row its id first (`id ??= randomUUID()`), then encrypts.
- * - beforeUpdate encrypts; a values-only update must arrive already encrypted.
+ * - beforeUpdate encrypts; a values-only update of a protected column is refused.
  * - afterInsert and afterUpdate put the plaintext back on the in-memory entity, which services
  *   return.
  *

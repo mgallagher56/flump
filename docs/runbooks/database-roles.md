@@ -32,7 +32,7 @@ Today the backend runs pending migrations on boot. Under `flump_app` it no longe
 
 Recommendation: **A**. It keeps deploys automatic and still closes the main risk. Until it is built, use C.
 
-Whichever option runs migrations needs `NAME_ENCRYPTION_MODE` and `NAME_ENCRYPTION_KEYS` in its environment once name encryption is on (E36 H4): `EncryptNames1795770100000` and the deploy 2 constraint migration resolve the key themselves, since a separate migration step skips the backend's env check. With the mode unset the backfill changes nothing; with the mode set and no key it fails before touching a row.
+Whichever option runs migrations needs `NAME_ENCRYPTION_MODE` and `NAME_ENCRYPTION_KEYS` in its environment once name encryption is on (E36 H4): `EncryptNames1795770100000` and the deploy 2 constraint migration resolve the key themselves, since a separate migration step skips the backend's env check. The backfill is staged in `apps/backend/src/staged-migrations/` until deploy 1; once moved in, it fails before touching a row when the key is missing or the mode is unset.
 
 ## 4. Steps (owner)
 

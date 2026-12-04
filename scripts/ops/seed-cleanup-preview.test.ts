@@ -82,6 +82,13 @@ describe("seed-cleanup-preview (SQL generation)", () => {
     expect(text).toContain(squash(defined(budgetWhere[0]).slice(0, -1)));
   });
 
+  test("refuses, before any count, when account names are encrypted (E36 H4)", () => {
+    const guard = sql.indexOf(`"name" ~ '^v[1-9][0-9]*:[0-9a-f]{24}:[0-9a-f]{32}:[0-9a-f]+$'`);
+    expect(guard).toBeGreaterThan(sql.indexOf("owner_placeholder"));
+    expect(guard).toBeLessThan(sql.indexOf("BEGIN READ ONLY;"));
+    expect(sql).toContain("RAISE EXCEPTION 'account names are encrypted");
+  });
+
   test("rejects a malformed fingerprint instead of building SQL from it", () => {
     expect(() => buildPreviewSql({ taxFingerprints: ["x'; DROP TABLE accounts;--"] })).toThrow();
   });
@@ -248,6 +255,27 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-cleanup-preview (real Postgres)", () =>
     expect(result.exitCode).not.toBe(0);
     expect(result.stdout).not.toContain("summary|");
     expect(result.stdout).not.toContain("== OK: preview complete");
+  });
+
+  test("an encrypted account name aborts non-zero with no counts", async () => {
+    const encrypted = `v1:${"0".repeat(24)}:${"1".repeat(32)}:abcd`;
+    await withClient(async (client) => {
+      await client.query(
+        `INSERT INTO accounts (user_id, name, type, balance, is_current, currency) VALUES ($1, $2, 'Current', 1, true, 'GBP')`,
+        [OWNER, encrypted],
+      );
+    });
+    try {
+      const result = runPsql(buildPreviewSql({ taxFingerprints: fingerprints }), { owner: OWNER });
+      expect(result.exitCode).not.toBe(0);
+      expect(result.stderr).toContain("account names are encrypted");
+      expect(result.stdout).not.toContain("summary|");
+      expect(result.stdout).not.toContain("== OK: preview complete");
+    } finally {
+      await withClient(async (client) => {
+        await client.query(`DELETE FROM accounts WHERE name = $1`, [encrypted]);
+      });
+    }
   });
 
   test("the preview itself changed nothing and printed no row values", () => {

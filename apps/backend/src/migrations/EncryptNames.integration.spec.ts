@@ -8,13 +8,13 @@ import { AccountGoal } from "../entities/account-goal.entity";
 import { Account } from "../entities/account.entity";
 import { McpToken } from "../entities/mcp-token.entity";
 import { decryptName, encryptName } from "../security/name-cipher";
+import { EncryptNames1795770100000 } from "../staged-migrations/EncryptNames1795770100000";
 import { NameCiphertextChecks1795780000000 } from "../staged-migrations/NameCiphertextChecks1795780000000";
 import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../testing/dbTestMode";
 import { discoverMigrations } from "../testing/discoverMigrations";
 import type { MigrationClass } from "../testing/discoverMigrations";
 import { must } from "../testing/must";
-import { EncryptNames1795770100000 } from "./EncryptNames1795770100000";
 import { WidenAccountGoalLabel1795770000000 } from "./WidenAccountGoalLabel1795770000000";
 
 // E36 H4 on real Postgres: the backfill, its reverse, the label widening, the deploy 2 constraint
@@ -76,7 +76,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await ds.query("DROP SCHEMA public CASCADE");
       await ds.query("CREATE SCHEMA public");
       await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-      // Mode unset: EncryptNames records itself and changes nothing.
+      // The backfill is staged outside src/migrations, so boot never runs it.
       await ds.runMigrations();
       runner = ds.createQueryRunner();
     });
@@ -187,13 +187,49 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(bytes).toEqual([{ hex: Buffer.from(LONG_LABEL, "utf8").toString("hex") }]);
       });
 
-      it("with the mode unset, up changes nothing and needs no key", async () => {
+      it("is staged: boot does not run it and records no migration", async () => {
+        expect(migrations.map((m) => m.name)).not.toContain("EncryptNames1795770100000");
+        const recorded = await ds.query(
+          `SELECT name FROM migrations WHERE name LIKE 'EncryptNames%'`,
+        );
+        expect(recorded).toEqual([]);
+      });
+
+      it("with the mode unset, up refuses before any row changes", async () => {
+        await seed();
+        const before = await snapshot();
+        await expect(new EncryptNames1795770100000().up(runner)).rejects.toThrow(
+          "EncryptNames refused: set NAME_ENCRYPTION_MODE to write first. Nothing was changed.",
+        );
+        expect(await snapshot()).toEqual(before);
+      });
+
+      it("resolves the key even with the mode unset, and throws when it is missing", async () => {
         await seed();
         const before = await snapshot();
         vi.stubEnv("NODE_ENV", "production");
         vi.stubEnv("NAME_ENCRYPTION_KEY", "");
-        await new EncryptNames1795770100000().up(runner);
+        await expect(new EncryptNames1795770100000().up(runner)).rejects.toThrow(
+          "NAME_ENCRYPTION_KEY must be set to at least 32 characters.",
+        );
         expect(await snapshot()).toEqual(before);
+      });
+
+      it("treats upper-case hex as plaintext: up encrypts it and down leaves it alone", async () => {
+        const upper = `v1:${"A".repeat(24)}:${"B".repeat(32)}:ABCD`;
+        const id = await insertToken(upper);
+        vi.stubEnv("NAME_ENCRYPTION_MODE", "write");
+        await new EncryptNames1795770100000().up(runner);
+        const [encrypted] = await ds.query(`SELECT name FROM mcp_tokens WHERE id = $1`, [id]);
+        expect(decryptName("mcp_tokens", "name", id, encrypted.name, RING)).toBe(upper);
+        await new EncryptNames1795770100000().down(runner);
+        const lateId = await insertToken(upper);
+        await new EncryptNames1795770100000().down(runner);
+        const rows: Array<{ id: string; name: string }> = await ds.query(
+          `SELECT id::text AS id, name FROM mcp_tokens ORDER BY id`,
+        );
+        expect(rows.map((r) => r.name)).toEqual([upper, upper]);
+        expect(rows.map((r) => r.id).sort()).toEqual([id, lateId].sort());
       });
 
       it("a missing key throws before any row changes", async () => {
@@ -364,25 +400,44 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(decryptName("mcp_tokens", "name", id, raw.name, RING)).toBe("Supplied id");
       });
 
-      it("repo.update with plaintext and no id throws and writes nothing; pre-encrypted passes", async () => {
+      it("repo.update of the label with no id throws and writes nothing, even pre-encrypted", async () => {
         const accountId = await insertAccount("Owner");
         const repo = ds.getRepository(AccountGoal);
         const goal = await repo.save(repo.create({ userId: "user-a", accountId, label: "First" }));
-        const [before] = await ds.query(`SELECT label FROM account_goals WHERE id = $1`, [goal.id]);
-
-        await expect(repo.update({ id: goal.id }, { label: "Plain" })).rejects.toThrow(
-          "account_goals.label is updated without its row id; encrypt it with writeName first.",
+        const other = await repo.save(
+          repo.create({ userId: "user-a", accountId: await insertAccount("Other"), label: "B" }),
         );
+        const [before] = await ds.query(`SELECT label FROM account_goals WHERE id = $1`, [goal.id]);
+        const message =
+          "account_goals.label is updated without its row id; use save, or raw SQL with writeName.";
+
+        await expect(repo.update({ id: goal.id }, { label: "Plain" })).rejects.toThrow(message);
+        // Ciphertext for another row would pass a format check; without the id it is refused.
+        const copied = encryptName("account_goals", "label", other.id, "Copied", RING);
+        await expect(repo.update({ id: goal.id }, { label: copied })).rejects.toThrow(message);
+        const own = encryptName("account_goals", "label", goal.id, "Second", RING);
+        await expect(repo.update({ id: goal.id }, { label: own })).rejects.toThrow(message);
         const [unchanged] = await ds.query(`SELECT label FROM account_goals WHERE id = $1`, [
           goal.id,
         ]);
         expect(unchanged.label).toBe(before.label);
+        expect((await repo.findOneByOrFail({ id: goal.id })).label).toBe("First");
+      });
 
-        await repo.update(
-          { id: goal.id },
-          { label: encryptName("account_goals", "label", goal.id, "Second", RING) },
+      it("save refuses ciphertext copied from another row", async () => {
+        const repo = ds.getRepository(Account);
+        const a = await repo.save(
+          repo.create({ userId: "user-a", name: "A", type: "Current", balance: 1 }),
         );
-        expect((await repo.findOneByOrFail({ id: goal.id })).label).toBe("Second");
+        const b = await repo.save(
+          repo.create({ userId: "user-a", name: "B", type: "Current", balance: 1 }),
+        );
+        const [rawA] = await ds.query(`SELECT name FROM accounts WHERE id = $1`, [a.id]);
+        b.name = rawA.name;
+        await expect(repo.save(b)).rejects.toThrow(
+          "accounts.name did not decrypt: wrong key, another row or corrupted data.",
+        );
+        expect((await repo.findOneByOrFail({ id: b.id })).name).toBe("B");
       });
 
       it("a raw plaintext row still reads in write mode and throws in strict", async () => {
