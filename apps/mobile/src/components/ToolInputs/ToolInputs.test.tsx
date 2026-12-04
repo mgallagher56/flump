@@ -1,0 +1,76 @@
+import { render, screen, userEvent } from "@testing-library/react-native";
+import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ToolInputs } from "./ToolInputs";
+import type { ToolInputsProps } from "./ToolInputs";
+import { toolInputsStates } from "./ToolInputs.states";
+
+const draw = (props: ToolInputsProps) =>
+  render(
+    <ThemeProvider scheme="light">
+      <ToolInputs {...props} />
+    </ThemeProvider>,
+  );
+
+describe("ToolInputs", () => {
+  it("draws a labelled field per input, with its value and hint", async () => {
+    await draw(toolInputsStates.overdraft);
+    expect(screen.getByLabelText("Average amount overdrawn")).toHaveDisplayValue("1,200");
+    expect(screen.getByLabelText("Overdraft interest rate (EAR)")).toHaveDisplayValue("39.9");
+    expect(
+      screen.getByText(
+        "The equivalent annual rate (EAR) shown in your banking app or on your statement.",
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it("a blank field stays blank, never 0", async () => {
+    await draw(toolInputsStates.mixed);
+    expect(screen.getByLabelText("Balance on the 0% card")).toHaveDisplayValue("");
+  });
+
+  it("calls back with a value inside the limit as typed", async () => {
+    const onChange = jest.fn();
+    await draw({ ...toolInputsStates.overdraft, onChange });
+    const field = screen.getByTestId("tool-inputs-balance");
+    await userEvent.setup().clear(field);
+    await userEvent.setup().type(field, "25000");
+    // 25,000 is the limit itself (OVERDRAFT_LIMITS.balance.max): kept as typed.
+    expect(onChange).toHaveBeenLastCalledWith("balance", 25_000);
+  });
+
+  it("holds a value above the limit at the limit (ruling 8)", async () => {
+    const onChange = jest.fn();
+    await draw({ ...toolInputsStates.overdraft, onChange });
+    const field = screen.getByTestId("tool-inputs-balance");
+    await userEvent.setup().clear(field);
+    await userEvent.setup().type(field, "25001");
+    // One pound over the £25,000 limit is held at £25,000.
+    expect(onChange).toHaveBeenLastCalledWith("balance", 25_000);
+  });
+
+  it("holds a whole number below its minimum at the minimum, and a rate above 60% at 60%", async () => {
+    const onChange = jest.fn();
+    await draw({ ...toolInputsStates.mixed, onChange });
+    const months = screen.getByTestId("tool-inputs-months");
+    await userEvent.setup().clear(months);
+    await userEvent.setup().type(months, "0");
+    // ZERO_PERCENT_LIMITS.months runs from 1 to 48.
+    expect(onChange).toHaveBeenLastCalledWith("months", 1);
+    const rate = screen.getByTestId("tool-inputs-rate");
+    await userEvent.setup().clear(rate);
+    await userEvent.setup().type(rate, "75");
+    expect(onChange).toHaveBeenLastCalledWith("rate", 60);
+  });
+
+  it("calls back with null when a field is cleared", async () => {
+    const onChange = jest.fn();
+    await draw({ ...toolInputsStates.overdraft, onChange });
+    await userEvent.setup().clear(screen.getByTestId("tool-inputs-rate"));
+    expect(onChange).toHaveBeenLastCalledWith("rate", null);
+  });
+
+  it.each(Object.entries(toolInputsStates))("%s holds at 200%% text", async (_name, props) => {
+    await expectHoldsAtDoubleText(<ToolInputs {...props} />);
+  });
+});
