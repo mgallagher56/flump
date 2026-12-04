@@ -10,7 +10,7 @@ export const detailList = css({
 });
 
 /**
- * One deeper tool, as prototype 11's sheet: canvas on the card band in both themes, a rounder corner, the link
+ * One deeper tool, as prototype 11's sheet: set back on the card band in both themes, a rounder corner, the link
  * beside the words from 37.5rem and under them again in the pair (75rem). From 90rem, in the pair,
  * the sheet and its words grow a little so the two lists read at the size of the bands around them.
  */
@@ -23,10 +23,10 @@ export const detailItem = css({
   columnGap: "4.5",
   py: "4.5",
   px: "5",
-  // Canvas in both themes, as the questions beside it: in dark the overlay fill sat within a shade
-  // of the card band and the sheets were hard to make out (owner, 4 Dec 2026). The strong border
-  // keeps each sheet's edge at 3:1 or more against the band in both themes.
-  backgroundColor: "surface.canvas",
+  // The fill is the Card's own `surface="sunken"` (a class here cannot outrank the recipe's), set
+  // back from the card band as the questions beside it are: in dark the old overlay fill sat
+  // within a shade of the band and the sheets were hard to make out (owner, 4 Dec 2026). The
+  // strong border keeps each sheet's edge at 3:1 or more against the band in both themes.
   borderColor: "border.strong",
   "@media (min-width: 37.5rem)": { gridTemplateColumns: "minmax(0, 1fr) auto" },
   "@media (min-width: 75rem)": { gridTemplateColumns: "minmax(0, 1fr)" },

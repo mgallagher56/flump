@@ -148,24 +148,39 @@ export const HomeWhereYouStand: FC = () => {
 
             <div className={demoOutcome} data-testid="where-outcome">
               <h3 className={outcomeTitle}>Where you stand</h3>
-              <dl aria-live="polite" className={outcomeList}>
-                <div className={outcomeRow}>
+              <dl className={outcomeList}>
+                {/* Each figure is its own polite region, read whole: its name with its value. */}
+                <div aria-atomic="true" aria-live="polite" className={outcomeRow}>
                   <dt className={outcomeTerm}>Net worth</dt>
                   <dd className={outcomeValue} data-testid="where-net-worth">
                     <GlideMoney value={result.netWorth} />
                   </dd>
                   <dd className={outcomeDescription}>What you own less what you owe.</dd>
                 </div>
-                <div className={outcomeRow}>
+                <div aria-atomic="true" aria-live="polite" className={outcomeRow}>
                   <dt className={outcomeTerm}>
-                    {short ? "Short each month" : "Left over each month"}
+                    {result.incomeOnly !== null
+                      ? "Comes in each month"
+                      : short
+                        ? "Short each month"
+                        : "Left over each month"}
                   </dt>
                   <dd className={outcomeValue} data-testid="where-left-over">
-                    {result.leftOver === null ? NOT_SET : <GlideMoney value={result.leftOver} />}
+                    {result.incomeOnly !== null ? (
+                      <GlideMoney value={result.incomeOnly} />
+                    ) : result.leftOver === null ? (
+                      NOT_SET
+                    ) : (
+                      <GlideMoney value={result.leftOver} />
+                    )}
                   </dd>
-                  <dd className={outcomeDescription}>What comes in less what goes out.</dd>
+                  <dd className={outcomeDescription}>
+                    {result.incomeOnly !== null
+                      ? "Add what goes out to see what is left over."
+                      : "What comes in less what goes out."}
+                  </dd>
                 </div>
-                <div className={outcomeRow}>
+                <div aria-atomic="true" aria-live="polite" className={outcomeRow}>
                   <dt className={outcomeTerm}>Breathing room</dt>
                   <dd className={outcomeValue} data-testid="where-breathing-room">
                     {result.breathingRoomMonths === null
