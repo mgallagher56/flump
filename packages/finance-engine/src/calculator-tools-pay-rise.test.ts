@@ -1,0 +1,296 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  deductionRowsShown,
+  hasPence,
+  joinStudentLoanPlans,
+  PAY_RISE_CURVE_MAX,
+  PAY_RISE_CURVE_STEP,
+  PAY_RISE_DELTA_GROSS,
+  PAY_RISE_EXTRA_PENSION_START,
+  PAY_RISE_LIMITS,
+  parseStudentLoanPlans,
+  payRiseChartThresholds,
+  payRiseCurveScenario,
+  payRiseExampleValues,
+  payRiseSavedValues,
+  payRiseScenario,
+  payRiseTool,
+  penceDigits,
+  resolvePayRiseYear,
+  STUDENT_LOAN_PLAN_ORDER,
+} from "./calculator-tools-pay-rise.js";
+import type { PayRiseValues } from "./calculator-tools-pay-rise.js";
+
+const TODAY = new Date("2026-12-04T12:00:00Z");
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(TODAY);
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const BASE: PayRiseValues = {
+  grossPay: 39_000,
+  bonus: 0,
+  region: "ENGLAND_NI_WALES",
+  pensionMethod: "none",
+  pensionAmount: 0,
+  studentLoans: "",
+  childBenefit: false,
+  children: 1,
+  taxYear: "2026/27",
+  extraPension: 0,
+};
+
+describe("the pay rise tool's fixed values", () => {
+  it("keeps web's limits, the £1,000 rise, the chart's range and the extra pension start", () => {
+    expect(PAY_RISE_LIMITS).toEqual({
+      grossPay: { min: 0, max: 150_000, step: 500 },
+      bonus: { min: 0, max: 50_000, step: 500 },
+      pensionAmount: { min: 0, max: 40_000, step: 100 },
+      children: { min: 1, max: 6, step: 1 },
+      extraPension: { min: 0, max: 20_000, step: 100 },
+    });
+    expect(PAY_RISE_DELTA_GROSS).toBe(1000);
+    expect(PAY_RISE_CURVE_MAX).toBe(150_000);
+    expect(PAY_RISE_CURVE_STEP).toBe(250);
+    expect(PAY_RISE_EXTRA_PENSION_START).toBe(1000);
+    expect(STUDENT_LOAN_PLAN_ORDER).toEqual(["plan1", "plan2", "plan4", "plan5", "postgrad"]);
+  });
+
+  it("starts from the £39,000 example in today's rates year", () => {
+    expect(payRiseExampleValues()).toEqual(BASE);
+    expect(payRiseExampleValues(new Date("2027-05-01T12:00:00Z")).taxYear).toBe("2027/28");
+  });
+});
+
+describe("student loan plans", () => {
+  it("reads and joins plans in plan order, dropping anything else", () => {
+    expect(parseStudentLoanPlans("")).toEqual([]);
+    expect(parseStudentLoanPlans("postgrad+plan2+plan9")).toEqual(["plan2", "postgrad"]);
+    expect(joinStudentLoanPlans(["postgrad", "zzz", "plan1"])).toBe("plan1+postgrad");
+    expect(joinStudentLoanPlans([])).toBe("");
+  });
+});
+
+describe("payRiseScenario", () => {
+  it("floors pay, bonus and pension, keeps published plans and rounds children up to 1", () => {
+    // 2.6 children rounds to 3; plan9 is not a plan. A method of none adds no pension.
+    expect(
+      payRiseScenario({
+        ...BASE,
+        grossPay: -1,
+        bonus: -5,
+        studentLoans: "postgrad+plan2+plan9",
+        childBenefit: true,
+        children: 2.6,
+      }),
+    ).toEqual({
+      taxYear: "2026/27",
+      region: "ENGLAND_NI_WALES",
+      salary: 0,
+      bonus: 0,
+      studentLoans: ["plan2", "postgrad"],
+      childBenefit: { children: 3 },
+    });
+    expect(
+      payRiseScenario({
+        ...BASE,
+        pensionMethod: "net-pay",
+        pensionAmount: -5,
+        childBenefit: true,
+        children: 0,
+      }),
+    ).toMatchObject({ pension: { method: "net-pay", amount: 0 }, childBenefit: { children: 1 } });
+  });
+
+  it("leaves out a plan with no threshold for the year, and an unknown year is today's", () => {
+    // Plan 1 has no published 2027/28 threshold.
+    expect(
+      payRiseScenario({ ...BASE, taxYear: "2027/28", studentLoans: "plan1+plan2" }),
+    ).toMatchObject({ taxYear: "2027/28", studentLoans: ["plan2"] });
+    expect(resolvePayRiseYear("x")).toBe("2026/27");
+    expect(resolvePayRiseYear("2024/25")).toBe("2024/25");
+  });
+
+  it("draws the curve at £0 pay and bonus in the worked region", () => {
+    expect(
+      payRiseCurveScenario(
+        { ...BASE, grossPay: 51_000, bonus: 900, region: "SCOTLAND" },
+        "ENGLAND_NI_WALES",
+      ),
+    ).toEqual({ taxYear: "2026/27", region: "ENGLAND_NI_WALES", salary: 0, bonus: 0 });
+  });
+});
+
+describe("payRiseTool", () => {
+  it("works out the next £1,000 at the example pay", () => {
+    // 2026/27, England, £39,000: Income Tax 20% = £200 and NI 8% = £80, so £720 is kept.
+    const tool = payRiseTool(BASE, TODAY);
+    expect(tool.delta.deltaTakeHome).toBe(720);
+    expect(tool.delta.components.incomeTax).toBe(200);
+    expect(tool.delta.components.nationalInsurance).toBe(80);
+    expect(tool).toMatchObject({
+      year: "2026/27",
+      yourGross: 39_000,
+      inRange: true,
+      takeHomeDigits: 0,
+      refusal: null,
+      workedRegion: "ENGLAND_NI_WALES",
+      pension: null,
+      loanLeftOut: null,
+      unverified: false,
+      banner: { isFallback: false, kind: undefined, calendarYear: "2026/27" },
+    });
+  });
+
+  it("takes both student loans above the higher rate line", () => {
+    // £61,500: Income Tax 40% = £400, NI 2% = £20, Plan 2 9% = £90 and postgraduate 6% = £60,
+    // so 1,000 - 570 = £430 is kept.
+    const tool = payRiseTool({ ...BASE, grossPay: 61_500, studentLoans: "postgrad+plan2" }, TODAY);
+    expect(tool.delta.components.studentLoan).toBe(150);
+    expect(tool.delta.deltaTakeHome).toBe(430);
+  });
+
+  it("shows pence when the next £1,000 crosses the allowance", () => {
+    // £12,000 to £13,000 crosses £12,570 for tax and NI: 430 x 20% = £86 and 430 x 8% = £34.40,
+    // so £879.60 is kept, with pence.
+    const tool = payRiseTool({ ...BASE, grossPay: 12_000 }, TODAY);
+    expect(tool.delta.deltaTakeHome).toBe(879.6);
+    expect(tool.takeHomeDigits).toBe(2);
+  });
+
+  it("says which chosen plan is left out for the year", () => {
+    const tool = payRiseTool({ ...BASE, taxYear: "2027/28", studentLoans: "plan1+plan2" }, TODAY);
+    expect(tool.loanLeftOut).toBe(
+      "The 2027/28 repayment threshold for this student loan plan is not published yet, so repayments are not included.",
+    );
+    expect(tool.plansForYear).not.toContain("plan1");
+    expect(tool.banner).toEqual({
+      isFallback: false,
+      kind: "provisional",
+      calendarYear: "2027/28",
+    });
+  });
+
+  it("refuses Scotland without Scottish rates and works the rest on the UK bands", () => {
+    const tool = payRiseTool({ ...BASE, region: "SCOTLAND", taxYear: "2027/28" }, TODAY);
+    expect(tool.refusal?.notice).toBe(
+      "Scottish Income Tax rates for 2027/28 are not published yet, so there is no estimate for this year.",
+    );
+    expect(tool.workedRegion).toBe("ENGLAND_NI_WALES");
+    expect(tool.scenario.region).toBe("ENGLAND_NI_WALES");
+    expect(payRiseTool({ ...BASE, region: "SCOTLAND" }, TODAY).workedRegion).toBe("SCOTLAND");
+  });
+
+  it("puts pay up to £150,000 on the chart, pay and bonus together", () => {
+    expect(payRiseTool({ ...BASE, grossPay: 150_000 }, TODAY).inRange).toBe(true);
+    const off = payRiseTool({ ...BASE, grossPay: 150_000, bonus: 1 }, TODAY);
+    expect(off.yourGross).toBe(150_001);
+    expect(off.inRange).toBe(false);
+  });
+
+  it("works out the extra pension only when one is set", () => {
+    const tool = payRiseTool({ ...BASE, extraPension: 2500 }, TODAY);
+    // Modelled as salary sacrifice: the whole £2,500 reaches the pension.
+    expect(tool.pension?.deltaPensionGross).toBe(2500);
+    expect(payRiseTool({ ...BASE, extraPension: 0 }, TODAY).pension).toBeNull();
+  });
+});
+
+describe("the chart's thresholds", () => {
+  it("keeps those from £0 to £150,000", () => {
+    const kept = payRiseChartThresholds([
+      { id: "a", grossAt: null },
+      { id: "b", grossAt: -1 },
+      { id: "c", grossAt: 0 },
+      { id: "d", grossAt: 150_000 },
+      { id: "e", grossAt: 150_001 },
+    ]);
+    expect(kept.map((t) => t.id)).toEqual(["c", "d"]);
+  });
+});
+
+describe("the deductions list", () => {
+  it("finds pence once rounded to the penny, either sign", () => {
+    expect(hasPence(0)).toBe(false);
+    expect(hasPence(80)).toBe(false);
+    expect(hasPence(-1)).toBe(false);
+    expect(hasPence(0.01)).toBe(true);
+    expect(hasPence(79.5)).toBe(true);
+    expect(hasPence(-0.5)).toBe(true);
+    // 1.004 rounds to 100 pence: whole pounds.
+    expect(hasPence(1.004)).toBe(false);
+  });
+
+  it("shows every figure with pence when any has some", () => {
+    expect(penceDigits([1000, 720, 200, 80])).toBe(0);
+    expect(penceDigits([1000, 720.5, 200, 79.5])).toBe(2);
+    expect(penceDigits([])).toBe(0);
+  });
+
+  it("lists only the deductions above zero, in order", () => {
+    const rows = [{ key: "incomeTax" }, { key: "studentLoan" }, { key: "pension" }] as const;
+    expect(
+      deductionRowsShown(rows, { incomeTax: 200, studentLoan: 0, pension: -1 }).map((r) => r.key),
+    ).toEqual(["incomeTax"]);
+  });
+});
+
+describe("payRiseSavedValues", () => {
+  it("starts from saved pay, with the pension pounds from the percentage", () => {
+    // £45,000 at 5% = £2,250, by salary sacrifice. Scotland stays Scotland.
+    expect(
+      payRiseSavedValues({
+        salary: 45_000,
+        taxRegion: "SCOTLAND",
+        studentLoanPlans: ["POSTGRAD", "PLAN_2"],
+        isSalarySacrifice: true,
+        pensionPercent: 5,
+        taxYear: "2026/27",
+      }),
+    ).toEqual({
+      ...BASE,
+      grossPay: 45_000,
+      region: "SCOTLAND",
+      studentLoans: "plan2+postgrad",
+      pensionMethod: "salary-sacrifice",
+      pensionAmount: 2250,
+    });
+  });
+
+  it("rounds the pension pounds and uses the older single plan field", () => {
+    // £41,250 at 7.5% = 3,093.75, rounded to £3,094; net pay; Wales reads as England, Wales or NI.
+    expect(
+      payRiseSavedValues({
+        salary: 41_250,
+        taxRegion: "WALES",
+        studentLoanPlans: null,
+        studentLoanPlan: "PLAN_1",
+        isSalarySacrifice: false,
+        pensionPercent: 7.5,
+        taxYear: "2025/26",
+      }),
+    ).toMatchObject({
+      grossPay: 41_250,
+      region: "ENGLAND_NI_WALES",
+      studentLoans: "plan1",
+      pensionMethod: "net-pay",
+      pensionAmount: 3094,
+      taxYear: "2025/26",
+    });
+  });
+
+  it("keeps the example pay and no pension without a saved salary", () => {
+    expect(
+      payRiseSavedValues({
+        salary: 0,
+        isSalarySacrifice: true,
+        pensionPercent: 8,
+        taxYear: "2026/27",
+      }),
+    ).toEqual(BASE);
+  });
+});
