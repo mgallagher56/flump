@@ -186,6 +186,20 @@ export function estimateSavingsInterestNext12Months(
           kind: "formula",
           figureLabel: "interest over the next 12 months",
           sentence: `${singleAccount.rate}% AER on ${formatWorkingPounds(singleAccount.balance)} in ${singleAccount.name}${singleAccount.monthly > 0 ? ` with ${formatWorkingPounds(singleAccount.monthly)} a month` : ""} = ${formatWorkingPounds(total)} over 12 months.`,
+          // Facts, not a sum: interest is worked out month by month, so no signs are written.
+          lines: [
+            { label: singleAccount.name, amount: formatWorkingPounds(singleAccount.balance) },
+            ...(singleAccount.monthly > 0
+              ? [
+                  {
+                    label: "Paid in each month",
+                    amount: formatWorkingPounds(singleAccount.monthly),
+                  },
+                ]
+              : []),
+            { label: "Interest rate (AER)", amount: `${singleAccount.rate}%` },
+          ],
+          result: { label: "Interest over 12 months", amount: formatWorkingPounds(total) },
           total,
           notes: taxNotes,
         }

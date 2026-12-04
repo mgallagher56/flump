@@ -42,12 +42,15 @@ describe("FigureWorking", () => {
     await userEvent
       .setup()
       .press(screen.getByRole("button", { name: "How left over each month is worked out" }));
-    // Worked by hand: 3,200 − 2,750 = 450, with the page's own labels and a real minus sign.
-    const shown = "£3,200 money in − £2,750 going out = £450 left over each month.";
+    // Worked by hand: 3,200 − 2,750 = 450, one line per amount with a real minus sign.
     const spoken =
-      "How this is worked out. £3,200 money in minus £2,750 going out equals £450 left over each month.";
+      "How this is worked out. Money in £3,200. minus Going out £2,750. equals Left over each month £450";
     expect(screen.getByTestId("working-title")).toHaveTextContent("How this is worked out");
-    expect(screen.getByText(shown)).toBeOnTheScreen();
+    expect(screen.getByText("Money in")).toBeOnTheScreen();
+    expect(screen.getByText("−")).toBeOnTheScreen();
+    expect(screen.getByText("Going out")).toBeOnTheScreen();
+    expect(screen.getByText("Left over each month")).toBeOnTheScreen();
+    expect(screen.getByText("£450")).toBeOnTheScreen();
     expect(screen.getByTestId("working-body").props.accessibilityLabel).toBe(spoken);
     expect(announce).toHaveBeenCalledWith(spoken);
   });
