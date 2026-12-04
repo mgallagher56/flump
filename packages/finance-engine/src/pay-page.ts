@@ -172,11 +172,11 @@ export function selectPayPage(input: PayPageInput): PayPage {
 
 /**
  * "A pay rise": the change in monthly take-home a rise before tax would make, in whole pounds.
- * 0 when there is no saved estimate to start from, the rise is not above £0, or the raised pay
- * has no estimate. Changes no saved figure.
+ * 0 when there is no worked-out estimate to start from (a typed take-home included), the rise is
+ * not above £0, or the raised pay has no estimate. Changes no saved figure.
  */
 export function selectPayRise(page: PayPage, salaryIncrease: number): number {
-  if (!isFigureKnown(page.takeHome) || salaryIncrease <= 0) {
+  if (page.state.kind !== "workedOut" || !isFigureKnown(page.takeHome) || salaryIncrease <= 0) {
     return 0;
   }
   const raised = selectTakeHome(page.facts, {
