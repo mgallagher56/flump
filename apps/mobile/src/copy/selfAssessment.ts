@@ -179,7 +179,7 @@ export const ALLOWANCE_IGNORES_BROUGHT_FORWARD =
 export const repaymentLine = (repayment: number) =>
   `The mortgage interest credit is more than the tax on your rent, so this estimate expects ${pounds(repayment)} of PAYE tax to be repaid.`;
 
-/** Web's `section24CarriedForward` (`@repo/ui`). */
+/** Web's `section24CarriedForward` (the shared UI package). */
 export const carriedForwardLine = (amount: number) =>
   `${pounds(amount)} of mortgage interest could not be used this year. It carries forward to next year.`;
 
