@@ -265,6 +265,24 @@ async function stripFor(data: HomeData, today = NOV_2026): Promise<HomeStrip> {
   return selectHomeStripFromRows({ accounts, details, budgetEntries, profile, today });
 }
 
+/**
+ * A strip card with its working set aside once checked. The engine call that builds a card's
+ * figure also builds its working (W5, law 16), and that working must end on the figure shown.
+ */
+function setAsideWorking(cell: HomeStrip["first"] | HomeStrip["second"]) {
+  if (!("figure" in cell)) {
+    return cell;
+  }
+  const { working, ...rest } = cell;
+  expect(working?.kind === "sum" ? working.total : null).toBe(cell.figure);
+  return rest;
+}
+
+/** The strip's figures, each card's working checked and set aside. */
+function figuresOf(strip: HomeStrip) {
+  return { ...strip, first: setAsideWorking(strip.first), second: setAsideWorking(strip.second) };
+}
+
 describe("Home's strip in each household (S5b)", () => {
   it.each([
     ["RENTER", RENTER_BUDGET],
@@ -313,7 +331,21 @@ describe("Home's strip in each household (S5b)", () => {
     // Income 2,085. Essentials 950 + 115 + 80 + 40 + 250 + 120 + 60 = 1,615; other spending
     // 90 + 25 + 80 = 195; savings 150. Left over 2,085 - 1,615 - 195 - 150 = 125. Owed: the
     // credit card's 1,800; the student loan is not consumer debt, and with debt no pension card.
-    expect(await stripFor("renter")).toEqual({
+    const strip = await stripFor("renter");
+    // The left over working: 2,085 money in - (1,615 + 195 + 150 =) 1,960 going out = 125.
+    const first = strip.first.kind === "leftOver" ? strip.first.working : null;
+    expect(
+      first?.kind === "sum" ? first.parts.map((p) => [p.labelKey, p.sign, p.amount]) : null,
+    ).toEqual([
+      ["moneyIn", "+", 2085],
+      ["goingOut", "-", 1960],
+    ]);
+    // The owed working: the credit card's 1,800 alone.
+    const second = strip.second.kind === "owed" ? strip.second.working : null;
+    expect(second?.kind === "sum" ? second.parts.map((p) => [p.label, p.amount]) : null).toEqual([
+      ["Credit card", 1800],
+    ]);
+    expect(figuresOf(strip)).toEqual({
       first: { kind: "leftOver", figure: 125, leavesOut: null },
       second: { kind: "owed", figure: 1800 },
       collapsed: false,
@@ -326,7 +358,7 @@ describe("Home's strip in each household (S5b)", () => {
     // spending 120 + 40 + 180 = 340; savings 100 + 200 = 300. Left over 3,450 - 2,675 - 340 - 300
     // = 135. Owed: the car loan's 8,400 and the card's 1,200 = 9,600; the mortgage is not
     // consumer debt.
-    expect(await stripFor("owner")).toEqual({
+    expect(figuresOf(await stripFor("owner"))).toEqual({
       first: { kind: "leftOver", figure: 135, leavesOut: null },
       second: { kind: "owed", figure: 9600 },
       collapsed: false,
@@ -344,7 +376,7 @@ describe("Home's strip in each household (S5b)", () => {
     // = 3,566. NI (32,000 - 12,570) x 8% = 1,554.40. Plan 2 (32,000 - 29,385) x 9% = 235.35.
     // Take-home 32,000 - 1,600 - 3,566 - 1,554.40 - 235.35 = 25,044.25 a year, 2,087 a month.
     // Left over 2,087 - 1,615 - 195 - 150 = 127.
-    expect(await stripFor("renter-linked")).toEqual({
+    expect(figuresOf(await stripFor("renter-linked"))).toEqual({
       first: { kind: "leftOver", figure: 127, leavesOut: null },
       second: { kind: "owed", figure: 1800 },
       collapsed: false,
@@ -354,7 +386,7 @@ describe("Home's strip in each household (S5b)", () => {
 
   it("renter-linked in 2027/28: the same figure with the provisional rates notice", async () => {
     // 2027/28 keeps 2026/27's allowance, bands, NI and Plan 2 threshold, so 127 again.
-    expect(await stripFor("renter-linked", MAY_2027)).toEqual({
+    expect(figuresOf(await stripFor("renter-linked", MAY_2027))).toEqual({
       first: { kind: "leftOver", figure: 127, leavesOut: null },
       second: { kind: "owed", figure: 1800 },
       collapsed: false,
@@ -385,7 +417,7 @@ describe("Home's strip in each household (S5b)", () => {
 
   it("pension-only: £125 left over and the £9,000 pension, with no debt", async () => {
     // The renter's budget, so 125 as above; the one pension pot holds 9,000.
-    expect(await stripFor("pension-only")).toEqual({
+    expect(figuresOf(await stripFor("pension-only"))).toEqual({
       first: { kind: "leftOver", figure: 125, leavesOut: null },
       second: { kind: "pension", figure: 9000 },
       collapsed: false,
