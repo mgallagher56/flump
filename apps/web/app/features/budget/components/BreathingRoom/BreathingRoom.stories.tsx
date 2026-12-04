@@ -84,7 +84,7 @@ const workingPlay: Story["play"] = async ({ canvasElement }) => {
   }
   await userEvent.click(trigger);
   const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
-  await expect(dialog).toHaveTextContent("£4,200 Easy Saver");
+  await expect(dialog).toHaveTextContent("Easy Saver £4,200");
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
 };

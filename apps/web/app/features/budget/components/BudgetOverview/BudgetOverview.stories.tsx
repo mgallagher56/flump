@@ -74,10 +74,10 @@ const safeToSpendWorkingPlay: Story["play"] = async ({ canvasElement }) => {
   const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
   // The dialog's text also carries the spoken operators ("minus", "equals"), so each part is
   // checked on its own.
-  await expect(dialog).toHaveTextContent("£3,400 money in");
-  await expect(dialog).toHaveTextContent("£2,231 essential bills");
-  await expect(dialog).toHaveTextContent("£250 planned savings");
-  await expect(dialog).toHaveTextContent("£919 safe to spend a month.");
+  await expect(dialog).toHaveTextContent("Money in £3,400");
+  await expect(dialog).toHaveTextContent("−minus Essential bills £2,231");
+  await expect(dialog).toHaveTextContent("−minus Planned savings £250");
+  await expect(dialog).toHaveTextContent("=equals Safe to spend a month £919");
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
   await waitFor(() => expect(trigger).toHaveFocus());
