@@ -114,10 +114,13 @@ export const OpensAndReturnsFocus: Story = {
  * Opening a working moves nothing: the trigger's box is the same before and after it opens, while
  * hovered and pressed. The base button lifts 2px on hover and scales on press; the stamp opts out
  * (the e2e spec failed on a 1.87px shift when the pointer came to rest on the trigger).
+ * Reduced motion turns the lift and scale off anyway, so the play first asserts the runner does
+ * not ask for it: if it ever did, the play fails here instead of passing without checking.
  */
 export const OpensWithoutMoving: Story = {
   args: { working: netWorthWorking, id: "net-worth-working" },
   play: async ({ canvasElement }) => {
+    await expect(window.matchMedia("(prefers-reduced-motion: reduce)").matches).toBe(false);
     const body = within(canvasElement.ownerDocument.body);
     const trigger = within(canvasElement).getByRole("button", {
       name: "How net worth is worked out",
