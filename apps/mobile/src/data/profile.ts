@@ -40,6 +40,34 @@ export const AppProfile = UserProfileResponse.pick({
   .loose();
 export type AppProfile = ReturnType<typeof AppProfile.parse>;
 
+/**
+ * The Pension screen's facts (E12 S12): the app's own pick and the salary, rates, method and the
+ * facts the take-home what-if reads, each optional, other fields ignored. From the same cached
+ * answer, so there is still one request; kept apart from `AppProfile`, as the Budget tab's
+ * (`parseBudgetProfile`), so a value only these facts hold puts only the Pension screen out of step.
+ */
+const PensionProfile = AppProfile.extend(
+  UserProfileResponse.pick({
+    annualSalary: true,
+    pensionPercent: true,
+    pensionEmployerPercent: true,
+    isSalarySacrifice: true,
+    isSalarySacrificeEmployerNi: true,
+    employmentType: true,
+    taxRegion: true,
+    studentLoanPlans: true,
+  })
+    .partial()
+    .loose().shape,
+).loose();
+export type PensionProfile = ReturnType<typeof PensionProfile.parse>;
+
+/** The Pension screen's profile facts from the cached answer, or null when they do not parse. */
+export function parsePensionProfile(profile: unknown): PensionProfile | null {
+  const parsed = PensionProfile.safeParse(profile ?? {});
+  return parsed.success ? parsed.data : null;
+}
+
 /** What a save may change: the contract's PATCH body. */
 export type ProfileUpdate = UpdateProfileRequest;
 
