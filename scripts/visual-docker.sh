@@ -12,9 +12,9 @@
 # Afterwards the report and diffs land in apps/e2e/playwright-report-visual and
 # apps/e2e/test-results-visual; with --update the changed baselines land in
 # apps/e2e/visual/__screenshots__. It removes only the containers and network it created
-# (named flump-visual-*), never any other container or volume. Two labelled cache volumes,
-# flump-visual-bun-cache and flump-visual-turbo-cache, are kept between runs to make them faster;
-# `docker volume rm` them to reclaim the space. See apps/e2e/README.md "Visual regression".
+# (named flump-visual-*), never any other container or volume. It keeps a runner image
+# (flump-visual-runner:<hash>) and two cache volumes for this worktree between runs; see
+# apps/e2e/README.md "Visual regression" for how to remove them.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -50,10 +50,19 @@ fi
 # Baselines are Linux x64 only (font rendering differs on arm64), so emulate amd64 on Apple Silicon.
 PLATFORM="linux/amd64"
 
+# True when the image is already here for amd64 (an arm64 copy would give the wrong pixels).
+have_amd64() {
+  [[ "$(docker image inspect --format '{{.Architecture}}' "$1" 2>/dev/null)" == "amd64" ]]
+}
+
 ensure_image() {
   local ref="$1" mirror="${2:-}"
-  if docker image inspect "$ref" >/dev/null 2>&1; then
+  if have_amd64 "$ref"; then
     echo "$ref"
+    return
+  fi
+  if [[ -n "$mirror" ]] && have_amd64 "$mirror"; then
+    echo "$mirror"
     return
   fi
   if docker pull --platform "$PLATFORM" "$ref" >&2; then
@@ -73,7 +82,10 @@ PG_REF="$(ensure_image "$PG_IMAGE" "mirror.gcr.io/library/${PG_IMAGE}")"
 
 # The runner image: CI's Playwright image plus faketime, unzip and Bun, built once and kept as a
 # local tag so later runs start straight away. The tag changes whenever an input changes.
-RUNNER_TAG="flump-visual-runner:$(printf '%s %s' "$PW_IMAGE" "$BUN_VERSION" | shasum -a 256 | cut -c1-12)"
+sha12() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -c1-12
+}
+RUNNER_TAG="flump-visual-runner:$(printf '%s %s' "$PW_IMAGE" "$BUN_VERSION" | sha12)"
 
 ID="$$-$RANDOM"
 RUN_NAME="flump-visual-run-$ID"
@@ -90,7 +102,8 @@ cleanup() {
     docker network rm "$NET_NAME" >/dev/null 2>&1 || true
   fi
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'cleanup; exit 130' INT TERM
 
 # Behind a proxy on this host's loopback (a cloud agent session), the containers share the host's
 # network so they can reach it, and the proxy's CA is trusted inside. Elsewhere they get their own
@@ -126,7 +139,7 @@ fi
 if ! docker image inspect "$RUNNER_TAG" >/dev/null 2>&1; then
   echo "visual-docker: building the runner image $RUNNER_TAG (once)"
   PW_REF="$(ensure_image "$PW_IMAGE")"
-  docker run --platform "$PLATFORM" --name "$SETUP_NAME" "${NET_ARGS[@]}" ${PROXY_ENV[@]+"${PROXY_ENV[@]}"} ${CA_ARGS[@]+"${CA_ARGS[@]}"} \
+  docker run --platform "$PLATFORM" --name "$SETUP_NAME" "${NET_ARGS[@]}" "${LABELS[@]}" ${PROXY_ENV[@]+"${PROXY_ENV[@]}"} ${CA_ARGS[@]+"${CA_ARGS[@]}"} \
     -e DEBIAN_FRONTEND=noninteractive -e BUN_VERSION="$BUN_VERSION" "$PW_REF" bash -euo pipefail -c '
       if [[ -n "${HTTPS_PROXY:-}" ]]; then
         # The proxy only tunnels HTTPS, so fetch Ubuntu packages over HTTPS through it.
@@ -160,32 +173,44 @@ docker run -d --platform "$PLATFORM" --name "$PG_NAME" "${NET_ARGS[@]}" "${LABEL
   -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=flump_e2e \
   "$PG_REF" ${PG_CMD[@]+"${PG_CMD[@]}"} >/dev/null
 
-for vol in flump-visual-bun-cache flump-visual-turbo-cache; do
+# Caches kept between runs, one pair per worktree and labelled like the containers (AGENTS.md
+# section 18), so clean-test-dbs.sh removes them with the worktree.
+CACHE_ID="$(printf '%s' "$ROOT" | sha12)"
+BUN_CACHE="flump-visual-bun-cache-$CACHE_ID"
+TURBO_CACHE="flump-visual-turbo-cache-$CACHE_ID"
+for vol in "$BUN_CACHE" "$TURBO_CACHE"; do
   docker volume inspect "$vol" >/dev/null 2>&1 ||
-    docker volume create --label flump.purpose=visual-cache "$vol" >/dev/null
+    docker volume create "${LABELS[@]}" "$vol" >/dev/null
 done
 
 docker run -d --platform "$PLATFORM" --name "$RUN_NAME" "${NET_ARGS[@]}" ${PROXY_ENV[@]+"${PROXY_ENV[@]}"} ${CA_ARGS[@]+"${CA_ARGS[@]}"} "${LABELS[@]}" \
   ${PORT_ENV[@]+"${PORT_ENV[@]}"} \
   -e CI=true -e E2E_FREEZE_CLOCK=1 \
   -e "E2E_DATABASE_URL=postgres://postgres:postgres@$PG_HOST:$PG_PORT/flump_e2e" \
-  -v flump-visual-bun-cache:/root/.bun/install/cache \
-  -v flump-visual-turbo-cache:/work/.turbo/cache \
+  -v "$BUN_CACHE:/root/.bun/install/cache" \
+  -v "$TURBO_CACHE:/work/.turbo/cache" \
   -w /work "$RUNNER_TAG" sleep infinity >/dev/null
 
 echo "visual-docker: copying the working tree"
 # Tracked and untracked files, without ignored ones (node_modules, build output) or deleted ones.
 git ls-files -z --cached --others --exclude-standard |
-  while IFS= read -r -d '' f; do [[ -e "$f" ]] && printf '%s\0' "$f"; done |
+  while IFS= read -r -d '' f; do if [[ -e "$f" ]]; then printf '%s\0' "$f"; fi; done |
   COPYFILE_DISABLE=1 tar --null -T - -cf - |
   docker exec -i "$RUN_NAME" tar -xf - -C /work
 
+PG_READY=0
 for _ in $(seq 1 60); do
   if docker exec "$PG_NAME" pg_isready -h 127.0.0.1 -p "$PG_PORT" -U postgres -d flump_e2e >/dev/null 2>&1; then
+    PG_READY=1
     break
   fi
   sleep 1
 done
+if [[ "$PG_READY" != 1 ]]; then
+  echo "visual-docker: Postgres did not become ready in 60 seconds" >&2
+  docker logs --tail 20 "$PG_NAME" >&2 || true
+  exit 1
+fi
 
 PW_CMD=(bun run test:visual)
 if [[ "$UPDATE" == 1 ]]; then
