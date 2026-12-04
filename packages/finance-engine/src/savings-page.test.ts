@@ -1,0 +1,544 @@
+// @vitest-environment node
+import { describe, expect, it } from "vite-plus/test";
+import { formatFigureWorking } from "./figure-working.js";
+import type { FigureWorking } from "./figure-working.js";
+import type { RawAccount } from "./portfolio.js";
+import { estimateRecordedReturn } from "./recorded-return.js";
+import type { SavingsInterestEstimate } from "./savings-interest.js";
+import {
+  defaultDepositTarget,
+  depositOutcome,
+  depositReachedBy,
+  effectiveRateOf,
+  formatSavingsDuration,
+  formatSavingsYears,
+  interestShownParts,
+  interestSubtext,
+  isRealFigure,
+  isSavingsAccountType,
+  payRiseYearly,
+  recordedReturnBalances,
+  savingsPageAccounts,
+  savingsRowBalance,
+  savingsZoneSummary,
+  selectRecordedReturns,
+  selectSavingsForecast,
+  selectSavingsPage,
+  selectSavingsPageFromRows,
+  selectSavingsStrip,
+  withFullStop,
+} from "./savings-page.js";
+
+/**
+ * The Savings page's sums and rules (E12 S12). Every expected value is worked out by hand beside
+ * it. Web's characterisation tests (`SavingsContainer.characterisation.test.tsx`) pin the same
+ * page through web's code.
+ */
+
+/** A working to pass through: the strip hands it on unread. */
+const WORKING: FigureWorking = { kind: "sum", figureLabel: "a figure", parts: [], total: 0 };
+
+const interest = (total: number, isa: number): SavingsInterestEstimate => ({
+  total,
+  isa,
+  outsideIsa: total - isa,
+  accountsCounted: 1,
+  accountsWithoutRate: 0,
+  working: WORKING,
+});
+
+const pounds = (n: number) => `£${n.toLocaleString("en-GB")}`;
+
+describe("which accounts count", () => {
+  it("Saving and Investment only", () => {
+    expect(
+      ["Saving", "Investment", "Current", "Pension", undefined].map(isSavingsAccountType),
+    ).toEqual([true, true, false, false, false]);
+  });
+
+  it("each balance at the person's share; a row the snapshot lacks keeps its stored balance", () => {
+    // Joint 8,001 at 50% = 4,000.50. The account with no id is not in the snapshot: its stored
+    // "250" reads 250; one with an unreadable balance reads 0.
+    const rows = savingsPageAccounts(
+      [
+        { id: "j", type: "Saving", balance: 8001, ownership: "joint", sharePercent: 50 },
+        { type: "Saving", balance: "250" },
+        { type: "Investment", balance: "x" },
+        { id: "c", type: "Current", balance: 100 },
+      ],
+      [],
+    );
+    expect(rows.map((r) => r.balance)).toEqual([4000.5, 250, 0]);
+  });
+
+  it("a row's figure is the balance in whole pounds", () => {
+    expect(savingsRowBalance(499.5)).toBe(500);
+    expect(savingsRowBalance(4000.49)).toBe(4000);
+    expect(savingsRowBalance("12.6")).toBe(13);
+    expect(savingsRowBalance("x")).toBe(0);
+    expect(savingsRowBalance(null)).toBe(0);
+  });
+});
+
+describe("the strip", () => {
+  it("a real figure is finite and above 0", () => {
+    expect(
+      [0.01, 0, -1, Number.NaN, Number.POSITIVE_INFINITY, null, undefined].map(isRealFigure),
+    ).toEqual([true, false, false, false, false, false, false]);
+  });
+
+  it("the ISA part is rounded and the other part is the rounded total less it", () => {
+    // 790.6 rounds to 791; ISA 442.5 rounds to 443; other 791 - 443 = 348.
+    expect(interestShownParts(interest(790.6, 442.5))).toEqual({
+      total: 791,
+      isa: 443,
+      other: 348,
+    });
+    // An ISA part above the total is held to it; a negative one to 0.
+    expect(interestShownParts(interest(100, 120))).toEqual({ total: 100, isa: 100, other: 0 });
+    expect(interestShownParts(interest(100, -5))).toEqual({ total: 100, isa: 0, other: 100 });
+  });
+
+  it("the interest sentence: both parts, ISA only, or before tax", () => {
+    expect(interestSubtext(interest(791, 443))).toBe(
+      "An estimate, before tax. ISA interest is tax-free.",
+    );
+    expect(interestSubtext(interest(420, 420))).toBe("An estimate. ISA interest is tax-free.");
+    expect(interestSubtext(interest(161, 0))).toBe("An estimate, before tax.");
+    // An ISA part that rounds to £0 is absent: 0.4 rounds to 0.
+    expect(interestSubtext(interest(161, 0.4))).toBe("An estimate, before tax.");
+  });
+
+  it("the three cards in order, rounded, with their workings", () => {
+    const w = WORKING;
+    expect(
+      selectSavingsStrip({
+        monthlySaving: 299.6,
+        interest: { ...interest(790.6, 442.5), working: w },
+        isaUsed: 800,
+        hasIsaAccount: true,
+        workings: { monthly: w, interest: w, isa: w },
+      }),
+    ).toEqual([
+      { key: "monthly", value: 300, working: w },
+      {
+        key: "interest",
+        value: 791,
+        subtext: "An estimate, before tax. ISA interest is tax-free.",
+        working: w,
+      },
+      { key: "isa", value: 800, working: w },
+    ]);
+  });
+
+  it("leaves out a card with no real value; interest under 50p reads as none", () => {
+    expect(
+      selectSavingsStrip({
+        monthlySaving: 0,
+        interest: interest(0.49, 0),
+        isaUsed: null,
+        hasIsaAccount: true,
+      }),
+    ).toEqual([]);
+    expect(
+      selectSavingsStrip({
+        monthlySaving: null,
+        interest: interest(0.5, 0),
+        isaUsed: 0,
+        hasIsaAccount: false,
+      }),
+    ).toEqual([{ key: "interest", value: 1, subtext: "An estimate, before tax.", working: null }]);
+  });
+
+  it("the ISA card only beside another card and with an ISA; none paid in reads None", () => {
+    expect(
+      selectSavingsStrip({ monthlySaving: 100, interest: null, isaUsed: 0, hasIsaAccount: true }),
+    ).toEqual([
+      { key: "monthly", value: 100, working: null },
+      { key: "isa", value: null, working: null },
+    ]);
+    expect(
+      selectSavingsStrip({
+        monthlySaving: 100,
+        interest: null,
+        isaUsed: 800,
+        hasIsaAccount: false,
+      }),
+    ).toEqual([{ key: "monthly", value: 100, working: null }]);
+  });
+});
+
+/** The homeowner's savings rows. */
+const OWNER: Array<RawAccount> = [
+  { id: "c", name: "Current account", type: "Current", balance: 3400 },
+  {
+    id: "s",
+    name: "Easy access savings",
+    type: "Saving",
+    balance: 7600,
+    interestRate: 4,
+    monthlyContribution: 200,
+  },
+  {
+    id: "i",
+    name: "Cash ISA",
+    type: "Saving",
+    balance: 10_000,
+    interestRate: 4.2,
+    monthlyContribution: 100,
+  },
+  { id: "j", name: "Junior ISA", type: "Saving", balance: 500 },
+];
+
+describe("the page", () => {
+  it("the loader's total and ISA figure, the engine's sums and the rate to one place", () => {
+    // Monthly 200 + 100 = 300. Rate over the rated accounts: (7,600 x 4 + 10,000 x 4.2) / 17,600
+    // = 4.1136, 4.1 to one place. The Cash ISA is an adult ISA; the Junior ISA is not.
+    const page = selectSavingsPage({
+      accounts: OWNER,
+      details: [],
+      savingsBalance: 18_100,
+      savingsBalanceWorking: null,
+      isaAllowanceUsed: 800,
+      isaAllowanceWorking: null,
+    });
+    expect(page.accountCount).toBe(3);
+    expect(page.savedAccounts.map((a) => a.id)).toEqual(["s", "i", "j"]);
+    expect(page.total).toBe(18_100);
+    expect(page.monthly).toBe(300);
+    expect(page.averageRate).toBeCloseTo(4.1136, 4);
+    expect(page.seedRate).toBe(4.1);
+    expect(page.hasIsaAccount).toBe(true);
+    expect(page.isaUsed).toBe(800);
+    expect(page.strip.map((c) => c.key)).toEqual(["monthly", "interest", "isa"]);
+  });
+
+  it("no rate anywhere: no seed rate; only a Junior ISA: no ISA account", () => {
+    const page = selectSavingsPage({
+      accounts: [{ id: "j", name: "Junior ISA", type: "Saving", balance: 500 }],
+      details: [],
+      savingsBalance: 500,
+      savingsBalanceWorking: null,
+      isaAllowanceUsed: null,
+      isaAllowanceWorking: null,
+    });
+    expect(page.seedRate).toBeNull();
+    expect(page.hasIsaAccount).toBe(false);
+    expect(page.monthly).toBeNull();
+  });
+
+  it("from the API rows: the picture's total and ISA figure for the date, and the rates year", () => {
+    // Total 7,600 + 10,000 + 500 = 18,100. ISA: 100 a month x 8 months since 6 April (4 December
+    // 2026 is before the 6th) = 800. The 2026/27 rules apply.
+    const page = selectSavingsPageFromRows({
+      accounts: OWNER,
+      details: null,
+      today: new Date("2026-12-04T12:00:00Z"),
+      currentMonth: "2026-12",
+    });
+    expect(page.total).toBe(18_100);
+    expect(page.totalWorking).not.toBeNull();
+    expect(page.isaUsed).toBe(800);
+    expect(page.isaWorking && formatFigureWorking(page.isaWorking).text).toContain("£800");
+    expect(page.monthlyWorking).not.toBeNull();
+    expect(page.ratesContext.ratesYear).toBe("2026/27");
+    expect(page.recordedReturns).toEqual([]);
+    expect(
+      selectSavingsPageFromRows({ today: new Date("2026-12-04"), currentMonth: "2026-12" })
+        .accountCount,
+    ).toBe(0);
+  });
+});
+
+describe("the zone's starting line", () => {
+  it("the illustration once an input moved, ending in one full stop", () => {
+    expect(savingsZoneSummary("~£41,400 in 5 years", 17_600, 300, pounds)).toBe(
+      "Your illustration: ~£41,400 in 5 years.",
+    );
+    expect(withFullStop("Already met.")).toBe("Already met.");
+  });
+
+  it("the saved total, with the monthly amount only when above 0", () => {
+    expect(savingsZoneSummary("", 17_600, 300, pounds)).toBe(
+      "Starts from your savings of £17,600 and £300 a month going in.",
+    );
+    expect(savingsZoneSummary("", 2500, 0, pounds)).toBe("Starts from your savings of £2,500.");
+    expect(savingsZoneSummary("", 2500, null, pounds)).toBe("Starts from your savings of £2,500.");
+  });
+
+  it("a pay rise a year in whole pounds", () => {
+    // 125.4 x 12 = 1,504.8, 1,505.
+    expect(payRiseYearly(125.4)).toBe(1505);
+    expect(payRiseYearly(125)).toBe(1500);
+  });
+});
+
+describe("How it could grow", () => {
+  it("the rate: as typed, never below 0, or the real rate after 2% inflation", () => {
+    expect(effectiveRateOf(4, false)).toBe(4);
+    expect(effectiveRateOf(-3, false)).toBe(0);
+    expect(effectiveRateOf(Number.NaN, false)).toBe(0);
+    // (1.05 / 1.02) - 1 = 2.9412%.
+    expect(effectiveRateOf(5, true)).toBeCloseTo(2.9412, 4);
+    // 1% is below inflation: the real rate is held at 0.
+    expect(effectiveRateOf(1, true)).toBe(0);
+  });
+
+  it("adds a handed-over pay rise to the monthly amount, and the goal on the same rate", () => {
+    // 0% for 1 year: 1,000 + (200 + 50) x 12 = 4,000. Goal 2,000: (2,000 - 1,000) / 250 = 4 months.
+    const f = selectSavingsForecast(
+      { monthly: 200, rate: 0, years: 1, todaysMoney: false, goal: 2000 },
+      1000,
+      50,
+    );
+    expect(f.projection.final).toBe(4000);
+    expect(f.projection.paidIn).toBe(3000);
+    expect(f.goal).toEqual({ status: "months", months: 4 });
+    expect(f.goalSearchYears).toBe(50);
+  });
+
+  it("no goal above 0 means no goal line; an empty monthly amount and rate are 0", () => {
+    const f = selectSavingsForecast(
+      { monthly: null, rate: null, years: 2, todaysMoney: false, goal: 0 },
+      500,
+    );
+    expect(f.goal).toBeNull();
+    expect(f.projection.final).toBe(500);
+    expect(f.projection.flat).toBe(true);
+    expect(
+      selectSavingsForecast({ monthly: 0, rate: 0, years: 2, todaysMoney: false, goal: null }, 500)
+        .goal,
+    ).toBeNull();
+  });
+
+  it("durations and years", () => {
+    expect(formatSavingsDuration(0)).toBe("0 months");
+    expect(formatSavingsDuration(1)).toBe("1 month");
+    expect(formatSavingsDuration(23.6)).toBe("2 years");
+    expect(formatSavingsDuration(23)).toBe("23 months");
+    expect(formatSavingsDuration(25)).toBe("2 years 1 month");
+    expect(formatSavingsDuration(-5)).toBe("0 months");
+    expect(formatSavingsDuration(12_012)).toBe("1,001 years");
+    expect(formatSavingsYears(1)).toBe("1 year");
+    expect(formatSavingsYears(50)).toBe("50 years");
+  });
+});
+
+describe("Time to a target", () => {
+  it("opens on the next round 5,000 above the starting amount", () => {
+    // floor(17,600 / 5,000) + 1 = 4, 20,000. 4,999: 5,000. Below 0 or none: 5,000.
+    expect(defaultDepositTarget(17_600)).toBe(20_000);
+    expect(defaultDepositTarget(4999)).toBe(5000);
+    expect(defaultDepositTarget(-100)).toBe(5000);
+    expect(defaultDepositTarget(null)).toBe(5000);
+  });
+
+  it("empty, met, never met and months with what is still to save", () => {
+    expect(depositOutcome({ targetDeposit: null, monthlySaving: 300, startingAmount: 0 })).toEqual({
+      kind: "empty",
+    });
+    expect(depositOutcome({ targetDeposit: 0, monthlySaving: 300, startingAmount: 0 })).toEqual({
+      kind: "empty",
+    });
+    expect(
+      depositOutcome({ targetDeposit: 15_000, monthlySaving: 300, startingAmount: 17_600 }),
+    ).toEqual({
+      kind: "reached",
+    });
+    expect(
+      depositOutcome({ targetDeposit: 20_000, monthlySaving: null, startingAmount: 17_600 }),
+    ).toEqual({
+      kind: "not-reachable",
+    });
+    // 20,000 - 17,600 = 2,400 at 300 a month = 8 months.
+    expect(
+      depositOutcome({ targetDeposit: 20_000, monthlySaving: 300, startingAmount: 17_600 }),
+    ).toEqual({
+      kind: "months",
+      months: 8,
+      target: 20_000,
+      stillToSave: 2400,
+    });
+    // No starting amount counts as 0: 1,000 / 300 = 3.33, 4 months.
+    expect(
+      depositOutcome({ targetDeposit: 1000, monthlySaving: 300, startingAmount: null }),
+    ).toEqual({
+      kind: "months",
+      months: 4,
+      target: 1000,
+      stillToSave: 1000,
+    });
+  });
+
+  it("the month reached, across a year end", () => {
+    // December 2026 + 8 = August 2027; November 2026 + 2 = January 2027; + 12 = December 2027.
+    expect(depositReachedBy({ year: 2026, month: 12 }, 8)).toEqual({ year: 2027, month: 8 });
+    expect(depositReachedBy({ year: 2026, month: 11 }, 2)).toEqual({ year: 2027, month: 1 });
+    expect(depositReachedBy({ year: 2026, month: 12 }, 12)).toEqual({ year: 2027, month: 12 });
+    expect(depositReachedBy({ year: 2026, month: 1 }, 0)).toEqual({ year: 2026, month: 1 });
+  });
+});
+
+describe("recordedReturnBalances", () => {
+  it("uses recorded months up to now only", () => {
+    expect(
+      recordedReturnBalances(
+        [
+          { month: 1, year: 2026, value: "100" },
+          { month: 1, year: 2999, value: 100 },
+          { month: 2, year: 2026, value: "not a number" },
+        ],
+        "2026-12",
+      ),
+    ).toEqual([{ month: 1, year: 2026, value: 100 }]);
+  });
+
+  it('leaves out "No change" months, so they never read as 0% growth', () => {
+    // Recorded January 2024 to January 2025, growing 1% a month from £10,000: 13 balances, 12
+    // measured months, total 1.01^12 - 1 = 12.68%. Then February 2025 to January 2026 confirmed
+    // "No change" at the last balance. Counted as 0% months, the overall figure would be 24
+    // months annualised, 1.1268^(12/24) - 1 = 6.15%. Left out, it is the 12 months: 12.68%.
+    const recorded = Array.from({ length: 13 }, (_, i) => ({
+      year: 2024 + Math.floor(i / 12),
+      month: (i % 12) + 1,
+      value: 10_000 * 1.01 ** i,
+      source: "manual",
+    }));
+    const last = recorded[12]?.value ?? 0;
+    const confirmed = Array.from({ length: 12 }, (_, i) => ({
+      year: 2025 + Math.floor((i + 1) / 12),
+      month: ((i + 1) % 12) + 1,
+      value: last,
+      source: "confirmed",
+    }));
+    const balances = recordedReturnBalances([...recorded, ...confirmed], "2026-12");
+    expect(balances).toHaveLength(13);
+    const result = estimateRecordedReturn({ balances, monthlyContribution: null });
+    if (result.status !== "ok") {
+      throw new Error(`expected ok, got ${result.status}`);
+    }
+    expect(result.overall.months).toBe(12);
+    expect(result.overall.return).toBeCloseTo(0.1268, 4);
+  });
+});
+
+describe("recorded months up to the current month", () => {
+  it("keeps the current month, leaves out the next, and reads a bad key as no limit", () => {
+    const rows = [
+      { month: 12, year: 2026, value: 1 },
+      { month: 1, year: 2027, value: 2 },
+      { month: 11, year: 2027, value: 3 },
+      { month: 13, year: 2025, value: 4 },
+    ];
+    expect(recordedReturnBalances(rows, "2026-12").map((r) => r.value)).toEqual([1, 4]);
+    expect(recordedReturnBalances(rows, "2027-01").map((r) => r.value)).toEqual([1, 2, 4]);
+    expect(recordedReturnBalances(rows, "December").map((r) => r.value)).toEqual([1, 2, 3, 4]);
+    expect(recordedReturnBalances([{ month: 1.5, year: 2026, value: 1 }], "2026-12")).toEqual([]);
+    expect(recordedReturnBalances([{ month: 1, year: 2026.5, value: 1 }], "2026-12")).toEqual([]);
+  });
+
+  it("one row per saved investment account, with its months and its return", () => {
+    const details = [
+      { accountId: "ss", month: 1, year: 2026, value: 10_000 },
+      { account_id: "ss", month: 2, year: 2026, value: 10_100 },
+      { accountId: "other", month: 2, year: 2026, value: 5 },
+    ];
+    const rows = selectRecordedReturns(
+      [
+        { id: "ss", name: "", type: "Investment", interestRate: "6", monthlyContribution: "" },
+        { name: "Unsaved", type: "Investment" },
+        { id: "sv", name: "Saver", type: "Saving" },
+        { id: "gia", name: "GIA", type: "Investment", interestRate: "x", monthlyContribution: 50 },
+      ],
+      details,
+      "2026-12",
+    );
+    expect(rows.map((r) => [r.id, r.name, r.assumed, r.monthly])).toEqual([
+      ["ss", "Investment account", 6, null],
+      ["gia", "GIA", null, 50],
+    ]);
+    expect(rows[0]?.balances).toEqual([
+      { month: 1, year: 2026, value: 10_000 },
+      { month: 2, year: 2026, value: 10_100 },
+    ]);
+    expect(rows[0]?.result).toEqual(
+      estimateRecordedReturn({ balances: rows[0]?.balances ?? [], monthlyContribution: null }),
+    );
+    expect(rows[1]?.balances).toEqual([]);
+  });
+});
+
+describe("edges the mutation run found untested", () => {
+  it("a joint savings balance is the person's share", () => {
+    // 1,000 held jointly at 50% = 500.
+    expect(
+      savingsPageAccounts(
+        [{ id: "j", type: "Saving", balance: 1000, ownership: "joint", sharePercent: 50 }],
+        [],
+      ).map((a) => a.balance),
+    ).toEqual([500]);
+  });
+
+  it("the strip carries each figure's working", () => {
+    const page = selectSavingsPage({
+      accounts: OWNER,
+      details: [],
+      savingsBalance: 18_100,
+      savingsBalanceWorking: null,
+      isaAllowanceUsed: 800,
+      isaAllowanceWorking: null,
+    });
+    const working = (key: string) => page.strip.find((c) => c.key === key)?.working ?? null;
+    expect(working("monthly")).toBe(page.monthlyWorking);
+    expect(working("monthly")).not.toBeNull();
+    expect(working("interest")).toBe(page.interest?.working);
+    expect(working("interest")).not.toBeNull();
+  });
+
+  it("the rows' investment months reach the recorded returns", () => {
+    const page = selectSavingsPageFromRows({
+      accounts: [{ id: "inv", name: "Fund", type: "Investment", balance: 10_100 }],
+      details: [
+        { accountId: "inv", month: 1, year: 2026, value: 10_000 },
+        { accountId: "inv", month: 2, year: 2026, value: 10_100 },
+      ],
+      today: new Date("2026-12-04T12:00:00Z"),
+      currentMonth: "2026-12",
+    });
+    expect(page.recordedReturns.map((r) => r.balances.length)).toEqual([2]);
+  });
+
+  it("the forecast grows at the rate given", () => {
+    // 1,000 at 12% for a year with nothing paid in grows above 1,000.
+    const f = selectSavingsForecast(
+      { monthly: 0, rate: 12, years: 1, todaysMoney: false, goal: null },
+      1000,
+    );
+    expect(f.projection.final).toBeGreaterThan(1100);
+  });
+
+  it("whole years and years with months", () => {
+    expect(formatSavingsDuration(36)).toBe("3 years");
+    expect(formatSavingsDuration(40)).toBe("3 years 4 months");
+    expect(formatSavingsYears(2.4)).toBe("2 years");
+  });
+
+  it("a month key with anything around it leaves no month out", () => {
+    const rows = [{ month: 12, year: 2026, value: 1 }];
+    expect(recordedReturnBalances(rows, "x2026-11")).toHaveLength(1);
+    expect(recordedReturnBalances(rows, "2026-11x")).toHaveLength(1);
+    expect(recordedReturnBalances(rows, "2026-11")).toHaveLength(0);
+  });
+
+  it("an empty or missing monthly amount is none, not £0", () => {
+    const rows = selectRecordedReturns(
+      [
+        { id: "a", name: "A", type: "Investment", monthlyContribution: "" },
+        { id: "b", name: "B", type: "Investment", monthlyContribution: null },
+      ],
+      [],
+      "2026-12",
+    );
+    expect(rows.map((r) => r.monthly)).toEqual([null, null]);
+  });
+});
