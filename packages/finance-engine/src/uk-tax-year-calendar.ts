@@ -75,12 +75,6 @@ export function getUkCalendarDate(now: Date): string {
 }
 
 /**
- * 12:00 UTC on the UK calendar date `months` calendar months after the UK date of `start`.
- * Always stepped from `start` itself, with the day clamped to the end of a shorter month, so
- * 31 January plus 1 is 28 (or 29) February and plus 2 is 31 March: no month is skipped. Noon
- * UTC falls on the same UK date in GMT and BST. `months` is a whole number (it may be negative).
- */
-/**
  * The year, month and day numbers of `getUkCalendarDate(now)`, split on "-" as `Number` reads
  * them. That date is built as "year-month-day", so the split always has at least three parts and
  * the throw cannot be reached.
@@ -94,6 +88,12 @@ export function getUkCalendarDateNumbers(now: Date): [number, number, number] {
   return [year, month, day];
 }
 
+/**
+ * 12:00 UTC on the UK calendar date `months` calendar months after the UK date of `start`.
+ * Always stepped from `start` itself, with the day clamped to the end of a shorter month, so
+ * 31 January plus 1 is 28 (or 29) February and plus 2 is 31 March: no month is skipped. Noon
+ * UTC falls on the same UK date in GMT and BST. `months` is a whole number (it may be negative).
+ */
 export function addUkCalendarMonths(start: Date, months: number): Date {
   const [year, month, day] = getUkCalendarDateNumbers(start);
   // Date.UTC rolls a month index past 11 or below 0 into the next or previous year. Day 0 of the

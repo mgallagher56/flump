@@ -220,6 +220,15 @@ describe("UK rule sources registry (E25-T1)", () => {
     }
   });
 
+  it("lists a provisional year's property and savings rate sources", () => {
+    // 2027/28 is provisional, so its keys add propertyRates and savingsRates. Finance Act 2026
+    // sections 5, 6 and 7 and Schedule 1 are cited only there.
+    const urls = ruleSourceUrls("2027/28");
+    for (const part of ["section/5", "section/6", "section/7", "schedule/1"]) {
+      expect(urls).toContain(`https://www.legislation.gov.uk/ukpga/2026/11/${part}/enacted`);
+    }
+  });
+
   it("rules expose registry-derived sources, notes and ruleSources", () => {
     for (const year of SUPPORTED_UK_TAX_YEARS) {
       const r = getUkTaxYearRules(year);

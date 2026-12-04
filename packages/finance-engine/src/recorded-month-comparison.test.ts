@@ -125,6 +125,17 @@ describe("selectRecordedMonthComparison", () => {
     expect(r.comparison?.previousMonth.key).toBe("2026-09");
   });
 
+  it("leaves a month after the current one out of the count, wherever it sits", () => {
+    // December is after November: two recorded months, 1,200 - 1,000 = 200.
+    const r = selectRecordedMonthComparison(
+      [rec("2026-09", 1000), rec("2026-10", 1200), rec("2026-12", 9999)],
+      "2026-11",
+    );
+    expect(r.recordedMonths).toBe(2);
+    expect(r.comparison?.month.key).toBe("2026-10");
+    expect(r.comparison?.netWorthChange).toBe(200);
+  });
+
   it("rejects a malformed current month", () => {
     expect(() => selectRecordedMonthComparison([], "2026-13")).toThrow(RangeError);
   });
