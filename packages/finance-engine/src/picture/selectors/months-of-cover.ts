@@ -2,7 +2,6 @@ import { countsTowardBreathingRoom } from "../../account-category.js";
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
 import {
   breathingRoomPhrase,
-  breathingRoomShownMonths,
   breathingRoomValue,
   describeBreathingRoom,
 } from "../../breathing-room-wording.js";
@@ -104,7 +103,8 @@ function breathingRoomRoundingNote(months: number): Array<string> {
     return [];
   }
   return [
-    breathingRoomShownMonths(months) < 12
+    // 11.75 to 11.9 round up to "About 1 year": that is still the nearest half month.
+    Math.round(Math.max(0, months) * 10) / 10 < 12
       ? "Shown to the nearest half month."
       : "Shown in whole months, rounded down.",
   ];
@@ -179,7 +179,7 @@ function monthsOfCoverWorkings(
       // With nothing to draw on there is no division to show, so none is written (F5).
       sentence:
         liquidCash > 0
-          ? `${formatWorkingPounds(liquidCash)} savings divided by ${formatWorkingPounds(monthlyEssentials)} essential spending a month = ${breathingRoomPhrase(months)}.`
+          ? `${formatWorkingPounds(liquidCash)} money to draw on divided by ${formatWorkingPounds(monthlyEssentials)} essential spending a month = ${breathingRoomPhrase(months)}.`
           : `With no savings to draw on, 0 months of ${formatWorkingPounds(monthlyEssentials)} essential spending a month are covered.`,
       total: months,
       notes: [LIQUID_CASH_NOTE],

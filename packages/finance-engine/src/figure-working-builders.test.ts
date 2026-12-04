@@ -449,7 +449,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
 
     const monthsFmt = formatFigureWorking(moc.value.workings.months);
     expect(monthsFmt.text).toBe(
-      "£12,000 savings divided by £1,500 essential spending a month = about 8 months. Current, savings and investment accounts count at your share. Pensions and overdrawn accounts are left out.",
+      "£12,000 money to draw on divided by £1,500 essential spending a month = about 8 months. Current, savings and investment accounts count at your share. Pensions and overdrawn accounts are left out.",
     );
     const cashFmt = expectSumMatches(moc.value.workings.liquidCash, 12_000);
     expect(cashFmt.buttonLabel).toBe("How your savings are worked out");
