@@ -14,6 +14,7 @@ import { DateField } from "../../components/DateField";
 import { ErrorState } from "../../components/ErrorState";
 import { FormField } from "../../components/FormField";
 import { InlineAlert } from "../../components/InlineAlert";
+import { OptionList } from "../../components/OptionList";
 import { PercentInput } from "../../components/PercentInput";
 import { Screen } from "../../components/Screen";
 import type { ScreenHandle } from "../../components/Screen";
@@ -353,13 +354,39 @@ function Fields({ form }: { form: Form }) {
           />
         </FormField>
       ) : null}
+      {fieldSet.potStatus ? (
+        // Web's Pension dialog's "Pot status" (S12 ruling 2): a past pot takes no regular payment.
+        <OptionList
+          label={fieldSet.potStatus.legend}
+          options={fieldSet.potStatus.options}
+          value={values.isCurrent ? "current" : "past"}
+          onChange={(v) => form.set("isCurrent", v === "current")}
+          busy={!editable}
+          testID="account-form-pot-status"
+        />
+      ) : null}
+      {fieldSet.potStatus ? (
+        <Note testID="account-form-pot-status-detail">
+          {fieldSet.potStatus.options.find(
+            (o) => o.value === (values.isCurrent ? "current" : "past"),
+          )?.description ?? ""}
+        </Note>
+      ) : null}
       {fieldSet.monthlyContribution ? (
-        <FormField label={fieldSet.monthlyContribution.label} error={errors.monthlyContribution}>
+        <FormField
+          label={fieldSet.monthlyContribution.label}
+          hint={fieldSet.potStatus && !values.isCurrent ? ACCOUNT_FORM.pastPotMonthly : undefined}
+          error={errors.monthlyContribution}
+        >
           <CurrencyInput
-            value={values.monthlyContribution === "" ? null : Number(values.monthlyContribution)}
+            value={
+              values.monthlyContribution === "" || (fieldSet.potStatus && !values.isCurrent)
+                ? null
+                : Number(values.monthlyContribution)
+            }
             onValueChange={(v, text) => form.setFigure("monthlyContribution", v, text)}
             accessibilityLabel={fieldSet.monthlyContribution.label}
-            editable={editable}
+            editable={editable && !(fieldSet.potStatus && !values.isCurrent)}
             testID="account-form-monthly"
           />
         </FormField>
