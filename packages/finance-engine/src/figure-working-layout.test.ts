@@ -273,6 +273,24 @@ describe("breathing room's lines", () => {
     });
   });
 
+  it("names the edges: a year from 11.75, no rounding note under a quarter or past the cap", () => {
+    // Worked by hand: 11,800 / 1,000 = 11.8, the nearest half month is 12, read as about 1 year.
+    expect(laidOut(cover([["Saver", "Saving", 11_800]], 1000).months)).toMatchObject({
+      result: ["Breathing room", "About 1 year"],
+      notes: ["Shown to the nearest half month.", NOTE],
+    });
+    // 200 / 1,000 = 0.2: less than half a month, so nothing is rounded to show.
+    expect(laidOut(cover([["Saver", "Saving", 200]], 1000).months)).toMatchObject({
+      result: ["Breathing room", "Less than 0.5 months"],
+      notes: [NOTE],
+    });
+    // 130,000 / 1,000 = 130 months, past the 10 year cap.
+    expect(laidOut(cover([["Saver", "Saving", 130_000]], 1000).months)).toMatchObject({
+      result: ["Breathing room", "More than 10 years"],
+      notes: [NOTE],
+    });
+  });
+
   it("with nothing to draw on, keeps the sentence and lays out no lines", () => {
     const workings = cover([["Current", "Current", -120]], 1000);
     expect(laidOut(workings.months)).toEqual({ rows: undefined, result: null, notes: [NOTE] });
