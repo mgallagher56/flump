@@ -1,3 +1,4 @@
+import { WORKPLACE_SALARY_NOT_SET_TEXT } from "@flump/finance-engine";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { link, text } from "./WorkplaceSalaryNotSet.styles";
@@ -5,8 +6,8 @@ import { link, text } from "./WorkplaceSalaryNotSet.styles";
 /** The Pension page's details section, where the salary and rates are saved. */
 export const PENSION_DETAILS_PATH = "/app/pension#pension-details";
 
-export const WORKPLACE_SALARY_NOT_SET_TEXT =
-  "Workplace pension: your salary is not set, so your contributions are not included.";
+/** The sentence lives in the engine, so the mobile app says the same (E12 S21). */
+export { WORKPLACE_SALARY_NOT_SET_TEXT };
 
 /**
  * Shown under the Retirement projection when a workplace pension rate is saved but no salary is

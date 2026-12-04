@@ -1,15 +1,16 @@
 import { RetirementPlanResponse, UpsertRetirementPlanRequest } from "@flump/api-contract";
-import { budgetEntryFromRow } from "@flump/finance-engine";
+import {
+  isRetirementSelfEmployed,
+  retirementArgsFromRows,
+  retirementPlanVersion,
+  retirementSaveMessages,
+  retirementWorkplaceSalaryNotSet,
+} from "@flump/finance-engine";
 import { useMemo } from "react";
 import type { ReactElement } from "react";
 import { useFetcher, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { RetirementPlanner } from "~/features/retirement/components/RetirementPlanner";
-import {
-  isSelfEmployedFromLoader,
-  retirementArgsFromLoader,
-  workplaceSalaryNotSetFromLoader,
-} from "~/features/retirement/retirementInput";
 import { backendFetch, loadWorkspaceSnapshot } from "~/services/backend-client.server";
 import { ifMatchFromForm, revalidateOnConflict, VERSION_FIELD } from "~/services/conflict";
 import { actionErrorResponse, throwRouteError } from "~/services/route-error.server";
@@ -33,7 +34,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
   ]);
 
   const plan = planRes.plan;
-  const etag = plan.updatedAt ? `"${plan.updatedAt}"` : null;
+  const etag = retirementPlanVersion(plan.updatedAt);
 
   return {
     userProfile: snapshot.userProfile ?? null,
@@ -74,13 +75,11 @@ export default function RetirementRoute(): ReactElement {
 
   const planArgs = useMemo(
     () =>
-      retirementArgsFromLoader(
+      retirementArgsFromRows(
         {
           userProfile: loaderData.userProfile,
           accounts: loaderData.accounts ?? [],
-          budgetEntries: (loaderData.budgetEntries ?? []).map((row, idx) =>
-            budgetEntryFromRow(row, idx),
-          ),
+          budgetEntries: loaderData.budgetEntries ?? [],
           retirementPlan: loaderData.retirementPlan,
         },
         new Date(),
@@ -97,17 +96,7 @@ export default function RetirementRoute(): ReactElement {
     void fetcher.submit(fd, { method: "post" });
   };
 
-  const saveError =
-    fetcher.state === "idle" &&
-    fetcher.data &&
-    "success" in fetcher.data &&
-    fetcher.data.success === false
-      ? fetcher.data.error
-      : null;
-  const saveSuccess =
-    fetcher.state === "idle" && fetcher.data && "ok" in fetcher.data && fetcher.data.ok
-      ? "Retirement plan saved."
-      : null;
+  const { saveError, saveSuccess } = retirementSaveMessages(fetcher.state === "idle", fetcher.data);
 
   return (
     <RetirementPlanner
@@ -120,8 +109,8 @@ export default function RetirementRoute(): ReactElement {
       saveError={saveError}
       saveSuccess={saveSuccess}
       onSavePlan={handleSavePlan}
-      workplaceSalaryNotSet={workplaceSalaryNotSetFromLoader(loaderData.userProfile)}
-      isSelfEmployed={isSelfEmployedFromLoader(loaderData.userProfile)}
+      workplaceSalaryNotSet={retirementWorkplaceSalaryNotSet(loaderData.userProfile)}
+      isSelfEmployed={isRetirementSelfEmployed(loaderData.userProfile)}
     />
   );
 }

@@ -1,11 +1,20 @@
-import type { RetirementAccumulationPoint, RetirementGrowthCase } from "@flump/finance-engine";
+import {
+  potChartRows,
+  potChartSummary,
+  potChartYearFigure,
+  RETIREMENT_POT_CHART_COPY,
+} from "@flump/finance-engine";
+import type {
+  PotChartRow,
+  RetirementAccumulationPoint,
+  RetirementGrowthCase,
+} from "@flump/finance-engine";
 import {
   CHART_AXIS_DEFAULTS,
   ChartFigure,
   ChartLegend,
   chartColor,
   formatAxisCurrency,
-  formatMoney,
   niceStep,
   Table,
   TBody,
@@ -27,7 +36,7 @@ import {
   YAxis,
 } from "recharts";
 import { ChartTooltip, chartCursorProps } from "~/features/charts";
-import { formatEstimate } from "~/utils/roundEstimate";
+import { wholePoundsText } from "~/utils/roundEstimate";
 import { annotationChip, annotationText, chartWrap } from "./RetirementPotChart.styles";
 
 /** Four at most: an end-anchored last tick beside a centred one crowds at 375 with more. */
@@ -51,39 +60,9 @@ const ANNOTATION_LABEL = "Retirement";
 // A Recharts numeric x-axis (ages), not a form input: kept out of the type="number" input law.
 const NUMERIC_AXIS = "number" as const;
 
-export const RETIREMENT_POT_CHART_COPY = {
-  title: "Pot each year",
-  paidIn: "Paid in",
-  growth: "Growth",
-  ageColumn: "Age",
-  potColumn: "Estimated pot",
-  caption: "Estimated pots by age, in today's prices",
-} as const;
-
-export interface PotChartRow {
-  age: number;
-  yearIndex: number;
-  pot: number;
-  paidIn: number;
-  /** Pot minus paid in, never below £0 (a lower case can fall short of what was paid in). */
-  growth: number;
-}
-
-/** One row per year for the chosen growth case: what was paid in and the growth on top. */
-export const potChartRows = (
-  points: ReadonlyArray<RetirementAccumulationPoint>,
-  growthCase: RetirementGrowthCase,
-): Array<PotChartRow> =>
-  points.map((p) => {
-    const pot = p.potGbp[growthCase];
-    return {
-      age: p.age,
-      yearIndex: p.yearIndex,
-      pot,
-      paidIn: p.paidInGbp,
-      growth: Math.max(0, pot - p.paidInGbp),
-    };
-  });
+/** The chart's words, its rows (growth never below £0) and its figures live in the engine (E12 S21). */
+export { potChartRows, RETIREMENT_POT_CHART_COPY };
+export type { PotChartRow };
 
 /**
  * Evenly spaced ticks (every 1, 2, 5, 10 or more) that end on the last value (the retirement age),
@@ -130,10 +109,9 @@ export const zeroBasedAxis = (max: number): ZeroBasedAxis => {
   return { domain: [0, end], ticks };
 };
 
-const exact = (n: number) => formatMoney(Math.round(n), { fractionDigits: 0 }).text;
 /** Today's row is a saved figure; every later year is an estimate, rounded with "~". */
 const yearFigure = (n: number, yearIndex: number) =>
-  yearIndex === 0 ? exact(n) : formatEstimate(n);
+  potChartYearFigure(n, yearIndex, wholePoundsText);
 
 export interface RetirementPotChartProps {
   /** The engine's year-by-year counted pots, from today to the retirement age. */
@@ -223,11 +201,7 @@ export const RetirementPotChart: FC<RetirementPotChartProps> = ({ points, growth
       maxTicks={maxTicks}
       pointCount={rows.length}
       // One visible line under the title with one figure (P10.1).
-      summary={
-        last
-          ? `Reaches ${formatEstimate(last.pot)} at retirement, in today's prices.`
-          : "Your estimated pots each year to retirement, in today's prices."
-      }
+      summary={potChartSummary(rows, wholePoundsText)}
       title={RETIREMENT_POT_CHART_COPY.title}
     >
       <div className={chartWrap()}>
