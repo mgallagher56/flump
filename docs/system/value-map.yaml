@@ -3321,6 +3321,13 @@ browser_storage:
       note: "mobile app (E12 S9): light or dark, absent for System, as web's flump-theme; the secure store only because it is the app's one store; kept through sign-out; kept by hand, as the scanner does not read apps/mobile until S7",
     }
   - {
+      key: flump.motion,
+      storage: secureStore,
+      user_data: false,
+      path: apps/mobile/src/device/motionPreference.ts,
+      note: "mobile app (app redesign M2, A9, G6): reduce while Settings' Reduce motion or the header's Pause motion is on, absent otherwise (the orbs then follow the phone's Reduce Motion), as web's flump-motion; kept through sign-out, cleared by the reinstall wipe",
+    }
+  - {
       key: flump.device-lock,
       storage: secureStore,
       user_data: false,

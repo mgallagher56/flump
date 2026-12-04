@@ -4,12 +4,14 @@ import type { LayoutChangeEvent } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BACK, OPEN_MENU } from "../../copy/navigation";
 import { setScrollingTitle } from "../../navigation/scrollingTitle";
+import { useMotionPreference } from "../../theme/MotionProvider";
 import { useTheme, useThemeChoice } from "../../theme/ThemeProvider";
 import { LARGE_TEXT_SCALE, useTextScale } from "../../theme/useTextScale";
 import { Icon } from "../Icon";
 import { OrbGroup } from "../OrbGroup";
 import { orbsFit, showsOrbs } from "../OrbGroup/OrbGroup.styles";
 import type { OrbArea } from "../OrbGroup/OrbGroup.styles";
+import { PauseMotionButton } from "../PauseMotionButton";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
 import { ThemeCycleButton } from "../ThemeCycleButton";
@@ -33,7 +35,7 @@ export interface AppHeaderProps {
 
 /**
  * The top bar over each tab and each page stacked on them (E12 S4, plan 9.7): Back on a stacked
- * page, and, as web's phone top bar, the colour theme button (System, Light, Dark, E12 S9) and a
+ * page, and, as web's phone top bar, Pause motion where orbs drift (A4, G6), the colour theme button (System, Light, Dark, E12 S9) and a
  * menu button that opens the More list. Under it, the screen's name as the page title at web's
  * `pageTitle` size (W1 spec 4), on the canvas below the bar's border as the prototype draws it,
  * with the area's orbs at its end; at large text the title takes their room, as on web.
@@ -47,6 +49,7 @@ export interface AppHeaderProps {
 export function AppHeader({ title, onOpenMenu, onBack, orbArea, routeKey }: AppHeaderProps) {
   const theme = useTheme();
   const { preference, setPreference } = useThemeChoice();
+  const motion = useMotionPreference();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { width, height } = useWindowDimensions();
   const textScale = useTextScale();
@@ -105,6 +108,11 @@ export function AppHeader({ title, onOpenMenu, onBack, orbArea, routeKey }: AppH
           </Pressable>
         ) : null}
         <View style={styles.spacer} />
+        {/* Web's Pause motion, first in the bar's actions: only where orbs move, and gone while the
+            phone already asks for reduced motion, when nothing moves to pause. */}
+        {orbs && !motion.system ? (
+          <PauseMotionButton paused={motion.chosen} onChange={motion.setChosen} />
+        ) : null}
         <ThemeCycleButton preference={preference} onChange={setPreference} />
         {onOpenMenu ? (
           <Pressable

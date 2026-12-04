@@ -2,11 +2,13 @@ import { dark, light, spacing } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, StyleSheet } from "react-native";
 import type { ViewStyle } from "react-native";
+import { memoryMotionPreferenceStore } from "../../device/motionPreference";
 import { memoryThemePreferenceStore } from "../../device/themePreference";
 import { stringProp } from "../../testing/hostTree";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
+import { MotionProvider } from "../../theme/MotionProvider";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Screen } from "../Screen";
 import { Text } from "../Text";
@@ -42,6 +44,8 @@ const draw = async (props: Parameters<typeof AppHeader>[0]) => {
   );
   await act(async () => {});
 };
+
+const pause = () => screen.queryByRole("togglebutton", { name: "Pause motion" });
 
 const phone = (fontScale: number) =>
   jest.spyOn(Dimensions, "get").mockReturnValue({ width: 390, height: 844, scale: 3, fontScale });
@@ -243,6 +247,61 @@ describe("AppHeader", () => {
       expect(titleStyle("Settings").paddingRight).toBeUndefined();
       await draw({ title: "Budget", onOpenMenu: () => {} });
       expect(screen.queryByTestId("header-orbs", { includeHiddenElements: true })).toBeNull();
+    });
+  });
+
+  describe("Pause motion (A4, G6; web's PauseMotionButton)", () => {
+    let systemReduced = false;
+    beforeEach(() => {
+      systemReduced = false;
+      jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(false);
+      jest.spyOn(AccessibilityInfo, "isHighTextContrastEnabled").mockResolvedValue(false);
+      jest
+        .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
+        .mockImplementation(() => Promise.resolve(systemReduced));
+      phone(1);
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it("comes first in the bar's actions where orbs move, and writes the lasting choice", async () => {
+      jest.useRealTimers();
+      const store = memoryMotionPreferenceStore();
+      await render(
+        <ThemeProvider scheme="light">
+          <MotionProvider store={store}>
+            <AppHeader title="Accounts" onOpenMenu={() => {}} orbArea="accounts" />
+          </MotionProvider>
+        </ThemeProvider>,
+      );
+      await act(async () => {});
+      const bar = screen.getByTestId("header-bar");
+      const controls = within(bar)
+        .getAllByRole(/button|togglebutton/)
+        .map((control) => stringProp(control, "testID"));
+      expect(controls).toEqual(["header-pause-motion", "header-theme", "header-menu"]);
+      expect(pause()?.props.accessibilityState).toMatchObject({ checked: false });
+      await userEvent.setup().press(screen.getByRole("togglebutton", { name: "Pause motion" }));
+      expect(store.read()).toBe(true);
+      expect(pause()?.props.accessibilityState).toMatchObject({ checked: true });
+    });
+
+    it("is absent while the phone already asks for reduced motion", async () => {
+      systemReduced = true;
+      await draw({ title: "Accounts", onOpenMenu: () => {}, orbArea: "accounts" });
+      expect(screen.getByTestId("header-orbs", { includeHiddenElements: true })).toBeTruthy();
+      expect(pause()).toBeNull();
+    });
+
+    it("is absent where no orbs show: Settings, no area, and large text", async () => {
+      await draw({ title: "Settings", onBack: () => {}, orbArea: "settings" });
+      expect(pause()).toBeNull();
+      await draw({ title: "Budget", onOpenMenu: () => {} });
+      expect(pause()).toBeNull();
+      jest.restoreAllMocks();
+      jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
+      phone(1.5);
+      await draw({ title: "Accounts", onOpenMenu: () => {}, orbArea: "accounts" });
+      expect(pause()).toBeNull();
     });
   });
   describe("the sticky part stays small at large text (M1 step 5 round 2, iOS AX5: 40%)", () => {

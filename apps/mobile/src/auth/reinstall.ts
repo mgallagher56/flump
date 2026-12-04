@@ -6,7 +6,8 @@
  * marker, the secure store is cleared first, and the marker is set only once that worked.
  *
  * Since S9 the same wipe clears the other keys the app keeps in the secure store (`deviceKeys.ts`:
- * `THEME_KEY` and `DEVICE_LOCK_KEY`): a reinstalled app starts with no theme choice and no app lock.
+ * `THEME_KEY`, `MOTION_KEY` and `DEVICE_LOCK_KEY`): a reinstalled app starts with no theme or motion
+ * choice and no app lock.
  *
  * Android needs none of this: uninstalling removes the app's Keystore-encrypted storage.
  */

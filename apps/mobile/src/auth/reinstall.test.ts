@@ -1,4 +1,4 @@
-import { DEVICE_LOCK_KEY, OFFLINE_CACHE_KEY, THEME_KEY } from "../device/storageKeys";
+import { DEVICE_LOCK_KEY, MOTION_KEY, OFFLINE_CACHE_KEY, THEME_KEY } from "../device/storageKeys";
 import { deviceKeys } from "./deviceKeys";
 import { INSTALL_MARKER_KEY, INSTALL_MARKER_VALUE, wipeAfterReinstall } from "./reinstall";
 import type { PreferencesLike } from "./reinstall";
@@ -96,7 +96,7 @@ describe("wipeAfterReinstall", () => {
 });
 
 describe("the device keys after a reinstall (E12 S9)", () => {
-  it("the first launch clears the theme, the app lock flag and the cache key too, then sets the marker", async () => {
+  it("the first launch clears the theme and motion choices, the app lock flag and the cache key too, then sets the marker", async () => {
     const prefs = preferences();
     const tokens = { clear: jest.fn(async () => true) };
     const store = {
@@ -107,6 +107,7 @@ describe("the device keys after a reinstall (E12 S9)", () => {
     await wipeAfterReinstall(prefs, tokens, deviceKeys(store, 7));
     expect(store.deleteItemAsync.mock.calls).toEqual([
       [THEME_KEY, { keychainAccessible: 7 }],
+      [MOTION_KEY, { keychainAccessible: 7 }],
       [DEVICE_LOCK_KEY, { keychainAccessible: 7 }],
       [OFFLINE_CACHE_KEY, { keychainAccessible: 7 }],
     ]);

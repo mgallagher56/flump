@@ -1,11 +1,20 @@
 import { act, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo, StyleSheet } from "react-native";
+import { AccessibilityInfo, Animated, AppState, Easing, StyleSheet } from "react-native";
+import type { AppStateStatus } from "react-native";
+import { memoryMotionPreferenceStore } from "../../device/motionPreference";
 import { asElement, stringProp } from "../../testing/hostTree";
 import { viewStyle } from "../../testing/styles";
+import { MotionProvider } from "../../theme/MotionProvider";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { OrbGroup } from "./OrbGroup";
 import { orbGroupStates } from "./OrbGroup.states";
-import { ORB_TONES_BY_AREA } from "./OrbGroup.styles";
+import {
+  DRIFT_DURATION,
+  DRIFT_EASING,
+  driftFrames,
+  ORB_DRIFT,
+  ORB_TONES_BY_AREA,
+} from "./OrbGroup.styles";
 import type { OrbArea } from "./OrbGroup.styles";
 
 // Jest turns every image into the number 1, so each W1 orb file gets a name the tests can read.
@@ -124,5 +133,148 @@ describe("OrbGroup", () => {
   it.each(Object.entries(orbGroupStates))("%s renders", async (_name, props) => {
     await draw(props.area);
     expect(screen.toJSON() === null).toBe(props.area === "settings");
+  });
+});
+
+async function drawWith(reduceChosen = false) {
+  await render(
+    <ThemeProvider scheme="light">
+      <MotionProvider store={memoryMotionPreferenceStore(reduceChosen)}>
+        <OrbGroup area="accounts" testID="o" />
+      </MotionProvider>
+    </ThemeProvider>,
+  );
+  await act(async () => {});
+}
+
+const transformOf = (slot: number) =>
+  viewStyle(screen.getByTestId(`o-${slot}`, HIDDEN).props.style).transform;
+const AT_REST = [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }];
+const DRIFTING = [
+  { translateX: expect.any(Number) },
+  { translateY: expect.any(Number) },
+  { scale: expect.any(Number) },
+];
+const linear = (t: number) => t;
+/** What a finished or stopped animation tells its `start` callback. */
+type EndCallback = (result: { finished: boolean }) => void;
+const tellAppState = (state: AppStateStatus, listeners: Array<(s: AppStateStatus) => void>) => {
+  for (const listener of listeners) {
+    listener(state);
+  }
+};
+
+describe("OrbGroup drift (A4, G6)", () => {
+  type Timing = {
+    start: jest.Mock<void, [EndCallback?]>;
+    stop: jest.Mock;
+    reset: jest.Mock;
+  };
+  let timings: Array<{ config: Animated.TimingAnimationConfig; animation: Timing }>;
+  let systemReduced: boolean;
+  let appStateListeners: Array<(state: AppStateStatus) => void>;
+
+  beforeEach(() => {
+    timings = [];
+    systemReduced = false;
+    appStateListeners = [];
+    jest.spyOn(Animated, "timing").mockImplementation((_value, config) => {
+      const animation: Timing = {
+        start: jest.fn((_done?: EndCallback) => {}),
+        stop: jest.fn(),
+        reset: jest.fn(),
+      };
+      timings.push({ config, animation });
+      return animation;
+    });
+    jest
+      .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
+      .mockImplementation(() => Promise.resolve(systemReduced));
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_event, handler) => {
+      appStateListeners.push(handler);
+      return { remove: jest.fn() };
+    });
+    Object.defineProperty(AppState, "currentState", { value: "active", configurable: true });
+  });
+
+  it("runs one 16 second cycle from the drift token on the native driver, transform only", async () => {
+    await drawWith();
+    expect(timings).toHaveLength(1);
+    expect(timings[0]?.config).toMatchObject({
+      toValue: 1,
+      duration: 16_000,
+      useNativeDriver: true,
+    });
+    expect(timings[0]?.animation.start).toHaveBeenCalledTimes(1);
+    for (const slot of [1, 2, 3]) {
+      expect(transformOf(slot)).toEqual(DRIFTING);
+    }
+    // Slot 1's phase is 0, so at the clock's start it is at rest; slot 2 is 0.075 into its cycle.
+    expect(transformOf(1)).toEqual(AT_REST);
+    expect(transformOf(2)).not.toEqual(AT_REST);
+  });
+
+  it("starts the next cycle when one finishes", async () => {
+    await drawWith();
+    const finish = timings[0]?.animation.start.mock.calls[0]?.[0];
+    await act(async () => finish?.({ finished: true }));
+    expect(timings).toHaveLength(2);
+    expect(timings[1]?.config.duration).toBe(16_000);
+  });
+
+  it("is still under the phone's Reduce Motion: nothing runs and every orb is at rest", async () => {
+    systemReduced = true;
+    await drawWith();
+    expect(timings).toHaveLength(0);
+    for (const slot of [1, 2, 3]) {
+      expect(transformOf(slot)).toBeUndefined();
+    }
+  });
+
+  it("is still under the app's Reduce motion choice", async () => {
+    await drawWith(true);
+    expect(timings).toHaveLength(0);
+    expect(transformOf(1)).toBeUndefined();
+  });
+
+  it("stops while the app is in the background, holding its place, and runs again after", async () => {
+    await drawWith();
+    const first = timings[0]?.animation;
+    await act(async () => tellAppState("background", appStateListeners));
+    expect(first?.stop).toHaveBeenCalled();
+    expect(timings).toHaveLength(1);
+    // Paused, not still: the orbs keep their drift transform where they stopped.
+    expect(transformOf(1)).toHaveLength(3);
+    await act(async () => tellAppState("active", appStateListeners));
+    expect(timings).toHaveLength(2);
+  });
+});
+
+describe("driftFrames", () => {
+  it("moves out over the first half of the cycle and back over the second", () => {
+    const { inputRange, outputRange } = driftFrames(0, linear, 4);
+    // Clock 0, 0.25, 0.5, 0.75, 1: rest, half way out, fully out, half way back, rest.
+    expect(inputRange).toEqual([0, 0.25, 0.5, 0.75, 1]);
+    expect(outputRange).toEqual([0, 0.5, 1, 0.5, 0]);
+  });
+
+  it("starts an orb its phase into its own cycle", () => {
+    // Phase 0.25: at clock 0 the orb is a quarter in, half way out; at clock 0.25 fully out.
+    expect(driftFrames(0.25, linear, 4).outputRange).toEqual([0.5, 1, 0.5, 0, 0.5]);
+  });
+
+  it("eases each half with the drift token's sine ease", () => {
+    const { outputRange } = driftFrames(0, Easing.bezier(...DRIFT_EASING), 8);
+    // The ease is symmetric (0.37, 0, 0.63, 1), so half way through a half it is half way out;
+    // it starts slower than linear, so a quarter of the way through a half it is under 0.25.
+    expect(outputRange[2]).toBeCloseTo(0.5, 3);
+    expect(outputRange[1]).toBeLessThan(0.25);
+    expect(outputRange[4]).toBeCloseTo(1, 6);
+  });
+
+  it("keeps every orb's size change between 2.5 and 5%, and the phases apart", () => {
+    expect(ORB_DRIFT.map((d) => d.scale)).toEqual([1.025, 1.04, 1.05]);
+    expect(new Set(ORB_DRIFT.map((d) => d.phase)).size).toBe(3);
+    expect(DRIFT_DURATION).toBe(16_000);
   });
 });
