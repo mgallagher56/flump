@@ -1493,7 +1493,30 @@ describe("W3 wash and translucent card contrast matrix", () => {
     expect(grounds("primary")).toEqual([
       ["material.grain.standard", ["surface.canvas", "surface.wash.soft"], 4.5, BOTH],
     ]);
-    expect(WASH_PAIRS).toHaveLength(7);
+    // Its hover face: surface.subtle under the grain, with primary.emphasis ink.
+    expect(grounds("primary.emphasis")).toEqual([
+      ["material.grain.standard", ["surface.subtle"], 4.5, BOTH],
+    ]);
+    expect(WASH_PAIRS).toHaveLength(8);
+  });
+
+  it("measures the Save and exit hover face where its card layer is weakest", () => {
+    // Hover fills the outline button with surface.subtle under the same card gradient and grain.
+    // Worked in contrast.ts: light 7.74:1 and dark 7.65:1 at card alpha 0; the card only raises it.
+    const hover = WASH_PAIRS.find((p) => p.fg === "primary.emphasis");
+    if (hover === undefined) {
+      throw new Error("WASH_PAIRS has no Save and exit hover row");
+    }
+    const fullCard: Pair = {
+      ...hover,
+      under: ["surface.subtle", { path: "surface.card", alpha: 0.7 }],
+    };
+    const expected = { light: 7.74, dark: 7.65 };
+    for (const theme of BOTH) {
+      const ratio = sharedPairContrast(hover, theme, resolveColor);
+      expect(ratio).toBeCloseTo(expected[theme], 2);
+      expect(sharedPairContrast(fullCard, theme, resolveColor)).toBeGreaterThan(ratio);
+    }
   });
 
   it("measures Save and exit where the outline face's card layer is weakest", () => {
