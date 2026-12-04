@@ -90,3 +90,16 @@ export const TAKE_HOME_WEB_ROUTE = "/app/take-home";
  * the employer adds its National Insurance until the app has its own (S12).
  */
 export const PAY_PENSION_WEB_ROUTE = "/app/pension";
+/**
+ * Web's Self Assessment list page on a tax year (S13; web's `selfAssessmentPath`). What the app
+ * does not have yet is there: "Year by year", "Figures to check", "Copy from last year", deleting
+ * a whole year's records, receipts and linking a record to an account.
+ */
+export const selfAssessmentWebRoute = (yearParam: string) =>
+  `/app/self-assessment?year=${yearParam}`;
+/**
+ * The allowance comparison ("Expenses and the trading allowance"): web's income source page on a
+ * tax year (web's `sourcePagePath`).
+ */
+export const saAllowanceComparisonWebRoute = (source: string, yearParam: string) =>
+  `/app/self-assessment/${source}?year=${yearParam}`;

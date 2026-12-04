@@ -1,0 +1,518 @@
+import { CreateTaxRecordRequest, UpdateTaxRecordRequest } from "@flump/api-contract";
+import type { TaxRecordDto } from "@flump/api-contract";
+import { act, render, screen, userEvent, within } from "@testing-library/react-native";
+import { Alert, Linking } from "react-native";
+import { OFFLINE_HEADING } from "../../copy/auth";
+import { fail, fakeApi, fakePage, withApi } from "../../data/fakeApi";
+import type { FakeRoute } from "../../data/fakeApi";
+import { NOW } from "../../features/check-in/checkInTestData";
+import {
+  EMPLOYED,
+  IDS,
+  profileWith,
+  SELF_EMPLOYED,
+  SHARES_DIFFER,
+  taxRecord,
+  TRADING,
+} from "../../features/tax/selfAssessmentTestData";
+import { ShellContext } from "../../navigation/shell";
+import { ThemeProvider } from "../../theme/ThemeProvider";
+import { SelfAssessment } from "./SelfAssessment";
+import type { SelfAssessmentLinks } from "./SelfAssessment";
+
+/** The website's pages (placeholder addresses). */
+const LINKS: SelfAssessmentLinks = {
+  setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
+  website: (route) => ({ url: `https://app.test.invalid${route}`, exact: true }),
+  yearRoute: (year) => `/app/self-assessment?year=${year}`,
+  sourceRoute: (source, year) => `/app/self-assessment/${source}?year=${year}`,
+};
+
+type Api = ReturnType<typeof fakeApi>;
+
+interface Case {
+  profile?: ReturnType<typeof profileWith>;
+  records?: ReadonlyArray<TaxRecordDto>;
+  accounts?: ReadonlyArray<unknown>;
+  overrides?: Record<string, FakeRoute>;
+}
+
+/** The three reads the page makes, answered from one case. */
+function routesFor({
+  profile = SELF_EMPLOYED,
+  records = TRADING,
+  accounts = [],
+  overrides = {},
+}: Case = {}) {
+  return {
+    "GET /user-profile": () => profile,
+    "GET /tax-records": () => records,
+    "GET /accounts": () => accounts,
+    ...overrides,
+  };
+}
+
+async function selfAssessment(api: Api, { offline = false }: { offline?: boolean } = {}) {
+  const props = {
+    onOpenSource: jest.fn(),
+    onOpenPay: jest.fn(),
+    onOpenAccounts: jest.fn(),
+  };
+  const { ui, queryClient } = withApi(
+    <ThemeProvider scheme="light">
+      <ShellContext.Provider
+        value={{
+          offline,
+          signOut: jest.fn(),
+          retry: jest.fn(),
+          marketingOrigin: "https://m.test.invalid",
+          webAppOrigin: "https://app.test.invalid",
+        }}
+      >
+        <SelfAssessment
+          onSignOut={jest.fn()}
+          marketingOrigin="https://m.test.invalid"
+          links={LINKS}
+          now={NOW}
+          {...props}
+        />
+      </ShellContext.Provider>
+    </ThemeProvider>,
+    api.client,
+  );
+  await render(ui);
+  return { ...props, queryClient };
+}
+
+const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
+
+/** The cursor a page was asked for, if any. */
+const cursorOf = (query: unknown): string | undefined =>
+  typeof query === "object" &&
+  query !== null &&
+  "cursor" in query &&
+  typeof query.cursor === "string"
+    ? query.cursor
+    : undefined;
+
+/** The keys a request body names. */
+const keysOf = (body: unknown): Array<string> =>
+  typeof body === "object" && body !== null ? Object.keys(body) : [];
+
+/**
+ * By hand, 2026/27 England rates (web's `TaxContainer.characterisation.test.tsx` pins the same):
+ * £2,000 a month from 6 April 2026 is £24,000. No expenses, so the £1,000 trading allowance is
+ * used: profit £23,000. Taxable £23,000 - £12,570 = £10,430; Income Tax 20% = £2,086. Class 4 NI
+ * 6% of (£23,000 - £12,570) = £625.80. Bill £2,711.80, £2,712 to the pound. The bill is £1,000 or
+ * more, so two payments on account of half the bill (£1,355.90, £1,356): January is the bill plus
+ * the first, £2,711.80 + £1,355.90 = £4,067.70, £4,068; July £1,356. Due 31 January 2028.
+ */
+const TRADING_HERO =
+  "Estimated bill, Unverified estimate, £2,712, The estimate uses the trading allowance, which is more than the expenses you recorded.";
+
+beforeAll(async () => {
+  // The first render in a file loads the engine and React Native's components (as Pay's).
+  await selfAssessment(fakeApi(routesFor()));
+  await screen.findByTestId("self-assessment-hero");
+  await screen.unmount();
+}, 30_000);
+
+describe("SelfAssessment", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  describe("phone equals web", () => {
+    it("£24,000 of trading income: bill £2,712, January £4,068, July £1,356", async () => {
+      await selfAssessment(fakeApi(routesFor()));
+      expect(await screen.findByLabelText(TRADING_HERO)).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText("Income outside PAYE, £24,000, Before expenses, this tax year"),
+      ).toBeOnTheScreen();
+      // No expenses: web's words in place of a figure, with its action.
+      expect(screen.getByText("No expenses recorded")).toBeOnTheScreen();
+      expect(screen.getByTestId("self-assessment-add-expense")).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText(
+          "Bill due, 31 Jan 2028, This year's bill and a first payment on account",
+        ),
+      ).toBeOnTheScreen();
+      await user().press(screen.getByTestId("self-assessment-workings-toggle"));
+      expect(
+        screen.getByLabelText(
+          "Due 31 January 2028, £4,068, This year's bill plus the first payment towards next year",
+        ),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText("Due 31 July 2028, £1,356, Second payment on account"),
+      ).toBeOnTheScreen();
+      expect(screen.getByText("Estimated tax bill")).toBeOnTheScreen();
+      // The saved salary, never a typed one (decision 4), with the way to the Pay tab.
+      expect(screen.getByTestId("tax-workings")).toBeOnTheScreen();
+    });
+
+    it("the source row opens its page on the year, and its total is after expenses", async () => {
+      const { onOpenSource } = await selfAssessment(fakeApi(routesFor()));
+      await screen.findByLabelText(TRADING_HERO);
+      // One source: web shows its record count and no total (the hero holds the figure).
+      const row = screen.getByTestId("self-assessment-source-self-employed");
+      expect(row.props.accessibilityLabel).toBe("Self-employed, 1 record");
+      await user().press(row);
+      expect(onOpenSource).toHaveBeenCalledWith("self-employed", "2026-27");
+    });
+
+    it("shares differ: bill £6,240, web's notice at the foot and its website link", async () => {
+      await selfAssessment(
+        fakeApi(
+          routesFor({
+            profile: EMPLOYED,
+            records: SHARES_DIFFER.records,
+            accounts: SHARES_DIFFER.accounts,
+          }),
+        ),
+      );
+      // By hand (web's characterisation pins £6,240): rent counted in full £1,500 x 12 = £18,000,
+      // plus Flat B's 25% of £1,000 x 12 = £3,000, is £21,000. The £60,000 salary already uses the
+      // allowance and basic band, so the rent is taxed at 40%: £8,400. Mortgage interest is not
+      // deducted but gives a 20% credit: 20% of £900 x 12 = £10,800 is £2,160. £8,400 - £2,160 =
+      // £6,240. Income after expenses £21,000 - £10,800 = £10,200.
+      expect(
+        await screen.findByLabelText(
+          "Estimated bill, Unverified estimate, £6,240, Income Tax and National Insurance on this income",
+        ),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText("Income outside PAYE, £21,000, Before expenses, this tax year"),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText(
+          "Income after expenses, £10,200, Your income less the expenses you recorded",
+        ),
+      ).toBeOnTheScreen();
+      const notice = screen.getByTestId("self-assessment-notice");
+      expect(
+        within(notice).getByText(
+          /^Unverified estimate\. These tax figures have not yet been checked and signed off\. Check them with HMRC before you rely on them\. Your rental properties have different shares\. Link each rental record to its property so the right share is used\. /,
+        ),
+      ).toBeOnTheScreen();
+      await user().press(screen.getByTestId("self-assessment-share-link"));
+      expect(Linking.openURL).toHaveBeenCalledWith(
+        "https://app.test.invalid/app/self-assessment?year=2026-27",
+      );
+      // The phone never offers to add the property here: the properties exist.
+      expect(screen.queryByTestId("self-assessment-share-accounts")).toBeNull();
+    });
+  });
+
+  describe("states", () => {
+    it("loading: nothing for 200ms, then the skeleton; never a figure", async () => {
+      const api = fakeApi(
+        routesFor({ overrides: { "GET /tax-records": () => new Promise(() => {}) } }),
+      );
+      await selfAssessment(api);
+      await settle();
+      expect(screen.queryByTestId("self-assessment-hero-loading")).toBeNull();
+      await act(async () => jest.advanceTimersByTimeAsync(200));
+      expect(screen.getByTestId("self-assessment-hero-loading")).toBeOnTheScreen();
+      expect(screen.queryByText(/£/)).toBeNull();
+    });
+
+    it("off: web's one button, which saves the switch; no record is read", async () => {
+      const off = profileWith({ ...SELF_EMPLOYED, enabledPages: ["accounts", "budget"] });
+      const patch = jest.fn((body: unknown) =>
+        Object.assign({}, off, body, { updatedAt: "2026-11-20T12:05:00.000Z" }),
+      );
+      const api = fakeApi(routesFor({ profile: off, overrides: { "PATCH /user-profile": patch } }));
+      await selfAssessment(api);
+      expect(await screen.findByTestId("self-assessment-off")).toBeOnTheScreen();
+      expect(
+        screen.getByText(
+          "Self Assessment is for income outside PAYE, such as self-employment or rent",
+        ),
+      ).toBeOnTheScreen();
+      expect(api.calls.some((c) => c.path === "/tax-records")).toBe(false);
+      await user().press(screen.getByRole("button", { name: "Turn on Self Assessment" }));
+      await settle();
+      expect(patch).toHaveBeenCalledTimes(1);
+      expect(patch).toHaveBeenCalledWith(
+        expect.objectContaining({ enabledPages: ["accounts", "budget", "tax"] }),
+      );
+      expect(await screen.findByLabelText(TRADING_HERO)).toBeOnTheScreen();
+    });
+
+    it("empty: web's empty state and the add menu, no figures", async () => {
+      await selfAssessment(fakeApi(routesFor({ records: [] })));
+      expect(await screen.findByTestId("self-assessment-empty")).toBeOnTheScreen();
+      expect(
+        screen.getByText("Add income outside PAYE to see an estimated tax bill"),
+      ).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "Add income or expense" })).toBeOnTheScreen();
+      expect(screen.queryByTestId("self-assessment-hero")).toBeNull();
+      expect(screen.queryByTestId("self-assessment-notice")).toBeNull();
+    });
+
+    it("a failed read: the error with Try again, never the empty state or £0", async () => {
+      let failing = true;
+      const api = fakeApi(
+        routesFor({
+          overrides: {
+            "GET /tax-records": () => (failing ? fail("unavailable", 503) : TRADING),
+          },
+        }),
+      );
+      await selfAssessment(api);
+      // The read is tried three times (1 s, then 2 s apart) before it fails.
+      await act(async () => jest.advanceTimersByTimeAsync(5000));
+      expect(await screen.findByTestId("self-assessment-error")).toBeOnTheScreen();
+      expect(screen.queryByTestId("self-assessment-empty")).toBeNull();
+      expect(screen.queryByText(/£0/)).toBeNull();
+      failing = false;
+      await user().press(screen.getByTestId("self-assessment-retry"));
+      expect(await screen.findByLabelText(TRADING_HERO)).toBeOnTheScreen();
+    });
+
+    it("terms not accepted: the terms screen", async () => {
+      await selfAssessment(
+        fakeApi(
+          routesFor({
+            overrides: { "GET /user-profile": () => fail("forbidden", 403, "terms_not_accepted") },
+          }),
+        ),
+      );
+      expect(await screen.findByTestId("terms-retry")).toBeOnTheScreen();
+      expect(screen.queryByTestId("self-assessment-error")).toBeNull();
+    });
+
+    it("out of step: a record this version cannot read is the out-of-step error", async () => {
+      await selfAssessment(
+        fakeApi(
+          routesFor({
+            overrides: { "GET /tax-records": () => [{ ...TRADING[0], amount: "lots" }] },
+          }),
+        ),
+      );
+      expect(await screen.findByTestId("self-assessment-error")).toBeOnTheScreen();
+      expect(screen.queryByText(/£/)).toBeNull();
+    });
+
+    it("offline: the Offline screen, never stale or partial figures", async () => {
+      const api = fakeApi(routesFor());
+      await selfAssessment(api, { offline: true });
+      expect(await screen.findByText(OFFLINE_HEADING)).toBeOnTheScreen();
+      expect(screen.queryByText(/£/)).toBeNull();
+      expect(api.calls).toEqual([]);
+    });
+
+    it("a refused year never shows £0: its refusal line and no rates sentence", async () => {
+      // A Scottish taxpayer in 2027/28, which has no Scottish rates yet: the engine refuses.
+      const scottish = profileWith({ ...SELF_EMPLOYED, taxRegion: "SCOTLAND" });
+      const next = taxRecord({ id: IDS.expense, name: "Teaching", date: "2027-05-01" });
+      await selfAssessment(fakeApi(routesFor({ profile: scottish, records: [...TRADING, next] })));
+      await screen.findByTestId("self-assessment-hero");
+      await user().press(screen.getByRole("radio", { name: "2027/28" }));
+      expect(screen.queryByText("£0")).toBeNull();
+      expect(screen.queryByTestId("self-assessment-hero-figure")).toBeNull();
+      expect(
+        screen.getByText(
+          "Scottish Income Tax rates for 2027/28 are not published yet, so there is no estimate for this year.",
+        ),
+      ).toBeOnTheScreen();
+      expect(screen.queryByTestId("tax-rates-status-banner")).toBeNull();
+      expect(screen.queryByTestId("self-assessment-notice")).toBeNull();
+    });
+  });
+
+  describe("pagination", () => {
+    it("reads every page: two pages make one list and one bill", async () => {
+      // The second page holds the same £2,000 a month split in two: £1,200 and £800.
+      const first = taxRecord({ id: IDS.trading, name: "Design work", amount: 1200 });
+      const second = taxRecord({ id: IDS.rent, name: "Teaching", amount: 800 });
+      const pages = jest.fn((query: unknown) =>
+        cursorOf(query) === "next-1" ? fakePage([second], null) : fakePage([first], "next-1"),
+      );
+      const api = fakeApi(routesFor({ overrides: { "GET /tax-records": pages } }));
+      await selfAssessment(api);
+      expect(await screen.findByLabelText(TRADING_HERO)).toBeOnTheScreen();
+      expect(pages).toHaveBeenCalledTimes(2);
+      expect(pages.mock.calls[1]?.[0]).toEqual({ cursor: "next-1" });
+    });
+
+    it("a failed second page is the error, never a smaller bill", async () => {
+      const first = taxRecord({ id: IDS.trading, name: "Design work", amount: 1200 });
+      const pages = jest.fn((query: unknown) =>
+        cursorOf(query) ? fail("server", 503) : fakePage([first], "next-1"),
+      );
+      await selfAssessment(fakeApi(routesFor({ overrides: { "GET /tax-records": pages } })));
+      // The read is tried three times (1 s, then 2 s apart) before it fails.
+      await act(async () => jest.advanceTimersByTimeAsync(5000));
+      expect(await screen.findByTestId("self-assessment-error")).toBeOnTheScreen();
+      expect(screen.queryByText(/£/)).toBeNull();
+    });
+  });
+
+  describe("records", () => {
+    it("adds a record: a POST with web's fields, one idempotency key, no link or receipt", async () => {
+      let records: Array<TaxRecordDto> = [];
+      const post = jest.fn((body: unknown) => {
+        const saved = taxRecord({ id: IDS.trading, ...CreateTaxRecordRequest.parse(body) });
+        records = [saved];
+        return saved;
+      });
+      const api = fakeApi(
+        routesFor({
+          overrides: { "GET /tax-records": () => records, "POST /tax-records": post },
+        }),
+      );
+      await selfAssessment(api);
+      await screen.findByTestId("self-assessment-empty");
+      await user().press(screen.getByRole("button", { name: "Add income or expense" }));
+      await user().press(screen.getByRole("button", { name: "Self-employed income" }));
+      expect(await screen.findByTestId("tax-record-sheet")).toBeOnTheScreen();
+      await user().type(screen.getByTestId("tax-record-form-name"), "Design work");
+      await user().type(screen.getByTestId("tax-record-form-amount"), "2000");
+      await user().press(screen.getByTestId("tax-record-form-save"));
+      await settle();
+      const sent = api.calls.filter((c) => c.method === "POST");
+      expect(sent).toHaveLength(1);
+      expect(sent[0]?.body).toEqual({
+        name: "Design work",
+        source: "self-employed",
+        type: "income",
+        category: "self_employed_income",
+        amount: 2000,
+        date: "2026-04-06",
+        frequency: "monthly",
+        endDate: null,
+        notes: null,
+      });
+      expect(keysOf(sent[0]?.body)).not.toContain("accountId");
+      expect(keysOf(sent[0]?.body).some((k) => k.startsWith("receipt"))).toBe(false);
+      expect(sent[0]?.idempotencyKey).toEqual(expect.any(String));
+      expect(await screen.findByLabelText(TRADING_HERO)).toBeOnTheScreen();
+      expect(screen.getByText("Saved")).toBeOnTheScreen();
+    });
+
+    it("edits a linked record: a PATCH with If-Match, the link kept by never naming it", async () => {
+      const linked = taxRecord({
+        id: IDS.rentB,
+        name: "Flat B rent",
+        source: "rental",
+        category: "rental_income",
+        amount: 1000,
+        accountId: IDS.flatB,
+        updatedAt: "2026-10-01T09:00:00.000Z",
+      });
+      const patch = jest.fn((body: unknown) => ({
+        ...linked,
+        ...UpdateTaxRecordRequest.parse(body),
+        updatedAt: "2026-11-20T12:05:00.000Z",
+      }));
+      const api = fakeApi(
+        routesFor({
+          profile: EMPLOYED,
+          records: [linked],
+          accounts: SHARES_DIFFER.accounts,
+          overrides: { [`PATCH /tax-records/${IDS.rentB}`]: patch },
+        }),
+      );
+      await selfAssessment(api);
+      await screen.findByTestId("self-assessment-hero");
+      await user().press(screen.getByTestId("self-assessment-records-toggle"));
+      await user().press(screen.getByTestId(`self-assessment-records-rental-list-${IDS.rentB}`));
+      expect(await screen.findByTestId("tax-record-sheet")).toBeOnTheScreen();
+      // The link is shown, read only.
+      expect(screen.getByTestId("tax-record-form-linked-account")).toBeOnTheScreen();
+      expect(screen.getByText("Flat B")).toBeOnTheScreen();
+      await user().clear(screen.getByTestId("tax-record-form-amount"));
+      await user().type(screen.getByTestId("tax-record-form-amount"), "1100");
+      await user().press(screen.getByTestId("tax-record-form-save"));
+      await settle();
+      const sent = api.calls.filter((c) => c.method === "PATCH");
+      expect(sent).toHaveLength(1);
+      expect(sent[0]?.ifMatch).toBe('"2026-10-01T09:00:00.000Z"');
+      expect(sent[0]?.body).toMatchObject({ amount: 1100, name: "Flat B rent" });
+      expect(keysOf(sent[0]?.body)).not.toContain("accountId");
+      expect(keysOf(sent[0]?.body).some((k) => k.startsWith("receipt"))).toBe(false);
+    });
+
+    it("a 412 reads the list again, keeps the conflict words and starts from the fresh record", async () => {
+      let current = taxRecord({ id: IDS.trading, name: "Design work", amount: 2000 });
+      const api = fakeApi(
+        routesFor({
+          overrides: {
+            "GET /tax-records": () => [current],
+            [`PATCH /tax-records/${IDS.trading}`]: () => {
+              current = {
+                ...current,
+                name: "Design work (edited)",
+                updatedAt: "2026-11-20T12:00:00.000Z",
+              };
+              return fail("client", 412, "precondition_failed");
+            },
+          },
+        }),
+      );
+      await selfAssessment(api);
+      await screen.findByLabelText(TRADING_HERO);
+      await user().press(screen.getByTestId("self-assessment-records-toggle"));
+      await user().press(
+        screen.getByTestId(`self-assessment-records-self-employed-list-${IDS.trading}`),
+      );
+      await user().clear(screen.getByTestId("tax-record-form-amount"));
+      await user().type(screen.getByTestId("tax-record-form-amount"), "2500");
+      await user().press(screen.getByTestId("tax-record-form-save"));
+      await settle();
+      expect(
+        screen.getByText(
+          "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.",
+        ),
+      ).toBeOnTheScreen();
+      expect(screen.getByTestId("tax-record-form-name").props.value).toBe("Design work (edited)");
+    });
+
+    it("deletes through the confirmation in web's words", async () => {
+      const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+      let records = [...TRADING];
+      const api = fakeApi(
+        routesFor({
+          overrides: {
+            "GET /tax-records": () => records,
+            [`DELETE /tax-records/${IDS.trading}`]: () => {
+              records = [];
+              return { success: true };
+            },
+          },
+        }),
+      );
+      await selfAssessment(api);
+      await screen.findByLabelText(TRADING_HERO);
+      await user().press(screen.getByTestId("self-assessment-records-toggle"));
+      await user().press(
+        screen.getByTestId(`self-assessment-records-self-employed-list-${IDS.trading}`),
+      );
+      await user().press(screen.getByTestId("tax-record-form-delete"));
+      expect(alert).toHaveBeenCalledWith(
+        "Delete Design work?",
+        "It will no longer count towards your estimate. This cannot be undone.",
+        expect.any(Array),
+        expect.any(Object),
+      );
+      expect(api.calls.some((c) => c.method === "DELETE")).toBe(false);
+      const buttons = alert.mock.calls.at(-1)?.[2] ?? [];
+      await act(async () => {
+        await buttons.find((b) => b.text === "Delete record")?.onPress?.();
+      });
+      await settle();
+      expect(api.calls.filter((c) => c.method === "DELETE").map((c) => c.path)).toEqual([
+        `/tax-records/${IDS.trading}`,
+      ]);
+      expect(await screen.findByTestId("self-assessment-empty")).toBeOnTheScreen();
+    });
+  });
+});

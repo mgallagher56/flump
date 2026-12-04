@@ -1,0 +1,361 @@
+import { isRecordActiveInTaxYear, taxYearToParam } from "@flump/finance-engine/self-assessment";
+import type { TaxSource } from "@flump/finance-engine/self-assessment";
+import * as Crypto from "expo-crypto";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { View } from "react-native";
+import { Button } from "../../components/Button";
+import { CollapsibleDrawer } from "../../components/CollapsibleDrawer";
+import { EmptyState } from "../../components/EmptyState";
+import { ErrorState } from "../../components/ErrorState";
+import { HeroFigure } from "../../components/HeroFigure";
+import { KpiStrip } from "../../components/KpiStrip";
+import { OptionList } from "../../components/OptionList";
+import { ProjectionNotice } from "../../components/ProjectionNotice";
+import { Screen } from "../../components/Screen";
+import type { ScreenHandle } from "../../components/Screen";
+import { SectionHeader } from "../../components/SectionHeader";
+import { TaxRecordList } from "../../components/TaxRecordList";
+import { Text } from "../../components/Text";
+import { Toast } from "../../components/Toast";
+import { CHECK_IN } from "../../copy/checkIn";
+import {
+  addableEstimateFact,
+  ESTIMATE_MISSING_PROMPT,
+  noRecordsFor,
+  noticeLead,
+  PAGE,
+  RECORDS,
+  RENTAL_SHARE_NOTICE,
+  SOURCE_DESCRIPTION,
+  SOURCE_LABEL,
+  SOURCE_PAGE,
+  sourceRecordsFor,
+  WEBSITE,
+} from "../../copy/selfAssessment";
+import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { useSelfAssessmentSourceData } from "../../features/tax/useSelfAssessmentData";
+import type { SelfAssessmentSourceDataState } from "../../features/tax/useSelfAssessmentData";
+import { ShellContext } from "../../navigation/shell";
+import { useTheme } from "../../theme/ThemeProvider";
+import { NotSetUp } from "../NotSetUp";
+import { Offline } from "../Offline";
+import { RecordSheet, SelfAssessmentOff, WebsiteLink } from "../SelfAssessment";
+import type { RecordSheetState, SelfAssessmentLinks } from "../SelfAssessment";
+import { TermsRequired } from "../TermsRequired";
+import { createStyles } from "./SelfAssessmentSource.styles";
+
+/** A pushed page: the header pads the top. */
+const EDGES = ["right", "bottom", "left"] as const;
+
+/** A drawer of this many records or fewer starts open (web's). */
+const OPEN_UP_TO = 8;
+
+export interface SelfAssessmentSourceProps {
+  source: TaxSource;
+  /** The `?year=` param of the link that opened the page ("2026-27"). */
+  yearParam: string | null | undefined;
+  onSignOut: () => void;
+  marketingOrigin: string;
+  links: SelfAssessmentLinks;
+  /** Opens another income source's page (the self-employed page, from the missing-income prompt). */
+  onOpenSource: (source: TaxSource, yearParam: string) => void;
+  /** Opens the Pay tab, where the salary is saved (decision 4). */
+  onOpenPay: () => void;
+  /** Opens the app's own Accounts, where a rental property's share is set. */
+  onOpenAccounts: () => void;
+  /** Injected clock for tests. */
+  now?: () => Date;
+}
+
+/**
+ * One income source's page (E12 S13, plan 9.10d): web's `TaxSourceContainer` in its order and
+ * words. The tax year, the income and expenses for it, the one notice when there is an estimate,
+ * and the records with "Add income" and "Add expense". The allowance comparison is on the website.
+ * Offline it shows `Offline`: tax records are not kept on the phone (decision 5).
+ */
+export function SelfAssessmentSource({
+  source,
+  yearParam,
+  onSignOut,
+  marketingOrigin,
+  links,
+  onOpenSource,
+  onOpenPay,
+  onOpenAccounts,
+  now = () => new Date(),
+}: SelfAssessmentSourceProps) {
+  const shell = useContext(ShellContext);
+  const offline = shell?.offline ?? false;
+  // The year chosen on screen, starting from the link's (web's `?year=` param).
+  const [chosenParam, setChosenParam] = useState(yearParam);
+  const data = useSelfAssessmentSourceData(source, chosenParam, { online: !offline, now });
+  const skeleton = useDelayedLoading(data.status === "loading");
+  const screenRef = useRef<ScreenHandle>(null);
+  const showMessages = useCallback(() => screenRef.current?.scrollToTop(), []);
+  if (offline) {
+    return (
+      <Offline
+        onRetry={shell?.retry ?? (() => undefined)}
+        onSignOut={shell?.signOut ?? onSignOut}
+      />
+    );
+  }
+  if (data.status === "error" && data.problem === "termsNotAccepted") {
+    return (
+      <TermsRequired
+        marketingOrigin={marketingOrigin}
+        onRetry={data.retry}
+        onSignOut={onSignOut}
+        edges={EDGES}
+      />
+    );
+  }
+  if (data.status === "notSetUp") {
+    return <NotSetUp setUp={links.setUp} edges={EDGES} />;
+  }
+  return (
+    <Screen edges={EDGES} testID="self-assessment-source" ref={screenRef}>
+      {/* The title is the header's page title. */}
+      <Text color="secondary">{SOURCE_DESCRIPTION[source]}</Text>
+      {data.status === "error" ? (
+        <ErrorState
+          heading={PAGE.loadErrorHeading}
+          body={
+            data.problem === "outOfStep" ? CHECK_IN.loadErrorOutOfStepBody : CHECK_IN.loadErrorBody
+          }
+          retryLabel={CHECK_IN.tryAgain}
+          testID="self-assessment-source-error"
+          retryTestID="self-assessment-source-retry"
+          onRetry={data.retry}
+        />
+      ) : data.status === "loading" ? (
+        skeleton ? (
+          <HeroFigure
+            label={SOURCE_PAGE.income}
+            value={null}
+            loading
+            loadingLabel={PAGE.loading}
+            testID="self-assessment-source-loading"
+          />
+        ) : null
+      ) : data.status === "off" ? (
+        // Switched off: web's one button, as on the list page.
+        <SelfAssessmentOff profile={data.profile} />
+      ) : (
+        <Ready
+          source={source}
+          data={data}
+          links={links}
+          onChooseYear={(year) => setChosenParam(taxYearToParam(year))}
+          onOpenSource={onOpenSource}
+          onOpenPay={onOpenPay}
+          onOpenAccounts={onOpenAccounts}
+          onMessage={showMessages}
+        />
+      )}
+    </Screen>
+  );
+}
+
+type ReadyData = Extract<SelfAssessmentSourceDataState, { status: "ready" }>;
+
+function Ready({
+  source,
+  data,
+  links,
+  onChooseYear,
+  onOpenSource,
+  onOpenPay,
+  onOpenAccounts,
+  onMessage,
+}: {
+  source: TaxSource;
+  data: ReadyData;
+  links: SelfAssessmentLinks;
+  onChooseYear: (year: string) => void;
+  onOpenSource: SelfAssessmentSourceProps["onOpenSource"];
+  onOpenPay: () => void;
+  onOpenAccounts: () => void;
+  onMessage: () => void;
+}) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const { page, records, accounts, scottish } = data;
+  const { taxYear, estimate, comparison, refusalNotice, recordCount } = page;
+  const yearParam = taxYearToParam(taxYear);
+  const yearLink = links.website(links.yearRoute(yearParam));
+  const label = SOURCE_LABEL[source];
+  const [sheet, setSheet] = useState<RecordSheetState>(null);
+  const [toast, setToast] = useState<{ message: string; count: number } | null>(null);
+  const toasts = useRef(0);
+  useEffect(() => {
+    if (toast) {
+      onMessage();
+    }
+  }, [toast, onMessage]);
+  const openAdd = (type: "income" | "expense") =>
+    setSheet({ mode: "add", source, type, requestKey: Crypto.randomUUID() });
+  const missingFact = addableEstimateFact(page.missing);
+  const caption = source === "rental" ? SOURCE_PAGE.wholeProperty : SOURCE_PAGE.thisYear;
+  const shareNotice = page.shareNotice;
+  const share = shareNotice ? RENTAL_SHARE_NOTICE[shareNotice] : null;
+  const inYear = records.filter((r) => r.source === source && isRecordActiveInTaxYear(r, taxYear));
+
+  const addButtons = (
+    <View style={styles.actions}>
+      <Button
+        label={SOURCE_PAGE.addIncome}
+        variant="secondary"
+        size="sm"
+        testID="self-assessment-source-add-income"
+        onPress={() => openAdd("income")}
+      />
+      <Button
+        label={SOURCE_PAGE.addExpense}
+        variant="outline"
+        size="sm"
+        testID="self-assessment-source-add-expense"
+        onPress={() => openAdd("expense")}
+      />
+    </View>
+  );
+
+  return (
+    <>
+      {toast ? (
+        <Toast key={toast.count} message={toast.message} testID="self-assessment-source-toast" />
+      ) : null}
+      <OptionList
+        label={PAGE.taxYear}
+        options={page.years.map((year) => ({ value: year, label: year }))}
+        value={taxYear}
+        variant="segmented"
+        onChange={onChooseYear}
+        testID="self-assessment-source-year"
+      />
+      {recordCount > 0 ? (
+        <KpiStrip
+          items={[
+            {
+              key: "income",
+              label: SOURCE_PAGE.income,
+              value: page.income,
+              caption,
+            },
+            {
+              key: "expenses",
+              label: SOURCE_PAGE.expenses,
+              value: page.expenses > 0 ? page.expenses : null,
+              notSetLabel: SOURCE_PAGE.noExpenses,
+              caption,
+            },
+          ]}
+          testID="self-assessment-source-strip"
+        />
+      ) : null}
+      {comparison ? (
+        <View style={styles.group} testID="self-assessment-source-comparison">
+          {/* Web's comparison says why there is no estimate; the comparison itself is on the website. */}
+          {refusalNotice ? (
+            <Text textStyle="body.sm" color="secondary">
+              {refusalNotice}
+            </Text>
+          ) : missingFact ? (
+            <>
+              <Text textStyle="body.sm" color="secondary">
+                {ESTIMATE_MISSING_PROMPT[missingFact].prompt}
+              </Text>
+              <Button
+                label={ESTIMATE_MISSING_PROMPT[missingFact].actionLabel}
+                variant="link"
+                size="sm"
+                accessibilityRole="link"
+                testID="self-assessment-source-missing"
+                onPress={
+                  missingFact === "annualSalary"
+                    ? onOpenPay
+                    : source === "self-employed"
+                      ? () => openAdd("income")
+                      : () => onOpenSource("self-employed", yearParam)
+                }
+              />
+            </>
+          ) : null}
+          <WebsiteLink
+            link={links.website(links.sourceRoute(source, yearParam))}
+            label={WEBSITE.allowanceComparison}
+            testID="self-assessment-source-allowance"
+          />
+        </View>
+      ) : null}
+      {/* The page's one notice, under what it covers, only with an estimate (web's). */}
+      {comparison && estimate ? (
+        <>
+          <ProjectionNotice
+            lead={noticeLead(scottish, shareNotice)}
+            testID="self-assessment-source-notice"
+          />
+          {share?.link ? (
+            <Button
+              label={share.link}
+              variant="link"
+              size="sm"
+              accessibilityRole="link"
+              testID="self-assessment-source-share-accounts"
+              onPress={onOpenAccounts}
+            />
+          ) : shareNotice === "shares-differ" ? (
+            <WebsiteLink
+              link={yearLink}
+              label={WEBSITE.linkRentalRecords}
+              testID="self-assessment-source-share-link"
+            />
+          ) : null}
+        </>
+      ) : null}
+      <View style={styles.section} testID="self-assessment-source-records">
+        <SectionHeader title={SOURCE_PAGE.records} />
+        {recordCount > 0 ? (
+          <>
+            {addButtons}
+            <CollapsibleDrawer
+              label={sourceRecordsFor(label, taxYear)}
+              openLabel={sourceRecordsFor(label, taxYear)}
+              initiallyOpen={recordCount <= OPEN_UP_TO}
+              testID="self-assessment-source-records-drawer"
+            >
+              <TaxRecordList
+                records={inYear}
+                caption={sourceRecordsFor(label, taxYear)}
+                onOpen={(id) => setSheet({ mode: "edit", id })}
+                testID="self-assessment-source-list"
+              />
+            </CollapsibleDrawer>
+          </>
+        ) : (
+          <>
+            <EmptyState
+              title={noRecordsFor(taxYear)}
+              description={RECORDS.emptyDescription}
+              testID="self-assessment-source-empty"
+            />
+            {addButtons}
+          </>
+        )}
+      </View>
+      <RecordSheet
+        sheet={sheet}
+        records={records}
+        accounts={accounts}
+        taxYear={taxYear}
+        yearLink={yearLink}
+        onClose={() => setSheet(null)}
+        onDone={(message) => {
+          setSheet(null);
+          toasts.current += 1;
+          setToast({ message, count: toasts.current });
+        }}
+      />
+    </>
+  );
+}

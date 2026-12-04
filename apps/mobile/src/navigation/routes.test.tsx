@@ -13,6 +13,7 @@ import * as signedInLayout from "../../app/(app)/_layout";
 import AccountDetailRoute from "../../app/(app)/accounts/[id]";
 import NetWorthHistoryRoute from "../../app/(app)/accounts/history";
 import MorePageRoute from "../../app/(app)/page/[key]";
+import SelfAssessmentSourceRoute from "../../app/(app)/self-assessment/[source]";
 import SettingsRoute from "../../app/(app)/settings/index";
 import SettingsPhoneRoute from "../../app/(app)/settings/phone";
 import SettingsProfileRoute from "../../app/(app)/settings/profile";
@@ -112,6 +113,7 @@ async function openApp(
       "(app)/accounts/[id]": AccountDetailRoute,
       "(app)/accounts/history": NetWorthHistoryRoute,
       "(app)/page/[key]": MorePageRoute,
+      "(app)/self-assessment/[source]": SelfAssessmentSourceRoute,
       "(app)/settings/index": SettingsRoute,
       "(app)/settings/profile": SettingsProfileRoute,
       "(app)/settings/phone": SettingsPhoneRoute,
@@ -253,6 +255,8 @@ describe("the signed-in routes", () => {
     ["/page/debt", "Cards and loans"],
     ["/pay", "Take-home pay"],
     ["/page/savings", "Your savings"],
+    ["/page/tax", "Self Assessment"],
+    ["/self-assessment/rental?year=2026-27", "Rental property"],
   ])("%s carries web's page title in the header, said once", async (url, title) => {
     await openApp(url);
     expect(await screen.findAllByRole("header", { name: title })).toHaveLength(1);
@@ -269,6 +273,21 @@ describe("the signed-in routes", () => {
     await act(async () => appRouter.back());
     expect(screen.queryByText(/This page is not in the app yet/)).toBeNull();
     expect(tab("Home").props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it("flump://page/tax is the app's own Self Assessment, not a placeholder (S13)", async () => {
+    const { router } = await openApp("/page/tax");
+    expect(router.getPathname()).toBe("/page/tax");
+    expect(await screen.findByTestId("self-assessment")).toBeOnTheScreen();
+    expect(screen.queryByText(/This page is not in the app yet/)).toBeNull();
+  });
+
+  it("an unknown Self Assessment source says so and offers one way back, to More", async () => {
+    const { router } = await openApp("/self-assessment/lottery");
+    noRouterPage();
+    expect(screen.getByRole("header", { name: "We could not find that page" })).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByRole("button", { name: "Go to More" }));
+    expect(router.getPathname()).toBe("/more");
   });
 
   it("an unknown page says so and offers one way back, to More", async () => {
