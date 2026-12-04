@@ -32,6 +32,7 @@ export {
   type FigureWorkingSign,
   type FigureWorkingToken,
   type FormattedFigureWorking,
+  type FormattedFigureWorkingRow,
   figureWorkingButtonLabel,
   formatFigureWorking,
   formatWorkingPounds,

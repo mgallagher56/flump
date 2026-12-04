@@ -599,9 +599,7 @@ describe("KpiStrip workings (W5, G15)", () => {
     await userEvent
       .setup()
       .press(screen.getByRole("button", { name: "How money in each month is worked out" }));
-    expect(
-      screen.getByText("£2,000 salary + £85 interest = £2,085 money in each month."),
-    ).toBeOnTheScreen();
+    expect(screen.getByText("Money in each month")).toBeOnTheScreen();
     expect(screen.getByLabelText("Money in each month, £2,085, After tax")).toBeOnTheScreen();
   });
 

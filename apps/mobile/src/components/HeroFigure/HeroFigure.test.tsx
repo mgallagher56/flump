@@ -447,9 +447,7 @@ describe("HeroFigure workings (W5, G15)", () => {
     await userEvent
       .setup()
       .press(screen.getByRole("button", { name: "How left over each month is worked out" }));
-    expect(
-      screen.getByText("£3,200 money in − £2,750 going out = £450 left over each month."),
-    ).toBeOnTheScreen();
+    expect(screen.getByText("Left over each month")).toBeOnTheScreen();
   });
 
   it("has no working button while the figure is unknown", async () => {

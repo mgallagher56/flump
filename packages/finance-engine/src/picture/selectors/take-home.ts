@@ -1,5 +1,5 @@
 import { formatWorkingPounds } from "../../figure-working.js";
-import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
+import type { FigureWorking, FigureWorkingLine, FigureWorkingPart } from "../../figure-working.js";
 import { FIGURE_WORKINGS_BUILT, OMITTED_FIGURE_WORKING } from "../../figure-workings-switch.js";
 import { normalizeStudentLoanPlan, pickEnginePlan } from "../../profile.js";
 import type { UkStudentLoanPlan, UkTaxRegion, UkTaxYear } from "../../types.js";
@@ -156,30 +156,51 @@ export const ASSUMED_NO_STUDENT_LOAN_NOTE = "Assuming no student loan.";
 interface AnnualToMonthly {
   sentence: string;
   roundingNote: string | null;
+  /** The same working laid out: the yearly amount, divided by 12, any rounding pound. */
+  lines: Array<FigureWorkingLine>;
+  result: FigureWorkingLine;
 }
 
 function formatAnnualToMonthly(
   label: string,
   annualRaw: number,
   monthlyPart: number,
-  opts: { wrapAnnualInParens?: boolean } = {},
+  opts: { wrapAnnualInParens?: boolean; lineLabel?: string } = {},
 ): AnnualToMonthly {
   const annualShown = Math.round(annualRaw);
   const directMonthly = Math.round(annualShown / 12);
   const annualPart = opts.wrapAnnualInParens
     ? `(${formatWorkingPounds(annualShown)} a year)`
     : `of ${formatWorkingPounds(annualShown)} a year`;
+  const lineLabel = opts.lineLabel ?? label;
+  const lines: Array<FigureWorkingLine> = [
+    { label: `${lineLabel} a year`, amount: formatWorkingPounds(annualShown) },
+    { op: "\u00f7", label: "Months", amount: "12" },
+  ];
+  const result: FigureWorkingLine = {
+    label: `${lineLabel} a month`,
+    amount: formatWorkingPounds(monthlyPart),
+  };
   if (directMonthly === monthlyPart) {
     return {
       sentence: `${label} ${annualPart} divided by 12 = ${formatWorkingPounds(monthlyPart)} a month.`,
       roundingNote: null,
+      lines,
+      result,
     };
   }
   const delta = monthlyPart - directMonthly;
   const op = delta > 0 ? "+" : "\u2212";
+  lines.push({
+    op: delta > 0 ? "+" : "-",
+    label: "Rounding",
+    amount: formatWorkingPounds(Math.abs(delta)),
+  });
   return {
     sentence: `${label} ${annualPart} is ${formatWorkingPounds(directMonthly)} a month ${op} ${formatWorkingPounds(Math.abs(delta))} rounding = ${formatWorkingPounds(monthlyPart)} a month.`,
     roundingNote: "Rounded so the monthly parts add up to pay before tax.",
+    lines,
+    result,
   };
 }
 
@@ -463,6 +484,8 @@ function takeHomeWorkings({
       kind: "formula",
       figureLabel: "Income Tax",
       sentence: taxFormula.sentence,
+      lines: taxFormula.lines,
+      result: taxFormula.result,
       total: parts.incomeTax,
       notes: taxFormula.roundingNote ? [...rateNotes, taxFormula.roundingNote] : rateNotes,
     };
@@ -492,6 +515,7 @@ function takeHomeWorkings({
       : `Your ${pensionPercent}% pension contribution before tax`;
     const pensionFormula = formatAnnualToMonthly(pensionLabel, pension, parts.pension, {
       wrapAnnualInParens: true,
+      lineLabel: `Your ${pensionPercent}% pension`,
     });
     const pensionNotes = [
       ...(isReliefAtSource ? ["Basic-rate tax relief is added into your pension separately."] : []),
@@ -501,8 +525,16 @@ function takeHomeWorkings({
       kind: "formula",
       figureLabel: "pension",
       sentence: pensionFormula.sentence,
+      lines: pensionFormula.lines,
+      result: pensionFormula.result,
       total: parts.pension,
       notes: pensionNotes.length > 0 ? pensionNotes : undefined,
+      layoutNotes: [
+        isReliefAtSource
+          ? "After basic-rate tax relief, which is added into your pension separately."
+          : "Taken before tax.",
+        ...(pensionFormula.roundingNote ? [pensionFormula.roundingNote] : []),
+      ],
     };
   } else if (parts.studentLoan > 0) {
     const loanFormula = formatAnnualToMonthly(
@@ -514,6 +546,8 @@ function takeHomeWorkings({
       kind: "formula",
       figureLabel: "student loan",
       sentence: loanFormula.sentence,
+      lines: loanFormula.lines,
+      result: loanFormula.result,
       total: parts.studentLoan,
       notes: loanFormula.roundingNote
         ? [`At ${taxYear} thresholds.`, loanFormula.roundingNote]
@@ -525,6 +559,8 @@ function takeHomeWorkings({
       kind: "formula",
       figureLabel: "National Insurance",
       sentence: niFormula.sentence,
+      lines: niFormula.lines,
+      result: niFormula.result,
       total: parts.nationalInsurance,
       notes: niFormula.roundingNote
         ? [`At ${taxYear} ${regionText} rates.`, niFormula.roundingNote]
@@ -547,6 +583,14 @@ function takeHomeWorkings({
       kind: "formula",
       figureLabel: "monthly pay before tax",
       sentence: `${formatWorkingPounds(salary, { showPence: salaryNeedsPence })} saved salary before tax divided by 12 = ${formatWorkingPounds(monthlyGross)} a month.`,
+      lines: [
+        {
+          label: "Salary before tax a year",
+          amount: formatWorkingPounds(salary, { showPence: salaryNeedsPence }),
+        },
+        { op: "\u00f7", label: "Months", amount: "12" },
+      ],
+      result: { label: "Pay before tax a month", amount: formatWorkingPounds(monthlyGross) },
       total: monthlyGross,
       showPence: salaryNeedsPence,
     },

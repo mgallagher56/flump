@@ -134,6 +134,11 @@ const EMPLOYEE_TAKE_HOME_WORKINGS = {
     kind: "formula",
     figureLabel: "monthly pay before tax",
     sentence: "£36,000 saved salary before tax divided by 12 = £3,000 a month.",
+    lines: [
+      { label: "Salary before tax a year", amount: "£36,000" },
+      { op: "\u00f7", label: "Months", amount: "12" },
+    ],
+    result: { label: "Pay before tax a month", amount: "£3,000" },
     total: 3000,
     showPence: false,
   },
@@ -163,6 +168,12 @@ const EMPLOYEE_TAKE_HOME_WORKINGS = {
     figureLabel: "pension",
     sentence:
       "Your 5% pension contribution before tax (£1,800 a year) divided by 12 = £150 a month.",
+    lines: [
+      { label: "Your 5% pension a year", amount: "£1,800" },
+      { op: "\u00f7", label: "Months", amount: "12" },
+    ],
+    result: { label: "Your 5% pension a month", amount: "£150" },
+    layoutNotes: ["Taken before tax."],
     total: 150,
   },
 };
@@ -200,6 +211,11 @@ const LATER_YEAR_TAKE_HOME_WORKINGS = {
     kind: "formula",
     figureLabel: "monthly pay before tax",
     sentence: "£36,000 saved salary before tax divided by 12 = £3,000 a month.",
+    lines: [
+      { label: "Salary before tax a year", amount: "£36,000" },
+      { op: "\u00f7", label: "Months", amount: "12" },
+    ],
+    result: { label: "Pay before tax a month", amount: "£3,000" },
     total: 3000,
     showPence: false,
   },
@@ -229,6 +245,12 @@ const LATER_YEAR_TAKE_HOME_WORKINGS = {
     figureLabel: "pension",
     sentence:
       "Your 5% pension contribution before tax (£1,800 a year) divided by 12 = £150 a month.",
+    lines: [
+      { label: "Your 5% pension a year", amount: "£1,800" },
+      { op: "\u00f7", label: "Months", amount: "12" },
+    ],
+    result: { label: "Your 5% pension a month", amount: "£150" },
+    layoutNotes: ["Taken before tax."],
     total: 150,
   },
 };
@@ -269,6 +291,11 @@ const PLAN_1_TAKE_HOME_WORKINGS = {
     kind: "formula",
     figureLabel: "monthly pay before tax",
     sentence: "£36,000 saved salary before tax divided by 12 = £3,000 a month.",
+    lines: [
+      { label: "Salary before tax a year", amount: "£36,000" },
+      { op: "\u00f7", label: "Months", amount: "12" },
+    ],
+    result: { label: "Pay before tax a month", amount: "£3,000" },
     total: 3000,
     showPence: false,
   },
@@ -301,6 +328,12 @@ const PLAN_1_TAKE_HOME_WORKINGS = {
     figureLabel: "pension",
     sentence:
       "Your 5% pension contribution before tax (£1,800 a year) divided by 12 = £150 a month.",
+    lines: [
+      { label: "Your 5% pension a year", amount: "£1,800" },
+      { op: "\u00f7", label: "Months", amount: "12" },
+    ],
+    result: { label: "Your 5% pension a month", amount: "£150" },
+    layoutNotes: ["Taken before tax."],
     total: 150,
   },
 };
@@ -347,6 +380,11 @@ const SELF_EMPLOYED_TAKE_HOME_WORKINGS = {
     kind: "formula",
     figureLabel: "monthly pay before tax",
     sentence: "£40,000 saved salary before tax divided by 12 = £3,333 a month.",
+    lines: [
+      { label: "Salary before tax a year", amount: "£40,000" },
+      { op: "\u00f7", label: "Months", amount: "12" },
+    ],
+    result: { label: "Pay before tax a month", amount: "£3,333" },
     total: 3333,
     showPence: false,
   },
@@ -354,6 +392,11 @@ const SELF_EMPLOYED_TAKE_HOME_WORKINGS = {
     kind: "formula",
     figureLabel: "Income Tax",
     sentence: "Income Tax of £5,486 a year divided by 12 = £457 a month.",
+    lines: [
+      { label: "Income Tax a year", amount: "£5,486" },
+      { op: "\u00f7", label: "Months", amount: "12" },
+    ],
+    result: { label: "Income Tax a month", amount: "£457" },
     total: 457,
     notes: ["At 2026/27 UK rates."],
   },
@@ -361,6 +404,11 @@ const SELF_EMPLOYED_TAKE_HOME_WORKINGS = {
     kind: "formula",
     figureLabel: "National Insurance",
     sentence: "Class 4 National Insurance of £1,646 a year divided by 12 = £137 a month.",
+    lines: [
+      { label: "Class 4 National Insurance a year", amount: "£1,646" },
+      { op: "\u00f7", label: "Months", amount: "12" },
+    ],
+    result: { label: "Class 4 National Insurance a month", amount: "£137" },
     total: 137,
     notes: ["At 2026/27 UK rates."],
   },

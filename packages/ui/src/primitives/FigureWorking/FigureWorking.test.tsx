@@ -63,9 +63,15 @@ describe("FigureWorking", () => {
     fireEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: "How this is worked out" });
     expect(dialog).toBeDefined();
-    expect(dialog.textContent).toContain("£952,650 what you own");
-    expect(dialog.textContent).toContain("£310,950 what you owe");
-    expect(dialog.textContent).toContain("£641,700");
+    // One line per amount, the answer on its own line, the note under it.
+    const rows = [...dialog.querySelectorAll("[data-figure-working-row]")].map((row) =>
+      row.textContent?.replaceAll(/\s+/g, " ").trim(),
+    );
+    expect(rows).toEqual([
+      "What you own £952,650",
+      "−minus What you owe £310,950",
+      "=equals Net worth £641,700",
+    ]);
 
     const hiddenSymbols = dialog.querySelectorAll("span[aria-hidden='true']");
     const hiddenText = [...hiddenSymbols].map((n) => n.textContent);
@@ -142,8 +148,9 @@ describe("FigureWorking", () => {
     const penceBtn = screen.getByRole("button", { name: "How paying each month is worked out" });
     fireEvent.click(penceBtn);
     const penceDialog = await screen.findByRole("dialog");
-    expect(penceDialog.textContent).toContain("£100.40 Card A + £100.40 Card B");
-    expect(penceDialog.textContent).toContain("£200.80 a month.");
+    expect(penceDialog.textContent).toContain("Card A £100.40");
+    expect(penceDialog.textContent).toContain("Card B £100.40");
+    expect(penceDialog.textContent).toContain("Paying each month £200.80");
     fireEvent.keyDown(penceDialog, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 

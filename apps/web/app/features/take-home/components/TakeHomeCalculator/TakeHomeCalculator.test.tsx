@@ -129,7 +129,9 @@ describe("<TakeHomeCalculator /> saved figures", () => {
     expect(values).toEqual(["£3,500", "£651", "£270"]);
     expect(hero(container)?.textContent).toContain("£2,579");
     fireEvent.click(getByRole("button", { name: "How tax and National Insurance is worked out" }));
-    expect((await findByRole("dialog")).textContent).toMatch(/=\s*equals\s+£651 a month\./);
+    expect((await findByRole("dialog")).textContent).toMatch(
+      /=\s*equals\s*Tax and National Insurance £651/,
+    );
   });
 
   test("pay before tax and the details table read the engine's result, never work it out again (Law 16)", async () => {
