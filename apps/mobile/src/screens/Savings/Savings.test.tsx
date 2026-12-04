@@ -1,0 +1,414 @@
+import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { Linking, StyleSheet } from "react-native";
+import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import { household, NOW, routes } from "../../features/check-in/checkInTestData";
+import { ownerHousehold } from "../../features/mortgage/mortgageTestData";
+import {
+  savingsOwnerHousehold,
+  savingsRenterHousehold,
+} from "../../features/savings/savingsTestData";
+import { ShellContext } from "../../navigation/shell";
+import { stringProp } from "../../testing/hostTree";
+import { ThemeProvider } from "../../theme/ThemeProvider";
+import { Savings } from "./Savings";
+import type { SavingsWebLinks } from "./Savings";
+
+/** The website's pages (placeholder addresses). */
+const LINKS: SavingsWebLinks = {
+  setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
+  mortgageEstimates: { url: "https://app.test.invalid/app/mortgage-estimates", exact: true },
+};
+
+type Api = ReturnType<typeof fakeApi>;
+
+async function savings(api: Api, { offline = false }: { offline?: boolean } = {}) {
+  const props = { onSignOut: jest.fn(), onAddAccount: jest.fn(), onEditAccount: jest.fn() };
+  const { ui } = withApi(
+    <ThemeProvider scheme="light">
+      <ShellContext.Provider value={{ offline } as never}>
+        <Savings {...props} marketingOrigin="https://m.test.invalid" links={LINKS} now={NOW} />
+      </ShellContext.Provider>
+    </ThemeProvider>,
+    api.client,
+  );
+  await render(ui);
+  return props;
+}
+
+const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
+
+/** The home owner's hero, read out as one item. By hand: 7,600 + 10,000 = 17,600 in 2 accounts. */
+const OWNER_HERO = "Total savings, £17,600, Across 2 savings and investment accounts";
+
+/** Every test id on screen, in the order a screen reader meets them. */
+function testIdsInOrder(): Array<string> {
+  const ids: Array<string> = [];
+  const walk = (node: unknown) => {
+    if (!node || typeof node !== "object") {
+      return;
+    }
+    const n = node as { props?: { testID?: string }; children?: Array<unknown> };
+    if (n.props?.testID) {
+      ids.push(n.props.testID);
+    }
+    for (const child of n.children ?? []) {
+      walk(child);
+    }
+  };
+  const json = screen.toJSON();
+  for (const root of Array.isArray(json) ? json : [json]) {
+    walk(root);
+  }
+  return ids;
+}
+
+beforeAll(async () => {
+  // The first render in a file loads the engine and React Native's components (as Debt's).
+  await savings(fakeApi(routes(savingsOwnerHousehold())));
+  await screen.findByTestId("savings-hero");
+  screen.unmount();
+}, 30_000);
+
+describe("Savings", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  describe("phone equals web", () => {
+    it("the home owner's figures are what web's SavingsSummaryCards shows for the same rows", async () => {
+      await savings(fakeApi(routes(savingsOwnerHousehold())));
+      expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      // By hand: £200 + £100 a month going in.
+      expect(
+        screen.getByLabelText("Saved each month, £300, Across your accounts"),
+      ).toBeOnTheScreen();
+      // By hand: a year at the AER on each balance, 7,600 x 4% = 304 and 10,000 x 4.2% = 420, plus
+      // the monthly amounts growing from the end of each month, about 200 x 4% x 5.5 = 44 and 100 x
+      // 4.2% x 5.5 = 23 (exactly 43.69 and 22.93): 304 + 43.69 + 420 + 22.93 = 790.62, so £791.
+      // Both parts are above £0, so both sentences.
+      expect(
+        screen.getByLabelText(
+          "Interest over the next 12 months, £791, An estimate, before tax. ISA interest is tax-free.",
+        ),
+      ).toBeOnTheScreen();
+      // By hand: £100 a month into the Cash ISA for the 8 months from 6 April to 20 November 2026.
+      expect(
+        screen.getByLabelText(
+          "Paid into ISAs this tax year, £800, From what you save each month, since 6 April",
+        ),
+      ).toBeOnTheScreen();
+      // One kind of account, so the rows carry no kind line, as web's.
+      expect(screen.getByRole("link", { name: "Easy access savings, £7,600" })).toBeOnTheScreen();
+      expect(screen.getByRole("link", { name: "Cash ISA, £10,000" })).toBeOnTheScreen();
+    });
+
+    it("explains each figure with its working (W5)", async () => {
+      await savings(fakeApi(routes(savingsOwnerHousehold())));
+      await screen.findByLabelText(OWNER_HERO);
+      expect(
+        screen
+          .getAllByRole("button")
+          .map((b) => stringProp(b, "accessibilityLabel"))
+          .filter((l: string | undefined) => l?.endsWith("worked out")),
+      ).toEqual([
+        "How total savings is worked out",
+        "How saved each month is worked out",
+        "How interest over the next 12 months is worked out",
+        "How paid into ISAs this tax year is worked out",
+      ]);
+      await user().press(screen.getByRole("button", { name: /^How saved each month/ }));
+      // By hand: 200 + 100 = 300 a month, the figure on the card.
+      expect(screen.getByTestId("savings-figures-monthly-working-body")).toHaveTextContent(
+        /Easy access savings£200\+Cash ISA£100=.*£300(?![\d.,])/,
+      );
+    });
+
+    it("the renter's one account: the hero, one card and its words for one account", async () => {
+      await savings(fakeApi(routes(savingsRenterHousehold())));
+      expect(
+        await screen.findByLabelText(
+          "Total savings, £3,200, Across 1 savings or investment account",
+        ),
+      ).toBeOnTheScreen();
+      expect(screen.getByLabelText("Saved each month, £150, Into your account")).toBeOnTheScreen();
+      // By hand: 3,200 x 4% = 128, plus £150 a month from the end of each month, about 150 x 4% x
+      // 5.5 = 33 (exactly 32.77): 160.77, so £161. No ISA, so the before-tax sentence only.
+      expect(
+        screen.getByLabelText("Interest over the next 12 months, £161, An estimate, before tax."),
+      ).toBeOnTheScreen();
+      // No ISA account: no ISA card.
+      expect(screen.queryByText("Paid into ISAs this tax year")).toBeNull();
+    });
+
+    it("shows web's sections in web's order", async () => {
+      await savings(fakeApi(routes(savingsOwnerHousehold())));
+      await screen.findByLabelText(OWNER_HERO);
+      const order = [
+        "savings-add",
+        "savings-hero",
+        "savings-figures",
+        "savings-list",
+        "savings-what-if",
+      ];
+      expect(testIdsInOrder().filter((id) => order.includes(id))).toEqual(order);
+      expect(screen.queryByRole("header", { name: "Your savings" })).toBeNull();
+      expect(
+        screen.getByText("Your balances, what you save each month and where it could get to."),
+      ).toBeOnTheScreen();
+    });
+  });
+
+  describe("states", () => {
+    it("no rate and no monthly amount: the one prompt in place of the strip, never £0", async () => {
+      // ownerHousehold's savings store no rate or monthly amount.
+      await savings(fakeApi(routes(ownerHousehold())));
+      expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      expect(
+        screen.getByText("Add what you save each month and your interest rates to see more here"),
+      ).toBeOnTheScreen();
+      expect(screen.getByText("Edit an account in the list below to add them.")).toBeOnTheScreen();
+      expect(screen.queryByText("£0")).toBeNull();
+      expect(screen.queryByText("Saved each month")).toBeNull();
+    });
+
+    it("an ISA with a rate but nothing going in: the interest and None paid in, never £0", async () => {
+      await savings(
+        fakeApi(
+          routes(
+            household([
+              { name: "Cash ISA", type: "Saving", balance: 10_000, interestRate: 4.2, oct: 10_000 },
+            ]),
+          ),
+        ),
+      );
+      // By hand: 10,000 x 4.2% = 420 over the year, all in an ISA, so the tax-free sentence only.
+      expect(
+        await screen.findByLabelText(
+          "Interest over the next 12 months, £420, An estimate. ISA interest is tax-free.",
+        ),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText(
+          "Paid into ISAs this tax year, None, From what you save each month, since 6 April",
+        ),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText("£0")).toBeNull();
+    });
+
+    it("recorded returns for an investment account, with its kind in a mixed list", async () => {
+      await savings(fakeApi(routes(household())));
+      // By hand: the default household's ISA 15,500 and easy access 8,200 make 23,700.
+      expect(
+        await screen.findByLabelText(
+          "Total savings, £23,700, Across 2 savings and investment accounts",
+        ),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByRole("link", { name: "Stocks and shares ISA, Investment, £15,500" }),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByRole("header", { name: "Estimated return from your recorded balances" }),
+      ).toBeOnTheScreen();
+      // One recorded month (October): fewer than the three in a row a figure needs.
+      expect(
+        screen.getByText(
+          "Not enough history yet: this needs at least 3 months of balances in a row.",
+        ),
+      ).toBeOnTheScreen();
+    });
+
+    it("loading: nothing at first, then the hero's blocks after 200ms, then the figures", async () => {
+      let answer: (rows: unknown) => void = () => undefined;
+      const h = savingsOwnerHousehold();
+      await savings(
+        fakeApi(
+          routes(h, {
+            "GET /account-details": () =>
+              new Promise((r) => {
+                answer = r;
+              }),
+          }),
+        ),
+      );
+      await settle();
+      expect(screen.queryByTestId("savings-hero-loading")).toBeNull();
+      await act(async () => jest.advanceTimersByTimeAsync(250));
+      expect(screen.getByLabelText("Loading your savings")).toBeOnTheScreen();
+      await act(async () => answer(h.details));
+      await act(async () => jest.advanceTimersByTimeAsync(500));
+      expect(screen.getByLabelText(OWNER_HERO)).toBeOnTheScreen();
+    });
+
+    it("no savings: web's empty words and Add an account, never £0", async () => {
+      const props = await savings(
+        fakeApi(routes(household([{ name: "Current account", type: "Current", balance: 900 }]))),
+      );
+      expect(await screen.findByText("No savings accounts yet")).toBeOnTheScreen();
+      expect(
+        screen.getByText(
+          "Add a savings account or investment to see your total, what you save each month and where it could get to.",
+        ),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText("£0")).toBeNull();
+      expect(screen.queryByTestId("savings-hero")).toBeNull();
+      // Web's savings picture: empty-savings is drawn at its own shape.
+      expect(
+        StyleSheet.flatten(
+          screen.getByTestId("savings-empty-picture", { includeHiddenElements: true }).props.style,
+        ).aspectRatio,
+      ).toBeGreaterThan(0);
+      await user().press(screen.getByRole("button", { name: "Add an account" }));
+      expect(props.onAddAccount).toHaveBeenCalledTimes(1);
+    });
+
+    it("a failed read is an error with Try again, never No savings accounts yet", async () => {
+      let down = true;
+      const h = savingsOwnerHousehold();
+      await savings(
+        fakeApi(
+          routes(h, { "GET /accounts": () => (down ? fail("unavailable", 503) : h.accounts) }),
+        ),
+      );
+      await act(async () => jest.advanceTimersByTimeAsync(10_000));
+      expect(screen.getByTestId("savings-error")).toBeOnTheScreen();
+      expect(screen.getByText("Check your connection and try again.")).toBeOnTheScreen();
+      expect(screen.queryByText("No savings accounts yet")).toBeNull();
+      down = false;
+      await user().press(screen.getByTestId("savings-retry"));
+      await settle();
+      expect(screen.getByLabelText(OWNER_HERO)).toBeOnTheScreen();
+    });
+
+    it("terms not agreed: the terms screen, not an error", async () => {
+      await savings(
+        fakeApi(
+          routes(savingsOwnerHousehold(), {
+            "GET /accounts": () => fail("forbidden", 403, "terms_not_accepted"),
+          }),
+        ),
+      );
+      await act(async () => jest.advanceTimersByTimeAsync(10_000));
+      expect(
+        screen.getByRole("header", { name: "Please agree to our terms on the website" }),
+      ).toBeOnTheScreen();
+      expect(screen.queryByTestId("savings-error")).toBeNull();
+    });
+
+    it("out of step: an answer this version cannot read never blames the connection", async () => {
+      await savings(
+        fakeApi(routes(savingsOwnerHousehold(), { "GET /accounts": () => [{ id: 1 }] })),
+      );
+      await act(async () => jest.advanceTimersByTimeAsync(10_000));
+      expect(screen.getByTestId("savings-error")).toBeOnTheScreen();
+      expect(
+        screen.getByText(
+          "This version of the app did not understand Flump's answer. Try again later, or update the app if an update is available.",
+        ),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText("Check your connection and try again.")).toBeNull();
+    });
+
+    it("offline: the saved figures with no Add account and read-only rows; the what-if stays", async () => {
+      await savings(fakeApi(routes(savingsOwnerHousehold())), { offline: true });
+      expect(await screen.findByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      expect(screen.queryByTestId("savings-add")).toBeNull();
+      expect(screen.queryByRole("link", { name: /^Cash ISA/ })).toBeNull();
+      expect(screen.getByLabelText("Cash ISA, £10,000")).toBeOnTheScreen();
+      expect(screen.getByTestId("savings-what-if-toggle")).toBeOnTheScreen();
+    });
+
+    it("offline with no savings: the empty words without Add an account", async () => {
+      await savings(
+        fakeApi(routes(household([{ name: "Current account", type: "Current", balance: 900 }]))),
+        { offline: true },
+      );
+      expect(await screen.findByText("No savings accounts yet")).toBeOnTheScreen();
+      expect(screen.queryByRole("button", { name: "Add an account" })).toBeNull();
+    });
+  });
+
+  describe("the what-if", () => {
+    it("starts closed; a typed amount sends no request and changes no saved figure", async () => {
+      const api = fakeApi(routes(savingsOwnerHousehold()));
+      await savings(api);
+      await screen.findByLabelText(OWNER_HERO);
+      // Closed, with web's summary from the saved figures.
+      expect(
+        screen.getByText("Starts from your savings of £17,600 and £300 a month going in."),
+      ).toBeOnTheScreen();
+      expect(screen.queryByTestId("savings-tools-grow-monthly")).toBeNull();
+      const sent = api.calls.length;
+      const u = user();
+      await u.press(screen.getByRole("button", { name: "Show what-if: grow your savings" }));
+      // Seeded from the saved figures: £300 a month and the balance-weighted rate to one place,
+      // (7,600 x 4 + 10,000 x 4.2) / 17,600 = 4.11, so 4.1.
+      expect(screen.getByTestId("savings-tools-grow-monthly").props.value).toBe("300");
+      expect(screen.getByTestId("savings-tools-grow-rate").props.value).toBe("4.1");
+      await u.clear(screen.getByTestId("savings-tools-grow-rate"));
+      await u.type(screen.getByTestId("savings-tools-grow-rate"), "0");
+      await u.clear(screen.getByTestId("savings-tools-grow-monthly"));
+      await u.type(screen.getByTestId("savings-tools-grow-monthly"), "500");
+      await settle();
+      // By hand: no interest, £500 a month for 5 years is 30,000 on top of 17,600: 47,600.
+      expect(screen.getByTestId("savings-tools-grow-outcome").props.children).toBe("~£47,600");
+      expect(api.calls.length).toBe(sent);
+      expect(screen.getByLabelText(OWNER_HERO)).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText("Saved each month, £300, Across your accounts"),
+      ).toBeOnTheScreen();
+      expect(screen.getByLabelText("Cash ISA, £10,000")).toBeOnTheScreen();
+      // Reset puts it back; still nothing sent.
+      await u.press(screen.getByRole("button", { name: "Reset to saved figures" }));
+      expect(screen.getByTestId("savings-tools-grow-monthly").props.value).toBe("300");
+      expect(api.calls.length).toBe(sent);
+    });
+
+    it("the closed zone carries the illustration once an input moved", async () => {
+      await savings(fakeApi(routes(savingsOwnerHousehold())));
+      await screen.findByLabelText(OWNER_HERO);
+      const u = user();
+      await u.press(screen.getByRole("button", { name: "Show what-if: grow your savings" }));
+      await u.clear(screen.getByTestId("savings-tools-grow-rate"));
+      await u.type(screen.getByTestId("savings-tools-grow-rate"), "0");
+      await u.press(screen.getByTestId("savings-what-if-toggle"));
+      // By hand: 17,600 + 300 x 60 = 35,600 at no interest.
+      expect(screen.getByText("Your illustration: ~£35,600 in 5 years.")).toBeOnTheScreen();
+    });
+
+    it("Time to a target: the saved figures by hand, and mortgage estimates on the website", async () => {
+      await savings(fakeApi(routes(savingsOwnerHousehold())));
+      await screen.findByLabelText(OWNER_HERO);
+      const u = user();
+      await u.press(screen.getByRole("button", { name: "Show what-if: grow your savings" }));
+      await u.press(screen.getByRole("radio", { name: "Time to a target" }));
+      // By hand: the target opens on 20,000; 2,400 to go at £300 a month is 8 months, so from
+      // November 2026 it is reached by July 2027.
+      expect(
+        screen.getByLabelText(
+          "Time to your target, not counting interest, 8 months, Reached by Jul 2027, Still to save: £2,400.",
+        ),
+      ).toBeOnTheScreen();
+      await u.press(screen.getByRole("link", { name: "See mortgage estimates on the website" }));
+      expect(Linking.openURL).toHaveBeenCalledWith(LINKS.mortgageEstimates.url);
+    });
+  });
+
+  describe("edits", () => {
+    it("a row opens S8's edit form for that account; Add account opens the add form", async () => {
+      const h = savingsOwnerHousehold();
+      const props = await savings(fakeApi(routes(h)));
+      await screen.findByLabelText(OWNER_HERO);
+      const u = user();
+      await u.press(screen.getByRole("link", { name: /^Cash ISA/ }));
+      expect(props.onEditAccount).toHaveBeenCalledWith(h.idOf("Cash ISA"));
+      await u.press(screen.getByRole("button", { name: "Add account" }));
+      expect(props.onAddAccount).toHaveBeenCalledTimes(1);
+    });
+  });
+});
