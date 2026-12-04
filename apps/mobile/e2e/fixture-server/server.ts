@@ -12,7 +12,9 @@
  *   PATCH /v1/user-profile                   bearer; the strict UpdateProfileRequest body and,
  *                                           when sent, If-Match against the profile's version
  *                                           (412 precondition_failed); the change is kept until
- *                                           the next reset, so Home follows it (S9)
+ *                                           the next reset, so Home follows it (S9); the
+ *                                           answer is the whole saved profile, pay facts
+ *                                           included, counted as `profileWrites` (S13)
  *   POST /v1/session/sign-out                bearer; revokes the token's session (sid), 204.
  *                                           Like the backend, it serves people who are not
  *                                           invited or have not agreed to the terms
@@ -302,6 +304,8 @@ interface FixtureCounts {
   accountWrites: number;
   /** Budget writes that changed the saved budget: adds, edits and deletes (S10). */
   budgetWrites: number;
+  /** Profile saves that were applied (`PATCH /user-profile`; S13's pay details). */
+  profileWrites: number;
 }
 
 interface FixtureStats extends FixtureCounts {
@@ -326,6 +330,7 @@ const ZERO_COUNTS: FixtureCounts = {
   deletions: 0,
   accountWrites: 0,
   budgetWrites: 0,
+  profileWrites: 0,
 };
 
 /** The backend's recent sign-in window for a deletion (`auth/recent-login.ts`). */
@@ -957,11 +962,14 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       return apiError(res, 412, "precondition_failed", "The profile changed since it was read.");
     }
     profileEdits = { ...profileEdits, ...body.data };
+    counts.profileWrites += 1;
     // A new version, always later than the last, as the backend's updatedAt.
     const previous = Date.parse(profileUpdatedAt);
     profileUpdatedAt = new Date(Math.max(now(), previous + 1)).toISOString();
+    // The whole saved profile, as GET answers it: the household's pay facts included, so a save
+    // never reads back as a profile with no salary (S13).
     return json(res, 200, {
-      ...cannedProfile(session.userId, new Date(now())),
+      ...cannedProfile(session.userId, new Date(now()), household().facts),
       ...profileEdits,
       updatedAt: profileUpdatedAt,
     });
