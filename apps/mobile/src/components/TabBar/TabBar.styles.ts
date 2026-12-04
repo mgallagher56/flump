@@ -18,8 +18,13 @@ const LABEL_ONLY_FROM = 1.5;
  * (`fontWeight: "600"`), so every tab is estimated as if selected (any tab can be selected).
  */
 const CHARACTER_WIDTH = 0.58;
-/** The pill's padding on each side of a label (`spacing["1"]`); cells have 0 horizontal padding. */
+/** The pill's padding on each side of a label beside its stamp (`spacing["1"]`); cells have 0 horizontal padding. */
 const LABEL_PADDING = 4;
+/**
+ * The pill's padding on each side of a label alone, from 150% text (`spacing["2"]`): with no stamp
+ * to widen it, the current tab's pill would otherwise touch its label (device check, 4 December 2026).
+ */
+const LABEL_ONLY_PADDING = 8;
 /** Minimum tab target width (`sizes["control.lg"]`). */
 const MIN_TAB_WIDTH = 48;
 /** Safety margin (10%) on estimated widths until onLayout measurements arrive. */
@@ -48,17 +53,47 @@ export interface TabLayoutInput {
 
 const FLOAT_EPSILON = 1e-6;
 
+/** How a row's cells share its width: equal cells, or cells in proportion to their labels. */
+export type RowCells = "equal" | "proportional";
+
+export interface TabRow {
+  /** The items in this row, as indices into `labels`, in order. */
+  readonly indices: ReadonlyArray<number>;
+  readonly cells: RowCells;
+}
+
 export interface TabLayout {
-  readonly mode: "equal" | "proportional" | "scroll";
+  /**
+   * `equal` and `proportional`: one row. `rows`: two rows (every tab still on screen). `scroll`:
+   * one sideways-scrolling row, only when even two rows cannot hold the labels.
+   */
+  readonly mode: "equal" | "proportional" | "rows" | "scroll";
   readonly showIcons: boolean;
+  /** Each tab's label width plus its pill padding (at least the 48 point target). */
   readonly labelWidths: ReadonlyArray<number>;
+  /** The fixed rows to draw (empty when scrolling). */
+  readonly rows: ReadonlyArray<TabRow>;
+  /** The pill's padding on each side of its label. */
+  readonly labelPadding: number;
+}
+
+/** Splits `count` tabs into two rows, the longer row first, then the other way round. */
+function twoRowSplits(count: number): ReadonlyArray<ReadonlyArray<ReadonlyArray<number>>> {
+  const indices = Array.from({ length: count }, (_, i) => i);
+  const firstLengths = [...new Set([Math.ceil(count / 2), Math.floor(count / 2)])].filter(
+    (n) => n > 0 && n < count,
+  );
+  return firstLengths.map((n) => [indices.slice(0, n), indices.slice(n)]);
 }
 
 /**
- * Picks between three single-row layouts: equal cells when the longest label fits every tab,
- * proportional cells when the summed label widths fit without wrapping or clipping, and a
- * scrolling row otherwise. Uses measured single-line widths once available; before measurement,
- * adds headroom to the scroll threshold so a bar near the limit scrolls safely.
+ * Picks the bar's layout. One row while it holds every label: equal cells when the longest label
+ * fits every cell, proportional cells when the summed label widths fit. Otherwise two fixed rows
+ * (three over two, else two over three), each row equal or proportional by the same rule, so every
+ * tab stays on screen with no hidden tab to swipe to (device check, 4 December 2026). Only when
+ * a row of two still cannot hold its labels does the bar scroll sideways. Uses measured
+ * single-line widths once available; before measurement, adds headroom so a bar near a limit
+ * takes the safer layout.
  */
 export function tabLayout({
   labels,
@@ -67,34 +102,63 @@ export function tabLayout({
   textScale,
   measuredLabelWidths,
 }: TabLayoutInput): TabLayout {
+  const showIcons = textScale < LABEL_ONLY_FROM;
+  const labelPadding = showIcons ? LABEL_PADDING : LABEL_ONLY_PADDING;
   const hasMeasurements =
     measuredLabelWidths !== undefined &&
     measuredLabelWidths.length === labels.length &&
     measuredLabelWidths.every((w) => Number.isFinite(w) && w > 0);
   const labelWidths = hasMeasurements
-    ? measuredLabelWidths.map((w) => Math.max(MIN_TAB_WIDTH, w + LABEL_PADDING * 2))
+    ? measuredLabelWidths.map((w) => Math.max(MIN_TAB_WIDTH, w + labelPadding * 2))
     : labels.map((label) =>
         Math.max(
           MIN_TAB_WIDTH,
-          (label.length * fontSize * CHARACTER_WIDTH + LABEL_PADDING * 2) * SAFETY_MARGIN,
+          (label.length * fontSize * CHARACTER_WIDTH + labelPadding * 2) * SAFETY_MARGIN,
         ),
       );
-  const longest = labelWidths.reduce((max, w) => Math.max(max, w), 0);
-  const totalWidth = labelWidths.reduce((sum, w) => sum + w, 0);
   const fitEpsilon = hasMeasurements ? LABEL_FIT_EPSILON : 0;
-  const scrollThreshold = hasMeasurements
-    ? totalWidth + labels.length * fitEpsilon
-    : Math.max(
-        totalWidth * PRE_MEASURE_SCROLL_HEADROOM,
-        totalWidth + labels.length * LABEL_FIT_EPSILON,
-      );
-  const mode =
-    scrollThreshold - width > FLOAT_EPSILON
-      ? "scroll"
-      : (longest + fitEpsilon) * labels.length - width <= FLOAT_EPSILON
-        ? "equal"
-        : "proportional";
-  return { mode, showIcons: textScale < LABEL_ONLY_FROM, labelWidths };
+
+  /** How a row of these tabs fits the bar, or `null` when it does not. */
+  const fitRow = (indices: ReadonlyArray<number>): RowCells | null => {
+    const widths = indices.map((i) => labelWidths[i] ?? 0);
+    const longest = widths.reduce((max, w) => Math.max(max, w), 0);
+    const total = widths.reduce((sum, w) => sum + w, 0);
+    const threshold = hasMeasurements
+      ? total + indices.length * fitEpsilon
+      : Math.max(total * PRE_MEASURE_SCROLL_HEADROOM, total + indices.length * LABEL_FIT_EPSILON);
+    if (threshold - width > FLOAT_EPSILON) {
+      return null;
+    }
+    return (longest + fitEpsilon) * indices.length - width <= FLOAT_EPSILON
+      ? "equal"
+      : "proportional";
+  };
+
+  const all = labels.map((_, i) => i);
+  const single = fitRow(all);
+  if (single !== null) {
+    return {
+      mode: single,
+      showIcons,
+      labelWidths,
+      rows: [{ indices: all, cells: single }],
+      labelPadding,
+    };
+  }
+  for (const split of twoRowSplits(labels.length)) {
+    const rows: Array<TabRow> = [];
+    for (const indices of split) {
+      const cells = fitRow(indices);
+      if (cells === null) {
+        break;
+      }
+      rows.push({ indices, cells });
+    }
+    if (rows.length === split.length) {
+      return { mode: "rows", showIcons, labelWidths, rows, labelPadding };
+    }
+  }
+  return { mode: "scroll", showIcons, labelWidths, rows: [], labelPadding };
 }
 
 export interface OverflowCueInput {
@@ -178,6 +242,8 @@ export const createStyles = (theme: Theme) =>
     // rounds each 20% cell to whole pixels, and five rounded up overran the bar and pushed the fifth
     // tab onto a second row at the normal size (device check, 26 November 2026).
     row: { flexDirection: "row" },
+    // Two fixed rows at large text, stacked with a small gap so the pills never touch.
+    rows: { gap: theme.spacing["1"] },
     scrollRow: { flexDirection: "row" },
     cell: { flex: 1, flexBasis: 0, alignItems: "stretch" },
     proportionalCell: { flexGrow: 1, flexShrink: 0, alignItems: "stretch" },
@@ -192,6 +258,8 @@ export const createStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing["1"],
       borderRadius: theme.radii.full,
     },
+    // A label alone (from 150% text): more room either side, so the current pill clears its label.
+    tabLabelOnly: { paddingHorizontal: theme.spacing["2"] },
     // The current tab: web's `primary.subtle` pill with `primary` text, a shape as well as a colour,
     // raised with the nav pill's lit rim, primary edge and drop (spec 2.11, shared with the top bar),
     // and lit from the top by `gradients.tabCurrent` (TokenGradient, in TabBar.tsx).

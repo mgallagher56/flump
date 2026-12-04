@@ -1684,7 +1684,7 @@
     "apps/mobile/src/components/Screen/Screen.test.tsx": 28,
     "apps/mobile/src/components/SelectField/SelectField.test.tsx": 5,
     "apps/mobile/src/components/Switch/Switch.test.tsx": 10,
-    "apps/mobile/src/components/TabBar/TabBar.test.tsx": 19,
+    "apps/mobile/src/components/TabBar/TabBar.test.tsx": 15,
     "apps/mobile/src/components/Text/Text.test.tsx": 1,
     "apps/mobile/src/components/Text/Text.tsx": 2,
     "apps/mobile/src/components/TextField/TextField.test.tsx": 1,

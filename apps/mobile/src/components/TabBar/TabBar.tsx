@@ -20,6 +20,7 @@ import {
   scrollTargetForTab,
   tabLayout,
 } from "./TabBar.styles";
+import type { RowCells } from "./TabBar.styles";
 
 interface TabBarItem {
   readonly key: string;
@@ -77,8 +78,10 @@ function EdgeFade({
  * a 32 point full stamp inked in the label's colour over the label, and the current tab on the raised
  * pill with its stamp as the mint seal (primary ink). A `tablist` of `tab`s with the current one announced as selected; every tab
  * is at least 48 by 48 (Pressable). At large text the icons go; cells stay equal while the longest
- * label fits every cell, share space by label width when the sum fits, and scroll horizontally
- * with content-sized cells, an edge fade cue and the active tab scrolled into view otherwise.
+ * label fits every cell and share space by label width when the sum fits. When one row cannot hold
+ * the labels the tabs take two fixed rows, so every tab stays on screen; only when even that fails
+ * (the largest iOS sizes on the smallest phones) does the row scroll sideways, with an edge fade
+ * cue and the active tab scrolled into view.
  */
 export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
   const theme = useTheme();
@@ -212,77 +215,95 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
     syncCues(isScroll, scrollXRef.current, width, contentWidth);
   }, [contentWidth, isScroll, syncCues, width]);
 
-  const row = (
-    <View testID="tab-row" style={isScroll ? styles.scrollRow : styles.row}>
-      {items.map((item, index) => {
-        const selected = item.key === activeKey;
-        const cellStyle = isScroll
-          ? styles.scrollCell
-          : layout.mode === "proportional"
-            ? [
-                styles.proportionalCell,
-                { flexBasis: (layout.labelWidths[index] ?? 0) + LABEL_FIT_EPSILON },
-              ]
-            : styles.cell;
-        return (
-          <View
-            key={item.key}
-            testID={`tab-cell-${item.key}`}
-            style={cellStyle}
-            onLayout={(event) => {
-              const { x, width: cellWidth } = event.nativeEvent.layout;
-              cellsRef.current[item.key] = { x, width: cellWidth };
-              if (item.key === activeKey) {
-                scrollActiveIntoView();
-              }
-            }}
+  const renderCell = (item: TabBarItem, index: number, cells: RowCells | "scroll") => {
+    const selected = item.key === activeKey;
+    const cellStyle =
+      cells === "scroll"
+        ? styles.scrollCell
+        : cells === "proportional"
+          ? [
+              styles.proportionalCell,
+              { flexBasis: (layout.labelWidths[index] ?? 0) + LABEL_FIT_EPSILON },
+            ]
+          : styles.cell;
+    return (
+      <View
+        key={item.key}
+        testID={`tab-cell-${item.key}`}
+        style={cellStyle}
+        onLayout={(event) => {
+          const { x, width: cellWidth } = event.nativeEvent.layout;
+          cellsRef.current[item.key] = { x, width: cellWidth };
+          if (item.key === activeKey) {
+            scrollActiveIntoView();
+          }
+        }}
+      >
+        <Pressable
+          accessibilityRole="tab"
+          accessibilityState={{ selected }}
+          accessibilityHint={tabPosition(index + 1, items.length)}
+          testID={`tab-${item.key}`}
+          style={[
+            styles.tab,
+            layout.showIcons ? null : styles.tabLabelOnly,
+            selected ? styles.selected : null,
+          ]}
+          onPress={() => {
+            if (!selected) {
+              onSelect(item.key);
+            }
+          }}
+        >
+          {selected ? (
+            <TokenGradient
+              name="tabCurrent"
+              borderRadius={theme.radii.full}
+              testID={`tab-${item.key}-face`}
+            />
+          ) : null}
+          {layout.showIcons ? (
+            <IconTile
+              name={item.icon}
+              tone={selected ? "neutral" : "secondary"}
+              size={SEAL_SIZE}
+              testID={`tab-${item.key}-icon`}
+            />
+          ) : null}
+          <Text
+            textStyle={LABEL_STYLE}
+            style={[styles.label, selected ? styles.labelSelected : null]}
+            onTextLayout={
+              isScroll
+                ? undefined
+                : (event) => {
+                    if (event.nativeEvent.lines.length > 1) {
+                      setForcedScrollKey(backstopKey);
+                    }
+                  }
+            }
           >
-            <Pressable
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              accessibilityHint={tabPosition(index + 1, items.length)}
-              testID={`tab-${item.key}`}
-              style={[styles.tab, selected ? styles.selected : null]}
-              onPress={() => {
-                if (!selected) {
-                  onSelect(item.key);
-                }
-              }}
-            >
-              {selected ? (
-                <TokenGradient
-                  name="tabCurrent"
-                  borderRadius={theme.radii.full}
-                  testID={`tab-${item.key}-face`}
-                />
-              ) : null}
-              {layout.showIcons ? (
-                <IconTile
-                  name={item.icon}
-                  tone={selected ? "neutral" : "secondary"}
-                  size={SEAL_SIZE}
-                  testID={`tab-${item.key}-icon`}
-                />
-              ) : null}
-              <Text
-                textStyle={LABEL_STYLE}
-                style={[styles.label, selected ? styles.labelSelected : null]}
-                onTextLayout={
-                  isScroll
-                    ? undefined
-                    : (event) => {
-                        if (event.nativeEvent.lines.length > 1) {
-                          setForcedScrollKey(backstopKey);
-                        }
-                      }
-                }
-              >
-                {item.label}
-              </Text>
-            </Pressable>
-          </View>
-        );
-      })}
+            {item.label}
+          </Text>
+        </Pressable>
+      </View>
+    );
+  };
+
+  const content = isScroll ? (
+    <View testID="tab-row" style={styles.scrollRow}>
+      {items.map((item, index) => renderCell(item, index, "scroll"))}
+    </View>
+  ) : (
+    <View style={layout.rows.length > 1 ? styles.rows : null}>
+      {layout.rows.map((row) => (
+        <View key={row.indices.join("-")} testID="tab-row" style={styles.row}>
+          {row.indices.map((index) => {
+            const item = items[index];
+            return item ? renderCell(item, index, row.cells) : null;
+          })}
+        </View>
+      ))}
     </View>
   );
 
@@ -320,7 +341,7 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
                 syncCues(isScroll, x, width, contentWidth);
               }}
             >
-              {row}
+              {content}
             </ScrollView>
             {cues.left ? (
               <EdgeFade
@@ -342,7 +363,7 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
             ) : null}
           </>
         ) : (
-          row
+          content
         )}
         <View
           key={measureKey}
