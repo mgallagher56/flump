@@ -33,6 +33,7 @@ const loaderData = (accounts: Array<unknown>) => ({
 // The Storybook react-router mock serves `parameters.router.loaderData` to useLoaderData.
 const meta: Meta<typeof DebtContainer> = {
   title: "6. Pages/Debt",
+  tags: ["visual"],
   component: DebtContainer,
   parameters: { layout: "padded", router: { loaderData: loaderData(debts) } },
 };

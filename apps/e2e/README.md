@@ -120,10 +120,26 @@ another spec, run `bunx playwright test --project=chromium`. To run only the jou
 
 ## Visual regression
 
-`visual/pages.spec.ts` (config `playwright.visual.config.ts`) takes full-page screenshots of every
-row in `visual/routes.ts`: each signed-in screen, the signed-out tools index and one calculator in
-the web app, and the marketing home, pricing, tools and MCP pages. Each one is shot
-at 375 and 1280 wide, light and dark (four Playwright projects). Before each shot it also checks:
+Two layers (owner, 4 December 2026), both run by `bun run test:visual:docker`:
+
+- **Story screenshots** (Vitest browser mode, quick): every story tagged `visual` is shot after it
+  renders and its play passes, once in light and once in dark (a story named "... Dark" only once),
+  against `visual/__stories__/<theme>/<story file>/<story>.png`. The tag is on every story in
+  Foundations, Charts, Calculators and Pages (67 files, 274 stories). To cover another story, add
+  `"visual"` to its meta's `tags`. Setup: `apps/web/.storybook/visual.setup.ts`; the comparison
+  settings are in `apps/web/vite.config.mts` (the `storybook` project).
+- **Page screenshots** (Playwright, below): the full running app, for what only a whole page shows
+  (spacing between sections, a band over another), on a short list of key pages.
+
+Both are taken without the grain layer (its noise tiles carry no layout and made every baseline
+several times larger).
+
+`visual/pages.spec.ts` (config `playwright.visual.config.ts`) visits every row in
+`visual/routes.ts` and takes a full-page screenshot of the key pages in `SHOT_ROUTE_NAMES`: one
+page per area of the web app, one calculator, and the marketing home, pricing, features, one
+feature page and one legal page. Each is shot at 375 and 1280 wide, light and dark (four Playwright
+projects). The other routes get no screenshot and run only the layout checks, at 375. Every visit
+checks:
 
 - no horizontal overflow at 375 (names the elements that stick out);
 - no SVG gradient `<stop>` computing to black (an unresolved CSS variable falls back to black);
@@ -131,8 +147,8 @@ at 375 and 1280 wide, light and dark (four Playwright projects). Before each sho
 
 **Renter pass.** After the four homeowner projects, the `renter-setup` project
 (`visual/renter.setup.ts`) re-seeds the user as the renter, and four `*-renter` projects shoot the
-household-dependent routes (`RENTER_ROUTES` in `visual/routes.ts`: dashboard, accounts, budget,
-debt, mortgage, pension, savings, take-home) as `<route>-renter-<width>-<theme>.png`. It runs
+household-dependent routes (`RENTER_ROUTES` in `visual/routes.ts`: dashboard and budget) as
+`<route>-renter-<width>-<theme>.png`. It runs
 through Playwright project `dependencies`, so when any homeowner shot fails the renter pass is
 skipped for that run; an `:update` run passes and so always reaches it.
 
@@ -169,16 +185,20 @@ Linux cloud session):
 ```sh
 bun run test:visual:docker                          # compare with the committed baselines
 bun run test:visual:docker:update                   # rewrite baselines that differ or are missing
-bun run test:visual:docker -- --grep marketing-home # extra arguments go to Playwright
+bun run test:visual:docker -- --stories            # only the story screenshots
+bun run test:visual:docker -- --pages              # only the page screenshots
+bun run test:visual:docker -- --pages --grep marketing-home  # other arguments go to Playwright
 ```
 
 It copies the working tree (tracked and untracked files, not ignored ones) into a throwaway
 container, installs, builds and runs there, so your checkout's `node_modules` and build output are
 untouched. The first run builds a local runner image (the Playwright image plus faketime and Bun)
-and takes a few minutes longer; after that a full run takes about four minutes on a Linux host and
-longer on Apple Silicon, which emulates amd64. Diffs land in `test-results-visual` and the report
-in `playwright-report-visual` (`bunx playwright show-report playwright-report-visual`). With
-`:update`, only the changed images are rewritten in `visual/__screenshots__`.
+and takes a few minutes longer. On a Linux host the stories take about three minutes a theme and the
+pages about four; Apple Silicon, which emulates amd64, is slower. Page diffs land in
+`test-results-visual` and the report in `playwright-report-visual`
+(`bunx playwright show-report playwright-report-visual`); story diffs in `test-results-stories`.
+With `:update`, only the changed images are rewritten. A new story or route gets its baseline on
+any run.
 
 It removes the containers and network it made (named `flump-visual-*`, labelled as AGENTS.md
 section 18 asks) on exit, failure or interrupt, and never touches any other container. To make

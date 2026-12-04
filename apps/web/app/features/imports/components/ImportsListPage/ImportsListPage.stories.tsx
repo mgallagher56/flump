@@ -5,6 +5,7 @@ import { ImportsListPage } from "./ImportsListPage";
 
 const meta: Meta<typeof ImportsListPage> = {
   title: "6. Pages/Imports/ImportsListPage",
+  tags: ["visual"],
   component: ImportsListPage,
   parameters: { layout: "fullscreen" },
   args: { batches: BATCH_LIST },

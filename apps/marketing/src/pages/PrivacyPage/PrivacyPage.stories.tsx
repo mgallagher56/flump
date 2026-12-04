@@ -6,6 +6,7 @@ import { PrivacyPage } from "./PrivacyPage";
 
 const meta: Meta<typeof PrivacyPage> = {
   title: "6. Pages/Marketing/PrivacyPage",
+  tags: ["visual"],
   component: PrivacyPage,
   decorators: [
     (Story) => (

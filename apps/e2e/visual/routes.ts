@@ -94,21 +94,32 @@ export const VISUAL_ROUTES: ReadonlyArray<VisualRoute> = [
   marketing("accessibility", "/accessibility"),
 ];
 
+/**
+ * The key pages that get a full-page screenshot (owner, 4 December 2026): one page per area of the
+ * web app, one calculator, and the marketing home, pricing, features, one feature page and one
+ * legal page. Components and page states are covered by the story screenshots instead
+ * (stories tagged `visual`, apps/e2e/README.md "Visual regression"). Every other route still runs
+ * the layout checks, at 375 only.
+ */
+export const SHOT_ROUTE_NAMES: ReadonlySet<string> = new Set([
+  "web-dashboard",
+  "web-accounts",
+  "web-budget",
+  "web-savings",
+  "web-take-home",
+  "web-tools-100k-trap",
+  "marketing-home",
+  "marketing-pricing",
+  "marketing-features",
+  "marketing-feature-pay",
+  "marketing-privacy",
+]);
+
 /** Tags the renter-pass tests; the homeowner projects leave them out, the renter projects keep only them. */
 export const RENTER_TAG = /@renter/;
 
 /** Routes whose content depends on the household, shot again after the renter re-seed. */
-const RENTER_ROUTE_NAMES = [
-  "dashboard",
-  "accounts",
-  "budget",
-  "debt",
-  "mortgage",
-  "pension",
-  "retirement",
-  "savings",
-  "take-home",
-].map((name) => `web-${name}`);
+const RENTER_ROUTE_NAMES = ["dashboard", "budget"].map((name) => `web-${name}`);
 
 export const RENTER_ROUTES: ReadonlyArray<VisualRoute> = VISUAL_ROUTES.filter((route) =>
   RENTER_ROUTE_NAMES.includes(route.name),

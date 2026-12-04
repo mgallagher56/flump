@@ -3,7 +3,7 @@ import type { Page, TestInfo } from "@playwright/test";
 import { AUTH_STATE } from "../support/auth";
 import { MARKETING_URL, WEB_URL } from "../support/env";
 import { horizontalOverflow, settle, syncBrowserClock } from "../support/page";
-import { RENTER_ROUTES, VISUAL_ROUTES } from "./routes";
+import { RENTER_ROUTES, SHOT_ROUTE_NAMES, VISUAL_ROUTES } from "./routes";
 import type { VisualRoute } from "./routes";
 
 /** Elements whose content depends on the wall clock or the run, hidden from the pixel diff. */
@@ -24,7 +24,13 @@ function blackGradientStops(page: Page) {
   );
 }
 
-async function shoot(page: Page, testInfo: TestInfo, route: VisualRoute, snapshot: string) {
+async function shoot(
+  page: Page,
+  testInfo: TestInfo,
+  route: VisualRoute,
+  snapshot: string,
+  screenshot = true,
+) {
   await syncBrowserClock(page);
   const response = await page.goto(route.url);
   if (route.expectedStatus) {
@@ -54,10 +60,19 @@ async function shoot(page: Page, testInfo: TestInfo, route: VisualRoute, snapsho
     expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.viewport);
   }
 
+  if (!screenshot) {
+    return;
+  }
+
   // A full-page shot is one capture of the whole page, but `content-visibility: auto` (the home
   // page's bands below the hero, ROLLOUT-PLAN M1 notes) paints only what is near the viewport.
   // Paint everything, as a reader scrolling down sees it.
-  await page.addStyleTag({ content: "* { content-visibility: visible !important; }" });
+  // The grain layer (pre-rendered noise tiles) carries no layout and made every baseline several
+  // times larger, so shots are taken without it, as the story shots are (.storybook/visual.setup.ts).
+  await page.addStyleTag({
+    content:
+      "* { content-visibility: visible !important; } :root, [data-theme], .dark { --grain-standard: none !important; --grain-figure: none !important; }",
+  });
   await expect(page).toHaveScreenshot(`${snapshot}.png`, {
     fullPage: true,
     mask: [page.locator(MASK_SELECTOR)],
@@ -70,9 +85,17 @@ for (const route of VISUAL_ROUTES) {
       test.use({ storageState: AUTH_STATE });
     }
 
-    test(`${route.name} renders as the baseline`, async ({ page }, testInfo) => {
-      await shoot(page, testInfo, route, route.name);
-    });
+    if (SHOT_ROUTE_NAMES.has(route.name)) {
+      test(`${route.name} renders as the baseline`, async ({ page }, testInfo) => {
+        await shoot(page, testInfo, route, route.name);
+      });
+    } else {
+      // No screenshot: the layout checks only, and only at 375 where the overflow check applies.
+      test(`${route.name} passes the layout checks`, async ({ page }, testInfo) => {
+        test.skip((page.viewportSize()?.width ?? 0) > 375, "layout checks run at 375 only");
+        await shoot(page, testInfo, route, route.name, false);
+      });
+    }
   });
 }
 

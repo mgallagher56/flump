@@ -16,6 +16,7 @@ const loaderData = {
 
 const meta: Meta<typeof TakeHomeContainer> = {
   title: "6. Pages/Take-home",
+  tags: ["visual"],
   component: TakeHomeContainer,
   parameters: { layout: "fullscreen", router: { loaderData } },
 };

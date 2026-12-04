@@ -12,6 +12,7 @@ function defined<T>(value: T | undefined): T {
 
 const meta: Meta<typeof DirectionCSignoff> = {
   title: "1. Foundations/Midnight and Mint sign-off",
+  tags: ["visual"],
   component: DirectionCSignoff,
   parameters: { layout: "fullscreen" },
 };

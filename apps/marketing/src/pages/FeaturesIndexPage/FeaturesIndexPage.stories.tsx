@@ -7,6 +7,7 @@ import { FeaturesIndexPage } from "./FeaturesIndexPage";
 
 const meta: Meta<typeof FeaturesIndexPage> = {
   title: "6. Pages/Marketing/FeaturesIndexPage",
+  tags: ["visual"],
   component: FeaturesIndexPage,
   decorators: [
     // The rest state, as with reduced motion: axe checks what a reader sees once a moment ends.

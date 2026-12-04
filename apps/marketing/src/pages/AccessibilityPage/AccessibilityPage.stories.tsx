@@ -6,6 +6,7 @@ import { AccessibilityPage } from "./AccessibilityPage";
 
 const meta: Meta<typeof AccessibilityPage> = {
   title: "6. Pages/Marketing/AccessibilityPage",
+  tags: ["visual"],
   component: AccessibilityPage,
   decorators: [
     (Story) => (

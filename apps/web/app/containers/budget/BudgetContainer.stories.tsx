@@ -19,6 +19,7 @@ const loaderData = {
 
 const meta: Meta<typeof BudgetContainer> = {
   title: "6. Pages/Budget",
+  tags: ["visual"],
   component: BudgetContainer,
   parameters: { layout: "fullscreen", router: { loaderData } },
 };

@@ -7,6 +7,7 @@ import { PricingPage } from "./PricingPage";
 
 const meta: Meta<typeof PricingPage> = {
   title: "6. Pages/Marketing/PricingPage",
+  tags: ["visual"],
   component: PricingPage,
   decorators: [
     // The rest state, as with reduced motion: axe checks what a reader sees once a moment ends.

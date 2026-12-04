@@ -10,6 +10,7 @@ const [accounts, , pay, savings, debt] = MONEY_AREAS;
 
 const meta: Meta<typeof AreaPage> = {
   title: "6. Pages/Marketing/AreaPage",
+  tags: ["visual"],
   component: AreaPage,
   decorators: [
     // The rest state, as with reduced motion: axe checks what a reader sees once a moment ends.

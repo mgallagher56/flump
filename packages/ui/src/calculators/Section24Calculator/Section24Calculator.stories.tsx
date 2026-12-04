@@ -8,6 +8,7 @@ import {
 
 const meta: Meta<typeof Section24Calculator> = {
   title: "5. Calculators/Section24Calculator",
+  tags: ["visual"],
   component: Section24Calculator,
   parameters: { layout: "padded" },
   args: { onSaveAndContinue: fn(), persistSeed: false },

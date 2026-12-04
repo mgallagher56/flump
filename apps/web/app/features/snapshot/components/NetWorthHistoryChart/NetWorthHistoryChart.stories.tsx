@@ -20,6 +20,7 @@ const pair = buildSnapshotHistory(
 
 const meta: Meta<typeof NetWorthHistoryChart> = {
   title: "4. Charts/Snapshot/NetWorthHistoryChart",
+  tags: ["visual"],
   component: NetWorthHistoryChart,
   parameters: { layout: "padded" },
 };

@@ -5,6 +5,7 @@ import { RunwayCalculator } from "./RunwayCalculator";
 
 const meta: Meta<typeof RunwayCalculator> = {
   title: "5. Calculators/Budget/RunwayCalculator",
+  tags: ["visual"],
   component: RunwayCalculator,
   parameters: { layout: "padded" },
   args: {

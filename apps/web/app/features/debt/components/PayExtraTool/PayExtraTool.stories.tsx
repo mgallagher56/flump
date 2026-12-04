@@ -29,6 +29,7 @@ const Stateful = ({ budgetLeftOver }: { budgetLeftOver: number | null }) => {
 
 const meta: Meta<typeof Stateful> = {
   title: "5. Calculators/Debt/PayExtraTool",
+  tags: ["visual"],
   component: Stateful,
   parameters: { layout: "padded" },
   args: { budgetLeftOver: 420 },

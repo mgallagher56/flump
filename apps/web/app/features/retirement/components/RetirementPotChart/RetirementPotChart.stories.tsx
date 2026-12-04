@@ -6,6 +6,7 @@ import { RetirementPotChart } from "./RetirementPotChart";
 /** The Storybook preview renders every story side by side in light and dark. */
 const meta: Meta<typeof RetirementPotChart> = {
   title: "4. Charts/RetirementPotChart",
+  tags: ["visual"],
   component: RetirementPotChart,
   parameters: { layout: "padded" },
 };

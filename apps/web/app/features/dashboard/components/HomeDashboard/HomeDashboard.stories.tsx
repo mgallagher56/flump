@@ -50,6 +50,7 @@ const populated: HomeDashboardProps = {
 
 const meta: Meta<typeof HomeDashboard> = {
   title: "6. Pages/Dashboard/HomeDashboard",
+  tags: ["visual"],
   component: HomeDashboard,
   parameters: { layout: "fullscreen" },
   args: populated,

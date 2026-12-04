@@ -32,6 +32,7 @@ const Stateful = (initial: Partial<IncomeMultipleToolProps>) => {
 
 const meta: Meta<typeof IncomeMultipleTool> = {
   title: "5. Calculators/Mortgage/IncomeMultipleTool",
+  tags: ["visual"],
   component: IncomeMultipleTool,
   parameters: {
     layout: "padded",

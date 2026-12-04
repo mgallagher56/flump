@@ -34,6 +34,7 @@ const Stateful = (initial: Partial<LoanFromPaymentToolProps>) => {
 
 const meta: Meta<typeof LoanFromPaymentTool> = {
   title: "5. Calculators/Mortgage/LoanFromPaymentTool",
+  tags: ["visual"],
   component: LoanFromPaymentTool,
   parameters: {
     layout: "padded",

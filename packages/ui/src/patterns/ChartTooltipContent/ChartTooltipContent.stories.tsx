@@ -4,6 +4,7 @@ import { ChartTooltipContent } from "./ChartTooltipContent";
 
 const meta: Meta<typeof ChartTooltipContent> = {
   title: "4. Charts/ChartTooltipContent",
+  tags: ["visual"],
   component: ChartTooltipContent,
   parameters: { layout: "padded" },
   args: {

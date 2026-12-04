@@ -4,6 +4,7 @@ import { TypographyScale } from "./TypographyScale";
 
 const meta: Meta<typeof TypographyScale> = {
   title: "1. Foundations/Typography & Tabular Numbers",
+  tags: ["visual"],
   component: TypographyScale,
   parameters: {
     layout: "fullscreen",
