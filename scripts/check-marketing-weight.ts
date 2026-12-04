@@ -51,6 +51,10 @@ import type { BuildManifest } from "../apps/marketing/server/pageChunks";
 export const pageKey = (page: string) => `src/pages/${page}/index.ts`;
 const MANIFEST = ".vite/manifest.json";
 
+/** The client build's Vite manifest. */
+const readManifest = (dir: string) =>
+  JSON.parse(readFileSync(join(dir, MANIFEST), "utf8")) as BuildManifest;
+
 export const MEASURES = ["firstLoadJsGzip", "cssGzip", "lazyJsGzip"] as const;
 export type Measure = (typeof MEASURES)[number];
 export type Weights = Record<Measure, number>;
@@ -255,9 +259,7 @@ export function measureClientBuild(dir: string, page = "HomePage"): Weights {
       throw new Error(`${dir}/index.html loads a missing file: ${rel}`);
     }
   }
-  const manifest = existsSync(join(dir, MANIFEST))
-    ? (JSON.parse(readFileSync(join(dir, MANIFEST), "utf8")) as BuildManifest)
-    : undefined;
+  const manifest = existsSync(join(dir, MANIFEST)) ? readManifest(dir) : undefined;
   const names = hashedNames(dir, manifest);
   const sum = (files: Array<string>) =>
     files.reduce((total, rel) => total + gzipSize(dir, rel, names), 0);
@@ -283,7 +285,7 @@ export function measureClientBuild(dir: string, page = "HomePage"): Weights {
 /** The script files a page loads at once: index.html's, and the page's own chunks from the manifest. */
 export function firstLoadScripts(dir: string, page: string): Array<string> {
   const { scripts } = firstLoadAssets(readFileSync(join(dir, "index.html"), "utf8"));
-  const manifest = JSON.parse(readFileSync(join(dir, MANIFEST), "utf8")) as BuildManifest;
+  const manifest = readManifest(dir);
   const key = pageKey(page);
   if (!manifest[key]) {
     throw new Error(`${dir}/${MANIFEST} has no ${key}`);
@@ -333,7 +335,7 @@ export const NO_SCENE_PAGES = [
 
 /** Every script `page` may load, at once or later, that holds `marker`. Needs the build manifest. */
 export function reachableHolding(dir: string, page: string, marker: string): Array<string> {
-  const manifest = JSON.parse(readFileSync(join(dir, MANIFEST), "utf8")) as BuildManifest;
+  const manifest = readManifest(dir);
   const files = [...firstLoadScripts(dir, page), ...pageLazyFiles(manifest, pageKey(page))];
   return [...new Set(files)].filter(
     (rel) => /\.m?js$/.test(rel) && readFileSync(join(dir, rel), "utf8").includes(marker),
@@ -409,7 +411,7 @@ if (import.meta.main) {
     }
     lowered[page] = { ...entry, baseline: loweredBaseline(measured, entry.baseline) };
   }
-  const manifest = JSON.parse(readFileSync(join(resolve(dir), MANIFEST), "utf8")) as BuildManifest;
+  const manifest = readManifest(resolve(dir));
   const unhashed = unhashedManifestFiles(resolve(dir), manifest);
   console.log(
     `${unhashed.length === 0 ? "ok  " : "FAIL"} every script and stylesheet the manifest names has its content hash taken out${unhashed.length ? `; no hash found in: ${unhashed.join(", ")}` : ""}`,

@@ -10,7 +10,7 @@ import { runInNewContext } from "node:vm";
 import { parseBody } from "./parse-body";
 
 /** A stand-in schema whose parse returns `output` whatever it is given. */
-const returning = (output: unknown) => ({ parse: (): unknown => output });
+const returning = <Output>(output: Output) => ({ parse: (): Output => output });
 
 const CHANGED = "The contract schema changed the body it parsed.";
 
