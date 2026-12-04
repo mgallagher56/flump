@@ -63,6 +63,7 @@ export * from "./primitives/Dialog";
 export * from "./primitives/DocumentIllustration";
 export * from "./primitives/ExampleTag";
 export * from "./primitives/FigureWorking";
+export * from "./primitives/FigureWorkingGroup";
 export * from "./primitives/FlumpLogo";
 export * from "./primitives/FormField";
 export * from "./primitives/Heading";
