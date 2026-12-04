@@ -23,7 +23,7 @@ const workings: MonthsOfCover["workings"] = {
   },
   liquidCash: {
     kind: "sum",
-    figureLabel: "your savings",
+    figureLabel: "money to draw on",
     parts: [{ labelKey: "s1", label: "Easy Saver", sign: "+", amount: 4200 }],
     total: 4200,
   },
@@ -77,7 +77,7 @@ export const EssentialsNotSet: Story = {
 const workingPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   const body = within(canvasElement.ownerDocument.body);
-  const trigger = canvas.getAllByRole("button", { name: "How your savings are worked out" })[0];
+  const trigger = canvas.getAllByRole("button", { name: "How money to draw on is worked out" })[0];
   await expect(trigger).toHaveAttribute("data-working-id", "breathing-room-savings-working");
   if (!trigger) {
     throw new Error("Working trigger missing");

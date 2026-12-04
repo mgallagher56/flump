@@ -452,7 +452,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
       "£12,000 money to draw on divided by £1,500 essential spending a month = about 8 months. Current, savings and investment accounts count at your share. Pensions and overdrawn accounts are left out.",
     );
     const cashFmt = expectSumMatches(moc.value.workings.liquidCash, 12_000);
-    expect(cashFmt.buttonLabel).toBe("How your savings are worked out");
+    expect(cashFmt.buttonLabel).toBe("How money to draw on is worked out");
     expect(cashFmt.text).toBe(
       "£3,000 Main current + £6,000 Emergency fund + £3,000 Stocks = £12,000 to draw on. Current, savings and investment accounts count at your share. Pensions and overdrawn accounts are left out.",
     );
@@ -1424,7 +1424,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
     }
     expect(moc.value.months).toBe(0);
     expect(formatFigureWorking(moc.value.workings.months).text).toBe(
-      "With no savings to draw on, 0 months of £1,560 essential spending a month are covered. Current, savings and investment accounts count at your share. Pensions and overdrawn accounts are left out.",
+      "With no money to draw on, 0 months of £1,560 essential spending a month are covered. Current, savings and investment accounts count at your share. Pensions and overdrawn accounts are left out.",
     );
   });
 
