@@ -1,6 +1,6 @@
 import { dark } from "@flump/tokens/native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { Keyboard, TextInput } from "react-native";
+import { Keyboard, Platform, StatusBar, TextInput } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
 import { asElement, callProp, rootChildren } from "../../testing/hostTree";
 import { refreshControl } from "../../testing/refresh";
@@ -23,6 +23,16 @@ const view = () => {
 };
 
 const scroller = () => rootChildren()[0];
+
+/** A sheet's page, in dark so its canvas colour is told from light's. */
+const sheet = () =>
+  render(
+    <ThemeProvider scheme="dark">
+      <Screen testID="s" sheet>
+        <Text>A</Text>
+      </Screen>
+    </ThemeProvider>,
+  );
 
 describe("Screen", () => {
   it("fills the canvas colour of the theme", async () => {
@@ -341,6 +351,30 @@ describe("Screen", () => {
     expect(screen.getByTestId("header").props.edges).toMatchObject({
       top: "off",
       bottom: "additive",
+    });
+  });
+
+  describe("a full-screen sheet (S13 device check: content scrolled behind the status bar)", () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    it("on Android the top is the status bar's height on the canvas, not the safe area's", async () => {
+      jest.replaceProperty(Platform, "OS", "android");
+      jest.replaceProperty(StatusBar, "currentHeight", 24);
+      await sheet();
+      const page = screen.getByTestId("s");
+      expect(page.props.edges).toMatchObject({ top: "off", bottom: "additive" });
+      expect(flat(page.props.style)).toMatchObject({
+        paddingTop: 24,
+        backgroundColor: dark.colors["surface.canvas"],
+      });
+    });
+
+    it("on iOS the page sheet keeps the safe area's top", async () => {
+      jest.replaceProperty(Platform, "OS", "ios");
+      await sheet();
+      const page = screen.getByTestId("s");
+      expect(page.props.edges).toMatchObject({ top: "additive" });
+      expect(flat(page.props.style).paddingTop).toBeUndefined();
     });
   });
 
