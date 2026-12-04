@@ -217,26 +217,79 @@ describe("Switch", () => {
         </ThemeProvider>,
       );
 
-      // Off: the strong border's colour, and the thumb at the start.
+      // Off, as web: a hollow sunken track with the input border, a dark thumb at the start.
       expect(StyleSheet.flatten(track().props.style)).toMatchObject({
-        ...trackSize,
+        width: trackSize.width,
+        height: trackSize.height,
+        marginVertical: trackSize.marginVertical,
         borderRadius: trackSize.height / 2,
-        backgroundColor: set.colors["border.strong"],
+        backgroundColor: set.colors["surface.sunken"],
+        borderWidth: 1.5,
+        borderColor: set.colors["border.input"],
         justifyContent: "flex-start",
       });
       expect(StyleSheet.flatten(track().props.style).opacity ?? 1).toBe(1);
-      expect(StyleSheet.flatten(track().props.style).borderWidth).toBeUndefined();
       expect(StyleSheet.flatten(thumb().props.style)).toMatchObject({
         width: thumbSize,
         height: thumbSize,
         borderRadius: thumbSize / 2,
         borderWidth: StyleSheet.hairlineWidth,
-        backgroundColor: set.colors["surface.card"],
-        borderColor: set.colors["border.strong"],
+        backgroundColor: set.colors["text.secondary"],
+        borderColor: set.colors["text.secondary"],
       });
       expect(StyleSheet.flatten(screen.getByText(label).props.style).color).toBe(
         set.colors["text.primary"],
       );
+    },
+  );
+
+  it.each([
+    ["light", "ios", light],
+    ["light", "android", light],
+    ["dark", "ios", dark],
+    ["dark", "android", dark],
+  ] as const)(
+    "%s %s enabled: off never reads as on, and both meet 3:1 against the page",
+    async (scheme, os, set) => {
+      jest.replaceProperty(Platform, "OS", os);
+      const view = await render(
+        <ThemeProvider scheme={scheme}>
+          <Switch {...switchStates.on} />
+        </ThemeProvider>,
+      );
+      const onTrack = viewStyle(track().props.style);
+      const onThumb = viewStyle(thumb().props.style);
+      const onGeo = switchGeometry(onTrack, onThumb);
+      await view.rerender(
+        <ThemeProvider scheme={scheme}>
+          <Switch {...switchStates.off} />
+        </ThemeProvider>,
+      );
+      const offTrack = viewStyle(track().props.style);
+      const offThumb = viewStyle(thumb().props.style);
+      const offGeo = switchGeometry(offTrack, offThumb);
+
+      for (const surface of [set.colors["surface.canvas"], set.colors["surface.card"]]) {
+        // On: the filled track stands out from the page.
+        expect(fillContrast(onTrack, 1, surface, surface)).toBeGreaterThanOrEqual(3);
+        // Off: the hollow track's edge and its thumb stand out from the page and the track.
+        expect(edgeContrast(offTrack, 1, surface, surface, 1.5)).toBeGreaterThanOrEqual(3);
+        expect(
+          fillContrast(offThumb, 1, String(offTrack.backgroundColor), surface),
+        ).toBeGreaterThanOrEqual(3);
+        expect(fillContrast(offThumb, 1, surface, surface)).toBeGreaterThanOrEqual(3);
+        // The off track's fill is far from the on fill, so off is never a filled dark track.
+        expect(
+          contrast(String(offTrack.backgroundColor), String(onTrack.backgroundColor), surface),
+        ).toBeGreaterThanOrEqual(3);
+      }
+      // Same outer size and thumb height either way; only the thumb's side changes.
+      expect(offGeo.outerWidth).toBe(onGeo.outerWidth);
+      expect(offGeo.outerHeight).toBe(onGeo.outerHeight);
+      expect(offGeo.thumbY).toBe(onGeo.thumbY);
+      // The thumb sits as far from the start when off as from the end when on (2 on iOS, 0 on Android).
+      expect(offGeo.thumbX).toBe(os === "ios" ? 2 : 0);
+      expect(onGeo.outerWidth - onGeo.thumbX - onGeo.thumbWidth).toBe(offGeo.thumbX);
     },
   );
 
@@ -592,9 +645,9 @@ describe("Switch", () => {
       expect(enabledOn.thumb.backgroundColor).toBe(set.colors["surface.card"]);
       expect(enabledOn.thumb.borderColor).toBe(set.colors["border.strong"]);
 
-      expect(enabledOff.track.backgroundColor).toBe(set.colors["border.strong"]);
-      expect(enabledOff.thumb.backgroundColor).toBe(set.colors["surface.card"]);
-      expect(enabledOff.thumb.borderColor).toBe(set.colors["border.strong"]);
+      expect(enabledOff.track.backgroundColor).toBe(set.colors["surface.sunken"]);
+      expect(enabledOff.track.borderColor).toBe(set.colors["border.input"]);
+      expect(enabledOff.thumb.backgroundColor).toBe(set.colors["text.secondary"]);
 
       expect(disabledOn.track.backgroundColor).toBe(set.colors["status.neutral.border"]);
       expect(disabledOn.thumb.backgroundColor).toBe(set.colors["surface.card"]);
@@ -611,11 +664,8 @@ describe("Switch", () => {
           surface,
           surface,
         );
-        const enabledOffContrast = contrast(
-          String(enabledOff.track.backgroundColor),
-          surface,
-          surface,
-        );
+        // Enabled off is hollow, so its edge is what reads against the page.
+        const enabledOffContrast = contrast(String(enabledOff.track.borderColor), surface, surface);
         const enabledOnContrast = contrast(
           String(enabledOn.track.backgroundColor),
           surface,

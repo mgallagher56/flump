@@ -1,6 +1,6 @@
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider";
-import { ICON_SIZES, MAX_ICON_SCALE } from "../Icon/Icon.styles";
+import { ICON_SIZES, MAX_ICON_SCALE, SMALL_STAMP_PAD } from "../Icon/Icon.styles";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -51,8 +51,14 @@ export const createStyles = (theme: Theme) =>
  */
 type TriggerOverlap = { marginLeft: number; marginVertical: number };
 
-export function rowTriggerOverlap(theme: Theme, textScale: number): TriggerOverlap {
+/**
+ * A stamped "i" draws its paper disc `SMALL_STAMP_PAD` of the glyph beyond the glyph on each side,
+ * so it reaches back that much less: the row's gap (`spacing.2`) then stays clear between the
+ * label's end and the disc at every text size, as the device check at 200% text asked (S12).
+ */
+export function rowTriggerOverlap(theme: Theme, textScale: number, stamp = false): TriggerOverlap {
   const glyph = Math.round(ICON_SIZES.sm * Math.min(Math.max(textScale, 1), MAX_ICON_SCALE));
   const spare = Math.min(0, glyph - theme.sizes["control.lg"]);
-  return { marginLeft: spare, marginVertical: spare / 2 };
+  const disc = stamp ? glyph * SMALL_STAMP_PAD : 0;
+  return { marginLeft: Math.min(0, spare + disc), marginVertical: spare / 2 };
 }

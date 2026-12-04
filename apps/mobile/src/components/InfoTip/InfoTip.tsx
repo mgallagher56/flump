@@ -72,7 +72,7 @@ export function InfoTip({
       android_ripple={{ color: theme.colors["surface.subtle"] }}
       style={({ pressed }) => [
         styles.trigger,
-        children ? [styles.rowTrigger, rowTriggerOverlap(theme, textScale)] : null,
+        children ? [styles.rowTrigger, rowTriggerOverlap(theme, textScale, stamp)] : null,
         pressedStyle(pressed, Platform.OS),
       ]}
       testID={testID ? `${testID}-trigger` : undefined}

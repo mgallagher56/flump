@@ -101,7 +101,13 @@ export function Switch({
             testID="switch-thumb"
             style={[
               styles.thumb,
-              disabled ? (value ? styles.thumbDisabledOn : styles.thumbDisabledOff) : null,
+              disabled
+                ? value
+                  ? styles.thumbDisabledOn
+                  : styles.thumbDisabledOff
+                : value
+                  ? null
+                  : styles.thumbOff,
             ]}
           />
         </View>

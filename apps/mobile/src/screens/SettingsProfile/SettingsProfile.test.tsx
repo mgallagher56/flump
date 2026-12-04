@@ -320,8 +320,12 @@ describe("SettingsProfile", () => {
       StyleSheet.flatten(
         within(propertySwitch()).getByTestId("switch-track", { includeHiddenElements: true }).props
           .style,
-      ).backgroundColor,
-    ).toBe(light.colors["border.strong"]);
+      ),
+    ).toMatchObject({
+      // The enabled off track: hollow sunken fill with the input border, not the disabled one.
+      backgroundColor: light.colors["surface.sunken"],
+      borderColor: light.colors["border.input"],
+    });
     expect(
       StyleSheet.flatten(
         within(loanSwitch()).getByTestId("switch-track", { includeHiddenElements: true }).props
