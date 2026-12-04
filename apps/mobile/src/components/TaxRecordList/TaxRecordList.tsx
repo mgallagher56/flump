@@ -1,0 +1,124 @@
+import { getCategoriesForSource } from "@flump/finance-engine/self-assessment";
+import type { TaxSource } from "@flump/finance-engine/self-assessment";
+import { formatDate } from "@flump/format";
+import { useMemo } from "react";
+import { View } from "react-native";
+import { categoryShortLabel, PER, untilDate } from "../../copy/selfAssessment";
+import { useTheme } from "../../theme/ThemeProvider";
+import { Card } from "../Card";
+import { Icon } from "../Icon";
+import { formatPounds } from "../Money/Money";
+import { Pressable } from "../Pressable";
+import { Text } from "../Text";
+import { createStyles } from "./TaxRecordList.styles";
+
+/** The fields a row shows. */
+interface TaxRecordListItem {
+  id: string;
+  name: string;
+  source: TaxSource;
+  type: "income" | "expense";
+  category: string;
+  amount: number;
+  frequency: "one-off" | "monthly" | "annual";
+  date: string;
+  endDate: string | null;
+}
+
+export interface TaxRecordListProps {
+  records: ReadonlyArray<TaxRecordListItem>;
+  /** Read before the rows, as web's table caption ("Self-employed records for 2026/27"). */
+  caption?: string;
+  /** Opens the record to edit or delete it. */
+  onOpen: (id: string) => void;
+  /** Defaults to "tax-record-list". */
+  testID?: string;
+}
+
+/** Web's `categoryName`: the category's short name, or its id when no list holds it. */
+const categoryName = (id: string, source: TaxSource) => {
+  const category = getCategoriesForSource(source).find((c) => c.id === id);
+  return category ? categoryShortLabel(category) : id;
+};
+
+/** "6 Apr 2026", as web's short date; a date it cannot read shows as it is. */
+const shortDate = (iso: string) => formatDate(iso, { placeholder: iso });
+
+/**
+ * Tax records as rows, as web's `TaxRecordsTable` on a phone: the newest first (web's starting
+ * sort, by name within a date), each row the name, its category (and end date) and the amount as
+ * entered with how often it is paid, an expense with a minus. Each row is one control, read as one
+ * item, that opens the record. The amount is the record's own; nothing is added up here.
+ */
+export function TaxRecordList({
+  records,
+  caption,
+  onOpen,
+  testID = "tax-record-list",
+}: TaxRecordListProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const sorted = useMemo(
+    () =>
+      [...records].sort(
+        (a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name, "en-GB"),
+      ),
+    [records],
+  );
+  return (
+    <View style={styles.base} testID={testID}>
+      {caption ? (
+        <Text textStyle="label.md" color="secondary">
+          {caption}
+        </Text>
+      ) : null}
+      <Card padding="none">
+        {sorted.map((record, i) => {
+          const pounds = formatPounds(record.amount, Number.isInteger(record.amount) ? 0 : 2);
+          const amount = record.type === "income" ? pounds : `-${pounds}`;
+          const spokenAmount = record.type === "income" ? pounds : `minus ${pounds}`;
+          const per = PER[record.frequency];
+          const detail = `${categoryName(record.category, record.source)}${
+            record.endDate ? untilDate(shortDate(record.endDate)) : ""
+          }`;
+          return (
+            <Pressable
+              key={record.id}
+              accessibilityRole="button"
+              accessibilityLabel={[
+                record.name,
+                detail,
+                per ? `${spokenAmount} ${per}` : spokenAmount,
+              ].join(", ")}
+              style={({ pressed }) => [
+                styles.row,
+                i > 0 ? styles.divided : null,
+                pressed ? styles.pressed : null,
+              ]}
+              testID={`${testID}-${record.id}`}
+              onPress={() => onOpen(record.id)}
+            >
+              <View style={styles.label}>
+                <Text>{record.name}</Text>
+                <Text textStyle="body.sm" color="secondary" tabular>
+                  {detail}
+                </Text>
+              </View>
+              <View style={styles.amount}>
+                <Text tabular testID={`${testID}-${record.id}-amount`}>
+                  {amount}
+                </Text>
+                {per ? (
+                  <Text textStyle="body.sm" color="secondary">
+                    {per}
+                  </Text>
+                ) : null}
+              </View>
+              <Icon name="chevron-right" size="sm" />
+            </Pressable>
+          );
+        })}
+      </Card>
+    </View>
+  );
+}
