@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { CATEGORIES, categoryLabel, MORTGAGE_PAGE, openPage } from "../../copy/budget";
+import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { Icon } from "../Icon";
+import { IconTile } from "../IconTile";
 import { formatWholePounds, Money } from "../Money/Money";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
@@ -51,6 +53,18 @@ export interface BudgetCategoryListProps {
   testID?: string;
 }
 
+/** Each category's stamp, as web's `categoryIcon`: custom categories share the folder. */
+const CATEGORY_ICON = new Map<string, IconName>([
+  ["housing", "house"],
+  ["bills", "zap"],
+  ["expenses", "credit-card"],
+  ["savings", "piggy-bank"],
+  ["income", "briefcase"],
+  ["debt", "landmark"],
+]);
+
+export const categoryIcon = (category: string): IconName => CATEGORY_ICON.get(category) ?? "folder";
+
 /** "£295", or "Not set" for a row with a linked line that is not set: never £0. */
 function rowFigure(row: CategoryRow): string | null {
   if (row.count === 0) {
@@ -63,6 +77,8 @@ function rowFigure(row: CategoryRow): string | null {
  * Where the money goes, as web's `BudgetCategoryList`: the engine's ranked categories, one figure
  * a row, and the row opens its entries, one category at a time. Each row is one control (its
  * name, tenure and figure read as its name); each entry is one item. Neutral ink throughout.
+ * The approved ledger (A7, layout A): each row's stamp in the budget's ink, the name, and the
+ * amount bold and tabular in its own right-aligned column, on the standard grain.
  */
 export function BudgetCategoryList({
   rows,
@@ -93,7 +109,7 @@ export function BudgetCategoryList({
           />
         ) : null}
       </View>
-      <Card padding="none">
+      <Card padding="none" grain="standard">
         {rows.map((row, i) => {
           const label = categoryLabel(row.category);
           const meta = metaFor?.(row.category);
@@ -103,6 +119,7 @@ export function BudgetCategoryList({
           const words = [label, meta, figure].filter(Boolean).join(", ");
           const identity = (
             <>
+              <IconTile name={categoryIcon(row.category)} tone="rose" size={32} />
               <View style={styles.name}>
                 <Text>{label}</Text>
                 {meta ? (
@@ -111,9 +128,17 @@ export function BudgetCategoryList({
                   </Text>
                 ) : null}
               </View>
-              {row.count > 0 ? <Money value={row.notSet ? null : row.total} size="sm" /> : null}
+              {row.count > 0 ? (
+                <View style={styles.amount} testID={`${testID}-${row.category}-amount`}>
+                  <Money
+                    value={row.notSet ? null : row.total}
+                    size={row.notSet ? "sm" : "row"}
+                    color={row.notSet ? "secondary" : "primary"}
+                  />
+                </View>
+              ) : null}
               <View style={link ? null : isOpen ? styles.up : styles.down}>
-                <Icon name="chevron-right" size="sm" />
+                <Icon name="chevron-right" size="sm" color="secondary" />
               </View>
             </>
           );

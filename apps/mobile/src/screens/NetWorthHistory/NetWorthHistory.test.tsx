@@ -111,6 +111,18 @@ describe("NetWorthHistory", () => {
     expect(screen.queryByTestId("history-few-months")).toBeNull();
   });
 
+  it("explains the change with its working (W5)", async () => {
+    await history(fakeApi(routes(personaHousehold(HOMEOWNER))));
+    await screen.findByTestId("history-hero");
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(screen.getByRole("button", { name: /^How net worth change is worked out$/ }));
+    // By hand: October 228,825 - September 226,250 = +2,575, the hero's figure.
+    expect(screen.getByTestId("history-hero-working-body")).toHaveTextContent(
+      "How this is worked out£228,825 in October 2026 − £226,250 in September 2026 = +£2,575.",
+    );
+  });
+
   it("opens as the prototype: web's line, the one primary check-in above the hero once the chart shows, the chart section's tile", async () => {
     await history(fakeApi(routes(personaHousehold(HOMEOWNER))));
     await screen.findByTestId("history-hero");

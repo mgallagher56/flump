@@ -6,8 +6,9 @@ import type { Theme } from "../../theme/ThemeProvider";
 /**
  * `kpi`: a supporting figure (web's KpiCard value). `hero`: the one headline figure on the hero
  * card (web's HeroFigure value, `numeric.hero`). `lg`: a large figure elsewhere (the check-in).
+ * `row`: a ledger row's amount (web's Budget `rowAmount`: the heading face, bold, 18 points).
  */
-export type MoneySize = "sm" | "md" | "kpi" | "lg" | "hero";
+export type MoneySize = "sm" | "md" | "row" | "kpi" | "lg" | "hero";
 /**
  * No danger colour on purpose: a debt is never red (plan section 2, look and words). `heroFigure`
  * is the hero card's own figure ink (web's `text.heroFigure`).
@@ -18,6 +19,7 @@ export type MoneyColor = "primary" | "secondary" | "muted" | "heroFigure";
 export const SIZE_TEXT: Record<MoneySize, TextStyleKey> = {
   sm: "body.sm",
   md: "body.md",
+  row: "heading.md",
   kpi: "numeric.kpi",
   lg: "heading.lg",
   hero: "numeric.hero",

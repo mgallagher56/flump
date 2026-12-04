@@ -19,6 +19,7 @@ export const createStyles = (theme: Theme) =>
       flexShrink: 1,
       minWidth: 0,
     },
+    fill: { flexGrow: 1 },
     // Beside a label the "i" takes only its glyph's width in the row, so a short label beside it
     // stays on one line in a half-width card; its 48 point target reaches back over the gap and
     // the label's end, the glyph drawn at the target's trailing edge.
@@ -36,6 +37,7 @@ export const createStyles = (theme: Theme) =>
       borderWidth: 1,
       borderRadius: theme.radii.control,
       padding: theme.spacing["3"],
+      gap: theme.spacing["1"],
     },
   });
 

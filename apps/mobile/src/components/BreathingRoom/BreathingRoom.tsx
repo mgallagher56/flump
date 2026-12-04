@@ -1,5 +1,8 @@
 import { describeBreathingRoom } from "@flump/finance-engine/budget";
-import type { BreathingRoomFixedReason } from "@flump/finance-engine/budget";
+import type {
+  BreathingRoomFixedReason,
+  FigureWorking as Working,
+} from "@flump/finance-engine/budget";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import {
@@ -13,6 +16,7 @@ import { useTheme } from "../../theme/ThemeProvider";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { CollapsibleDrawer } from "../CollapsibleDrawer";
+import { FigureWorking } from "../FigureWorking";
 import { formatWholePounds, Money } from "../Money/Money";
 import { Switch } from "../Switch";
 import { Text } from "../Text";
@@ -23,6 +27,8 @@ interface BreathingRoomFigure {
   months: number;
   liquidCash: number;
   monthlyEssentials: number;
+  /** The engine's workings for the figure and its two inputs (W5), when it has them. */
+  workings?: { months?: Working; liquidCash?: Working; monthlyEssentials?: Working } | null;
 }
 
 /** One spending row in "What Breathing room counts", from the engine's basis. */
@@ -94,9 +100,17 @@ export function BreathingRoom({
 
   return (
     <View style={styles.base} testID={testID}>
-      <Text accessibilityRole="header" textStyle="heading.sm">
-        {BREATHING_ROOM.label}
-      </Text>
+      {figure?.workings?.months ? (
+        <FigureWorking working={figure.workings.months} testID={`${testID}-working`}>
+          <Text accessibilityRole="header" textStyle="heading.sm">
+            {BREATHING_ROOM.label}
+          </Text>
+        </FigureWorking>
+      ) : (
+        <Text accessibilityRole="header" textStyle="heading.sm">
+          {BREATHING_ROOM.label}
+        </Text>
+      )}
       <Text textStyle="body.sm" color="secondary">
         {BREATHING_ROOM.description}
       </Text>
@@ -122,6 +136,26 @@ export function BreathingRoom({
             <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-source`}>
               {breathingRoomSource(figure.liquidCash, figure.monthlyEssentials)}
             </Text>
+            {figure.workings?.liquidCash ? (
+              <FigureWorking
+                working={figure.workings.liquidCash}
+                testID={`${testID}-savings-working`}
+              >
+                <Text textStyle="body.sm" color="secondary">
+                  {BREATHING_ROOM.savingsWorking}
+                </Text>
+              </FigureWorking>
+            ) : null}
+            {figure.workings?.monthlyEssentials ? (
+              <FigureWorking
+                working={figure.workings.monthlyEssentials}
+                testID={`${testID}-essentials-working`}
+              >
+                <Text textStyle="body.sm" color="secondary">
+                  {BREATHING_ROOM.essentialsWorking}
+                </Text>
+              </FigureWorking>
+            ) : null}
             <Button
               label={BREATHING_ROOM.viewSavings}
               variant="link"

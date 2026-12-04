@@ -6,6 +6,7 @@ import { renterHousehold } from "../../features/budget/budgetTestData";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
 import { ownerHousehold } from "../../features/mortgage/mortgageTestData";
 import { ShellContext } from "../../navigation/shell";
+import { stringProp } from "../../testing/hostTree";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Debt } from "./Debt";
 import type { DebtWebLinks } from "./Debt";
@@ -129,6 +130,26 @@ describe("Debt", () => {
       expect(
         screen.getByRole("link", { name: "Credit card, Credit card, £1,200" }),
       ).toBeOnTheScreen();
+    });
+
+    it("explains each figure with its working (W5)", async () => {
+      await debt(fakeApi(routes(ownerHousehold())));
+      await screen.findByLabelText(OWNER_HERO);
+      expect(
+        screen
+          .getAllByRole("button")
+          .map((b) => stringProp(b, "accessibilityLabel"))
+          .filter((l: string | undefined) => l?.endsWith("worked out")),
+      ).toEqual([
+        "How total you owe is worked out",
+        "How debt-free date is worked out",
+        "How paying each month is worked out",
+      ]);
+      await user().press(screen.getByRole("button", { name: /^How paying each month/ }));
+      // By hand: minimums 265 + 40 = 305 a month, the figure on the card.
+      expect(screen.getByTestId("debt-figures-monthly-working-body")).toHaveTextContent(
+        "How this is worked out£265 Car loan + £40 Credit card = £305 a month.",
+      );
     });
 
     it("the renter's card has no rate: the one prompt and Add a rate in place of the strip", async () => {

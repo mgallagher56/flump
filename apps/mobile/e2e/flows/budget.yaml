@@ -23,12 +23,9 @@ appId: app.flump.mobile
     id: "budget-figures-money-in"
 - assertVisible:
     id: "budget-figures-going-out"
-# M1's taller cards put it under the fold on CI's 320 x 640 dp emulator: scroll to it.
-- scrollUntilVisible:
-    element:
-      id: "budget-equation"
-    direction: DOWN
-    timeout: 15000
+# The equation line is gone (owner, 3 Dec 2026); its sum is the left over figure's working.
+- assertVisible:
+    id: "budget-hero-working-trigger"
 - takeScreenshot: budget-renter-${THEME}
 - scrollUntilVisible:
     element:

@@ -29,6 +29,7 @@ import type {
 } from "@flump/finance-engine/accounts";
 import { countsTowardNetWorth, nextCheckInDate } from "@flump/finance-engine/check-in";
 import type { NetWorthBasis } from "@flump/finance-engine/check-in";
+import type { NetWorthTotals } from "@flump/finance-engine/net-worth";
 import {
   PortfolioSnapshot,
   selectNetWorth,
@@ -77,6 +78,8 @@ export interface AccountsList {
   totalOwn: number;
   /** Everything owed that counts (web's `totalOwe`). */
   totalOwe: number;
+  /** The engine's workings for the three figures, from the same calculation (W5). */
+  workings: NetWorthTotals["workings"];
   /** What the basis line says is left out (web's `basisLeftOut`). */
   leftOut: ReadonlyArray<NetWorthLeftOut>;
   /** A net worth choice applies to these accounts, so "Change what counts" is offered. */
@@ -147,6 +150,7 @@ export function buildAccountsList(
     netWorth: totals.netWorth,
     totalOwn: totals.totalAssets,
     totalOwe: totals.totalLiabilities,
+    workings: totals.workings,
     leftOut: hasHome
       ? totals.leftOut.filter((item) => item !== "homeValueMissing")
       : totals.leftOut,

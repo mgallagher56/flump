@@ -96,6 +96,28 @@ describe("Accounts", () => {
     expect(screen.queryByTestId("accounts-not-counted")).toBeNull();
   });
 
+  it("explains net worth and each group's total with its working (W5)", async () => {
+    await accounts(fakeApi(routes(personaHousehold(HOMEOWNER))));
+    await screen.findByLabelText("Total of the accounts listed, £231,400");
+    expect(
+      screen
+        .getAllByRole("button")
+        .map((b) => stringProp(b, "accessibilityLabel"))
+        .filter((l: string | undefined) => l?.endsWith("worked out")),
+    ).toEqual([
+      "How net worth is worked out",
+      "How total you own is worked out",
+      "How total you owe is worked out",
+    ]);
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(screen.getByRole("button", { name: "How net worth is worked out" }));
+    // By hand: 427,000 owned - 195,600 owed = 231,400, the figure on the hero.
+    expect(screen.getByTestId("accounts-hero-working-body")).toHaveTextContent(
+      "How this is worked out£427,000 what you own − £195,600 what you owe = £231,400.",
+    );
+  });
+
   it("opens as the prototype: web's line and Add account, then the hero; each group and row has its stamp tile", async () => {
     const props = await accounts(fakeApi(routes(personaHousehold(HOMEOWNER))));
     await screen.findByTestId("accounts-hero");

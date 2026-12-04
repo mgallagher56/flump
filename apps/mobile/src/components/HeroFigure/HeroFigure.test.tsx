@@ -412,3 +412,74 @@ describe("HeroFigure", () => {
     ).toBeOnTheScreen();
   });
 });
+
+describe("HeroFigure workings (W5, G15)", () => {
+  // Made up for the test: £3,200 money in − £2,750 going out = £450 left over each month.
+  const working = {
+    kind: "sum" as const,
+    figureLabel: "left over each month",
+    parts: [
+      { labelKey: "moneyIn", label: "money in", sign: "+" as const, amount: 3200 },
+      { labelKey: "goingOut", label: "going out", sign: "-" as const, amount: 2750 },
+    ],
+    total: 450,
+    resultLabel: "left over each month",
+  };
+  const safeToSpend = {
+    kind: "formula" as const,
+    figureLabel: "safe to spend",
+    sentence: "£3,200 money in − £2,500 essentials = £700 safe to spend.",
+  };
+
+  it("puts the working's button beside a known figure's label, which is read once in the item", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <HeroFigure label="Left over each month" value={450} working={working} testID="hero" />
+      </ThemeProvider>,
+    );
+    expect(
+      screen.getByRole("button", { name: "How left over each month is worked out" }),
+    ).toBeOnTheScreen();
+    // The figure's item still reads the label first; the visible label beside the button is hidden.
+    expect(screen.getByLabelText("Left over each month, £450")).toBeOnTheScreen();
+    expect(screen.queryByText("Left over each month")).toBeNull();
+    expect(screen.getByText("Left over each month", HIDDEN)).toBeTruthy();
+    await userEvent
+      .setup()
+      .press(screen.getByRole("button", { name: "How left over each month is worked out" }));
+    expect(
+      screen.getByText("£3,200 money in − £2,750 going out = £450 left over each month."),
+    ).toBeOnTheScreen();
+  });
+
+  it("has no working button while the figure is unknown", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <HeroFigure label="Left over each month" value={null} working={working} testID="hero" />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByRole("button", { name: /worked out/ })).toBeNull();
+    expect(screen.getByText("Left over each month")).toBeOnTheScreen();
+  });
+
+  it("gives the caption's figure its own button, keeping the caption in the figure's item", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <HeroFigure
+          label="Left over each month"
+          value={450}
+          caption="Safe to spend: £700 a month."
+          captionWorking={safeToSpend}
+          testID="hero"
+        />
+      </ThemeProvider>,
+    );
+    expect(
+      screen.getByLabelText("Left over each month, £450, Safe to spend: £700 a month."),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: "How safe to spend is worked out" }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText("Safe to spend: £700 a month.")).toBeNull();
+  });
+});

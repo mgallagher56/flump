@@ -1,0 +1,78 @@
+import { render, screen, userEvent } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
+import { ThemeProvider } from "../../theme/ThemeProvider";
+import { Text } from "../Text";
+import { FigureWorking, formattedOrNull } from "./FigureWorking";
+import { figureWorkingStates } from "./FigureWorking.states";
+
+/** A builder bug, kept out of the gallery: 3,200 − 2,750 is 450, not 500. */
+const doesNotAddUp = {
+  ...figureWorkingStates.sum.working,
+  total: 500,
+};
+
+const renderWorking = (props: Parameters<typeof FigureWorking>[0]) =>
+  render(
+    <ThemeProvider scheme="light">
+      <FigureWorking {...props} testID="working" />
+    </ThemeProvider>,
+  );
+
+describe("FigureWorking", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("is a closed button named for its figure, beside the label it explains", async () => {
+    await renderWorking({
+      ...figureWorkingStates.sum,
+      children: <Text>Left over each month</Text>,
+    });
+    const trigger = screen.getByRole("button", {
+      name: "How left over each month is worked out",
+    });
+    expect(trigger.props.accessibilityState).toMatchObject({ expanded: false });
+    expect(screen.getByText("Left over each month")).toBeOnTheScreen();
+    expect(screen.queryByText("How this is worked out")).toBeNull();
+  });
+
+  it("opens the working with its title and real numbers, read with minus and equals", async () => {
+    const announce = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation(() => {});
+    await renderWorking(figureWorkingStates.sum);
+    await userEvent
+      .setup()
+      .press(screen.getByRole("button", { name: "How left over each month is worked out" }));
+    // Worked by hand: 3,200 − 2,750 = 450, with the page's own labels and a real minus sign.
+    const shown = "£3,200 money in − £2,750 going out = £450 left over each month.";
+    const spoken =
+      "How this is worked out. £3,200 money in minus £2,750 going out equals £450 left over each month.";
+    expect(screen.getByTestId("working-title")).toHaveTextContent("How this is worked out");
+    expect(screen.getByText(shown)).toBeOnTheScreen();
+    expect(screen.getByTestId("working-body").props.accessibilityLabel).toBe(spoken);
+    expect(announce).toHaveBeenCalledWith(spoken);
+  });
+
+  it("shows a date or count working as its sentence", async () => {
+    await renderWorking(figureWorkingStates.formula);
+    await userEvent.setup().press(
+      screen.getByRole("button", {
+        name: "How how many months your savings cover is worked out",
+      }),
+    );
+    expect(
+      screen.getByText("£9,000 you could draw on, divided by £1,500 essential spending a month."),
+    ).toBeOnTheScreen();
+  });
+
+  it("throws in development when the parts do not add up to the total", () => {
+    // 3,200 − 2,750 is 450, not 500: a builder bug that must be caught before release.
+    expect(() => formattedOrNull(doesNotAddUp, true)).toThrow(/parts sum to 450, total is 500/);
+  });
+
+  it("leaves a working that does not add up out of a release build, keeping the label", async () => {
+    expect(formattedOrNull(doesNotAddUp, false)).toBeNull();
+    expect(formattedOrNull(figureWorkingStates.sum.working, false)?.text).toBe(
+      "£3,200 money in − £2,750 going out = £450 left over each month.",
+    );
+  });
+});

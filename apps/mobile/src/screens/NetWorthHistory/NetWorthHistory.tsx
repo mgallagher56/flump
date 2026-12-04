@@ -236,6 +236,7 @@ function Loaded({
           value={comparison.netWorthChange}
           signed
           caption={sentences(`${comparedMonthsText(comparison)}.`, basisText)}
+          working={comparison.working}
           testID="history-hero"
         />
       ) : (
