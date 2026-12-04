@@ -424,6 +424,18 @@ flowchart LR
   f_ownership_share ==> g_home_equity
   f_property_kind ==> g_home_equity
   g_home_equity -.-> s_mortgage
+  g_mortgage_recorded_history{{"Recorded mortgage balance against its repayment schedule, equity and savings over time"}}
+  f_balance_history(["Balance for each past month"])
+  f_balance_history ==> g_mortgage_recorded_history
+  f_account_balance ==> g_mortgage_recorded_history
+  f_account_rate ==> g_mortgage_recorded_history
+  f_account_monthly_amount ==> g_mortgage_recorded_history
+  f_repayment_type ==> g_mortgage_recorded_history
+  f_mortgage_property_link ==> g_mortgage_recorded_history
+  f_ownership_share ==> g_mortgage_recorded_history
+  f_account_type(["Account type and kind"])
+  f_account_type ==> g_mortgage_recorded_history
+  g_mortgage_recorded_history -.-> s_mortgage
   g_loan_to_value{{"Loan to value"}}
   f_home_value ==> g_loan_to_value
   f_account_balance ==> g_loan_to_value

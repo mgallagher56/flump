@@ -2613,6 +2613,32 @@ figures:
     links: [L12]
     verdict: holds
 
+  - id: mortgage-recorded-history
+    name: Recorded mortgage balance against its repayment schedule, equity and savings over time
+    area: home
+    computed_by:
+      { function: selectMortgageHistory, path: packages/finance-engine/src/mortgage-history.ts }
+    other_paths: []
+    inputs:
+      [
+        balance-history,
+        account-balance,
+        account-rate,
+        account-monthly-amount,
+        repayment-type,
+        mortgage-property-link,
+        ownership-share,
+        account-type,
+      ]
+    shown_on:
+      - {
+          surface: mortgage,
+          path: apps/web/app/features/mortgage/components/MortgageRecordedHistory/MortgageRecordedHistory.tsx,
+          note: "E30 v2 V3: read-time only, from the saved rate and payment; nothing stored",
+        }
+    links: []
+    verdict: holds
+
   - id: loan-to-value
     name: Loan to value
     area: home
