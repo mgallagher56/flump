@@ -9,8 +9,10 @@ import {
   CreateAccountRequest,
   CreateBudgetEntryRequest,
   CreateMortgageWithPropertyRequest,
+  CreateTaxRecordRequest,
   UpdateAccountRequest,
   UpdateBudgetEntryRequest,
+  UpdateTaxRecordRequest,
   UpdateProfileRequest,
   UpsertSnapshotRequest,
 } from "@flump/api-contract";
@@ -55,7 +57,26 @@ const REQUEST_SCHEMAS: Readonly<Record<string, { safeParse(u: unknown): { succes
   "PATCH /accounts/:id": UpdateAccountRequest,
   "PATCH /user-profile": UpdateProfileRequest,
   "PUT /snapshots/:id": UpsertSnapshotRequest,
+  "POST /tax-records": CreateTaxRecordRequest,
+  "PATCH /tax-records/:id": UpdateTaxRecordRequest,
 };
+
+/** One page of a list, as a route answers it for `requestPage`: the rows and the next cursor. */
+interface FakePage {
+  readonly fakePage: true;
+  readonly data: ReadonlyArray<unknown>;
+  readonly nextCursor: string | null;
+}
+
+/** A route's answer for one page of a list (`requestPage`): a plain array is a last page. */
+export const fakePage = (data: ReadonlyArray<unknown>, nextCursor: string | null): FakePage => ({
+  fakePage: true,
+  data,
+  nextCursor,
+});
+
+const isFakePage = (u: unknown): u is FakePage =>
+  typeof u === "object" && u !== null && "fakePage" in u;
 
 /** "PATCH /accounts/:id" for "PATCH /accounts/abc": the route's shape, by plain string steps. */
 function routeShape(method: string, path: string): string {
@@ -116,8 +137,31 @@ export function fakeApi(routes: Record<string, FakeRoute>) {
       }
     },
   );
-  const client = { request, getClientPolicy: jest.fn() } as unknown as ApiClient;
-  return { client, calls, request };
+  /**
+   * One page of a list: the route is called with the query (its `cursor`), and answers a
+   * `fakePage` or a plain array (the last page). Each page is a call, recorded with its query.
+   */
+  const requestPage = jest.fn(
+    async <T,>(
+      path: string,
+      options: { schema: { parse(u: unknown): T }; query?: { cursor?: string } },
+    ): Promise<{ data: T; nextCursor: string | null }> => {
+      calls.push({ method: "GET", path, body: options.query });
+      const route = routes[`GET ${path}`];
+      if (!route) {
+        fail("not-found", 404);
+      }
+      const answer = await route(options.query);
+      const page = isFakePage(answer) ? answer : { data: answer, nextCursor: null };
+      try {
+        return { data: options.schema.parse(page.data), nextCursor: page.nextCursor };
+      } catch {
+        fail("bad-response", 200);
+      }
+    },
+  );
+  const client = { request, requestPage, getClientPolicy: jest.fn() } as unknown as ApiClient;
+  return { client, calls, request, requestPage };
 }
 
 const clients = new Set<QueryClient>();

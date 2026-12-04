@@ -14,4 +14,6 @@ export const queryKeys = {
   userEmail: () => [...all, "user-email"] as const,
   checkIns: () => [...all, "snapshots", "check-ins"] as const,
   budgetEntries: () => [...all, "budget-entries"] as const,
+  /** Not in the offline cache (S13 decision 5): Self Assessment shows `Offline` instead. */
+  taxRecords: () => [...all, "tax-records"] as const,
 };
