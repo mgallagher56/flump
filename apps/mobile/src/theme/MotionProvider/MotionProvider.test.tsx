@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react-native";
+import { act, render, renderHook } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { AccessibilityInfo, AppState } from "react-native";
 import type { AppStateStatus } from "react-native";
@@ -19,6 +19,13 @@ const appStateChanged = (state: AppStateStatus) =>
     l(state);
   });
 
+let removals: Array<jest.Mock> = [];
+const tracked = () => {
+  const remove = jest.fn();
+  removals.push(remove);
+  return remove;
+};
+
 beforeEach(() => {
   systemReduced = false;
   reduceMotionListeners = [];
@@ -26,15 +33,16 @@ beforeEach(() => {
   jest
     .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
     .mockImplementation(() => Promise.resolve(systemReduced));
+  removals = [];
   jest.spyOn(AccessibilityInfo, "addEventListener").mockImplementation((event, handler) => {
     if (event === "reduceMotionChanged") {
       reduceMotionListeners.push(handler);
     }
-    return { remove: jest.fn() };
+    return { remove: tracked() };
   });
   jest.spyOn(AppState, "addEventListener").mockImplementation((_event, handler) => {
     appStateListeners.push(handler);
-    return { remove: jest.fn() };
+    return { remove: tracked() };
   });
   Object.defineProperty(AppState, "currentState", { value: "active", configurable: true });
 });
@@ -53,6 +61,45 @@ async function ambient(store?: MotionPreferenceStore) {
   // Let the phone's Reduce Motion setting answer.
   await act(async () => {});
   return hook;
+}
+
+/** What each later reader of the preference saw on its frames. */
+const seen: Array<boolean> = [];
+function Later() {
+  seen.push(useMotionPreference().system);
+  return null;
+}
+function First() {
+  useAmbientMotion();
+  return null;
+}
+const tree = (later: boolean) => (
+  <MotionProvider>
+    <First />
+    {later ? <Later /> : null}
+  </MotionProvider>
+);
+
+/** A store whose first write (turning it on) waits until released; the order writes finish in. */
+function slowFirstWriteStore() {
+  const order: Array<boolean> = [];
+  const releaseFirst = { current: () => {} };
+  const store: MotionPreferenceStore = {
+    read: () => false,
+    write: (reduce) => {
+      if (reduce) {
+        return new Promise<void>((resolve) => {
+          releaseFirst.current = () => {
+            order.push(reduce);
+            resolve();
+          };
+        });
+      }
+      order.push(reduce);
+      return Promise.resolve();
+    },
+  };
+  return { store, order, releaseFirst };
 }
 
 describe("ambient motion (the orbs' drift)", () => {
@@ -109,6 +156,38 @@ describe("ambient motion (the orbs' drift)", () => {
     Object.defineProperty(AppState, "currentState", { value: "background", configurable: true });
     const { result } = await ambient();
     expect(result.current.state).toBe("paused");
+  });
+
+  it("asks the phone once for every screen: a header mounted later knows at once", async () => {
+    seen.length = 0;
+    const view = await render(tree(false));
+    await act(async () => {});
+    await view.rerender(tree(true));
+    // No settling: the later reader has the provider's answer on its first frame.
+    expect(seen[0]).toBe(false);
+    expect(reduceMotionListeners).toHaveLength(1);
+    expect(appStateListeners).toHaveLength(1);
+  });
+
+  it("lets go of the phone's settings when the provider goes", async () => {
+    const { unmount } = await ambient();
+    expect(removals).toHaveLength(2);
+    await unmount();
+    for (const remove of removals) {
+      expect(remove).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("stores two quick taps in the order they were made", async () => {
+    const { store, order, releaseFirst } = slowFirstWriteStore();
+    const { result } = await ambient(store);
+    await act(async () => {
+      result.current.pref.setChosen(true);
+      result.current.pref.setChosen(false);
+    });
+    expect(order).toEqual([]);
+    await act(async () => releaseFirst.current());
+    expect(order).toEqual([true, false]);
   });
 
   it("outside a provider the choice is off, so the phone alone decides", async () => {

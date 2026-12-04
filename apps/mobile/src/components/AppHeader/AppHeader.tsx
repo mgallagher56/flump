@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { BACK, OPEN_MENU } from "../../copy/navigation";
 import { setScrollingTitle } from "../../navigation/scrollingTitle";
 import { useMotionPreference } from "../../theme/MotionProvider";
+import { usePlainSurfaces } from "../../theme/plainSurfaces";
 import { useTheme, useThemeChoice } from "../../theme/ThemeProvider";
 import { LARGE_TEXT_SCALE, useTextScale } from "../../theme/useTextScale";
 import { Icon } from "../Icon";
@@ -50,6 +51,8 @@ export function AppHeader({ title, onOpenMenu, onBack, orbArea, routeKey }: AppH
   const theme = useTheme();
   const { preference, setPreference } = useThemeChoice();
   const motion = useMotionPreference();
+  // The orbs draw nothing under Reduce transparency or Increase contrast: nothing to pause then.
+  const plainSurfaces = usePlainSurfaces();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { width, height } = useWindowDimensions();
   const textScale = useTextScale();
@@ -109,8 +112,8 @@ export function AppHeader({ title, onOpenMenu, onBack, orbArea, routeKey }: AppH
         ) : null}
         <View style={styles.spacer} />
         {/* Web's Pause motion, first in the bar's actions: only where orbs move, and gone while the
-            phone already asks for reduced motion, when nothing moves to pause. */}
-        {orbs && !motion.system ? (
+            phone already asks for reduced motion or the orbs draw plain, when nothing moves. */}
+        {orbs && !motion.system && !plainSurfaces ? (
           <PauseMotionButton paused={motion.chosen} onChange={motion.setChosen} />
         ) : null}
         <ThemeCycleButton preference={preference} onChange={setPreference} />

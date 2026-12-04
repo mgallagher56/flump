@@ -173,11 +173,20 @@ describe("OrbGroup drift (A4, G6)", () => {
   let timings: Array<{ config: Animated.TimingAnimationConfig; animation: Timing }>;
   let systemReduced: boolean;
   let appStateListeners: Array<(state: AppStateStatus) => void>;
+  let reduceMotionListeners: Array<(on: boolean) => void>;
 
   beforeEach(() => {
     timings = [];
     systemReduced = false;
     appStateListeners = [];
+    reduceMotionListeners = [];
+    jest.spyOn(AccessibilityInfo, "addEventListener").mockImplementation((event, handler) => {
+      if (event === "reduceMotionChanged") {
+        reduceMotionListeners.push(handler);
+        return { remove: jest.fn() };
+      }
+      return { remove: jest.fn() };
+    });
     jest.spyOn(Animated, "timing").mockImplementation((_value, config) => {
       const animation: Timing = {
         start: jest.fn((_done?: EndCallback) => {}),
@@ -247,6 +256,28 @@ describe("OrbGroup drift (A4, G6)", () => {
     expect(transformOf(1)).toHaveLength(3);
     await act(async () => tellAppState("active", appStateListeners));
     expect(timings).toHaveLength(2);
+  });
+
+  it("goes back to rest when the phone's Reduce Motion turns on mid-drift", async () => {
+    await drawWith();
+    const first = timings[0]?.animation;
+    await act(async () => {
+      for (const listener of reduceMotionListeners) {
+        listener(true);
+      }
+    });
+    expect(first?.stop).toHaveBeenCalled();
+    expect(timings).toHaveLength(1);
+    for (const slot of [1, 2, 3]) {
+      expect(transformOf(slot)).toBeUndefined();
+    }
+  });
+
+  it("stops its cycle when it leaves the screen", async () => {
+    await drawWith();
+    const first = timings[0]?.animation;
+    await screen.unmount();
+    expect(first?.stop).toHaveBeenCalled();
   });
 });
 

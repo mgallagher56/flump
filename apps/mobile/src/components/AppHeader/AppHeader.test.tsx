@@ -292,6 +292,12 @@ describe("AppHeader", () => {
       expect(pause()).toBeNull();
     });
 
+    it("is absent under Reduce transparency, where the orbs draw nothing to pause", async () => {
+      jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(true);
+      await draw({ title: "Accounts", onOpenMenu: () => {}, orbArea: "accounts" });
+      expect(pause()).toBeNull();
+    });
+
     it("is absent where no orbs show: Settings, no area, and large text", async () => {
       await draw({ title: "Settings", onBack: () => {}, orbArea: "settings" });
       expect(pause()).toBeNull();
