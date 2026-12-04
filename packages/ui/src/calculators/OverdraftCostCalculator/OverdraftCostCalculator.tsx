@@ -1,11 +1,11 @@
+import { persistOnboardingSeed } from "@flump/finance-engine";
+import type { OnboardingSeedPayload } from "@flump/finance-engine";
 import {
   floorAtZero,
   OVERDRAFT_EXAMPLE,
   OVERDRAFT_LIMITS,
   overdraftTool,
-  persistOnboardingSeed,
-} from "@flump/finance-engine";
-import type { OnboardingSeedPayload } from "@flump/finance-engine";
+} from "@flump/finance-engine/calculators";
 import { ArrowRight } from "lucide-react";
 import type { FC } from "react";
 import { useMemo, useState } from "react";

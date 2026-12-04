@@ -1,12 +1,12 @@
+import { persistOnboardingSeed } from "@flump/finance-engine";
+import type { UkTaxRegion } from "@flump/finance-engine";
 import {
   floorAtZero,
   percentFractionDigits,
-  persistOnboardingSeed,
   TAX_TRAP_EXAMPLE,
   TAX_TRAP_LIMITS,
   taxTrapTool,
-} from "@flump/finance-engine";
-import type { UkTaxRegion } from "@flump/finance-engine";
+} from "@flump/finance-engine/calculators";
 import { ArrowRight } from "lucide-react";
 import type { FC } from "react";
 import { useMemo, useState } from "react";

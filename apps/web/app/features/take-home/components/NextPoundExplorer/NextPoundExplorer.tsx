@@ -1,5 +1,5 @@
-import { payRiseSavedValues } from "@flump/finance-engine";
-import type { PayRiseSaved } from "@flump/finance-engine";
+import { payRiseSavedValues } from "@flump/finance-engine/calculators";
+import type { PayRiseSaved } from "@flump/finance-engine/calculators";
 import { MarginalRateExplorer } from "@repo/ui";
 import type { MarginalRateExplorerValues } from "@repo/ui";
 import type { FC } from "react";
