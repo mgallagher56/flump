@@ -1,0 +1,201 @@
+import type { TaxRecordDto } from "@flump/api-contract";
+import type { TaxSource } from "@flump/finance-engine/self-assessment";
+import { act, render, screen, userEvent, within } from "@testing-library/react-native";
+import { Linking } from "react-native";
+import { OFFLINE_HEADING } from "../../copy/auth";
+import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import type { FakeRoute } from "../../data/fakeApi";
+import { NOW } from "../../features/check-in/checkInTestData";
+import {
+  EMPLOYED,
+  IDS,
+  profileWith,
+  SELF_EMPLOYED,
+  SHARES_DIFFER,
+  taxRecord,
+  TRADING,
+} from "../../features/tax/selfAssessmentTestData";
+import { ShellContext } from "../../navigation/shell";
+import { ThemeProvider } from "../../theme/ThemeProvider";
+import type { SelfAssessmentLinks } from "../SelfAssessment";
+import { SelfAssessmentSource } from "./SelfAssessmentSource";
+
+const LINKS: SelfAssessmentLinks = {
+  setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
+  website: (route) => ({ url: `https://app.test.invalid${route}`, exact: true }),
+  yearRoute: (year) => `/app/self-assessment?year=${year}`,
+  sourceRoute: (source, year) => `/app/self-assessment/${source}?year=${year}`,
+};
+
+interface Case {
+  profile?: ReturnType<typeof profileWith>;
+  records?: ReadonlyArray<TaxRecordDto>;
+  accounts?: ReadonlyArray<unknown>;
+  overrides?: Record<string, FakeRoute>;
+}
+
+function routesFor({
+  profile = SELF_EMPLOYED,
+  records = TRADING,
+  accounts = [],
+  overrides = {},
+}: Case = {}) {
+  return {
+    "GET /user-profile": () => profile,
+    "GET /tax-records": () => records,
+    "GET /accounts": () => accounts,
+    ...overrides,
+  };
+}
+
+async function sourcePage(
+  api: ReturnType<typeof fakeApi>,
+  {
+    source = "self-employed",
+    yearParam = "2026-27",
+    offline = false,
+  }: { source?: TaxSource; yearParam?: string; offline?: boolean } = {},
+) {
+  const props = { onOpenSource: jest.fn(), onOpenPay: jest.fn(), onOpenAccounts: jest.fn() };
+  const { ui } = withApi(
+    <ThemeProvider scheme="light">
+      <ShellContext.Provider
+        value={{
+          offline,
+          signOut: jest.fn(),
+          retry: jest.fn(),
+          marketingOrigin: "https://m.test.invalid",
+          webAppOrigin: "https://app.test.invalid",
+        }}
+      >
+        <SelfAssessmentSource
+          source={source}
+          yearParam={yearParam}
+          onSignOut={jest.fn()}
+          marketingOrigin="https://m.test.invalid"
+          links={LINKS}
+          now={NOW}
+          {...props}
+        />
+      </ShellContext.Provider>
+    </ThemeProvider>,
+    api.client,
+  );
+  await render(ui);
+  return props;
+}
+
+const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+beforeAll(async () => {
+  // The first render in a file loads the engine and React Native's components.
+  await sourcePage(fakeApi(routesFor()));
+  await screen.findByTestId("self-assessment-source-strip");
+  await screen.unmount();
+}, 30_000);
+
+describe("SelfAssessmentSource", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("self-employed in 2026/27: income £24,000, No expenses recorded, the records open", async () => {
+    await sourcePage(fakeApi(routesFor()));
+    // By hand: £2,000 a month from 6 April 2026 for 12 months is £24,000; no expense recorded.
+    expect(await screen.findByLabelText("Income, £24,000, This tax year")).toBeOnTheScreen();
+    expect(screen.getByText("No expenses recorded")).toBeOnTheScreen();
+    expect(
+      screen.getByText("Income and expenses from working for yourself, for one tax year."),
+    ).toBeOnTheScreen();
+    // One record: the drawer starts open (web opens up to eight).
+    const list = screen.getByTestId("self-assessment-source-list");
+    expect(within(list).getByText("Design work")).toBeOnTheScreen();
+    // The comparison is on the website, on this source's page and year.
+    await user().press(screen.getByTestId("self-assessment-source-allowance"));
+    expect(Linking.openURL).toHaveBeenCalledWith(
+      "https://app.test.invalid/app/self-assessment/self-employed?year=2026-27",
+    );
+    // With an estimate, the page's one notice.
+    expect(
+      within(screen.getByTestId("self-assessment-source-notice")).getByText(
+        /^Unverified estimate\. These tax figures have not yet been checked and signed off\./,
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it("rental, shares differ: the whole property's figures and web's notice with its link", async () => {
+    await sourcePage(
+      fakeApi(
+        routesFor({
+          profile: EMPLOYED,
+          records: SHARES_DIFFER.records,
+          accounts: SHARES_DIFFER.accounts,
+        }),
+      ),
+      { source: "rental" },
+    );
+    // By hand, whole property: rent £1,500 + £1,000 a month x 12 = £30,000; interest £900 x 12 =
+    // £10,800 (shares are applied in the estimate, not here).
+    expect(
+      await screen.findByLabelText("Income, £30,000, Whole property, this tax year"),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText("Expenses, £10,800, Whole property, this tax year"),
+    ).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId("self-assessment-source-notice")).getByText(
+        /Your rental properties have different shares\. Link each rental record to its property so the right share is used\./,
+      ),
+    ).toBeOnTheScreen();
+    await user().press(screen.getByTestId("self-assessment-source-share-link"));
+    expect(Linking.openURL).toHaveBeenCalledWith(
+      "https://app.test.invalid/app/self-assessment?year=2026-27",
+    );
+  });
+
+  it("a year with no records: web's empty state, with Add income and Add expense", async () => {
+    await sourcePage(fakeApi(routesFor({ records: [] })), { source: "savings" });
+    expect(await screen.findByText("No records for 2026/27")).toBeOnTheScreen();
+    expect(screen.queryByTestId("self-assessment-source-strip")).toBeNull();
+    await user().press(screen.getByRole("button", { name: "Add expense" }));
+    expect(await screen.findByTestId("tax-record-sheet")).toBeOnTheScreen();
+    // The sheet starts on this page's source and an expense.
+    expect(
+      screen.getByRole("radio", { name: "Savings and dividends" }).props.accessibilityState,
+    ).toMatchObject({ checked: true });
+  });
+
+  it("follows the link's year: 2027-28 opens on 2027/28", async () => {
+    const next = taxRecord({ id: IDS.expense, name: "Teaching", date: "2027-05-01", amount: 50 });
+    await sourcePage(fakeApi(routesFor({ records: [...TRADING, next] })), {
+      yearParam: "2027-28",
+    });
+    // By hand, 2027/28 (the engine's twelve months April to March): Design work £2,000 x 12 =
+    // £24,000, and Teaching £50 a month from May 2027 to March 2028, 11 payments, £550. £24,550.
+    expect(await screen.findByLabelText("Income, £24,550, This tax year")).toBeOnTheScreen();
+    expect(screen.getByRole("radio", { name: "2027/28" }).props.accessibilityState).toMatchObject({
+      checked: true,
+    });
+  });
+
+  it("a failed read: the error with Try again, never a figure", async () => {
+    await sourcePage(
+      fakeApi(routesFor({ overrides: { "GET /tax-records": () => fail("unavailable", 503) } })),
+    );
+    await act(async () => jest.advanceTimersByTimeAsync(5000));
+    expect(await screen.findByTestId("self-assessment-source-error")).toBeOnTheScreen();
+    expect(screen.queryByText(/£/)).toBeNull();
+  });
+
+  it("offline: the Offline screen and no read", async () => {
+    const api = fakeApi(routesFor());
+    await sourcePage(api, { offline: true });
+    expect(await screen.findByText(OFFLINE_HEADING)).toBeOnTheScreen();
+    expect(api.calls).toEqual([]);
+  });
+});
