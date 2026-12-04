@@ -170,3 +170,55 @@ export const DisabledAndEnabledDark: Story = {
   ...DisabledAndEnabled,
   globals: { theme: "dark" },
 };
+
+/** Hovers the button, setting `data-hover` as well, since synthetic pointer events do not set :hover. */
+const hover = async (el: HTMLElement) => {
+  await userEvent.hover(el);
+  el.setAttribute("data-hover", "");
+};
+
+const unhover = async (el: HTMLElement) => {
+  await userEvent.unhover(el);
+  el.removeAttribute("data-hover");
+};
+
+/** Longer than Button's transform transition (durations.fast, 120ms), so the hover has settled. */
+const settle = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 300);
+  });
+
+/**
+ * Flump's Pause motion (`data-motion="reduce"` on <html>) stops the enabled Update button's 2px
+ * hover lift; without it the lift comes back. The lift sits under the device's motion-allowed
+ * condition, so the play first asserts the runner does not ask for reduced motion: if it ever did,
+ * the play fails here instead of passing without checking the lift. `data-motion` is always
+ * removed at the end, so it cannot leak into other stories.
+ */
+export const PauseMotion: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const root = document.documentElement;
+    await expect(window.matchMedia("(prefers-reduced-motion: reduce)").matches).toBe(false);
+    await userEvent.type(canvas.getByRole("textbox", { name: /New balance/ }), "3400");
+    const update = canvas.getByRole<HTMLButtonElement>("button", { name: "Update" });
+    await expect(update.disabled).toBe(false);
+    try {
+      root.dataset.motion = "reduce";
+      await hover(update);
+      await settle();
+      await expect(getComputedStyle(update).transform).toBe("none");
+      await unhover(update);
+
+      delete root.dataset.motion;
+      await hover(update);
+      await waitFor(() =>
+        expect(getComputedStyle(update).transform).toBe("matrix(1, 0, 0, 1, 0, -2)"),
+      );
+      await expect(getComputedStyle(update).transform).not.toBe("none");
+      await unhover(update);
+    } finally {
+      delete root.dataset.motion;
+    }
+  },
+};
