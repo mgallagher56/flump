@@ -1,5 +1,48 @@
 # Changelog
 
+## [1.60.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.59.0...flump/web-v1.60.0) (2026-12-04)
+
+
+### Features ✨
+
+* **icons:** draw the app's glyphs from the stamp set (W6 phase 2, web) ([cb6141a](https://github.com/mgallagher56/flump/commit/cb6141a2638d6b3468ff5caf7caad1472610a757))
+* **mobile:** fitted trend bars, the hero's working and the restyled check-in (M2) ([66cba71](https://github.com/mgallagher56/flump/commit/66cba711caa2216ba8d7806e5d29ec8424b0f5aa))
+* **ui:** make a page's working triggers one Tab stop ([77c71ff](https://github.com/mgallagher56/flump/commit/77c71ffc893203795a1afafe16178d0e5b8c4731))
+* **workings:** lay out every 'How this is worked out' one line per amount ([2099712](https://github.com/mgallagher56/flump/commit/2099712bf918900aa19c246d9a5ae12de72b8e61))
+
+
+### Bug Fixes 🪲
+
+* **figure:** count investments in breathing room and show it to the nearest half month ([221e0f8](https://github.com/mgallagher56/flump/commit/221e0f85c489fbfa97b2331faefb96e0524b94b5))
+* **storybook:** set each story's forced colours mode before it renders ([95b693e](https://github.com/mgallagher56/flump/commit/95b693e0985a4e2e513909de30327c68b4aca122))
+* **ui:** make the figure working group a named group only with two or more triggers ([cc02132](https://github.com/mgallagher56/flump/commit/cc02132608802c19ccd0d48cf9a61c9e5366c27f))
+* **ui:** name the figure working group as a toolbar and keep focus when a trigger goes ([992892a](https://github.com/mgallagher56/flump/commit/992892ac00b9fe4d82bfd85cae482ebf9d2efce6))
+* **visual:** drop conditional empty spreads and an unsafe assignment (lint ratchet) ([0786cca](https://github.com/mgallagher56/flump/commit/0786ccac05d7c3a911e27a1e5887f04aa1dfc7bf))
+* **visual:** story shots with reduced motion and diffs under test-results-stories (review fixes) ([4a0b182](https://github.com/mgallagher56/flump/commit/4a0b182c79cab998ba7eff447589b5380b86c0ec))
+* **web:** name the pointer light gradient through a Panda token ([a6e2115](https://github.com/mgallagher56/flump/commit/a6e2115d60aaf45347c984bff8c0e179a5003fe0))
+* **workings:** review and Fable findings on the laid-out workings ([794111d](https://github.com/mgallagher56/flump/commit/794111d323c5719bfb3cda59983f846f91dcd969))
+* **workings:** speak a negative amount with minus in the laid-out rows ([7346bf3](https://github.com/mgallagher56/flump/commit/7346bf330eb9ced0c1da12d79ce345d78cdc9cd0))
+
+
+### Refactor 🔥
+
+* **ui,web:** type figure working ids as `${string}-working` ([5e0c431](https://github.com/mgallagher56/flump/commit/5e0c431c10180b63a30dceb22d30ddf69e44a002))
+
+
+### Tests 🧪
+
+* **storybook:** emulate forced colours in the Storybook test runner ([453d67d](https://github.com/mgallagher56/flump/commit/453d67d6185610420494e4964ac4fd33e93f239d))
+* **visual:** story screenshots in Vitest, page shots trimmed to key pages ([4945e17](https://github.com/mgallagher56/flump/commit/4945e1756f53edd9a94e13478486edc42875e190))
+* **web:** check the terms data cards fit their content at any width ([e3b8a13](https://github.com/mgallagher56/flump/commit/e3b8a134f3128ba05d3c7374f5e0aecaee16f316))
+* **web:** generate the card CSS without blocking the test timeout ([1446a9e](https://github.com/mgallagher56/flump/commit/1446a9eb5fd1da1178c6242e77cc4f99642aae17))
+* **web:** play the drawer's forced-colours hover outline in a story ([b8062c6](https://github.com/mgallagher56/flump/commit/b8062c6462a9b7b7c4935d63e4d4eabe4fd9570d))
+* **workings:** story checks read the laid-out rows; keep spokenWorking module-private ([2ab7d7b](https://github.com/mgallagher56/flump/commit/2ab7d7bc302cc8c0d7a1dd28922f23cd9c10945f))
+
+
+### Miscellaneous 🙃
+
+* drop the new type assertions and lower contrast.ts's lint baseline ([c941f4b](https://github.com/mgallagher56/flump/commit/c941f4beeae10013791b998d3272fbac37e5d093))
+
 ## [1.59.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.58.0...flump/web-v1.59.0) (2026-12-04)
 
 

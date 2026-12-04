@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.50.2](https://github.com/mgallagher56/flump/compare/flump/backend-v1.50.1...flump/backend-v1.50.2) (2026-12-04)
+
+
+### Refactor 🔥
+
+* **backend:** type injected repositories as the members each service uses ([82f06aa](https://github.com/mgallagher56/flump/commit/82f06aa1c393c0283c67fc2daa2181fa416f852e))
+* **types:** widen the stored profile inputs that take text and string dates ([c067795](https://github.com/mgallagher56/flump/commit/c0677956c089eef3083dfaa6a2a2b2d1193bd37e))
+
+
+### Tests 🧪
+
+* **backend:** build repository doubles that satisfy the services' aliases ([4cc44d8](https://github.com/mgallagher56/flump/commit/4cc44d8085b4e7d8bc5a9924d63a8b88ec451144))
+* **backend:** the repository double refuses a list where; class comment back on the class (review) ([9e89075](https://github.com/mgallagher56/flump/commit/9e89075e8fd0add0ff1671325b46ba4facd6f2df))
+
 ## [1.50.1](https://github.com/mgallagher56/flump/compare/flump/backend-v1.50.0...flump/backend-v1.50.1) (2026-12-04)
 
 
