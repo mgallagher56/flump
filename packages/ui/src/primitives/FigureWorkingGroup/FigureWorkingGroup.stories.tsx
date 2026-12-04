@@ -40,7 +40,7 @@ const meta: Meta<typeof FigureWorkingGroup> = {
   render: () => (
     <div className={css({ display: "grid", gap: "4", gridTemplateColumns: { lg: "3" } })}>
       <button type="button">Before the figures</button>
-      <FigureWorkingGroup>
+      <FigureWorkingGroup label="How these figures are worked out">
         <KpiCard
           id="pension-pots"
           label="Total in your pots"
@@ -88,9 +88,9 @@ export const Default: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Before the figures" }));
     await userEvent.tab();
     await expect(pots).toHaveFocus();
-    await expect(pots).toHaveAccessibleDescription(
-      "Use the arrow keys to move to how the other figures are worked out.",
-    );
+    await expect(
+      canvas.getByRole("toolbar", { name: "How these figures are worked out" }),
+    ).toContainElement(pots);
 
     await userEvent.keyboard("{ArrowRight}");
     await expect(goingIn).toHaveFocus();
@@ -114,3 +114,6 @@ export const Default: Story = {
     await expect(goingIn).toHaveFocus();
   },
 };
+
+/** The same group in the dark theme. */
+export const Dark: Story = { ...Default, globals: { theme: "dark" } };
