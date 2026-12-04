@@ -145,6 +145,18 @@ describe("ScenarioZone", () => {
     ).toBeOnTheScreen();
   });
 
+  it("with no basis, as web's Take-home zone: the summary while closed, no line while open", async () => {
+    const { basis: _basis, ...withoutBasis } = scenarioZoneStates.closed;
+    await draw(withoutBasis);
+    expect(screen.getByTestId("scenario-zone-summary")).toHaveTextContent(
+      "Starts from your savings of £8,200 and essentials of £1,615 a month.",
+    );
+    await userEvent.setup().press(screen.getByTestId("scenario-zone-toggle"));
+    expect(screen.queryByTestId("scenario-zone-basis")).toBeNull();
+    expect(screen.queryByTestId("scenario-zone-summary")).toBeNull();
+    expect(screen.getByText("The inputs go here.")).toBeOnTheScreen();
+  });
+
   it.each(Object.entries(scenarioZoneStates))("%s holds at 200%% text", async (_n, props) => {
     await expectHoldsAtDoubleText(<ScenarioZone {...props} />);
   });

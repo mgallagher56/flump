@@ -62,6 +62,18 @@ export const createStyles = (theme: Theme) =>
     /** The ordinary figure card (`Card`) for an unknown figure and while loading: layout only. */
     plain: { alignSelf: "stretch", gap: theme.spacing["3"] },
     group: { alignSelf: "stretch", gap: theme.spacing["1"] },
+    /**
+     * The estimate label (web's `slots.estimate`): a quiet outlined pill in the hero's own ink, so
+     * it reads on the hero in both themes without a status colour.
+     */
+    estimate: {
+      alignSelf: "flex-start",
+      paddingHorizontal: theme.spacing["2"],
+      paddingVertical: theme.spacing["0"],
+      borderWidth: 1,
+      borderRadius: theme.radii.full,
+      borderColor: theme.colors["text.onHero"],
+    },
     change: { flexDirection: "row", alignItems: "center", gap: theme.spacing["1"] },
     // Wraps beside the arrow at 200% text instead of running off a 320 point screen.
     changeText: { flexShrink: 1 },

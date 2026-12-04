@@ -63,6 +63,12 @@ export interface HeroFigureProps {
    * the caption, which then sits under the figure's item and is still read as part of it.
    */
   captionWorking?: FigureWorkingModel | null;
+  /**
+   * Marks a known figure as an estimate, inside the hero, as web's `estimateLabel` ("Unverified
+   * estimate"): only on a screen whose answer is one (take-home pay, an estimated tax bill). Saved
+   * figures never carry it. Read after the label; not drawn while the figure is unknown or loading.
+   */
+  estimateLabel?: string;
   testID?: string;
 }
 
@@ -91,6 +97,7 @@ export function HeroFigure({
   children,
   working,
   captionWorking,
+  estimateLabel,
   testID,
 }: HeroFigureProps) {
   const theme = useTheme();
@@ -160,9 +167,12 @@ export function HeroFigure({
   }
 
   const line = change ? change.spoken : caption;
-  const spoken = [label, spokenPounds(value, signed), line].filter(Boolean).join(", ");
   // "Not set" is no headline: an unknown figure takes the ordinary card, as on web.
   const known = value !== null;
+  const shownEstimate = known && estimateLabel ? estimateLabel : null;
+  const spoken = [label, shownEstimate, spokenPounds(value, signed), line]
+    .filter(Boolean)
+    .join(", ");
   const shownWorking = known && working ? working : null;
   const shownCaptionWorking = known && caption && !change && captionWorking ? captionWorking : null;
   const hiddenFromReader = {
@@ -195,6 +205,13 @@ export function HeroFigure({
         style={styles.group}
       >
         {shownWorking ? null : labelNode}
+        {shownEstimate ? (
+          <View style={styles.estimate} testID={testID ? `${testID}-estimate` : undefined}>
+            <Text textStyle="label.sm" color="onHero">
+              {shownEstimate}
+            </Text>
+          </View>
+        ) : null}
         <Money
           value={value}
           size={known ? "hero" : "lg"}
