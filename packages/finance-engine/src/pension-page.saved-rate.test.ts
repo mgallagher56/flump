@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import { savedPensionRate } from "./contribution";
+import { savedPensionRate } from "./pension-page.js";
 
 describe("savedPensionRate", () => {
   it("keeps a saved rate, including exactly 5 and 3 and 0", () => {

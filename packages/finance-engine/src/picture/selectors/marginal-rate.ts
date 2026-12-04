@@ -1,16 +1,17 @@
 import type { UkTaxYear } from "../../types.js";
 import { scenarioWithPublishedRates } from "../../uk-take-home.js";
-import type { UkIncomeScenario } from "../../uk-take-home.js";
 import { getUkIncomeThresholds } from "../../uk-tax-thresholds.js";
 import type { UkIncomeThreshold, UkThresholdKind } from "../../uk-tax-thresholds.js";
 import { getUkTaxYearRules } from "../../uk-tax-year.js";
 import type { UkStudentLoanPlanKey } from "../../uk-tax-year.js";
-import { toStudentLoanPlanKey } from "../../uk-tax.js";
 import { whatIfGrossChange } from "../../uk-what-if.js";
 import { figureKnown, figureRefused, figureUnknown } from "../figure.js";
 import type { Figure } from "../figure.js";
-import type { FactKey, ProfileFacts } from "../input.js";
+import type { ProfileFacts } from "../input.js";
+import { incomeScenarioFromFacts } from "./income-scenario.js";
 import { ASSUMED_REGION_NOTE } from "./take-home.js";
+
+export { incomeScenarioFromFacts };
 
 /** The next pay threshold above someone's gross pay. */
 export interface NextIncomeThreshold {
@@ -56,70 +57,6 @@ const TAPER_KINDS: ReadonlySet<UkThresholdKind> = new Set<UkThresholdKind>([
   "taperStart",
   "taperEnd",
 ]);
-const UNDERGRADUATE_ORDER: ReadonlyArray<UkStudentLoanPlanKey> = [
-  "plan1",
-  "plan2",
-  "plan4",
-  "plan5",
-  "postgrad",
-];
-
-interface IncomeScenarioFromFacts {
-  scenario: UkIncomeScenario;
-  missing: Array<FactKey>;
-}
-
-/**
- * The E25 engine scenario for saved profile facts: salary, region, pension percent (salary sacrifice
- * or net pay, as saved) and student loan plans, plus the facts still missing for it.
- */
-export function incomeScenarioFromFacts(
-  facts: ProfileFacts,
-  opts: { taxYear?: UkTaxYear } = {},
-): IncomeScenarioFromFacts {
-  const missing: Array<FactKey> = [];
-  if (facts.annualSalary === null || !(facts.annualSalary > 0)) {
-    missing.push("annualSalary");
-  }
-  // The core works out PAYE pay; self-employed profits are not modelled here.
-  if (facts.employmentType !== "employed") {
-    missing.push("employmentType");
-  }
-  if (facts.pensionPercent === null) {
-    missing.push("pensionPercent");
-  }
-  if (facts.isSalarySacrifice === null) {
-    missing.push("isSalarySacrifice");
-  }
-
-  const picked = new Set(
-    (facts.studentLoanPlans ?? [])
-      .map((p) => toStudentLoanPlanKey(p))
-      .filter((k): k is UkStudentLoanPlanKey => k !== undefined),
-  );
-  const studentLoans = UNDERGRADUATE_ORDER.filter((k) => picked.has(k));
-  const pct = Math.max(0, facts.pensionPercent ?? 0);
-  const scenario: UkIncomeScenario = {
-    ...(opts.taxYear ? { taxYear: opts.taxYear } : {}),
-    // An unanswered region is left out, so the engine labels the assumption itself.
-    ...(facts.taxRegion === null
-      ? {}
-      : { region: facts.taxRegion === "SCOTLAND" ? "SCOTLAND" : "ENGLAND_NI_WALES" }),
-    salary: Math.max(0, facts.annualSalary ?? 0),
-    // The saved method is kept even at 0%, so an extra contribution is modelled the way it is paid.
-    ...(facts.isSalarySacrifice !== null
-      ? {
-          pension: {
-            method: facts.isSalarySacrifice ? "salary-sacrifice" : "net-pay",
-            pct,
-          },
-        }
-      : {}),
-    ...(studentLoans.length > 0 ? { studentLoans } : {}),
-  };
-  return { scenario, missing };
-}
-
 /** The first threshold above `grossPay`, from the engine's thresholds map. */
 export function nextThresholdAbove(
   thresholds: ReadonlyArray<UkIncomeThreshold>,
