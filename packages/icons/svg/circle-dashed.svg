@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="CircleDashed"
+  data-label="Not set"
+  data-group="Status and notices"
+  data-tone="neutral"
+  data-status="true">
+  <path data-role="stem" data-w="2.6" d="M13.41 3.11A9 9 0 0 1 17.29 4.72"/>
+  <path data-role="stem" data-w="2.6" d="M19.28 6.71A9 9 0 0 1 20.89 10.59"/>
+  <path data-role="stem" data-w="2.6" d="M20.89 13.41A9 9 0 0 1 19.28 17.29"/>
+  <path data-role="stem" data-w="2.6" d="M17.29 19.28A9 9 0 0 1 13.41 20.89"/>
+  <path data-role="stem" data-w="2.6" d="M10.59 20.89A9 9 0 0 1 6.71 19.28"/>
+  <path data-role="stem" data-w="2.6" d="M4.72 17.29A9 9 0 0 1 3.11 13.41"/>
+  <path data-role="stem" data-w="2.6" d="M3.11 10.59A9 9 0 0 1 4.72 6.71"/>
+  <path data-role="stem" data-w="2.6" d="M6.71 4.72A9 9 0 0 1 10.59 3.11"/>
+</svg>

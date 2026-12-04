@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="LifeBuoy"
+  data-label="Help"
+  data-group="Status and notices"
+  data-tone="neutral"
+  data-status="true">
+  <path data-role="body" d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0Z"/>
+  <path data-role="hole" d="M8.5 12a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0Z"/>
+  <path data-role="detail" d="M5.6 5.6l3.9 3.9"/>
+  <path data-role="detail" d="M14.5 14.5l3.9 3.9"/>
+  <path data-role="detail" d="M18.4 5.6l-3.9 3.9"/>
+  <path data-role="detail" d="M9.5 14.5l-3.9 3.9"/>
+</svg>

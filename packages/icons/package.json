@@ -1,0 +1,48 @@
+{
+  "name": "@flump/icons",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./web": {
+      "types": "./dist/web.generated.d.ts",
+      "module": "./src/web.generated.ts",
+      "import": "./dist/web.generated.js",
+      "default": "./dist/web.generated.js"
+    },
+    "./native": {
+      "types": "./dist/native.generated.d.ts",
+      "module": "./src/native.generated.ts",
+      "import": "./dist/native.generated.js",
+      "default": "./dist/native.generated.js"
+    },
+    "./forms": {
+      "types": "./dist/forms.d.ts",
+      "module": "./src/forms.ts",
+      "import": "./dist/forms.js",
+      "default": "./dist/forms.js"
+    }
+  },
+  "scripts": {
+    "build": "tsrs -p tsconfig.build.json",
+    "generate:icons": "bun ../../scripts/generate-icons.ts",
+    "lint": "bun ../../scripts/lint.ts .",
+    "check-types": "tsrs --noEmit",
+    "test": "vp test run",
+    "test:coverage": "vp test run --coverage"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "26.6.7",
+    "@types/react": "19.3.1",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.0.2",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "^19.2.3"
+  }
+}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="Scale"
+  data-label="Net worth counts"
+  data-group="Navigation and areas"
+  data-tone="teal">
+  <path data-role="stem" d="M12 3.5v17"/>
+  <path data-role="stem" d="M8 20.5h8"/>
+  <path data-role="stem" d="M5.5 6.5h13"/>
+  <path data-role="stem" d="M5.5 6.5 3 13.5"/>
+  <path data-role="stem" d="M5.5 6.5 8 13.5"/>
+  <path data-role="stem" d="M18.5 6.5 16 13.5"/>
+  <path data-role="stem" d="M18.5 6.5 21 13.5"/>
+  <path data-role="body" d="M2.5 14h6a3 3 0 0 1-6 0Z"/>
+  <path data-role="body" d="M15.5 14h6a3 3 0 0 1-6 0Z"/>
+</svg>
