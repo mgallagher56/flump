@@ -42,6 +42,21 @@ const meta: Meta<typeof TermsAcceptanceScreen> = {
 export default meta;
 type Story = StoryObj<typeof TermsAcceptanceScreen>;
 
+/** A card's width with its content on one line: a hidden max-content copy beside it, measured. */
+const maxContentWidth = (card: HTMLElement): number => {
+  const probe = card.cloneNode(true) as HTMLElement;
+  probe.removeAttribute("id");
+  for (const withId of probe.querySelectorAll("[id]")) {
+    withId.removeAttribute("id");
+  }
+  Object.assign(probe.style, { position: "absolute", visibility: "hidden", width: "max-content" });
+  probe.setAttribute("aria-hidden", "true");
+  card.after(probe);
+  const width = probe.getBoundingClientRect().width;
+  probe.remove();
+  return width;
+};
+
 /**
  * `dataStack` (TermsAcceptanceScreen.styles.ts) reaches into the Settings sections it reuses. This
  * fails if a Settings restyle stops those selectors matching: each section's header drops its rule,
@@ -62,9 +77,14 @@ const expectQuietDataRows = async (canvasElement: HTMLElement, sections: number)
   for (const tile of tiles) {
     await expect(getComputedStyle(tile).display).toBe("none");
   }
+  // Fits its content: as wide as its content on one line, or the column when the content wraps.
+  // At a wide viewport the content is the narrower, so a card that filled the column would fail.
   const column = stack.getBoundingClientRect().width;
   for (const card of cards) {
-    await expect(card.getBoundingClientRect().width).toBeLessThan(column);
+    const natural = maxContentWidth(card);
+    await expect(
+      Math.abs(card.getBoundingClientRect().width - Math.min(natural, column)),
+    ).toBeLessThan(1);
   }
 };
 
@@ -88,6 +108,14 @@ export const FirstTime: Story = {
       welcome.querySelector("[data-orb-tone]")?.closest('[aria-hidden="true"]'),
     ).not.toBeNull();
     await expectQuietDataRows(canvasElement, 2);
+  },
+};
+
+/** At 320px, where a data row's content can wrap, each card still fits its content or the column. */
+export const FirstTimePhone: Story = {
+  parameters: { viewport: { defaultViewport: "mobile1" } },
+  play: async (context) => {
+    await FirstTime.play?.(context);
   },
 };
 
