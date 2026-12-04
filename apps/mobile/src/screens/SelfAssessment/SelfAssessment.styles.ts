@@ -15,8 +15,11 @@ export const createStyles = (theme: Theme) =>
       paddingVertical: theme.spacing["density.rowPadY"],
     },
     pressed: { backgroundColor: theme.colors["surface.subtle"] },
+    // Stacked at large text: the tile and chevron sit level with the name, not mid-row.
+    sourceRowStacked: { alignItems: "flex-start" },
+    // The name wraps by word; the total keeps its width beside it, or goes under it at large text.
     sourceText: { flex: 1, gap: theme.spacing["1"] },
-    sourceTotal: { alignItems: "flex-end" },
+    sourceTotal: { alignItems: "flex-end", flexShrink: 0 },
     menu: { gap: theme.spacing["2"] },
     menuButton: { alignSelf: "flex-start" },
     menuItems: { gap: theme.spacing["2"], alignItems: "flex-start" },
