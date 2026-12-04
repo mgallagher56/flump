@@ -4,7 +4,7 @@ import {
   SAMPLE_HOUSEHOLDS,
 } from "@flump/finance-engine";
 import type { DebtItem, SampleHousehold } from "@flump/finance-engine";
-import { formatGbp, formatGbpHundreds, formatMonths } from "../CountUpFigure/figureFormats";
+import { formatGbp, formatGbpHundreds } from "../CountUpFigure/figureFormats";
 
 /*
  * Every figure the journey's samples show, from one sample household: the engine's "homeowner",
@@ -27,7 +27,7 @@ const longMonthYear = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
-export { formatGbp, formatGbpHundreds, formatMonths };
+export { formatGbp, formatGbpHundreds };
 
 const monthDate = (year: number, monthIndex: number) => new Date(Date.UTC(year, monthIndex, 15));
 /** The month the sample's figures are "now". Fixed, so the server and browser agree. */
