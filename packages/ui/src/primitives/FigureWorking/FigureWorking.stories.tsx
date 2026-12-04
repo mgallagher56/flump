@@ -152,6 +152,28 @@ export const OpensWithoutMoving: Story = {
   },
 };
 
+/**
+ * The trigger is at least 24 by 24 CSS px, the WCAG 2.2 target size, on the fine pointer the
+ * Storybook runner uses (desktop Chromium, no touch). The 44px target on coarse pointers is
+ * pinned by the recipe test. The play first asserts the pointer is fine and not coarse, so a
+ * runner that ever emulated touch fails here instead of reading the wrong size.
+ */
+export const TargetSize: Story = {
+  args: { working: netWorthWorking, id: "net-worth-working" },
+  play: async ({ canvasElement }) => {
+    await expect(window.matchMedia("(pointer: fine)").matches).toBe(true);
+    await expect(window.matchMedia("(any-pointer: coarse)").matches).toBe(false);
+    const trigger = within(canvasElement).getByRole("button", {
+      name: "How net worth is worked out",
+    });
+    const box = trigger.getBoundingClientRect();
+    await expect(box.width).toBeGreaterThanOrEqual(24);
+    await expect(box.height).toBeGreaterThanOrEqual(24);
+  },
+};
+
+export const TargetSizeDark: Story = { ...TargetSize, globals: { theme: "dark" } };
+
 export const ForcedColours: Story = {
   args: { working: budgetLeftOverWorking, defaultOpen: true },
   parameters: {
