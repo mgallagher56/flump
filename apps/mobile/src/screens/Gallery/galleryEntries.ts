@@ -94,6 +94,8 @@ import { PercentInput } from "../../components/PercentInput";
 import { percentInputStates } from "../../components/PercentInput/PercentInput.states";
 import { PhraseConfirm } from "../../components/PhraseConfirm";
 import { phraseConfirmStates } from "../../components/PhraseConfirm/PhraseConfirm.states";
+import { PictureScene } from "../../components/PictureScene";
+import { pictureSceneStates } from "../../components/PictureScene/PictureScene.states";
 import { Pressable } from "../../components/Pressable";
 import { pressableStates } from "../../components/Pressable/Pressable.states";
 import { ProjectionNotice } from "../../components/ProjectionNotice";
@@ -270,6 +272,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("IconTile", IconTile, iconTileStates),
   entry("EmptyState", EmptyState, emptyStateStates),
   entry("DocumentPicture", DocumentPicture, documentPictureStates),
+  entry("PictureScene", PictureScene, pictureSceneStates),
   entry("AccountRow", AccountRow, accountRowStates),
   entry("AccountGroup", AccountGroup, accountGroupStates),
   entry("SectionHeader", SectionHeader, sectionHeaderStates),
