@@ -179,7 +179,7 @@ describe("section24Tool", () => {
       rentalIncome: null,
       mortgageInterest: -1,
       allowableExpenses: -20,
-      otherIncome: undefined as unknown as null,
+      otherIncome: null,
       broughtForward: -5,
     });
     expect(tool.inputs).toEqual({
@@ -272,6 +272,14 @@ describe("taxTrapTool: figures", () => {
     expect(tool.unverified).toBe(false);
   });
 
+  it("works out the next £1,000 before and with the contribution", () => {
+    // Before, at £115,000: 40% tax, 20% more as £500 of allowance goes (500 x 40%), 2% NI = 62%.
+    // With £20,000 sacrificed, adjusted net income is £95,000, below the taper: 40% + 2% = 42%.
+    const tool = taxTrapTool({ ...TAX_TRAP_EXAMPLE, contribution: 20_000, taxYear: "2026/27" });
+    expect(tool.nextBefore.effectiveMarginalRatePct).toBe(62);
+    expect(tool.nextAfter.effectiveMarginalRatePct).toBe(42);
+  });
+
   it("puts exactly £100,000 on the right side of the childcare line", () => {
     // 110,000 - 10,000 = £100,000: not over. 110,000 - 9,990 = £100,010: over.
     const at = taxTrapTool({
@@ -309,6 +317,7 @@ describe("taxTrapTool: figures", () => {
     );
     expect(tool.inputs.region).toBe("SCOTLAND");
     expect(tool.change.before.region).toBe("ENGLAND_NI_WALES");
+    expect(tool.change.before.grossPay).toBe(115_000);
     expect(
       taxTrapTool({ ...TAX_TRAP_EXAMPLE, region: "SCOTLAND", taxYear: "2026/27" }).refusal,
     ).toBeNull();

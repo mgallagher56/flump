@@ -245,9 +245,9 @@ export interface TaxTrapTool {
    * The take-home card: a reduction (a positive amount under a "reduction" label) only when there
    * is a contribution and take-home falls by at least 50p; otherwise "change" and £0.
    */
-  takeHome: { down: boolean; amount: number };
+  takeHome: TaxTrapCard;
   /** Income Tax plus NI: a reduction label at 50p or more down; the amount is its size. */
-  taxAndNi: { down: boolean; amount: number };
+  taxAndNi: TaxTrapCard;
   hasContribution: boolean;
   /** The Personal Allowance taper start and end, from the year's rules. */
   taperStart: number;
@@ -256,6 +256,17 @@ export interface TaxTrapTool {
   unverified: boolean;
   /** The announcement's three figures, or null with no contribution (nothing is announced). */
   announcement: { contribution: number; takeHomeChange: number; reachesPension: number } | null;
+}
+
+/** One headline card: a reduction label or a change label, and the amount shown. */
+export interface TaxTrapCard {
+  down: boolean;
+  amount: number;
+}
+
+export interface TaxTrapHeadline {
+  takeHome: TaxTrapCard;
+  taxAndNi: TaxTrapCard;
 }
 
 /**
@@ -267,7 +278,7 @@ export function taxTrapHeadline(
   sacrifice: number,
   deltaTakeHome: number,
   taxAndNiChange: number,
-): { takeHome: { down: boolean; amount: number }; taxAndNi: { down: boolean; amount: number } } {
+): TaxTrapHeadline {
   const takeHomeCost = -deltaTakeHome;
   const takeHomeDown = sacrifice > 0 && takeHomeCost >= 0.5;
   return {

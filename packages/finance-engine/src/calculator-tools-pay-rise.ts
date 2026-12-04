@@ -94,8 +94,8 @@ export const parseStudentLoanPlans = (value: string): Array<UkStudentLoanPlanKey
   return STUDENT_LOAN_PLAN_ORDER.filter((k) => picked.has(k));
 };
 
-/** The plans joined with "+" in plan order. */
-export const joinStudentLoanPlans = (plans: Iterable<string>): string => {
+/** The plans joined with "+" in plan order; anything that is not a plan is dropped. */
+export const joinStudentLoanPlans = (plans: Iterable<string | undefined>): string => {
   const picked = new Set(plans);
   return STUDENT_LOAN_PLAN_ORDER.filter((k) => picked.has(k)).join("+");
 };
@@ -244,9 +244,7 @@ export interface PayRiseSaved {
 
 const savedPlanString = (saved: PayRiseSaved): string => {
   const raw = saved.studentLoanPlans ?? (saved.studentLoanPlan ? [saved.studentLoanPlan] : []);
-  return joinStudentLoanPlans(
-    raw.map((p) => toStudentLoanPlanKey(p)).filter((k): k is UkStudentLoanPlanKey => !!k),
-  );
+  return joinStudentLoanPlans(raw.map((p) => toStudentLoanPlanKey(p)));
 };
 
 /**
