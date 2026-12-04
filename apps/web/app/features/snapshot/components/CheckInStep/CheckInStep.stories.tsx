@@ -119,6 +119,14 @@ const fillOf = (scope: HTMLElement, className: string) => {
   return value;
 };
 
+/**
+ * Waits until the element has no running transitions. Button eases its background and border,
+ * so a colour read straight after a state change can be a midway value.
+ */
+const settled = async (el: HTMLElement) => {
+  await waitFor(() => expect(el.getAnimations()).toHaveLength(0));
+};
+
 const leave = async (el: HTMLElement) => {
   await userEvent.unhover(el);
   el.blur();
@@ -138,6 +146,7 @@ export const DisabledAndEnabled: Story = {
     const update = canvas.getByRole<HTMLButtonElement>("button", { name: "Update" });
     await expect(update.disabled).toBe(true);
     await expect(update.getAttribute("data-variant")).toBe("outline");
+    await settled(update);
     const resting = look(update);
     await expect(resting.borderStyle).toBe("dashed");
     await hoverAndFocus(update);
@@ -148,16 +157,19 @@ export const DisabledAndEnabled: Story = {
     await userEvent.type(canvas.getByRole("textbox", { name: /New balance/ }), "3400");
     await expect(update.disabled).toBe(false);
     await expect(update.getAttribute("data-variant")).toBe("outline");
+    // Enabling eases the border from grey to its resting colour; read it once that has finished.
+    await settled(update);
     const enabled = look(update);
     await expect(enabled.borderStyle).toBe("solid");
     await hoverAndFocus(update);
     const hoverFill = fillOf(canvasElement, css({ bg: "primary.subtleHover" }));
-    await expect(look(update).border).not.toBe(enabled.border);
-    // The fill eases in (Button's background transition), so wait for it to settle.
+    // The border and fill ease in (Button's transition), so wait for them to change.
+    await waitFor(() => expect(look(update).border).not.toBe(enabled.border));
     await waitFor(() => expect(look(update).background).toBe(hoverFill));
     await leave(update);
 
     const noChange = canvas.getByRole("button", { name: "No change" });
+    await settled(noChange);
     const noChangeRest = look(noChange);
     await hoverAndFocus(noChange);
     await waitFor(() => expect(look(noChange).background).toBe(hoverFill));
