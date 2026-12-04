@@ -55,6 +55,23 @@ function budgetRow(
   };
 }
 
+/** The working, or a failure at the lookup when it is missing. */
+function defined(working: FigureWorking | null | undefined): FigureWorking {
+  if (!working) {
+    throw new Error("Expected a working");
+  }
+  return working;
+}
+
+/** The stored-row fields of a tax record, which the Self Assessment estimate never reads. */
+const STORED_TAX_ROW = {
+  userId: "u1",
+  receiptFilename: null,
+  receiptMimeType: null,
+  createdAt: "2026-06-01",
+  updatedAt: "2026-06-01",
+};
+
 function parsePounds(token: string): number {
   const negative = token.startsWith("\u2212") || token.startsWith("-");
   const clean = token.replace(/^[+\u2212-]?£/, "").replaceAll(",", "");
@@ -455,7 +472,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
         pensionPercent: 5,
         isSalarySacrifice: false,
         pensionMethod: "net-pay",
-        taxRegion: "ENGLAND_NI_WALES",
+        taxRegion: "ENGLAND",
         studentLoanPlans: ["PLAN_2"],
         monthlyTakeHome: null,
       },
@@ -500,7 +517,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
         employmentType: "employed",
         pensionPercent: 0,
         isSalarySacrifice: false,
-        taxRegion: "ENGLAND_NI_WALES",
+        taxRegion: "ENGLAND",
         studentLoanPlans: [],
         monthlyTakeHome: null,
       },
@@ -531,7 +548,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
         employmentType: "employed",
         pensionPercent: 0,
         isSalarySacrifice: false,
-        taxRegion: "ENGLAND_NI_WALES",
+        taxRegion: "ENGLAND",
         studentLoanPlans: [],
         monthlyTakeHome: null,
       },
@@ -556,7 +573,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
         employmentType: "self-employed",
         pensionPercent: 0,
         isSalarySacrifice: null,
-        taxRegion: "ENGLAND_NI_WALES",
+        taxRegion: "ENGLAND",
         studentLoanPlans: [],
         monthlyTakeHome: null,
       },
@@ -580,7 +597,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
         pensionPercent: 5,
         isSalarySacrifice: false,
         pensionMethod: "relief-at-source",
-        taxRegion: "ENGLAND_NI_WALES",
+        taxRegion: "ENGLAND",
         studentLoanPlans: [],
         monthlyTakeHome: null,
       },
@@ -603,7 +620,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
         pensionPercent: 5,
         isSalarySacrifice: false,
         pensionMethod: "net-pay",
-        taxRegion: "ENGLAND_NI_WALES",
+        taxRegion: "ENGLAND",
         studentLoanPlans: [],
         monthlyTakeHome: null,
       },
@@ -627,7 +644,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
         pensionPercent: 5,
         isSalarySacrifice: false,
         pensionMethod: null,
-        taxRegion: "ENGLAND_NI_WALES",
+        taxRegion: "ENGLAND",
         studentLoanPlans: [],
         monthlyTakeHome: null,
       },
@@ -959,7 +976,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
     const oneTinyIsa = estimateSavingsInterestNext12Months([
       { name: "Tiny ISA", type: "Saving", accountSubtype: "cash_isa", balance: 5, interestRate: 4 },
     ]);
-    expect(formatFigureWorking(oneTinyIsa?.working ?? ({} as FigureWorking)).text).toContain(
+    expect(formatFigureWorking(defined(oneTinyIsa?.working)).text).toContain(
       "Interest in an ISA is tax-free.",
     );
 
@@ -1108,7 +1125,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
       {
         annualSalary: 50_270,
         employmentType: "employed",
-        taxRegion: "ENGLAND_NI_WALES",
+        taxRegion: "ENGLAND",
         studentLoanPlans: [],
         pensionPercent: 0,
         isSalarySacrifice: false,
@@ -1126,6 +1143,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
           date: "2026-06-01",
           endDate: null,
           notes: null,
+          ...STORED_TAX_ROW,
         },
       ],
       { taxYear: "2026/27" },
@@ -1144,7 +1162,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
       {
         annualSalary: 30_000,
         employmentType: "employed",
-        taxRegion: "ENGLAND_NI_WALES",
+        taxRegion: "ENGLAND",
         studentLoanPlans: [],
         pensionPercent: 0,
         isSalarySacrifice: false,
@@ -1162,6 +1180,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
           date: "2026-06-01",
           endDate: null,
           notes: null,
+          ...STORED_TAX_ROW,
         },
         {
           id: "r2",
@@ -1174,6 +1193,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
           date: "2026-06-01",
           endDate: null,
           notes: null,
+          ...STORED_TAX_ROW,
         },
       ],
       { taxYear: "2026/27" },
@@ -1284,9 +1304,9 @@ describe("all FigureWorking builders beside real engine functions", () => {
       expect(shortStripFmt.text).toBe(
         "£1,000 money in \u2212 £2,000 going out = \u2212£1,000 each month. Money in is your income after tax. Going out is the bills, spending and savings in your budget.",
       );
-      expect(
-        formatFigureWorking(shortStrip.first.working ?? ({} as FigureWorking)).buttonLabel,
-      ).toBe("How short each month is worked out");
+      expect(formatFigureWorking(defined(shortStrip.first.working)).buttonLabel).toBe(
+        "How short each month is worked out",
+      );
     }
 
     const hb = homeStripBudget({
@@ -1312,7 +1332,7 @@ describe("all FigureWorking builders beside real engine functions", () => {
         profile: {
           annualSalary: 50_270,
           employmentType: "employed",
-          taxRegion: "ENGLAND_NI_WALES",
+          taxRegion: "ENGLAND",
           studentLoanPlans: [],
           pensionPercent: 5,
           pensionEmployerPercent: 3,
@@ -1743,7 +1763,6 @@ describe("all FigureWorking builders beside real engine functions", () => {
             savAccounts.map((a) => ({
               name: a.name,
               type: a.rawType,
-              accountSubtype: a.accountSubtype,
               balance: a.nominalBalance,
               interestRate: a.interestRate,
               monthlyContribution: a.monthlyContribution,

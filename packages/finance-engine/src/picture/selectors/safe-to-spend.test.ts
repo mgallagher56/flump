@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
 import { PortfolioSnapshot } from "../../portfolio.js";
+import { UNREAD_MONTHLY_PAY_PARTS, UNREAD_TAKE_HOME_WORKINGS } from "../__fixtures__/workings.js";
 import { figureKnown, figureUnknown, isFigureKnown } from "../figure.js";
 import type { Figure } from "../figure.js";
 import { ESTIMATED_MINIMUMS_NOTE, selectSafeToSpend } from "./safe-to-spend.js";
@@ -18,6 +19,8 @@ const takeHome = (monthly: number, assumptions?: Array<string>): Figure<TakeHome
       pension: 0,
       taxYear: "2026/27",
       region: "ENGLAND_NI_WALES",
+      monthlyParts: UNREAD_MONTHLY_PAY_PARTS,
+      workings: UNREAD_TAKE_HOME_WORKINGS,
     },
     assumptions ? "assumption" : "derived",
     assumptions,

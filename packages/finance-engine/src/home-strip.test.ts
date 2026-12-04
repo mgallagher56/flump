@@ -11,6 +11,11 @@ import {
   selectHomeStripFromRows,
 } from "./home-strip.js";
 import type { HomeStripBudget, HomeStripFacts } from "./home-strip.js";
+import {
+  UNREAD_BUDGET_WORKINGS,
+  UNREAD_MONTHLY_PAY_PARTS,
+  UNREAD_TAKE_HOME_WORKINGS,
+} from "./picture/__fixtures__/workings.js";
 import { buildFinancialPicture, financialPictureInputFromRows } from "./picture/build.js";
 import { figureKnown, figureRefused, figureUnknown } from "./picture/figure.js";
 import type { BudgetTotals } from "./picture/selectors/budget-totals.js";
@@ -258,6 +263,7 @@ describe("the budget rules", () => {
     debtPayments: 0,
     hasIncome: true,
     hasEssentials: true,
+    workings: UNREAD_BUDGET_WORKINGS,
   };
 
   it("what the budget leaves out, joined into one line", () => {
@@ -318,6 +324,8 @@ describe("the budget rules", () => {
     pension: 1800,
     taxYear: "2026/27",
     region: "ENGLAND_NI_WALES",
+    monthlyParts: UNREAD_MONTHLY_PAY_PARTS,
+    workings: UNREAD_TAKE_HOME_WORKINGS,
   });
   const typed = figureKnown<TakeHome>(
     {

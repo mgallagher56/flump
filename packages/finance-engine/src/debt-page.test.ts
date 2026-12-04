@@ -10,6 +10,7 @@ import {
   selectDebtPageFromRows,
   selectPayExtra,
 } from "./debt-page.js";
+import { UNREAD_BUDGET_WORKINGS } from "./picture/__fixtures__/workings.js";
 import type { BudgetTotals } from "./picture/selectors/budget-totals.js";
 import type { AvalancheVsSnowballComparison, DebtItem, PayoffResult } from "./types.js";
 
@@ -248,6 +249,7 @@ const totals = (over: Partial<BudgetTotals>): BudgetTotals => ({
   debtPayments: 0,
   hasIncome: true,
   hasEssentials: true,
+  workings: UNREAD_BUDGET_WORKINGS,
   ...over,
 });
 

@@ -23,6 +23,10 @@ import {
   selectRunwayIllustration,
 } from "./budget-page.js";
 import type { BudgetPageEntry, BudgetPageRows } from "./budget-page.js";
+import {
+  UNREAD_BUDGET_WORKINGS,
+  UNREAD_MONTHS_OF_COVER_WORKINGS,
+} from "./picture/__fixtures__/workings.js";
 import type { BudgetRowLike } from "./picture/budget-rows.js";
 import { figureKnown, figureRefused, figureUnknown } from "./picture/figure.js";
 import type { Figure } from "./picture/figure.js";
@@ -564,6 +568,7 @@ describe("the overview from the rows", () => {
         debtPayments: 0,
         hasIncome: true,
         hasEssentials: false,
+        workings: UNREAD_BUDGET_WORKINGS,
       },
       "assumption",
       [],
@@ -772,6 +777,7 @@ describe("the breathing room illustration", () => {
       months: 0,
       liquidCash: 0,
       monthlyEssentials: 1500,
+      workings: UNREAD_MONTHS_OF_COVER_WORKINGS,
       commitments: {
         essentialsExcludingDebt: 1500,
         accountMinimums: 0,
@@ -953,6 +959,7 @@ describe("edges the mutation run asked for", () => {
         debtPayments: 0,
         hasIncome: true,
         hasEssentials: false,
+        workings: UNREAD_BUDGET_WORKINGS,
       },
       "assumption",
       ["First note.", "Second note."],
