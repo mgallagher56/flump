@@ -19,6 +19,8 @@ import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Between, Brackets, LessThanOrEqual, MoreThanOrEqual } from "typeorm";
 import type { FindOptionsSelect, FindOptionsWhere, Repository } from "typeorm";
+import { z } from "zod";
+import { parseRows } from "../../common/parse-rows";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
@@ -72,27 +74,26 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** Gap runs returned per account; the tool lists fewer and flags truncation. */
 const MAX_GAP_ROWS = 50;
 
-interface RawSnapshotRow {
-  accountId: string;
-  year: number | string;
-  month: number | string;
-  value: number | string;
-  source: string;
-}
+/** A number column that may come back as text (numeric, or a driver without int parsing). */
+const NumberOrText = z.union([z.number(), z.string()]);
 
-interface RawCoverageRow {
-  accountId: string;
-  first: number | string;
-  last: number | string;
-  recorded: number | string;
-  sources: Array<string> | string;
-}
+const RawSnapshotRow = z.object({
+  accountId: z.string(),
+  year: NumberOrText,
+  month: NumberOrText,
+  value: NumberOrText,
+  source: z.string(),
+});
 
-interface RawGapRow {
-  accountId: string;
-  from: number | string;
-  to: number | string;
-}
+const RawCoverageRow = z.object({
+  accountId: z.string(),
+  first: NumberOrText,
+  last: NumberOrText,
+  recorded: NumberOrText,
+  sources: z.union([z.array(z.string()), z.string()]).nullable(),
+});
+
+const RawGapRow = z.object({ accountId: z.string(), from: NumberOrText, to: NumberOrText });
 
 /** node-postgres returns varchar[] as an array; accept the "{a,b}" text form too. */
 function parsePgArray(value: Array<string> | string | null | undefined): Array<string> {
@@ -220,15 +221,19 @@ export class AgentDataService implements McpUserDataProvider {
     }
     const columns = `d."account_id" AS "accountId", d."year", d."month", d."value", d."source"`;
     // In-range rows, plus each account's latest row before the range (the carry-forward seed).
-    const rows: Array<RawSnapshotRow> = await this.accountDetailRepository.query(
-      `SELECT ${columns} ${ownedDetails(`${accounts} AND ${MONTH_INDEX} BETWEEN $2 AND $3`)}
+    const rows = parseRows(
+      "agent.account-snapshots",
+      RawSnapshotRow,
+      await this.accountDetailRepository.query(
+        `SELECT ${columns} ${ownedDetails(`${accounts} AND ${MONTH_INDEX} BETWEEN $2 AND $3`)}
        UNION ALL
        SELECT * FROM (
          SELECT DISTINCT ON (d."account_id") ${columns}
            ${ownedDetails(`${accounts} AND ${MONTH_INDEX} < $2`)}
           ORDER BY d."account_id", d."year" DESC, d."month" DESC
        ) seeds`,
-      params,
+        params,
+      ),
     );
     return rows.map((r) => ({
       accountId: String(r.accountId),
@@ -241,15 +246,22 @@ export class AgentDataService implements McpUserDataProvider {
 
   async getDataCoverage(userId: string): Promise<Array<AccountCoverage>> {
     const owned = `SELECT d."account_id", ${MONTH_INDEX} AS idx, d."source" ${ownedDetails()}`;
-    const summary: Array<RawCoverageRow> = await this.accountDetailRepository.query(
-      `SELECT r."account_id" AS "accountId", MIN(r.idx)::int AS "first", MAX(r.idx)::int AS "last",
-              COUNT(*)::int AS "recorded", array_agg(DISTINCT r."source") AS "sources"
-         FROM (${owned}) r
-        GROUP BY r."account_id"`,
-      [userId],
+    const summary = parseRows(
+      "agent.data-coverage.summary",
+      RawCoverageRow,
+      await this.accountDetailRepository.query(
+        `SELECT r."account_id" AS "accountId", MIN(r.idx)::int AS "first", MAX(r.idx)::int AS "last",
+                COUNT(*)::int AS "recorded", array_agg(DISTINCT r."source") AS "sources"
+           FROM (${owned}) r
+          GROUP BY r."account_id"`,
+        [userId],
+      ),
     );
-    const gaps: Array<RawGapRow> = await this.accountDetailRepository.query(
-      `SELECT g."account_id" AS "accountId", g."prev" + 1 AS "from", g.idx - 1 AS "to"
+    const gaps = parseRows(
+      "agent.data-coverage.gaps",
+      RawGapRow,
+      await this.accountDetailRepository.query(
+        `SELECT g."account_id" AS "accountId", g."prev" + 1 AS "from", g.idx - 1 AS "to"
          FROM (
            SELECT t.*, ROW_NUMBER() OVER (PARTITION BY t."account_id" ORDER BY t.idx) AS rn
              FROM (
@@ -261,7 +273,8 @@ export class AgentDataService implements McpUserDataProvider {
          ) g
         WHERE g.rn <= ${MAX_GAP_ROWS}
         ORDER BY g."account_id", g.idx`,
-      [userId],
+        [userId],
+      ),
     );
     const gapsByAccount = new Map<string, Array<MonthRange>>();
     for (const g of gaps) {

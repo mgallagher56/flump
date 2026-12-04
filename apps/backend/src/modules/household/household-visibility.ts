@@ -1,4 +1,13 @@
 import type { EntityManager } from "typeorm";
+import { z } from "zod";
+import { parseRows } from "../../common/parse-rows";
+
+/** Row shape of the members query, as `pg` returns it. */
+const SourceMemberRow = z.object({
+  household_id: z.string(),
+  user_id: z.string(),
+  shares_joint_summary: z.boolean(),
+});
 
 /** One household member whose joint accounts the viewer may see in the summary. */
 export interface JointSummarySourceMember {
@@ -16,7 +25,9 @@ export async function jointSummarySourceUserIds(
   manager: EntityManager,
   viewerId: string,
 ): Promise<{ householdId: string; members: Array<JointSummarySourceMember> } | null> {
-  const rows: Array<{ household_id: string; user_id: string; shares_joint_summary: boolean }> =
+  const rows = parseRows(
+    "household.joint-summary.sources",
+    SourceMemberRow,
     await manager.query(
       `SELECT m."household_id", m."user_id", m."shares_joint_summary"
        FROM "household_members" m
@@ -24,7 +35,8 @@ export async function jointSummarySourceUserIds(
          SELECT v."household_id" FROM "household_members" v WHERE v."user_id" = $1
        )`,
       [viewerId],
-    );
+    ),
+  );
   const first = rows[0];
   if (!first) {
     return null;
