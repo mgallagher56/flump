@@ -46,9 +46,10 @@ export const figureWorkingTriggerRecipe = cva({
       "&&:is(:hover, [data-hover], :active, [data-active])": { backgroundColor: "transparent" },
     },
     _highContrast: {
+      // Transparent, not Canvas: on touch the 44px box reaches over the label beside it.
       "&&": {
         color: "ButtonText",
-        backgroundColor: "Canvas",
+        backgroundColor: "transparent",
       },
       "&&[data-state='open'] > svg": {
         color: "HighlightText",
