@@ -25,21 +25,31 @@ export const panelItem = cva({
   base: { display: "flex", alignItems: "center", gap: "4px", minWidth: 0 },
 });
 
-/** The whole row is the checkbox's label, so the row is the hover and touch target. */
 export const panelRow = cva({
   base: {
     flex: "1 1 auto",
     minWidth: 0,
-    pr: "12px",
-    py: "4px",
+    display: "flex",
+    alignItems: "center",
+    gap: "12px",
+    minHeight: "touch",
+    px: "12px",
+    py: "8px",
     borderRadius: "md",
+    cursor: "pointer",
     _hover: { backgroundColor: "surface.subtle" },
   },
 });
 
-/** The section's icon beside its name, status and description, inside the checkbox label. */
-export const panelRowContent = cva({
-  base: { display: "flex", alignItems: "center", gap: "12px", minWidth: 0 },
+export const panelCheckbox = cva({
+  base: {
+    width: "18px",
+    height: "18px",
+    flexShrink: 0,
+    accentColor: "primary",
+    cursor: "pointer",
+    _focusVisible: { outline: "2px solid", outlineColor: "border.focusRing", outlineOffset: "2px" },
+  },
 });
 
 export const panelRowText = cva({
