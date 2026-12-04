@@ -114,6 +114,16 @@ describe("CheckIn walk-through", () => {
     ]);
   });
 
+  it("shows web's check-in picture under the first card only, hidden from screen readers", async () => {
+    await open(fakeApi(routes(household())));
+    const hidden = { includeHiddenElements: true } as const;
+    const scene = screen.getByTestId("check-in-scene", hidden);
+    expect(scene.props.accessibilityElementsHidden).toBe(true);
+    await userEvent.setup().press(screen.getByTestId("check-in-no-change"));
+    await screen.findByText("Account 2 of 6");
+    expect(screen.queryByTestId("check-in-scene", hidden)).toBeNull();
+  });
+
   it("each body is the engine's payload builder output, not a hand-built one", async () => {
     const h = household();
     const api = fakeApi(routes(h));

@@ -1,6 +1,7 @@
 import { dark, light } from "@flump/tokens/native";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
+import { hostElements, stringProp } from "../../testing/hostTree";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { CheckInDone } from "./CheckInDone";
 
@@ -29,6 +30,17 @@ async function done(scheme: "light" | "dark" = "light") {
 }
 
 describe("CheckInDone (W4 finished layout)", () => {
+  it("opens with web's finished picture, hidden from screen readers, above the heading", async () => {
+    await done();
+    const scene = screen.getByTestId("check-in-done-scene", { includeHiddenElements: true });
+    expect(scene.props.accessibilityElementsHidden).toBe(true);
+    expect(screen.queryByTestId("check-in-done-scene")).toBeNull();
+    const ids = hostElements()
+      .map((node) => stringProp(node, "testID"))
+      .filter((id) => id === "check-in-done-scene" || id === "check-in-brief");
+    expect(ids).toEqual(["check-in-done-scene", "check-in-brief"]);
+  });
+
   it("shows net worth on the mint card, read as one item with its change", async () => {
     await done("dark");
     const card = screen.getByTestId("check-in-net-worth");

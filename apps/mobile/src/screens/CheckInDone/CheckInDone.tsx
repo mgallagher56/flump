@@ -3,6 +3,7 @@ import { useEffect, useMemo } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import { Button } from "../../components/Button";
 import { Money, spokenPounds } from "../../components/Money/Money";
+import { PictureScene } from "../../components/PictureScene";
 import { Screen } from "../../components/Screen";
 import { StatusBadge } from "../../components/StatusBadge";
 import { Text } from "../../components/Text";
@@ -46,6 +47,8 @@ export function CheckInDone({ month, summary, onDone, onChangeBalance }: CheckIn
 
   return (
     <Screen edges={["bottom", "left", "right"]} testID="check-in-summary">
+      {/* Web's finished picture above the heading (CheckInSummary, A11). */}
+      <PictureScene scene="check-in-done" testID="check-in-done-scene" />
       <Text accessibilityRole="header" textStyle="heading.md">
         {heading}
       </Text>
