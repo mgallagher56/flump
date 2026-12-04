@@ -1,1 +1,1 @@
-export { ToolOutcome } from "./ToolOutcome";
+export { ToolOutcome, useSettledAnnouncement } from "./ToolOutcome";

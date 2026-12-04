@@ -1,4 +1,4 @@
-import { dark } from "@flump/tokens/native";
+import { dark, spacing } from "@flump/tokens/native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Keyboard, Platform, StatusBar, TextInput } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
@@ -620,6 +620,19 @@ describe("Screen", () => {
     expect(scroller?.type).toBe("RCTScrollView");
     expect(flat(held?.props.style).paddingHorizontal).toBeGreaterThan(0);
     expect(screen.getByText("Held")).toBeOnTheScreen();
+  });
+
+  it("adds the page's top space once under a header, not again in the scrolling content", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Screen testID="s" header={<Text>Held</Text>}>
+          <Text>Scrolls</Text>
+        </Screen>
+      </ThemeProvider>,
+    );
+    const [held, scroller] = rootChildren();
+    expect(flat(held?.props.style).paddingTop).toBe(spacing["page.top.sm"]);
+    expect(flat(scroller?.props.contentContainerStyle).paddingTop).toBe(spacing["density.gap"]);
   });
 
   it("draws no header without one", async () => {

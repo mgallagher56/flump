@@ -100,7 +100,13 @@ export function Screen({
     () => (statusBarTop ? overlayEdges : edges),
     [statusBarTop, overlayEdges, edges],
   );
-  const content = [styles.content, centred ? styles.centred : null];
+  // Under a held header the page's top space is already above the header: the content starts
+  // the same gap below the header's rule as the header ends above it, not the page's top again.
+  const content = [
+    styles.content,
+    centred ? styles.centred : null,
+    header ? styles.underHeader : null,
+  ];
   const scrollingTitle = useScrollingTitle();
   const body = (
     <>
