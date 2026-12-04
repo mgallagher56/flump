@@ -16,12 +16,54 @@ import type { UkIncomeScenario, UkTakeHomeBreakdown, UkTakeHomeOptions } from ".
 import { getUkIncomeThresholds, scenarioAtGross } from "./uk-tax-thresholds.js";
 import type { UkIncomeThreshold } from "./uk-tax-thresholds.js";
 import { getUkTaxYearRules, roundPence } from "./uk-tax-year.js";
-import { diffTakeHome as diff, sacrificeChangeWith } from "./uk-what-if-core.js";
-import type { UkComponentDeltas, UkWhatIfResult } from "./uk-what-if-core.js";
 
-export type { UkComponentDeltas, UkWhatIfResult } from "./uk-what-if-core.js";
+/** Change in each deduction (positive means more is taken). They sum, with take-home, to the gross change. */
+export interface UkComponentDeltas {
+  incomeTax: number;
+  nationalInsurance: number;
+  studentLoan: number;
+  hicbc: number;
+  pension: number;
+}
+
+export interface UkWhatIfResult {
+  before: UkTakeHomeBreakdown;
+  after: UkTakeHomeBreakdown;
+  /** Actual change in gross pay (salary is floored at 0). */
+  deltaGross: number;
+  deltaTakeHome: number;
+  /** Change in what reaches the pension from the employee (after relief at source). */
+  deltaPensionGross: number;
+  components: UkComponentDeltas;
+  /** deltaTakeHome / deltaGross x 100. 0 when gross does not change. */
+  keepRatePct: number;
+  /** 100 - keepRatePct. 0 when gross does not change. */
+  effectiveMarginalRatePct: number;
+}
 
 const pct = (x: number) => Math.round(x * 10_000) / 100;
+
+function diff(before: UkTakeHomeBreakdown, after: UkTakeHomeBreakdown): UkWhatIfResult {
+  const deltaGross = roundPence(after.grossPay - before.grossPay);
+  const deltaTakeHome = roundPence(after.takeHome - before.takeHome);
+  const keep = deltaGross === 0 ? 0 : deltaTakeHome / deltaGross;
+  return {
+    before,
+    after,
+    deltaGross,
+    deltaTakeHome,
+    deltaPensionGross: roundPence(after.pensionGross - before.pensionGross),
+    components: {
+      incomeTax: roundPence(after.incomeTax - before.incomeTax),
+      nationalInsurance: roundPence(after.nationalInsurance - before.nationalInsurance),
+      studentLoan: roundPence(after.studentLoan - before.studentLoan),
+      hicbc: roundPence(after.hicbc - before.hicbc),
+      pension: roundPence(after.pensionEmployee - before.pensionEmployee),
+    },
+    keepRatePct: deltaGross === 0 ? 0 : pct(keep),
+    effectiveMarginalRatePct: deltaGross === 0 ? 0 : pct(1 - keep),
+  };
+}
 
 /** Take-home before and after salary changes by `deltaGross` (bonus and other inputs unchanged). */
 export function whatIfGrossChange(
@@ -46,7 +88,22 @@ export function whatIfSacrificeChange(
   deltaContribution: number,
   opts: UkTakeHomeOptions = {},
 ): UkWhatIfResult {
-  return sacrificeChangeWith(computeUkTakeHome, s, deltaContribution, opts);
+  const before = computeUkTakeHome(s, opts);
+  const method = s.pension?.method ?? "salary-sacrifice";
+  const assumedMethod = s.pension === undefined;
+  const amount = Math.max(0, before.pensionEmployee + deltaContribution);
+  const after = computeUkTakeHome(
+    { ...s, pension: { method, amount }, taxYear: before.ratesYear },
+    opts,
+  );
+  const r = diff(before, { ...after, taxYear: before.taxYear, isFallback: before.isFallback });
+  if (assumedMethod) {
+    r.after.assumptions = [
+      ...r.after.assumptions,
+      { code: "pensionMethodAssumed", unverified: false },
+    ];
+  }
+  return r;
 }
 
 export interface UkMarginalRatePoint {
