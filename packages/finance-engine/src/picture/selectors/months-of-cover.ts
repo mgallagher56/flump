@@ -57,7 +57,7 @@ export function monthsOfCoverFor(moneyToDrawOn: number, monthlyEssentials: numbe
 }
 
 /**
- * Breathing room on screen ("months of cover" and "emergency runway" internally): how long liquid cash would cover essential
+ * Breathing room on screen ("months of cover" and "emergency runway" internally): how long current, savings and investment balances would cover essential
  * commitments if income stopped. Current, savings and investment accounts count; pensions do not. Saved data only: no account preference, no scenario inputs.
  */
 export function selectMonthsOfCover(

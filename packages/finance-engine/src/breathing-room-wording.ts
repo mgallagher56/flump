@@ -48,12 +48,14 @@ const isKnown = (months: number | null | undefined): months is number =>
   typeof months === "number" && Number.isFinite(months);
 
 /**
- * The months as shown under a year: the one-decimal figure to the nearest half, halves up. 4.3 is
- * 4.5 and 4.8 is 5. For a difference between two shown figures, so it matches what is read.
+ * The months as read: under a year the one-decimal figure to the nearest half, halves up (4.3 is
+ * 4.5, 4.8 is 5); from a year the whole months the year form shows (14.6 is 14, "1 year 2
+ * months"). For a difference between two shown figures, so it matches what is read up to the cap.
  */
 export function breathingRoomShownMonths(months: number): number {
   const tenths = Math.round(Math.max(0, months) * 10) / 10;
-  return Math.round(tenths * 2) / 2;
+  const halves = Math.round(tenths * 2) / 2;
+  return halves < 12 ? halves : Math.max(12, Math.floor(tenths));
 }
 
 /** The lead-in and the figure, or null when the figure is not known. */
@@ -74,7 +76,7 @@ export function describeBreathingRoom(
   if (tenths > 0 && tenths < 0.25) {
     return { leadIn: "Less than", figure: "0.5 months" };
   }
-  const halves = breathingRoomShownMonths(value);
+  const halves = Math.round(tenths * 2) / 2;
   if (halves < 12) {
     // The plural follows the figure as shown, so 1.2 reads "1 month", not "1 months".
     const shown = oneDecimal.format(halves);
