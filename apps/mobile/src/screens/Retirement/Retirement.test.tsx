@@ -31,6 +31,9 @@ const LINKS: RetirementWebLinks = {
 
 type Api = ReturnType<typeof fakeApi>;
 
+/** 1 June 2027: tax year 2027/28, which has no Scottish rates yet. */
+const JUNE_2027 = () => new Date("2027-06-01T12:00:00Z");
+
 /** The household's reads and its saved plan, as the backend answers them. */
 const planRoutes = (h: RetirementHousehold, overrides: Parameters<typeof routes>[1] = {}) =>
   routes(h, { "GET /retirement-plan": () => ({ plan: h.plan }), ...overrides });
@@ -290,7 +293,7 @@ describe("Retirement", () => {
     it("a Scottish taxpayer in 2027/28: the refusal line and before-tax figures, never a £0 tax", async () => {
       const base = ownerRetirementHousehold();
       const h = { ...base, profile: { ...base.profile, taxRegion: "SCOTLAND" as const } };
-      const now = () => new Date("2027-06-01T12:00:00Z");
+      const now = JUNE_2027;
       const web = webPage(h, now());
       await retirement(fakeApi(planRoutes(h)), { now });
       expect(await screen.findByLabelText(heroName(web))).toBeOnTheScreen();

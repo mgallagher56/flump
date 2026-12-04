@@ -589,18 +589,17 @@ describe("an owner that cannot be read just now", () => {
   });
 });
 
+/** The five reads saved at `savedAt`, with the plan's entry laid over them when there is one. */
+function withPlan(savedAt: number, plan: { savedAt: number; data: unknown } | undefined): string {
+  const reads = plan ? { ...allSavedAt(savedAt), retirementPlan: plan } : allSavedAt(savedAt);
+  return JSON.stringify({ format: CACHE_FORMAT, seenAt: savedAt, reads });
+}
+
 describe("the retirement plan, an optional read (S21 ruling 1)", () => {
   /** The plan as the API answers it, with the person's id, and as the app keeps it, without. */
   const PLAN_DTO = retirementPlanDto(h.profile.userId, OWNER_PLAN);
   const { userId: _userId, ...PLAN } = PLAN_DTO;
   const DAY = 24 * HOUR;
-  /** The five reads saved at `savedAt`, with the plan's entry laid over them. */
-  const withPlan = (savedAt: number, plan: { savedAt: number; data: unknown } | undefined) =>
-    JSON.stringify({
-      format: CACHE_FORMAT,
-      seenAt: savedAt,
-      reads: { ...allSavedAt(savedAt), ...(plan ? { retirementPlan: plan } : {}) },
-    });
 
   it("is in the cache, marked optional, under the plan's own name", () => {
     expect(CACHED_READS.retirementPlan.key).toEqual(queryKeys.retirementPlan());

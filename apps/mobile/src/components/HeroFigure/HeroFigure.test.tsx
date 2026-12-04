@@ -537,16 +537,17 @@ describe("HeroFigure workings (W5, G15)", () => {
   });
 });
 
-describe("HeroFigure text and explain (S21)", () => {
-  const draw = (props: Partial<Parameters<typeof HeroFigure>[0]> = {}) =>
-    render(
-      <ThemeProvider scheme="light">
-        <HeroFigure {...heroFigureStates.retirement} testID="hero" {...props} />
-      </ThemeProvider>,
-    );
+/** The retirement hero, with these props laid over it. */
+const drawRetirement = (props: Partial<Parameters<typeof HeroFigure>[0]> = {}) =>
+  render(
+    <ThemeProvider scheme="light">
+      <HeroFigure {...heroFigureStates.retirement} testID="hero" {...props} />
+    </ThemeProvider>,
+  );
 
+describe("HeroFigure text and explain (S21)", () => {
   it("shows a figure already in words, on the hero, read as it is written", async () => {
-    await draw();
+    await drawRetirement();
     expect(screen.getByTestId("hero-figure")).toHaveTextContent("~£24,600");
     expect(
       screen.getByLabelText(
@@ -559,7 +560,7 @@ describe("HeroFigure text and explain (S21)", () => {
   });
 
   it("puts the explanation behind an InfoTip beside the label, read once in the item", async () => {
-    await draw();
+    await drawRetirement();
     const tip = screen.getByRole("button", { name: "About Estimated yearly income from age 65" });
     expect(screen.queryByText("Estimated yearly income from age 65")).toBeNull();
     await userEvent.setup().press(tip);
@@ -567,13 +568,13 @@ describe("HeroFigure text and explain (S21)", () => {
   });
 
   it("without explain, the label stays inside the item and no InfoTip shows", async () => {
-    await draw({ explain: undefined });
+    await drawRetirement({ explain: undefined });
     expect(screen.queryByRole("button", { name: /^About / })).toBeNull();
     expect(screen.getByText("Estimated yearly income from age 65", HIDDEN)).toBeTruthy();
   });
 
   it("no explanation while the figure is unknown: the prompt and its action show instead", async () => {
-    await draw({
+    await drawRetirement({
       text: undefined,
       emptyPrompt: "To see an estimate, add your year of birth.",
       emptyAction: { label: "Add your year of birth", onPress: () => {} },
@@ -584,7 +585,7 @@ describe("HeroFigure text and explain (S21)", () => {
   });
 
   it("a working takes the explanation's place", async () => {
-    await draw({
+    await drawRetirement({
       working: {
         kind: "formula",
         figureLabel: "estimated yearly income",

@@ -222,8 +222,8 @@ function Ready({
   const [edits, setEdits] = useState<ScenarioEdits>(NO_EDITS);
   const seed = page.scenarioSeed;
   const values = useMemo(() => ({ ...seed, ...edits.values }), [seed, edits.values]);
-  const changed = (Object.keys(edits.values) as Array<keyof RetirementScenarioValues>).filter(
-    (key) => edits.values[key] !== seed[key],
+  const changed = SCENARIO_KEYS.filter(
+    (key) => key in edits.values && edits.values[key] !== seed[key],
   );
   const isModified = changed.length > 0;
   const contributionEdited = changed.includes("employeePercent");
@@ -384,6 +384,20 @@ function Ready({
 /** A saved value, or web's "Not set" for an empty one (never 0). */
 const orNotSet = (text: string) => (text === "" ? NOT_SET : text);
 
+/** Every what-if input, so the edits can be compared with the saved plan key by key. */
+const SCENARIO_KEYS = [
+  "retirementAge",
+  "planToAge",
+  "extraMonthly",
+  "employeePercent",
+  "useQualifyingEarnings",
+  "growthCase",
+  "withdrawalMethod",
+] as const satisfies ReadonlyArray<keyof RetirementScenarioValues>;
+
+/** A saved rate the form seed gives as text ("4"), shown with its sign. */
+const percent = (text: string) => `${text}%`;
+
 /**
  * "Your plan details", read only (PR B): the saved values web's form opens with, as a list, with
  * no control and no save. The form and "Save plan" come in PR C.
@@ -393,7 +407,6 @@ function PlanDetails({ data }: { data: RetirementReady }) {
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { page, savedPlan } = data;
   const form = retirementPlanFormSeed(savedPlan);
-  const percent = (t: string) => `${t}%`;
   const excluded = new Set(form.excludedAccountIds);
   const counted = page.accounts.filter((account) => !excluded.has(account.id));
   return (

@@ -62,7 +62,7 @@ export const OWNER_PLAN: PlanFields = {
 };
 
 /** The fixture server's renter plan: a State Pension forecast, no target. */
-export const RENTER_PLAN: PlanFields = {
+const RENTER_PLAN: PlanFields = {
   retirementAge: 68,
   planToAge: 95,
   statePensionAge: 68,
@@ -70,7 +70,7 @@ export const RENTER_PLAN: PlanFields = {
 };
 
 /** The fixture server's pension-only plan: no State Pension details. */
-export const PENSION_ONLY_PLAN: PlanFields = { retirementAge: 67, planToAge: 92 };
+const PENSION_ONLY_PLAN: PlanFields = { retirementAge: 67, planToAge: 92 };
 
 const withPlan = (
   h: Household,
