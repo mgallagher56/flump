@@ -3,8 +3,8 @@ import {
   UK_PENSION_INHERITANCE_RULES,
   unusedPensionSavingsLines,
   unusedPensionSavingsNotice,
-} from "@flump/finance-engine";
-import type { UkPensionInheritanceRules } from "@flump/finance-engine";
+} from "@flump/finance-engine/retirement";
+import type { UkPensionInheritanceRules } from "@flump/finance-engine/retirement";
 import { CollapsibleDrawer } from "@repo/ui";
 import { useId } from "react";
 import type { FC } from "react";

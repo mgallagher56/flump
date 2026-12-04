@@ -45,9 +45,11 @@ describe("the retirement entry", () => {
     expect(files.some((f) => f.endsWith("/health-score.ts"))).toBe(false);
   });
 
-  it("the package root and the Pension page hand out the same functions", () => {
-    expect(root.selectRetirementPage).toBe(page.selectRetirementPage);
-    expect(root.selectRetirementScenario).toBe(page.selectRetirementScenario);
+  it("the page's rules come only through this entry, and shared functions are the root's", () => {
+    // Kept off the root so web's shared engine chunk, loaded by every route, does not carry them.
+    expect("selectRetirementPage" in root).toBe(false);
+    expect("selectRetirementScenario" in root).toBe(false);
+    expect(entry.formatEstimate).toBe(root.formatEstimate);
     expect(entry.selectRetirementPage).toBe(page.selectRetirementPage);
     expect(entry.retirementPlanSaveBody).toBe(page.retirementPlanSaveBody);
     expect(root.calculateRetirementPlan).toBe(entry.calculateRetirementPlan);

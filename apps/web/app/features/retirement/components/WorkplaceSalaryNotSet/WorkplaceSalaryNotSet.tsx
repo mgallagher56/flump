@@ -1,4 +1,4 @@
-import { WORKPLACE_SALARY_NOT_SET_TEXT } from "@flump/finance-engine";
+import { WORKPLACE_SALARY_NOT_SET_TEXT } from "@flump/finance-engine/retirement";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { link, text } from "./WorkplaceSalaryNotSet.styles";

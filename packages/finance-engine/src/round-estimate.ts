@@ -16,3 +16,11 @@ export const roundEstimate = (value: number): number => {
   const rounded = Math.round(value / step) * step;
   return rounded === 0 ? 0 : rounded;
 };
+
+/**
+ * "~£206,000": a long-range estimate rounded to three significant figures (Rule B9), written with
+ * the caller's pounds formatter. Kept here, not in `retirement-page.ts`, so web's shared
+ * `utils/roundEstimate.ts` does not pull the Retirement page's rules into other routes' bundles.
+ */
+export const formatEstimate = (value: number, formatPounds: (value: number) => string): string =>
+  `~${formatPounds(roundEstimate(value))}`;
