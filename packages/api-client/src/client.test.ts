@@ -745,3 +745,62 @@ describe("request headers and retries", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+describe("requestPage", () => {
+  const anyList: ContractSchema<Array<unknown>> = {
+    safeParse: (u: unknown) =>
+      Array.isArray(u) ? { success: true, data: u } : { success: false, error: { issues: [] } },
+  };
+
+  it("answers one page's rows and the X-Next-Cursor header, sending the cursor as a query", async () => {
+    const { client, fetchMock } = setup();
+    fetchMock.mockResolvedValue(
+      new Response('[{"id":"b"}]', { status: 200, headers: { "X-Next-Cursor": "c2" } }),
+    );
+    await expect(
+      client.requestPage("/tax-records", { schema: anyList, query: { cursor: "c1" } }),
+    ).resolves.toEqual({ data: [{ id: "b" }], nextCursor: "c2" });
+    const [url, init] = firstCall(fetchMock.mock.calls);
+    expect(url).toBe("https://api.example.test/v1/tax-records?cursor=c1");
+    expect(init.method).toBe("GET");
+    expect(init.headers.Authorization).toBe("Bearer tok");
+  });
+
+  it("answers a null cursor on the last page", async () => {
+    const { client, fetchMock } = setup();
+    fetchMock.mockResolvedValue(respond(200, "[]"));
+    await expect(client.requestPage("/tax-records", { schema: anyList })).resolves.toEqual({
+      data: [],
+      nextCursor: null,
+    });
+  });
+
+  it("refreshes once on a 401 and retries the page with the new token", async () => {
+    const store = tokenStore();
+    const onUnauthorised = vi.fn(async () => {
+      store.set("new");
+      return "refreshed" as const;
+    });
+    const { client, fetchMock } = setup({ getAccessToken: store.get, onUnauthorised });
+    fetchMock.mockImplementation(async (_url: string, init: RequestInit) =>
+      plainHeaders(init).Authorization === "Bearer new"
+        ? new Response("[1]", { status: 200, headers: { "X-Next-Cursor": "n" } })
+        : respond(401),
+    );
+    await expect(client.requestPage("/x", { schema: anyList })).resolves.toEqual({
+      data: [1],
+      nextCursor: "n",
+    });
+    expect(onUnauthorised).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("throws the page's failure rather than answering an empty page", async () => {
+    const { client, fetchMock } = setup();
+    fetchMock.mockResolvedValue(respond(503));
+    await expect(client.requestPage("/x", { schema: anyList })).rejects.toMatchObject({
+      kind: "server",
+      status: 503,
+    });
+  });
+});
