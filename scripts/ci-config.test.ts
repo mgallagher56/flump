@@ -226,10 +226,11 @@ describe("merge gate (BE-01)", () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
-  // PR 991 (coordinator, 1 Dec 2026): E2E smoke runs as two shards by spec file and reports through
-  // the job that keeps the required name. It must run even when a shard fails or is cancelled, and
-  // pass only when both shards succeeded: a skipped or cancelled shard is not a pass.
-  test("the E2E smoke aggregate needs both shards, always runs and passes only on success", () => {
+  // PR 991 (coordinator, 1 Dec 2026): E2E smoke runs as shards by spec file (three since 4 Dec 2026)
+  // and reports through the job that keeps the required name. It must run even when a shard fails
+  // or is cancelled, and pass only when every shard succeeded: a skipped or cancelled shard is not
+  // a pass.
+  test("the E2E smoke aggregate needs every shard, always runs and passes only on success", () => {
     const ci = readWorkflow("ci-pipeline.yml");
     const job = ci.jobs["e2e-smoke"] as Job & {
       needs?: string;
@@ -245,7 +246,7 @@ describe("merge gate (BE-01)", () => {
     const shard = ci.jobs["e2e-smoke-shard"] as Job & {
       steps?: Array<{ env?: Record<string, string> }>;
     };
-    expect(shard.strategy?.matrix?.specs).toEqual(["home", "rest"]);
+    expect(shard.strategy?.matrix?.specs).toEqual(["home", "marketing", "rest"]);
     expect(shard.steps?.some((step) => step.env?.E2E_SPECS === "${{ matrix.specs }}")).toBe(true);
   });
 
