@@ -52,6 +52,13 @@ export const heroFigureStates = {
     notSetLabel: "No earlier month",
     emptyPrompt: "The change shows once you have two months recorded.",
   },
+  /** Web's Take-home pay hero (S13): the answer is an estimate, labelled inside the hero. */
+  estimate: {
+    label: "Monthly take-home pay",
+    value: 2107,
+    caption: "After tax and deductions",
+    estimateLabel: "Unverified estimate",
+  },
   loading: {
     label: "Net worth",
     value: null,
