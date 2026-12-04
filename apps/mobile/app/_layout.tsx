@@ -11,6 +11,7 @@ import { loadSignInConfig } from "../src/config";
 import { HOME_TITLE } from "../src/copy/brand";
 import { ApiProvider } from "../src/data/ApiProvider";
 import { createQueryClient } from "../src/data/queryClient";
+import { startQuietPlanRead } from "../src/data/retirementPlan";
 import { deviceMotionPreferenceStore } from "../src/device/motionPreference";
 import { deviceThemePreferenceStore } from "../src/device/themePreference";
 import { useUpdateRequired } from "../src/features/app-update/useUpdateRequired";
@@ -106,7 +107,15 @@ function DataLayer({
     if (!app || !cache) {
       return;
     }
-    return cache.watch(queryClient, () => app.session.getState().status === "signedIn");
+    const canSave = () => app.session.getState().status === "signedIn";
+    const stopWatching = cache.watch(queryClient, canSave);
+    // The retirement plan, an optional read only its page starts, is read quietly once Home's
+    // reads succeed, so the sealed copy has it too (S21 ruling 1).
+    const stopQuietRead = startQuietPlanRead(queryClient, () => app.api ?? null, canSave);
+    return () => {
+      stopWatching();
+      stopQuietRead();
+    };
   }, [app, queryClient]);
   return (
     <ApiProvider client={app?.api ?? null} queryClient={queryClient} signedIn={signedIn}>

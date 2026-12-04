@@ -21,16 +21,24 @@ const AGE_REFRESH_MS = 60_000;
 
 export function OfflineReading({
   children,
+  readable = true,
   now = Date.now,
 }: {
   children: ReactNode;
+  /**
+   * False when the sealed cache held the other figures but not this screen's own optional read
+   * (the retirement plan, S21 ruling 1): offline, this screen alone shows `Offline`, with no
+   * notice above it.
+   */
+  readable?: boolean;
   /** The phone's clock, injected in tests. */
   now?: () => number;
 }) {
   const shell = useShell();
   // Drawn again each minute, so "2 hours ago" does not go stale while the app stays open.
   const [, setTick] = useState(0);
-  const showing = Boolean(shell.offline && shell.saved);
+  const saved = readable ? shell.saved : null;
+  const showing = Boolean(shell.offline && saved);
   // Shown online at least once: its figures are in memory, so nothing replaces it while the cache
   // is read.
   const shownOnline = useShownOnline(shell.offline);
@@ -41,7 +49,7 @@ export function OfflineReading({
     const timer = setInterval(() => setTick((n) => n + 1), AGE_REFRESH_MS);
     return () => clearInterval(timer);
   }, [showing]);
-  if (shell.offline && !shell.saved) {
+  if (shell.offline && !saved) {
     if (!shell.restoringSaved) {
       return <Offline onRetry={shell.retry} onSignOut={shell.signOut} />;
     }
@@ -51,7 +59,7 @@ export function OfflineReading({
   }
   return (
     <SavedFiguresFrame
-      savedAt={shell.offline && shell.saved ? shell.saved.savedAt : null}
+      savedAt={shell.offline && saved ? saved.savedAt : null}
       now={now()}
       checking={shell.checking ?? false}
       onTryAgain={shell.tryAgainQuietly ?? shell.retry}

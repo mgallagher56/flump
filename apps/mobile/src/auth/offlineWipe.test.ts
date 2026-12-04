@@ -10,9 +10,11 @@ import { createCacheStore } from "../data/cacheStore";
 import type { CacheFile } from "../data/cacheStore";
 import { testQueryClient } from "../data/fakeApi";
 import { CACHED_READS, createOfflineCache } from "../data/offlineCache";
+import { AppRetirementPlan } from "../data/retirementPlan";
 import type { TokenResult, WorkosClient } from "../data/workos";
 import { OFFLINE_CACHE_KEY } from "../device/storageKeys";
 import { household } from "../features/check-in/checkInTestData";
+import { OWNER_PLAN, retirementPlanDto } from "../features/retirement/retirementTestData";
 import { nodeAesBox } from "../testing/nodeAesBox";
 import { readQuery } from "./authorizeUrl";
 import { createSession } from "./session";
@@ -69,6 +71,8 @@ const ANSWERS: Record<keyof typeof CACHED_READS, unknown> = {
   userProfile: h.profile,
   checkIns: h.checkIns,
   budgetEntries: h.budgetEntries,
+  // As the app holds it: the plan's answer without the person's id (`AppRetirementPlan`).
+  retirementPlan: AppRetirementPlan.parse(retirementPlanDto(h.profile.userId, OWNER_PLAN)),
 };
 
 /** Every read answered as a live fetch, while the session saves, then the save settles. */
