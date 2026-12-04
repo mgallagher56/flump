@@ -73,6 +73,8 @@ export {
   TAX_TRAP_EXAMPLE,
   TAX_TRAP_LIMITS,
   TAX_TRAP_NEXT_POUNDS,
+  type TaxTrapCard,
+  type TaxTrapHeadline,
   type TaxTrapTool,
   type TaxTrapToolInput,
   type ToolRatesBanner,
