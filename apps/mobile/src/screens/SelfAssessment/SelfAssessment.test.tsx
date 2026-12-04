@@ -155,6 +155,13 @@ describe("SelfAssessment", () => {
       expect(screen.getByText("Estimated tax bill")).toBeOnTheScreen();
       // The saved salary, never a typed one (decision 4), with the way to the Pay tab.
       expect(screen.getByTestId("tax-workings")).toBeOnTheScreen();
+      // Both links look like text, but each target is 48 by 48 (Pressable's floor, S13 device check).
+      for (const id of ["self-assessment-add-expense", "tax-workings-edit-salary"]) {
+        expect(StyleSheet.flatten(screen.getByTestId(id).props.style)).toMatchObject({
+          minHeight: 48,
+          minWidth: 48,
+        });
+      }
     });
 
     it("the source row opens its page on the year, and its total is after expenses", async () => {
