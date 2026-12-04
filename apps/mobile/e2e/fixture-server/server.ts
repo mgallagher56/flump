@@ -35,6 +35,9 @@
  *                                            bearer; the strict request bodies, If-Match on PATCH,
  *                                            kept until the next reset (tax-records.ts, S13)
  *   PUT  /v1/snapshots/:month                bearer; applied as the backend does (fixtures.ts)
+ *   GET  /v1/retirement-plan                 bearer; the household's saved plan (owner, renter and
+ *                                           pension-only), the default plan otherwise, the
+ *                                           person's id in it as the backend sends it (S21)
  *   GET  /v1/user-profile/export             bearer; the export as an attachment with the backend's
  *                                           file name (S9); open to people not invited or who
  *                                           have not agreed to the terms, as the backend
@@ -124,17 +127,28 @@ import {
   cannedCheckIns,
   cannedClientPolicy,
   cannedProfile,
+  cannedRetirementPlan,
   EVERYTHING_BUDGET,
   EVERYTHING_FACTS,
   FIXTURE_PERSON,
+  HOMEOWNER_BIRTH_YEAR,
   HOMEOWNER_BUDGET,
   HOMEOWNER_FACTS,
   londonMonth,
   malformedAccounts,
+  OWNER_RETIREMENT_PLAN,
+  PENSION_ONLY_RETIREMENT_PLAN,
+  RENTER_BIRTH_YEAR,
   RENTER_BUDGET,
   RENTER_FACTS,
+  RENTER_RETIREMENT_PLAN,
 } from "./fixtures";
-import type { CheckInStore, CheckInStoreKind, PersonaBudgetRow } from "./fixtures";
+import type {
+  CheckInStore,
+  CheckInStoreKind,
+  PersonaBudgetRow,
+  RetirementPlanFields,
+} from "./fixtures";
 import {
   createTaxRecord,
   deleteTaxRecord,
@@ -218,14 +232,26 @@ const HOUSEHOLDS: Record<
     facts?: Partial<UserProfileResponse>;
     /** Its Self Assessment records (S13); none when not named. */
     taxRecords?: ReadonlyArray<TaxRecordSeed>;
+    /** Its saved retirement plan (S21); the default plan when not named. */
+    retirementPlan?: RetirementPlanFields;
   }
 > = {
   ok: { store: "ok", budget: [] },
   malformed: { store: "ok", budget: [] },
   empty: { store: "empty", budget: [] },
-  owner: { store: "owner", budget: HOMEOWNER_BUDGET, facts: HOMEOWNER_FACTS },
+  owner: {
+    store: "owner",
+    budget: HOMEOWNER_BUDGET,
+    facts: { ...HOMEOWNER_FACTS, birthYear: HOMEOWNER_BIRTH_YEAR },
+    retirementPlan: OWNER_RETIREMENT_PLAN,
+  },
   everything: { store: "everything", budget: EVERYTHING_BUDGET, facts: EVERYTHING_FACTS },
-  renter: { store: "renter", budget: RENTER_BUDGET, facts: RENTER_FACTS },
+  renter: {
+    store: "renter",
+    budget: RENTER_BUDGET,
+    facts: { ...RENTER_FACTS, birthYear: RENTER_BIRTH_YEAR },
+    retirementPlan: RENTER_RETIREMENT_PLAN,
+  },
   "renter-linked": {
     store: "renter",
     budget: RENTER_BUDGET,
@@ -239,14 +265,24 @@ const HOUSEHOLDS: Record<
     facts: { ...RENTER_FACTS, taxRegion: "SCOTLAND" },
   },
   "no-budget": { store: "renter", budget: [], facts: RENTER_FACTS },
-  "pension-only": { store: "pension-only", budget: RENTER_BUDGET, facts: RENTER_FACTS },
+  "pension-only": {
+    store: "pension-only",
+    budget: RENTER_BUDGET,
+    facts: { ...RENTER_FACTS, birthYear: RENTER_BIRTH_YEAR },
+    retirementPlan: PENSION_ONLY_RETIREMENT_PLAN,
+  },
   joint: { store: "joint", budget: [] },
   twoMonths: { store: "twoMonths", budget: [] },
   // Self Assessment switched off (the canned profile's pages), self-employed in England.
   "self-employed": {
     store: "renter",
     budget: [],
-    facts: { employmentType: "self-employed", annualSalary: null, taxRegion: "ENGLAND" },
+    facts: {
+      employmentType: "self-employed",
+      annualSalary: null,
+      taxRegion: "ENGLAND",
+      birthYear: RENTER_BIRTH_YEAR,
+    },
     taxRecords: SELF_EMPLOYED_RECORDS,
   },
 };
@@ -759,6 +795,16 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
         return;
       }
       return handleProfilePatch(session, req, res);
+    }
+    if (req.method === "GET" && path === "/retirement-plan") {
+      const session = invitedSession(req, res);
+      if (!session) {
+        return;
+      }
+      if (scenario.data === "unavailable") {
+        return apiError(res, 503, "service_unavailable", "The service is not available.");
+      }
+      return json(res, 200, cannedRetirementPlan(session.userId, household().retirementPlan));
     }
     const accountId = /^\/accounts\/([^/]+)$/.exec(path)?.[1];
     const isAccountWrite =

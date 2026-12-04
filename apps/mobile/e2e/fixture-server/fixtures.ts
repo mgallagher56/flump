@@ -9,6 +9,7 @@ import {
   AccountListResponse,
   BudgetEntryListResponse,
   ClientPolicyResponse,
+  RetirementPlanResponse,
   SnapshotCheckInsResponse,
   UpsertSnapshotResponse,
   UserProfileResponse as UserProfileSchema,
@@ -16,6 +17,7 @@ import {
 import type {
   AccountDetailDto,
   AccountWithDetailsDto,
+  RetirementPlanDto,
   UpsertSnapshotRequest,
   UserProfileResponse,
 } from "@flump/api-contract";
@@ -1065,5 +1067,81 @@ export function applySnapshot(
     month,
     values: written,
     completed: body.complete === true,
+  });
+}
+
+/**
+ * The years of birth the Retirement page reads (S21). personas.ts works them out from its clock
+ * (`birthYear(29)` and `birthYear(44)`); the fixture server's clock is 2026, so they are fixed here.
+ */
+export const RENTER_BIRTH_YEAR = 1997;
+export const HOMEOWNER_BIRTH_YEAR = 1982;
+
+/** A saved plan's own fields (E12 S21): what differs from the default plan. */
+export type RetirementPlanFields = Partial<
+  Omit<RetirementPlanDto, "id" | "userId" | "createdAt" | "updatedAt">
+>;
+
+/**
+ * The home owner's saved retirement plan (S21): retire at 65, plan to 90, the State Pension at 67
+ * on 35 qualifying years and a typed target of £30,000 a year. The app's tests read the same plan
+ * (`src/features/retirement/retirementTestData.ts`, `OWNER_PLAN`), so a flow sees what Jest checks.
+ */
+export const OWNER_RETIREMENT_PLAN: RetirementPlanFields = {
+  retirementAge: 65,
+  planToAge: 90,
+  statePensionAge: 67,
+  statePensionQualifyingYears: 35,
+  target: { kind: "typed", yearlyAmount: 30_000 },
+};
+
+/** The renter's saved plan (`RENTER_PLAN`): retire at 68, a forecast of £11,500 and no target. */
+export const RENTER_RETIREMENT_PLAN: RetirementPlanFields = {
+  retirementAge: 68,
+  planToAge: 95,
+  statePensionAge: 68,
+  statePensionAnnualForecastGbp: 11_500,
+};
+
+/** The pension-only household's saved plan (`PENSION_ONLY_PLAN`): no State Pension details. */
+export const PENSION_ONLY_RETIREMENT_PLAN: RetirementPlanFields = {
+  retirementAge: 67,
+  planToAge: 92,
+};
+
+/**
+ * `GET /v1/retirement-plan` (S21), parsed with its schema. With fields, a saved plan with the
+ * app's tests' rates (2%, 4% and 6% growth, 2.5% inflation); without, the default plan the backend
+ * answers before the first save (`retirement.service.ts`: no id, no times, 2%, 5% and 8% growth,
+ * 2% inflation). The person's id is in it, as the backend sends it.
+ */
+export function cannedRetirementPlan(
+  userId: string,
+  fields?: RetirementPlanFields,
+): RetirementPlanResponse {
+  const saved = fields !== undefined;
+  const at = "2026-11-01T09:00:00.000Z";
+  return RetirementPlanResponse.parse({
+    plan: {
+      id: saved ? "8d0f1f6e-1b2c-4d3e-9f40-5a6b7c8d9e01" : null,
+      userId,
+      retirementAge: null,
+      planToAge: null,
+      target: null,
+      housingOverride: null,
+      statePensionAge: null,
+      statePensionAnnualForecastGbp: null,
+      statePensionQualifyingYears: null,
+      growthRates: saved
+        ? { lower: 0.02, middle: 0.04, higher: 0.06 }
+        : { lower: 0.02, middle: 0.05, higher: 0.08 },
+      inflationRate: saved ? 0.025 : 0.02,
+      cashSavingsNominalRate: null,
+      realRentGrowthRate: 0,
+      excludedAccountIds: [],
+      createdAt: saved ? at : null,
+      updatedAt: saved ? at : null,
+      ...fields,
+    },
   });
 }
