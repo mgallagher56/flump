@@ -1,5 +1,5 @@
 import { class4AnnualMaximumNote } from "../../class4-annual-maximum-note.js";
-import { formatWorkingPounds } from "../../figure-working.js";
+import { formatWorkingPounds, sumWorkingShowsPence } from "../../figure-working.js";
 import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
 import { incomeOutsidePaye } from "../../tax-calculator.js";
 import type { RentalShareAccount, TaxRecord } from "../../tax-calculator.js";
@@ -79,11 +79,12 @@ export function selectEstimatedTaxDue(
       `Includes a ${formatWorkingPounds(Math.round(result.rentalPropertyTaxCredit))} finance cost tax credit.`,
     );
   }
-  // Why Class 4 is lower than the profit's own 6% and 2%: the same sentence as the Tax page.
-  const class4Note = class4AnnualMaximumNote(result);
-  if (class4Note !== null) {
-    baseNotes.push(class4Note);
-  }
+  // Why Class 4 is lower than the profit's own 6% and 2%: the same sentence as the Tax page, at
+  // the rounding the working itself shows.
+  const withClass4Note = (showPence: boolean): Array<string> => {
+    const class4Note = class4AnnualMaximumNote(result, { showPence });
+    return class4Note === null ? baseNotes : [...baseNotes, class4Note];
+  };
 
   let working: FigureWorking;
   if (result.netAdditionalTaxToPay <= 0) {
@@ -97,7 +98,7 @@ export function selectEstimatedTaxDue(
           ? `${coveredLabel} of ${formatWorkingPounds(Math.round(result.totalTaxDue))} is covered by ${formatWorkingPounds(Math.round(result.payeTaxDue))} taken through PAYE, leaving £0 extra to pay.`
           : `Income outside PAYE of ${formatWorkingPounds(Math.round(untaxedIncome))} falls within allowances, leaving £0 to pay.`,
       total: 0,
-      notes: baseNotes,
+      notes: withClass4Note(false),
     };
   } else {
     const parts: Array<FigureWorkingPart> = [
@@ -130,7 +131,7 @@ export function selectEstimatedTaxDue(
       parts,
       total: result.netAdditionalTaxToPay,
       resultLabel: "estimated to pay",
-      notes: baseNotes,
+      notes: withClass4Note(sumWorkingShowsPence(parts, result.netAdditionalTaxToPay)),
     };
   }
 
