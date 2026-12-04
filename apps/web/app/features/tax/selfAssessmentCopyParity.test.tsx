@@ -104,6 +104,8 @@ const MOBILE_ONLY = new Set([
   "RECORD_FORM.saved",
   "RECORD_FORM.deleted",
   "RECORD_FORM.delete",
+  // An open record a fresh read no longer has: the sheet closes with this (web has no such case).
+  "RECORD_FORM.deletedElsewhere",
   // A failed turn-on (web's form shows its action's error).
   "OFF.failed",
 ]);

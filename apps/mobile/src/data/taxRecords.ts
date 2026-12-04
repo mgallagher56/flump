@@ -253,13 +253,17 @@ export function useTaxRecordWrites(): TaxRecordWrites {
     async (values: TaxRecordValues, idempotencyKey: string): Promise<TaxRecordWriteResult> => {
       try {
         const created = await createTaxRecord(api, values, idempotencyKey);
-        setRows((rows) => [...rows, created]);
+        // A retry of an add that landed answers with the same record: it replaces, never doubles.
+        setRows((rows) => [...rows.filter((row) => row.id !== created.id), created]);
         return "saved";
       } catch {
+        // A POST that timed out or lost its answer may still have landed: read the list again so
+        // the record shows if it did. Not awaited, so the sheet says the add failed at once.
+        void queryClient.invalidateQueries({ queryKey: key }).catch(() => undefined);
         return "failed";
       }
     },
-    [api, setRows],
+    [api, queryClient, setRows],
   );
   const update = useCallback(
     async (id: string, values: TaxRecordValues): Promise<TaxRecordWriteResult> => {
