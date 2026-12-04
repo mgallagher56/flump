@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { formatFigureWorking } from "../../figure-working.js";
 import { DEFAULT_NET_WORTH_BASIS } from "../../net-worth-basis.js";
 import type { TaxRecord } from "../../tax-calculator.js";
 import { taxRecord } from "../__fixtures__/builders.js";
@@ -252,5 +253,44 @@ describe("selectEstimatedTaxDue: untaxed income and provenance", () => {
       },
     );
     expect(fig.status === "known" && fig.provenance).toBe("derived");
+  });
+});
+
+function workingText(facts: ProfileFacts, records: Array<TaxRecord>): string {
+  const fig = selectEstimatedTaxDue(facts, records, { taxYear: Y });
+  if (fig.status !== "known") {
+    throw new Error(`expected known: ${JSON.stringify(fig)}`);
+  }
+  return formatFigureWorking(fig.value.working).text;
+}
+
+const designWork = (amount: number) =>
+  annual("self-employed", "income", "self_employed_income", amount);
+
+describe("selectEstimatedTaxDue: the Class 4 annual maximum note on working 26", () => {
+  it("case C: salary 40,000 and design work 31,000 fill the main band, so the note explains the cap", () => {
+    // Profit 31,000 - 1,000 trading allowance = 30,000.
+    // Class 1 at the main rate on the salary: (40,000 - 12,570) x 8% = 27,430 x 8% = 2,194.40.
+    // Normal Class 4: profit in the main band (42,570 - 12,570 capped at 50,270) is
+    // 30,000 - 12,570 = 17,430 x 6% = 1,045.80.
+    // Annual maximum (SSCR 2001 reg 100): step 1 = 37,700 x 6% = 2,262; step 4 = 2,262 - 2,194.40
+    // = 67.60; step 5 = 67.60 / 6% = 1,126.67; step 7 = 17,430 - 1,126.67 = 16,303.33 at 2% =
+    // 326.07; maximum = 67.60 + 326.07 = 393.67. Class 4 = min(1,045.80, 393.67) = 393.67 -> £394.
+    // Income Tax on 70,000: 57,430 taxable = 37,700 x 20% (7,540) + 19,730 x 40% (7,892) = 15,432.
+    // PAYE on the salary: 27,430 x 20% = 5,486. 15,432 + 393.67 - 5,486 = 10,339.67 -> £10,340.
+    expect(workingText(employee(40_000), [designWork(31_000)])).toBe(
+      "£15,432 total Income Tax + £394 Class 4 National Insurance \u2212 £5,486 tax already taken through PAYE = £10,340 estimated to pay. 2026/27 tax year, England, Wales and Northern Ireland rates. Class 4 is £394, not £1,046, because National Insurance has a yearly maximum when you also pay Class 1 on a salary. This assumes £2,194 of Class 1 at the main rate on the salary above, from one job.",
+    );
+  });
+
+  it("case B: salary 30,000 and design work 20,000 stay under the cap, so there is no note", () => {
+    // Profit 19,000. Class 1 main = 17,430 x 8% = 1,394.40; step 4 = 2,262 - 1,394.40 = 867.60.
+    // Normal Class 4 = (19,000 - 12,570) = 6,430 x 6% = 385.80; step 5 = 14,460; step 7 =
+    // max(0, 6,430 - 14,460) = 0; maximum = 867.60. Class 4 = min(385.80, 867.60) = 385.80 -> £386.
+    // Income Tax on 49,000: 36,430 x 20% = 7,286. PAYE: 17,430 x 20% = 3,486.
+    // 7,286 + 385.80 - 3,486 = 4,185.80 -> £4,186.
+    expect(workingText(employee(30_000), [designWork(20_000)])).toBe(
+      "£7,286 total Income Tax + £386 Class 4 National Insurance \u2212 £3,486 tax already taken through PAYE = £4,186 estimated to pay. 2026/27 tax year, England, Wales and Northern Ireland rates.",
+    );
   });
 });

@@ -10,6 +10,7 @@ export * from "./budget-entry-share.js";
 export * from "./budget-page.js";
 export * from "./calculated-tax-figures.js";
 export * from "./check-in.js";
+export * from "./class4-annual-maximum-note.js";
 export * from "./check-in-day.js";
 export * from "./compliance/advice-lexicon.js";
 export * from "./debt-page.js";
