@@ -94,15 +94,18 @@ export class AccountGoalService {
         const nextLabel =
           input.label !== undefined ? (input.label ? input.label : null) : existing.label;
 
-        await goalRepo.update(
-          { id: existing.id, userId },
-          {
-            targetAmount: nextTargetAmount,
-            targetDate: nextTargetDate,
-            // E36 H4: a values-only update carries no id for the subscriber, so the label is
-            // encrypted here under the goal's own id (the subscriber passes ciphertext through).
-            label: writeName("account_goals", "label", existing.id, nextLabel),
-          },
+        // E36 H4: raw SQL, so the label is encrypted here under the goal's own id. The subscriber
+        // refuses a values-only update of the label, since it carries no id to check the AAD.
+        await em.query(
+          `UPDATE "account_goals" SET "target_amount" = $1, "target_date" = $2, "label" = $3,
+             "updated_at" = now() WHERE "id" = $4 AND "user_id" = $5`,
+          [
+            nextTargetAmount,
+            nextTargetDate,
+            writeName("account_goals", "label", existing.id, nextLabel),
+            existing.id,
+            userId,
+          ],
         );
         const reloaded = await goalRepo.findOne({ where: { id: existing.id, userId } });
         const saved = reloaded ?? existing;

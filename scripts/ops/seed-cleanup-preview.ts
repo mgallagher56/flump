@@ -13,6 +13,13 @@
 // The constants come from the migration itself. The two jsonb predicates below are copies of
 // the migration's WHERE clauses (they are not exported); scripts/ops/seed-cleanup-preview.test.ts
 // compares them with the migration source and with a real run so they cannot drift silently.
+//
+// E36 H4: the account predicate matches seeded accounts by their plaintext name, as the migration
+// does. Once names are encrypted that match can never hit, so the counts would read as a false
+// zero. The preview cannot decrypt (it is plain SQL for psql), so it refuses to run when any
+// account name is in the ciphertext format, and keeps the name match only for databases from
+// before encryption, which is the only place the migration it previews could still match.
+import { CIPHERTEXT_SQL_PATTERN } from "../../apps/backend/src/integrity/name-encryption-sweep";
 import {
   MOCK_USER_IDS,
   SEEDED_ACCOUNTS,
@@ -110,6 +117,13 @@ SELECT (lower(:'owner') ~ '[<>]'
 \\if :owner_placeholder
   \\echo 'ERROR: owner looks like a placeholder or a mock id; pass your real WorkOS user id'
   DO $$ BEGIN RAISE EXCEPTION 'psql variable owner is a placeholder or mock id'; END $$;
+\\endif
+
+-- E36 H4: seeded accounts are matched by plaintext name, so encrypted names would count as zero.
+SELECT EXISTS (SELECT 1 FROM "accounts" WHERE "name" ~ ${literal(CIPHERTEXT_SQL_PATTERN)}) AS names_encrypted \\gset
+\\if :names_encrypted
+  \\echo 'ERROR: account names are encrypted; this preview matches seeded accounts by plaintext name and cannot count them'
+  DO $$ BEGIN RAISE EXCEPTION 'account names are encrypted: the preview cannot match seeded accounts'; END $$;
 \\endif
 
 BEGIN READ ONLY;

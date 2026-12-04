@@ -201,18 +201,36 @@ describe("encryptUpdatedName (beforeUpdate)", () => {
     expect(thrown).toBeInstanceOf(NameCipherError);
     expect(thrown instanceof NameCipherError ? [thrown.code, thrown.message] : []).toEqual([
       "missing_id",
-      "accounts.name is updated without its row id; encrypt it with writeName first.",
+      "accounts.name is updated without its row id; use save, or raw SQL with writeName.",
     ]);
     expect(row.name).toBe("No id");
   });
 
-  it("passes a values-only update that the caller already encrypted", () => {
-    const stored = encryptName("account_goals", "label", ID, "Pre-encrypted", RING);
-    const row = goal({}, stored);
-    encryptUpdatedName(GOALS, row, undefined);
-    expect(row.goalLabel).toBe(stored);
-    restorePlainName(row);
-    expect(row.goalLabel).toBe(stored);
+  it("refuses a values-only update even when the value is ciphertext, since its row cannot be checked", () => {
+    // Ciphertext made for another row would pass a format check: without the id it cannot be
+    // verified, so every non-empty values-only write of a protected column is refused.
+    const otherRow = encryptName("account_goals", "label", ID, "Copied from another row", RING);
+    const row = goal({}, otherRow);
+    expect(() => encryptUpdatedName(GOALS, row, undefined)).toThrow(
+      "account_goals.label is updated without its row id; use save, or raw SQL with writeName.",
+    );
+    expect(row.goalLabel).toBe(otherRow);
+  });
+
+  it("refuses ciphertext made for another row on an update that carries the id", () => {
+    const otherRow = encryptName("accounts", "name", ID, "Another row", RING);
+    const row = account({ id: "0b5c2d7e-9a41-4c3d-8e8f-1a2b3c4d5e6f", name: otherRow });
+    expect(() => encryptUpdatedName(ACCOUNTS, row, undefined)).toThrow(
+      "accounts.name did not decrypt: wrong key, another row or corrupted data.",
+    );
+    expect(row.name).toBe(otherRow);
+  });
+
+  it("keeps ciphertext already made for this row on an update that carries the id", () => {
+    const stored = encryptName("accounts", "name", ID, "Same row", RING);
+    const row = account({ id: ID, name: stored });
+    encryptUpdatedName(ACCOUNTS, row, undefined);
+    expect(row.name).toBe(stored);
   });
 
   it("ignores updates that set no protected column, or an empty or null one", () => {

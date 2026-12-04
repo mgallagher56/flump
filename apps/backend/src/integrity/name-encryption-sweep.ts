@@ -21,7 +21,7 @@ export type NameTarget = (typeof NAME_TARGETS)[number];
 
 /** The ciphertext format as a Postgres regular expression (lower-case hex, as Flump writes it). */
 export const CIPHERTEXT_SQL_PATTERN = "^v[1-9][0-9]*:[0-9a-f]{24}:[0-9a-f]{32}:[0-9a-f]+$";
-const CIPHERTEXT_PATTERN = /^v([1-9][0-9]*):([0-9a-f]{24}):([0-9a-f]{32}):([0-9a-f]+)$/i;
+const CIPHERTEXT_PATTERN = /^v([1-9][0-9]*):([0-9a-f]{24}):([0-9a-f]{32}):([0-9a-f]+)$/;
 
 const DEFAULT_DEV_NAME_KEY = "flump_default_dev_name_encryption_key_32_bytes_long!";
 const MIN_KEY_LENGTH = 32;

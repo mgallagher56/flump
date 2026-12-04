@@ -4,7 +4,7 @@ import {
   IsoDateTime,
   Money,
   MoneyNonNegative,
-  Name,
+  EncryptedStoreName,
   Percent,
   Uuid,
 } from "../primitives.js";
@@ -31,7 +31,7 @@ export const ImportRowKey = z
 
 export const ImportAccount = z.strictObject({
   ref: ImportRef,
-  name: Name,
+  name: EncryptedStoreName,
   type: AccountType,
   details: z
     .strictObject({

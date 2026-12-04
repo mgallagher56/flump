@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { IsoDate, IsoDateTime, ResponseMoney, Uuid } from "../primitives.js";
+import {
+  ENCRYPTED_NAME_LOOKALIKE_MESSAGE,
+  IsoDate,
+  IsoDateTime,
+  looksLikeEncryptedName,
+  ResponseMoney,
+  Uuid,
+} from "../primitives.js";
 import { NetWorthLeftOut, ResolvedAccountDto } from "./accounts.js";
 import { BudgetEntryLinkKind } from "./budget.js";
 import { RetirementPlanDto } from "./retirement.js";
@@ -8,7 +15,12 @@ import { RetirementPlanDto } from "./retirement.js";
 export const PAT_EXPIRY_DAYS = [7, 30, 90, 365] as const;
 
 export const CreateMcpTokenRequest = z.strictObject({
-  name: z.string().trim().min(1).max(64),
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .refine((value) => !looksLikeEncryptedName(value), ENCRYPTED_NAME_LOOKALIKE_MESSAGE),
   expiryDays: z
     .number()
     .refine(
