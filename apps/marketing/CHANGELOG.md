@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.47.1](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.47.0...flump/marketing-v1.47.1) (2026-12-04)
+
+
+### Bug Fixes 🪲
+
+* **marketing:** the unstack cascade looks again on each scroll inside its band ([67849cc](https://github.com/mgallagher56/flump/commit/67849cc05c6db2b0125e3c37eb4665ddd80284ec))
+* **marketing:** the unstack cascade waits until its list really reaches its start ([c7583d3](https://github.com/mgallagher56/flump/commit/c7583d3588fafd4f3e1774b1655bf50df8bae648))
+
+
+### Tests 🧪
+
+* **marketing:** the FAQ and More detail cascades are played once by their own trigger ([c093877](https://github.com/mgallagher56/flump/commit/c09387709eac63df3a6bfc80c21f980ce4832970))
+* **marketing:** the unstack tests place the list without new type assertions ([0b44feb](https://github.com/mgallagher56/flump/commit/0b44feb8268158d6b794345cf379c373934644a0))
+
 ## [1.47.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.46.0...flump/marketing-v1.47.0) (2026-12-04)
 
 

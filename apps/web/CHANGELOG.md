@@ -1,5 +1,49 @@
 # Changelog
 
+## [1.61.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.60.0...flump/web-v1.61.0) (2026-12-04)
+
+
+### Features ✨
+
+* **finance-engine:** a pension pot's status in the shared account form field set ([ae65ea8](https://github.com/mgallagher56/flump/commit/ae65ea8413d8f46fd6e670af1110a8a0009eb9c9))
+* **finance-engine:** narrow savings and pension entries for the mobile app ([7e08ad2](https://github.com/mgallagher56/flump/commit/7e08ad27d14203f57ba95d4ac6bb3ed0f08f90b8))
+* **mobile:** draw the stamp glyphs from @flump/icons (M3) ([7d710fa](https://github.com/mgallagher56/flump/commit/7d710fa232e6ec2bc514375a50cf7f9861667d86))
+* **mobile:** the Pay tab shows web's Take-home pay page (S13) ([2278222](https://github.com/mgallagher56/flump/commit/227822254ec5a0209ae81e8d2c003fef510e9dc2))
+* **mobile:** the Savings screen's words, pinned to web's ([9314bd4](https://github.com/mgallagher56/flump/commit/9314bd4bcfb554bdac7a7ba5d454450190970452))
+* **snapshot:** download net worth history as a spreadsheet (E30 v2) ([90cbe48](https://github.com/mgallagher56/flump/commit/90cbe480b41972ddf6975ca1aa01e8c0c8595be8))
+
+
+### Bug Fixes 🪲
+
+* **mobile:** a failed add reads the list again; a record deleted elsewhere closes its sheet ([50ea947](https://github.com/mgallagher56/flump/commit/50ea9475e4b561acc28d4e3036902ca2f263f79a))
+* **mobile:** keep web's generic account dialog unchanged by the pot status ([44535b9](https://github.com/mgallagher56/flump/commit/44535b98df5cd0a5285e84bb4f4d183ddcfd6530))
+* **mobile:** the pay method hint names salary sacrifice ([50db561](https://github.com/mgallagher56/flump/commit/50db561205edabfc27431a77dba7bda1cbc265d0))
+* **mobile:** the saved salary line names web's PAYE salary; pin the short category names ([9841ae4](https://github.com/mgallagher56/flump/commit/9841ae4439b1ab688011d2aefe4920290098274f))
+
+
+### Documentation 📙
+
+* **security:** crypto inventory, key-size law, breach runbook and database roles (E36 H2, H4, H5) ([518dc63](https://github.com/mgallagher56/flump/commit/518dc63f96516b996b6405e5725def8ed750fa83))
+
+
+### Refactor 🔥
+
+* **take-home:** the web page reads selectPayPage and selectPayRise ([4b8fc8b](https://github.com/mgallagher56/flump/commit/4b8fc8bc20067911cc5d11230f927311b6aa270c))
+* **tax:** the Self Assessment page's sums and rules move into the engine ([524c625](https://github.com/mgallagher56/flump/commit/524c6259df0acabbe4df6637f1d4c6f0a9a1e5f3))
+* **web:** the Savings and Pension pages read their sums from the engine ([aad8689](https://github.com/mgallagher56/flump/commit/aad868982bcf7287e0863cdff39461047d50ac73))
+* **web:** use the shared Select, Checkbox and RadioCardGroup in place of hand-built controls ([4b39434](https://github.com/mgallagher56/flump/commit/4b39434d5e4371401062c9006637e1f5cf81c877))
+
+
+### Tests 🧪
+
+* **mobile:** clear the Savings screen's lint ratchet findings ([00abe73](https://github.com/mgallagher56/flump/commit/00abe73e6391810b571123bb8fbde426ba9d4081))
+* **take-home:** pin the pay page's states, cards and pay rise before the engine move ([a148b74](https://github.com/mgallagher56/flump/commit/a148b7472fd3a3df81a70ab6232759a588d0d6d5))
+* **tax:** pin the Self Assessment pages' figures before the engine move ([e4702d6](https://github.com/mgallagher56/flump/commit/e4702d6ff5d3d872747d203653b10ace5fcf1bc1))
+* **web:** cover the partly ticked select all in CopyTaxYearModal ([b330fad](https://github.com/mgallagher56/flump/commit/b330fad25e79e85e8d34eec744bc9010cb507efe))
+* **web:** pin the mobile Pension copy to web's words ([e1ca95b](https://github.com/mgallagher56/flump/commit/e1ca95b1a056f2a8ed8a4d74db374cd73654e292))
+* **web:** pin the Savings and Pension pages' figures before they move into the engine ([89a2bf2](https://github.com/mgallagher56/flump/commit/89a2bf24ba477c8fbc490dd7c64b6eabc6107134))
+* **web:** the mobile Self Assessment words are web's ([0c71ab0](https://github.com/mgallagher56/flump/commit/0c71ab0f6a5f9035facd21e7fe028457eb0bb9d4))
+
 ## [1.60.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.59.0...flump/web-v1.60.0) (2026-12-04)
 
 

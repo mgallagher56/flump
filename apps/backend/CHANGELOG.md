@@ -1,5 +1,36 @@
 # Changelog
 
+## [1.51.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.50.2...flump/backend-v1.51.0) (2026-12-04)
+
+
+### Features ✨
+
+* **security:** encrypt account names, goal labels and MCP token names (E36 H4) ([caa29e4](https://github.com/mgallagher56/flump/commit/caa29e4e17765da545f39dc182e53dfd49769886))
+
+
+### Bug Fixes 🪲
+
+* **backend:** release the retention lock when its row does not parse ([2868e6f](https://github.com/mgallagher56/flump/commit/2868e6f2870c1e9bd80d0bc5acb02eae31eb6ee8))
+* **security:** name encryption review fixes (E36 H4) ([8f56f56](https://github.com/mgallagher56/flump/commit/8f56f56e58941252a498c594a859c83de740592d))
+
+
+### Documentation 📙
+
+* **security:** crypto inventory, key-size law, breach runbook and database roles (E36 H2, H4, H5) ([518dc63](https://github.com/mgallagher56/flump/commit/518dc63f96516b996b6405e5725def8ed750fa83))
+
+
+### Refactor 🔥
+
+* **backend:** parse raw SQL rows with parseRows outside the sensitive sites ([22256c5](https://github.com/mgallagher56/flump/commit/22256c5cdc9bf7c96c0094111c75f0b3a2fcfa2e))
+* **backend:** parseRows at the security-sensitive sites ([dc0b969](https://github.com/mgallagher56/flump/commit/dc0b969ea8d5028b9fbf35591a1767fa7e7b1b42))
+
+
+### Tests 🧪
+
+* **security:** build the vector secret at runtime, as the laws ask ([b4cb960](https://github.com/mgallagher56/flump/commit/b4cb960287f9b215be3e649dd898ef1041c989bf))
+* **security:** name the vector input so no scanner reads it as a stored secret ([9b07aaa](https://github.com/mgallagher56/flump/commit/9b07aaac33d01835b71b8004616db2facb2ed7e6))
+* **security:** one keyring for the vector, which also clears the scanner's token match ([c58f343](https://github.com/mgallagher56/flump/commit/c58f34379e36901dcdc8c8304ecb876a383bb8ba))
+
 ## [1.50.2](https://github.com/mgallagher56/flump/compare/flump/backend-v1.50.1...flump/backend-v1.50.2) (2026-12-04)
 
 
