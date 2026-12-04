@@ -18,3 +18,6 @@ styled-system/
 
 *storybook.log
 storybook-static
+
+# Vitest screenshot diffs (story screenshots, apps/e2e/README.md "Visual regression")
+.vitest-attachments/

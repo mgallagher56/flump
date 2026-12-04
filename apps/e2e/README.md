@@ -197,8 +197,8 @@ and takes a few minutes longer. On a Linux host the stories take about three min
 pages about four; Apple Silicon, which emulates amd64, is slower. Page diffs land in
 `test-results-visual` and the report in `playwright-report-visual`
 (`bunx playwright show-report playwright-report-visual`); story diffs in `test-results-stories`.
-With `:update`, only the changed images are rewritten. A new story or route gets its baseline on
-any run.
+With `:update`, only the changed images are rewritten. A new story gets its baseline on any run; a
+new route needs `:update`.
 
 It removes the containers and network it made (named `flump-visual-*`, labelled as AGENTS.md
 section 18 asks) on exit, failure or interrupt, and never touches any other container. To make
