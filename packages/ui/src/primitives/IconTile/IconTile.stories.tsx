@@ -471,4 +471,12 @@ export const StampSheetForcedColours: Story = {
   parameters: { layout: "fullscreen", chromatic: { forcedColors: "active" } },
   globals: { theme: "light" },
   render: () => <StampSheetPage />,
+  play: async ({ canvasElement }) => {
+    const tiles = canvasElement.querySelectorAll("[data-tile-tone]");
+    await expect(tiles).toHaveLength(83 * 4 * 2);
+    // Every seal carries its line form, which forced colours switches to (app-look.css).
+    for (const tile of Array.from(tiles)) {
+      await expect(tile.querySelector('svg > g[data-glyph-form="line"]')).not.toBeNull();
+    }
+  },
 };

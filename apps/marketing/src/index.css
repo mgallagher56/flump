@@ -136,3 +136,14 @@ main[tabindex="-1"]:focus {
     --colors-text-hero-figure: CanvasText;
   }
 }
+
+/* Shared @repo/ui components (calculators, FormField, InfoTip) render stamp glyphs here too;
+   marketing does not load app-look.css, so repeat the forced-colours line-form switch (plan R9). */
+@media (forced-colors: active) {
+  svg[data-form="auto"] > g[data-glyph-form="solid"] {
+    display: none;
+  }
+  svg[data-form="auto"] > g[data-glyph-form="line"] {
+    display: inline;
+  }
+}
