@@ -360,6 +360,46 @@ describe("Retirement", () => {
       expect(screen.getByTestId("retirement-what-if-retirement-age")).toHaveProp("value", "65");
     });
 
+    it("a new retirement age re-shows the age planned to that the result uses", async () => {
+      await retirement(fakeApi(planRoutes(ownerRetirementHousehold())));
+      await screen.findByTestId("retirement-hero");
+      await openZone();
+      const planTo = () => screen.getByTestId("retirement-what-if-plan-to-age");
+      await typeIn("retirement-what-if-plan-to-age", "70");
+      expect(planTo()).toHaveProp("value", "70");
+      // By hand: retiring at 75, the age planned to is at least 75 + 1 = 76, above the typed 70.
+      await typeIn("retirement-what-if-retirement-age", "75");
+      expect(planTo()).toHaveProp("value", "76");
+      // Closed, the zone's summary names the ages the result uses.
+      await openZone();
+      expect(screen.getByTestId("retirement-what-if-zone-summary")).toHaveTextContent(
+        "Your illustration: retiring at 75, planning to age 76.",
+      );
+      await openZone();
+      // Back to 65: 70 is above 66 again, so the typed 70 is what the result uses once more.
+      await typeIn("retirement-what-if-retirement-age", "65");
+      expect(planTo()).toHaveProp("value", "70");
+      // Closed, the zone's summary names the ages the result uses.
+      await openZone();
+      expect(screen.getByTestId("retirement-what-if-zone-summary")).toHaveTextContent(
+        "Your illustration: retiring at 65, planning to age 70.",
+      );
+      await openZone();
+    });
+
+    it("a new retirement age clears a plan-to-age the old bounds refused", async () => {
+      await retirement(fakeApi(planRoutes(ownerRetirementHousehold())));
+      await screen.findByTestId("retirement-hero");
+      await openZone();
+      // Retiring at 65, the age planned to runs from 66 to 105.
+      await typeIn("retirement-what-if-plan-to-age", "200");
+      expect(screen.getByText("Enter an age from 66 to 105.")).toBeOnTheScreen();
+      await typeIn("retirement-what-if-retirement-age", "70");
+      expect(screen.queryByText(/^Enter an age from/)).toBeNull();
+      // The saved 90 is still above 70 + 1, so the result uses it, and the input says so.
+      expect(screen.getByTestId("retirement-what-if-plan-to-age")).toHaveProp("value", "90");
+    });
+
     it("the contribution keeps half steps up to the ceiling, as the Pension what-if", async () => {
       await retirement(fakeApi(planRoutes(ownerRetirementHousehold())));
       await screen.findByTestId("retirement-hero");

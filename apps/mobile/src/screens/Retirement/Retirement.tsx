@@ -256,11 +256,21 @@ function Ready({
         : key === "extraMonthly"
           ? extraMonthlyInputError(retirementWholePounds(RETIREMENT_EXTRA_MONTHLY_MAX))
           : ageInputError(range[key].min, range[key].max);
-    setEdits((was) => ({
-      values: ok && value !== null ? { ...was.values, [key]: value } : was.values,
-      typed: { ...was.typed, [key]: value },
-      errors: { ...was.errors, [key]: ok ? undefined : error },
-    }));
+    setEdits((was) => {
+      const next = {
+        values: ok && value !== null ? { ...was.values, [key]: value } : was.values,
+        typed: { ...was.typed, [key]: value },
+        errors: { ...was.errors, [key]: ok ? undefined : error },
+      };
+      if (key === "retirementAge" && ok) {
+        // A new retirement age moves the plan-to-age bounds, and the engine lifts the age planned
+        // to above it: the input shows the engine's `planToAge` again, never a figure the result
+        // does not use.
+        const { planToAge: _typed, ...typed } = next.typed;
+        return { ...next, typed, errors: { ...next.errors, planToAge: undefined } };
+      }
+      return next;
+    });
   };
   const onChange = <K extends "useQualifyingEarnings" | "growthCase" | "withdrawalMethod">(
     key: K,
