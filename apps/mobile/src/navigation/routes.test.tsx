@@ -1,3 +1,4 @@
+import { selectPayPage } from "@flump/finance-engine/pay";
 import { userEvent } from "@testing-library/react-native";
 import { router as appRouter, Stack } from "expo-router";
 import { act, renderRouter, screen, testRouter } from "expo-router/testing-library";
@@ -31,6 +32,7 @@ import { fakeApi, testQueryClient } from "../data/fakeApi";
 import { household, routes } from "../features/check-in/checkInTestData";
 import { stringProp } from "../testing/hostTree";
 import { ThemeProvider } from "../theme/ThemeProvider";
+import { payRiseFromPayHref } from "./payRiseHandOver";
 
 /**
  * The signed-in routes as the app wires them (E12 S4, plan 9.7): the real route files under a root
@@ -322,6 +324,20 @@ describe("the signed-in routes", () => {
       ).toBeOnTheScreen();
     },
   );
+
+  it("the pay rise tool starts from the pay Pay hands over, and from web's example otherwise (S14 ruling 6)", async () => {
+    const page = selectPayPage({
+      profile: { annualSalary: 52_000, employmentType: "employed", taxRegion: "ENGLAND" },
+      annualSalary: 52_000,
+      taxYear: "2026/27",
+    });
+    await openApp("/calculators/uk-pay-rise-take-home-calculator");
+    expect(await screen.findByTestId("tool-inputs-grossPay")).toHaveDisplayValue("39,000");
+    expect(screen.queryByTestId("pay-rise-from-pay")).toBeNull();
+    await act(() => appRouter.push(payRiseFromPayHref(page)));
+    expect(await screen.findByTestId("pay-rise-from-pay")).toBeOnTheScreen();
+    expect(screen.getByTestId("tool-inputs-grossPay")).toHaveDisplayValue("52,000");
+  });
 
   it("an unknown calculator says so and offers one way back, to More", async () => {
     const { router } = await openApp("/calculators/nope");

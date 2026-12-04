@@ -85,7 +85,41 @@ interface MobileCalculators {
   taxTrapAnnouncement(contribution: number, takeHomeChange: number, reaches: number): string;
   TAX_ASSUMPTIONS: Words;
   NOT_CONFIRMED: string;
+  PAY_RISE: Words;
+  PAY_RISE_PENSION_METHODS: Words;
+  PAY_RISE_PLAN_LABELS: Words;
+  DEDUCTIONS: Words;
+  DEDUCTION_ROWS: ReadonlyArray<{ key: string; label: string }>;
+  PAY_RISE_CHART_ON_WEBSITE: string;
+  PAY_RISE_FROM_PAY: string;
+  payRisePensionSentence(
+    contribution: number,
+    takeHomeChange: number,
+    reaches: number,
+    digits: 0 | 2,
+  ): string;
+  payRiseAnnouncement(takeHome: number, digits: 0 | 2): string;
 }
+
+/** The pay rise tool's words (`TakeHomeDeltaPanel/copy.ts`), which no package entry exports whole. */
+interface WebPayRise {
+  EXPLORER_COPY: WebWords & { regionOptions: Words; pensionMethodOptions: Words };
+  DELTA_PANEL_COPY: WebWords;
+  DELTA_TABLE_ROWS: ReadonlyArray<{ key: string; label: string }>;
+  STUDENT_LOAN_PLAN_LABELS: Words;
+  pensionPreviewSentence(contribution: string, takeHomeChange: string, reaches: string): string;
+  liveTakeHomeMessage(takeHome: string): string;
+}
+
+const PAY_RISE_COPY = new URL(
+  "../../../../../packages/ui/src/patterns/TakeHomeDeltaPanel/copy.ts",
+  import.meta.url,
+);
+
+const loadPayRise = async (): Promise<WebPayRise> => {
+  const words: WebPayRise = await import(/* @vite-ignore */ fileURLToPath(PAY_RISE_COPY));
+  return words;
+};
 
 interface WebTaxTrap {
   TAX_TRAP_COPY: WebWords & {
@@ -267,5 +301,34 @@ describe("the mobile Calculators say what web's tools say", () => {
     );
     expect(m.TAX_ASSUMPTIONS).toEqual(ASSUMPTION_COPY);
     expect(m.NOT_CONFIRMED).toBe(DELTA_PANEL_COPY.notConfirmed);
+  });
+
+  it("pay rise: every word, the deductions, the pension sentence and the announcement", async () => {
+    const m = await load();
+    const web = await loadPayRise();
+    expectSubset(m.PAY_RISE, web.EXPLORER_COPY);
+    expect(Object.keys(m.PAY_RISE)).toHaveLength(15);
+    expect(m.TAX_TRAP_REGIONS).toEqual(web.EXPLORER_COPY.regionOptions);
+    expect(m.PAY_RISE_PENSION_METHODS).toEqual(web.EXPLORER_COPY.pensionMethodOptions);
+    // Same order as web's, so the options list in web's order.
+    expect(Object.keys(m.PAY_RISE_PENSION_METHODS)).toEqual(
+      Object.keys(web.EXPLORER_COPY.pensionMethodOptions),
+    );
+    expect(m.PAY_RISE_PLAN_LABELS).toEqual(web.STUDENT_LOAN_PLAN_LABELS);
+    expectSubset(m.DEDUCTIONS, web.DELTA_PANEL_COPY);
+    expect(m.DEDUCTION_ROWS).toEqual(web.DELTA_TABLE_ROWS);
+    expect(m.payRisePensionSentence(1000, 720, 1000, 0)).toBe(
+      web.pensionPreviewSentence("£1,000", "£720", "£1,000"),
+    );
+    expect(m.payRisePensionSentence(1000, 611.8, 1000, 2)).toBe(
+      web.pensionPreviewSentence("£1,000.00", "£611.80", "£1,000.00"),
+    );
+    expect(m.payRiseAnnouncement(720, 0)).toBe(web.liveTakeHomeMessage("£720"));
+    expect(m.payRiseAnnouncement(611.8, 2)).toBe(web.liveTakeHomeMessage("£611.80"));
+    // Mobile only: the chart stays on the website (ruling 5), and the line opened from Pay.
+    expect(m.PAY_RISE_CHART_ON_WEBSITE).toBe("See the chart on the website");
+    expect(m.PAY_RISE_FROM_PAY).toBe(
+      "This starts from your saved pay details. Nothing you change here is saved.",
+    );
   });
 });
