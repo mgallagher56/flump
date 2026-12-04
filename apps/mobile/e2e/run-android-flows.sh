@@ -4,8 +4,9 @@
 #
 #   bash apps/mobile/e2e/run-android-flows.sh <debug-apk> <output-dir> <themes> <flow-set>
 #
-# <themes> is "light", "dark" or "light dark"; <flow-set> is "full" (every flow) or "smoke"
-# (engine-check and sign-in).
+# <themes> is "light", "dark" or "light dark"; <flow-set> is "full" (every flow), "smoke"
+# (engine-check and sign-in) or flow names joined by commas, such as "budget,debt" (to rerun the
+# flows a change touches without the whole set).
 #
 # Flake policy: no retries. A failed flow fails the job; screenshots and Maestro's logs are in
 # <output-dir> to read why.
@@ -25,11 +26,52 @@ if [ -z "${themes// /}" ]; then echo "No theme given" >&2; exit 2; fi
 case "$flow_set" in
   full) run_flows=("$flows"/*.yaml) ;;
   smoke) run_flows=("$flows/engine-check.yaml" "$flows/sign-in.yaml") ;;
-  *) echo "Unknown flow set ${flow_set}" >&2; exit 2 ;;
+  *)
+    run_flows=()
+    IFS=, read -ra names <<< "$flow_set"
+    for name in ${names[@]+"${names[@]}"}; do
+      if [[ ! $name =~ ^[a-z0-9-]+$ ]] || [ ! -f "$flows/${name}.yaml" ]; then
+        echo "Unknown flow set ${flow_set}" >&2
+        exit 2
+      fi
+      run_flows+=("$flows/${name}.yaml")
+    done
+    if [ "${#run_flows[@]}" = 0 ]; then echo "Unknown flow set ${flow_set}" >&2; exit 2; fi
+    ;;
 esac
 
 export MAESTRO_CLI_NO_ANALYTICS=1
 export MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
+
+# Android's three animation scales at 0 for the run (Developer options, "Remove animations"), put
+# back as they were when it ends. React Native reads a transition scale of 0 as Reduce motion, so
+# the page titles' drifting orbs stand still. While they drifted the screen never settled, and
+# Maestro waits up to about 10 s for it to settle after every swipe and tap: the long Budget, Debt
+# and Mortgage pages got one or two swipes into a 15 s scrollUntilVisible and timed out with the
+# element on screen (4 December 2026). No flow checks motion; Jest covers it.
+animation_scales=(window_animation_scale transition_animation_scale animator_duration_scale)
+saved_scales=()
+for scale in "${animation_scales[@]}"; do
+  saved_scales+=("$(adb shell settings get global "$scale" | tr -d '\r')")
+done
+restore_scales() {
+  local i
+  for i in "${!animation_scales[@]}"; do
+    if [ "${saved_scales[$i]}" = null ]; then
+      adb shell settings delete global "${animation_scales[$i]}" > /dev/null || true
+    else
+      adb shell settings put global "${animation_scales[$i]}" "${saved_scales[$i]}" || true
+    fi
+  done
+}
+trap restore_scales EXIT
+for scale in "${animation_scales[@]}"; do
+  adb shell settings put global "$scale" 0
+  if [ "$(adb shell settings get global "$scale" | tr -d '\r')" != 0 ]; then
+    echo "Could not turn off the emulator's ${scale}" >&2
+    exit 1
+  fi
+done
 
 adb install -r "$apk"
 # The debug build loads its JavaScript from Metro on the runner.

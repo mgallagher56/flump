@@ -30,6 +30,15 @@ describe("run-android-flows.sh themes and flow sets", () => {
     ]);
   });
 
+  it("a list of flow names runs just those flows, in the order given", () => {
+    const { result, calls } = run({ themes: "light", flowSet: "mortgage,budget" });
+    expect(result.status).toBe(0);
+    expect(calls.filter((c) => c.startsWith("maestro "))).toEqual([
+      "maestro mortgage light",
+      "maestro budget light",
+    ]);
+  });
+
   it("fails on a missing screenshot from a flow that ran, in the theme that ran", () => {
     const light = run({ themes: "light", skipShot: "terms-required" });
     expect(light.result.status).toBe(1);
@@ -49,8 +58,15 @@ describe("run-android-flows.sh themes and flow sets", () => {
     expect(missing.result.stderr).toContain("Missing screenshot signed-in-light.png");
   });
 
-  it("refuses an unknown theme, an empty theme list or an unknown flow set before installing", () => {
-    for (const opts of [{ themes: "sepia" }, { themes: " " }, { flowSet: "some" }]) {
+  it("refuses an unknown theme, an empty theme list or an unknown flow set or flow before installing", () => {
+    for (const opts of [
+      { themes: "sepia" },
+      { themes: " " },
+      { flowSet: "some" },
+      { flowSet: "budget,nope" },
+      { flowSet: "../flows/budget" },
+      { flowSet: "," },
+    ]) {
       const { result, calls } = run(opts);
       expect(result.status).toBe(2);
       expect(calls).toEqual([]);
