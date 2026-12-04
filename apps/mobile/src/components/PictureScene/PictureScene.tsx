@@ -24,12 +24,14 @@ export function PictureScene({ scene, testID = "picture-scene" }: PictureScenePr
   const plain = usePlainSurfaces();
   return (
     <View
-      style={styles.scene}
+      style={[styles.scene, scene === "check-in-done" ? styles.sceneDone : null]}
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       testID={testID}
     >
+      {/* The picture first, so both orbs paint over it, as on web. */}
+      <DocumentPicture scene={scene} size="sm" testID={`${testID}-picture`} />
       {plain ? null : (
         <View style={styles.left} testID={`${testID}-orb-left`}>
           <Image
@@ -39,7 +41,6 @@ export function PictureScene({ scene, testID = "picture-scene" }: PictureScenePr
           />
         </View>
       )}
-      <DocumentPicture scene={scene} size="sm" testID={`${testID}-picture`} />
       {plain ? null : (
         <View style={styles.right} testID={`${testID}-orb-right`}>
           <Image
