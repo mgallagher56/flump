@@ -13,6 +13,7 @@ import { ImportReviewPage } from "./ImportReviewPage";
 
 const meta: Meta<typeof ImportReviewPage> = {
   title: "6. Pages/Imports/ImportReviewPage",
+  tags: ["visual"],
   component: ImportReviewPage,
   parameters: { layout: "fullscreen" },
   args: {

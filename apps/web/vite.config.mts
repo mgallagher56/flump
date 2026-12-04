@@ -3,7 +3,7 @@
 
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import pandacss from "@pandacss/dev/postcss";
 import { reactRouter } from "@react-router/dev/vite";
@@ -25,6 +25,11 @@ import { sentrySourceMaps } from "./server/sentrySourceMaps";
 const setForcedColours = defineBrowserCommand<["active" | "none"]>(async ({ page }, mode) => {
   await page.emulateMedia({ forcedColors: mode });
 });
+
+// Story screenshots (`test:storybook:visual`): only stories tagged `visual`, compared with the
+// baselines in apps/e2e/visual/__stories__/<theme>/<story file>/<story>.png.
+const storyVisual = process.env.STORYBOOK_VISUAL === "1";
+const repoRoot = resolve(import.meta.dirname, "../..");
 
 const marketingRequire = createRequire(`${import.meta.dirname}/../marketing/package.json`);
 const configDir = import.meta.dirname;
@@ -172,7 +177,12 @@ export default defineConfig(({ mode, isSsrBuild }) => {
               },
             ],
           },
-          plugins: [storybookTest({ configDir: `${configDir}/.storybook` })],
+          plugins: [
+            storybookTest({
+              configDir: `${configDir}/.storybook`,
+              ...(storyVisual ? { tags: { include: ["visual"] } } : {}),
+            }),
+          ],
           // Axe must see one theme tree. With VITE_SB_THEME unset (a bare `bunx vitest run
           // --project storybook <path>`) the preview fell back to side-by-side, which renders every
           // story twice and fails landmark-unique and scrollable-region-focusable locally while
@@ -200,6 +210,7 @@ export default defineConfig(({ mode, isSsrBuild }) => {
           },
           test: {
             name: "storybook",
+            ...(storyVisual ? { setupFiles: ["./.storybook/visual.setup.ts"] } : {}),
             browser: {
               enabled: true,
               headless: true,
@@ -208,6 +219,28 @@ export default defineConfig(({ mode, isSsrBuild }) => {
               // Forced colours for stories that set `forcedColors: "active"` (Chromatic is off):
               // .storybook/preview.tsx calls it through @repo/ui/testing's emulateForcedColours.
               commands: { setForcedColours },
+              // The same budget as the page shots (apps/e2e/playwright.visual.config.ts).
+              expect: {
+                toMatchScreenshot: {
+                  comparatorName: "pixelmatch",
+                  comparatorOptions: { threshold: 0.015, allowedMismatchedPixels: 100 },
+                  resolveScreenshotPath: ({
+                    root,
+                    testFileDirectory,
+                    testFileName,
+                    testName,
+                    ext,
+                  }) =>
+                    resolve(
+                      repoRoot,
+                      "apps/e2e/visual/__stories__",
+                      process.env.VITE_SB_THEME || "light",
+                      relative(repoRoot, resolve(root, testFileDirectory)),
+                      testFileName.replace(/\.stories\.tsx$/, ""),
+                      `${testName}${ext}`,
+                    ),
+                },
+              },
             },
           },
         },

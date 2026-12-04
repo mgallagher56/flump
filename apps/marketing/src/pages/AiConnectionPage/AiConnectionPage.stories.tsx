@@ -7,6 +7,7 @@ import { AiConnectionPage } from "./AiConnectionPage";
 
 const meta: Meta<typeof AiConnectionPage> = {
   title: "6. Pages/Marketing/AiConnectionPage",
+  tags: ["visual"],
   component: AiConnectionPage,
   decorators: [
     // The rest state, as with reduced motion: axe checks what a reader sees once a moment ends.

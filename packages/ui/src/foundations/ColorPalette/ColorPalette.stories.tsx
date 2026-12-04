@@ -4,6 +4,7 @@ import { ColorPalette } from "./ColorPalette";
 
 const meta: Meta<typeof ColorPalette> = {
   title: "1. Foundations/Colors & Semantic Tokens",
+  tags: ["visual"],
   component: ColorPalette,
   parameters: {
     layout: "fullscreen",

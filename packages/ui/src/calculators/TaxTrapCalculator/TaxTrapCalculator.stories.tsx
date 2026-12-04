@@ -6,6 +6,7 @@ import { TaxTrapCalculator } from "./TaxTrapCalculator";
 
 const meta: Meta<typeof TaxTrapCalculator> = {
   title: "5. Calculators/TaxTrapCalculator",
+  tags: ["visual"],
   component: TaxTrapCalculator,
   parameters: { layout: "padded" },
   args: { taxYear: "2026/27", persistSeed: false, onSaveAndContinue: fn() },

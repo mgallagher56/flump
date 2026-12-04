@@ -4,6 +4,7 @@ import { OVERDRAFT_COPY, OverdraftCostCalculator } from "./OverdraftCostCalculat
 
 const meta: Meta<typeof OverdraftCostCalculator> = {
   title: "5. Calculators/OverdraftCostCalculator",
+  tags: ["visual"],
   component: OverdraftCostCalculator,
   parameters: { layout: "padded" },
   args: { onSaveAndContinue: fn(), persistSeed: false },

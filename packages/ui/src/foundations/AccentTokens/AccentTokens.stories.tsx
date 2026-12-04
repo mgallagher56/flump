@@ -4,6 +4,7 @@ import { AccentTokens } from "./AccentTokens";
 
 const meta: Meta<typeof AccentTokens> = {
   title: "1. Foundations/Accent",
+  tags: ["visual"],
   component: AccentTokens,
   parameters: { layout: "fullscreen" },
 };

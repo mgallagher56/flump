@@ -7,6 +7,7 @@ import { ContactPage } from "./ContactPage";
 
 const meta: Meta<typeof ContactPage> = {
   title: "6. Pages/Marketing/ContactPage",
+  tags: ["visual"],
   component: ContactPage,
   decorators: [
     // The rest state, as with reduced motion: axe checks what a reader sees once a moment ends.

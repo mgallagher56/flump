@@ -4,6 +4,7 @@ import { RateChangeTool } from "./RateChangeTool";
 
 const meta: Meta<typeof RateChangeTool> = {
   title: "5. Calculators/Mortgage/RateChangeTool",
+  tags: ["visual"],
   component: RateChangeTool,
   parameters: {
     layout: "padded",

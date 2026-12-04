@@ -28,6 +28,7 @@ const loaderData = {
 
 const meta: Meta<typeof SavingsContainer> = {
   title: "6. Pages/Savings",
+  tags: ["visual"],
   component: SavingsContainer,
   parameters: { layout: "fullscreen", router: { loaderData } },
 };

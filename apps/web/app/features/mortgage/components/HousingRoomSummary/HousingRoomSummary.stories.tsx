@@ -6,6 +6,7 @@ import { HousingRoomSummary } from "./HousingRoomSummary";
 
 const meta: Meta<typeof HousingRoomSummary> = {
   title: "5. Calculators/Mortgage/HousingRoomSummary",
+  tags: ["visual"],
   component: HousingRoomSummary,
   parameters: {
     layout: "padded",

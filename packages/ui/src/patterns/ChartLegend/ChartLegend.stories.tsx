@@ -5,6 +5,7 @@ import { ChartLegend } from "./ChartLegend";
 
 const meta: Meta<typeof ChartLegend> = {
   title: "4. Charts/ChartLegend",
+  tags: ["visual"],
   component: ChartLegend,
   parameters: { layout: "padded" },
   args: {

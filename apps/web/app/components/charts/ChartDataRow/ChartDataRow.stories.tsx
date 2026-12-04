@@ -5,6 +5,7 @@ import { ChartDataRow } from "./ChartDataRow";
 
 const meta: Meta<typeof ChartDataRow> = {
   title: "4. Charts/ChartDataRow",
+  tags: ["visual"],
   component: ChartDataRow,
   parameters: { layout: "padded" },
 };

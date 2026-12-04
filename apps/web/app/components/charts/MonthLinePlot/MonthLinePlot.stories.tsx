@@ -17,6 +17,7 @@ const last = points.at(-1);
 
 const meta: Meta<typeof MonthLinePlot> = {
   title: "4. Charts/MonthLinePlot",
+  tags: ["visual"],
   component: MonthLinePlot,
   parameters: { layout: "padded" },
   decorators: [

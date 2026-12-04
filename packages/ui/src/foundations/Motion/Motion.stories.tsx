@@ -12,6 +12,7 @@ function defined<T>(value: T | undefined): T {
 
 const meta: Meta<typeof Motion> = {
   title: "1. Foundations/Motion",
+  tags: ["visual"],
   component: Motion,
   parameters: { layout: "fullscreen" },
 };

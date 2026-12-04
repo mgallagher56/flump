@@ -4,6 +4,7 @@ import { OverpaymentSimulator } from "./OverpaymentSimulator";
 
 const meta: Meta<typeof OverpaymentSimulator> = {
   title: "5. Calculators/Mortgage/OverpaymentSimulator",
+  tags: ["visual"],
   component: OverpaymentSimulator,
   parameters: {
     layout: "padded",

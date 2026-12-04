@@ -6,6 +6,7 @@ import { SettingsPage } from "./SettingsPage";
 
 const meta: Meta<typeof SettingsPage> = {
   title: "6. Pages/Settings/SettingsPage",
+  tags: ["visual"],
   component: SettingsPage,
   parameters: { layout: "padded" },
   args: {

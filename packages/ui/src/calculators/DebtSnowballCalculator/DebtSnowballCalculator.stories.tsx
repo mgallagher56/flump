@@ -5,6 +5,7 @@ import { DEBT_SNOWBALL_COPY, DebtSnowballCalculator } from "./DebtSnowballCalcul
 
 const meta: Meta<typeof DebtSnowballCalculator> = {
   title: "5. Calculators/DebtSnowballCalculator",
+  tags: ["visual"],
   component: DebtSnowballCalculator,
   parameters: { layout: "padded" },
   args: { onSaveAndContinue: fn(), persistSeed: false },

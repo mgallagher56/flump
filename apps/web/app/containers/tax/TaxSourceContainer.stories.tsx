@@ -77,6 +77,7 @@ const userProfile = {
 /** The Storybook preview renders every story side by side in light and dark. */
 const meta = {
   title: "6. Pages/Tax/Source",
+  tags: ["visual"],
   component: TaxSourceContainer,
   parameters: {
     layout: "fullscreen",

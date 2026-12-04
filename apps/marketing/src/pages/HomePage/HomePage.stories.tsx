@@ -7,6 +7,7 @@ import { HomePage } from "./HomePage";
 
 const meta: Meta<typeof HomePage> = {
   title: "6. Pages/Marketing/HomePage",
+  tags: ["visual"],
   component: HomePage,
   parameters: { layout: "fullscreen" },
   decorators: [

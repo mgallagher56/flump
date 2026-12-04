@@ -117,6 +117,7 @@ const Demo = ({ sample = false }: { sample?: boolean }) => {
 
 const meta: Meta<typeof Demo> = {
   title: "4. Charts/Chart kit (recharts adapters)",
+  tags: ["visual"],
   component: Demo,
   parameters: { layout: "padded" },
 };

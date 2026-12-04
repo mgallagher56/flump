@@ -6,6 +6,7 @@ import { CookiesPage } from "./CookiesPage";
 
 const meta: Meta<typeof CookiesPage> = {
   title: "6. Pages/Marketing/CookiesPage",
+  tags: ["visual"],
   component: CookiesPage,
   decorators: [
     (Story) => (

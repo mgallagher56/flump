@@ -4,6 +4,7 @@ import { PayRiseTool } from "./PayRiseTool";
 
 const meta: Meta<typeof PayRiseTool> = {
   title: "5. Calculators/Take-home/PayRiseTool",
+  tags: ["visual"],
   component: PayRiseTool,
   parameters: { layout: "padded" },
   args: {
