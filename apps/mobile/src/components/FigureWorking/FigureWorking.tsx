@@ -51,7 +51,7 @@ function spokenRow(row: FormattedFigureWorkingRow): string {
 }
 
 /** What a screen reader hears for a laid-out working: each line, its sign as a word, then notes. */
-export function spokenWorking(formatted: FormattedFigureWorking): string {
+function spokenWorking(formatted: FormattedFigureWorking): string {
   if (!formatted.rows || !formatted.result) {
     return formatted.spoken;
   }
