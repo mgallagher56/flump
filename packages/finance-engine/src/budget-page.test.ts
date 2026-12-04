@@ -623,6 +623,18 @@ describe("what breathing room counts", () => {
     expect(basis.counted).toBe(3);
   });
 
+  it("never draws on a pension, a card or a property", () => {
+    // Breathing room counts cash, savings and investments only: the current account's 700.
+    const accounts = [
+      { id: "cur", name: "Current", type: "Current", balance: 700 },
+      { id: "pen", name: "Pension", type: "Pension", balance: 40_000 },
+      { id: "card", name: "Card", type: "Credit Card", balance: -900 },
+      { id: "home", name: "Home", type: "Property", balance: 250_000 },
+    ];
+    const basis = selectBreathingRoomBasis([], accounts, []);
+    expect(basis.drawOn.map((d) => [d.account.name, d.balance])).toEqual([["Current", 700]]);
+  });
+
   it("names a fixed reason only for the housing line and debt payments", () => {
     expect(breathingRoomFixedReason({ linked: "housing", category: "bills" })).toBe("housing");
     expect(breathingRoomFixedReason({ linked: "savings", category: "debt" })).toBe("debt");

@@ -123,6 +123,17 @@ describe("the payment saved on a mortgage account", () => {
     ).toEqual({ kind: "mortgage", monthly: 1111.66, paymentEstimated: true, sharePercent: 100 });
   });
 
+  it("shows no single share when two mortgages are taken at different shares", () => {
+    // Sole £600 at 100%, joint £800 at 50% = £400: £1,000 in all. The shares differ (100 and
+    // 50), so no one share is shown.
+    expect(
+      payment(facts({ housingStatus: "mortgage" }), [
+        mortgage({ monthlyContribution: 600 }),
+        mortgage({ id: "m2", monthlyContribution: 800, ownership: "joint", sharePercent: 50 }),
+      ]),
+    ).toEqual({ kind: "mortgage", monthly: 1000, paymentEstimated: false, sharePercent: null });
+  });
+
   it("uses the profile figure for a mortgage account with no id", () => {
     // No id: no saved payment and no balance can be read for it, so it cannot be estimated and
     // the profile's £900 is the figure.

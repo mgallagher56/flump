@@ -250,6 +250,11 @@ describe("buildRetirementPlanInput: housing status and saved housing cost", () =
     expect(built.input.housing?.housingStatus).toBe("renting");
   });
 
+  it("reads an unknown or missing status as none", () => {
+    expect(build({ housingStatus: "houseboat" }).input.housing?.housingStatus).toBeNull();
+    expect(build({ housingStatus: null }).input.housing?.housingStatus).toBeNull();
+  });
+
   it("passes a mortgage holder's saved figure as it is, never at the rent line's share", () => {
     // Only a rent is shared by the rent line: £1,200 stays £1,200.
     const built = build({
