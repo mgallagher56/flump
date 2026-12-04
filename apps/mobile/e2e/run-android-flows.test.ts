@@ -34,6 +34,10 @@ describe("run-android-flows.sh", () => {
     // savings, session-ended, settings-export, settings-net-worth, settings-theme, sign-in,
     // sign-in-after-sign-out, sign-in-denied, sign-out, tabs, terms-required, update-required).
     expect(flows).toHaveLength(64);
+    // home-with-data, mortgage, net-worth-history, not-invited, not-set-up, older-backend, pension,
+    // session-ended, settings-export, settings-net-worth, settings-theme, sign-in,
+    // sign-in-after-sign-out, sign-in-denied, sign-out, tabs, terms-required, update-required).
+    expect(flows).toHaveLength(62);
     for (const flow of flows) {
       const at = calls.indexOf(flow);
       const before = calls.slice(0, at);
@@ -49,6 +53,7 @@ describe("run-android-flows.sh", () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Flow not-invited failed in light");
     expect(calls.filter((c) => c.startsWith("maestro "))).toHaveLength(64);
+    expect(calls.filter((c) => c.startsWith("maestro "))).toHaveLength(62);
   });
 
   it("fails, without retrying, when the screens are still alive after the force-stop", () => {
