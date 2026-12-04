@@ -148,7 +148,11 @@ const workingPlay: Story["play"] = async ({ canvasElement }) => {
   await userEvent.click(trigger);
   const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
   await expect(dialog).toHaveTextContent("£14,850 what you own");
-  await expect(dialog).toHaveTextContent("−£167,790 net worth");
+  // The net worth working has no result words, so the sentence ends on the total. The text
+  // content includes the spoken "minus" and "equals" beside each sign.
+  await expect(dialog).toHaveTextContent(
+    "£14,850 what you own − minus £182,640 what you owe = equals − minus £167,790.",
+  );
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
 };
