@@ -647,7 +647,9 @@ jobs:
   # only; iOS stays a hand check. A required check: it reports on every pull request.
   # What runs (owner, 26 November 2026; scripts/mobile-e2e-scope.ts): every flow in light and dark
   # on push to main and nightly; every flow in light on a pull request that changes the app; the
-  # smoke set in light on one that changes only shared packages; nothing otherwise.
+  # smoke set in light on one that changes only shared packages; nothing otherwise (owner, 4
+  # December 2026: skip Android e2e on pull requests that do not touch mobile). A diff the script
+  # cannot read, or an empty one, runs every flow in light: never a silent skip.
   # The debug APK holds no JavaScript, so it is restored from the cache when its key matches
   # (scripts/android-apk-cache-key.ts); the nightly run always builds it.
   # Flake policy: no retries of anything. A red run is read from the uploaded screenshots and logs.
