@@ -29,6 +29,15 @@ export const accountRowStates = {
   },
   readOnly: { name: "Car loan", typeLine: "Personal loan", balance: 8400 },
   noBalance: { name: "Pension", typeLine: null, balance: undefined, onPress: noop },
+  /** The Pension list with one pot: its balance is the hero, so the row leaves it out (S12). */
+  balanceHidden: {
+    name: "Workplace pension",
+    typeLine: "Current pot",
+    balance: 96_000,
+    showBalance: false,
+    tile: { name: "coins", tone: "sky" },
+    onPress: noop,
+  },
   longName: {
     name: "Stocks and shares ISA with a much longer name than most",
     typeLine: "Stocks and shares ISA",

@@ -1,0 +1,41 @@
+import { useMemo } from "react";
+import { View } from "react-native";
+import { RULES } from "../../copy/pension";
+import { useTheme } from "../../theme/ThemeProvider";
+import { CollapsibleDrawer } from "../CollapsibleDrawer";
+import { Text } from "../Text";
+import { createStyles } from "./PensionRules.styles";
+
+export interface PensionRulesProps {
+  /** The engine's `pensionRulesLines`: one finished sentence a rule, the year's figures in it. */
+  lines: ReadonlyArray<string>;
+  /** Defaults to "pension-rules". */
+  testID?: string;
+}
+
+/**
+ * "UK pension rules", as web's `PensionRules` (E12 S12): one quiet drawer, closed by default, of
+ * saved facts and UK rules, one figure a line. Every sentence is the engine's (ruling 6), so no
+ * allowance or percentage is typed here. It holds no projection. The Retirement screen (S21) uses
+ * it too.
+ */
+export function PensionRules({ lines, testID = "pension-rules" }: PensionRulesProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  return (
+    <CollapsibleDrawer label={RULES.title} openLabel={RULES.hide} testID={testID}>
+      <View style={styles.list} testID={`${testID}-list`}>
+        {lines.map((line) => (
+          <View key={line} style={styles.item}>
+            <Text color="secondary" importantForAccessibility="no" accessibilityElementsHidden>
+              {"•"}
+            </Text>
+            <Text tabular style={styles.line}>
+              {line}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </CollapsibleDrawer>
+  );
+}
