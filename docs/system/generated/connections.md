@@ -176,6 +176,7 @@ flowchart LR
   f_account_rate -.-> s_debt
   f_account_rate -.-> s_mortgage
   f_account_rate -.-> s_check_in
+  f_account_rate -.-> s_history
   f_account_rate -.-> s_mcp_read
   f_account_monthly_amount(["Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)"])
   s_savings --> f_account_monthly_amount
@@ -188,6 +189,7 @@ flowchart LR
   f_account_monthly_amount -.-> s_retirement
   f_account_monthly_amount -.-> s_picture
   f_account_monthly_amount -.-> s_check_in
+  f_account_monthly_amount -.-> s_history
   f_card_limit_and_zero_percent_end(["Credit limit and 0% end date"])
   s_accounts --> f_card_limit_and_zero_percent_end
   s_debt --> f_card_limit_and_zero_percent_end
@@ -247,6 +249,13 @@ flowchart LR
   f_ownership_share ==> g_debts_over_time
   f_net_worth_choices ==> g_debts_over_time
   g_debts_over_time -.-> s_history
+  g_net_worth_against_estimate{{"Recorded net worth against the estimate from saved rates"}}
+  f_balance_history ==> g_net_worth_against_estimate
+  f_account_rate ==> g_net_worth_against_estimate
+  f_account_monthly_amount ==> g_net_worth_against_estimate
+  f_ownership_share ==> g_net_worth_against_estimate
+  f_net_worth_choices ==> g_net_worth_against_estimate
+  g_net_worth_against_estimate -.-> s_history
   g_net_worth_change{{"Net worth change since last month"}}
   f_balance_history ==> g_net_worth_change
   f_account_balance ==> g_net_worth_change

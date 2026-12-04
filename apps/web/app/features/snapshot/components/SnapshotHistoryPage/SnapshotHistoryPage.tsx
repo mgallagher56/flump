@@ -7,6 +7,7 @@ import {
   snapshotCsvFileName,
 } from "@flump/finance-engine";
 import type {
+  CheckInAccountInput,
   NetWorthBasis,
   NetWorthLeftOut,
   RecordedMonthComparison,
@@ -38,11 +39,12 @@ import {
   nextCheckInDate,
   toChartPoints,
 } from "../../snapshotModel";
-import type { AccountDetailInput, MonthKey, SnapshotAccountInput } from "../../snapshotModel";
+import type { AccountDetailInput, MonthKey } from "../../snapshotModel";
 import type { SaveSnapshot } from "../../useSaveSnapshot";
 import { CheckInSheet, firstShownElement } from "../CheckInSheet";
 import type { CheckInMode } from "../CheckInSheet";
 import { DebtsOverTimeSection } from "../DebtsOverTimeSection";
+import { FORECAST_COPY, ForecastComparison } from "../ForecastComparison";
 import { HoldingsOverTimeSection } from "../HoldingsOverTimeSection";
 import { MonthlyChangeTable } from "../MonthlyChangeTable";
 import { CHECK_IN_ROUTE } from "../MonthlyCheckInCard";
@@ -67,7 +69,8 @@ const RETURN_FOCUS_TO = firstShownElement(["snapshot-open-check-in"]);
 const BACKFILL_RETURN_FOCUS_TO = firstShownElement(["snapshot-open-backfill"]);
 
 export interface SnapshotHistoryPageProps {
-  accounts: ReadonlyArray<SnapshotAccountInput>;
+  /** With each account's saved rate and monthly amount, for the estimate (E30 v2 V4). */
+  accounts: ReadonlyArray<CheckInAccountInput>;
   accountDetails: ReadonlyArray<AccountDetailInput>;
   /** The current Europe/London month. */
   currentMonth: MonthKey;
@@ -450,6 +453,24 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
                   <DebtsOverTimeSection currentMonth={currentMonth} debts={debts} />
                 ) : null}
               </div>
+            </CollapsibleDrawer>
+          ) : null}
+
+          {/* Recorded against the estimate from saved rates (E30 v2 V4): from 3 recorded months,
+              closed, so the page keeps its number budget until it is opened. */}
+          {enoughForChart ? (
+            <CollapsibleDrawer
+              className={changesBody()}
+              title={FORECAST_COPY.drawer}
+              variant="quiet"
+            >
+              <ForecastComparison
+                accountDetails={accountDetails}
+                accounts={accounts}
+                basis={basis}
+                currentMonth={currentMonth}
+                leftOut={leftOut}
+              />
             </CollapsibleDrawer>
           ) : null}
         </>

@@ -4364,3 +4364,18 @@ Re-run after the review fixes (the crossover counts only all-recorded months, eq
 | mortgage-history L530 | ObjectLiteral fallback `owedShare[i] ?? {...}` → `{}` (no coverage)               | Unreachable | `owedShare` has one entry per month, so it always exists.                                                                                    |
 | mortgage-history L548 | ArrayDeclaration `v ? [v.source] : []` → `["Stryker was here"]`                   | Equivalent  | The note only asks whether the list includes "saved" or "carried", which the extra string is neither.                                        |
 | mortgage-history L595 | LogicalOperator `latestDifference && schedule` → `latestDifference \|\| schedule` | Equivalent  | With a schedule the first month is recorded and has a difference, so `latestDifference` is set exactly when `schedule` is; both or neither.  |
+
+## Net worth against the estimate (E30 v2 V4, 4 December 2026)
+
+`--mutate src/snapshot-forecast.ts` in `packages/finance-engine`. 259 faults, 256 killed, three survivors, all equivalent.
+
+Review round (recorded rows only, per-month difference): `--mutate src/snapshot-forecast.ts --mutate src/check-in.ts:229-282`. 295 faults, 285 killed, seven survivors and three with no coverage, all equivalent. The check-in.ts faults are the rows already listed under `src/check-in.ts` (L175, L206, L210 and L218 there), moved by extracting `toSeriesAccounts` and adding `selectRecordedNetWorthSeries`.
+
+| Line                   | Fault                                                      | Class      | Reason                                                                                                                                    |
+| ---------------------- | ---------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| snapshot-forecast L149 | ObjectLiteral and StringLiteral on `NO_TERMS`              | Equivalent | Unreachable: every account in the series comes from `accounts`, so `terms.get` always finds it and the `NO_TERMS` stand-in is never read. |
+| snapshot-forecast L271 | StringLiteral `a.id ?? ""` → `a.id ?? "Stryker was here!"` | Equivalent | An account with no id is left out of the series, so whatever key its terms are filed under, no series account id reads them.              |
+| check-in L232; L255    | ArrayDeclaration `["Stryker was here"]` (no coverage)      | Equivalent | As check-in L175 above: only reached with a null list, which the parameter types forbid.                                                  |
+| check-in L232          | MethodExpression (drop `.filter(a => a.id)`)               | Equivalent | As check-in L206 above: an id-less account becomes id "undefined", which no balance or history row uses.                                  |
+| check-in L236          | StringLiteral `""` (a.type ?? "other", no coverage)        | Equivalent | As check-in L210 above: "" and "other" both categorise as other.                                                                          |
+| check-in L257          | ConditionalExpression `true` x2; LogicalOperator `\|\|`    | Equivalent | As check-in L218 above: a null balance is skipped by `Number.isFinite`; the key "undefined" is not an account type in the series.         |
