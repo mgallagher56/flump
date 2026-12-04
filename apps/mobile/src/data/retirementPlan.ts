@@ -92,10 +92,10 @@ const HOME_KEYS = new Set(HOME_READS.map((key) => JSON.stringify(key)));
 
 /**
  * The shell's quiet read of the plan (ruling 1): each time one of Home's reads succeeds while
- * `canRead()` (signed in and online) and all five hold an answer, the plan is fetched unless a
- * fresh one is already held (the query's `staleTime`), so the sealed copy keeps pace with the
- * rest. A failure shows nowhere: the Retirement page reads it again itself. Returns the way to
- * stop.
+ * `canRead()` (signed in; it says nothing of the connection, but a read just succeeded) and all
+ * five hold an answer, the plan is fetched unless a fresh one is already held (the query's
+ * `staleTime`), so the sealed copy keeps pace with the rest. A failure shows nowhere: the
+ * Retirement page reads it again itself. Returns the way to stop.
  */
 export function startQuietPlanRead(
   queryClient: QueryClient,
