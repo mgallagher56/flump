@@ -3,17 +3,22 @@ import { useEffect, useMemo, useRef } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Card } from "../Card";
-import { formatWholePounds, spokenPounds } from "../Money/Money";
+import { formatPounds } from "../Money/Money";
 import { Text } from "../Text";
 import { createStyles } from "./ToolOutcome.styles";
 
 /**
- * A figure the engine worked out (whole pounds, or a whole percentage as web's
- * `Num kind="percent" fractionDigits={0}`), or the engine's words in its place ("No balance to
- * repay").
+ * A figure the engine worked out (pounds, whole unless the engine says to show pence, or a whole
+ * percentage as web's `Num kind="percent" fractionDigits={0}`), or the engine's words in its place
+ * ("No balance to repay").
  */
 type ToolValue =
-  | { readonly kind: "money"; readonly amount: number }
+  | {
+      readonly kind: "money";
+      readonly amount: number;
+      /** 2 shows pence, as web's `valueFormat={{ fractionDigits }}` (the pay rise tool). */
+      readonly fractionDigits?: 0 | 2;
+    }
   | { readonly kind: "percent"; readonly percent: number }
   | { readonly kind: "text"; readonly text: string };
 
@@ -63,14 +68,14 @@ export function useSettledAnnouncement(announcement: string | undefined) {
 
 const shown = (value: ToolValue) =>
   value.kind === "money"
-    ? formatWholePounds(value.amount)
+    ? formatPounds(value.amount, value.fractionDigits ?? 0)
     : value.kind === "percent"
       ? formatPercent(value.percent, { fractionDigits: 0 })
       : value.text;
 
 /** How a screen reader hears it: a loss is "minus £6,200", as web reads it. */
 const spoken = (value: ToolValue) =>
-  value.kind === "money" ? spokenPounds(value.amount) : shown(value);
+  value.kind === "money" ? shown(value).replace(/^-/, "minus ") : shown(value);
 
 /**
  * A calculator's outcome (E12 S14), as web's plain outcome cards: one headline, up to two
