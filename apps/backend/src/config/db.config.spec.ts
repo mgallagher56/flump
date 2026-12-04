@@ -68,6 +68,17 @@ describe("resolveDbConfig", () => {
       expect(config.synchronize).toBe(false);
     });
 
+    it("skips boot migrations only when DB_MIGRATIONS_RUN is false", () => {
+      const base = { NODE_ENV: "production", DATABASE_URL: remoteUrl };
+      expect(resolveDbConfig({ ...base, DB_MIGRATIONS_RUN: "false" }).migrationsRun).toBe(false);
+      expect(resolveDbConfig({ ...base, DB_MIGRATIONS_RUN: "true" }).migrationsRun).toBe(true);
+      expect(resolveDbConfig({ ...base, DB_MIGRATIONS_RUN: " FALSE " }).migrationsRun).toBe(false);
+      expect(resolveDbConfig({ ...base, DB_MIGRATIONS_RUN: "" }).migrationsRun).toBe(true);
+      expect(
+        resolveDbConfig({ NODE_ENV: "development", DB_MIGRATIONS_RUN: "true" }).migrationsRun,
+      ).toBe(false);
+    });
+
     it("rejects DB_SYNCHRONIZE=true", () => {
       expect(
         messageOf({ NODE_ENV: "production", DATABASE_URL: remoteUrl, DB_SYNCHRONIZE: "true" }),
