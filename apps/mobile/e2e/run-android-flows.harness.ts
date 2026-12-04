@@ -3,7 +3,7 @@
  * run-android-flows.sets.test.ts (two files so each stays under 5 seconds).
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isolatedPath } from "../../../scripts/lib/fake-bin";
@@ -78,6 +78,8 @@ export function run(
   opts: {
     screensStay?: boolean;
     nightStuck?: boolean;
+    /** An animation scale the fake adb will not change. */
+    scaleStuck?: string;
     failFlow?: string;
     /** A screenshot the fake maestro leaves out. */
     skipShot?: string;
@@ -89,6 +91,11 @@ export function run(
   const log = join(dir, "adb.log");
   const night = join(dir, "night");
   writeFileSync(night, "no");
+  // The emulator's animation scales before the run: one never set (Android answers "null").
+  const scales = join(dir, "scales");
+  mkdirSync(scales);
+  writeFileSync(join(scales, "window_animation_scale"), "1.0");
+  writeFileSync(join(scales, "animator_duration_scale"), "0.5");
   // The PATH holds the fakes and links to the named real tools only (isolatedPath), so a real adb
   // or maestro on the machine can never answer in place of a fake.
   const adb = `#!/usr/bin/env bash
@@ -99,6 +106,9 @@ case "$*" in
   "shell cmd uimode night yes") ${opts.nightStuck ? "" : `echo yes > "${night}"`} ;;
   "shell cmd uimode night no") echo no > "${night}" ;;
   "shell cmd uimode night") echo "Night mode: $(cat "${night}")" ;;
+  "shell settings get global "*) cat "${scales}/$5" 2>/dev/null || echo null ;;
+  "shell settings put global "*) [ "$5" = "${opts.scaleStuck ?? ""}" ] || echo "$6" > "${scales}/$5" ;;
+  "shell settings delete global "*) rm -f "${scales}/$5" ;;
 esac
 `;
   // The fake maestro writes every screenshot the runner requires for the theme it is given. It uses
