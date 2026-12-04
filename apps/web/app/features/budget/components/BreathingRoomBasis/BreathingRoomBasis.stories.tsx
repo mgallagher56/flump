@@ -5,6 +5,7 @@ import { BreathingRoomBasis } from "./BreathingRoomBasis";
 
 const meta: Meta<typeof BreathingRoomBasis> = {
   title: "5. Calculators/Budget/BreathingRoomBasis",
+  tags: ["visual"],
   component: BreathingRoomBasis,
   parameters: { layout: "padded" },
   args: {

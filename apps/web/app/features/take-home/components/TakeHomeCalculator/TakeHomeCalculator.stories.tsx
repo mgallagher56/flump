@@ -21,6 +21,7 @@ const savedProfile = (overrides: Partial<UserProfile>) => ({
 
 const meta: Meta<typeof TakeHomeCalculator> = {
   title: "5. Calculators/Take-home/TakeHomeCalculator",
+  tags: ["visual"],
   component: TakeHomeCalculator,
   parameters: { layout: "padded", ...savedProfile({}) },
   args: { initialSalary: 62_000, onApplyIncrease: fn() },

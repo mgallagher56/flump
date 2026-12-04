@@ -4,6 +4,7 @@ import { Elevation } from "./Elevation";
 
 const meta: Meta<typeof Elevation> = {
   title: "1. Foundations/Elevation",
+  tags: ["visual"],
   component: Elevation,
   parameters: { layout: "fullscreen" },
 };

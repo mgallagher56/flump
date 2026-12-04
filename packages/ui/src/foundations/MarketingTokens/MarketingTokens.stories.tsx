@@ -4,6 +4,7 @@ import { MarketingTokens } from "./MarketingTokens";
 
 const meta: Meta<typeof MarketingTokens> = {
   title: "1. Foundations/Marketing orb, material and motion",
+  tags: ["visual"],
   component: MarketingTokens,
   parameters: { layout: "fullscreen" },
 };

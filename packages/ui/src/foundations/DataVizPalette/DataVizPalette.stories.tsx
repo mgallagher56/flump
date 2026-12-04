@@ -4,6 +4,7 @@ import { DataVizPalette } from "./DataVizPalette";
 
 const meta: Meta<typeof DataVizPalette> = {
   title: "1. Foundations/Data visualisation palette",
+  tags: ["visual"],
   component: DataVizPalette,
   parameters: { layout: "fullscreen" },
 };

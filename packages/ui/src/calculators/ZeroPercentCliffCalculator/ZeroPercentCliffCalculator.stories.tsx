@@ -4,6 +4,7 @@ import { ZERO_PERCENT_COPY, ZeroPercentCliffCalculator } from "./ZeroPercentClif
 
 const meta: Meta<typeof ZeroPercentCliffCalculator> = {
   title: "5. Calculators/ZeroPercentCliffCalculator",
+  tags: ["visual"],
   component: ZeroPercentCliffCalculator,
   parameters: { layout: "padded" },
   args: { onSaveAndContinue: fn(), persistSeed: false },

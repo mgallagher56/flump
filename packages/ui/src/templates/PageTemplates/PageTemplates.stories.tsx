@@ -16,6 +16,7 @@ import {
 // Axe runs on every story through the preview-level `a11y.test: "error"` setting, in both themes.
 const meta: Meta = {
   title: "6. Pages/Templates",
+  tags: ["visual"],
   parameters: { layout: "fullscreen" },
 };
 

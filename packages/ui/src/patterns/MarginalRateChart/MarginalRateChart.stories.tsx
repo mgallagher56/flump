@@ -12,6 +12,7 @@ import {
 
 const meta: Meta<typeof MarginalRateChart> = {
   title: "4. Charts/MarginalRateChart",
+  tags: ["visual"],
   component: MarginalRateChart,
   parameters: { layout: "padded" },
   args: {

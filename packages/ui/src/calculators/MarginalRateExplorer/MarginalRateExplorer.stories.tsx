@@ -27,6 +27,7 @@ const InZone = () => {
 
 const meta: Meta<typeof MarginalRateExplorerStandalone> = {
   title: "5. Calculators/MarginalRateExplorer",
+  tags: ["visual"],
   component: MarginalRateExplorerStandalone,
   parameters: { layout: "padded" },
   // Pinned so the £720 check does not move with the calendar.

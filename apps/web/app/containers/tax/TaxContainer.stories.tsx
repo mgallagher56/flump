@@ -176,6 +176,7 @@ const optedOutLoaderData = {
 /** The Storybook preview renders every story side by side in light and dark. */
 const meta = {
   title: "6. Pages/Tax",
+  tags: ["visual"],
   component: TaxContainer,
   parameters: { layout: "fullscreen", router: { loaderData } },
 } satisfies Meta<typeof TaxContainer>;

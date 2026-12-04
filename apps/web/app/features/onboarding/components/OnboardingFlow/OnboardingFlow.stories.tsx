@@ -4,6 +4,7 @@ import { OnboardingFlow } from "./OnboardingFlow";
 
 const meta: Meta<typeof OnboardingFlow> = {
   title: "6. Pages/Onboarding/OnboardingFlow",
+  tags: ["visual"],
   component: OnboardingFlow,
   parameters: { layout: "fullscreen" },
 };

@@ -6,6 +6,7 @@ import { TermsPage } from "./TermsPage";
 
 const meta: Meta<typeof TermsPage> = {
   title: "6. Pages/Marketing/TermsPage",
+  tags: ["visual"],
   component: TermsPage,
   decorators: [
     (Story) => (

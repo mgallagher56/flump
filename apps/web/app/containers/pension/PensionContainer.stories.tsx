@@ -33,6 +33,7 @@ const onboarded = {
 // The Storybook react-router mock serves `parameters.router.loaderData` to useLoaderData.
 const meta: Meta<typeof PensionContainer> = {
   title: "6. Pages/Pension",
+  tags: ["visual"],
   component: PensionContainer,
   parameters: { layout: "padded", router: { loaderData: loaderData([workplacePot], onboarded) } },
 };

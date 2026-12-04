@@ -5,7 +5,9 @@
 #
 #   bun run test:visual:docker                 compare with the committed baselines
 #   bun run test:visual:docker:update          rewrite baselines that differ or are missing
-#   bun run test:visual:docker -- --grep marketing-home   extra arguments go to Playwright
+#   bun run test:visual:docker -- --stories    only the story screenshots (Vitest, quick)
+#   bun run test:visual:docker -- --pages      only the full-page screenshots (Playwright)
+#   bun run test:visual:docker -- --pages --grep marketing-home   other arguments go to Playwright
 #
 # It copies the working tree (tracked and untracked files, minus .gitignore'd ones) into a
 # throwaway container, so the checkout's own node_modules and build output are never touched.
@@ -22,12 +24,16 @@ ROOT="$(pwd)"
 IMAGES="apps/e2e/visual/visual.Dockerfile"
 
 UPDATE=0
+STORIES=1
+PAGES=1
 PW_ARGS=()
 for arg in "$@"; do
   case "$arg" in
     --update) UPDATE=1 ;;
+    --stories) PAGES=0 ;;
+    --pages) STORIES=0 ;;
     -h | --help)
-      sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *) PW_ARGS+=("$arg") ;;
@@ -219,25 +225,52 @@ fi
 PW_CMD+=(${PW_ARGS[@]+"${PW_ARGS[@]}"})
 printf -v PW_LINE '%q ' "${PW_CMD[@]}"
 
-# The same steps as the CI job and .github/actions/bun-setup.
-set +e
+VT_UPDATE=""
+if [[ "$UPDATE" == 1 ]]; then
+  VT_UPDATE="--update"
+fi
+
+# Install as CI does (.github/actions/bun-setup), then the story shots (Vitest browser mode, one
+# run per theme), then the page shots (Playwright, against the built apps).
 docker exec "$RUN_NAME" bash -euo pipefail -c "
   bun install --frozen-lockfile --ignore-scripts
   bun run --filter './apps/*' --filter './packages/*' prepare
-  bun run build
-  $PW_LINE
 "
-STATUS=$?
-set -e
+STATUS=0
+if [[ "$STORIES" == 1 ]]; then
+  # The stories import the built workspace packages, as test:storybook's ^build does in CI.
+  docker exec "$RUN_NAME" bunx turbo run build --filter='@flump/web^...' --filter='marketing^...' \
+    --output-logs=errors-only || STATUS=1
+  for theme in light dark; do
+    echo "visual-docker: story screenshots, $theme"
+    docker exec -w /work/apps/web -e STORYBOOK=true -e STORYBOOK_DISABLE_TELEMETRY=1 \
+      -e STORYBOOK_VISUAL=1 -e "VITE_SB_THEME=$theme" "$RUN_NAME" \
+      bunx vp test run --project storybook $VT_UPDATE || STATUS=1
+  done
+fi
+if [[ "$PAGES" == 1 ]]; then
+  echo "visual-docker: page screenshots"
+  docker exec "$RUN_NAME" bash -euo pipefail -c "bun run build && $PW_LINE" || STATUS=1
+fi
 
 E2E="$ROOT/apps/e2e"
 for dir in playwright-report-visual test-results-visual; do
   rm -rf "${E2E:?}/$dir"
   docker cp "$RUN_NAME:/work/apps/e2e/$dir" "$E2E/$dir" >/dev/null 2>&1 || true
 done
+# Story diffs (Vitest writes them beside the test files, under .vitest-attachments).
+rm -rf "${E2E:?}/test-results-stories"
+docker exec "$RUN_NAME" bash -c 'cd /work && find . -path ./node_modules -prune -o -type d -name .vitest-attachments -print' |
+  while IFS= read -r dir; do
+    mkdir -p "$E2E/test-results-stories/$dir"
+    docker cp "$RUN_NAME:/work/$dir/." "$E2E/test-results-stories/$dir/" >/dev/null 2>&1 || true
+  done
+# New story baselines are written even without --update (as Playwright does for a new route).
+mkdir -p "$E2E/visual/__stories__"
+docker cp "$RUN_NAME:/work/apps/e2e/visual/__stories__/." "$E2E/visual/__stories__/" >/dev/null 2>&1 || true
 if [[ "$UPDATE" == 1 ]]; then
   docker cp "$RUN_NAME:/work/apps/e2e/visual/__screenshots__/." "$E2E/visual/__screenshots__/" >/dev/null
-  echo "visual-docker: baselines written to apps/e2e/visual/__screenshots__. Look at the changed images (git status) before committing."
+  echo "visual-docker: baselines written to apps/e2e/visual/__screenshots__ and __stories__. Look at the changed images (git status) before committing."
 fi
 if [[ "$STATUS" != 0 ]]; then
   echo "visual-docker: the run failed. Diffs: apps/e2e/test-results-visual. Report: bunx playwright show-report apps/e2e/playwright-report-visual"

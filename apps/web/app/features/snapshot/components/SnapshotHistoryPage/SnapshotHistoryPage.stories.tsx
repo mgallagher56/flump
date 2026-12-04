@@ -12,6 +12,7 @@ import { SnapshotHistoryPage } from "./SnapshotHistoryPage";
 
 const meta: Meta<typeof SnapshotHistoryPage> = {
   title: "6. Pages/Snapshot/SnapshotHistoryPage",
+  tags: ["visual"],
   component: SnapshotHistoryPage,
   parameters: { layout: "fullscreen" },
   args: {

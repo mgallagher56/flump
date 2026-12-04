@@ -9,7 +9,7 @@ const storyFrame = css({ maxWidth: "3xl" });
 const meta: Meta<typeof AccountDetailChart> = {
   title: "4. Charts/AccountDetailChart",
   component: AccountDetailChart,
-  tags: ["autodocs"],
+  tags: ["autodocs", "visual"],
   decorators: [
     (Story) => (
       <div className={storyFrame}>

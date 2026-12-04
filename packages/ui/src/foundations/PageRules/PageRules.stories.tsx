@@ -4,6 +4,7 @@ import { PageRules } from "./PageRules";
 
 const meta: Meta<typeof PageRules> = {
   title: "1. Foundations/Page rules",
+  tags: ["visual"],
   component: PageRules,
   parameters: { layout: "fullscreen" },
 };

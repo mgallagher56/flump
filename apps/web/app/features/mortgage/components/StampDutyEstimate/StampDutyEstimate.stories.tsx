@@ -28,6 +28,7 @@ const Stateful = (initial: Partial<StampDutyEstimateProps>) => {
 
 const meta: Meta<typeof StampDutyEstimate> = {
   title: "5. Calculators/Mortgage/StampDutyEstimate",
+  tags: ["visual"],
   component: StampDutyEstimate,
   parameters: { layout: "padded" },
   args: {

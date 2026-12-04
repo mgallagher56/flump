@@ -4,6 +4,7 @@ import { SpacingAndRadii } from "./SpacingAndRadii";
 
 const meta: Meta<typeof SpacingAndRadii> = {
   title: "1. Foundations/Spacing, Radii & Elevation",
+  tags: ["visual"],
   component: SpacingAndRadii,
   parameters: {
     layout: "fullscreen",

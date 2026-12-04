@@ -4,6 +4,7 @@ import { MORTGAGE_ISA_COPY, MortgageVsIsaCalculator } from "./MortgageVsIsaCalcu
 
 const meta: Meta<typeof MortgageVsIsaCalculator> = {
   title: "5. Calculators/MortgageVsIsaCalculator",
+  tags: ["visual"],
   component: MortgageVsIsaCalculator,
   parameters: { layout: "padded" },
   args: { onSaveAndContinue: fn(), persistSeed: false },

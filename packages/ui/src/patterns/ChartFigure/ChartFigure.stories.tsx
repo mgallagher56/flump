@@ -172,6 +172,7 @@ const legendItems = [
 
 const meta: Meta<typeof ChartFigure> = {
   title: "4. Charts/ChartFigure",
+  tags: ["visual"],
   component: ChartFigure,
   parameters: { layout: "padded" },
   args: {

@@ -19,6 +19,7 @@ const Harness = ({ initial }: { initial: SavingsForecastValues }) => {
 
 const meta: Meta<typeof Harness> = {
   title: "5. Calculators/Savings/SavingsForecast",
+  tags: ["visual"],
   component: Harness,
   args: { initial: { monthly: 300, rate: 4, years: 5, todaysMoney: false, goal: null } },
 };

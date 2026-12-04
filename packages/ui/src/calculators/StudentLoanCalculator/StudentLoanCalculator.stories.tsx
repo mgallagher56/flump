@@ -4,6 +4,7 @@ import { STUDENT_LOAN_COPY, StudentLoanCalculator } from "./StudentLoanCalculato
 
 const meta: Meta<typeof StudentLoanCalculator> = {
   title: "5. Calculators/StudentLoanCalculator",
+  tags: ["visual"],
   component: StudentLoanCalculator,
   parameters: { layout: "padded" },
   args: { onSaveAndContinue: fn(), persistSeed: false },
