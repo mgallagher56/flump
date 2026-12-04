@@ -72,6 +72,7 @@ describe("student loan plans", () => {
     expect(parseStudentLoanPlans("postgrad+plan2+plan9")).toEqual(["plan2", "postgrad"]);
     expect(joinStudentLoanPlans(["postgrad", "zzz", "plan1"])).toBe("plan1+postgrad");
     expect(joinStudentLoanPlans([])).toBe("");
+    expect(joinStudentLoanPlans([undefined, "plan4"])).toBe("plan4");
   });
 });
 
@@ -152,6 +153,8 @@ describe("payRiseTool", () => {
     const tool = payRiseTool({ ...BASE, grossPay: 61_500, studentLoans: "postgrad+plan2" }, TODAY);
     expect(tool.delta.components.studentLoan).toBe(150);
     expect(tool.delta.deltaTakeHome).toBe(430);
+    // Both plans have a 2026/27 threshold, so neither is left out.
+    expect(tool.loanLeftOut).toBeNull();
   });
 
   it("shows pence when the next £1,000 crosses the allowance", () => {
@@ -172,6 +175,23 @@ describe("payRiseTool", () => {
       isFallback: false,
       kind: "provisional",
       calendarYear: "2027/28",
+    });
+    // 2027/28 is provisional, not signed off, so the figures are an unverified estimate.
+    expect(tool.unverified).toBe(true);
+  });
+
+  it("shows the fallback only for the year standing in for today's", () => {
+    // 1 June 2028 is in 2028/29, which has no rates; 2027/28 stands in for it.
+    const afterLatest = new Date("2028-06-01T12:00:00Z");
+    expect(payRiseTool({ ...BASE, taxYear: "2027/28" }, afterLatest).banner).toEqual({
+      isFallback: true,
+      kind: undefined,
+      calendarYear: "2028/29",
+    });
+    expect(payRiseTool(BASE, afterLatest).banner).toEqual({
+      isFallback: false,
+      kind: undefined,
+      calendarYear: "2028/29",
     });
   });
 

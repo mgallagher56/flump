@@ -220,6 +220,17 @@ describe("mortgageVsIsaTool", () => {
     expect(
       mortgageVsIsaTool({ balance: 0, rate: 4.5, extra: 0, isaGrowth: 7, termYears: 20 }),
     ).toMatchObject({ interestCaption: "noBalance", showSooner: false });
+    // With no balance the overpaying loop stops at once, so all 240 months count as shaved; the
+    // explainer still does not say sooner, as there is nothing to pay off.
+    const noBalance = mortgageVsIsaTool({
+      balance: 0,
+      rate: 4.5,
+      extra: 350,
+      isaGrowth: 7,
+      termYears: 20,
+    });
+    expect(noBalance.result.monthsShaved).toBe(240);
+    expect(noBalance.showSooner).toBe(false);
     expect(
       mortgageVsIsaTool({ balance: 240_000, rate: 4.5, extra: -5, isaGrowth: 7, termYears: 20 }),
     ).toMatchObject({ inputs: { extra: 0 }, interestCaption: "noExtra", showSooner: false });
