@@ -2,6 +2,10 @@ import { Redirect, router, Stack, useLocalSearchParams } from "expo-router";
 import { MORTGAGE } from "../../../src/copy/mortgage";
 import { PENSION } from "../../../src/copy/pension";
 import { SAVINGS } from "../../../src/copy/savings";
+import {
+  openSelfAssessmentSource,
+  selfAssessmentLinks,
+} from "../../../src/features/tax/selfAssessmentLinks";
 import { findMorePage } from "../../../src/navigation/navItems";
 import {
   DEBTS_WEB_ROUTE,
@@ -19,6 +23,7 @@ import { OfflineReading } from "../../../src/screens/OfflineReading";
 import { PageNotFound } from "../../../src/screens/PageNotFound";
 import { Pension } from "../../../src/screens/Pension";
 import { Savings } from "../../../src/screens/Savings";
+import { SelfAssessment } from "../../../src/screens/SelfAssessment";
 
 /** Web's "Compare paying off early with saving" and "Overpay or save": one calculator. */
 const OVERPAY_OR_SAVE_WEB_ROUTE = "/tools/mortgage-overpayment-vs-isa-calculator";
@@ -121,6 +126,16 @@ export default function MorePageRoute() {
             onEditPot={editAccount}
           />
         </OfflineReading>
+      ) : page?.key === "tax" ? (
+        // Self Assessment is the app's own (E12 S13); offline it shows Offline (decision 5).
+        <SelfAssessment
+          onSignOut={shell.signOut}
+          marketingOrigin={shell.marketingOrigin}
+          links={selfAssessmentLinks(shell)}
+          onOpenSource={openSelfAssessmentSource}
+          onOpenPay={() => router.navigate("/pay")}
+          onOpenAccounts={() => router.navigate("/accounts")}
+        />
       ) : page ? (
         <ComingSoon pageKey={page.key} label={page.label} webRoute={page.webRoute} />
       ) : (
