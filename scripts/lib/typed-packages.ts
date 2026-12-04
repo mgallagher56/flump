@@ -87,7 +87,7 @@ export function packagesTypedFromDist(repoRoot: string): Array<string> {
  * here later shows up as "Cannot find module" in a fresh clone's `bun run lint`.
  */
 export const LINT_PREBUILD: PrebuildPlan = {
-  packages: ["@flump/tokens", "@flump/format"],
+  packages: ["@flump/tokens", "@flump/format", "@flump/icons"],
   typegen: ["@flump/mobile", "@flump/web"],
 };
 
@@ -95,6 +95,7 @@ export const LINT_PREBUILD: PrebuildPlan = {
 const LINT_PREBUILD_OUTPUTS = [
   "packages/tokens/dist",
   "packages/format/dist",
+  "packages/icons/dist",
   "apps/mobile/.expo/types",
   "apps/web/.react-router/types",
 ] as const;
