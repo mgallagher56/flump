@@ -766,6 +766,14 @@ export function RecordSheet({
   const error = errorFor?.sheet === sheetId ? errorFor.message : null;
   const setError = (message: string | null) =>
     setErrorFor(message === null ? null : { sheet: sheetId, message });
+  // The record went from the list while its sheet was open and no write of ours was running: a
+  // 412's fresh read (or any later one) found it deleted elsewhere. The sheet closes and says so.
+  const deletedElsewhere = sheet?.mode === "edit" && record === undefined && !saving;
+  useEffect(() => {
+    if (deletedElsewhere) {
+      onDone(RECORD_FORM.deletedElsewhere);
+    }
+  }, [deletedElsewhere, onDone]);
   const confirming = confirmingFor === sheetId;
   const setConfirming = (on: boolean) => setConfirmingFor(on ? sheetId : null);
 
