@@ -66,15 +66,28 @@ function Removable() {
 }
 
 /** Two grouped workings, the second shown or not by a prop, so it goes without moving focus. */
-function Shrinking({ shown, withAfter = false }: { shown: boolean; withAfter?: boolean }) {
+function Shrinking({ shown }: { shown: boolean }) {
   return (
-    <>
-      <FigureWorkingGroup label="How these figures are worked out">
-        <FigureWorking working={totalWorking} />
-        {shown ? <FigureWorking working={goingInWorking} /> : null}
-      </FigureWorkingGroup>
-      {withAfter ? <button type="button">After</button> : null}
-    </>
+    <FigureWorkingGroup label="How these figures are worked out">
+      <FigureWorking working={totalWorking} />
+      {shown ? <FigureWorking working={goingInWorking} /> : null}
+    </FigureWorkingGroup>
+  );
+}
+
+/** Two grouped workings; the focused second gives way to a control that takes focus itself. */
+function Replacing({ shown }: { shown: boolean }) {
+  return (
+    <FigureWorkingGroup label="How these figures are worked out">
+      <FigureWorking working={totalWorking} />
+      {shown ? (
+        <FigureWorking working={goingInWorking} />
+      ) : (
+        <button ref={(button) => button?.focus()} type="button">
+          Retry
+        </button>
+      )}
+    </FigureWorkingGroup>
   );
 }
 
@@ -102,7 +115,7 @@ describe("FigureWorkingGroup", () => {
     await user.tab();
     await user.tab();
     expect(document.activeElement).toBe(trigger("going in each month"));
-    expect(screen.queryByRole("toolbar")).toBeNull();
+    expect(screen.queryByRole("group")).toBeNull();
   });
 
   it("moves with the arrow keys, wrapping, and Home and End", async () => {
@@ -181,22 +194,59 @@ describe("FigureWorkingGroup", () => {
     expect(document.activeElement).toBe(trigger("going in each month"));
   });
 
-  it("is a toolbar named by its label, with no hint text in each trigger's description", () => {
+  it("is a group named by its label, with no hint text in each trigger's description", () => {
     render(<Page />);
-    const toolbar = screen.getByRole("toolbar", { name: "How these figures are worked out" });
+    expect(screen.queryByRole("toolbar")).toBeNull();
+    const group = screen.getByRole("group", { name: "How these figures are worked out" });
     for (const figure of ["total in your pots", "going in each month", "cash"]) {
-      expect(toolbar.contains(trigger(figure))).toBe(true);
+      expect(group.contains(trigger(figure))).toBe(true);
       expect(trigger(figure).getAttribute("aria-describedby")).toBeNull();
     }
   });
 
-  it("keeps a lone trigger an ordinary Tab stop", () => {
+  it("keeps a lone trigger an ordinary Tab stop, in no named group", () => {
     render(
       <FigureWorkingGroup label="How these figures are worked out">
         <FigureWorking working={totalWorking} />
       </FigureWorkingGroup>,
     );
     expect(trigger("total in your pots").tabIndex).toBe(0);
+    expect(screen.queryByRole("group")).toBeNull();
+    expect(screen.queryByLabelText("How these figures are worked out")).toBeNull();
+  });
+
+  it("names no group when it holds no trigger", () => {
+    render(
+      <FigureWorkingGroup label="How these figures are worked out">
+        <p>No figures yet</p>
+      </FigureWorkingGroup>,
+    );
+    expect(screen.queryByRole("group")).toBeNull();
+    expect(screen.queryByLabelText("How these figures are worked out")).toBeNull();
+  });
+
+  it("drops the group role and name when it shrinks to one trigger", () => {
+    const { rerender } = render(<Shrinking shown />);
+    expect(screen.getByRole("group", { name: "How these figures are worked out" })).toBeDefined();
+    rerender(<Shrinking shown={false} />);
+    expect(screen.queryByRole("group")).toBeNull();
+  });
+
+  it("moves with Up and Down as with Left and Right, since the cards stack on a phone", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+    await user.click(screen.getByRole("button", { name: "Before" }));
+    await user.tab();
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(trigger("going in each month"));
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(trigger("cash"));
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(trigger("total in your pots"));
+    await user.keyboard("{ArrowUp}");
+    expect(document.activeElement).toBe(trigger("cash"));
+    await user.keyboard("{ArrowUp}");
+    expect(document.activeElement).toBe(trigger("going in each month"));
   });
 
   it("hands the Tab stop to the first trigger when the chosen one goes", async () => {
@@ -221,12 +271,18 @@ describe("FigureWorkingGroup", () => {
     expect(trigger("total in your pots").tabIndex).toBe(0);
   });
 
-  it("leaves focus alone when a trigger without focus goes", async () => {
+  it("leaves focus alone when the focused trigger goes and focus has already moved on", async () => {
+    // The focused trigger unmounts (so the group means to refocus) and a control mounted in the
+    // same commit takes focus: the group must not take it back.
     const user = userEvent.setup();
-    const { rerender } = render(<Shrinking shown withAfter />);
-    await user.click(screen.getByRole("button", { name: "After" }));
-    rerender(<Shrinking shown={false} withAfter />);
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "After" }));
+    const { rerender } = render(<Replacing shown />);
+    await user.tab();
+    await user.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(trigger("going in each month"));
+    rerender(<Replacing shown={false} />);
+    const replacement = screen.getByRole("button", { name: "Retry" });
+    await waitFor(() => expect(trigger("total in your pots").tabIndex).toBe(0));
+    expect(document.activeElement).toBe(replacement);
   });
 
   it("draws no box of its own, so the page layout is unchanged", () => {

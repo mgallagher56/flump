@@ -89,7 +89,7 @@ export const Default: Story = {
     await userEvent.tab();
     await expect(pots).toHaveFocus();
     await expect(
-      canvas.getByRole("toolbar", { name: "How these figures are worked out" }),
+      canvas.getByRole("group", { name: "How these figures are worked out" }),
     ).toContainElement(pots);
 
     await userEvent.keyboard("{ArrowRight}");
@@ -114,6 +114,9 @@ export const Default: Story = {
     await expect(goingIn).toHaveFocus();
   },
 };
+
+/** The same group in the light theme, set explicitly. */
+export const Light: Story = { ...Default, globals: { theme: "light" } };
 
 /** The same group in the dark theme. */
 export const Dark: Story = { ...Default, globals: { theme: "dark" } };
