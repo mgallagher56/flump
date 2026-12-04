@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="Pause"
+  data-label="Pause motion"
+  data-group="Actions"
+  data-tone="neutral"
+  data-unlabelled="true">
+  <path data-role="body" d="M6.5 4.5h2.5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1Z"/>
+  <path data-role="body" d="M15 4.5h2.5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1Z"/>
+</svg>

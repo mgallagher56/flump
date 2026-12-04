@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="FileText"
+  data-label="Self Assessment, documents"
+  data-group="Navigation and areas"
+  data-tone="violet">
+  <path data-role="body" d="M6 2.5h8l5.5 5.5v11.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2Z"/>
+  <path data-role="detail" d="M13.5 3v5h5"/>
+  <path data-role="detail" d="M8 13h8"/>
+  <path data-role="detail" d="M8 17h5"/>
+</svg>

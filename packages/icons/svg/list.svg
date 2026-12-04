@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="List"
+  data-label="Records list"
+  data-group="Actions"
+  data-tone="violet">
+  <path data-role="stem" d="M9 6h11.5"/>
+  <path data-role="stem" d="M9 12h11.5"/>
+  <path data-role="stem" d="M9 18h11.5"/>
+  <path data-role="stem" data-w="3.2" d="M4 6h.01"/>
+  <path data-role="stem" data-w="3.2" d="M4 12h.01"/>
+  <path data-role="stem" data-w="3.2" d="M4 18h.01"/>
+</svg>

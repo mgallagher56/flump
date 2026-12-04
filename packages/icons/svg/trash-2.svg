@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="Trash2"
+  data-label="Delete"
+  data-group="Actions"
+  data-tone="neutral"
+  data-unlabelled="true">
+  <path data-role="stem" d="M4 6.5h16"/>
+  <path data-role="stem" d="M9 6.5v-2a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+  <path data-role="body" d="M6 6.5h12l-.9 12.6a1.5 1.5 0 0 1-1.5 1.4H8.4a1.5 1.5 0 0 1-1.5-1.4Z"/>
+  <path data-role="detail" data-w="1.6" d="M10 10.5v6"/>
+  <path data-role="detail" data-w="1.6" d="M14 10.5v6"/>
+</svg>

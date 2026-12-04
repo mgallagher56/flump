@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="Receipt"
+  data-label="Tax records"
+  data-group="Navigation and areas"
+  data-tone="violet">
+  <path data-role="body" d="M5 2.5h14v19l-2.3-1.5-2.4 1.5-2.3-1.5-2.3 1.5-2.4-1.5L5 21.5Z"/>
+  <path data-role="detail" d="M8.5 7.5h7"/>
+  <path data-role="detail" d="M8.5 11.5h7"/>
+  <path data-role="detail" d="M8.5 15.5h4"/>
+</svg>

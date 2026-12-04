@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="ClipboardCopy"
+  data-label="Copy to clipboard"
+  data-group="Actions"
+  data-tone="neutral"
+  data-unlabelled="true">
+  <path data-role="body" d="M8 4.5H6.5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-12a2 2 0 0 0-2-2H16"/>
+  <path data-role="body" d="M9.5 2.5h5a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1Z"/>
+  <path data-role="detail" d="M8 14h7"/>
+  <path data-role="detail" d="M12.5 11.5 15 14l-2.5 2.5"/>
+</svg>

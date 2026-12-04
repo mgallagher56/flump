@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="PiggyBank"
+  data-label="Savings"
+  data-group="Navigation and areas"
+  data-tone="sage"
+  data-simplified="One body line, one ear, two legs and a coin slot; no tail.">
+  <path data-role="body" d="M4.5 13a6.5 6.5 0 0 1 6.5-6.5h3a6.5 6.5 0 0 1 5.6 3.2l.9.1a1 1 0 0 1 1 1v3.4a1 1 0 0 1-1 1h-1.1a6.5 6.5 0 0 1-2.4 2.5v2.8h-2.5V19h-3.5v1.5H8.5v-2.3A6.5 6.5 0 0 1 4.5 13Z"/>
+  <path data-role="body" d="M8.6 7.2 8.3 3.8l3.2 2.4Z"/>
+  <path data-role="detail" data-w="1.6" d="M10.5 10h3"/>
+  <path data-role="detail" data-w="2.2" d="M16 11.25h.01"/>
+</svg>

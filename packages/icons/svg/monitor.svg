@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="Monitor"
+  data-label="System theme"
+  data-group="Empty states and pages"
+  data-tone="neutral"
+  data-unlabelled="true">
+  <path data-role="body" d="M4.5 3.5h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z"/>
+  <path data-role="stem" d="M12 16.5v4"/>
+  <path data-role="stem" d="M8 20.5h8"/>
+</svg>
