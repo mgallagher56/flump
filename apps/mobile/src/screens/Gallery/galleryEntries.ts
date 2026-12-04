@@ -106,8 +106,14 @@ import { ProjectionNotice } from "../../components/ProjectionNotice";
 import { projectionNoticeStates } from "../../components/ProjectionNotice/ProjectionNotice.states";
 import { QuickBalanceUpdate } from "../../components/QuickBalanceUpdate";
 import { quickBalanceUpdateStates } from "../../components/QuickBalanceUpdate/QuickBalanceUpdate.states";
+import { RecordedReturns } from "../../components/RecordedReturns";
+import { recordedReturnsStates } from "../../components/RecordedReturns/RecordedReturns.states";
 import { SavedFiguresFrame } from "../../components/SavedFiguresFrame";
 import { savedFiguresFrameStates } from "../../components/SavedFiguresFrame/SavedFiguresFrame.states";
+import { SavingsList } from "../../components/SavingsList";
+import { savingsListStates } from "../../components/SavingsList/SavingsList.states";
+import { SavingsWhatIf } from "../../components/SavingsWhatIf";
+import { savingsWhatIfStates } from "../../components/SavingsWhatIf/SavingsWhatIf.states";
 import { ScenarioZone } from "../../components/ScenarioZone";
 import { scenarioZoneStates } from "../../components/ScenarioZone/ScenarioZone.states";
 import { Screen } from "../../components/Screen";
@@ -309,4 +315,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("MortgageWhatIf", MortgageWhatIf, mortgageWhatIfStates),
   entry("PayRiseTool", PayRiseTool, payRiseToolStates),
   entry("PayDetailsForm", PayDetailsForm, payDetailsFormStates),
+  entry("SavingsList", SavingsList, savingsListStates),
+  entry("RecordedReturns", RecordedReturns, recordedReturnsStates),
+  entry("SavingsWhatIf", SavingsWhatIf, savingsWhatIfStates),
 ];

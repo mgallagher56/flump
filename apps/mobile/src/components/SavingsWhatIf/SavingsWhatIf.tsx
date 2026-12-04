@@ -1,0 +1,334 @@
+import { selectChartFractions } from "@flump/finance-engine/accounts";
+import { formatSavingsDuration } from "@flump/finance-engine/savings";
+import type {
+  CalendarMonth,
+  DepositOutcome,
+  DepositTimelineValues,
+  SavingsForecast,
+  SavingsForecastValues,
+} from "@flump/finance-engine/savings";
+import { useMemo } from "react";
+import { View } from "react-native";
+import { SHOW_DATA } from "../../copy/accounts";
+import {
+  DEPOSIT,
+  depositOutcomeText,
+  estimatedBalanceIn,
+  FORECAST,
+  forecastChartSummary,
+  formatEstimate,
+  goalSentence,
+  inYears,
+  reachedByLabel,
+  stillToSave,
+  ZONE,
+} from "../../copy/savings";
+import { useTheme } from "../../theme/ThemeProvider";
+import { ChartFigure } from "../ChartFigure";
+import { CollapsibleDrawer } from "../CollapsibleDrawer";
+import { CurrencyInput } from "../CurrencyInput";
+import { DataList } from "../DataList";
+import { FormField } from "../FormField";
+import { InfoTip } from "../InfoTip";
+import { formatWholePounds } from "../Money/Money";
+import { OptionList } from "../OptionList";
+import { PercentInput } from "../PercentInput";
+import { Switch } from "../Switch";
+import { Text } from "../Text";
+import { WholeNumberInput } from "../WholeNumberInput";
+import { createStyles, MAX_YEARS, MIN_YEARS } from "./SavingsWhatIf.styles";
+
+export type SavingsTool = "forecast" | "deposit";
+
+const TOOLS = [
+  { value: "forecast", label: ZONE.forecast },
+  { value: "deposit", label: ZONE.deposit },
+] as const;
+
+export interface SavingsWhatIfProps {
+  tool: SavingsTool;
+  onToolChange: (tool: SavingsTool) => void;
+  /** "How it could grow"'s inputs: the saved ones until the person types. */
+  forecastValues: SavingsForecastValues;
+  onForecastChange: <K extends keyof SavingsForecastValues>(
+    key: K,
+    value: SavingsForecastValues[K],
+  ) => void;
+  /** The engine's `selectSavingsForecast` for those inputs. */
+  forecast: SavingsForecast;
+  /** The calendar year of "today", for the yearly table's labels. */
+  startYear: number;
+  /** "Time to a target"'s inputs. */
+  depositValues: DepositTimelineValues;
+  onDepositChange: <K extends keyof DepositTimelineValues>(
+    key: K,
+    value: DepositTimelineValues[K],
+  ) => void;
+  /** The engine's `depositOutcome` for those inputs. */
+  deposit: DepositOutcome;
+  /** The engine's `depositReachedBy` month, while the outcome is a number of months. */
+  reachedBy: CalendarMonth | null;
+  /** Defaults to "savings-what-if". */
+  testID?: string;
+}
+
+/**
+ * The Savings what-if (E12 S12), web's two tools with typed amounts in place of sliders (ruling 5):
+ * "How it could grow" (monthly amount, rate and years, with today's money and a goal one step
+ * away; the result, a one-series chart and web's outcome sentences, the goal as a sentence only,
+ * ruling 4) and "Time to a target". Every figure is the engine's, passed in; it reads and writes
+ * scenario state only, never saved data.
+ */
+export function SavingsWhatIf({
+  tool,
+  onToolChange,
+  testID = "savings-what-if",
+  ...props
+}: SavingsWhatIfProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  return (
+    <View style={styles.base} testID={testID}>
+      <OptionList
+        label={ZONE.tools}
+        labelHidden
+        variant="segmented"
+        options={TOOLS}
+        value={tool}
+        onChange={onToolChange}
+        testID={`${testID}-tool`}
+      />
+      {tool === "forecast" ? (
+        <Grow {...props} testID={`${testID}-grow`} />
+      ) : (
+        <Target {...props} testID={`${testID}-target`} />
+      )}
+    </View>
+  );
+}
+
+type PanelProps = Omit<SavingsWhatIfProps, "tool" | "onToolChange" | "testID"> & {
+  testID: string;
+};
+
+function Grow({
+  forecastValues: values,
+  onForecastChange,
+  forecast,
+  startYear,
+  testID,
+}: PanelProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const result = forecast.projection;
+  const fractions = useMemo(
+    () => selectChartFractions(result.points.map((p) => p.balance)),
+    [result.points],
+  );
+  const goal = goalSentence(forecast.goal, forecast.goalSearchYears);
+  return (
+    <View style={styles.panel} testID={testID}>
+      <FormField label={FORECAST.monthly} hint={FORECAST.monthlyHint}>
+        <CurrencyInput
+          value={values.monthly}
+          onValueChange={(value) => onForecastChange("monthly", value)}
+          accessibilityLabel={FORECAST.monthly}
+          accessibilityHint={FORECAST.monthlyHint}
+          testID={`${testID}-monthly`}
+        />
+      </FormField>
+      <FormField label={FORECAST.rate}>
+        <PercentInput
+          value={values.rate}
+          decimals={1}
+          onValueChange={(value) => onForecastChange("rate", value)}
+          accessibilityLabel={FORECAST.rate}
+          testID={`${testID}-rate`}
+        />
+      </FormField>
+      <FormField label={FORECAST.years}>
+        <WholeNumberInput
+          value={values.years}
+          suffix={FORECAST.yearsSuffix}
+          // A blank field keeps the last years until a number is typed, as web's slider never
+          // empties; the range is web's, 1 to 40.
+          onValueChange={(value) => {
+            if (value !== null) {
+              onForecastChange("years", Math.min(MAX_YEARS, Math.max(MIN_YEARS, value)));
+            }
+          }}
+          accessibilityLabel={FORECAST.years}
+          testID={`${testID}-years`}
+        />
+      </FormField>
+      <CollapsibleDrawer
+        label={FORECAST.options}
+        openLabel={FORECAST.options}
+        testID={`${testID}-options`}
+      >
+        <View style={styles.panel}>
+          <InfoTip
+            term={FORECAST.todaysMoneyTerm}
+            body={FORECAST.todaysMoneyInfo}
+            testID={`${testID}-todays-money-info`}
+          >
+            <View style={styles.fill}>
+              <Switch
+                label={FORECAST.todaysMoney}
+                value={values.todaysMoney}
+                onValueChange={(next) => onForecastChange("todaysMoney", next)}
+                testID={`${testID}-todays-money`}
+              />
+            </View>
+          </InfoTip>
+          <FormField label={FORECAST.goal}>
+            <InfoTip term={FORECAST.goal} body={FORECAST.goalInfo} testID={`${testID}-goal-info`} />
+            <CurrencyInput
+              value={values.goal}
+              onValueChange={(value) => onForecastChange("goal", value)}
+              accessibilityLabel={FORECAST.goal}
+              accessibilityHint={FORECAST.goalInfo}
+              testID={`${testID}-goal`}
+            />
+          </FormField>
+        </View>
+      </CollapsibleDrawer>
+      {result.flat ? (
+        <Text color="secondary" testID={`${testID}-prompt`}>
+          {FORECAST.prompt}
+        </Text>
+      ) : (
+        <>
+          <View
+            accessible
+            accessibilityLabel={[
+              estimatedBalanceIn(values.years),
+              formatEstimate(result.final),
+              goal,
+            ]
+              .filter(Boolean)
+              .join(", ")}
+            style={styles.result}
+            testID={`${testID}-result`}
+          >
+            <Text textStyle="label.md" color="secondary">
+              {estimatedBalanceIn(values.years)}
+            </Text>
+            <Text textStyle="heading.md" tabular testID={`${testID}-outcome`}>
+              {formatEstimate(result.final)}
+            </Text>
+            {goal ? (
+              <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-goal-line`}>
+                {goal}
+              </Text>
+            ) : null}
+          </View>
+          <ChartFigure
+            points={fractions.map((fraction) => ({ fraction, carried: false }))}
+            title={FORECAST.chartTitle}
+            summary={forecastChartSummary(values.todaysMoney)}
+            endLabel={inYears(values.years)}
+            testID={`${testID}-chart`}
+          />
+          <CollapsibleDrawer
+            label={SHOW_DATA.show}
+            openLabel={SHOW_DATA.hide}
+            testID={`${testID}-data`}
+          >
+            <View style={styles.panel}>
+              <DataList
+                rows={[
+                  {
+                    id: "paid-in",
+                    label: FORECAST.paidIn,
+                    figure: formatWholePounds(result.paidIn),
+                  },
+                  {
+                    id: "interest",
+                    label: FORECAST.interest,
+                    figure: formatEstimate(result.interest),
+                  },
+                ]}
+                testID={`${testID}-split`}
+              />
+              <DataList
+                caption={FORECAST.tableCaption}
+                rows={result.points.map((p) => ({
+                  id: String(p.year),
+                  label: String(startYear + p.year),
+                  figure: formatWholePounds(p.balance),
+                }))}
+                testID={`${testID}-table`}
+              />
+            </View>
+          </CollapsibleDrawer>
+        </>
+      )}
+    </View>
+  );
+}
+
+function Target({
+  depositValues: values,
+  onDepositChange,
+  deposit,
+  reachedBy,
+  testID,
+}: PanelProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  return (
+    <View style={styles.panel} testID={testID}>
+      <FormField label={DEPOSIT.target}>
+        <CurrencyInput
+          value={values.targetDeposit}
+          onValueChange={(value) => onDepositChange("targetDeposit", value)}
+          accessibilityLabel={DEPOSIT.target}
+          testID={`${testID}-amount`}
+        />
+      </FormField>
+      <FormField label={DEPOSIT.monthly}>
+        <CurrencyInput
+          value={values.monthlySaving}
+          onValueChange={(value) => onDepositChange("monthlySaving", value)}
+          accessibilityLabel={DEPOSIT.monthly}
+          testID={`${testID}-monthly`}
+        />
+      </FormField>
+      {deposit.kind === "months" ? (
+        <View
+          accessible
+          accessibilityLabel={[
+            DEPOSIT.outcomeLabel,
+            formatSavingsDuration(deposit.months),
+            reachedBy ? `${DEPOSIT.reachedBy} ${reachedByLabel(reachedBy)}` : null,
+            stillToSave(deposit.stillToSave),
+          ]
+            .filter(Boolean)
+            .join(", ")}
+          style={styles.result}
+          testID={`${testID}-result`}
+        >
+          <Text textStyle="label.md" color="secondary">
+            {DEPOSIT.outcomeLabel}
+          </Text>
+          <Text textStyle="heading.md" tabular testID={`${testID}-outcome`}>
+            {formatSavingsDuration(deposit.months)}
+          </Text>
+          {reachedBy ? (
+            <Text tabular testID={`${testID}-reached-by`}>
+              {`${DEPOSIT.reachedBy}: ${reachedByLabel(reachedBy)}`}
+            </Text>
+          ) : null}
+          <Text textStyle="body.sm" color="secondary" tabular>
+            {stillToSave(deposit.stillToSave)}
+          </Text>
+        </View>
+      ) : (
+        <Text color="secondary" testID={`${testID}-outcome`}>
+          {depositOutcomeText(deposit)}
+        </Text>
+      )}
+    </View>
+  );
+}
