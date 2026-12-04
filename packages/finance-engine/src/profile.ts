@@ -508,26 +508,57 @@ export function hydrateBaselineFromSeed(seed: AnySeedPayload, userId = ""): Fina
 // Seed Payload Codec (Base64 URL-Safe with backward compatibility)
 // ---------------------------------------------------------------------------
 
+/** The part of Node's Buffer the seed codec uses. The engine builds without Node's types. */
+interface SeedBufferCodec {
+  from(
+    value: string | Uint8Array,
+    encoding?: "utf8" | "base64",
+  ): {
+    toString(encoding: "utf8" | "base64" | "binary"): string;
+  };
+}
+
+function isSeedBufferCodec(value: unknown): value is SeedBufferCodec {
+  return typeof value === "function" && "from" in value && typeof value.from === "function";
+}
+
+/** Node's Buffer where the runtime has one; browsers and React Native have none. */
+function nodeBuffer(): SeedBufferCodec | undefined {
+  const host: object = globalThis;
+  const found: unknown = "Buffer" in host ? host.Buffer : undefined;
+  if (found === undefined) {
+    return undefined;
+  }
+  // Anything else under that name failed on `.from` before too.
+  if (!isSeedBufferCodec(found)) {
+    throw new TypeError("globalThis.Buffer is not a Buffer");
+  }
+  return found;
+}
+
+function bytesToBinary(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
+  return binary;
+}
+
 function utf8ToBase64(str: string): string {
-  const g = globalThis as any;
-  if (g.Buffer !== undefined) {
-    return g.Buffer.from(str, "utf8").toString("base64");
+  const NodeBuffer = nodeBuffer();
+  if (NodeBuffer !== undefined) {
+    return NodeBuffer.from(str, "utf8").toString("base64");
   }
   if (typeof btoa === "function") {
-    const bytes = new TextEncoder().encode(str);
-    let binary = "";
-    for (let i = 0; i < bytes.length; i++) {
-      binary += String.fromCharCode(bytes[i]!);
-    }
-    return btoa(binary);
+    return btoa(bytesToBinary(new TextEncoder().encode(str)));
   }
   return encodeURIComponent(str);
 }
 
 function base64ToUtf8(b64: string): string {
-  const g = globalThis as any;
-  if (g.Buffer !== undefined) {
-    return g.Buffer.from(b64, "base64").toString("utf8");
+  const NodeBuffer = nodeBuffer();
+  if (NodeBuffer !== undefined) {
+    return NodeBuffer.from(b64, "base64").toString("utf8");
   }
   if (typeof atob === "function") {
     const binary = atob(b64);
@@ -544,30 +575,40 @@ function base64ToUtf8(b64: string): string {
  * Legacy XOR scramble for backward-compatibility with older saved seeds.
  */
 export function scrambleSeedLegacy(str: string): string {
-  const g = globalThis as any;
   try {
     const bytes = new TextEncoder().encode(str);
     for (let i = 0; i < bytes.length; i++) {
       bytes[i] = (bytes[i] ?? 0) ^ 0x5f;
     }
-    let binary = "";
-    for (let i = 0; i < bytes.length; i++) {
-      binary += String.fromCharCode(bytes[i]!);
+    if (typeof btoa === "function") {
+      return btoa(bytesToBinary(bytes));
     }
-    return typeof btoa === "function" ? btoa(binary) : g.Buffer.from(bytes).toString("base64");
+    // With neither btoa nor Buffer this throws into the catch, as the untyped read did before.
+    const NodeBuffer = nodeBuffer();
+    if (NodeBuffer === undefined) {
+      throw new TypeError("No base64 encoder");
+    }
+    return NodeBuffer.from(bytes).toString("base64");
   } catch {
     return utf8ToBase64(str);
   }
+}
+
+/** Node's base64 decode to a binary string; throws, as before, where there is no Buffer. */
+function nodeBinary(b64: string): string {
+  const NodeBuffer = nodeBuffer();
+  if (NodeBuffer === undefined) {
+    throw new TypeError("No base64 decoder");
+  }
+  return NodeBuffer.from(b64, "base64").toString("binary");
 }
 
 /**
  * Legacy XOR unscramble for backward-compatibility with older saved seeds.
  */
 export function unscrambleSeedLegacy(b64: string): string {
-  const g = globalThis as any;
   try {
-    const binary =
-      typeof atob === "function" ? atob(b64) : g.Buffer.from(b64, "base64").toString("binary");
+    const binary = typeof atob === "function" ? atob(b64) : nodeBinary(b64);
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) {
       bytes[i] = binary.charCodeAt(i) ^ 0x5f;

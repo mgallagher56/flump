@@ -226,6 +226,42 @@ describe("profile domain module", () => {
       expect(decoded).toEqual(payload);
     });
 
+    describe("non-ASCII text on each runtime's encoder", () => {
+      // `{"mode":"£"}` is 13 UTF-8 bytes: 7b 22 6d 6f 64 65 22 3a 22 c2 a3 22 7d ("£" is c2 a3).
+      // Base64 of those bytes is "eyJtb2RlIjoiwqMifQ==", so the URL-safe form drops the "==".
+      // Legacy: each byte XOR 0x5f (c2 a3 becomes 9d fc, read as "nfx"), then base64.
+      const seed = { mode: "£" };
+      const json = '{"mode":"£"}';
+      const canonical = "eyJtb2RlIjoiwqMifQ";
+      const legacy = "JH0yMDs6fWV9nfx9Ig==";
+
+      afterEach(() => vi.unstubAllGlobals());
+
+      it("encodes and decodes through Buffer (Node)", () => {
+        expect(encodeSeedPayload(seed)).toBe(canonical);
+        expect(decodeSeedPayload(canonical)).toEqual(seed);
+      });
+
+      it("encodes and decodes through btoa and atob where there is no Buffer", () => {
+        vi.stubGlobal("Buffer", undefined);
+        expect(encodeSeedPayload(seed)).toBe(canonical);
+        expect(decodeSeedPayload(canonical)).toEqual(seed);
+      });
+
+      it("scrambles and unscrambles the legacy pair through btoa and atob", () => {
+        vi.stubGlobal("Buffer", undefined);
+        expect(scrambleSeedLegacy(json)).toBe(legacy);
+        expect(decodeSeedPayload(legacy)).toEqual(seed);
+      });
+
+      it("scrambles and unscrambles the legacy pair through Buffer where there is no btoa", () => {
+        vi.stubGlobal("btoa", undefined);
+        vi.stubGlobal("atob", undefined);
+        expect(scrambleSeedLegacy(json)).toBe(legacy);
+        expect(decodeSeedPayload(legacy)).toEqual(seed);
+      });
+    });
+
     it("returns null safely on invalid or corrupt input without throwing", () => {
       expect(decodeSeedPayload("")).toBeNull();
       expect(decodeSeedPayload(null)).toBeNull();
