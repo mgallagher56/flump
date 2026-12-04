@@ -6,18 +6,18 @@ Decisions: open (section 3, how migrations run after the split).
 
 ## 1. The roles
 
-| Role             | Can                                                                                             | Cannot                                                                                           | Used by                                 |
-| ---------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------- |
-| `flump_migrator` | Own every table, sequence and function in `public`; create and alter them                       | Nothing else beyond its own objects (no superuser, no new roles or databases)                    | Migrations                              |
-| `flump_app`      | `SELECT`, `INSERT`, `UPDATE`, `DELETE` on rows; use sequences; run functions; read `migrations` | Create or alter anything, `TRUNCATE`, drop triggers, `UPDATE` `audit_events`, write `migrations` | The running backend                     |
-| `flump_readonly` | `SELECT` on every table and sequence                                                            | Write anything                                                                                   | Backups (`pg_dump`) and support queries |
+| Role             | Can                                                                                             | Cannot                                                                                                                                                                                             | Used by                                 |
+| ---------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `flump_migrator` | Own every table, sequence and function in `public`; create and alter them                       | Nothing else beyond its own objects (no superuser, no new roles or databases)                                                                                                                      | Migrations                              |
+| `flump_app`      | `SELECT`, `INSERT`, `UPDATE`, `DELETE` on rows; use sequences; run functions; read `migrations` | Create or alter anything, `TRUNCATE`, drop or disable triggers, `UPDATE` `audit_events`, write `migrations`. It can still delete audit rows through the SEC-F guard, as erasure and retention need | The running backend                     |
+| `flump_readonly` | `SELECT` on every table and sequence                                                            | Write anything                                                                                                                                                                                     | Backups (`pg_dump`) and support queries |
 
 The SQL is `scripts/ops/db-roles.sql`. It is idempotent, sets no passwords, and new tables made by `flump_migrator` get the right grants automatically (default privileges). `scripts/ops/db-roles.test.ts` checks each line of the table above against a real Postgres in CI.
 
 ## 2. Before you start
 
 - Run the backup drill first (`backup-restore.md`), and take a fresh backup with `BACKUP_LABEL=pre-roles`.
-- Have the admin connection string for the database (the Railway Postgres service's own `DATABASE_URL`). Whether Railway's default user is a superuser is **[U]**; the script needs a superuser or the owner of every object.
+- Have the admin connection string for the database (the Railway Postgres service's own `DATABASE_URL`). The script needs a superuser. Whether Railway's default user is one is **[U]**: if it is not, the script fails in its single transaction and changes nothing.
 - Pick a quiet time. Steps 4 to 6 restart the backend.
 
 ## 3. Open decision: how migrations run afterwards

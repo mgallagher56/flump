@@ -24,6 +24,8 @@ describe("findWeakCrypto (E36 H5 key-size law)", () => {
     ["const ALG = `aes128`;", "aes128"],
     ["AESEncryptionKey.generate(AESKeySize.AES128)", "AESKeySize.AES128"],
     ["AESEncryptionKey.generate(AESKeySize.AES192)", "AESKeySize.AES192"],
+    ["digestStringAsync(CryptoDigestAlgorithm.SHA1, s)", "CryptoDigestAlgorithm.SHA1"],
+    ["digestStringAsync(CryptoDigestAlgorithm.MD5, s)", "CryptoDigestAlgorithm.MD5"],
     [`generateKeyPairSync(${q("rsa")}, { modulusLength: 2048 })`, "RSA 2048 bits"],
   ])("flags %s", (source, weak) => {
     expect(findWeakCrypto(source)).toEqual([weak]);
@@ -34,6 +36,7 @@ describe("findWeakCrypto (E36 H5 key-size law)", () => {
     `createHmac(${q("sha512")}, key)`,
     `createCipheriv(${q("aes-256-gcm")}, key, iv)`,
     "AESEncryptionKey.generate(AESKeySize.AES256)",
+    "digestStringAsync(CryptoDigestAlgorithm.SHA256, s)",
     `generateKeyPairSync(${q("rsa")}, { modulusLength: 3072 })`,
     // Words that only contain an algorithm name are not algorithm names.
     `const label = ${q("md5sum of the file")};`,
