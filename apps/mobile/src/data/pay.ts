@@ -1,0 +1,30 @@
+/**
+ * The profile facts the Pay tab is worked out from (E12 S13, plan 9.10d): the salary and the
+ * answers `selectTakeHome` reads, each optional, other fields ignored, picked loosely from the
+ * contract as `StripProfile` is. Parsed from the one cached `GET /user-profile` answer, so the tab
+ * sends no request of its own; kept apart from the other picks, so a value only these facts hold
+ * (a region a newer backend adds) puts only the Pay tab out of step. Saves go through
+ * `useSaveProfile` (`PATCH /user-profile` with `If-Match`).
+ */
+import { UserProfileResponse } from "@flump/api-contract";
+
+const PayProfile = UserProfileResponse.pick({
+  annualSalary: true,
+  employmentType: true,
+  taxRegion: true,
+  studentLoanPlans: true,
+  pensionPercent: true,
+  isSalarySacrifice: true,
+  isSalarySacrificeEmployerNi: true,
+  monthlyTakeHome: true,
+  onboardingCompleted: true,
+})
+  .partial()
+  .loose();
+export type PayProfile = ReturnType<typeof PayProfile.parse>;
+
+/** The Pay tab's facts from the cached profile answer, or null when they do not parse. */
+export function parsePayProfile(profile: unknown): PayProfile | null {
+  const parsed = PayProfile.safeParse(profile ?? {});
+  return parsed.success ? parsed.data : null;
+}

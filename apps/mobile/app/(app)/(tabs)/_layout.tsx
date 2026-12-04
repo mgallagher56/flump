@@ -3,16 +3,21 @@ import { AppHeader } from "../../../src/components/AppHeader";
 import { TabBar } from "../../../src/components/TabBar";
 import { ACCOUNTS } from "../../../src/copy/accounts";
 import { BUDGET } from "../../../src/copy/budget";
+import { PAY } from "../../../src/copy/pay";
 import { TABS } from "../../../src/navigation/navItems";
 import { orbAreaFor } from "../../../src/navigation/orbArea";
 import { useTheme } from "../../../src/theme/ThemeProvider";
 
 const MORE_ROUTE = "more";
 
-/** A tab whose page title is web's own, not its tab label: "Your accounts" over the Accounts tab. */
+/**
+ * A tab whose page title is web's own, not its tab label: "Your accounts" over the Accounts tab,
+ * "Take-home pay" over the Pay tab.
+ */
 const PAGE_TITLES: Readonly<Partial<Record<string, string>>> = {
   accounts: ACCOUNTS.pageTitle,
   budget: BUDGET.title,
+  taxAndPay: PAY.title,
 };
 
 /**
