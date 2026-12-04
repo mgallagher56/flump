@@ -293,4 +293,49 @@ describe("selectEstimatedTaxDue: the Class 4 annual maximum note on working 26",
       "£7,286 total Income Tax + £386 Class 4 National Insurance \u2212 £3,486 tax already taken through PAYE = £4,186 estimated to pay. 2026/27 tax year, England, Wales and Northern Ireland rates.",
     );
   });
+
+  it("case (a): salary 40,000 and profit 13,700, where the capped and full Class 4 both read £68, so there is no note", () => {
+    // Design work 14,700 - 1,000 trading allowance = 13,700 profit.
+    // Class 1 at the main rate: 27,430 x 8% = 2,194.40. Normal Class 4: 13,700 - 12,570 = 1,130
+    // x 6% = 67.80. Maximum: step 4 = 2,262 - 2,194.40 = 67.60; step 5 = 1,126.67; step 7 = 1,130
+    // - 1,126.67 = 3.33 at 2% = 0.07; maximum = 67.67. Class 4 = 67.67: £68 against £68.
+    // Income Tax on 53,700: 41,130 taxable = 7,540 + 3,430 x 40% (1,372) = 8,912. PAYE 5,486.
+    // 8,912 + 67.67 - 5,486 = 3,493.67 -> £3,494; whole pounds add up, so no pence.
+    expect(workingText(employee(40_000), [designWork(14_700)])).toBe(
+      "£8,912 total Income Tax + £68 Class 4 National Insurance \u2212 £5,486 tax already taken through PAYE = £3,494 estimated to pay. 2026/27 tax year, England, Wales and Northern Ireland rates.",
+    );
+  });
+
+  it("one pound apart as displayed: salary 40,000 and profit 13,720 show the note", () => {
+    // Normal Class 4: 1,150 x 6% = 69.00. Maximum: 67.60 + (1,150 - 1,126.67 = 23.33) x 2% (0.47)
+    // = 68.07. Class 4 = 68.07: £68 against £69. Income Tax on 53,720: 7,540 + 3,450 x 40% (1,380)
+    // = 8,920. 8,920 + 68.07 - 5,486 = 3,502.07 -> £3,502.
+    expect(workingText(employee(40_000), [designWork(14_720)])).toBe(
+      "£8,920 total Income Tax + £68 Class 4 National Insurance \u2212 £5,486 tax already taken through PAYE = £3,502 estimated to pay. 2026/27 tax year, England, Wales and Northern Ireland rates. Class 4 is £68, not £69, because National Insurance has a yearly maximum when you also pay Class 1 on a salary. This assumes £2,194 of Class 1 at the main rate on your salary, from one job.",
+    );
+  });
+
+  it("case (b): salary 40,845 and main-band profit £20, where the sum shows pence, so the note does too", () => {
+    // Design work 13,590 - 1,000 = 12,590 profit, 20 in the main band.
+    // Class 1 at the main rate: (40,845 - 12,570) = 28,275 x 8% = 2,262.00, so step 4 = 0.
+    // Normal Class 4: 20 x 6% = 1.20. Maximum: 0 + 20 x 2% = 0.40. Class 4 = 0.40.
+    // Income Tax on 53,435: 40,865 taxable = 7,540 + 3,165 x 40% (1,266) = 8,806.
+    // PAYE: 28,275 x 20% = 5,655. 8,806 + 0.40 - 5,655 = 3,151.40.
+    // The £0.40 part would read £0, so the sum is in pence, and the note uses pence with it.
+    expect(workingText(employee(40_845), [designWork(13_590)])).toBe(
+      "£8,806.00 total Income Tax + £0.40 Class 4 National Insurance \u2212 £5,655.00 tax already taken through PAYE = £3,151.40 estimated to pay. 2026/27 tax year, England, Wales and Northern Ireland rates. Class 4 is £0.40, not £1.20, because National Insurance has a yearly maximum when you also pay Class 1 on a salary. This assumes £2,262.00 of Class 1 at the main rate on your salary, from one job.",
+    );
+  });
+
+  it("case D: salary 60,000 and design work 21,000, with Class 1 at the upper limit", () => {
+    // Profit 21,000 - 1,000 = 20,000. Class 1 at the main rate stops at 50,270: 37,700 x 8% =
+    // 3,016, so step 4 = max(0, 2,262 - 3,016) = 0. Normal Class 4: 7,430 x 6% = 445.80.
+    // Maximum: 0 + 7,430 x 2% = 148.60. Class 4 = 148.60 -> £149, not £446.
+    // Income Tax on 80,000: 67,430 taxable = 7,540 + 29,730 x 40% (11,892) = 19,432.
+    // PAYE on 60,000: 47,430 taxable = 7,540 + 9,730 x 40% (3,892) = 11,432.
+    // 19,432 + 148.60 - 11,432 = 8,148.60 -> £8,149.
+    expect(workingText(employee(60_000), [designWork(21_000)])).toBe(
+      "£19,432 total Income Tax + £149 Class 4 National Insurance \u2212 £11,432 tax already taken through PAYE = £8,149 estimated to pay. 2026/27 tax year, England, Wales and Northern Ireland rates. Class 4 is £149, not £446, because National Insurance has a yearly maximum when you also pay Class 1 on a salary. This assumes £3,016 of Class 1 at the main rate on your salary, from one job.",
+    );
+  });
 });
