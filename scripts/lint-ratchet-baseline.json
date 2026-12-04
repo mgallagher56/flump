@@ -2075,7 +2075,7 @@
     "packages/observability/src/scrub-event.ts": 2,
     "packages/tokens/scripts/native-theme.ts": 6,
     "packages/tokens/src/colorScheme.ts": 1,
-    "packages/tokens/src/contrast.ts": 5,
+    "packages/tokens/src/contrast.ts": 4,
     "packages/tokens/src/native.test.ts": 1,
     "packages/tokens/src/tokens.a11y.test.ts": 3,
     "packages/tokens/src/tokens.foundations.test.ts": 4,
