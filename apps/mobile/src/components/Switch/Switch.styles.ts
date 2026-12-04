@@ -110,8 +110,7 @@ export const createStyles = (theme: Theme, os: string) => {
  * The switch's colours, as web's `Switch`: primary fill with a card thumb when on; when off a
  * sunken track with a `border.input` edge and a `text.secondary` thumb (both at least 3:1 against
  * the page in light and dark). Disabled-on uses
- * `status.neutral.border` with a `surface.card` thumb: it stays quieter than `border.strong`
- * (enabled-off) in both light and dark themes. Disabled controls are exempt from WCAG 1.4.11
+ * `status.neutral.border` with a `surface.card` thumb, quieter than enabled-on in both themes. Disabled controls are exempt from WCAG 1.4.11
  * non-text contrast, so the 3:1 UI contrast target does not apply to disabled states.
  */
 const switchColours = (theme: Theme) => ({
