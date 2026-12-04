@@ -263,6 +263,7 @@ function Ready({
         label={SUMMARY.total}
         value={page.totalDebt}
         caption={acrossDebts(page.debtCount)}
+        working={page.workings.totalDebt}
         testID="debt-hero"
       />
       <KpiStrip
@@ -277,6 +278,7 @@ function Ready({
                   text: page.payoffAchievable ? page.debtFreeDate : SUMMARY.notPaidOff,
                   caption: SUMMARY.estimate,
                   explain: SUMMARY.estimateExplain,
+                  working: page.workings.debtFreeDate,
                 },
                 {
                   key: "monthly",
@@ -286,6 +288,7 @@ function Ready({
                   explain: page.minimumEstimated
                     ? SUMMARY.payingExplainEstimated
                     : SUMMARY.payingExplain,
+                  working: page.workings.monthlyMinimumTotal,
                 },
               ]
         }

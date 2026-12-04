@@ -565,3 +565,53 @@ describe("KpiStrip", () => {
     });
   });
 });
+
+describe("KpiStrip workings (W5, G15)", () => {
+  // Made up for the test: £2,000 salary + £85 interest = £2,085 money in each month.
+  const working = {
+    kind: "sum" as const,
+    figureLabel: "money in each month",
+    parts: [
+      { labelKey: "salary", label: "salary", sign: "+" as const, amount: 2000 },
+      { labelKey: "interest", label: "interest", sign: "+" as const, amount: 85 },
+    ],
+    total: 2085,
+    resultLabel: "money in each month",
+  };
+  const items = (value: number | null) => [
+    {
+      key: "money-in",
+      label: "Money in each month",
+      value,
+      caption: "After tax",
+      explain: "Free text that the working replaces.",
+      working,
+    },
+  ];
+
+  it("shows a known figure's working in place of the free-text explanation", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <KpiStrip items={items(2085)} testID="figures" />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByRole("button", { name: "About Money in each month" })).toBeNull();
+    await userEvent
+      .setup()
+      .press(screen.getByRole("button", { name: "How money in each month is worked out" }));
+    expect(
+      screen.getByText("£2,000 salary + £85 interest = £2,085 money in each month."),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText("Money in each month, £2,085, After tax")).toBeOnTheScreen();
+  });
+
+  it("keeps the explanation and no working while the figure is unknown", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <KpiStrip items={items(null)} testID="figures" />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByRole("button", { name: /worked out/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "About Money in each month" })).toBeOnTheScreen();
+  });
+});

@@ -44,6 +44,8 @@ import { ErrorState } from "../../components/ErrorState";
 import { errorStateStates } from "../../components/ErrorState/ErrorState.states";
 import { ExportDataSection } from "../../components/ExportDataSection";
 import { exportDataSectionStates } from "../../components/ExportDataSection/ExportDataSection.states";
+import { FigureWorking } from "../../components/FigureWorking";
+import { figureWorkingStates } from "../../components/FigureWorking/FigureWorking.states";
 import { FlumpLogo } from "../../components/FlumpLogo";
 import { flumpLogoStates } from "../../components/FlumpLogo/FlumpLogo.states";
 import { FormField } from "../../components/FormField";
@@ -256,6 +258,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("Toast", Toast, toastStates),
   entry("Icon", Icon, iconStates),
   entry("InfoTip", InfoTip, infoTipStates),
+  entry("FigureWorking", FigureWorking, figureWorkingStates),
   entry("TabBar", TabBar, tabBarStates),
   entry("AppHeader", AppHeader, appHeaderStates),
   entry("OrbGroup", OrbGroupPreview, orbGroupStates),

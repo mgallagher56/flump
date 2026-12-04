@@ -1,3 +1,4 @@
+import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine/accounts";
 import type {
   HomeStrip,
   HomeStripFirstCell,
@@ -10,6 +11,7 @@ import { STRIP, spokenPounds } from "../../copy/home";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Button } from "../Button";
 import { Card } from "../Card";
+import { FigureWorking } from "../FigureWorking";
 import { InfoTip } from "../InfoTip";
 import { Money } from "../Money";
 import { formatWholePounds } from "../Money/Money";
@@ -38,6 +40,8 @@ interface KpiItem {
   caption?: string | null;
   /** Plain-English explanation behind an `InfoTip` beside the label, as web's `KpiCard`. */
   explain?: string;
+  /** The engine's working for a calculated figure (G15): its button beside the label, over `explain`. */
+  working?: FigureWorkingModel | null;
   /** With no figure: the one way to add it (web's `emptyAction`). */
   emptyAction?: KpiAction;
   /** With no figure: why it is left out, in place of an action (web's text `emptyAction`). */
@@ -87,6 +91,8 @@ interface KpiCardProps {
   action?: ReactNode;
   /** Plain-English explanation shown via an `InfoTip` toggle beside the label. */
   explain?: string;
+  /** The figure's working (G15), in place of `explain`: "How this is worked out". */
+  working?: FigureWorkingModel | null;
   testID: string;
   /** The group's test id, naming what the card shows ("kpi-strip-pension"). */
   groupTestID: string;
@@ -108,12 +114,18 @@ function KpiCard({
   note,
   caption,
   action,
-  explain,
+  explain: explainText,
+  working,
   testID,
   groupTestID,
   stacked,
   styles,
 }: KpiCardProps) {
+  // A known figure's working replaces the free-text explanation (G15); unknown figures have none.
+  const known = text !== undefined || (value !== null && value !== undefined);
+  const shownWorking = working && known ? working : null;
+  const explain = shownWorking ? undefined : explainText;
+  const besideLabel = shownWorking !== null || explain !== undefined;
   const figure =
     text !== undefined
       ? text
@@ -129,7 +141,7 @@ function KpiCard({
       // one line in a half-width card.
       textStyle="label.sm"
       color="onCardSecondary"
-      {...(explain
+      {...(besideLabel
         ? {
             accessibilityElementsHidden: true,
             importantForAccessibility: "no-hide-descendants" as const,
@@ -141,13 +153,17 @@ function KpiCard({
   );
   return (
     <Card testID={testID} grain="figure" style={stacked ? styles.cellStacked : styles.cellInRow}>
-      {explain ? (
+      {shownWorking ? (
+        <FigureWorking working={shownWorking} testID={`${testID}-working`}>
+          {labelNode}
+        </FigureWorking>
+      ) : explain ? (
         <InfoTip term={label} body={explain} testID={`${testID}-explain`}>
           {labelNode}
         </InfoTip>
       ) : null}
       <View accessible accessibilityLabel={spoken} style={styles.group} testID={groupTestID}>
-        {explain ? null : labelNode}
+        {besideLabel ? null : labelNode}
         {text !== undefined ? (
           <Text
             textStyle="numeric.kpi"
@@ -211,6 +227,7 @@ function FirstCell({
       <KpiCard
         label={STRIP.incomeOnly}
         value={cell.figure}
+        working={cell.working}
         // Web says what the income leaves out after its link; here it is the caption.
         caption={cell.leavesOut}
         action={
@@ -237,6 +254,7 @@ function FirstCell({
       value={cell.figure}
       caption={cell.leavesOut ?? STRIP.leftOverCaption}
       explain={STRIP.leftOverExplain}
+      working={cell.working}
       testID={id}
       groupTestID={`${testID}-${cell.kind === "short" ? "short" : "left-over"}`}
       stacked={stacked}
@@ -264,6 +282,7 @@ function SecondCell({
     <KpiCard
       label={owed ? STRIP.owed : STRIP.pension}
       value={cell.figure}
+      working={cell.working}
       caption={owed ? STRIP.owedCaption : STRIP.pensionCaption}
       testID={`${testID}-second`}
       groupTestID={`${testID}-${cell.kind}`}
@@ -326,6 +345,7 @@ export function KpiStrip({
           note={unknown ? item.emptyNote : undefined}
           caption={item.caption}
           explain={item.explain}
+          working={item.working}
           action={
             action ? (
               <Button

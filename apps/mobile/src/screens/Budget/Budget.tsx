@@ -44,8 +44,6 @@ import {
   deleteTitle,
   EDITOR,
   EMPTY,
-  equationShown,
-  equationSpoken,
   housingTenureLabel,
   linkedSourceText,
   OVERVIEW,
@@ -108,7 +106,7 @@ const open = (link: WebLink) => () => void Linking.openURL(link.url);
 
 /**
  * The Budget tab (E12 S10, plan 9.10b): web's Budget page for the same rows. The title, the rates
- * sentence, the overview (hero, two figures, equation line), where the money goes, Breathing room
+ * sentence, the overview (hero and two figures, each with its working), where the money goes, Breathing room
  * with what it counts, the what-if zone, and the debt help line, in web's order and words. "Edit
  * budget" opens the editor in place, as web's, where the person's own sole, unlinked entries are
  * added, changed and deleted in a sheet; linked and joint entries are changed on the website for
@@ -377,9 +375,19 @@ function Ready({
   );
 }
 
-/** Web's `BudgetOverview`: the hero, money in and going out, and the equation line. */
+/**
+ * Web's `BudgetOverview`: the hero and money in and going out, each with its working (W5). The
+ * equation line is gone (owner, 3 Dec 2026): its sum is the left over figure's working.
+ */
 function Overview({ page, links }: { page: BudgetPageState; links: BudgetWebLinks }) {
   const o = page.overview;
+  const workings = isFigureKnown(page.budget) ? page.budget.value.workings : null;
+  const heroWorking =
+    o.heroFigure === null ? null : o.isShort ? workings?.shortfall : workings?.surplus;
+  const safeToSpendWorking =
+    o.subline === "safeToSpend" && isFigureKnown(page.safeToSpend)
+      ? page.safeToSpend.value.working
+      : null;
   const prompt =
     o.prompt?.kind === "refused"
       ? o.prompt.notice
@@ -413,6 +421,8 @@ function Overview({ page, links }: { page: BudgetPageState; links: BudgetWebLink
         label={o.isShort ? OVERVIEW.short : OVERVIEW.leftOver}
         value={o.heroFigure}
         caption={subline}
+        working={heroWorking}
+        captionWorking={safeToSpendWorking}
         emptyPrompt={prompt}
         emptyAction={
           action
@@ -441,29 +451,20 @@ function Overview({ page, links }: { page: BudgetPageState; links: BudgetWebLink
                   label: OVERVIEW.moneyIn,
                   value: o.income,
                   caption: OVERVIEW.moneyInCaption,
+                  working: workings?.income,
                 },
                 {
                   key: "going-out",
                   label: OVERVIEW.goingOut,
                   value: o.goingOut,
                   caption: OVERVIEW.goingOutCaption,
+                  working: o.goingOut === null ? null : workings?.goingOut,
                 },
               ]
         }
         emptyPrompt={OVERVIEW.supportingPrompt}
         testID="budget-figures"
       />
-      {o.showsEquation ? (
-        <Text
-          accessible
-          accessibilityLabel={equationSpoken(o.isShort)}
-          textStyle="body.sm"
-          color="secondary"
-          testID="budget-equation"
-        >
-          {equationShown(o.isShort)}
-        </Text>
-      ) : null}
     </>
   );
 }

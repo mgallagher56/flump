@@ -60,25 +60,11 @@ export const OVERVIEW = {
   goingOutCaption: "Bills, spending and savings",
   /** Web's `KpiStrip` prompt when both figures are unknown. */
   supportingPrompt: "Add your income and spending to see money in and going out",
-  equationMoneyIn: "Money in",
-  equationGoingOut: "Going out",
-  equationLeftOver: "Left over",
-  equationShort: "Short",
 } as const;
 
 /** Web's safe-to-spend sub-line, with the monthly figure. */
 export function safeToSpendLine(monthly: number): string {
   return `Safe to spend before flexible spending: ${pounds(monthly)} a month, after essential spending, debt payments and savings.`;
-}
-
-/** The equation line as it shows: "Money in − Going out = Left over" (web's minus sign). */
-export function equationShown(isShort: boolean): string {
-  return `${OVERVIEW.equationMoneyIn} − ${OVERVIEW.equationGoingOut} = ${isShort ? OVERVIEW.equationShort : OVERVIEW.equationLeftOver}`;
-}
-
-/** What a screen reader hears for it, as web's hidden " minus " and " equals ". */
-export function equationSpoken(isShort: boolean): string {
-  return `${OVERVIEW.equationMoneyIn} minus ${OVERVIEW.equationGoingOut} equals ${isShort ? OVERVIEW.equationShort : OVERVIEW.equationLeftOver}`;
 }
 
 /** Web's `BudgetCategoryList`. */
@@ -157,6 +143,9 @@ export const BREATHING_ROOM = {
   /** Opens the app's own Accounts tab, where the savings accounts are listed (S6). */
   viewSavings: "View your savings accounts",
   moneyToDrawOn: "Money to draw on",
+  /** Web's labels beside the two workings under the source line (W5). */
+  savingsWorking: "Your savings",
+  essentialsWorking: "Essential spending",
 } as const;
 
 /** Web's source line under the figure. */
