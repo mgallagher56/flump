@@ -364,8 +364,7 @@ function buildYear(year: UkLawYear): UkRuleSources {
 
 /** Unique source URLs for a year: primary pages first, then additional ones, in key order. */
 export function ruleSourceUrls(year: UkTaxYear): Array<string> {
-  const sources = ruleSourcesFor(year);
-  const entries = ruleKeysFor(year).map((k) => sources[k as UkRuleKey]);
+  const entries = ruleEntriesFor(year);
   return [
     ...new Set([...entries.map((e) => e.url), ...entries.flatMap((e) => e.additionalUrls ?? [])]),
   ];
@@ -509,8 +508,14 @@ export function ruleSourcesFor(year: UkTaxYear): UkRuleSources {
   return UK_RULE_SOURCES[year];
 }
 
-function ruleKeysFor(year: UkTaxYear): ReadonlyArray<string> {
-  return isProvisional(year) ? PROVISIONAL_KEYS : UK_RULE_KEYS;
+/** A year's sources in key order. A provisional year adds the property and savings rate keys. */
+function ruleEntriesFor(year: UkTaxYear): Array<UkRuleSource> {
+  if (isProvisional(year)) {
+    const provisional = UK_PROVISIONAL_RULE_SOURCES[year];
+    return PROVISIONAL_KEYS.map((key) => provisional[key]);
+  }
+  const sources = ruleSourcesFor(year);
+  return UK_RULE_KEYS.map((key) => sources[key]);
 }
 
 /** Unique "ANNOUNCED, NOT YET LAW: <reason>" lines for a provisional year, in key order. */
@@ -528,9 +533,7 @@ export function ruleAnnouncedNotes(year: UkProvisionalTaxYear): Array<string> {
 /** Unique "UNVERIFIED: <reason>" lines for a year, in key order. */
 export function ruleUnverifiedNotes(year: UkTaxYear): Array<string> {
   const notes: Array<string> = [];
-  const sources = ruleSourcesFor(year);
-  for (const key of ruleKeysFor(year)) {
-    const e = sources[key as UkRuleKey];
+  for (const e of ruleEntriesFor(year)) {
     if (e.status === "unverified" && e.note && !notes.includes(e.note)) {
       notes.push(e.note);
     }

@@ -113,7 +113,7 @@ export function findBudgetAccountLinkOffers(
   snapshot: Pick<PortfolioSnapshot, "getResolvedAccounts">,
 ): Array<BudgetAccountLinkOffer> {
   const linkedAccountIds = new Set(
-    budget.map((row) => row.linkAccountId).filter((id): id is string => typeof id === "string"),
+    budget.flatMap((row) => (typeof row.linkAccountId === "string" ? [row.linkAccountId] : [])),
   );
   const candidates: Array<Candidate> = [];
   for (const account of snapshot.getResolvedAccounts()) {

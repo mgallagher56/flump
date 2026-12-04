@@ -116,7 +116,12 @@ export function getCurrentUkTaxYear(now: Date = new Date()): UkTaxYear {
 
 /** Latest tax year the engine has rates for. */
 export function getLatestSupportedUkTaxYear(): UkTaxYear {
-  return SUPPORTED_UK_TAX_YEARS[SUPPORTED_UK_TAX_YEARS.length - 1] as UkTaxYear;
+  const latest = SUPPORTED_UK_TAX_YEARS.at(-1);
+  if (latest === undefined) {
+    // Unreachable: the list is a non-empty constant.
+    throw new Error("SUPPORTED_UK_TAX_YEARS is empty");
+  }
+  return latest;
 }
 
 /** The tax year straight after the latest supported one (the first year the engine lacks). */

@@ -139,9 +139,11 @@ type HousingStatus = (typeof HOUSING_STATUSES)[number];
 
 function normaliseHousingStatus(raw: string | null | undefined): HousingStatus | null {
   const value = typeof raw === "string" ? raw.trim().toLowerCase() : "";
-  return (HOUSING_STATUSES as ReadonlyArray<string>).includes(value)
-    ? (value as HousingStatus)
-    : null;
+  return isHousingStatus(value) ? value : null;
+}
+
+function isHousingStatus(value: string): value is HousingStatus {
+  return HOUSING_STATUSES.some((status) => status === value);
 }
 
 const EWNI_REGIONS = new Set(["ENGLAND", "WALES", "NORTHERN_IRELAND", "ENGLAND_NI_WALES"]);
@@ -210,19 +212,20 @@ function mapAccounts(
 function countableAccounts(
   mapped: ReadonlyArray<RetirementPotAccountInput & { id: string }>,
 ): Array<RetirementCountableAccount> {
-  return mapped
-    .filter(
-      (a) =>
-        doesAccountCountTowardsRetirement({ type: a.type, countsTowardsRetirement: true }) &&
-        categorizeAccountType(a.type) !== "cash",
-    )
-    .map((a) => ({
-      id: a.id,
-      name: a.name ?? "",
-      type: String(a.type ?? ""),
-      balanceGbp: a.balanceGbp,
-      counts: doesAccountCountTowardsRetirement(a),
-    }));
+  return mapped.flatMap((a) =>
+    doesAccountCountTowardsRetirement({ type: a.type, countsTowardsRetirement: true }) &&
+    categorizeAccountType(a.type) !== "cash"
+      ? [
+          {
+            id: a.id,
+            name: a.name ?? "",
+            type: String(a.type ?? ""),
+            balanceGbp: a.balanceGbp,
+            counts: doesAccountCountTowardsRetirement(a),
+          },
+        ]
+      : [],
+  );
 }
 
 function mortgageDetails(accounts: ReadonlyArray<RawAccount>): RetirementHousingInput["mortgage"] {
