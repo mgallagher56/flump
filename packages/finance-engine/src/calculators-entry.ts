@@ -20,7 +20,9 @@ export {
   type DebtMethodsRow,
   type DebtMethodsTool,
   type DebtMethodsToolInput,
+  debtMethodCard,
   debtMethodsAnnouncement,
+  debtMethodsDate,
   debtMethodsEngineDebts,
   debtMethodsPayoffDuration,
   debtMethodsTool,
@@ -75,6 +77,7 @@ export {
   type TaxTrapToolInput,
   type ToolRatesBanner,
   taxTrapContributionMax,
+  taxTrapHeadline,
   taxTrapTool,
 } from "./calculator-tools-tax.js";
 export {
