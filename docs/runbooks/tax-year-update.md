@@ -54,7 +54,7 @@ Tick `[x]` only the vectors the decider signed, delete the rest, and copy each r
 bun run tax:signoff apply --year 2027/28 --sheet <sheet file> --signer fable-decider
 ```
 
-`--signer` is written to `signedOffBy` exactly as given. The tool refuses to run in CI. A lane agent never signs its own figures. This writes `signedOffBy`, `signedOffAt` and a version 2 `signedOffHash` ("v2:", binding the content, signer, status, ruling and reason) into the vectors file; review the diff, run `bun scripts/check-tax-signoff.ts --write-baseline` and commit. The owner's 2027/28 signatures of 20 November 2026 (`signedOffBy: "owner"`) stay valid.
+`--signer` is written to `signedOffBy` exactly as given. The tool refuses to run in CI. A lane agent never signs its own figures. This writes `signedOffBy`, `signedOffAt` and a version 2 `signedOffHash` ("v2:", binding the content, signer, status, ruling and reason) into the vectors file; review the diff, run `bun scripts/check-tax-signoff.ts --write-baseline`, regenerate the runtime sign-off table with `bun scripts/generate-tax-signoff-table.ts` (the app reads status from it, not from the vectors) and commit. The owner's 2027/28 signatures of 20 November 2026 (`signedOffBy: "owner"`) stay valid.
 
 ## 6 April checklist
 
