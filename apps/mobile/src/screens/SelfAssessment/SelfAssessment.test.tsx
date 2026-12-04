@@ -476,6 +476,115 @@ describe("SelfAssessment", () => {
       expect(screen.getByTestId("tax-record-form-name").props.value).toBe("Design work (edited)");
     });
 
+    it("a failed add tried again with the same record keeps its key; a changed record gets a new one", async () => {
+      let answer: "fail" | "save" = "fail";
+      const post = jest.fn((body: unknown) => {
+        if (answer === "fail") {
+          return fail("unavailable");
+        }
+        return taxRecord({ id: IDS.trading, ...CreateTaxRecordRequest.parse(body) });
+      });
+      const api = fakeApi(routesFor({ records: [], overrides: { "POST /tax-records": post } }));
+      await selfAssessment(api);
+      await screen.findByTestId("self-assessment-empty");
+      await user().press(screen.getByRole("button", { name: "Add income or expense" }));
+      await user().press(screen.getByRole("button", { name: "Self-employed income" }));
+      await user().type(await screen.findByTestId("tax-record-form-name"), "Design work");
+      await user().type(screen.getByTestId("tax-record-form-amount"), "2000");
+      await user().press(screen.getByTestId("tax-record-form-save"));
+      await settle();
+      expect(
+        screen.getByText("We could not add that record. Nothing has changed. Try again."),
+      ).toBeOnTheScreen();
+      // The same record again: the same key, so an add that landed is not made twice.
+      await user().press(screen.getByTestId("tax-record-form-save"));
+      await settle();
+      // A changed record: a new add, with a new key.
+      answer = "save";
+      await user().clear(screen.getByTestId("tax-record-form-amount"));
+      await user().type(screen.getByTestId("tax-record-form-amount"), "2100");
+      await user().press(screen.getByTestId("tax-record-form-save"));
+      await settle();
+      const keys = api.calls.filter((c) => c.method === "POST").map((c) => c.idempotencyKey);
+      expect(keys).toHaveLength(3);
+      expect(keys[0]).toEqual(expect.any(String));
+      expect(keys[1]).toBe(keys[0]);
+      expect(keys[2]).toEqual(expect.any(String));
+      expect(keys[2]).not.toBe(keys[0]);
+    });
+
+    it("a failed add reads the list again, so an add that landed shows; its retry does not double it", async () => {
+      let records: Array<TaxRecordDto> = [];
+      // The POST lands on the server, but its answer is lost on the way back.
+      const post = jest.fn((body: unknown) => {
+        const saved = taxRecord({ id: IDS.trading, ...CreateTaxRecordRequest.parse(body) });
+        const landed = records.length > 0;
+        records = [saved];
+        return landed ? saved : fail("unavailable");
+      });
+      const api = fakeApi(
+        routesFor({
+          overrides: { "GET /tax-records": () => records, "POST /tax-records": post },
+        }),
+      );
+      await selfAssessment(api);
+      await screen.findByTestId("self-assessment-empty");
+      const reads = () => api.calls.filter((c) => c.method === "GET" && c.path === "/tax-records");
+      const readsBefore = reads().length;
+      await user().press(screen.getByRole("button", { name: "Add income or expense" }));
+      await user().press(screen.getByRole("button", { name: "Self-employed income" }));
+      await user().type(await screen.findByTestId("tax-record-form-name"), "Design work");
+      await user().type(screen.getByTestId("tax-record-form-amount"), "2000");
+      await user().press(screen.getByTestId("tax-record-form-save"));
+      await settle();
+      expect(reads().length).toBeGreaterThan(readsBefore);
+      // The page behind the sheet now has the record that landed: £2,712, as TRADING_HERO.
+      expect(await screen.findByLabelText(TRADING_HERO)).toBeOnTheScreen();
+      // Tried again (same key, the server answers with the same record): still one record.
+      await user().press(screen.getByTestId("tax-record-form-save"));
+      await settle();
+      expect(screen.getByText("Saved")).toBeOnTheScreen();
+      await user().press(screen.getByTestId("self-assessment-records-toggle"));
+      expect(
+        screen.getAllByTestId(`self-assessment-records-self-employed-list-${IDS.trading}`),
+      ).toHaveLength(1);
+    });
+
+    it("a 412 that finds the record deleted elsewhere closes the sheet and says so", async () => {
+      let records: Array<TaxRecordDto> = [...TRADING];
+      const api = fakeApi(
+        routesFor({
+          overrides: {
+            "GET /tax-records": () => records,
+            [`PATCH /tax-records/${IDS.trading}`]: () => {
+              records = [];
+              return fail("client", 412, "precondition_failed");
+            },
+          },
+        }),
+      );
+      await selfAssessment(api);
+      await screen.findByLabelText(TRADING_HERO);
+      await user().press(screen.getByTestId("self-assessment-records-toggle"));
+      await user().press(
+        screen.getByTestId(`self-assessment-records-self-employed-list-${IDS.trading}`),
+      );
+      await user().clear(screen.getByTestId("tax-record-form-amount"));
+      await user().type(screen.getByTestId("tax-record-form-amount"), "2500");
+      await user().press(screen.getByTestId("tax-record-form-save"));
+      await settle();
+      expect(screen.queryByTestId("tax-record-sheet")).toBeNull();
+      expect(screen.getByTestId("self-assessment-toast")).toHaveTextContent(
+        "This record was deleted on another device.",
+      );
+      expect(await screen.findByTestId("self-assessment-empty")).toBeOnTheScreen();
+      // The sheet state went with it: adding opens a fresh add sheet, not the deleted record.
+      await user().press(screen.getByRole("button", { name: "Add income or expense" }));
+      await user().press(screen.getByRole("button", { name: "Self-employed income" }));
+      expect(await screen.findByRole("header", { name: "Add a record" })).toBeOnTheScreen();
+      expect(screen.getByTestId("tax-record-form-name").props.value).toBe("");
+    });
+
     it("deletes through the confirmation in web's words", async () => {
       const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
       let records = [...TRADING];

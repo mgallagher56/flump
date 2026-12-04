@@ -541,6 +541,8 @@ export const RECORD_FORM = {
   /** Mobile only: what the page says after a write. */
   saved: "Saved",
   deleted: "Record deleted",
+  /** Mobile only: an open record that a fresh read no longer has. Web has no such message. */
+  deletedElsewhere: "This record was deleted on another device.",
 } as const;
 
 /** Web's delete title: "Delete Flat rent?". */
