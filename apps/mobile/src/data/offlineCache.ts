@@ -308,8 +308,16 @@ export function createOfflineCache(deps: {
           const reads: Envelope["reads"] = {};
           for (const name of READ_NAMES) {
             const state = queryClient.getQueryState(CACHED_READS[name].key);
-            if (state?.status === "success" && state.data !== undefined) {
-              reads[name] = { savedAt: state.dataUpdatedAt, data: state.data };
+            if (state?.status !== "success" || state.data === undefined) {
+              continue;
+            }
+            // Through the read's own schema first: a value set by hand (`setQueryData`) is sealed
+            // only as the schema keeps it (a plan never with `userId`), and one it refuses is left
+            // out of the file.
+            const schema: ContractSchema<unknown> = CACHED_READS[name].schema;
+            const parsed = parseResponse(schema, state.data);
+            if (parsed.success) {
+              reads[name] = { savedAt: state.dataUpdatedAt, data: parsed.data };
             }
           }
           if (Object.keys(reads).length === 0 || planned !== generation) {
