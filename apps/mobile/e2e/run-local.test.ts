@@ -41,10 +41,18 @@ describe("run-local.sh", () => {
     const theme = run(["sepia"], "device");
     expect(theme.result.status).toBe(2);
     expect(theme.result.stderr).toContain("Unknown theme sepia");
-    const set = run(["light", "../most", "--rebuild"], "device");
+    const set = run(["light", "most", "--rebuild"], "device");
     expect(set.result.status).toBe(2);
-    expect(set.result.stderr).toContain("Unknown flow set ../most");
-    expect([...theme.calls, ...set.calls]).toEqual([]);
+    expect(set.result.stderr).toContain("Unknown flow set most");
+    // A list with a name that is not a flow stops before building too.
+    const calls = [...theme.calls, ...set.calls];
+    for (const bad of ["budget,most", "../flows/budget", ","]) {
+      const list = run(["light", bad], "device");
+      expect(list.result.status).toBe(2);
+      expect(list.result.stderr).toContain(`Unknown flow set ${bad}`);
+      calls.push(...list.calls);
+    }
+    expect(calls).toEqual([]);
   });
 
   it("stops before building when ANDROID_HOME is not set or not a folder", () => {
