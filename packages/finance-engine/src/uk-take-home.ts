@@ -8,26 +8,18 @@
  */
 
 import { getTaxFeatureVerification } from "./tax-year-verification.js";
-import type { UkTaxFeature } from "./tax-year-verification.js";
 import type { UkTaxYear } from "./types.js";
 import { computeUkTakeHomeCore } from "./uk-take-home-core.js";
 import type {
   UkIncomeScenario,
-  UkTakeHomeCoreBreakdown,
   UkTakeHomeFeature,
   UkTakeHomeOptions,
 } from "./uk-take-home-core.js";
+import { labelTakeHome } from "./uk-take-home-label.js";
+import type { UkTakeHomeBreakdown } from "./uk-take-home-label.js";
 
 export * from "./uk-take-home-core.js";
-
-export type UkFeatureVerification = Partial<Record<UkTaxFeature, "verified" | "unverified">>;
-
-export interface UkTakeHomeBreakdown extends Omit<UkTakeHomeCoreBreakdown, "features"> {
-  /** Sign-off status of each feature this result uses. */
-  verification: UkFeatureVerification;
-  /** True when any feature is unsigned, any rule group is unverified or any assumption is. */
-  isUnverifiedEstimate: boolean;
-}
+export type { UkFeatureVerification, UkTakeHomeBreakdown } from "./uk-take-home-label.js";
 
 // The sign-off table is static, so each (year, feature) status is worked out once. The curve
 // calls the core hundreds of times.
@@ -49,15 +41,5 @@ export function computeUkTakeHome(
   s: UkIncomeScenario,
   opts: UkTakeHomeOptions = {},
 ): UkTakeHomeBreakdown {
-  const { features, isUnverifiedEstimate, ...core } = computeUkTakeHomeCore(s, opts);
-  const verification: UkFeatureVerification = {};
-  for (const f of features) {
-    verification[f] = featureVerification(core.ratesYear, f);
-  }
-  return {
-    ...core,
-    verification,
-    isUnverifiedEstimate:
-      isUnverifiedEstimate || Object.values(verification).some((v) => v !== "verified"),
-  };
+  return labelTakeHome(computeUkTakeHomeCore(s, opts), featureVerification);
 }
