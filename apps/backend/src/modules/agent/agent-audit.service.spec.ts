@@ -1,10 +1,13 @@
 import { BadRequestException } from "@nestjs/common";
-import type { Repository } from "typeorm";
+import { InsertResult } from "typeorm";
+import type { QueryDeepPartialEntity } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { decodeCursor, encodeCursor } from "../../contract/pagination";
 import type { KeyColumn } from "../../contract/pagination";
 import type { AgentAuditEvent } from "../../entities/agent-audit-event.entity";
+import { notReached } from "../../testing/fake-repository";
 import { AgentAuditService } from "./agent-audit.service";
+import type { AgentAuditRepo } from "./agent-audit.service";
 
 const ACTIVITY_KEYS: Array<KeyColumn> = [
   { column: '"e"."created_at"', kind: "timestamp" },
@@ -12,13 +15,14 @@ const ACTIVITY_KEYS: Array<KeyColumn> = [
 ];
 
 const make = () => {
-  const insert = vi.fn().mockResolvedValue(undefined);
-  const repo = {
-    insert,
-    manager: {
-      transaction: async (fn: (m: unknown) => unknown) => fn({ getRepository: () => ({ insert }) }),
-    },
-  } as unknown as Repository<AgentAuditEvent>;
+  const insert = vi.fn(
+    async (_row: QueryDeepPartialEntity<AgentAuditEvent>): Promise<InsertResult> =>
+      new InsertResult(),
+  );
+  const repo: AgentAuditRepo = {
+    createQueryBuilder: notReached("createQueryBuilder"),
+    manager: { transaction: (work) => work({ getRepository: () => ({ insert }) }) },
+  };
   return { service: new AgentAuditService(repo), insert };
 };
 
