@@ -1,3 +1,4 @@
+import { class4AnnualMaximumNote } from "../../class4-annual-maximum-note.js";
 import { formatWorkingPounds } from "../../figure-working.js";
 import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
 import { incomeOutsidePaye } from "../../tax-calculator.js";
@@ -77,6 +78,11 @@ export function selectEstimatedTaxDue(
     baseNotes.push(
       `Includes a ${formatWorkingPounds(Math.round(result.rentalPropertyTaxCredit))} finance cost tax credit.`,
     );
+  }
+  // Why Class 4 is lower than the profit's own 6% and 2%: the same sentence as the Tax page.
+  const class4Note = class4AnnualMaximumNote(result);
+  if (class4Note !== null) {
+    baseNotes.push(class4Note);
   }
 
   let working: FigureWorking;
