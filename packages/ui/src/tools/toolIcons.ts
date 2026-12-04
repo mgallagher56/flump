@@ -7,12 +7,12 @@ import {
   Percent,
   PoundSterling,
   Wallet,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+} from "@flump/icons/web";
+import type { IconComponent } from "@flump/icons/web";
 import type { ToolIconName } from "./toolCatalog";
 
 /** One icon per tool for both apps. No dollar sign anywhere (E16 PR 11). */
-export const TOOL_ICONS: Record<ToolIconName, LucideIcon> = {
+export const TOOL_ICONS: Record<ToolIconName, IconComponent> = {
   layers: Layers,
   "credit-card": CreditCard,
   wallet: Wallet,

@@ -1,3 +1,4 @@
+import { Link2 } from "@flump/icons/web";
 import {
   Button,
   Card,
@@ -8,7 +9,6 @@ import {
   PageSection,
   TextInput,
 } from "@repo/ui";
-import { Link2 } from "lucide-react";
 import { useState } from "react";
 import type { FC } from "react";
 import { formatInviteDate } from "~/features/invites/inviteFormat";

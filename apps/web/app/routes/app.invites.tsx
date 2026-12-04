@@ -5,8 +5,8 @@ import {
   CreateBetaInviteRequest,
   CreateBetaInviteResponse,
 } from "@flump/api-contract";
+import { Link2, Users } from "@flump/icons/web";
 import { Button, FormField, PageBody, PageHeader, PageSection, TextInput } from "@repo/ui";
-import { Link2, Users } from "lucide-react";
 import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data, useFetcher, useLoaderData } from "react-router";

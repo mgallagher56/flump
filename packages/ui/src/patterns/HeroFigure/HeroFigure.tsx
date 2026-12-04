@@ -1,6 +1,6 @@
 import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine";
+import type { IconComponent } from "@flump/icons/web";
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { isValidElement, useId } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
@@ -24,7 +24,7 @@ const FIGURE_WORKINGS_SHOWN =
   (globalThis as typeof globalThis & { __FLUMP_OMIT_FIGURE_WORKINGS__?: boolean })
     .__FLUMP_OMIT_FIGURE_WORKINGS__ !== true;
 
-const DELTA_ICON: Record<KpiDeltaDirection, LucideIcon> = {
+const DELTA_ICON: Record<KpiDeltaDirection, IconComponent> = {
   up: ArrowUp,
   down: ArrowDown,
   flat: Minus,

@@ -1,4 +1,5 @@
 import { ACCOUNT_SUBTYPE_LABEL } from "@flump/finance-engine";
+import { Pencil, PiggyBank } from "@flump/icons/web";
 import {
   Button,
   Card,
@@ -8,7 +9,6 @@ import {
   PageSection,
   VisuallyHidden,
 } from "@repo/ui";
-import { Pencil, PiggyBank } from "lucide-react";
 import { useState } from "react";
 import type { FC } from "react";
 import { Link, useFetcher } from "react-router";

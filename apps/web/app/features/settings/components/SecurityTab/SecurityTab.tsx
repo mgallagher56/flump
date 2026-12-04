@@ -1,5 +1,5 @@
+import { Inbox, KeyRound, Mail, UserPlus } from "@flump/icons/web";
 import { Button, Card, Icon, PageSection, useOptionalToast } from "@repo/ui";
-import { Inbox, KeyRound, Mail, UserPlus } from "lucide-react";
 import { useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";

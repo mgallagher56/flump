@@ -1,8 +1,5 @@
-import type { Meta, StoryObj } from "@storybook/react";
-import { expect, within } from "@storybook/test";
 import {
   ArrowUpDown,
-  Banknote,
   BarChart3,
   Bot,
   Briefcase,
@@ -14,22 +11,26 @@ import {
   Camera,
   ChartLine,
   ChartPie,
+  Circle,
   CircleAlert,
   CircleCheck,
   CircleDashed,
   ClipboardCopy,
   ClipboardList,
   Clock,
+  Coins,
   Copy,
   CreditCard,
   Download,
   Ellipsis,
   Eraser,
   Eye,
+  EyeOff,
   FileText,
   Filter,
   Folder,
   GraduationCap,
+  HandCoins,
   History,
   House,
   Image,
@@ -43,6 +44,7 @@ import {
   LifeBuoy,
   Lightbulb,
   Link2,
+  List,
   ListChecks,
   ListPlus,
   Lock,
@@ -54,13 +56,17 @@ import {
   Moon,
   Pause,
   Pencil,
+  Percent,
   PiggyBank,
   Play,
   Plus,
-  ReceiptPoundSterling,
+  PoundSterling,
+  Receipt,
+  Rocket,
   RotateCcw,
   Scale,
   Settings,
+  ShieldCheck,
   SlidersHorizontal,
   Sprout,
   Sun,
@@ -75,9 +81,12 @@ import {
   UserX,
   Wallet,
   WalletCards,
+  webGlyphs,
   Zap,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+} from "@flump/icons/web";
+import type { IconComponent } from "@flump/icons/web";
+import type { Meta, StoryObj } from "@storybook/react";
+import { expect, within } from "@storybook/test";
 import { css, cx } from "../../../styled-system/css";
 import { ICON_TILE_SIZES, IconTile } from "./IconTile";
 import type { IconTileDomain, IconTileTone } from "./IconTile";
@@ -92,14 +101,14 @@ const meta: Meta<typeof IconTile> = {
 export default meta;
 type Story = StoryObj<typeof IconTile>;
 
-const DOMAINS: Array<{ domain: IconTileDomain; icon: LucideIcon; label: string }> = [
+const DOMAINS: Array<{ domain: IconTileDomain; icon: IconComponent; label: string }> = [
   { domain: "net-worth", icon: TrendingUp, label: "Net worth" },
   { domain: "mortgage", icon: House, label: "Mortgage" },
   { domain: "pension", icon: Landmark, label: "Pension" },
   { domain: "savings", icon: PiggyBank, label: "Savings" },
   { domain: "debt", icon: CreditCard, label: "Debts" },
-  { domain: "pay", icon: Banknote, label: "Take-home pay" },
-  { domain: "tax", icon: ReceiptPoundSterling, label: "Tax" },
+  { domain: "pay", icon: Briefcase, label: "Take-home pay" },
+  { domain: "tax", icon: FileText, label: "Tax" },
 ];
 
 const list = css({
@@ -193,10 +202,10 @@ export const TonesColouredDark: Story = {
   play: tonesPlay,
 };
 
-// The stamp sheet (A2): every glyph the app uses, 73, grouped by use, at 16, 20, 24 and 40px, in a
-// light and a dark panel, as the approved reference `reference-final/stamp-sheet` shows. Neutral is
-// `primary` here: the sheet has no page area.
-type SheetEntry = readonly [icon: LucideIcon, label: string, tone: IconTileTone];
+// The stamp sheet (A2, W6): the approved take B set (owner, 4 Dec 2026), 83 glyphs from
+// @flump/icons in their solid form, grouped by use, at 16, 20, 24 and 40px, in a light and a dark
+// panel. Neutral is `primary` here: the sheet has no page area.
+type SheetEntry = readonly [icon: IconComponent, label: string, tone: IconTileTone];
 
 const SHEET: ReadonlyArray<{ title: string; note: string; items: ReadonlyArray<SheetEntry> }> = [
   {
@@ -225,6 +234,9 @@ const SHEET: ReadonlyArray<{ title: string; note: string; items: ReadonlyArray<S
       [WalletCards, "Accounts list", "accent"],
       [Menu, "Menu", "neutral"],
       [LogOut, "Sign out", "neutral"],
+      [Coins, "Pension page", "sky"],
+      [ShieldCheck, "Pension accounts", "sky"],
+      [HandCoins, "Loans", "apricot"],
     ],
   },
   {
@@ -253,6 +265,7 @@ const SHEET: ReadonlyArray<{ title: string; note: string; items: ReadonlyArray<S
       [Play, "Play motion", "neutral"],
       [Ellipsis, "More", "neutral"],
       [Eye, "Show", "neutral"],
+      [EyeOff, "Not counted", "neutral"],
       [KeyRound, "Sign-in", "neutral"],
       [Lock, "Private", "neutral"],
     ],
@@ -270,6 +283,8 @@ const SHEET: ReadonlyArray<{ title: string; note: string; items: ReadonlyArray<S
       [Lightbulb, "Tip", "neutral"],
       [LifeBuoy, "Help", "neutral"],
       [ListChecks, "Setup checklist", "neutral"],
+      [Circle, "To do", "neutral"],
+      [Rocket, "Get started", "neutral"],
       [Zap, "Bills", "rose"],
       [TrendingUp, "Rising", "neutral"],
       [TrendingDown, "Falling", "neutral"],
@@ -294,11 +309,20 @@ const SHEET: ReadonlyArray<{ title: string; note: string; items: ReadonlyArray<S
       [Moon, "Dark theme", "neutral"],
       [Laptop, "Device", "neutral"],
       [UserRound, "Profile", "neutral"],
+      [List, "List view", "neutral"],
+      [Receipt, "Receipts", "violet"],
+      [Percent, "Rates", "neutral"],
+      [PoundSterling, "Amounts", "neutral"],
     ],
   },
 ];
 
 const SHEET_SIZES = [16, 20, 24, 40] as const;
+const SHEET_COUNT = SHEET.reduce((n, g) => n + g.items.length, 0);
+/** The set's glyphs under their own names (the aliases left out). */
+const SET: ReadonlyArray<IconComponent> = Object.entries(webGlyphs)
+  .filter(([key, glyph]) => glyph.displayName === key)
+  .map(([, glyph]) => glyph);
 
 const sheet = css({
   display: "grid",
@@ -368,9 +392,10 @@ const StampSheetPage = () => (
     <header className={css({ display: "grid", gap: "4", maxWidth: "44rem" })}>
       <h1 className={css({ textStyle: "heading.xl" })}>Stamp icons</h1>
       <p className={css({ textStyle: "body.lg", color: "text.secondary" })}>
-        Every icon the app uses, 73 in all, as a stamp: a paper seal with a pressed ring. The glyph
-        is pressed in, in its area&apos;s colour, and debt is apricot, never rose. Direction glyphs
-        inside controls (chevrons, arrows, close, tick, external link and minus) stay plain lines.
+        Every stamp glyph, {SHEET_COUNT} in all, as a stamp: a paper seal with a pressed ring. The
+        glyph is pressed in, solid, in its area&apos;s colour, and debt is apricot, never rose.
+        Direction glyphs inside controls (chevrons, arrows, close, tick, external link and minus)
+        stay plain lines.
       </p>
     </header>
     {SHEET.map((group) => (
@@ -391,11 +416,17 @@ const StampSheetPage = () => (
 );
 
 const sheetPlay: Story["play"] = async ({ canvasElement }) => {
-  const glyphs = SHEET.reduce((n, g) => n + g.items.length, 0);
-  await expect(glyphs).toBe(73);
+  // Every glyph of the set, once each.
+  await expect(SHEET_COUNT).toBe(83);
+  await expect(new Set(SHEET.flatMap((g) => g.items.map(([icon]) => icon)))).toEqual(new Set(SET));
   const tiles = canvasElement.querySelectorAll("[data-tile-tone]");
   // Every glyph at four sizes in two panels.
-  await expect(tiles).toHaveLength(73 * 4 * 2);
+  await expect(tiles).toHaveLength(83 * 4 * 2);
+  // Each seal shows the glyph's solid form; its line form is hidden.
+  for (const tile of Array.from(tiles)) {
+    const line = tile.querySelector('svg > g[data-glyph-form="line"]');
+    await expect(line && getComputedStyle(line).display).toBe("none");
+  }
   await expect(ICON_TILE_SIZES).toContain(16);
   // Debt is apricot, never rose.
   const debt = within(canvasElement).getAllByRole("rowheader", { name: "Cards and loans" })[0];
@@ -407,7 +438,7 @@ const sheetPlay: Story["play"] = async ({ canvasElement }) => {
   await expect(within(canvasElement).queryAllByRole("img")).toHaveLength(0);
 };
 
-/** The stamp sheet: the 73 glyphs the app uses, at 16, 20, 24 and 40px, light and dark. */
+/** The stamp sheet: the 83 stamp glyphs, solid, at 16, 20, 24 and 40px, light and dark. */
 export const StampSheet: Story = {
   parameters: { layout: "fullscreen" },
   globals: { theme: "light" },
@@ -430,4 +461,14 @@ export const ForcedColours: Story = {
   parameters: { chromatic: { forcedColors: "active" } },
   render: () => <DomainList />,
   play: domainsPlay,
+};
+
+/**
+ * The stamp sheet in forced colours (R9): plain system rings, each glyph in its line form in
+ * CanvasText. Turn on forced colours in the browser (or Chromatic's `forcedColors`) to see it.
+ */
+export const StampSheetForcedColours: Story = {
+  parameters: { layout: "fullscreen", chromatic: { forcedColors: "active" } },
+  globals: { theme: "light" },
+  render: () => <StampSheetPage />,
 };

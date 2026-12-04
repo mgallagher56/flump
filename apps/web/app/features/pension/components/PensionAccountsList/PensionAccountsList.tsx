@@ -1,5 +1,5 @@
+import { Pencil } from "@flump/icons/web";
 import { Button, CollapsibleDrawer, Icon, Money, VisuallyHidden } from "@repo/ui";
-import { Pencil } from "lucide-react";
 import { useState } from "react";
 import type { FC } from "react";
 import { useFetcher, useNavigate } from "react-router";

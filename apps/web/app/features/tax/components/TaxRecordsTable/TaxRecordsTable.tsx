@@ -1,5 +1,6 @@
 import { getCategoriesForSource, isRecordActiveInTaxYear } from "@flump/finance-engine";
 import type { TaxRecord, TaxSource } from "@flump/finance-engine";
+import { MoreHorizontal } from "@flump/icons/web";
 import {
   Button,
   EmptyState,
@@ -20,7 +21,6 @@ import {
 } from "@repo/ui";
 import type { MenuEntry } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
-import { MoreHorizontal } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { FC, MouseEvent } from "react";
 import { categoryShortLabel, recordAmount, SOURCE_LABEL, SOURCE_OPTIONS } from "../../tax-labels";

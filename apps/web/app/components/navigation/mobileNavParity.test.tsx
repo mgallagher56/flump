@@ -1,6 +1,8 @@
 // @vitest-environment node
 
 import { fileURLToPath } from "node:url";
+import { Ellipsis, webGlyphs } from "@flump/icons/web";
+// The shapes test below only: mobile's hand-ported shapes are lucide's until M3 (W6 phase 2).
 import * as lucide from "lucide-react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -18,7 +20,7 @@ import type { NavRouteItem } from "./navConfig";
 
 /**
  * The mobile app's tab bar and More list mirror web's navigation (E12 S4, plan 9.7). The app keeps
- * plain data (`apps/mobile/src/navigation`), because this file's sources import lucide-react and
+ * plain data (`apps/mobile/src/navigation`), because this file's sources import React glyphs and
  * web-only types; this test, run by web's suite so a web-only change fails at once, pins the copy.
  * The mobile files sit outside this project, so they are loaded by path rather than imported.
  */
@@ -67,17 +69,18 @@ const loadMobile = async () => {
 const EN: Record<string, string> = enCommon;
 
 /**
- * Tab icons the app draws differently on purpose. Pay: web gives Pay and Calculators the same
- * calculator, which the device check found confusing in the app's More list beside the tab bar
- * (coordinator, 26 November 2026). Web keeps its icon until its phone screenshots are redone.
+ * Tab icons the app draws differently on purpose, by the app's icon name. Pay: web gives Pay and
+ * Calculators the same calculator, which the device check found confusing in the app's More list
+ * beside the tab bar (coordinator, 26 November 2026). Web keeps its icon until its phone
+ * screenshots are redone.
  */
-const ICON_EXCEPTIONS: Readonly<Record<string, unknown>> = { taxAndPay: lucide.Banknote };
+const ICON_EXCEPTIONS: Readonly<Record<string, string>> = { taxAndPay: "banknote" };
 
-/** "piggy-bank" -> lucide's PiggyBank component. */
-const lucideIcon = (name: string) => {
-  const pascal = name.replaceAll(/(^|-)(\w)/g, (_m, _dash, c: string) => c.toUpperCase());
-  return (lucide as unknown as Record<string, unknown>)[pascal];
-};
+const pascalOf = (name: string) =>
+  name.replaceAll(/(^|-)(\w)/g, (_m, _dash, c: string) => c.toUpperCase());
+
+/** "piggy-bank" -> the PiggyBank stamp glyph (@flump/icons, named as the lucide glyph). */
+const lucideIcon = (name: string) => (webGlyphs as Record<string, unknown>)[pascalOf(name)];
 
 describe("the mobile tab bar mirrors BOTTOM_BAR_TABS plus More", () => {
   it("has web's tabs in order, with the same key, label, route and icon, then More", async () => {
@@ -88,11 +91,12 @@ describe("the mobile tab bar mirrors BOTTOM_BAR_TABS plus More", () => {
       // The bar shows the locale string for the key (buildBottomBarItems), not the fallback label.
       expect(mobile.label).toBe(EN[tab.key]);
       expect(mobile.webRoute).toBe(tab.to);
-      expect(lucideIcon(mobile.icon)).toBe(ICON_EXCEPTIONS[tab.key] ?? tab.icon);
+      const exception = ICON_EXCEPTIONS[tab.key];
+      expect(exception ?? lucideIcon(mobile.icon)).toBe(exception ? mobile.icon : tab.icon);
     });
     const more = TABS.at(-1);
     // buildBottomBarItems: label "more" (no locale entry, so its fallback), the Ellipsis icon.
-    expect([more.label, lucideIcon(more.icon)]).toEqual(["More", lucide.Ellipsis]);
+    expect([more.label, lucideIcon(more.icon)]).toEqual(["More", Ellipsis]);
   });
 });
 
@@ -238,7 +242,11 @@ describe("the mobile icon shapes are lucide's", () => {
     "circle-dashed",
   ])("%s draws the same shapes", async (name) => {
     const { ICON_SHAPES } = await loadMobile();
-    const component = lucideIcon(name) as Parameters<typeof createElement>[0];
+    // Web draws the stamp glyphs since W6; the app keeps lucide's shapes until M3 replaces
+    // iconShapes.ts with @flump/icons/native, so the shapes are checked against lucide's.
+    const component = (lucide as unknown as Record<string, unknown>)[pascalOf(name)] as Parameters<
+      typeof createElement
+    >[0];
     const markup = renderToStaticMarkup(createElement(component));
     const inner = markup.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
     const mobile = (ICON_SHAPES[name] ?? [])

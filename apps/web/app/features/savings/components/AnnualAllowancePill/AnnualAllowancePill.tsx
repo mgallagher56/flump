@@ -1,5 +1,5 @@
+import { PiggyBank, TrendingUp } from "@flump/icons/web";
 import { Icon, ProgressBar } from "@repo/ui";
-import { PiggyBank, TrendingUp } from "lucide-react";
 import type { FC } from "react";
 import {
   pillHeader,

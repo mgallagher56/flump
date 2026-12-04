@@ -1,5 +1,5 @@
+import { Info } from "@flump/icons/web";
 import { Button, Icon, Tabs } from "@repo/ui";
-import { Info } from "lucide-react";
 import { barButton, barGroup, barHint, barRoot, barTitle, personaTabs } from "./SandboxBar.styles";
 
 export interface SandboxPersona<Key extends string = string> {

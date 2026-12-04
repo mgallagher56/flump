@@ -1,5 +1,5 @@
+import { LifeBuoy } from "@flump/icons/web";
 import { render, screen } from "@testing-library/react";
-import { LifeBuoy } from "lucide-react";
 import { describe, expect, it } from "vite-plus/test";
 import { PageSection } from "./PageSection";
 

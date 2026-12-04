@@ -29,6 +29,7 @@ import type {
   RetirementWithdrawalMethod,
   WorkplacePensionInput,
 } from "@flump/finance-engine";
+import { Calendar, ClipboardList } from "@flump/icons/web";
 import {
   Button,
   Checkbox,
@@ -54,7 +55,6 @@ import {
   WholeNumberInput,
 } from "@repo/ui";
 import type { KpiStripItems } from "@repo/ui";
-import { Calendar, ClipboardList } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";

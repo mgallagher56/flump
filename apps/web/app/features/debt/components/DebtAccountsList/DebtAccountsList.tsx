@@ -1,6 +1,6 @@
 import type { DebtItem } from "@flump/finance-engine";
+import { CreditCard, Pencil } from "@flump/icons/web";
 import { Button, CollapsibleDrawer, Icon, PageSection } from "@repo/ui";
-import { CreditCard, Pencil } from "lucide-react";
 import { useState } from "react";
 import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";

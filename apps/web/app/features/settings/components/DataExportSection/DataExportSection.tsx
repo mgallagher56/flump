@@ -1,6 +1,6 @@
+import { Download } from "@flump/icons/web";
 import { Button, Card, PageSection } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
-import { Download } from "lucide-react";
 import { useRef, useState } from "react";
 import type { FC } from "react";
 import {

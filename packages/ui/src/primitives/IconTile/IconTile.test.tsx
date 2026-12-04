@@ -1,5 +1,5 @@
+import { Landmark, PiggyBank } from "@flump/icons/web";
 import { render, screen } from "@testing-library/react";
-import { Landmark, PiggyBank } from "lucide-react";
 import { describe, expect, it } from "vite-plus/test";
 import { domAs } from "../../testing";
 import { APP_LOOK_CSS, appLookRule } from "../../testing/appLookRules";
@@ -88,12 +88,21 @@ describe("IconTile", () => {
     expect(iconTile.raw({ tone: "rose", colouredIcon: true }).color).toBe("chart.series5");
   });
 
-  it("is 40px by default with the 20px glyph at stroke 2.1 in the web app", () => {
+  it("is 40px by default with the 20px glyph, solid, in the web app", () => {
     const { container } = render(<IconTile icon={Landmark} />);
     expect(tileOf(container).getAttribute("data-size")).toBe("40");
     expect(glyphOf(container).getAttribute("width")).toBe("20");
-    // The marketing tile's 1.75 attribute; the stamp's 2.1 is CSS that outranks it.
-    expect(glyphOf(container).getAttribute("stroke-width")).toBe("1.75");
+    // The stamp's 2.1 is CSS that outranks a lucide svg's 1.75 attribute (the marketing tile's).
+    // A stamp glyph shows its solid form; its line form, which only forced colours shows, is 1.75.
+    const glyph = glyphOf(container);
+    expect(glyph.getAttribute("data-form")).toBe("auto");
+    expect(glyph.querySelector('g[data-glyph-form="line"]')?.getAttribute("display")).toBe("none");
+    expect(glyph.querySelector('g[data-glyph-form="line"] > g')?.getAttribute("stroke-width")).toBe(
+      "1.75",
+    );
+    expect(
+      glyph.querySelector('g[data-glyph-form="solid"] path[fill="currentColor"]'),
+    ).not.toBeNull();
     expect(appLookRule("span[data-tile-tone] > svg {")["stroke-width"]).toBe("2.1");
   });
 

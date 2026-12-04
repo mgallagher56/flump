@@ -1,5 +1,5 @@
+import { Pause, Play } from "@flump/icons/web";
 import { Icon, useMotionPreference } from "@repo/ui";
-import { Pause, Play } from "lucide-react";
 import type { FC } from "react";
 
 const LABEL = "Pause motion";

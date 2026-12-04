@@ -7,6 +7,7 @@ import {
   resolveSharePercent,
 } from "@flump/finance-engine";
 import type { AccountOwnership } from "@flump/finance-engine";
+import { Trash2 } from "@flump/icons/web";
 import {
   Button,
   CurrencyInput,
@@ -20,7 +21,6 @@ import {
   Select,
   TextInput,
 } from "@repo/ui";
-import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { FC, FormEvent } from "react";
 import { useFetcher } from "react-router";

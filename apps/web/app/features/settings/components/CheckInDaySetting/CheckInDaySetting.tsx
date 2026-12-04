@@ -1,4 +1,5 @@
 import { CHECK_IN_DAYS } from "@flump/finance-engine";
+import { CalendarCheck } from "@flump/icons/web";
 import {
   Card,
   controlProps,
@@ -9,7 +10,6 @@ import {
   useOptionalToast,
 } from "@repo/ui";
 import type { SelectOption } from "@repo/ui";
-import { CalendarCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ChangeEvent, FC } from "react";
 import { sectionCard, statusText } from "~/features/settings/settings.styles";

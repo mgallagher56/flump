@@ -18,6 +18,7 @@ import {
   takeHomeLeavesOut,
 } from "@flump/finance-engine";
 import type { BudgetAccountLinkOffer, BudgetLinkOffer } from "@flump/finance-engine";
+import { ListPlus } from "@flump/icons/web";
 import {
   Button,
   DataList,
@@ -30,7 +31,6 @@ import {
   TaxRatesStatusBanner,
   useOptionalToast,
 } from "@repo/ui";
-import { ListPlus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { useLoaderData, useRevalidator, useSearchParams } from "react-router";

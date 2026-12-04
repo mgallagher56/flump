@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { IconComponent } from "@flump/icons/web";
 import type { FC } from "react";
 import { cx } from "../../../styled-system/css";
 import { ICON_STROKE_WIDTH } from "../Icon/Icon.styles";
@@ -65,8 +65,8 @@ export const stampGlyphPx = (size: IconTileSize): number => {
 };
 
 export interface IconTileProps {
-  /** A glyph component, e.g. `import { PiggyBank } from "lucide-react"`. */
-  icon: LucideIcon;
+  /** A stamp glyph, e.g. `import { PiggyBank } from "@flump/icons/web"`, drawn in its solid form. */
+  icon: IconComponent;
   /** Picks the ink from the domain map. Ignored when `tone` is given. */
   domain?: IconTileDomain;
   /** Explicit ink, for things outside the areas. Defaults to neutral: the page's area ink. */
@@ -109,8 +109,10 @@ export const IconTile: FC<IconTileProps> = ({
         aria-hidden="true"
         focusable="false"
         size={stampGlyphPx(size)}
-        // The marketing tile's stroke. The web app's stamp sets 2.1 in CSS, which outranks this
-        // attribute (app-look.css). The ring is drawn at every size (coordinator ruling, 2 Dec 2026).
+        // A lucide glyph's stroke (the marketing tile's), and a stamp glyph's line form's, which
+        // only forced colours shows. The web app's stamp sets 2.1 in CSS, which outranks a lucide
+        // svg's attribute (app-look.css); a stamp glyph's solid form keeps its own weights. The
+        // ring is drawn at every size (coordinator ruling, 2 Dec 2026).
         strokeWidth={ICON_STROKE_WIDTH}
       />
     </span>

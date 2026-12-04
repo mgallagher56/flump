@@ -2,7 +2,7 @@
 // Do not edit. Change the SVG source and run `bun scripts/generate-icons.ts`.
 import { createGlyph } from "./Glyph.js";
 
-export type { GlyphComponent, GlyphPart, GlyphProps } from "./Glyph.js";
+export type { GlyphComponent, GlyphPart, GlyphProps, IconComponent } from "./Glyph.js";
 
 export const ArrowUpDown = /* @__PURE__ */ createGlyph({
   name: "ArrowUpDown",

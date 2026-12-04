@@ -1,5 +1,5 @@
+import { Users } from "@flump/icons/web";
 import { Card, PageSection } from "@repo/ui";
-import { Users } from "lucide-react";
 import type { FC } from "react";
 import { useFetcher } from "react-router";
 import { HOUSEHOLD_INTENT } from "../../household";

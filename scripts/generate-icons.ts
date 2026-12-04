@@ -202,7 +202,7 @@ export function renderWeb(icons: ReadonlyArray<IconSource>): string {
   return [
     HEADER("one component per glyph, named as the lucide glyph it replaces"),
     `import { createGlyph } from "./Glyph.js";\n\n`,
-    `export type { GlyphComponent, GlyphPart, GlyphProps } from "./Glyph.js";\n\n`,
+    `export type { GlyphComponent, GlyphPart, GlyphProps, IconComponent } from "./Glyph.js";\n\n`,
     glyphs.join("\n"),
     `\n// lucide's other names for the same glyphs.\nexport {\n${aliases.join("\n")}\n};\n`,
     "\n/** Every glyph under each of its names, for the stamp sheet and the tests. Importing this\n",

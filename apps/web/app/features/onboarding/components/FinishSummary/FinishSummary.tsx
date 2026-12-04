@@ -1,5 +1,6 @@
+import { TriangleAlert } from "@flump/icons/web";
 import { Button, Heading, Icon, ProjectionNotice, StatusBadge } from "@repo/ui";
-import { ArrowLeft, TriangleAlert } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import type { AppPageKey } from "~/utils/pageConfig";

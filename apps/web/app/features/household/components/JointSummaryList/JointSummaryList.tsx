@@ -1,6 +1,6 @@
 import type { HouseholdJointSummaryItem } from "@flump/api-contract";
+import { ListChecks } from "@flump/icons/web";
 import { Card, Money, PageSection } from "@repo/ui";
-import { ListChecks } from "lucide-react";
 import type { FC } from "react";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList";
 import {

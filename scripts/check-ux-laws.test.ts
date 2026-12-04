@@ -39,6 +39,10 @@ describe("countJudgementUses (K11, UX-GUIDELINES T2)", () => {
     const src = `import { CalendarCheck, Flame, TriangleAlert as Warn } from "lucide-react";\n<Icon icon={Flame} /> <Icon icon={Warn} /> <Icon icon={Warn} />`;
     expect(countJudgementUses(src)).toBe(3);
   });
+  test("counts the stamp glyphs that replace them (W6), imported from @flump/icons/web", () => {
+    const src = `import { TriangleAlert, AlertTriangle as Warn } from "@flump/icons/web";\n<Icon icon={TriangleAlert} /> <Icon icon={Warn} />`;
+    expect(countJudgementUses(src)).toBe(2);
+  });
   test("covers the legacy AlertTriangle alias and the *Icon exports", () => {
     const src = `import { AlertTriangle, SkullIcon, Siren } from "lucide-react";\n<AlertTriangle /><SkullIcon /><Siren />`;
     expect(countJudgementUses(src)).toBe(3);

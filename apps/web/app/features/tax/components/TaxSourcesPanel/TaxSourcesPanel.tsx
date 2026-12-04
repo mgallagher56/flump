@@ -1,8 +1,8 @@
 import { isRecordActiveInTaxYear } from "@flump/finance-engine";
 import type { TaxRecord } from "@flump/finance-engine";
+import { Briefcase, Home, Laptop, Layers, PiggyBank } from "@flump/icons/web";
+import type { IconComponent } from "@flump/icons/web";
 import { IconTile, PageSection } from "@repo/ui";
-import { Briefcase, Home, Laptop, Layers, PiggyBank } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { SOURCE_OPTIONS } from "../../tax-labels";
 import TaxIncomeSectionCard from "../TaxIncomeSectionCard";
@@ -16,7 +16,7 @@ import {
   list,
 } from "./TaxSourcesPanel.styles";
 
-const SOURCE_ICON: Record<(typeof SOURCE_OPTIONS)[number]["value"], LucideIcon> = {
+const SOURCE_ICON: Record<(typeof SOURCE_OPTIONS)[number]["value"], IconComponent> = {
   "self-employed": Laptop,
   rental: Home,
   savings: PiggyBank,

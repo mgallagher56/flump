@@ -7,6 +7,7 @@ import {
   isIncomeEntry,
 } from "@flump/finance-engine";
 import type { BudgetAccountLinkOffer, BudgetLinkOffer } from "@flump/finance-engine";
+import { Plus, Trash2 } from "@flump/icons/web";
 import {
   Button,
   Card,
@@ -19,7 +20,6 @@ import {
   TextInput,
   useOptionalToast,
 } from "@repo/ui";
-import { Plus, Trash2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FC, FormEvent } from "react";
 import { Link } from "react-router";

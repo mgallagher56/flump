@@ -68,6 +68,26 @@ describe("mask ids", () => {
   });
 });
 
+describe("forms", () => {
+  it("with no form renders both, the line form hidden, so the solid form shows with no stylesheet", () => {
+    const markup = renderToStaticMarkup(<Settings />);
+    expect(markup).toContain('data-form="auto"');
+    const solid = markup.match(/<g data-glyph-form="solid">[\s\S]*?<\/g><\/g>/)?.[0] ?? "";
+    expect(solid).toContain("<mask");
+    expect(markup).toMatch(/<g data-glyph-form="line" display="none"><g transform=/);
+    expect(markup.match(/data-glyph-form="/g)).toHaveLength(2);
+  });
+
+  it("with a form renders that form alone", () => {
+    for (const form of ["solid", "line"] as const) {
+      const markup = renderToStaticMarkup(<Settings form={form} />);
+      expect(markup).toContain(`data-form="${form}"`);
+      expect(markup).not.toContain("data-glyph-form");
+    }
+    expect(renderToStaticMarkup(<Settings form="line" />)).not.toContain("<mask");
+  });
+});
+
 describe("lucide props", () => {
   it("takes size, className, aria-hidden and focusable as lucide does, with lucide's class names", () => {
     const markup = renderToStaticMarkup(
@@ -87,7 +107,9 @@ describe("lucide props", () => {
   });
 
   it("keeps the solid weights whatever strokeWidth says; the line form takes strokeWidth", () => {
-    expect(renderToStaticMarkup(<House strokeWidth={1.5} />)).toBe(renderToStaticMarkup(<House />));
+    expect(renderToStaticMarkup(<House form="solid" strokeWidth={1.5} />)).toBe(
+      renderToStaticMarkup(<House form="solid" />),
+    );
     const line = renderToStaticMarkup(<House form="line" strokeWidth={1.5} />);
     expect(line).toContain('stroke-width="1.5"');
     expect(line).toContain('data-form="line"');

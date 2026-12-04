@@ -1,8 +1,9 @@
 import { rankBudgetCategories } from "@flump/finance-engine";
 import type { BudgetCategoryRank } from "@flump/finance-engine";
+import { ChartPie, Pencil, Plus } from "@flump/icons/web";
 import { Button, Card, Icon, IconTile, Money, PageSection, VisuallyHidden } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
-import { ArrowRight, ChartPie, ChevronDown, Pencil, Plus } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { useMemo } from "react";
 import type { FC, ReactNode } from "react";
 import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";

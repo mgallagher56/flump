@@ -1,4 +1,5 @@
-import { Check, CircleAlert, Info, TriangleAlert } from "lucide-react";
+import { CircleAlert, Info, TriangleAlert } from "@flump/icons/web";
+import { Check } from "lucide-react";
 import type { FC, HTMLAttributes, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import type { RecipeVariantProps } from "../../../styled-system/css";

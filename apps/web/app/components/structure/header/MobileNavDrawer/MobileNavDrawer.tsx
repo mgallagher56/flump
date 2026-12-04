@@ -1,5 +1,5 @@
+import { LogOut } from "@flump/icons/web";
 import { HomeLogo, IconTile, NavDrawer } from "@repo/ui";
-import { LogOut } from "lucide-react";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { Form, Link, useLocation } from "react-router";
