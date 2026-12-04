@@ -28,10 +28,11 @@ describe("the home strip entry", () => {
     expect(files.some((f) => f.endsWith("debt-payoff.ts"))).toBe(false);
   });
 
-  it("uk-take-home.ts, which web and the backend import, still reaches the sign-off check", () => {
+  it("uk-take-home.ts, which web and the backend import, reaches the table, not the vectors", () => {
     const files = [...reach(resolve(__dirname, "uk-take-home.ts"))];
     expect(files.some((f) => f.endsWith("tax-year-verification.ts"))).toBe(true);
-    expect(files.some((f) => f.includes("test-vectors"))).toBe(true);
+    expect(files.some((f) => f.endsWith("/tax-signoff-table.generated.ts"))).toBe(true);
+    expect(files.filter((f) => f.includes("test-vectors"))).toEqual([]);
   });
 
   it("exports what the mobile Home strip uses", () => {
