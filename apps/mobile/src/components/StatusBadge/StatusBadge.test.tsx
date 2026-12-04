@@ -66,6 +66,20 @@ describe("StatusBadge", () => {
     expect(screen.queryByTestId("b-icon", { includeHiddenElements: true })).toBeNull();
   });
 
+  it("at 200% text on a narrow screen the pill keeps to its row and its words wrap whole (S13 device check)", async () => {
+    await render(
+      <ThemeProvider scheme="light" textScale={2}>
+        <StatusBadge label="Illustration, not saved" icon="circle-dashed" testID="b" />
+      </ThemeProvider>,
+    );
+    expect(boxOf()).toMatchObject({ maxWidth: "100%", flexShrink: 1 });
+    const words = screen.getByText("Illustration, not saved").props;
+    expect(textStyle(words.style).flexShrink).toBe(1);
+    // Wraps, never truncates; a break inside a word steps the words smaller (Text's wholeWords).
+    expect(words.numberOfLines).toBeUndefined();
+    expect(words.onTextLayout).toBeDefined();
+  });
+
   it.each(Object.entries(statusBadgeStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<StatusBadge {...props} />);
   });
