@@ -26,10 +26,33 @@ const setForcedColours = defineBrowserCommand<["active" | "none"]>(async ({ page
   await page.emulateMedia({ forcedColors: mode });
 });
 
-// Story screenshots (`test:storybook:visual`): only stories tagged `visual`, compared with the
+// Story screenshots (STORYBOOK_VISUAL=1, from scripts/visual-docker.sh): only stories tagged `visual`, compared with the
 // baselines in apps/e2e/visual/__stories__/<theme>/<story file>/<story>.png.
 const storyVisual = process.env.STORYBOOK_VISUAL === "1";
 const repoRoot = resolve(import.meta.dirname, "../..");
+/** `<dir>/<theme>/<story file's repo path>/<story file stem>/<arg>.png`, for baselines and diffs. */
+function storyShotPath(
+  dir: string,
+  data: {
+    root: string;
+    testFileDirectory: string;
+    testFileName: string;
+    testName: string;
+    arg: string;
+    ext: string;
+  },
+): string {
+  return resolve(
+    repoRoot,
+    dir,
+    process.env.VITE_SB_THEME || "light",
+    relative(repoRoot, resolve(data.root, data.testFileDirectory)),
+    data.testFileName.replace(/\.stories\.tsx$/, ""),
+    dir.endsWith("__stories__")
+      ? `${data.testName}${data.ext}`
+      : `${data.testName}-${data.arg}${data.ext}`,
+  );
+}
 
 const marketingRequire = createRequire(`${import.meta.dirname}/../marketing/package.json`);
 const configDir = import.meta.dirname;
@@ -214,7 +237,11 @@ export default defineConfig(({ mode, isSsrBuild }) => {
             browser: {
               enabled: true,
               headless: true,
-              provider: playwright(),
+              // Story shots run with reduced motion, as the page shots do, so a scene's settle
+              // animation (which runs once per visit) never depends on the order stories ran in.
+              provider: playwright(
+                storyVisual ? { contextOptions: { reducedMotion: "reduce" } } : undefined,
+              ),
               instances: [{ browser: "chromium" }],
               // Forced colours for stories that set `forcedColors: "active"` (Chromatic is off):
               // .storybook/preview.tsx calls it through @repo/ui/testing's emulateForcedColours.
@@ -224,21 +251,10 @@ export default defineConfig(({ mode, isSsrBuild }) => {
                 toMatchScreenshot: {
                   comparatorName: "pixelmatch",
                   comparatorOptions: { threshold: 0.015, allowedMismatchedPixels: 100 },
-                  resolveScreenshotPath: ({
-                    root,
-                    testFileDirectory,
-                    testFileName,
-                    testName,
-                    ext,
-                  }) =>
-                    resolve(
-                      repoRoot,
-                      "apps/e2e/visual/__stories__",
-                      process.env.VITE_SB_THEME || "light",
-                      relative(repoRoot, resolve(root, testFileDirectory)),
-                      testFileName.replace(/\.stories\.tsx$/, ""),
-                      `${testName}${ext}`,
-                    ),
+                  resolveScreenshotPath: (data) =>
+                    storyShotPath("apps/e2e/visual/__stories__", data),
+                  // Diffs and actual shots, copied out by scripts/visual-docker.sh.
+                  resolveDiffPath: (data) => storyShotPath("apps/e2e/test-results-stories", data),
                 },
               },
             },
