@@ -144,8 +144,11 @@ export const PAY_DETAILS = {
   method: "Method",
   methodSacrifice: "Salary sacrifice",
   methodNoSacrifice: "No salary sacrifice",
-  /** Web's salary sacrifice checkbox hint. */
-  methodHint: "Taken from your pay before Income Tax and National Insurance.",
+  /**
+   * Web's salary sacrifice checkbox hint, naming salary sacrifice. Mobile only: here it sits under
+   * the "Method" group, above every answer, so it says which one it is true of.
+   */
+  methodHint: "Salary sacrifice is taken from your pay before Income Tax and National Insurance.",
   notSet: "Not set",
   save: "Save details",
   cancel: "Cancel",

@@ -13,7 +13,8 @@ import { PAY_PART_LABELS } from "./components/TakeHomeBreakdown/TakeHomeBreakdow
  * this project, so it is loaded by path (as `budgetCopyParity.test.tsx`). Where a web link opens a
  * page the app does not have, the app's words are web's with "on the website". The pay details
  * sheet takes each field's label and options from where web edits it. The words only the app
- * needs (the sheet's heading, its Save and the website line) follow web's style.
+ * needs (the sheet's heading, its Save and the website line) follow web's style. The method hint
+ * is the one changed sentence: it names salary sacrifice, as it sits above every answer.
  */
 const MOBILE_SRC = new URL("../../../../mobile/src/", import.meta.url);
 
@@ -185,7 +186,14 @@ describe("the mobile Pay tab says what web's Take-home pay page says", () => {
     expect(pensionDetails).toContain(`<dt>${p.method}</dt>`);
     expect(pensionDetails).toContain(`: "${p.methodSacrifice}"`);
     expect(pensionDetails).toContain(`: "${p.methodNoSacrifice}"`);
-    expect(pensionDetails).toContain(`hint="${p.methodHint}"`);
+    // Mobile only: web's hint sits on its salary sacrifice checkbox; the app's sits under the
+    // "Method" group above every answer, so it names salary sacrifice.
+    expect(pensionDetails).toContain(
+      'hint="Taken from your pay before Income Tax and National Insurance."',
+    );
+    expect(p.methodHint).toBe(
+      "Salary sacrifice is taken from your pay before Income Tax and National Insurance.",
+    );
     expect(pensionDetails).toContain(`NOT_SET`);
     expect(p.notSet).toBe("Not set");
     expect(pensionDetails).toContain(p.save);
