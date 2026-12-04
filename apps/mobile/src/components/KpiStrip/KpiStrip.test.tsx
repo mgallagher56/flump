@@ -355,6 +355,30 @@ describe("KpiStrip", () => {
     expect(screen.queryByTestId("ltv-add")).toBeNull();
   });
 
+  it("an unknown figure's own words replace Not set and keep its action (web's notSetLabel)", async () => {
+    const onPress = jest.fn();
+    const afterExpenses = (value: number | null) => ({
+      items: [
+        {
+          key: "after",
+          label: "Income after expenses",
+          value,
+          notSetLabel: "No expenses recorded",
+          emptyAction: { label: "Add an expense", onPress, testID: "add-expense" },
+        },
+      ],
+    });
+    await strip(afterExpenses(null));
+    expect(screen.getByLabelText("Income after expenses, No expenses recorded")).toBeOnTheScreen();
+    expect(screen.queryByText("Not set")).toBeNull();
+    await userEvent.setup().press(screen.getByTestId("add-expense"));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    await strip(afterExpenses(21_000));
+    expect(screen.getByLabelText("Income after expenses, £21,000")).toBeOnTheScreen();
+    expect(screen.queryByText("No expenses recorded")).toBeNull();
+    expect(screen.queryByTestId("add-expense")).toBeNull();
+  });
+
   describe("layout", () => {
     it("three figures on a 390 point phone: the first two side by side, the third full width below", async () => {
       await strip(kpiStripStates.mortgageFigures);

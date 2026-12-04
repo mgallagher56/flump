@@ -1,0 +1,372 @@
+import {
+  getCategoriesForSource,
+  SUPPORTED_UK_TAX_YEARS,
+} from "@flump/finance-engine/self-assessment";
+import type { TaxSource } from "@flump/finance-engine/self-assessment";
+import { useMemo, useState } from "react";
+import { View } from "react-native";
+import { FIX_FIELDS } from "../../copy/accountForms";
+import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import {
+  categoryHint,
+  categoryShortLabel,
+  FREQUENCY_OPTIONS,
+  RECORD_FORM,
+  recordDateRangeError,
+  SOURCE_OPTIONS,
+  TYPE_OPTIONS,
+} from "../../copy/selfAssessment";
+import type { TaxRecordValues } from "../../data/taxRecords";
+import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
+import { useTheme } from "../../theme/ThemeProvider";
+import { Button } from "../Button";
+import { CollapsibleDrawer } from "../CollapsibleDrawer";
+import { CurrencyInput } from "../CurrencyInput";
+import { DateField } from "../DateField";
+import { FormField } from "../FormField";
+import { InlineAlert } from "../InlineAlert";
+import { OptionList } from "../OptionList";
+import { Text } from "../Text";
+import { TextField } from "../TextField";
+import { createStyles } from "./TaxRecordForm.styles";
+
+type Frequency = TaxRecordValues["frequency"];
+type RecordType = TaxRecordValues["type"];
+
+/** What the form edits. `amount` is null until one is typed: blank is never £0. */
+export interface TaxRecordDraft {
+  name: string;
+  source: TaxSource;
+  type: RecordType;
+  category: string;
+  amount: number | null;
+  /** "YYYY-MM-DD", or "" for none yet. */
+  date: string;
+  frequency: Frequency;
+  /** "" for none. */
+  endDate: string;
+  notes: string;
+}
+
+/** A link to a page the app does not have (a receipt, linking an account), saying where it goes. */
+interface TaxRecordFormLink {
+  label: string;
+  accessibilityLabel?: string;
+  onPress: () => void;
+  testID?: string;
+}
+
+export interface TaxRecordFormProps {
+  mode: "add" | "edit";
+  initial: TaxRecordDraft;
+  /**
+   * The account the saved record is linked to, by name, or null. Shown read-only: the phone never
+   * changes a link (decision 6), and the save leaves it as it is.
+   */
+  linkedAccount?: string | null;
+  /** Links to the website for what the app does not do (receipts, linking an account). */
+  elsewhere?: ReadonlyArray<TaxRecordFormLink>;
+  /** A save or delete is running: the buttons say so and ignore presses. */
+  saving?: boolean;
+  /** What went wrong with the last save or delete. */
+  error?: string | null;
+  /** The connection dropped: what was typed stays, nothing is sent, and one line says so. */
+  offline?: boolean;
+  onSave: (values: TaxRecordValues) => void;
+  /** Every press of Save, before the checks: the screen clears the last save's error. */
+  onTry?: () => void;
+  /** A Save refused for a field: the screen brings the top of the form into view. */
+  onInvalid?: () => void;
+  onCancel: () => void;
+  /** Edit only: asks to delete the record (the screen confirms first). */
+  onDelete?: () => void;
+  /** Defaults to "tax-record-form". */
+  testID?: string;
+}
+
+/** Web's `PAYE_SALARY_CATEGORY`: a new record cannot be salary; a saved one keeps it. */
+const PAYE_SALARY_CATEGORY = "paye_salary";
+
+/** Web's `selectableCategories`. */
+const selectableCategories = (source: TaxSource, type: RecordType, currentCategory?: string) =>
+  getCategoriesForSource(source, type).filter(
+    (c) => c.id !== PAYE_SALARY_CATEGORY || c.id === currentCategory,
+  );
+
+// Web's dialog: a record's date must fall inside the tax years the engine supports, so a record
+// is never saved where no year lists it. A tax year, not money.
+const FIRST_START = SUPPORTED_UK_TAX_YEARS[0].slice(0, 4);
+const LAST_START = SUPPORTED_UK_TAX_YEARS.at(-1)?.slice(0, 4) ?? FIRST_START;
+const LAST_END = String(Number(LAST_START) + 1);
+const EARLIEST_RECORD_DATE = `${FIRST_START}-04-06`;
+const LATEST_RECORD_DATE = `${LAST_END}-04-05`;
+const DATE_RANGE_ERROR = recordDateRangeError(Number(FIRST_START), Number(LAST_END));
+
+/**
+ * Add or edit one tax record, with web's fields and words (`TaxRecordDialog`): name, amount, how
+ * often, the date (or first payment) and an end date for a regular record, the income source and
+ * type, and under "Category and notes" the category with web's short names and hints, and notes.
+ * A saved account link is shown, never changed; receipts are on the website. It saves nothing
+ * itself: the screen sends the change and passes back what went wrong.
+ */
+export function TaxRecordForm({
+  mode,
+  initial,
+  linkedAccount = null,
+  elsewhere = [],
+  saving = false,
+  error = null,
+  offline = false,
+  onSave,
+  onTry,
+  onInvalid,
+  onCancel,
+  onDelete,
+  testID = "tax-record-form",
+}: TaxRecordFormProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const [draft, setDraft] = useState<TaxRecordDraft>(initial);
+  const [amountText, setAmountText] = useState(() =>
+    initial.amount === null ? "" : String(initial.amount),
+  );
+  // The date as the boxes read it: null while they do not make a real date.
+  const [dateIso, setDateIso] = useState<string | null>(initial.date || null);
+  const [dateBlank, setDateBlank] = useState(initial.date === "");
+  const [endIso, setEndIso] = useState<string | null>(initial.endDate || null);
+  const [tried, setTried] = useState(false);
+  const set = <K extends keyof TaxRecordDraft>(key: K, value: TaxRecordDraft[K]) =>
+    setDraft((d) => ({ ...d, [key]: value }));
+
+  // A record saved as PAYE salary keeps that category on offer; a new record never has it.
+  const keptCategory = mode === "edit" ? initial.category : undefined;
+  const categories = selectableCategories(draft.source, draft.type, keptCategory);
+  const unlisted = !categories.some((c) => c.id === draft.category);
+  const initialUnlisted = !selectableCategories(initial.source, initial.type, keptCategory).some(
+    (c) => c.id === initial.category,
+  );
+  const changeSourceOrType = (source: TaxSource, type: RecordType) =>
+    setDraft((d) => ({
+      ...d,
+      source,
+      type,
+      category: selectableCategories(source, type, keptCategory)[0]?.id ?? "",
+    }));
+
+  const nameError = draft.name.trim() === "" ? RECORD_FORM.nameMissing : null;
+  const typed = amountProblem(draft.amount, amountText);
+  // Web's rule: an amount above £0. A minus or text it cannot read says so in the account forms'
+  // words, as the budget sheet does.
+  const amountError = typed
+    ? amountProblemMessage(typed, false)
+    : draft.amount === null || draft.amount <= 0
+      ? RECORD_FORM.amountMissing
+      : null;
+  // Web's two date errors: none given, or one outside the supported years (or not a real date).
+  const dateError = dateBlank
+    ? RECORD_FORM.dateMissing
+    : dateIso === null || dateIso < EARLIEST_RECORD_DATE || dateIso > LATEST_RECORD_DATE
+      ? DATE_RANGE_ERROR
+      : null;
+  const categoryError = unlisted ? RECORD_FORM.unlistedCategory : null;
+  const invalid = nameError ?? amountError ?? dateError ?? categoryError;
+  const shown = (message: string | null) => (tried ? message : null);
+
+  const submit = () => {
+    if (offline || saving) {
+      return;
+    }
+    onTry?.();
+    setTried(true);
+    if (invalid !== null || draft.amount === null || dateIso === null) {
+      onInvalid?.();
+      return;
+    }
+    onSave({
+      name: draft.name.trim(),
+      source: draft.source,
+      type: draft.type,
+      category: draft.category,
+      amount: draft.amount,
+      date: dateIso,
+      frequency: draft.frequency,
+      endDate: draft.frequency === "one-off" ? "" : (endIso ?? ""),
+      notes: draft.notes.trim(),
+    });
+  };
+
+  const categoryOptions = [
+    ...(unlisted ? [{ value: draft.category, label: RECORD_FORM.chooseCategory }] : []),
+    ...categories.map((c) => ({ value: c.id, label: categoryShortLabel(c) })),
+  ];
+  const linkable = draft.source === "rental" || draft.source === "savings";
+
+  return (
+    <View style={styles.base} testID={testID}>
+      <Text accessibilityRole="header" textStyle="heading.md">
+        {mode === "edit" ? RECORD_FORM.editTitle : RECORD_FORM.addTitle}
+      </Text>
+      <Text color="secondary">{RECORD_FORM.description}</Text>
+      {offline ? (
+        <InlineAlert tone="info" message={SAVE_NEEDS_CONNECTION} testID={`${testID}-offline`} />
+      ) : null}
+      {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
+      {tried && invalid !== null ? (
+        <InlineAlert message={FIX_FIELDS} testID={`${testID}-fix`} />
+      ) : null}
+      <FormField
+        label={RECORD_FORM.name}
+        hint={RECORD_FORM.namePlaceholder}
+        error={shown(nameError)}
+      >
+        <TextField
+          value={draft.name}
+          onChangeText={(name) => set("name", name)}
+          accessibilityLabel={RECORD_FORM.name}
+          autoComplete="off"
+          testID={`${testID}-name`}
+        />
+      </FormField>
+      <FormField
+        label={RECORD_FORM.amount}
+        hint={draft.frequency === "one-off" ? undefined : RECORD_FORM.perPayment}
+        error={shown(amountError)}
+      >
+        <CurrencyInput
+          value={draft.amount}
+          onValueChange={(amount, text) => {
+            set("amount", amount);
+            setAmountText(text);
+          }}
+          accessibilityLabel={RECORD_FORM.amount}
+          testID={`${testID}-amount`}
+        />
+      </FormField>
+      <OptionList
+        label={RECORD_FORM.frequency}
+        options={FREQUENCY_OPTIONS}
+        value={draft.frequency}
+        variant="segmented"
+        onChange={(frequency) => set("frequency", frequency)}
+        testID={`${testID}-frequency`}
+      />
+      <FormField
+        label={draft.frequency === "one-off" ? RECORD_FORM.date : RECORD_FORM.firstPayment}
+        error={shown(dateError)}
+      >
+        <DateField
+          label={draft.frequency === "one-off" ? RECORD_FORM.date : RECORD_FORM.firstPayment}
+          value={draft.date}
+          clearable={false}
+          onValueChange={({ iso, blank }) => {
+            setDateIso(iso);
+            setDateBlank(blank);
+          }}
+          testID={`${testID}-date`}
+        />
+      </FormField>
+      {draft.frequency === "one-off" ? null : (
+        <FormField label={RECORD_FORM.endDate} hint={RECORD_FORM.endDateHint}>
+          <DateField
+            label={RECORD_FORM.endDate}
+            value={draft.endDate}
+            onValueChange={({ iso }) => setEndIso(iso)}
+            testID={`${testID}-end-date`}
+          />
+        </FormField>
+      )}
+      <OptionList
+        label={RECORD_FORM.source}
+        options={SOURCE_OPTIONS}
+        value={draft.source}
+        onChange={(source) => changeSourceOrType(source, draft.type)}
+        testID={`${testID}-source`}
+      />
+      <OptionList
+        label={RECORD_FORM.type}
+        options={TYPE_OPTIONS}
+        value={draft.type}
+        variant="segmented"
+        onChange={(type) => changeSourceOrType(draft.source, type)}
+        testID={`${testID}-type`}
+      />
+      {linkable && linkedAccount !== null ? (
+        <View
+          accessible
+          accessibilityLabel={`${RECORD_FORM.linkedAccount}, ${linkedAccount}`}
+          style={styles.readOnly}
+          testID={`${testID}-linked-account`}
+        >
+          <Text textStyle="label.md">{RECORD_FORM.linkedAccount}</Text>
+          <Text color="secondary">{linkedAccount}</Text>
+        </View>
+      ) : null}
+      {elsewhere.map((link) => (
+        <Button
+          key={link.label}
+          label={link.label}
+          accessibilityLabel={link.accessibilityLabel}
+          variant="link"
+          size="sm"
+          accessibilityRole="link"
+          style={styles.link}
+          testID={link.testID}
+          onPress={link.onPress}
+        />
+      ))}
+      <CollapsibleDrawer
+        label={RECORD_FORM.categoryAndNotes}
+        openLabel={RECORD_FORM.categoryAndNotes}
+        // Open when the saved record has notes or a category no list holds, so neither is hidden.
+        initiallyOpen={initial.notes.trim() !== "" || initialUnlisted}
+        testID={`${testID}-details`}
+      >
+        <OptionList
+          label={RECORD_FORM.category}
+          hint={categoryHint(draft.category)}
+          options={categoryOptions}
+          value={draft.category}
+          onChange={(category) => set("category", category)}
+          testID={`${testID}-category`}
+        />
+        {tried && categoryError ? (
+          <InlineAlert message={categoryError} testID={`${testID}-category-error`} />
+        ) : null}
+        <FormField label={RECORD_FORM.notes}>
+          <TextField
+            value={draft.notes}
+            onChangeText={(notes) => set("notes", notes)}
+            accessibilityLabel={RECORD_FORM.notes}
+            autoComplete="off"
+            testID={`${testID}-notes`}
+          />
+        </FormField>
+      </CollapsibleDrawer>
+      <View style={styles.actions}>
+        <Button
+          label={mode === "edit" ? RECORD_FORM.save : RECORD_FORM.add}
+          pending={saving}
+          disabled={offline}
+          testID={`${testID}-save`}
+          onPress={submit}
+        />
+        <Button
+          label={RECORD_FORM.cancel}
+          variant="ghost"
+          disabled={saving}
+          testID={`${testID}-cancel`}
+          onPress={onCancel}
+        />
+        {mode === "edit" && onDelete ? (
+          <Button
+            label={RECORD_FORM.delete}
+            variant="dangerSubtle"
+            disabled={saving || offline}
+            testID={`${testID}-delete`}
+            onPress={onDelete}
+          />
+        ) : null}
+      </View>
+    </View>
+  );
+}
