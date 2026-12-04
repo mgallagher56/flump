@@ -226,9 +226,7 @@ describe("profileFactsFromProfile", () => {
 
   it("converts numeric strings, blanks to null, keeps 0 and [] meaningful", () => {
     const facts = profileFactsFromProfile({
-      // @ts-expect-error -- the profile types salary as a number, and this test checks text from storage is converted
       annualSalary: "42000",
-      // @ts-expect-error -- the profile types the pension percentage as a number, and this test checks text from storage is converted
       pensionPercent: "0",
       employmentType: "employed",
       taxRegion: "WALES",
@@ -241,7 +239,6 @@ describe("profileFactsFromProfile", () => {
       studentLoanPlans: [],
       isSalarySacrifice: false,
     });
-    // @ts-expect-error -- the profile types salary as a number, and this test checks blank text from storage reads as unanswered
     expect(profileFactsFromProfile({ annualSalary: "" }).annualSalary).toBeNull();
   });
 
@@ -355,7 +352,6 @@ describe("typed take-home (slice 6)", () => {
   });
 
   it("reads monthly_take_home from the stored profile", () => {
-    // @ts-expect-error -- the profile types take-home pay as a number, and this test checks text from storage is converted
     const facts = profileFactsFromProfile({ monthlyTakeHome: "2500" });
     expect(facts.monthlyTakeHome).toBe(2500);
     expect(profileFactsFromProfile({ monthlyTakeHome: 0 }).monthlyTakeHome).toBeNull();

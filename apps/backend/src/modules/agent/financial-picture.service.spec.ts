@@ -83,7 +83,6 @@ describe("wireProfile", () => {
   it("gives the profile's dates as ISO strings, keeps a string as it is, and drops anything else", () => {
     const wired = wireProfile({
       createdAt: new Date("2026-01-02T03:04:05.000Z"),
-      // @ts-expect-error -- the profile types its dates as dates, and this test checks a string is kept as it is
       updatedAt: "2026-02-03T04:05:06.000Z",
     });
     expect(wired.createdAt).toBe("2026-01-02T03:04:05.000Z");
