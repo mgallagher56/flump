@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="CircleCheck"
+  data-aliases="CheckCircle CheckCircle2 CircleCheckBig"
+  data-label="Done"
+  data-group="Status and notices"
+  data-tone="neutral"
+  data-status="true">
+  <path data-role="body" d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0Z"/>
+  <path data-role="detail" data-w="2.2" d="M8.5 12.25 11 14.75l4.75-5"/>
+</svg>

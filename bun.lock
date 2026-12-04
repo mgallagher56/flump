@@ -297,6 +297,23 @@
         "vite-plus": "catalog:",
       },
     },
+    "packages/icons": {
+      "name": "@flump/icons",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@repo/typescript-config": "workspace:*",
+        "@types/node": "26.6.7",
+        "@types/react": "19.3.1",
+        "@types/react-dom": "19.3.0",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+        "typescript": "7.0.2",
+        "vite-plus": "catalog:",
+      },
+      "peerDependencies": {
+        "react": "^19.2.3",
+      },
+    },
     "packages/mcp": {
       "name": "@flump/mcp",
       "version": "1.0.0",
@@ -756,6 +773,8 @@
     "@flump/finance-engine": ["@flump/finance-engine@workspace:packages/finance-engine"],
 
     "@flump/format": ["@flump/format@workspace:packages/format"],
+
+    "@flump/icons": ["@flump/icons@workspace:packages/icons"],
 
     "@flump/mcp": ["@flump/mcp@workspace:packages/mcp"],
 

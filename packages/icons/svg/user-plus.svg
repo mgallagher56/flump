@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="UserPlus"
+  data-label="Invite"
+  data-group="Actions"
+  data-tone="neutral">
+  <path data-role="body" d="M5.5 8a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0Z"/>
+  <path data-role="body" d="M3 20.5v-.5a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v.5Z"/>
+  <path data-role="stem" d="M19 7.5v5"/>
+  <path data-role="stem" d="M16.5 10h5"/>
+</svg>

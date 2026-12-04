@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="Bot"
+  data-label="Connect AI"
+  data-group="Navigation and areas"
+  data-tone="neutral">
+  <path data-role="body" d="M6.5 8h11a2.5 2.5 0 0 1 2.5 2.5v7.5a2.5 2.5 0 0 1-2.5 2.5h-11a2.5 2.5 0 0 1-2.5-2.5v-7.5a2.5 2.5 0 0 1 2.5-2.5Z"/>
+  <path data-role="stem" d="M12 8V4.5"/>
+  <path data-role="stem" d="M2.5 13v2.5"/>
+  <path data-role="stem" d="M21.5 13v2.5"/>
+  <path data-role="detail" data-w="2" d="M9 13v1.5"/>
+  <path data-role="detail" data-w="2" d="M15 13v1.5"/>
+</svg>

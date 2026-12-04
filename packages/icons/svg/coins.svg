@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="Coins"
+  data-label="Pension"
+  data-group="Navigation and areas"
+  data-tone="sky"
+  data-simplified="Two coins, the front one with a rim; no stack.">
+  <path data-role="stem" data-w="2.5" d="M16.6 9.4A6.5 6.5 0 1 1 9.4 16.6"/>
+  <path data-role="body" d="M3 9a6 6 0 1 0 12 0a6 6 0 1 0 -12 0Z"/>
+  <path data-role="detail" data-w="1.5" d="M6 9a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z"/>
+</svg>

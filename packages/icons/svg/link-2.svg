@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="Link2"
+  data-label="Link"
+  data-group="Actions"
+  data-tone="neutral">
+  <path data-role="stem" d="M9 17H7a5 5 0 0 1 0-10h2"/>
+  <path data-role="stem" d="M15 7h2a5 5 0 0 1 0 10h-2"/>
+  <path data-role="stem" d="M8.5 12h7"/>
+</svg>
