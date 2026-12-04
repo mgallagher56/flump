@@ -234,6 +234,12 @@ describe("<BudgetOverview /> with a refused Plan 1 in 2027/28", () => {
     );
     expect(safeToSpendBtn).not.toBeNull();
     expect(safeToSpendBtn?.className).toMatch(/onHero/);
+    // The trigger closes the sentence, so it never sits between the figure and "a month".
+    const subline = safeToSpendBtn?.parentElement;
+    expect(subline?.textContent?.trimEnd()).toMatch(
+      /a month, after essential spending, debt payments and savings\.$/,
+    );
+    expect(subline?.lastElementChild).toBe(safeToSpendBtn);
     expect(container.querySelector('[data-working-id="budget-money-in-working"]')).not.toBeNull();
     expect(container.querySelector('[data-working-id="budget-going-out-working"]')).not.toBeNull();
   });
