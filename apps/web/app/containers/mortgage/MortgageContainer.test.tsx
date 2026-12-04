@@ -48,6 +48,8 @@ type LoaderData = {
   accountDetails: Array<RawAccountDetail>;
   userProfile?: Partial<UserProfile> & Partial<typeof OLD_BTL_PROFILE>;
   taxRecords?: Array<Omit<TaxRecord, "createdAt" | "updatedAt">>;
+  /** The current London month, for the recorded balances section. */
+  currentMonth?: string;
 };
 
 const account = (overrides: RawAccount = {}): RawAccount => ({
@@ -2610,6 +2612,55 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
         "true",
       );
     });
+  });
+});
+
+const withHistory = (details: Array<RawAccountDetail>): LoaderData => ({
+  ...loaded({ monthlyContribution: 900, linkedAccountId: "home" }),
+  accountDetails: details,
+  currentMonth: "2026-07",
+});
+
+describe("<MortgageContainer /> recorded balances (E30 v2 V3)", () => {
+  afterEach(() => {
+    loaderData = defaultLoaderData();
+  });
+
+  test("shows the section once the selected mortgage has two recorded months", () => {
+    loaderData = withHistory([
+      { accountId: "m1", month: 6, year: 2026, value: -136_000 },
+      { accountId: "m1", month: 7, year: 2026, value: -135_400 },
+    ]);
+    const { getByTestId } = customRender(<MortgageContainer />);
+    fireEvent.click(screen.getByRole("button", { name: "Show your recorded balances" }));
+    const schedule = getByTestId("mortgage-history-schedule");
+    // July: 136,000 + 4.5% / 12 of it (510) - 900 = 135,610; recorded 135,400 is £210 below.
+    expect(schedule.textContent).toContain("£210 below the schedule");
+    // July: home 350,000 (saved, nothing recorded) less 135,400 = 214,600.
+    expect(getByTestId("mortgage-history-equity").textContent).toContain("£214,600");
+  });
+
+  test("keeps the page within its figure budget with the section shown, its figures closed", () => {
+    loaderData = withHistory([
+      { accountId: "m1", month: 6, year: 2026, value: -136_000 },
+      { accountId: "m1", month: 7, year: 2026, value: -135_400 },
+    ]);
+    const { container, getByTestId } = customRender(<MortgageContainer />);
+    // The section is there, and none of its figures count until its drawer is opened.
+    expect(getByTestId("mortgage-history")).toBeDefined();
+    expect(countFigures(getByTestId("mortgage-history"))).toBe(0);
+    // UX H4: the whole page before any disclosure is opened holds at most 12 figures.
+    expectPageRules(container, { maxFigures: 12, maxNotSet: 0, projectionNotices: 0 });
+    fireEvent.click(screen.getByRole("button", { name: "Show your recorded balances" }));
+    // Opened: "Recorded each month since June 2026", the difference and its month, equity and its
+    // month, and the schedule sentence's June 2026.
+    expect(countFigures(getByTestId("mortgage-history"))).toBe(6);
+  });
+
+  test("leaves the section out with one recorded month", () => {
+    loaderData = withHistory([{ accountId: "m1", month: 6, year: 2026, value: -136_000 }]);
+    const { queryByTestId } = customRender(<MortgageContainer />);
+    expect(queryByTestId("mortgage-history")).toBeNull();
   });
 });
 

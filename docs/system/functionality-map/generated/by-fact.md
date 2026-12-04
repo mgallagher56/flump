@@ -54,6 +54,7 @@
 | `account-balance`                 | `web.mortgage.edit-dialog`                                   | web/mortgage                         | `/app/mortgage`                |
 | `account-balance`                 | `web.mortgage.empty-or-partial-state`                        | web/mortgage                         | `/app/mortgage`                |
 | `account-balance`                 | `web.mortgage.hero-and-kpis`                                 | web/mortgage                         | `/app/mortgage`                |
+| `account-balance`                 | `web.mortgage.recorded-history`                              | web/mortgage                         | `/app/mortgage`                |
 | `account-balance`                 | `web.mortgage.scenario-zone`                                 | web/mortgage                         | `/app/mortgage`                |
 | `account-balance`                 | `web.onboarding.step-review`                                 | web/onboarding                       | `/app/onboarding`              |
 | `account-balance`                 | `web.pension.hero-and-kpis`                                  | web/pension                          | `/app/pension`                 |
@@ -87,6 +88,7 @@
 | `account-monthly-amount`          | `web.mortgage-estimates.hero-and-kpis`                       | web/mortgage-estimates               | `/app/mortgage-estimates`      |
 | `account-monthly-amount`          | `web.mortgage.edit-dialog`                                   | web/mortgage                         | `/app/mortgage`                |
 | `account-monthly-amount`          | `web.mortgage.hero-and-kpis`                                 | web/mortgage                         | `/app/mortgage`                |
+| `account-monthly-amount`          | `web.mortgage.recorded-history`                              | web/mortgage                         | `/app/mortgage`                |
 | `account-monthly-amount`          | `web.pension.hero-and-kpis`                                  | web/pension                          | `/app/pension`                 |
 | `account-monthly-amount`          | `web.pension.pension-details`                                | web/pension                          | `/app/pension`                 |
 | `account-monthly-amount`          | `web.pension.pot-dialog`                                     | web/pension                          | `/app/pension`                 |
@@ -129,6 +131,7 @@
 | `account-rate`                    | `web.mortgage.edit-dialog`                                   | web/mortgage                         | `/app/mortgage`                |
 | `account-rate`                    | `web.mortgage.empty-or-partial-state`                        | web/mortgage                         | `/app/mortgage`                |
 | `account-rate`                    | `web.mortgage.hero-and-kpis`                                 | web/mortgage                         | `/app/mortgage`                |
+| `account-rate`                    | `web.mortgage.recorded-history`                              | web/mortgage                         | `/app/mortgage`                |
 | `account-rate`                    | `web.mortgage.scenario-zone`                                 | web/mortgage                         | `/app/mortgage`                |
 | `account-rate`                    | `web.pension.pension-details`                                | web/pension                          | `/app/pension`                 |
 | `account-rate`                    | `web.pension.pot-dialog`                                     | web/pension                          | `/app/pension`                 |
@@ -152,6 +155,7 @@
 | `account-type`                    | `web.history.account-changes-drawer`                         | web/history                          | `/app/accounts/history`        |
 | `account-type`                    | `web.history.debts-over-time`                                | web/history                          | `/app/accounts/history`        |
 | `account-type`                    | `web.history.holdings-over-time`                             | web/history                          | `/app/accounts/history`        |
+| `account-type`                    | `web.mortgage.recorded-history`                              | web/mortgage                         | `/app/mortgage`                |
 | `account-type`                    | `web.savings.account-dialog`                                 | web/savings                          | `/app/savings`                 |
 | `account-type`                    | `web.savings.accounts-list`                                  | web/savings                          | `/app/savings`                 |
 | `account-type`                    | `web.savings.hero-and-kpis`                                  | web/savings                          | `/app/savings`                 |
@@ -176,6 +180,7 @@
 | `balance-history`                 | `web.history.history-chart`                                  | web/history                          | `/app/accounts/history`        |
 | `balance-history`                 | `web.history.holdings-over-time`                             | web/history                          | `/app/accounts/history`        |
 | `balance-history`                 | `web.import-review.diff-table`                               | web/import-review                    | `/app/imports/:id`             |
+| `balance-history`                 | `web.mortgage.recorded-history`                              | web/mortgage                         | `/app/mortgage`                |
 | `balance-history`                 | `web.retirement.what-if-zone`                                | web/retirement                       | `/app/retirement`              |
 | `balance-history`                 | `web.savings.investment-returns`                             | web/savings                          | `/app/savings`                 |
 | `birth-year`                      | `web.onboarding.step-review`                                 | web/onboarding                       | `/app/onboarding`              |
@@ -292,6 +297,7 @@
 | `mortgage-property-link`          | `mobile.mobile-more-page.mortgage-hero-and-kpis`             | mobile/mobile-more-page              | `/page/:key`                   |
 | `mortgage-property-link`          | `web.account-detail.edit-account-dialog`                     | web/account-detail                   | `/app/accounts/:account`       |
 | `mortgage-property-link`          | `web.mortgage.hero-and-kpis`                                 | web/mortgage                         | `/app/mortgage`                |
+| `mortgage-property-link`          | `web.mortgage.recorded-history`                              | web/mortgage                         | `/app/mortgage`                |
 | `mortgage-term-and-fix-end`       | `mobile.mobile-account-add.add-account-form`                 | mobile/mobile-account-add            | `/accounts/new`                |
 | `mortgage-term-and-fix-end`       | `mobile.mobile-account-edit.edit-account-form`               | mobile/mobile-account-edit           | `/accounts/:id/edit`           |
 | `mortgage-term-and-fix-end`       | `mobile.mobile-more-page.mortgage-cost-details`              | mobile/mobile-more-page              | `/page/:key`                   |
@@ -349,6 +355,7 @@
 | `ownership-share`                 | `web.history.holdings-over-time`                             | web/history                          | `/app/accounts/history`        |
 | `ownership-share`                 | `web.mortgage.details-summary`                               | web/mortgage                         | `/app/mortgage`                |
 | `ownership-share`                 | `web.mortgage.hero-and-kpis`                                 | web/mortgage                         | `/app/mortgage`                |
+| `ownership-share`                 | `web.mortgage.recorded-history`                              | web/mortgage                         | `/app/mortgage`                |
 | `ownership-share`                 | `web.savings.account-dialog`                                 | web/savings                          | `/app/savings`                 |
 | `ownership-share`                 | `web.savings.accounts-list`                                  | web/savings                          | `/app/savings`                 |
 | `ownership-share`                 | `web.savings.hero-and-kpis`                                  | web/savings                          | `/app/savings`                 |
@@ -388,6 +395,7 @@
 | `repayment-type`                  | `web.mortgage.details-summary`                               | web/mortgage                         | `/app/mortgage`                |
 | `repayment-type`                  | `web.mortgage.edit-dialog`                                   | web/mortgage                         | `/app/mortgage`                |
 | `repayment-type`                  | `web.mortgage.hero-and-kpis`                                 | web/mortgage                         | `/app/mortgage`                |
+| `repayment-type`                  | `web.mortgage.recorded-history`                              | web/mortgage                         | `/app/mortgage`                |
 | `repayment-type`                  | `web.mortgage.scenario-zone`                                 | web/mortgage                         | `/app/mortgage`                |
 | `retirement-plan`                 | `web.retirement.hero`                                        | web/retirement                       | `/app/retirement`              |
 | `retirement-plan`                 | `web.retirement.kpis`                                        | web/retirement                       | `/app/retirement`              |
@@ -531,6 +539,7 @@
 | `mortgage-rate-comparison`          | `mobile.mobile-more-page.mortgage-scenario-zone`             | mobile/mobile-more-page         | `/page/:key`                   |
 | `mortgage-rate-comparison`          | `web.mortgage-estimates.scenario-zone`                       | web/mortgage-estimates          | `/app/mortgage-estimates`      |
 | `mortgage-rate-comparison`          | `web.mortgage.scenario-zone`                                 | web/mortgage                    | `/app/mortgage`                |
+| `mortgage-recorded-history`         | `web.mortgage.recorded-history`                              | web/mortgage                    | `/app/mortgage`                |
 | `mtd-qualifying-income`             | `mobile.mobile-more-page.self-assessment-mtd-notice`         | mobile/mobile-more-page         | `/page/:key`                   |
 | `mtd-qualifying-income`             | `web.invoicing.mtd-notice`                                   | web/invoicing                   | `/app/invoicing`               |
 | `mtd-qualifying-income`             | `web.self-assessment.mtd-notice`                             | web/self-assessment             | `/app/self-assessment`         |

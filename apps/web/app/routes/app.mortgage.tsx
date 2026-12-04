@@ -3,6 +3,7 @@ import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
 import MortgageContainer from "~/containers/mortgage/MortgageContainer";
 import { loadWorkspaceSnapshot } from "~/services/backend-client.server";
+import { londonMonth } from "~/utils/londonMonth";
 
 export const meta: MetaFunction = () => [{ title: "Mortgage | Flump" }];
 
@@ -12,7 +13,15 @@ export const loader = async (args: LoaderFunctionArgs) => {
     args,
     { includeTax: true },
   );
-  return data({ accounts, accountDetails, userProfile, user, taxRecords });
+  // The current Europe/London month ends the recorded balances section (E30 v2 V3), as on history.
+  return data({
+    accounts,
+    accountDetails,
+    userProfile,
+    user,
+    taxRecords,
+    currentMonth: londonMonth(),
+  });
 };
 
 const MortgageRoute = (): ReactElement => {

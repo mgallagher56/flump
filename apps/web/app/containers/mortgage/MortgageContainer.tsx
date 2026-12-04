@@ -17,6 +17,7 @@ import {
   rateFractionDigits,
   savedMortgageFigures,
   scenarioMonthlyPayment,
+  selectMortgageHistory,
   selectMortgagePage,
   storedMonthlyPayment,
 } from "@flump/finance-engine";
@@ -44,6 +45,7 @@ import { btlPropertyYields } from "~/features/mortgage/btlYield";
 import { BtlOverview } from "~/features/mortgage/components/BtlOverview";
 import { MortgageAlerts } from "~/features/mortgage/components/MortgageAlerts";
 import { MortgageEditDialog } from "~/features/mortgage/components/MortgageEditDialog";
+import { MortgageRecordedHistory } from "~/features/mortgage/components/MortgageRecordedHistory";
 import { MortgageScenarioInputs } from "~/features/mortgage/components/MortgageScenarioInputs";
 import { MortgageSummary } from "~/features/mortgage/components/MortgageSummary";
 import { MortgageTracker } from "~/features/mortgage/components/MortgageTracker";
@@ -140,6 +142,7 @@ const MortgageContainer: FC = () => {
     accountDetails = [],
     userProfile,
     taxRecords = [],
+    currentMonth,
   } = useLoaderData<typeof loader>();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -282,6 +285,21 @@ const MortgageContainer: FC = () => {
   const categoryAccounts = page.categoryAccounts as Array<any>;
   const { savedPropertyValue, mortgageSharePercent, homeSharePercent, mortgageType } = page;
   const selectedFixEndDate = selectedFixEnd?.date ?? null;
+
+  // The selected mortgage's recorded balances against its schedule, equity and savings (E30 v2
+  // V3): worked out in the engine from the saved rows, or null below two recorded months.
+  const recordedHistory = useMemo(
+    () =>
+      currentMonth
+        ? selectMortgageHistory({
+            accounts: pictureAccounts,
+            details: accountDetails,
+            mortgageId: selectedAccountId,
+            currentMonth,
+          })
+        : null,
+    [pictureAccounts, accountDetails, selectedAccountId, currentMonth],
+  );
 
   // What can be stored: a mortgage account holds balance and rate, and a residential one also
   // its term, fixed rate end and payment. Anything else would only be held in memory, so the
@@ -1073,6 +1091,8 @@ const MortgageContainer: FC = () => {
         saveMessage={saveMessage}
         onEdit={startEditing}
       />
+
+      {recordedHistory ? <MortgageRecordedHistory history={recordedHistory} /> : null}
 
       <ScenarioZone
         announcement={scenarioAnnouncement}
