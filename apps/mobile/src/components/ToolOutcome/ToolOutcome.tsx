@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Card } from "../Card";
-import { formatWholePounds } from "../Money/Money";
+import { formatWholePounds, spokenPounds } from "../Money/Money";
 import { Text } from "../Text";
 import { createStyles } from "./ToolOutcome.styles";
 
@@ -68,6 +68,10 @@ const shown = (value: ToolValue) =>
       ? formatPercent(value.percent, { fractionDigits: 0 })
       : value.text;
 
+/** How a screen reader hears it: a loss is "minus £6,200", as web reads it. */
+const spoken = (value: ToolValue) =>
+  value.kind === "money" ? spokenPounds(value.amount) : shown(value);
+
 /**
  * A calculator's outcome (E12 S14), as web's plain outcome cards: one headline, up to two
  * supporting figures, each with its label and caption. It is an estimate from typed figures, not
@@ -109,11 +113,12 @@ function Figure({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const value = shown(figure.value);
+  const heard = spoken(figure.value);
   const isFigure = figure.value.kind !== "text";
   return (
     <View
       accessible
-      accessibilityLabel={[figure.label, value, figure.caption].filter(Boolean).join(", ")}
+      accessibilityLabel={[figure.label, heard, figure.caption].filter(Boolean).join(", ")}
       style={styles.figure}
       testID={testID}
     >

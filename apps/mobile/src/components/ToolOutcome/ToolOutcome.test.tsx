@@ -49,6 +49,11 @@ describe("ToolOutcome", () => {
     await render(ui(toolOutcomeStates.lossAndPercent));
     const loss = screen.getByTestId("tool-outcome-supporting-0-figure");
     expect(loss).toHaveTextContent("-£6,200");
+    // Read out as web reads it, not as the raw sign.
+    expect(screen.getByTestId("tool-outcome-supporting-0")).toHaveProp(
+      "accessibilityLabel",
+      expect.stringContaining("minus £6,200"),
+    );
     // No colour of its own: the default ink.
     expect(loss).toHaveStyle({ color: light.colors["text.primary"] });
     expect(screen.getByTestId("tool-outcome-supporting-1-figure")).toHaveTextContent("20%");
