@@ -41,7 +41,7 @@ async function as(client: PgClient, role: string, sql: string): Promise<string> 
     await client.query(sql);
     return "ok";
   } catch (error) {
-    return (error as Error).message;
+    return error instanceof Error ? error.message : String(error);
   } finally {
     await client.query("ROLLBACK");
   }
