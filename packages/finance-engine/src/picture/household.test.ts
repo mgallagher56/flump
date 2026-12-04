@@ -10,6 +10,7 @@ import { scottish } from "./__fixtures__/personas/scottish.js";
 import {
   buildHouseholdPicture,
   combineHouseholdAccounts,
+  isPersonKey,
   selectHouseholdTakeHome,
 } from "./household.js";
 import type { HouseholdPictureInput, JointAccountLink } from "./household.js";
@@ -628,5 +629,31 @@ describe("household edges", () => {
     const none = selectHouseholdTakeHome(sam.profile, dan.profile, { taxYear: "2026/27" });
     expect(none.status === "known" && none.provenance).toBe("derived");
     expect(none.status === "known" && none.assumptions).toBeUndefined();
+  });
+});
+
+describe("isPersonKey: which part ids are per-person (the household working's renaming)", () => {
+  it.each([
+    ["a:acc_1", true],
+    ["b:acc_2", true],
+    ["a:", true],
+    ["b:", true],
+  ])("%s is a per-person id", (key, expected) => {
+    expect(isPersonKey(key)).toBe(expected);
+  });
+
+  it.each([
+    ["ab:x", false],
+    ["a", false],
+    ["b", false],
+    ["", false],
+    ["A:acc_1", false],
+    ["c:acc_1", false],
+    ["moneyIn", false],
+    ["item-1", false],
+    [" a:acc_1", false],
+    ["xa:acc_1", false],
+  ])("%s is not", (key, expected) => {
+    expect(isPersonKey(key)).toBe(expected);
   });
 });
