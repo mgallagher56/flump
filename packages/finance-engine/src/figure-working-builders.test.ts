@@ -1518,11 +1518,10 @@ describe("all FigureWorking builders beside real engine functions", () => {
     SWEEP_TIMEOUT_MS,
   );
 
-  it("a negative income row is never written off as rounding: the money in working is left out", () => {
+  it("a negative income row is never written off as rounding: it is its own part", () => {
     // `amount` is signed money in the API, so a -£50 income row can reach the engine. Money in
-    // counts it (2,400 - 50 = 2,350), but only rows above £0 are parts, so the parts miss by £50.
-    // That is far over what rounding two amounts to the penny can produce (1p), so no "rounding"
-    // part may hide it: the parts stay as they are and the mismatch guard fires.
+    // counts it (2,400 - 50 = 2,350), and the working lists it as a part taken away:
+    // 2,400 Pay - 50 Refund = 2,350, so the parts add up with no "rounding" part.
     const bt = selectBudgetTotals([
       {
         id: "pay",
@@ -1551,11 +1550,12 @@ describe("all FigureWorking builders beside real engine functions", () => {
     if (!income || income.kind !== "sum") {
       throw new Error("expected a money in sum");
     }
-    expect(income.parts.map((p) => p.labelKey)).toEqual(["pay"]);
-    expect(income.notes ?? []).not.toContain(
-      "Each amount is rounded to the penny, so £50.00 of rounding makes the parts add up.",
-    );
-    expect(figureWorkingMismatch(income)).not.toBeNull();
+    expect(income.parts.map((p) => [p.labelKey, p.sign, p.amount])).toEqual([
+      ["pay", "+", 2400],
+      ["refund", "-", 50],
+    ]);
+    expect(income.notes).toBeUndefined();
+    expect(figureWorkingMismatch(income)).toBeNull();
   });
 
   it("left over can miss by 2p: money in and three rounded spending totals are 5 roundings", () => {
