@@ -5,6 +5,10 @@ import type { SignableVector } from "./test-vectors/signoff.js";
 import { UK_SELF_ASSESSMENT_VECTORS } from "./test-vectors/uk-self-assessment.vectors.js";
 import { UK_TAX_VECTORS } from "./test-vectors/uk-tax.vectors.js";
 import { selectUkWhatIfVectors, UK_WHATIF_VECTORS } from "./test-vectors/uk-whatif.vectors.js";
+import {
+  taxFeatureVerificationFromVectors,
+  taxYearVerificationFromVectors,
+} from "./test-vectors/verification-from-vectors.js";
 import { PROVISIONAL_UK_TAX_YEARS, SUPPORTED_UK_TAX_YEARS } from "./types.js";
 
 // Fixture: the same vectors with their signatures removed, so a test does not depend on which
@@ -58,7 +62,7 @@ describe("a provisional year never reports verified", () => {
       (v) => v.taxYear !== Y || evaluateSignoff(v).state === "signed",
     );
     const all = { core: UK_TAX_VECTORS, selfAssessment: UK_SELF_ASSESSMENT_VECTORS, whatIf };
-    const v = getTaxYearVerification(Y, undefined, all);
+    const v = taxYearVerificationFromVectors(Y, undefined, all);
     expect(v).toEqual({
       status: "unverified",
       detail:
@@ -80,7 +84,7 @@ describe("a provisional year never reports verified", () => {
     // The fixture strips the 2026/27 core signatures; marking the year provisional here gives the
     // not-yet-law wording without the "checked" sentence.
     const fixtureYear = "2026/27";
-    const v = getTaxYearVerification(fixtureYear, [fixtureYear], {
+    const v = taxYearVerificationFromVectors(fixtureYear, [fixtureYear], {
       core: unsigned(UK_TAX_VECTORS),
       selfAssessment: UK_SELF_ASSESSMENT_VECTORS,
       whatIf: selectUkWhatIfVectors(),
@@ -166,7 +170,7 @@ describe("getTaxFeatureVerification (E25-T8)", () => {
   });
 });
 
-describe("getTaxFeatureVerification isolation (E25-T8)", () => {
+describe("taxFeatureVerificationFromVectors isolation (E25-T8)", () => {
   it("a fixture-signed feature flips only that feature", () => {
     // Fixture: every catalogue unsigned, then only the 2026/27 what-if feature signed.
     const year = "2026/27";
@@ -182,9 +186,9 @@ describe("getTaxFeatureVerification isolation (E25-T8)", () => {
       UK_WHATIF_VECTORS.filter((v) => !(v.taxYear === year && v.feature === "whatIf")),
     );
     const catalogues = { core: unsigned(UK_TAX_VECTORS), whatIf: [...whatIf, ...others] };
-    expect(getTaxFeatureVerification(year, "whatIf", catalogues)).toBe("verified");
-    expect(getTaxFeatureVerification(year, "hicbc", catalogues)).toBe("unverified");
-    expect(getTaxFeatureVerification(year, "core", catalogues)).toBe("unverified");
-    expect(getTaxFeatureVerification("2025/26", "whatIf", catalogues)).toBe("unverified");
+    expect(taxFeatureVerificationFromVectors(year, "whatIf", catalogues)).toBe("verified");
+    expect(taxFeatureVerificationFromVectors(year, "hicbc", catalogues)).toBe("unverified");
+    expect(taxFeatureVerificationFromVectors(year, "core", catalogues)).toBe("unverified");
+    expect(taxFeatureVerificationFromVectors("2025/26", "whatIf", catalogues)).toBe("unverified");
   });
 });

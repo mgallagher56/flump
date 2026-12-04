@@ -29,6 +29,7 @@
  * `feature` groups vectors for per-feature verification (DECISIONS round 4 addendum D1): `hicbc`, `whatIf`,
  * `scheduled`. `core` is the existing `uk-tax.vectors.ts` catalogue.
  */
+import type { UkTaxFeature } from "../types.js";
 import type { UkTaxVector, UkTaxVectorRegion, UkTaxVectorYear } from "./uk-tax.vectors.js";
 
 export type UkWhatIfVectorKind =
@@ -41,8 +42,6 @@ export type UkWhatIfVectorKind =
   | "salarySacrificeCap2029"
   | "hicbcCouple"
   | "householdIncomeTax";
-
-export type UkTaxFeature = "core" | "hicbc" | "whatIf" | "scheduled";
 
 /** Same shape as `UkTaxVector`, with the E25 kinds and a verification feature. */
 export interface UkWhatIfVector extends Omit<UkTaxVector, "kind"> {
