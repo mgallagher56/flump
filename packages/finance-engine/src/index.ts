@@ -33,6 +33,7 @@ export * from "./mtd-income-tax.js";
 export * from "./net-worth-basis.js";
 export * from "./net-worth-change.js";
 export * from "./net-worth-trend.js";
+export * from "./pay-page.js";
 export * from "./paye-salary-for-tax.js";
 export * from "./persistence.js";
 export * from "./personal-allowance-allocation.js";
