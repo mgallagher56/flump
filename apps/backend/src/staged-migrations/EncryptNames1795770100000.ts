@@ -17,11 +17,15 @@ import type { SweepRunner } from "../integrity/name-encryption-sweep";
  * `accounts.name`, `account_goals.label` and `mcp_tokens.name` under the name keyring, each value
  * bound to its row (`name:<table>:<id>:<column>`).
  *
- * - Runs only when NAME_ENCRYPTION_MODE is write or strict. Unset, it changes nothing and needs no
- *   key, so merging this before the key exists is safe: the deploy 2 constraint migration sweeps
- *   whatever is still plaintext.
- * - Resolves the key itself, before the first query, and throws when it is missing (review fix 5:
- *   a separate migration step skips the env schema).
+ * STAGED: this file is outside src/migrations on purpose, so merging the name encryption code
+ * changes no stored data and records no migration. Deploy 1 is its own PR that moves it into
+ * src/migrations, after the owner's logged restore drill and with the key stored first
+ * (docs/runbooks/name-encryption.md).
+ *
+ * - Always resolves the key itself, before the first query, and throws when it is missing (review
+ *   fix 5: a separate migration step skips the env schema).
+ * - Refuses with NAME_ENCRYPTION_MODE unset, changing nothing and recording nothing: the app would
+ *   then show ciphertext, and a run that recorded itself without encrypting would be spent.
  * - Checks every value already in the ciphertext format first, and refuses before changing
  *   anything if one does not decrypt (review fix 1): a wrong key must never double-encrypt names.
  * - Keyset batches of 500 by id, one short transaction each, outside a migration transaction,
@@ -34,13 +38,12 @@ export class EncryptNames1795770100000 implements MigrationInterface {
   private readonly logger = new Logger("EncryptNames1795770100000");
 
   public async up(queryRunner: QueryRunner): Promise<void> {
-    if (frozenNameMode(process.env) === "off") {
-      this.logger.warn(
-        "NAME_ENCRYPTION_MODE is unset: names stay as they are. The deploy 2 constraint migration encrypts them.",
-      );
-      return;
-    }
     const ring = resolveFrozenNameKeyring(process.env);
+    if (frozenNameMode(process.env) === "off") {
+      throw new Error(
+        "EncryptNames refused: set NAME_ENCRYPTION_MODE to write first. Nothing was changed.",
+      );
+    }
     await withSessionMigrationLock(queryRunner, async () => {
       refuseUndecryptable("EncryptNames", await findUndecryptable(queryRunner, ring));
       const updated = await sweepNames(queryRunner, ring, "encrypt");
@@ -60,7 +63,7 @@ export class EncryptNames1795770100000 implements MigrationInterface {
       let shaped = false;
       for (const t of NAME_TARGETS) {
         const rows = await sqlRunner.query(
-          `SELECT EXISTS (SELECT 1 FROM "${t.table}" WHERE "${t.column}" ~* '${CIPHERTEXT_SQL_PATTERN}') AS "any"`,
+          `SELECT EXISTS (SELECT 1 FROM "${t.table}" WHERE "${t.column}" ~ '${CIPHERTEXT_SQL_PATTERN}') AS "any"`,
         );
         shaped ||= rows[0]?.any === true;
       }

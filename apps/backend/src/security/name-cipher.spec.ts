@@ -1,10 +1,14 @@
+import { NAME_CIPHERTEXT_PATTERN as CONTRACT_PATTERN } from "@flump/api-contract";
 import { keyringFromSecret } from "@flump/banking/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { CIPHERTEXT_SQL_PATTERN } from "../integrity/name-encryption-sweep";
 import {
   decryptName,
   encryptName,
   nameAad,
+  NAME_CIPHERTEXT_PATTERN,
   NameCipherError,
+  nameCiphertextVersion,
   nameEncryptionMode,
   readName,
   writeName,
@@ -321,14 +325,46 @@ describe("writeName", () => {
     ).toBe(stored);
   });
 
-  it("encrypts ciphertext made for another row, so it reads back as typed", () => {
+  it("throws on ciphertext made for another row and never encrypts it again", () => {
     const other = encryptName("account_goals", "label", ID_B, "Other", RING_A);
-    const stored = writeName("account_goals", "label", ID_A, other, {
-      mode: "write",
-      keyring: RING_A,
-    });
-    expect(stored).not.toBe(other);
-    expect(decryptName("account_goals", "label", ID_A, stored ?? "", RING_A)).toBe(other);
+    for (const mode of ["write", "strict"] as const) {
+      expectCode(
+        () => writeName("account_goals", "label", ID_A, other, { mode, keyring: RING_A }),
+        "decrypt_failed",
+      );
+    }
+  });
+
+  it("throws on its own ciphertext under a wrong key or an unconfigured version", () => {
+    const stored = encryptName("accounts", "name", ID_A, "Joint account", RING_A);
+    expectCode(
+      () => writeName("accounts", "name", ID_A, stored, { mode: "write", keyring: RING_B }),
+      "decrypt_failed",
+    );
+    const onlyV2 = keyringFromSecret(SECRET_A, 2);
+    expectCode(
+      () => writeName("accounts", "name", ID_A, stored, { mode: "write", keyring: onlyV2 }),
+      "unknown_key_version",
+    );
+  });
+
+  it("throws on a value in the format that was never encrypted", () => {
+    const lookalike = `v1:${"0".repeat(24)}:${"1".repeat(32)}:abcd`;
+    expectCode(
+      () => writeName("mcp_tokens", "name", ID_A, lookalike, { mode: "write", keyring: RING_A }),
+      "decrypt_failed",
+    );
+  });
+
+  it("encrypts upper-case hex as plaintext, since the format is lower-case only", () => {
+    const upper = encryptName("accounts", "name", ID_A, "Shouty", RING_A).toUpperCase().slice(1);
+    const typed = `v${upper}`;
+    const stored = writeName("accounts", "name", ID_A, typed, { mode: "write", keyring: RING_A });
+    expect(stored).not.toBe(typed);
+    expect(decryptName("accounts", "name", ID_A, stored ?? "", RING_A)).toBe(typed);
+    expect(readName("accounts", "name", ID_A, typed, { mode: "write", keyring: RING_A })).toBe(
+      typed,
+    );
   });
 
   it("passes empty and null through and needs the row id otherwise", () => {
@@ -356,5 +392,33 @@ describe("writeName", () => {
     const stored = writeName("accounts", "name", ID_A, "From env");
     expect(stored?.startsWith("v4:")).toBe(true);
     expect(readName("accounts", "name", ID_A, stored)).toBe("From env");
+  });
+});
+
+describe("NAME_CIPHERTEXT_PATTERN and nameCiphertextVersion", () => {
+  it("match what encryptName writes, case-sensitively", () => {
+    const stored = encryptName("accounts", "name", ID_A, "Current account", RING_A);
+    expect(NAME_CIPHERTEXT_PATTERN.test(stored)).toBe(true);
+    expect(nameCiphertextVersion(stored)).toBe(1);
+    expect(NAME_CIPHERTEXT_PATTERN.flags).toBe("");
+    const iv = "0".repeat(24);
+    const tag = "1".repeat(32);
+    expect(nameCiphertextVersion(`v12:${iv}:${tag}:ab`)).toBe(12);
+    expect(nameCiphertextVersion(`v1:${iv}:${tag}:AB`)).toBeNull();
+    expect(nameCiphertextVersion(`v1:${"A".repeat(24)}:${tag}:ab`)).toBeNull();
+    expect(nameCiphertextVersion(`V1:${iv}:${tag}:ab`)).toBeNull();
+    expect(nameCiphertextVersion(`v0:${iv}:${tag}:ab`)).toBeNull();
+    expect(nameCiphertextVersion(`v1:${iv}:${tag}:`)).toBeNull();
+    expect(nameCiphertextVersion(`v1:${iv}0:${tag}:ab`)).toBeNull();
+    expect(nameCiphertextVersion(` v1:${iv}:${tag}:ab`)).toBeNull();
+    expect(nameCiphertextVersion(`v1:${iv}:${tag}:ab `)).toBeNull();
+  });
+
+  it("is the same pattern as the API contract's lookalike refusal and the SQL sweep", () => {
+    // The contract has no capture groups and the SQL copy has none either.
+    const bare = NAME_CIPHERTEXT_PATTERN.source.replaceAll("(", "").replaceAll(")", "");
+    expect(bare).toBe(CONTRACT_PATTERN.source);
+    expect(bare).toBe(CIPHERTEXT_SQL_PATTERN);
+    expect(CONTRACT_PATTERN.flags).toBe("");
   });
 });
