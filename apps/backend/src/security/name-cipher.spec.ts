@@ -70,7 +70,7 @@ describe("hand-checked vector (independent tool)", () => {
   //   tag    = 72c4a1fb2aa7ea86807c94b4f3f64aad
   // Stored as v1:<iv>:<tag>:<ct>.
   // Built at runtime so no literal secret is committed (AGENTS.md section 15).
-  const SECRET = ["name-vector-secret", "for-the-hand-check-0001"].join("-");
+  const VECTOR_SEED = ["name-vector-secret", "for-the-hand-check-0001"].join("-");
   const ID = "11111111-2222-4333-8444-555555555555";
   const STORED =
     "v1:000102030405060708090a0b:72c4a1fb2aa7ea86807c94b4f3f64aad:a9cca083cc732c097978a6dc9dd1daa1";
@@ -84,14 +84,14 @@ describe("hand-checked vector (independent tool)", () => {
   });
 
   it("decrypts the literal to the plaintext", () => {
-    expect(decryptName("accounts", "name", ID, STORED, keyringFromSecret(SECRET))).toBe(
+    expect(decryptName("accounts", "name", ID, STORED, keyringFromSecret(VECTOR_SEED))).toBe(
       "Joint current £",
     );
   });
 
   it("does not decrypt the literal under the column name in another place", () => {
     expectCode(
-      () => decryptName("mcp_tokens", "name", ID, STORED, keyringFromSecret(SECRET)),
+      () => decryptName("mcp_tokens", "name", ID, STORED, keyringFromSecret(VECTOR_SEED)),
       "decrypt_failed",
     );
   });
