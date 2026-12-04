@@ -2,6 +2,7 @@ import type { TaxRecord } from "@flump/finance-engine";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
+import type { TaxAccount } from "~/features/tax/linkedAccounts";
 
 /**
  * The Self Assessment page's years, estimate, strip, sources, workings, payment dates and rental
@@ -15,8 +16,16 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/tes
  */
 
 let mockRecords: Array<TaxRecord> = [];
-let mockProfile: Record<string, unknown> = {};
-let mockAccounts: Array<Record<string, unknown>> = [];
+/** The saved profile fields the page reads. */
+interface Profile {
+  annualSalary: number | null;
+  employmentType: string;
+  taxRegion: string;
+  enabledPages?: Array<string>;
+}
+
+let mockProfile: Profile | null = null;
+let mockAccounts: Array<TaxAccount> = [];
 let mockSearch = "";
 
 vi.mock("react-router", () => ({
@@ -59,7 +68,11 @@ const rec = (over: Partial<TaxRecord>): TaxRecord => ({
   ...over,
 });
 
-const EMPLOYED = { annualSalary: 60_000, employmentType: "employed", taxRegion: "ENGLAND" };
+const EMPLOYED: Profile = {
+  annualSalary: 60_000,
+  employmentType: "employed",
+  taxRegion: "ENGLAND",
+};
 
 /** Self-employed, rent with mortgage interest, savings interest and a dividend in 2026/27. */
 const MIXED: Array<TaxRecord> = [
@@ -96,8 +109,8 @@ const MIXED: Array<TaxRecord> = [
 
 const show = (
   records: Array<TaxRecord>,
-  profile: Record<string, unknown> = EMPLOYED,
-  accounts: Array<Record<string, unknown>> = [],
+  profile: Profile = EMPLOYED,
+  accounts: Array<TaxAccount> = [],
   search = "",
 ) => {
   mockRecords = records;
@@ -108,7 +121,7 @@ const show = (
 };
 
 const years = () => {
-  const select = screen.getByLabelText("Tax year") as HTMLSelectElement;
+  const select = screen.getByLabelText<HTMLSelectElement>("Tax year");
   return { options: [...select.options].map((o) => o.value), selected: select.value };
 };
 

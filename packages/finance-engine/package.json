@@ -56,6 +56,11 @@
       "import": "./dist/home-strip-entry.js",
       "default": "./src/home-strip-entry.ts"
     },
+    "./self-assessment": {
+      "types": "./dist/self-assessment-entry.d.ts",
+      "import": "./dist/self-assessment-entry.js",
+      "default": "./src/self-assessment-entry.ts"
+    },
     "./disclaimers": {
       "types": "./dist/disclaimers.d.ts",
       "import": "./dist/disclaimers.js",

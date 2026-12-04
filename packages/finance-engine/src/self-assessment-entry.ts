@@ -1,0 +1,68 @@
+/**
+ * The Self Assessment pages on their own (`@flump/finance-engine/self-assessment`), for the mobile
+ * app (E12 S13). Metro does not drop unused exports, so importing the package root bundles all of
+ * it, including the tax vector catalogue. This entry reaches the core tax calculator but not the
+ * vector sign-off (`tax-year-verification.ts`), the take-home and what-if modules or the debt
+ * payoff schedule; `self-assessment-entry.test.ts` keeps them out. `selectSelfAssessmentPage` and
+ * `selectSelfAssessmentSource` take the API rows and do every sum.
+ */
+
+export { type MtdIncomeTaxPosition, mtdIncomeTaxPosition } from "./mtd-income-tax.js";
+export {
+  type AllowancesUsed,
+  allowancesUsed,
+  availableTaxYears,
+  personalAllowanceTaperNote,
+  type RentalShareLine,
+  type RentalShareNotice,
+  rentalShareLines,
+  rentalShareNotice,
+  resolveSelectedTaxYear,
+  SELF_ASSESSMENT_SOURCE_ORDER,
+  type SelfAssessmentAccount,
+  type SelfAssessmentEstimates,
+  type SelfAssessmentFacts,
+  type SelfAssessmentHeadline,
+  type SelfAssessmentPage,
+  type SelfAssessmentPageInput,
+  type SelfAssessmentPaymentDates,
+  type SelfAssessmentSource,
+  type SelfAssessmentSourceComparison,
+  type SelfAssessmentSourceInput,
+  type SelfAssessmentSourceRow,
+  type SelfAssessmentSourceSummary,
+  type SelfAssessmentWorkingKey,
+  type SelfAssessmentWorkingRow,
+  type SelfAssessmentWorkings,
+  selectSelfAssessmentPage,
+  selectSelfAssessmentSource,
+  selfAssessmentBillDueDate,
+  selfAssessmentEstimates,
+  selfAssessmentHeadline,
+  selfAssessmentPaymentDates,
+  selfAssessmentSourceRows,
+  selfAssessmentSourceSummary,
+  selfAssessmentWorkings,
+  TAPER_NOTE_END,
+  TAPER_NOTE_FROM,
+  TAPER_NOTE_START,
+  type TaperNote,
+  taxYearFromParam,
+  taxYearToParam,
+  uniformRentalShare,
+} from "./self-assessment-page.js";
+export {
+  getCategoriesForSource,
+  getTaxYearForRecordDate,
+  isRecordActiveInTaxYear,
+  type TaxCalculationResult,
+  type TaxRecord,
+  type TaxSource,
+} from "./tax-calculator.js";
+export type { TaxEstimateMissingFact } from "./tax-estimate-inputs.js";
+export { getCurrentUKTaxYear } from "./tax-rules.js";
+export {
+  getUkTaxYearContext,
+  ratesContextForYear,
+  type UkTaxYearContext,
+} from "./uk-tax-year-calendar.js";

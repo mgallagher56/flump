@@ -2,6 +2,7 @@ import type { TaxRecord } from "@flump/finance-engine";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
+import type { TaxAccount } from "~/features/tax/linkedAccounts";
 
 /**
  * A Self Assessment source page's year, totals, record count, allowance comparison and notice as
@@ -13,8 +14,16 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/tes
 
 let mockSource = "self-employed";
 let mockRecords: Array<TaxRecord> = [];
-let mockProfile: Record<string, unknown> = {};
-let mockAccounts: Array<Record<string, unknown>> = [];
+/** The saved profile fields the page reads. */
+interface Profile {
+  annualSalary: number | null;
+  employmentType: string;
+  taxRegion: string;
+  enabledPages?: Array<string>;
+}
+
+let mockProfile: Profile | null = null;
+let mockAccounts: Array<TaxAccount> = [];
 let mockSearch = "";
 
 vi.mock("react-router", () => ({
@@ -56,7 +65,11 @@ const rec = (over: Partial<TaxRecord>): TaxRecord => ({
   ...over,
 });
 
-const EMPLOYED = { annualSalary: 40_000, employmentType: "employed", taxRegion: "ENGLAND" };
+const EMPLOYED: Profile = {
+  annualSalary: 40_000,
+  employmentType: "employed",
+  taxRegion: "ENGLAND",
+};
 
 const RECORDS: Array<TaxRecord> = [
   rec({ id: "s1", amount: 900 }),
@@ -90,12 +103,7 @@ const flat = (id: string, sharePercent: number) => ({
 
 const show = (
   source: string,
-  {
-    records = RECORDS,
-    profile = EMPLOYED as Record<string, unknown>,
-    accounts = [flat("a", 50)],
-    search = "",
-  } = {},
+  { records = RECORDS, profile = EMPLOYED, accounts = [flat("a", 50)], search = "" } = {},
 ) => {
   mockSource = source;
   mockRecords = records;
@@ -107,7 +115,7 @@ const show = (
 
 /** The year control, the two KPI cards, the records drawer and the comparison and notice text. */
 const read = (c: HTMLElement) => {
-  const select = screen.getByLabelText("Tax year") as HTMLSelectElement;
+  const select = screen.getByLabelText<HTMLSelectElement>("Tax year");
   return {
     years: [...select.options].map((o) => o.value),
     year: select.value,

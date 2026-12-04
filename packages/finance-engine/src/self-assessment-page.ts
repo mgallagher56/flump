@@ -1,0 +1,722 @@
+/**
+ * The Self Assessment pages as one selector each (E12 S13 PR 2): what web's list page
+ * (`TaxContainer`, `TaxHeadline`, `TaxIncomeSectionCard`, `TaxReservePanel`,
+ * `PaymentsOnAccountCard`, `features/tax/linkedAccounts.ts`, `hooks/taxYears.ts`,
+ * `source-pages.ts`) and its source pages (`TaxSourceContainer`) worked out outside the engine,
+ * moved here unchanged so web and the phone show the same figures. Every amount, rounding and date
+ * a page shows comes out of `selectSelfAssessmentPage` or `selectSelfAssessmentSource`; a renderer
+ * only formats. Words stay with each app.
+ */
+
+import { class4AnnualMaximumNote } from "./class4-annual-maximum-note.js";
+import {
+  calculateUKTax,
+  getRecordAnnualTotalForTaxYear,
+  getTaxYearForRecordDate,
+  incomeOutsidePaye,
+  isRecordActiveInTaxYear,
+  recordedTotalsForTaxYear,
+  rentalSharesFromAccounts,
+} from "./tax-calculator.js";
+import type {
+  RentalShareAccount,
+  RentalShares,
+  TaxCalculationResult,
+  TaxRecordFields,
+  TaxSource,
+} from "./tax-calculator.js";
+import {
+  calculateEstimatedTax,
+  estimateInputsFor,
+  estimateOptionsFor,
+  isLegacySalaryRecord,
+} from "./tax-estimate-inputs.js";
+import type { TaxEstimateFacts, TaxEstimateMissingFact } from "./tax-estimate-inputs.js";
+import {
+  calculateSelfAssessmentPayments,
+  compareExpensesWithAllowance,
+} from "./uk-self-assessment.js";
+import type { AllowanceComparison, PaymentsOnAccountReason } from "./uk-self-assessment.js";
+import { getLatestSupportedUkTaxYear, isSupportedUkTaxYear } from "./uk-tax-year-calendar.js";
+import { getUkTaxYearRules, scottishRatesRefusal } from "./uk-tax-year.js";
+
+// ---------------------------------------------------------------------------
+// Tax years
+// ---------------------------------------------------------------------------
+
+/** The income sources with their own page, in the order the list page shows them. */
+export const SELF_ASSESSMENT_SOURCE_ORDER = ["self-employed", "rental", "savings", "paye"] as const;
+
+/** The current tax year plus any year with records, limited to years the engine supports (E22). */
+export function availableTaxYears(
+  records: ReadonlyArray<Pick<TaxRecordFields, "date">>,
+  currentTaxYear: string,
+): Array<string> {
+  const fromRecords = records.map((r) => getTaxYearForRecordDate(r.date));
+  const set = new Set<string>([currentTaxYear, ...fromRecords].filter(isSupportedUkTaxYear));
+  return Array.from(set).sort();
+}
+
+/**
+ * The year to show: the chosen one when it is on offer, else the current year, else the latest
+ * year on offer.
+ */
+export function resolveSelectedTaxYear(
+  chosen: string | null,
+  years: ReadonlyArray<string>,
+  currentTaxYear: string,
+): string {
+  if (chosen && years.includes(chosen)) {
+    return chosen;
+  }
+  return years.includes(currentTaxYear) ? currentTaxYear : (years.at(-1) ?? currentTaxYear);
+}
+
+/** "2026/27" as it sits in a URL: "2026-27". A tax year, never money, so it may go in a link. */
+export const taxYearToParam = (taxYear: string): string => taxYear.replace("/", "-");
+
+/** The tax year in a `?year=2026-27` param, or null when it is missing or not a supported year. */
+export function taxYearFromParam(param: string | null | undefined): string | null {
+  if (!param || !/^\d{4}-\d{2}$/.test(param)) {
+    return null;
+  }
+  const year = param.replace("-", "/");
+  return isSupportedUkTaxYear(year) ? year : null;
+}
+
+// ---------------------------------------------------------------------------
+// The estimate for each year
+// ---------------------------------------------------------------------------
+
+export interface SelfAssessmentEstimates {
+  /** The estimate for each year that has one. */
+  results: Record<string, TaxCalculationResult>;
+  /** The facts each unknown year is missing. */
+  missing: Record<string, Array<TaxEstimateMissingFact>>;
+  /** The refusal line for each year whose rates are not published for the person. */
+  refused: Record<string, string>;
+}
+
+/**
+ * The engine's one rule (`estimateInputsFor`) for each year on offer: a self-employed person's
+ * salary is not PAYE pay, and a year whose estimate depends on a fact not set has no figure. A
+ * year the engine does not support is skipped, since `calculateUKTax` throws for it (E22).
+ */
+export function selfAssessmentEstimates(
+  facts: TaxEstimateFacts,
+  records: ReadonlyArray<TaxRecordFields>,
+  years: ReadonlyArray<string>,
+): SelfAssessmentEstimates {
+  const results: Record<string, TaxCalculationResult> = {};
+  const missing: Record<string, Array<TaxEstimateMissingFact>> = {};
+  const refused: Record<string, string> = {};
+  for (const year of years) {
+    if (!isSupportedUkTaxYear(year)) {
+      continue;
+    }
+    const inputs = estimateInputsFor(facts, records, year);
+    if (inputs.status === "known") {
+      results[year] = calculateEstimatedTax(inputs);
+    } else if (inputs.status === "refused") {
+      refused[year] = inputs.refusal.notice;
+    } else {
+      missing[year] = inputs.missing;
+    }
+  }
+  return { results, missing, refused };
+}
+
+// ---------------------------------------------------------------------------
+// The hero and the strip
+// ---------------------------------------------------------------------------
+
+/** The bill for tax year "2026/27" is due on 31 January after it ends: "2028-01-31". */
+export function selfAssessmentBillDueDate(taxYear: string): string {
+  // A calendar date, so no time zone can move the day.
+  const start = Number.parseInt(taxYear.split("/")[0] ?? "", 10);
+  return `${start + 2}-01-31`;
+}
+
+/** Whether the estimate used the trading or property allowance in place of the recorded costs. */
+export interface AllowancesUsed {
+  trading: boolean;
+  property: boolean;
+}
+
+export function allowancesUsed(
+  result: Pick<TaxCalculationResult, "tradingAllowanceUsed" | "propertyAllowanceUsed"> | undefined,
+): AllowancesUsed {
+  return {
+    trading: (result?.tradingAllowanceUsed ?? 0) > 0,
+    property: (result?.propertyAllowanceUsed ?? 0) > 0,
+  };
+}
+
+export interface SelfAssessmentHeadline {
+  /** True when there is an estimate with income outside PAYE: the bill and strip show. */
+  hasIncome: boolean;
+  /** The estimated bill in whole pounds, never below 0. */
+  bill: number;
+  /** Income outside PAYE before expenses, in whole pounds, as the estimate taxes it. */
+  income: number;
+  /** Expenses as the estimate counts them, in whole pounds. */
+  costs: number;
+  /** Income less expenses in whole pounds; null when no expenses are recorded. */
+  incomeAfterExpenses: number | null;
+  /** When the bill is due, "YYYY-MM-DD". */
+  billDue: string;
+  /** True when the January payment includes a first payment on account. */
+  paymentsOnAccountDue: boolean;
+  allowances: AllowancesUsed;
+}
+
+/**
+ * The hero and strip: the bill, income outside PAYE before and after expenses as the engine
+ * taxes them (`incomeOutsidePaye`: rent at the person's share, ISA interest left out), and the
+ * due date. Never a sum of the records.
+ */
+export function selfAssessmentHeadline(
+  result: TaxCalculationResult | undefined,
+  taxYear: string,
+): SelfAssessmentHeadline {
+  const totals = result ? incomeOutsidePaye(result) : { income: 0, costs: 0 };
+  const costs = Math.round(totals.costs);
+  return {
+    hasIncome: totals.income > 0 && result !== undefined,
+    bill: Math.max(0, Math.round(result?.netAdditionalTaxToPay ?? 0)),
+    income: Math.round(totals.income),
+    costs,
+    incomeAfterExpenses: costs === 0 ? null : Math.round(totals.income - costs),
+    billDue: selfAssessmentBillDueDate(taxYear),
+    paymentsOnAccountDue: result?.payments.paymentsOnAccountDue ?? false,
+    allowances: allowancesUsed(result),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Income sources
+// ---------------------------------------------------------------------------
+
+export interface SelfAssessmentSourceSummary {
+  /** Records from the source active in the year. */
+  count: number;
+  /** The year's income less expenses from those records. */
+  net: number;
+}
+
+/** One source's record count and income less expenses for the year. */
+export function selfAssessmentSourceSummary(
+  records: ReadonlyArray<TaxRecordFields>,
+  source: TaxSource,
+  taxYear: string,
+): SelfAssessmentSourceSummary {
+  const inSource = records.filter(
+    (r) => r.source === source && isRecordActiveInTaxYear(r, taxYear),
+  );
+  const net = inSource.reduce((sum, r) => {
+    const yearly = getRecordAnnualTotalForTaxYear(r, taxYear);
+    return r.type === "income" ? sum + yearly : sum - yearly;
+  }, 0);
+  return { count: inSource.length, net };
+}
+
+export interface SelfAssessmentSourceRow extends SelfAssessmentSourceSummary {
+  source: TaxSource;
+  /**
+   * Whether the row shows its figure. With one source outside PAYE, its income less expenses is
+   * the strip's "Income after expenses", so the row leaves the figure to the strip.
+   */
+  showTotal: boolean;
+}
+
+/** The income sources list: each source with records in the year, in the page's order. */
+export function selfAssessmentSourceRows(
+  records: ReadonlyArray<TaxRecordFields>,
+  taxYear: string,
+): Array<SelfAssessmentSourceRow> {
+  const nonPayeSources = new Set<TaxSource>();
+  for (const r of records) {
+    if (r.source !== "paye" && isRecordActiveInTaxYear(r, taxYear)) {
+      nonPayeSources.add(r.source);
+    }
+  }
+  const rows: Array<SelfAssessmentSourceRow> = [];
+  for (const source of SELF_ASSESSMENT_SOURCE_ORDER) {
+    const summary = selfAssessmentSourceSummary(records, source, taxYear);
+    if (summary.count > 0) {
+      rows.push({ source, ...summary, showTotal: source === "paye" || nonPayeSources.size > 1 });
+    }
+  }
+  return rows;
+}
+
+// ---------------------------------------------------------------------------
+// The workings
+// ---------------------------------------------------------------------------
+
+export type SelfAssessmentWorkingKey =
+  | "salary"
+  | "selfEmployedProfit"
+  | "rentalProfitShare"
+  | "savingsAndDividends"
+  | "totalIncome"
+  | "personalAllowance"
+  | "taxableIncome"
+  | "selfEmployedTax"
+  | "allowanceTaperTax"
+  | "class4"
+  | "rentalTax"
+  | "section24Credit"
+  | "savingsTax"
+  | "dividendTax"
+  | "bill";
+
+export interface SelfAssessmentWorkingRow {
+  key: SelfAssessmentWorkingKey;
+  /** Pounds as the engine gives them, shown to the whole pound; null when the salary is not set. */
+  amount: number | null;
+  emphasis: "none" | "subtotal" | "total";
+}
+
+/**
+ * The Personal Allowance taper line: `in-band` from the taper start to the taper end, both
+ * included (£100,000 to £125,140 in the latest supported year); `approaching` from £90,000 up to
+ * the taper start.
+ */
+export interface TaperNote {
+  kind: "in-band" | "approaching";
+  totalIncome: number;
+}
+
+const LATEST_RULES = getUkTaxYearRules(getLatestSupportedUkTaxYear());
+/** Where the Personal Allowance starts to reduce, in the latest supported year (copy audit ruling 6). */
+export const TAPER_NOTE_START = LATEST_RULES.ewni.personalAllowanceTaperStart;
+/** Where the Personal Allowance is gone, in the latest supported year. */
+export const TAPER_NOTE_END = LATEST_RULES.taperEnd;
+/** From here the taper line says the allowance reduces above the taper start. */
+export const TAPER_NOTE_FROM = 90_000;
+
+export function personalAllowanceTaperNote(totalIncome: number): TaperNote | null {
+  if (totalIncome >= TAPER_NOTE_START && totalIncome <= TAPER_NOTE_END) {
+    return { kind: "in-band", totalIncome };
+  }
+  if (totalIncome >= TAPER_NOTE_FROM && totalIncome < TAPER_NOTE_START) {
+    return { kind: "approaching", totalIncome };
+  }
+  return null;
+}
+
+export interface SelfAssessmentWorkings {
+  rows: Array<SelfAssessmentWorkingRow>;
+  /** PAYE tax the mortgage interest credit is expected to repay, when there is any. */
+  repayment: number | null;
+  /** The engine's Class 4 annual maximum sentence, when it applies. */
+  class4Note: string | null;
+  /** The property allowance was used, so finance costs brought forward are not used this year. */
+  allowanceIgnoresBroughtForward: boolean;
+  /** Mortgage interest carried forward to next year, when there is any. */
+  financeCostsCarriedForward: number | null;
+  taper: TaperNote | null;
+}
+
+/**
+ * "How the estimate is worked out", line by line. `payeSalary` is the salary the page holds (null
+ * when not known); `totalIncome` is the income the taper line names.
+ */
+export function selfAssessmentWorkings(
+  result: TaxCalculationResult,
+  payeSalary: number | null,
+  totalIncome: number,
+): SelfAssessmentWorkings {
+  const row = (
+    key: SelfAssessmentWorkingKey,
+    amount: number | null,
+    emphasis: SelfAssessmentWorkingRow["emphasis"] = "none",
+  ): SelfAssessmentWorkingRow => ({ key, amount, emphasis });
+  const rows: Array<SelfAssessmentWorkingRow> = [
+    row(
+      "salary",
+      result.effectivePayeSalary > 0 || payeSalary !== null ? result.effectivePayeSalary : null,
+    ),
+    row("selfEmployedProfit", result.seProfit),
+    row("rentalProfitShare", result.rentalProfitBeforeInterestShare),
+    row("savingsAndDividends", result.savingsInterestGross + result.dividendIncomeGross),
+    row("totalIncome", result.totalGrossIncome, "subtotal"),
+    row("personalAllowance", result.personalAllowance),
+    row("taxableIncome", result.totalTaxableIncome),
+    row("selfEmployedTax", result.seTaxDue),
+  ];
+  if (result.allowanceTaperTaxDue > 0) {
+    rows.push(row("allowanceTaperTax", result.allowanceTaperTaxDue));
+  }
+  rows.push(
+    row("class4", result.seClass4NIDue),
+    row("rentalTax", result.rentalPropertyTaxDueBeforeCredit),
+    row("section24Credit", -result.rentalPropertyTaxCredit),
+  );
+  if (result.savingsTaxDue > 0) {
+    rows.push(row("savingsTax", result.savingsTaxDue));
+  }
+  if (result.dividendTaxDue > 0) {
+    rows.push(row("dividendTax", result.dividendTaxDue));
+  }
+  rows.push(row("bill", result.netAdditionalTaxToPay, "total"));
+  return {
+    rows,
+    repayment: result.estimatedRepayment > 0 ? result.estimatedRepayment : null,
+    class4Note: class4AnnualMaximumNote(result),
+    allowanceIgnoresBroughtForward:
+      result.propertyAllowanceUsed > 0 && result.financeCostsBroughtForward > 0,
+    financeCostsCarriedForward:
+      result.financeCostsCarriedForward > 0 ? result.financeCostsCarriedForward : null,
+    taper: personalAllowanceTaperNote(totalIncome),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Payment dates
+// ---------------------------------------------------------------------------
+
+export interface SelfAssessmentPaymentDates {
+  /** 31 January after the tax year: the bill, plus the first payment on account when due. */
+  january: { date: string; amount: number };
+  /** 31 July after the tax year, shown either way; amount null when nothing is due then. */
+  july: { date: string; amount: number | null };
+  paymentsOnAccountDue: boolean;
+  reason: PaymentsOnAccountReason;
+}
+
+/**
+ * When the estimated bill is paid, from the engine's schedule (`calculateSelfAssessmentPayments`:
+ * payments on account when the bill is £1,000 or more and no more than 80% of the year's tax was
+ * taken at source). The bill is rounded to the pound first. null when there is no bill or the year
+ * is not supported.
+ */
+export function selfAssessmentPaymentDates(
+  annualSelfAssessmentTax: number,
+  taxYear: string,
+  taxDeductedAtSource?: number,
+): SelfAssessmentPaymentDates | null {
+  const bill = Math.max(0, Math.round(annualSelfAssessmentTax));
+  if (bill <= 0 || !isSupportedUkTaxYear(taxYear)) {
+    return null;
+  }
+  const payments = calculateSelfAssessmentPayments({ taxYear, bill, taxDeductedAtSource });
+  return {
+    january: payments.january,
+    july: {
+      date: payments.january.date.replace("-01-31", "-07-31"),
+      amount: payments.paymentsOnAccountDue ? payments.paymentOnAccount : null,
+    },
+    paymentsOnAccountDue: payments.paymentsOnAccountDue,
+    reason: payments.reason,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Rental shares, read from Accounts (owner decision 6)
+// ---------------------------------------------------------------------------
+
+/** The account fields the Self Assessment pages read for rental shares. */
+export interface SelfAssessmentAccount extends RentalShareAccount {
+  name?: string | null;
+}
+
+type WithId = SelfAssessmentAccount & { id: string };
+
+const hasId = (a: SelfAssessmentAccount): a is WithId => typeof a.id === "string" && a.id !== "";
+
+const isRentalProperty = (a: SelfAssessmentAccount) =>
+  a.type === "Property" && a.accountSubtype === "rental";
+
+const rentalRecordsInYear = <R extends TaxRecordFields>(
+  records: ReadonlyArray<R>,
+  taxYear: string,
+) => records.filter((r) => r.source === "rental" && isRecordActiveInTaxYear(r, taxYear));
+
+/** True for a rental record whose link names an account the shares know. */
+const isLinked = (record: TaxRecordFields, shares: RentalShares) =>
+  !!record.accountId && shares.byAccountId[record.accountId] !== undefined;
+
+export type RentalShareNotice = "no-rental-property" | "shares-differ";
+
+/**
+ * Why unlinked rental records are counted in full, when they are: no rental property saved
+ * (`no-rental-property`), or rental properties with different shares (`shares-differ`). null when
+ * every rental record in the year is linked, or the one share of the rental properties applies.
+ */
+export function rentalShareNotice(
+  accounts: ReadonlyArray<SelfAssessmentAccount>,
+  records: ReadonlyArray<TaxRecordFields>,
+  taxYear: string,
+): RentalShareNotice | null {
+  const shares = rentalSharesFromAccounts(accounts);
+  const unlinked = rentalRecordsInYear(records, taxYear).some((r) => !isLinked(r, shares));
+  if (!unlinked) {
+    return null;
+  }
+  const { basis } = shares.unlinked;
+  return basis === "only-rental" ? null : basis;
+}
+
+export interface RentalShareLine {
+  accountId: string;
+  name: string;
+  sharePercent: number;
+}
+
+/**
+ * The share each rental property or buy-to-let mortgage gives the year's rental records, read
+ * from Accounts: each account a record is linked to, and the rental properties whose one share
+ * the unlinked records use.
+ */
+export function rentalShareLines(
+  accounts: ReadonlyArray<SelfAssessmentAccount>,
+  records: ReadonlyArray<TaxRecordFields>,
+  taxYear: string,
+): Array<RentalShareLine> {
+  const shares = rentalSharesFromAccounts(accounts);
+  const inYear = rentalRecordsInYear(records, taxYear);
+  const used = new Set(inYear.filter((r) => isLinked(r, shares)).map((r) => r.accountId));
+  if (shares.unlinked.basis === "only-rental" && inYear.some((r) => !isLinked(r, shares))) {
+    for (const a of accounts.filter(hasId).filter(isRentalProperty)) {
+      used.add(a.id);
+    }
+  }
+  const lines: Array<RentalShareLine> = [];
+  for (const a of accounts) {
+    // Every account used has a share: a linked record's, or a rental property's.
+    const sharePercent = hasId(a) ? shares.byAccountId[a.id] : undefined;
+    if (hasId(a) && used.has(a.id) && sharePercent !== undefined) {
+      lines.push({ accountId: a.id, name: a.name?.trim() || "Rental property", sharePercent });
+    }
+  }
+  return lines;
+}
+
+/**
+ * The one share every rental record in the year uses, or null when they use different shares
+ * (or there are none). The source page's allowance comparison names it.
+ */
+export function uniformRentalShare(
+  accounts: ReadonlyArray<SelfAssessmentAccount>,
+  records: ReadonlyArray<TaxRecordFields>,
+  taxYear: string,
+): number | null {
+  const shares = rentalSharesFromAccounts(accounts);
+  const used = new Set(
+    rentalRecordsInYear(records, taxYear).map(
+      (r) => (r.accountId ? shares.byAccountId[r.accountId] : undefined) ?? shares.unlinked.share,
+    ),
+  );
+  const [only] = used;
+  return used.size === 1 && only !== undefined ? only : null;
+}
+
+// ---------------------------------------------------------------------------
+// The list page
+// ---------------------------------------------------------------------------
+
+/** The saved facts the pages read; `annualSalary` is the salary the page holds. */
+export interface SelfAssessmentFacts {
+  employmentType?: string | null;
+  annualSalary: number | null;
+  taxRegion?: string | null;
+}
+
+export interface SelfAssessmentPageInput<R extends TaxRecordFields> {
+  records: ReadonlyArray<R>;
+  accounts: ReadonlyArray<SelfAssessmentAccount>;
+  facts: SelfAssessmentFacts;
+  /** The year asked for (a source page's back link, or the year control); null for none. */
+  chosenYear: string | null;
+  currentTaxYear: string;
+}
+
+export interface SelfAssessmentPage<R extends TaxRecordFields> {
+  /** The years on offer, oldest first. */
+  years: Array<string>;
+  /** The year shown. */
+  taxYear: string;
+  /** Every year's estimate, for "Year by year". */
+  estimates: SelfAssessmentEstimates;
+  /** The shown year's estimate; undefined when there is none. */
+  result: TaxCalculationResult | undefined;
+  /** The facts the shown year's estimate is missing, or null. */
+  missing: Array<TaxEstimateMissingFact> | null;
+  /** The shown year's refusal line, or null. */
+  refusalNotice: string | null;
+  headline: SelfAssessmentHeadline;
+  /** The total income the taper line reads: the estimate's, else the salary held. */
+  workingsTotalIncome: number;
+  /** null when there is no estimate. */
+  workings: SelfAssessmentWorkings | null;
+  /** null when there is no estimate or no bill. */
+  payments: SelfAssessmentPaymentDates | null;
+  sources: Array<SelfAssessmentSourceRow>;
+  shareNotice: RentalShareNotice | null;
+  shareLines: Array<RentalShareLine>;
+  /** True when any record is active in the shown year. */
+  hasRecordsInYear: boolean;
+  /** The sources the records drawer groups the year's records by, in the page's order. */
+  recordSources: Array<TaxSource>;
+  /** Records that count towards none of the years on offer, listed under every year. */
+  otherDateRecords: Array<R>;
+}
+
+/**
+ * The Self Assessment list page for one year: the years on offer, each year's estimate, and the
+ * shown year's hero, strip, workings, payment dates, sources and rental share notice.
+ */
+export function selectSelfAssessmentPage<R extends TaxRecordFields>(
+  input: SelfAssessmentPageInput<R>,
+): SelfAssessmentPage<R> {
+  const { records, accounts, facts, chosenYear, currentTaxYear } = input;
+  const years = availableTaxYears(records, currentTaxYear);
+  const taxYear = resolveSelectedTaxYear(chosenYear, years, currentTaxYear);
+  const estimates = selfAssessmentEstimates({ ...facts, accounts }, records, years);
+  const result = estimates.results[taxYear];
+  const isActive = (r: R) => isRecordActiveInTaxYear(r, taxYear);
+  const workingsTotalIncome = result?.totalGrossIncome || (facts.annualSalary ?? 0);
+  return {
+    years,
+    taxYear,
+    estimates,
+    result,
+    missing: estimates.missing[taxYear] ?? null,
+    refusalNotice: estimates.refused[taxYear] ?? null,
+    headline: selfAssessmentHeadline(result, taxYear),
+    workingsTotalIncome,
+    workings: result
+      ? selfAssessmentWorkings(result, facts.annualSalary, workingsTotalIncome)
+      : null,
+    payments: result
+      ? selfAssessmentPaymentDates(result.netAdditionalTaxToPay, taxYear, result.payeTaxDue)
+      : null,
+    sources: selfAssessmentSourceRows(records, taxYear),
+    shareNotice: rentalShareNotice(accounts, records, taxYear),
+    shareLines: rentalShareLines(accounts, records, taxYear),
+    hasRecordsInYear: records.some(isActive),
+    recordSources: SELF_ASSESSMENT_SOURCE_ORDER.filter((source) =>
+      records.some((r) => r.source === source && isActive(r)),
+    ),
+    otherDateRecords: records.filter(
+      (r) => !years.some((year) => isRecordActiveInTaxYear(r, year)),
+    ),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// A source page
+// ---------------------------------------------------------------------------
+
+export interface SelfAssessmentSourceInput {
+  source: TaxSource;
+  records: ReadonlyArray<TaxRecordFields>;
+  accounts: ReadonlyArray<SelfAssessmentAccount>;
+  /** The saved facts; `annualSalary` is the saved salary. */
+  facts: SelfAssessmentFacts;
+  /** The `?year=` param as it is in the link. */
+  yearParam: string | null | undefined;
+  currentTaxYear: string;
+}
+
+export interface SelfAssessmentSourceComparison {
+  value: AllowanceComparison;
+  /** The allowance the estimate used; null when there is no estimate. */
+  used: number | null;
+}
+
+export interface SelfAssessmentSource {
+  years: Array<string>;
+  taxYear: string;
+  /** The estimate, when it can be worked out. */
+  estimate: TaxCalculationResult | undefined;
+  /**
+   * The year's figures the comparison reads: the estimate when known, else the ledger worked out
+   * with no salary (and under the other UK bands when a year has no Scottish rates). No tax figure
+   * from the ledger is shown.
+   */
+  ledger: TaxCalculationResult;
+  missing: Array<TaxEstimateMissingFact> | null;
+  refusalNotice: string | null;
+  /** The source's income and expenses for the year, before any allowance. */
+  income: number;
+  expenses: number;
+  recordCount: number;
+  /** The recorded expenses beside the trading or property allowance; null for other sources. */
+  comparison: SelfAssessmentSourceComparison | null;
+  /** The one share every rental record uses, or null. */
+  rentalShare: number | null;
+  /** Rental pages only: why unlinked records count in full. */
+  shareNotice: RentalShareNotice | null;
+}
+
+/** One income source's page for a tax year from its `?year=` param. */
+export function selectSelfAssessmentSource(input: SelfAssessmentSourceInput): SelfAssessmentSource {
+  const { source, records, accounts, facts, yearParam, currentTaxYear } = input;
+  const years = availableTaxYears(records, currentTaxYear);
+  const taxYear = resolveSelectedTaxYear(taxYearFromParam(yearParam), years, currentTaxYear);
+  const inputs = estimateInputsFor({ ...facts, accounts }, records, taxYear);
+  let ledger: TaxCalculationResult;
+  if (inputs.status === "known") {
+    ledger = calculateEstimatedTax(inputs);
+  } else {
+    const options = estimateOptionsFor({ taxRegion: facts.taxRegion, accounts });
+    // Only the source's totals are read from this ledger, and they do not depend on the region.
+    const scottishRefused =
+      isSupportedUkTaxYear(taxYear) &&
+      scottishRatesRefusal(getUkTaxYearRules(taxYear), options.region) !== null;
+    ledger = calculateUKTax(
+      taxYear,
+      // A legacy PAYE salary record never stands in for the saved salary (slice 6).
+      records.filter((r) => !isLegacySalaryRecord(r)),
+      0,
+      100,
+      scottishRefused ? { ...options, region: "ENGLAND_NI_WALES" } : options,
+    );
+  }
+  const estimate = inputs.status === "known" ? ledger : undefined;
+  const { income, expenses } = recordedTotalsForTaxYear(records, taxYear, source);
+  const recorded = income > 0 || expenses > 0;
+  const comparison: SelfAssessmentSourceComparison | null =
+    source === "self-employed" && recorded
+      ? {
+          value: compareExpensesWithAllowance({
+            source,
+            taxYear,
+            grossIncome: ledger.seIncomeGross,
+            recordedExpenses: ledger.seExpenses,
+          }),
+          used: estimate ? estimate.tradingAllowanceUsed : null,
+        }
+      : source === "rental" && recorded
+        ? {
+            // The person's share of each record, from its account (owner decision 6).
+            value: compareExpensesWithAllowance({
+              source,
+              taxYear,
+              grossIncome: ledger.rentalIncomeGrossShare,
+              recordedExpenses: ledger.rentalExpensesExclInterestShare,
+              financeCosts: ledger.rentalMortgageInterestShare,
+              ownershipSharePct: 100,
+            }),
+            used: estimate ? estimate.propertyAllowanceUsed : null,
+          }
+        : null;
+  return {
+    years,
+    taxYear,
+    estimate,
+    ledger,
+    missing: inputs.status === "unknown" ? inputs.missing : null,
+    refusalNotice: inputs.status === "refused" ? inputs.refusal.notice : null,
+    income,
+    expenses,
+    recordCount: records.filter((r) => r.source === source && isRecordActiveInTaxYear(r, taxYear))
+      .length,
+    comparison,
+    rentalShare: uniformRentalShare(accounts, records, taxYear),
+    shareNotice: source === "rental" ? rentalShareNotice(accounts, records, taxYear) : null,
+  };
+}

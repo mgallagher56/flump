@@ -50,6 +50,7 @@ export * from "./round-estimate.js";
 export * from "./sample-households.js";
 export * from "./savings-interest.js";
 export * from "./section24.js";
+export * from "./self-assessment-page.js";
 export * from "./snapshots.js";
 export * from "./tax-calculator.js";
 export * from "./tax-estimate-inputs.js";

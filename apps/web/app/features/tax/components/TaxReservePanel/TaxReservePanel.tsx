@@ -1,9 +1,9 @@
-import {
-  class4AnnualMaximumNote,
-  getLatestSupportedUkTaxYear,
-  getUkTaxYearRules,
+import { selfAssessmentWorkings } from "@flump/finance-engine";
+import type {
+  SelfAssessmentWorkingKey,
+  TaperNote,
+  TaxCalculationResult,
 } from "@flump/finance-engine";
-import type { TaxCalculationResult } from "@flump/finance-engine";
 import {
   Button,
   Card,
@@ -29,11 +29,24 @@ import {
   taperLine,
 } from "./TaxReservePanel.styles";
 
-/** The Personal Allowance taper band (copy audit ruling 6). */
-const LATEST_RULES = getUkTaxYearRules(getLatestSupportedUkTaxYear());
-const TAPER_START = LATEST_RULES.ewni.personalAllowanceTaperStart;
-const TAPER_END = LATEST_RULES.taperEnd;
-const TAPER_NOTE_FROM = 90_000;
+/** What each line of the engine's workings is called. */
+const WORKING_LABEL: Record<SelfAssessmentWorkingKey, string> = {
+  salary: "Salary through PAYE",
+  selfEmployedProfit: "Self-employed profit",
+  rentalProfitShare: "Your share of rental profit, before mortgage interest",
+  savingsAndDividends: "Savings interest and dividends",
+  totalIncome: "Total income",
+  personalAllowance: "Personal Allowance",
+  taxableIncome: "Taxable income",
+  selfEmployedTax: "Income Tax on self-employed profit",
+  allowanceTaperTax: "Income Tax from Personal Allowance lost to savings and dividends",
+  class4: "National Insurance on self-employed profit (Class 4)",
+  rentalTax: "Tax on rental profit",
+  section24Credit: "Tax credit for mortgage interest (Section 24)",
+  savingsTax: "Tax on savings interest above the Personal Savings Allowance",
+  dividendTax: "Dividend tax",
+  bill: "Estimated tax bill",
+};
 
 /** The property allowance route cannot use finance costs, including any brought forward. */
 const ALLOWANCE_IGNORES_BROUGHT_FORWARD =
@@ -80,6 +93,14 @@ const pounds = new Intl.NumberFormat("en-GB", {
 
 const percent = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
 
+/** The Personal Allowance taper line (copy audit ruling 6); the engine says which applies. */
+const taperSentence = (note: TaperNote | null): string | null =>
+  note === null
+    ? null
+    : note.kind === "in-band"
+      ? `Total income in this estimate is ${pounds.format(note.totalIncome)}, in the £100,000 to £125,140 band where the Personal Allowance reduces.`
+      : `Total income in this estimate is ${pounds.format(note.totalIncome)}. The Personal Allowance reduces above £100,000.`;
+
 /**
  * "How the estimate is worked out": the figures the estimate uses (editable, saved only on
  * "Save details"), the workings line by line, one quiet line about the Personal Allowance taper
@@ -95,14 +116,9 @@ export const TaxReservePanel: FC<TaxReservePanelProps> = ({
   onSave,
   saving,
 }) => {
-  const taperNote =
-    totalIncome >= TAPER_START && totalIncome <= TAPER_END
-      ? `Total income in this estimate is ${pounds.format(totalIncome)}, in the £100,000 to £125,140 band where the Personal Allowance reduces.`
-      : totalIncome >= TAPER_NOTE_FROM && totalIncome < TAPER_START
-        ? `Total income in this estimate is ${pounds.format(totalIncome)}. The Personal Allowance reduces above £100,000.`
-        : null;
-  // The engine builds the Class 4 annual maximum sentence; working 26 reads the same one.
-  const class4Note = result ? class4AnnualMaximumNote(result) : null;
+  // The workings, their notes and the taper line come from the engine; this panel lays them out.
+  const workings = result ? selfAssessmentWorkings(result, payeSalary, totalIncome) : null;
+  const taperNote = taperSentence(workings?.taper ?? null);
 
   return (
     <div className={root()}>
@@ -140,91 +156,46 @@ export const TaxReservePanel: FC<TaxReservePanelProps> = ({
           </div>
         </Card>
 
-        {result ? (
+        {workings ? (
           <Card grain="standard" padding="lg">
             <div className={cardBody()}>
               <h3 className={cardTitle()}>Workings for {taxYear}</h3>
               <dl className={list()}>
-                <Line
-                  label="Salary through PAYE"
-                  value={
-                    result.effectivePayeSalary > 0 || payeSalary !== null ? (
-                      gbp(result.effectivePayeSalary)
-                    ) : (
-                      <NotSet href="/app/profile#settings-age-and-pay" subject="salary" />
-                    )
-                  }
-                />
-                <Line label="Self-employed profit" value={gbp(result.seProfit)} />
-                <Line
-                  label="Your share of rental profit, before mortgage interest"
-                  value={gbp(result.rentalProfitBeforeInterestShare)}
-                />
-                <Line
-                  label="Savings interest and dividends"
-                  value={gbp(result.savingsInterestGross + result.dividendIncomeGross)}
-                />
-                <Line
-                  emphasis="subtotal"
-                  label="Total income"
-                  value={gbp(result.totalGrossIncome)}
-                />
-                <Line label="Personal Allowance" value={gbp(result.personalAllowance)} />
-                <Line label="Taxable income" value={gbp(result.totalTaxableIncome)} />
-                <Line label="Income Tax on self-employed profit" value={gbp(result.seTaxDue)} />
-                {result.allowanceTaperTaxDue > 0 ? (
+                {workings.rows.map((line) => (
                   <Line
-                    label="Income Tax from Personal Allowance lost to savings and dividends"
-                    value={gbp(result.allowanceTaperTaxDue)}
+                    key={line.key}
+                    emphasis={line.emphasis}
+                    label={WORKING_LABEL[line.key]}
+                    value={
+                      line.amount === null ? (
+                        <NotSet href="/app/profile#settings-age-and-pay" subject="salary" />
+                      ) : (
+                        gbp(line.amount)
+                      )
+                    }
                   />
-                ) : null}
-                <Line
-                  label="National Insurance on self-employed profit (Class 4)"
-                  value={gbp(result.seClass4NIDue)}
-                />
-                <Line
-                  label="Tax on rental profit"
-                  value={gbp(result.rentalPropertyTaxDueBeforeCredit)}
-                />
-                <Line
-                  label="Tax credit for mortgage interest (Section 24)"
-                  value={gbp(-result.rentalPropertyTaxCredit)}
-                />
-                {result.savingsTaxDue > 0 ? (
-                  <Line
-                    label="Tax on savings interest above the Personal Savings Allowance"
-                    value={gbp(result.savingsTaxDue)}
-                  />
-                ) : null}
-                {result.dividendTaxDue > 0 ? (
-                  <Line label="Dividend tax" value={gbp(result.dividendTaxDue)} />
-                ) : null}
-                <Line
-                  emphasis="total"
-                  label="Estimated tax bill"
-                  value={gbp(result.netAdditionalTaxToPay)}
-                />
+                ))}
               </dl>
               {/* A line in the workings, not a banner: the bill above stays at £0. */}
-              {result.estimatedRepayment > 0 ? (
+              {workings.repayment !== null ? (
                 <p className={taperLine()}>
-                  {`The mortgage interest credit is more than the tax on your rent, so this estimate expects ${pounds.format(result.estimatedRepayment)} of PAYE tax to be repaid.`}
+                  {`The mortgage interest credit is more than the tax on your rent, so this estimate expects ${pounds.format(workings.repayment)} of PAYE tax to be repaid.`}
                 </p>
               ) : null}
               {/* The Class 4 annual maximum, and the Class 1 it assumes (engine sentence). */}
-              {class4Note ? <p className={taperLine()}>{class4Note}</p> : null}
+              {workings.class4Note ? <p className={taperLine()}>{workings.class4Note}</p> : null}
               {/* The share each rental property gives, read from Accounts: never typed here. */}
               {rentalShares.map((share) => (
                 <p className={shareLine()} key={share.accountId}>
                   {`${share.name}. Your share: ${percent.format(share.sharePercent)}%, from Accounts`}
                 </p>
               ))}
-              {result.propertyAllowanceUsed > 0 && result.financeCostsBroughtForward > 0 ? (
+              {workings.allowanceIgnoresBroughtForward ? (
                 <p className={taperLine()}>{ALLOWANCE_IGNORES_BROUGHT_FORWARD}</p>
               ) : null}
-              {result.financeCostsCarriedForward > 0 ? (
+              {workings.financeCostsCarriedForward !== null ? (
                 <p className={taperLine()}>
-                  {section24CarriedForward(pounds.format(result.financeCostsCarriedForward))}
+                  {section24CarriedForward(pounds.format(workings.financeCostsCarriedForward))}
                 </p>
               ) : null}
               {taperNote ? <p className={taperLine()}>{taperNote}</p> : null}

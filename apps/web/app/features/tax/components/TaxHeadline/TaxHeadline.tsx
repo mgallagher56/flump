@@ -1,4 +1,4 @@
-import { incomeOutsidePaye } from "@flump/finance-engine";
+import { allowancesUsed, selfAssessmentHeadline } from "@flump/finance-engine";
 import type { TaxCalculationResult } from "@flump/finance-engine";
 import {
   Button,
@@ -30,24 +30,14 @@ export interface TaxHeadlineProps {
   unknownAction?: ReactNode;
 }
 
-/** The bill for tax year "2026/27" is due on 31 January after it ends: 31 Jan 2028. */
-export const billDueDate = (taxYear: string): Date => {
-  const start = Number.parseInt(taxYear.split("/")[0] ?? "", 10);
-  return new Date(Date.UTC(start + 2, 0, 31));
-};
-
-/** The due date as a calendar date ("2028-01-31"), so no time zone can move the day. */
-const billDueIso = (taxYear: string): string => billDueDate(taxYear).toISOString().slice(0, 10);
-
 /**
  * One plain line when the engine used a trading or property allowance in place of the recorded
- * costs (its `tradingAllowanceUsed` and `propertyAllowanceUsed`; nothing is worked out here).
+ * costs (the engine's `allowancesUsed`; nothing is worked out here).
  */
 export const allowanceLine = (
   result: Pick<TaxCalculationResult, "tradingAllowanceUsed" | "propertyAllowanceUsed"> | undefined,
 ): string | null => {
-  const trading = (result?.tradingAllowanceUsed ?? 0) > 0;
-  const property = (result?.propertyAllowanceUsed ?? 0) > 0;
+  const { trading, property } = allowancesUsed(result);
   if (trading && property) {
     return "The estimate uses the trading and property allowances, which are more than the expenses you recorded.";
   }
@@ -77,15 +67,12 @@ export const TaxHeadline: FC<TaxHeadlineProps> = ({
   unknownPrompt,
   unknownAction,
 }) => {
-  // The engine's totals, as the estimate taxes them: rent at the person's share, ISA interest
-  // left out (SA-9). Never a sum of the records here.
-  const totals = result ? incomeOutsidePaye(result) : { income: 0, costs: 0 };
-  const income = totals.income;
-  const hasIncome = income > 0 && result !== undefined;
+  // The engine's figures, as the estimate taxes them: rent at the person's share, ISA interest
+  // left out (SA-9), each rounded to the pound. Never a sum of the records here.
+  const headline = selfAssessmentHeadline(result, taxYear);
+  const hasIncome = headline.hasIncome;
   // Income outside PAYE, but a fact the estimate depends on is not set.
   const unknown = result === undefined && unknownPrompt !== undefined;
-  const bill = Math.max(0, Math.round(result?.netAdditionalTaxToPay ?? 0));
-  const costs = Math.round(totals.costs);
   const allowance = allowanceLine(result);
 
   return (
@@ -104,7 +91,7 @@ export const TaxHeadline: FC<TaxHeadlineProps> = ({
         subline={
           hasIncome ? (allowance ?? "Income Tax and National Insurance on this income") : undefined
         }
-        value={hasIncome ? bill : undefined}
+        value={hasIncome ? headline.bill : undefined}
         valueFormat={{ fractionDigits: 0 }}
       />
       {hasIncome ? (
@@ -112,7 +99,7 @@ export const TaxHeadline: FC<TaxHeadlineProps> = ({
           <KpiCard
             label="Income outside PAYE"
             subtext="Before expenses, this tax year"
-            value={Math.round(income)}
+            value={headline.income}
             valueFormat={{ fractionDigits: 0 }}
           />
           <KpiCard
@@ -126,20 +113,18 @@ export const TaxHeadline: FC<TaxHeadlineProps> = ({
             label="Income after expenses"
             // With no expenses recorded the figure would repeat the first card, so the card says so instead.
             notSetLabel="No expenses recorded"
-            subtext={costs > 0 ? "Your income less the expenses you recorded" : undefined}
-            value={costs === 0 ? null : Math.round(income - costs)}
+            subtext={headline.costs > 0 ? "Your income less the expenses you recorded" : undefined}
+            value={headline.incomeAfterExpenses}
             valueFormat={{ fractionDigits: 0 }}
           />
           <KpiCard
             label="Bill due"
             subtext={
-              result?.payments.paymentsOnAccountDue
+              headline.paymentsOnAccountDue
                 ? "This year's bill and a first payment on account"
                 : "Paid to HMRC"
             }
-            value={
-              <span className={cx(kpiMoney(), date())}>{formatDate(billDueIso(taxYear))}</span>
-            }
+            value={<span className={cx(kpiMoney(), date())}>{formatDate(headline.billDue)}</span>}
           />
         </KpiStrip>
       ) : null}
