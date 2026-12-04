@@ -155,10 +155,9 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
   const wrapLevel = layout.mode === "rows" ? "scroll" : "rows";
 
   const scrollRef = useRef<ScrollViewInstance | null>(null);
-  // Each cell's last layout, tagged with the layout it was measured in: a new layout remounts the
-  // cells in other positions (a second row's cells start at 0), so an old entry is never used.
-  const cellsRef = useRef<Record<string, { x: number; width: number; layoutKey: string }>>({});
-  const cellLayoutKey = isScroll ? "scroll" : layout.mode;
+  // Each cell's last layout, and whether it was measured in the scrolling row: fixed rows place the
+  // cells elsewhere (a second row's cells start at 0), so only a scrolling-row entry is used.
+  const cellsRef = useRef<Record<string, { x: number; width: number; inScroll: boolean }>>({});
   const scrollXRef = useRef(0);
   const scrolledForKey = useRef<string | null>(null);
   const lastSentX = useRef<number | null>(null);
@@ -186,7 +185,7 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
       return;
     }
     const cell = cellsRef.current[activeKey];
-    if (!cell || cell.layoutKey !== cellLayoutKey) {
+    if (!cell?.inScroll) {
       return;
     }
     if (scrolledForKey.current === activeKey && contentWidth > 0) {
@@ -207,7 +206,7 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
       lastSentX.current = target;
       scrollRef.current?.scrollTo({ x: target, animated: false });
     }
-  }, [activeKey, cellLayoutKey, contentWidth, edgePadding, isScroll, width]);
+  }, [activeKey, contentWidth, edgePadding, isScroll, width]);
 
   useEffect(() => {
     scrolledForKey.current = null;
@@ -244,7 +243,7 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
         style={cellStyle}
         onLayout={(event) => {
           const { x, width: cellWidth } = event.nativeEvent.layout;
-          cellsRef.current[item.key] = { x, width: cellWidth, layoutKey: cellLayoutKey };
+          cellsRef.current[item.key] = { x, width: cellWidth, inScroll: isScroll };
           if (item.key === activeKey) {
             scrollActiveIntoView();
           }

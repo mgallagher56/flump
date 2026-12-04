@@ -101,6 +101,18 @@ beforeAll(async () => {
 const cellStyleOf = (key: string) =>
   flat<ViewStyle>(screen.getByTestId(`tab-cell-${key}`).props.style);
 
+/** Reports the visible Home label laid out on two lines, as a wrap on the device would. */
+async function wrapHome(lineHeight: number) {
+  await fireEvent(screen.getByText("Home"), "textLayout", {
+    nativeEvent: {
+      lines: [
+        { text: "Hom", width: 38, height: lineHeight },
+        { text: "e", width: 10, height: lineHeight },
+      ],
+    },
+  });
+}
+
 const svgs = () => screen.queryAllByTestId(/^tab-.+-icon$/, { includeHiddenElements: true });
 
 /** The ink of the tab glyph's solid form: its first part outside the mask (the cut-outs). */
@@ -823,16 +835,6 @@ describe("TabBar", () => {
   });
 
   it("backstop: a label that wraps steps the bar down one layout (one row to two rows to scroll) and latches for the same key", async () => {
-    const wrapHome = async (lineHeight: number) => {
-      await fireEvent(screen.getByText("Home"), "textLayout", {
-        nativeEvent: {
-          lines: [
-            { text: "Hom", width: 38, height: lineHeight },
-            { text: "e", width: 10, height: lineHeight },
-          ],
-        },
-      });
-    };
     phone(1.5, 411);
     await renderBar("home", "light", 1.5);
     await fireEvent(screen.getByTestId("tab-bar"), "layout", {
