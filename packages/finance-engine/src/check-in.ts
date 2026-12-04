@@ -120,6 +120,19 @@ function monthToIndex(month: CheckInMonth): number {
   return Number(m[1]) * 12 + (Number(m[2]) - 1);
 }
 
+/**
+ * The year and month numbers of a key, split on "-" as `Number` reads them. A key from
+ * `addCheckInMonths` (which throws on a bad key) or `indexToMonth` always holds a "-", so the
+ * split always has a first and a second part and the throw cannot be reached.
+ */
+function splitMonthKey(month: CheckInMonth): [number, number] {
+  const [year, monthNum] = month.split("-").map(Number);
+  if (year === undefined || monthNum === undefined) {
+    throw new Error(`Not a month key: ${month}`);
+  }
+  return [year, monthNum];
+}
+
 function indexToMonth(index: number): CheckInMonth {
   const year = Math.floor(index / 12);
   return `${year}-${String((index % 12) + 1).padStart(2, "0")}`;
@@ -779,8 +792,8 @@ export function buildCheckInSummary(
   basis: NetWorthBasis,
 ): CheckInSummary {
   const previousMonth = addCheckInMonths(month, -1);
-  const [year, monthNum] = month.split("-").map(Number) as [number, number];
-  const [prevYear, prevMonthNum] = previousMonth.split("-").map(Number) as [number, number];
+  const [year, monthNum] = splitMonthKey(month);
+  const [prevYear, prevMonthNum] = splitMonthKey(previousMonth);
 
   // One baseline per account, as stored (debts may be negative).
   const baseline = new Map<string, number>();

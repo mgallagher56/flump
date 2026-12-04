@@ -80,12 +80,22 @@ export function getUkCalendarDate(now: Date): string {
  * 31 January plus 1 is 28 (or 29) February and plus 2 is 31 March: no month is skipped. Noon
  * UTC falls on the same UK date in GMT and BST. `months` is a whole number (it may be negative).
  */
+/**
+ * The year, month and day numbers of `getUkCalendarDate(now)`, split on "-" as `Number` reads
+ * them. That date is built as "year-month-day", so the split always has at least three parts and
+ * the throw cannot be reached.
+ */
+export function getUkCalendarDateNumbers(now: Date): [number, number, number] {
+  const date = getUkCalendarDate(now);
+  const [year, month, day] = date.split("-").map(Number);
+  if (year === undefined || month === undefined || day === undefined) {
+    throw new Error(`Not a calendar date: ${date}`);
+  }
+  return [year, month, day];
+}
+
 export function addUkCalendarMonths(start: Date, months: number): Date {
-  const [year, month, day] = getUkCalendarDate(start).split("-").map(Number) as [
-    number,
-    number,
-    number,
-  ];
+  const [year, month, day] = getUkCalendarDateNumbers(start);
   // Date.UTC rolls a month index past 11 or below 0 into the next or previous year. Day 0 of the
   // month after the target is the target month's last day.
   const lastDay = new Date(Date.UTC(year, month + months, 0)).getUTCDate();

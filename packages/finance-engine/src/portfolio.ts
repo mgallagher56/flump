@@ -233,8 +233,9 @@ export class PortfolioSnapshot {
         ? applyAccountShare(rawBalance, shareInput)
         : 0;
 
-      if (history.length > 0) {
-        const latest = history[history.length - 1]!;
+      // Rows are objects, so the last one is undefined exactly when the history is empty.
+      const latest = history.at(-1);
+      if (latest !== undefined) {
         latestMonth = latest.month;
         latestYear = latest.year;
       }

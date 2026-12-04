@@ -35,11 +35,12 @@ export const MORTGAGE_LTV_RATE_BANDS: ReadonlyArray<MortgageRateBand> = [
 export function lookupMortgageRateBandForLtv(
   ltvPct: number | null | undefined,
 ): MortgageRateBand | null {
-  if (!Number.isFinite(ltvPct) || !((ltvPct as number) > 0)) {
+  // The typeof test adds nothing to Number.isFinite, which is false for anything but a number.
+  if (typeof ltvPct !== "number" || !Number.isFinite(ltvPct) || !(ltvPct > 0)) {
     return null;
   }
   for (const band of MORTGAGE_LTV_RATE_BANDS) {
-    if ((ltvPct as number) <= band.maxLtvPct) {
+    if (ltvPct <= band.maxLtvPct) {
       return band;
     }
   }

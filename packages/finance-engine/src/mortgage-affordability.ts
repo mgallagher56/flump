@@ -23,8 +23,13 @@ export interface SavedMortgageTermInput {
   remainingTermYears?: number | null;
 }
 
+/** `Number.isFinite` as a type guard: true only for a finite number, as `Number.isFinite` is. */
+function isFiniteNumber(value: number | null | undefined): value is number {
+  return Number.isFinite(value);
+}
+
 function positiveNumber(value: number | null | undefined): number | null {
-  return Number.isFinite(value) && (value as number) > 0 ? (value as number) : null;
+  return isFiniteNumber(value) && value > 0 ? value : null;
 }
 
 /**
@@ -48,7 +53,7 @@ const round2 = (n: number): number => Math.round(n * 100) / 100;
 const round1 = (n: number): number => Math.round(n * 10) / 10;
 
 function nonNegativeFinite(value: number | null | undefined): number {
-  return Number.isFinite(value) && (value as number) > 0 ? (value as number) : 0;
+  return isFiniteNumber(value) && value > 0 ? value : 0;
 }
 
 interface PropertyPriceFor {
@@ -147,11 +152,11 @@ export function calculateIncomeMultipleRange(
   const secondAnnualIncomeGbp = round2(nonNegativeFinite(input.secondAnnualIncomeGbp));
   const combinedAnnualIncomeGbp = round2(primaryAnnualIncomeGbp + secondAnnualIncomeGbp);
 
-  const rawLow = Number.isFinite(input.lowMultiple)
-    ? Math.max(0, input.lowMultiple as number)
+  const rawLow = isFiniteNumber(input.lowMultiple)
+    ? Math.max(0, input.lowMultiple)
     : DEFAULT_INCOME_MULTIPLE_LOW;
-  const rawHigh = Number.isFinite(input.highMultiple)
-    ? Math.max(0, input.highMultiple as number)
+  const rawHigh = isFiniteNumber(input.highMultiple)
+    ? Math.max(0, input.highMultiple)
     : DEFAULT_INCOME_MULTIPLE_HIGH;
 
   const lowMultiple = Math.min(rawLow, rawHigh);
@@ -160,8 +165,9 @@ export function calculateIncomeMultipleRange(
   const lowLoanGbp = round2(combinedAnnualIncomeGbp * lowMultiple);
   const highLoanGbp = round2(combinedAnnualIncomeGbp * highMultiple);
 
-  const hasDeposit = Number.isFinite(input.depositGbp) && (input.depositGbp as number) > 0;
-  if (!hasDeposit) {
+  const depositGbp =
+    isFiniteNumber(input.depositGbp) && input.depositGbp > 0 ? input.depositGbp : null;
+  if (depositGbp === null) {
     return {
       primaryAnnualIncomeGbp,
       secondAnnualIncomeGbp,
@@ -181,7 +187,7 @@ export function calculateIncomeMultipleRange(
   }
 
   const buyingCosts = nonNegativeFinite(input.buyingCostsGbp);
-  const netDepositGbp = round2(Math.max(0, (input.depositGbp as number) - buyingCosts));
+  const netDepositGbp = round2(Math.max(0, depositGbp - buyingCosts));
   if (!(netDepositGbp > 0)) {
     return {
       primaryAnnualIncomeGbp,
@@ -201,7 +207,6 @@ export function calculateIncomeMultipleRange(
     };
   }
 
-  const depositGbp = input.depositGbp as number;
   const low = propertyPriceFor(
     lowLoanGbp,
     depositGbp,
@@ -337,23 +342,23 @@ export function calculateBudgetLoanEstimate(
   const termMonths =
     Number.isFinite(input.termMonths) && input.termMonths > 0 ? Math.trunc(input.termMonths) : 0;
 
-  const hasDeposit = Number.isFinite(input.depositGbp) && (input.depositGbp as number) > 0;
+  const depositGbp =
+    isFiniteNumber(input.depositGbp) && input.depositGbp > 0 ? input.depositGbp : null;
   const buyingCosts = nonNegativeFinite(input.buyingCostsGbp);
-  const netDepositGbp = hasDeposit
-    ? round2(Math.max(0, (input.depositGbp as number) - buyingCosts))
-    : null;
+  const netDepositGbp = depositGbp !== null ? round2(Math.max(0, depositGbp - buyingCosts)) : null;
   const positiveDeposit = netDepositGbp !== null && netDepositGbp > 0 ? netDepositGbp : null;
 
-  const hasSingleRate =
-    Number.isFinite(input.annualRatePct) && (input.annualRatePct as number) >= 0;
+  const singleRatePct =
+    isFiniteNumber(input.annualRatePct) && input.annualRatePct >= 0 ? input.annualRatePct : null;
+  const hasSingleRate = singleRatePct !== null;
 
   let lowAnnualRatePct: number | null = null;
   let highAnnualRatePct: number | null = null;
   let matchedRateBand: MortgageRateBand | null = null;
 
-  if (hasSingleRate) {
-    lowAnnualRatePct = input.annualRatePct as number;
-    highAnnualRatePct = input.annualRatePct as number;
+  if (singleRatePct !== null) {
+    lowAnnualRatePct = singleRatePct;
+    highAnnualRatePct = singleRatePct;
   } else if (
     input.rateBand &&
     Number.isFinite(input.rateBand.lowAnnualRatePct) &&
@@ -363,11 +368,12 @@ export function calculateBudgetLoanEstimate(
   ) {
     lowAnnualRatePct = Math.min(input.rateBand.lowAnnualRatePct, input.rateBand.highAnnualRatePct);
     highAnnualRatePct = Math.max(input.rateBand.lowAnnualRatePct, input.rateBand.highAnnualRatePct);
-  } else if (positiveDeposit !== null) {
+  } else if (positiveDeposit !== null && depositGbp !== null) {
+    // A positive net deposit is only ever set from a deposit, so the second test never differs.
     matchedRateBand = resolveLtvBandFromDeposit(
       monthlyPaymentGbp,
       termMonths,
-      input.depositGbp as number,
+      depositGbp,
       buyingCosts,
       positiveDeposit,
       input.propertyTax,
@@ -421,14 +427,8 @@ export function calculateBudgetLoanEstimate(
   const loanGbp = isSingle ? lowLoanGbp : null;
 
   const priceAt = (loan: number) =>
-    positiveDeposit !== null
-      ? propertyPriceFor(
-          loan,
-          input.depositGbp as number,
-          buyingCosts,
-          positiveDeposit,
-          input.propertyTax,
-        )
+    positiveDeposit !== null && depositGbp !== null
+      ? propertyPriceFor(loan, depositGbp, buyingCosts, positiveDeposit, input.propertyTax)
       : { priceGbp: null, solution: null };
   const low = priceAt(lowLoanGbp);
   const high = priceAt(highLoanGbp);

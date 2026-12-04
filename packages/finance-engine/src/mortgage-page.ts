@@ -18,7 +18,7 @@ import { selectLoanToValue } from "./picture/selectors/loan-to-value.js";
 import { PortfolioSnapshot } from "./portfolio.js";
 import type { RawAccount, RawAccountDetail } from "./portfolio.js";
 import { roundEstimate } from "./round-estimate.js";
-import { getUkCalendarDate } from "./uk-tax-year-calendar.js";
+import { getUkCalendarDateNumbers } from "./uk-tax-year-calendar.js";
 
 /**
  * The Mortgage page's figures and rules (E12 S11): the sums and decisions web's Mortgage page made
@@ -929,10 +929,7 @@ export function selectOverpayment(
     return null;
   }
   // Months are counted from today's London month, so a row never shifts with the phone's zone.
-  const [startYear, startMonth] = getUkCalendarDate(today).split("-").map(Number) as [
-    number,
-    number,
-  ];
+  const [startYear, startMonth] = getUkCalendarDateNumbers(today);
   const rowAt = (monthIndex: number): OverpaymentRow => {
     const count = startYear * 12 + (startMonth - 1) + monthIndex;
     return {

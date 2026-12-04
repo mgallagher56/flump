@@ -183,9 +183,15 @@ export function estimateRecordedReturn(input: RecordedReturnInput): RecordedRetu
   }> = [];
   let run = 1;
   let longestRun = ordered.length > 0 ? 1 : 0;
-  for (let i = 1; i < ordered.length; i++) {
-    const [prevKey, prev] = ordered[i - 1] as [number, RecordedBalance];
-    const [key, cur] = ordered[i] as [number, RecordedBalance];
+  let previous: [number, RecordedBalance] | undefined;
+  for (const entry of ordered) {
+    if (previous === undefined) {
+      previous = entry;
+      continue;
+    }
+    const [prevKey, prev] = previous;
+    const [key, cur] = entry;
+    previous = entry;
     const r = key - prevKey === 1 ? modifiedDietzMonth(prev.value, cur.value, paidIn) : null;
     if (r === null) {
       run = 1;
