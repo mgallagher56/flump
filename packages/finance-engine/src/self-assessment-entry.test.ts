@@ -4,18 +4,24 @@ import { dirname, resolve } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import {
   availableTaxYears,
+  getCategoriesForSource,
   getCurrentUKTaxYear,
+  getTaxYearForRecordDate,
+  getUkCalendarDate,
   getUkTaxYearContext,
   isRecordActiveInTaxYear,
+  MTD_INCOME_TAX_GOV_UK_LINKS,
   mtdIncomeTaxPosition,
   ratesContextForYear,
   rentalShareLines,
   rentalShareNotice,
+  rentalSharesFromAccounts,
   resolveSelectedTaxYear,
   SELF_ASSESSMENT_SOURCE_ORDER,
   selectSelfAssessmentPage,
   selectSelfAssessmentSource,
   selfAssessmentPaymentDates,
+  SUPPORTED_UK_TAX_YEARS,
   TAPER_NOTE_END,
   TAPER_NOTE_FROM,
   TAPER_NOTE_START,
@@ -65,9 +71,19 @@ describe("the self assessment entry", () => {
       getUkTaxYearContext,
       ratesContextForYear,
       mtdIncomeTaxPosition,
+      rentalSharesFromAccounts,
+      getCategoriesForSource,
+      getTaxYearForRecordDate,
+      getUkCalendarDate,
     ]) {
       expect(typeof fn).toBe("function");
     }
+    // The Making Tax Digital notice's GOV.UK links and the record dialog's date range (web's).
+    expect(MTD_INCOME_TAX_GOV_UK_LINKS.check).toMatch(/^https:\/\/www\.gov\.uk\//);
+    expect([SUPPORTED_UK_TAX_YEARS[0], SUPPORTED_UK_TAX_YEARS.at(-1)]).toEqual([
+      "2020/21",
+      "2027/28",
+    ]);
     expect(SELF_ASSESSMENT_SOURCE_ORDER).toEqual(["self-employed", "rental", "savings", "paye"]);
     expect([TAPER_NOTE_FROM, TAPER_NOTE_START, TAPER_NOTE_END]).toEqual([90_000, 100_000, 125_140]);
   });
