@@ -11,7 +11,11 @@ import type { UkTaxYear } from "./types.js";
  * Class 1 NI 8% from £12,570 to £50,270 and 2% above, Plan 2 9% above £29,385.
  */
 
-const YEAR = "2026/27" as UkTaxYear;
+const YEAR: UkTaxYear = "2026/27";
+
+/** A year outside the supported list, as old stored data could name one. */
+const UNSUPPORTED = "2019/20";
+const isUkTaxYear = (year: string): year is UkTaxYear => year.length > 0;
 
 const EMPLOYED: StoredProfile = {
   employmentType: "employed",
@@ -78,7 +82,7 @@ describe("selectPayPage: the state", () => {
   });
 
   it("refused with the engine's line when Scottish rates are not published", () => {
-    const p = page(40_000, { taxRegion: "SCOTLAND" }, "2027/28" as UkTaxYear);
+    const p = page(40_000, { taxRegion: "SCOTLAND" }, "2027/28");
     expect(p.state).toEqual({
       kind: "refused",
       notice:
@@ -87,10 +91,10 @@ describe("selectPayPage: the state", () => {
   });
 
   it("refused with no line when the year is not supported", () => {
-    expect(page(40_000, {}, "2019/20" as UkTaxYear).state).toEqual({
-      kind: "refused",
-      notice: null,
-    });
+    if (!isUkTaxYear(UNSUPPORTED)) {
+      throw new Error("unreachable");
+    }
+    expect(page(40_000, {}, UNSUPPORTED).state).toEqual({ kind: "refused", notice: null });
   });
 
   it("a typed take-home is the figure as entered, to the pound", () => {
@@ -187,7 +191,7 @@ describe("selectPayPage: the worked-out page", () => {
   it("a left-out loan is the hero's line, taken out of the other assumptions", () => {
     const line =
       "The 2027/28 repayment threshold for this student loan plan is not published yet, so repayments are not included.";
-    const s = workedOut(page(40_000, { studentLoanPlans: ["PLAN_1"] }, "2027/28" as UkTaxYear));
+    const s = workedOut(page(40_000, { studentLoanPlans: ["PLAN_1"] }, "2027/28"));
     expect(s.loanLeftOutNotice).toBe(line);
     expect(s.otherAssumptions).toEqual([]);
   });
