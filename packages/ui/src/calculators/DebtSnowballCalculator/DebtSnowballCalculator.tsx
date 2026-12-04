@@ -1,5 +1,24 @@
-import { compareAvalancheAndSnowball, persistOnboardingSeed } from "@flump/finance-engine";
-import type { DebtItem, OnboardingSeedPayload, PayoffResult } from "@flump/finance-engine";
+import {
+  canAddDebt,
+  canRemoveDebt,
+  DEBT_METHODS_EXAMPLE_DEBTS,
+  DEBT_METHODS_EXAMPLE_EXTRA,
+  DEBT_METHODS_LIMITS,
+  debtMethodsAnnouncement,
+  debtMethodsPayoffDuration,
+  debtMethodsTool,
+  debtRowAmount,
+  debtRowRate,
+  floorAtZero,
+  newDebtRow,
+  persistOnboardingSeed,
+} from "@flump/finance-engine";
+import type {
+  DebtMethodCard,
+  DebtMethodsRow,
+  OnboardingSeedPayload,
+  PayoffResult,
+} from "@flump/finance-engine";
 import { Plus } from "@flump/icons/web";
 import { ArrowRight } from "lucide-react";
 import type { FC } from "react";
@@ -102,10 +121,11 @@ export const debtSnowballAnnouncement = (
   nothingOwed = false,
 ): string => {
   const { avalanche, snowball } = comparison;
-  if (nothingOwed) {
+  const branch = debtMethodsAnnouncement(comparison, nothingOwed);
+  if (branch === "nothingOwed") {
     return "Illustration: there is no debt balance to pay off";
   }
-  if (!avalanche.payoffAchievable || !snowball.payoffAchievable) {
+  if (branch === "notPaidOff") {
     return "Illustration: the debts are not paid off at these payments";
   }
   return `Illustration: highest rate first, estimated debt-free date ${avalanche.debtFreeDate}, total interest ${money(
@@ -117,44 +137,13 @@ export const debtSnowballAnnouncement = (
 
 const money = (n: number) => formatMoney(n).text;
 
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+/** Copy guide 4.3: durations over 24 months read as years and months (the engine's rule). */
+export const formatPayoffDuration = debtMethodsPayoffDuration;
 
-/** Copy guide 4.3: durations over 24 months read as years and months. */
-export const formatPayoffDuration = (months: number): string => {
-  if (months <= 24) {
-    return plural(months, "month");
-  }
-  const years = Math.floor(months / 12);
-  const rest = months % 12;
-  return rest === 0 ? plural(years, "year") : `${plural(years, "year")} ${plural(rest, "month")}`;
-};
+type DebtRowState = DebtMethodsRow;
 
-const EXTRA_MAX = 1000;
-const RATE_MAX = 100;
-const MAX_DEBTS = 6;
-
-interface DebtRowState {
-  id: string;
-  /** Shown after "Debt n:" in the legend for the starting examples; a debt the visitor adds has none. */
-  kind?: string;
-  type: DebtItem["type"];
-  balance: number | null;
-  apr: number | null;
-  minimum: number | null;
-}
-
-/**
- * Starting examples where the two orders differ: the smaller debt has the lower rate, so
- * smallest balance first and highest rate first pay them off in opposite orders and give
- * different answers on arrival (RESCORE Appendix B, debt item 1).
- */
-export const STARTING_DEBTS: ReadonlyArray<DebtRowState> = [
-  { id: "d1", kind: "credit card", type: "credit_card", balance: 4500, apr: 24.9, minimum: 115 },
-  { id: "d2", kind: "personal loan", type: "loan", balance: 1500, apr: 6.9, minimum: 60 },
-];
-
-/** An empty field is "not set" in the UI and counts as nothing in the sums; negatives never pass. */
-const amount = (n: number | null) => Math.max(0, n ?? 0);
+/** The engine's starting examples, where the two orders differ (RESCORE Appendix B, debt item 1). */
+export const STARTING_DEBTS: ReadonlyArray<DebtRowState> = DEBT_METHODS_EXAMPLE_DEBTS;
 
 /** What the button pre-fills for sign-up: only the total the visitor entered. */
 export type DebtSnowballSeedPayload = OnboardingSeedPayload & {
@@ -188,14 +177,14 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
   onSaveAndContinue,
   ctaText = DEBT_SNOWBALL_DEFAULT_CTA,
   persistSeed = true,
-  initialExtraPayment = 75,
+  initialExtraPayment = DEBT_METHODS_EXAMPLE_EXTRA,
   embedded = false,
   shortForm = false,
 }) => {
   const [debts, setDebts] = useState<Array<DebtRowState>>(() =>
     STARTING_DEBTS.map((d) => ({ ...d })),
   );
-  const [extraPayment, setExtraPayment] = useState(Math.max(0, initialExtraPayment));
+  const [extraPayment, setExtraPayment] = useState(floorAtZero(initialExtraPayment));
   // Rows whose rate and minimum are open. All start closed, so about three inputs show (P1.7).
   const [openRows, setOpenRows] = useState<ReadonlySet<string>>(() => new Set());
   // Short form: one toggle opens every row's rate and minimum, Remove and Add a debt together.
@@ -232,52 +221,29 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
     });
 
   const addDebt = () => {
-    if (debts.length >= MAX_DEBTS) {
+    if (!canAddDebt(debts.length)) {
       return;
     }
     const id = `d${nextId.current++}`;
     focusRowId.current = id;
     // A new debt has nothing filled in, so its rate and minimum start open.
     setOpenRows((open) => new Set(open).add(id));
-    setDebts((rows) =>
-      rows.length >= MAX_DEBTS
-        ? rows
-        : [...rows, { id, type: "other", balance: null, apr: null, minimum: null }],
-    );
+    setDebts((rows) => (canAddDebt(rows.length) ? [...rows, newDebtRow(id)] : rows));
   };
 
   const removeDebt = (id: string) => {
-    if (debts.length <= 1) {
+    if (!canRemoveDebt(debts.length)) {
       return;
     }
     const index = debts.findIndex((row) => row.id === id);
     const remaining = debts.filter((row) => row.id !== id);
     focusRowId.current = remaining[Math.max(0, index - 1)]?.id ?? null;
-    setDebts((rows) => (rows.length > 1 ? rows.filter((row) => row.id !== id) : rows));
+    setDebts((rows) => (canRemoveDebt(rows.length) ? rows.filter((row) => row.id !== id) : rows));
   };
 
-  const engineDebts = useMemo<Array<DebtItem>>(
-    () =>
-      debts.map((row, index) => ({
-        id: row.id,
-        name: row.kind ?? `debt ${index + 1}`,
-        balance: amount(row.balance),
-        apr: Math.min(RATE_MAX, amount(row.apr)),
-        minimumPayment: amount(row.minimum),
-        type: row.type,
-      })),
-    [debts],
-  );
-
-  const comparison = useMemo(
-    () => compareAvalancheAndSnowball(engineDebts, extraPayment),
-    [engineDebts, extraPayment],
-  );
+  const tool = useMemo(() => debtMethodsTool({ debts, extraPayment }), [debts, extraPayment]);
+  const { comparison, nothingOwed, totalDebt } = tool;
   const { avalanche, snowball } = comparison;
-  const bothPaidOff = avalanche.payoffAchievable && snowball.payoffAchievable;
-
-  const totalDebt = engineDebts.reduce((sum, d) => sum + (d.balance ?? 0), 0);
-  const nothingOwed = totalDebt <= 0;
 
   const handleSave = () => {
     const payload: DebtSnowballSeedPayload = {
@@ -297,41 +263,42 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
   };
 
   // The earlier of the two dates; the caption names which method it is, in words.
-  const earliest = avalanche.months <= snowball.months ? avalanche : snowball;
-  const dateValue = nothingOwed ? (
-    <span className={debtOutcomeText()}>{DEBT_SNOWBALL_COPY.nothingOwed}</span>
-  ) : bothPaidOff ? (
-    earliest.debtFreeDate
-  ) : (
-    DEBT_SNOWBALL_COPY.notPaidOff
-  );
-  const dateSubtext = nothingOwed
-    ? DEBT_SNOWBALL_COPY.nothingOwedDetail
-    : !bothPaidOff
-      ? DEBT_SNOWBALL_COPY.notPaidOffDetail
-      : avalanche.months === snowball.months
-        ? DEBT_SNOWBALL_COPY.dateSame
-        : avalanche.months < snowball.months
-          ? DEBT_SNOWBALL_COPY.dateAvalancheSooner(snowball.debtFreeDate)
-          : DEBT_SNOWBALL_COPY.dateSnowballSooner(avalanche.debtFreeDate);
+  const dateValue =
+    tool.date.kind === "nothingOwed" ? (
+      <span className={debtOutcomeText()}>{DEBT_SNOWBALL_COPY.nothingOwed}</span>
+    ) : tool.date.kind === "notPaidOff" ? (
+      DEBT_SNOWBALL_COPY.notPaidOff
+    ) : (
+      tool.date.date
+    );
+  const dateSubtext =
+    tool.date.kind === "nothingOwed"
+      ? DEBT_SNOWBALL_COPY.nothingOwedDetail
+      : tool.date.kind === "notPaidOff"
+        ? DEBT_SNOWBALL_COPY.notPaidOffDetail
+        : tool.date.kind === "same"
+          ? DEBT_SNOWBALL_COPY.dateSame
+          : tool.date.kind === "avalancheSooner"
+            ? DEBT_SNOWBALL_COPY.dateAvalancheSooner(tool.date.otherDate)
+            : DEBT_SNOWBALL_COPY.dateSnowballSooner(tool.date.otherDate);
 
   // Supporting cards carry no caption: the label says enough (P1.5), and each method's date and
   // time to pay off sit in "Show details".
-  const methodCard = (label: string, result: PayoffResult) => (
+  const methodCard = (label: string, card: DebtMethodCard) => (
     <KpiCard
       label={label}
       subtext={
-        nothingOwed
+        card.kind === "nothingOwed"
           ? DEBT_SNOWBALL_COPY.nothingOwedInterest
-          : result.payoffAchievable
+          : card.kind === "paidOff"
             ? undefined
             : DEBT_SNOWBALL_COPY.notPaidOffDetail
       }
       value={
-        nothingOwed || result.payoffAchievable ? (
-          <Money size="lg" value={result.totalInterest} />
-        ) : (
+        card.kind === "notPaidOff" ? (
           DEBT_SNOWBALL_COPY.notPaidOff
+        ) : (
+          <Money size="lg" value={card.totalInterest} />
         )
       }
     />
@@ -341,20 +308,20 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
   const showRowActions = !shortForm || detailsOpen;
 
   // Short form: one card per way, the same fields and weight, neither marked as better (E42 4.4).
-  const shortFormCard = (label: string, result: PayoffResult) => (
+  const shortFormCard = (label: string, result: PayoffResult, card: DebtMethodCard) => (
     <KpiCard
       label={label}
       subtext={
-        nothingOwed
+        card.kind === "nothingOwed"
           ? DEBT_SNOWBALL_COPY.nothingOwedInterest
-          : result.payoffAchievable
-            ? DEBT_SNOWBALL_COPY.shortFormInterest(money(result.totalInterest))
+          : card.kind === "paidOff"
+            ? DEBT_SNOWBALL_COPY.shortFormInterest(money(card.totalInterest))
             : DEBT_SNOWBALL_COPY.notPaidOffDetail
       }
       value={
-        nothingOwed ? (
+        card.kind === "nothingOwed" ? (
           <span className={debtOutcomeText()}>{DEBT_SNOWBALL_COPY.nothingOwed}</span>
-        ) : result.payoffAchievable ? (
+        ) : card.kind === "paidOff" ? (
           result.debtFreeDate
         ) : (
           DEBT_SNOWBALL_COPY.notPaidOff
@@ -419,12 +386,10 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
                   {(field) => (
                     <CurrencyInput
                       {...controlProps(field)}
-                      min={0}
+                      min={DEBT_METHODS_LIMITS.balance.min}
                       size="sm"
                       value={row.balance}
-                      onValueChange={(v) =>
-                        updateDebt(row.id, { balance: v === null ? null : Math.max(0, v) })
-                      }
+                      onValueChange={(v) => updateDebt(row.id, { balance: debtRowAmount(v) })}
                     />
                   )}
                 </FormField>
@@ -434,12 +399,10 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
                       {(field) => (
                         <CurrencyInput
                           {...controlProps(field)}
-                          min={0}
+                          min={DEBT_METHODS_LIMITS.minimum.min}
                           size="sm"
                           value={row.minimum}
-                          onValueChange={(v) =>
-                            updateDebt(row.id, { minimum: v === null ? null : Math.max(0, v) })
-                          }
+                          onValueChange={(v) => updateDebt(row.id, { minimum: debtRowAmount(v) })}
                         />
                       )}
                     </FormField>
@@ -448,13 +411,13 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
                         <PercentInput
                           {...controlProps(field)}
                           decimals={1}
-                          max={RATE_MAX}
-                          min={0}
+                          max={DEBT_METHODS_LIMITS.rate.max}
+                          min={DEBT_METHODS_LIMITS.rate.min}
                           size="sm"
                           value={row.apr}
                           onValueChange={(v) =>
                             updateDebt(row.id, {
-                              apr: v === null ? null : Math.min(RATE_MAX, Math.max(0, v)),
+                              apr: debtRowRate(v),
                             })
                           }
                         />
@@ -466,7 +429,7 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
             </fieldset>
           );
         })}
-        {shortForm && detailsOpen && debts.length < MAX_DEBTS ? (
+        {shortForm && detailsOpen && canAddDebt(debts.length) ? (
           <Button className={debtAddButton()} size="sm" variant="outline" onClick={addDebt}>
             <Icon icon={Plus} size="sm" /> {DEBT_SNOWBALL_COPY.add}
           </Button>
@@ -486,7 +449,7 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
         </Button>
       ) : null}
 
-      {!shortForm && debts.length < MAX_DEBTS ? (
+      {!shortForm && canAddDebt(debts.length) ? (
         <Button className={debtAddButton()} size="sm" variant="outline" onClick={addDebt}>
           <Icon icon={Plus} size="sm" /> {DEBT_SNOWBALL_COPY.add}
         </Button>
@@ -496,11 +459,11 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
         format="currency"
         helperText={DEBT_SNOWBALL_COPY.extraHelp}
         label={DEBT_SNOWBALL_COPY.extra}
-        max={EXTRA_MAX}
-        min={0}
-        step={10}
+        max={DEBT_METHODS_LIMITS.extra.max}
+        min={DEBT_METHODS_LIMITS.extra.min}
+        step={DEBT_METHODS_LIMITS.extra.step}
         value={extraPayment}
-        onChange={(v) => setExtraPayment(Math.max(0, v))}
+        onChange={(v) => setExtraPayment(floorAtZero(v))}
       />
     </div>
   );
@@ -521,14 +484,14 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
       >
         {shortForm ? (
           <>
-            {shortFormCard(DEBT_SNOWBALL_COPY.avalancheRow, avalanche)}
-            {shortFormCard(DEBT_SNOWBALL_COPY.snowballRow, snowball)}
+            {shortFormCard(DEBT_SNOWBALL_COPY.avalancheRow, avalanche, tool.avalanche)}
+            {shortFormCard(DEBT_SNOWBALL_COPY.snowballRow, snowball, tool.snowball)}
           </>
         ) : (
           <>
             <KpiCard label={DEBT_SNOWBALL_COPY.kpiDate} subtext={dateSubtext} value={dateValue} />
-            {methodCard(DEBT_SNOWBALL_COPY.kpiAvalanche, avalanche)}
-            {methodCard(DEBT_SNOWBALL_COPY.kpiSnowball, snowball)}
+            {methodCard(DEBT_SNOWBALL_COPY.kpiAvalanche, tool.avalanche)}
+            {methodCard(DEBT_SNOWBALL_COPY.kpiSnowball, tool.snowball)}
           </>
         )}
       </div>
@@ -541,7 +504,7 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
 
       {/* Both quiet drawers in one column, so they sit with one even gap. */}
       <div className={debtDrawers()}>
-        {!shortForm && bothPaidOff && !nothingOwed ? (
+        {!shortForm && tool.showDetails ? (
           <CollapsibleDrawer title={DEBT_SNOWBALL_COPY.details} variant="quiet">
             <div className={debtDetails()}>
               <Table caption={DEBT_SNOWBALL_COPY.detailsCaption}>
@@ -561,7 +524,7 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
                       <Th scope="row">{label}</Th>
                       <Td label={DEBT_SNOWBALL_COPY.dateColumn}>{result.debtFreeDate}</Td>
                       <Td label={DEBT_SNOWBALL_COPY.durationColumn}>
-                        {formatPayoffDuration(result.months)}
+                        {debtMethodsPayoffDuration(result.months)}
                       </Td>
                       <Td label={DEBT_SNOWBALL_COPY.interestColumn} numeric>
                         {money(result.totalInterest)}

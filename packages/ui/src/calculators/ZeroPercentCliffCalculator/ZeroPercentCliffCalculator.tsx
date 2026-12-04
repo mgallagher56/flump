@@ -1,4 +1,11 @@
-import { calculateZeroPercentCliff, persistOnboardingSeed } from "@flump/finance-engine";
+import {
+  floorAtZero,
+  persistOnboardingSeed,
+  ZERO_PERCENT_EXAMPLE,
+  ZERO_PERCENT_LIMITS,
+  zeroPercentMonths,
+  zeroPercentTool,
+} from "@flump/finance-engine";
 import type { OnboardingSeedPayload } from "@flump/finance-engine";
 import { ArrowRight } from "lucide-react";
 import type { FC } from "react";
@@ -66,14 +73,6 @@ export const zeroPercentAnnouncement = (monthly: string) =>
 export const ZERO_PERCENT_NOTHING_OWED_ANNOUNCEMENT =
   "Illustration: there is no balance to pay off";
 
-const BALANCE_MAX = 20_000;
-const MONTHS_MIN = 1;
-const MONTHS_MAX = 48;
-const RATE_MAX = 60;
-
-const clampMonths = (n: number) =>
-  Math.min(MONTHS_MAX, Math.max(MONTHS_MIN, Math.round(n) || MONTHS_MIN));
-
 /** What the button pre-fills for sign-up: only the balance the visitor entered. */
 export type ZeroPercentSeedPayload = OnboardingSeedPayload & {
   mode: "DEBT";
@@ -95,33 +94,33 @@ export interface ZeroPercentCliffCalculatorProps {
 
 /**
  * Signed-out tool: the monthly payment that pays off a 0% balance before the deal ends, and what
- * minimum payments alone would leave. Every figure comes from the engine's
- * `calculateZeroPercentCliff`; this component only clamps inputs and formats results. The results
- * are neutral facts, so no alarm styling.
+ * minimum payments alone would leave. Every figure, limit, clamp and state comes from the engine's
+ * `zeroPercentTool`; this component formats the results. The results are neutral facts, so no
+ * alarm styling.
  */
 export const ZeroPercentCliffCalculator: FC<ZeroPercentCliffCalculatorProps> = ({
   onSaveAndContinue,
   ctaText = ZERO_PERCENT_DEFAULT_CTA,
   persistSeed = true,
-  initialBalance = 3600,
-  initialMonths = 18,
-  initialRate = 24.9,
+  initialBalance = ZERO_PERCENT_EXAMPLE.balance,
+  initialMonths = ZERO_PERCENT_EXAMPLE.months,
+  initialRate = ZERO_PERCENT_EXAMPLE.rate,
   embedded = false,
 }) => {
-  const [balance, setBalance] = useState(Math.max(0, initialBalance));
-  const [monthsLeft, setMonthsLeft] = useState(clampMonths(initialMonths));
-  const [rate, setRate] = useState(Math.max(0, initialRate));
+  const [balance, setBalance] = useState(floorAtZero(initialBalance));
+  const [monthsLeft, setMonthsLeft] = useState(zeroPercentMonths(initialMonths));
+  const [rate, setRate] = useState(floorAtZero(initialRate));
 
-  const cliff = useMemo(
-    () => calculateZeroPercentCliff(balance, monthsLeft, rate),
+  const tool = useMemo(
+    () => zeroPercentTool({ balance, months: monthsLeft, rate }),
     [balance, monthsLeft, rate],
   );
-  const minimumClears = cliff.balanceRemainingIfMinimum <= 0;
-  const nothingOwed = balance <= 0;
+  const { cliff, nothingOwed } = tool;
 
-  const announcement = nothingOwed
-    ? ZERO_PERCENT_NOTHING_OWED_ANNOUNCEMENT
-    : zeroPercentAnnouncement(formatMoney(cliff.requiredMonthlyPayment).text);
+  const announcement =
+    tool.announcement.kind === "nothingOwed"
+      ? ZERO_PERCENT_NOTHING_OWED_ANNOUNCEMENT
+      : zeroPercentAnnouncement(formatMoney(tool.announcement.monthlyPayment).text);
 
   const handleSave = () => {
     const payload: ZeroPercentSeedPayload = {
@@ -145,30 +144,30 @@ export const ZeroPercentCliffCalculator: FC<ZeroPercentCliffCalculatorProps> = (
       <SliderField
         format="currency"
         label={ZERO_PERCENT_COPY.balance}
-        max={BALANCE_MAX}
-        min={0}
-        step={50}
+        max={ZERO_PERCENT_LIMITS.balance.max}
+        min={ZERO_PERCENT_LIMITS.balance.min}
+        step={ZERO_PERCENT_LIMITS.balance.step}
         value={balance}
-        onChange={(v) => setBalance(Math.max(0, v))}
+        onChange={(v) => setBalance(floorAtZero(v))}
       />
       <SliderField
         label={ZERO_PERCENT_COPY.months}
-        max={MONTHS_MAX}
-        min={MONTHS_MIN}
-        step={1}
+        max={ZERO_PERCENT_LIMITS.months.max}
+        min={ZERO_PERCENT_LIMITS.months.min}
+        step={ZERO_PERCENT_LIMITS.months.step}
         value={monthsLeft}
-        onChange={(v) => setMonthsLeft(clampMonths(v))}
+        onChange={(v) => setMonthsLeft(zeroPercentMonths(v))}
       />
       <SliderField
         format="percent"
         fractionDigits={1}
         helperText={ZERO_PERCENT_COPY.rateHelper}
         label={ZERO_PERCENT_COPY.rate}
-        max={RATE_MAX}
-        min={0}
-        step={0.1}
+        max={ZERO_PERCENT_LIMITS.rate.max}
+        min={ZERO_PERCENT_LIMITS.rate.min}
+        step={ZERO_PERCENT_LIMITS.rate.step}
         value={rate}
-        onChange={(v) => setRate(Math.max(0, v))}
+        onChange={(v) => setRate(floorAtZero(v))}
       />
     </div>
   );
@@ -195,21 +194,21 @@ export const ZeroPercentCliffCalculator: FC<ZeroPercentCliffCalculatorProps> = (
         <KpiCard
           label={ZERO_PERCENT_COPY.kpiLeft}
           subtext={
-            nothingOwed
+            tool.leftCaption === "nothingOwed"
               ? ZERO_PERCENT_COPY.kpiLeftNothingOwedSubtext
-              : minimumClears
+              : tool.leftCaption === "minimumClears"
                 ? ZERO_PERCENT_COPY.kpiLeftClearedSubtext
                 : ZERO_PERCENT_COPY.kpiLeftSubtext
           }
           value={<Money size="lg" value={cliff.balanceRemainingIfMinimum} />}
         />
-        {minimumClears ? null : (
+        {tool.showInterest ? (
           <KpiCard
             label={ZERO_PERCENT_COPY.kpiInterest}
             subtext={ZERO_PERCENT_COPY.kpiInterestSubtext}
             value={<Money size="lg" value={cliff.penaltyInterestFirstYearIfUnpaid} />}
           />
-        )}
+        ) : null}
       </div>
 
       <Button className={zeroCta()} size="md" variant="primary" onClick={handleSave}>

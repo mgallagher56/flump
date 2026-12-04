@@ -1,4 +1,10 @@
-import { calculateSection24LandlordTax, persistOnboardingSeed } from "@flump/finance-engine";
+import {
+  floorAtZero,
+  persistOnboardingSeed,
+  SECTION24_TOOL_EXAMPLE,
+  SECTION24_TOOL_LIMITS,
+  section24Tool,
+} from "@flump/finance-engine";
 import type { OnboardingSeedPayload } from "@flump/finance-engine";
 import { ArrowRight } from "lucide-react";
 import type { FC } from "react";
@@ -71,12 +77,6 @@ export const section24Announcement = (tax: string, cash: string) =>
 
 const money = (n: number) => formatMoney(n).text;
 
-const RENT_MAX = 100_000;
-const INTEREST_MAX = 50_000;
-const OTHER_INCOME_MAX = 150_000;
-const EXPENSES_MAX = 15_000;
-const BROUGHT_FORWARD_MAX = 50_000;
-
 /**
  * What the button pre-fills for sign-up. The shape is unchanged from before the rebuild, so the
  * sign-up flow reads it as it always has.
@@ -103,48 +103,46 @@ export interface Section24CalculatorProps {
   embedded?: boolean;
 }
 
-const clamp = (v: number) => Math.max(0, v);
-
 /**
  * Signed-out tool: tax on rental income under Section 24. Every figure comes from the engine's
- * `calculateSection24LandlordTax`; this component only clamps inputs and formats results.
+ * `section24Tool`, which also holds the limits, examples, floors and the sole-owner share; this
+ * component formats the results.
  */
 export const Section24Calculator: FC<Section24CalculatorProps> = ({
   onSaveAndContinue,
   ctaText = SECTION24_DEFAULT_CTA,
   persistSeed = true,
-  initialRentalIncome = 18_000,
-  initialMortgageInterest = 8000,
-  initialAllowableExpenses = 2000,
-  initialOtherIncome = 60_000,
+  initialRentalIncome = SECTION24_TOOL_EXAMPLE.rentalIncome,
+  initialMortgageInterest = SECTION24_TOOL_EXAMPLE.mortgageInterest,
+  initialAllowableExpenses = SECTION24_TOOL_EXAMPLE.allowableExpenses,
+  initialOtherIncome = SECTION24_TOOL_EXAMPLE.otherIncome,
   embedded = false,
 }) => {
-  // Clamped so a negative entry never reaches the engine.
-  const [rentalIncome, setRentalIncome] = useState(clamp(initialRentalIncome));
-  const [mortgageInterest, setMortgageInterest] = useState(clamp(initialMortgageInterest));
-  const [allowableExpenses, setAllowableExpenses] = useState(clamp(initialAllowableExpenses));
-  const [otherIncome, setOtherIncome] = useState(clamp(initialOtherIncome));
-  const [broughtForward, setBroughtForward] = useState(0);
+  // Held at 0 so a negative entry never reaches the engine.
+  const [rentalIncome, setRentalIncome] = useState(floorAtZero(initialRentalIncome));
+  const [mortgageInterest, setMortgageInterest] = useState(floorAtZero(initialMortgageInterest));
+  const [allowableExpenses, setAllowableExpenses] = useState(floorAtZero(initialAllowableExpenses));
+  const [otherIncome, setOtherIncome] = useState(floorAtZero(initialOtherIncome));
+  const [broughtForward, setBroughtForward] = useState<number>(
+    SECTION24_TOOL_EXAMPLE.broughtForward,
+  );
 
   const result = useMemo(
     () =>
-      calculateSection24LandlordTax(
-        otherIncome,
+      section24Tool({
         rentalIncome,
         mortgageInterest,
         allowableExpenses,
-        100,
-        undefined,
+        otherIncome,
         broughtForward,
-      ),
+      }),
     [otherIncome, rentalIncome, mortgageInterest, allowableExpenses, broughtForward],
   );
 
-  const tax = result.finalTaxDue;
+  const tax = result.tax;
   // Can be below zero: under Section 24 a landlord can owe tax and still make a cash loss. Shown
   // with a minus sign in the default tone, never red.
-  const cashLeft = result.netRentalIncomeAfterTax;
-  const carriedForward = result.financeCostsCarriedForwardGbp;
+  const cashLeft = result.cashLeft;
 
   const announcement = section24Announcement(money(tax), money(cashLeft));
 
@@ -171,30 +169,30 @@ export const Section24Calculator: FC<Section24CalculatorProps> = ({
       <SliderField
         format="currency"
         label={SECTION24_COPY.rentalIncome}
-        max={RENT_MAX}
-        min={0}
-        step={500}
+        max={SECTION24_TOOL_LIMITS.rentalIncome.max}
+        min={SECTION24_TOOL_LIMITS.rentalIncome.min}
+        step={SECTION24_TOOL_LIMITS.rentalIncome.step}
         value={rentalIncome}
-        onChange={(v) => setRentalIncome(clamp(v))}
+        onChange={(v) => setRentalIncome(floorAtZero(v))}
       />
       <SliderField
         format="currency"
         label={SECTION24_COPY.mortgageInterest}
-        max={INTEREST_MAX}
-        min={0}
-        step={250}
+        max={SECTION24_TOOL_LIMITS.mortgageInterest.max}
+        min={SECTION24_TOOL_LIMITS.mortgageInterest.min}
+        step={SECTION24_TOOL_LIMITS.mortgageInterest.step}
         value={mortgageInterest}
-        onChange={(v) => setMortgageInterest(clamp(v))}
+        onChange={(v) => setMortgageInterest(floorAtZero(v))}
       />
       <SliderField
         format="currency"
         helperText={SECTION24_COPY.otherIncomeHelper}
         label={SECTION24_COPY.otherIncome}
-        max={OTHER_INCOME_MAX}
-        min={0}
-        step={500}
+        max={SECTION24_TOOL_LIMITS.otherIncome.max}
+        min={SECTION24_TOOL_LIMITS.otherIncome.min}
+        step={SECTION24_TOOL_LIMITS.otherIncome.step}
         value={otherIncome}
-        onChange={(v) => setOtherIncome(clamp(v))}
+        onChange={(v) => setOtherIncome(floorAtZero(v))}
       />
       {/* B14: a quiet drawer button named for what is inside. State lives here, so closing the
           drawer keeps the figure. */}
@@ -203,11 +201,11 @@ export const Section24Calculator: FC<Section24CalculatorProps> = ({
           <SliderField
             format="currency"
             label={SECTION24_COPY.allowableExpenses}
-            max={EXPENSES_MAX}
-            min={0}
-            step={250}
+            max={SECTION24_TOOL_LIMITS.allowableExpenses.max}
+            min={SECTION24_TOOL_LIMITS.allowableExpenses.min}
+            step={SECTION24_TOOL_LIMITS.allowableExpenses.step}
             value={allowableExpenses}
-            onChange={(v) => setAllowableExpenses(clamp(v))}
+            onChange={(v) => setAllowableExpenses(floorAtZero(v))}
           />
         </div>
       </CollapsibleDrawer>
@@ -217,11 +215,11 @@ export const Section24Calculator: FC<Section24CalculatorProps> = ({
             format="currency"
             helperText={SECTION24_COPY.broughtForwardHelper}
             label={SECTION24_COPY.broughtForward}
-            max={BROUGHT_FORWARD_MAX}
-            min={0}
-            step={250}
+            max={SECTION24_TOOL_LIMITS.broughtForward.max}
+            min={SECTION24_TOOL_LIMITS.broughtForward.min}
+            step={SECTION24_TOOL_LIMITS.broughtForward.step}
             value={broughtForward}
-            onChange={(v) => setBroughtForward(clamp(v))}
+            onChange={(v) => setBroughtForward(floorAtZero(v))}
           />
         </div>
       </CollapsibleDrawer>
@@ -248,8 +246,8 @@ export const Section24Calculator: FC<Section24CalculatorProps> = ({
         />
       </div>
 
-      {carriedForward > 0 ? (
-        <p className={section24Note()}>{section24CarriedForward(money(carriedForward))}</p>
+      {result.showCarriedForward ? (
+        <p className={section24Note()}>{section24CarriedForward(money(result.carriedForward))}</p>
       ) : null}
 
       <Button className={section24Cta()} size="md" variant="primary" onClick={handleSave}>
