@@ -13,7 +13,11 @@ export function singleWhere<E extends ObjectLiteral>(options?: {
   where?: FindOptionsWhere<E> | Array<FindOptionsWhere<E>>;
 }): FindOptionsWhere<E> {
   const where = options?.where;
-  return where && !Array.isArray(where) ? where : {};
+  if (Array.isArray(where)) {
+    // Read as {} a list would match every row; fail loudly so the double gets extended instead.
+    throw new Error("singleWhere: a list of where conditions is not supported by this double");
+  }
+  return where ?? {};
 }
 
 /**
