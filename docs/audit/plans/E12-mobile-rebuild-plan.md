@@ -1336,6 +1336,90 @@ Changed: `HeroFigure` gains `explain` (it has none today, `HeroFigure.tsx:36-71`
 - **PR B, the page read-only (2.5 days):** the plan read, the optional sealed read, the screen through the MoneyHelper line, "Your plan details" as a read-only list, the Pension link, the fixture route, the flow's first half. Opens after A merges.
 - **PR C, the form and save (1.5 days):** `RetirementPlanForm`, `useSaveRetirementPlan`, conflict handling, the flow's second half. Opens after B merges; it shares `src/screens/Retirement/` with B, so it is not run in parallel.
 
+### 9.10g S14. Calculators
+
+Specified 4 December 2026 by a Fable planning agent. The thread building it took the recommended answer to each open question the same day (rulings at the end). Every tax figure and legal sentence below is signed by an independent fable decider before its PR merges.
+
+**Goal.** More's "Calculators" row shows web's catalogue (`apps/web/app/routes/tools._index.tsx`, `tools.$slug.tsx`, `packages/ui/src/tools/toolCatalog.ts`) as native screens: the same eight tools, names, order, figures, words and refusals. Facts only, no recommendation; neither side of a comparison is named the better one.
+
+**Fixed**
+
+- One column, the outcome above the inputs (parity log, #673). One headline and at most two supporting figures; workings behind closed drawers (#703).
+- Every figure, clamp, limit, starting value and state choice comes from the engine. No money arithmetic and no tax threshold in `apps/mobile/src`.
+- Nothing is read, saved or sent: no request, no onboarding seed (`persistOnboardingSeed` is web only). Starting values are web's examples, never saved figures, except the one hand-over from Pay (ruling 6).
+- "Unverified estimate" and each refusal line show where web shows them, never £0.
+- Debt in apricot, tax in violet, no red, no warning icon; a cash loss shows a minus sign in the default ink (`Section24Calculator.tsx:144-146`).
+- `navItems.ts` does not change: the row stays `tools`, "Calculators" (`navItems.ts:178`).
+
+**Scope**
+
+| In S14 | Linked "on the website" | Out |
+| --- | --- | --- |
+| The list: eight tiles in `TOOL_SLUGS` order with web's titles, descriptions, domain colours and icons | Each tool's guide and common questions (`toolGuides.ts`), at `/tools/<slug>` | "Interactive preview" button, breadcrumbs, meta titles, slug aliases and redirects |
+| All eight tools, each with its drawers and notice | The pay rise curve chart (ruling 5) | Marketing's short forms (`shortForm`) |
+| Debt's "Compare paying off early with saving" and Mortgage's "Overpay or save" open the app's tool | Debt's "UK debt calculators" drawer (`DebtContainer.tsx:399`) | Signed-out use (S17) |
+| Pay's "The next £1,000" link opens the pay rise tool, started from saved pay | | The explorer as a tab inside Pay's zone |
+
+**Engine moves first (S5 method).** Characterisation tests pin web's results and pass unchanged after; web's copies are deleted and the web components call the engine with no figure or pixel change; Stryker on the new file. New `packages/finance-engine/src/calculator-tools.ts`, one function per tool that takes the typed values (empty allowed) and returns limits, cleaned inputs, state and figures. It takes, from `packages/ui/src/calculators/`:
+
+- **Debt methods** (`DebtSnowballCalculator.tsx`): `formatPayoffDuration` `:122-130` (a second copy of `debt-page.ts`'s; one stays); limits `:132-134`; `STARTING_DEBTS` `:150-153`; `amount` `:157`; the rows sent to the engine with the 100% rate cap `:259-270`; `bothPaidOff` `:277`; the total `:279` and `nothingOwed` `:280`; the earlier date and which caption `:300-316`; the card choice in `methodCard`; the announcement's branches `:97-116`.
+- **0% deal** (`ZeroPercentCliffCalculator.tsx`): limits `:69-72`, `clampMonths` `:74-75`, the floors `:111-113`, `minimumClears` `:119`, `nothingOwed` `:120`, the hidden third card.
+- **Overdraft** (`OverdraftCostCalculator.tsx`): limits `:53-54`, floors `:87-88`.
+- **Mortgage or ISA** (`MortgageVsIsaCalculator.tsx`): limits `:76-81`, `clampTerm` `:83`, floors `:132-136`, the size of the difference (`Math.abs`, `:233`), `showSooner` `:237`, which caption (balance or extra at zero).
+- **Student loan** (`StudentLoanCalculator.tsx`): limits `:78-79`, floors `:123-124`, known, no repayment due or refused `:135-143`, `nothingOwed` `:145`, `repaid` `:146`, the worded outcome and reason `:147-156`, the rate rounded whole `:34`.
+- **Section 24** (`Section24Calculator.tsx`): limits `:74-78`, `clamp` `:106`, the fixed 100% ownership share `:136`, the carried forward rule `:251`.
+- **Income above £100,000** (`TaxTrapCalculator.tsx`): limits `:91-92`; `CHILDCARE_LIMIT` `:93` and the taper start read from the rules `:174` (the engine hands over the finished sentences); `NEXT` `:94`; the year and banner choice `:132-136`; the contribution cap `:138-139`; the Scottish refusal and fallback region `:148-155`; tax plus NI `:168`; the sign flip `:171`; the 50p rules `:172-173`; `childcareOver` `:176`; `pctDigits` `:101`.
+- **Pay rise** (`MarginalRateExplorer.tsx`): defaults `:103-116`; `DELTA_GROSS`, `CURVE_MAX`, `EXTRA_PENSION_START` `:118-120`; `parseStudentLoanPlans` `:131-134`; `explorerScenario` with its floors and the children rounding `:140-155`; the refusal and worked region; `loanLeftOut` `:313`; the threshold filter `:326`; `inRange` `:345`; pence or none `:346`. From `patterns/TakeHomeDeltaPanel/TakeHomeDeltaPanel.tsx`: `hasPence` `:81`, the pence rule, rows above zero. From `apps/web/app/features/take-home/components/NextPoundExplorer/NextPoundExplorer.tsx:36-49`: `nextPoundSavedValues`, with the pension pounds from the percentage (`:45`).
+
+Narrow entry `@flump/finance-engine/calculators` with a reach test as `pension-entry.test.ts`: it may reach `debt-payoff.ts`, `mortgage.ts`, `section24.ts`, `uk-what-if.ts`, `uk-take-home.ts` and `tax-signoff-table.generated.ts`; no `test-vectors`, no `retirement.ts`, no `picture/build.ts`. The S13 blocker is gone: `tax-year-verification.ts` reads only the generated table (PR 1062), as S12's ruling 1 found.
+
+Existing calls reused: `compareAvalancheAndSnowball`, `calculateZeroPercentCliff`, `calculateOverdraftCost`, `evaluateUkStudentLoanOrRefusal`, `calculateMortgageVsIsa`, `calculateSection24LandlordTax`, `whatIfGrossChange`, `whatIfSacrificeChange`, `scenarioWithPublishedRates`, `scottishRatesRefusal`, `availableStudentLoanPlans`, `studentLoanThresholdNotPublishedNotice`, `getUkTaxYearContext`, `ratesContextForYear`.
+
+**Screens**
+
+- **Calculators** (`flump://page/tools`): web's title and line, without "No account needed" (ruling 1); eight rows, each an `IconTile` in its domain colour, title and description, one control.
+- **A tool** (new route `app/(app)/calculators/[slug].tsx`; an unknown slug shows the not-found page): title and description once; the outcome block; the inputs; the closed drawers; the one `ProjectionNotice` (Section 24, pay rise and income above £100,000 with the "Unverified estimate" lead; the last two with `TaxRatesStatusBanner`); "Guide and common questions on the website".
+- Per tool, web's cards: debt methods (date, two interest figures, "Show details" as a list; up to six debts, added, edited and removed in place); 0% deal (payment, left after minimums, first-year interest, hidden when minimums clear it); overdraft (a year's interest, the monthly line as caption); mortgage or ISA (the difference under its one fixed label, then both sides); student loan (the worded outcome, the monthly repayment, or the engine's line alone); Section 24 (tax, cash left, share, the carried forward sentence); income above £100,000 (web's three cards, the before and after facts in "Show details", the childcare line); pay rise (take-home from the next £1,000, the deductions list, the extra pension sentence, the left-out loan line).
+- **States:** no loading, empty or error state, since nothing is read. The result is announced once inputs settle, in web's words (`*Announcement`). Offline: ruling 7. 48 by 48 targets, AA in both themes, 200% text, 320 points.
+
+**Data.** No endpoint, contract change, query or cache entry. The Pay hand-over passes the saved pay facts the Pay screen already holds.
+
+**Components.** New, each with the colocated set and a gallery entry: `ToolList`, `ToolOutcome` (headline, up to two supporting figures, text or money), `ToolInputs` (a field per engine limit), `DebtRowsEditor`, `DeductionsList`, and screens `src/screens/Calculators/` and `src/screens/Calculator/`. Reused: `IconTile`, `CurrencyInput`, `PercentInput`, `WholeNumberInput`, `SelectField`, `OptionList`, `Switch`, `CollapsibleDrawer`, `DataList`, `ProjectionNotice`, `TaxRatesStatusBanner`, `StatusBadge`. Not used: `HeroFigure` and `KpiStrip`, which are for saved figures (web uses plain outcome cards for the same reason). Wiring: `page/[key].tsx` renders the list for `tools`; Debt, Mortgage and Pay links become in-app. New `src/navigation/toolItems.ts`, plain data as `navItems.ts`, since the app does not depend on `@repo/ui`. Laws: colocated components, semantic tokens, saved and scenario apart, one tax engine.
+
+**Copy.** `src/copy/calculators.ts`, word for word from each tool's `*_COPY`, `TaxTrapCalculator/copy.ts`, `EXPLORER_COPY` and `DELTA_PANEL_COPY`, pinned by a new `calculatorsCopyParity.test.tsx` in `apps/web`. Mobile-only words: the website link and the Pay hand-over line. Typed inputs are "ballpark figures"; what Flump works out is an "estimate".
+
+**Tests**
+
+1. Engine: characterisation before and after with no expected value edited; by-hand values for each moved rule, each clamp on its edge; reach test; Stryker survivors triaged.
+2. Slug match: a web Vitest test compares `toolItems.ts` with `TOOL_CATALOGUE` (slug, title, description, order, domain, icon), as `mobileNavParity.test.tsx`.
+3. Phone equals web: each tool's example values through both paths, with by-hand figures in each screen test.
+4. Jest: no request sent by any tool (counted); refusals show no figure; at most three figures in the first view; no red token; the Pay hand-over changes no saved figure.
+5. Maestro, local only (`bun run test:e2e:android`): one flow `calculators.yaml` (list order, open overdraft, type a balance, result changes, open pay rise, drawer).
+6. Lint, types, `check:laws`, knip, the mobile bundle check, web's visual run for PR A (expect no changed shot).
+
+**Parity log.** Close the rows of 13 Nov (explorer and public tool), 14 Nov (#673, #689, #703: reworded, since web's button is now "Interactive preview" and the app has none). Update S11's and S13's linked lists. New rows: the engine move, then each screens PR with its linked list and the chart difference.
+
+**Open questions, with the rulings taken (4 December 2026)**
+
+1. Signed in only? Ruling: yes; S17 is the signed-out part, and may reuse these screens.
+2. What replaces the "Interactive preview" button? Ruling: nothing, the reader is already signed in. No invite or preview link.
+3. Guides and common questions. Ruling: the website, one link per tool; about 250 lines of text stay out of the app.
+4. All eight in S14? Ruling: yes; seven are thin over one engine call each.
+5. The pay rise curve chart (`ChartFigure` has no axes, thresholds or zones). Ruling: no chart in S14, with "See the chart on the website"; a native chart is about 1.5 agent-days and goes to the owner as a design call.
+6. Starting values. Ruling: web's examples everywhere, and saved pay only when opened from Pay, as web's `nextPoundSavedValues`; a deliberate difference from web's in-zone tab, logged.
+7. Offline. Ruling: the tools work with no connection and without `SavedFiguresFrame`, since they show no saved figure.
+8. Sliders. Ruling: typed fields with the engine's limits; a value above the limit is held at the limit, as S11 and S12.
+9. Pinning. Ruling: the outcome stays in view while inputs scroll only when it takes under a third of the screen; at 200% text it scrolls.
+
+**Tax sign-off.** No figure is new or changed. A fable decider confirms: student loan thresholds, rates and write-off years per plan, and both refusal lines; Section 24's 20% credit, its cap, the £1,000 property allowance and the sole-owner, England rates assumption; the taper start, the Personal Allowance before and after, the £100,000 childcare line and the £60,000 contribution input ceiling (whether it is a tax value); the pay rise parts (Income Tax, NI, student loan, Child Benefit charge) and the Scottish refusal; the 0% tool's minimum of 2% or £25; the example rates (39.9% EAR, 24.9% APR, 7% ISA growth) as assumptions; each "Unverified estimate" lead.
+
+**PR split and estimate.** 5 agent-days. One implementer at a time, so one PR at a time, each on main after the last merges.
+
+- **PR A, engine (1.5 days):** `calculator-tools.ts`, the entry, tests, web's components calling it, this section. No mobile file.
+- **PR B (1.5 days):** the list, the route, shared components, and the four debt and mortgage tools; Debt and Mortgage links.
+- **PR C (1 day):** student loan, Section 24, income above £100,000.
+- **PR D (1 day):** pay rise and the Pay hand-over.
+
 ### 9.11 Later slices
 
 Each is specified in full when the slice before it merges, from the web page as it then is and the parity log. Fixed now:
