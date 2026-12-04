@@ -57,7 +57,8 @@ done
 restore_scales() {
   local i
   for i in "${!animation_scales[@]}"; do
-    if [ "${saved_scales[$i]}" = null ]; then
+    # Android answers "null" for a scale never set; nothing at all is treated the same.
+    if [ "${saved_scales[$i]}" = null ] || [ -z "${saved_scales[$i]}" ]; then
       adb shell settings delete global "${animation_scales[$i]}" > /dev/null || true
     else
       adb shell settings put global "${animation_scales[$i]}" "${saved_scales[$i]}" || true
