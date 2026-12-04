@@ -12,12 +12,21 @@ import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import { FinanceService } from "../finance/finance.service";
 import { UserProfileService } from "../profile/user-profile.service";
-import type { ProfileView } from "../profile/user-profile.service";
 
 /** The profile as the engine reads it: the wire shape, dates as ISO strings. */
 const isoOf = (value: unknown): string | undefined =>
   value instanceof Date ? value.toISOString() : typeof value === "string" ? value : undefined;
-export const wireProfile = (profile: ProfileView) => ({
+/** A profile whose dates may already be ISO strings: `isoOf` keeps a string as it is. */
+interface StoredDates {
+  readonly createdAt?: Date | string;
+  readonly updatedAt?: Date | string;
+}
+export const wireProfile = <P extends StoredDates>(
+  profile: P,
+): Omit<P, keyof StoredDates> & {
+  createdAt: string | undefined;
+  updatedAt: string | undefined;
+} => ({
   ...profile,
   createdAt: isoOf(profile.createdAt),
   updatedAt: isoOf(profile.updatedAt),
