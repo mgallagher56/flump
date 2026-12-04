@@ -1,3 +1,5 @@
+import { createElement } from "react";
+import { DocumentPicture } from "../DocumentPicture";
 import type { EmptyStateProps } from "./EmptyState";
 
 const noop = () => {};
@@ -17,6 +19,11 @@ export const emptyStateStates = {
       { label: "Start monthly check-in", onPress: noop },
       { label: "Add earlier months on the website", onPress: noop, variant: "link" },
     ],
+  },
+  withPicture: {
+    title: "No accounts yet",
+    description: "Add a current account, savings or pension and your totals will appear here.",
+    illustration: createElement(DocumentPicture, { scene: "empty-accounts" }),
   },
   noAction: {
     title: "No balance history yet",

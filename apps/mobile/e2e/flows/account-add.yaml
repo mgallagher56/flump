@@ -17,6 +17,12 @@ appId: app.flump.mobile
     visible:
       id: "accounts-empty"
     timeout: 30000
+# The empty state's picture (A11) puts the button below the fold on CI's 320 by 640 screen.
+- scrollUntilVisible:
+    element:
+      id: "accounts-add-account"
+    direction: DOWN
+    timeout: 10000
 - tapOn:
     id: "accounts-add-account"
 - extendedWaitUntil:

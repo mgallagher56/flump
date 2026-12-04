@@ -101,7 +101,13 @@ appId: app.flump.mobile
 - openLink: flump://nope
 - extendedWaitUntil:
     visible:
+      id: "page-not-found"
+    timeout: 10000
+# The not-found picture (A12) can push the button below the fold on CI's 320 by 640 screen.
+- scrollUntilVisible:
+    element:
       id: "page-not-found-action"
+    direction: DOWN
     timeout: 10000
 - assertNotVisible: "Sitemap"
 - takeScreenshot: link-not-found-${THEME}

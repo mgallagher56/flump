@@ -38,6 +38,8 @@ import { DebtHelpLink } from "../../components/DebtHelpLink";
 import { debtHelpLinkStates } from "../../components/DebtHelpLink/DebtHelpLink.states";
 import { DebtList } from "../../components/DebtList";
 import { debtListStates } from "../../components/DebtList/DebtList.states";
+import { DocumentPicture } from "../../components/DocumentPicture";
+import { documentPictureStates } from "../../components/DocumentPicture/DocumentPicture.states";
 import { EmptyState } from "../../components/EmptyState";
 import { emptyStateStates } from "../../components/EmptyState/EmptyState.states";
 import { ErrorState } from "../../components/ErrorState";
@@ -267,6 +269,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("ListRow", ListRow, listRowStates),
   entry("IconTile", IconTile, iconTileStates),
   entry("EmptyState", EmptyState, emptyStateStates),
+  entry("DocumentPicture", DocumentPicture, documentPictureStates),
   entry("AccountRow", AccountRow, accountRowStates),
   entry("AccountGroup", AccountGroup, accountGroupStates),
   entry("SectionHeader", SectionHeader, sectionHeaderStates),

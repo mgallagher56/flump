@@ -6,6 +6,7 @@ import type { ScrollViewInstance } from "react-native";
 import { Button } from "../../components/Button";
 import { DebtHelpLink } from "../../components/DebtHelpLink";
 import { DebtList } from "../../components/DebtList";
+import { DocumentPicture } from "../../components/DocumentPicture";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorState } from "../../components/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure";
@@ -238,6 +239,8 @@ function Ready({
           actions={
             offline ? [] : [{ label: DEBT.addDebt, onPress: onAddDebt, testID: "debt-empty-add" }]
           }
+          // The page's own picture, as web's empty Debt (A11).
+          illustration={<DocumentPicture scene="empty-debt" testID="debt-empty-picture" />}
           testID="debt-empty"
         />
         {page.overdrawnCurrentCount > 0 &&

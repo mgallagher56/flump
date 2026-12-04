@@ -185,6 +185,17 @@ describe("Accounts", () => {
     expect(screen.getByText("Everything you own and owe, in one place.")).toBeOnTheScreen();
     expect(screen.getAllByTestId("accounts-add-account")).toHaveLength(1);
     expect(screen.queryByTestId("accounts-intro")).toBeNull();
+    // Web's empty Accounts picture above the words (A11), hidden from screen readers.
+    const picture = screen.getByTestId("accounts-empty-illustration", {
+      includeHiddenElements: true,
+    });
+    expect(picture.props.accessibilityElementsHidden).toBe(true);
+    // empty-accounts is 300 by 286 grid units (empty-debt is 304 high).
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId("accounts-empty-picture", { includeHiddenElements: true }).props.style,
+      ),
+    ).toMatchObject({ aspectRatio: 300 / 286 });
   });
 
   it("the renter: one debt has no total; the student loan sits under not counted, with its facts", async () => {

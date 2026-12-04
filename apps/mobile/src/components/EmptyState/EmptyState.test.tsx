@@ -37,6 +37,25 @@ describe("EmptyState", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 
+  it("puts a picture above the heading, hidden from screen readers, and none without one", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <EmptyState {...emptyStateStates.withPicture} testID="empty" />
+      </ThemeProvider>,
+    );
+    const slot = screen.getByTestId("empty-illustration", { includeHiddenElements: true });
+    expect(slot.props.accessibilityElementsHidden).toBe(true);
+    expect(slot.props.importantForAccessibility).toBe("no-hide-descendants");
+    const root = screen.getByTestId("empty");
+    expect(root.children[0]).toBe(slot);
+    await render(
+      <ThemeProvider scheme="light">
+        <EmptyState {...emptyStateStates.noAction} testID="empty" />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByTestId("empty-illustration", { includeHiddenElements: true })).toBeNull();
+  });
+
   it.each(Object.entries(emptyStateStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<EmptyState {...props} />);
   });
