@@ -1,6 +1,11 @@
 import { countsTowardBreathingRoom } from "../../account-category.js";
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
-import { breathingRoomPhrase } from "../../breathing-room-wording.js";
+import {
+  breathingRoomPhrase,
+  breathingRoomShownMonths,
+  breathingRoomValue,
+  describeBreathingRoom,
+} from "../../breathing-room-wording.js";
 import { formatWorkingPounds, withPenceRounding } from "../../figure-working.js";
 import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
 import { FIGURE_WORKINGS_BUILT, OMITTED_FIGURE_WORKING } from "../../figure-workings-switch.js";
@@ -93,6 +98,18 @@ export function selectMonthsOfCover(
   });
 }
 
+/** How the shown figure is rounded, so the division need not land on it exactly. */
+function breathingRoomRoundingNote(months: number): Array<string> {
+  if (describeBreathingRoom(months)?.leadIn !== "About") {
+    return [];
+  }
+  return [
+    breathingRoomShownMonths(months) < 12
+      ? "Shown to the nearest half month."
+      : "Shown in whole months, rounded down.",
+  ];
+}
+
 /** The three breathing-room workings, from the figures `selectMonthsOfCover` has worked out. */
 function monthsOfCoverWorkings(
   snapshot: PortfolioSnapshot,
@@ -166,6 +183,23 @@ function monthsOfCoverWorkings(
           : `With no savings to draw on, 0 months of ${formatWorkingPounds(monthlyEssentials)} essential spending a month are covered.`,
       total: months,
       notes: [LIQUID_CASH_NOTE],
+      // With nothing to draw on, the sentence alone reads best, so no lines are laid out.
+      lines:
+        liquidCash > 0
+          ? [
+              { label: "Money to draw on", amount: formatWorkingPounds(liquidCash) },
+              {
+                op: "\u00f7",
+                label: "Essential spending a month",
+                amount: formatWorkingPounds(monthlyEssentials),
+              },
+            ]
+          : undefined,
+      result:
+        liquidCash > 0
+          ? { label: "Breathing room", amount: breathingRoomValue(months) }
+          : undefined,
+      layoutNotes: [...breathingRoomRoundingNote(months), LIQUID_CASH_NOTE],
     },
     liquidCash: {
       kind: "sum",
@@ -173,6 +207,7 @@ function monthsOfCoverWorkings(
       parts: liquidParts,
       total: liquidCash,
       resultLabel: "to draw on",
+      resultName: "money to draw on",
       notes: [LIQUID_CASH_NOTE],
     },
     monthlyEssentials: {
