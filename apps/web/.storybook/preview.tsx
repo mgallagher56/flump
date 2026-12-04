@@ -1,4 +1,5 @@
 import type { Preview } from "@storybook/react";
+import { emulateForcedColours } from "@repo/ui/testing";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import enCommon from "../public/locales/en/common.json";
@@ -27,6 +28,16 @@ void i18n.use(initReactI18next).init({
 const preview: Preview = {
   // Humans get side-by-side; the test project sets VITE_SB_THEME so axe sees one theme tree.
   initialGlobals: { theme: import.meta.env.VITE_SB_THEME ?? "side-by-side" },
+  // A story with `forcedColors: "active"` renders in forced colours under the Storybook test
+  // runner, and the runner turns them off again after it (@repo/ui/testing, forcedColours.ts).
+  beforeEach: async ({ parameters }) => {
+    if (parameters.forcedColors !== "active" || !(await emulateForcedColours("active"))) {
+      return undefined;
+    }
+    return async () => {
+      await emulateForcedColours("none");
+    };
+  },
   globalTypes: {
     theme: {
       description: "Theme selector for components",

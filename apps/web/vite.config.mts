@@ -13,10 +13,18 @@ import autoprefixer from "autoprefixer";
 import { visualizer } from "rollup-plugin-visualizer";
 import checker from "vite-plugin-checker";
 import { defineConfig, loadEnv, lazyPlugins } from "vite-plus";
-import { playwright } from "vite-plus/test/browser-playwright";
+import { defineBrowserCommand, playwright } from "vite-plus/test/browser-playwright";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { resolveAppVersion } from "../../scripts/lib/app-version";
 import { sentrySourceMaps } from "./server/sentrySourceMaps";
+
+/**
+ * A Storybook test's forced colours: Playwright emulates `forced-colors` on the test page, which
+ * also turns on Chromium's forced colours rendering. See packages/ui/src/testing/forcedColours.ts.
+ */
+const setForcedColours = defineBrowserCommand<["active" | "none"]>(async ({ page }, mode) => {
+  await page.emulateMedia({ forcedColors: mode });
+});
 
 const marketingRequire = createRequire(`${import.meta.dirname}/../marketing/package.json`);
 const configDir = import.meta.dirname;
@@ -197,6 +205,9 @@ export default defineConfig(({ mode, isSsrBuild }) => {
               headless: true,
               provider: playwright(),
               instances: [{ browser: "chromium" }],
+              // Forced colours for stories that set `forcedColors: "active"` (Chromatic is off):
+              // .storybook/preview.tsx calls it through @repo/ui/testing's emulateForcedColours.
+              commands: { setForcedColours },
             },
           },
         },

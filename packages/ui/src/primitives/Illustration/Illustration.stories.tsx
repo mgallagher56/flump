@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
 import { EmptyState } from "../../patterns/EmptyState/EmptyState";
+import { forcedColoursOn } from "../../testing/forcedColours";
 import { Button } from "../Button/Button";
 import { Text } from "../Text/Text";
 import { Illustration } from "./Illustration";
@@ -266,12 +267,13 @@ export const AppNotFoundDark: Story = {
 export const DocumentForcedColours: Story = {
   args: { variant: "document", scene: "empty-debt", size: "md" },
   globals: { theme: "light" },
-  parameters: { chromatic: { forcedColors: "active" } },
+  // Rendered in forced colours by the Storybook test runner (testing/forcedColours.ts).
+  parameters: { forcedColors: "active" },
   play: async ({ canvasElement }) => {
     const svg = canvasElement.querySelector('svg[data-scene="empty-debt"]');
     await expect(svg).not.toBeNull();
     await expect(svg?.getAttribute("aria-hidden")).toBe("true");
-    const forced = window.matchMedia("(forced-colors: active)").matches;
+    const forced = await forcedColoursOn();
     const shadow = svg?.querySelector<SVGElement>("[data-doc-shadow]") ?? null;
     await expect(shadow).not.toBeNull();
     await expect(shadow !== null && getComputedStyle(shadow).display === "none").toBe(forced);
