@@ -29,6 +29,11 @@
  *                                           precondition_failed); 404 for an unknown row (S10)
  *   DELETE /v1/budget-entries/:id            bearer; `{ success: true }`, 404 for an unknown row.
  *                                           Budget writes are kept until the next reset (S10)
+ *   GET  /v1/tax-records                     bearer; the household's tax records, one row a page,
+ *                                           `?cursor=` and `X-Next-Cursor` as the backend (S13)
+ *   POST /v1/tax-records, PATCH and DELETE /v1/tax-records/:id
+ *                                            bearer; the strict request bodies, If-Match on PATCH,
+ *                                            kept until the next reset (tax-records.ts, S13)
  *   PUT  /v1/snapshots/:month                bearer; applied as the backend does (fixtures.ts)
  *   GET  /v1/user-profile/export             bearer; the export as an attachment with the backend's
  *                                           file name (S9); open to people not invited or who
@@ -57,6 +62,8 @@
  *                                           everything: personas.ts's EVERYTHING household;
  *                                           malformed: the ok data with one account's balance
  *                                           missing from GET /accounts (out of step)
+ *            | self-employed               self-employed in England with Self Assessment off and
+ *                                           two records, £24,000 in 2026/27 (S13)
  *            | renter-linked | scottish-refused  Home's strip (S5b), all on the renter's accounts:
  *            | no-budget | pension-only     the income line linked to take-home pay; the same in
  *                                           Scotland (refused once the device's date is in
@@ -128,6 +135,14 @@ import {
   RENTER_FACTS,
 } from "./fixtures";
 import type { CheckInStore, CheckInStoreKind, PersonaBudgetRow } from "./fixtures";
+import {
+  createTaxRecord,
+  deleteTaxRecord,
+  seedTaxRecords,
+  taxRecordPage,
+  updateTaxRecord,
+} from "./tax-records";
+import type { TaxRecordSeed, TaxWriteResult } from "./tax-records";
 import { newSigningKey, opaque, publicJwk, signJwt, verifyJwt } from "./tokens";
 import type { SigningKey } from "./tokens";
 
@@ -161,8 +176,34 @@ const DATA_SCENARIOS = [
   "pension-only",
   "joint",
   "twoMonths",
+  "self-employed",
 ] as const;
 type DataScenario = (typeof DATA_SCENARIOS)[number];
+
+/**
+ * The self-employed household's records (S13): £1,500 and £500 a month of self-employed income
+ * from 6 April 2026, £24,000 in 2026/27 with no expenses, on two pages of `GET /tax-records`.
+ */
+const SELF_EMPLOYED_RECORDS: ReadonlyArray<TaxRecordSeed> = [
+  {
+    name: "Design work",
+    source: "self-employed",
+    type: "income",
+    category: "self_employed_income",
+    amount: 1500,
+    frequency: "monthly",
+    date: "2026-04-06",
+  },
+  {
+    name: "Workshops",
+    source: "self-employed",
+    type: "income",
+    category: "self_employed_income",
+    amount: 500,
+    frequency: "monthly",
+    date: "2026-04-06",
+  },
+];
 
 /**
  * What a data scenario's household holds beyond its accounts: which store, its budget (with the
@@ -175,6 +216,8 @@ const HOUSEHOLDS: Record<
     budget: ReadonlyArray<PersonaBudgetRow>;
     linkTakeHome?: boolean;
     facts?: Partial<UserProfileResponse>;
+    /** Its Self Assessment records (S13); none when not named. */
+    taxRecords?: ReadonlyArray<TaxRecordSeed>;
   }
 > = {
   ok: { store: "ok", budget: [] },
@@ -199,6 +242,13 @@ const HOUSEHOLDS: Record<
   "pension-only": { store: "pension-only", budget: RENTER_BUDGET, facts: RENTER_FACTS },
   joint: { store: "joint", budget: [] },
   twoMonths: { store: "twoMonths", budget: [] },
+  // Self Assessment switched off (the canned profile's pages), self-employed in England.
+  "self-employed": {
+    store: "renter",
+    budget: [],
+    facts: { employmentType: "self-employed", annualSalary: null, taxRegion: "ENGLAND" },
+    taxRecords: SELF_EMPLOYED_RECORDS,
+  },
 };
 
 interface Scenario {
@@ -306,6 +356,8 @@ interface FixtureCounts {
   budgetWrites: number;
   /** Profile saves that were applied (`PATCH /user-profile`; S13's pay details). */
   profileWrites: number;
+  /** Tax record adds, changes and deletes that were applied (S13). */
+  taxWrites: number;
 }
 
 interface FixtureStats extends FixtureCounts {
@@ -331,6 +383,7 @@ const ZERO_COUNTS: FixtureCounts = {
   accountWrites: 0,
   budgetWrites: 0,
   profileWrites: 0,
+  taxWrites: 0,
 };
 
 /** The backend's recent sign-in window for a deletion (`auth/recent-login.ts`). */
@@ -426,8 +479,17 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     cannedProfile(userId, new Date(now()), h.facts);
   }
   cannedClientPolicy(DEFAULT_SCENARIO.minVersion);
+  /** Each household's tax records, with ids made once; writes are kept until a reset (S13). */
+  const buildTaxRecords = () =>
+    Object.fromEntries(
+      Object.entries(HOUSEHOLDS).map(([key, h]) => [
+        key,
+        seedTaxRecords(userId, new Date(now()), h.taxRecords ?? []),
+      ]),
+    );
   let stores = buildStores();
   let budgets = buildBudgets();
+  let taxRecords = buildTaxRecords();
 
   let scenario: Scenario = { ...DEFAULT_SCENARIO };
   let counts: FixtureCounts = { ...ZERO_COUNTS };
@@ -637,7 +699,12 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     return session;
   }
 
-  async function handleV1(path: string, req: IncomingMessage, res: ServerResponse) {
+  async function handleV1(
+    path: string,
+    query: URLSearchParams,
+    req: IncomingMessage,
+    res: ServerResponse,
+  ) {
     counts.apiRequests += 1;
     if (req.method === "GET" && path === "/app/client-policy") {
       return json(res, 200, cannedClientPolicy(scenario.minVersion));
@@ -723,6 +790,26 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
         return apiError(res, 503, "service_unavailable", "The service is not available.");
       }
       return handleBudgetWrite(session, budgetId ? decodeURIComponent(budgetId) : null, req, res);
+    }
+    const taxRecordId = /^\/tax-records\/([^/]+)$/.exec(path)?.[1];
+    const isTaxRoute =
+      (path === "/tax-records" && (req.method === "GET" || req.method === "POST")) ||
+      ((req.method === "PATCH" || req.method === "DELETE") && taxRecordId !== undefined);
+    if (isTaxRoute) {
+      const session = invitedSession(req, res);
+      if (!session) {
+        return;
+      }
+      if (scenario.data === "unavailable") {
+        return apiError(res, 503, "service_unavailable", "The service is not available.");
+      }
+      return handleTaxRecords(
+        session,
+        taxRecordId ? decodeURIComponent(taxRecordId) : null,
+        query,
+        req,
+        res,
+      );
     }
     const snapshotMonth = /^\/snapshots\/([^/]+)$/.exec(path)?.[1];
     const isSnapshotPut = req.method === "PUT" && snapshotMonth !== undefined;
@@ -942,6 +1029,58 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     return json(res, 200, next);
   }
 
+  /**
+   * The tax records (S13): a page at a time with `X-Next-Cursor`, and the writes as the backend
+   * (`tax-records.ts`), kept until a reset.
+   */
+  async function handleTaxRecords(
+    session: Session,
+    id: string | null,
+    query: URLSearchParams,
+    req: IncomingMessage,
+    res: ServerResponse,
+  ) {
+    const key = householdKey();
+    const rows = taxRecords[key] ?? [];
+    const at = new Date(now());
+    if (req.method === "GET") {
+      const page = taxRecordPage(rows, query.get("cursor"));
+      if (page.status === 400) {
+        return apiError(res, 400, "invalid_cursor", "The cursor is not valid.");
+      }
+      if (page.nextCursor !== null) {
+        res.setHeader("X-Next-Cursor", page.nextCursor);
+      }
+      return json(res, 200, page.data);
+    }
+    let result: TaxWriteResult;
+    if (req.method === "DELETE" && id !== null) {
+      result = deleteTaxRecord(rows, id);
+    } else {
+      const raw = await readJson(req);
+      if (raw === undefined) {
+        return apiError(res, 400, "invalid_json", "The body is not JSON.");
+      }
+      const ifMatch = req.headers["if-match"];
+      result =
+        id === null
+          ? createTaxRecord(rows, raw, session.userId, at)
+          : updateTaxRecord(rows, id, raw, ifMatch, at);
+    }
+    if (result.status === 400) {
+      return apiError(res, 400, "validation_failed", "The request is not valid.", result.issues);
+    }
+    if (result.status === 404) {
+      return apiError(res, 404, "not_found", "No such record.");
+    }
+    if (result.status === 412) {
+      return apiError(res, 412, "precondition_failed", "The record changed since it was read.");
+    }
+    taxRecords = { ...taxRecords, [key]: result.rows };
+    counts.taxWrites += 1;
+    return json(res, 200, result.body);
+  }
+
   /** As the backend: the strict body first, then the version in If-Match when one is sent. */
   async function handleProfilePatch(session: Session, req: IncomingMessage, res: ServerResponse) {
     const raw = await readJson(req);
@@ -1080,7 +1219,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       return json(res, 200, { keys: [publicJwk(key)] });
     }
     if (path.startsWith("/v1/")) {
-      return handleV1(path.slice("/v1".length), req, res);
+      return handleV1(path.slice("/v1".length), url.searchParams, req, res);
     }
 
     if (req.method === "POST" && path === "/__fixture/scenario") {
@@ -1118,6 +1257,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     counts = { ...ZERO_COUNTS };
     stores = buildStores();
     budgets = buildBudgets();
+    taxRecords = buildTaxRecords();
     profileEdits = {};
     profileUpdatedAt = new Date(now()).toISOString();
     codes.clear();

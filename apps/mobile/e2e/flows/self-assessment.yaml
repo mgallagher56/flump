@@ -1,0 +1,130 @@
+# E12 S13: Self Assessment for a self-employed person in England with it switched off and two
+# records (£1,500 and £500 a month), read from two pages of GET /tax-records. Opened by its link,
+# it shows web's one button; turning it on saves the profile and shows the hero marked
+# "Unverified estimate" and the strip. "Add income or expense" adds a self-employed record (one
+# tax write); the source page opens from "Income sources" with the new record listed; the record
+# opens, and Delete asks first, then deletes it (a second tax write). Checked by test id. Jest
+# covers the figures, the loading, empty, error, terms, out of step and offline states
+# (SelfAssessment.test.tsx, SelfAssessmentSource.test.tsx).
+# The runner runs it in light and in dark, stopping and settling the app first; no retries.
+appId: app.flump.mobile
+---
+- runScript:
+    file: ../scripts/fixture.js
+    env:
+      SCENARIO: '{"data": "self-employed"}'
+- runFlow: ../subflows/launch-signed-out.yaml
+- runFlow: ../subflows/sign-in-to-home.yaml
+# Switched off, More has no row for it: its link opens web's one button.
+- openLink: flump://page/tax
+- extendedWaitUntil:
+    visible:
+      id: "self-assessment-turn-on"
+    timeout: 30000
+- takeScreenshot: self-assessment-off-${THEME}
+- tapOn:
+    id: "self-assessment-turn-on"
+- extendedWaitUntil:
+    visible:
+      id: "self-assessment-hero"
+    timeout: 30000
+- runScript:
+    file: ../scripts/assert-account-data.js
+    env:
+      PROFILE_WRITES: "1"
+      TAX_WRITES: "0"
+- assertVisible:
+    id: "self-assessment-hero-estimate"
+# Every check scrolls to what it checks, so none fails a few points under the fold (S11's lesson).
+- scrollUntilVisible:
+    element:
+      id: "self-assessment-strip"
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: self-assessment-hero-${THEME}
+# Add a record from the menu under "Income sources".
+- scrollUntilVisible:
+    element:
+      id: "self-assessment-add-button"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "self-assessment-add-button"
+- tapOn:
+    id: "self-assessment-add-self-employed"
+- extendedWaitUntil:
+    visible:
+      id: "tax-record-form-name"
+    timeout: 10000
+- tapOn:
+    id: "tax-record-form-name"
+- inputText: "Teaching"
+- tapOn:
+    id: "tax-record-form-amount"
+- inputText: "1000"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "tax-record-form-save"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "tax-record-form-save"
+- extendedWaitUntil:
+    visible:
+      id: "self-assessment-toast"
+    timeout: 30000
+- runScript:
+    file: ../scripts/assert-account-data.js
+    env:
+      TAX_WRITES: "1"
+- takeScreenshot: self-assessment-added-${THEME}
+# The source page, on the same year, lists the new record.
+- scrollUntilVisible:
+    element:
+      id: "self-assessment-source-self-employed"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "self-assessment-source-self-employed"
+- extendedWaitUntil:
+    visible:
+      id: "self-assessment-source-strip"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: "Teaching.*"
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: self-assessment-source-${THEME}
+- tapOn:
+    text: "Teaching.*"
+- extendedWaitUntil:
+    visible:
+      id: "tax-record-form-delete"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "tax-record-form-delete"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "tax-record-form-delete"
+- extendedWaitUntil:
+    visible: "It will no longer count towards your estimate. This cannot be undone."
+    timeout: 10000
+# The platform alert's confirm button: its own label is the form's button's, so it is tapped by
+# the alert's positive button id.
+- tapOn:
+    id: "android:id/button1"
+- extendedWaitUntil:
+    visible:
+      id: "self-assessment-source-toast"
+    timeout: 30000
+- runScript:
+    file: ../scripts/assert-account-data.js
+    env:
+      TAX_WRITES: "2"
+- assertNotVisible:
+    text: "Teaching.*"
+- takeScreenshot: self-assessment-deleted-${THEME}
