@@ -1,5 +1,10 @@
 import type { QueryRunner } from "typeorm";
+import { z } from "zod";
+import { parseRows } from "../common/parse-rows";
 import { takeMigrationLock } from "../config/migration-lock";
+
+/** Row shape of the information_schema read below (sql_identifier comes back as text). */
+const ColumnRow = z.object({ table_name: z.string(), column_name: z.string() });
 
 // Shared by the timestamptz migrations (BE-08, audit M5). It lives outside migrations/ because
 // TypeORM loads every exported function in a migration file as a migration.
@@ -14,10 +19,14 @@ export async function convertTimestampColumns(
   await takeMigrationLock(queryRunner);
   await queryRunner.query("SET LOCAL lock_timeout = '10s'");
   await queryRunner.query("SET LOCAL timezone = 'UTC'");
-  const rows: Array<{ table_name: string; column_name: string }> = await queryRunner.query(
-    `SELECT table_name, column_name FROM information_schema.columns
-     WHERE table_schema = current_schema() AND data_type = $1`,
-    [from],
+  const rows = parseRows(
+    "timestamp-columns.present",
+    ColumnRow,
+    await queryRunner.query(
+      `SELECT table_name, column_name FROM information_schema.columns
+       WHERE table_schema = current_schema() AND data_type = $1`,
+      [from],
+    ),
   );
   const present = new Set(rows.map((r) => `${r.table_name}.${r.column_name}`));
   const byTable = new Map<string, Array<string>>();

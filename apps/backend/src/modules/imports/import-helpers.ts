@@ -1,6 +1,8 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { In } from "typeorm";
 import type { EntityManager } from "typeorm";
+import { z } from "zod";
+import { parseRows } from "../../common/parse-rows";
 import { Account } from "../../entities/account.entity";
 import { ImportBatch as ImportBatchEntity } from "../../entities/import-batch.entity";
 import type { ImportBatch, StagedAccount, StagedBalance } from "../../entities/import-batch.entity";
@@ -25,6 +27,17 @@ import {
   REF,
   StageImportInput,
 } from "./imports.types";
+
+/** Row shape of the existing-cells query, as `pg` returns it (int4 as number, text casts as string). */
+const ExistingCellRow = z.object({
+  account_id: z.string(),
+  year: z.number(),
+  month: z.number(),
+  value: z.string(),
+  as_of_date: z.string(),
+  source: z.string(),
+  import_batch_id: z.string().nullable(),
+});
 
 /** Parsing, classification and per-transaction queries behind ImportsService (E17). */
 export const rowKey = (ref: string, month: string) => `${ref}:${month}`;
@@ -83,19 +96,15 @@ export async function readExisting(
   if (accountIds.length === 0) {
     return existing;
   }
-  const rows: Array<{
-    account_id: string;
-    year: number;
-    month: number;
-    value: string;
-    as_of_date: string;
-    source: string;
-    import_batch_id: string | null;
-  }> = await m.query(
-    `SELECT "account_id", "year", "month", "value"::text AS "value",
-            to_char("as_of_date", 'YYYY-MM-DD') AS "as_of_date", "source", "import_batch_id"
-     FROM "account_details" WHERE "account_id" = ANY($1::uuid[])${lock ? " FOR UPDATE" : ""}`,
-    [accountIds],
+  const rows = parseRows(
+    "imports.existing-cells",
+    ExistingCellRow,
+    await m.query(
+      `SELECT "account_id", "year", "month", "value"::text AS "value",
+              to_char("as_of_date", 'YYYY-MM-DD') AS "as_of_date", "source", "import_batch_id"
+       FROM "account_details" WHERE "account_id" = ANY($1::uuid[])${lock ? " FOR UPDATE" : ""}`,
+      [accountIds],
+    ),
   );
   for (const r of rows) {
     existing.set(cellKey(r.account_id, r.year, r.month), {

@@ -19,7 +19,9 @@ import {
 } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { EntityManager } from "typeorm";
+import { z } from "zod";
 import { hashInviteToken, newInviteToken } from "../../beta/invite-token";
+import { parseRows } from "../../common/parse-rows";
 import { isHouseholdEnabled } from "../../config/household-gate";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
 import { leaveHousehold } from "../privacy/household-leave";
@@ -66,13 +68,24 @@ class AcceptRefused extends Error {
   }
 }
 
-/** `query()` gives rows for SELECT and INSERT, and `[rows, count]` for UPDATE and DELETE. */
-const rowsOf = <T>(result: unknown): Array<T> =>
-  Array.isArray(result) && Array.isArray(result[0])
-    ? (result[0] as Array<T>)
-    : (result as Array<T>);
+const iso = (value: Date): string => value.toISOString();
 
-const iso = (value: Date | string): string => new Date(value).toISOString();
+/** Row shapes of the raw queries below, as `pg` returns them (timestamptz as Date, numeric as string). */
+const AnyRow = z.object({});
+const MemberRow = z.object({ household_id: z.string(), shares_joint_summary: z.boolean() });
+const ExpiresRow = z.object({ expires_at: z.date() });
+const NameRow = z.object({ name: z.string().nullable() });
+const InviterRow = z.object({ inviter_user_id: z.string() });
+const IdRow = z.object({ id: z.string() });
+const SharingRow = z.object({ shares_joint_summary: z.boolean() });
+const JointAccountRow = z.object({
+  user_id: z.string(),
+  name: z.string(),
+  type: z.string(),
+  balance: z.string(),
+  ownership: z.string(),
+  account_subtype: z.string().nullable(),
+});
 
 const PG_UNIQUE_VIOLATION = "23505";
 const isUniqueViolation = (err: unknown): boolean =>
@@ -116,9 +129,10 @@ export class HouseholdService {
   }
 
   private async isMember(m: EntityManager | DataSource, userId: string): Promise<boolean> {
-    const rows: Array<unknown> = await m.query(
-      `SELECT 1 FROM "household_members" WHERE "user_id" = $1`,
-      [userId],
+    const rows = parseRows(
+      "household.is-member",
+      AnyRow,
+      await m.query(`SELECT 1 FROM "household_members" WHERE "user_id" = $1`, [userId]),
     );
     return rows.length > 0;
   }
@@ -129,28 +143,37 @@ export class HouseholdService {
    */
   async get(userId: string): Promise<HouseholdResponse> {
     this.assertEnabled();
-    const members: Array<{
-      household_id: string;
-      shares_joint_summary: boolean;
-    }> = await this.dataSource.query(
-      `SELECT "household_id", "shares_joint_summary"
-       FROM "household_members" WHERE "user_id" = $1`,
-      [userId],
+    const members = parseRows(
+      "household.get.member",
+      MemberRow,
+      await this.dataSource.query(
+        `SELECT "household_id", "shares_joint_summary"
+         FROM "household_members" WHERE "user_id" = $1`,
+        [userId],
+      ),
     );
-    const invitations: Array<{ expires_at: Date }> = await this.dataSource.query(
-      `SELECT "expires_at" FROM "household_invitations"
-       WHERE "inviter_user_id" = $1 AND "expires_at" > now()`,
-      [userId],
+    const invitations = parseRows(
+      "household.get.invitation",
+      ExpiresRow,
+      await this.dataSource.query(
+        `SELECT "expires_at" FROM "household_invitations"
+         WHERE "inviter_user_id" = $1 AND "expires_at" > now()`,
+        [userId],
+      ),
     );
     const member = members[0];
     let household: HouseholdResponse["household"] = null;
     if (member) {
-      const names: Array<{ name: string | null }> = await this.dataSource.query(
-        `SELECT COALESCE(NULLIF(btrim(p."first_name"), ''), NULLIF(btrim(p."display_name"), '')) AS "name"
-         FROM "household_members" o
-         LEFT JOIN "user_profiles" p ON p."user_id" = o."user_id"
-         WHERE o."household_id" = $1 AND o."user_id" <> $2`,
-        [member.household_id, userId],
+      const names = parseRows(
+        "household.get.with-name",
+        NameRow,
+        await this.dataSource.query(
+          `SELECT COALESCE(NULLIF(btrim(p."first_name"), ''), NULLIF(btrim(p."display_name"), '')) AS "name"
+           FROM "household_members" o
+           LEFT JOIN "user_profiles" p ON p."user_id" = o."user_id"
+           WHERE o."household_id" = $1 AND o."user_id" <> $2`,
+          [member.household_id, userId],
+        ),
       );
       household = {
         sharesJointSummary: member.shares_joint_summary === true,
@@ -177,7 +200,9 @@ export class HouseholdService {
       if (await this.isMember(m, userId)) {
         throw alreadyInHousehold();
       }
-      const rows = rowsOf<{ expires_at: Date }>(
+      const rows = parseRows(
+        "household.create-invitation",
+        ExpiresRow,
         await m.query(
           `INSERT INTO "household_invitations" ("token_hash", "inviter_user_id", "expires_at")
            VALUES ($1, $2, now() + make_interval(hours => $3))
@@ -218,10 +243,14 @@ export class HouseholdService {
     callerId: string,
     tokenHash: string,
   ): Promise<string | null> {
-    const rows: Array<{ inviter_user_id: string }> = await m.query(
-      `SELECT "inviter_user_id" FROM "household_invitations"
-       WHERE "token_hash" = $1 AND "expires_at" > now() AND "inviter_user_id" <> $2`,
-      [tokenHash, callerId],
+    const rows = parseRows(
+      "household.usable-inviter",
+      InviterRow,
+      await m.query(
+        `SELECT "inviter_user_id" FROM "household_invitations"
+         WHERE "token_hash" = $1 AND "expires_at" > now() AND "inviter_user_id" <> $2`,
+        [tokenHash, callerId],
+      ),
     );
     const inviter = rows[0]?.inviter_user_id;
     if (!inviter) {
@@ -289,9 +318,13 @@ export class HouseholdService {
     const tokenHash = hashInviteToken(parsedToken.data);
     try {
       await this.dataSource.transaction(async (m) => {
-        const found: Array<{ inviter_user_id: string }> = await m.query(
-          `SELECT "inviter_user_id" FROM "household_invitations" WHERE "token_hash" = $1`,
-          [tokenHash],
+        const found = parseRows(
+          "household.accept.find",
+          InviterRow,
+          await m.query(
+            `SELECT "inviter_user_id" FROM "household_invitations" WHERE "token_hash" = $1`,
+            [tokenHash],
+          ),
         );
         const inviter = found[0]?.inviter_user_id;
         if (!inviter || inviter === userId) {
@@ -304,7 +337,9 @@ export class HouseholdService {
         if (await this.isMember(m, userId)) {
           throw new AcceptRefused("already-in-household");
         }
-        const claimed: Array<{ inviter_user_id: string }> = rowsOf(
+        const claimed = parseRows(
+          "household.accept.claim",
+          InviterRow,
           await m.query(
             `DELETE FROM "household_invitations"
              WHERE "token_hash" = $1 AND "expires_at" > now() AND "inviter_user_id" <> $2
@@ -321,7 +356,9 @@ export class HouseholdService {
         if (await this.isMember(m, inviter)) {
           throw new AcceptRefused("unusable");
         }
-        const households = rowsOf<{ id: string }>(
+        const households = parseRows(
+          "household.accept.create",
+          IdRow,
           await m.query(`INSERT INTO "households" DEFAULT VALUES RETURNING "id"`),
         );
         const householdId = households[0]?.id;
@@ -363,7 +400,9 @@ export class HouseholdService {
     this.assertEnabled();
     const rows = await this.dataSource.transaction(async (m) => {
       await lockUserDataShared(m, userId);
-      return rowsOf<{ shares_joint_summary: boolean }>(
+      return parseRows(
+        "household.update-sharing",
+        SharingRow,
         await m.query(
           `UPDATE "household_members" SET "shares_joint_summary" = $2
            WHERE "user_id" = $1 RETURNING "shares_joint_summary"`,
@@ -405,26 +444,23 @@ export class HouseholdService {
       throw householdNotFound();
     }
     const ids = visible.members.map((m) => m.userId);
-    const accounts: Array<{
-      user_id: string;
-      name: string;
-      type: string;
-      balance: string | number;
-      ownership: string;
-      account_subtype: string | null;
-    }> =
+    const accounts =
       ids.length === 0
         ? []
-        : await this.dataSource.query(
-            `SELECT a."user_id", a."name", a."type", a."balance", a."ownership", a."account_subtype"
-             FROM "accounts" a
-             WHERE a."user_id" = ANY($1::varchar[]) AND a."ownership" = 'joint'
-               AND EXISTS (
-                 SELECT 1 FROM "household_members" m
-                 WHERE m."user_id" = a."user_id" AND m."household_id" = $2
-                   AND m."shares_joint_summary" = true
-               )`,
-            [ids, visible.householdId],
+        : parseRows(
+            "household.joint-summary.accounts",
+            JointAccountRow,
+            await this.dataSource.query(
+              `SELECT a."user_id", a."name", a."type", a."balance", a."ownership", a."account_subtype"
+               FROM "accounts" a
+               WHERE a."user_id" = ANY($1::varchar[]) AND a."ownership" = 'joint'
+                 AND EXISTS (
+                   SELECT 1 FROM "household_members" m
+                   WHERE m."user_id" = a."user_id" AND m."household_id" = $2
+                     AND m."shares_joint_summary" = true
+                 )`,
+              [ids, visible.householdId],
+            ),
           );
     const items = selectJointSummaryItems(
       visible.members.map((member) => ({

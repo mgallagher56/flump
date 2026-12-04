@@ -1,5 +1,7 @@
 import { Logger } from "@nestjs/common";
 import type { QueryRunner } from "typeorm";
+import { z } from "zod";
+import { parseFirstRow, parseRows } from "../common/parse-rows";
 import { takeMigrationLock } from "../config/migration-lock";
 
 /**
@@ -17,6 +19,12 @@ import { takeMigrationLock } from "../config/migration-lock";
  * Logs give counts only. Column names and DDL are constants below, never user input.
  */
 export const PROFILE_COLUMN_DROP_TABLE = "profile_column_drop_backfill";
+
+/** Row shapes of the raw queries below, as `pg` returns them. */
+const AnyRow = z.object({});
+const FoundRow = z.object({ found: z.boolean() });
+const KeptRow = z.object({ kept: z.number() });
+const RestoredRow = z.object({ restored: z.number() });
 
 export interface DroppedProfileColumn {
   /** The migration class (and TypeORM name) that drops it. */
@@ -113,10 +121,14 @@ function spec(migration: string): DroppedProfileColumn {
 }
 
 async function columnExists(queryRunner: QueryRunner, column: string): Promise<boolean> {
-  const rows: Array<unknown> = await queryRunner.query(
-    `SELECT 1 FROM pg_attribute
-     WHERE attrelid = to_regclass('user_profiles') AND attname = $1 AND NOT attisdropped`,
-    [column],
+  const rows = parseRows(
+    "profile-column-drop.column-exists",
+    AnyRow,
+    await queryRunner.query(
+      `SELECT 1 FROM pg_attribute
+       WHERE attrelid = to_regclass('user_profiles') AND attname = $1 AND NOT attisdropped`,
+      [column],
+    ),
   );
   return rows.length > 0;
 }
@@ -141,19 +153,27 @@ const SLICE_4_BUY_TO_LET_COLUMNS = [
  * remaining figures as absent; their values are in the before-image.
  */
 export async function buyToLetProfileColumnsPresent(queryRunner: QueryRunner): Promise<boolean> {
-  const rows: Array<unknown> = await queryRunner.query(
-    `SELECT 1 FROM pg_attribute
-     WHERE attrelid = to_regclass('user_profiles') AND attname = ANY($1) AND NOT attisdropped`,
-    [[...SLICE_4_BUY_TO_LET_COLUMNS]],
+  const rows = parseRows(
+    "profile-column-drop.buy-to-let-columns",
+    AnyRow,
+    await queryRunner.query(
+      `SELECT 1 FROM pg_attribute
+       WHERE attrelid = to_regclass('user_profiles') AND attname = ANY($1) AND NOT attisdropped`,
+      [[...SLICE_4_BUY_TO_LET_COLUMNS]],
+    ),
   );
   return rows.length === SLICE_4_BUY_TO_LET_COLUMNS.length;
 }
 
 async function tableExists(queryRunner: QueryRunner): Promise<boolean> {
-  const [{ found }] = await queryRunner.query("SELECT to_regclass($1) IS NOT NULL AS found", [
-    PROFILE_COLUMN_DROP_TABLE,
-  ]);
-  return found === true;
+  const { found } = parseFirstRow(
+    "profile-column-drop.table-exists",
+    FoundRow,
+    await queryRunner.query("SELECT to_regclass($1) IS NOT NULL AS found", [
+      PROFILE_COLUMN_DROP_TABLE,
+    ]),
+  );
+  return found;
 }
 
 async function lockProfiles(queryRunner: QueryRunner): Promise<void> {
@@ -186,8 +206,11 @@ export async function dropProfileColumn(
     logger.log(`user_profiles.${column} already dropped; nothing to do`);
     return;
   }
-  const [{ kept }] = await queryRunner.query(
-    `WITH image AS (
+  const { kept } = parseFirstRow(
+    "profile-column-drop.backfill",
+    KeptRow,
+    await queryRunner.query(
+      `WITH image AS (
        INSERT INTO "${PROFILE_COLUMN_DROP_TABLE}" ("profile_id", "column_name", "old_value")
        SELECT "id", $1, "${column}"::text FROM "user_profiles"
        WHERE "${column}" IS DISTINCT FROM ${defaultSql ?? "NULL"}
@@ -196,7 +219,8 @@ export async function dropProfileColumn(
        RETURNING 1
      )
      SELECT count(*)::int AS kept FROM image`,
-    [column],
+      [column],
+    ),
   );
   await queryRunner.query(`ALTER TABLE "user_profiles" DROP COLUMN "${column}"`);
   logger.log(`user_profiles.${column} dropped; values kept in the before-image: ${kept}`);
@@ -218,21 +242,27 @@ export async function restoreProfileColumn(
     logger.log(`user_profiles.${column} re-added; no before-image to restore from`);
     return;
   }
-  const [{ restored }] = await queryRunner.query(
-    `WITH done AS (
+  const { restored } = parseFirstRow(
+    "profile-column-drop.restore",
+    RestoredRow,
+    await queryRunner.query(
+      `WITH done AS (
        UPDATE "user_profiles" p SET "${column}" = b."old_value"::${type}
        FROM "${PROFILE_COLUMN_DROP_TABLE}" b
        WHERE b."profile_id" = p."id" AND b."column_name" = $1
        RETURNING 1
      )
      SELECT count(*)::int AS restored FROM done`,
-    [column],
+      [column],
+    ),
   );
   await queryRunner.query(`DELETE FROM "${PROFILE_COLUMN_DROP_TABLE}" WHERE "column_name" = $1`, [
     column,
   ]);
-  const remaining: Array<unknown> = await queryRunner.query(
-    `SELECT 1 FROM "${PROFILE_COLUMN_DROP_TABLE}" LIMIT 1`,
+  const remaining = parseRows(
+    "profile-column-drop.remaining",
+    AnyRow,
+    await queryRunner.query(`SELECT 1 FROM "${PROFILE_COLUMN_DROP_TABLE}" LIMIT 1`),
   );
   if (remaining.length === 0 && migration === DROPPED_PROFILE_COLUMNS[0]?.migration) {
     await queryRunner.query(`DROP TABLE "${PROFILE_COLUMN_DROP_TABLE}"`);
