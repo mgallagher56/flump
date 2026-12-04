@@ -41,6 +41,29 @@ export type UkProvisionalTaxYear = (typeof PROVISIONAL_UK_TAX_YEARS)[number];
 /** A year with rate tables. Every provisional year is also supported. */
 export type UkRatesYear = UkTaxYear;
 
+/**
+ * A feature whose tax vectors are signed off on their own (DECISIONS round 4 addendum D1): `core`
+ * is the original catalogue, the rest group the E25 what-if catalogue.
+ */
+export type UkTaxFeature = "core" | "hicbc" | "whatIf" | "scheduled";
+
+/**
+ * The raw sign-off facts of one tax year, as `tax-signoff-table.generated.ts` holds them (Fable
+ * decider, 4 Dec 2026). No provisional rule is applied here: each flag says only whether that year's
+ * vectors are all validly signed, with at least one vector.
+ */
+export type TaxSignoffRow = {
+  /** Each feature's own vectors. */
+  features: Record<UkTaxFeature, boolean>;
+  /** The core and Self Assessment vectors together, which decide the year's status. */
+  coreAndSelfAssessment: boolean;
+  /** Every vector for the year: core, Self Assessment and all what-if ones. */
+  everyVector: boolean;
+};
+
+/** Every year's raw sign-off facts, keyed by tax year ("2026/27"). */
+export type TaxSignoffTable = Readonly<Record<string, TaxSignoffRow>>;
+
 export type UkTaxRegion = "ENGLAND_NI_WALES" | "SCOTLAND";
 
 export type UkEmploymentStatus = "PAYE" | "SELF_EMPLOYED" | "MIXED" | "OTHER";

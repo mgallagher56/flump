@@ -1,9 +1,10 @@
 /**
  * The take-home breakdown with its vector sign-off label (E25-T5). The figures come from the one
  * take-home core (`uk-take-home-core.ts`); this module adds `verification`, the sign-off status of
- * each feature the result rests on, from the signed tax vectors, and counts an unsigned feature
- * in `isUnverifiedEstimate`. Web, the backend and MCP import from here, so they keep the same
- * check from the same vectors (E12 S5b split the core out so the mobile app need not bundle them).
+ * each feature the result rests on, from the tax sign-off table generated from the signed vectors,
+ * and counts an unsigned feature in `isUnverifiedEstimate`. Web, the backend and MCP import from
+ * here, so they keep the same check from the same table (E12 S5b split the core out so the mobile
+ * app need not bundle it).
  */
 
 import { getTaxFeatureVerification } from "./tax-year-verification.js";
@@ -28,8 +29,8 @@ export interface UkTakeHomeBreakdown extends Omit<UkTakeHomeCoreBreakdown, "feat
   isUnverifiedEstimate: boolean;
 }
 
-// The vector catalogues are static, so each (year, feature) status is worked out once. The curve
-// calls the core hundreds of times and must not re-scan thousands of vectors each time.
+// The sign-off table is static, so each (year, feature) status is worked out once. The curve
+// calls the core hundreds of times.
 const verificationCache = new Map<string, "verified" | "unverified">();
 function featureVerification(
   year: UkTaxYear,

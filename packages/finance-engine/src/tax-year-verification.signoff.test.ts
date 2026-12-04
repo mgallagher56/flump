@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import { getTaxFeatureVerification, getTaxYearVerification } from "./tax-year-verification.js";
 import { signVector } from "./test-vectors/signoff.js";
 import type { SignableVector } from "./test-vectors/signoff.js";
 import { UK_SELF_ASSESSMENT_VECTORS } from "./test-vectors/uk-self-assessment.vectors.js";
 import { UK_TAX_VECTORS } from "./test-vectors/uk-tax.vectors.js";
+import {
+  taxFeatureVerificationFromVectors,
+  taxYearVerificationFromVectors,
+} from "./test-vectors/verification-from-vectors.js";
 
 // Both paths are checked on fixture sign-offs made in memory here, so the tests do not depend on
 // which years the real catalogue has signed (since 24 Nov 2026, all of them). The catalogue files
@@ -69,37 +72,37 @@ vi.mock("./test-vectors/uk-self-assessment.vectors.js", async (importOriginal) =
   };
 });
 
-describe("getTaxYearVerification with fixture sign-offs", () => {
+describe("taxYearVerificationFromVectors with fixture sign-offs", () => {
   it("the fixtures are in place: both catalogues have vectors for 2024/25", () => {
     expect(UK_TAX_VECTORS.some((v) => v.taxYear === "2024/25")).toBe(true);
     expect(UK_SELF_ASSESSMENT_VECTORS.some((v) => v.taxYear === "2024/25")).toBe(true);
   });
 
   it("is verified when every core and Self Assessment vector for the year is signed", () => {
-    const v = getTaxYearVerification("2024/25");
+    const v = taxYearVerificationFromVectors("2024/25");
     expect(v.status).toBe("verified");
     expect(v.detail).toContain("2024/25");
     expect(v.detail).not.toMatch(/estimate/);
   });
 
   it("stays unverified when only the Self Assessment vectors are unsigned", () => {
-    const v = getTaxYearVerification("2023/24");
+    const v = taxYearVerificationFromVectors("2023/24");
     expect(v.status).toBe("unverified");
     expect(v.detail).toContain("2023/24");
   });
 
   it("tells the reader an unsigned year's figures are an estimate", () => {
     // 2022/23 is unsigned in the fixture.
-    const v = getTaxYearVerification("2022/23");
+    const v = taxYearVerificationFromVectors("2022/23");
     expect(v.status).toBe("unverified");
     expect(v.detail).toMatch(/estimate/);
   });
 });
 
-describe("getTaxFeatureVerification for core", () => {
+describe("taxFeatureVerificationFromVectors for core", () => {
   it("reads the core catalogue, so signing core verifies core", () => {
     const year = "2025/26";
     const core = UK_TAX_VECTORS.filter((v) => v.taxYear === year).map(sign);
-    expect(getTaxFeatureVerification(year, "core", { core, whatIf: [] })).toBe("verified");
+    expect(taxFeatureVerificationFromVectors(year, "core", { core, whatIf: [] })).toBe("verified");
   });
 });
