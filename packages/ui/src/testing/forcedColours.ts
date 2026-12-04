@@ -1,10 +1,12 @@
 /**
  * Forced colours in story tests. Chromatic is off, so its `chromatic.forcedColors` parameter turns
  * nothing on. A story that must render in forced colours sets `parameters: { forcedColors:
- * "active" }` instead: the web app's Storybook preview (apps/web/.storybook/preview.tsx) asks the
- * Storybook Vitest runner to emulate them before the story renders and turns them off after. The
- * runner does it through Playwright's `page.emulateMedia({ forcedColors })`, the
- * `setForcedColours` browser command in apps/web/vite.config.mts.
+ * "active" }` instead: before each story renders, the web app's Storybook preview
+ * (apps/web/.storybook/preview.tsx) asks the Storybook Vitest runner for forced colours on for
+ * such a story and off for every other, since the runner's page carries the emulation from one
+ * story and file to the next. The runner does it through Playwright's
+ * `page.emulateMedia({ forcedColors })`, the `setForcedColours` browser command in
+ * apps/web/vite.config.mts.
  *
  * In the Storybook UI there is no runner: turn forced colours on by hand (DevTools, Rendering,
  * "Emulate CSS media feature forced-colors") to see the forced branch of a play.
@@ -39,15 +41,18 @@ async function runnerCommands(): Promise<RunnerCommands | null> {
 }
 
 /**
- * Switches the runner's forced colours emulation. Returns true when the runner did it, false
- * outside the runner (the Storybook UI), where it does nothing.
+ * Sets the runner's forced colours emulation to `mode`, asking the runner only when the page is
+ * not in that mode already. Returns true under the runner, false outside it (the Storybook UI),
+ * where it does nothing.
  */
 export async function emulateForcedColours(mode: ForcedColoursMode): Promise<boolean> {
   const commands = await runnerCommands();
   if (commands === null) {
     return false;
   }
-  await commands.setForcedColours(mode);
+  if (window.matchMedia("(forced-colors: active)").matches !== (mode === "active")) {
+    await commands.setForcedColours(mode);
+  }
   return true;
 }
 

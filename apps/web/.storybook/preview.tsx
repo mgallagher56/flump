@@ -29,14 +29,11 @@ const preview: Preview = {
   // Humans get side-by-side; the test project sets VITE_SB_THEME so axe sees one theme tree.
   initialGlobals: { theme: import.meta.env.VITE_SB_THEME ?? "side-by-side" },
   // A story with `forcedColors: "active"` renders in forced colours under the Storybook test
-  // runner, and the runner turns them off again after it (@repo/ui/testing, forcedColours.ts).
+  // runner, and every other story without them (@repo/ui/testing, forcedColours.ts). Each story
+  // sets its own mode rather than trusting a cleanup: the emulation belongs to the runner's page,
+  // which runs file after file, and no cleanup runs after a file's last story.
   beforeEach: async ({ parameters }) => {
-    const emulated = parameters.forcedColors === "active" && (await emulateForcedColours("active"));
-    return emulated
-      ? async () => {
-          await emulateForcedColours("none");
-        }
-      : null;
+    await emulateForcedColours(parameters.forcedColors === "active" ? "active" : "none");
   },
   globalTypes: {
     theme: {
