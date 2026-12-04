@@ -1236,6 +1236,7 @@ facts:
       - { surface: debt, path: packages/finance-engine/src/debt-payoff.ts }
       - { surface: mortgage, path: packages/finance-engine/src/mortgage.ts }
       - { surface: check-in, path: packages/finance-engine/src/check-in.ts }
+      - { surface: history, path: packages/finance-engine/src/snapshot-forecast.ts }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/listAccounts.ts }
     links: [L08, L40, L44]
     verdict: manual
@@ -1287,6 +1288,7 @@ facts:
           note: "a savings or debt budget line linked to the account",
         }
       - { surface: check-in, path: packages/finance-engine/src/check-in.ts }
+      - { surface: history, path: packages/finance-engine/src/snapshot-forecast.ts }
     links: [L13, L35, L36, L37]
     verdict: duplicated
     findings: [HM-1, BU-5, BU-6, BU-7, SD-10, PP-11, DB-6]
@@ -2265,6 +2267,23 @@ figures:
           note: "over the page's net worth series; student loans only when net worth counts them (E30 v2)",
         }
     links: [L74]
+    verdict: holds
+
+  - id: net-worth-against-estimate
+    name: Recorded net worth against the estimate from saved rates
+    area: accounts
+    computed_by:
+      { function: selectSnapshotForecast, path: packages/finance-engine/src/snapshot-forecast.ts }
+    other_paths: []
+    inputs:
+      [balance-history, account-rate, account-monthly-amount, ownership-share, net-worth-choices]
+    shown_on:
+      - {
+          surface: history,
+          path: apps/web/app/features/snapshot/components/ForecastComparison/ForecastComparison.tsx,
+          note: "E30 v2 V4: read-time only, from a recorded month the user picks, with today's saved rates and payments; nothing is stored (plan D10)",
+        }
+    links: []
     verdict: holds
 
   - id: net-worth-change

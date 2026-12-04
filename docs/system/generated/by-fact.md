@@ -61,6 +61,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Net worth over time](#net-worth-over-time)                                                                                              | figure | accounts    | Broken                                    |
 | [Where your money is held each month, by group and share](#holdings-over-time)                                                           | figure | accounts    | Holds                                     |
 | [What you owe each month, by debts, mortgages and student loans](#debts-over-time)                                                       | figure | accounts    | Holds                                     |
+| [Recorded net worth against the estimate from saved rates](#net-worth-against-estimate)                                                  | figure | accounts    | Holds                                     |
 | [Net worth change since last month](#net-worth-change)                                                                                   | figure | accounts    | Holds                                     |
 | [Home's two-figure strip (left over each month, what you owe or pension pots)](#home-strip)                                              | figure | budget      | Holds                                     |
 | [The Budget page's overview facts, ranked categories, breathing room basis and illustration](#budget-page)                               | figure | budget      | Holds                                     |
@@ -515,6 +516,7 @@ Read by:
 - Debt: `packages/finance-engine/src/debt-payoff.ts`
 - Mortgage: `packages/finance-engine/src/mortgage.ts`
 - Monthly check-in: `packages/finance-engine/src/check-in.ts`
+- History: `packages/finance-engine/src/snapshot-forecast.ts`
 - AI read tools: `packages/mcp/src/tools/read/listAccounts.ts`
 
 ### Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)
@@ -547,6 +549,7 @@ Read by:
 - Engine picture (headline figures): `packages/finance-engine/src/picture/selectors/commitments.ts`
 - Engine picture (headline figures): `packages/finance-engine/src/picture/selectors/linked-budget-rows.ts` (a savings or debt budget line linked to the account)
 - Monthly check-in: `packages/finance-engine/src/check-in.ts`
+- History: `packages/finance-engine/src/snapshot-forecast.ts`
 
 ### Credit limit and 0% end date
 
@@ -736,6 +739,23 @@ Other code paths that compute it:
 Shown on:
 
 - History: `apps/web/app/features/snapshot/components/DebtsOverTimeSection/DebtsOverTimeSection.tsx` (over the page's net worth series; student loans only when net worth counts them (E30 v2))
+
+### Recorded net worth against the estimate from saved rates
+
+<a id="net-worth-against-estimate"></a>
+
+- Id: `net-worth-against-estimate` (derived figure)
+- Verdict: Holds. Findings: none. Links: none.
+- Computed by: `selectSnapshotForecast` in `packages/finance-engine/src/snapshot-forecast.ts`
+- Built from: `balance-history`, `account-rate`, `account-monthly-amount`, `ownership-share`, `net-worth-choices`
+
+Other code paths that compute it:
+
+- none
+
+Shown on:
+
+- History: `apps/web/app/features/snapshot/components/ForecastComparison/ForecastComparison.tsx` (E30 v2 V4: read-time only, from a recorded month the user picks, with today's saved rates and payments; nothing is stored (plan D10))
 
 ### Net worth change since last month
 

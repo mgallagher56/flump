@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 59 | Sections: 333 | Excluded routes: 25
+Mapped pages: 59 | Sections: 334 | Excluded routes: 25
 
 ## web
 
@@ -94,18 +94,19 @@ Mapped pages: 59 | Sections: 333 | Excluded routes: 25
 ### history: Net worth history
 
 - Route: `/app/accounts/history` (auth: `required`, file: `apps/web/app/routes/app.accounts.history.tsx`)
-- Purpose: View net worth over time across recorded monthly balances, where the money is held and what is owed each month, inspect month-by-month and account-by-account changes, complete the monthly check-in, and back-fill earlier months.
+- Purpose: View net worth over time across recorded monthly balances, where the money is held and what is owed each month, inspect month-by-month and account-by-account changes, set recorded net worth against an estimate from saved rates, complete the monthly check-in, and back-fill earlier months.
 
-| Section                  | Component                                                                                       | Facts read                                                                                   | Figures                                    |
-| ------------------------ | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `header`                 | `apps/web/app/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage.tsx`         | -                                                                                            | -                                          |
-| `empty-state`            | `apps/web/app/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage.tsx`         | -                                                                                            | -                                          |
-| `hero`                   | `apps/web/app/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage.tsx`         | `balance-history`, `account-balance`, `net-worth-choices`, `check-in-done`                   | `net-worth-over-time`                      |
-| `history-chart`          | `apps/web/app/features/snapshot/components/NetWorthHistoryChart/NetWorthHistoryChart.tsx`       | `balance-history`, `net-worth-choices`, `check-in-day`                                       | `net-worth-over-time`                      |
-| `account-changes-drawer` | `apps/web/app/features/snapshot/components/MonthlyChangeTable/MonthlyChangeTable.tsx`           | `balance-history`, `account-name`, `account-type`                                            | `net-worth-over-time`                      |
-| `holdings-over-time`     | `apps/web/app/features/snapshot/components/HoldingsOverTimeSection/HoldingsOverTimeSection.tsx` | `balance-history`, `account-balance`, `account-type`, `ownership-share`, `net-worth-choices` | `holdings-over-time`                       |
-| `debts-over-time`        | `apps/web/app/features/snapshot/components/DebtsOverTimeSection/DebtsOverTimeSection.tsx`       | `balance-history`, `account-balance`, `account-type`, `ownership-share`, `net-worth-choices` | `debts-over-time`                          |
-| `check-in-sheet`         | `apps/web/app/features/snapshot/components/CheckInSheet/CheckInSheet.tsx`                       | `account-balance`, `balance-history`, `check-in-done`                                        | `check-in-calculated-balance`, `net-worth` |
+| Section                  | Component                                                                                       | Facts read                                                                                          | Figures                                    |
+| ------------------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `header`                 | `apps/web/app/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage.tsx`         | -                                                                                                   | -                                          |
+| `empty-state`            | `apps/web/app/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage.tsx`         | -                                                                                                   | -                                          |
+| `hero`                   | `apps/web/app/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage.tsx`         | `balance-history`, `account-balance`, `net-worth-choices`, `check-in-done`                          | `net-worth-over-time`                      |
+| `history-chart`          | `apps/web/app/features/snapshot/components/NetWorthHistoryChart/NetWorthHistoryChart.tsx`       | `balance-history`, `net-worth-choices`, `check-in-day`                                              | `net-worth-over-time`                      |
+| `account-changes-drawer` | `apps/web/app/features/snapshot/components/MonthlyChangeTable/MonthlyChangeTable.tsx`           | `balance-history`, `account-name`, `account-type`                                                   | `net-worth-over-time`                      |
+| `holdings-over-time`     | `apps/web/app/features/snapshot/components/HoldingsOverTimeSection/HoldingsOverTimeSection.tsx` | `balance-history`, `account-balance`, `account-type`, `ownership-share`, `net-worth-choices`        | `holdings-over-time`                       |
+| `debts-over-time`        | `apps/web/app/features/snapshot/components/DebtsOverTimeSection/DebtsOverTimeSection.tsx`       | `balance-history`, `account-balance`, `account-type`, `ownership-share`, `net-worth-choices`        | `debts-over-time`                          |
+| `forecast-drawer`        | `apps/web/app/features/snapshot/components/ForecastComparison/ForecastComparison.tsx`           | `balance-history`, `account-rate`, `account-monthly-amount`, `ownership-share`, `net-worth-choices` | `net-worth-against-estimate`               |
+| `check-in-sheet`         | `apps/web/app/features/snapshot/components/CheckInSheet/CheckInSheet.tsx`                       | `account-balance`, `balance-history`, `check-in-done`                                               | `check-in-calculated-balance`, `net-worth` |
 
 ### household-join: Join a household
 
