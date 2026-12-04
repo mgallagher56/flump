@@ -22,7 +22,7 @@ import {
   PageHeader,
   PageSection,
 } from "@repo/ui";
-import { useMemo, useState } from "react";
+import { Suspense, lazy, useMemo, useState } from "react";
 import type { FC, MouseEvent } from "react";
 import { Link } from "react-router";
 import {
@@ -44,7 +44,6 @@ import type { SaveSnapshot } from "../../useSaveSnapshot";
 import { CheckInSheet, firstShownElement } from "../CheckInSheet";
 import type { CheckInMode } from "../CheckInSheet";
 import { DebtsOverTimeSection } from "../DebtsOverTimeSection";
-import { FORECAST_COPY, ForecastComparison } from "../ForecastComparison";
 import { HoldingsOverTimeSection } from "../HoldingsOverTimeSection";
 import { MonthlyChangeTable } from "../MonthlyChangeTable";
 import { CHECK_IN_ROUTE } from "../MonthlyCheckInCard";
@@ -92,6 +91,13 @@ export interface SnapshotHistoryPageProps {
 }
 
 /** The page's fixed words, also pinned by the mobile app's copy parity test (E12 S6). */
+/* Loaded when its drawer is first opened, so the page's first load stays inside its weight
+   budget (W1 G11): the comparison and its engine code are not needed until then. */
+const ForecastComparison = lazy(async () => {
+  const module = await import("../ForecastComparison/ForecastComparison");
+  return { default: module.ForecastComparison };
+});
+
 export const HISTORY_COPY = {
   title: "Net worth history",
   description: "Your net worth, recorded once a month.",
@@ -109,6 +115,7 @@ export const HISTORY_COPY = {
   addEarlierMonths: "Add earlier months",
   showChanges: "Show changes by account",
   showOverTime: "Show what you own and owe over time",
+  showForecast: "Show recorded against estimate",
   startCheckIn: "Start monthly check-in",
   seeCheckIn: "See this month's check-in",
   downloadSpreadsheet: "Download spreadsheet",
@@ -461,16 +468,18 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
           {enoughForChart ? (
             <CollapsibleDrawer
               className={changesBody()}
-              title={FORECAST_COPY.drawer}
+              title={HISTORY_COPY.showForecast}
               variant="quiet"
             >
-              <ForecastComparison
-                accountDetails={accountDetails}
-                accounts={accounts}
-                basis={basis}
-                currentMonth={currentMonth}
-                leftOut={leftOut}
-              />
+              <Suspense fallback={null}>
+                <ForecastComparison
+                  accountDetails={accountDetails}
+                  accounts={accounts}
+                  basis={basis}
+                  currentMonth={currentMonth}
+                  leftOut={leftOut}
+                />
+              </Suspense>
             </CollapsibleDrawer>
           ) : null}
         </>
