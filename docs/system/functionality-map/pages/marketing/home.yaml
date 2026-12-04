@@ -3,7 +3,7 @@ app: marketing
 route: /
 title: All your money. One clear picture. | Flump
 auth: public
-purpose: Introduce Flump's five money areas, let visitors try the pay rise tool, read the FAQ, and open the interactive preview or sign in with an invite link.
+purpose: Introduce Flump's five money areas, let visitors try their own rough numbers, read the FAQ, and open the interactive preview or sign in with an invite link.
 route_file: apps/marketing/src/pages/HomePage/HomePage.tsx
 
 sections:
@@ -19,8 +19,8 @@ sections:
   - id: rough-figures
     component: apps/marketing/src/components/HomeRoughFigures/HomeRoughFigures.tsx
 
-  - id: pay-rise
-    component: apps/marketing/src/components/HomePayRise/HomePayRise.tsx
+  - id: where-you-stand
+    component: apps/marketing/src/components/HomeWhereYouStand/HomeWhereYouStand.tsx
 
   - id: security
     component: apps/marketing/src/components/HomeSecurity/HomeSecurity.tsx

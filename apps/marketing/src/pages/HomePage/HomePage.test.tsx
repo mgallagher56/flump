@@ -50,7 +50,7 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     expect(document.querySelector('a[href*="/sandbox"]')).toBeNull();
   });
 
-  it("orders the bands hero, features, journey, rough figures, pay rise, security, the pair, close", () => {
+  it("orders the bands hero, features, journey, rough figures, try it, security, the pair, close", () => {
     renderHome();
     const bands = Array.from(main().children);
     expect(bands.map((el) => el.id || el.getAttribute("data-testid") || el.tagName)).toEqual([
@@ -58,7 +58,7 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
       "features",
       "journey",
       "rough-figures",
-      "pay-rise",
+      "where-you-stand",
       "security",
       "DIV",
       "get-started",
@@ -93,7 +93,7 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
       "One picture",
       "Five areas",
       "Rough figures",
-      "Pay rise",
+      "Try it",
       "Security",
       "More detail",
       "Questions",
@@ -190,10 +190,11 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
 
   it("starts with rough figures, then offers more detail, each linked to its area", () => {
     renderHome();
-    const steps = within(screen.getByRole("region", { name: "Start with rough figures" }));
+    const steps = within(screen.getByRole("region", { name: "Start in minutes" }));
     expect(steps.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
       "Enter rough figures",
       "See where you stand",
+      "Add detail when you're ready",
       "Check in once a month",
     ]);
     const detail = within(screen.getByRole("region", { name: "More detail when you want it" }));
@@ -207,12 +208,16 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     );
   });
 
-  it("links the pay rise tool to the Pay page, and links no calculator page", () => {
+  it("tries rough numbers with no tax and no estimate notice, links Budget, and no calculator page", () => {
     const { container } = renderHome();
-    const payRise = within(container.querySelector("#pay-rise") as HTMLElement);
-    expect(payRise.getByRole("link", { name: "About pay in Flump" }).getAttribute("href")).toBe(
-      "/features/pay",
+    const tryIt = within(screen.getByRole("region", { name: "Try it with rough numbers" }));
+    expect(tryIt.getByRole("link", { name: "About budget in Flump" }).getAttribute("href")).toBe(
+      "/features/budget",
     );
+    // The pay rise tool moved to the Pay page (owner, 4 Dec 2026): no tax figure, so no notice.
+    expect(container.querySelector("#pay-rise")).toBeNull();
+    expect(main().querySelector('[role="note"]')).toBeNull();
+    expect(tryIt.queryByText(/Income Tax|National Insurance|Unverified/)).toBeNull();
     expect(container.querySelector('a[href^="/tools"], a[href^="/mcp"]')).toBeNull();
   });
 
@@ -224,8 +229,8 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
       "Flump features",
       "From rough figures to one picture",
       ...JOURNEY_STOPS,
-      "Start with rough figures",
-      "What you keep from a pay rise",
+      "Start in minutes",
+      "Try it with rough numbers",
       "Security and privacy",
       "More detail when you want it",
       "Frequently asked questions",
@@ -252,8 +257,8 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
   it("has no MCP section, code block, monospace pill, inline style or off-system colour (D13)", () => {
     renderHome();
     expect(main().querySelector("code, pre")).toBeNull();
-    // In the server HTML only the pay rise sliders carry an inline style (their fill, a CSS
-    // variable). In the browser the tilt-and-light hover (useTiltLight) writes only its own CSS
+    // No inline style in the server HTML (a range input may carry its fill as a CSS variable, but
+    // the home page has none since the pay rise tool moved to the Pay page). In the browser the tilt-and-light hover (useTiltLight) writes only its own CSS
     // variables after mount.
     expect(serverMain().querySelector("[style]:not(input[type=range])")).toBeNull();
     for (const el of main().querySelectorAll("[style]")) {
@@ -300,8 +305,9 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
 });
 
 /**
- * The rough-figures and security bands are as tall as their pictures, so their space reserves in
- * HomePage.styles.ts (MK11) were measured with these picture heights. A picture that changes height
+ * The security band is as tall as its picture, and the rough figures band's picture still sits
+ * beside its steps, so their space reserves in HomePage.styles.ts (MK11) were measured with these
+ * picture heights (the four steps now set the rough figures band's height, 4 Dec 2026). A picture that changes height
  * makes its band arrive taller or shorter than reserved and the page changes length as it is read:
  * measure the bands again on the production build, update the reserves, then these heights.
  */

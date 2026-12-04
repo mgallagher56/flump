@@ -682,7 +682,7 @@ test.describe("marketing home: controls", () => {
     await expect(page.locator("[data-enhanced]")).toHaveCount(0);
     // An entrance still to play shows finished: the rough figures steps are fully opaque.
     await page.locator("#rough-figures").scrollIntoViewIfNeeded();
-    expect(await stepOpacities(page)).toEqual(["1", "1", "1"]);
+    expect(await stepOpacities(page)).toEqual(["1", "1", "1", "1"]);
     // The in-page pause controls are gone: the header holds the one control.
     await expect(page.getByRole("button", { name: /^(Pause|Play) animation$/ })).toHaveCount(0);
     // Off again: the bubbles drift again without a reload; a finished moment stays finished.
@@ -691,7 +691,7 @@ test.describe("marketing home: controls", () => {
     await expect(reduce).toHaveAttribute("aria-pressed", "false");
     await expect(page.locator("html")).not.toHaveAttribute("data-motion", "reduce");
     expect(await driftNames(page)).not.toContain("none");
-    expect(await stepOpacities(page)).toEqual(["1", "1", "1"]);
+    expect(await stepOpacities(page)).toEqual(["1", "1", "1", "1"]);
   });
 
   test("with Reduce motion on, the next load requests no motion library and the page is still and complete", async ({
