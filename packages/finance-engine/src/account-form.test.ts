@@ -79,6 +79,7 @@ describe("accountFieldSet", () => {
       creditFields: false,
       mortgageFields: false,
       studentLoanPlan: false,
+      potStatus: null,
       joint: true,
     });
   });
@@ -194,7 +195,15 @@ describe("the form's state", () => {
       linkedAccountId: "h1",
       ownership: "joint",
       sharePercent: 40,
+      isCurrent: true,
     });
+  });
+
+  it("only a saved false opens a past pot; a new form is a current pot", () => {
+    expect(accountFormFromSaved({ type: "Pension", isCurrent: false }).isCurrent).toBe(false);
+    expect(accountFormFromSaved({ type: "Pension", isCurrent: null }).isCurrent).toBe(true);
+    expect(accountFormFromSaved({ type: "Pension", isCurrent: true }).isCurrent).toBe(true);
+    expect(newAccountForm().isCurrent).toBe(true);
   });
 
   it("an empty saved account opens as an empty Current, sole, at the default share", () => {
@@ -318,6 +327,64 @@ describe("accountFormValues", () => {
     expect(accountFormValues({ ...everything, type: "Student Loan" }).studentLoanPlan).toBe(
       "PLAN_1",
     );
+  });
+
+  it("a pension posts its status; a past pot keeps no monthly amount", () => {
+    expect(accountFormValues({ ...everything, type: "Pension" })).toMatchObject({
+      isCurrent: "true",
+      monthlyContribution: "20",
+    });
+    expect(accountFormValues({ ...everything, type: "Pension", isCurrent: false })).toMatchObject({
+      isCurrent: "false",
+      monthlyContribution: "",
+    });
+    // Any other type posts no status, even with isCurrent false held.
+    expect("isCurrent" in accountFormValues({ ...everything, type: "Saving" })).toBe(false);
+    expect(
+      accountFormValues({ ...everything, type: "Saving", isCurrent: false }).monthlyContribution,
+    ).toBe("20");
+  });
+
+  it("an edit marking a pot past sends the status and clears its monthly amount", () => {
+    const opened = accountFormFromSaved({ type: "Pension", name: "Nest", monthlyContribution: 50 });
+    expect(
+      accountFormToSend({
+        editing: true,
+        opened,
+        current: { ...opened, isCurrent: false },
+        linkedAccountId: "",
+      }),
+    ).toEqual({ isCurrent: "false", monthlyContribution: "" });
+    // Untouched, the status is not sent.
+    expect(
+      accountFormToSend({ editing: true, opened, current: opened, linkedAccountId: "" }),
+    ).toEqual({});
+  });
+
+  it("an add of a pension sends its status", () => {
+    expect(
+      accountFormToSend({
+        editing: false,
+        opened: newAccountForm(),
+        current: form({ type: "Pension", name: "Old pot", balance: "100", isCurrent: false }),
+        linkedAccountId: "",
+      }),
+    ).toEqual({
+      name: "Old pot",
+      type: "Pension",
+      balance: "100",
+      ownership: "sole",
+      isCurrent: "false",
+    });
+    // A current pot is the stored default, so an add leaves the status out.
+    expect(
+      accountFormToSend({
+        editing: false,
+        opened: newAccountForm(),
+        current: form({ type: "Pension", name: "Nest", balance: "100" }),
+        linkedAccountId: "",
+      }),
+    ).toEqual({ name: "Nest", type: "Pension", balance: "100", ownership: "sole" });
   });
 
   it("a pension cannot be joint, so it is sole with no share", () => {
@@ -629,6 +696,13 @@ describe("accountFieldsFromValues", () => {
     expect(accountFieldsFromValues(getter({ balance: "", studentLoanPlan: "" }))).toEqual({});
   });
 
+  it("reads a pot's status as true or false, anything else not at all", () => {
+    expect(accountFieldsFromValues(getter({ isCurrent: "true" }))).toEqual({ isCurrent: true });
+    expect(accountFieldsFromValues(getter({ isCurrent: "false" }))).toEqual({ isCurrent: false });
+    expect(accountFieldsFromValues(getter({ isCurrent: "" }))).toEqual({});
+    expect(accountFieldsFromValues(getter({ isCurrent: "yes" }))).toEqual({});
+  });
+
   it("sole clears the share; an unknown ownership sends neither", () => {
     expect(accountFieldsFromValues(getter({ ownership: "sole", sharePercent: "40" }))).toEqual({
       ownership: "sole",
@@ -820,6 +894,7 @@ describe("the field set of every type (each label as web shows it)", () => {
     creditFields: false,
     mortgageFields: false,
     studentLoanPlan: false,
+    potStatus: null,
   };
   const kindOf = (label: string) => expect.objectContaining({ label });
   const cases: Array<[string, Omit<AccountFieldSet, "joint">]> = [
@@ -848,6 +923,18 @@ describe("the field set of every type (each label as web shows it)", () => {
         ...none,
         interestRate: { label: "Assumed growth a year (optional)" },
         monthlyContribution: { label: "Extra paid in each month (optional)" },
+        // Web's Pension dialog's "Pot status" (E12 S12 ruling 2).
+        potStatus: {
+          legend: "Pot status",
+          options: [
+            {
+              value: "current",
+              label: "Current pot",
+              description: "Active workplace pension or SIPP",
+            },
+            { value: "past", label: "Past pot", description: "Previous employer or frozen pot" },
+          ],
+        },
       },
     ],
     ["Property", { ...none, kind: kindOf("Home or rental") }],

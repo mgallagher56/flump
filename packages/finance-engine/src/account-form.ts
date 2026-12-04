@@ -121,9 +121,23 @@ export interface AccountFieldSet {
   mortgageFields: boolean;
   /** The student loan repayment plan (Student Loan). */
   studentLoanPlan: boolean;
+  /**
+   * Whether the pot is still paid into (Pension), web's "Pot status": a past pot takes no regular
+   * payment, so its monthly amount is not kept. Null for every other type.
+   */
+  potStatus: {
+    legend: string;
+    options: ReadonlyArray<FieldOption & { readonly description: string }>;
+  } | null;
   /** Ownership and share, where the engine allows a joint account (never an ISA or a pension). */
   joint: boolean;
 }
+
+/** A pension pot's status, in web's Pension dialog words (E12 S12 ruling 2). */
+export const POT_STATUS_OPTIONS = [
+  { value: "current", label: "Current pot", description: "Active workplace pension or SIPP" },
+  { value: "past", label: "Past pot", description: "Previous employer or frozen pot" },
+] as const;
 
 const DEBT_RATE = { label: "Interest rate (APR) (optional)" };
 const DEBT_MONTHLY = { label: "Minimum payment each month (optional)" };
@@ -138,6 +152,7 @@ function base(
     creditFields: false,
     mortgageFields: false,
     studentLoanPlan: false,
+    potStatus: null,
     ...fields,
   };
 }
@@ -157,6 +172,7 @@ const BY_TYPE: Record<string, Omit<AccountFieldSet, "joint">> = {
   Pension: base({
     interestRate: { label: "Assumed growth a year (optional)" },
     monthlyContribution: { label: "Extra paid in each month (optional)" },
+    potStatus: { legend: "Pot status", options: POT_STATUS_OPTIONS },
   }),
   Property: base({
     kind: { label: "Home or rental", options: PROPERTY_SUBTYPE_OPTIONS },
@@ -292,6 +308,8 @@ export interface AccountFormState {
   linkedAccountId: string;
   ownership: AccountOwnership;
   sharePercent: number | null;
+  /** A pension pot still paid into; only a saved `false` marks a past pot. */
+  isCurrent: boolean;
 }
 
 /** A saved account, as stored, that the edit form opens with. */
@@ -312,6 +330,8 @@ export interface SavedAccountForForm {
   linkedAccountId?: string | null;
   ownership?: AccountOwnership | string | null;
   sharePercent?: number | null;
+  /** Pension only: false for a past pot. */
+  isCurrent?: boolean | null;
   /** The saved account's version, sent with an edit so a change made elsewhere is not overwritten. */
   updatedAt?: string;
 }
@@ -356,6 +376,7 @@ export function accountFormFromSaved(account: SavedAccountForForm): AccountFormS
     linkedAccountId: account.linkedAccountId || "",
     ownership: account.ownership === "joint" ? "joint" : "sole",
     sharePercent: account.sharePercent ?? DEFAULT_JOINT_SHARE_PERCENT,
+    isCurrent: account.isCurrent !== false,
   };
 }
 
@@ -378,6 +399,7 @@ export function newAccountForm(prefill: AccountFormPrefill = {}): AccountFormSta
     linkedAccountId: "",
     ownership: prefill.initialOwnership === "joint" ? "joint" : "sole",
     sharePercent: prefill.initialSharePercent ?? DEFAULT_JOINT_SHARE_PERCENT,
+    isCurrent: true,
   };
 }
 
@@ -393,7 +415,8 @@ const termMonthsText = (years: string, months: string): string => {
 /**
  * The values the form would post, by field. A field the account's type does not show is empty, so
  * an edit that changes the type clears what the new type does not take. The balance is the shown
- * figure here; it is converted to the stored one only when it is sent.
+ * figure here; it is converted to the stored one only when it is sent. A pension also has its
+ * status ("true" or "false"), and a past pot's monthly amount is empty, as web's Pension dialog.
  */
 export function accountFormValues(state: AccountFormState): Record<string, string> {
   const set = accountFieldSet({
@@ -403,13 +426,14 @@ export function accountFormValues(state: AccountFormState): Record<string, strin
   });
   const ownership: AccountOwnership = set.joint && state.ownership === "joint" ? "joint" : "sole";
   const share = resolveSharePercent(ownership, state.sharePercent);
-  return {
+  const takesMonthly = set.monthlyContribution !== null && (!set.potStatus || state.isCurrent);
+  const values = {
     name: state.name,
     type: state.type,
     accountSubtype: set.kind ? state.accountSubtype : "",
     balance: state.balance,
     interestRate: set.interestRate ? state.interestRate : "",
-    monthlyContribution: set.monthlyContribution ? state.monthlyContribution : "",
+    monthlyContribution: takesMonthly ? state.monthlyContribution : "",
     studentLoanPlan: set.studentLoanPlan ? state.studentLoanPlan : "",
     creditLimit: set.creditFields ? state.creditLimit : "",
     promoZeroPercentUntil: set.creditFields ? state.promoZeroPercentUntil : "",
@@ -420,6 +444,7 @@ export function accountFormValues(state: AccountFormState): Record<string, strin
     ownership,
     sharePercent: share === null ? "" : String(share),
   };
+  return set.potStatus ? { ...values, isCurrent: String(state.isCurrent) } : values;
 }
 
 /** A student loan cannot be saved without its repayment plan. */
@@ -529,7 +554,8 @@ export function accountFormToSend(input: {
             (key === "creditLimit" && set.creditFields) ||
             (key === "promoZeroPercentUntil" && set.creditFields) ||
             (key === "studentLoanPlan" && set.studentLoanPlan) ||
-            value !== "",
+            // A new pot is current unless marked past: the stored default, so only "false" is sent.
+            (key === "isCurrent" ? value === "false" : value !== ""),
         ),
       );
   if (editing && "ownership" in toSend && current.sharePercent !== "") {
@@ -572,6 +598,8 @@ export interface AccountFormFields {
   repaymentType?: "repayment" | "interest-only" | null;
   /** Mortgage only: the Property account it is on. */
   linkedAccountId?: string | null;
+  /** Pension only: false for a past pot. */
+  isCurrent?: boolean;
 }
 
 /** Money and percentages to 2 decimals: the API contract (E21) refuses more. */
@@ -615,6 +643,10 @@ const optionalRepaymentType = (
   return raw === "repayment" || raw === "interest-only" ? raw : undefined;
 };
 
+/** "true" or "false"; anything else is left out. */
+const optionalFlag = (raw: string | null): boolean | undefined =>
+  raw === "true" ? true : raw === "false" ? false : undefined;
+
 /**
  * Reads the optional account fields from posted values (`get` returns null for a field not
  * posted), so every route that adds or edits an account sends the same body. Only fields with a
@@ -650,6 +682,7 @@ export function accountFieldsFromValues(get: (key: string) => string | null): Ac
     fixedRateEndDate: optionalText(get("fixedRateEndDate")),
     repaymentType: optionalRepaymentType(get("repaymentType")),
     linkedAccountId: optionalText(get("linkedAccountId")),
+    isCurrent: optionalFlag(get("isCurrent")),
   };
   return Object.fromEntries(
     Object.entries(fields).filter(([, value]) => value !== undefined),
