@@ -27,6 +27,7 @@ export * from "./invoicing/index.js";
 export * from "./joint-share.js";
 export * from "./mortgage.js";
 export * from "./mortgage-affordability.js";
+export * from "./mortgage-history.js";
 export * from "./mortgage-page.js";
 export * from "./mortgage-rate-assumptions.js";
 export * from "./mtd-income-tax.js";

@@ -73,6 +73,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Total debts](#total-debts)                                                                                                              | figure | accounts    | Duplicated (two stores that can disagree) |
 | [Debt-free date and interest](#debt-free-date)                                                                                           | figure | accounts    | Duplicated (two stores that can disagree) |
 | [Home equity](#home-equity)                                                                                                              | figure | home        | Holds                                     |
+| [Recorded mortgage balance against its repayment schedule, equity and savings over time](#mortgage-recorded-history)                     | figure | home        | Holds                                     |
 | [Loan to value](#loan-to-value)                                                                                                          | figure | home        | Broken                                    |
 | [Mortgage monthly payment (calculated)](#mortgage-payment)                                                                               | figure | home        | Holds                                     |
 | [Take-home pay](#take-home)                                                                                                              | figure | pay         | Duplicated (two stores that can disagree) |
@@ -1231,6 +1232,23 @@ Other code paths that compute it:
 Shown on:
 
 - Mortgage: `apps/web/app/features/mortgage/components/MortgageSummary/MortgageSummary.tsx`
+
+### Recorded mortgage balance against its repayment schedule, equity and savings over time
+
+<a id="mortgage-recorded-history"></a>
+
+- Id: `mortgage-recorded-history` (derived figure)
+- Verdict: Holds. Findings: none. Links: none.
+- Computed by: `selectMortgageHistory` in `packages/finance-engine/src/mortgage-history.ts`
+- Built from: `balance-history`, `account-balance`, `account-rate`, `account-monthly-amount`, `repayment-type`, `mortgage-property-link`, `ownership-share`, `account-type`
+
+Other code paths that compute it:
+
+- none
+
+Shown on:
+
+- Mortgage: `apps/web/app/features/mortgage/components/MortgageRecordedHistory/MortgageRecordedHistory.tsx` (E30 v2 V3: read-time only, from the saved rate and payment; nothing stored)
 
 ### Loan to value
 
