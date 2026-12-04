@@ -130,6 +130,9 @@ describe("PayDetailsForm", () => {
     await user().type(screen.getByTestId("pay-details-salary"), "-5");
     await user().press(screen.getByRole("button", { name: "Save details" }));
     expect(screen.queryByText("Enter a percentage from 0 to 100.")).toBeNull();
+    const belowZero = "This amount cannot be below £0. Enter it without a minus sign.";
+    expect(screen.getByText(belowZero)).toBeOnTheScreen();
+    expect(screen.getByLabelText(`${SALARY}. ${belowZero}`)).toBeOnTheScreen();
     expect(onSave).not.toHaveBeenCalled();
   });
 
