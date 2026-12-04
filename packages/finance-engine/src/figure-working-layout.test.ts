@@ -9,7 +9,9 @@ import { taxRecord } from "./picture/__fixtures__/builders.js";
 import type { ProfileFacts } from "./picture/input.js";
 import { selectEstimatedTaxDue } from "./picture/selectors/estimated-tax-due.js";
 import { selectIsaAllowanceDetails } from "./picture/selectors/isa-allowance-used.js";
+import { selectMonthsOfCover } from "./picture/selectors/months-of-cover.js";
 import { selectTakeHome } from "./picture/selectors/take-home.js";
+import { PortfolioSnapshot } from "./portfolio.js";
 import type { TaxRecord } from "./tax-calculator.js";
 
 /** A working as the panel lays it out: each line as [sign, label, amount], the answer, the notes. */
@@ -210,5 +212,69 @@ describe("a sum's lines", () => {
       result: null,
       notes: [],
     });
+  });
+});
+
+const rent = (amount: number) => ({
+  id: "rent",
+  category: "housing",
+  name: "Rent",
+  amount,
+  frequency: "monthly",
+  isIncome: false,
+  isEssential: true,
+  ownership: "sole",
+  sharePercent: null,
+});
+const cover = (balances: Array<[string, string, number]>, rentAmount: number) => {
+  const fig = selectMonthsOfCover(
+    [rent(rentAmount)],
+    new PortfolioSnapshot(
+      balances.map(([name, type, balance], i) => ({ id: `a${i}`, name, type, balance })),
+      [],
+    ),
+  );
+  if (fig.status !== "known") {
+    throw new Error("expected breathing room");
+  }
+  return fig.value.workings;
+};
+describe("breathing room's lines", () => {
+  const NOTE =
+    "Current, savings and investment accounts count at your share. Pensions and overdrawn accounts are left out.";
+
+  it("divides the money to draw on by essential spending, shown to the nearest half month", () => {
+    // Worked by hand: 3,000 + 1,300 = 4,300 to draw on; 4,300 / 1,000 = 4.3, read as about 4.5.
+    const workings = cover(
+      [
+        ["Main current", "Current", 3000],
+        ["Stocks", "Investment", 1300],
+        ["Pension", "Pension", 10_000],
+      ],
+      1000,
+    );
+    expect(laidOut(workings.months)).toEqual({
+      rows: [
+        ["", "Money to draw on", "£4,300"],
+        ["\u00f7", "Essential spending a month", "£1,000"],
+      ],
+      result: ["Breathing room", "About 4.5 months"],
+      notes: ["Shown to the nearest half month.", NOTE],
+    });
+    expect(laidOut(workings.liquidCash).result).toEqual(["Money to draw on", "£4,300"]);
+  });
+
+  it("from a year, shows whole months rounded down", () => {
+    // Worked by hand: 14,600 / 1,000 = 14.6, read as 1 year 2 months.
+    const workings = cover([["Saver", "Saving", 14_600]], 1000);
+    expect(laidOut(workings.months)).toMatchObject({
+      result: ["Breathing room", "About 1 year 2 months"],
+      notes: ["Shown in whole months, rounded down.", NOTE],
+    });
+  });
+
+  it("with nothing to draw on, keeps the sentence and lays out no lines", () => {
+    const workings = cover([["Current", "Current", -120]], 1000);
+    expect(laidOut(workings.months)).toEqual({ rows: undefined, result: null, notes: [NOTE] });
   });
 });
