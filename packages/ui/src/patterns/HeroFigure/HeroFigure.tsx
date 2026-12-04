@@ -5,6 +5,7 @@ import { isValidElement, useId } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { FigureWorking } from "../../primitives/FigureWorking/FigureWorking";
+import type { FigureWorkingId } from "../../primitives/FigureWorking/FigureWorking";
 import { Icon } from "../../primitives/Icon/Icon";
 import { InfoTip } from "../../primitives/InfoTip/InfoTip";
 import type { KpiDelta, KpiDeltaDirection } from "../../primitives/KpiCard/KpiCard";
@@ -55,7 +56,7 @@ interface HeroFigureBaseProps {
    * Id for the working's popover body (and `-trigger` for its button), named for the figure
    * ("savings-total-working"). Defaults to `{id}-working`.
    */
-  workingId?: string;
+  workingId?: FigureWorkingId;
   /**
    * Marks the value as an estimate, inside the hero ("Unverified estimate"). Only for a page whose
    * answer is an estimate (take-home pay, an estimated tax bill, a calculator's result). Saved

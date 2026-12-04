@@ -1,5 +1,6 @@
 import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine";
 import { FigureWorking, Icon, IconTile, usePointerLight } from "@repo/ui";
+import type { FigureWorkingId } from "@repo/ui";
 import { ArrowRight, Lock } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { FC, ReactNode } from "react";
@@ -47,7 +48,7 @@ export interface WidgetCardProps {
   /** Engine-built working explaining how the card's figure is calculated (W5 / G15). */
   working?: FigureWorkingModel | null;
   /** Optional explicit id for the FigureWorking trigger/popover pair (defaults to `${cardId}-working`). */
-  workingId?: string;
+  workingId?: FigureWorkingId;
 }
 
 /**
