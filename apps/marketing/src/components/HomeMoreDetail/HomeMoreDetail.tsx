@@ -64,7 +64,7 @@ export const HomeMoreDetail: FC = () => {
           const area = areaFor(item.area);
           return (
             <TiltLight as="li" data-deal-item="" key={item.area}>
-              <Card className={detailItem} padding="none" radius="panel">
+              <Card className={detailItem} padding="none" radius="panel" surface="sunken">
                 <span className={detailText}>{item.text}</span>
                 {area && (
                   <Link className={detailLink} to={area.path}>
