@@ -221,12 +221,14 @@ describe("FigureWorking", () => {
   });
 
   it("tints only the icon's disc when open, never the 44px box over the label", () => {
-    const raw = figureWorkingTriggerRecipe.raw({}) as Record<string, Record<string, unknown>>;
-    expect(raw["&&[data-state='open']"]).not.toHaveProperty("backgroundColor");
-    expect(raw["&&[data-state='open'] > svg"]).toMatchObject({ background: "primary.subtle" });
-    expect(raw["@media (any-pointer: coarse)"]).toMatchObject({
-      "&&:is(:hover, [data-hover], :active, [data-active])": { backgroundColor: "transparent" },
+    const raw = figureWorkingTriggerRecipe.raw({});
+    expect(raw).not.toHaveProperty(["&&[data-state='open']", "backgroundColor"]);
+    expect(raw).toHaveProperty(["&&[data-state='open'] > svg", "background"], "primary.subtle");
+    expect(raw).toMatchObject({
+      "@media (any-pointer: coarse)": {
+        "&&:is(:hover, [data-hover], :active, [data-active])": { backgroundColor: "transparent" },
+      },
     });
-    expect(raw["_highContrast"]).toMatchObject({ "&&": { backgroundColor: "transparent" } });
+    expect(raw).toHaveProperty(["_highContrast", "&&", "backgroundColor"], "transparent");
   });
 });
