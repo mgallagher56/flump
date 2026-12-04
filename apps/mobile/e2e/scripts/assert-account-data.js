@@ -1,7 +1,8 @@
-// After the export or the deletion flow (E12 S9), or a what-if (E12 S11): reads the fixture
+// After the export or the deletion flow (E12 S9), or a what-if (E12 S11, S13): reads the fixture
 // server's stats on the runner. EXPORTS is the number of export files served; DELETIONS the number
-// of deletions that removed the login; ACCOUNT_WRITES the number of account writes saved, so a
-// what-if input that sent a request fails the flow. Any may be left out.
+// of deletions that removed the login; ACCOUNT_WRITES the number of account writes saved and
+// PROFILE_WRITES the number of profile saves, so a what-if input that sent a request fails the
+// flow. Any may be left out.
 const res = http.get("http://127.0.0.1:8787/__fixture/stats");
 if (res.status !== 200) {
   throw new Error(`Fixture stats failed: ${res.status}`);
@@ -15,4 +16,7 @@ if (typeof DELETIONS !== "undefined" && String(stats.deletions) !== DELETIONS) {
 }
 if (typeof ACCOUNT_WRITES !== "undefined" && String(stats.accountWrites) !== ACCOUNT_WRITES) {
   throw new Error(`Expected ${ACCOUNT_WRITES} account writes, got ${stats.accountWrites}`);
+}
+if (typeof PROFILE_WRITES !== "undefined" && String(stats.profileWrites) !== PROFILE_WRITES) {
+  throw new Error(`Expected ${PROFILE_WRITES} profile writes, got ${stats.profileWrites}`);
 }

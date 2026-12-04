@@ -126,6 +126,28 @@ describe("PATCH /v1/user-profile", () => {
     expect(counted - notCounted).toBe(homeLessMortgage);
   });
 
+  it("answers with the whole saved profile: the household's pay facts stay, the change is counted", async () => {
+    server.setScenario({ data: "renter" });
+    const api = await signedIn();
+    const before = await profileOf(api);
+    expect(server.stats().profileWrites).toBe(0);
+    const res = await api("/v1/user-profile", {
+      method: "PATCH",
+      body: { annualSalary: 36_000 },
+      ifMatch: etagFor(before.updatedAt),
+    });
+    const saved = parseBody(UpdateProfileResponse, await res.json());
+    // The renter's facts (fixtures.ts RENTER_FACTS) with only the salary changed.
+    expect([
+      saved.annualSalary,
+      saved.employmentType,
+      saved.taxRegion,
+      saved.pensionPercent,
+      saved.isSalarySacrifice,
+    ]).toEqual([36_000, "employed", "ENGLAND", 5, false]);
+    expect(server.stats().profileWrites).toBe(1);
+  });
+
   it("refuses a stale If-Match with 412 and saves nothing", async () => {
     const api = await signedIn();
     const res = await api("/v1/user-profile", {
@@ -136,6 +158,7 @@ describe("PATCH /v1/user-profile", () => {
     expect(res.status).toBe(412);
     expect(parseBody(ErrorResponse, await res.json()).code).toBe("precondition_failed");
     expect((await profileOf(api)).checkInDay).toBeNull();
+    expect(server.stats().profileWrites).toBe(0);
   });
 
   it.each([
