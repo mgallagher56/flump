@@ -69,18 +69,25 @@ test.describe("Explained figures (G15 / W5)", () => {
         expect(workingId).toMatch(/^.+-working$/);
         const resolvedWorkingId = workingId ?? "";
 
-        const figureContainer = trigger.locator(FIGURE_OF_TRIGGER);
-        await expect(figureContainer).toHaveCount(1);
-        const valueEl = figureContainer.locator(FIGURE_VALUE).first();
+        // A figure that carries the working's name as its element id ("budget-safe-to-spend" for
+        // "budget-safe-to-spend-working") is the figure; it may sit inside another figure's card,
+        // such as a hero's subline or a list total. Otherwise the figure is found from the trigger.
+        const namedFigure = page.locator(`[id="${resolvedWorkingId.replace(/-working$/, "")}"]`);
+        let valueEl;
+        if ((await namedFigure.count()) === 1) {
+          // Its value is a marked figure value or a [data-figure] figure inside it, else itself.
+          const namedValue = namedFigure.locator(`${FIGURE_VALUE}, [data-figure]`);
+          valueEl = (await namedValue.count()) > 0 ? namedValue.first() : namedFigure;
+        } else {
+          const figureContainer = trigger.locator(FIGURE_OF_TRIGGER);
+          await expect(figureContainer).toHaveCount(1);
+          valueEl = figureContainer.locator(FIGURE_VALUE).first();
+        }
 
         // Verify the trigger button adds no vertical shift or height change to its figure box.
-        const boxShift = await trigger.evaluate((btn, valueSelector) => {
-          let root = btn.parentElement;
-          while (root && !root.querySelector(valueSelector)) {
-            root = root.parentElement;
-          }
-          const target = root?.querySelector(valueSelector);
-          if (!(target instanceof HTMLElement)) {
+        const triggerHandle = await trigger.elementHandle();
+        const boxShift = await valueEl.evaluate((target, btn) => {
+          if (!(target instanceof HTMLElement) || !(btn instanceof HTMLElement)) {
             return null;
           }
           const withBtn = target.getBoundingClientRect();
@@ -95,7 +102,7 @@ test.describe("Explained figures (G15 / W5)", () => {
           } finally {
             btn.style.display = prevDisplay;
           }
-        }, FIGURE_VALUE);
+        }, triggerHandle);
         expect(boxShift).not.toBeNull();
         if (boxShift) {
           expect(boxShift.yDelta).toBeLessThanOrEqual(1);
@@ -103,6 +110,9 @@ test.describe("Explained figures (G15 / W5)", () => {
         }
 
         const displayedText = ((await valueEl.textContent()) ?? "").trim();
+        // The click scrolls a trigger below the fold into view first; that scroll is not the
+        // working opening, so the trigger is in view before its box is taken.
+        await trigger.scrollIntoViewIfNeeded();
         const beforeBox = await trigger.boundingBox();
         expect(beforeBox).not.toBeNull();
 
