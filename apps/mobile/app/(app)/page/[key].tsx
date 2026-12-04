@@ -4,7 +4,7 @@ import { MORTGAGE } from "../../../src/copy/mortgage";
 import { PENSION } from "../../../src/copy/pension";
 import { RETIREMENT_PAGE } from "../../../src/copy/retirement";
 import { SAVINGS } from "../../../src/copy/savings";
-import { useRetirementPlan } from "../../../src/data/retirementPlan";
+import { usePlanReading } from "../../../src/data/retirementPlan";
 import {
   openSelfAssessmentSource,
   selfAssessmentLinks,
@@ -171,13 +171,19 @@ export default function MorePageRoute() {
 
 /**
  * Retirement (S21). Its plan is an optional sealed read (ruling 1): restored offline with the other
- * figures but no plan, this page alone shows `Offline`, with no saved-figures notice above it.
+ * figures but no plan, this page alone shows `Offline`, with no saved-figures notice above it. The
+ * page judges its plan's own age: the notice gives the older of the plan and the other figures, and
+ * past 7 days the plan goes and this page alone shows `Offline`.
  */
 function RetirementPage() {
   const shell = useShell();
-  const plan = useRetirementPlan();
+  const plan = usePlanReading();
   return (
-    <OfflineReading readable={plan.data !== undefined}>
+    <OfflineReading
+      readable={plan.readable}
+      ownSavedAt={plan.ownSavedAt}
+      onOwnTooOld={plan.onOwnTooOld}
+    >
       <Retirement
         onSignOut={shell.signOut}
         marketingOrigin={shell.marketingOrigin}

@@ -623,16 +623,29 @@ describe("the retirement plan, an optional read (S21 ruling 1)", () => {
     expect(store.wipe).not.toHaveBeenCalled();
   });
 
-  it("a usable plan comes back with its own time, which counts towards the oldest", async () => {
+  it("a usable plan comes back with its own time, which never counts towards the oldest", async () => {
     const store = memoryStore();
     store.text = withPlan(NOW - HOUR, { savedAt: NOW - 3 * HOUR, data: PLAN });
     const cache = createOfflineCache({ store, now: () => NOW, owner: OWNER });
     const queryClient = testQueryClient();
-    // The plan, 3 hours old, is older than the five (1 hour): the notice gives its age.
-    expect(await cache.restore(queryClient)).toEqual({ savedAt: NOW - 3 * HOUR });
+    // The plan, 3 hours old, is older than the five (1 hour): the shared time stays the five's, so
+    // Home and the rest give 1 hour; only the Retirement page reads the plan's own 3 hours.
+    expect(await cache.restore(queryClient)).toEqual({ savedAt: NOW - HOUR });
     expect(queryClient.getQueryData(queryKeys.retirementPlan())).toEqual(PLAN);
     expect(queryClient.getQueryState(queryKeys.retirementPlan())?.dataUpdatedAt).toBe(
       NOW - 3 * HOUR,
+    );
+  });
+
+  it("a plan already in memory keeps its own time, which never counts towards the oldest", async () => {
+    const store = memoryStore();
+    store.text = withPlan(NOW - HOUR, { savedAt: NOW - 3 * HOUR, data: PLAN });
+    const cache = createOfflineCache({ store, now: () => NOW, owner: OWNER });
+    const queryClient = testQueryClient();
+    queryClient.setQueryData(queryKeys.retirementPlan(), PLAN, { updatedAt: NOW - 5 * HOUR });
+    expect(await cache.restore(queryClient)).toEqual({ savedAt: NOW - HOUR });
+    expect(queryClient.getQueryState(queryKeys.retirementPlan())?.dataUpdatedAt).toBe(
+      NOW - 5 * HOUR,
     );
   });
 

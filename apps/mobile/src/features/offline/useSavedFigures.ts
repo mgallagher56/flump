@@ -13,6 +13,7 @@ import { QueryClientContext } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
+import { isOptionalRead } from "../../data/offlineCache";
 import type { OfflineCache, SavedFigures } from "../../data/offlineCache";
 import { queryKeys } from "../../data/queryKeys";
 
@@ -35,6 +36,12 @@ export interface SavedFiguresState {
   /** A reconnect asked for by Try again is running. */
   checking: boolean;
   tryAgain: () => void;
+  /**
+   * Whether a figure saved at this time may still show (the cache's 7 days, the clock not turned
+   * back), for a page that judges its own optional read; absent with no cache on this phone, where
+   * nothing is aged.
+   */
+  isFresh?: (savedAt: number) => boolean;
 }
 
 type Phase = "idle" | "restoring" | "done";
@@ -178,6 +185,7 @@ export function useSavedFigures({
     restoring: offline && Boolean(queryClient) && phase !== "done",
     checking,
     tryAgain,
+    isFresh: cache?.isFresh,
   };
 }
 
@@ -189,7 +197,8 @@ export function useSavedFigures({
 function heldFigures(queryClient: QueryClient): SavedFigures | null {
   let oldest = Number.POSITIVE_INFINITY;
   for (const query of queryClient.getQueryCache().findAll({ queryKey: queryKeys.all })) {
-    if (query.state.data === undefined) {
+    // An optional read (the retirement plan) is judged by its own page, never aged with the rest.
+    if (query.state.data === undefined || isOptionalRead(query.queryKey)) {
       continue;
     }
     oldest = Math.min(oldest, query.state.dataUpdatedAt);

@@ -77,6 +77,72 @@ describe("OfflineReading", () => {
   });
 });
 
+describe("OfflineReading with the screen's own optional read (S21 ruling 1)", () => {
+  const HOUR = 3_600_000;
+  /** Fresh while no older than 7 days, as the cache judges it with an honest clock. */
+  const isSavedFresh = (savedAt: number) => NOW - savedAt <= 7 * 24 * HOUR;
+
+  async function own(over: Partial<Shell>, ownSavedAt: number | null) {
+    const onOwnTooOld = jest.fn();
+    await render(
+      <ThemeProvider scheme="light">
+        <ShellContext.Provider
+          value={{
+            offline: true,
+            signOut: jest.fn(),
+            retry: jest.fn(),
+            marketingOrigin: "https://m.test.invalid",
+            webAppOrigin: null,
+            isSavedFresh,
+            ...over,
+          }}
+        >
+          <OfflineReading ownSavedAt={ownSavedAt} onOwnTooOld={onOwnTooOld} now={() => NOW}>
+            <Text>£9,876</Text>
+          </OfflineReading>
+        </ShellContext.Provider>
+      </ThemeProvider>,
+    );
+    return onOwnTooOld;
+  }
+
+  it("an own read older than the rest: the notice gives the own read's age", async () => {
+    await own({ saved: { savedAt: NOW - HOUR } }, NOW - 3 * HOUR);
+    expect(screen.getByTestId("saved-figures-notice")).toHaveTextContent(
+      SAVED_FIGURES.lastUpdated("3 hours ago"),
+      { exact: false },
+    );
+  });
+
+  it("an own read newer than the rest: the notice gives the rest's age", async () => {
+    await own({ saved: { savedAt: NOW - 3 * HOUR } }, NOW - HOUR);
+    expect(screen.getByTestId("saved-figures-notice")).toHaveTextContent(
+      SAVED_FIGURES.lastUpdated("3 hours ago"),
+      { exact: false },
+    );
+  });
+
+  it("an own read exactly 7 days old still shows (the edge)", async () => {
+    const onOwnTooOld = await own({ saved: { savedAt: NOW - HOUR } }, NOW - 7 * 24 * HOUR);
+    expect(screen.getByText("£9,876")).toBeOnTheScreen();
+    expect(onOwnTooOld).not.toHaveBeenCalled();
+  });
+
+  it("an own read past 7 days: the offline screen, no notice, and the read is dropped", async () => {
+    const onOwnTooOld = await own({ saved: { savedAt: NOW - HOUR } }, NOW - 7 * 24 * HOUR - 1);
+    expect(screen.getByText(OFFLINE_HEADING)).toBeOnTheScreen();
+    expect(screen.queryByText("£9,876")).toBeNull();
+    expect(screen.queryByTestId("saved-figures-notice")).toBeNull();
+    expect(onOwnTooOld).toHaveBeenCalledTimes(1);
+  });
+
+  it("online, an old own read is never judged", async () => {
+    const onOwnTooOld = await own({ offline: false }, NOW - 30 * 24 * HOUR);
+    expect(screen.getByText("£9,876")).toBeOnTheScreen();
+    expect(onOwnTooOld).not.toHaveBeenCalled();
+  });
+});
+
 /** A screen holding typed input in its own state, as an open form does. */
 function TypedScreen() {
   const [text, setText] = useState("");
