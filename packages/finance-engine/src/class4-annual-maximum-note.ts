@@ -50,19 +50,33 @@ export type Class4AnnualMaximumWorkingInput = Pick<
   "class4AnnualMaximumApplied" | "seClass4NIDue" | "class4AnnualMaximum"
 >;
 
-const REAL_MINUS = "\u2212";
+const REAL_MINUS = "−";
 
 function pence(amount: number): string {
   return formatWorkingPounds(amount, { showPence: true });
 }
 
-/** Parts in pence, the first with no sign before it (all parts here are 0 or more). */
+/** A part the maximum adds. Its label is its key: the working is a sentence, not a list. */
+function added(label: string, amount: number): FigureWorkingPart {
+  return { labelKey: label, label, sign: "+", amount };
+}
+
+/** A part the maximum takes away. */
+function takenAway(label: string, amount: number): FigureWorkingPart {
+  return { labelKey: label, label, sign: "-", amount };
+}
+
+/**
+ * Parts in pence. The first is always added (Step Two, or Step Eight or Nine in Case 3), so it
+ * is written with no sign before it.
+ */
 function writeParts(parts: ReadonlyArray<FigureWorkingPart>): string {
   return parts
     .map((part, i) => {
-      const amount = `${pence(part.amount)}${part.label ? ` ${part.label}` : ""}`;
+      // Every part here has a label: `added`, `takenAway` and the rounding part all set one.
+      const amount = `${pence(part.amount)} ${String(part.label)}`;
       if (i === 0) {
-        return part.sign === "-" ? `${REAL_MINUS}${amount}` : amount;
+        return amount;
       }
       return `${part.sign === "-" ? REAL_MINUS : "+"} ${amount}`;
     })
@@ -81,7 +95,8 @@ function writeParts(parts: ReadonlyArray<FigureWorkingPart>): string {
  *
  * A part rounded to the penny on its own can miss the maximum (rounded once) by a penny: that is
  * stated as rounding. Null when the maximum did not lower Class 4, in Case 1 (the maximum is then
- * Step Four itself, which never lowers Class 4 from 2024/25), or when the lines would not add up.
+ * Step Four itself, which never lowers Class 4 from 2024/25), when there are no lines, or when the
+ * lines would not add up.
  */
 export function class4AnnualMaximumWorking(result: Class4AnnualMaximumWorkingInput): string | null {
   const { case: maximumCase, steps } = result.class4AnnualMaximum;
@@ -91,54 +106,36 @@ export function class4AnnualMaximumWorking(result: Class4AnnualMaximumWorkingInp
   const mainBand = `at ${steps.mainPercentText} on the ${pence(steps.step1)} between the profit limits`;
   const upperParts: Array<FigureWorkingPart> = [];
   if (steps.step8 > 0) {
-    upperParts.push({
-      labelKey: "step8",
-      // Case 2: the profit between the limits that Step Four leaves. Case 3: all of it.
-      label:
-        maximumCase === 2
-          ? `at ${steps.upperPercentText} on the remaining ${pence(steps.step7)} of profit`
-          : `at ${steps.upperPercentText} on the ${pence(steps.step7)} of profit between the profit limits`,
-      sign: "+",
-      amount: steps.step8,
-    });
+    // Case 2: the profit between the limits that Step Four leaves. Case 3: all of it.
+    const step8Label =
+      maximumCase === 2
+        ? `at ${steps.upperPercentText} on the remaining ${pence(steps.step7)} of profit`
+        : `at ${steps.upperPercentText} on the ${pence(steps.step7)} of profit between the profit limits`;
+    upperParts.push(added(step8Label, steps.step8));
   }
   if (steps.step9 > 0) {
-    upperParts.push({
-      labelKey: "step9",
-      label: `at ${steps.upperPercentText} on ${pence(steps.profitsAboveUpperLimit)} of profit above the upper limit`,
-      sign: "+",
-      amount: steps.step9,
-    });
+    const step9Label = `at ${steps.upperPercentText} on ${pence(steps.profitsAboveUpperLimit)} of profit above the upper limit`;
+    upperParts.push(added(step9Label, steps.step9));
   }
 
   let lead: string;
   let parts: Array<FigureWorkingPart>;
   if (maximumCase === 2) {
     lead = "The yearly maximum is";
-    parts = [{ labelKey: "step2", label: mainBand, sign: "+", amount: steps.step2 }];
+    parts = [added(mainBand, steps.step2)];
     if (steps.class2For53Weeks > 0) {
-      parts.push({
-        labelKey: "class2For53Weeks",
-        label: "for 53 weeks of Class 2",
-        sign: "+",
-        amount: steps.class2For53Weeks,
-      });
+      parts.push(added("for 53 weeks of Class 2", steps.class2For53Weeks));
     }
-    parts.push({ labelKey: "class1", label: "Class 1", sign: "-", amount: steps.class1AtMainRate });
+    parts.push(takenAway("Class 1", steps.class1AtMainRate));
     if (steps.class2Paid > 0) {
-      parts.push({
-        labelKey: "class2Paid",
-        label: "Class 2 paid",
-        sign: "-",
-        amount: steps.class2Paid,
-      });
+      parts.push(takenAway("Class 2 paid", steps.class2Paid));
     }
     parts.push(...upperParts);
   } else {
-    const withClass2 = steps.class2Paid > 0;
-    const paid = withClass2
-      ? `Class 1 and Class 2 of ${pence(steps.class1AtMainRate + steps.class2Paid)} cover`
-      : `Class 1 of ${pence(steps.class1AtMainRate)} covers`;
+    const paid =
+      steps.class2Paid > 0
+        ? `Class 1 and Class 2 of ${pence(steps.class1AtMainRate + steps.class2Paid)} cover`
+        : `Class 1 of ${pence(steps.class1AtMainRate)} covers`;
     const covered = steps.step2 + steps.class2For53Weeks;
     const coveredText =
       steps.class2For53Weeks > 0 ? `${mainBand}, with 53 weeks of Class 2` : mainBand;
