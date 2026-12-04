@@ -1,11 +1,9 @@
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
-import path from "node:path";
 import { appLookRule } from "@repo/ui/testing/app-look";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { pandaCss } from "../../../../../test/pandaCssgen";
 import { CheckInRow, checkInLine, monthName } from "./CheckInRow";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
@@ -45,6 +43,14 @@ const BOX: DOMRect = {
 };
 
 describe("CheckInRow", () => {
+  // Started here and awaited in the generated CSS test, so the other tests run while Panda works.
+  let generatedCss: Promise<string>;
+  beforeAll(() => {
+    generatedCss = pandaCss("app/features/dashboard/components/CheckInRow/CheckInRow.styles.ts");
+    // Reported by the test that awaits it, not as an unhandled rejection.
+    generatedCss.catch(() => undefined);
+  });
+
   beforeEach(() => {
     document.documentElement.removeAttribute("data-motion");
     vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
@@ -190,27 +196,8 @@ describe("CheckInRow", () => {
     expect(row.matches(":has(:focus-visible)")).toBe(true);
   });
 
-  it("emits forced-colours and print resets alongside forced-colors: none gating in generated CSS", () => {
-    const webRoot = path.resolve(__dirname, "../../../../..");
-    const outDir = path.join(webRoot, "node_modules/.cache/flump-css-test");
-    const outFile = path.join(outDir, "check-in-row.css");
-    mkdirSync(outDir, { recursive: true });
-    let css = "";
-    try {
-      execFileSync(
-        path.join(webRoot, "node_modules/.bin/panda"),
-        [
-          "cssgen",
-          "--minimal",
-          "--include=app/features/dashboard/components/CheckInRow/CheckInRow.styles.ts",
-          `--outfile=${outFile}`,
-        ],
-        { cwd: webRoot, stdio: "pipe" },
-      );
-      css = readFileSync(outFile, "utf8").replaceAll(/\s+/g, " ");
-    } finally {
-      rmSync(outFile, { force: true });
-    }
+  it("emits forced-colours and print resets alongside forced-colors: none gating in generated CSS", async () => {
+    const css = await generatedCss;
     expect(css).toContain("@media (forced-colors: active)");
     expect(css).toContain("[data-card] { background-image: none; }");
     expect(css).toContain("[data-card] { box-shadow: none; }");
