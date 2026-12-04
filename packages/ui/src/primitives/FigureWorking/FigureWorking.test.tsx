@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { FigureWorking, setFigureWorkingHiddenReporter } from "./FigureWorking";
 import { figureWorkingBodyRecipe, figureWorkingTriggerRecipe } from "./FigureWorking.styles";
@@ -76,23 +77,28 @@ describe("FigureWorking", () => {
     expect(figureWorkingBodyRecipe.raw({})).toHaveProperty(["fontVariantNumeric"], "tabular-nums");
   });
 
-  it("is a native button, so Enter and Space reach the browser's own activation; Escape closes and returns focus", async () => {
-    // happy-dom has no keyboard activation for buttons and this package has no user-event, so the
-    // real Enter and Space opening is checked with user-event in apps/web
-    // (SavingsSummaryCards.test.tsx) and in this primitive's WithWorking story play.
+  it.each([
+    ["Enter", "{Enter}"],
+    ["Space", " "],
+  ])("opens on %s from the keyboard alone; Escape closes and returns focus", async (_key, keys) => {
+    // user-event presses the key as a browser does: keydown, keypress and keyup, with the
+    // button's own activation (Enter on keydown, Space on keyup) only when nothing cancels it.
+    // No click is fired here, so the dialog can only open from the key.
+    const user = userEvent.setup();
     render(<FigureWorking working={netWorthWorking} />);
     const trigger = screen.getByRole("button", { name: "How net worth is worked out" });
     expect(trigger.tagName).toBe("BUTTON");
     expect(trigger.getAttribute("type")).toBe("button");
 
-    trigger.focus();
-    // Nothing cancels the keys, so the browser's default (click) is kept.
-    expect(fireEvent.keyDown(trigger, { key: "Enter" })).toBe(true);
-    expect(fireEvent.keyDown(trigger, { key: " " })).toBe(true);
-
-    fireEvent.click(trigger);
+    await user.tab();
+    expect(document.activeElement).toBe(trigger);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await user.keyboard(keys);
     const dialog = await screen.findByRole("dialog", { name: "How this is worked out" });
-    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(dialog.textContent).toContain("£641,700");
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+
+    await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(document.activeElement).toBe(trigger);
   });

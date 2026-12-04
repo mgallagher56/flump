@@ -27,7 +27,7 @@
     },
     "apps/backend": {
       "name": "backend",
-      "version": "1.50.0",
+      "version": "1.50.1",
       "dependencies": {
         "@flump/api-contract": "workspace:*",
         "@flump/banking": "workspace:*",
@@ -74,7 +74,7 @@
     },
     "apps/marketing": {
       "name": "marketing",
-      "version": "1.45.1",
+      "version": "1.46.0",
       "dependencies": {
         "@flump/business-details": "workspace:*",
         "@flump/finance-engine": "workspace:*",
@@ -161,7 +161,7 @@
     },
     "apps/web": {
       "name": "@flump/web",
-      "version": "1.58.0",
+      "version": "1.59.0",
       "dependencies": {
         "@flump/api-client": "workspace:*",
         "@flump/api-contract": "workspace:*",
@@ -366,6 +366,7 @@
         "@storybook/react": "10.6.8",
         "@testing-library/dom": "10.4.2",
         "@testing-library/react": "16.3.3",
+        "@testing-library/user-event": "14.6.13",
         "@types/react": "19.3.1",
         "@types/react-dom": "19.3.0",
         "@vitejs/plugin-react": "6.3.0",
