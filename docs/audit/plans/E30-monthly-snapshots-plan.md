@@ -2,7 +2,7 @@
 
 > **Binding inputs.** Advice policy R1 (deltas are worded the same whether up or down, [`docs/compliance/advice-boundary-policy.md`](../../compliance/advice-boundary-policy.md)); E29a copy gate for any shipped wording; E19 data map and retention (`docs/legal/data-map.md`); DECISIONS round 1 (owner signs off copy) and the owner preference for fewer, larger PRs with no stacking (memory `larger-prs`).
 
-**Status:** plan. PR1 (backend and engine) is delivered in the same PR as this document. PR2 to PR4 are not started. **No figure from the owner's own sheet appears here; the sheet is described by structure only.**
+**Status:** PR1 and PR2 merged (#614, #640); PR3 waits on O1 and O2; PR4 is split into four v2 PRs (section 10). Decisions: open (O1 to O4 below); v2 decisions accepted on 2026-12-04. **No figure from the owner's own sheet appears here; the sheet is described by structure only.**
 
 ## 1. What the epic is
 
@@ -66,7 +66,7 @@ Recorded here as decided (opus/fable subagent recommendations, not the owner). I
 | **PR1 backend and engine** (with this plan) | Migration (columns, dedupe, unique, CHECK, down); `snapshot_checkins`; `PUT /snapshots/:month` (batch, partial, authz-checked, contract route, authz matrix cases); engine selectors (carry-forward flags, deltas, series) and regression tests for the E23 history fixes; onboarding first snapshot; connected sync tagging and the manual-sticks rule; erasure and the E19 data map and retention docs. | none (owner runs the E18 backup drill before the migration reaches staging) |
 | **PR2 web** | `features/snapshot` check-in flow, history page, empty states, back-fill UI. Copy gated by E29a and owner approval. | PR1; E15 components |
 | **PR3 mailer, reminders, compliance** | Provider integration, reminder-day setting, consent record, one-click unsubscribe, Railway cron one-shot, PECR notes. | Owner email provider and budget (O1); PECR opinion (O2) |
-| **PR4 v2 views** | The v2 list in section 4. | PR1 to PR2; at least one real month of data |
+| **PR4 v2 views** | The v2 list in section 4, split into four PRs (section 10). | PR1 to PR2; at least one real month of data |
 
 ## 6. Owner-only actions
 
@@ -97,3 +97,16 @@ Recorded here as decided (opus/fable subagent recommendations, not the owner). I
 - Engine: unit and property-style tests for carry-forward, delta sign, series ordering.
 - Sync: connected overwrites `connected`, never overwrites `manual`.
 - The four AGENTS.md section 5 checks.
+
+## 10. v2 (PR4), split and decided on 2026-12-04
+
+The MCP history tool shipped early (`get_balance_history`, #637). The rest goes in four PRs, in this order.
+
+| v2 PR | Content |
+|---|---|
+| **V1 CSV export** | "Download as spreadsheet" on Net worth history. `formatSnapshotHistoryCsv` in the engine turns the charted series into one row per account and one column per month, with a Group column, a net worth row, owed amounts negative and formula-safe text. A month with no recorded row is blank (D5); the net worth row carries forward, as the chart does, and a closing note says so. Made in the browser from data the page already holds: no new route, no upload. The Settings data export (#754) is unchanged. |
+| **V2 holdings and debts over time** | Allocation by group and debt paydown, from recorded months, as sections on the history page. |
+| **V3 mortgage** | Recorded mortgage balance against the schedule from its saved rate and term, equity, and the savings against mortgage crossover, on the Mortgage page. |
+| **V4 actual against forecast** | From a recorded month the user picks, each account is projected with its saved rate and monthly payment; the total is set against the recorded months since. Read-time only, nothing stored (D10). The page says the projection uses today's saved rates. |
+
+Decisions (owner, 2026-12-04): V4's forecast is the read-time projection from saved account details, not a stored forecast. Stated defaults the owner did not change: the CSV shape and place above, the new views' places above, and CSV import (O5) stays out of v2 unless the owner asks.

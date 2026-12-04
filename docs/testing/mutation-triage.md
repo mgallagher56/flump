@@ -4321,3 +4321,12 @@ The three lint refactor commits (flatMap, `.at()`, type guards in place of casts
 | savings-page L326                                | EqualityOperator `n > 0` → `n >= 0`                                                                        | Equivalent        | At 0 both branches return 0                                                                                                                                                                                                       |
 | savings-page L430, L431                          | StringLiteral `"year"` → `""`                                                                              | Equivalent        | The years branch runs from 24 months, so the year count is never 1 and the singular is never shown                                                                                                                                |
 | savings-page L510                                | ConditionalExpression `value === undefined` → `false`                                                      | Equivalent        | `Number(undefined)` is NaN, which the finite test turns into null, the same answer                                                                                                                                                |
+
+## Net worth history spreadsheet (E30 v2 CSV export, 4 December 2026)
+
+`--mutate src/snapshot-csv.ts` in `packages/finance-engine`. Two survivors, both equivalent.
+
+| Line              | Fault                                           | Class      | Reason                                                                                                                |
+| ----------------- | ----------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------- |
+| snapshot-csv L95  | ConditionalExpression `if (a.id)` → `true`      | Equivalent | An account with no id keys the map as "undefined", which no series account id can match, so the output is unchanged.  |
+| snapshot-csv L106 | ConditionalExpression `!seen.has(...)` → `true` | Equivalent | A later month sets the same account to the same owed flag, since an account's type does not change across the series. |
