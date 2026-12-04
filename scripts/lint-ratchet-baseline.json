@@ -373,7 +373,7 @@
     "packages/api-contract/src/imports.test.ts": 1,
     "packages/api-contract/src/openapi.ts": 1,
     "packages/api-contract/src/write-conventions.test.ts": 1,
-    "packages/finance-engine/src/account-form.ts": 4,
+    "packages/finance-engine/src/account-form.ts": 3,
     "packages/finance-engine/src/ai-context-pack.ts": 1,
     "packages/finance-engine/src/anonymise.ts": 3,
     "packages/finance-engine/src/debt-page.ts": 2,
