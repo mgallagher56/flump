@@ -802,7 +802,6 @@
     "apps/web/app/features/snapshot/components/CheckInCard/CheckInCard.tsx": 1,
     "apps/web/app/features/snapshot/components/CheckInList/CheckInList.tsx": 1,
     "apps/web/app/features/snapshot/useCheckIn.ts": 1,
-    "packages/ui/src/calculators/MarginalRateExplorer/MarginalRateExplorer.tsx": 1,
     "packages/ui/src/primitives/CurrencyInput/useNumericText.ts": 1
   },
   "react/immutability": {
