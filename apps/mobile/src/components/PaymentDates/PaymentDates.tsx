@@ -53,7 +53,9 @@ export function PaymentDates({ payments, testID = "payment-dates" }: PaymentDate
           style={styles.deadline}
           testID={`${testID}-january`}
         >
-          <Text textStyle="label.md">{january}</Text>
+          <Text textStyle="label.md" tabular testID={`${testID}-january-date`}>
+            {january}
+          </Text>
           <Money value={payments.january.amount} testID={`${testID}-january-amount`} />
           <Text textStyle="body.sm" color="secondary">
             {januaryCaption}
@@ -69,7 +71,9 @@ export function PaymentDates({ payments, testID = "payment-dates" }: PaymentDate
           style={styles.deadline}
           testID={`${testID}-july`}
         >
-          <Text textStyle="label.md">{july}</Text>
+          <Text textStyle="label.md" tabular testID={`${testID}-july-date`}>
+            {july}
+          </Text>
           {julyAmount === null ? null : (
             <Money value={julyAmount} testID={`${testID}-july-amount`} />
           )}

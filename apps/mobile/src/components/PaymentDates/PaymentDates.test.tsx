@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { PaymentDates } from "./PaymentDates";
@@ -43,6 +44,15 @@ describe("PaymentDates", () => {
     ).toBeOnTheScreen();
     expect(screen.queryByTestId("payment-dates-july-amount")).toBeNull();
     expect(screen.queryByText("£0")).toBeNull();
+  });
+
+  it("each due date is in tabular numerals, as the app's other dates", async () => {
+    await draw(paymentDatesStates.withPaymentsOnAccount);
+    for (const id of ["payment-dates-january-date", "payment-dates-july-date"]) {
+      const date = screen.getByTestId(id);
+      expect(StyleSheet.flatten(date.props.style).fontVariant).toEqual(["tabular-nums"]);
+    }
+    expect(screen.getByTestId("payment-dates-july-date")).toHaveTextContent("Due 31 July 2028");
   });
 
   it("mostly taken at source: July gives that reason", async () => {

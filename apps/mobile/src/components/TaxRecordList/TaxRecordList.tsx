@@ -74,9 +74,13 @@ export function TaxRecordList({
       ) : null}
       <Card padding="none">
         {sorted.map((record, i) => {
-          const pounds = formatPounds(record.amount, Number.isInteger(record.amount) ? 0 : 2);
-          const amount = record.type === "income" ? pounds : `-${pounds}`;
-          const spokenAmount = record.type === "income" ? pounds : `minus ${pounds}`;
+          // The shared formatter's sign, as web's `Money` shows an expense: "-£245.50", and an
+          // amount that rounds to nothing is never "-£0".
+          const amount = formatPounds(
+            record.type === "income" ? record.amount : -record.amount,
+            Number.isInteger(record.amount) ? 0 : 2,
+          );
+          const spokenAmount = amount.replace(/^-/, "minus ");
           const per = PER[record.frequency];
           const detail = `${categoryName(record.category, record.source)}${
             record.endDate ? untilDate(shortDate(record.endDate)) : ""
