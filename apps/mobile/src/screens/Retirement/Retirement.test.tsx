@@ -1,4 +1,13 @@
-import { retirementArgsFromRows, selectRetirementPage } from "@flump/finance-engine/retirement";
+import {
+  retirementArgsFromRows,
+  selectRetirementPage,
+  selectRetirementScenario,
+  selfEmployedPensionLines,
+  UK_PENSION_INHERITANCE_RULES,
+  UK_SELF_EMPLOYED_PENSION_RULES,
+  unusedPensionSavingsLines,
+  unusedPensionSavingsNotice,
+} from "@flump/finance-engine/retirement";
 import type { RetirementPage } from "@flump/finance-engine/retirement";
 import { formatCurrency } from "@flump/format";
 import { dark, light } from "@flump/tokens/native";
@@ -556,6 +565,65 @@ describe("Retirement", () => {
       await screen.findByTestId("retirement-hero");
       expect(screen.getByText("No pensions, investments or savings saved yet.")).toBeOnTheScreen();
       expect(screen.queryByTestId("retirement-plan-details-accounts")).toBeNull();
+    });
+
+    it("every line of the engine's rule drawers and income tax notes shows once opened", async () => {
+      const h = selfEmployedRetirementHousehold();
+      const now = NOW();
+      const planArgs = retirementArgsFromRows(
+        {
+          userProfile: h.profile,
+          accounts: h.accounts,
+          budgetEntries: h.budgetEntries,
+          retirementPlan: h.plan,
+        },
+        now,
+      );
+      const page = selectRetirementPage({
+        planArgs,
+        accountDetails: h.details,
+        formatPounds: (value) => formatCurrency(value),
+      });
+      const scenario = selectRetirementScenario({
+        page,
+        planArgs,
+        values: page.scenarioSeed,
+        isModified: false,
+        contributionEdited: false,
+        now,
+        formatPounds: (value) => formatCurrency(value),
+      });
+      const unused = unusedPensionSavingsLines(UK_PENSION_INHERITANCE_RULES);
+      // 20 November 2026 in the UK: the engine says which one status line applies then.
+      const notice = unusedPensionSavingsNotice(UK_PENSION_INHERITANCE_RULES, "2026-11-20");
+      const selfEmployed = selfEmployedPensionLines(UK_SELF_EMPLOYED_PENSION_RULES);
+      const taxNotes = scenario.drawer?.incomeTaxNotes ?? [];
+      expect(taxNotes.length).toBeGreaterThan(0);
+      const expected = [
+        unused.intro,
+        ...(notice ? [unused[notice]] : []),
+        ...unused.inheritanceTax,
+        ...unused.thresholds,
+        ...unused.incomeTax,
+        unused.noEstimate,
+        unused.checked,
+        selfEmployed.intro,
+        ...selfEmployed.facts,
+        ...taxNotes,
+      ];
+
+      await retirement(fakeApi(planRoutes(h)));
+      await screen.findByTestId("retirement-hero");
+      await user().press(screen.getByText("What happens to unused pension savings"));
+      await user().press(screen.getByText("Pensions when you are self-employed"));
+      await openZone();
+      await press("retirement-what-if-assumptions-toggle");
+      for (const line of expected) {
+        expect(screen.getAllByText(line).length).toBeGreaterThanOrEqual(1);
+      }
+      // The status line that does not apply stays out.
+      const other = notice === "notYetLaw" ? unused.notBefore : unused.notYetLaw;
+      expect(screen.queryByText(other)).toBeNull();
     });
 
     it("MoneyHelper's line and the unused savings drawer show for everyone", async () => {
