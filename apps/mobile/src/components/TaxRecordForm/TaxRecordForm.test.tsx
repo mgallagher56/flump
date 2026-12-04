@@ -81,6 +81,48 @@ describe("TaxRecordForm", () => {
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ date: "2020-04-06" }));
   });
 
+  it("an amount is sent to the penny: a third decimal is refused, as web rounds to 2 places", async () => {
+    const onSave = jest.fn();
+    await draw({ ...taxRecordFormStates.add, onSave });
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId("tax-record-form-name"), "Boiler repair");
+    await user.type(screen.getByTestId("tax-record-form-amount"), "245.505");
+    await user.press(screen.getByTestId("tax-record-form-save"));
+    expect(screen.getByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeOnTheScreen();
+    expect(onSave).not.toHaveBeenCalled();
+    await user.clear(screen.getByTestId("tax-record-form-amount"));
+    await user.type(screen.getByTestId("tax-record-form-amount"), "245.50");
+    await user.press(screen.getByTestId("tax-record-form-save"));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ amount: 245.5 }));
+  });
+
+  it("a half-typed end date says so under the field and blocks Save; a whole one or none is sent", async () => {
+    const onSave = jest.fn();
+    await draw({ ...taxRecordFormStates.add, onSave });
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId("tax-record-form-name"), "Design work");
+    await user.type(screen.getByTestId("tax-record-form-amount"), "2000");
+    // Day and month only: not a date, and never sent as "carries on".
+    await user.type(screen.getByTestId("tax-record-form-end-date-day"), "5");
+    await user.type(screen.getByTestId("tax-record-form-end-date-month"), "4");
+    await user.press(screen.getByTestId("tax-record-form-save"));
+    expect(
+      screen.getByText("Enter a date between 6 April 2020 and 5 April 2028."),
+    ).toBeOnTheScreen();
+    expect(onSave).not.toHaveBeenCalled();
+    await user.type(screen.getByTestId("tax-record-form-end-date-year"), "2027");
+    await user.press(screen.getByTestId("tax-record-form-save"));
+    expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ endDate: "2027-04-05" }));
+    expect(screen.queryByText("Enter a date between 6 April 2020 and 5 April 2028.")).toBeNull();
+    // A one-off has no end date, so what was typed there no longer counts.
+    await user.clear(screen.getByTestId("tax-record-form-end-date-year"));
+    await user.press(screen.getByTestId("tax-record-form-frequency-one-off"));
+    await user.press(screen.getByTestId("tax-record-form-save"));
+    expect(onSave).toHaveBeenLastCalledWith(
+      expect.objectContaining({ frequency: "one-off", endDate: "" }),
+    );
+  });
+
   it("a one-off has a Date and no end date; a regular record says Per payment and has one", async () => {
     await draw(taxRecordFormStates.add);
     expect(screen.getByText("Per payment")).toBeOnTheScreen();
