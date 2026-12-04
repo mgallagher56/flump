@@ -35,8 +35,10 @@ function balancesForTaxYear(
   balances: ReadonlyArray<MonthlyBalance>,
 ): Array<number | null> {
   const recorded = balances
-    .map((b) => ({ key: monthKey(b.year, b.month), value: Math.abs(Number(b.value)) }))
-    .filter((b) => Number.isFinite(b.value))
+    .flatMap((b) => {
+      const value = Math.abs(Number(b.value));
+      return Number.isFinite(value) ? [{ key: monthKey(b.year, b.month), value }] : [];
+    })
     .sort((a, b) => a.key - b.key);
   return getMonthsForTaxYear(taxYear).map((yyyymm) => {
     const key = monthKey(Number(yyyymm.slice(0, 4)), Number(yyyymm.slice(5, 7)));

@@ -184,9 +184,7 @@ export function netWorthChoicesAvailable(
  * commas and "or". Empty when nothing is left out.
  */
 export function joinNetWorthLeftOut(leftOut: ReadonlyArray<NetWorthLeftOut>): string {
-  const words = leftOut
-    .filter((k): k is Exclude<NetWorthLeftOut, "homeValueMissing"> => k !== "homeValueMissing")
-    .map((k) => LEFT_OUT_WORDS[k]);
+  const words = leftOut.flatMap((k) => (k === "homeValueMissing" ? [] : [LEFT_OUT_WORDS[k]]));
   if (words.length <= 1) {
     return words.join("");
   }

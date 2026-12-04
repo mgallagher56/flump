@@ -221,10 +221,10 @@ export const propertyForMortgage = <R extends MortgagePageRow>(
     if (linked) {
       return { status: "one", account: linked };
     }
-    const taken = new Set(
-      withId
-        .filter((row) => row.id !== mortgage?.id && !!row.linkedAccountId)
-        .map((row) => row.linkedAccountId),
+    const taken = new Set<string | undefined>(
+      withId.flatMap((row) =>
+        row.id !== mortgage?.id && row.linkedAccountId ? [row.linkedAccountId] : [],
+      ),
     );
     const free = withId.filter(
       (row) => isPropertyRow(row) && isBuyToLetAccount(row) && !taken.has(row.id),

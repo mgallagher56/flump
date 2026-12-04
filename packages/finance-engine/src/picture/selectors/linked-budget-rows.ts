@@ -26,9 +26,7 @@ export const BUDGET_ACCOUNT_LINKS: ReadonlyArray<BudgetAccountLink> = ["savings"
 
 /** A stored `linkKind`, or null for anything else. */
 export function budgetRowLinkOf(value: unknown): BudgetRowLink | null {
-  return (BUDGET_ROW_LINKS as ReadonlyArray<unknown>).includes(value)
-    ? (value as BudgetRowLink)
-    : null;
+  return BUDGET_ROW_LINKS.find((link) => link === value) ?? null;
 }
 
 /** True for a link kind that reads an account's monthly amount. */

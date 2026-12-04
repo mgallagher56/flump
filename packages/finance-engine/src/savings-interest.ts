@@ -296,12 +296,10 @@ export function totalMonthlySavingAtShare(
 export function balanceWeightedRate(
   accounts: ReadonlyArray<SavingsInterestAccount>,
 ): number | null {
-  const rated = accounts
-    .map((a) => ({
-      rate: toNumber(a.interestRate),
-      balance: Math.max(0, toNumber(a.balance) ?? 0),
-    }))
-    .filter((a): a is { rate: number; balance: number } => a.rate !== null);
+  const rated = accounts.flatMap((a) => {
+    const rate = toNumber(a.interestRate);
+    return rate !== null ? [{ rate, balance: Math.max(0, toNumber(a.balance) ?? 0) }] : [];
+  });
   if (rated.length === 0) {
     return null;
   }
