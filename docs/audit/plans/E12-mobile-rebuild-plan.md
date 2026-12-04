@@ -1028,6 +1028,75 @@ Specified 2 December 2026 by a Fable planning agent; not started. Decisions: ope
 
 **Built (S11, 2 December 2026).** The coordinator's rulings settled the open questions: the Mortgage layout follows the owner-approved prototype capture added since (`reference-mortgage`); edits go through S8's account form, whose add route takes a starting type (`?type=`); web's yearly tables and summary sentences stand in for the charts; "Overpay or save" and buy to let yields are linked on the website; a picker shows above the hero only with two or more mortgages of a kind, and the choice is not stored; `debt-payoff.ts` stays as it was (a split was undone for the marketing site's weight); typed amounts replace the sliders. Four sums web still did inline moved into the engine with web calling them and no figure change: `payExtraLeftOver`, `scenarioMonthlyPayment`, `selectOverpayment` (the overpay table's rows and the payment with the extra) and `roundEstimate`. New components: `IconTile`, `DebtList`, `PayExtraTool`, `MortgageDetails`, `MortgageWhatIf`; changed: `Card` (`variant`, `grain`, drawn as today), `Icon` (`stamp`, drawn as today; domain colours), `ListRow` and `AccountRow` (leading tile; `AccountRow` reads offline as a plain row), `KpiStrip` (figures in words, explanations, empty actions, three items stacked), `ScenarioZone` (held open by the screen, a notice lead) and `ProjectionNotice` (`lead`). Words in `src/copy/debt.ts` and `src/copy/mortgage.ts`, pinned by web's `debtCopyParity.test.tsx` and `mortgageCopyParity.test.tsx`; the one mobile-only sentence is the what-if prompt, which names the typed amount. An account's "See your mortgage" and "See your debts" open the app's screens. Maestro: `debt.yaml` and `mortgage.yaml` on the fixture's `owner` household. Left for the device run: both flows, 200% text and 320 points.
 
+### 9.10d S13. Pay and Self Assessment
+
+Specified 4 December 2026 by a Fable planning agent; not started. Scope questions ruled the same day by a fable decider (`fable-decider`), recorded under Decisions. Every tax figure, working and legal sentence below is signed by an independent fable decider before its PR merges.
+
+**Goal.** The Pay tab shows web's Take-home pay page (`apps/web/app/containers/takeHome/TakeHomeContainer.tsx`) and More's Self Assessment row shows web's Self Assessment pages (`apps/web/app/containers/tax/TaxContainer.tsx`, `TaxSourceContainer.tsx`) for the same rows: the same figures, workings, order, words, notices and refused states, with a narrow editing core. Facts only, no recommendation.
+
+**Fixed**
+
+- The Pay tab is Take-home pay: web's `taxAndPay` tab opens `/app/take-home`. Self Assessment is `flump://page/tax`, in More only when switched on. `navItems.ts` and `pageSwitches.ts` do not change; `shell.ts` gains constants at its end only (S12 edits the same files).
+- Every figure and working comes from the engine call web uses. No money arithmetic in `apps/mobile/src`.
+- "Unverified estimate" shows wherever web shows it: inside both heroes, in the pay what-if's notice, and at the foot of Self Assessment when an estimate shows. Web's label does not read the vector sign-off, so neither entry reaches `tax-year-verification.ts`.
+- A refused or unknown figure shows web's line and action, never £0.
+- Built on the M1 and M2 components; M3 swaps glyphs with no API change. Tax in violet, no red, no warning icon.
+- Scenario inputs change no saved figure and send no request (9.11).
+
+**Scope**
+
+| In S13 | Linked "on the website" | Out |
+| --- | --- | --- |
+| Pay: prompts, typed take-home state, hero with its working, strip of three with workings, "Show details", "A pay rise" what-if | "The next £1,000" (S14); "Model this in savings" (after S12) | Marginal rate curve chart |
+| Pay details form: salary, employment type, tax region, student loan plan, employee pension contribution and pension method (`selectTakeHome` refuses without them) | Year of birth and the other pension fields (S12) | Profile picture |
+| Self Assessment: off state with "Turn on Self Assessment", year picker, rates sentence, empty state, hero, strip of three, "How the estimate is worked out" with payment dates, income sources, Making Tax Digital notice, records by source, the foot notice | Allowance comparison; "Year by year"; "Figures to check"; copy from last year; delete a whole year | Receipts (web only) |
+| Source page: income and expenses, records, add, edit and delete a record | Linking a record to an account (an existing link is kept and shown) | Buy to let yields on Mortgage (follow-up) |
+
+**Engine moves first (S5 method).** Characterisation tests pin web's results and pass unchanged after the move; web's copies are deleted and web calls the engine; Stryker on the new files. No figure changes; a change is its own commit signed by a fable decider.
+
+- `packages/finance-engine/src/pay-page.ts` (`selectPayPage`, `selectPayRise`) takes, from `TakeHomeCalculator.tsx`: the state choice (no salary, other facts missing with `MISSING_LABELS` and `listWords`, refused, typed, worked out), the strip's card choice and third card label, the left-out student loan line, `shareNotTakenHome` and `payAfterPension`, the pay rise difference and `DEFAULT_RAISE`; from `PayRiseTool.tsx`, `PAY_RISE_MAX` and `PAY_RISE_STEP`. It calls `selectTakeHome` (`picture/selectors/take-home.ts`), whose `monthlyParts` and `workings` are used as they are.
+- `self-assessment-page.ts` (`selectSelfAssessmentPage`, `selectSelfAssessmentSource`) takes: the per-year loop over `estimateInputsFor` and `calculateEstimatedTax` (`TaxContainer.tsx`); `availableTaxYears` and `resolveSelectedTaxYear` (`features/tax/hooks/taxYears.ts`); the bill rounding, income after expenses, `billDueDate` and the flags behind `allowanceLine` (`TaxHeadline.tsx`); each source's net and count (`TaxIncomeSectionCard.tsx`); the workings rows, the savings and dividends sum and the taper note thresholds (`TaxReservePanel.tsx`); the rounding and July date (`PaymentsOnAccountCard.tsx`); `rentalShareNotice` and `rentalShareLines` (`features/tax/linkedAccounts.ts`); the source totals and their fallback ledger (`TaxSourceContainer.tsx`); `taxYearToParam` and `taxYearFromParam` (`source-pages.ts`).
+- Narrow entries `@flump/finance-engine/pay` and `/self-assessment`, each with a reach test as `budget-entry.test.ts`: no `test-vectors`, no `tax-year-verification.ts`, no `uk-take-home.ts`, no `uk-what-if.ts`, no `debt-payoff.ts`.
+- Existing calls reused: `selectTakeHome`, `profileFactsFromProfile`, `getUkTaxYearContext`, `ratesContextForYear`, `studentLoanThresholdNotPublishedNotice`, `estimateInputsFor`, `calculateEstimatedTax`, `incomeOutsidePaye`, `calculateSelfAssessmentPayments`, `class4AnnualMaximumNote`, `recordedTotalsForTaxYear`, `isRecordActiveInTaxYear`, `getTaxYearForRecordDate`, `getCategoriesForSource`, `mtdIncomeTaxPosition`, `rentalSharesFromAccounts`.
+
+**Screens**
+
+- **Pay** (the tab): title "Take-home pay" with web's description. No salary: the hero's prompt and "Add salary". Other facts missing: "Add your ... to see an estimate of your take-home pay." and "Add your details", the saved salary beneath. Refused: the engine's line. Typed take-home: "The take-home pay you entered", two "Not set" cards and one prompt. Worked out: rates sentence, hero "Monthly take-home pay" with "Unverified estimate" and its working, strip of three stacked at 390 each with its working, "Show details" (parts table, the two detail figures, "Estimate for 2026/27, based on the figures you entered", assumptions), "Model a change to your pay" closed with its summary, a typed pay rise and "Change in take-home pay". "Edit pay details" opens the form.
+- **Self Assessment** (`flump://page/tax`): off state; year picker; rates sentence (hidden on a refused year); empty state; hero "Estimated bill" with "Unverified estimate" and the allowance line; strip "Income outside PAYE", "Income after expenses" (or "No expenses recorded" and "Add an expense"), "Bill due"; "How the estimate is worked out" (web's lines read-only, its notes, "Payment dates"); "Income sources" rows opening the source page; the Making Tax Digital notice; "Records" by source with "Other dates"; the foot notice with the Scottish and rental share sentences when they apply.
+- **Source page** (new route `app/(app)/self-assessment/[source].tsx`, `?year=2026-27`): title, description, "Income" and "Expenses", records, "Add income" and "Add expense".
+- **States, all:** skeleton after 200ms, empty, error with Try again (never the empty state), terms, out of step. Pay sits inside `OfflineReading` under `SavedFiguresFrame` with the form hidden and the what-if kept. Self Assessment offline: question 5. Labels read label, figure and caption as one; targets 48 by 48; AA in both themes; 200% text; 320 points.
+
+**Data.** No new endpoint or contract change. Reads: `GET /user-profile` (pay facts picked loosely, as `StripProfile` in `src/data/budget.ts`), `GET /tax-records` (every page, following `X-Next-Cursor`; a partial list is an error), `GET /accounts` for rental shares. Writes: `PATCH /user-profile` with `If-Match` through `patchProfile` (`src/data/profile.ts`); `POST /tax-records` with an idempotency key, `PATCH /tax-records/:id` with `If-Match`, `DELETE /tax-records/:id`, each body parsed by the contract's strict request schema. `CreateTaxRecordFields` accepts `accountId` and the receipt fields as optional, so the phone's body builder never includes those keys and a test asserts their absence on POST and PATCH (on PATCH `accountId` is omitted, since null clears the link). New `src/data/taxRecords.ts`, `src/features/pay/usePayData.ts`, `src/features/tax/useSelfAssessmentData.ts`.
+
+**Components.** New, each with the colocated set and a gallery entry: `PayRiseTool`, `PayDetailsForm`, `TaxWorkings`, `PaymentDates`, `MtdNotice`, `TaxRecordList`, `TaxRecordForm`, and screens `src/screens/Pay/`, `SelfAssessment/`, `SelfAssessmentSource/`. Changed: `HeroFigure` gains `estimateLabel`. Reused: `KpiStrip`, `FigureWorking`, `ScenarioZone`, `ProjectionNotice`, `TaxRatesStatusBanner`, `CollapsibleDrawer`, `DataList`, `EmptyState`, `ErrorState`, `CurrencyInput`, `SelectField`, `DateField`, `OptionList`, `ConfirmDialog`, `IconTile`. Laws: colocated components, semantic tokens, `KpiStrip`, saved and scenario apart.
+
+**Copy.** `src/copy/pay.ts` and `src/copy/selfAssessment.ts`, word for word from the web files above, `tax-labels.ts`, `mtdNotice.ts` and `DELTA_PANEL_COPY`, pinned by `payCopyParity.test.tsx` and `selfAssessmentCopyParity.test.tsx` beside `budgetCopyParity.test.tsx`. "Estimate" for what Flump works out.
+
+**Tests**
+
+1. Engine: characterisation before and after with no expected value edited; by-hand values for each moved sum; reach tests; Stryker survivors triaged.
+2. Phone equals web: an employed and a self-employed fixture through both paths, each figure compared, with by-hand figures in `Pay.test.tsx` and `SelfAssessment.test.tsx`.
+3. Jest per state; refused and unknown never show £0; the pay rise input sends no request (counted) and moves no saved figure; offline hides writes; the notice shows in each place web shows it; no red token.
+4. Maestro, run locally: `pay.yaml` (hero, a working, the what-if, hero unchanged, edit salary) and `self-assessment.yaml` (turn on, add income, hero, source page, delete). The fixture server gains the tax record routes.
+5. Lint, types, `check:laws`, knip, the web build's weight check, the changed packages' tests.
+
+**Parity log.** Close or update the rows of 13 Nov (take-home core; explorer to S14), 14 Nov (#680, #726), 15 Nov (#737 heroes), 18 Nov (Batch E: age and pay part done; allowance comparison linked), 19 Nov (#797 typed take-home), 3 and 4 Dec (workings). New row: S13 on mobile with the linked list above.
+
+**PR split, in merge order.** (1) Engine pay page, web calls it. (2) Engine Self Assessment page, web calls it; independent of 1. (3) Mobile Pay tab, needs 1. (4) Mobile Self Assessment and source page, needs 2 and 3. Each is signed by a fable decider for the tax figures, workings and wording it adds or moves.
+
+**Decisions (fable-decider, 4 December 2026)**
+
+1. "The next £1,000": the website until S14 (`uk-what-if.ts` reaches `uk-take-home.ts` and `tax-year-verification.ts`).
+2. "Model this in savings": left out, no link, until S12's forecast exists.
+3. Pay details are edited in a sheet on the Pay tab, including the employee pension contribution and method, which `selectTakeHome` needs.
+4. Web's unsaved salary field (`TaxReservePanel.tsx` "Your figures") is not carried: the phone shows the saved line with a link to its own pay details sheet. A deliberate difference from web, logged, since it mixes a saved figure with a scenario input.
+5. Self Assessment offline shows `Offline`; sealing `/tax-records` is decided in S18 with the security review. Pay works offline from the sealed profile.
+6. Account links on records are read-only on the phone. A rental record added on the phone is unlinked; where `rentalSharesFromAccounts` counts it in full ("shares-differ"), web's rental share notice shows with the website link, and the signing decider checks that fixture.
+7. Buy to let yields: a 1-day follow-up after S13 (`btlYield.ts` needs its own engine move).
+8. Allowance comparison, "Year by year", "Figures to check", copy from last year and delete a year: the website. "Figures to check" is first in if the owner asks.
+
+**Estimate.** 7 to 7.5 agent-days: engine 2.5, Pay 1.5 to 2, Self Assessment 3.
+
 ### 9.11 Later slices
 
 Each is specified in full when the slice before it merges, from the web page as it then is and the parity log. Fixed now:
