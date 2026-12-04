@@ -1,4 +1,4 @@
-import { accountFieldSet } from "@flump/finance-engine";
+import { accountFieldSet, POT_STATUS_OPTIONS } from "@flump/finance-engine";
 import { Trash2 } from "@flump/icons/web";
 import {
   Button,
@@ -12,7 +12,6 @@ import {
   RadioCardGroup,
   TextInput,
 } from "@repo/ui";
-import type { RadioCardOption } from "@repo/ui";
 import { useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
 import { useFetcher } from "react-router";
@@ -48,11 +47,6 @@ const COMMON_PROVIDERS = [
   "AJ Bell",
   "Standard Life",
   "Fidelity",
-];
-
-const POT_STATUS_OPTIONS: ReadonlyArray<RadioCardOption> = [
-  { value: "current", label: "Current pot", description: "Active workplace pension or SIPP" },
-  { value: "past", label: "Past pot", description: "Previous employer or frozen pot" },
 ];
 
 const toNumberOrNull = (value: unknown): number | null =>

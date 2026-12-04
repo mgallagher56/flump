@@ -34,6 +34,7 @@ export {
   newAccountForm,
   OWNERSHIP_OPTIONS,
   PROPERTY_SUBTYPE_OPTIONS,
+  POT_STATUS_OPTIONS,
   type PropertyPrefill,
   propertyPrefillFor,
   resolveSharePercent,
