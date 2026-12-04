@@ -10,7 +10,7 @@ export const SCENE_ORBS = {
   left: { size: 40, tone: "sky" },
   right: { size: 24, tone: "violet" },
 } as const;
-export const QUIET_ORB_OPACITY = 0.6;
+const QUIET_ORB_OPACITY = 0.6;
 /** The orb picture is drawn at 140% of its disc, centred, as the header orbs (`OrbGroup`). */
 const ORB_PICTURE_SCALE = 1.4;
 
