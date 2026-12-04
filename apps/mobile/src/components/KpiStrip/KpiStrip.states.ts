@@ -1,3 +1,4 @@
+import { samplePage } from "../../features/retirement/retirementSample";
 import type { KpiStripProps } from "./KpiStrip";
 
 const noop = () => {};
@@ -143,38 +144,18 @@ export const kpiStripStates = {
       },
     ],
   },
-  /** Web's Retirement strip (S21): four figures in the engine's words, each on its own line. */
+  /**
+   * Web's Retirement strip (S21): four figures in the engine's words, each on its own line, built
+   * by the engine from the sample household (`retirementSample.ts`), as the screen builds it.
+   */
   retirementFigures: {
     stackAll: true,
-    items: [
-      {
-        key: "sp",
-        label: "State Pension",
-        value: null,
-        text: "£10,754",
-        caption: "A year from age 67, after income tax",
-      },
-      {
-        key: "pensions",
-        label: "From pensions",
-        value: null,
-        text: "~£12,300",
-        caption: "A year from age 65 after income tax, middle case (4%)",
-      },
-      {
-        key: "isa-savings",
-        label: "From ISAs and savings",
-        value: null,
-        text: "~£1,040",
-        caption: "A year, middle case (4%)",
-      },
-      {
-        key: "housing",
-        label: "Housing in retirement",
-        value: null,
-        text: "£0",
-        caption: "Mortgage ends before retirement",
-      },
-    ],
+    items: (samplePage.strip ?? []).map((card) => ({
+      key: card.key,
+      label: card.label,
+      value: null,
+      text: card.value,
+      caption: card.subtext,
+    })),
   },
 } satisfies Record<string, KpiStripProps>;
