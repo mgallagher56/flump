@@ -82,6 +82,11 @@ appId: app.flump.mobile
     visible:
       id: "home"
     timeout: 30000
+# Home's figures, so the row's place has loaded before its absence is checked.
+- extendedWaitUntil:
+    visible:
+      id: "home-hero"
+    timeout: 30000
 # The row sits last on Home, under the fold on CI's 320 x 640 dp emulator: scroll to the end first,
 # so its absence is seen where it would be, not just off screen.
 - repeat:

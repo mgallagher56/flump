@@ -174,7 +174,7 @@ describe("Button", () => {
         </ThemeProvider>,
       );
       await pressDown("Go");
-      expect(boxOf("Go").backgroundColor).toBe("rgba(189, 220, 212, 0.82)");
+      expect(boxOf("Go").backgroundColor).toBe(light.colors["primary.subtleHover"]);
       expect(boxOf("Go").borderColor).toBe(light.colors.primary);
       expect(labelOf("Go").color).toBe(light.colors.primary);
     },
