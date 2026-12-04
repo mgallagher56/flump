@@ -111,6 +111,44 @@ describe("parseBackendEnv", () => {
     expect(() => parseBackendEnv({ RECEIPT_ENCRYPTION_KEYS: "nonsense" })).not.toThrow();
   });
 
+  it("needs no name key while NAME_ENCRYPTION_MODE is unset, so a deploy without one boots", () => {
+    expect(parseBackendEnv(PROD).NAME_ENCRYPTION_MODE).toBeUndefined();
+  });
+
+  it("requires the name keyring once NAME_ENCRYPTION_MODE is set, never echoing key material", () => {
+    expect(issuesOf({ ...PROD, NAME_ENCRYPTION_MODE: "write" })).toEqual([
+      {
+        variable: "NAME_ENCRYPTION_KEY",
+        problem: "must be set to at least 32 characters when NAME_ENCRYPTION_MODE is set",
+      },
+    ]);
+    const shortSecret = "q".repeat(31);
+    const short = issuesOf({
+      ...PROD,
+      NAME_ENCRYPTION_MODE: "strict",
+      NAME_ENCRYPTION_KEYS: `2:${"n".repeat(64)},1:${shortSecret}`,
+    });
+    expect(short.map((i) => i.variable)).toEqual(["NAME_ENCRYPTION_KEYS"]);
+    expect(short[0]?.problem).not.toContain(shortSecret);
+    // A malformed list is refused even with the mode unset: it would fail on the first use.
+    expect(issuesOf({ ...PROD, NAME_ENCRYPTION_KEYS: "nonsense" }).map((i) => i.variable)).toEqual([
+      "NAME_ENCRYPTION_KEYS",
+    ]);
+    const ok = parseBackendEnv({
+      ...PROD,
+      NAME_ENCRYPTION_MODE: " Write ",
+      NAME_ENCRYPTION_KEY: "n".repeat(64),
+    });
+    expect(ok.NAME_ENCRYPTION_MODE).toBe("write");
+    // Development falls back to the committed development key, as the other keyrings do.
+    expect(parseBackendEnv({ NODE_ENV: "development", NAME_ENCRYPTION_MODE: "strict" })).toEqual(
+      expect.objectContaining({ NAME_ENCRYPTION_MODE: "strict" }),
+    );
+    expect(issuesOf({ ...PROD, NAME_ENCRYPTION_MODE: "read" }).map((i) => i.variable)).toContain(
+      "NAME_ENCRYPTION_MODE",
+    );
+  });
+
   it("refuses a short MCP_AUDIT_HMAC_KEY in production only", () => {
     expect(issuesOf({ ...PROD, MCP_AUDIT_HMAC_KEY: "short" })[0]?.variable).toBe(
       "MCP_AUDIT_HMAC_KEY",

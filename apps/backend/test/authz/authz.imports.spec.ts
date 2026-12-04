@@ -257,6 +257,42 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
     expect((await list(h.tokens.a)).body[0]).toMatchObject({ status: "expired" });
   });
 
+  it("preview still suggests the account by name when names are stored encrypted (E36 H4)", async () => {
+    vi.stubEnv("NAME_ENCRYPTION_MODE", "write");
+    vi.stubEnv("NAME_ENCRYPTION_KEYS", "");
+    vi.stubEnv("NAME_ENCRYPTION_KEY", "i".repeat(40));
+    try {
+      const created = await h.call("post", "/accounts", h.tokens.a, {
+        name: "Joint Saver",
+        type: "Saving",
+        balance: 5,
+      });
+      expect(created.status).toBe(201);
+      const jointId = parseBody(CreateAccountResponse, created.body).id;
+      const [stored] = await h.dataSource.query(`SELECT name FROM accounts WHERE id = $1`, [
+        jointId,
+      ]);
+      expect(stored.name).toMatch(/^v1:[0-9a-f]{24}:/);
+      const res = await stage(h.tokens.a, {
+        idempotencyKey: key(),
+        accounts: [{ ref: "j", name: " joint  saver ", type: "Saving" }],
+        balances: [{ accountRef: "j", month: "2020-01", value: 10 }],
+      });
+      const shown = await preview(h.tokens.a, parseBody(ImportBatchResponse, res.body).batchId);
+      expect(shown.body.accounts).toEqual([
+        {
+          ref: "j",
+          name: "joint  saver",
+          type: "Saving",
+          mappedAccountId: null,
+          suggestedAccountId: jointId,
+        },
+      ]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("preview classifies each row as commit would, writes nothing, and matches the commit", async () => {
     await h.call("put", "/snapshots/2020-01", h.tokens.a, {
       values: [{ accountId: accountA, value: 50 }],

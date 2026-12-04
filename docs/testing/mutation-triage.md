@@ -4288,3 +4288,11 @@ The three lint refactor commits (flatMap, `.at()`, type guards in place of casts
 | self-assessment-page L490 | ConditionalExpression `sharePercent !== undefined` → `true`     | Equivalent | Every id in `used` is a linked record's account or a rental property, and both always have a share.                       |
 | self-assessment-page L513 | ConditionalExpression `only !== undefined` → `true`             | Equivalent | A set of size 1 always has a first value.                                                                                 |
 | self-assessment-page L676 | StringLiteral `region: "ENGLAND_NI_WALES"` → `""`               | Equivalent | `calculateUKTax` uses Scottish rates only for `"SCOTLAND"`; any other region is the UK bands.                             |
+
+## Name encryption (E36 H4, 4 December 2026)
+
+`--mutate "src/security/name-cipher.ts,src/security/name-encryption.subscriber.ts"` in `apps/backend`: 231 mutants, 229 killed, 2 survived (99.13 percent; `name-cipher.ts` 100 percent).
+
+| Line                                       | Fault                                                 | Class      | Reason                                                                                                                                                       |
+| ------------------------------------------ | ----------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| name-encryption.subscriber.ts L137 to L139 | ConditionalExpression `!entity` → `false`; block `{}` | Equivalent | Without the guard, an undefined entity reaches `pendingPlain.get(undefined)`, which a WeakMap answers with undefined, so the function still changes nothing. |

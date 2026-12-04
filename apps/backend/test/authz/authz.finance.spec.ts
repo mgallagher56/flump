@@ -590,6 +590,39 @@ describe.skipIf(dbMode === "skip")("authz: finance controller (real Postgres)", 
       expect(removed.body).toEqual({ deleted: true });
       ran("DELETE /accounts/:id/goal");
     });
+
+    it("a goal label is stored encrypted and reads back through create and both updates (E36 H4)", async () => {
+      vi.stubEnv("NAME_ENCRYPTION_MODE", "write");
+      vi.stubEnv("NAME_ENCRYPTION_KEYS", "");
+      vi.stubEnv("NAME_ENCRYPTION_KEY", "g".repeat(40));
+      try {
+        const put = (body: { targetAmount?: number; label?: string }) =>
+          h.call("put", `/accounts/${accountId}/goal`, h.tokens.a, body);
+        const storedLabel = async (): Promise<string | null> => {
+          const rows: Array<{ label: string | null }> = await h.dataSource.query(
+            `SELECT label FROM account_goals WHERE account_id = $1`,
+            [accountId],
+          );
+          return rows[0]?.label ?? null;
+        };
+        expect((await put({ targetAmount: 100, label: "House deposit" })).body.goal.label).toBe(
+          "House deposit",
+        );
+        const created = await storedLabel();
+        expect(created).toMatch(/^v1:[0-9a-f]{24}:/);
+        // A partial update without a label keeps it (re-encrypted under the goal's id).
+        expect((await put({ targetAmount: 200 })).body.goal.label).toBe("House deposit");
+        expect(await storedLabel()).toMatch(/^v1:[0-9a-f]{24}:/);
+        expect((await put({ label: "Wedding" })).body.goal.label).toBe("Wedding");
+        expect(
+          (await h.call("get", `/accounts/${accountId}/goal`, h.tokens.a)).body.goal.label,
+        ).toBe("Wedding");
+        expect((await put({ label: "" })).body.goal.label).toBeNull();
+        expect(await storedLabel()).toBeNull();
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
   });
 
   describe("/v1 alias (any case) gets the same answers as the unversioned path", () => {

@@ -27,6 +27,7 @@ import { TermsAcceptance } from "../entities/terms-acceptance.entity";
 import { Transaction } from "../entities/transaction.entity";
 import { UserProfile } from "../entities/user-profile.entity";
 import { WorkLogEntry } from "../entities/work-log-entry.entity";
+import { NameEncryptionSubscriber } from "../security/name-encryption.subscriber";
 import { resolveDbConfig } from "./db.config";
 import type { DbHostConnection, Env } from "./db.config";
 
@@ -95,6 +96,8 @@ export function typeOrmOptionsFromEnv(env: Env): TypeOrmModuleOptions {
     ...connection,
     ssl: db.ssl,
     entities: ENTITIES,
+    // E36 H4: encrypts and decrypts the user-typed names; inert while NAME_ENCRYPTION_MODE is unset.
+    subscribers: [NameEncryptionSubscriber],
     migrations: [MIGRATIONS_GLOB],
     synchronize: db.synchronize,
     migrationsRun: db.migrationsRun,

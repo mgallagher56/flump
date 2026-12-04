@@ -6,11 +6,13 @@ import {
   decryptReceiptData,
   encryptBankingToken,
   encryptReceiptData,
+  encryptedTokenVersion,
   isEncryptedToken,
   keyringFromSecret,
   receiptAad,
   resolveBankingKey,
   resolveBankingKeyring,
+  resolveNameKeyring,
   resolveReceiptKey,
   resolveReceiptKeyring,
   safeDecryptBankingToken,
@@ -390,5 +392,66 @@ describe("development receipt key", () => {
 describe("decryptReceiptData empty input", () => {
   it("returns empty input unchanged without needing a record id", () => {
     expect(decryptReceiptData("", "", RING_A)).toBe("");
+  });
+});
+
+describe("name keyring (E36 H4)", () => {
+  it("requires a name key outside development and test and on Railway, naming the variable", () => {
+    expect(messageOf(() => resolveNameKeyring({ NODE_ENV: "production" }))).toBe(
+      "NAME_ENCRYPTION_KEY must be set to at least 32 characters.",
+    );
+    expect(messageOf(() => resolveNameKeyring({}))).toBe(
+      "NAME_ENCRYPTION_KEY must be set to at least 32 characters.",
+    );
+    expect(
+      messageOf(() => resolveNameKeyring({ NODE_ENV: "test", RAILWAY_ENVIRONMENT: "staging" })),
+    ).toBe("NAME_ENCRYPTION_KEY must be set to at least 32 characters.");
+    // 31 characters is one short of the minimum; 32 is accepted.
+    expect(
+      messageOf(() =>
+        resolveNameKeyring({ NODE_ENV: "production", NAME_ENCRYPTION_KEY: "n".repeat(31) }),
+      ),
+    ).toBe("NAME_ENCRYPTION_KEY must be set to at least 32 characters.");
+    const single = resolveNameKeyring({ NODE_ENV: "production", NAME_ENCRYPTION_KEY: KEY_A });
+    expect(single.activeVersion).toBe(1);
+    expect([...single.keys]).toEqual([[1, KEY_A]]);
+  });
+
+  it("reads the versioned list, first entry active, with the same strict length rule", () => {
+    const ring = resolveNameKeyring({
+      NODE_ENV: "production",
+      NAME_ENCRYPTION_KEYS: `3:${KEY_B}, 1:${KEY_A}`,
+      NAME_ENCRYPTION_KEY: "ignored-when-the-list-is-set-xxxxxxxx",
+    });
+    expect(ring.activeVersion).toBe(3);
+    expect([...ring.keys]).toEqual([
+      [3, KEY_B],
+      [1, KEY_A],
+    ]);
+    expect(
+      messageOf(() =>
+        resolveNameKeyring({ NODE_ENV: "production", NAME_ENCRYPTION_KEYS: "1:short" }),
+      ),
+    ).toBe("NAME_ENCRYPTION_KEYS version 1 must be at least 32 characters.");
+  });
+
+  it("uses its own committed development key, apart from the banking and receipt keys", () => {
+    const name = resolveNameKeyring({ NODE_ENV: "development" }).keys.get(1) ?? "";
+    expect(name.length).toBeGreaterThanOrEqual(32);
+    expect(name).not.toBe(resolveBankingKey({ NODE_ENV: "development" }));
+    expect(name).not.toBe(resolveReceiptKey({ NODE_ENV: "development" }));
+    expect(resolveNameKeyring({ NODE_ENV: "test", NAME_ENCRYPTION_KEY: "x" }).keys.get(1)).toBe(
+      "x",
+    );
+  });
+});
+
+describe("encryptedTokenVersion", () => {
+  it("returns the version of a versioned token and null for anything else", () => {
+    expect(encryptedTokenVersion(`v12:${"a".repeat(24)}:${"b".repeat(32)}:c0`)).toBe(12);
+    expect(encryptedTokenVersion(encryptBankingToken("x", { keyring: RING_A }))).toBe(1);
+    expect(encryptedTokenVersion(`v1:${"a".repeat(24)}:${"b".repeat(32)}:`)).toBeNull();
+    expect(encryptedTokenVersion("Joint current account")).toBeNull();
+    expect(encryptedTokenVersion("")).toBeNull();
   });
 });

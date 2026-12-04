@@ -1,9 +1,20 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import {
+  classifyName,
+  NAME_TARGETS,
+  resolveFrozenNameKeyring,
+} from "../../apps/backend/src/integrity/name-encryption-sweep";
 import { discoverMigrations } from "../../apps/backend/src/testing/discoverMigrations";
 import { CreateTaxRecordRequest } from "../../packages/api-contract/src/domains/tax";
 import { DB_TESTS_ENABLED, resetSchema, runInTransaction, withClient } from "./db-test-support";
 import type { PgClient } from "./pg-client";
-import { parseArgs, seedSynthetic, USER_DATA_TABLES, validateAssignment } from "./seed-synthetic";
+import {
+  parseArgs,
+  seedNames,
+  seedSynthetic,
+  USER_DATA_TABLES,
+  validateAssignment,
+} from "./seed-synthetic";
 import type { SeedClient } from "./seed-synthetic";
 import { SYNTHETIC_PERSONAS } from "./synthetic-personas";
 
@@ -93,6 +104,37 @@ const snapshot = async (client: PgClient) => {
   }
   return out;
 };
+
+describe("seedNames (E36 H4)", () => {
+  const id = "3f0c9a52-1d7e-4b8a-9c3e-6a1b2c3d4e5f";
+
+  test("writes names as typed while NAME_ENCRYPTION_MODE is unset", () => {
+    expect(seedNames({ NODE_ENV: "production" }).account(id, "Everyday account")).toBe(
+      "Everyday account",
+    );
+  });
+
+  test("encrypts under the row id with the name keyring once the mode is set", () => {
+    const env = {
+      NODE_ENV: "production",
+      NAME_ENCRYPTION_MODE: "write",
+      NAME_ENCRYPTION_KEY: "k".repeat(40),
+    };
+    const stored = seedNames(env).account(id, "Everyday account");
+    expect(stored).toMatch(/^v1:[0-9a-f]{24}:[0-9a-f]{32}:[0-9a-f]+$/);
+    expect(classifyName(NAME_TARGETS[0], id, stored, resolveFrozenNameKeyring(env))).toEqual({
+      kind: "ciphertext",
+      version: 1,
+      plain: "Everyday account",
+    });
+  });
+
+  test("refuses before writing when the mode is set without a key", () => {
+    expect(() => seedNames({ NODE_ENV: "production", NAME_ENCRYPTION_MODE: "strict" })).toThrow(
+      "NAME_ENCRYPTION_KEY must be set to at least 32 characters.",
+    );
+  });
+});
 
 const count = async (client: PgClient, table: string) =>
   Number(

@@ -39,7 +39,9 @@ export class AccountGoal {
   @Column({ name: "target_date", type: "date", nullable: true })
   targetDate: string | null;
 
-  @Column({ type: "varchar", length: 120, nullable: true })
+  // E36 H4 (WidenAccountGoalLabel1795770000000): text, since the label is stored encrypted, which
+  // is longer than the 120 characters the API contract still allows for the plaintext.
+  @Column({ type: "text", nullable: true })
   label: string | null;
 
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
