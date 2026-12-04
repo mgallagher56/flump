@@ -11,7 +11,7 @@
  */
 import { QueryClientContext } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { isOptionalRead } from "../../data/offlineCache";
 import type { OfflineCache, SavedFigures } from "../../data/offlineCache";
@@ -171,6 +171,12 @@ export function useSavedFigures({
     };
   }, [offline, canRead, reconnect, saved]);
 
+  // One function per cache, so the shell's value does not change on every render.
+  const isFresh = useMemo(
+    () => (cache ? (savedAt: number) => cache.isFresh(savedAt) : undefined),
+    [cache],
+  );
+
   const tryAgain = useCallback(() => {
     setChecking(true);
     void reconnect().finally(() => {
@@ -185,7 +191,7 @@ export function useSavedFigures({
     restoring: offline && Boolean(queryClient) && phase !== "done",
     checking,
     tryAgain,
-    isFresh: cache?.isFresh,
+    isFresh,
   };
 }
 

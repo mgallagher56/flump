@@ -877,79 +877,79 @@ function RetirementRoute({ clock }: { clock: () => number }) {
   );
 }
 
+/** The home owner's five reads sealed at `restAt`, and their plan sealed at `planAt`. */
+function storeWithPlan(restAt: number, planAt: number) {
+  const h = personaHousehold(HOMEOWNER);
+  const { userId: _userId, ...plan } = retirementPlanDto(h.profile.userId, OWNER_PLAN);
+  const data = {
+    accounts: h.accounts,
+    accountDetails: h.details,
+    userProfile: h.profile,
+    checkIns: h.checkIns,
+    budgetEntries: h.budgetEntries,
+  };
+  const reads = {
+    ...Object.fromEntries(
+      Object.entries(data).map(([name, value]) => [name, { savedAt: restAt, data: value }]),
+    ),
+    retirementPlan: { savedAt: planAt, data: plan },
+  };
+  const store: CacheStore = {
+    read: jest.fn(async () => JSON.stringify({ format: CACHE_FORMAT, seenAt: restAt, reads })),
+    write: jest.fn(async () => {}),
+    wipe: jest.fn(async () => true),
+  };
+  return store;
+}
+
+/** Accounts and Retirement side by side, restored offline from `store`. */
+async function startBoth(store: CacheStore, clock: () => number) {
+  const cache = createOfflineCache({ store, now: clock, owner: OWNER });
+  const app = fakeApp({ status: "restoredOffline" }, { offlineCache: cache });
+  const api = fakeApi(
+    Object.fromEntries(
+      [
+        "GET /accounts",
+        "GET /account-details",
+        "GET /user-profile",
+        "GET /snapshots/check-ins",
+        "GET /budget-entries",
+        "GET /retirement-plan",
+      ].map((route) => [route, () => fail("unauthorised")]),
+    ),
+  );
+  const queryClient = testQueryClient();
+  await render(
+    <ThemeProvider scheme="light">
+      <SessionProvider app={app.app}>
+        <ApiProvider client={api.client} queryClient={queryClient}>
+          <SessionGate>
+            <OfflineReading now={clock}>
+              <Accounts
+                onSignOut={jest.fn()}
+                onOpenAccount={jest.fn()}
+                onAddAccount={jest.fn()}
+                onAddEstimate={jest.fn()}
+                onOpenHistory={jest.fn()}
+                onOpenCheckIn={jest.fn()}
+                onChangeWhatCounts={jest.fn()}
+                marketingOrigin="https://m.test.invalid"
+                links={LINKS}
+                now={NOW}
+              />
+            </OfflineReading>
+            <RetirementRoute clock={clock} />
+          </SessionGate>
+        </ApiProvider>
+      </SessionProvider>
+    </ThemeProvider>,
+  );
+  expect(await screen.findByLabelText(TOTAL)).toBeOnTheScreen();
+  return queryClient;
+}
+
 describe("the retirement plan's own age (S21 ruling 1)", () => {
   const DAY = 24 * HOUR;
-
-  /** The home owner's five reads sealed at `restAt`, and their plan sealed at `planAt`. */
-  function storeWithPlan(restAt: number, planAt: number) {
-    const h = personaHousehold(HOMEOWNER);
-    const { userId: _userId, ...plan } = retirementPlanDto(h.profile.userId, OWNER_PLAN);
-    const data = {
-      accounts: h.accounts,
-      accountDetails: h.details,
-      userProfile: h.profile,
-      checkIns: h.checkIns,
-      budgetEntries: h.budgetEntries,
-    };
-    const reads = {
-      ...Object.fromEntries(
-        Object.entries(data).map(([name, value]) => [name, { savedAt: restAt, data: value }]),
-      ),
-      retirementPlan: { savedAt: planAt, data: plan },
-    };
-    const store: CacheStore = {
-      read: jest.fn(async () => JSON.stringify({ format: CACHE_FORMAT, seenAt: restAt, reads })),
-      write: jest.fn(async () => {}),
-      wipe: jest.fn(async () => true),
-    };
-    return store;
-  }
-
-  /** Accounts and Retirement side by side, restored offline from `store`. */
-  async function startBoth(store: CacheStore, clock: () => number) {
-    const cache = createOfflineCache({ store, now: clock, owner: OWNER });
-    const app = fakeApp({ status: "restoredOffline" }, { offlineCache: cache });
-    const api = fakeApi(
-      Object.fromEntries(
-        [
-          "GET /accounts",
-          "GET /account-details",
-          "GET /user-profile",
-          "GET /snapshots/check-ins",
-          "GET /budget-entries",
-          "GET /retirement-plan",
-        ].map((route) => [route, () => fail("unauthorised")]),
-      ),
-    );
-    const queryClient = testQueryClient();
-    await render(
-      <ThemeProvider scheme="light">
-        <SessionProvider app={app.app}>
-          <ApiProvider client={api.client} queryClient={queryClient}>
-            <SessionGate>
-              <OfflineReading now={clock}>
-                <Accounts
-                  onSignOut={jest.fn()}
-                  onOpenAccount={jest.fn()}
-                  onAddAccount={jest.fn()}
-                  onAddEstimate={jest.fn()}
-                  onOpenHistory={jest.fn()}
-                  onOpenCheckIn={jest.fn()}
-                  onChangeWhatCounts={jest.fn()}
-                  marketingOrigin="https://m.test.invalid"
-                  links={LINKS}
-                  now={NOW}
-                />
-              </OfflineReading>
-              <RetirementRoute clock={clock} />
-            </SessionGate>
-          </ApiProvider>
-        </SessionProvider>
-      </ThemeProvider>,
-    );
-    expect(await screen.findByLabelText(TOTAL)).toBeOnTheScreen();
-    return queryClient;
-  }
 
   it("an older plan ages only its own page: Accounts gives the five's time, Retirement the plan's", async () => {
     const store = storeWithPlan(NOW_MS - HOUR, NOW_MS - 3 * HOUR);
