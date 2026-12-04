@@ -11,6 +11,8 @@ const debtEngine = await import("@flump/finance-engine/debt");
 const homeStripEngine = await import("@flump/finance-engine/home-strip");
 const mortgageEngine = await import("@flump/finance-engine/mortgage");
 const netWorthEngine = await import("@flump/finance-engine/net-worth");
+const pensionEngine = await import("@flump/finance-engine/pension");
+const savingsEngine = await import("@flump/finance-engine/savings");
 
 /**
  * Ensures every mobile entry point re-exports the exact shared explained-figures contract
@@ -26,6 +28,8 @@ describe("Explained figures copy parity across root and mobile subpath entries",
     ["debt", debtEngine],
     ["net-worth", netWorthEngine],
     ["mortgage", mortgageEngine],
+    ["savings", savingsEngine],
+    ["pension", pensionEngine],
   ] as const;
 
   it("shares the exact title, button label, and formatter function references", () => {
