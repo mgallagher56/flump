@@ -9,16 +9,14 @@ import { renterHousehold } from "../budget/budgetTestData";
 import type { Household } from "../check-in/checkInTestData";
 import { ownerHousehold } from "../mortgage/mortgageTestData";
 
-const PERSONA_SAVINGS: Readonly<
-  Record<string, { interestRate: number; monthlyContribution: number }>
-> = {
-  "Easy access savings": { interestRate: 4, monthlyContribution: 200 },
-  "Cash ISA": { interestRate: 4.2, monthlyContribution: 100 },
-};
+const PERSONA_SAVINGS = new Map([
+  ["Easy access savings", { interestRate: 4, monthlyContribution: 200 }],
+  ["Cash ISA", { interestRate: 4.2, monthlyContribution: 100 }],
+]);
 
 export function savingsOwnerHousehold(): Household {
   return ownerHousehold({
-    accounts: (accounts) => accounts.map((a) => ({ ...a, ...(PERSONA_SAVINGS[a.name] ?? {}) })),
+    accounts: (accounts) => accounts.map((a) => ({ ...a, ...(PERSONA_SAVINGS.get(a.name) ?? {}) })),
   });
 }
 
