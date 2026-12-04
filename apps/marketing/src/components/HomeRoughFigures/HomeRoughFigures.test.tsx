@@ -36,12 +36,13 @@ function fakeKit() {
 }
 
 describe("HomeRoughFigures", () => {
-  it("renders the three steps in order, with the line drawn complete and the calendar page", () => {
+  it("renders the four steps in order, with the line drawn complete and the calendar page", () => {
     render(<HomeRoughFigures />);
-    const band = within(screen.getByRole("region", { name: "Start with rough figures" }));
+    const band = within(screen.getByRole("region", { name: "Start in minutes" }));
     expect(band.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
       "Enter rough figures",
       "See where you stand",
+      "Add detail when you're ready",
       "Check in once a month",
     ]);
     const picture = screen.getByTestId("rough-figures-illustration").querySelector("svg");
@@ -53,7 +54,7 @@ describe("HomeRoughFigures", () => {
 
   it("is the band's stop, named Rough figures", () => {
     render(<HomeRoughFigures />);
-    const band = screen.getByRole("region", { name: "Start with rough figures" });
+    const band = screen.getByRole("region", { name: "Start in minutes" });
     expect(band.getAttribute("data-home-section-name")).toBe("Rough figures");
     expect(band.id).toBe("rough-figures");
   });
@@ -70,19 +71,21 @@ describe("HomeRoughFigures", () => {
     const steps = create.mock.calls[0]?.[0].scrollTrigger as Record<string, unknown>;
     expect(steps.scrub).toBe(SCROLL_LAG);
     expect(steps.once).toBeUndefined();
-    // 0.55 x 1.4 (pace) x 1.4 (steps) screens of 1000px = 1078.
-    expect((steps.end as () => string)()).toBe("+=1078");
+    // 0.55 x 1.4 (pace) x 1.4 (steps) x 4/3 (four steps at three steps' pace) screens of 1000px.
+    expect((steps.end as () => string)()).toBe("+=1437");
     const picture = create.mock.calls[1]?.[0].scrollTrigger as Record<string, unknown>;
     // 0.55 x 1.4 (pace) x 1.6 (calendar) screens of 1000px = 1232.
     expect((picture.end as () => string)()).toBe("+=1232");
 
     const [line, ...rest] = calls;
-    expect(line?.vars).toMatchObject({ scaleY: 1, duration: 3 });
+    // The line reaches the last circle 0.8 after the third lights: 3 x 1.1 + 0.8.
+    expect(line?.vars.scaleY).toBe(1);
+    expect(line?.vars.duration).toBeCloseTo(4.1, 10);
     // Each step: its circle fills, then the step settles, 1.1 units apart.
     const lit = rest.filter((c) => c.vars["--lit"] === 1);
-    expect(lit.map((c) => c.at)).toEqual([0, 1.1, 2.2]);
+    expect(lit.map((c) => c.at)).toEqual([0, 1.1, 2.2, 3.3000000000000003]);
     const settle = rest.filter((c) => c.vars.x === 0);
-    expect(settle).toHaveLength(3);
+    expect(settle).toHaveLength(4);
     const rise = rest.at(-1);
     expect(rise?.vars).toMatchObject({ y: 0, opacity: 1 });
     vi.unstubAllGlobals();

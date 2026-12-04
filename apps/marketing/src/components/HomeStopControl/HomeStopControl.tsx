@@ -2,7 +2,16 @@ import { usePrefersReducedMotion } from "@repo/ui";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
-import { button, count, dock, label, nameText, nav } from "./HomeStopControl.styles";
+import {
+  button,
+  count,
+  dock,
+  label,
+  labelCell,
+  labelSizer,
+  nameText,
+  nav,
+} from "./HomeStopControl.styles";
 
 /** The attribute that marks a stop, the short name it shows and its optional line. */
 const STOP_ATTR = "data-home-section";
@@ -233,11 +242,30 @@ export const HomeStopControl: FC<HomeStopControlProps> = ({ aside }) => {
         >
           <ChevronUp aria-hidden="true" size={20} />
         </button>
-        <p className={label} data-testid="stop-control-label">
-          <span className={count}>
-            {current + 1} of {stops.length}
-          </span>{" "}
-          <span className={nameText}>{nameOf(stops, current)}</span>
+        {/*
+          Every stop's label is laid out in the same grid cell, hidden but for the current one, so
+          the label is always as wide as the widest and the arrows never move (owner, 4 Dec 2026).
+        */}
+        <p className={label}>
+          <span className={labelCell} data-testid="stop-control-label">
+            <span className={count}>
+              {current + 1} of {stops.length}
+            </span>{" "}
+            <span className={nameText}>{nameOf(stops, current)}</span>
+          </span>
+          {stops.map((stop, index) => (
+            <span
+              aria-hidden="true"
+              className={labelSizer}
+              data-stop-sizer=""
+              key={stop.id || index}
+            >
+              <span className={count}>
+                {index + 1} of {stops.length}
+              </span>{" "}
+              <span className={nameText}>{nameOf(stops, index)}</span>
+            </span>
+          ))}
         </p>
         <button
           aria-label={atEnd ? "Next section" : `Next section: ${nameOf(stops, current + 1)}`}

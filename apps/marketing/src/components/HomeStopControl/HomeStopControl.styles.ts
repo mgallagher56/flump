@@ -89,7 +89,10 @@ export const button = cva({
   },
 });
 
+/** One grid cell for every stop's label, so the widest sets the width (`labelSizer`). */
 export const label = css({
+  display: "grid",
+  justifyItems: "center",
   margin: 0,
   px: "1",
   "@media (min-width: 30rem)": { px: "2" },
@@ -106,3 +109,9 @@ export const nameText = css({
   display: "none",
   "@media (min-width: 30rem)": { display: "inline" },
 });
+
+/** The current stop's label, read by everyone. */
+export const labelCell = css({ gridArea: "1 / 1" });
+
+/** Every stop's label in the same cell, never seen or read: it only holds the width. */
+export const labelSizer = css({ gridArea: "1 / 1", visibility: "hidden" });

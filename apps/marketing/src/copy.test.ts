@@ -12,7 +12,7 @@ describe("marketing copy (R-10)", () => {
     // E42 PR 2: the home bands and the short-form calculators (coordinator sign-off).
     "pages/HomePage/HomePage.tsx",
     "components/HomeFeatures/HomeFeatures.tsx",
-    "components/HomePayRise/HomePayRise.tsx",
+    "components/HomeWhereYouStand/HomeWhereYouStand.tsx",
     "components/TryItSection/TryItSection.tsx",
     "pages/AreaPage/AreaPage.tsx",
     "utils/featureAreas.ts",
@@ -47,7 +47,7 @@ const PR12_SOURCES = [
   "components/PayRiseTeaser/PayRiseTeaser.tsx",
   "components/HomeFeatures/HomeFeatures.tsx",
   "components/HomeRoughFigures/HomeRoughFigures.tsx",
-  "components/HomePayRise/HomePayRise.tsx",
+  "components/HomeWhereYouStand/HomeWhereYouStand.tsx",
   "components/TryItSection/TryItSection.tsx",
   "components/HomeSecurity/HomeSecurity.tsx",
   "components/HomeMoreDetail/HomeMoreDetail.tsx",

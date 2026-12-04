@@ -546,7 +546,7 @@ export function renderReferenceAppendix(tokens: BrandTokens): string {
   };
 
   const marketingDurationNotes: Record<string, string> = {
-    glide: "Pay rise tool result gliding to its new value",
+    glide: "A home page result gliding to its new value as the visitor types",
     hover: "Hover light, tilt settle and colour changes",
     stagger: "Gap between neighbours arriving",
     disclosure: "FAQ or extra detail opening or closing",
