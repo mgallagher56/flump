@@ -23,7 +23,7 @@ import {
   resolveUkTaxYear,
   roundPence,
 } from "./uk-tax-year.js";
-import type { UkIncomeRates, UkTaxYearRules } from "./uk-tax-year.js";
+import type { Class4AnnualMaximum, UkIncomeRates, UkTaxYearRules } from "./uk-tax-year.js";
 
 export type TaxSource = "paye" | "self-employed" | "rental" | "savings";
 
@@ -633,6 +633,11 @@ export interface TaxCalculationResult {
   class1AssumedAtMainRate: number;
   /** True when the annual maximum lowered Class 4 (`seClass4NIDue` below `class4BeforeAnnualMaximum`). */
   class4AnnualMaximumApplied: boolean;
+  /**
+   * The annual maximum as reg 100(3) works it out, with its Case and steps, so a working can show
+   * how a lowered Class 4 is reached. With no Class 1 it is never below the Class 4 on the profit.
+   */
+  class4AnnualMaximum: Class4AnnualMaximum;
   rentalPropertyTaxDueBeforeCredit: number;
   rentalPropertyTaxCredit: number; // Section 24 credit
   rentalPropertyTaxDueAfterCredit: number;
@@ -1127,14 +1132,14 @@ export function calculateUKTax(
     );
     const { class2 } = yearRules.ni;
     // With no Class 1 the maximum is never below the Class 4 on the profits, so it needs no guard.
-    const class4Maximum = calculateClass4AnnualMaximum({
+    const class4AnnualMaximum = calculateClass4AnnualMaximum({
       profits: seProfit,
       class1AtMainRate: class1AssumedAtMainRate,
       ...yearRules.ni.class4,
       class2Paid: class2.abolished ? 0 : roundPence(52 * class2.weeklyRate),
       class2For53Weeks: class2.abolished ? 0 : roundPence(53 * class2.weeklyRate),
-    }).maximum;
-    const seClass4NIDue = Math.min(class4BeforeAnnualMaximum, class4Maximum);
+    });
+    const seClass4NIDue = Math.min(class4BeforeAnnualMaximum, class4AnnualMaximum.maximum);
 
     // The tax on rent is the tax with the rent minus the tax without it. The rent is non-savings
     // income, and savings and dividends stack above it (ITA 2007 s.16), so the rent can also push
@@ -1236,6 +1241,7 @@ export function calculateUKTax(
       class4BeforeAnnualMaximum,
       class1AssumedAtMainRate,
       class4AnnualMaximumApplied: seClass4NIDue < class4BeforeAnnualMaximum,
+      class4AnnualMaximum,
       rentalPropertyTaxDueBeforeCredit,
       rentalPropertyTaxCredit,
       rentalPropertyTaxDueAfterCredit,

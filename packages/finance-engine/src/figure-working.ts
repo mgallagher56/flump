@@ -24,6 +24,11 @@ export type FigureWorking =
       total: number;
       resultLabel?: string;
       signDisplay?: "auto" | "always";
+      /**
+       * Write the sum in pence even when whole pounds would add up, because a note shows one of
+       * its parts in pence (a Class 4 annual maximum working). Otherwise `sumWorkingShowsPence`.
+       */
+      showPence?: boolean;
       notes?: ReadonlyArray<string>;
     }
   | {
@@ -319,7 +324,7 @@ function formatSumWorking(working: Extract<FigureWorking, { kind: "sum" }>): For
   if (mismatch) {
     throw new FigureWorkingMismatchError(mismatch);
   }
-  const showPence = sumWorkingShowsPence(parts, total);
+  const showPence = working.showPence === true || sumWorkingShowsPence(parts, total);
 
   if (parts.length === 0) {
     const base = `${formatWorkingPounds(total, { showPence, signDisplay })}${resultLabel ? ` ${resultLabel}` : ""}.`;

@@ -355,6 +355,22 @@ describe("figure-working core model and sentence formatter", () => {
     expect(formatWorkingPounds(12.3, { showPence: true })).toBe("£12.30");
   });
 
+  it("writes a sum in pence when it asks to, even when whole pounds add up", () => {
+    // 15,432 + 394 - 5,486 = 10,340 adds up in whole pounds, so pence only when asked.
+    const parts: Array<FigureWorkingPart> = [
+      { labelKey: "a", label: "tax", sign: "+", amount: 15_432 },
+      { labelKey: "b", label: "Class 4", sign: "+", amount: 394 },
+      { labelKey: "c", label: "PAYE", sign: "-", amount: 5486 },
+    ];
+    const base: FigureWorking = { kind: "sum", figureLabel: "x", parts, total: 10_340 };
+    expect(formatFigureWorking(base).text).toBe(
+      "£15,432 tax + £394 Class 4 − £5,486 PAYE = £10,340.",
+    );
+    const pence = formatFigureWorking({ ...base, showPence: true });
+    expect(pence.showPence).toBe(true);
+    expect(pence.text).toBe("£15,432.00 tax + £394.00 Class 4 − £5,486.00 PAYE = £10,340.00.");
+  });
+
   it("tokenizes formula workings for accessible spoken operators", () => {
     const formula: FigureWorking = {
       kind: "formula",
