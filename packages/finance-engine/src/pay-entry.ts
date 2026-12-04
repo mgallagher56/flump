@@ -1,0 +1,39 @@
+/**
+ * The Take-home pay page on its own (`@flump/finance-engine/pay`), for the mobile app's Pay tab
+ * (E12 S13). Metro does not drop unused exports, so importing the package root bundles all of it,
+ * including the tax vector catalogue. This entry reaches the take-home core but not the vector
+ * sign-off (`tax-year-verification.ts`), the what-if explorer (`uk-what-if.ts`) or the debt payoff
+ * schedule; `pay-entry.test.ts` keeps them out. `selectPayPage` takes the saved profile and salary
+ * and does every sum.
+ */
+
+export {
+  FIGURE_WORKING_TITLE,
+  type FigureWorking,
+  type FigureWorkingPart,
+  type FigureWorkingSign,
+  type FigureWorkingToken,
+  type FormattedFigureWorking,
+  figureWorkingButtonLabel,
+  formatFigureWorking,
+  formatWorkingPounds,
+  sumWorkingParts,
+} from "./figure-working.js";
+export {
+  DEFAULT_RAISE,
+  listWords,
+  MISSING_LABELS,
+  PAY_RISE_MAX,
+  PAY_RISE_STEP,
+  type PayPage,
+  type PayPageInput,
+  type PayPageState,
+  type PayStrip,
+  type PayThirdCard,
+  selectPayPage,
+  selectPayRise,
+} from "./pay-page.js";
+export { type Figure, isFigureKnown } from "./picture/figure.js";
+export type { MissingKey, ProfileFacts, StoredProfile } from "./picture/input.js";
+export type { MonthlyPayParts, TakeHome } from "./picture/selectors/take-home.js";
+export { getUkTaxYearContext, type UkTaxYearContext } from "./uk-tax-year-calendar.js";

@@ -36,6 +36,11 @@
       "import": "./dist/budget-entry.js",
       "default": "./src/budget-entry.ts"
     },
+    "./pay": {
+      "types": "./dist/pay-entry.d.ts",
+      "import": "./dist/pay-entry.js",
+      "default": "./src/pay-entry.ts"
+    },
     "./debt": {
       "types": "./dist/debt-entry.d.ts",
       "import": "./dist/debt-entry.js",
