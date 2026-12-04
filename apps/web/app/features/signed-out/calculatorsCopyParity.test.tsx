@@ -1,7 +1,9 @@
 // @vitest-environment node
 
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { PayoffResult } from "@flump/finance-engine";
+import { ASSUMPTION_COPY, DELTA_PANEL_COPY, pensionPreviewSentence } from "@repo/ui";
 import {
   DEBT_SNOWBALL_COPY,
   debtSnowballAnnouncement,
@@ -9,6 +11,11 @@ import {
   mortgageIsaAnnouncement,
   OVERDRAFT_COPY,
   overdraftAnnouncement,
+  SECTION24_COPY,
+  section24Announcement,
+  section24CarriedForward,
+  STUDENT_LOAN_COPY,
+  studentLoanAnnouncement,
   ZERO_PERCENT_COPY,
   ZERO_PERCENT_NOTHING_OWED_ANNOUNCEMENT,
   zeroPercentAnnouncement,
@@ -25,6 +32,11 @@ import { describe, expect, it } from "vite-plus/test";
  * "No account needed", since the app is signed in (ruling 1).
  */
 const MOBILE_SRC = new URL("../../../../mobile/src/", import.meta.url);
+/** The tax trap tool's words are in its own `copy.ts`, which no package entry exports. */
+const TAX_TRAP_DIR = new URL(
+  "../../../../../packages/ui/src/calculators/TaxTrapCalculator/",
+  import.meta.url,
+);
 
 type Words = Record<string, string>;
 interface Payoff {
@@ -53,7 +65,46 @@ interface MobileCalculators {
   overdraftAnnouncement(annual: number): string;
   mortgageIsaSooner(sooner: string): string;
   mortgageIsaAnnouncement(interestSaved: number, isaGrowth: number): string;
+  UNVERIFIED_LEAD: string;
+  STUDENT_LOAN: Words;
+  STUDENT_LOAN_PLANS: ReadonlyArray<{ value: string; label: string }>;
+  studentLoanWrittenOff(years: number): string;
+  studentLoanRate(ratePercent: number, threshold: number): string;
+  studentLoanAnnouncement(monthly: number, annual: number): string;
+  SECTION24: Words;
+  section24CarriedForward(amount: number): string;
+  section24Announcement(tax: number, cash: number): string;
+  TAX_TRAP: Words;
+  TAX_TRAP_REGIONS: Words;
+  TAX_TRAP_CHILDCARE_LINK: string;
+  TAX_TRAP_CHILDCARE_URL: string;
+  taxTrapChildcareNote(limit: number): string;
+  taxTrapFactLine(taperStart: number): string;
+  taxTrapTaperNote(taperStart: number, taperEnd: number): string;
+  taxTrapChildcareStatus(ani: number, over: boolean, limit: number): string;
+  taxTrapAnnouncement(contribution: number, takeHomeChange: number, reaches: number): string;
+  TAX_ASSUMPTIONS: Words;
+  NOT_CONFIRMED: string;
 }
+
+interface WebTaxTrap {
+  TAX_TRAP_COPY: WebWords & {
+    regionOptions: Words;
+    childcareNote: string;
+    childcareSource: string;
+  };
+  factLine(threshold: string): string;
+  taperNote(threshold: string): string;
+  taperRange(start: string, end: string): string;
+  childcareStatus(ani: string, over: boolean): string;
+}
+
+const loadTaxTrap = async (): Promise<WebTaxTrap> => {
+  const words: WebTaxTrap = await import(
+    /* @vite-ignore */ fileURLToPath(new URL("copy.ts", TAX_TRAP_DIR))
+  );
+  return words;
+};
 
 const load = async (): Promise<MobileCalculators> => {
   const words: MobileCalculators = await import(
@@ -62,8 +113,16 @@ const load = async (): Promise<MobileCalculators> => {
   return words;
 };
 
-/** A web `*_COPY` constant: words, and functions that put figures into words. */
-type WebWords = Readonly<Record<string, string | ((...args: never) => string)>>;
+/** A web `*_COPY` constant: words, functions that put figures into words, and option lists. */
+type WebWords = Readonly<
+  Record<
+    string,
+    | string
+    | ((...args: never) => string)
+    | ReadonlyArray<{ readonly value: string; readonly label: string }>
+    | Readonly<Record<string, string>>
+  >
+>;
 
 /** Every mobile word is web's word under the same key. */
 const expectSubset = (mobile: Words, web: WebWords) => {
@@ -157,5 +216,56 @@ describe("the mobile Calculators say what web's tools say", () => {
     expect(m.mortgageIsaAnnouncement(36_349, 99_388)).toBe(
       mortgageIsaAnnouncement("£36,349", "£99,388"),
     );
+  });
+
+  it("student loan: every word, the plans, the written off line, the rate line and the announcement", async () => {
+    const m = await load();
+    expectSubset(m.STUDENT_LOAN, STUDENT_LOAN_COPY);
+    expect(Object.keys(m.STUDENT_LOAN)).toHaveLength(13);
+    expect(m.STUDENT_LOAN_PLANS).toEqual(STUDENT_LOAN_COPY.plans);
+    expect(m.studentLoanWrittenOff(30)).toBe(STUDENT_LOAN_COPY.outcomeWrittenOff(30));
+    expect(m.studentLoanRate(9, 29_385)).toBe(STUDENT_LOAN_COPY.explainerRate("9", "£29,385"));
+    expect(m.studentLoanAnnouncement(64.61, 775.35)).toBe(studentLoanAnnouncement("£65", "£775"));
+  });
+
+  it("Section 24: every word, the carried forward line, the announcement and the notice lead", async () => {
+    const m = await load();
+    expectSubset(m.SECTION24, SECTION24_COPY);
+    expect(Object.keys(m.SECTION24)).toHaveLength(19);
+    expect(m.section24CarriedForward(4000)).toBe(section24CarriedForward("£4,000"));
+    // A cash loss keeps its minus sign, as web's formatMoney.
+    expect(m.section24Announcement(2200, -6200)).toBe(section24Announcement("£2,200", "-£6,200"));
+    expect(m.UNVERIFIED_LEAD).toBe(DELTA_PANEL_COPY.unverifiedBanner);
+  });
+
+  it("income above £100,000: every word, each sentence, the childcare link and the assumptions", async () => {
+    const m = await load();
+    const web = await loadTaxTrap();
+    expectSubset(m.TAX_TRAP, web.TAX_TRAP_COPY);
+    expect(Object.keys(m.TAX_TRAP)).toHaveLength(22);
+    expect(m.TAX_TRAP_REGIONS).toEqual(web.TAX_TRAP_COPY.regionOptions);
+    // The childcare note, with the engine's £100,000 put in where web types it.
+    expect(m.taxTrapChildcareNote(100_000)).toBe(web.TAX_TRAP_COPY.childcareNote);
+    // Mobile only: "(opens in a new tab)" goes, since a phone opens the browser.
+    expect(`${m.TAX_TRAP_CHILDCARE_LINK} (opens in a new tab)`).toBe(
+      web.TAX_TRAP_COPY.childcareSource,
+    );
+    const component = readFileSync(new URL("TaxTrapCalculator.tsx", TAX_TRAP_DIR), "utf8");
+    expect(component).toContain(`const CHILDCARE_URL = "${m.TAX_TRAP_CHILDCARE_URL}";`);
+    expect(m.taxTrapFactLine(100_000)).toBe(web.factLine("£100,000"));
+    expect(m.taxTrapTaperNote(100_000, 125_140)).toBe(
+      `${web.taperNote("£100,000")} ${web.taperRange("£100,000", "£125,140")}`,
+    );
+    expect(m.taxTrapChildcareStatus(105_000, true, 100_000)).toBe(
+      web.childcareStatus("£105,000", true),
+    );
+    expect(m.taxTrapChildcareStatus(95_000, false, 100_000)).toBe(
+      web.childcareStatus("£95,000", false),
+    );
+    expect(m.taxTrapAnnouncement(10_000, 3800, 10_000)).toBe(
+      pensionPreviewSentence("£10,000", "£3,800", "£10,000"),
+    );
+    expect(m.TAX_ASSUMPTIONS).toEqual(ASSUMPTION_COPY);
+    expect(m.NOT_CONFIRMED).toBe(DELTA_PANEL_COPY.notConfirmed);
   });
 });

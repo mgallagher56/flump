@@ -9,4 +9,7 @@ export const createStyles = (theme: Theme) =>
     /** The line and the pinned outcome, spaced as they are in the scrolling page. */
     held: { gap: theme.spacing["density.gap"] },
     guide: { alignSelf: "flex-start" },
+    /** The tax year, the rates banner, the cards and any sentence under them. */
+    outcome: { gap: theme.spacing["density.gap"] },
+    badge: { flexDirection: "row" },
   });
