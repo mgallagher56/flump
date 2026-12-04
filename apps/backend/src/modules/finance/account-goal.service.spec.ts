@@ -3,6 +3,8 @@ import type { Repository } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
+import { accountRow } from "../../testing/account-row";
+import { fakeRepository } from "../../testing/fake-repository";
 import { AccountGoalService, toPublicGoal } from "./account-goal.service";
 
 const makeGoalRow = (overrides: Partial<AccountGoal> = {}): AccountGoal => ({
@@ -17,6 +19,9 @@ const makeGoalRow = (overrides: Partial<AccountGoal> = {}): AccountGoal => ({
   ...overrides,
 });
 
+/** The account repository holding the user's account a-1. */
+const ownedAccount = () => fakeRepository([accountRow({ id: "a-1", userId: "u-1" })]);
+
 /** The transaction manager surface the service's transactions use. */
 type TxManager = { getRepository: (entity: unknown) => object };
 
@@ -27,9 +32,7 @@ describe("AccountGoalService", () => {
   });
 
   it("throws NotFoundException when the account does not belong to the user", async () => {
-    const accountRepo = {
-      findOne: vi.fn().mockResolvedValue(null),
-    } as unknown as Repository<Account>;
+    const accountRepo = fakeRepository<Account>();
     const goalRepo = { findOne: vi.fn() } as unknown as Repository<AccountGoal>;
     const service = new AccountGoalService(accountRepo, goalRepo);
 
@@ -38,9 +41,7 @@ describe("AccountGoalService", () => {
   });
 
   it("returns null goal when none is set on an owned account", async () => {
-    const accountRepo = {
-      findOne: vi.fn().mockResolvedValue({ id: "a-1" }),
-    } as unknown as Repository<Account>;
+    const accountRepo = ownedAccount();
     const goalRepo = {
       findOne: vi.fn().mockResolvedValue(null),
     } as unknown as Repository<AccountGoal>;
@@ -52,9 +53,7 @@ describe("AccountGoalService", () => {
 
   it("returns the saved goal and updatedAt when present", async () => {
     const row = makeGoalRow();
-    const accountRepo = {
-      findOne: vi.fn().mockResolvedValue({ id: "a-1" }),
-    } as unknown as Repository<Account>;
+    const accountRepo = ownedAccount();
     const goalRepo = {
       findOne: vi.fn().mockResolvedValue(row),
     } as unknown as Repository<AccountGoal>;
@@ -74,7 +73,7 @@ describe("AccountGoalService", () => {
   });
 
   it("rejects If-Match with 412 when no goal exists yet", async () => {
-    const accountRepo = {} as Repository<Account>;
+    const accountRepo = fakeRepository<Account>();
     const txAccountRepo = { findOne: vi.fn().mockResolvedValue({ id: "a-1" }) };
     const txGoalRepo = { findOne: vi.fn().mockResolvedValue(null) };
     const goalRepo = {
@@ -95,7 +94,7 @@ describe("AccountGoalService", () => {
 
   it("creates a goal on upsert when none exists and no If-Match is sent", async () => {
     const saved = makeGoalRow({ targetAmount: 50_000, targetDate: null, label: null });
-    const accountRepo = {} as Repository<Account>;
+    const accountRepo = fakeRepository<Account>();
     const txAccountRepo = { findOne: vi.fn().mockResolvedValue({ id: "a-1" }) };
     const txGoalRepo = {
       findOne: vi.fn().mockResolvedValue(null),
@@ -119,9 +118,7 @@ describe("AccountGoalService", () => {
   });
 
   it("deletes a goal for an owned account and returns deleted: true", async () => {
-    const accountRepo = {
-      findOne: vi.fn().mockResolvedValue({ id: "a-1" }),
-    } as unknown as Repository<Account>;
+    const accountRepo = ownedAccount();
     const goalRepo = {
       delete: vi.fn().mockResolvedValue({ affected: 1 }),
     } as unknown as Repository<AccountGoal>;

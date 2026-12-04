@@ -12,6 +12,8 @@ import {
   StreamableFile,
 } from "@nestjs/common";
 import { describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
+import type { Account } from "../../entities/account.entity";
+import { fakeRepository } from "../../testing/fake-repository";
 import { createInMemoryRepository } from "../../testing/in-memory-repository";
 import { at } from "../../testing/must";
 import { withManager } from "../../testing/with-manager";
@@ -24,7 +26,7 @@ import { TaxService } from "./tax.service";
  * spec).
  */
 const taxController = (taxRepo: unknown, _profileRepo?: unknown) =>
-  new TaxController(new TaxService(taxRepo as never, createInMemoryRepository() as never));
+  new TaxController(new TaxService(taxRepo as never, fakeRepository<Account>()));
 
 const setup = () => {
   const victim = { id: "r-A", userId: "userA", name: "Rent", amount: 100, endDate: null };
