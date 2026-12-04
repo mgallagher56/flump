@@ -13,7 +13,7 @@ import type {
   NetWorthLeftOut,
   NetWorthTrendBar,
 } from "@flump/finance-engine/net-worth";
-import { joinNetWorthLeftOut } from "@flump/finance-engine/net-worth";
+import { formatTrendTodayLine, joinNetWorthLeftOut } from "@flump/finance-engine/net-worth";
 import { formatCurrency, formatMonthYear } from "@flump/format";
 
 export const HOME = {
@@ -148,9 +148,16 @@ export function changeLine(change: NetWorthChange, currentMonth: string): Change
   return { direction, text, spoken: `${direction} ${text}` };
 }
 
-/** Web's `trendIntro`: "Net worth at your last 7 monthly check-ins, oldest first." */
+/** Web's `trendIntro`: "Net worth at your last 7 monthly check-ins, oldest first.", or one. */
 export function trendIntro(count: number): string {
-  return `Net worth at your last ${count} monthly check-ins, oldest first.`;
+  return count === 1
+    ? "Net worth at your latest monthly check-in."
+    : `Net worth at your last ${count} monthly check-ins, oldest first.`;
+}
+
+/** Web's `todayLine`: "Today: £641,700", only when this month has no check-in yet (G8, Q3). */
+export function todayLine(netWorth: number): string {
+  return formatTrendTodayLine(spokenPounds(netWorth));
 }
 
 /** Web's `missedLine`: "No check-in for August 2026" or "No check-ins from July to September 2026". */

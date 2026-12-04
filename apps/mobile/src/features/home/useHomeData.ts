@@ -15,6 +15,7 @@ import {
   selectSavedNetWorthSeries,
 } from "@flump/finance-engine/net-worth";
 import type {
+  FigureWorking,
   NetWorthChange,
   NetWorthLeftOut,
   NetWorthTrend,
@@ -33,8 +34,13 @@ interface NetWorthHero {
   netWorth: number;
   /** Against the latest recorded month before this one; null when none is recorded. */
   change: NetWorthChange | null;
-  /** The last recorded months' bars; null below three months or when every month is equal. */
+  /**
+   * The bars for the last recorded months, fitted (A3), with today's figure as the last bar when
+   * this month has no check-in yet; null with no recorded month.
+   */
   trend: NetWorthTrend | null;
+  /** The engine's working for the figure (W5), from the same calculation. */
+  working: FigureWorking;
   /** What the figure leaves out, in display order. */
   leftOut: Array<NetWorthLeftOut>;
   /** Net worth counts the person's own home estimate (web's `homeCounted`). */
@@ -80,7 +86,12 @@ function selectNetWorthHero(
   return {
     netWorth: totals.netWorth,
     change: selectNetWorthChange(totals.netWorth, series, currentMonth),
-    trend: selectNetWorthTrend(series),
+    // Fitted across the recorded months, with today's figure as the last bar when this month has
+    // no check-in yet (A3, G7, G8), as web's Home loader builds it.
+    trend: selectNetWorthTrend(series, {
+      now: { month: currentMonth, netWorth: totals.netWorth },
+    }),
+    working: totals.workings.netWorth,
     leftOut: totals.leftOut,
     homeCounted: totals.homeEstimate > 0 && !totals.leftOut.includes("property"),
     currentMonth,

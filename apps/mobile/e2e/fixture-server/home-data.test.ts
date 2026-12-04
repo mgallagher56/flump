@@ -126,7 +126,7 @@ async function heroFor(data: "owner" | "renter" | "everything") {
     checkIns,
     totals,
     change: selectNetWorthChange(totals.netWorth, series, "2026-11"),
-    trend: selectNetWorthTrend(series),
+    trend: selectNetWorthTrend(series, { now: { month: "2026-11", netWorth: totals.netWorth } }),
   };
 }
 
@@ -183,14 +183,16 @@ describe("Home's households", () => {
     expect(totals.leftOut).toEqual(["studentLoan"]);
     // October: 1,280 + 3,050 + 8,740 - 1,835.
     expect(change).toEqual({ priorMonth: "2026-10", change: 465 });
-    // £465 a month: 20 + 150 + 260 in, and £35 off the card.
-    expect(trend?.bars.map((b) => [b.month, b.netWorth])).toEqual([
-      ["2026-05", 8910],
-      ["2026-06", 9375],
-      ["2026-07", 9840],
-      ["2026-08", 10_305],
-      ["2026-09", 10_770],
-      ["2026-10", 11_235],
+    // £465 a month: 20 + 150 + 260 in, and £35 off the card. November has no check-in yet, so
+    // today's 11,700 is the seventh bar.
+    expect(trend?.bars.map((b) => [b.month, b.netWorth, b.isToday])).toEqual([
+      ["2026-05", 8910, false],
+      ["2026-06", 9375, false],
+      ["2026-07", 9840, false],
+      ["2026-08", 10_305, false],
+      ["2026-09", 10_770, false],
+      ["2026-10", 11_235, false],
+      ["2026-11", 11_700, true],
     ]);
   });
 
@@ -202,8 +204,20 @@ describe("Home's households", () => {
     expect(totals.leftOut).toEqual([]);
     // October: 3,360 + 7,380 + 9,865 + 309,500 - 186,550 + 95,100 - 8,610 - 1,220.
     expect(change).toEqual({ priorMonth: "2026-10", change: 2575 });
-    expect(trend?.bars).toHaveLength(6);
-    expect(trend?.bars.at(-1)).toMatchObject({ month: "2026-10", netWorth: 228_825, latest: true });
+    // Six recorded months, then today's 231,400 for November, which has no check-in yet.
+    expect(trend?.recordedCount).toBe(6);
+    expect(trend?.bars).toHaveLength(7);
+    expect(trend?.bars.at(-2)).toMatchObject({
+      month: "2026-10",
+      netWorth: 228_825,
+      latest: false,
+    });
+    expect(trend?.bars.at(-1)).toMatchObject({
+      month: "2026-11",
+      netWorth: 231_400,
+      latest: true,
+      isToday: true,
+    });
   });
 
   it("everything: the net worth is the prototype's £641,700, joint accounts at 50%", async () => {

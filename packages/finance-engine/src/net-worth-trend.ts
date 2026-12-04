@@ -10,8 +10,8 @@ import { snapshotMonthLabel } from "./snapshots.js";
  * - Uncropped zero-line (`scale: "zero-line"`): every bar starts at a zero line and runs to its
  *   value on one linear scale from `min(0, ...values)` to `max(0, ...values)`. Used whenever any
  *   month shown is zero or below, and always available via `top` / `height` for mobile.
- * - Fitted (`scale: "fitted"`): when `fitted: true` and every month shown is strictly above zero,
- *   `fittedHeight` fits the range from a 30% floor (`TREND_FLOOR`) to 100%, or holds every bar
+ * - Fitted (`scale: "fitted"`): when every month shown is strictly above zero, `fittedHeight`
+ *   fits the range from a 30% floor (`TREND_FLOOR`) to 100%, or holds every bar
  *   level at 60% (`TREND_LEVEL_HEIGHT`) when the spread is under 0.5% of the largest month or
  *   under £100, or when only one month is shown.
  */
@@ -19,13 +19,7 @@ import { snapshotMonthLabel } from "./snapshots.js";
 /** Most bars drawn: the last seven recorded months (the Midnight and Mint mock-up). */
 export const NET_WORTH_TREND_MAX_BARS = 7;
 
-/**
- * Fewest recorded months drawn in legacy mode (UX-GUIDELINES E7, the same as the History chart's
- * three): with one or two months there is no trend to show, so nothing is drawn.
- */
-export const NET_WORTH_TREND_MIN_BARS = 3;
-
-/** Lowest month's bar height as a share of the plot height in fitted mode (A3). */
+/** Lowest month's bar height as a share of the plot height on the fitted scale (A3). */
 export const TREND_FLOOR = 0.3;
 /** Spread below this share of the largest month counts as level (A3). */
 export const TREND_LEVEL_SHARE = 0.005;
@@ -48,8 +42,6 @@ export interface NetWorthTrendOptions {
   maxBars?: number;
   /** Current month and today's net worth, appended as the latest bar when this month has no check-in. */
   now?: NetWorthTrendNow | null;
-  /** Enables A3 fitted mode (allows 1+ recorded months and flat positive series). */
-  fitted?: boolean;
 }
 
 export interface NetWorthTrendBar {
@@ -81,7 +73,7 @@ export interface NetWorthTrend {
   bars: Array<NetWorthTrendBar>;
   /** Distance from the top of the plot to the zero line, as a percentage of the uncropped plot height. */
   zeroLine: number;
-  /** `"fitted"` when `fitted` is true and every month shown is strictly above zero; `"zero-line"` otherwise. */
+  /** `"fitted"` when every month shown is strictly above zero; `"zero-line"` otherwise. */
   scale: NetWorthTrendScale;
   /** True when `scale` is `"fitted"` and the months shown fall within the level threshold. */
   level: boolean;
@@ -119,19 +111,14 @@ function isLevelPositive(values: ReadonlyArray<number>): boolean {
  *   named in the next bar's `missedBefore`.
  * - The input need not be sorted; a duplicate month keeps the last one given, and a point with an
  *   invalid month or a non-finite net worth is skipped.
- * - Legacy call (`selectNetWorthTrend(series)` or `selectNetWorthTrend(series, maxBars)`): null
- *   with fewer than `NET_WORTH_TREND_MIN_BARS` recorded months or when every bar would be the same.
- * - Fitted call (`selectNetWorthTrend(series, { fitted: true, now })`): null only when no
- *   recorded months exist; appends today's bar when `now` is after the last check-in month.
+ * - Null only when no recorded months exist (or `maxBars` leaves no room); one month, or a flat
+ *   series, is still drawn. Appends today's bar when `now` is after the last check-in month.
  */
 export function selectNetWorthTrend(
   series: ReadonlyArray<RecordedMonthPoint>,
-  maxBarsOrOptions: number | NetWorthTrendOptions = NET_WORTH_TREND_MAX_BARS,
+  options: NetWorthTrendOptions = {},
 ): NetWorthTrend | null {
-  const options: NetWorthTrendOptions =
-    typeof maxBarsOrOptions === "number" ? { maxBars: maxBarsOrOptions } : maxBarsOrOptions;
   const maxBars = options.maxBars ?? NET_WORTH_TREND_MAX_BARS;
-  const fittedMode = Boolean(options.fitted);
   if (maxBars < 1) {
     return null;
   }
@@ -166,9 +153,6 @@ export function selectNetWorthTrend(
   }
 
   const keptRecorded = sorted.slice(-(today ? maxBars - 1 : maxBars));
-  if (!fittedMode && keptRecorded.length < NET_WORTH_TREND_MIN_BARS) {
-    return null;
-  }
   const points: Array<{ idx: number; month: string; netWorth: number; isToday: boolean }> =
     keptRecorded.map(([idx, p]) => ({
       idx,
@@ -186,17 +170,13 @@ export function selectNetWorthTrend(
   }
 
   const values = points.map((p) => p.netWorth);
-  if (!fittedMode && values.every((v) => v === values[0])) {
-    return null;
-  }
-
   const high = Math.max(0, ...values);
   const low = Math.min(0, ...values);
   const span = high - low;
   const percent = (amount: number) => (span === 0 ? 0 : round2((amount / span) * 100));
 
   const allPositive = values.every((v) => v > 0);
-  const scale: NetWorthTrendScale = fittedMode && allPositive ? "fitted" : "zero-line";
+  const scale: NetWorthTrendScale = allPositive ? "fitted" : "zero-line";
   const level = scale === "fitted" && isLevelPositive(values);
   const hi = Math.max(...values);
   const lo = Math.min(...values);

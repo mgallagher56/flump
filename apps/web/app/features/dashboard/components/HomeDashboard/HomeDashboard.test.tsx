@@ -258,14 +258,11 @@ describe("HomeDashboard", () => {
   });
 
   it("draws the trend bars inside the hero beside the figure, and none without a trend", () => {
-    const trend = selectNetWorthTrend(
-      [
-        { month: "2026-09", netWorth: 48_800, allCarried: false },
-        { month: "2026-10", netWorth: 49_680, allCarried: false },
-        { month: "2026-11", netWorth: 50_000, allCarried: false },
-      ],
-      { fitted: true },
-    );
+    const trend = selectNetWorthTrend([
+      { month: "2026-09", netWorth: 48_800, allCarried: false },
+      { month: "2026-10", netWorth: 49_680, allCarried: false },
+      { month: "2026-11", netWorth: 50_000, allCarried: false },
+    ]);
     const { unmount } = renderDashboard({ ...noDebt, netWorthTrend: trend });
     const hero = screen.getByTestId("hero-figure");
     const bars = within(hero).getByTestId("net-worth-trend");
@@ -286,7 +283,7 @@ describe("HomeDashboard", () => {
         { month: "2026-09", netWorth: 48_800, allCarried: false },
         { month: "2026-10", netWorth: 50_000, allCarried: false },
       ],
-      { fitted: true, now: { month: "2026-11", netWorth: 50_000 } },
+      { now: { month: "2026-11", netWorth: 50_000 } },
     );
     renderDashboard({
       ...noDebt,
@@ -302,14 +299,11 @@ describe("HomeDashboard", () => {
   });
 
   it("drops the trend bars when net worth is unknown", () => {
-    const trend = selectNetWorthTrend(
-      [
-        { month: "2026-09", netWorth: 1, allCarried: false },
-        { month: "2026-10", netWorth: 2, allCarried: false },
-        { month: "2026-11", netWorth: 3, allCarried: false },
-      ],
-      { fitted: true },
-    );
+    const trend = selectNetWorthTrend([
+      { month: "2026-09", netWorth: 1, allCarried: false },
+      { month: "2026-10", netWorth: 2, allCarried: false },
+      { month: "2026-11", netWorth: 3, allCarried: false },
+    ]);
     renderDashboard({
       ...noDebt,
       checklistProps: { ...noDebt.checklistProps, hasAccounts: false },

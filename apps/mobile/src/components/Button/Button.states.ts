@@ -16,6 +16,10 @@ export const buttonStates = {
   },
   danger: { label: "Delete account", variant: "danger" },
   dangerSubtle: { label: "Remove", variant: "dangerSubtle" },
+  /** The monthly check-in's choices (A10). */
+  choice: { label: "Keep this balance", variant: "choice" },
+  choiceStrong: { label: "Update", variant: "choiceStrong" },
+  choiceDisabled: { label: "Update", variant: "choiceStrong", disabled: true },
   small: { label: "Edit", size: "sm" },
   large: { label: "Start your check-in", size: "lg" },
   pending: { label: "Saving", pending: true },

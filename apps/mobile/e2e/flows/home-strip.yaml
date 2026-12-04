@@ -46,6 +46,12 @@ appId: app.flump.mobile
     visible:
       id: "kpi-strip"
     timeout: 60000
+# The pots take the second card, where what is owed would be: bring it on screen first.
+- scrollUntilVisible:
+    element:
+      id: "kpi-strip-pension"
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: "kpi-strip-pension"
 - assertNotVisible:
@@ -70,7 +76,14 @@ appId: app.flump.mobile
     timeout: 15000
 - assertVisible:
     id: "kpi-strip-add-budget"
+# The prompt is on screen in the strip's place, so the cards' absence is seen where they would be.
+- assertVisible:
+    id: "kpi-strip-prompt"
 - assertNotVisible:
     id: "kpi-strip"
+- assertNotVisible:
+    id: "kpi-strip-first"
+- assertNotVisible:
+    id: "kpi-strip-second"
 - assertNotVisible: "£0"
 - takeScreenshot: home-strip-prompt-${THEME}

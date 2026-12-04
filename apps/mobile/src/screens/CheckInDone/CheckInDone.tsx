@@ -2,7 +2,7 @@ import type { CheckInMonth, CheckInSummary } from "@flump/finance-engine/check-i
 import { useEffect, useMemo } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import { Button } from "../../components/Button";
-import { HeroFigure } from "../../components/HeroFigure";
+import { Money, spokenPounds } from "../../components/Money/Money";
 import { Screen } from "../../components/Screen";
 import { StatusBadge } from "../../components/StatusBadge";
 import { Text } from "../../components/Text";
@@ -29,12 +29,16 @@ export interface CheckInDoneProps {
  * The end of the check-in, as web's `CheckInSummary`: "November is checked in." (the action, never
  * the amount), the month in brief, what the person changed (old figure to new), and net worth
  * against last month in the same sentence whichever way it moved. Whole pounds; no verdict.
+ * The approved finished layout (W4, A10): the month in brief on a paper slip, net worth on a mint
+ * card, and the two actions on one line (Change a balance quiet, Done the primary), wrapping at
+ * large text.
  */
 export function CheckInDone({ month, summary, onDone, onChangeBalance }: CheckInDoneProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const heading = checkedInText(month);
   const brief = monthInBrief(month, summary);
+  const changeLine = netWorthChangeText(summary.change, summary.previousMonth);
 
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(heading);
@@ -47,7 +51,7 @@ export function CheckInDone({ month, summary, onDone, onChangeBalance }: CheckIn
       </Text>
 
       {brief ? (
-        <View style={styles.block} testID="check-in-brief">
+        <View style={styles.slip} testID="check-in-brief">
           <Text accessibilityRole="header" textStyle="heading.sm">
             {brief.heading}
           </Text>
@@ -73,22 +77,32 @@ export function CheckInDone({ month, summary, onDone, onChangeBalance }: CheckIn
       ) : null}
 
       {summary.netWorth !== null ? (
-        <HeroFigure
-          label={CHECK_IN.netWorth}
-          value={summary.netWorth}
-          caption={netWorthChangeText(summary.change, summary.previousMonth)}
+        <View
+          accessible
+          accessibilityLabel={[CHECK_IN.netWorth, spokenPounds(summary.netWorth), changeLine]
+            .filter(Boolean)
+            .join(", ")}
+          style={styles.mint}
           testID="check-in-net-worth"
-        />
+        >
+          <Text textStyle="label.md">{CHECK_IN.netWorth}</Text>
+          <Money value={summary.netWorth} size="kpi" testID="check-in-net-worth-figure" />
+          {changeLine ? (
+            <Text textStyle="body.sm" tabular>
+              {changeLine}
+            </Text>
+          ) : null}
+        </View>
       ) : null}
 
-      <View style={styles.actions}>
-        <Button label={CHECK_IN.done} testID="check-in-done" onPress={onDone} />
+      <View style={styles.actions} testID="check-in-actions">
         <Button
           label={CHECK_IN.changeBalance}
-          variant="secondary"
+          variant="link"
           testID="check-in-change-balance"
           onPress={onChangeBalance}
         />
+        <Button label={CHECK_IN.done} testID="check-in-done" onPress={onDone} />
       </View>
     </Screen>
   );
