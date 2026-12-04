@@ -291,6 +291,8 @@ describe("merge gate (BE-01)", () => {
     expect(steps[at]?.env?.BASE_REF).toBe("${{ github.base_ref }}");
     expect(steps[at]?.run).toContain('if [ -z "$BASE_REF" ]');
     expect(steps[at]?.run).toContain("bash .github/scripts/e2e-needed.sh");
+    // A move from apps/web to docs/ must list apps/web too, or the skip would hide a deletion.
+    expect(steps[at]?.run).toContain('git diff --name-only --no-renames "origin/$BASE_REF...HEAD"');
     for (const step of steps.slice(at + 1)) {
       if (step.if === "failure()") {
         continue;

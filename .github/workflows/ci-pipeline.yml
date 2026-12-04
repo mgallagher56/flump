@@ -426,7 +426,8 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          changed=$(git diff --name-only "origin/$BASE_REF...HEAD")
+          # --no-renames: a file moved out of the suite's reach lists its old path too.
+          changed=$(git diff --name-only --no-renames "origin/$BASE_REF...HEAD")
           printf '%s\n' "$changed" | bash .github/scripts/e2e-needed.sh | tee -a "$GITHUB_OUTPUT"
 
       - name: ⚙️ Setup Bun and install dependencies
