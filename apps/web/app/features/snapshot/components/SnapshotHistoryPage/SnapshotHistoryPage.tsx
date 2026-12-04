@@ -90,7 +90,6 @@ export interface SnapshotHistoryPageProps {
   lastCheckInMonth?: MonthKey | null;
 }
 
-/** The page's fixed words, also pinned by the mobile app's copy parity test (E12 S6). */
 /* Loaded when its drawer is first opened, so the page's first load stays inside its weight
    budget (W1 G11): the comparison and its engine code are not needed until then. */
 const ForecastComparison = lazy(async () => {
@@ -98,6 +97,7 @@ const ForecastComparison = lazy(async () => {
   return { default: module.ForecastComparison };
 });
 
+/** The page's fixed words, also pinned by the mobile app's copy parity test (E12 S6). */
 export const HISTORY_COPY = {
   title: "Net worth history",
   description: "Your net worth, recorded once a month.",
