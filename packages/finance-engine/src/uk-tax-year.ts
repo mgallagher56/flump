@@ -928,11 +928,51 @@ export interface Class4AnnualMaximumInput {
   class2For53Weeks?: number;
 }
 
+/**
+ * The amounts reg 100(3) works with, unrounded, so a working can show how the maximum is reached.
+ * In Cases 2 and 3 the maximum is `step4 + step8 + step9` (rounded once, to the penny), where
+ * `step4 = max(0, step2 + class2For53Weeks - class1AtMainRate - class2Paid)`. In Case 1 it is
+ * Step Four itself, and Steps Five to Nine are not used.
+ */
+/** A rate as a working writes it, to 2 decimal places at most: 0.06 is "6%", 0.0973 is "9.73%". */
+function percentText(rate: number): string {
+  return `${Number((rate * 100).toFixed(2))}%`;
+}
+
+export interface Class4AnnualMaximumSteps {
+  /** The main Class 4 percentage Steps Two and Five use, as written: "6%", "9.73%". */
+  mainPercentText: string;
+  /** The upper Class 4 percentage Steps Eight and Nine use, as written: "2%". */
+  upperPercentText: string;
+  /** The upper less the lower profits limit (Step One). */
+  step1: number;
+  /** Step Two: the upper less the lower profits limit, at the main Class 4 percentage. */
+  step2: number;
+  /** To 2023/24 only (Step Three): 53 weeks of Class 2. 0 from 2024/25. */
+  class2For53Weeks: number;
+  /** The primary Class 1 at the main primary percentage that Step Four takes away. */
+  class1AtMainRate: number;
+  /** To 2023/24 only: the Class 2 paid that Step Four takes away. 0 from 2024/25. */
+  class2Paid: number;
+  /** Step Four, nil when negative (Case 3). */
+  step4: number;
+  /** Step Seven: the profit in the main band that Step Four does not cover, nil when negative. */
+  step7: number;
+  /** Step Eight: Step Seven at the upper Class 4 percentage. */
+  step8: number;
+  /** The profit above the upper profits limit, which Step Nine charges. */
+  profitsAboveUpperLimit: number;
+  /** Step Nine: the profit above the upper profits limit at the upper Class 4 percentage. */
+  step9: number;
+}
+
 export interface Class4AnnualMaximum {
   /** The most Class 4 that is payable for the year, to the penny. */
   maximum: number;
   /** Which Case of Step Four applied (reg 100(3)). */
   case: 1 | 2 | 3;
+  /** The amounts the maximum is worked out from. */
+  steps: Class4AnnualMaximumSteps;
 }
 
 /**
@@ -949,23 +989,42 @@ export function calculateClass4AnnualMaximum(input: Class4AnnualMaximumInput): C
   const profits = Math.max(0, input.profits);
   const class1 = Math.max(0, input.class1AtMainRate);
   const class2Paid = Math.max(0, input.class2Paid ?? 0);
+  const class2For53Weeks = Math.max(0, input.class2For53Weeks ?? 0);
   // Steps One to Three.
-  const step3 = (upl - lpl) * mainRate + Math.max(0, input.class2For53Weeks ?? 0);
+  const step1 = upl - lpl;
+  const step2 = step1 * mainRate;
+  const step3 = step2 + class2For53Weeks;
   // Step Four and its three Cases.
   const step4Raw = step3 - (class2Paid + class1);
   const class4AtMainRate = Math.max(0, Math.min(profits, upl) - lpl) * mainRate;
   // Case 1 needs Step Four positive too; more than a sum of amounts never below 0 already is.
-  if (step4Raw > class1 + class2Paid + class4AtMainRate) {
-    return { maximum: roundPence(step4Raw), case: 1 };
-  }
+  const case1 = step4Raw > class1 + class2Paid + class4AtMainRate;
   const step4 = Math.max(0, step4Raw);
-  // Steps Five to Nine.
+  // Steps Five to Nine (not used in Case 1).
   const step5 = step4 / mainRate;
   const step6 = Math.max(0, Math.min(upl, profits) - lpl);
   const step7 = Math.max(0, step6 - step5);
   const step8 = step7 * upperRate;
-  const step9 = Math.max(0, profits - upl) * upperRate;
-  return { maximum: roundPence(step4 + step8 + step9), case: step4Raw > 0 ? 2 : 3 };
+  const profitsAboveUpperLimit = Math.max(0, profits - upl);
+  const step9 = profitsAboveUpperLimit * upperRate;
+  const steps: Class4AnnualMaximumSteps = {
+    mainPercentText: percentText(mainRate),
+    upperPercentText: percentText(upperRate),
+    step1,
+    step2,
+    class2For53Weeks,
+    class1AtMainRate: class1,
+    class2Paid,
+    step4,
+    step7,
+    step8,
+    profitsAboveUpperLimit,
+    step9,
+  };
+  if (case1) {
+    return { maximum: roundPence(step4Raw), case: 1, steps };
+  }
+  return { maximum: roundPence(step4 + step8 + step9), case: step4Raw > 0 ? 2 : 3, steps };
 }
 
 /**

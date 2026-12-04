@@ -1,4 +1,7 @@
-import { class4AnnualMaximumNote } from "../../class4-annual-maximum-note.js";
+import {
+  class4AnnualMaximumNote,
+  class4AnnualMaximumWorking,
+} from "../../class4-annual-maximum-note.js";
 import { formatWorkingPounds, sumWorkingShowsPence } from "../../figure-working.js";
 import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
 import { incomeOutsidePaye } from "../../tax-calculator.js";
@@ -20,6 +23,14 @@ export interface EstimatedTaxDue {
   /** Income outside PAYE for the year (rental, self-employed, taxable savings, dividends). */
   untaxedIncome: number;
   working: FigureWorking;
+}
+
+type SumWorking = Extract<FigureWorking, { kind: "sum" }>;
+
+/** Working 26's notes, and whether its sum is written in pence to match them. */
+interface Class4Notes {
+  notes: Array<string>;
+  showPence: boolean;
 }
 
 export interface SelectEstimatedTaxDueOptions {
@@ -80,10 +91,20 @@ export function selectEstimatedTaxDue(
     );
   }
   // Why Class 4 is lower than the profit's own 6% and 2%: the same sentence as the Tax page, at
-  // the rounding the working itself shows.
-  const withClass4Note = (showPence: boolean): Array<string> => {
+  // the rounding the working itself shows. When that sentence is there, how the maximum is
+  // reached follows it. That working is in pence, so the sentence and the sum move to pence with
+  // it: one value is never shown at two roundings.
+  const class4Working = class4AnnualMaximumWorking(result);
+  const withClass4Note = (showPence: boolean): Class4Notes => {
     const class4Note = class4AnnualMaximumNote(result, { showPence });
-    return class4Note === null ? baseNotes : [...baseNotes, class4Note];
+    if (class4Note === null) {
+      return { notes: baseNotes, showPence };
+    }
+    if (class4Working === null) {
+      return { notes: [...baseNotes, class4Note], showPence };
+    }
+    const penceNote = class4AnnualMaximumNote(result, { showPence: true }) ?? class4Note;
+    return { notes: [...baseNotes, penceNote, class4Working], showPence: true };
   };
 
   let working: FigureWorking;
@@ -98,7 +119,7 @@ export function selectEstimatedTaxDue(
           ? `${coveredLabel} of ${formatWorkingPounds(Math.round(result.totalTaxDue))} is covered by ${formatWorkingPounds(Math.round(result.payeTaxDue))} taken through PAYE, leaving £0 extra to pay.`
           : `Income outside PAYE of ${formatWorkingPounds(Math.round(untaxedIncome))} falls within allowances, leaving £0 to pay.`,
       total: 0,
-      notes: withClass4Note(false),
+      notes: withClass4Note(false).notes,
     };
   } else {
     const parts: Array<FigureWorkingPart> = [
@@ -125,14 +146,19 @@ export function selectEstimatedTaxDue(
         amount: result.payeTaxDue,
       });
     }
-    working = {
+    const class4 = withClass4Note(sumWorkingShowsPence(parts, result.netAdditionalTaxToPay));
+    const sum: SumWorking = {
       kind: "sum",
       figureLabel: "tax due this tax year",
       parts,
       total: result.netAdditionalTaxToPay,
       resultLabel: "estimated to pay",
-      notes: withClass4Note(sumWorkingShowsPence(parts, result.netAdditionalTaxToPay)),
+      notes: class4.notes,
     };
+    if (class4.showPence) {
+      sum.showPence = true;
+    }
+    working = sum;
   }
 
   // Scottish taxpayers are worked out on Scottish bands (decision 7), so no region assumption.
