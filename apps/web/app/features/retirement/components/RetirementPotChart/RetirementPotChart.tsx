@@ -3,12 +3,12 @@ import {
   potChartSummary,
   potChartYearFigure,
   RETIREMENT_POT_CHART_COPY,
-} from "@flump/finance-engine";
+} from "@flump/finance-engine/retirement";
 import type {
   PotChartRow,
   RetirementAccumulationPoint,
   RetirementGrowthCase,
-} from "@flump/finance-engine";
+} from "@flump/finance-engine/retirement";
 import {
   CHART_AXIS_DEFAULTS,
   ChartFigure,

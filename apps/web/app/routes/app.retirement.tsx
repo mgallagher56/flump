@@ -5,7 +5,7 @@ import {
   retirementPlanVersion,
   retirementSaveMessages,
   retirementWorkplaceSalaryNotSet,
-} from "@flump/finance-engine";
+} from "@flump/finance-engine/retirement";
 import { useMemo } from "react";
 import type { ReactElement } from "react";
 import { useFetcher, useLoaderData } from "react-router";
