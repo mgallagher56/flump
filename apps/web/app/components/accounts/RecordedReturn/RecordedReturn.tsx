@@ -8,7 +8,6 @@ import type { RecordedBalance, RecordedReturnResult } from "@flump/finance-engin
 import { useMemo } from "react";
 import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
-import { isFutureMonth } from "~/utils/accounts";
 import {
   recordedReturnAssumption,
   recordedReturnFigure,
@@ -37,33 +36,6 @@ interface RecordedReturnProps {
   id: string;
   headingLevel?: "h2" | "h3" | "h4";
 }
-
-/**
- * The recorded months of an investment account for its estimated return: months up to now only,
- * never the carried saved balance (the estimate uses balances the person recorded). A "No change"
- * month (`source` "confirmed") repeats the last balance rather than recording one, so it is left
- * out: counted, it would read as a month of 0% growth. The estimate skips the gap it leaves.
- */
-export const recordedReturnBalances = (
-  details: ReadonlyArray<{ month?: unknown; year?: unknown; value?: unknown; source?: unknown }>,
-): Array<{ year: number; month: number; value: number }> => {
-  const balances: Array<{ year: number; month: number; value: number }> = [];
-  for (const d of details) {
-    if (d.source === "confirmed") {
-      continue;
-    }
-    const row = { month: Number(d.month), year: Number(d.year), value: Number(d.value) };
-    if (
-      Number.isInteger(row.month) &&
-      Number.isInteger(row.year) &&
-      Number.isFinite(row.value) &&
-      !isFutureMonth(row.month, row.year)
-    ) {
-      balances.push(row);
-    }
-  }
-  return balances;
-};
 
 export const RECORDED_RETURN_HEADING = "Estimated return from your recorded balances";
 

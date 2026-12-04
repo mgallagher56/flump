@@ -1,3 +1,4 @@
+import { selectSavingsStrip } from "@flump/finance-engine";
 import type { FigureWorking, SavingsInterestEstimate } from "@flump/finance-engine";
 import { HeroFigure, KpiCard, KpiStrip } from "@repo/ui";
 import type { FC, ReactElement } from "react";
@@ -26,35 +27,9 @@ export interface SavingsSummaryCardsProps {
   };
 }
 
-const isReal = (value: number | null): value is number =>
-  value !== null && Number.isFinite(value) && value > 0;
-
 export const ISA_NONE = "None";
 
 export const INTEREST_LABEL = "Interest over the next 12 months";
-
-/**
- * The ISA and other parts as shown, in whole pounds: rounded so the two add up to the pounds on
- * the card (ISA rounded, other = rounded total less the ISA part). A part that rounds to £0 is
- * treated as absent, so the card never says "£0 is from ISAs".
- */
-const shownParts = (interest: SavingsInterestEstimate) => {
-  const total = Math.round(interest.total);
-  const isa = Math.min(Math.max(0, Math.round(interest.isa)), total);
-  return { total, isa, other: total - isa };
-};
-
-/** Says what the figure is before tax and which part is tax-free (an ISA), never a judgement. */
-export const interestSubtext = (interest: SavingsInterestEstimate): string => {
-  const shown = shownParts(interest);
-  if (shown.isa > 0 && shown.other > 0) {
-    return "An estimate, before tax. ISA interest is tax-free.";
-  }
-  if (shown.isa > 0) {
-    return "An estimate. ISA interest is tax-free.";
-  }
-  return "An estimate, before tax.";
-};
 
 export const KPI_PROMPT_TITLE =
   "Add what you save each month and your interest rates to see more here";
@@ -73,52 +48,53 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
   hasIsaAccount,
   workings,
 }) => {
-  const cards: Array<ReactElement> = [];
   const single = accountCount === 1;
-  if (isReal(monthlySaving)) {
-    cards.push(
-      <KpiCard
-        id="savings-monthly"
-        key="monthly"
-        label="Saved each month"
-        subtext={single ? "Into your account" : "Across your accounts"}
-        value={Math.round(monthlySaving)}
-        valueFormat={{ fractionDigits: 0 }}
-        working={workings?.monthly ?? undefined}
-      />,
-    );
-  }
-  // Interest in pounds, not a blended rate: ISA interest is tax-free and other interest may not
-  // be, so one percentage across both would read as the same return (owner testing, 18 Nov 2026).
-  // Hidden when the total rounds to £0, so the card never reads £0.
-  if (interest && isReal(interest.total) && Math.round(interest.total) > 0) {
-    cards.push(
-      <KpiCard
-        id="savings-interest"
-        key="interest"
-        label={INTEREST_LABEL}
-        subtext={interestSubtext(interest)}
-        value={Math.round(interest.total)}
-        valueFormat={{ fractionDigits: 0 }}
-        working={workings?.interest ?? undefined}
-      />,
-    );
-  }
-  // Shown only when an account has ISA in its name (round 3): with no ISA a "None" card says
-  // nothing new, so the strip holds two. With an ISA and no monthly saving it reads "None".
-  if (cards.length > 0 && hasIsaAccount) {
-    cards.push(
+  // Which cards show, their rounding and the interest sentence are the engine's (E12 S12).
+  const cards: Array<ReactElement> = selectSavingsStrip({
+    monthlySaving,
+    interest,
+    isaUsed,
+    hasIsaAccount,
+    workings,
+  }).map((card) => {
+    if (card.key === "monthly") {
+      return (
+        <KpiCard
+          id="savings-monthly"
+          key="monthly"
+          label="Saved each month"
+          subtext={single ? "Into your account" : "Across your accounts"}
+          value={card.value}
+          valueFormat={{ fractionDigits: 0 }}
+          working={card.working ?? undefined}
+        />
+      );
+    }
+    if (card.key === "interest") {
+      return (
+        <KpiCard
+          id="savings-interest"
+          key="interest"
+          label={INTEREST_LABEL}
+          subtext={card.subtext}
+          value={card.value}
+          valueFormat={{ fractionDigits: 0 }}
+          working={card.working ?? undefined}
+        />
+      );
+    }
+    return (
       <KpiCard
         id="savings-isa-used"
         key="isa"
         label="Paid into ISAs this tax year"
         subtext="From what you save each month, since 6 April"
-        value={isReal(isaUsed) ? isaUsed : <span className={kpiFigure()}>{ISA_NONE}</span>}
+        value={card.value ?? <span className={kpiFigure()}>{ISA_NONE}</span>}
         valueFormat={{ fractionDigits: 0 }}
-        working={workings?.isa ?? undefined}
-      />,
+        working={card.working ?? undefined}
+      />
     );
-  }
+  });
 
   return (
     <>

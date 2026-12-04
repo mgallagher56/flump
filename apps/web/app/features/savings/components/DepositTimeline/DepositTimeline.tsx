@@ -1,4 +1,9 @@
-import { monthsToTarget } from "@flump/finance-engine";
+import {
+  defaultDepositTarget,
+  depositOutcome,
+  depositReachedBy,
+  formatSavingsDuration as formatDuration,
+} from "@flump/finance-engine";
 import {
   formatMoney,
   formatMonthYear,
@@ -8,7 +13,6 @@ import {
   SliderField,
 } from "@repo/ui";
 import type { FC } from "react";
-import { formatDuration } from "../SavingsForecast/savingsForecast.utils";
 import { timelineControls } from "./DepositTimeline.styles";
 
 /** Scenario inputs only. Unknown values stay null (an empty field), never 0. */
@@ -39,13 +43,6 @@ export const DEPOSIT_EMPTY_TEXT = "Enter a target amount to see an estimate.";
 /** The outcome label: it carries the one assumption, so no separate note is needed. */
 export const DEPOSIT_OUTCOME_LABEL = "Time to your target, not counting interest";
 
-/**
- * The target the tool opens with: the next round £5,000 above the starting amount. An
- * illustration so the tab never opens empty, never a suggested goal.
- */
-export const defaultDepositTarget = (startingAmount: number | null): number =>
-  (Math.floor(Math.max(0, startingAmount ?? 0) / 5000) + 1) * 5000;
-
 /** A round slider top at least `value`, never below `floor`. */
 const roundUp = (value: number, floor: number): number => {
   const top = Math.max(floor, value);
@@ -66,35 +63,8 @@ export const depositRanges = (saved: DepositTimelineValues) => {
   };
 };
 
-type DepositOutcome =
-  | { kind: "empty" }
-  | { kind: "reached" }
-  | { kind: "not-reachable" }
-  | { kind: "months"; months: number; target: number; stillToSave: number };
-
-const outcomeOf = (values: DepositTimelineValues): DepositOutcome => {
-  if (values.targetDeposit === null || !(values.targetDeposit > 0)) {
-    return { kind: "empty" };
-  }
-  const starting = values.startingAmount ?? 0;
-  const result = monthsToTarget({
-    target: values.targetDeposit,
-    starting,
-    monthly: values.monthlySaving ?? 0,
-  });
-  if (result.status === "reached") {
-    return { kind: "reached" };
-  }
-  if (result.status === "not-reachable") {
-    return { kind: "not-reachable" };
-  }
-  return {
-    kind: "months",
-    months: result.months,
-    target: values.targetDeposit,
-    stillToSave: values.targetDeposit - starting,
-  };
-};
+/** The time to the target, from the engine (E12 S12). */
+const outcomeOf = depositOutcome;
 
 /** The one outcome line for the current inputs (also the zone's announcement). */
 export function depositOutcomeText(values: DepositTimelineValues): string {
@@ -115,8 +85,13 @@ export function depositOutcomeText(values: DepositTimelineValues): string {
  * The month a target is met, `months` whole months after `today`, as a short date: "Sep 2027"
  * (three-letter months from `formatMonthYear`, copy guide 4.3).
  */
-export const reachedByMonth = (today: Date, months: number): string =>
-  formatMonthYear(new Date(today.getFullYear(), today.getMonth() + months, 1));
+export const reachedByMonth = (today: Date, months: number): string => {
+  const reached = depositReachedBy(
+    { year: today.getFullYear(), month: today.getMonth() + 1 },
+    months,
+  );
+  return formatMonthYear(new Date(reached.year, reached.month - 1, 1));
+};
 
 const money = (n: number) => formatMoney(n, { fractionDigits: 0 }).text;
 
