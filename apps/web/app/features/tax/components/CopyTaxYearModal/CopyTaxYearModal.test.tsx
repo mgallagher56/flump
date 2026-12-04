@@ -95,6 +95,30 @@ describe("<CopyTaxYearModal />", () => {
     );
   });
 
+  test("shows select all as partly ticked when only some records are ticked", () => {
+    const records: Array<TaxRecord> = [
+      ...mockRecords,
+      { ...mockRecords[0], id: "rec-2", name: "Property Flat B Rent" },
+    ];
+    customRender(<CopyTaxYearModal {...defaultProps} records={records} />);
+    const selectAll = screen.getByRole<HTMLInputElement>("checkbox", {
+      name: "Select all records",
+    });
+    expect(selectAll.checked).toBe(true);
+    expect(selectAll.indeterminate).toBe(false);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Copy Property Flat B Rent" }));
+    expect(selectAll.checked).toBe(false);
+    expect(selectAll.indeterminate).toBe(true);
+
+    fireEvent.click(selectAll);
+    expect(selectAll.checked).toBe(true);
+    expect(selectAll.indeterminate).toBe(false);
+    expect(
+      screen.getByRole<HTMLInputElement>("checkbox", { name: "Copy Property Flat B Rent" }).checked,
+    ).toBe(true);
+  });
+
   test("handles close when cancelled", () => {
     const { getByText } = customRender(<CopyTaxYearModal {...defaultProps} />);
 
