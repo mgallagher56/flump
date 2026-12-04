@@ -146,6 +146,6 @@ describe("<PensionSummary />", () => {
     await user.keyboard("{ArrowRight}");
     expect(document.activeElement).toBe(goingIn);
     await user.keyboard("{Enter}");
-    expect((await screen.findByRole("dialog")).textContent).toContain("£332 you (5%)");
+    expect((await screen.findByRole("dialog")).textContent).toContain("You (5%) £332");
   });
 });

@@ -418,6 +418,12 @@ export function buildPensionRateShareWorking(
     kind: "formula",
     figureLabel: "paid in as a share of pay",
     sentence: `${formatRatePct(employeePercent, dp)} your contribution + ${formatRatePct(employerPercent, dp)} employer contribution = ${exact} of your pay${shown === exact ? "" : `, shown as ${shown}`}.`,
+    lines: [
+      { label: "Your contribution", amount: formatRatePct(employeePercent, dp) },
+      { op: "+", label: "Employer contribution", amount: formatRatePct(employerPercent, dp) },
+    ],
+    result: { label: "Of your pay", amount: exact },
+    layoutNotes: shown === exact ? undefined : [`Shown as ${shown}.`],
     total,
   };
 }

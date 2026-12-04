@@ -30,16 +30,54 @@ export type FigureWorking =
        */
       showPence?: boolean;
       notes?: ReadonlyArray<string>;
+      /** The notes the panel shows under the lines in place of `notes`: short, two at most. */
+      layoutNotes?: ReadonlyArray<string>;
     }
   | {
       kind: "formula";
       figureLabel: string;
+      /** The working as one sentence: the flat text form, and what shows when there are no lines. */
       sentence: string;
+      /**
+       * The sum laid out one line per amount, for the panel to show instead of the sentence. Each
+       * line's amount is already written (pounds, months, "12"), so the panel only lays it out.
+       */
+      lines?: ReadonlyArray<FigureWorkingLine>;
+      /** The answer line under `lines`, after "=". */
+      result?: FigureWorkingLine;
+      /**
+       * The notes shown under `lines` in place of `notes`, when the sentence said something the
+       * lines do not (an assumption, a cap). Short: one line each, two at most.
+       */
+      layoutNotes?: ReadonlyArray<string>;
       total?: number;
       showPence?: boolean;
       spoken?: string;
       notes?: ReadonlyArray<string>;
     };
+
+/** The sign written before a line of a laid-out working. */
+export type FigureWorkingLineOp = "+" | "-" | "\u00f7" | "\u00d7";
+
+/** One line of a laid-out working: its sign (none on the first line), what it is, and its amount. */
+export interface FigureWorkingLine {
+  op?: FigureWorkingLineOp;
+  label: string;
+  amount: string;
+}
+
+/** A sign as the panel shows it and as a screen reader says it. */
+export interface FigureWorkingOperator {
+  visual: "+" | "\u2212" | "=" | "\u00d7" | "\u00f7";
+  spoken: "plus" | "minus" | "equals" | "times" | "divided by";
+}
+
+/** One laid-out line as the panel draws it. */
+export interface FormattedFigureWorkingRow {
+  op: FigureWorkingOperator | null;
+  label: string;
+  amount: string;
+}
 
 export type FigureWorkingToken =
   | { kind: "text"; value: string }
@@ -52,6 +90,17 @@ export interface FormattedFigureWorking {
   spoken: string;
   tokens: ReadonlyArray<FigureWorkingToken>;
   showPence: boolean;
+  /**
+   * The working laid out one line per amount (first line unsigned), or null when it is a
+   * sentence with nothing to lay out: then the panel shows `sentence`.
+   */
+  rows: ReadonlyArray<FormattedFigureWorkingRow> | null;
+  /** The answer line ("= Breathing room ... about 4.5 months"), or null with no rows. */
+  result: FormattedFigureWorkingRow | null;
+  /** The working's sentence without its notes, for a working with no rows. */
+  sentence: string;
+  /** Short notes shown under the working, each its own line. */
+  notes: ReadonlyArray<string>;
 }
 
 let wholeGbpFormatter: Intl.NumberFormat | null = null;
@@ -148,6 +197,11 @@ const OPERATORS: ReadonlyMap<string, OperatorToken> = new Map<string, OperatorTo
   ["=", { kind: "operator", visual: "=", spoken: "equals" }],
   [MULTIPLY, { kind: "operator", visual: MULTIPLY, spoken: "times" }],
 ]);
+
+/** Splits a working's text into words and signs, so each sign can be spoken as a word. */
+export function tokenizeWorkingText(text: string): Array<FigureWorkingToken> {
+  return tokenizeOperators(text);
+}
 
 function tokenizeOperators(text: string): Array<FigureWorkingToken> {
   const tokens: Array<FigureWorkingToken> = [];
@@ -315,7 +369,28 @@ export function sumWorkingShowsPence(
 
 interface FormattedSum {
   text: string;
+  sentence: string;
   showPence: boolean;
+  rows: Array<FormattedFigureWorkingRow>;
+  result: FormattedFigureWorkingRow;
+}
+
+const LINE_OPERATORS: Readonly<Record<FigureWorkingLineOp | "=", FigureWorkingOperator>> = {
+  "+": { visual: "+", spoken: "plus" },
+  "-": { visual: REAL_MINUS, spoken: "minus" },
+  "\u00f7": { visual: "\u00f7", spoken: "divided by" },
+  "\u00d7": { visual: MULTIPLY, spoken: "times" },
+  "=": { visual: "=", spoken: "equals" },
+};
+
+/** "your savings" as a line's label: "Your savings". Only the first letter changes. */
+export function workingLineLabel(label: string): string {
+  const trimmed = label.trim();
+  return trimmed.length === 0 ? trimmed : `${trimmed.charAt(0).toUpperCase()}${trimmed.slice(1)}`;
+}
+
+function cleanNotes(notes?: ReadonlyArray<string>): Array<string> {
+  return (notes ?? []).map((n) => n.trim()).filter(Boolean);
 }
 
 function formatSumWorking(working: Extract<FigureWorking, { kind: "sum" }>): FormattedSum {
@@ -326,9 +401,17 @@ function formatSumWorking(working: Extract<FigureWorking, { kind: "sum" }>): For
   }
   const showPence = working.showPence === true || sumWorkingShowsPence(parts, total);
 
+  const totalText = formatWorkingPounds(total, { showPence, signDisplay });
+  const result: FormattedFigureWorkingRow = {
+    op: LINE_OPERATORS["="],
+    label: workingLineLabel(working.figureLabel),
+    amount: totalText,
+  };
+  const rows: Array<FormattedFigureWorkingRow> = [];
+
   if (parts.length === 0) {
-    const base = `${formatWorkingPounds(total, { showPence, signDisplay })}${resultLabel ? ` ${resultLabel}` : ""}.`;
-    return { text: appendNotes(base, notes), showPence };
+    const base = `${totalText}${resultLabel ? ` ${resultLabel}` : ""}.`;
+    return { text: appendNotes(base, notes), sentence: base, showPence, rows, result };
   }
 
   let expression = "";
@@ -338,15 +421,20 @@ function formatSumWorking(working: Extract<FigureWorking, { kind: "sum" }>): For
       continue;
     }
     const labelText = part.label ? ` ${part.label}` : "";
+    const label = workingLineLabel(part.label ?? "");
     if (i === 0) {
       const signed = part.sign === "-" ? -part.amount : part.amount;
-      expression += `${formatWorkingPounds(signed, { showPence })}${labelText}`;
+      const amount = formatWorkingPounds(signed, { showPence });
+      expression += `${amount}${labelText}`;
+      rows.push({ op: null, label, amount });
     } else {
       // Taking away a negative amount is written as adding it (never "− −£2,000"): the same sum.
       // Only a negative amount flips the sign, so "− £0 going out" keeps its minus.
       const subtract = (part.sign === "-") !== part.amount < 0;
       const op = subtract ? REAL_MINUS : "+";
-      expression += ` ${op} ${formatWorkingPounds(Math.abs(part.amount), { showPence })}${labelText}`;
+      const amount = formatWorkingPounds(Math.abs(part.amount), { showPence });
+      expression += ` ${op} ${amount}${labelText}`;
+      rows.push({ op: LINE_OPERATORS[subtract ? "-" : "+"], label, amount });
     }
   }
 
@@ -360,13 +448,14 @@ function formatSumWorking(working: Extract<FigureWorking, { kind: "sum" }>): For
     const penceDelta = penceTotal - pencePartsSum;
     if (penceDelta !== 0) {
       const op = penceDelta > 0 ? "+" : REAL_MINUS;
-      expression += ` ${op} ${formatWorkingPounds(Math.abs(penceDelta) / 100, { showPence: true })} rounding`;
+      const amount = formatWorkingPounds(Math.abs(penceDelta) / 100, { showPence: true });
+      expression += ` ${op} ${amount} rounding`;
+      rows.push({ op: LINE_OPERATORS[penceDelta > 0 ? "+" : "-"], label: "Rounding", amount });
     }
   }
 
-  const totalText = formatWorkingPounds(total, { showPence, signDisplay });
   const base = `${expression} = ${totalText}${resultLabel ? ` ${resultLabel}` : ""}.`;
-  return { text: appendNotes(base, notes), showPence };
+  return { text: appendNotes(base, notes), sentence: base, showPence, rows, result };
 }
 
 /** Formats any FigureWorking into visible text, screen-reader speech, and render tokens. */
@@ -374,17 +463,59 @@ export function formatFigureWorking(working: FigureWorking): FormattedFigureWork
   const title = FIGURE_WORKING_TITLE;
   const buttonLabel = figureWorkingButtonLabel(working.figureLabel);
 
+  const notes = cleanNotes(working.notes);
+
   if (working.kind === "formula") {
     const text = appendNotes(working.sentence, working.notes);
     const tokens = tokenizeOperators(text);
     const spoken = working.spoken
       ? appendNotes(working.spoken, working.notes)
       : tokensToSpoken(tokens);
-    return { title, buttonLabel, text, spoken, tokens, showPence: working.showPence === true };
+    const lines = working.lines ?? [];
+    const laidOut = lines.length > 0 && working.result !== undefined;
+    const rows = laidOut
+      ? lines.map((line, index) => ({
+          op: index === 0 || !line.op ? null : LINE_OPERATORS[line.op],
+          label: workingLineLabel(line.label),
+          amount: line.amount,
+        }))
+      : null;
+    const result =
+      laidOut && working.result
+        ? {
+            op: LINE_OPERATORS["="],
+            label: workingLineLabel(working.result.label),
+            amount: working.result.amount,
+          }
+        : null;
+    return {
+      title,
+      buttonLabel,
+      text,
+      spoken,
+      tokens,
+      showPence: working.showPence === true,
+      rows,
+      result,
+      sentence: working.sentence,
+      notes: laidOut && working.layoutNotes ? cleanNotes(working.layoutNotes) : notes,
+    };
   }
 
-  const { text, showPence } = formatSumWorking(working);
+  const { text, sentence, showPence, rows, result } = formatSumWorking(working);
   const tokens = tokenizeOperators(text);
   const spoken = tokensToSpoken(tokens);
-  return { title, buttonLabel, text, spoken, tokens, showPence };
+  const sumNotes = working.layoutNotes ? cleanNotes(working.layoutNotes) : notes;
+  return {
+    title,
+    buttonLabel,
+    text,
+    spoken,
+    tokens,
+    showPence,
+    rows,
+    result,
+    sentence,
+    notes: sumNotes,
+  };
 }

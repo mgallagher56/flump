@@ -24,6 +24,8 @@ export interface InfoTipProps {
   title?: string;
   /** What a screen reader hears for the body, when it differs from the text ("minus", "equals"). */
   spokenBody?: string;
+  /** Laid-out content shown in place of `body` (a working's lines); `body` stays its plain text. */
+  content?: ReactNode;
   /** The "i" on the small stamp (spec 3.4), as an explained figure's button is (G15). */
   stamp?: boolean;
   /** The label slot takes the row's width, the "i" at its end (a total row: words, then figure). */
@@ -43,6 +45,7 @@ export function InfoTip({
   children,
   title,
   spokenBody,
+  content,
   stamp = false,
   fill = false,
   testID,
@@ -101,9 +104,11 @@ export function InfoTip({
               {title}
             </Text>
           ) : null}
-          <Text textStyle="body.sm" tabular={title !== undefined} color="secondary">
-            {body}
-          </Text>
+          {content ?? (
+            <Text textStyle="body.sm" tabular={title !== undefined} color="secondary">
+              {body}
+            </Text>
+          )}
         </View>
       ) : null}
     </View>

@@ -72,8 +72,8 @@ describe("PensionWidget", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "How paid in as a share of pay is worked out" }),
     );
-    expect((await screen.findByRole("dialog")).textContent).toContain(
-      "of your pay, shown as 8.9%.",
-    );
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain("Of your pay 8.89%");
+    expect(dialog.textContent).toContain("Shown as 8.9%.");
   });
 });
