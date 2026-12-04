@@ -1,6 +1,6 @@
 /**
  * The direction glyphs (spec 3.5: chevrons, arrows and minus), which stay with lucide on every
- * platform (W6, G16), copied as plain path data so the app needs no icon dependency (E12 S4). From
+ * platform (W6, G16), copied as plain path data so the app needs no lucide dependency (E12 S4). From
  * lucide-react 1.74.0, ISC licence (https://lucide.dev/license), drawn on a 24 by 24 grid with a
  * 2 point round stroke. Every other glyph is a stamp glyph from `@flump/icons/native` (M3). Plain
  * data (one type import, erased): web's `mobileNavParity.test.tsx` checks each against
