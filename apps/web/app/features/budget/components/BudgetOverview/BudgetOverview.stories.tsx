@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
 import { sampleBudgetEntries } from "../../sampleBudgetEntries";
 import { BudgetOverview } from "./BudgetOverview";
@@ -34,21 +34,21 @@ export const ShortEachMonth: Story = {
   },
 };
 
+const takeHomePicture = buildWorkspacePicture({
+  userProfile: {
+    annualSalary: 38_000,
+    employmentType: "employed",
+    taxRegion: "ENGLAND",
+    studentLoanPlans: [],
+    pensionPercent: 5,
+    isSalarySacrifice: false,
+  },
+  budgetEntries: sampleBudgetEntries(),
+});
+
 /** With saved pay details, safe to spend comes from take-home (owner decision D-6-A). */
 export const WithTakeHome: Story = {
-  args: {
-    picture: buildWorkspacePicture({
-      userProfile: {
-        annualSalary: 38_000,
-        employmentType: "employed",
-        taxRegion: "ENGLAND",
-        studentLoanPlans: [],
-        pensionPercent: 5,
-        isSalarySacrifice: false,
-      },
-      budgetEntries: sampleBudgetEntries(),
-    }),
-  },
+  args: { picture: takeHomePicture },
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getAllByText(
@@ -57,3 +57,36 @@ export const WithTakeHome: Story = {
     ).toBeDefined();
   },
 };
+
+/**
+ * Safe to spend's working: the trigger closes the hero's sentence, opens the engine's sum and
+ * hands focus back to itself on Escape.
+ */
+const safeToSpendWorkingPlay: Story["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const body = within(canvasElement.ownerDocument.body);
+  const trigger = canvas.getAllByRole("button", { name: "How safe to spend is worked out" })[0];
+  if (!trigger) {
+    throw new Error("Working trigger missing");
+  }
+  await expect(trigger).toHaveAttribute("data-working-id", "budget-safe-to-spend-working");
+  await userEvent.click(trigger);
+  const dialog = await body.findByRole("dialog", { name: "How this is worked out" });
+  // The dialog's text also carries the spoken operators ("minus", "equals"), so each part is
+  // checked on its own.
+  await expect(dialog).toHaveTextContent("£3,400 money in");
+  await expect(dialog).toHaveTextContent("£2,231 essential bills");
+  await expect(dialog).toHaveTextContent("£250 planned savings");
+  await expect(dialog).toHaveTextContent("£919 safe to spend a month.");
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(trigger).toHaveFocus());
+};
+
+export const WithWorking: Story = {
+  args: { picture: takeHomePicture },
+  globals: { theme: "light" },
+  play: safeToSpendWorkingPlay,
+};
+
+export const WithWorkingDark: Story = { ...WithWorking, globals: { theme: "dark" } };
