@@ -33,6 +33,7 @@ import {
   rateChangeFixEnd,
   rateChangeView,
   readIncomeMultiple,
+  selectMortgageEstimatesFromRows,
   selectMortgageEstimatesSaved,
   stampDutyView,
   taxLabel,
@@ -41,6 +42,7 @@ import {
 import type { MortgageEstimatesFigures } from "./mortgage-estimates-page.js";
 import { figureKnown, figureUnknown } from "./picture/figure.js";
 import type { Figure } from "./picture/figure.js";
+import type { StoredProfile } from "./picture/input.js";
 import type { HousingRoom } from "./picture/selectors/housing-room.js";
 import type { TakeHome } from "./picture/selectors/take-home.js";
 import { solvePropertyPrice } from "./property-price-solver.js";
@@ -961,5 +963,139 @@ describe("the stamp duty estimate", () => {
     expect(taxLabel({ ...sdlt, regime: "LTT", taxName: "Land Transaction Tax" })).toBe(
       "Land Transaction Tax",
     );
+  });
+});
+
+describe("the saved half from the four reads", () => {
+  const profile: StoredProfile = {
+    annualSalary: 45_000,
+    employmentType: "employed",
+    taxRegion: "ENGLAND",
+    pensionPercent: 0,
+    isSalarySacrifice: false,
+    studentLoanPlans: [],
+  };
+  const groceries = {
+    id: "b1",
+    name: "Groceries",
+    category: "expenses",
+    amount: 500,
+    isEssential: true,
+  };
+
+  it("works out the room from today's tax year", () => {
+    // £45,000 in England, 2026/27: tax 20% x (45,000 - 12,570) = 6,486; NI 8% x 32,430 =
+    // 2,594.40; take-home 35,919.60 a year, £2,993 a month (rounded by the take-home).
+    // Less £500 essentials and no debt: £2,493 left before housing.
+    const saved = selectMortgageEstimatesFromRows({
+      profile,
+      accounts: [],
+      details: [],
+      budgetEntries: [null, groceries],
+      today: new Date("2026-12-05T12:00:00Z"),
+    });
+    expect(
+      saved.figures.housingRoom.status === "known" && saved.figures.housingRoom.value.monthly,
+    ).toBe(2493);
+    // The empty row is skipped, so the rows match those read without it.
+    expect(saved.figures.budgetRows).toEqual(
+      selectMortgageEstimatesFromRows({
+        profile,
+        accounts: [],
+        details: [],
+        budgetEntries: [groceries],
+        today: new Date("2026-12-05T12:00:00Z"),
+      }).figures.budgetRows,
+    );
+    expect(saved.salaryGbp).toBe(45_000);
+  });
+
+  it("reads the tax year from the date given, not the clock: 2019 is before the earliest supported year", () => {
+    const saved = selectMortgageEstimatesFromRows({
+      profile,
+      accounts: [],
+      details: [],
+      budgetEntries: [groceries],
+      today: new Date("2019-06-01T12:00:00Z"),
+    });
+    expect(saved.figures.takeHome).toEqual({
+      status: "unknown",
+      missing: [],
+      reason: "unsupported-year",
+    });
+    expect(saved.figures.housingRoom.status).not.toBe("known");
+  });
+
+  it("reads missing reads as empty", () => {
+    const saved = selectMortgageEstimatesFromRows({
+      profile: null,
+      accounts: null,
+      details: null,
+      budgetEntries: null,
+      today: new Date("2026-12-05T12:00:00Z"),
+    });
+    expect(saved.figures.budgetRows).toEqual([]);
+    expect(saved.residentialMortgage).toBeNull();
+    expect(saved.salaryGbp).toBeNull();
+    expect(saved.mortgageTermYears).toBe(25);
+  });
+});
+
+describe("edges the guards hold", () => {
+  it("never starts If rates change from a saved rate below 0%", () => {
+    expect(
+      estimatesRateChangeRate({
+        typedRatePct: null,
+        loanToolRatePct: null,
+        budgetEstimate: estimate({}),
+        savedRatePct: -1,
+      }),
+    ).toBeNull();
+  });
+
+  it("asks for a payment when a negative one is typed", () => {
+    expect(
+      loanFromPaymentView({
+        monthlyPaymentGbp: -5,
+        annualRatePct: 4.5,
+        termYears: 25,
+        depositGbp: null,
+        buyingCostsGbp: null,
+        propertyTax: null,
+        referenceDate: new Date("2026-12-04T12:00:00Z"),
+      }).prompt,
+    ).toBe("payment");
+  });
+
+  it("is not above 90% once buying costs use the deposit up, and the band case prompts for nothing new", () => {
+    const base = {
+      monthlyPaymentGbp: 1000,
+      annualRatePct: null,
+      termYears: 25,
+      propertyTax: null,
+      referenceDate: new Date("2026-12-04T12:00:00Z"),
+    };
+    const usedUp = loanFromPaymentView({ ...base, depositGbp: 5000, buyingCostsGbp: 5000 });
+    expect(usedUp.rateHelper).toBe("one-rate");
+    expect(usedUp.prompt).toBe("rate-or-deposit");
+    const banded = loanFromPaymentView({ ...base, depositGbp: 30_000, buyingCostsGbp: null });
+    expect(banded.prompt).toBe("rate-or-deposit");
+  });
+
+  it("shows no stamp duty figure until both ends have a result", () => {
+    const at250k = solvePropertyPrice({
+      loanGbp: 225_000,
+      depositGbp: 27_500,
+      jurisdiction: "ENGLAND_NI",
+    });
+    const view = stampDutyView({
+      propertyPriceGbp: null,
+      jurisdiction: "ENGLAND_NI",
+      allFirstTimeBuyersMainHome: false,
+      fromEstimate: { low: null, high: at250k },
+    });
+    expect(view.figure).toBeNull();
+    expect(view.result).toBeNull();
+    expect(view.prompt).toBe("rate");
   });
 });
