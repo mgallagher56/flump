@@ -39,7 +39,8 @@ const HOUSING_LABELS: Record<CurrentHousingLabel, string> = {
  * "Your details" on the Mortgage estimates screen, as web's `HousingRoomSummary` (E12 S22): the two
  * switches with their amounts a month, and the current rent, mortgage payment or housing payment as
  * a plain fact, with "(estimate)" where the engine flags it. With no figure, web's sentence and its
- * two buttons, saying Pay where web says Settings. The switches change only the figure on screen:
+ * two buttons, saying Pay where web says Settings. Each switch's spoken name carries its amount, so
+ * the label and the figure are read as one. The switches change only the figure on screen:
  * they are never stored and send nothing.
  */
 export function HousingRoomDetails({
@@ -72,22 +73,38 @@ export function HousingRoomDetails({
             <View style={styles.toggle}>
               <Switch
                 label={DETAILS.savings}
+                accessibilityLabel={`${DETAILS.savings}, ${aMonth(room.plannedSavings)}`}
                 value={includeSavings}
                 onValueChange={onIncludeSavingsChange}
                 testID={`${testID}-savings`}
               />
-              <Text color="secondary" tabular testID={`${testID}-savings-amount`}>
+              {/* Read as part of the switch's name, so not a second time on its own. */}
+              <Text
+                color="secondary"
+                tabular
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                testID={`${testID}-savings-amount`}
+              >
                 {aMonth(room.plannedSavings)}
               </Text>
             </View>
             <View style={styles.toggle}>
               <Switch
                 label={DETAILS.otherSpending}
+                accessibilityLabel={`${DETAILS.otherSpending}, ${aMonth(room.otherSpending)}`}
                 value={includeOtherSpending}
                 onValueChange={onIncludeOtherSpendingChange}
                 testID={`${testID}-other`}
               />
-              <Text color="secondary" tabular testID={`${testID}-other-amount`}>
+              {/* Read as part of the switch's name, so not a second time on its own. */}
+              <Text
+                color="secondary"
+                tabular
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                testID={`${testID}-other-amount`}
+              >
                 {aMonth(room.otherSpending)}
               </Text>
             </View>

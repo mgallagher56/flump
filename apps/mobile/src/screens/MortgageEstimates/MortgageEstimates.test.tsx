@@ -120,8 +120,13 @@ describe("MortgageEstimates", () => {
       expect(heroText()).toContain("£1,808");
       expect(screen.getByLabelText("Current mortgage payment, £1,250 a month")).toBeOnTheScreen();
       // Planned savings 100 + 200 = £300; other spending 120 + 40 + 180 = £340.
-      expect(screen.getByText("£300 a month")).toBeOnTheScreen();
-      expect(screen.getByText("£340 a month")).toBeOnTheScreen();
+      // Each amount is read as part of its switch's name.
+      expect(
+        screen.getByRole("switch", { name: "Subtract planned savings, £300 a month" }),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByRole("switch", { name: "Subtract other spending, £340 a month" }),
+      ).toBeOnTheScreen();
       expect(
         screen.getByText(
           "Estimates of a loan size and monthly payment, from your figures and the assumptions you set.",
@@ -212,10 +217,10 @@ describe("MortgageEstimates", () => {
       await screen.findByLabelText("Take-home pay, £2,087");
       const sent = api.calls.length;
       const u = user();
-      await u.press(screen.getByRole("switch", { name: "Subtract planned savings" }));
+      await u.press(screen.getByRole("switch", { name: /^Subtract planned savings, / }));
       // 1,362 less £150 planned savings = £1,212.
       expect(heroText()).toContain("£1,212");
-      await u.press(screen.getByRole("switch", { name: "Subtract other spending" }));
+      await u.press(screen.getByRole("switch", { name: /^Subtract other spending, / }));
       // 1,212 less other spending 90 + 25 + 80 = £195: £1,017.
       expect(heroText()).toContain("£1,017");
       // The zone's payment follows the figure while it is not typed.
@@ -298,7 +303,7 @@ describe("MortgageEstimates", () => {
       const sent = api.calls.length;
       await user().type(screen.getByLabelText("Interest rate"), "5");
       expect(screen.getByText("~£309,000")).toBeOnTheScreen();
-      expect(screen.getByRole("switch", { name: "Subtract planned savings" })).toBeOnTheScreen();
+      expect(screen.getByRole("switch", { name: /^Subtract planned savings, / })).toBeOnTheScreen();
       expect(api.calls.length).toBe(sent);
     });
   });

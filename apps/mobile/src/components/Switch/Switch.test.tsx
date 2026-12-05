@@ -140,6 +140,21 @@ describe("Switch", () => {
     expect(screen.getByText(switchStates.withHint.hint)).toBeOnTheScreen();
   });
 
+  it("a spoken name, when given, is read in place of the label", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Switch
+          label="Count"
+          accessibilityLabel="Count, £300 a month"
+          value={false}
+          onValueChange={jest.fn()}
+        />
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole("switch", { name: "Count, £300 a month" })).toBeOnTheScreen();
+    expect(screen.getByText("Count")).toBeOnTheScreen();
+  });
+
   it.each([
     [true, false],
     [false, true],

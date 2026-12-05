@@ -10,6 +10,11 @@ import { createStyles } from "./Switch.styles";
 export interface SwitchProps {
   /** What the switch turns on, which is also its accessible name. */
   label: string;
+  /**
+   * The name a screen reader says, when it must carry more than the label (a figure shown beside
+   * the switch, read as one with it). Defaults to the label.
+   */
+  accessibilityLabel?: string;
   value: boolean;
   /** Called with the new value when pressed. */
   onValueChange: (next: boolean) => void;
@@ -33,6 +38,7 @@ export interface SwitchProps {
  */
 export function Switch({
   label,
+  accessibilityLabel,
   value,
   onValueChange,
   hint,
@@ -46,7 +52,7 @@ export function Switch({
   return (
     <Pressable
       accessibilityRole="switch"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={hint}
       accessibilityState={{ checked: value, busy }}
       disabled={disabled}
