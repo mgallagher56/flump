@@ -143,8 +143,34 @@ export const FIXED_RATE = {
   model: "Model a rate change",
 } as const;
 
-/** Web's buy to let overview, on the website for now (yields need tax records, S13). */
+/**
+ * Web's buy to let overview on the website: the link offline or when the tax records do not load,
+ * since its yields read them and they are never kept for offline reading (S13, S22 PR D).
+ */
 export const BTL_PROPERTIES_ON_WEBSITE = "Your buy to let properties on the website";
+
+/** Web's `BtlOverview`: the properties the person lets, each with its gross yield (S22 PR D). */
+export const BTL_OVERVIEW = {
+  title: "Your buy to let properties",
+  description: "The properties you let, as saved on Accounts.",
+  manage: "Edit on Accounts",
+  none: "No rental property saved on Accounts yet",
+  listLabel: "Rental properties",
+  prompt: "Add rent in Self Assessment, linked to a property, to see that property's yield.",
+} as const;
+
+/** "1 property", "2 properties". */
+export const btlPropertyCount = (count: number) =>
+  `${count} ${count === 1 ? "property" : "properties"}`;
+
+/** One decimal place, en-GB, as web's `yieldFormat`. */
+const YIELD = new Intl.NumberFormat("en-GB", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+/** "Gross yield 6.0%": the engine's figure in words. */
+export const grossYieldLine = (yieldPct: number) => `Gross yield ${YIELD.format(yieldPct)}%`;
 
 /** Web's `MortgageSummary`: "Your details". */
 export const DETAILS = {
