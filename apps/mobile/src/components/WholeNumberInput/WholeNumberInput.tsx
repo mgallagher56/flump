@@ -20,6 +20,12 @@ export interface WholeNumberInputProps {
   editable?: boolean;
   testID?: string;
   onSubmitEditing?: () => void;
+  /**
+   * Holds the figure when focus leaves (a calculator's minimum, applied once typing ends so "3" on
+   * the way to "30" is never rewritten). A held figure replaces the words and is reported. None when
+   * left out: the figure is kept as typed.
+   */
+  holdOnBlur?: (value: number) => number;
 }
 
 const WHOLE = /^\d+$/;
@@ -50,6 +56,7 @@ export function WholeNumberInput({
   editable = true,
   testID,
   onSubmitEditing,
+  holdOnBlur,
 }: WholeNumberInputProps) {
   const theme = useTheme();
   const spokenName = useFieldName(accessibilityLabel);
@@ -79,8 +86,14 @@ export function WholeNumberInput({
   const handleBlur = () => {
     setFocused(false);
     const parsed = parseWholeNumberInput(text);
-    if (parsed !== null) {
-      setText(String(parsed));
+    if (parsed === null) {
+      return;
+    }
+    const held = holdOnBlur ? holdOnBlur(parsed) : parsed;
+    setText(String(held));
+    if (held !== parsed) {
+      reported.current = held;
+      onValueChange(held, String(held));
     }
   };
 

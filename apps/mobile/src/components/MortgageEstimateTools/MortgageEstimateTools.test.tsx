@@ -1,10 +1,11 @@
-import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { useState } from "react";
 import { AccessibilityInfo } from "react-native";
 import { hostElements, stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { MortgageEstimateTools } from "./MortgageEstimateTools";
-import type { MortgageEstimateToolsProps } from "./MortgageEstimateTools";
+import type { EstimateToolValues, MortgageEstimateToolsProps } from "./MortgageEstimateTools";
 import { mortgageEstimateToolsStates } from "./MortgageEstimateTools.states";
 
 const draw = (props: MortgageEstimateToolsProps) =>
@@ -13,6 +14,23 @@ const draw = (props: MortgageEstimateToolsProps) =>
       <MortgageEstimateTools {...props} />
     </ThemeProvider>,
   );
+
+/** The tools with their figures fed back as the screen keeps them, each call kept in `seen`. */
+function Fed({ seen }: { seen: Array<[string, unknown]> }) {
+  const [values, setValues] = useState<EstimateToolValues>(
+    mortgageEstimateToolsStates.fromPayment.values,
+  );
+  return (
+    <MortgageEstimateTools
+      {...mortgageEstimateToolsStates.fromPayment}
+      values={values}
+      onChange={(key, value) => {
+        seen.push([key, value]);
+        setValues((was) => ({ ...was, [key]: value }));
+      }}
+    />
+  );
+}
 
 const headline = (id: string) => screen.getByTestId(`estimate-tools-${id}-outcome-headline`);
 
@@ -118,6 +136,28 @@ describe("MortgageEstimateTools", () => {
     expect(onChange).not.toHaveBeenCalled();
     await u.type(screen.getByLabelText("Lower multiple of yearly income"), "3.5");
     expect(onChange).toHaveBeenLastCalledWith("lowMultiple", 3.5);
+  });
+
+  it("typing 30 into a cleared term ends on 30, its figures fed back as the screen does", async () => {
+    const seen: Array<[string, unknown]> = [];
+    await render(
+      <ThemeProvider scheme="light">
+        <Fed seen={seen} />
+      </ThemeProvider>,
+    );
+    const term = screen.getByLabelText("Term in years");
+    const u = userEvent.setup();
+    await u.clear(term);
+    await u.type(term, "30");
+    // "3" is below the 5 year minimum but on its way to 30: never rewritten, never sent.
+    expect(term).toHaveDisplayValue("30");
+    expect(seen.filter(([key]) => key === "termYears")).toEqual([["termYears", 30]]);
+    // A term left below the minimum is held at 5 years once focus leaves.
+    await u.clear(term);
+    await u.type(term, "3");
+    await act(() => fireEvent(term, "blur"));
+    expect(term).toHaveDisplayValue("5");
+    expect(seen.at(-1)).toEqual(["termYears", 5]);
   });
 
   it("reads the new result once the inputs settle, never on arrival", async () => {

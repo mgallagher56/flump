@@ -25,6 +25,12 @@ export interface PercentInputProps {
    * "years" for a term, or null for a plain number with none (an income multiple, S22).
    */
   suffix?: string | null;
+  /**
+   * Holds the figure when focus leaves (a calculator's minimum, applied once typing ends so "3" on
+   * the way to "30" is never rewritten). A held figure replaces the words and is reported. None when
+   * left out: the figure is kept as typed.
+   */
+  holdOnBlur?: (value: number) => number;
 }
 
 /**
@@ -68,6 +74,7 @@ export function PercentInput({
   testID,
   onSubmitEditing,
   suffix = "%",
+  holdOnBlur,
 }: PercentInputProps) {
   const theme = useTheme();
   const spokenName = useFieldName(accessibilityLabel);
@@ -97,8 +104,14 @@ export function PercentInput({
   const handleBlur = () => {
     setFocused(false);
     const parsed = parsePercentInput(text, decimals);
-    if (parsed !== null) {
-      setText(display(parsed));
+    if (parsed === null) {
+      return;
+    }
+    const held = holdOnBlur ? holdOnBlur(parsed) : parsed;
+    setText(display(held));
+    if (held !== parsed) {
+      reported.current = held;
+      onValueChange(held, display(held));
     }
   };
 

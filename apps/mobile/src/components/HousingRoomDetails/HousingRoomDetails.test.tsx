@@ -1,4 +1,5 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { HousingRoomDetails } from "./HousingRoomDetails";
@@ -21,10 +22,15 @@ describe("HousingRoomDetails", () => {
         "Choose whether to subtract your planned savings or other spending from the figure above.",
       ),
     ).toBeOnTheScreen();
-    expect(screen.getByRole("switch", { name: "Subtract planned savings" })).not.toBeChecked();
-    expect(screen.getByRole("switch", { name: "Subtract other spending" })).not.toBeChecked();
-    expect(screen.getByText("£300 a month")).toBeOnTheScreen();
-    expect(screen.getByText("£340 a month")).toBeOnTheScreen();
+    // Each switch's name carries its amount, so the label and figure are read as one.
+    expect(
+      screen.getByRole("switch", { name: "Subtract planned savings, £300 a month" }),
+    ).not.toBeChecked();
+    expect(
+      screen.getByRole("switch", { name: "Subtract other spending, £340 a month" }),
+    ).not.toBeChecked();
+    expect(screen.getByText("£300 a month", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText("£340 a month", { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByLabelText("Current rent, £950 a month")).toBeOnTheScreen();
   });
 
@@ -36,10 +42,14 @@ describe("HousingRoomDetails", () => {
       onIncludeSavingsChange,
       onIncludeOtherSpendingChange,
     });
-    expect(screen.getByRole("switch", { name: "Subtract planned savings" })).toBeChecked();
-    await userEvent.setup().press(screen.getByRole("switch", { name: "Subtract planned savings" }));
+    expect(screen.getByRole("switch", { name: /^Subtract planned savings, / })).toBeChecked();
+    await userEvent
+      .setup()
+      .press(screen.getByRole("switch", { name: /^Subtract planned savings, / }));
     expect(onIncludeSavingsChange).toHaveBeenLastCalledWith(false);
-    await userEvent.setup().press(screen.getByRole("switch", { name: "Subtract other spending" }));
+    await userEvent
+      .setup()
+      .press(screen.getByRole("switch", { name: /^Subtract other spending, / }));
     expect(onIncludeOtherSpendingChange).toHaveBeenLastCalledWith(true);
   });
 
@@ -50,6 +60,15 @@ describe("HousingRoomDetails", () => {
     ).toBeOnTheScreen();
     await draw(housingRoomDetailsStates.noHousing);
     expect(screen.queryByTestId("housing-room-details-housing")).toBeNull();
+  });
+
+  it("its buttons are at least 48 by 48 points", async () => {
+    await draw(housingRoomDetailsStates.missing);
+    for (const name of ["Open Pay", "Open Budget"]) {
+      const style = StyleSheet.flatten(screen.getByRole("button", { name }).props.style);
+      expect(style.minHeight).toBeGreaterThanOrEqual(48);
+      expect(style.minWidth).toBeGreaterThanOrEqual(48);
+    }
   });
 
   it("no figure: the sentence says Pay, and its buttons open Pay and Budget (ruling 3)", async () => {
