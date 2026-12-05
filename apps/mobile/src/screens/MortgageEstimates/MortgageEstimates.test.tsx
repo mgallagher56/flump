@@ -1,5 +1,5 @@
 import { dark, light } from "@flump/tokens/native";
-import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { act, render, screen, userEvent, within } from "@testing-library/react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { renterHousehold } from "../../features/budget/budgetTestData";
 import type { Household } from "../../features/check-in/checkInTestData";
@@ -70,6 +70,12 @@ const heroText = (): string => {
     .accessibilityLabel;
   return String(label);
 };
+
+/** Whether the zone's one notice leads with "Unverified estimate." before its fixed words. */
+const leads = () =>
+  within(screen.getByTestId("mortgage-estimates-zone-notice")).queryByText(
+    /^Unverified estimate\. /,
+  ) !== null;
 
 /** The drawn tree as text, without the refresh control's owner chain (it holds every token). */
 function treeText(): string {
@@ -319,6 +325,104 @@ describe("MortgageEstimates", () => {
         ),
       ).toBeOnTheScreen();
       expect(screen.getAllByTestId("mortgage-estimates-zone-notice")).toHaveLength(1);
+    });
+  });
+
+  describe("stamp duty and If rates change", () => {
+    it("stamp duty: closed under the tools, the place never prefilled, the lead only with a figure", async () => {
+      const api = fakeApi(routes(owner()));
+      await estimates(api);
+      await screen.findByLabelText("Take-home pay, £3,538");
+      const before = heroText();
+      const sent = api.calls.length;
+      expect(screen.queryByLabelText("Where is the property?")).toBeNull();
+      expect(leads()).toBe(false);
+      const u = user();
+      await u.press(screen.getByTestId("mortgage-estimates-stamp-duty-toggle"));
+      // No rate and no deposit: the tool has no price, so the section asks for one.
+      expect(screen.getByLabelText("Property price")).toHaveDisplayValue("");
+      for (const name of ["England or Northern Ireland", "Scotland", "Wales"]) {
+        expect(screen.getByRole("radio", { name })).not.toBeChecked();
+      }
+      await u.type(screen.getByLabelText("Property price"), "300000");
+      expect(screen.getByLabelText("Property price")).toHaveDisplayValue("300,000");
+      expect(leads()).toBe(false);
+      await u.press(screen.getByRole("radio", { name: "England or Northern Ireland" }));
+      // Still no figure until the first-time buyer question is answered.
+      expect(screen.queryByTestId("mortgage-estimates-stamp-duty-figure")).toBeNull();
+      expect(leads()).toBe(false);
+      await u.press(screen.getByRole("radio", { name: "No" }));
+      // By hand, SDLT on £300,000: 2% of £125,000 (£2,500) plus 5% of £50,000 (£2,500): £5,000.
+      expect(screen.getByTestId("mortgage-estimates-stamp-duty-figure").props.children).toBe(
+        "Estimated stamp duty: ~£5,000",
+      );
+      expect(leads()).toBe(true);
+      // Wales names its own tax.
+      await u.press(screen.getByRole("radio", { name: "Wales" }));
+      // By hand, LTT on £300,000: 6% of £75,000: £4,500.
+      expect(screen.getByTestId("mortgage-estimates-stamp-duty-figure").props.children).toBe(
+        "Estimated Land Transaction Tax: ~£4,500",
+      );
+      await act(async () => jest.advanceTimersByTimeAsync(2000));
+      expect(api.calls.length).toBe(sent);
+      expect(heroText()).toBe(before);
+      // Reset takes the place back off as well: never prefilled, the lead gone.
+      await u.press(screen.getByRole("button", { name: "Reset to saved figures" }));
+      expect(screen.getByRole("radio", { name: "Wales" })).not.toBeChecked();
+      expect(leads()).toBe(false);
+    });
+
+    it("stamp duty from the tool's price: the tax comes off the deposit, and no figure where the engine gives none", async () => {
+      await estimates(fakeApi(routes(owner())));
+      await screen.findByLabelText("Take-home pay, £3,538");
+      const u = user();
+      await u.type(screen.getByLabelText("Interest rate"), "5");
+      await u.press(screen.getByTestId("estimate-tools-payment-deposit-toggle"));
+      await u.type(screen.getByLabelText("Deposit"), "30000");
+      await u.press(screen.getByTestId("mortgage-estimates-stamp-duty-toggle"));
+      expect(
+        screen.getByText(
+          "Worked out on the property price in your estimate above, and taken off your deposit with other buying costs.",
+        ),
+      ).toBeOnTheScreen();
+      expect(screen.queryByLabelText("Property price")).toBeNull();
+      await u.press(screen.getByRole("radio", { name: "Scotland" }));
+      await u.press(screen.getByRole("radio", { name: "Yes" }));
+      // Scotland names its own tax.
+      expect(screen.getByTestId("mortgage-estimates-stamp-duty-figure").props.children).toMatch(
+        /^Estimated Land and Buildings Transaction Tax: ~£[\d,]+(\.\d\d)?$/,
+      );
+      expect(leads()).toBe(true);
+      // With the typed rate cleared and the deposit in, no default band fits once the tax is off:
+      // the engine gives no figure, so none shows and the lead goes.
+      await u.clear(screen.getByLabelText("Interest rate"));
+      await u.clear(screen.getByLabelText("Deposit"));
+      await u.type(screen.getByLabelText("Deposit"), "1000");
+      expect(screen.queryByTestId("mortgage-estimates-stamp-duty-figure")).toBeNull();
+      expect(leads()).toBe(false);
+    });
+
+    it("If rates change: the rate starts from the engine's fallback, over the tools' term", async () => {
+      const api = fakeApi(routes(owner()));
+      await estimates(api);
+      await screen.findByLabelText("Take-home pay, £3,538");
+      const before = heroText();
+      const sent = api.calls.length;
+      const u = user();
+      await u.press(screen.getByRole("radio", { name: /If rates change/ }));
+      // No rate typed and no band without a deposit: the saved mortgage's 4.5%.
+      expect(screen.getByLabelText("Interest rate")).toHaveDisplayValue("4.5");
+      await u.clear(screen.getByLabelText("Loan amount"));
+      await u.type(screen.getByLabelText("Loan amount"), "200000");
+      // Over the tools' term (25 years here). By hand (RateChangeTool.test): £200,000 at 4.5% over
+      // 300 months is £1,111.66 a month.
+      expect(screen.getByTestId("estimate-tools-rate-outcome-headline")).toHaveProp(
+        "accessibilityLabel",
+        "Payment at 4.5%, £1,112, Over 25 years, repayment.",
+      );
+      await act(async () => jest.advanceTimersByTimeAsync(2000));
+      expect(api.calls.length).toBe(sent);
+      expect(heroText()).toBe(before);
     });
   });
 

@@ -23,7 +23,8 @@ export interface OptionListProps<T extends string> {
   /** Help under the name. */
   hint?: string;
   options: ReadonlyArray<Option<T>>;
-  value: T;
+  /** The chosen option, or null while nothing is chosen (a question never prefilled, S22). */
+  value: T | null;
   /** Called with the option chosen; not called for the one already chosen. */
   onChange: (value: T) => void;
   /** Saving: every option is announced as busy and ignores presses until it clears. */
