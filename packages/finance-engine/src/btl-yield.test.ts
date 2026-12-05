@@ -40,6 +40,26 @@ describe("rentForPropertyInYear", () => {
   });
 });
 
+describe("rentForPropertyInYear: only rental income counts", () => {
+  it.each([
+    ["another source", { source: "self-employed" }],
+    ["a cost with the rent category", { type: "expense" }],
+    ["rental income under another category", { category: "other_rental_income" }],
+  ] as const)("leaves out %s linked to the property", (_name, over) => {
+    // Only the flat's own rent counts: 1,150 x 12 = 13,800, and the other record adds nothing.
+    expect(rentForPropertyInYear([rent({}), rent({ id: "x", ...over })], "p1", "2026/27")).toBe(
+      13_800,
+    );
+  });
+
+  it("leaves out rent that ended before the tax year", () => {
+    // Monthly from 6 April 2025 to 5 April 2026: none of it falls in 2026/27.
+    expect(
+      rentForPropertyInYear([rent({ date: "2025-04-06", endDate: "2026-04-05" })], "p1", "2026/27"),
+    ).toBe(0);
+  });
+});
+
 describe("btlPropertyYields", () => {
   it("gives a property's gross yield from its linked rent and its value", () => {
     // 13,800 / 230,000 = 0.06, so 6.0%.
