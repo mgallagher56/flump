@@ -1,5 +1,50 @@
 # Changelog
 
+## [1.62.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.61.0...flump/web-v1.62.0) (2026-12-05)
+
+
+### Features ✨
+
+* **mobile:** student loan, Section 24 and income above £100,000 calculators (S14 PR C) ([b18dc5d](https://github.com/mgallagher56/flump/commit/b18dc5ddf5964d75d3d075ab93dbaedc6156b1b5))
+* **mobile:** the Calculators words, pinned to web's tools ([b570867](https://github.com/mgallagher56/flump/commit/b570867eaa36dc747702b4a248a8e1dd0672e0cb))
+* **mobile:** the pay rise calculator and the Pay hand-over values (S14 PR D) ([c458847](https://github.com/mgallagher56/flump/commit/c45884773239d2a563b174c806f9df382931415c))
+* **mobile:** web's calculator catalogue as plain data, with its stamp glyphs ([b1e0037](https://github.com/mgallagher56/flump/commit/b1e0037187d8f5e95ff7fa586adc2492939f60d9))
+* **mortgage:** recorded balances against schedule, equity and savings (E30 v2) ([892363b](https://github.com/mgallagher56/flump/commit/892363bb1e05ea6881d4ef9bba22149fef6d2e52))
+* **snapshot:** cash keeps its own colour in the holdings chart (E30 v2) ([ae75b38](https://github.com/mgallagher56/flump/commit/ae75b385f0e42ea6848ad9abd994327e7d16bda2))
+* **snapshot:** recorded net worth against an estimate from saved rates (E30 v2 V4) ([728abe8](https://github.com/mgallagher56/flump/commit/728abe8c77f72bbd20cc91e7c14892b4a57b0421))
+* **snapshot:** what you own and owe over time on net worth history (E30 v2) ([40705bc](https://github.com/mgallagher56/flump/commit/40705bc05f008155a3d543c801bf8222c76da0f1))
+
+
+### Bug Fixes 🪲
+
+* **mobile:** drop the Pay hand-over when a seed would pass the pay rise limits ([29e0279](https://github.com/mgallagher56/flump/commit/29e0279f9f505fd19e0f83d1d927a8dc7e919ed7))
+* **mobile:** list every Retirement account with its counted or left-out state ([b2e9798](https://github.com/mgallagher56/flump/commit/b2e979811c76e404b1e59334ae368e60fee3fa44))
+* **retirement:** keep the page's rules out of web's shared engine chunk ([bdb674e](https://github.com/mgallagher56/flump/commit/bdb674ef9fc7e9cbeafbf3097a016f384c7d6dce))
+
+
+### Documentation 📙
+
+* **snapshot:** keep the copy comment on HISTORY_COPY ([d9de6fc](https://github.com/mgallagher56/flump/commit/d9de6fc223d83ca793539226f9a9ea41167b2b7f))
+
+
+### Performance ⚡️
+
+* **snapshot:** load recorded against estimate when its drawer opens (E30 v2 V4) ([0b1a40d](https://github.com/mgallagher56/flump/commit/0b1a40d659f461cacd3f79490e19fb4f2ce303a5))
+* **web:** load the calculator tools from the narrow engine entry only ([9e2da9b](https://github.com/mgallagher56/flump/commit/9e2da9bb844c3c61a8f58527b1ce22e73f3465a0))
+
+
+### Refactor 🔥
+
+* **finance-engine:** the calculators' rules move into the engine ([df1cb2b](https://github.com/mgallagher56/flump/commit/df1cb2b61bf7e3fae3e9274655f9f97a1ae983b9))
+* **retirement:** move the Retirement plan page's rules into the engine ([117e746](https://github.com/mgallagher56/flump/commit/117e7466781c5cfbb6186e6be09e64104db21eff))
+
+
+### Tests 🧪
+
+* **ui:** pin the eight calculators' figures before they move into the engine ([73e06b8](https://github.com/mgallagher56/flump/commit/73e06b8be26999062a0ed493c876ed26d7520789))
+* **web:** pin the mobile Retirement screen's words to web's page ([afceec1](https://github.com/mgallagher56/flump/commit/afceec13816f81defc3780888f588e265244135a))
+* **web:** pin the Retirement plan page before its rules move into the engine ([8b2ab40](https://github.com/mgallagher56/flump/commit/8b2ab40c8532469c890e5e8ded9e1d0a749ceb21))
+
 ## [1.61.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.60.0...flump/web-v1.61.0) (2026-12-04)
 
 
