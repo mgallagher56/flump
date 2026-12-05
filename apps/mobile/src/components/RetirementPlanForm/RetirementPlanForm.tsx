@@ -11,7 +11,7 @@ import type {
   RetirementSavedPlanInput,
   RetirementTargetMode,
 } from "@flump/finance-engine/retirement";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, View } from "react-native";
 import { PLAN_DETAILS } from "../../copy/retirement";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -43,7 +43,7 @@ export interface RetirementPlanFormProps {
   /** The saved confirmation line, cleared as soon as any field changes. */
   saveSuccess?: string | null;
   /** Called with the engine's validated save body when all four checks pass. */
-  onSave: (body: RetirementPlanSaveBody) => void;
+  onSave: (body: RetirementPlanSaveBody) => void | Promise<void>;
   /** Defaults to "retirement-plan-form". */
   testID?: string;
 }
@@ -71,11 +71,32 @@ export function RetirementPlanForm({
   const saveKey = `${saving}:${saveSuccess ?? ""}`;
   const [dirtyForKey, setDirtyForKey] = useState<string | null>(null);
   const dirtyAfterSave = dirtyForKey === saveKey;
+  const savingRef = useRef(saving);
+
+  useEffect(() => {
+    savingRef.current = saving;
+  }, [saving]);
 
   const updateField = <K extends keyof PlanFormValues>(key: K, value: PlanFormValues[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     setDirtyForKey(saveKey);
   };
+
+  const updateNumberField = (
+    key:
+      | "retirementAge"
+      | "planToAge"
+      | "typedTarget"
+      | "statePensionAge"
+      | "forecast"
+      | "qualifyingYears"
+      | "lower"
+      | "middle"
+      | "higher"
+      | "inflation",
+    value: number | null,
+    text: string,
+  ) => updateField(key, value === null ? text : String(value));
 
   const toggleLineStatus = (id: string, status: "continues" | "stops") => {
     setForm((prev) => ({
@@ -99,6 +120,9 @@ export function RetirementPlanForm({
   };
 
   const handleSave = () => {
+    if (saving || savingRef.current) {
+      return;
+    }
     const result = retirementPlanSaveBody(
       form,
       budgetLines.map(({ line }) => line),
@@ -109,7 +133,15 @@ export function RetirementPlanForm({
     }
     setFormError(null);
     setDirtyForKey(null);
-    onSave(result.body);
+    savingRef.current = true;
+    const pending = onSave(result.body);
+    if (pending instanceof Promise) {
+      void pending.finally(() => {
+        savingRef.current = false;
+      });
+    } else {
+      savingRef.current = false;
+    }
   };
 
   const excluded = new Set(form.excludedAccountIds);
@@ -160,7 +192,7 @@ export function RetirementPlanForm({
       <FormField label={PLAN_DETAILS.retirementAge}>
         <WholeNumberInput
           value={parseWholeNumberInput(form.retirementAge)}
-          onValueChange={(_value, text) => updateField("retirementAge", text)}
+          onValueChange={(value, text) => updateNumberField("retirementAge", value, text)}
           accessibilityLabel={PLAN_DETAILS.retirementAge}
           testID={`${testID}-retirement-age`}
         />
@@ -169,7 +201,7 @@ export function RetirementPlanForm({
       <FormField label={PLAN_DETAILS.planToAge} hint={PLAN_DETAILS.planToAgeHelper}>
         <WholeNumberInput
           value={parseWholeNumberInput(form.planToAge)}
-          onValueChange={(_value, text) => updateField("planToAge", text)}
+          onValueChange={(value, text) => updateNumberField("planToAge", value, text)}
           prefix={PLAN_DETAILS.planToAgePrefix}
           accessibilityLabel={`${PLAN_DETAILS.planToAge} ${PLAN_DETAILS.planToAgePrefix}`}
           accessibilityHint={PLAN_DETAILS.planToAgeHelper}
@@ -189,7 +221,7 @@ export function RetirementPlanForm({
         {form.targetMode === "typed" ? (
           <CurrencyInput
             value={parseMoneyInput(form.typedTarget)}
-            onValueChange={(_value, text) => updateField("typedTarget", text)}
+            onValueChange={(value, text) => updateNumberField("typedTarget", value, text)}
             accessibilityLabel={PLAN_DETAILS.typedTargetAriaLabel}
             accessibilityHint={PLAN_DETAILS.targetNote}
             testID={`${testID}-typed-target`}
@@ -248,7 +280,7 @@ export function RetirementPlanForm({
       <FormField label={PLAN_DETAILS.statePensionAge}>
         <WholeNumberInput
           value={parseWholeNumberInput(form.statePensionAge)}
-          onValueChange={(_value, text) => updateField("statePensionAge", text)}
+          onValueChange={(value, text) => updateNumberField("statePensionAge", value, text)}
           accessibilityLabel={PLAN_DETAILS.statePensionAge}
           testID={`${testID}-state-pension-age`}
         />
@@ -266,7 +298,7 @@ export function RetirementPlanForm({
       <FormField label={PLAN_DETAILS.forecast}>
         <CurrencyInput
           value={parseMoneyInput(form.forecast)}
-          onValueChange={(_value, text) => updateField("forecast", text)}
+          onValueChange={(value, text) => updateNumberField("forecast", value, text)}
           accessibilityLabel={PLAN_DETAILS.forecast}
           testID={`${testID}-sp-forecast`}
         />
@@ -275,7 +307,7 @@ export function RetirementPlanForm({
       <FormField label={PLAN_DETAILS.qualifyingYears}>
         <WholeNumberInput
           value={parseWholeNumberInput(form.qualifyingYears)}
-          onValueChange={(_value, text) => updateField("qualifyingYears", text)}
+          onValueChange={(value, text) => updateNumberField("qualifyingYears", value, text)}
           accessibilityLabel={PLAN_DETAILS.qualifyingYears}
           testID={`${testID}-sp-years`}
         />
@@ -289,7 +321,7 @@ export function RetirementPlanForm({
               value={parsePercentInput(form[key], 2, allowNegative)}
               decimals={2}
               allowNegative={allowNegative}
-              onValueChange={(_value, text) => updateField(key, text)}
+              onValueChange={(value, text) => updateNumberField(key, value, text)}
               accessibilityLabel={label}
               testID={`${testID}-${id}`}
             />
@@ -332,6 +364,7 @@ export function RetirementPlanForm({
         label={saving ? PLAN_DETAILS.saving : PLAN_DETAILS.save}
         variant="primary"
         pending={saving}
+        disabled={saving}
         testID={`${testID}-save`}
         onPress={handleSave}
       />

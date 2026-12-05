@@ -328,6 +328,9 @@ describe("Retirement", () => {
       await openZone();
       expect(screen.queryByText(/Estimated income tax: £0/)).toBeNull();
       await press("retirement-what-if-assumptions-toggle");
+      expect(
+        screen.getByText(/^Growth band:.*Figures are in today's prices, before tax\.$/),
+      ).toBeOnTheScreen();
       expect(screen.queryByText("Income tax")).toBeNull();
     });
   });
@@ -749,13 +752,108 @@ describe("Retirement", () => {
       expect(screen.getByTestId("retirement-what-if-zone-toggle")).toBeOnTheScreen();
       expect(screen.queryByTestId("retirement-plan-form")).toBeNull();
       expect(screen.queryByText("Save plan")).toBeNull();
+
+      expect(screen.getByRole("header", { name: PLAN_DETAILS.title })).toBeOnTheScreen();
+      expect(screen.getByText(PLAN_DETAILS.readOnlyDescription)).toBeOnTheScreen();
       expect(screen.getByLabelText("Retirement age, 65")).toBeOnTheScreen();
       expect(
         screen.getByLabelText("How long should your money last?, Until age 90"),
       ).toBeOnTheScreen();
+      expect(screen.getByText(PLAN_DETAILS.planToAgeHelper)).toBeOnTheScreen();
+      expect(screen.getByText(PLAN_DETAILS.target)).toBeOnTheScreen();
+      expect(screen.getByLabelText("Typed figure, £30,000")).toBeOnTheScreen();
+      expect(screen.getByLabelText("State Pension age, 67")).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText("State Pension forecast (pounds a year), Not set"),
+      ).toBeOnTheScreen();
+      expect(screen.getByLabelText("Or National Insurance qualifying years, 35")).toBeOnTheScreen();
+      expect(
+        screen.getByRole("link", { name: PLAN_DETAILS.statePensionAgeLink }),
+      ).toBeOnTheScreen();
+      expect(screen.getByText(PLAN_DETAILS.growth)).toBeOnTheScreen();
+      expect(screen.getByLabelText("Lower case growth (% a year), 2%")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Middle case growth (% a year), 4%")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Higher case growth (% a year), 6%")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Inflation (% a year), 2.5%")).toBeOnTheScreen();
+      expect(screen.getByText(PLAN_DETAILS.accounts)).toBeOnTheScreen();
       expect(
         screen.getByLabelText("Workplace pension, Pension, £96,000, Counted"),
       ).toBeOnTheScreen();
+      expect(screen.getByLabelText("Cash ISA, Saving, £10,000, Counted")).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText("Easy access savings, Saving, £7,600, Counted"),
+      ).toBeOnTheScreen();
+    });
+
+    it("offline with a left-out account: shows Left out beside Counted", async () => {
+      const base = ownerRetirementHousehold();
+      const isa = base.idOf("Cash ISA");
+      const h = { ...base, plan: { ...base.plan, excludedAccountIds: [isa] } };
+      const savedAt = NOW().getTime() - 2 * 3_600_000;
+      const api = fakeApi(
+        planRoutes(h, { "GET /retirement-plan": () => fail("unavailable", 503) }),
+      );
+      await retirement(api, {
+        shell: shellFor(true, savedAt),
+        sealedPlan: AppRetirementPlan.parse(h.plan),
+      });
+      await screen.findByTestId("retirement-plan-details");
+      expect(
+        screen.getByLabelText("Workplace pension, Pension, £96,000, Counted"),
+      ).toBeOnTheScreen();
+      expect(screen.getByLabelText("Cash ISA, Saving, £10,000, Left out")).toBeOnTheScreen();
+    });
+
+    it("offline with no countable accounts: shows the no-accounts line", async () => {
+      const base = ownerRetirementHousehold();
+      const h = {
+        ...base,
+        accounts: base.accounts.filter(
+          (account) => account.type !== "Pension" && account.type !== "Saving",
+        ),
+      };
+      const savedAt = NOW().getTime() - 2 * 3_600_000;
+      const api = fakeApi(
+        planRoutes(h, { "GET /retirement-plan": () => fail("unavailable", 503) }),
+      );
+      await retirement(api, {
+        shell: shellFor(true, savedAt),
+        sealedPlan: AppRetirementPlan.parse(h.plan),
+      });
+      await screen.findByTestId("retirement-plan-details");
+      expect(screen.getByText(PLAN_DETAILS.accounts)).toBeOnTheScreen();
+      expect(screen.getByText(PLAN_DETAILS.noAccounts)).toBeOnTheScreen();
+      expect(screen.queryByTestId("retirement-plan-details-accounts")).toBeNull();
+    });
+
+    it("offline with the default plan: missing fields show Not set, never 0", async () => {
+      const base = renterRetirementHousehold();
+      const unsaved = retirementPlanDto(base.profile.userId, {}, { saved: false });
+      const h = { ...base, plan: unsaved };
+      const savedAt = NOW().getTime() - 2 * 3_600_000;
+      const api = fakeApi(
+        planRoutes(h, { "GET /retirement-plan": () => fail("unavailable", 503) }),
+      );
+      await retirement(api, {
+        shell: shellFor(true, savedAt),
+        sealedPlan: AppRetirementPlan.parse(unsaved),
+      });
+      await screen.findByTestId("retirement-plan-details");
+      expect(screen.getByLabelText("Retirement age, Not set")).toBeOnTheScreen();
+      expect(screen.getByLabelText("How long should your money last?, Not set")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Typed figure, Not set")).toBeOnTheScreen();
+      expect(screen.getByLabelText("State Pension age, Not set")).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText("State Pension forecast (pounds a year), Not set"),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText("Or National Insurance qualifying years, Not set"),
+      ).toBeOnTheScreen();
+      expect(screen.queryByLabelText(/, (0|£0)$/)).toBeNull();
+      expect(screen.getByLabelText("Lower case growth (% a year), 2%")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Middle case growth (% a year), 5%")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Higher case growth (% a year), 8%")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Inflation (% a year), 2%")).toBeOnTheScreen();
     });
 
     it("offline without a sealed plan: this page alone shows Offline", async () => {
@@ -889,6 +987,86 @@ describe("Retirement", () => {
       expect(
         screen.getByLabelText(heroName(webPage({ ...base, plan: freshPlan }))),
       ).toBeOnTheScreen();
+    });
+
+    it("two presses in a row on a 412 route send one PUT with the seeded If-Match and save nothing", async () => {
+      const base = ownerRetirementHousehold();
+      const freshPlan = {
+        ...base.plan,
+        planToAge: 92,
+        updatedAt: "2026-11-20T12:00:00.000Z",
+      };
+      let reads = 0;
+      let finishPut: (() => void) | undefined;
+      const api = fakeApi(
+        planRoutes(base, {
+          "GET /retirement-plan": () => {
+            reads += 1;
+            return { plan: reads === 1 ? base.plan : freshPlan };
+          },
+          "PUT /retirement-plan": async () => {
+            await new Promise<void>((resolve) => {
+              finishPut = resolve;
+            });
+            fail("client", 412, "precondition_failed");
+          },
+        }),
+      );
+      await retirement(api);
+      await screen.findByTestId("retirement-hero");
+      await typeIn("retirement-plan-form-plan-to-age", "95");
+
+      await act(async () => {
+        void fireEvent.press(screen.getByTestId("retirement-plan-form-save"));
+        void fireEvent.press(screen.getByTestId("retirement-plan-form-save"));
+        await jest.advanceTimersByTimeAsync(0);
+      });
+      expect(
+        api.calls.filter((c) => c.method === "PUT" && c.path === "/retirement-plan"),
+      ).toHaveLength(1);
+
+      await act(async () => {
+        finishPut?.();
+        await jest.advanceTimersByTimeAsync(0);
+      });
+
+      const puts = api.calls.filter((c) => c.method === "PUT" && c.path === "/retirement-plan");
+      expect(puts).toHaveLength(1);
+      expect(puts[0]?.ifMatch).toBe(etagFor(base.plan.updatedAt ?? ""));
+      expect(screen.getByTestId("retirement-plan-form-alert")).toHaveTextContent(
+        PLAN_DETAILS.conflict,
+      );
+      expect(screen.getByTestId("retirement-plan-form-plan-to-age").props.value).toBe("92");
+      expect(
+        screen.getByLabelText(heroName(webPage({ ...base, plan: freshPlan }))),
+      ).toBeOnTheScreen();
+    });
+
+    it("412 conflict where reading the plan again fails shows saveFailed instead of conflict", async () => {
+      const base = ownerRetirementHousehold();
+      let reads = 0;
+      const api = fakeApi(
+        planRoutes(base, {
+          "GET /retirement-plan": () => {
+            reads += 1;
+            if (reads === 1) {
+              return { plan: base.plan };
+            }
+            fail("unavailable", 503, "service_unavailable");
+          },
+          "PUT /retirement-plan": () => fail("client", 412, "precondition_failed"),
+        }),
+      );
+      await retirement(api);
+      await screen.findByTestId("retirement-hero");
+      await typeIn("retirement-plan-form-plan-to-age", "95");
+      await press("retirement-plan-form-save");
+
+      expect(screen.getByTestId("retirement-plan-form-alert")).toHaveTextContent(
+        PLAN_DETAILS.saveFailed,
+      );
+      expect(screen.queryByText(PLAN_DETAILS.conflict)).toBeNull();
+      expect(screen.getByTestId("retirement-plan-form-plan-to-age").props.value).toBe("95");
     });
 
     it("ruling 7: a contract-refused body (retirement age 12) sends nothing and shows saveFailed", async () => {

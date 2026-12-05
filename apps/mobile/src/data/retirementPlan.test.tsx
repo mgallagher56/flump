@@ -163,7 +163,7 @@ describe("useSaveRetirementPlan", () => {
     );
     let outcome: string | undefined;
     await act(async () => {
-      outcome = await save(VALID_BODY);
+      outcome = await save(VALID_BODY, null);
     });
     expect(outcome).toBe("saved");
     expect(putCalls(api)).toHaveLength(1);
@@ -193,7 +193,7 @@ describe("useSaveRetirementPlan", () => {
     });
     let outcome: string | undefined;
     await act(async () => {
-      outcome = await save(changesBody);
+      outcome = await save(changesBody, PLAN_DTO.updatedAt);
     });
     expect(outcome).toBe("saved");
     expect(putCalls(api)[0]?.body).toMatchObject({
@@ -204,42 +204,74 @@ describe("useSaveRetirementPlan", () => {
     });
   });
 
-  it("runs saves one at a time, so the second sends the version the first returned", async () => {
+  it("sends the seeded updatedAt in If-Match, not whatever is in the cache when the save runs", async () => {
+    const newerDto = {
+      ...retirementPlanDto(h.profile.userId, { ...OWNER_PLAN, planToAge: 92 }),
+      updatedAt: "2026-11-20T12:00:00.000Z",
+    };
+    const { api, save, queryClient } = await mounted({
+      "GET /retirement-plan": () => ({ plan: PLAN_DTO }),
+      "PUT /retirement-plan": () => ({ plan: newerDto }),
+    });
+    const { userId: _u, ...newerPlan } = newerDto;
+    queryClient.setQueryData(queryKeys.retirementPlan(), newerPlan);
+
+    let outcome: string | undefined;
+    await act(async () => {
+      outcome = await save(VALID_BODY, PLAN_DTO.updatedAt);
+    });
+    expect(outcome).toBe("saved");
+    expect(putCalls(api)).toHaveLength(1);
+    expect(putCalls(api)[0]?.ifMatch).toBe(etagFor(PLAN_DTO.updatedAt ?? ""));
+  });
+
+  it("drops queued saves after a 412 conflict without sending, while a later save sends the reloaded version", async () => {
     let releaseFirst: (() => void) | undefined;
     let putCount = 0;
-    let current = PLAN_DTO;
+    let reads = 0;
     const secondVersion = "2026-11-20T12:00:00.000Z";
     const thirdVersion = "2026-11-20T12:05:00.000Z";
+    const reloadedDto = {
+      ...retirementPlanDto(h.profile.userId, { ...OWNER_PLAN, planToAge: 92 }),
+      updatedAt: secondVersion,
+    };
     const { api, save } = await mounted({
-      "GET /retirement-plan": () => ({ plan: current }),
+      "GET /retirement-plan": () => {
+        reads += 1;
+        return { plan: reads === 1 ? PLAN_DTO : reloadedDto };
+      },
       "PUT /retirement-plan": async () => {
         putCount += 1;
         if (putCount === 1) {
           await new Promise<void>((resolve) => {
             releaseFirst = resolve;
           });
-          current = {
-            ...retirementPlanDto(h.profile.userId, { ...OWNER_PLAN, planToAge: 92 }),
-            updatedAt: secondVersion,
-          };
-          return { plan: current };
+          fail("client", 412, "precondition_failed");
         }
-        current = {
-          ...retirementPlanDto(h.profile.userId, { ...OWNER_PLAN, planToAge: 95 }),
-          updatedAt: thirdVersion,
+        return {
+          plan: {
+            ...retirementPlanDto(h.profile.userId, { ...OWNER_PLAN, planToAge: 95 }),
+            updatedAt: thirdVersion,
+          },
         };
-        return { plan: current };
       },
     });
 
     await act(async () => {
-      const first = save({ ...VALID_BODY, planToAge: 92 });
-      const second = save({ ...VALID_BODY, planToAge: 95 });
+      const first = save({ ...VALID_BODY, planToAge: 93 }, PLAN_DTO.updatedAt);
+      const second = save({ ...VALID_BODY, planToAge: 95 }, PLAN_DTO.updatedAt);
       await waitFor(() => expect(putCalls(api)).toHaveLength(1));
       expect(putCalls(api)[0]?.ifMatch).toBe(etagFor(PLAN_DTO.updatedAt ?? ""));
       releaseFirst?.();
-      expect(await Promise.all([first, second])).toEqual(["saved", "saved"]);
+      expect(await Promise.all([first, second])).toEqual(["conflict", "conflict"]);
     });
+    expect(putCalls(api)).toHaveLength(1);
+
+    let afterConflict: string | undefined;
+    await act(async () => {
+      afterConflict = await save({ ...VALID_BODY, planToAge: 95 }, secondVersion);
+    });
+    expect(afterConflict).toBe("saved");
     expect(putCalls(api)).toHaveLength(2);
     expect(putCalls(api)[1]?.ifMatch).toBe(etagFor(secondVersion));
   });
@@ -259,7 +291,7 @@ describe("useSaveRetirementPlan", () => {
     });
     let outcome: string | undefined;
     await act(async () => {
-      outcome = await save(VALID_BODY);
+      outcome = await save(VALID_BODY, PLAN_DTO.updatedAt);
     });
     expect(outcome).toBe("conflict");
     await waitFor(() => expect(screen.getByTestId("plan-to-age")).toHaveTextContent("92"));
@@ -269,6 +301,26 @@ describe("useSaveRetirementPlan", () => {
     });
   });
 
+  it("on 412 conflict where reading the plan again fails: returns failed and leaves cache unchanged", async () => {
+    let reads = 0;
+    const { save, queryClient } = await mounted({
+      "GET /retirement-plan": () => {
+        reads += 1;
+        if (reads === 1) {
+          return { plan: PLAN_DTO };
+        }
+        fail("unavailable", 503, "service_unavailable");
+      },
+      "PUT /retirement-plan": () => fail("client", 412, "precondition_failed"),
+    });
+    let outcome: string | undefined;
+    await act(async () => {
+      outcome = await save(VALID_BODY, PLAN_DTO.updatedAt);
+    });
+    expect(outcome).toBe("failed");
+    expect(queryClient.getQueryData(queryKeys.retirementPlan())).toEqual(PLAN);
+  });
+
   it("a contract-refused body (ruling 7) sends nothing and returns failed", async () => {
     const { api, save } = await mounted({
       "GET /retirement-plan": () => ({ plan: PLAN_DTO }),
@@ -276,7 +328,7 @@ describe("useSaveRetirementPlan", () => {
     });
     let outcome: string | undefined;
     await act(async () => {
-      outcome = await save({ ...VALID_BODY, retirementAge: 12 });
+      outcome = await save({ ...VALID_BODY, retirementAge: 12 }, PLAN_DTO.updatedAt);
     });
     expect(outcome).toBe("failed");
     expect(putCalls(api)).toHaveLength(0);
@@ -289,7 +341,7 @@ describe("useSaveRetirementPlan", () => {
     });
     let outcome: string | undefined;
     await act(async () => {
-      outcome = await save(VALID_BODY);
+      outcome = await save(VALID_BODY, PLAN_DTO.updatedAt);
     });
     expect(outcome).toBe("failed");
     expect(queryClient.getQueryData(queryKeys.retirementPlan())).toEqual(PLAN);
