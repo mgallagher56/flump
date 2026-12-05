@@ -1,7 +1,8 @@
 /**
  * The Mortgage estimates screen's words (E12 S22, plan 9.10h), copied from web's
  * `/app/mortgage-estimates` so both apps say the same: `MortgageEstimatesContainer`,
- * `HousingRoomSummary`, `LoanFromPaymentTool` and `IncomeMultipleTool`. Web's
+ * `HousingRoomSummary`, `LoanFromPaymentTool`, `IncomeMultipleTool`, `RateChangeTool` (its new-loan
+ * mode's two fields; the rest of its words are S11's, in `mortgage.ts`) and `StampDutyEstimate`. Web's
  * `mortgageEstimatesCopyParity.test.tsx` pins each one to web's own.
  *
  * The one mobile-only wording (ruling 3): salary is saved on Pay in the app, so where web says
@@ -80,6 +81,12 @@ export const ZONE = {
   tools: "Mortgage estimate tools",
   fromPayment: "From a monthly payment",
   fromIncome: "From income",
+  rateChange: "If rates change",
+  /**
+   * The zone's notice leads with web's `DELTA_PANEL_COPY.unverifiedBadge` and a full stop while a
+   * tax figure shows (R6, copy guide 7.3).
+   */
+  unverifiedLead: "Unverified estimate.",
 } as const;
 
 /** Web's `LoanFromPaymentTool`. */
@@ -151,3 +158,50 @@ export const incomeNote = (incomeGbp: number, low: number, high: number) =>
  * its figure).
  */
 export const resultAnnouncement = (label: string, figure: string) => `${label}, ${figure}`;
+
+/**
+ * Web's `RateChangeTool` in its new-loan mode: the loan and rate fields. The rest of the tool's
+ * words are the Mortgage screen's (`RATE_CHANGE` and the comparison lines in `mortgage.ts`).
+ */
+export const RATE_NEW_LOAN = {
+  loan: "Loan amount",
+  rate: "Interest rate",
+} as const;
+
+/** Web's `StampDutyEstimate`. */
+export const STAMP_DUTY = {
+  drawer: "Stamp duty estimate",
+  basis:
+    "Worked out on the property price in your estimate above, and taken off your deposit with other buying costs.",
+  price: "Property price",
+  place: "Where is the property?",
+  englandNi: "England or Northern Ireland",
+  scotland: "Scotland",
+  wales: "Wales",
+  firstTimeBuyer: "Are all the buyers first-time buyers, buying this as their main home?",
+  firstTimeBuyerHint: "A first-time buyer has never owned a home, in the UK or anywhere else.",
+  yes: "Yes",
+  no: "No",
+  promptPrice: "Enter a property price to see an estimate.",
+  promptPlace: "Choose where the property is to see an estimate.",
+  promptRate:
+    "No default rate fits once the tax comes off your deposit. Enter an interest rate to see an estimate.",
+  promptFirstTimeBuyer: "Answer the first-time buyer question to see an estimate.",
+  shortLow:
+    "Your deposit, less other buying costs, does not cover this, so no property price is shown.",
+  shortHigh:
+    "At the higher estimate, your deposit, less other buying costs, does not cover this, so no property price is shown.",
+  notIncluded:
+    "This is for a main home where no buyer owns another home. Higher rates for additional homes and for buyers who are not UK residents are not included.",
+} as const;
+
+/** "Estimated stamp duty", or the tax's own name in Scotland and Wales (the engine's label). */
+export const stampDutyLabel = (taxLabel: string) => `Estimated ${taxLabel}`;
+
+/** The two dates under the figure, each already in the engine's long en-GB form. */
+export const stampDutyDates = (ratesEffectiveFrom: string, sourcesCheckedOn: string) =>
+  `Rates in effect from ${ratesEffectiveFrom}. Sources checked on ${sourcesCheckedOn}.`;
+
+/** Read out once the figure settles, in web's words. */
+export const stampDutyAnnouncement = (label: string, figure: string) =>
+  `Illustration: ${label} ${figure}`;

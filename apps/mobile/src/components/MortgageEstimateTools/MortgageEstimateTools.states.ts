@@ -16,6 +16,9 @@ const START = {
   secondAnnualIncomeGbp: null,
   lowMultiple: 4,
   highMultiple: 4.5,
+  rateChangeLoanGbp: null,
+  rateChangeRatePct: null,
+  rateChangeDeltaPct: 1,
 } as const;
 
 const base = {
@@ -23,6 +26,7 @@ const base = {
   onChange: noop,
   tool: "from-payment",
   onToolChange: noop,
+  rateChange: { loanGbp: null, annualRatePct: null },
   referenceDate: TODAY,
 } as const;
 
@@ -46,4 +50,12 @@ export const mortgageEstimateToolsStates = {
   fromIncome: { ...base, tool: "from-income" },
   /** From income with no income: the prompt. */
   noIncome: { ...base, tool: "from-income", values: { ...START, primaryAnnualIncomeGbp: null } },
+  /** If rates change: £200,000 at 4.5% over 25 years, 1 point either way. */
+  rateChange: {
+    ...base,
+    tool: "rate-change",
+    rateChange: { loanGbp: 200_000, annualRatePct: 4.5 },
+  },
+  /** If rates change with no loan or rate yet: the prompt. */
+  rateChangeEmpty: { ...base, tool: "rate-change" },
 } satisfies Record<string, MortgageEstimateToolsProps>;
