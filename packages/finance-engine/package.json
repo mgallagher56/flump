@@ -51,6 +51,11 @@
       "import": "./dist/mortgage-entry.js",
       "default": "./src/mortgage-entry.ts"
     },
+    "./mortgage-estimates": {
+      "types": "./dist/mortgage-estimates-entry.d.ts",
+      "import": "./dist/mortgage-estimates-entry.js",
+      "default": "./src/mortgage-estimates-entry.ts"
+    },
     "./savings": {
       "types": "./dist/savings-entry.d.ts",
       "import": "./dist/savings-entry.js",

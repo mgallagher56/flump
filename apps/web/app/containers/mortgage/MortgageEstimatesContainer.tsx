@@ -1,15 +1,23 @@
 import {
   calculateBudgetLoanEstimate,
-  calculateIncomeMultipleRange,
-  DEFAULT_INCOME_MULTIPLE_HIGH,
-  DEFAULT_INCOME_MULTIPLE_LOW,
-  isFigureKnown,
+  estimatesBudgetLoanInput,
+  estimatesDefaultMonthlyPayment,
+  estimatesIncomeInput,
+  estimatesRateChangeLoan,
+  estimatesRateChangeRate,
+  estimatesShowsStampDuty,
+  estimatesStampDutyFromTool,
+  housingRoomShown,
   MORTGAGE_ESTIMATE_STANDALONE_NOTICE,
-  profileFactsFromProfile,
-  resolveEstimateTermMonths,
-  selectHousingRoom,
-} from "@flump/finance-engine";
-import type { UkPropertyTaxJurisdiction } from "@flump/finance-engine";
+  mortgageEstimatesHousingRoom,
+  mortgageEstimatesSavedScenario,
+  selectMortgageEstimatesSaved,
+  stampDutyTaxAnswers,
+} from "@flump/finance-engine/mortgage-estimates";
+import type {
+  MortgageEstimatesAccount,
+  MortgageEstimateTool,
+} from "@flump/finance-engine/mortgage-estimates";
 import {
   DELTA_PANEL_COPY,
   HeroFigure,
@@ -28,13 +36,7 @@ import { HousingRoomSummary } from "~/features/mortgage/components/HousingRoomSu
 import { IncomeMultipleTool } from "~/features/mortgage/components/IncomeMultipleTool";
 import { LoanFromPaymentTool } from "~/features/mortgage/components/LoanFromPaymentTool";
 import { RateChangeTool } from "~/features/mortgage/components/RateChangeTool";
-import {
-  estimateStampDuty,
-  StampDutyEstimate,
-  stampDutyFromEstimateFigures,
-  stampDutyTaxAnswers,
-} from "~/features/mortgage/components/StampDutyEstimate";
-import type { StampDutyFromEstimate } from "~/features/mortgage/components/StampDutyEstimate";
+import { StampDutyEstimate } from "~/features/mortgage/components/StampDutyEstimate";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
 import { optionValue } from "~/utils/optionValue";
@@ -45,34 +47,15 @@ import {
   tabPanel,
 } from "./MortgageEstimatesContainer.styles";
 
-type EstimateTool = "from-payment" | "from-income" | "rate-change";
-
 const ESTIMATE_TABS = [
   { value: "from-payment", label: "From a monthly payment" },
   { value: "from-income", label: "From income" },
   { value: "rate-change", label: "If rates change" },
-] as const;
+] as const satisfies ReadonlyArray<{ value: MortgageEstimateTool; label: string }>;
 
-interface RawMortgageAccount {
+interface RawMortgageAccount extends MortgageEstimatesAccount {
   id?: string;
-  type?: string;
-  propertyCategory?: string | null;
-  balance?: number | string | null;
-  interestRate?: number | string | null;
-  remainingTermMonths?: number | null;
-  remainingTermYears?: number | null;
 }
-
-const toNumber = (value: unknown): number | null => {
-  if (typeof value === "number" && Number.isFinite(value)) {
-    return value;
-  }
-  if (typeof value === "string" && value.trim() !== "") {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
-  }
-  return null;
-};
 
 /**
  * Standalone Mortgage Estimates page (`/app/mortgage-estimates`, E39 sections 5, 6, 10a).
@@ -104,71 +87,31 @@ const MortgageEstimatesContainer: FC = () => {
     [accounts, accountDetails, budgetEntries, userProfile],
   );
 
-  const [includeSavings, setIncludeSavings] = useState(false);
-  const [includeOtherSpending, setIncludeOtherSpending] = useState(false);
-  const [activeTool, setActiveTool] = useState<EstimateTool>("from-payment");
-
-  const activeHousingRoom = useMemo(() => {
-    if (!includeSavings && !includeOtherSpending) {
-      return picture.housingRoom;
-    }
-    return selectHousingRoom(
-      {
-        takeHome: picture.takeHome,
-        budgetRows: picture.budgetRows,
-        safeToSpend: picture.safeToSpend,
-        housingPayment: picture.housingPayment,
-      },
-      { includeSavings, includeOtherSpending },
-    );
-  }, [picture, includeSavings, includeOtherSpending]);
-
-  const profileFacts = useMemo(() => profileFactsFromProfile(userProfile), [userProfile]);
-
-  const residentialMortgage = useMemo(
-    () =>
-      accounts.find((acc) => acc.type === "Mortgage" && acc.propertyCategory !== "buy_to_let") ??
-      null,
-    [accounts],
+  const saved = useMemo(
+    () => selectMortgageEstimatesSaved({ figures: picture, accounts, profile: userProfile }),
+    [picture, accounts, userProfile],
   );
 
-  const savedSalary =
-    profileFacts.annualSalary !== null &&
-    profileFacts.annualSalary !== undefined &&
-    profileFacts.annualSalary > 0
-      ? profileFacts.annualSalary
-      : null;
+  const [includeSavings, setIncludeSavings] = useState(false);
+  const [includeOtherSpending, setIncludeOtherSpending] = useState(false);
+  const [activeTool, setActiveTool] = useState<MortgageEstimateTool>("from-payment");
 
-  const savedMortgageBalance = toNumber(residentialMortgage?.balance);
-  const savedMortgageRate = toNumber(residentialMortgage?.interestRate);
-  // Saved term as saved (E39 section 4c): 235 months stays 235, never rounded to whole years.
-  const savedMortgageTermYears = resolveEstimateTermMonths(residentialMortgage) / 12;
+  const activeHousingRoom = useMemo(
+    () => mortgageEstimatesHousingRoom(picture, { includeSavings, includeOtherSpending }),
+    [picture, includeSavings, includeOtherSpending],
+  );
 
-  const defaultMonthlyPayment =
-    isFigureKnown(activeHousingRoom) && activeHousingRoom.value.monthly > 0
-      ? Math.round(activeHousingRoom.value.monthly)
-      : null;
+  const savedSalary = saved.salaryGbp;
+  const savedMortgageTermYears = saved.mortgageTermYears;
+  const defaultMonthlyPayment = estimatesDefaultMonthlyPayment(activeHousingRoom);
 
   const savedScenario = useMemo(
-    () => ({
-      monthlyPaymentGbp: defaultMonthlyPayment,
-      annualRatePct: null as number | null,
-      termYears: savedMortgageTermYears,
-      depositGbp: null as number | null,
-      buyingCostsGbp: null as number | null,
-      primaryAnnualIncomeGbp: savedSalary,
-      secondAnnualIncomeGbp: null as number | null,
-      lowMultiple: DEFAULT_INCOME_MULTIPLE_LOW,
-      highMultiple: DEFAULT_INCOME_MULTIPLE_HIGH,
-      rateChangeLoanGbp: null as number | null,
-      rateChangeRatePct: null as number | null,
-      rateChangeDeltaPct: 1,
-      // Stamp duty (E39 MA7): no prefill. The saved tax region cannot tell England from Wales,
-      // so the user always chooses where the property is.
-      stampDutyPriceGbp: null as number | null,
-      propertyJurisdiction: null as UkPropertyTaxJurisdiction | null,
-      allFirstTimeBuyersMainHome: null as boolean | null,
-    }),
+    () =>
+      mortgageEstimatesSavedScenario({
+        monthlyPaymentGbp: defaultMonthlyPayment,
+        termYears: savedMortgageTermYears,
+        salaryGbp: savedSalary,
+      }),
     [defaultMonthlyPayment, savedMortgageTermYears, savedSalary],
   );
 
@@ -188,13 +131,14 @@ const MortgageEstimatesContainer: FC = () => {
   );
 
   const budgetInput = useMemo(
-    () => ({
-      monthlyPaymentGbp: v.monthlyPaymentGbp ?? 0,
-      termMonths: Math.max(0, Math.round(v.termYears * 12)),
-      annualRatePct: v.annualRatePct,
-      depositGbp: v.depositGbp,
-      buyingCostsGbp: v.buyingCostsGbp,
-    }),
+    () =>
+      estimatesBudgetLoanInput({
+        monthlyPaymentGbp: v.monthlyPaymentGbp,
+        termYears: v.termYears,
+        annualRatePct: v.annualRatePct,
+        depositGbp: v.depositGbp,
+        buyingCostsGbp: v.buyingCostsGbp,
+      }),
     [v.monthlyPaymentGbp, v.termYears, v.annualRatePct, v.depositGbp, v.buyingCostsGbp],
   );
   const budgetEstimate = useMemo(
@@ -203,14 +147,15 @@ const MortgageEstimatesContainer: FC = () => {
   );
 
   const incomeInput = useMemo(
-    () => ({
-      primaryAnnualIncomeGbp: v.primaryAnnualIncomeGbp ?? 0,
-      secondAnnualIncomeGbp: v.secondAnnualIncomeGbp,
-      lowMultiple: v.lowMultiple,
-      highMultiple: v.highMultiple,
-      depositGbp: v.depositGbp,
-      buyingCostsGbp: v.buyingCostsGbp,
-    }),
+    () =>
+      estimatesIncomeInput({
+        primaryAnnualIncomeGbp: v.primaryAnnualIncomeGbp,
+        secondAnnualIncomeGbp: v.secondAnnualIncomeGbp,
+        lowMultiple: v.lowMultiple,
+        highMultiple: v.highMultiple,
+        depositGbp: v.depositGbp,
+        buyingCostsGbp: v.buyingCostsGbp,
+      }),
     [
       v.primaryAnnualIncomeGbp,
       v.secondAnnualIncomeGbp,
@@ -221,53 +166,43 @@ const MortgageEstimatesContainer: FC = () => {
     ],
   );
 
-  // The stamp duty section uses the active tool's property price when that tool has one (a loan
-  // and a deposit left after other buying costs), and asks for a typed price otherwise. Whether
-  // the tool has a price is read without the tax, so answering the tax questions never swaps
-  // the section back to a typed price.
-  const stampDutyFromEstimate = useMemo((): StampDutyFromEstimate | null => {
-    if (activeTool === "from-payment") {
-      if (calculateBudgetLoanEstimate(budgetInput).lowPropertyPriceGbp === null) {
-        return null;
-      }
-      return { low: budgetEstimate.lowPriceSolution, high: budgetEstimate.highPriceSolution };
-    }
-    if (activeTool === "from-income") {
-      const plain = calculateIncomeMultipleRange(incomeInput);
-      // The tool shows a price only with some income, so the section follows it.
-      if (plain.lowPropertyPriceGbp === null || !(plain.combinedAnnualIncomeGbp > 0)) {
-        return null;
-      }
-      const taxed = calculateIncomeMultipleRange({ ...incomeInput, propertyTax });
-      return { low: taxed.lowPriceSolution, high: taxed.highPriceSolution };
-    }
-    return null;
-  }, [activeTool, budgetInput, budgetEstimate, incomeInput, propertyTax]);
+  // The stamp duty section uses the active tool's property price when that tool has one, and asks
+  // for a typed price otherwise (the engine's rule).
+  const stampDutyFromEstimate = useMemo(
+    () =>
+      estimatesStampDutyFromTool({
+        activeTool,
+        budgetInput,
+        budgetEstimate,
+        incomeInput,
+        propertyTax,
+      }),
+    [activeTool, budgetInput, budgetEstimate, incomeInput, propertyTax],
+  );
 
-  const derivedRateChangeLoan =
-    v.rateChangeLoanGbp ??
-    budgetEstimate.loanGbp ??
-    budgetEstimate.lowLoanGbp ??
-    (savedMortgageBalance && savedMortgageBalance > 0 ? savedMortgageBalance : null);
+  const derivedRateChangeLoan = estimatesRateChangeLoan({
+    typedLoanGbp: v.rateChangeLoanGbp,
+    budgetEstimate,
+    savedBalanceGbp: saved.mortgageBalanceGbp,
+  });
 
-  const derivedRateChangeRate =
-    v.rateChangeRatePct ??
-    v.annualRatePct ??
-    budgetEstimate.lowAnnualRatePct ??
-    (savedMortgageRate && savedMortgageRate > 0 ? savedMortgageRate : null);
+  const derivedRateChangeRate = estimatesRateChangeRate({
+    typedRatePct: v.rateChangeRatePct,
+    loanToolRatePct: v.annualRatePct,
+    budgetEstimate,
+    savedRatePct: saved.mortgageRatePct,
+  });
 
-  const roomKnown = isFigureKnown(activeHousingRoom);
+  const shown = housingRoomShown(activeHousingRoom);
 
   // A tax figure is on screen once the stamp duty estimate shows, so the zone's one notice leads
   // with the fixed "Unverified estimate" wording (R6, copy guide 7.3).
-  const showsStampDuty =
-    stampDutyFromEstimate !== null
-      ? stampDutyFromEstimateFigures(stampDutyFromEstimate) !== null
-      : estimateStampDuty({
-          propertyPriceGbp: v.stampDutyPriceGbp,
-          jurisdiction: v.propertyJurisdiction,
-          allFirstTimeBuyersMainHome: v.allFirstTimeBuyersMainHome,
-        }) !== null;
+  const showsStampDuty = estimatesShowsStampDuty({
+    fromEstimate: stampDutyFromEstimate,
+    propertyPriceGbp: v.stampDutyPriceGbp,
+    jurisdiction: v.propertyJurisdiction,
+    allFirstTimeBuyersMainHome: v.allFirstTimeBuyersMainHome,
+  });
 
   return (
     <PageBody className={pageRoot()}>
@@ -283,24 +218,24 @@ const MortgageEstimatesContainer: FC = () => {
           explain="Your take-home pay, less your essentials and debt payments. Housing is not counted."
           id="mortgage-estimates-hero"
           label="Left each month before housing"
-          value={roomKnown ? Math.round(activeHousingRoom.value.monthly) : null}
+          value={shown?.monthly ?? null}
           valueFormat={{ fractionDigits: 0 }}
         />
 
         <KpiStrip columns={3}>
           <KpiCard
             label="Take-home pay"
-            value={roomKnown ? Math.round(activeHousingRoom.value.takeHomeMonthly) : null}
+            value={shown?.takeHomeMonthly ?? null}
             valueFormat={{ fractionDigits: 0 }}
           />
           <KpiCard
             label="Essentials without housing"
-            value={roomKnown ? Math.round(activeHousingRoom.value.essentialsWithoutHousing) : null}
+            value={shown?.essentialsWithoutHousing ?? null}
             valueFormat={{ fractionDigits: 0 }}
           />
           <KpiCard
             label="Debt payments"
-            value={roomKnown ? Math.round(activeHousingRoom.value.debtCommitment) : null}
+            value={shown?.debtCommitment ?? null}
             valueFormat={{ fractionDigits: 0 }}
           />
         </KpiStrip>

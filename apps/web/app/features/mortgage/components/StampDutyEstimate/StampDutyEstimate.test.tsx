@@ -2,13 +2,7 @@ import { solvePropertyPrice } from "@flump/finance-engine";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import {
-  asksFirstTimeBuyerQuestion,
-  estimateStampDuty,
-  StampDutyEstimate,
-  stampDutyFromEstimateFigures,
-  stampDutyTaxAnswers,
-} from "./StampDutyEstimate";
+import { StampDutyEstimate } from "./StampDutyEstimate";
 import type { StampDutyEstimateProps, StampDutyFromEstimate } from "./StampDutyEstimate";
 
 const Stateful = (initial: Partial<StampDutyEstimateProps>) => {
@@ -50,116 +44,6 @@ const shortAt300k = solvePropertyPrice({
 
 const resultText = () => screen.getByTestId("stamp-duty-result").textContent ?? "";
 const emptyText = () => screen.getByTestId("stamp-duty-empty").textContent ?? "";
-
-describe("estimateStampDuty", () => {
-  it("returns null until price, place and (where asked) the first-time buyer answer are given", () => {
-    expect(
-      estimateStampDuty({
-        propertyPriceGbp: null,
-        jurisdiction: "ENGLAND_NI",
-        allFirstTimeBuyersMainHome: false,
-      }),
-    ).toBeNull();
-    expect(
-      estimateStampDuty({
-        propertyPriceGbp: 0,
-        jurisdiction: "ENGLAND_NI",
-        allFirstTimeBuyersMainHome: false,
-      }),
-    ).toBeNull();
-    expect(
-      estimateStampDuty({
-        propertyPriceGbp: 250_000,
-        jurisdiction: null,
-        allFirstTimeBuyersMainHome: false,
-      }),
-    ).toBeNull();
-    expect(
-      estimateStampDuty({
-        propertyPriceGbp: 250_000,
-        jurisdiction: "SCOTLAND",
-        allFirstTimeBuyersMainHome: null,
-      }),
-    ).toBeNull();
-  });
-
-  it("does not need the first-time buyer answer in Wales, which has no relief", () => {
-    // LTT £300,000: 0% on the first £225,000; 6% x (300,000 - 225,000) = 6% x 75,000 = £4,500.
-    const res = estimateStampDuty({
-      propertyPriceGbp: 300_000,
-      jurisdiction: "WALES",
-      allFirstTimeBuyersMainHome: null,
-    });
-    expect(res?.taxGbp).toBe(4500);
-    expect(asksFirstTimeBuyerQuestion("WALES")).toBe(false);
-    expect(asksFirstTimeBuyerQuestion("ENGLAND_NI")).toBe(true);
-    expect(asksFirstTimeBuyerQuestion("SCOTLAND")).toBe(true);
-    expect(asksFirstTimeBuyerQuestion(null)).toBe(false);
-  });
-
-  it("passes the first-time buyer answer through: yes gives relief, no does not", () => {
-    // SDLT £400,000, first-time buyer: 0% to £300,000; 5% x 100,000 = £5,000.
-    // SDLT £400,000, standard: 2% x 125,000 = £2,500; 5% x 150,000 = £7,500; total £10,000.
-    expect(
-      estimateStampDuty({
-        propertyPriceGbp: 400_000,
-        jurisdiction: "ENGLAND_NI",
-        allFirstTimeBuyersMainHome: true,
-      })?.taxGbp,
-    ).toBe(5000);
-    expect(
-      estimateStampDuty({
-        propertyPriceGbp: 400_000,
-        jurisdiction: "ENGLAND_NI",
-        allFirstTimeBuyersMainHome: false,
-      })?.taxGbp,
-    ).toBe(10_000);
-  });
-});
-
-describe("stampDutyTaxAnswers", () => {
-  it("returns the answers once the place and, where asked, the first-time buyer answer are in", () => {
-    expect(
-      stampDutyTaxAnswers({ jurisdiction: null, allFirstTimeBuyersMainHome: true }),
-    ).toBeNull();
-    expect(
-      stampDutyTaxAnswers({ jurisdiction: "SCOTLAND", allFirstTimeBuyersMainHome: null }),
-    ).toBeNull();
-    expect(
-      stampDutyTaxAnswers({ jurisdiction: "SCOTLAND", allFirstTimeBuyersMainHome: true }),
-    ).toEqual({ jurisdiction: "SCOTLAND", isFirstTimeBuyer: true });
-    expect(
-      stampDutyTaxAnswers({ jurisdiction: "ENGLAND_NI", allFirstTimeBuyersMainHome: false }),
-    ).toEqual({ jurisdiction: "ENGLAND_NI", isFirstTimeBuyer: false });
-    // Wales has no relief: the question is not asked, so a stale yes is not passed on.
-    expect(
-      stampDutyTaxAnswers({ jurisdiction: "WALES", allFirstTimeBuyersMainHome: true }),
-    ).toEqual({ jurisdiction: "WALES", isFirstTimeBuyer: false });
-  });
-});
-
-describe("stampDutyFromEstimateFigures", () => {
-  it("is null until both ends have a result, and flags a short deposit at the high end", () => {
-    expect(stampDutyFromEstimateFigures({ low: null, high: null })).toBeNull();
-    expect(stampDutyFromEstimateFigures({ low: solvedAt225k, high: null })).toBeNull();
-    const range = stampDutyFromEstimateFigures({ low: solvedAt225k, high: solvedAt250k });
-    expect(range?.low.taxGbp).toBe(2009);
-    expect(range?.high.taxGbp).toBe(2500);
-    expect(range?.highIsShort).toBe(false);
-    const short = stampDutyFromEstimateFigures({ low: solvedAt250k, high: shortAt300k });
-    // The short end shows the tax at a price equal to the loan: 2,500 + 5% x 50,000 = £5,000.
-    expect(short?.high.taxGbp).toBe(5000);
-    expect(short?.highIsShort).toBe(true);
-    expect(short?.lowIsShort).toBe(false);
-    expect(range?.lowIsShort).toBe(false);
-    expect(
-      stampDutyFromEstimateFigures({
-        low: solvedAt250k,
-        high: { status: "invalid-input", field: "loanGbp" },
-      }),
-    ).toBeNull();
-  });
-});
 
 describe("StampDutyEstimate with a price from the loan estimate (E39 S1c)", () => {
   const empty: StampDutyFromEstimate = { low: null, high: null };
