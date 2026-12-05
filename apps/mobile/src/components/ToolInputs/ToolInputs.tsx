@@ -56,6 +56,17 @@ const NUMBER_DECIMALS = 2;
 export const cannotRead = (value: number | null, text: string): boolean =>
   value === null && text.trim() !== "";
 
+/**
+ * Whether a figure below its minimum waits for focus to leave before it is held: "3" may be on its
+ * way to "30" (a term from 5 years), so rewriting it to the minimum would fight the typing. A lone 0
+ * in a whole number leads nowhere, so it is held at once (S14's months from 1, as before).
+ */
+export const waitsForMinimum = (
+  value: number,
+  limit: ToolLimit,
+  kind: ToolField["kind"],
+): boolean => value < limit.min && (kind !== "whole" || value > 0);
+
 /** What to type in a field that cannot be read, in the form's error style. */
 export const unreadableError = (kind: ToolField["kind"], decimals = 2): string =>
   kind === "money"
@@ -83,7 +94,10 @@ export function withKey<K>(set: ReadonlySet<K>, key: K, present: boolean): Reado
 /**
  * A calculator's typed inputs (E12 S14 ruling 8): a field per engine limit in place of web's
  * sliders. A value above the limit is held at the limit (the engine's `holdAtLimit`), as S11 and
- * S12's what-ifs; a blank field stays blank and the engine reads it as 0. Text the field cannot
+ * S12's what-ifs. A value below the minimum that typing may still grow out of is not sent while
+ * typing (the tool keeps its last figure) and is held at the minimum when focus leaves, so the
+ * words are never rewritten mid-entry (`waitsForMinimum`). A blank field stays blank and the
+ * engine reads it as 0. Text the field cannot
  * read is not sent: the tool keeps the last figure it could read, and the field says what to type,
  * so the outcome never shows £0 for words on screen. It reads and writes the tool's own state
  * only: nothing is saved or sent.
@@ -102,10 +116,12 @@ export function ToolInputs<K extends string>({
         const change = (value: number | null, text: string) => {
           const unread = cannotRead(value, text);
           setUnreadable((was) => withKey(was, field.key, unread));
-          if (!unread) {
-            onChange(field.key, value === null ? null : holdAtLimit(value, field.limit));
+          if (unread || (value !== null && waitsForMinimum(value, field.limit, field.kind))) {
+            return;
           }
+          onChange(field.key, value === null ? null : holdAtLimit(value, field.limit));
         };
+        const holdOnBlur = (value: number) => holdAtLimit(value, field.limit);
         const common = {
           value: field.value,
           onValueChange: change,
@@ -123,12 +139,17 @@ export function ToolInputs<K extends string>({
             {field.kind === "money" ? (
               <CurrencyInput {...common} />
             ) : field.kind === "percent" ? (
-              <PercentInput {...common} decimals={field.decimals ?? 2} />
+              <PercentInput {...common} decimals={field.decimals ?? 2} holdOnBlur={holdOnBlur} />
             ) : field.kind === "number" ? (
               // Shown to two places, as web's slider (a saved 235 month term reads 19.58).
-              <PercentInput {...common} decimals={NUMBER_DECIMALS} suffix={field.unit ?? null} />
+              <PercentInput
+                {...common}
+                decimals={NUMBER_DECIMALS}
+                suffix={field.unit ?? null}
+                holdOnBlur={holdOnBlur}
+              />
             ) : (
-              <WholeNumberInput {...common} />
+              <WholeNumberInput {...common} holdOnBlur={holdOnBlur} />
             )}
           </FormField>
         );

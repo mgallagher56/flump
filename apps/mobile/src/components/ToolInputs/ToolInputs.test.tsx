@@ -114,6 +114,25 @@ describe("ToolInputs", () => {
     ).toBeOnTheScreen();
   });
 
+  it("a figure below a minimum it may grow past waits for focus to leave (S22 term)", async () => {
+    const onChange = jest.fn();
+    await draw({ ...toolInputsStates.numbers, onChange });
+    const term = screen.getByTestId("tool-inputs-term");
+    const u = userEvent.setup();
+    await u.clear(term);
+    await u.type(term, "3", { skipBlur: true });
+    // LOAN_FROM_PAYMENT_LIMITS.termYears runs from 5: "3" may be on its way to 30.
+    expect(onChange).not.toHaveBeenCalledWith("term", expect.anything());
+    expect(term).toHaveDisplayValue("3");
+    await u.type(term, "0");
+    expect(onChange).toHaveBeenLastCalledWith("term", 30);
+    await u.clear(term);
+    await u.type(term, "2");
+    // Left at 2 years, it is held at the 5 year minimum once focus leaves.
+    expect(onChange).toHaveBeenLastCalledWith("term", 5);
+    expect(term).toHaveDisplayValue("5");
+  });
+
   it.each(Object.entries(toolInputsStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<ToolInputs {...props} />);
   });
