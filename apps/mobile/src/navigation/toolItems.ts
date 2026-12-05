@@ -3,7 +3,7 @@ import type { IconName } from "./navItems";
 
 /**
  * Web's calculator catalogue (`packages/ui/src/tools/toolCatalog.ts`, `TOOL_CATALOGUE`) as plain
- * data, since the app does not depend on `@repo/ui` (E12 S14): each tool's slug, its one name, the
+ * data, since the app does not depend on the shared UI package (E12 S14): each tool's slug, its one name, the
  * line under it, its money domain and its icon, in web's order. Web's `mobileToolsParity.test.tsx`
  * pins every field to web's own, as `mobileNavParity.test.tsx` pins `navItems.ts`. The icon is the
  * app's name for the same glyph (web's `building` is the `building-2` stamp, as `TOOL_ICONS` maps).
