@@ -38,6 +38,8 @@ export const toolPercentError = (decimals: number) =>
       ? "Enter a percentage with up to 1 decimal place, such as 24.9."
       : `Enter a percentage with up to ${decimals} decimal places, such as 4.25.`;
 export const TOOL_WHOLE_NUMBER_ERROR = "Enter a whole number, such as 12.";
+/** Mobile only: under a typed number with decimals and no % (a term in years, an income multiple). */
+export const TOOL_NUMBER_ERROR = "Enter a number with up to 2 decimal places, such as 4.5.";
 
 /** Web's `DEBT_SNOWBALL_COPY`, the words the full tool shows. */
 export const DEBT_METHODS = {

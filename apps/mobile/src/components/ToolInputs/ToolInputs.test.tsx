@@ -97,6 +97,23 @@ describe("ToolInputs", () => {
     expect(onChange).not.toHaveBeenCalledWith("months", null);
   });
 
+  it("a number shows two places and its unit, and holds inside its limit (S22)", async () => {
+    const onChange = jest.fn();
+    await draw({ ...toolInputsStates.numbers, onChange });
+    // A saved 235 month term is 19.5833... years, shown to two places as web's slider.
+    expect(screen.getByLabelText("Term in years")).toHaveDisplayValue("19.58");
+    expect(screen.getByText("years", { includeHiddenElements: true })).toBeTruthy();
+    const multiple = screen.getByTestId("tool-inputs-high");
+    await userEvent.setup().clear(multiple);
+    await userEvent.setup().type(multiple, "12");
+    // INCOME_MULTIPLE_LIMITS runs from 0 to 10.
+    expect(onChange).toHaveBeenLastCalledWith("high", 10);
+    await userEvent.setup().type(multiple, ".125");
+    expect(
+      screen.getByText("Enter a number with up to 2 decimal places, such as 4.5."),
+    ).toBeOnTheScreen();
+  });
+
   it.each(Object.entries(toolInputsStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<ToolInputs {...props} />);
   });
