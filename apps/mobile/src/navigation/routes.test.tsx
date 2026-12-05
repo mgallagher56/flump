@@ -279,6 +279,15 @@ describe("the signed-in routes", () => {
     expect(screen.queryByText(/This page is not in the app yet/)).toBeNull();
   });
 
+  it("flump://page/mortgage-estimates is the app's own screen, with web's title and no More row (S22)", async () => {
+    const { router } = await openApp("/page/mortgage-estimates");
+    expect(router.getPathname()).toBe("/page/mortgage-estimates");
+    expect(await screen.findByTestId("mortgage-estimates")).toBeOnTheScreen();
+    expect(await screen.findAllByRole("header", { name: "Mortgage estimates" })).toHaveLength(1);
+    expect(screen.queryByText(/This page is not in the app yet/)).toBeNull();
+    expect(screen.queryByText("Page not found")).toBeNull();
+  });
+
   it("flump://page/connectAi opens its placeholder page", async () => {
     const { router } = await openApp("/page/connectAi");
     expect(router.getPathname()).toBe("/page/connectAi");
