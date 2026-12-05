@@ -748,8 +748,7 @@ describe("the drawer", () => {
       afterTaxGbp: 0,
       afterHousingGbp: 5000,
     });
-    // The carried wording fault (ruling 6): "after income tax" even when refused.
-    expect(refused?.growthBandLine).toContain("Figures are in today's prices, after income tax.");
+    expect(refused?.growthBandLine).toContain("Figures are in today's prices, before tax.");
   });
 
   it("the workplace pension line and its link", () => {

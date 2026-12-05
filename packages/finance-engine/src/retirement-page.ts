@@ -630,7 +630,7 @@ export interface RetirementYearRow {
 }
 
 export interface RetirementDrawer {
-  /** "Growth band: ..." (carries web's "after income tax" even when tax is refused). */
+  /** "Growth band: ..." (ends "after income tax." or "before tax."). */
   growthBandLine: string;
   incomeTaxNotes: Array<string>;
   statePensionLine: string;
@@ -749,8 +749,7 @@ const drawerOf = (
   const headline = retirementHeadlineIncome(plan);
   const sp = plan.statePension;
   return {
-    // Web's words: "after income tax" even when income tax is refused (ruling 6, a later commit).
-    growthBandLine: `Growth band: ${retirementRatePercent(growthRates.lower)}, ${retirementRatePercent(growthRates.middle)} and ${retirementRatePercent(growthRates.higher)} a year before inflation, with ${retirementRatePercent(inflationRate)} inflation. These are a reference for three cases, not a prediction. Figures are in today's prices, after income tax.`,
+    growthBandLine: `Growth band: ${retirementRatePercent(growthRates.lower)}, ${retirementRatePercent(growthRates.middle)} and ${retirementRatePercent(growthRates.higher)} a year before inflation, with ${retirementRatePercent(inflationRate)} inflation. These are a reference for three cases, not a prediction. Figures are in today's prices, ${plan.tax.refusal ? "before tax" : "after income tax"}.`,
     incomeTaxNotes: incomeTaxNotes(plan.tax),
     statePensionLine: sp
       ? `State Pension: ${retirementWholePounds(sp.annualAmountGbp)} a year from age ${sp.statePensionAge}, at ${sp.taxYear} rates.`
