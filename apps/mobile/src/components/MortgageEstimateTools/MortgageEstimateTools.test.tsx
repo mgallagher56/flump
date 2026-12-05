@@ -187,6 +187,34 @@ describe("MortgageEstimateTools", () => {
     }
   });
 
+  it("If rates change: web's new-loan mode from the loan and rate given, writing the zone's keys", async () => {
+    const onChange = jest.fn();
+    await draw({ ...mortgageEstimateToolsStates.rateChange, onChange });
+    expect(screen.getByRole("radio", { name: /If rates change/ })).toBeChecked();
+    // By hand (RateChangeTool.test): £200,000 at 4.5% over the tools' 25 years is £1,111.66.
+    expect(headline("rate")).toHaveProp(
+      "accessibilityLabel",
+      "Payment at 4.5%, £1,112, Over 25 years, repayment.",
+    );
+    expect(screen.getByLabelText("Loan amount")).toHaveDisplayValue("200,000");
+    const u = userEvent.setup();
+    await u.clear(screen.getByLabelText("Loan amount"));
+    expect(onChange).toHaveBeenLastCalledWith("rateChangeLoanGbp", null);
+    await u.clear(screen.getByLabelText("Interest rate"));
+    await u.type(screen.getByLabelText("Interest rate"), "5");
+    expect(onChange).toHaveBeenLastCalledWith("rateChangeRatePct", 5);
+    await u.clear(screen.getByLabelText("Rate change, in percentage points"));
+    await u.type(screen.getByLabelText("Rate change, in percentage points"), "2");
+    expect(onChange).toHaveBeenLastCalledWith("rateChangeDeltaPct", 2);
+    expect(onChange).not.toHaveBeenCalledWith("rateChangeDeltaPct", null);
+    await draw(mortgageEstimateToolsStates.rateChangeEmpty);
+    expect(
+      screen.getByText(
+        "Add a loan amount, interest rate and term to see how rate changes affect the payment.",
+      ),
+    ).toBeOnTheScreen();
+  });
+
   it.each(Object.entries(mortgageEstimateToolsStates))(
     "%s holds at 200%% text",
     async (_n, props) => {

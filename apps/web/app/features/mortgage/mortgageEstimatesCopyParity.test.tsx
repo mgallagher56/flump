@@ -23,6 +23,11 @@ interface MobileEstimates {
   PAYMENT: Words;
   DEPOSIT: Words;
   INCOME: Words;
+  RATE_NEW_LOAN: Words;
+  STAMP_DUTY: Words;
+  stampDutyLabel(taxLabel: string): string;
+  stampDutyDates(ratesEffectiveFrom: string, sourcesCheckedOn: string): string;
+  stampDutyAnnouncement(label: string, figure: string): string;
   aMonth(amount: number): string;
   housingFactValue(monthly: number, estimated: boolean): string;
   bandHelper(low: number, high: number, month: string): string;
@@ -56,6 +61,8 @@ const container = source("../../containers/mortgage/MortgageEstimatesContainer.t
 const summary = source("./components/HousingRoomSummary/HousingRoomSummary.tsx");
 const payment = source("./components/LoanFromPaymentTool/LoanFromPaymentTool.tsx");
 const income = source("./components/IncomeMultipleTool/IncomeMultipleTool.tsx");
+const rateChange = source("./components/RateChangeTool/RateChangeTool.tsx");
+const stampDuty = source("./components/StampDutyEstimate/StampDutyEstimate.tsx");
 
 describe("the mobile Mortgage estimates screen says what web's page says", () => {
   it("the header, the hero and the strip of three", async () => {
@@ -103,6 +110,55 @@ describe("the mobile Mortgage estimates screen says what web's page says", () =>
     expect(container).toContain(`aria-label="${z.tools}"`);
     expect(container).toContain(`{ value: "from-payment", label: "${z.fromPayment}" }`);
     expect(container).toContain(`{ value: "from-income", label: "${z.fromIncome}" }`);
+    expect(container).toContain(`{ value: "rate-change", label: "${z.rateChange}" }`);
+    // The lead is web's badge with a full stop, only while a tax figure shows.
+    expect(container).toContain(
+      "lead={showsStampDuty ? `${DELTA_PANEL_COPY.unverifiedBadge}.` : undefined}",
+    );
+    expect(z.unverifiedLead).toBe("Unverified estimate.");
+  });
+
+  it("If rates change: the new-loan mode's two fields", async () => {
+    const { RATE_NEW_LOAN: r } = await load();
+    expect(container).toContain('mode="new-loan"');
+    expect(rateChange).toContain(`label="${r.loan}"`);
+    expect(rateChange).toContain(`label="${r.rate}"`);
+  });
+
+  it("Stamp duty estimate: every word of web's section", async () => {
+    const m = await load();
+    const d = m.STAMP_DUTY;
+    expect(stampDuty).toContain(`Stamp duty estimate\n`);
+    expect(d.drawer).toBe("Stamp duty estimate");
+    expect(flat(stampDuty)).toContain(d.basis);
+    expect(stampDuty).toContain(`<FormField label="${d.price}">`);
+    expect(stampDuty).toContain(`legend="${d.place}"`);
+    expect(stampDuty).toContain(`{ value: "ENGLAND_NI", label: "${d.englandNi}" }`);
+    expect(stampDuty).toContain(`{ value: "SCOTLAND", label: "${d.scotland}" }`);
+    expect(stampDuty).toContain(`{ value: "WALES", label: "${d.wales}" }`);
+    expect(stampDuty).toContain(`legend="${d.firstTimeBuyer}"`);
+    expect(stampDuty).toContain(`hint="${d.firstTimeBuyerHint}"`);
+    expect(stampDuty).toContain(`{ value: "yes", label: "${d.yes}" }`);
+    expect(stampDuty).toContain(`{ value: "no", label: "${d.no}" }`);
+    expect(stampDuty).toContain(`price: "${d.promptPrice}"`);
+    expect(stampDuty).toContain(`place: "${d.promptPlace}"`);
+    expect(stampDuty).toContain(`rate: "${d.promptRate}"`);
+    expect(stampDuty).toContain(`"first-time-buyer": "${d.promptFirstTimeBuyer}"`);
+    expect(stampDuty).toContain(`low: "${d.shortLow}"`);
+    expect(stampDuty).toContain(`high: "${d.shortHigh}"`);
+    expect(flat(stampDuty)).toContain(d.notIncluded);
+    expect(stampDuty).toContain("`Estimated ${view.taxLabel}`");
+    expect(m.stampDutyLabel("Land Transaction Tax")).toBe("Estimated Land Transaction Tax");
+    expect(flat(stampDuty)).toContain(
+      'Rates in effect from {view.ratesEffectiveFrom}. Sources checked on{" "} {view.sourcesCheckedOn}.',
+    );
+    expect(m.stampDutyDates("1 April 2025", "22 November 2026")).toBe(
+      "Rates in effect from 1 April 2025. Sources checked on 22 November 2026.",
+    );
+    expect(stampDuty).toContain("`Illustration: ${lineLabel} ${figure}`");
+    expect(m.stampDutyAnnouncement("Estimated stamp duty", "~£5,000")).toBe(
+      "Illustration: Estimated stamp duty ~£5,000",
+    );
   });
 
   it("From a monthly payment: the result, prompts, fields, helpers and note", async () => {
