@@ -80,8 +80,8 @@ appId: app.flump.mobile
 - scrollUntilVisible:
     element:
       id: "pension-retirement-link"
-    direction: DOWN
-    timeout: 15000
+    direction: UP
+    timeout: 30000
 - tapOn:
     id: "pension-retirement-link"
 - extendedWaitUntil:
