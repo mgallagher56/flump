@@ -334,7 +334,7 @@ export const PLAN_TO_AGE_LABEL = "How long should your money last?";
  * Its "mid 80s" figure is awaiting a separate sign-off.
  */
 export const PLAN_TO_AGE_HELPER =
-  "On average people in the UK live to their mid 80s, but many live longer, so it's safer to plan past 90.";
+  "On average, people who reach 65 in the UK live to their mid 80s. Many live past 90.";
 
 /** Leading prefix shown inside the age input ("Until age 95"). */
 export const UNTIL_AGE_PREFIX = "Until age";

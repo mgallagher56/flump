@@ -282,7 +282,7 @@ describe("RetirementPlanner", () => {
   it("shows plain helper text and Until age prefix for How long should your money last?", () => {
     renderPlanner();
     const helpers = screen.getAllByText(
-      "On average people in the UK live to their mid 80s, but many live longer, so it's safer to plan past 90.",
+      "On average, people who reach 65 in the UK live to their mid 80s. Many live past 90.",
     );
     expect(helpers.length).toBeGreaterThanOrEqual(2);
     const input = screen.getByRole("textbox", {

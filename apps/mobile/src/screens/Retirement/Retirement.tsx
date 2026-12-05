@@ -295,23 +295,29 @@ function Ready({
     value: RetirementScenarioValues[K],
   ) => setEdits((was) => ({ ...was, values: { ...was.values, [key]: value } }));
 
-  const handleSavePlan = async (body: RetirementPlanSaveBody) => {
+  const handleSavePlan = async (
+    body: RetirementPlanSaveBody,
+    seededUpdatedAt: string | null | undefined,
+  ) => {
     if (offline) {
       return;
     }
     setSaving(true);
     setSaveError(null);
     setSaveSuccess(null);
-    const result = await savePlan(body);
-    setSaving(false);
-    if (result === "saved") {
-      setSaveSuccess(RETIREMENT_PLAN_SAVED);
-    } else if (result === "conflict") {
-      setSaveError(PLAN_DETAILS.conflict);
-      // Re-seed the form from the freshly fetched plan after a 412.
-      setConflictCount((n) => n + 1);
-    } else {
-      setSaveError(PLAN_DETAILS.saveFailed);
+    try {
+      const result = await savePlan(body, seededUpdatedAt);
+      if (result === "saved") {
+        setSaveSuccess(RETIREMENT_PLAN_SAVED);
+      } else if (result === "conflict") {
+        setSaveError(PLAN_DETAILS.conflict);
+        // Re-seed the form from the freshly fetched plan after a 412.
+        setConflictCount((n) => n + 1);
+      } else {
+        setSaveError(PLAN_DETAILS.saveFailed);
+      }
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -434,7 +440,7 @@ function Ready({
             saving={saving}
             saveError={saveError}
             saveSuccess={saveSuccess}
-            onSave={(body) => void handleSavePlan(body)}
+            onSave={(body) => handleSavePlan(body, data.savedPlan.updatedAt)}
             testID="retirement-plan-form"
           />
         )}

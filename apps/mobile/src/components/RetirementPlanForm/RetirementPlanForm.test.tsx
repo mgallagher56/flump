@@ -1,6 +1,6 @@
 import { RETIREMENT_PLAN_SAVED } from "@flump/finance-engine/retirement";
 import { dark, light } from "@flump/tokens/native";
-import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { Linking, StyleSheet } from "react-native";
 import { PLAN_DETAILS } from "../../copy/retirement";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -126,6 +126,48 @@ describe("RetirementPlanForm", () => {
     expect(body).not.toHaveProperty("realRentGrowthRate");
   });
 
+  it("normalises unicode minus and spaced pounds before passing values to the engine", async () => {
+    const { onSave, ui } = renderForm();
+    await render(ui());
+    await fireEvent.changeText(formId("inflation"), "\u22122");
+    await fireEvent.changeText(formId("typed-target"), "30 000");
+    await userEvent.setup().press(formId("save"));
+
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        inflationRate: -0.02,
+        target: { kind: "typed", yearlyAmount: 30_000 },
+      }),
+    );
+  });
+
+  it("ignores a second press while a save is running until it finishes", async () => {
+    let finishSave: (() => void) | undefined;
+    const onSave = jest.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finishSave = resolve;
+        }),
+    );
+    await render(
+      <ThemeProvider scheme="light">
+        <RetirementPlanForm {...retirementPlanFormStates.owner} onSave={onSave} />
+      </ThemeProvider>,
+    );
+
+    // `saving` stays false here, so the second press exercises the synchronous ref guard directly.
+    await fireEvent.press(formId("save"));
+    await fireEvent.press(formId("save"));
+    expect(onSave).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      finishSave?.();
+    });
+    await fireEvent.press(formId("save"));
+    expect(onSave).toHaveBeenCalledTimes(2);
+  });
+
   it("shows joint budget lines at the person's share and keeps saved 'changes' status untouched", async () => {
     const { onSave, ui } = renderForm(retirementPlanFormStates.budgetTarget);
     await render(ui());
@@ -181,7 +223,7 @@ describe("RetirementPlanForm", () => {
   });
 
   it("shows saveSuccess and clears it once a field changes; shows saveError and saving state", async () => {
-    const { ui } = renderForm({ saveSuccess: RETIREMENT_PLAN_SAVED });
+    const { onSave, ui } = renderForm({ saveSuccess: RETIREMENT_PLAN_SAVED });
     const view = await render(ui());
     expect(formId("status")).toHaveTextContent(RETIREMENT_PLAN_SAVED);
     await fireEvent.changeText(formId("retirement-age"), "66");
@@ -189,7 +231,10 @@ describe("RetirementPlanForm", () => {
 
     await view.rerender(ui({ saving: true, saveSuccess: null }));
     expect(formId("save").props.accessibilityState.busy).toBe(true);
+    expect(formId("save").props.accessibilityState.disabled).toBe(true);
     expect(screen.getByText(PLAN_DETAILS.saving)).toBeOnTheScreen();
+    await fireEvent.press(formId("save"));
+    expect(onSave).not.toHaveBeenCalled();
 
     await view.rerender(ui({ saving: false, saveError: PLAN_DETAILS.conflict }));
     expect(formId("alert")).toHaveTextContent(PLAN_DETAILS.conflict);
