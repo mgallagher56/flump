@@ -9,7 +9,8 @@ export const rateChangeToolStates = {
     mode: "saved-mortgage",
     loanGbp: 186_000,
     annualRatePct: 4.5,
-    termYears: 218 / 12,
+    // 218 months in years, as the Mortgage screen passes it.
+    termYears: 18.166666666666668,
     deltaPct: 1,
     onDeltaChange: noop,
     fixEnd: { date: "2028-07-20", monthsRemaining: 20, ended: false },

@@ -104,6 +104,10 @@ function Panel({
   const label = view.taxLabel ? stampDutyLabel(view.taxLabel) : null;
   const shown = view.result && view.figure && label ? { figure: view.figure, label } : null;
   const shortNote = view.shortNote ? SHORT_NOTES[view.shortNote] : null;
+  const dates =
+    view.ratesEffectiveFrom && view.sourcesCheckedOn
+      ? stampDutyDates(view.ratesEffectiveFrom, view.sourcesCheckedOn)
+      : null;
   useSettledAnnouncement(shown ? stampDutyAnnouncement(shown.label, shown.figure) : undefined);
 
   return (
@@ -147,13 +151,16 @@ function Panel({
         />
       ) : null}
       {shown ? (
-        <View style={styles.result} testID={`${testID}-result`}>
-          <Text
-            accessibilityLabel={`${shown.label}: ${shown.figure}`}
-            textStyle="label.md"
-            tabular
-            testID={`${testID}-figure`}
-          >
+        // The figure, the short note and the dates read as one stop, as SavedMortgage's result.
+        <View
+          accessible
+          accessibilityLabel={[`${shown.label}: ${shown.figure}`, shortNote, dates]
+            .filter(Boolean)
+            .join(", ")}
+          style={styles.result}
+          testID={`${testID}-result`}
+        >
+          <Text textStyle="label.md" tabular testID={`${testID}-figure`}>
             {`${shown.label}: ${shown.figure}`}
           </Text>
           {shortNote ? (
@@ -161,9 +168,9 @@ function Panel({
               {shortNote}
             </Text>
           ) : null}
-          {view.ratesEffectiveFrom && view.sourcesCheckedOn ? (
+          {dates ? (
             <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-dates`}>
-              {stampDutyDates(view.ratesEffectiveFrom, view.sourcesCheckedOn)}
+              {dates}
             </Text>
           ) : null}
         </View>
