@@ -13,7 +13,6 @@ import {
   parseRetirementAmount,
   parseRetirementRate,
   parseRetirementWhole,
-  PLAN_TO_AGE_HELPER,
   PLAN_TO_AGE_LABEL,
   potChartRows,
   potChartSummary,
@@ -1315,9 +1314,6 @@ describe("the edges each rule turns on", () => {
 
   it("exports the canonical wording and Until age formatter for the last-until field", () => {
     expect(PLAN_TO_AGE_LABEL).toBe("How long should your money last?");
-    expect(PLAN_TO_AGE_HELPER).toBe(
-      "On average, people who reach 65 in the UK live to their mid 80s. Many live past 90.",
-    );
     expect(UNTIL_AGE_PREFIX).toBe("Until age");
     expect(untilAgeText(95)).toBe("Until age 95");
     expect(untilAgeText(80)).toBe("Until age 80");

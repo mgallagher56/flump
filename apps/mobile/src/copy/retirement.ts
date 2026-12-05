@@ -1,8 +1,4 @@
-import {
-  PLAN_TO_AGE_HELPER,
-  PLAN_TO_AGE_LABEL,
-  UNTIL_AGE_PREFIX,
-} from "@flump/finance-engine/retirement";
+import { PLAN_TO_AGE_LABEL, UNTIL_AGE_PREFIX } from "@flump/finance-engine/retirement";
 
 /**
  * The Retirement screen's words (E12 S21, plan 9.10f), copied from web's Retirement plan page so
@@ -39,7 +35,6 @@ export const ZONE = {
   noticeLead: "Unverified estimate.",
   retirementAge: "Retirement age",
   planToAge: PLAN_TO_AGE_LABEL,
-  planToAgeHelper: PLAN_TO_AGE_HELPER,
   planToAgePrefix: UNTIL_AGE_PREFIX,
   contribution: "Your contribution",
   qualifyingEarnings: "Base contributions on pay that counts for your pension",
@@ -109,7 +104,6 @@ export const PLAN_DETAILS = {
   readOnlyDescription: "These saved details make the estimate.",
   retirementAge: "Retirement age",
   planToAge: PLAN_TO_AGE_LABEL,
-  planToAgeHelper: PLAN_TO_AGE_HELPER,
   planToAgePrefix: UNTIL_AGE_PREFIX,
   target: "Your yearly target: spending after tax (today's prices)",
   typedTarget: "Typed figure",

@@ -44,7 +44,6 @@ describe("RetirementPlanForm", () => {
       formId("plan-to-age"),
     );
     expect(formId("plan-to-age").props.value).toBe("90");
-    expect(screen.getByText(PLAN_DETAILS.planToAgeHelper)).toBeOnTheScreen();
     expect(formId("typed-target").props.value).toBe("30,000");
     expect(screen.getByText(PLAN_DETAILS.targetNote)).toBeOnTheScreen();
     expect(formId("state-pension-age").props.value).toBe("67");

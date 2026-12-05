@@ -100,13 +100,12 @@ export function RetirementWhatIf({
           testID={`${testID}-retirement-age`}
         />
       </FormField>
-      <FormField label={ZONE.planToAge} hint={ZONE.planToAgeHelper} error={errors.planToAge}>
+      <FormField label={ZONE.planToAge} error={errors.planToAge}>
         <WholeNumberInput
           value={typed.planToAge}
           onValueChange={(value) => onType("planToAge", value)}
           prefix={ZONE.planToAgePrefix}
           accessibilityLabel={`${ZONE.planToAge} ${ZONE.planToAgePrefix}`}
-          accessibilityHint={ZONE.planToAgeHelper}
           testID={`${testID}-plan-to-age`}
         />
       </FormField>

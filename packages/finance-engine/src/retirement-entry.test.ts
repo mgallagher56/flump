@@ -61,7 +61,6 @@ describe("the retirement entry", () => {
     expect(pensionPage.MAX_CONTRIBUTION_PERCENT).toBe(40);
     expect("PLAN_TO_AGE_LABEL" in root).toBe(false);
     expect(entry.PLAN_TO_AGE_LABEL).toBe(page.PLAN_TO_AGE_LABEL);
-    expect(entry.PLAN_TO_AGE_HELPER).toBe(page.PLAN_TO_AGE_HELPER);
     expect(entry.UNTIL_AGE_PREFIX).toBe(page.UNTIL_AGE_PREFIX);
     expect(entry.untilAgeText).toBe(page.untilAgeText);
   });

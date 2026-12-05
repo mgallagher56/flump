@@ -759,7 +759,6 @@ describe("Retirement", () => {
       expect(
         screen.getByLabelText("How long should your money last?, Until age 90"),
       ).toBeOnTheScreen();
-      expect(screen.getByText(PLAN_DETAILS.planToAgeHelper)).toBeOnTheScreen();
       expect(screen.getByText(PLAN_DETAILS.target)).toBeOnTheScreen();
       expect(screen.getByLabelText("Typed figure, £30,000")).toBeOnTheScreen();
       expect(screen.getByLabelText("State Pension age, 67")).toBeOnTheScreen();

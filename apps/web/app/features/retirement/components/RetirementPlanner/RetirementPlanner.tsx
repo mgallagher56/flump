@@ -6,7 +6,6 @@ import {
   parseRetirementAmount,
   parseRetirementRate,
   parseRetirementWhole,
-  PLAN_TO_AGE_HELPER,
   PLAN_TO_AGE_LABEL,
   RETIREMENT_GROWTH_CASES,
   retirementFormMessage,
@@ -402,7 +401,6 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                     onChange={(v) => scenario.set("planToAge", v)}
                     unitPrefix={`${UNTIL_AGE_PREFIX} `}
                     formatValue={untilAgeText}
-                    helperText={PLAN_TO_AGE_HELPER}
                   />
                   {workplace ? (
                     <div className={fieldGroup()}>
@@ -588,14 +586,10 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                 <WholeNumberInput
                   id="plan-to-age-input"
                   aria-label={`${PLAN_TO_AGE_LABEL} ${UNTIL_AGE_PREFIX}`}
-                  aria-describedby="plan-to-age-helper"
                   prefix={UNTIL_AGE_PREFIX}
                   value={parseRetirementWhole(planToAgeInput)}
                   {...bindNumber(setPlanToAgeInput)}
                 />
-                <p className={mutedNote()} id="plan-to-age-helper">
-                  {PLAN_TO_AGE_HELPER}
-                </p>
               </div>
             </div>
 

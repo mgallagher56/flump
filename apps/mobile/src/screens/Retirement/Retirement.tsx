@@ -498,9 +498,6 @@ function PlanDetails({ data }: { data: RetirementReady }) {
         ]}
         testID="retirement-plan-details-ages"
       />
-      <Text textStyle="body.sm" color="secondary">
-        {PLAN_DETAILS.planToAgeHelper}
-      </Text>
       <DataList
         caption={PLAN_DETAILS.target}
         rows={
