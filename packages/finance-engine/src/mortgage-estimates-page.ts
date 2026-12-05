@@ -1,4 +1,5 @@
 import type { BudgetEntryItem } from "./ai-context-pack.js";
+import { takeHomeTaxYearOn } from "./budget-page.js";
 import {
   calculateBudgetLoanEstimate,
   calculateIncomeMultipleRange,
@@ -37,7 +38,6 @@ import { PortfolioSnapshot } from "./portfolio.js";
 import type { RawAccount, RawAccountDetail } from "./portfolio.js";
 import type { PropertyPriceSolution, PropertyPriceTaxAnswers } from "./property-price-solver.js";
 import { formatEstimate as estimateText } from "./round-estimate.js";
-import type { UkTaxYear } from "./types.js";
 import {
   calculatePropertyTransactionTax,
   PROPERTY_TAX_REGIME_META,
@@ -46,12 +46,6 @@ import type {
   PropertyTransactionTaxResult,
   UkPropertyTaxJurisdiction,
 } from "./uk-property-transaction-tax.js";
-import {
-  getUkCalendarDate,
-  getUkTaxYearContext,
-  getUkTaxYearForDate,
-  UnsupportedUkTaxYearError,
-} from "./uk-tax-year-calendar.js";
 
 /*
  * The Mortgage estimates page (`/app/mortgage-estimates`, E39 sections 4 to 6 and 10a) as rules:
@@ -218,14 +212,14 @@ export interface MortgageEstimatesRows {
 export function selectMortgageEstimatesFromRows(
   rows: MortgageEstimatesRows,
 ): MortgageEstimatesSaved<RawAccount> {
-  const accounts = Array.isArray(rows.accounts) ? [...rows.accounts] : [];
-  const details = Array.isArray(rows.details) ? [...rows.details] : [];
-  const savedRows = Array.isArray(rows.budgetEntries) ? rows.budgetEntries : [];
+  const accounts: Array<RawAccount> = [...(rows.accounts ?? [])];
+  const details: Array<RawAccountDetail> = [...(rows.details ?? [])];
+  const savedRows = rows.budgetEntries ?? [];
   const budget = savedRows.flatMap((row, index) =>
     row == null ? [] : [budgetEntryFromRow(row, index)],
   );
   const snapshot = new PortfolioSnapshot(accounts, details);
-  const taxYear = ratesYearOn(rows.today);
+  const taxYear = takeHomeTaxYearOn(rows.today);
   const { takeHome, housingPayment, linked } = selectBudgetFigures(
     { profile: profileFactsFromProfile(rows.profile), accounts, budget },
     snapshot,
@@ -247,22 +241,6 @@ export function selectMortgageEstimatesFromRows(
     accounts,
     profile: rows.profile,
   });
-}
-
-/**
- * The tax year the take-home is worked out in on a date: today's rates year, as the picture uses
- * with no year given. Before the earliest supported year the calendar year is passed as it is, so
- * the take-home reads "unsupported year", as the picture does on that date (as `budget-page.ts`).
- */
-function ratesYearOn(today: Date): UkTaxYear {
-  try {
-    return getUkTaxYearContext(today).ratesYear;
-  } catch (error) {
-    if (error instanceof UnsupportedUkTaxYearError) {
-      return getUkTaxYearForDate(getUkCalendarDate(today)) as UkTaxYear;
-    }
-    throw error;
-  }
 }
 
 /** The hero and the strip of three, in whole pounds, or null while the figure is unknown. */
@@ -494,22 +472,22 @@ let rateTableMonth: string | undefined;
 /** Month and year of the default rate table, for example "November 2026". */
 export const rateTableMonthLabel = (): string => {
   if (rateTableMonth === undefined) {
-    const [asOfYear, asOfMonth] = MORTGAGE_RATE_TABLE_AS_OF.split("-").map(Number);
+    const [asOfYear = Number.NaN, asOfMonth = Number.NaN] =
+      MORTGAGE_RATE_TABLE_AS_OF.split("-").map(Number);
     rateTableMonth = new Intl.DateTimeFormat("en-GB", {
       month: "long",
       year: "numeric",
       timeZone: "UTC",
-    }).format(Date.UTC(asOfYear as number, (asOfMonth as number) - 1, 1));
+    }).format(Date.UTC(asOfYear, asOfMonth - 1, 1));
   }
   return rateTableMonth;
 };
 
 /** The monthly payment tool's fields: rate 0% to 12%, term 5 to 40 years. */
-export const LOAN_FROM_PAYMENT_LIMITS: Readonly<{ ratePct: FieldLimits; termYears: FieldLimits }> =
-  {
-    ratePct: { min: 0, max: 12, step: 0.05 },
-    termYears: { min: 5, max: 40, step: 1 },
-  };
+export const LOAN_FROM_PAYMENT_LIMITS = {
+  ratePct: { min: 0, max: 12, step: 0.05 },
+  termYears: { min: 5, max: 40, step: 1 },
+} as const satisfies Record<"ratePct" | "termYears", FieldLimits>;
 
 /** Which line sits under the rate: the default band, no band above 90%, or one rate. */
 export type LoanRateHelper = "band" | "above-90" | "one-rate";
@@ -625,7 +603,7 @@ function rangeDepositRow(
 }
 
 /** The income multiples a person can type: 0 to 10 times. */
-export const INCOME_MULTIPLE_LIMITS: Readonly<{ min: number; max: number }> = { min: 0, max: 10 };
+export const INCOME_MULTIPLE_LIMITS = { min: 0, max: 10 } as const;
 
 /** A typed multiple, or null when it is not a number from 0 to 10. */
 export const readIncomeMultiple = (raw: string): number | null => {
@@ -705,10 +683,10 @@ export function incomeMultipleView(input: {
 // ---------------------------------------------------------------------------------------------
 
 /** The rate change tool's fields: rate 0% to 12%, the change 0.25 to 5 points. */
-export const RATE_CHANGE_LIMITS: Readonly<{ ratePct: FieldLimits; deltaPct: FieldLimits }> = {
+export const RATE_CHANGE_LIMITS = {
   ratePct: { min: 0, max: 12, step: 0.05 },
   deltaPct: { min: 0.25, max: 5, step: 0.25 },
-};
+} as const satisfies Record<"ratePct" | "deltaPct", FieldLimits>;
 
 let longMonthYearFormatter: Intl.DateTimeFormat | undefined;
 /**
@@ -911,14 +889,15 @@ export const stampDutyFromEstimateFigures = (
 let longDateFormatter: Intl.DateTimeFormat | undefined;
 /** "1 April 2025": the full en-GB date for prose (copy guide 4.3). */
 export const formatLongDate = (iso: string): string => {
-  const [y, m, d] = iso.split("-").map(Number);
+  // A part that is missing reads as NaN, as it did unpacked straight into Date.UTC.
+  const [y = Number.NaN, m = Number.NaN, d = Number.NaN] = iso.split("-").map(Number);
   longDateFormatter ??= new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "long",
     year: "numeric",
     timeZone: "UTC",
   });
-  return longDateFormatter.format(Date.UTC(y as number, (m as number) - 1, d));
+  return longDateFormatter.format(Date.UTC(y, m - 1, d));
 };
 
 /** The engine's figure as returned: whole pounds stay whole, pence stay (SDLT is floored by the engine). */
