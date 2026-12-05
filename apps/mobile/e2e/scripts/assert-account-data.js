@@ -2,7 +2,8 @@
 // server's stats on the runner. EXPORTS is the number of export files served; DELETIONS the number
 // of deletions that removed the login; ACCOUNT_WRITES the number of account writes saved and
 // PROFILE_WRITES the number of profile saves, so a what-if input that sent a request fails the
-// flow; TAX_WRITES the number of tax record writes saved (S13). Any may be left out.
+// flow; TAX_WRITES the number of tax record writes saved (S13); RETIREMENT_PLAN_WRITES the
+// number of retirement plan saves applied (S21). Any may be left out.
 const res = http.get("http://127.0.0.1:8787/__fixture/stats");
 if (res.status !== 200) {
   throw new Error(`Fixture stats failed: ${res.status}`);
@@ -22,4 +23,12 @@ if (typeof PROFILE_WRITES !== "undefined" && String(stats.profileWrites) !== PRO
 }
 if (typeof TAX_WRITES !== "undefined" && String(stats.taxWrites) !== TAX_WRITES) {
   throw new Error(`Expected ${TAX_WRITES} tax record writes, got ${stats.taxWrites}`);
+}
+if (
+  typeof RETIREMENT_PLAN_WRITES !== "undefined" &&
+  String(stats.retirementPlanWrites) !== RETIREMENT_PLAN_WRITES
+) {
+  throw new Error(
+    `Expected ${RETIREMENT_PLAN_WRITES} retirement plan writes, got ${stats.retirementPlanWrites}`,
+  );
 }

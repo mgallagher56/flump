@@ -1,0 +1,339 @@
+import {
+  retirementFormMessage,
+  retirementPlanFormSeed,
+  retirementPlanSaveBody,
+} from "@flump/finance-engine/retirement";
+import type {
+  RetirementAccountRow,
+  RetirementBudgetLineRow,
+  RetirementPlanForm as PlanFormValues,
+  RetirementPlanSaveBody,
+  RetirementSavedPlanInput,
+  RetirementTargetMode,
+} from "@flump/finance-engine/retirement";
+import { useMemo, useState } from "react";
+import { Linking, View } from "react-native";
+import { PLAN_DETAILS } from "../../copy/retirement";
+import { useTheme } from "../../theme/ThemeProvider";
+import { Button } from "../Button";
+import { CollapsibleDrawer } from "../CollapsibleDrawer";
+import { CurrencyInput, parseMoneyInput } from "../CurrencyInput/CurrencyInput";
+import { FormField } from "../FormField";
+import { InlineAlert } from "../InlineAlert";
+import { OptionList } from "../OptionList";
+import { PercentInput, parsePercentInput } from "../PercentInput/PercentInput";
+import { Switch } from "../Switch";
+import { Text } from "../Text";
+import { WholeNumberInput, parseWholeNumberInput } from "../WholeNumberInput/WholeNumberInput";
+import { createStyles } from "./RetirementPlanForm.styles";
+
+type LineChoice = "continues" | "stops" | "";
+
+export interface RetirementPlanFormProps {
+  /** The saved plan that seeds every field when the form mounts (or restarts after a 412). */
+  savedPlan: RetirementSavedPlanInput;
+  /** Every pension, investment and savings account that can count towards retirement. */
+  accounts: ReadonlyArray<RetirementAccountRow>;
+  /** Non-housing spending lines at the person's share, with their share text. */
+  budgetLines: ReadonlyArray<RetirementBudgetLineRow>;
+  /** A save is running: Save plan says "Saving..." and announces busy. */
+  saving?: boolean;
+  /** What went wrong with the last save, or null. */
+  saveError?: string | null;
+  /** The saved confirmation line, cleared as soon as any field changes. */
+  saveSuccess?: string | null;
+  /** Called with the engine's validated save body when all four checks pass. */
+  onSave: (body: RetirementPlanSaveBody) => void;
+  /** Defaults to "retirement-plan-form". */
+  testID?: string;
+}
+
+/**
+ * Web's "Your plan details" form (E12 S21 PR C): every field, its helper line, the GOV.UK link,
+ * the four checks with web's sentences, joint budget lines at the person's share with their share
+ * words, the accounts that count inside a closed drawer (switches in place of web's checkboxes),
+ * and "Save plan". All seeding, validation and body building come from `@flump/finance-engine/retirement`.
+ */
+export function RetirementPlanForm({
+  savedPlan,
+  accounts,
+  budgetLines,
+  saving = false,
+  saveError = null,
+  saveSuccess = null,
+  onSave,
+  testID = "retirement-plan-form",
+}: RetirementPlanFormProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const [form, setForm] = useState<PlanFormValues>(() => retirementPlanFormSeed(savedPlan));
+  const [formError, setFormError] = useState<string | null>(null);
+  const saveKey = `${saving}:${saveSuccess ?? ""}`;
+  const [dirtyForKey, setDirtyForKey] = useState<string | null>(null);
+  const dirtyAfterSave = dirtyForKey === saveKey;
+
+  const updateField = <K extends keyof PlanFormValues>(key: K, value: PlanFormValues[K]) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    setDirtyForKey(saveKey);
+  };
+
+  const toggleLineStatus = (id: string, status: "continues" | "stops") => {
+    setForm((prev) => ({
+      ...prev,
+      lineStatuses: { ...prev.lineStatuses, [id]: status },
+    }));
+    setDirtyForKey(saveKey);
+  };
+
+  const toggleAccount = (id: string, counts: boolean) => {
+    setForm((prev) => {
+      const next = new Set(prev.excludedAccountIds);
+      if (counts) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return { ...prev, excludedAccountIds: [...next] };
+    });
+    setDirtyForKey(saveKey);
+  };
+
+  const handleSave = () => {
+    const result = retirementPlanSaveBody(
+      form,
+      budgetLines.map(({ line }) => line),
+    );
+    if (!result.ok) {
+      setFormError(result.error);
+      return;
+    }
+    setFormError(null);
+    setDirtyForKey(null);
+    onSave(result.body);
+  };
+
+  const excluded = new Set(form.excludedAccountIds);
+  const message = retirementFormMessage({ formError, saveError, saveSuccess, dirtyAfterSave });
+
+  const targetOptions: ReadonlyArray<{ value: RetirementTargetMode; label: string }> = [
+    { value: "typed", label: PLAN_DETAILS.typedTarget },
+    { value: "budget", label: PLAN_DETAILS.budgetTarget },
+  ];
+  const lineOptions: ReadonlyArray<{ value: LineChoice; label: string }> = [
+    { value: "continues", label: PLAN_DETAILS.continues },
+    { value: "stops", label: PLAN_DETAILS.stops },
+  ];
+  const rateFields = [
+    {
+      key: "lower" as const,
+      id: "growth-lower",
+      label: PLAN_DETAILS.lower,
+      allowNegative: false,
+    },
+    {
+      key: "middle" as const,
+      id: "growth-middle",
+      label: PLAN_DETAILS.middle,
+      allowNegative: false,
+    },
+    {
+      key: "higher" as const,
+      id: "growth-higher",
+      label: PLAN_DETAILS.higher,
+      allowNegative: false,
+    },
+    {
+      key: "inflation" as const,
+      id: "inflation",
+      label: PLAN_DETAILS.inflation,
+      allowNegative: true,
+    },
+  ];
+
+  return (
+    <View style={styles.base} testID={testID}>
+      <Text accessibilityRole="header" textStyle="heading.sm">
+        {PLAN_DETAILS.title}
+      </Text>
+      <Text color="secondary">{PLAN_DETAILS.description}</Text>
+
+      <FormField label={PLAN_DETAILS.retirementAge}>
+        <WholeNumberInput
+          value={parseWholeNumberInput(form.retirementAge)}
+          onValueChange={(_value, text) => updateField("retirementAge", text)}
+          accessibilityLabel={PLAN_DETAILS.retirementAge}
+          testID={`${testID}-retirement-age`}
+        />
+      </FormField>
+
+      <FormField label={PLAN_DETAILS.planToAge} hint={PLAN_DETAILS.planToAgeHelper}>
+        <WholeNumberInput
+          value={parseWholeNumberInput(form.planToAge)}
+          onValueChange={(_value, text) => updateField("planToAge", text)}
+          accessibilityLabel={PLAN_DETAILS.planToAge}
+          accessibilityHint={PLAN_DETAILS.planToAgeHelper}
+          testID={`${testID}-plan-to-age`}
+        />
+      </FormField>
+
+      <View style={styles.group}>
+        <OptionList
+          variant="segmented"
+          label={PLAN_DETAILS.target}
+          options={targetOptions}
+          value={form.targetMode}
+          onChange={(next) => updateField("targetMode", next)}
+          testID={`${testID}-target-mode`}
+        />
+        {form.targetMode === "typed" ? (
+          <CurrencyInput
+            value={parseMoneyInput(form.typedTarget)}
+            onValueChange={(_value, text) => updateField("typedTarget", text)}
+            accessibilityLabel={PLAN_DETAILS.typedTargetAriaLabel}
+            accessibilityHint={PLAN_DETAILS.targetNote}
+            testID={`${testID}-typed-target`}
+          />
+        ) : (
+          <View style={styles.budgetList} testID={`${testID}-budget-lines`}>
+            {budgetLines.length === 0 ? (
+              <Text color="secondary" testID={`${testID}-no-budget-lines`}>
+                {PLAN_DETAILS.noBudgetLines}
+              </Text>
+            ) : (
+              budgetLines.map(({ line, amountText }) => {
+                const status = form.lineStatuses[line.id] ?? "continues";
+                const choice: LineChoice = typeof status === "string" ? status : "";
+                return (
+                  <View
+                    key={line.id}
+                    style={styles.budgetLine}
+                    testID={`${testID}-budget-line-${line.id}`}
+                  >
+                    <View style={styles.budgetLineHeader}>
+                      <Text textStyle="label.md">{line.name}</Text>
+                      <Text
+                        textStyle="body.sm"
+                        color="secondary"
+                        tabular
+                        testID={`${testID}-budget-line-amount-${line.id}`}
+                      >
+                        {amountText}
+                      </Text>
+                    </View>
+                    <OptionList
+                      variant="segmented"
+                      label={line.name}
+                      labelHidden
+                      options={lineOptions}
+                      value={choice}
+                      onChange={(next) => {
+                        if (next === "continues" || next === "stops") {
+                          toggleLineStatus(line.id, next);
+                        }
+                      }}
+                      testID={`${testID}-budget-line-status-${line.id}`}
+                    />
+                  </View>
+                );
+              })
+            )}
+          </View>
+        )}
+        <Text textStyle="body.sm" color="secondary" testID={`${testID}-target-note`}>
+          {PLAN_DETAILS.targetNote}
+        </Text>
+      </View>
+
+      <FormField label={PLAN_DETAILS.statePensionAge}>
+        <WholeNumberInput
+          value={parseWholeNumberInput(form.statePensionAge)}
+          onValueChange={(_value, text) => updateField("statePensionAge", text)}
+          accessibilityLabel={PLAN_DETAILS.statePensionAge}
+          testID={`${testID}-state-pension-age`}
+        />
+      </FormField>
+      <Button
+        label={PLAN_DETAILS.statePensionAgeLink}
+        variant="link"
+        size="sm"
+        accessibilityRole="link"
+        style={styles.link}
+        testID={`${testID}-gov-uk`}
+        onPress={() => void Linking.openURL(PLAN_DETAILS.statePensionAgeUrl)}
+      />
+
+      <FormField label={PLAN_DETAILS.forecast}>
+        <CurrencyInput
+          value={parseMoneyInput(form.forecast)}
+          onValueChange={(_value, text) => updateField("forecast", text)}
+          accessibilityLabel={PLAN_DETAILS.forecast}
+          testID={`${testID}-sp-forecast`}
+        />
+      </FormField>
+
+      <FormField label={PLAN_DETAILS.qualifyingYears}>
+        <WholeNumberInput
+          value={parseWholeNumberInput(form.qualifyingYears)}
+          onValueChange={(_value, text) => updateField("qualifyingYears", text)}
+          accessibilityLabel={PLAN_DETAILS.qualifyingYears}
+          testID={`${testID}-sp-years`}
+        />
+      </FormField>
+
+      <View style={styles.group}>
+        <Text textStyle="label.md">{PLAN_DETAILS.growth}</Text>
+        {rateFields.map(({ key, id, label, allowNegative }) => (
+          <FormField key={key} label={label}>
+            <PercentInput
+              value={parsePercentInput(form[key], 2, allowNegative)}
+              decimals={2}
+              allowNegative={allowNegative}
+              onValueChange={(_value, text) => updateField(key, text)}
+              accessibilityLabel={label}
+              testID={`${testID}-${id}`}
+            />
+          </FormField>
+        ))}
+      </View>
+
+      <CollapsibleDrawer
+        label={PLAN_DETAILS.accounts}
+        openLabel={PLAN_DETAILS.accounts}
+        testID={`${testID}-accounts`}
+      >
+        {accounts.length === 0 ? (
+          <Text color="secondary" testID={`${testID}-no-accounts`}>
+            {PLAN_DETAILS.noAccounts}
+          </Text>
+        ) : (
+          <View style={styles.accountsList}>
+            {accounts.map((account) => (
+              <Switch
+                key={account.id}
+                label={account.label}
+                hint={account.hint}
+                value={!excluded.has(account.id)}
+                onValueChange={(counts) => toggleAccount(account.id, counts)}
+                testID={`${testID}-account-${account.id}`}
+              />
+            ))}
+          </View>
+        )}
+      </CollapsibleDrawer>
+
+      {message.alert ? <InlineAlert message={message.alert} testID={`${testID}-alert`} /> : null}
+
+      {message.status ? (
+        <InlineAlert tone="info" message={message.status} testID={`${testID}-status`} />
+      ) : null}
+
+      <Button
+        label={saving ? PLAN_DETAILS.saving : PLAN_DETAILS.save}
+        variant="primary"
+        pending={saving}
+        testID={`${testID}-save`}
+        onPress={handleSave}
+      />
+    </View>
+  );
+}

@@ -94,20 +94,24 @@ export const MONEYHELPER = {
   url: "https://www.moneyhelper.org.uk/en/pensions-and-retirement",
 } as const;
 
-/** Web's "Your plan details", read only on the phone until the form comes (PR C). */
+/** Web's "Your plan details" form (and the read-only list shown offline). */
 export const PLAN_DETAILS = {
   title: "Your plan details",
-  /** Mobile only: web's description without its "Save plan" sentence, while there is no form. */
+  description: "These saved details make the estimate. Nothing changes until you select Save plan.",
+  /** Mobile only: web's description without its "Save plan" sentence, shown offline. */
   readOnlyDescription: "These saved details make the estimate.",
   retirementAge: "Retirement age",
   planToAge: "Plan to age",
   planToAgeHelper: "The age you want your retirement money to last until.",
   target: "Your yearly target: spending after tax (today's prices)",
   typedTarget: "Typed figure",
+  typedTargetAriaLabel: "Yearly target, spending after tax, in pounds",
   budgetTarget: "From budget lines",
   noBudgetLines: "No spending lines other than housing saved yet.",
   continues: "Continues",
   stops: "Stops",
+  targetNote:
+    "Your target is compared with your estimated income after income tax. If you typed it as a figure before tax, you can change it here.",
   statePensionAge: "State Pension age",
   statePensionAgeLink: "Check your State Pension age on GOV.UK",
   statePensionAgeUrl: "https://www.gov.uk/state-pension-age",
@@ -120,8 +124,15 @@ export const PLAN_DETAILS = {
   inflation: "Inflation (% a year)",
   accounts: "Accounts that count towards retirement",
   noAccounts: "No pensions, investments or savings saved yet.",
-  /** Mobile only: web's ticked box, in words, while the list is read only. */
+  save: "Save plan",
+  saving: "Saving...",
+  /** Web's `CONFLICT_MESSAGE`: refused with 412, the saved plan read again. */
+  conflict:
+    "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.",
+  /** Mobile only: when saving fails (or the strict contract refuses a body, ruling 7). */
+  saveFailed: "We could not save your retirement plan. Nothing has changed. Try again.",
+  /** Mobile only: web's ticked box, in words, shown offline. */
   counted: "Counted",
-  /** Mobile only: web's unticked box, in words, while the list is read only. */
+  /** Mobile only: web's unticked box, in words, shown offline. */
   leftOut: "Left out",
 } as const;

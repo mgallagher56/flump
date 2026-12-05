@@ -11,7 +11,12 @@
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { RetirementPlanResponse, UserProfileResponse } from "@flump/api-contract";
+import {
+  ErrorResponse,
+  etagFor,
+  RetirementPlanResponse,
+  UserProfileResponse,
+} from "@flump/api-contract";
 import {
   cannedRetirementPlan,
   HOMEOWNER_BIRTH_YEAR,
@@ -73,8 +78,16 @@ async function signedIn() {
     }),
   });
   const access_token = stringField(await tokens.json(), "access_token");
-  return (path: string) =>
-    fetch(`${server.origin}${path}`, { headers: { authorization: `Bearer ${access_token}` } });
+  return (path: string, init: { method?: string; body?: unknown; ifMatch?: string } = {}) =>
+    fetch(`${server.origin}${path}`, {
+      method: init.method ?? "GET",
+      headers: {
+        authorization: `Bearer ${access_token}`,
+        ...(init.body !== undefined && { "content-type": "application/json" }),
+        ...(init.ifMatch && { "if-match": init.ifMatch }),
+      },
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    });
 }
 
 async function readsFor(data: "owner" | "renter" | "pension-only" | "ok") {
@@ -196,5 +209,115 @@ describe("GET /v1/retirement-plan", () => {
     const res = await api("/v1/retirement-plan");
     expect(res.status).toBe(403);
     expect(stringField(await res.json(), "code")).toBe("terms_not_accepted");
+  });
+});
+
+describe("PUT /v1/retirement-plan", () => {
+  it("first save on the default plan needs no If-Match, stores it and increments retirementPlanWrites", async () => {
+    server.setScenario({ data: "ok" });
+    const api = await signedIn();
+    const before = RetirementPlanResponse.parse(
+      await (await api("/v1/retirement-plan")).json(),
+    ).plan;
+    expect(before.updatedAt).toBeNull();
+    const put = await api("/v1/retirement-plan", {
+      method: "PUT",
+      body: { retirementAge: 65, planToAge: 90 },
+    });
+    expect(put.status).toBe(200);
+    const saved = RetirementPlanResponse.parse(await put.json()).plan;
+    expect([saved.retirementAge, saved.planToAge]).toEqual([65, 90]);
+    expect(saved.id).not.toBeNull();
+    expect(saved.updatedAt).not.toBeNull();
+    expect(put.headers.get("etag")).toBe(etagFor(saved.updatedAt ?? ""));
+    expect(server.stats().retirementPlanWrites).toBe(1);
+    const after = RetirementPlanResponse.parse(
+      await (await api("/v1/retirement-plan")).json(),
+    ).plan;
+    expect(after).toEqual(saved);
+  });
+
+  it("refuses If-Match on a default plan with 412 and writes nothing", async () => {
+    server.setScenario({ data: "ok" });
+    const api = await signedIn();
+    const res = await api("/v1/retirement-plan", {
+      method: "PUT",
+      body: { retirementAge: 65, planToAge: 90 },
+      ifMatch: etagFor("2026-11-01T09:00:00.000Z"),
+    });
+    expect(res.status).toBe(412);
+    expect(ErrorResponse.parse(await res.json()).code).toBe("precondition_failed");
+    expect(server.stats().retirementPlanWrites).toBe(0);
+  });
+
+  it("updates a saved plan with matching If-Match, advances updatedAt, preserves omitted fields and refuses stale If-Match", async () => {
+    server.setScenario({ data: "owner" });
+    const api = await signedIn();
+    const before = RetirementPlanResponse.parse(
+      await (await api("/v1/retirement-plan")).json(),
+    ).plan;
+    const beforeUpdatedAt = before.updatedAt ?? "";
+    const put = await api("/v1/retirement-plan", {
+      method: "PUT",
+      body: { planToAge: 95 },
+      ifMatch: etagFor(beforeUpdatedAt),
+    });
+    expect(put.status).toBe(200);
+    const updated = RetirementPlanResponse.parse(await put.json()).plan;
+    expect(updated.planToAge).toBe(95);
+    expect(updated.retirementAge).toBe(before.retirementAge);
+    expect(updated.realRentGrowthRate).toBe(before.realRentGrowthRate);
+    expect(Date.parse(updated.updatedAt ?? "")).toBeGreaterThan(Date.parse(beforeUpdatedAt));
+    expect(server.stats().retirementPlanWrites).toBe(1);
+
+    // Reusing the old If-Match fails with 412 and leaves the plan at 95.
+    const stale = await api("/v1/retirement-plan", {
+      method: "PUT",
+      body: { planToAge: 98 },
+      ifMatch: etagFor(beforeUpdatedAt),
+    });
+    expect(stale.status).toBe(412);
+    expect(server.stats().retirementPlanWrites).toBe(1);
+    const after = RetirementPlanResponse.parse(
+      await (await api("/v1/retirement-plan")).json(),
+    ).plan;
+    expect(after.planToAge).toBe(95);
+  });
+
+  it("rejects invalid bodies with 400 validation_failed and checks auth, terms and unavailable", async () => {
+    server.setScenario({ data: "owner" });
+    const api = await signedIn();
+    const badAge = await api("/v1/retirement-plan", {
+      method: "PUT",
+      body: { retirementAge: 12 },
+    });
+    expect(badAge.status).toBe(400);
+    expect(ErrorResponse.parse(await badAge.json()).code).toBe("validation_failed");
+    const badOrder = await api("/v1/retirement-plan", {
+      method: "PUT",
+      body: { planToAge: 60 },
+    });
+    expect(badOrder.status).toBe(400);
+    expect(server.stats().retirementPlanWrites).toBe(0);
+
+    expect(
+      (
+        await fetch(`${server.origin}/v1/retirement-plan`, {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ planToAge: 95 }),
+        })
+      ).status,
+    ).toBe(401);
+
+    server.setScenario({ data: "unavailable" });
+    expect(
+      (await api("/v1/retirement-plan", { method: "PUT", body: { planToAge: 95 } })).status,
+    ).toBe(503);
+
+    server.setScenario({ data: "owner", terms: "required" });
+    expect(
+      (await api("/v1/retirement-plan", { method: "PUT", body: { planToAge: 95 } })).status,
+    ).toBe(403);
   });
 });
