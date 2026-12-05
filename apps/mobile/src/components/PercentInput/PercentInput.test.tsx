@@ -93,6 +93,27 @@ describe("PercentInput", () => {
     expect(suffix.props.accessibilityElementsHidden).toBe(true);
   });
 
+  it("shows a value from outside to the places it takes, so the words can be read (S22)", async () => {
+    // 235 months is 19.58333... years; with two places the field shows 19.58, with none 20.
+    const { ui } = renderInput({ value: 235 / 12 });
+    await render(ui());
+    expect(input()).toHaveDisplayValue("19.58");
+    await render(ui({ decimals: 0 }));
+    expect(input()).toHaveDisplayValue("20");
+  });
+
+  it("shows another unit, or none, in place of the % (S22)", async () => {
+    const { ui } = renderInput(percentInputStates.years);
+    await render(ui());
+    expect(screen.queryByText("%", { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByText("years", { includeHiddenElements: true }).props).toMatchObject({
+      accessibilityElementsHidden: true,
+    });
+    await render(ui({ suffix: null }));
+    expect(screen.queryByText("years", { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByText("%", { includeHiddenElements: true })).toBeNull();
+  });
+
   it("reports each change as a parsed percentage, unclamped", async () => {
     const { onValueChange, ui } = renderInput();
     await render(ui());

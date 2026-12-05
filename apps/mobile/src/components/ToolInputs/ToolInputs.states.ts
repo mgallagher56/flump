@@ -4,6 +4,10 @@ import {
   ZERO_PERCENT_EXAMPLE,
   ZERO_PERCENT_LIMITS,
 } from "@flump/finance-engine/calculators";
+import {
+  INCOME_MULTIPLE_LIMITS,
+  LOAN_FROM_PAYMENT_LIMITS,
+} from "@flump/finance-engine/mortgage-estimates";
 import type { ToolInputsProps } from "./ToolInputs";
 
 const noop = () => {};
@@ -56,6 +60,27 @@ export const toolInputsStates = {
         decimals: 1,
         limit: ZERO_PERCENT_LIMITS.rate,
         value: ZERO_PERCENT_EXAMPLE.rate,
+      },
+    ],
+    onChange: noop,
+  },
+  /** Plain numbers (S22): a saved 235 month term in years, and an income multiple. */
+  numbers: {
+    fields: [
+      {
+        key: "term",
+        label: "Term in years",
+        kind: "number",
+        unit: "years",
+        limit: LOAN_FROM_PAYMENT_LIMITS.termYears,
+        value: 235 / 12,
+      },
+      {
+        key: "high",
+        label: "Upper multiple of yearly income",
+        kind: "number",
+        limit: { ...INCOME_MULTIPLE_LIMITS, step: 0.01 },
+        value: 4.5,
       },
     ],
     onChange: noop,

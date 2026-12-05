@@ -20,6 +20,11 @@ export interface PercentInputProps {
   editable?: boolean;
   testID?: string;
   onSubmitEditing?: () => void;
+  /**
+   * The unit after the figure, which screen readers skip (the label names it). Defaults to "%";
+   * "years" for a term, or null for a plain number with none (an income multiple, S22).
+   */
+  suffix?: string | null;
 }
 
 /**
@@ -42,6 +47,13 @@ export function parsePercentInput(text: string, decimals = 2): number | null {
 const display: (value: number) => string = String;
 
 /**
+ * A value from outside as the field shows it: at most `decimals` places, so the words on screen are
+ * ones the field can read ("19.58" for a 235 month term in years). The value itself is not changed.
+ */
+const shownFromOutside = (value: number, decimals: number) =>
+  display(Number(value.toFixed(Math.max(0, Math.floor(decimals)))));
+
+/**
  * A percentage, typed on the decimal keypad (the number pad for whole numbers), with a "%" after
  * it that screen readers skip: the label says it is a percentage. It keeps the words as typed while
  * editing and tidies a valid figure when focus leaves. No placeholder: the label says what to enter.
@@ -55,13 +67,14 @@ export function PercentInput({
   editable = true,
   testID,
   onSubmitEditing,
+  suffix = "%",
 }: PercentInputProps) {
   const theme = useTheme();
   const spokenName = useFieldName(accessibilityLabel);
   // In a form, the field scrolls above the keyboard when it gains focus.
   const showField = useScrollFieldIntoView();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const [text, setText] = useState(() => (value === null ? "" : display(value)));
+  const [text, setText] = useState(() => (value === null ? "" : shownFromOutside(value, decimals)));
   const [focused, setFocused] = useState(false);
   // The last value this field reported, so its own changes coming back as `value` leave the text alone.
   const reported = useRef<number | null>(value);
@@ -71,8 +84,8 @@ export function PercentInput({
       return;
     }
     reported.current = value;
-    setText(value === null ? "" : display(value));
-  }, [value]);
+    setText(value === null ? "" : shownFromOutside(value, decimals));
+  }, [value, decimals]);
 
   const handleChange = (next: string) => {
     setText(next);
@@ -114,14 +127,16 @@ export function PercentInput({
         style={styles.input}
         testID={testID}
       />
-      <Text
-        color="secondary"
-        tabular
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        %
-      </Text>
+      {suffix ? (
+        <Text
+          color="secondary"
+          tabular
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {suffix}
+        </Text>
+      ) : null}
     </View>
   );
 }
