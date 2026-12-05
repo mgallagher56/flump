@@ -6,9 +6,12 @@ import {
   selectMortgageEstimatesSaved,
 } from "./mortgage-estimates-page.js";
 import { PERSONAS } from "./picture/__fixtures__/index.js";
+import type { PersonaFixture } from "./picture/__fixtures__/types.js";
 import type { BudgetRowLike } from "./picture/budget-rows.js";
 import { buildFinancialPicture, financialPictureInputFromRows } from "./picture/build.js";
+import type { ProfileFacts } from "./picture/input.js";
 import type { RawAccount, RawAccountDetail } from "./portfolio.js";
+import type { UserProfileData } from "./profile.js";
 import { SAMPLE_HOUSEHOLDS } from "./sample-households.js";
 
 /**
@@ -19,7 +22,7 @@ import { SAMPLE_HOUSEHOLDS } from "./sample-households.js";
  */
 
 interface Rows {
-  profile: Record<string, unknown> | null;
+  profile: Partial<UserProfileData> | null;
   accounts: Array<RawAccount>;
   details: Array<RawAccountDetail>;
   budgetEntries: Array<BudgetRowLike>;
@@ -78,8 +81,19 @@ function expectSameSavedHalf(rows: Rows, today: string) {
   return phone;
 }
 
-const rowsFrom = (fixture: (typeof PERSONAS)[keyof typeof PERSONAS]["fixture"]): Rows => ({
-  profile: fixture.profile as unknown as Record<string, unknown>,
+/** A fixture's facts as a stored profile, unanswered facts left out (both read them as unset). */
+function storedProfileFrom(facts: ProfileFacts): Partial<UserProfileData> {
+  const stored: Partial<UserProfileData> = {};
+  for (const [key, value] of Object.entries(facts)) {
+    if (value !== null) {
+      Object.assign(stored, { [key]: value });
+    }
+  }
+  return stored;
+}
+
+const rowsFrom = (fixture: PersonaFixture): Rows => ({
+  profile: storedProfileFrom(fixture.profile),
   accounts: fixture.accounts,
   details: fixture.details,
   budgetEntries: fixture.budget,

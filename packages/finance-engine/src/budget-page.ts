@@ -729,6 +729,17 @@ function ratesContextOn(today: Date): UkTaxYearContext | null {
   }
 }
 
+/**
+ * The tax year the take-home is worked out in on a date: that day's rates year, as the picture
+ * uses with no year given. Before the earliest supported year the calendar year is passed as it
+ * is, so the take-home reads "unsupported year", as the picture does on that date. Shared with
+ * `mortgage-estimates-page.ts`.
+ */
+export function takeHomeTaxYearOn(today: Date): UkTaxYear {
+  return (ratesContextOn(today)?.ratesYear ??
+    getUkTaxYearForDate(getUkCalendarDate(today))) as UkTaxYear;
+}
+
 /** The saved rows the mobile app reads, as the API returns them. */
 export interface BudgetPageRows {
   accounts?: ReadonlyArray<RawAccount> | null;
@@ -769,10 +780,7 @@ export function selectBudgetPageFromRows(rows: BudgetPageRows): BudgetPage<
   );
   const snapshot = new PortfolioSnapshot(accounts, details);
   const rates = ratesContextOn(rows.today);
-  // Before the earliest supported year the calendar year is passed as it is, so the take-home
-  // reads "unsupported year", as the picture does on that date.
-  const taxYear = (rates?.ratesYear ??
-    getUkTaxYearForDate(getUkCalendarDate(rows.today))) as UkTaxYear;
+  const taxYear = takeHomeTaxYearOn(rows.today);
   const figures = selectBudgetFigures(
     { profile: profileFactsFromProfile(rows.profile), accounts, budget },
     snapshot,
