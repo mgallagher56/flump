@@ -16,7 +16,6 @@ type Account = AccountListResponse[number];
 /** The website's pages (placeholder addresses). */
 const LINKS: MortgageWebLinks = {
   setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
-  estimates: { url: "https://app.test.invalid/app/mortgage-estimates", exact: true },
   btlProperties: { url: "https://app.test.invalid/app/mortgage", exact: true },
 };
 
@@ -32,6 +31,7 @@ async function mortgage(
     onEditMortgage: jest.fn(),
     onOpenAccounts: jest.fn(),
     onOpenOverpayOrSave: jest.fn(),
+    onOpenEstimates: jest.fn(),
   };
   const { ui } = withApi(
     <ThemeProvider scheme={scheme}>
@@ -390,11 +390,12 @@ describe("Mortgage", () => {
     });
 
     it("Overpay or save, Mortgage estimates and the cost details", async () => {
-      await mortgage(fakeApi(routes(ownerHousehold())));
+      const props = await mortgage(fakeApi(routes(ownerHousehold())));
       await screen.findByLabelText(OWNER_HERO);
       const u = user();
-      await u.press(screen.getByRole("link", { name: "Mortgage estimates on the website" }));
-      expect(Linking.openURL).toHaveBeenCalledWith(LINKS.estimates.url);
+      await u.press(screen.getByRole("link", { name: "Mortgage estimates" }));
+      expect(props.onOpenEstimates).toHaveBeenCalledTimes(1);
+      expect(Linking.openURL).not.toHaveBeenCalled();
       await u.press(screen.getByText("Show cost details"));
       // The engine's cost over 218 months at 4.5%: 1,250.47 x 218 = 272,602 paid, 86,602 interest.
       expect(screen.getByLabelText("Total interest (estimate), £86,602")).toBeOnTheScreen();

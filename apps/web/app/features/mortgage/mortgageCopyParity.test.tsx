@@ -109,7 +109,6 @@ describe("the mobile Mortgage screen says what web's Mortgage page says", () => 
     expect(container).toContain(`title="${m.title}"`);
     expect(container).toContain(`: "${m.description}"`);
     expect(container).toContain(`${m.estimates}\n`);
-    expect(m.estimatesOnWebsite).toBe(`${m.estimates} on the website`);
     expect(container).toContain(`aria-label="${m.propertyType}"`);
     expect(container).toContain(`{ value: "residential", label: "${m.residential}" }`);
     expect(container).toContain(`{ value: "btl", label: "${m.btl}" }`);
