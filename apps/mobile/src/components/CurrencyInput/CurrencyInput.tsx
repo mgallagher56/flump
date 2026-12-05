@@ -27,6 +27,13 @@ export interface CurrencyInputProps {
   allowNegative?: boolean;
   testID?: string;
   onSubmitEditing?: () => void;
+  /**
+   * Leaves the words alone while the field has focus, whatever value comes back (S22's "If rates
+   * change", where a cleared loan or rate makes the screen fall back to another figure): an emptied
+   * field stays empty while typing, and shows a value that came back meanwhile once focus leaves.
+   * Off by default: a value from outside replaces the words at once.
+   */
+  keepTextWhileFocused?: boolean;
 }
 
 /** Characters a typed amount may carry that are not part of the number. */
@@ -92,6 +99,7 @@ export function CurrencyInput({
   allowNegative = false,
   testID,
   onSubmitEditing,
+  keepTextWhileFocused = false,
 }: CurrencyInputProps) {
   const theme = useTheme();
   const spokenName = useFieldName(accessibilityLabel);
@@ -102,14 +110,22 @@ export function CurrencyInput({
   const [focused, setFocused] = useState(false);
   // The last value this field reported, so its own changes coming back as `value` leave the text alone.
   const reported = useRef<number | null>(value);
+  // Whether the field has focus, read by the effect below without running it again, and whether
+  // a value from outside was held back while it had focus (`keepTextWhileFocused`).
+  const editing = useRef(false);
+  const heldBack = useRef(false);
 
   useEffect(() => {
     if (value === reported.current) {
       return;
     }
+    if (keepTextWhileFocused && editing.current) {
+      heldBack.current = true;
+      return;
+    }
     reported.current = value;
     setText(value === null ? "" : display(value));
-  }, [value]);
+  }, [value, keepTextWhileFocused]);
 
   const handleChange = (next: string) => {
     setText(next);
@@ -120,6 +136,15 @@ export function CurrencyInput({
 
   const handleBlur = () => {
     setFocused(false);
+    editing.current = false;
+    const cameBack = heldBack.current;
+    heldBack.current = false;
+    if (cameBack && text.trim() === "" && value !== null) {
+      // Emptied while focused and another figure came back: now that typing has ended, show it.
+      reported.current = value;
+      setText(display(value));
+      return;
+    }
     const parsed = parseMoneyInput(text, allowNegative);
     if (parsed !== null) {
       setText(display(parsed));
@@ -144,6 +169,8 @@ export function CurrencyInput({
         onChangeText={handleChange}
         onFocus={() => {
           setFocused(true);
+          editing.current = true;
+          heldBack.current = false;
           showField();
         }}
         onBlur={handleBlur}
