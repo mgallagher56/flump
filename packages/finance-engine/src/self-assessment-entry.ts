@@ -4,9 +4,16 @@
  * it, including the tax vector catalogue. This entry reaches the core tax calculator but not the
  * vector sign-off (`tax-year-verification.ts`), the take-home and what-if modules or the debt
  * payoff schedule; `self-assessment-entry.test.ts` keeps them out. `selectSelfAssessmentPage` and
- * `selectSelfAssessmentSource` take the API rows and do every sum.
+ * `selectSelfAssessmentSource` take the API rows and do every sum. The buy to let yields
+ * (`selectBtlPropertyYields`, E12 S22) are here too: the Mortgage screen reads rent from tax records.
  */
 
+export {
+  type BtlPropertyYield,
+  btlPropertyYields,
+  rentForPropertyInYear,
+  selectBtlPropertyYields,
+} from "./btl-yield.js";
 export {
   MTD_INCOME_TAX_GOV_UK_LINKS,
   type MtdIncomeTaxPosition,
