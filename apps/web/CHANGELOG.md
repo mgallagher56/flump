@@ -1,5 +1,36 @@
 # Changelog
 
+## [1.63.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.62.0...flump/web-v1.63.0) (2026-12-05)
+
+
+### Features ✨
+
+* **mobile:** buy to let properties and their yields on Mortgage ([c435016](https://github.com/mgallagher56/flump/commit/c4350161661bc6e869a548ffbea7fa028da54843))
+* **mobile:** If rates change and the stamp duty estimate on Mortgage estimates ([969f08e](https://github.com/mgallagher56/flump/commit/969f08eb3982f4d00fe626da46b6bc871227bb3a))
+* **mobile:** Mortgage and Savings open the estimates screen in the app ([7d5e27e](https://github.com/mgallagher56/flump/commit/7d5e27e517de4a236ce4229ece2108201b7ca379))
+* **mobile:** save the Retirement plan from the phone (S21 PR C) ([5c2be11](https://github.com/mgallagher56/flump/commit/5c2be118558e6472b5b0b4fadd6c107d097690e5))
+* **retirement:** "How long should your money last?" in place of "Plan to age" ([8b3c688](https://github.com/mgallagher56/flump/commit/8b3c688fdff5d457ad9028c347b11dc0cd105137))
+* **retirement:** no helper line under "How long should your money last?" ([a4ebf62](https://github.com/mgallagher56/flump/commit/a4ebf62183dec55e50b5a2b1aab5d0a4e3ce592c))
+
+
+### Bug Fixes 🪲
+
+* **mobile:** Retirement plan save review fixes ([71b3aa9](https://github.com/mgallagher56/flump/commit/71b3aa92f95f044642a50834d9805f0ca24f02f2))
+* **retirement:** the growth band sentence says "before tax" when income tax is refused (ruling 6) ([feb9438](https://github.com/mgallagher56/flump/commit/feb94389439d52131b106131b85c01042b633cc4))
+
+
+### Refactor 🔥
+
+* **finance-engine:** keep the mortgage estimates work inside the lint ratchet ([75991b9](https://github.com/mgallagher56/flump/commit/75991b9c797281802eb719a068b5b99bd5e2d4b8))
+* **finance-engine:** move the buy to let yields into the engine ([3d45c60](https://github.com/mgallagher56/flump/commit/3d45c60e71cca1f103311d91086748eb9663efb7))
+* **finance-engine:** the mortgage estimates page's rules move into the engine ([cb7ad7f](https://github.com/mgallagher56/flump/commit/cb7ad7fd9c53b740b868878ac02dec72daa46139))
+
+
+### Tests 🧪
+
+* **web:** pin the mobile Mortgage estimates words to web's page ([3866bde](https://github.com/mgallagher56/flump/commit/3866bde9c90ca1150998a42d2b6e5a478c86c67b))
+* **web:** pin the mortgage estimates page before its rules move into the engine ([e635e88](https://github.com/mgallagher56/flump/commit/e635e888c8a6c88b17f66b2b47ab4b41ec61bea5))
+
 ## [1.62.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.61.0...flump/web-v1.62.0) (2026-12-05)
 
 

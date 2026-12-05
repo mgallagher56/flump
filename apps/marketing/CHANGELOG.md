@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.47.2](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.47.1...flump/marketing-v1.47.2) (2026-12-05)
+
+
+### Bug Fixes 🪲
+
+* **mobile:** Retirement plan save review fixes ([71b3aa9](https://github.com/mgallagher56/flump/commit/71b3aa92f95f044642a50834d9805f0ca24f02f2))
+
 ## [1.47.1](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.47.0...flump/marketing-v1.47.1) (2026-12-04)
 
 
