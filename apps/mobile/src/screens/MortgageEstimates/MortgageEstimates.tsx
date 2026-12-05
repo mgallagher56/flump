@@ -63,7 +63,8 @@ export interface MortgageEstimatesProps {
  * Mortgage estimates (E12 S22, plan 9.10h): web's `/app/mortgage-estimates` for the same rows. The
  * saved figure ("Left each month before housing") with its strip of three and "Your details" sit
  * above; the tools sit in one `ScenarioZone` underneath. Every figure comes from the engine. The
- * switches, the tools and the stamp duty estimate change only what is on screen: nothing is stored and nothing is sent.
+ * switches, the tools and the stamp duty estimate change only what is on screen: nothing is stored
+ * and nothing is sent.
  * Facts only: nothing says what a person can afford or should borrow.
  */
 export function MortgageEstimates({

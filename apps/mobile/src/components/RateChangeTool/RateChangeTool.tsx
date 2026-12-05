@@ -263,6 +263,8 @@ function NewLoan({
             kind: "money",
             limit: POUNDS,
             value: loanGbp,
+            // A cleared field falls back to the screen's loan or rate: shown once typing ends.
+            keepTextWhileFocused: true,
           },
           {
             key: "annualRatePct",
@@ -270,6 +272,7 @@ function NewLoan({
             kind: "percent",
             limit: RATE_CHANGE_LIMITS.ratePct,
             value: annualRatePct,
+            keepTextWhileFocused: true,
           },
           {
             key: "deltaPct",

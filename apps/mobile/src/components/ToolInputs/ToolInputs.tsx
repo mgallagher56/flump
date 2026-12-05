@@ -33,6 +33,12 @@ export interface ToolField<K extends string = string> {
   readonly limit: ToolLimit;
   /** The value as typed, or null while blank. Blank is never 0 on screen. */
   readonly value: number | null;
+  /**
+   * Money, percent and number fields: the words stay as typed while the field has focus, so a
+   * value the screen falls back to when it is cleared shows only once focus leaves (S22's "If
+   * rates change"). Off when left out: a value from outside replaces the words at once.
+   */
+  readonly keepTextWhileFocused?: boolean;
 }
 
 export interface ToolInputsProps<K extends string = string> {
@@ -119,6 +125,7 @@ export function ToolInputs<K extends string>({
           onChange(field.key, value === null ? null : holdAtLimit(value, field.limit));
         };
         const holdOnBlur = (value: number) => holdAtLimit(value, field.limit);
+        const keepText = field.keepTextWhileFocused ?? false;
         const common = {
           value: field.value,
           onValueChange: change,
@@ -134,9 +141,14 @@ export function ToolInputs<K extends string>({
             error={unreadable.has(field.key) ? unreadableError(field.kind, field.decimals) : null}
           >
             {field.kind === "money" ? (
-              <CurrencyInput {...common} />
+              <CurrencyInput {...common} keepTextWhileFocused={keepText} />
             ) : field.kind === "percent" ? (
-              <PercentInput {...common} decimals={field.decimals ?? 2} holdOnBlur={holdOnBlur} />
+              <PercentInput
+                {...common}
+                decimals={field.decimals ?? 2}
+                holdOnBlur={holdOnBlur}
+                keepTextWhileFocused={keepText}
+              />
             ) : field.kind === "number" ? (
               // Shown to two places, as web's slider (a saved 235 month term reads 19.58).
               <PercentInput
@@ -144,6 +156,7 @@ export function ToolInputs<K extends string>({
                 decimals={NUMBER_DECIMALS}
                 suffix={field.unit ?? null}
                 holdOnBlur={holdOnBlur}
+                keepTextWhileFocused={keepText}
               />
             ) : (
               <WholeNumberInput {...common} holdOnBlur={holdOnBlur} />
