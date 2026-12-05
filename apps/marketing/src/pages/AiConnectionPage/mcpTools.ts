@@ -88,7 +88,7 @@ export const MCP_TOOLS: ReadonlyArray<McpToolEntry> = [
     name: "simulate_retirement",
     kind: "calculate",
     description:
-      "Simulates estimated yearly retirement income in today's prices with overrides for retirement age, plan-to age, extra monthly contributions, growth rates, State Pension, and your own target. Nothing is saved.",
+      "Simulates estimated yearly retirement income in today's prices with overrides for retirement age, the age your money should last until, extra monthly contributions, growth rates, State Pension, and your own target. Nothing is saved.",
   },
   {
     name: "stage_import",

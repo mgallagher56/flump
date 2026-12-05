@@ -93,30 +93,38 @@ export async function putRetirementPlan(
 /**
  * How a save ended: saved (the answer is in the query and invalidated so the sealed copy follows),
  * conflict (changed somewhere else: nothing saved, the plan read again) or failed (nothing
- * changed, including when the strict contract refuses the body before sending).
+ * changed, including when the strict contract refuses the body before sending or when re-reading
+ * the plan after a 412 fails).
  */
 type SaveRetirementPlanResult = "saved" | "conflict" | "failed";
 export type SaveRetirementPlan = (
   body: RetirementPlanSaveBody,
+  updatedAt: string | null | undefined,
 ) => Promise<SaveRetirementPlanResult>;
 
 const isConflict = (error: unknown) => error instanceof BackendError && error.status === 412;
 
 /**
- * Saves the retirement plan, one save at a time and in order, so each sends the version the one
- * before it returned and two quick saves never collide as a 412 (as `useSaveProfile`).
+ * Saves the retirement plan, one save at a time and in order, sending the `updatedAt` version the
+ * form was seeded from. After a 412 conflict it reads the plan again (returning `"failed"` if that
+ * read fails) and drops any already-queued save as `"conflict"` without sending.
  */
 export function useSaveRetirementPlan(): SaveRetirementPlan {
   const api = useApi();
   const queryClient = useQueryClient();
   const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const pending = useRef(0);
+  const dropQueued = useRef(false);
   return useCallback(
-    (body: RetirementPlanSaveBody) => {
+    (body: RetirementPlanSaveBody, updatedAt: string | null | undefined) => {
       const key = queryKeys.retirementPlan();
+      pending.current += 1;
       const run = async (): Promise<SaveRetirementPlanResult> => {
-        const current = queryClient.getQueryData<AppRetirementPlan>(key);
+        if (dropQueued.current) {
+          return "conflict";
+        }
         try {
-          const saved = await putRetirementPlan(api, body, current?.updatedAt);
+          const saved = await putRetirementPlan(api, body, updatedAt);
           queryClient.setQueryData<AppRetirementPlan>(key, AppRetirementPlan.parse(saved));
           await queryClient.invalidateQueries({ queryKey: key }).catch(() => undefined);
           return "saved";
@@ -124,12 +132,22 @@ export function useSaveRetirementPlan(): SaveRetirementPlan {
           if (!isConflict(error)) {
             return "failed";
           }
-          // The saved plan is read again, so the form restarts from it and the next save sends it.
-          await queryClient.invalidateQueries({ queryKey: key }).catch(() => undefined);
+          dropQueued.current = true;
+          try {
+            await queryClient.fetchQuery({ ...planQuery(api), staleTime: 0, retry: false });
+          } catch {
+            return "failed";
+          }
           return "conflict";
         }
       };
-      const result = queue.current.then(run, run);
+      const finish = () => {
+        pending.current -= 1;
+        if (pending.current === 0) {
+          dropQueued.current = false;
+        }
+      };
+      const result = queue.current.then(run, run).finally(finish);
       queue.current = result.catch(() => undefined);
       return result;
     },
