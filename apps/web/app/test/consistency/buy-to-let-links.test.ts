@@ -6,8 +6,8 @@ import {
   rentalSharesFromAccounts,
 } from "@flump/finance-engine";
 import type { TaxRecord } from "@flump/finance-engine";
+import { rentForPropertyInYear } from "@flump/finance-engine/self-assessment";
 import { describe, expect, it } from "vite-plus/test";
-import { rentForPropertyInYear } from "~/features/mortgage/btlYield";
 
 /**
  * Code-level link tests for buy to let (value map links L22 and L23, audit slice 7). Each one

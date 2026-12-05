@@ -22,6 +22,7 @@ import {
   storedMonthlyPayment,
 } from "@flump/finance-engine";
 import type { HomeProperty, MortgagePageRow } from "@flump/finance-engine";
+import { selectBtlPropertyYields } from "@flump/finance-engine/self-assessment";
 import {
   Button,
   CollapsibleDrawer,
@@ -41,7 +42,6 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { useLoaderData, useNavigate, useRevalidator, useSearchParams } from "react-router";
-import { btlPropertyYields } from "~/features/mortgage/btlYield";
 import { BtlOverview } from "~/features/mortgage/components/BtlOverview";
 import { MortgageAlerts } from "~/features/mortgage/components/MortgageAlerts";
 import { MortgageEditDialog } from "~/features/mortgage/components/MortgageEditDialog";
@@ -698,12 +698,8 @@ const MortgageContainer: FC = () => {
 
   // The rental properties listed in the buy to let overview, by name, each with its gross yield
   // for the current tax year from the rent linked to it in Self Assessment (L22).
-  const btlProperties = btlPropertyYields(
-    rentalProperties.map((row) => ({
-      id: String(row.id),
-      name: row.name?.trim() ? row.name : BUY_TO_LET_PROPERTY_LABEL,
-      balance: row.balance,
-    })),
+  const btlProperties = selectBtlPropertyYields(
+    rentalProperties,
     taxRecords,
     getCurrentUKTaxYear(),
   );

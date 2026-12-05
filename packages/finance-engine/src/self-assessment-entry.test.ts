@@ -4,6 +4,7 @@ import { dirname, resolve } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import {
   availableTaxYears,
+  btlPropertyYields,
   getCategoriesForSource,
   getCurrentUKTaxYear,
   getTaxYearForRecordDate,
@@ -16,8 +17,10 @@ import {
   rentalShareLines,
   rentalShareNotice,
   rentalSharesFromAccounts,
+  rentForPropertyInYear,
   resolveSelectedTaxYear,
   SELF_ASSESSMENT_SOURCE_ORDER,
+  selectBtlPropertyYields,
   selectSelfAssessmentPage,
   selectSelfAssessmentSource,
   selfAssessmentPaymentDates,
@@ -48,6 +51,7 @@ describe("the self assessment entry", () => {
     expect(files.some((f) => f.endsWith("/self-assessment-page.ts"))).toBe(true);
     expect(files.some((f) => f.endsWith("/tax-calculator.ts"))).toBe(true);
     expect(files.some((f) => f.endsWith("/tax-estimate-inputs.ts"))).toBe(true);
+    expect(files.some((f) => f.endsWith("/btl-yield.ts"))).toBe(true);
     expect(files.filter((f) => f.includes("test-vectors"))).toEqual([]);
     expect(files.some((f) => f.endsWith("tax-year-verification.ts"))).toBe(false);
     expect(files.some((f) => f.endsWith("/uk-take-home.ts"))).toBe(false);
@@ -75,6 +79,10 @@ describe("the self assessment entry", () => {
       getCategoriesForSource,
       getTaxYearForRecordDate,
       getUkCalendarDate,
+      // The Mortgage screen's buy to let yields (E12 S22 PR D).
+      selectBtlPropertyYields,
+      btlPropertyYields,
+      rentForPropertyInYear,
     ]) {
       expect(typeof fn).toBe("function");
     }
