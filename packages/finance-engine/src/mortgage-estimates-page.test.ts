@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import type { BudgetEntryItem } from "./ai-context-pack.js";
 import { calculateBudgetLoanEstimate } from "./mortgage-affordability.js";
 import type { BudgetLoanEstimateResult } from "./mortgage-affordability.js";
 import {
@@ -39,12 +38,10 @@ import {
   taxLabel,
   toNumber,
 } from "./mortgage-estimates-page.js";
-import type { MortgageEstimatesFigures } from "./mortgage-estimates-page.js";
 import { figureKnown, figureUnknown } from "./picture/figure.js";
 import type { Figure } from "./picture/figure.js";
 import type { StoredProfile } from "./picture/input.js";
 import type { HousingRoom } from "./picture/selectors/housing-room.js";
-import type { TakeHome } from "./picture/selectors/take-home.js";
 import { solvePropertyPrice } from "./property-price-solver.js";
 import { calculatePropertyTransactionTax } from "./uk-property-transaction-tax.js";
 
@@ -68,13 +65,37 @@ const unknownRoom: Figure<HousingRoom> = figureUnknown(["annualSalary"], "not-se
 const pounds = (value: number) => `£${value.toLocaleString("en-GB")}`;
 
 /** A budget loan result with only the fields the fallbacks read set. */
-const estimate = (over: Partial<BudgetLoanEstimateResult>): BudgetLoanEstimateResult =>
-  ({
-    loanGbp: null,
-    lowLoanGbp: null,
-    lowAnnualRatePct: null,
+const NO_LOAN = calculateBudgetLoanEstimate({ monthlyPaymentGbp: 0, termMonths: 300 });
+const estimate = (over: Partial<BudgetLoanEstimateResult>): BudgetLoanEstimateResult => ({
+  ...NO_LOAN,
+  loanGbp: null,
+  lowLoanGbp: null,
+  lowAnnualRatePct: null,
+  ...over,
+});
+
+/** The saved figures for no rows, for tests that read only the accounts and the profile. */
+const NO_FIGURES = selectMortgageEstimatesFromRows({
+  today: new Date("2026-12-05T12:00:00Z"),
+}).figures;
+
+const SALARY_PROFILE: StoredProfile = {
+  annualSalary: 45_000,
+  employmentType: "employed",
+  taxRegion: "ENGLAND",
+  pensionPercent: 0,
+  isSalarySacrifice: false,
+  studentLoanPlans: [],
+};
+
+const typed = (over: Partial<Parameters<typeof stampDutyView>[0]>) =>
+  stampDutyView({
+    propertyPriceGbp: 300_000,
+    jurisdiction: "ENGLAND_NI",
+    allFirstTimeBuyersMainHome: false,
+    fromEstimate: null,
     ...over,
-  }) as BudgetLoanEstimateResult;
+  });
 
 describe("toNumber", () => {
   it("reads finite numbers and numeric strings, and nothing else", () => {
@@ -115,7 +136,7 @@ describe("the saved half", () => {
   });
 
   it("reads the residential mortgage's balance, rate and term as saved", () => {
-    const figures = {} as MortgageEstimatesFigures;
+    const figures = NO_FIGURES;
     const saved = selectMortgageEstimatesSaved({
       figures,
       accounts: [
@@ -134,7 +155,7 @@ describe("the saved half", () => {
 
   it("falls back to the 25-year term and no balance or rate without a residential mortgage", () => {
     const saved = selectMortgageEstimatesSaved({
-      figures: {} as MortgageEstimatesFigures,
+      figures: NO_FIGURES,
       accounts: [],
       profile: null,
     });
@@ -148,7 +169,7 @@ describe("the saved half", () => {
 
   it("reads a term saved in years as months: 20.5 years is 246 months, 20.5 years", () => {
     const saved = selectMortgageEstimatesSaved({
-      figures: {} as MortgageEstimatesFigures,
+      figures: NO_FIGURES,
       accounts: [{ type: "Mortgage", remainingTermYears: 20.5 }],
       profile: null,
     });
@@ -157,27 +178,15 @@ describe("the saved half", () => {
 });
 
 describe("the housing room for the switches", () => {
-  const row = (over: Partial<BudgetEntryItem>): BudgetEntryItem => ({
-    id: over.name ?? "row",
-    name: "row",
-    category: "expenses",
-    amount: 0,
-    frequency: "monthly",
-    isIncome: false,
-    isEssential: false,
-    ...over,
-  });
-  const figures: MortgageEstimatesFigures = {
-    takeHome: figureKnown({ monthly: 2600 } as TakeHome, "derived"),
-    budgetRows: [
-      row({ name: "Groceries", amount: 500, isEssential: true }),
-      row({ name: "ISA", category: "savings", amount: 200 }),
-      row({ name: "Takeaways", amount: 150 }),
+  const { figures } = selectMortgageEstimatesFromRows({
+    profile: SALARY_PROFILE,
+    budgetEntries: [
+      { id: "b1", name: "Groceries", category: "expenses", amount: 500, isEssential: true },
+      { id: "b2", name: "ISA", category: "savings", amount: 200 },
+      { id: "b3", name: "Takeaways", category: "expenses", amount: 150 },
     ],
-    safeToSpend: figureUnknown(["budget"], "not-set"),
-    housingPayment: null,
-    housingRoom: known(),
-  };
+    today: new Date("2026-12-05T12:00:00Z"),
+  });
 
   it("hands back the saved figure with both switches off", () => {
     expect(
@@ -186,7 +195,8 @@ describe("the housing room for the switches", () => {
   });
 
   it("works the figure out again with either switch on", () => {
-    // 2,600 - 500 essentials - 0 debt = 2,100; less 200 savings = 1,900; less 150 other = 1,750.
+    // Take-home £2,993 a month (£45,000 in England, 2026/27: worked out below) - 500 essentials
+    // - 0 debt = 2,493; less 200 savings = 2,293; less 150 other = 2,343; less both = 2,143.
     const savings = mortgageEstimatesHousingRoom(figures, {
       includeSavings: true,
       includeOtherSpending: false,
@@ -199,9 +209,10 @@ describe("the housing room for the switches", () => {
       includeSavings: true,
       includeOtherSpending: true,
     });
-    expect(savings.status === "known" && savings.value.monthly).toBe(1900);
-    expect(other.status === "known" && other.value.monthly).toBe(1950);
-    expect(both.status === "known" && both.value.monthly).toBe(1750);
+    expect(figures.housingRoom.status === "known" && figures.housingRoom.value.monthly).toBe(2493);
+    expect(savings.status === "known" && savings.value.monthly).toBe(2293);
+    expect(other.status === "known" && other.value.monthly).toBe(2343);
+    expect(both.status === "known" && both.value.monthly).toBe(2143);
   });
 });
 
@@ -859,15 +870,6 @@ describe("If rates change", () => {
 });
 
 describe("the stamp duty estimate", () => {
-  const typed = (over: Partial<Parameters<typeof stampDutyView>[0]>) =>
-    stampDutyView({
-      propertyPriceGbp: 300_000,
-      jurisdiction: "ENGLAND_NI",
-      allFirstTimeBuyersMainHome: false,
-      fromEstimate: null,
-      ...over,
-    });
-
   it("asks for the price, then the place, then the first-time buyer answer", () => {
     expect(typed({ propertyPriceGbp: null }).prompt).toBe("price");
     expect(typed({ propertyPriceGbp: 0 }).prompt).toBe("price");
@@ -967,14 +969,7 @@ describe("the stamp duty estimate", () => {
 });
 
 describe("the saved half from the four reads", () => {
-  const profile: StoredProfile = {
-    annualSalary: 45_000,
-    employmentType: "employed",
-    taxRegion: "ENGLAND",
-    pensionPercent: 0,
-    isSalarySacrifice: false,
-    studentLoanPlans: [],
-  };
+  const profile = SALARY_PROFILE;
   const groceries = {
     id: "b1",
     name: "Groceries",

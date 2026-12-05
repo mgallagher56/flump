@@ -2,7 +2,6 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { describe, expect, it, vi } from "vite-plus/test";
-import * as entry from "./mortgage-estimates-entry.js";
 
 /** Every module a file reaches through value imports and re-exports (type-only ones are erased). */
 function reach(file: string, seen = new Set<string>()): Set<string> {
@@ -12,7 +11,7 @@ function reach(file: string, seen = new Set<string>()): Set<string> {
   seen.add(file);
   const source = readFileSync(file, "utf8");
   for (const m of source.matchAll(/^(?:import|export)\s+(?!type\b)[^;]*?from\s+"(\.[^"]+)"/gms)) {
-    reach(resolve(dirname(file), (m[1] as string).replace(/\.js$/, ".ts")), seen);
+    reach(resolve(dirname(file), (m[1] ?? "").replace(/\.js$/, ".ts")), seen);
   }
   return seen;
 }
@@ -45,7 +44,9 @@ describe("the mortgage estimates entry", () => {
     expect(root).not.toContain("mortgage-estimates-entry");
   });
 
-  it("exports what the Mortgage estimates screens use", () => {
+  it("exports what the Mortgage estimates screens use", async () => {
+    const entry = await import("./mortgage-estimates-entry.js");
+    const exported = new Map(Object.entries(entry));
     for (const name of [
       "selectMortgageEstimatesFromRows",
       "selectMortgageEstimatesSaved",
@@ -84,7 +85,7 @@ describe("the mortgage estimates entry", () => {
       "isFigureKnown",
       "roundEstimate",
     ]) {
-      expect(typeof (entry as Record<string, unknown>)[name]).toBe("function");
+      expect(typeof exported.get(name)).toBe("function");
     }
     expect(entry.DEFAULT_INCOME_MULTIPLE_LOW).toBe(4);
     expect(entry.DEFAULT_INCOME_MULTIPLE_HIGH).toBe(4.5);
