@@ -10,9 +10,14 @@ import type {
   MortgagePageFromRows,
   MortgageScenarioValues,
 } from "@flump/finance-engine/mortgage";
+import {
+  getUkTaxYearContext,
+  selectBtlPropertyYields,
+} from "@flump/finance-engine/self-assessment";
 import { useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Linking, View } from "react-native";
+import { BtlOverview } from "../../components/BtlOverview";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { CollapsibleDrawer } from "../../components/CollapsibleDrawer";
@@ -53,6 +58,7 @@ import {
 } from "../../copy/mortgage";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { useCheckInQueries } from "../../data/checkIn";
+import { useTaxRecordsQuery } from "../../data/taxRecords";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useMortgageData } from "../../features/mortgage/useMortgageData";
 import type { MortgageChoice, MortgageDataState } from "../../features/mortgage/useMortgageData";
@@ -69,7 +75,10 @@ const EDGES = ["right", "bottom", "left"] as const;
 /** The website pages the Mortgage screen links to: what the app does not have yet. */
 export interface MortgageWebLinks {
   setUp: WebLink;
-  /** Web's Mortgage page, where the buy to let properties and their yields are listed (S13). */
+  /**
+   * Web's Mortgage page, where the buy to let properties and their yields are listed: opened
+   * offline or when the tax records do not load, since the yields read them (S13, S22 PR D).
+   */
   btlProperties: WebLink;
 }
 
@@ -394,7 +403,17 @@ function Ready({
       <Zone
         page={page}
         btlTerm={btlTerm}
-        links={links}
+        btl={
+          page.isBtl ? (
+            <BtlProperties
+              page={page}
+              link={links.btlProperties}
+              offline={offline}
+              onOpenAccounts={onOpenAccounts}
+              today={today}
+            />
+          ) : null
+        }
         onOpenOverpayOrSave={onOpenOverpayOrSave}
         today={today}
         details={
@@ -424,14 +443,14 @@ function Ready({
 function Zone({
   page,
   btlTerm,
-  links,
+  btl,
   onOpenOverpayOrSave,
   today,
   details,
 }: {
   page: MortgagePageFromRows;
   btlTerm: number;
-  links: MortgageWebLinks;
+  btl: ReactNode;
   onOpenOverpayOrSave: () => void;
   today: () => Date;
   details: ReactNode;
@@ -452,7 +471,7 @@ function Zone({
       key={`${page.category}-${page.selectedAccountId ?? "none"}`}
       page={page}
       saved={saved}
-      links={links}
+      btl={btl}
       onOpenOverpayOrSave={onOpenOverpayOrSave}
       today={today}
       details={details}
@@ -463,14 +482,14 @@ function Zone({
 function ZoneFor({
   page,
   saved,
-  links,
+  btl,
   onOpenOverpayOrSave,
   today,
   details,
 }: {
   page: MortgagePageFromRows;
   saved: MortgageScenarioValues;
-  links: MortgageWebLinks;
+  btl: ReactNode;
   onOpenOverpayOrSave: () => void;
   today: () => Date;
   details: ReactNode;
@@ -512,17 +531,7 @@ function ZoneFor({
           />
         </View>
       ) : null}
-      {page.isBtl ? (
-        <Button
-          label={links.btlProperties.exact ? BTL_PROPERTIES_ON_WEBSITE : OPEN_FLUMP_WEBSITE}
-          accessibilityLabel={websiteButtonName(links.btlProperties, BTL_PROPERTIES_ON_WEBSITE)}
-          variant="link"
-          size="sm"
-          accessibilityRole="link"
-          testID="mortgage-btl-properties"
-          onPress={open(links.btlProperties)}
-        />
-      ) : null}
+      {btl}
       {details}
       <ScenarioZone
         title={ZONE.title}
@@ -560,6 +569,51 @@ function ZoneFor({
         />
       </ScenarioZone>
     </>
+  );
+}
+
+/**
+ * Buy to let's properties and their yields (S22 PR D): web's `BtlOverview`, with rent from the
+ * person's tax records through the engine's `selectBtlPropertyYields`, for the tax year web's page
+ * uses. Tax records are never kept for offline reading (S13 decision 5), so offline, while they
+ * load and when they fail to load it is today's website link, with no yield and no prompt.
+ */
+function BtlProperties({
+  page,
+  link,
+  offline,
+  onOpenAccounts,
+  today,
+}: {
+  page: MortgagePageFromRows;
+  link: WebLink;
+  offline: boolean;
+  onOpenAccounts: () => void;
+  today: () => Date;
+}) {
+  const records = useTaxRecordsQuery({ enabled: !offline });
+  // The tax year, once per screen, as web reads it once per page.
+  const [taxYear] = useState(() => getUkTaxYearContext(today()).ratesYear);
+  const rows = offline || records.error ? undefined : records.data;
+  const properties = useMemo(
+    () => (rows ? selectBtlPropertyYields(page.rentalProperties, rows, taxYear) : null),
+    [rows, page.rentalProperties, taxYear],
+  );
+  if (!properties) {
+    return (
+      <Button
+        label={link.exact ? BTL_PROPERTIES_ON_WEBSITE : OPEN_FLUMP_WEBSITE}
+        accessibilityLabel={websiteButtonName(link, BTL_PROPERTIES_ON_WEBSITE)}
+        variant="link"
+        size="sm"
+        accessibilityRole="link"
+        testID="mortgage-btl-properties"
+        onPress={open(link)}
+      />
+    );
+  }
+  return (
+    <BtlOverview properties={properties} onManage={onOpenAccounts} testID="mortgage-btl-overview" />
   );
 }
 

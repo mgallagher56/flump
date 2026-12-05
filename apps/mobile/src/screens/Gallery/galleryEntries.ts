@@ -11,6 +11,8 @@ import { AppLockSetting } from "../../components/AppLockSetting";
 import { appLockSettingStates } from "../../components/AppLockSetting/AppLockSetting.states";
 import { BreathingRoom } from "../../components/BreathingRoom";
 import { breathingRoomStates } from "../../components/BreathingRoom/BreathingRoom.states";
+import { BtlOverview } from "../../components/BtlOverview";
+import { btlOverviewStates } from "../../components/BtlOverview/BtlOverview.states";
 import { BudgetCategoryList } from "../../components/BudgetCategoryList";
 import { budgetCategoryListStates } from "../../components/BudgetCategoryList/BudgetCategoryList.states";
 import { BudgetEditor } from "../../components/BudgetEditor";
@@ -356,6 +358,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("DebtList", DebtList, debtListStates),
   entry("PayExtraTool", PayExtraTool, payExtraToolStates),
   entry("MortgageDetails", MortgageDetails, mortgageDetailsStates),
+  entry("BtlOverview", BtlOverview, btlOverviewStates),
   entry("MortgageWhatIf", MortgageWhatIf, mortgageWhatIfStates),
   entry("HousingRoomDetails", HousingRoomDetails, housingRoomDetailsStates),
   entry("MortgageEstimateTools", MortgageEstimateTools, mortgageEstimateToolsStates),
