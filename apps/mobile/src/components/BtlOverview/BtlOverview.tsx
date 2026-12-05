@@ -45,7 +45,7 @@ export function BtlOverview({ properties, onManage, testID = "btl-overview" }: B
       />
       <Button
         label={BTL_OVERVIEW.manage}
-        variant="secondary"
+        variant="outline"
         size="sm"
         style={styles.manage}
         testID={`${testID}-manage`}
