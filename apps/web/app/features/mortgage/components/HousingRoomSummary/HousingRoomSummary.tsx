@@ -1,5 +1,9 @@
-import { isFigureKnown } from "@flump/finance-engine";
-import type { Figure, HousingRoom } from "@flump/finance-engine";
+import { currentHousingFact, isFigureKnown } from "@flump/finance-engine/mortgage-estimates";
+import type {
+  CurrentHousingLabel,
+  Figure,
+  HousingRoom,
+} from "@flump/finance-engine/mortgage-estimates";
 import { Button, Switch } from "@repo/ui";
 import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
@@ -26,16 +30,11 @@ export interface HousingRoomSummaryProps {
   onNavigate?: (to: string) => void;
 }
 
-function housingLabel(kind: HousingRoom["currentHousingKind"]): string {
-  switch (kind) {
-    case "rent":
-      return "Current rent";
-    case "mortgage":
-      return "Current mortgage payment";
-    default:
-      return "Current housing payment";
-  }
-}
+const HOUSING_LABELS: Record<CurrentHousingLabel, string> = {
+  rent: "Current rent",
+  mortgage: "Current mortgage payment",
+  housing: "Current housing payment",
+};
 
 /**
  * Displays the user's saved budget toggles (planned savings, other spending) and current
@@ -78,6 +77,7 @@ export const HousingRoomSummary: FC<HousingRoomSummaryProps> = ({
   }
 
   const room = housingRoom.value;
+  const housingFact = currentHousingFact(room);
 
   return (
     <section aria-labelledby="housing-room-heading" className={summaryCard()}>
@@ -122,12 +122,12 @@ export const HousingRoomSummary: FC<HousingRoomSummaryProps> = ({
         </div>
       </div>
 
-      {room.currentHousingMonthly !== null ? (
+      {housingFact ? (
         <div className={factRow} data-testid="current-housing-fact" id="current-housing-fact">
-          <span className={factLabel}>{housingLabel(room.currentHousingKind)}</span>
+          <span className={factLabel}>{HOUSING_LABELS[housingFact.label]}</span>
           <span className={factValue}>
-            {formatCurrency(room.currentHousingMonthly)} a month
-            {room.currentHousingEstimated ? " (estimate)" : ""}
+            {formatCurrency(housingFact.monthly)} a month
+            {housingFact.estimated ? " (estimate)" : ""}
           </span>
         </div>
       ) : null}

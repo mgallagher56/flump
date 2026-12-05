@@ -1,9 +1,14 @@
 import {
-  calculateBudgetLoanEstimate,
-  isMortgageRateTableStale,
-  MORTGAGE_RATE_TABLE_AS_OF,
-} from "@flump/finance-engine";
-import type { PropertyPriceTaxAnswers } from "@flump/finance-engine";
+  depositDrawerStartsOpen,
+  estimateSpanText,
+  LOAN_FROM_PAYMENT_LIMITS,
+  loanFromPaymentView,
+  rateTableMonthLabel,
+} from "@flump/finance-engine/mortgage-estimates";
+import type {
+  LoanFromPaymentPrompt,
+  PropertyPriceTaxAnswers,
+} from "@flump/finance-engine/mortgage-estimates";
 import {
   Button,
   CurrencyInput,
@@ -18,7 +23,7 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
-import { formatEstimate } from "~/utils/roundEstimate";
+import { wholePoundsText } from "~/utils/roundEstimate";
 import {
   controlsColumn,
   depositPanel,
@@ -48,13 +53,11 @@ export interface LoanFromPaymentToolProps {
 
 const rateFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
 
-/** Month and year of the default rate table, for example "November 2026". */
-const [asOfYear, asOfMonth] = MORTGAGE_RATE_TABLE_AS_OF.split("-").map(Number);
-const rateTableMonthLabel = new Intl.DateTimeFormat("en-GB", {
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-}).format(Date.UTC(asOfYear, asOfMonth - 1, 1));
+const PROMPTS: Record<LoanFromPaymentPrompt, string> = {
+  payment: "Enter a monthly payment to see an estimated loan.",
+  "above-90": "No default rate above 90% loan to value. Enter an interest rate.",
+  "rate-or-deposit": "Enter an interest rate or add a deposit to see an estimated loan.",
+};
 
 /**
  * Estimates a repayment loan size from a monthly payment, interest rate (or the dated LTV
@@ -75,74 +78,57 @@ export const LoanFromPaymentTool: FC<LoanFromPaymentToolProps> = ({
   referenceDate = new Date(),
 }) => {
   const { formatCurrency } = useFormatCurrency();
-  const [depositOpen, setDepositOpen] = useState(
-    () =>
-      (depositGbp !== null && depositGbp > 0) || (buyingCostsGbp !== null && buyingCostsGbp > 0),
+  const [depositOpen, setDepositOpen] = useState(() =>
+    depositDrawerStartsOpen(depositGbp, buyingCostsGbp),
   );
 
-  const result = useMemo(
+  const view = useMemo(
     () =>
-      calculateBudgetLoanEstimate({
-        monthlyPaymentGbp: monthlyPaymentGbp ?? 0,
-        termMonths: Math.max(0, Math.round(termYears * 12)),
+      loanFromPaymentView({
+        monthlyPaymentGbp,
         annualRatePct,
+        termYears,
         depositGbp,
         buyingCostsGbp,
         propertyTax,
+        referenceDate,
       }),
-    [monthlyPaymentGbp, termYears, annualRatePct, depositGbp, buyingCostsGbp, propertyTax],
+    [
+      monthlyPaymentGbp,
+      termYears,
+      annualRatePct,
+      depositGbp,
+      buyingCostsGbp,
+      propertyTax,
+      referenceDate,
+    ],
   );
 
-  const isStale = useMemo(() => isMortgageRateTableStale(referenceDate), [referenceDate]);
-  const matchedBand = annualRatePct === null ? result.matchedRateBand : null;
-  const usingLtvBand = matchedBand !== null;
-  const above90LtvWithoutRate =
-    annualRatePct === null &&
-    result.netDepositGbp !== null &&
-    result.netDepositGbp > 0 &&
-    result.matchedRateBand === null &&
-    (monthlyPaymentGbp ?? 0) > 0;
-
-  const rateHelperText = matchedBand
-    ? `Using ${rateFormat.format(matchedBand.lowAnnualRatePct)}% to ${rateFormat.format(matchedBand.highAnnualRatePct)}%. Assumption: rates seen in ${rateTableMonthLabel} for this loan to value. You can change it.`
-    : above90LtvWithoutRate
-      ? "No default rate above 90% loan to value. Enter an interest rate."
-      : "Assumption: one rate for the whole term.";
+  const rateTableMonth = rateTableMonthLabel();
+  const matchedBand = view.band;
+  const rateHelperText =
+    view.rateHelper === "band" && matchedBand
+      ? `Using ${rateFormat.format(matchedBand.lowAnnualRatePct)}% to ${rateFormat.format(matchedBand.highAnnualRatePct)}%. Assumption: rates seen in ${rateTableMonth} for this loan to value. You can change it.`
+      : view.rateHelper === "above-90"
+        ? "No default rate above 90% loan to value. Enter an interest rate."
+        : "Assumption: one rate for the whole term.";
 
   const paymentSliderMax = Math.max(5000, Math.ceil((monthlyPaymentGbp ?? 1500) / 500) * 1000);
 
-  let figureText: string | null = null;
-  if (result.loanGbp !== null) {
-    figureText = formatEstimate(result.loanGbp);
-  } else if (result.lowLoanGbp !== null && result.highLoanGbp !== null) {
-    figureText = `${formatEstimate(result.lowLoanGbp)} to ${formatEstimate(result.highLoanGbp)}`;
-  }
+  const figureText = view.figure ? estimateSpanText(view.figure, wholePoundsText) : null;
 
-  let depositRow: { label: string; value: string } | undefined;
-  if (result.netDepositGbp !== null && result.netDepositGbp > 0) {
-    if (result.propertyPriceGbp !== null && result.ltvPct !== null) {
-      depositRow = {
-        label: `With a ${formatCurrency(result.netDepositGbp)} deposit`,
-        value: `Property price ${formatEstimate(result.propertyPriceGbp)}, loan to value ${Math.round(result.ltvPct)}%`,
-      };
-    } else if (
-      result.lowPropertyPriceGbp !== null &&
-      result.highPropertyPriceGbp !== null &&
-      result.lowLtvPct !== null &&
-      result.highLtvPct !== null
-    ) {
-      depositRow = {
-        label: `With a ${formatCurrency(result.netDepositGbp)} deposit`,
-        value: `Property price ${formatEstimate(result.lowPropertyPriceGbp)} to ${formatEstimate(result.highPropertyPriceGbp)}, loan to value ${Math.round(result.lowLtvPct)}% to ${Math.round(result.highLtvPct)}%`,
-      };
-    }
-  }
+  const row = view.depositRow;
+  const depositRow: { label: string; value: string } | undefined = row
+    ? {
+        label: `With a ${formatCurrency(row.depositGbp)} deposit`,
+        value:
+          row.loanToValuePct.kind === "one"
+            ? `Property price ${estimateSpanText(row.propertyPrice, wholePoundsText)}, loan to value ${row.loanToValuePct.value}%`
+            : `Property price ${estimateSpanText(row.propertyPrice, wholePoundsText)}, loan to value ${row.loanToValuePct.low}% to ${row.loanToValuePct.high}%`,
+      }
+    : undefined;
 
-  const emptyPrompt = !(monthlyPaymentGbp && monthlyPaymentGbp > 0)
-    ? "Enter a monthly payment to see an estimated loan."
-    : above90LtvWithoutRate
-      ? "No default rate above 90% loan to value. Enter an interest rate."
-      : "Enter an interest rate or add a deposit to see an estimated loan.";
+  const emptyPrompt = PROMPTS[view.prompt];
 
   const controls = (
     <div className={controlsColumn()}>
@@ -163,28 +149,28 @@ export const LoanFromPaymentTool: FC<LoanFromPaymentToolProps> = ({
           fractionDigits={2}
           helperText={rateHelperText}
           label="Interest rate"
-          max={12}
-          min={0}
-          step={0.05}
+          max={LOAN_FROM_PAYMENT_LIMITS.ratePct.max}
+          min={LOAN_FROM_PAYMENT_LIMITS.ratePct.min}
+          step={LOAN_FROM_PAYMENT_LIMITS.ratePct.step}
           value={annualRatePct}
           onChange={(v) => onAnnualRateChange(v)}
           onClear={() => onAnnualRateChange(null)}
         />
-        {usingLtvBand && isStale ? (
+        {view.showsStaleNotice ? (
           <p className={staleNotice} data-testid="stale-rate-notice" id="stale-rate-notice">
-            These rates are from {rateTableMonthLabel}, more than six months ago. You can type a
-            current rate.
+            These rates are from {rateTableMonth}, more than six months ago. You can type a current
+            rate.
           </p>
         ) : null}
       </div>
 
       <SliderField
         format="number"
-        fractionDigits={Number.isInteger(termYears) ? 0 : 2}
+        fractionDigits={view.termFractionDigits}
         label="Term in years"
-        max={40}
-        min={5}
-        step={1}
+        max={LOAN_FROM_PAYMENT_LIMITS.termYears.max}
+        min={LOAN_FROM_PAYMENT_LIMITS.termYears.min}
+        step={LOAN_FROM_PAYMENT_LIMITS.termYears.step}
         unitSuffix=" years"
         value={termYears}
         onChange={(v) => onTermYearsChange(v)}

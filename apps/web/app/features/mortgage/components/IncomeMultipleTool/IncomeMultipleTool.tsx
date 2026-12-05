@@ -1,9 +1,11 @@
 import {
-  calculateIncomeMultipleRange,
-  DEFAULT_INCOME_MULTIPLE_HIGH,
-  DEFAULT_INCOME_MULTIPLE_LOW,
-} from "@flump/finance-engine";
-import type { PropertyPriceTaxAnswers } from "@flump/finance-engine";
+  depositDrawerStartsOpen,
+  estimateSpanText,
+  incomeMultipleFallback,
+  incomeMultipleView,
+  readIncomeMultiple,
+} from "@flump/finance-engine/mortgage-estimates";
+import type { PropertyPriceTaxAnswers } from "@flump/finance-engine/mortgage-estimates";
 import {
   Button,
   CurrencyInput,
@@ -19,7 +21,7 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
-import { formatEstimate } from "~/utils/roundEstimate";
+import { wholePoundsText } from "~/utils/roundEstimate";
 import {
   controlsColumn,
   depositPanel,
@@ -75,9 +77,8 @@ export const IncomeMultipleTool: FC<IncomeMultipleToolProps> = ({
 }) => {
   const { formatCurrency } = useFormatCurrency();
   const hintId = useId();
-  const [depositOpen, setDepositOpen] = useState(
-    () =>
-      (depositGbp !== null && depositGbp > 0) || (buyingCostsGbp !== null && buyingCostsGbp > 0),
+  const [depositOpen, setDepositOpen] = useState(() =>
+    depositDrawerStartsOpen(depositGbp, buyingCostsGbp),
   );
 
   const [lowText, setLowText] = useState(String(lowMultiple));
@@ -91,10 +92,10 @@ export const IncomeMultipleTool: FC<IncomeMultipleToolProps> = ({
     setHighText(String(highMultiple));
   }, [highMultiple]);
 
-  const result = useMemo(
+  const view = useMemo(
     () =>
-      calculateIncomeMultipleRange({
-        primaryAnnualIncomeGbp: primaryAnnualIncomeGbp ?? 0,
+      incomeMultipleView({
+        primaryAnnualIncomeGbp,
         secondAnnualIncomeGbp,
         lowMultiple,
         highMultiple,
@@ -128,8 +129,8 @@ export const IncomeMultipleTool: FC<IncomeMultipleToolProps> = ({
     onCommit: (v: number) => void,
     resetText: (t: string) => void,
   ) => {
-    const parsed = Number(raw.trim());
-    if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 10) {
+    const parsed = readIncomeMultiple(raw);
+    if (parsed !== null) {
       onCommit(parsed);
       resetText(String(parsed));
     } else {
@@ -137,28 +138,16 @@ export const IncomeMultipleTool: FC<IncomeMultipleToolProps> = ({
     }
   };
 
-  const hasIncome = result.combinedAnnualIncomeGbp > 0;
-  const figureText = hasIncome
-    ? result.lowLoanGbp === result.highLoanGbp
-      ? formatEstimate(result.lowLoanGbp)
-      : `${formatEstimate(result.lowLoanGbp)} to ${formatEstimate(result.highLoanGbp)}`
-    : null;
+  const figureText = view.figure ? estimateSpanText(view.figure, wholePoundsText) : null;
 
-  let depositRow: { label: string; value: string } | undefined;
-  if (
-    hasIncome &&
-    result.netDepositGbp !== null &&
-    result.netDepositGbp > 0 &&
-    result.lowPropertyPriceGbp !== null &&
-    result.highPropertyPriceGbp !== null &&
-    result.lowLtvPct !== null &&
-    result.highLtvPct !== null
-  ) {
-    depositRow = {
-      label: `With a ${formatCurrency(result.netDepositGbp)} deposit`,
-      value: `Property price ${formatEstimate(result.lowPropertyPriceGbp)} to ${formatEstimate(result.highPropertyPriceGbp)}, loan to value ${Math.round(result.lowLtvPct)}% to ${Math.round(result.highLtvPct)}%`,
-    };
-  }
+  const row = view.depositRow;
+  const depositRow: { label: string; value: string } | undefined =
+    row?.loanToValuePct.kind === "range"
+      ? {
+          label: `With a ${formatCurrency(row.depositGbp)} deposit`,
+          value: `Property price ${estimateSpanText(row.propertyPrice, wholePoundsText)}, loan to value ${row.loanToValuePct.low}% to ${row.loanToValuePct.high}%`,
+        }
+      : undefined;
 
   const controls = (
     <div className={controlsColumn()}>
@@ -196,15 +185,15 @@ export const IncomeMultipleTool: FC<IncomeMultipleToolProps> = ({
               onBlur={() =>
                 commitMultiple(
                   lowText,
-                  lowMultiple || DEFAULT_INCOME_MULTIPLE_LOW,
+                  incomeMultipleFallback(lowMultiple, "low"),
                   onLowMultipleChange,
                   setLowText,
                 )
               }
               onChange={(e) => {
                 setLowText(e.target.value);
-                const parsed = Number(e.target.value.trim());
-                if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 10) {
+                const parsed = readIncomeMultiple(e.target.value);
+                if (parsed !== null) {
                   onLowMultipleChange(parsed);
                 }
               }}
@@ -220,15 +209,15 @@ export const IncomeMultipleTool: FC<IncomeMultipleToolProps> = ({
               onBlur={() =>
                 commitMultiple(
                   highText,
-                  highMultiple || DEFAULT_INCOME_MULTIPLE_HIGH,
+                  incomeMultipleFallback(highMultiple, "high"),
                   onHighMultipleChange,
                   setHighText,
                 )
               }
               onChange={(e) => {
                 setHighText(e.target.value);
-                const parsed = Number(e.target.value.trim());
-                if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 10) {
+                const parsed = readIncomeMultiple(e.target.value);
+                if (parsed !== null) {
                   onHighMultipleChange(parsed);
                 }
               }}
@@ -294,8 +283,8 @@ export const IncomeMultipleTool: FC<IncomeMultipleToolProps> = ({
           id="income-multiple-result"
           label="Estimated borrowing range"
           note={
-            hasIncome
-              ? `Based on ${formatCurrency(result.combinedAnnualIncomeGbp)} yearly income at ${multipleFormat.format(result.lowMultiple)} to ${multipleFormat.format(result.highMultiple)} times income.`
+            view.note
+              ? `Based on ${formatCurrency(view.note.incomeGbp)} yearly income at ${multipleFormat.format(view.note.lowMultiple)} to ${multipleFormat.format(view.note.highMultiple)} times income.`
               : undefined
           }
           row={depositRow}

@@ -1,4 +1,10 @@
-import { fixedRateEnd, roundRateChange, selectRateChange } from "@flump/finance-engine";
+import {
+  DEFAULT_RATE_CHANGE_DELTA_PCT,
+  formatLongMonthYear as formatMonthYear,
+  RATE_CHANGE_LIMITS,
+  rateChangeFixEnd,
+  rateChangeView,
+} from "@flump/finance-engine/mortgage-estimates";
 import { ResultBlock, SimulatorSplitLayout, SliderField } from "@repo/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
@@ -30,18 +36,6 @@ export interface RateChangeToolProps {
 
 const rateFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
 
-function formatMonthYear(isoDate: string): string | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
-  if (!match) {
-    return null;
-  }
-  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
-  if (!Number.isFinite(date.getTime())) {
-    return null;
-  }
-  return date.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-}
-
 /**
  * Compares monthly mortgage payments at the current/chosen rate, plus N percentage points, and
  * minus N percentage points (floored at 0%). When a future `fixEndDate` is present, projects the
@@ -65,7 +59,9 @@ export const RateChangeTool: FC<RateChangeToolProps> = ({
 
   const [localLoan, setLocalLoan] = useState<number | null>(loanGbp);
   const [localRate, setLocalRate] = useState<number | null>(annualRatePct);
-  const [localDelta, setLocalDelta] = useState<number>(controlledDeltaPct ?? 1);
+  const [localDelta, setLocalDelta] = useState<number>(
+    controlledDeltaPct ?? DEFAULT_RATE_CHANGE_DELTA_PCT,
+  );
 
   useEffect(() => {
     setLocalLoan(loanGbp);
@@ -100,42 +96,40 @@ export const RateChangeTool: FC<RateChangeToolProps> = ({
   };
 
   const fixFact = useMemo(
-    () => (fixEndDate ? fixedRateEnd(fixEndDate, referenceDate) : null),
+    () => rateChangeFixEnd(fixEndDate, referenceDate),
     [fixEndDate, referenceDate],
   );
 
-  // The comparison (from the balance at a future fix end when there is one) and its rounding are
-  // the engine's; null until loan, rate and (for repayment) term are known.
-  const calculation = useMemo(() => {
-    const result = selectRateChange({
-      loanGbp: effectiveLoan,
-      annualRatePct: effectiveRate,
+  // The comparison (from the balance at a future fix end when there is one), its rounding and the
+  // fix end's month are the engine's; null until loan, rate and (for repayment) term are known.
+  // The engine's `view.note` and `view.deltaUnit` make the same choices as the note and unit
+  // below, which stay written out here because `mortgageCopyParity.test.tsx` pins these lines.
+  const view = useMemo(
+    () =>
+      rateChangeView({
+        loanGbp: effectiveLoan,
+        annualRatePct: effectiveRate,
+        termYears,
+        deltaPct: effectiveDelta,
+        mortgageType,
+        fixEnd: fixFact,
+        currentMonthlyPaymentGbp,
+      }),
+    [
+      effectiveLoan,
+      effectiveRate,
       termYears,
-      deltaPct: effectiveDelta,
+      effectiveDelta,
       mortgageType,
-      fixEnd: fixFact,
+      fixFact,
       currentMonthlyPaymentGbp,
-    });
-    return result
-      ? {
-          ...result,
-          shown: roundRateChange(result.rates),
-          fixEndLabel: result.fixEndDate ? formatMonthYear(result.fixEndDate) : null,
-        }
-      : null;
-  }, [
-    effectiveLoan,
-    effectiveRate,
-    termYears,
-    effectiveDelta,
-    mortgageType,
-    fixFact,
-    currentMonthlyPaymentGbp,
-  ]);
+    ],
+  );
+  const { calculation } = view;
   const hasValidInputs = calculation !== null;
 
-  const loanSliderMax = Math.max(500_000, Math.ceil((effectiveLoan ?? 200_000) / 50_000) * 100_000);
   const deltaUnit = effectiveDelta === 1 ? "point" : "points";
+  const loanSliderMax = Math.max(500_000, Math.ceil((effectiveLoan ?? 200_000) / 50_000) * 100_000);
 
   const controls = (
     <div className={controlsColumn()}>
@@ -155,9 +149,9 @@ export const RateChangeTool: FC<RateChangeToolProps> = ({
             format="percent"
             fractionDigits={2}
             label="Interest rate"
-            max={12}
-            min={0}
-            step={0.05}
+            max={RATE_CHANGE_LIMITS.ratePct.max}
+            min={RATE_CHANGE_LIMITS.ratePct.min}
+            step={RATE_CHANGE_LIMITS.ratePct.step}
             value={effectiveRate}
             onChange={(v) => setRate(v)}
             onClear={() => setRate(null)}
@@ -178,9 +172,9 @@ export const RateChangeTool: FC<RateChangeToolProps> = ({
         fractionDigits={2}
         helperText="Shows payments if rates rise or fall by this amount."
         label="Rate change, in percentage points"
-        max={5}
-        min={0.25}
-        step={0.25}
+        max={RATE_CHANGE_LIMITS.deltaPct.max}
+        min={RATE_CHANGE_LIMITS.deltaPct.min}
+        step={RATE_CHANGE_LIMITS.deltaPct.step}
         value={effectiveDelta}
         onChange={(v) => setDelta(v)}
       />

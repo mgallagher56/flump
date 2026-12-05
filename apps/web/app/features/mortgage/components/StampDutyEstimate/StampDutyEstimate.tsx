@@ -1,10 +1,10 @@
-import { calculatePropertyTransactionTax, PROPERTY_TAX_REGIME_META } from "@flump/finance-engine";
+import { stampDutyView } from "@flump/finance-engine/mortgage-estimates";
 import type {
-  PropertyPriceSolution,
-  PropertyPriceTaxAnswers,
-  PropertyTransactionTaxResult,
+  StampDutyFromEstimate,
+  StampDutyInputs,
+  StampDutyPrompt,
   UkPropertyTaxJurisdiction,
-} from "@flump/finance-engine";
+} from "@flump/finance-engine/mortgage-estimates";
 import {
   Button,
   CurrencyInput,
@@ -26,24 +26,7 @@ import {
   stampDutyRoot,
 } from "./StampDutyEstimate.styles";
 
-export interface StampDutyInputs {
-  /** Property price typed in the scenario, in pounds. `null` until typed. */
-  propertyPriceGbp: number | null;
-  /** Where the property is. `null` until the user chooses: never prefilled (E39 MA7). */
-  jurisdiction: UkPropertyTaxJurisdiction | null;
-  /** Whether every buyer is a first-time buyer buying this as their main home. `null` until answered. */
-  allFirstTimeBuyersMainHome: boolean | null;
-}
-
-/**
- * The solver's results for the property price the active loan tool works out (E39 S1c). `low` and
- * `high` are the two ends of the tool's range, the same result when it has one figure, and `null`
- * until the place and first-time buyer answers are in.
- */
-export interface StampDutyFromEstimate {
-  low: PropertyPriceSolution | null;
-  high: PropertyPriceSolution | null;
-}
+export type { StampDutyFromEstimate, StampDutyInputs };
 
 export interface StampDutyEstimateProps extends StampDutyInputs {
   /**
@@ -73,116 +56,17 @@ const YES_NO_OPTIONS = [
   { value: "no", label: "No" },
 ] as const;
 
-/** True when the regime for this place has first-time buyer relief, so the question is asked. */
-export const asksFirstTimeBuyerQuestion = (
-  jurisdiction: UkPropertyTaxJurisdiction | null,
-): boolean =>
-  jurisdiction !== null && PROPERTY_TAX_REGIME_META[jurisdiction].hasFirstTimeBuyerRelief;
-
-/**
- * The place and first-time buyer answers the engine needs, once every needed answer is in, or `null`.
- * The container passes these to the loan tools so the solver takes the tax off the deposit.
- */
-export const stampDutyTaxAnswers = ({
-  jurisdiction,
-  allFirstTimeBuyersMainHome,
-}: Pick<
-  StampDutyInputs,
-  "jurisdiction" | "allFirstTimeBuyersMainHome"
->): PropertyPriceTaxAnswers | null => {
-  if (jurisdiction === null) {
-    return null;
-  }
-  const asksFtb = asksFirstTimeBuyerQuestion(jurisdiction);
-  if (asksFtb && allFirstTimeBuyersMainHome === null) {
-    return null;
-  }
-  return { jurisdiction, isFirstTimeBuyer: asksFtb ? allFirstTimeBuyersMainHome === true : false };
+const PROMPTS: Record<StampDutyPrompt, string> = {
+  price: "Enter a property price to see an estimate.",
+  place: "Choose where the property is to see an estimate.",
+  rate: "No default rate fits once the tax comes off your deposit. Enter an interest rate to see an estimate.",
+  "first-time-buyer": "Answer the first-time buyer question to see an estimate.",
 };
 
-/** The tax figure a solver result shows: at the solved price, or at a price equal to the loan when the deposit is short. */
-const solutionTax = (
-  solution: PropertyPriceSolution | null,
-): PropertyTransactionTaxResult | null => {
-  if (solution?.status === "solved") {
-    return solution.propertyTax;
-  }
-  if (solution?.status === "deposit-short") {
-    return solution.propertyTaxAtLoan;
-  }
-  return null;
-};
-
-/**
- * The engine's estimate once every needed answer is in, or `null`. No rate, band or formula lives
- * here: the figure is `calculatePropertyTransactionTax` only (AGENTS.md section 16).
- */
-export const estimateStampDuty = ({
-  propertyPriceGbp,
-  jurisdiction,
-  allFirstTimeBuyersMainHome,
-}: StampDutyInputs): PropertyTransactionTaxResult | null => {
-  if (propertyPriceGbp === null || !(propertyPriceGbp > 0)) {
-    return null;
-  }
-  const answers = stampDutyTaxAnswers({ jurisdiction, allFirstTimeBuyersMainHome });
-  if (answers === null) {
-    return null;
-  }
-  return calculatePropertyTransactionTax({ propertyPriceGbp, ...answers });
-};
-
-/**
- * What the section shows for the solver's results: the low and high tax figures (the same when the
- * tool has one figure) and whether the deposit falls short at the high end. `null` until both ends
- * have a result. A short deposit at the low end means it is short at the high end too, as tax
- * never falls when the loan rises.
- */
-export const stampDutyFromEstimateFigures = (
-  fromEstimate: StampDutyFromEstimate,
-): {
-  low: PropertyTransactionTaxResult;
-  high: PropertyTransactionTaxResult;
-  lowIsShort: boolean;
-  highIsShort: boolean;
-} | null => {
-  const low = solutionTax(fromEstimate.low);
-  const high = solutionTax(fromEstimate.high);
-  if (low === null || high === null) {
-    return null;
-  }
-  return {
-    low,
-    high,
-    lowIsShort: fromEstimate.low?.status === "deposit-short",
-    highIsShort: fromEstimate.high?.status === "deposit-short",
-  };
-};
-
-/** "1 April 2025": the full en-GB date for prose (copy guide 4.3). */
-const longDate = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-const formatLongDate = (iso: string): string => {
-  const [y, m, d] = iso.split("-").map(Number);
-  return longDate.format(Date.UTC(y, m - 1, d));
-};
-
-/** The engine's figure as returned: whole pounds stay whole, pence stay (SDLT is floored by the engine). */
-const formatTax = (value: number): string =>
-  new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: "GBP",
-    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
-    maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
-  }).format(value);
-
-/** "stamp duty" in England and Northern Ireland; the tax's own name in Scotland and Wales (MA7). */
-const taxLabel = (result: PropertyTransactionTaxResult): string =>
-  result.regime === "SDLT" ? "stamp duty" : result.taxName;
+const SHORT_NOTES = {
+  low: "Your deposit, less other buying costs, does not cover this, so no property price is shown.",
+  high: "At the higher estimate, your deposit, less other buying costs, does not cover this, so no property price is shown.",
+} as const;
 
 /**
  * Estimated stamp duty (E39 S2 and S1c, section 10a MA7). Asks where the property is with no
@@ -202,50 +86,16 @@ export const StampDutyEstimate: FC<StampDutyEstimateProps> = ({
   defaultOpen = false,
 }) => {
   const [open, setOpen] = useState(defaultOpen);
-  const usesEstimate = fromEstimate !== null;
-  const typed = useMemo(
+  const view = useMemo(
     () =>
-      usesEstimate
-        ? null
-        : estimateStampDuty({ propertyPriceGbp, jurisdiction, allFirstTimeBuyersMainHome }),
-    [usesEstimate, propertyPriceGbp, jurisdiction, allFirstTimeBuyersMainHome],
+      stampDutyView({ propertyPriceGbp, jurisdiction, allFirstTimeBuyersMainHome, fromEstimate }),
+    [propertyPriceGbp, jurisdiction, allFirstTimeBuyersMainHome, fromEstimate],
   );
-  const solved = fromEstimate ? stampDutyFromEstimateFigures(fromEstimate) : null;
-  const asksFtb = asksFirstTimeBuyerQuestion(jurisdiction);
-  // The result whose regime and dates the line uses: one place, so both ends share them.
-  const result = solved ? solved.high : typed;
-
-  // Every answer is in but the estimate has no result: only the monthly payment tool does this,
-  // when no default rate band fits once the tax comes off the deposit and no rate is typed.
-  const answersComplete =
-    stampDutyTaxAnswers({ jurisdiction, allFirstTimeBuyersMainHome }) !== null;
-  const emptyPrompt =
-    !usesEstimate && (propertyPriceGbp === null || !(propertyPriceGbp > 0))
-      ? "Enter a property price to see an estimate."
-      : jurisdiction === null
-        ? "Choose where the property is to see an estimate."
-        : usesEstimate && answersComplete
-          ? "No default rate fits once the tax comes off your deposit. Enter an interest rate to see an estimate."
-          : "Answer the first-time buyer question to see an estimate.";
-
-  let figure: string | null = null;
-  if (solved) {
-    figure =
-      solved.low.taxGbp === solved.high.taxGbp
-        ? `~${formatTax(solved.high.taxGbp)}`
-        : `~${formatTax(solved.low.taxGbp)} to ~${formatTax(solved.high.taxGbp)}`;
-  } else if (typed) {
-    figure = `~${formatTax(typed.taxGbp)}`;
-  }
-  const lineLabel = result ? `Estimated ${taxLabel(result)}` : null;
-  let shortNote: string | null = null;
-  if (solved?.lowIsShort) {
-    shortNote =
-      "Your deposit, less other buying costs, does not cover this, so no property price is shown.";
-  } else if (solved?.highIsShort) {
-    shortNote =
-      "At the higher estimate, your deposit, less other buying costs, does not cover this, so no property price is shown.";
-  }
+  const { usesEstimate, result, figure } = view;
+  const asksFtb = view.asksFirstTimeBuyer;
+  const emptyPrompt = PROMPTS[view.prompt];
+  const lineLabel = view.taxLabel ? `Estimated ${view.taxLabel}` : null;
+  const shortNote = view.shortNote ? SHORT_NOTES[view.shortNote] : null;
 
   return (
     <div className={stampDutyRoot()} data-testid="stamp-duty-estimate" id="stamp-duty-estimate">
@@ -321,8 +171,8 @@ export const StampDutyEstimate: FC<StampDutyEstimateProps> = ({
                 </p>
               ) : null}
               <p className={stampDutyNote}>
-                Rates in effect from {formatLongDate(result.ratesEffectiveFrom)}. Sources checked on{" "}
-                {formatLongDate(result.sourcesCheckedOn)}.
+                Rates in effect from {view.ratesEffectiveFrom}. Sources checked on{" "}
+                {view.sourcesCheckedOn}.
               </p>
             </div>
           ) : (
