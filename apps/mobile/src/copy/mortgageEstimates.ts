@@ -1,0 +1,153 @@
+/**
+ * The Mortgage estimates screen's words (E12 S22, plan 9.10h), copied from web's
+ * `/app/mortgage-estimates` so both apps say the same: `MortgageEstimatesContainer`,
+ * `HousingRoomSummary`, `LoanFromPaymentTool` and `IncomeMultipleTool`. Web's
+ * `mortgageEstimatesCopyParity.test.tsx` pins each one to web's own.
+ *
+ * The one mobile-only wording (ruling 3): salary is saved on Pay in the app, so where web says
+ * "Add your salary in Settings" and "Open Settings", the app says Pay and the button opens Pay
+ * (parity log). The loading and error words are mobile only, as every screen's.
+ *
+ * Copy guide rules: plain en-GB, sentence case, no exclamation marks or em dashes. Facts only: the
+ * figures say what is left and what a loan could be, never what a person can afford or should
+ * borrow, and renting is a plain fact beside the figure. The figures come from the engine; these
+ * functions only put them into words.
+ */
+
+import type { EstimateDepositRow, EstimateSpan } from "@flump/finance-engine/mortgage-estimates";
+import { estimateSpanText } from "@flump/finance-engine/mortgage-estimates";
+import { formatCurrency } from "@flump/format";
+
+/** Whole pounds, as web's `formatCurrency`: "£2,000". */
+const pounds = (value: number) => formatCurrency(value);
+
+/** Web's rate and multiple formats: up to 2 decimals, en-GB ("4.25", "4.5"). */
+const UP_TO_TWO = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
+const upToTwo = (value: number) => UP_TO_TWO.format(value);
+
+/** Web's `PageHeader`. */
+export const ESTIMATES = {
+  title: "Mortgage estimates",
+  description:
+    "Estimates of a loan size and monthly payment, from your figures and the assumptions you set.",
+  /** Read out while the figures load. Mobile only. */
+  loading: "Loading your mortgage estimates",
+  /** When the page's reads fail. Mobile only. */
+  loadErrorHeading: "We could not show your mortgage estimates",
+} as const;
+
+/** Web's hero and strip of three. */
+export const SAVED = {
+  hero: "Left each month before housing",
+  heroExplain:
+    "Your take-home pay, less your essentials and debt payments. Housing is not counted.",
+  /** Web's prompt, with Pay in place of Settings (ruling 3). */
+  heroEmptyPrompt:
+    "Add your salary in Pay and your essentials in Budget to see what your figures leave.",
+  takeHome: "Take-home pay",
+  essentials: "Essentials without housing",
+  debts: "Debt payments",
+} as const;
+
+/** Web's `HousingRoomSummary`. */
+export const DETAILS = {
+  title: "Your details",
+  /** Web's sentence, with Pay in place of Settings (ruling 3). */
+  missing:
+    "Add your salary in Pay and your essentials in Budget to see what your figures leave each month before housing.",
+  /** Web's "Open Settings": on the phone, salary is saved on Pay (ruling 3). */
+  openPay: "Open Pay",
+  openBudget: "Open Budget",
+  subtitle:
+    "Choose whether to subtract your planned savings or other spending from the figure above.",
+  savings: "Subtract planned savings",
+  otherSpending: "Subtract other spending",
+  rent: "Current rent",
+  mortgage: "Current mortgage payment",
+  housing: "Current housing payment",
+} as const;
+
+/** "£300 a month", beside each switch. */
+export const aMonth = (amount: number) => `${pounds(amount)} a month`;
+
+/** The current housing payment: "£1,250 a month", with " (estimate)" where the engine says so. */
+export const housingFactValue = (monthly: number, estimated: boolean) =>
+  `${aMonth(monthly)}${estimated ? " (estimate)" : ""}`;
+
+/** Web's `ScenarioZone` and its tools. */
+export const ZONE = {
+  title: "Model a mortgage",
+  tools: "Mortgage estimate tools",
+  fromPayment: "From a monthly payment",
+  fromIncome: "From income",
+} as const;
+
+/** Web's `LoanFromPaymentTool`. */
+export const PAYMENT = {
+  result: "Estimated loan for this payment",
+  promptPayment: "Enter a monthly payment to see an estimated loan.",
+  promptAbove90: "No default rate above 90% loan to value. Enter an interest rate.",
+  promptRateOrDeposit: "Enter an interest rate or add a deposit to see an estimated loan.",
+  payment: "Monthly payment",
+  rate: "Interest rate",
+  term: "Term in years",
+  /** The term field's unit, as web's slider suffix. */
+  termUnit: "years",
+  above90: "No default rate above 90% loan to value. Enter an interest rate.",
+  oneRate: "Assumption: one rate for the whole term.",
+} as const;
+
+/** The rate's helper with the default band in use. */
+export const bandHelper = (low: number, high: number, month: string) =>
+  `Using ${upToTwo(low)}% to ${upToTwo(high)}%. Assumption: rates seen in ${month} for this loan to value. You can change it.`;
+
+/** Under the rate when the band's table is more than six months old. */
+export const staleNotice = (month: string) =>
+  `These rates are from ${month}, more than six months ago. You can type a current rate.`;
+
+/** Under the estimated loan. */
+export const paymentNote = (termYears: number) =>
+  `Repayment mortgage over ${upToTwo(termYears)} years, one rate for the whole term, no fees.`;
+
+/** Web's deposit drawer, the same in both tools. */
+export const DEPOSIT = {
+  drawer: "Deposit and buying costs",
+  deposit: "Deposit",
+  buyingCosts: "Other buying costs",
+  buyingCostsHint:
+    "Taken off your deposit, with any stamp duty estimate, before working out property price and loan to value.",
+} as const;
+
+/** "~£180,000" or "~£180,000 to ~£203,000", in whole pounds. */
+export const spanText = (span: EstimateSpan) => estimateSpanText(span, pounds);
+
+/** The row under a loan figure: "With a £40,000 deposit". */
+export const depositLabel = (depositGbp: number) => `With a ${pounds(depositGbp)} deposit`;
+
+/** Its value: "Property price ~£220,000, loan to value 82%", or a range of each. */
+export const depositValue = (row: EstimateDepositRow) =>
+  row.loanToValuePct.kind === "one"
+    ? `Property price ${spanText(row.propertyPrice)}, loan to value ${row.loanToValuePct.value}%`
+    : `Property price ${spanText(row.propertyPrice)}, loan to value ${row.loanToValuePct.low}% to ${row.loanToValuePct.high}%`;
+
+/** Web's `IncomeMultipleTool`. */
+export const INCOME = {
+  result: "Estimated borrowing range",
+  prompt: "Enter yearly income to see an estimated borrowing range.",
+  primary: "Yearly income before tax",
+  second: "Another person's yearly income",
+  multiples: "Multiple of yearly income",
+  low: "Lower multiple of yearly income",
+  high: "Upper multiple of yearly income",
+  hint: "Assumption: 4 to 4.5 times yearly income. Lenders set their own limits and checks. You can change these.",
+} as const;
+
+/** Under the borrowing range. */
+export const incomeNote = (incomeGbp: number, low: number, high: number) =>
+  `Based on ${pounds(incomeGbp)} yearly income at ${upToTwo(low)} to ${upToTwo(high)} times income.`;
+
+/**
+ * Mobile only: the result read out once the inputs settle, in web's words (the result's label and
+ * its figure).
+ */
+export const resultAnnouncement = (label: string, figure: string) => `${label}, ${figure}`;

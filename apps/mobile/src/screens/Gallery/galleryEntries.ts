@@ -61,6 +61,8 @@ import type { GrainLayerProps } from "../../components/GrainLayer/GrainLayer";
 import { grainLayerStates } from "../../components/GrainLayer/GrainLayer.states";
 import { HeroFigure } from "../../components/HeroFigure";
 import { heroFigureStates } from "../../components/HeroFigure/HeroFigure.states";
+import { HousingRoomDetails } from "../../components/HousingRoomDetails";
+import { housingRoomDetailsStates } from "../../components/HousingRoomDetails/HousingRoomDetails.states";
 import { Icon } from "../../components/Icon";
 import { iconStates } from "../../components/Icon/Icon.states";
 import { IconTile } from "../../components/IconTile";
@@ -79,6 +81,8 @@ import { MoneyHelperGuidance } from "../../components/MoneyHelperGuidance";
 import { moneyHelperGuidanceStates } from "../../components/MoneyHelperGuidance/MoneyHelperGuidance.states";
 import { MortgageDetails } from "../../components/MortgageDetails";
 import { mortgageDetailsStates } from "../../components/MortgageDetails/MortgageDetails.states";
+import { MortgageEstimateTools } from "../../components/MortgageEstimateTools";
+import { mortgageEstimateToolsStates } from "../../components/MortgageEstimateTools/MortgageEstimateTools.states";
 import { MortgageWhatIf } from "../../components/MortgageWhatIf";
 import { mortgageWhatIfStates } from "../../components/MortgageWhatIf/MortgageWhatIf.states";
 import { MtdNotice } from "../../components/MtdNotice";
@@ -349,6 +353,8 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PayExtraTool", PayExtraTool, payExtraToolStates),
   entry("MortgageDetails", MortgageDetails, mortgageDetailsStates),
   entry("MortgageWhatIf", MortgageWhatIf, mortgageWhatIfStates),
+  entry("HousingRoomDetails", HousingRoomDetails, housingRoomDetailsStates),
+  entry("MortgageEstimateTools", MortgageEstimateTools, mortgageEstimateToolsStates),
   entry("PayRiseTool", PayRiseTool, payRiseToolStates),
   entry("PayDetailsForm", PayDetailsForm, payDetailsFormStates),
   entry("SavingsList", SavingsList, savingsListStates),
