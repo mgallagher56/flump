@@ -983,7 +983,7 @@ Specified 2 December 2026 by a Fable planning agent; not started. Decisions: ope
 | --- | --- | --- |
 | Debt: header, hero, strip, "Your debts", pay-extra what-if, help line, empty state with the overdrawn sentence | "UK debt calculators" drawer; "Compare paying off early with saving" (S14) | Web's `AddDebtDialog` and `MortgageEditDialog` as separate forms |
 | Mortgage: empty, partial and complete states, fixed rate line, "Your details" with equity, Overpay and Rate change what-ifs, cost details | "Overpay or save"; buy to let yields (need tax records, S13); "Mortgage estimates" (S22) | Page illustrations (redesign Q7); two-line charts (question 3) |
-| Add, edit and delete through S8's account form | Partner mode (Settings, as S9) | Stamp duty, loan to value milestones (S22) |
+| Add, edit and delete through S8's account form | Partner mode (Settings, as S9) | Stamp duty (S22); loan to value milestones (web no longer shows them, 9.10h) |
 
 **Engine moves first (S5 method).** Characterisation tests pin web's results and pass unchanged after the move; web's copies are deleted; Stryker on the new files.
 
@@ -1419,6 +1419,93 @@ Existing calls reused: `compareAvalancheAndSnowball`, `calculateZeroPercentCliff
 - **PR B (1.5 days):** the list, the route, shared components, and the four debt and mortgage tools; Debt and Mortgage links.
 - **PR C (1 day):** student loan, Section 24, income above £100,000.
 - **PR D (1 day):** pay rise and the Pay hand-over.
+
+### 9.10h S22. Mortgage estimates
+
+Specified 5 December 2026 by a Fable planning agent. Decisions: settled the same day by an independent fable decider (rulings under "Open questions"). The stamp duty figures and every legal sentence below are signed by an independent fable decider before their PR merges.
+
+**Goal.** "Mortgage estimates" on the Mortgage screen and "See mortgage estimates" on Savings open a native screen that shows web's `/app/mortgage-estimates` (`apps/web/app/containers/mortgage/MortgageEstimatesContainer.tsx`) for the same rows: the same figures, order, words and states. Facts only, no recommendation. Nothing on the screen says what a person can afford or should borrow, and it reads the same for a renter as for an owner.
+
+**Fixed**
+
+- The saved figure ("Left each month before housing") sits above; the tools sit in one `ScenarioZone` underneath. Scenario inputs are never stored, send no request and change no saved figure (9.11).
+- Every figure, default, fallback, limit, rounding and state choice comes from the engine. No money arithmetic, rate band or tax band in `apps/mobile/src`.
+- Stamp duty comes from `calculatePropertyTransactionTax` through the solver only. The place is never prefilled (E39 MA7). The zone's notice leads with "Unverified estimate." while a tax figure shows.
+- No tax figure, rate band or multiple is new or changed. The November 2026 loan to value bands, the 4 to 4.5 multiples, the 25-year default term and the 1 point change are web's.
+- The word "affordable" appears nowhere (`MortgageEstimatesContainer.test.tsx:76`). Renting is never worded as lesser: "Current rent" is a plain fact beside the figure.
+- No red and no warning icon; a negative "left each month" shows a minus sign in the default ink.
+- One column, the outcome above the inputs (parity log, #673); typed fields in place of sliders, as S11, S12 and S14.
+
+**Scope**
+
+| In S22 | Linked "on the website" | Out |
+| --- | --- | --- |
+| Hero, strip of three, "Your details" with the two switches and the current housing fact | Buy to let yields while offline (tax records are not sealed) | Page illustration (redesign Q7) |
+| "Model a mortgage": From a monthly payment, From income, If rates change | | Loan to value milestones: web's Mortgage page no longer shows them (`LtvMilestones` is imported by nothing; `MortgageContainer.test.tsx:390,402,1355` assert the drawer is absent) |
+| "Stamp duty estimate", closed, with the tool's price or a typed one | | Web's sliders and their moving maximums |
+| Mortgage's and Savings' links open the app's screen; buy to let yields on Mortgage (PR D) | | A More row: web has no nav item for this page |
+
+**Engine moves first (S5 method).** Characterisation tests pin web's results before and after with no expected value edited. Web's copies are deleted and web calls the moved code with no figure, word or pixel change. Stryker runs on the new file. New `packages/finance-engine/src/mortgage-estimates-page.ts`, not re-exported from the engine root (web's first-load weight). It takes:
+
+- **Container:** `toNumber`; the housing room for the two switches; the residential mortgage pick, as it is (question 6); `savedSalary`; saved balance, rate and term in months; `defaultMonthlyPayment` and its rounding; the `savedScenario` defaults; `budgetInput` with the term rounded to months; `incomeInput`; `stampDutyFromEstimate` per active tool; the rate change loan and rate fallbacks; `showsStampDuty`; the hero and strip rounding.
+- **Stamp duty** (`StampDutyEstimate.tsx`): `asksFirstTimeBuyerQuestion`, `stampDutyTaxAnswers`, `solutionTax`, `estimateStampDuty`, `stampDutyFromEstimateFigures`, `formatLongDate`, `formatTax`, `taxLabel`; which prompt, the figure or range and which short-deposit note.
+- **From a monthly payment** (`LoanFromPaymentTool.tsx`): the rate table's month label; whether the deposit panel starts open; the band in use, the above 90% state and the stale flag; which rate helper line; the figure or range; the deposit row with loan to value rounded whole; which prompt; the field limits (rate 0 to 12, term 5 to 40).
+- **From income** (`IncomeMultipleTool.tsx`): the 0 to 10 multiple rule; `hasIncome`; the figure or range; the deposit row; the note's parts.
+- **If rates change** (`RateChangeTool.tsx`): `formatMonthYear` (a second copy of `formatIsoMonthYear`; one stays); "point" or "points"; which note; the 0.25 to 5 limits.
+- **Housing room** (`HousingRoomSummary.tsx`): which housing label, and the estimate flag.
+
+One call, `selectMortgageEstimatesFromRows`, builds the saved half from the four reads through `selectBudgetFigures`, as `selectBudgetPageFromRows` does. Web builds its figure through `buildWorkspacePicture`, which no mobile entry may reach, so a test holds the two equal for every sample household.
+
+Narrow entry `@flump/finance-engine/mortgage-estimates` (`mortgage-estimates-entry.ts`) with a reach test as `budget-entry.test.ts`. It may reach `mortgage-affordability.ts`, `property-price-solver.ts`, the property transaction tax, `mortgage-rate-assumptions.ts`, `mortgage.ts` and the budget figures and housing room selectors. It may not reach `test-vectors`, `tax-year-verification.ts`, `uk-take-home.ts`, `health-score.ts` or `picture/build.ts`.
+
+Existing calls reused: `selectHousingRoom`, `calculateBudgetLoanEstimate`, `calculateIncomeMultipleRange`, `resolveEstimateTermMonths`, `solvePropertyPrice`, `calculatePropertyTransactionTax`, `isMortgageRateTableStale`, `roundEstimate`, `MORTGAGE_ESTIMATE_STANDALONE_NOTICE`.
+
+**Screens**
+
+- **Mortgage estimates** (`flump://page/mortgage-estimates`, through `app/(app)/page/[key].tsx`; mapped to the mortgage area as web's `areaFor.ts`): title and description once.
+- **Saved figures:** hero "Left each month before housing" with its explanation; a strip of three ("Take-home pay", "Essentials without housing", "Debt payments"), stacked at 390. "Your details" has "Subtract planned savings" and "Subtract other spending", each with its amount a month, and the current rent, mortgage payment or housing payment with "(estimate)" where the engine flags it.
+- **"Model a mortgage":** web's standing notice, then one `ProjectionNotice`. A choice of three tools:
+  - **From a monthly payment:** "Estimated loan for this payment", the note and the deposit row; inputs are payment, rate with its helper and the stale-rates line, term, and "Deposit and buying costs" closed.
+  - **From income:** "Estimated borrowing range" with its note and row; two incomes, the two multiples with the assumption line, and the same deposit drawer.
+  - **If rates change:** web's new-loan mode. Loan and rate fields start from the engine's fallbacks; the result and the higher and lower rows.
+- **"Stamp duty estimate":** closed, under the tools. The basis line or a "Property price" field; "Where is the property?"; the first-time buyer question where the regime has a relief; the figure or range; the short-deposit note; the two dates; the not-included sentence.
+- **States:** skeleton after 200ms, error with Try again (never the empty state), terms, out of step. Salary or essentials missing: the hero's prompt and "Your details" with its two buttons (question 3); the zone still works from typed figures. Offline: inside `OfflineReading` under `SavedFiguresFrame`; all four reads are sealed by S7, so the screen and its tools work offline. The result is announced once inputs settle, in web's words. 48 by 48 targets, AA in both themes, 200% text, 320 points.
+
+**Data.** No endpoint, contract change or write. Reads `/accounts`, `/account-details`, `/user-profile` and `/budget-entries` through a new `src/features/mortgage/useMortgageEstimatesData.ts` shaped as `useMortgageData.ts`.
+
+**Components.** New, each with the colocated set and a gallery entry: `HousingRoomDetails`, `MortgageEstimateTools`, `StampDutyEstimate`, `RateChangeTool` (question 4), and the screen `src/screens/MortgageEstimates/`. Reused: `HeroFigure`, `KpiStrip`, `ScenarioZone`, `ProjectionNotice` (`lead`), `ToolInputs` and `ToolOutcome` (S14), `OptionList`, `Switch`, `CurrencyInput`, `PercentInput`, `WholeNumberInput`, `CollapsibleDrawer`, `ErrorState`, `Skeleton`. Wiring: the `links.estimates` and `links.mortgageEstimates` props in `page/[key].tsx` become in-app handlers; `MORTGAGE.estimatesOnWebsite` and `ZONE.estimatesOnWebsite` go.
+
+**Copy.** `src/copy/mortgageEstimates.ts`, word for word from the container and the five components, pinned by a new `mortgageEstimatesCopyParity.test.tsx` beside `mortgageCopyParity.test.tsx`. Typed figures are "ballpark figures" in any mobile-only hint, never "rough"; what Flump works out is an "estimate". The one mobile-only wording is question 3's.
+
+**Tests**
+
+1. Engine: characterisation before and after with no expected value edited; by-hand values for each default, fallback and limit on its edge; the rows path equal to the picture path; reach test; Stryker survivors triaged.
+2. Phone equals web: the owner, renter and no-salary fixtures through both paths, with by-hand figures in `MortgageEstimates.test.tsx`.
+3. Jest: each state; a scenario input sends no request (counted) and leaves the hero unchanged; the switches change the hero and send nothing; the place is never prefilled; the "Unverified estimate." lead shows only with a tax figure; Scotland and Wales show the tax's own name; no figure where the engine refuses; "affordable" is absent; no red token; the tools work offline.
+4. Maestro, local only (`bun run test:e2e:android`): one flow, `mortgage-estimates.yaml`, about 1.5 minutes on the Android light leg: open from Mortgage, check the hero, open the zone, type a payment, check the result and that the hero is unchanged, open stamp duty and choose a place. The last total is S11's "about 36 of 45, merge above 38"; measure first, and if the leg is over 38 minutes the steps go into `mortgage.yaml` instead.
+5. Lint, types, `check:laws`, knip, the mobile bundle check, and web's visual run for PR A (expect no changed shot).
+
+**Parity log.** Close the rows of 21 Nov (#869, #871, the estimates screen), 22 Nov (stamp duty) and 14 Nov (#648: the deposit timeline has been on mobile Savings since S12, so the "S22" tag goes). Update the linked lists in the rows of 2 Dec (S11) and 4 Dec (S12: "See mortgage estimates" opens the app). New rows: the engine move, each screens PR, the "Open Pay" difference and the residential mortgage pick (question 6).
+
+**Open questions and rulings (fable decider, 5 December 2026)**
+
+1. Buy to let yields on Mortgage (the S13 follow-up). **Taken, as the last and droppable PR D** (about 1 agent-day). `btlPropertyYields` and `rentForPropertyInYear` (web's `features/mortgage/btlYield.ts`) move to the engine, exported from `@flump/finance-engine/self-assessment`; `BtlOverview`'s words are copied. Tax records are never sealed, so offline the section keeps today's website link and shows no yield.
+2. Loan to value milestones. **Out**: web does not show them. S11's scope row naming them for S22 is corrected.
+3. Web's "Add your salary in Settings" and "Open Settings". **Amended**: on mobile salary is saved on Pay, so the sentence and the button say Pay and the button opens Pay; logged as one wording difference. "Open Budget" opens Budget.
+4. The rate change panel. **Taken**: lifted out of `MortgageWhatIf` into `RateChangeTool` with web's two modes; the Mortgage screen's output and tests are unchanged.
+5. The tool choice. **Taken**: an `OptionList` of three, as `MortgageWhatIf`; the choice is not stored.
+6. The page picks the first mortgage not marked buy to let, while `residentialMortgage.ts` prefers the one linked to the home. **Taken**: the move keeps today's behaviour; a parity log row records the difference, and any change is its own commit, signed by a fable decider, on web and mobile together.
+7. Deep link. **Amended**: `flump://page/mortgage-estimates`, the app's convention, with no More row.
+8. Maestro. **Taken**: one new flow, measured first.
+
+**Tax sign-off.** No figure is new or changed. A fable decider confirms the three regimes' names and that figures come only from the engine; the first-time buyer question and its hint; the rates-effective and sources-checked dates; the not-included sentence; the "Unverified estimate." lead; and the November 2026 rate bands, the 4 to 4.5 multiples and the 25-year default, each labelled as an assumption.
+
+**PR split and estimate.** 4 agent-days; 5 with PR D. One PR at a time, each on main after the last merges.
+
+- **PR A, engine (1.5 days):** `mortgage-estimates-page.ts`, the entry, tests, web calling it, this section. No mobile file.
+- **PR B (1.5 days):** the screen, the data hook, saved figures, "Your details", From a monthly payment and From income; the Mortgage and Savings links.
+- **PR C (1 day):** `StampDutyEstimate`, If rates change with the `RateChangeTool` lift, the Maestro flow.
+- **PR D (1 day, droppable):** buy to let yields on Mortgage.
 
 ### 9.11 Later slices
 
