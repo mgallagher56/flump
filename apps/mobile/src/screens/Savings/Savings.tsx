@@ -12,7 +12,6 @@ import type {
   SavingsStripCard,
 } from "@flump/finance-engine/savings";
 import { useContext, useMemo, useState } from "react";
-import { Linking } from "react-native";
 import { Button } from "../../components/Button";
 import { DocumentPicture } from "../../components/DocumentPicture";
 import { EmptyState } from "../../components/EmptyState";
@@ -28,7 +27,6 @@ import { Screen } from "../../components/Screen";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner";
 import { Text } from "../../components/Text";
 import { CHECK_IN } from "../../copy/checkIn";
-import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import {
   acrossAccounts,
   depositOutcomeText,
@@ -59,14 +57,14 @@ const EDGES = ["right", "bottom", "left"] as const;
 export interface SavingsWebLinks {
   /** Web's onboarding, for a person who has not finished setting up. */
   setUp: WebLink;
-  /** Web's "Mortgage estimates" page (S22), from "Time to a target". */
-  mortgageEstimates: WebLink;
 }
 
 export interface SavingsProps {
   onSignOut: () => void;
   marketingOrigin: string;
   links: SavingsWebLinks;
+  /** Opens the app's own Mortgage estimates screen (S22), from "Time to a target". */
+  onOpenEstimates: () => void;
   /** Opens S8's account form to add a savings account. */
   onAddAccount: () => void;
   /** Opens S8's account form for this account; delete sits inside it. */
@@ -86,6 +84,7 @@ export function Savings({
   onSignOut,
   marketingOrigin,
   links,
+  onOpenEstimates,
   onAddAccount,
   onEditAccount,
   now = () => new Date(),
@@ -115,6 +114,7 @@ export function Savings({
         data={data}
         skeleton={skeleton}
         links={links}
+        onOpenEstimates={onOpenEstimates}
         onAddAccount={onAddAccount}
         onEditAccount={onEditAccount}
       />
@@ -130,6 +130,7 @@ function Body({
   data: Exclude<SavingsDataState, { status: "notSetUp" }>;
   skeleton: boolean;
   links: SavingsWebLinks;
+  onOpenEstimates(): void;
   onAddAccount(): void;
   onEditAccount(id: string): void;
 }) {
@@ -196,13 +197,13 @@ function stripItem(card: SavingsStripCard, accountCount: number) {
 function Ready({
   page,
   currentMonth,
-  links,
+  onOpenEstimates,
   onAddAccount,
   onEditAccount,
 }: {
   page: SavingsPageState;
   currentMonth: string;
-  links: SavingsWebLinks;
+  onOpenEstimates: () => void;
   onAddAccount: () => void;
   onEditAccount: (id: string) => void;
 }) {
@@ -274,7 +275,7 @@ function Ready({
         testID="savings-list"
       />
       <RecordedReturns rows={page.recordedReturns} testID="savings-returns" />
-      <WhatIf page={page} currentMonth={currentMonth} links={links} />
+      <WhatIf page={page} currentMonth={currentMonth} onOpenEstimates={onOpenEstimates} />
     </>
   );
 }
@@ -292,11 +293,11 @@ function differs<T extends object>(values: T, saved: T): boolean {
 function WhatIf({
   page,
   currentMonth,
-  links,
+  onOpenEstimates,
 }: {
   page: SavingsPageState;
   currentMonth: string;
-  links: SavingsWebLinks;
+  onOpenEstimates: () => void;
 }) {
   const savedForecast = useMemo<SavingsForecastValues>(
     () => ({
@@ -338,7 +339,6 @@ function WhatIf({
       : depositModified
         ? depositOutcomeText(deposit)
         : "";
-  const estimates = links.mortgageEstimates;
   return (
     <ScenarioZone
       title={ZONE.title}
@@ -355,13 +355,12 @@ function WhatIf({
       footer={
         tool === "deposit" ? (
           <Button
-            label={estimates.exact ? ZONE.estimatesOnWebsite : OPEN_FLUMP_WEBSITE}
-            accessibilityLabel={websiteButtonName(estimates, ZONE.estimatesOnWebsite)}
+            label={ZONE.estimates}
             variant="link"
             size="sm"
             accessibilityRole="link"
             testID="savings-what-if-estimates"
-            onPress={() => void Linking.openURL(estimates.url)}
+            onPress={onOpenEstimates}
           />
         ) : undefined
       }

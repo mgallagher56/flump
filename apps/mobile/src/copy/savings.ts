@@ -169,8 +169,6 @@ export const ZONE = {
   forecast: "How it could grow",
   deposit: "Time to a target",
   estimates: "See mortgage estimates",
-  /** Web's "Mortgage estimates" page is on the website for now (S22). */
-  estimatesOnWebsite: "See mortgage estimates on the website",
 } as const;
 
 /** The closed zone's one line, the engine's `savingsZoneSummary` in whole pounds. */

@@ -42,8 +42,6 @@ export const MORTGAGE = {
   title: "Your mortgage",
   description: "What you owe on your mortgage, what it costs each month and when the term ends.",
   estimates: "Mortgage estimates",
-  /** Web's "Mortgage estimates" page is on the website for now (S22). */
-  estimatesOnWebsite: "Mortgage estimates on the website",
   propertyType: "Property type",
   residential: "Residential",
   btl: "Buy to let",
