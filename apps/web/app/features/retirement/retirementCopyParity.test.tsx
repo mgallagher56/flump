@@ -2,11 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import {
-  PLAN_TO_AGE_HELPER,
-  PLAN_TO_AGE_LABEL,
-  UNTIL_AGE_PREFIX,
-} from "@flump/finance-engine/retirement";
+import { PLAN_TO_AGE_LABEL, UNTIL_AGE_PREFIX } from "@flump/finance-engine/retirement";
 import { describe, expect, it } from "vite-plus/test";
 
 /**
@@ -85,12 +81,11 @@ describe("the mobile Retirement screen says what web's Retirement plan page says
     expect(planner).toContain(`<ProjectionNotice lead="${z.noticeLead}" />`);
     expect(planner).toContain(`<SliderField label="${z.retirementAge}"`);
     expect(z.planToAge).toBe(PLAN_TO_AGE_LABEL);
-    expect(z.planToAgeHelper).toBe(PLAN_TO_AGE_HELPER);
+    expect("planToAgeHelper" in z).toBe(false);
     expect(z.planToAgePrefix).toBe(UNTIL_AGE_PREFIX);
     expect(planner).toContain("<SliderField label={PLAN_TO_AGE_LABEL}");
     expect(planner).toContain("unitPrefix={`${UNTIL_AGE_PREFIX} `}");
     expect(planner).toContain("formatValue={untilAgeText}");
-    expect(planner).toContain("helperText={PLAN_TO_AGE_HELPER}");
     expect(planner).toContain(`<SliderField label="${z.contribution}"`);
     expect(planner).toContain(`label="${z.qualifyingEarnings}"`);
     expect(planner).toContain(`term="${z.qualifyingEarningsTerm}"`);
@@ -151,11 +146,10 @@ describe("the mobile Retirement screen says what web's Retirement plan page says
     expect(d.description.startsWith(d.readOnlyDescription)).toBe(true);
     expect(planner).toContain(`<SliderField label="${d.retirementAge}"`);
     expect(d.planToAge).toBe(PLAN_TO_AGE_LABEL);
-    expect(d.planToAgeHelper).toBe(PLAN_TO_AGE_HELPER);
+    expect("planToAgeHelper" in d).toBe(false);
     expect(d.planToAgePrefix).toBe(UNTIL_AGE_PREFIX);
     expect(planner).toContain("> {PLAN_TO_AGE_LABEL} </label>");
     expect(planner).toContain("prefix={UNTIL_AGE_PREFIX}");
-    expect(planner).toContain("> {PLAN_TO_AGE_HELPER} </p>");
     expect(planner).toContain(d.target.replace("today's", "today&apos;s"));
     expect(planner).toContain(`> ${d.typedTarget} </Button>`);
     expect(planner).toContain(`aria-label="${d.typedTargetAriaLabel}"`);

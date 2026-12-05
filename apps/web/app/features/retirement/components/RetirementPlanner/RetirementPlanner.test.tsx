@@ -279,16 +279,13 @@ describe("RetirementPlanner", () => {
     );
   });
 
-  it("shows plain helper text and Until age prefix for How long should your money last?", () => {
+  it("shows no helper line and the Until age prefix for How long should your money last?", () => {
     renderPlanner();
-    const helpers = screen.getAllByText(
-      "On average, people who reach 65 in the UK live to their mid 80s. Many live past 90.",
-    );
-    expect(helpers.length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText(/mid 80s|last until\./)).toBeNull();
     const input = screen.getByRole("textbox", {
       name: "How long should your money last? Until age",
     });
-    expect(input.getAttribute("aria-describedby")).toBe("plan-to-age-helper");
+    expect(input.getAttribute("aria-describedby")).toBeNull();
     expect(
       screen.getByRole("slider", { name: "Retirement age" }).getAttribute("aria-valuetext"),
     ).toBe("Age 60");
