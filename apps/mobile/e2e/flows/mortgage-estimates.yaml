@@ -1,0 +1,103 @@
+# E12 S22: Mortgage estimates for the home-owning household of apps/e2e/support/personas.ts, opened
+# by its link (Mortgage's links still open the website until S22 PR D): the hero, then the zone with
+# a monthly payment and a rate typed (the estimated loan shows, nothing is saved and the hero keeps
+# its words), then the closed stamp duty estimate opened, a price typed and Wales chosen (Land
+# Transaction Tax, and the zone's notice leads with "Unverified estimate."). Checked by test id.
+# Jest covers the figures, the loading, error, terms, out of step and offline states, the switches,
+# If rates change and each stamp duty answer (MortgageEstimates.test.tsx, StampDutyEstimate.test.tsx,
+# RateChangeTool.test.tsx).
+# The runner runs it in light and in dark, stopping and settling the app first; no retries.
+appId: app.flump.mobile
+---
+- runScript:
+    file: ../scripts/fixture.js
+    env:
+      SCENARIO: '{"data": "owner"}'
+- runFlow: ../subflows/launch-signed-out.yaml
+- runFlow: ../subflows/sign-in-to-home.yaml
+- openLink: flump://page/mortgage-estimates
+- extendedWaitUntil:
+    visible:
+      id: "mortgage-estimates-hero"
+    timeout: 30000
+# The hero's words as first shown, to check after typing that the scenario left them alone.
+- copyTextFrom:
+    id: "mortgage-estimates-hero"
+- takeScreenshot: mortgage-estimates-hero-${THEME}
+# Every check scrolls to what it checks, as mortgage.yaml (2 December 2026).
+- scrollUntilVisible:
+    element:
+      id: "mortgage-estimates-zone"
+    direction: DOWN
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "estimate-tools-payment-inputs-monthlyPaymentGbp"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "estimate-tools-payment-inputs-monthlyPaymentGbp"
+- eraseText
+- inputText: "1000"
+- scrollUntilVisible:
+    element:
+      id: "estimate-tools-payment-inputs-annualRatePct"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "estimate-tools-payment-inputs-annualRatePct"
+- inputText: "5"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "estimate-tools-payment-outcome-headline-text"
+      text: "~£[0-9,]+"
+    direction: UP
+    timeout: 15000
+- runScript:
+    file: ../scripts/assert-account-data.js
+    env:
+      ACCOUNT_WRITES: "0"
+      PROFILE_WRITES: "0"
+- takeScreenshot: mortgage-estimates-result-${THEME}
+- scrollUntilVisible:
+    element:
+      id: "mortgage-estimates-hero"
+      text: ${maestro.copiedText}
+    direction: UP
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "mortgage-estimates-stamp-duty-toggle"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "mortgage-estimates-stamp-duty-toggle"
+- scrollUntilVisible:
+    element:
+      id: "mortgage-estimates-stamp-duty-inputs-propertyPriceGbp"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "mortgage-estimates-stamp-duty-inputs-propertyPriceGbp"
+- inputText: "300000"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "mortgage-estimates-stamp-duty-place-WALES"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "mortgage-estimates-stamp-duty-place-WALES"
+- scrollUntilVisible:
+    element:
+      id: "mortgage-estimates-stamp-duty-figure"
+      text: "Estimated Land Transaction Tax: ~£4,500"
+    direction: DOWN
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "mortgage-estimates-zone-notice"
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: mortgage-estimates-stamp-duty-${THEME}
