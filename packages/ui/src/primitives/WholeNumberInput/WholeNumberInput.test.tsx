@@ -135,4 +135,27 @@ describe("WholeNumberInput", () => {
     render(<WholeNumberInput aria-label="Age" />);
     expect(screen.getByLabelText("Age").getAttribute("inputmode")).toBe("numeric");
   });
+
+  it("shows a leading prefix hidden from screen readers and absent when omitted", () => {
+    const onValueChange = vi.fn();
+    const { rerender } = render(
+      <WholeNumberInput
+        aria-label="How long should your money last? Until age"
+        onValueChange={onValueChange}
+        prefix="Until age"
+        value={95}
+      />,
+    );
+    const prefix = screen.getByText("Until age");
+    expect(prefix.getAttribute("aria-hidden")).toBe("true");
+    const input = screen.getByLabelText<HTMLInputElement>(
+      "How long should your money last? Until age",
+    );
+    expect(input.value).toBe("95");
+    fireEvent.change(input, { target: { value: "98" } });
+    expect(onValueChange).toHaveBeenLastCalledWith(98);
+
+    rerender(<WholeNumberInput aria-label="Age" onValueChange={onValueChange} value={95} />);
+    expect(screen.queryByText("Until age")).toBeNull();
+  });
 });

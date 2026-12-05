@@ -1,3 +1,9 @@
+import {
+  PLAN_TO_AGE_HELPER,
+  PLAN_TO_AGE_LABEL,
+  UNTIL_AGE_PREFIX,
+} from "@flump/finance-engine/retirement";
+
 /**
  * The Retirement screen's words (E12 S21, plan 9.10f), copied from web's Retirement plan page so
  * both apps say the same: `RetirementPlanner`, `RetirementPotChart`, `UnusedPensionSavings`,
@@ -32,8 +38,9 @@ export const ZONE = {
   show: "Show what-if: change your plan",
   noticeLead: "Unverified estimate.",
   retirementAge: "Retirement age",
-  planToAge: "Plan to age",
-  planToAgeHelper: "The age you want your retirement money to last until.",
+  planToAge: PLAN_TO_AGE_LABEL,
+  planToAgeHelper: PLAN_TO_AGE_HELPER,
+  planToAgePrefix: UNTIL_AGE_PREFIX,
   contribution: "Your contribution",
   qualifyingEarnings: "Base contributions on pay that counts for your pension",
   qualifyingEarningsTerm: "Pay that counts",
@@ -101,8 +108,9 @@ export const PLAN_DETAILS = {
   /** Mobile only: web's description without its "Save plan" sentence, shown offline. */
   readOnlyDescription: "These saved details make the estimate.",
   retirementAge: "Retirement age",
-  planToAge: "Plan to age",
-  planToAgeHelper: "The age you want your retirement money to last until.",
+  planToAge: PLAN_TO_AGE_LABEL,
+  planToAgeHelper: PLAN_TO_AGE_HELPER,
+  planToAgePrefix: UNTIL_AGE_PREFIX,
   target: "Your yearly target: spending after tax (today's prices)",
   typedTarget: "Typed figure",
   typedTargetAriaLabel: "Yearly target, spending after tax, in pounds",

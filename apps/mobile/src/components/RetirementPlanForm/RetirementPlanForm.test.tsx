@@ -38,6 +38,11 @@ describe("RetirementPlanForm", () => {
     expect(screen.getByRole("header", { name: PLAN_DETAILS.title })).toBeOnTheScreen();
     expect(screen.getByText(PLAN_DETAILS.description)).toBeOnTheScreen();
     expect(formId("retirement-age").props.value).toBe("65");
+    expect(screen.getByText("How long should your money last?")).toBeOnTheScreen();
+    expect(screen.getByText("Until age", { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByLabelText("How long should your money last? Until age")).toBe(
+      formId("plan-to-age"),
+    );
     expect(formId("plan-to-age").props.value).toBe("90");
     expect(screen.getByText(PLAN_DETAILS.planToAgeHelper)).toBeOnTheScreen();
     expect(formId("typed-target").props.value).toBe("30,000");
@@ -82,7 +87,7 @@ describe("RetirementPlanForm", () => {
     await fireEvent.changeText(formId("plan-to-age"), "65");
     await save();
     expect(formId("alert")).toHaveTextContent(
-      "The age to plan to needs to be later than the retirement age.",
+      "The age your money should last until needs to be later than the retirement age.",
     );
     expect(onSave).not.toHaveBeenCalled();
 

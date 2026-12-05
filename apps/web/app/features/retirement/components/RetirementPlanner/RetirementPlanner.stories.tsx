@@ -105,7 +105,9 @@ export const MissingDetails: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByText("To see an estimate, add your retirement age and the age to plan to."),
+      canvas.getByText(
+        "To see an estimate, add your retirement age and how long your money should last.",
+      ),
     ).toBeInTheDocument();
   },
 };

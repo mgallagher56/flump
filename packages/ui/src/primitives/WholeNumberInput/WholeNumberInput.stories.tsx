@@ -54,3 +54,32 @@ export const Disabled: Story = {
   args: { "aria-label": "Retirement age", value: 67, disabled: true },
   globals: { theme: "dark" },
 };
+
+const WithPrefixField = () => {
+  const [value, setValue] = useState<number | null>(95);
+  return (
+    <FormField label="How long should your money last?">
+      {(field) => (
+        <WholeNumberInput
+          {...controlProps(field)}
+          aria-label="How long should your money last? Until age"
+          max={120}
+          min={50}
+          onValueChange={setValue}
+          prefix="Until age"
+          value={value}
+        />
+      )}
+    </FormField>
+  );
+};
+
+export const WithPrefix: Story = {
+  render: () => <WithPrefixField />,
+  globals: { theme: "light" },
+};
+
+export const WithPrefixDark: Story = {
+  render: () => <WithPrefixField />,
+  globals: { theme: "dark" },
+};

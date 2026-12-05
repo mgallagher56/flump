@@ -29,6 +29,16 @@ describe("RetirementWhatIf", () => {
     expect(onType).toHaveBeenLastCalledWith("retirementAge", 60);
     await fireEvent.changeText(screen.getByTestId(`${ID}-plan-to-age`), "");
     expect(onType).toHaveBeenLastCalledWith("planToAge", null);
+    expect(screen.getByText("How long should your money last?")).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "On average people in the UK live to their mid 80s, but many live longer, so it's safer to plan past 90.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("Until age", { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByLabelText("How long should your money last? Until age")).toBe(
+      screen.getByTestId(`${ID}-plan-to-age`),
+    );
     await fireEvent.changeText(screen.getByTestId(`${ID}-contribution`), "9.5");
     expect(onType).toHaveBeenLastCalledWith("employeePercent", 9.5);
   });
