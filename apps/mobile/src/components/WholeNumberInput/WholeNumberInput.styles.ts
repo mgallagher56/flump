@@ -10,9 +10,10 @@ export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     box: {
       flexDirection: "row",
+      flexWrap: "wrap",
       alignItems: "center",
       alignSelf: "stretch",
-      gap: theme.spacing["1"],
+      columnGap: theme.spacing["2"],
       minHeight: theme.sizes["control.lg"],
       paddingHorizontal: theme.spacing["density.controlPadX"],
       borderWidth: INPUT_BORDER,
@@ -24,9 +25,14 @@ export const createStyles = (theme: Theme) =>
     },
     focused: { borderColor: theme.colors["border.focusRing"] },
     disabled: { backgroundColor: theme.colors["surface.sunken"] },
+    affix: {
+      flexShrink: 1,
+      paddingVertical: theme.spacing["density.controlPadY"],
+    },
     input: {
       ...scaledTextStyle("body.md", theme),
       flex: 1,
+      minWidth: theme.spacing["16"],
       alignSelf: "stretch",
       // The touch target is the input, not the box around it: at least 48 high, over the box's
       // edge, so Android's touch height is 48 dp, not 45 (device check, M1 step 5).

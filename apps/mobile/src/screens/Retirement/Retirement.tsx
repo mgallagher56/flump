@@ -5,6 +5,7 @@ import {
   retirementPlanFormSeed,
   retirementWholePounds,
   selectRetirementScenario,
+  untilAgeText,
 } from "@flump/finance-engine/retirement";
 import type {
   RetirementInputBounds,
@@ -482,7 +483,12 @@ function PlanDetails({ data }: { data: RetirementReady }) {
             label: PLAN_DETAILS.retirementAge,
             figure: orNotSet(form.retirementAge),
           },
-          { id: "plan-to-age", label: PLAN_DETAILS.planToAge, figure: orNotSet(form.planToAge) },
+          {
+            id: "plan-to-age",
+            label: PLAN_DETAILS.planToAge,
+            figure:
+              typeof savedPlan.planToAge === "number" ? untilAgeText(savedPlan.planToAge) : NOT_SET,
+          },
         ]}
         testID="retirement-plan-details-ages"
       />

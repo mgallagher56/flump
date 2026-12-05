@@ -6,6 +6,8 @@ import {
   parseRetirementAmount,
   parseRetirementRate,
   parseRetirementWhole,
+  PLAN_TO_AGE_HELPER,
+  PLAN_TO_AGE_LABEL,
   RETIREMENT_GROWTH_CASES,
   retirementFormMessage,
   retirementPlanFormSeed,
@@ -13,6 +15,8 @@ import {
   retirementWholePounds,
   selectRetirementPage,
   selectRetirementScenario,
+  UNTIL_AGE_PREFIX,
+  untilAgeText,
 } from "@flump/finance-engine/retirement";
 import type {
   AccountDetailInput,
@@ -390,14 +394,15 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                     formatValue={(v) => `Age ${v}`}
                   />
                   <SliderField
-                    label="Plan to age"
+                    label={PLAN_TO_AGE_LABEL}
                     value={view.planToAge}
                     min={view.bounds.planToAge.min}
                     max={view.bounds.planToAge.max}
                     step={view.bounds.planToAge.step}
                     onChange={(v) => scenario.set("planToAge", v)}
-                    formatValue={(v) => `Age ${v}`}
-                    helperText="The age you want your retirement money to last until."
+                    unitPrefix={`${UNTIL_AGE_PREFIX} `}
+                    formatValue={untilAgeText}
+                    helperText={PLAN_TO_AGE_HELPER}
                   />
                   {workplace ? (
                     <div className={fieldGroup()}>
@@ -578,16 +583,18 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
               </div>
               <div className={fieldGroup()}>
                 <label className={fieldLabel()} htmlFor="plan-to-age-input">
-                  Plan to age
+                  {PLAN_TO_AGE_LABEL}
                 </label>
                 <WholeNumberInput
                   id="plan-to-age-input"
+                  aria-label={`${PLAN_TO_AGE_LABEL} ${UNTIL_AGE_PREFIX}`}
                   aria-describedby="plan-to-age-helper"
+                  prefix={UNTIL_AGE_PREFIX}
                   value={parseRetirementWhole(planToAgeInput)}
                   {...bindNumber(setPlanToAgeInput)}
                 />
                 <p className={mutedNote()} id="plan-to-age-helper">
-                  The age you want your retirement money to last until.
+                  {PLAN_TO_AGE_HELPER}
                 </p>
               </div>
             </div>

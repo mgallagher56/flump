@@ -2,8 +2,8 @@
 # 1982, a £96,000 workplace pot, the fixture server's saved plan: retire at 65, plan to 90), opened
 # from More: the hero by test id, then the what-if zone opened with a retirement age of 60 typed
 # (the result shows, the hero keeps its figure, and scripts/assert-account-data.js fails the flow
-# if anything was saved), then the "What happens to unused pension savings" drawer, then "Plan to
-# age" changed to 95 in "Your plan details" and "Save plan" pressed (one retirement plan write, the
+# if anything was saved), then the "What happens to unused pension savings" drawer, then "How long
+# should your money last?" changed to 95 in "Your plan details" and "Save plan" pressed (one retirement plan write, the
 # hero updated). Jest covers loading, error, terms, out of step, 412 conflict, ruling 7, offline
 # read-only fallback and the prompts (Retirement.test.tsx).
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
@@ -86,7 +86,7 @@ appId: app.flump.mobile
     direction: DOWN
     timeout: 45000
 - takeScreenshot: retirement-rules-${THEME}
-# Change "Plan to age" in "Your plan details", save through PUT /retirement-plan, and check the hero updated.
+# Change "How long should your money last?" in "Your plan details", save through PUT /retirement-plan, and check the hero updated.
 - scrollUntilVisible:
     element:
       id: "retirement-plan-form-plan-to-age"

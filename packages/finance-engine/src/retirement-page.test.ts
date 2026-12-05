@@ -13,6 +13,8 @@ import {
   parseRetirementAmount,
   parseRetirementRate,
   parseRetirementWhole,
+  PLAN_TO_AGE_HELPER,
+  PLAN_TO_AGE_LABEL,
   potChartRows,
   potChartSummary,
   potChartYearFigure,
@@ -31,6 +33,8 @@ import {
   selectRetirementScenario,
   selfEmployedPensionLines,
   taxYearInSentence,
+  UNTIL_AGE_PREFIX,
+  untilAgeText,
   unusedPensionSavingsLines,
   unusedPensionSavingsNotice,
   WORKPLACE_SALARY_NOT_SET_TEXT,
@@ -419,7 +423,7 @@ describe("the saved figures", () => {
     });
     expect(noBirth.strip).toBeNull();
     expect(pageOf({ ...ARGS, plan: { ...PLAN, planToAge: null } }).hero).toMatchObject({
-      emptyPrompt: "To see an estimate, add the age to plan to.",
+      emptyPrompt: "To see an estimate, add how long your money should last.",
       emptyAction: "addPlanDetails",
     });
     expect(
@@ -429,7 +433,7 @@ describe("the saved figures", () => {
         plan: { ...PLAN, retirementAge: null, planToAge: null },
       }).hero.emptyPrompt,
     ).toBe(
-      "To see an estimate, add your year of birth, your retirement age and the age to plan to.",
+      "To see an estimate, add your year of birth, your retirement age and how long your money should last.",
     );
     const failed = pageOf({ ...ARGS, plan: { ...PLAN, inflationRate: -1.5, target: null } });
     expect(failed.hero).toMatchObject({
@@ -559,11 +563,13 @@ describe("the what-if", () => {
     // 66 + 1 = 67.
     expect(s.planToAge).toBe(67);
     expect(s.result?.planToAge).toBe(67);
-    expect(s.summary).toBe("Your illustration: retiring at 66, planning to age 67.");
-    expect(s.basis).toBe("Starting from your saved plan: retiring at 60, planning to age 80.");
+    expect(s.summary).toBe("Your illustration: retiring at 66, money lasting until age 67.");
+    expect(s.basis).toBe(
+      "Starting from your saved plan: retiring at 60, money lasting until age 80.",
+    );
     expect(scenarioOf(ARGS, { retirementAge: 66, planToAge: 68 }).planToAge).toBe(68);
     expect(scenarioOf(ARGS, {}, { isModified: false }).summary).toBe(
-      "Starts from your saved plan: retiring at 60, planning to age 80.",
+      "Starts from your saved plan: retiring at 60, money lasting until age 80.",
     );
   });
 
@@ -1038,7 +1044,7 @@ describe("your plan details", () => {
     const error = checkError;
     const WHOLE = "Ages and qualifying years need to be whole numbers.";
     const AMOUNTS = "Amounts need to be numbers in pounds.";
-    const AGES = "The age to plan to needs to be later than the retirement age.";
+    const AGES = "The age your money should last until needs to be later than the retirement age.";
     const RATES = "Growth rates go from 0% to 100% and inflation from -20% to 50%.";
     expect(error({ retirementAge: "61.5" })).toBe(WHOLE);
     expect(error({ planToAge: "x" })).toBe(WHOLE);
@@ -1305,5 +1311,15 @@ describe("the edges each rule turns on", () => {
       saveError: null,
       saveSuccess: null,
     });
+  });
+
+  it("exports the canonical wording and Until age formatter for the last-until field", () => {
+    expect(PLAN_TO_AGE_LABEL).toBe("How long should your money last?");
+    expect(PLAN_TO_AGE_HELPER).toBe(
+      "On average people in the UK live to their mid 80s, but many live longer, so it's safer to plan past 90.",
+    );
+    expect(UNTIL_AGE_PREFIX).toBe("Until age");
+    expect(untilAgeText(95)).toBe("Until age 95");
+    expect(untilAgeText(80)).toBe("Until age 80");
   });
 });

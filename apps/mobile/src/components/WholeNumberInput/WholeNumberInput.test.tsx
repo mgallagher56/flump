@@ -71,6 +71,21 @@ describe("WholeNumberInput", () => {
     expect(screen.queryByText("years", { includeHiddenElements: true })).toBeNull();
   });
 
+  it("shows the prefix hidden from screen readers, and none when not given", async () => {
+    const { ui } = renderInput({
+      prefix: "Until age",
+      accessibilityLabel: "How long should your money last? Until age",
+    });
+    const view = await render(ui());
+    expect(screen.queryByText("Until age")).toBeNull();
+    const prefix = screen.getByText("Until age", { includeHiddenElements: true });
+    expect(prefix.props.accessibilityElementsHidden).toBe(true);
+    expect(prefix.props.importantForAccessibility).toBe("no-hide-descendants");
+    expect(screen.getByLabelText("How long should your money last? Until age")).toBe(input());
+    await view.rerender(ui({ prefix: undefined }));
+    expect(screen.queryByText("Until age", { includeHiddenElements: true })).toBeNull();
+  });
+
   it("reports each change as a whole number, unclamped, and null for a decimal", async () => {
     const { onValueChange, ui } = renderInput();
     await render(ui());
@@ -129,13 +144,19 @@ describe("WholeNumberInput", () => {
     expect(input().props.accessibilityState).toEqual({ disabled: true });
   });
 
-  // A state with no suffix draws no text, so there is nothing to scale.
-  it.each(Object.entries(wholeNumberInputStates).filter(([, p]) => "suffix" in p))(
+  // A state with no prefix or suffix draws no text, so there is nothing to scale.
+  it.each(Object.entries(wholeNumberInputStates).filter(([, p]) => "prefix" in p || "suffix" in p))(
     "%s holds at 200%% text",
     async (_name, props) => {
       await expectHoldsAtDoubleText(<WholeNumberInput {...props} />);
     },
   );
+
+  it("wraps affixes while keeping the input usable on narrow screens at large text", async () => {
+    await render(renderInput({ prefix: "Until age", value: 95 }).ui());
+    expect(boxOf().flexWrap).toBe("wrap");
+    expect(viewStyle(input().props.style).minWidth).toBeGreaterThanOrEqual(64);
+  });
 });
 
 // inputInset, copied from native.generated.ts (W1 elevation.ts, app redesign 2.8).

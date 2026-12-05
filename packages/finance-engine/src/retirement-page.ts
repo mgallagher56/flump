@@ -326,10 +326,26 @@ const HOUSING_LABELS: Record<RetirementHousingKind, string> = {
   custom: "Your own housing figure",
 };
 
+/** Field label for the age your retirement money should last until (owner decision, 5 Dec 2026). */
+export const PLAN_TO_AGE_LABEL = "How long should your money last?";
+
+/**
+ * Helper line under the "How long should your money last?" field (owner decision, 5 Dec 2026).
+ * Its "mid 80s" figure is awaiting a separate sign-off.
+ */
+export const PLAN_TO_AGE_HELPER =
+  "On average people in the UK live to their mid 80s, but many live longer, so it's safer to plan past 90.";
+
+/** Leading prefix shown inside the age input ("Until age 95"). */
+export const UNTIL_AGE_PREFIX = "Until age";
+
+/** Formats the age your money should last until ("Until age 95"). */
+export const untilAgeText = (age: number): string => `${UNTIL_AGE_PREFIX} ${age}`;
+
 const MISSING_LABELS: Record<RetirementInputMissingField, string> = {
   birthYear: "your year of birth",
   retirementAge: "your retirement age",
-  planToAge: "the age to plan to",
+  planToAge: "how long your money should last",
 };
 
 function joinList(items: Array<string>): string {
@@ -897,10 +913,10 @@ export function selectRetirementScenario({
     result,
     retirementAge,
     planToAge,
-    basis: `Starting from your saved plan: retiring at ${savedRetirementAge}, planning to age ${savedPlanToAge}.`,
+    basis: `Starting from your saved plan: retiring at ${savedRetirementAge}, money lasting until age ${savedPlanToAge}.`,
     summary: isModified
-      ? `Your illustration: retiring at ${retirementAge}, planning to age ${planToAge}.`
-      : `Starts from your saved plan: retiring at ${savedRetirementAge}, planning to age ${savedPlanToAge}.`,
+      ? `Your illustration: retiring at ${retirementAge}, money lasting until age ${planToAge}.`
+      : `Starts from your saved plan: retiring at ${savedRetirementAge}, money lasting until age ${savedPlanToAge}.`,
     bounds: {
       retirementAge: {
         min: page.currentAge,
@@ -1247,7 +1263,10 @@ export function retirementPlanSaveBody(
     return { ok: false, error: "Amounts need to be numbers in pounds." };
   }
   if (retirementAge !== null && planToAge !== null && planToAge <= retirementAge) {
-    return { ok: false, error: "The age to plan to needs to be later than the retirement age." };
+    return {
+      ok: false,
+      error: "The age your money should last until needs to be later than the retirement age.",
+    };
   }
   if (rates.some((r) => !(r >= 0 && r <= 100)) || !(inflation >= -20 && inflation <= 50)) {
     return { ok: false, error: "Growth rates go from 0% to 100% and inflation from -20% to 50%." };
