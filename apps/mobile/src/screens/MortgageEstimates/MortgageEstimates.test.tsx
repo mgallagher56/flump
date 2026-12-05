@@ -1,0 +1,357 @@
+import { dark, light } from "@flump/tokens/native";
+import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import { renterHousehold } from "../../features/budget/budgetTestData";
+import type { Household } from "../../features/check-in/checkInTestData";
+import { NOW, routes } from "../../features/check-in/checkInTestData";
+import { ownerHousehold } from "../../features/mortgage/mortgageTestData";
+import { ShellContext } from "../../navigation/shell";
+import type { Shell } from "../../navigation/shell";
+import { ThemeProvider } from "../../theme/ThemeProvider";
+import { MortgageEstimates } from "./MortgageEstimates";
+
+type Api = ReturnType<typeof fakeApi>;
+
+const shell = (offline: boolean): Shell => ({
+  offline,
+  signOut: jest.fn(),
+  retry: jest.fn(),
+  marketingOrigin: "https://m.test.invalid",
+  webAppOrigin: null,
+});
+
+async function estimates(
+  api: Api,
+  { offline = false, scheme = "light" }: { offline?: boolean; scheme?: "light" | "dark" } = {},
+) {
+  const props = { onSignOut: jest.fn(), onOpenPay: jest.fn(), onOpenBudget: jest.fn() };
+  const { ui } = withApi(
+    <ThemeProvider scheme={scheme}>
+      <ShellContext.Provider value={shell(offline)}>
+        <MortgageEstimates
+          {...props}
+          marketingOrigin="https://m.test.invalid"
+          links={{ setUp: { url: "https://app.test.invalid/app/onboarding", exact: true } }}
+          now={NOW}
+        />
+      </ShellContext.Provider>
+    </ThemeProvider>,
+    api.client,
+  );
+  await render(ui);
+  return props;
+}
+
+const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
+
+/**
+ * The home owner (personas.ts HOMEOWNER) with the pension question answered (5%, not by salary
+ * sacrifice): with it unanswered the take-home, and so the figure, is unknown on web too.
+ */
+const owner = (): Household => {
+  const h = ownerHousehold();
+  return { ...h, profile: { ...h.profile, pensionPercent: 5, isSalarySacrifice: false } };
+};
+
+/** The renter with no salary or take-home saved and no income row: the figure is unknown. */
+const noSalary = (): Household => {
+  const h = renterHousehold();
+  return {
+    ...h,
+    profile: { ...h.profile, annualSalary: null, monthlyTakeHome: null },
+    budgetEntries: h.budgetEntries.filter((row) => !row.isIncome),
+  };
+};
+
+/** The hero as a screen reader hears it: its label, then the figure. */
+const heroText = (): string => {
+  const label: unknown = screen.getByLabelText(/^Left each month before housing, /).props
+    .accessibilityLabel;
+  return String(label);
+};
+
+/** The drawn tree as text, without the refresh control's owner chain (it holds every token). */
+function treeText(): string {
+  const seen = new WeakSet<object>();
+  return JSON.stringify(screen.toJSON(), (key, value: unknown) => {
+    if (key === "refreshControl" || key === "_owner") {
+      return;
+    }
+    if (value && typeof value === "object") {
+      if (seen.has(value)) {
+        return;
+      }
+      seen.add(value);
+    }
+    return value;
+  });
+}
+
+beforeAll(async () => {
+  await estimates(fakeApi(routes(owner())));
+  await screen.findByTestId("mortgage-estimates-hero");
+  await screen.unmount();
+}, 30_000);
+
+describe("MortgageEstimates", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  describe("phone equals web", () => {
+    it("the home owner: the figure, the strip of three and the mortgage payment fact", async () => {
+      await estimates(fakeApi(routes(owner())));
+      // By hand, 2026/27 England: £58,000 less a 5% pension (£2,900) is £55,100 taxable. Tax:
+      // 20% of £37,700 is £7,540, plus 40% of £4,830 (55,100 - 50,270) is £1,932: £9,472. NI on
+      // £58,000: 8% of £37,700 (£3,016) plus 2% of £7,730 (£154.60): £3,170.60. Take-home
+      // 58,000 - 2,900 - 9,472 - 3,170.60 = £42,457.40 a year, £3,538 a month.
+      expect(await screen.findByLabelText("Take-home pay, £3,538")).toBeOnTheScreen();
+      // Essentials less housing: 190 + 140 + 45 + 55 + 30 + 265 + 520 + 180 = £1,425.
+      expect(screen.getByLabelText("Essentials without housing, £1,425")).toBeOnTheScreen();
+      // Debt payments: the car loan's £265 and the card's £40 a month = £305.
+      expect(screen.getByLabelText("Debt payments, £305")).toBeOnTheScreen();
+      // 3,538.12 - 1,425 - 305 = 1,808.12: £1,808.
+      expect(heroText()).toContain("Left each month before housing");
+      expect(heroText()).toContain("£1,808");
+      expect(screen.getByLabelText("Current mortgage payment, £1,250 a month")).toBeOnTheScreen();
+      // Planned savings 100 + 200 = £300; other spending 120 + 40 + 180 = £340.
+      expect(screen.getByText("£300 a month")).toBeOnTheScreen();
+      expect(screen.getByText("£340 a month")).toBeOnTheScreen();
+      expect(
+        screen.getByText(
+          "Estimates of a loan size and monthly payment, from your figures and the assumptions you set.",
+        ),
+      ).toBeOnTheScreen();
+    });
+
+    it("the renter: the same words, rent as a plain fact, and the zone from the figure", async () => {
+      await estimates(fakeApi(routes(renterHousehold())));
+      // Take-home £2,087 (Pay.test.tsx works it out: £32,000, 5% pension, Plan 2). Essentials
+      // less rent 115 + 80 + 40 + 250 + 120 + 60 = £665; the card's £60 a month; 2,087 - 665 -
+      // 60 = £1,362.
+      expect(await screen.findByLabelText("Take-home pay, £2,087")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Essentials without housing, £665")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Debt payments, £60")).toBeOnTheScreen();
+      expect(heroText()).toContain("£1,362");
+      expect(screen.getByLabelText("Current rent, £950 a month")).toBeOnTheScreen();
+      // The zone starts from the figure as the payment and the saved salary as the income.
+      expect(screen.getByLabelText("Monthly payment")).toHaveDisplayValue("1,362");
+      expect(screen.getByLabelText("Term in years")).toHaveDisplayValue("25");
+      expect(
+        screen.getByText("Enter an interest rate or add a deposit to see an estimated loan."),
+      ).toBeOnTheScreen();
+      await user().press(screen.getByRole("radio", { name: /From income/ }));
+      // By hand: 32,000 x 4 = 128,000 and 32,000 x 4.5 = 144,000.
+      expect(screen.getByLabelText("Yearly income before tax")).toHaveDisplayValue("32,000");
+      expect(
+        screen.getByTestId("estimate-tools-income-outcome-headline").props.accessibilityLabel,
+      ).toBe(
+        "Estimated borrowing range, ~£128,000 to ~£144,000, Based on £32,000 yearly income at 4 to 4.5 times income.",
+      );
+    });
+
+    it("no salary: the figure's prompt and Your details say Pay, and open Pay and Budget", async () => {
+      const props = await estimates(fakeApi(routes(noSalary())));
+      expect(
+        await screen.findByText(
+          "Add your salary in Pay and your essentials in Budget to see what your figures leave.",
+        ),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByText(
+          "Add your salary in Pay and your essentials in Budget to see what your figures leave each month before housing.",
+        ),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText("£0")).toBeNull();
+      await user().press(screen.getByRole("button", { name: "Open Pay" }));
+      expect(props.onOpenPay).toHaveBeenCalledTimes(1);
+      await user().press(screen.getByRole("button", { name: "Open Budget" }));
+      expect(props.onOpenBudget).toHaveBeenCalledTimes(1);
+      // The zone still works from typed figures: £1,000 at 5% over 25 years.
+      expect(screen.getByLabelText("Monthly payment")).toHaveDisplayValue("");
+      const u = user();
+      await u.type(screen.getByLabelText("Monthly payment"), "1000");
+      await u.type(screen.getByLabelText("Interest rate"), "5");
+      // By hand: 1,000 x (1 - 1.0041667^-300) / 0.0041667 = 171,059: ~£171,000.
+      expect(screen.getByText("~£171,000")).toBeOnTheScreen();
+    });
+  });
+
+  describe("saved and scenario stay apart", () => {
+    it("a scenario input sends no request and leaves the hero unchanged", async () => {
+      const api = fakeApi(routes(owner()));
+      await estimates(api);
+      await screen.findByLabelText("Take-home pay, £3,538");
+      const before = heroText();
+      const sent = api.calls.length;
+      const u = user();
+      await u.type(screen.getByLabelText("Interest rate"), "5");
+      // By hand: 1,808 x 171.059 (5% over 300 months, as above) = 309,275: ~£309,000.
+      expect(screen.getByText("~£309,000")).toBeOnTheScreen();
+      await u.press(screen.getByRole("radio", { name: /From income/ }));
+      await u.clear(screen.getByLabelText("Yearly income before tax"));
+      await u.type(screen.getByLabelText("Yearly income before tax"), "70000");
+      await act(async () => jest.advanceTimersByTimeAsync(2000));
+      expect(api.calls.length).toBe(sent);
+      expect(heroText()).toBe(before);
+      expect(screen.getByLabelText("Take-home pay, £3,538")).toBeOnTheScreen();
+      // Reset puts every input back, and sends nothing either.
+      await u.press(screen.getByRole("button", { name: "Reset to saved figures" }));
+      expect(screen.getByLabelText("Yearly income before tax")).toHaveDisplayValue("58,000");
+      expect(api.calls.length).toBe(sent);
+    });
+
+    it("the switches change the hero and send nothing", async () => {
+      const api = fakeApi(routes(renterHousehold()));
+      await estimates(api);
+      await screen.findByLabelText("Take-home pay, £2,087");
+      const sent = api.calls.length;
+      const u = user();
+      await u.press(screen.getByRole("switch", { name: "Subtract planned savings" }));
+      // 1,362 less £150 planned savings = £1,212.
+      expect(heroText()).toContain("£1,212");
+      await u.press(screen.getByRole("switch", { name: "Subtract other spending" }));
+      // 1,212 less other spending 90 + 25 + 80 = £195: £1,017.
+      expect(heroText()).toContain("£1,017");
+      // The zone's payment follows the figure while it is not typed.
+      expect(screen.getByLabelText("Monthly payment")).toHaveDisplayValue("1,017");
+      expect(api.calls.length).toBe(sent);
+    });
+  });
+
+  describe("states", () => {
+    it("loading: nothing at first, then the hero's blocks after 200ms", async () => {
+      let answer: ((rows: unknown) => void) | undefined;
+      const h = owner();
+      await estimates(
+        fakeApi(
+          routes(h, {
+            "GET /budget-entries": () =>
+              new Promise((r) => {
+                answer = r;
+              }),
+          }),
+        ),
+      );
+      await settle();
+      expect(screen.queryByTestId("mortgage-estimates-hero-loading")).toBeNull();
+      await act(async () => jest.advanceTimersByTimeAsync(250));
+      expect(screen.getByLabelText("Loading your mortgage estimates")).toBeOnTheScreen();
+      await act(async () => answer?.(h.budgetEntries));
+      await act(async () => jest.advanceTimersByTimeAsync(500));
+      expect(heroText()).toContain("£1,808");
+    });
+
+    it("a failed read is an error with Try again, never an empty page", async () => {
+      let down = true;
+      const h = owner();
+      await estimates(
+        fakeApi(
+          routes(h, {
+            "GET /budget-entries": () => (down ? fail("unavailable", 503) : h.budgetEntries),
+          }),
+        ),
+      );
+      await act(async () => jest.advanceTimersByTimeAsync(10_000));
+      expect(screen.getByTestId("mortgage-estimates-error")).toBeOnTheScreen();
+      expect(screen.getByText("We could not show your mortgage estimates")).toBeOnTheScreen();
+      expect(screen.queryByTestId("mortgage-estimates-hero")).toBeNull();
+      down = false;
+      await user().press(screen.getByTestId("mortgage-estimates-retry"));
+      await act(async () => jest.advanceTimersByTimeAsync(500));
+      expect(heroText()).toContain("£1,808");
+    });
+
+    it("terms not agreed: the terms screen", async () => {
+      await estimates(
+        fakeApi(
+          routes(owner(), {
+            "GET /budget-entries": () => fail("forbidden", 403, "terms_not_accepted"),
+          }),
+        ),
+      );
+      await act(async () => jest.advanceTimersByTimeAsync(10_000));
+      expect(
+        screen.getByRole("header", { name: "Please agree to our terms on the website" }),
+      ).toBeOnTheScreen();
+    });
+
+    it("out of step: a profile value this version cannot read is an error, not the connection", async () => {
+      const h = owner();
+      await estimates(
+        fakeApi(routes(h, { "GET /user-profile": () => ({ ...h.profile, housingStatus: 7 }) })),
+      );
+      await act(async () => jest.advanceTimersByTimeAsync(10_000));
+      expect(screen.getByTestId("mortgage-estimates-error")).toBeOnTheScreen();
+      expect(screen.queryByText("Check your connection and try again.")).toBeNull();
+    });
+
+    it("offline: the saved figures show and the tools still work, sending nothing", async () => {
+      const api = fakeApi(routes(owner()));
+      await estimates(api, { offline: true });
+      await screen.findByLabelText("Take-home pay, £3,538");
+      const sent = api.calls.length;
+      await user().type(screen.getByLabelText("Interest rate"), "5");
+      expect(screen.getByText("~£309,000")).toBeOnTheScreen();
+      expect(screen.getByRole("switch", { name: "Subtract planned savings" })).toBeOnTheScreen();
+      expect(api.calls.length).toBe(sent);
+    });
+  });
+
+  describe("the zone", () => {
+    it("web's title, its standing notice, then the one projection notice", async () => {
+      await estimates(fakeApi(routes(owner())));
+      await screen.findByLabelText("Take-home pay, £3,538");
+      expect(screen.getByRole("header", { name: "Model a mortgage" })).toBeOnTheScreen();
+      expect(
+        screen.getByText(
+          "This is an estimate from your figures and the assumptions shown. It is not a lender's decision or a mortgage offer.",
+        ),
+      ).toBeOnTheScreen();
+      expect(screen.getAllByTestId("mortgage-estimates-zone-notice")).toHaveLength(1);
+    });
+  });
+
+  describe("no finance shaming", () => {
+    it("the word affordable appears nowhere", async () => {
+      await estimates(fakeApi(routes(owner())));
+      await screen.findByLabelText("Take-home pay, £3,538");
+      expect(treeText()).not.toMatch(/afford/i);
+      await user().press(screen.getByRole("radio", { name: /From income/ }));
+      expect(treeText()).not.toMatch(/afford/i);
+    });
+
+    it.each([
+      ["light", light],
+      ["dark", dark],
+    ] as const)(
+      "a negative figure is a minus sign in the default ink, no red, in %s",
+      async (scheme, set) => {
+        // The renter with £1,500 more essentials: 2,087 - 2,165 - 60 = -138.
+        const h = renterHousehold();
+        const rows = h.budgetEntries.map((row) =>
+          row.name === "Groceries" ? { ...row, amount: 1750 } : row,
+        );
+        await estimates(fakeApi(routes({ ...h, budgetEntries: rows })), { scheme });
+        await screen.findByLabelText("Take-home pay, £2,087");
+        expect(heroText()).toMatch(/minus £138|-£138/);
+        const json = treeText();
+        for (const token of [
+          "status.danger.text",
+          "status.danger.solid",
+          "status.danger.bg",
+          "status.warning.text",
+          "status.warning.solid",
+          "status.warning.bg",
+        ] as const) {
+          expect(json).not.toContain(JSON.stringify(set.colors[token]));
+        }
+      },
+    );
+  });
+});

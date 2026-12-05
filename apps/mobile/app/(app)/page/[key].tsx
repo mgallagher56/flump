@@ -1,6 +1,7 @@
 import { Redirect, router, Stack, useLocalSearchParams } from "expo-router";
 import { CALCULATORS } from "../../../src/copy/calculators";
 import { MORTGAGE } from "../../../src/copy/mortgage";
+import { ESTIMATES } from "../../../src/copy/mortgageEstimates";
 import { PENSION } from "../../../src/copy/pension";
 import { RETIREMENT_PAGE } from "../../../src/copy/retirement";
 import { SAVINGS } from "../../../src/copy/savings";
@@ -23,15 +24,13 @@ import { Calculators } from "../../../src/screens/Calculators";
 import { ComingSoon } from "../../../src/screens/ComingSoon";
 import { Debt } from "../../../src/screens/Debt";
 import { Mortgage } from "../../../src/screens/Mortgage";
+import { MortgageEstimates } from "../../../src/screens/MortgageEstimates";
 import { OfflineReading } from "../../../src/screens/OfflineReading";
 import { PageNotFound } from "../../../src/screens/PageNotFound";
 import { Pension } from "../../../src/screens/Pension";
 import { Retirement } from "../../../src/screens/Retirement";
 import { Savings } from "../../../src/screens/Savings";
 import { SelfAssessment } from "../../../src/screens/SelfAssessment";
-
-/** Web's "Mortgage estimates" page (S22). */
-const MORTGAGE_ESTIMATES_WEB_ROUTE = "/app/mortgage-estimates";
 
 /**
  * Web's "Compare paying off early with saving": the same calculator on the website until the Debt
@@ -49,6 +48,14 @@ const addAccount = (type: string) => router.push({ pathname: "/accounts/new", pa
 /** S8's edit form; delete sits inside it. */
 const editAccount = (id: string) =>
   router.push({ pathname: "/accounts/[id]/edit", params: { id } });
+/**
+ * Web's "Mortgage estimates" (E12 S22, ruling 7): the app's own at `flump://page/mortgage-estimates`.
+ * Web's drawer has no item for it, so it has no More row. Mortgage's and Savings' links still open
+ * the website's page: their pinned link tests change in their own reviewed step.
+ */
+const MORTGAGE_ESTIMATES_KEY = "mortgage-estimates";
+/** Web's "Mortgage estimates" page, where Mortgage's and Savings' links still go. */
+const MORTGAGE_ESTIMATES_WEB_ROUTE = "/app/mortgage-estimates";
 /** Another page of the More list, on top of this one so Back returns here. */
 const openPage = (key: "pension" | "retirement") =>
   router.push({ pathname: "/page/[key]", params: { key } });
@@ -56,7 +63,8 @@ const openPage = (key: "pension" | "retirement") =>
 /**
  * A page from the More list, also opened by `flump://page/<key>` (E12 S4). Cards and loans and
  * Mortgage are the app's own (E12 S11), and Savings and Pension (E12 S12); the rest link to the same
- * page on the website until their slice. Retirement is the app's own since S21. Settings is the
+ * page on the website until their slice. Retirement is the app's own since S21, and Mortgage
+ * estimates since S22 (no More row: web's drawer has none). Settings is the
  * app's own list (E12 S9), and Calculators (E12 S14), which reads nothing, so it is not wrapped in
  * `OfflineReading`. An unknown key gets one way back, to More. Restored without reaching Flump,
  * these show the saved figures with their age (S7).
@@ -66,6 +74,23 @@ export default function MorePageRoute() {
   const shell = useShell();
   if (key === "settings") {
     return <Redirect href="/settings" />;
+  }
+  if (key === MORTGAGE_ESTIMATES_KEY) {
+    return (
+      <>
+        <Stack.Screen options={{ title: ESTIMATES.title }} />
+        {/* All four reads are sealed (S7), so offline it shows the saved figures and the tools work. */}
+        <OfflineReading>
+          <MortgageEstimates
+            onSignOut={shell.signOut}
+            marketingOrigin={shell.marketingOrigin}
+            links={{ setUp: webLink(shell, SET_UP_WEB_ROUTE) }}
+            onOpenPay={() => router.navigate("/pay")}
+            onOpenBudget={() => router.navigate("/budget")}
+          />
+        </OfflineReading>
+      </>
+    );
   }
   const page = findMorePage(key ?? "");
   return (
