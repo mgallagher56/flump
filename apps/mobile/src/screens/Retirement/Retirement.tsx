@@ -1,12 +1,14 @@
 import { getUkCalendarDate } from "@flump/finance-engine/check-in";
 import {
   RETIREMENT_EXTRA_MONTHLY_MAX,
+  RETIREMENT_PLAN_SAVED,
   retirementPlanFormSeed,
   retirementWholePounds,
   selectRetirementScenario,
 } from "@flump/finance-engine/retirement";
 import type {
   RetirementInputBounds,
+  RetirementPlanSaveBody,
   RetirementScenarioValues,
 } from "@flump/finance-engine/retirement";
 import { useContext, useMemo, useRef, useState } from "react";
@@ -18,6 +20,7 @@ import { ErrorState } from "../../components/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure";
 import { KpiStrip } from "../../components/KpiStrip";
 import { MoneyHelperGuidance } from "../../components/MoneyHelperGuidance";
+import { RetirementPlanForm } from "../../components/RetirementPlanForm";
 import { RetirementWhatIf } from "../../components/RetirementWhatIf";
 import type { RetirementInputKey } from "../../components/RetirementWhatIf/RetirementWhatIf";
 import { RulesDrawer } from "../../components/RulesDrawer";
@@ -36,7 +39,7 @@ import {
 } from "../../copy/retirement";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
-import { useRetirementPlan } from "../../data/retirementPlan";
+import { useRetirementPlan, useSaveRetirementPlan } from "../../data/retirementPlan";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import {
   selfEmployedPensionsDrawer,
@@ -79,9 +82,9 @@ export interface RetirementProps {
  * Retirement plan (E12 S21, plan 9.10f): web's Retirement plan page for the same rows, in its
  * order: the line under the header's title, the hero with its prompts and `explain`, the refusal
  * line, the strip of four, the what-if closed under them, the two rule drawers, the MoneyHelper
- * line, then "Your plan details", read only until the form comes (PR C). The hero and strip are
- * built on saved data only; the what-if's inputs send nothing and move no saved figure. Every
- * figure and sentence comes from the engine (`@flump/finance-engine/retirement`).
+ * line, then "Your plan details" (`RetirementPlanForm` online, or the read-only list offline).
+ * The hero and strip are built on saved data only; the what-if's inputs send nothing and move no
+ * saved figure. Every figure and sentence comes from the engine (`@flump/finance-engine/retirement`).
  */
 export function Retirement({
   onSignOut,
@@ -124,7 +127,13 @@ export function Retirement({
     }
   };
   return (
-    <Screen edges={EDGES} testID="retirement" onRefresh={onRefresh} scrollRef={scroll}>
+    <Screen
+      edges={EDGES}
+      testID="retirement"
+      onRefresh={onRefresh}
+      scrollRef={scroll}
+      keyboardAware
+    >
       {/* The title is the header's page title ("Retirement plan"). */}
       {data.status === "ready" ? (
         <Text color="secondary" testID="retirement-subtitle">
@@ -134,6 +143,7 @@ export function Retirement({
       <Body
         data={data}
         skeleton={skeleton}
+        offline={offline}
         links={links}
         onOpenPension={onOpenPension}
         onShowDetails={showDetails}
@@ -146,6 +156,7 @@ export function Retirement({
 }
 
 interface ReadyProps {
+  offline: boolean;
   links: RetirementWebLinks;
   onOpenPension: () => void;
   /** "Add your plan details": scrolls to "Your plan details". */
@@ -210,6 +221,7 @@ const fits = (value: number | null, bounds: RetirementInputBounds, halves = fals
 
 function Ready({
   data,
+  offline,
   links,
   onOpenPension,
   onShowDetails,
@@ -220,6 +232,11 @@ function Ready({
   const { page, planArgs, today } = data;
   const [zoneOpen, setZoneOpen] = useState(false);
   const [edits, setEdits] = useState<ScenarioEdits>(NO_EDITS);
+  const savePlan = useSaveRetirementPlan();
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
+  const [conflictCount, setConflictCount] = useState(0);
   const seed = page.scenarioSeed;
   const values = useMemo(() => ({ ...seed, ...edits.values }), [seed, edits.values]);
   const changed = SCENARIO_KEYS.filter(
@@ -276,6 +293,26 @@ function Ready({
     key: K,
     value: RetirementScenarioValues[K],
   ) => setEdits((was) => ({ ...was, values: { ...was.values, [key]: value } }));
+
+  const handleSavePlan = async (body: RetirementPlanSaveBody) => {
+    if (offline) {
+      return;
+    }
+    setSaving(true);
+    setSaveError(null);
+    setSaveSuccess(null);
+    const result = await savePlan(body);
+    setSaving(false);
+    if (result === "saved") {
+      setSaveSuccess(RETIREMENT_PLAN_SAVED);
+    } else if (result === "conflict") {
+      setSaveError(PLAN_DETAILS.conflict);
+      // Re-seed the form from the freshly fetched plan after a 412.
+      setConflictCount((n) => n + 1);
+    } else {
+      setSaveError(PLAN_DETAILS.saveFailed);
+    }
+  };
 
   const hero = page.hero;
   const birthYearLink = links.profile;
@@ -385,7 +422,21 @@ function Ready({
         testID="retirement-plan-details"
         onLayout={(e) => onDetailsLayout(e.nativeEvent.layout.y)}
       >
-        <PlanDetails data={data} />
+        {offline ? (
+          <PlanDetails data={data} />
+        ) : (
+          <RetirementPlanForm
+            key={`${data.savedPlan.updatedAt ?? "unsaved"}:${conflictCount}`}
+            savedPlan={data.savedPlan}
+            accounts={page.accounts}
+            budgetLines={page.budgetLines}
+            saving={saving}
+            saveError={saveError}
+            saveSuccess={saveSuccess}
+            onSave={(body) => void handleSavePlan(body)}
+            testID="retirement-plan-form"
+          />
+        )}
       </View>
     </>
   );
@@ -409,8 +460,8 @@ const SCENARIO_KEYS = [
 const percent = (text: string) => `${text}%`;
 
 /**
- * "Your plan details", read only (PR B): the saved values web's form opens with, as a list, with
- * no control and no save. The form and "Save plan" come in PR C.
+ * "Your plan details", read only while offline: the saved values as a list, with no form and no
+ * "Save plan" button.
  */
 function PlanDetails({ data }: { data: RetirementReady }) {
   const theme = useTheme();

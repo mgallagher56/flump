@@ -48,6 +48,7 @@ const moneyHelper = source(
 const scenarioZone = source(
   "../../../../../packages/ui/src/patterns/ScenarioZone/ScenarioZone.tsx",
 );
+const conflictSource = source("../../services/conflict.ts");
 
 describe("the mobile Retirement screen says what web's Retirement plan page says", () => {
   it("the page title and the hero's words", async () => {
@@ -132,19 +133,22 @@ describe("the mobile Retirement screen says what web's Retirement plan page says
     expect(moneyHelper).toContain(`= "${h.url}"`);
   });
 
-  it("Your plan details: the heading and every label, read only on the phone", async () => {
+  it("Your plan details: the heading, description, every label and the save messages", async () => {
     const { PLAN_DETAILS: d } = await load();
     expect(planner).toContain(`title="${d.title}"`);
-    // Web's description, cut before its sentence about saving while the phone has no form.
-    expect(planner).toContain(`description="${d.readOnlyDescription} `);
+    expect(planner).toContain(`description="${d.description}"`);
+    // Offline keeps the first sentence alone without "Save plan".
+    expect(d.description.startsWith(d.readOnlyDescription)).toBe(true);
     expect(planner).toContain(`<SliderField label="${d.retirementAge}"`);
     expect(planner).toContain(`<SliderField label="${d.planToAge}"`);
     expect(planner).toContain(`helperText="${d.planToAgeHelper}"`);
     expect(planner).toContain(d.target.replace("today's", "today&apos;s"));
     expect(planner).toContain(`> ${d.typedTarget} </Button>`);
+    expect(planner).toContain(`aria-label="${d.typedTargetAriaLabel}"`);
     expect(planner).toContain(`> ${d.budgetTarget} </Button>`);
     expect(planner).toContain(`>${d.noBudgetLines}</p>`);
     expect(planner).toContain(`=== "continues" ? "${d.continues}" : "${d.stops}"`);
+    expect(planner).toContain(`> ${d.targetNote} </p>`);
     expect(planner).toContain(`> ${d.statePensionAge} </label>`);
     expect(planner).toContain(`> ${d.statePensionAgeLink} </a>`);
     expect(planner).toContain(`= "${d.statePensionAgeUrl}"`);
@@ -156,8 +160,13 @@ describe("the mobile Retirement screen says what web's Retirement plan page says
     }
     expect(planner).toContain(`<CollapsibleDrawer title="${d.accounts}"`);
     expect(planner).toContain(`>${d.noAccounts}</p>`);
-    // Web lists every account with a box ticked while it counts; the read-only phone list says
-    // the tick in words, so the words stand for exactly this state.
+    expect(planner).toContain(`? "${d.saving}" : "${d.save}"`);
+    expect(conflictSource).toContain(`"${d.conflict}"`);
+    expect(d.saveFailed).toBe(
+      "We could not save your retirement plan. Nothing has changed. Try again.",
+    );
+    // Web lists every account with a box ticked while it counts; offline on the phone says the
+    // tick in words, so the words stand for exactly this state.
     expect(planner).toContain("{page.accounts.length === 0 ? (");
     expect(planner).toContain("checked={!excluded.has(account.id)}");
     expect([d.counted, d.leftOut]).toEqual(["Counted", "Left out"]);

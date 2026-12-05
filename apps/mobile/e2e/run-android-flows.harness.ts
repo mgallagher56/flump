@@ -66,6 +66,7 @@ export const SHOTS = [
   "retirement-owner",
   "retirement-what-if",
   "retirement-rules",
+  "retirement-saved",
   "self-assessment-off",
   "self-assessment-hero",
   "self-assessment-added",

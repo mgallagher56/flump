@@ -38,6 +38,10 @@
  *   GET  /v1/retirement-plan                 bearer; the household's saved plan (owner, renter and
  *                                           pension-only), the default plan otherwise, the
  *                                           person's id in it as the backend sends it (S21)
+ *   PUT  /v1/retirement-plan                 bearer; the strict UpsertRetirementPlanRequest body and,
+ *                                           when sent, If-Match against the plan's version (412
+ *                                           precondition_failed); kept until the next reset, counted
+ *                                           as `retirementPlanWrites` (S21 PR C)
  *   GET  /v1/user-profile/export             bearer; the export as an attachment with the backend's
  *                                           file name (S9); open to people not invited or who
  *                                           have not agreed to the terms, as the backend
@@ -109,9 +113,14 @@ import {
   UpdateAccountRequest,
   UpdateBudgetEntryRequest,
   UpdateProfileRequest,
+  UpsertRetirementPlanRequest,
   UpsertSnapshotRequest,
 } from "@flump/api-contract";
-import type { BudgetEntryListResponse, UserProfileResponse } from "@flump/api-contract";
+import type {
+  BudgetEntryListResponse,
+  RetirementPlanDto,
+  UserProfileResponse,
+} from "@flump/api-contract";
 import {
   createAccount,
   createMortgageWithProperty,
@@ -394,6 +403,8 @@ interface FixtureCounts {
   profileWrites: number;
   /** Tax record adds, changes and deletes that were applied (S13). */
   taxWrites: number;
+  /** Retirement plan saves that were applied (`PUT /retirement-plan`; S21 PR C). */
+  retirementPlanWrites: number;
 }
 
 interface FixtureStats extends FixtureCounts {
@@ -420,6 +431,7 @@ const ZERO_COUNTS: FixtureCounts = {
   budgetWrites: 0,
   profileWrites: 0,
   taxWrites: 0,
+  retirementPlanWrites: 0,
 };
 
 /** The backend's recent sign-in window for a deletion (`auth/recent-login.ts`). */
@@ -532,6 +544,8 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
   /** Profile changes saved by PATCH, and the profile's version: both kept until a reset (S9). */
   let profileEdits: UpdateProfileRequest = {};
   let profileUpdatedAt = new Date(now()).toISOString();
+  /** Retirement plans saved by PUT, per household, kept until a reset (S21 PR C). */
+  let retirementPlans: Partial<Record<keyof typeof HOUSEHOLDS, RetirementPlanDto>> = {};
   let lastAuthorizeMaxAge: string | null = null;
   /** The account is erased (S9): reads answer 410 account_deleted. */
   let erased = false;
@@ -804,7 +818,21 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       if (scenario.data === "unavailable") {
         return apiError(res, 503, "service_unavailable", "The service is not available.");
       }
-      return json(res, 200, cannedRetirementPlan(session.userId, household().retirementPlan));
+      const plan = currentRetirementPlan(session.userId);
+      if (plan.updatedAt !== null) {
+        res.setHeader("etag", etagFor(plan.updatedAt));
+      }
+      return json(res, 200, { plan });
+    }
+    if (req.method === "PUT" && path === "/retirement-plan") {
+      const session = invitedSession(req, res);
+      if (!session) {
+        return;
+      }
+      if (scenario.data === "unavailable") {
+        return apiError(res, 503, "service_unavailable", "The service is not available.");
+      }
+      return handleRetirementPlanPut(session, req, res);
     }
     const accountId = /^\/accounts\/([^/]+)$/.exec(path)?.[1];
     const isAccountWrite =
@@ -1160,6 +1188,80 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     });
   }
 
+  function currentRetirementPlan(uid: string): RetirementPlanDto {
+    const stored = retirementPlans[householdKey()];
+    return stored
+      ? { ...stored, userId: uid }
+      : cannedRetirementPlan(uid, household().retirementPlan).plan;
+  }
+
+  /** As the backend: strict UpsertRetirementPlanRequest, If-Match when sent, age order check. */
+  async function handleRetirementPlanPut(
+    session: Session,
+    req: IncomingMessage,
+    res: ServerResponse,
+  ) {
+    const raw = await readJson(req);
+    if (raw === undefined) {
+      return apiError(res, 400, "invalid_json", "The body is not JSON.");
+    }
+    const body = UpsertRetirementPlanRequest.safeParse(raw);
+    if (!body.success) {
+      const issues = body.error.issues.map((i) => ({
+        path: ["body", ...i.path.map(String)].join("."),
+        code: i.code,
+        message: i.message,
+      }));
+      return apiError(res, 400, "validation_failed", "The request is not valid.", issues);
+    }
+    const existing = currentRetirementPlan(session.userId);
+    const ifMatch = req.headers["if-match"];
+    if (
+      ifMatch !== undefined &&
+      (existing.updatedAt === null || ifMatch !== etagFor(existing.updatedAt))
+    ) {
+      return apiError(
+        res,
+        412,
+        "precondition_failed",
+        "The retirement plan changed since it was read.",
+      );
+    }
+    const nextRetirementAge =
+      body.data.retirementAge !== undefined ? body.data.retirementAge : existing.retirementAge;
+    const nextPlanToAge =
+      body.data.planToAge !== undefined ? body.data.planToAge : existing.planToAge;
+    if (
+      nextRetirementAge !== null &&
+      nextPlanToAge !== null &&
+      nextPlanToAge <= nextRetirementAge
+    ) {
+      return apiError(
+        res,
+        400,
+        "validation_failed",
+        "planToAge must be greater than retirementAge.",
+      );
+    }
+    const patch = Object.fromEntries(
+      Object.entries(body.data).filter(([, value]) => value !== undefined),
+    );
+    const previous = existing.updatedAt ? Date.parse(existing.updatedAt) : Number.NEGATIVE_INFINITY;
+    const nextIso = new Date(Math.max(now(), previous + 1)).toISOString();
+    const updated: RetirementPlanDto = {
+      ...existing,
+      ...patch,
+      id: existing.id ?? "8d0f1f6e-1b2c-4d3e-9f40-5a6b7c8d9e01",
+      userId: session.userId,
+      createdAt: existing.createdAt ?? nextIso,
+      updatedAt: nextIso,
+    };
+    retirementPlans[householdKey()] = updated;
+    counts.retirementPlanWrites += 1;
+    res.setHeader("etag", etagFor(nextIso));
+    return json(res, 200, { plan: updated });
+  }
+
   /**
    * The export (S9): as the backend, open to a person who is not invited or has not agreed to the
    * terms (`@AllowUninvited`, `@AllowWithoutTerms`), but not to an erased account.
@@ -1306,6 +1408,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     taxRecords = buildTaxRecords();
     profileEdits = {};
     profileUpdatedAt = new Date(now()).toISOString();
+    retirementPlans = {};
     codes.clear();
     refreshTokens.clear();
     spent.clear();

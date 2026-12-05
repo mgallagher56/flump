@@ -1,19 +1,27 @@
 /**
- * The saved retirement plan's one read (E12 S21, plan 9.10f): `GET /retirement-plan`, the same
- * `/v1` route web's Retirement plan page loads, cached under `queryKeys.retirementPlan`. A person
- * with no saved plan gets the default plan with a null `updatedAt` (`retirement.controller.ts`).
- * The save (`PUT`) comes with the form in PR C.
+ * The saved retirement plan's one read and its one write (E12 S21, plan 9.10f):
+ * `GET /retirement-plan` and `PUT /retirement-plan`, the same `/v1` routes web's Retirement plan
+ * page uses, cached under `queryKeys.retirementPlan`. A person with no saved plan gets the
+ * default plan with a null `updatedAt` (`retirement.controller.ts`), so a first save sends no
+ * `If-Match`. Later saves send `If-Match` from the version last read, one save at a time.
  *
  * The plan joins the sealed offline cache as an optional read (ruling 1): only this page needs it,
  * so `startQuietPlanRead` fetches it once Home's reads have succeeded, and a phone without it still
  * restores the other reads; offline without it, only the Retirement page shows `Offline`.
  */
+import { BackendError } from "@flump/api-client";
 import type { ApiClient } from "@flump/api-client";
-import { RetirementPlanDto, RetirementPlanResponse } from "@flump/api-contract";
+import {
+  RetirementPlanDto,
+  RetirementPlanResponse,
+  UpsertRetirementPlanRequest,
+} from "@flump/api-contract";
+import type { RetirementPlanSaveBody } from "@flump/finance-engine/retirement";
 import type { QueryClient } from "@tanstack/react-query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { useApi } from "./ApiProvider";
+import { ifMatchFor } from "./profile";
 import { queryKeys } from "./queryKeys";
 
 /**
@@ -59,6 +67,74 @@ const planQuery = (api: ApiClient | null) => ({
 export function useRetirementPlan() {
   const api = useApi();
   return useQuery(planQuery(api));
+}
+
+/**
+ * `PUT /retirement-plan`: parses with the strict `UpsertRetirementPlanRequest` before sending
+ * (ruling 7: a contract-refused body never reaches the wire), attaches `If-Match` when a saved
+ * version exists (never on a first save), and strips `userId` and unknown fields from the answer.
+ */
+export async function putRetirementPlan(
+  api: ApiClient | null,
+  body: RetirementPlanSaveBody,
+  updatedAt: string | null | undefined,
+): Promise<AppRetirementPlan> {
+  const parsed = UpsertRetirementPlanRequest.parse(body);
+  const ifMatch = ifMatchFor(updatedAt);
+  const answer = await need(api).request("/retirement-plan", {
+    method: "PUT",
+    body: parsed,
+    schema: AppRetirementPlanResponse,
+    ...(ifMatch && { ifMatch }),
+  });
+  return AppRetirementPlan.parse(answer.plan);
+}
+
+/**
+ * How a save ended: saved (the answer is in the query and invalidated so the sealed copy follows),
+ * conflict (changed somewhere else: nothing saved, the plan read again) or failed (nothing
+ * changed, including when the strict contract refuses the body before sending).
+ */
+type SaveRetirementPlanResult = "saved" | "conflict" | "failed";
+export type SaveRetirementPlan = (
+  body: RetirementPlanSaveBody,
+) => Promise<SaveRetirementPlanResult>;
+
+const isConflict = (error: unknown) => error instanceof BackendError && error.status === 412;
+
+/**
+ * Saves the retirement plan, one save at a time and in order, so each sends the version the one
+ * before it returned and two quick saves never collide as a 412 (as `useSaveProfile`).
+ */
+export function useSaveRetirementPlan(): SaveRetirementPlan {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  return useCallback(
+    (body: RetirementPlanSaveBody) => {
+      const key = queryKeys.retirementPlan();
+      const run = async (): Promise<SaveRetirementPlanResult> => {
+        const current = queryClient.getQueryData<AppRetirementPlan>(key);
+        try {
+          const saved = await putRetirementPlan(api, body, current?.updatedAt);
+          queryClient.setQueryData<AppRetirementPlan>(key, AppRetirementPlan.parse(saved));
+          await queryClient.invalidateQueries({ queryKey: key }).catch(() => undefined);
+          return "saved";
+        } catch (error) {
+          if (!isConflict(error)) {
+            return "failed";
+          }
+          // The saved plan is read again, so the form restarts from it and the next save sends it.
+          await queryClient.invalidateQueries({ queryKey: key }).catch(() => undefined);
+          return "conflict";
+        }
+      };
+      const result = queue.current.then(run, run);
+      queue.current = result.catch(() => undefined);
+      return result;
+    },
+    [api, queryClient],
+  );
 }
 
 /**

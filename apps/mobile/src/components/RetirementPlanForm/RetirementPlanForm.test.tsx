@@ -1,0 +1,223 @@
+import { RETIREMENT_PLAN_SAVED } from "@flump/finance-engine/retirement";
+import { dark, light } from "@flump/tokens/native";
+import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import { Linking, StyleSheet } from "react-native";
+import { PLAN_DETAILS } from "../../copy/retirement";
+import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { ThemeProvider } from "../../theme/ThemeProvider";
+import { RetirementPlanForm } from "./RetirementPlanForm";
+import type { RetirementPlanFormProps } from "./RetirementPlanForm";
+import { retirementPlanFormStates } from "./RetirementPlanForm.states";
+
+function renderForm(
+  props: Partial<RetirementPlanFormProps> = {},
+  scheme: "light" | "dark" = "light",
+) {
+  const onSave = jest.fn();
+  const ui = (extra: Partial<RetirementPlanFormProps> = {}) => (
+    <ThemeProvider scheme={scheme}>
+      <RetirementPlanForm
+        {...retirementPlanFormStates.owner}
+        {...props}
+        onSave={onSave}
+        {...extra}
+      />
+    </ThemeProvider>
+  );
+  return { onSave, ui };
+}
+
+const formId = (suffix: string) => screen.getByTestId(`retirement-plan-form-${suffix}`);
+
+describe("RetirementPlanForm", () => {
+  beforeEach(() => jest.useRealTimers());
+
+  it("seeds every field from the saved plan and opens the GOV.UK State Pension link", async () => {
+    const { ui } = renderForm();
+    await render(ui());
+    expect(screen.getByRole("header", { name: PLAN_DETAILS.title })).toBeOnTheScreen();
+    expect(screen.getByText(PLAN_DETAILS.description)).toBeOnTheScreen();
+    expect(formId("retirement-age").props.value).toBe("65");
+    expect(formId("plan-to-age").props.value).toBe("90");
+    expect(screen.getByText(PLAN_DETAILS.planToAgeHelper)).toBeOnTheScreen();
+    expect(formId("typed-target").props.value).toBe("30,000");
+    expect(screen.getByText(PLAN_DETAILS.targetNote)).toBeOnTheScreen();
+    expect(formId("state-pension-age").props.value).toBe("67");
+    expect(formId("sp-forecast").props.value).toBe("");
+    expect(formId("sp-years").props.value).toBe("35");
+    expect(formId("growth-lower").props.value).toBe("2");
+    expect(formId("growth-middle").props.value).toBe("4");
+    expect(formId("growth-higher").props.value).toBe("6");
+    expect(formId("inflation").props.value).toBe("2.5");
+
+    await userEvent
+      .setup()
+      .press(screen.getByRole("link", { name: PLAN_DETAILS.statePensionAgeLink }));
+    expect(Linking.openURL).toHaveBeenCalledWith(PLAN_DETAILS.statePensionAgeUrl);
+  });
+
+  it("runs the four checks in order and stops before saving when one fails", async () => {
+    const { onSave, ui } = renderForm();
+    await render(ui());
+    const user = userEvent.setup();
+    const save = () => user.press(formId("save"));
+
+    // 1. Non-whole age / qualifying years.
+    await fireEvent.changeText(formId("retirement-age"), "65.5");
+    await save();
+    expect(formId("alert")).toHaveTextContent(
+      "Ages and qualifying years need to be whole numbers.",
+    );
+    expect(onSave).not.toHaveBeenCalled();
+
+    // 2. Invalid pound amount.
+    await fireEvent.changeText(formId("retirement-age"), "65");
+    await fireEvent.changeText(formId("typed-target"), "abc");
+    await save();
+    expect(formId("alert")).toHaveTextContent("Amounts need to be numbers in pounds.");
+    expect(onSave).not.toHaveBeenCalled();
+
+    // 3. Plan to age not later than retirement age.
+    await fireEvent.changeText(formId("typed-target"), "30000");
+    await fireEvent.changeText(formId("plan-to-age"), "65");
+    await save();
+    expect(formId("alert")).toHaveTextContent(
+      "The age to plan to needs to be later than the retirement age.",
+    );
+    expect(onSave).not.toHaveBeenCalled();
+
+    // 4. Growth or inflation outside bounds.
+    await fireEvent.changeText(formId("plan-to-age"), "90");
+    await fireEvent.changeText(formId("inflation"), "-25");
+    await save();
+    expect(formId("alert")).toHaveTextContent(
+      "Growth rates go from 0% to 100% and inflation from -20% to 50%.",
+    );
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("submits the engine body with rates divided by 100 and negative inflation allowed", async () => {
+    const { onSave, ui } = renderForm();
+    await render(ui());
+    await fireEvent.changeText(formId("plan-to-age"), "95");
+    await fireEvent.changeText(formId("inflation"), "-2");
+    await userEvent.setup().press(formId("save"));
+
+    expect(onSave).toHaveBeenCalledTimes(1);
+    const body = onSave.mock.calls[0]?.[0];
+    expect(body).toEqual({
+      retirementAge: 65,
+      planToAge: 95,
+      statePensionAge: 67,
+      statePensionAnnualForecastGbp: null,
+      statePensionQualifyingYears: 35,
+      growthRates: { lower: 0.02, middle: 0.04, higher: 0.06 },
+      inflationRate: -0.02,
+      excludedAccountIds: [],
+      target: { kind: "typed", yearlyAmount: 30_000 },
+    });
+    expect(body).not.toHaveProperty("housingOverride");
+    expect(body).not.toHaveProperty("cashSavingsNominalRate");
+    expect(body).not.toHaveProperty("realRentGrowthRate");
+  });
+
+  it("shows joint budget lines at the person's share and keeps saved 'changes' status untouched", async () => {
+    const { onSave, ui } = renderForm(retirementPlanFormStates.budgetTarget);
+    await render(ui());
+    const user = userEvent.setup();
+    expect(
+      screen.getByTestId(
+        "retirement-plan-form-budget-line-amount-11111111-1111-4111-8111-111111111111",
+      ),
+    ).toHaveTextContent("£300 / monthly, your 50% share");
+    // Toggle line 1 from Stops back to Continues; leave line 2 ("changes") untouched.
+    const line1Group = formId("budget-line-status-11111111-1111-4111-8111-111111111111");
+    await user.press(within(line1Group).getByRole("radio", { name: PLAN_DETAILS.continues }));
+    await user.press(formId("save"));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        target: {
+          kind: "budget",
+          lineSettings: [
+            { budgetEntryId: "11111111-1111-4111-8111-111111111111", status: "continues" },
+            {
+              budgetEntryId: "22222222-2222-4222-8222-222222222222",
+              status: { kind: "changes", monthlyAmount: 100 },
+            },
+          ],
+        },
+      }),
+    );
+  });
+
+  it("opens the accounts drawer and toggles counted accounts into excludedAccountIds", async () => {
+    const { onSave, ui } = renderForm();
+    await render(ui());
+    const user = userEvent.setup();
+    expect(screen.queryByTestId("retirement-plan-form-account-pension")).toBeNull();
+    await user.press(formId("accounts-toggle"));
+    const pensionSwitch = formId("account-pension");
+    expect(pensionSwitch.props.accessibilityState.checked).toBe(true);
+    await user.press(pensionSwitch);
+    await user.press(formId("save"));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        excludedAccountIds: ["pension"],
+      }),
+    );
+  });
+
+  it("shows the empty budget and empty accounts lines when none exist", async () => {
+    const { ui } = renderForm(retirementPlanFormStates.emptyBudgetAndAccounts);
+    await render(ui());
+    expect(screen.getByText(PLAN_DETAILS.noBudgetLines)).toBeOnTheScreen();
+    await userEvent.setup().press(formId("accounts-toggle"));
+    expect(screen.getByText(PLAN_DETAILS.noAccounts)).toBeOnTheScreen();
+  });
+
+  it("shows saveSuccess and clears it once a field changes; shows saveError and saving state", async () => {
+    const { ui } = renderForm({ saveSuccess: RETIREMENT_PLAN_SAVED });
+    const view = await render(ui());
+    expect(formId("status")).toHaveTextContent(RETIREMENT_PLAN_SAVED);
+    await fireEvent.changeText(formId("retirement-age"), "66");
+    expect(screen.queryByTestId("retirement-plan-form-status")).toBeNull();
+
+    await view.rerender(ui({ saving: true, saveSuccess: null }));
+    expect(formId("save").props.accessibilityState.busy).toBe(true);
+    expect(screen.getByText(PLAN_DETAILS.saving)).toBeOnTheScreen();
+
+    await view.rerender(ui({ saving: false, saveError: PLAN_DETAILS.conflict }));
+    expect(formId("alert")).toHaveTextContent(PLAN_DETAILS.conflict);
+  });
+
+  it("keeps 48x48 touch targets on buttons, target radios and account switches", async () => {
+    const { ui } = renderForm();
+    await render(ui());
+    expect(StyleSheet.flatten(formId("save").props.style).minHeight).toBeGreaterThanOrEqual(48);
+    expect(
+      StyleSheet.flatten(formId("target-mode-typed").props.style).minHeight,
+    ).toBeGreaterThanOrEqual(48);
+    await userEvent.setup().press(formId("accounts-toggle"));
+    expect(
+      StyleSheet.flatten(formId("account-pension").props.style).minHeight,
+    ).toBeGreaterThanOrEqual(48);
+  });
+
+  it.each([
+    ["light", light],
+    ["dark", dark],
+  ] as const)("draws in semantic colours in %s", async (scheme, tokens) => {
+    const { ui } = renderForm(retirementPlanFormStates.saveError, scheme);
+    const view = await render(ui());
+    const text = JSON.stringify(view.toJSON());
+    expect(text).toContain(tokens.colors["text.primary"]);
+    expect(text).toContain(tokens.colors["status.danger.text"]);
+  });
+
+  it.each(Object.entries(retirementPlanFormStates))(
+    "%s holds at 200%% text",
+    async (_name, props) => {
+      await expectHoldsAtDoubleText(<RetirementPlanForm {...props} />);
+    },
+  );
+});

@@ -14,6 +14,7 @@ import {
   UpdateBudgetEntryRequest,
   UpdateTaxRecordRequest,
   UpdateProfileRequest,
+  UpsertRetirementPlanRequest,
   UpsertSnapshotRequest,
 } from "@flump/api-contract";
 import type { QueryClient } from "@tanstack/react-query";
@@ -56,6 +57,7 @@ const REQUEST_SCHEMAS: Readonly<Record<string, { safeParse(u: unknown): { succes
   "POST /accounts/mortgage-with-property": CreateMortgageWithPropertyRequest,
   "PATCH /accounts/:id": UpdateAccountRequest,
   "PATCH /user-profile": UpdateProfileRequest,
+  "PUT /retirement-plan": UpsertRetirementPlanRequest,
   "PUT /snapshots/:id": UpsertSnapshotRequest,
   "POST /tax-records": CreateTaxRecordRequest,
   "PATCH /tax-records/:id": UpdateTaxRecordRequest,
