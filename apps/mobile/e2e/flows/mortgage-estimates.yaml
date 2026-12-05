@@ -2,7 +2,8 @@
 # by its link (Mortgage's links still open the website until S22 PR D): the hero, then the zone with
 # a monthly payment and a rate typed (the estimated loan shows, nothing is saved and the hero keeps
 # its words), then the closed stamp duty estimate opened, a price typed and Wales chosen (Land
-# Transaction Tax, and the zone's notice leads with "Unverified estimate."). Checked by test id.
+# Transaction Tax, then the zone's notice shown; its "Unverified estimate." words are Jest's to
+# check, in MortgageEstimates.test.tsx). Checked by test id.
 # Jest covers the figures, the loading, error, terms, out of step and offline states, the switches,
 # If rates change and each stamp duty answer (MortgageEstimates.test.tsx, StampDutyEstimate.test.tsx,
 # RateChangeTool.test.tsx).
