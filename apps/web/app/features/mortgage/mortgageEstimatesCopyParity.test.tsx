@@ -1,0 +1,196 @@
+// @vitest-environment node
+
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vite-plus/test";
+
+/**
+ * The mobile Mortgage estimates screen says what web's `/app/mortgage-estimates` says (E12 S22,
+ * plan 9.10h). The app keeps its words in `apps/mobile/src/copy/mortgageEstimates.ts`; this test,
+ * run by web's suite so a web-only change fails at once, pins them to web's container and
+ * components. The mobile file sits outside this project, so it is loaded by path (as
+ * `mortgageCopyParity.test.tsx`). The one mobile-only wording is ruling 3's: salary is saved on Pay
+ * in the app, so where web says Settings the app says Pay.
+ */
+const MOBILE_SRC = new URL("../../../../mobile/src/", import.meta.url);
+
+type Words = Record<string, string>;
+interface MobileEstimates {
+  ESTIMATES: Words;
+  SAVED: Words;
+  DETAILS: Words;
+  ZONE: Words;
+  PAYMENT: Words;
+  DEPOSIT: Words;
+  INCOME: Words;
+  aMonth(amount: number): string;
+  housingFactValue(monthly: number, estimated: boolean): string;
+  bandHelper(low: number, high: number, month: string): string;
+  staleNotice(month: string): string;
+  paymentNote(termYears: number): string;
+  spanText(
+    span: { kind: "one"; value: number } | { kind: "range"; low: number; high: number },
+  ): string;
+  depositLabel(depositGbp: number): string;
+  depositValue(row: {
+    depositGbp: number;
+    propertyPrice: { kind: "one"; value: number } | { kind: "range"; low: number; high: number };
+    loanToValuePct: { kind: "one"; value: number } | { kind: "range"; low: number; high: number };
+  }): string;
+  incomeNote(incomeGbp: number, low: number, high: number): string;
+}
+
+const load = async () => {
+  const words: MobileEstimates = await import(
+    /* @vite-ignore */ fileURLToPath(new URL("copy/mortgageEstimates.ts", MOBILE_SRC))
+  );
+  return words;
+};
+
+// JSX text may escape an apostrophe as &apos; (react/no-unescaped-entities); it renders the same.
+const source = (path: string) =>
+  readFileSync(new URL(path, import.meta.url), "utf8").replaceAll("&apos;", "'");
+/** JSX text wraps across lines: compare with runs of white space as one space. */
+const flat = (text: string) => text.replaceAll(/\s+/g, " ");
+const container = source("../../containers/mortgage/MortgageEstimatesContainer.tsx");
+const summary = source("./components/HousingRoomSummary/HousingRoomSummary.tsx");
+const payment = source("./components/LoanFromPaymentTool/LoanFromPaymentTool.tsx");
+const income = source("./components/IncomeMultipleTool/IncomeMultipleTool.tsx");
+
+describe("the mobile Mortgage estimates screen says what web's page says", () => {
+  it("the header, the hero and the strip of three", async () => {
+    const { ESTIMATES: e, SAVED: s } = await load();
+    expect(container).toContain(`title="${e.title}"`);
+    expect(container).toContain(`description="${e.description}"`);
+    expect(container).toContain(`label="${s.hero}"`);
+    expect(container).toContain(`aria-label="${s.hero}"`);
+    expect(container).toContain(`explain="${s.heroExplain}"`);
+    expect(container).toContain(`label="${s.takeHome}"`);
+    expect(container).toContain(`label="${s.essentials}"`);
+    expect(container).toContain(`label="${s.debts}"`);
+    // Ruling 3: web's prompt with Pay in place of Settings, nothing else changed.
+    expect(container).toContain(
+      `emptyPrompt="${s.heroEmptyPrompt.replace("in Pay", "in Settings")}"`,
+    );
+    expect(s.heroEmptyPrompt).toContain("Add your salary in Pay");
+  });
+
+  it("Your details: the heading, the switches, the housing fact and the missing prompt", async () => {
+    const m = await load();
+    const d = m.DETAILS;
+    expect(summary).toContain(`>\n            ${d.title}\n`);
+    expect(flat(summary)).toContain(d.subtitle);
+    expect(summary).toContain(`label="${d.savings}"`);
+    expect(summary).toContain(`label="${d.otherSpending}"`);
+    expect(summary).toContain(`rent: "${d.rent}"`);
+    expect(summary).toContain(`mortgage: "${d.mortgage}"`);
+    expect(summary).toContain(`housing: "${d.housing}"`);
+    expect(summary).toContain("{formatCurrency(room.plannedSavings)} a month");
+    expect(m.aMonth(300)).toBe("£300 a month");
+    expect(summary).toContain('{housingFact.estimated ? " (estimate)" : ""}');
+    expect(m.housingFactValue(1250, true)).toBe("£1,250 a month (estimate)");
+    expect(m.housingFactValue(950, false)).toBe("£950 a month");
+    // Ruling 3: Pay in place of Settings, in the sentence and the button.
+    expect(flat(summary)).toContain(d.missing.replace("in Pay", "in Settings"));
+    expect(summary).toContain("Open Settings\n");
+    expect(d.openPay).toBe("Open Pay");
+    expect(summary).toContain(`${d.openBudget}\n`);
+  });
+
+  it("the zone and its tool names", async () => {
+    const { ZONE: z } = await load();
+    expect(container).toContain(`title="${z.title}"`);
+    expect(container).toContain(`aria-label="${z.tools}"`);
+    expect(container).toContain(`{ value: "from-payment", label: "${z.fromPayment}" }`);
+    expect(container).toContain(`{ value: "from-income", label: "${z.fromIncome}" }`);
+  });
+
+  it("From a monthly payment: the result, prompts, fields, helpers and note", async () => {
+    const m = await load();
+    const p = m.PAYMENT;
+    expect(payment).toContain(`label="${p.result}"`);
+    expect(payment).toContain(`payment: "${p.promptPayment}"`);
+    expect(payment).toContain(`"above-90": "${p.promptAbove90}"`);
+    expect(payment).toContain(`"rate-or-deposit": "${p.promptRateOrDeposit}"`);
+    expect(payment).toContain(`label="${p.payment}"`);
+    expect(payment).toContain(`label="${p.rate}"`);
+    expect(payment).toContain(`label="${p.term}"`);
+    expect(payment).toContain(`unitSuffix=" ${p.termUnit}"`);
+    expect(payment).toContain(`? "${p.above90}"`);
+    expect(payment).toContain(`: "${p.oneRate}"`);
+    expect(payment).toContain(
+      "`Using ${rateFormat.format(matchedBand.lowAnnualRatePct)}% to ${rateFormat.format(matchedBand.highAnnualRatePct)}%. Assumption: rates seen in ${rateTableMonth} for this loan to value. You can change it.`",
+    );
+    expect(m.bandHelper(4.15, 4.6, "November 2026")).toBe(
+      "Using 4.15% to 4.6%. Assumption: rates seen in November 2026 for this loan to value. You can change it.",
+    );
+    expect(flat(payment)).toContain(
+      "These rates are from {rateTableMonth}, more than six months ago. You can type a current rate.",
+    );
+    expect(m.staleNotice("November 2026")).toBe(
+      "These rates are from November 2026, more than six months ago. You can type a current rate.",
+    );
+    expect(payment).toContain(
+      "`Repayment mortgage over ${rateFormat.format(termYears)} years, one rate for the whole term, no fees.`",
+    );
+    expect(m.paymentNote(235 / 12)).toBe(
+      "Repayment mortgage over 19.58 years, one rate for the whole term, no fees.",
+    );
+  });
+
+  it("the deposit drawer and the deposit row, the same in both tools", async () => {
+    const m = await load();
+    const d = m.DEPOSIT;
+    for (const tool of [payment, income]) {
+      expect(tool).toContain(`Deposit and buying costs\n`);
+      expect(d.drawer).toBe("Deposit and buying costs");
+      expect(tool).toContain(`<FormField label="${d.deposit}">`);
+      expect(tool).toContain(`label="${d.buyingCosts}"`);
+      expect(tool).toContain(`hint="${d.buyingCostsHint}"`);
+      expect(tool).toContain("label: `With a ${formatCurrency(row.depositGbp)} deposit`,");
+    }
+    expect(m.depositLabel(40_000)).toBe("With a £40,000 deposit");
+    expect(payment).toContain(
+      "`Property price ${estimateSpanText(row.propertyPrice, wholePoundsText)}, loan to value ${row.loanToValuePct.value}%`",
+    );
+    expect(payment).toContain(
+      "`Property price ${estimateSpanText(row.propertyPrice, wholePoundsText)}, loan to value ${row.loanToValuePct.low}% to ${row.loanToValuePct.high}%`",
+    );
+    expect(
+      m.depositValue({
+        depositGbp: 40_000,
+        propertyPrice: { kind: "one", value: 211_059 },
+        loanToValuePct: { kind: "one", value: 81 },
+      }),
+    ).toBe("Property price ~£211,000, loan to value 81%");
+    expect(
+      m.depositValue({
+        depositGbp: 40_000,
+        propertyPrice: { kind: "range", low: 208_400, high: 214_600 },
+        loanToValuePct: { kind: "range", low: 81, high: 81 },
+      }),
+    ).toBe("Property price ~£208,000 to ~£215,000, loan to value 81% to 81%");
+  });
+
+  it("From income: the result, prompt, fields, assumption and note", async () => {
+    const m = await load();
+    const i = m.INCOME;
+    expect(income).toContain(`label="${i.result}"`);
+    expect(income).toContain(`emptyPrompt="${i.prompt}"`);
+    expect(income).toContain(`label="${i.primary}"`);
+    expect(income).toContain(`label="${i.second}"`);
+    expect(income).toContain(`>${i.multiples}</span>`);
+    expect(income).toContain(`aria-label="${i.low}"`);
+    expect(income).toContain(`aria-label="${i.high}"`);
+    expect(flat(income)).toContain(i.hint);
+    expect(income).toContain(
+      "`Based on ${formatCurrency(view.note.incomeGbp)} yearly income at ${multipleFormat.format(view.note.lowMultiple)} to ${multipleFormat.format(view.note.highMultiple)} times income.`",
+    );
+    expect(m.incomeNote(52_000, 4, 4.5)).toBe(
+      "Based on £52,000 yearly income at 4 to 4.5 times income.",
+    );
+    expect(m.spanText({ kind: "range", low: 208_000, high: 234_000 })).toBe(
+      "~£208,000 to ~£234,000",
+    );
+  });
+});
