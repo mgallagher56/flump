@@ -214,7 +214,6 @@ describe("the mobile Savings screen says what web's Savings page says", () => {
     expect(container).toContain(`{ value: "forecast", label: "${z.forecast}" }`);
     expect(container).toContain(`{ value: "deposit", label: "${z.deposit}" }`);
     expect(container).toContain(`>${z.estimates}</Link>`);
-    expect(z.estimatesOnWebsite).toBe(`${z.estimates} on the website`);
     expect(container).toContain(
       "savingsZoneSummary(announcement, saved.total, saved.monthly, formatCurrency)",
     );

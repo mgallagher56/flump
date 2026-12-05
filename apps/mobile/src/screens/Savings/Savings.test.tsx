@@ -17,7 +17,6 @@ import type { SavingsWebLinks } from "./Savings";
 /** The website's pages (placeholder addresses). */
 const LINKS: SavingsWebLinks = {
   setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
-  mortgageEstimates: { url: "https://app.test.invalid/app/mortgage-estimates", exact: true },
 };
 
 type Api = ReturnType<typeof fakeApi>;
@@ -31,7 +30,12 @@ const shell = (offline: boolean): Shell => ({
 });
 
 async function savings(api: Api, { offline = false }: { offline?: boolean } = {}) {
-  const props = { onSignOut: jest.fn(), onAddAccount: jest.fn(), onEditAccount: jest.fn() };
+  const props = {
+    onSignOut: jest.fn(),
+    onOpenEstimates: jest.fn(),
+    onAddAccount: jest.fn(),
+    onEditAccount: jest.fn(),
+  };
   const { ui } = withApi(
     <ThemeProvider scheme="light">
       <ShellContext.Provider value={shell(offline)}>
@@ -386,8 +390,8 @@ describe("Savings", () => {
       expect(screen.getByText("Your illustration: ~£35,600 in 5 years.")).toBeOnTheScreen();
     });
 
-    it("Time to a target: the saved figures by hand, and mortgage estimates on the website", async () => {
-      await savings(fakeApi(routes(savingsOwnerHousehold())));
+    it("Time to a target: the saved figures by hand, and mortgage estimates in the app", async () => {
+      const props = await savings(fakeApi(routes(savingsOwnerHousehold())));
       await screen.findByLabelText(OWNER_HERO);
       const u = user();
       await u.press(screen.getByRole("button", { name: "Show what-if: grow your savings" }));
@@ -399,8 +403,9 @@ describe("Savings", () => {
           "Time to your target, not counting interest, 8 months, Reached by Jul 2027, Still to save: £2,400.",
         ),
       ).toBeOnTheScreen();
-      await u.press(screen.getByRole("link", { name: "See mortgage estimates on the website" }));
-      expect(Linking.openURL).toHaveBeenCalledWith(LINKS.mortgageEstimates.url);
+      await u.press(screen.getByRole("link", { name: "See mortgage estimates" }));
+      expect(props.onOpenEstimates).toHaveBeenCalledTimes(1);
+      expect(Linking.openURL).not.toHaveBeenCalled();
     });
   });
 

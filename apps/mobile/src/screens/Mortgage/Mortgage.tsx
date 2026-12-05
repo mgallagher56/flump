@@ -69,8 +69,6 @@ const EDGES = ["right", "bottom", "left"] as const;
 /** The website pages the Mortgage screen links to: what the app does not have yet. */
 export interface MortgageWebLinks {
   setUp: WebLink;
-  /** Web's "Mortgage estimates" (S22). */
-  estimates: WebLink;
   /** Web's Mortgage page, where the buy to let properties and their yields are listed (S13). */
   btlProperties: WebLink;
 }
@@ -81,6 +79,8 @@ export interface MortgageProps {
   links: MortgageWebLinks;
   /** Opens the app's "Mortgage overpayment or ISA" calculator: web's "Overpay or save" (S14). */
   onOpenOverpayOrSave: () => void;
+  /** Opens the app's own Mortgage estimates screen: web's header action (S22). */
+  onOpenEstimates: () => void;
   /** Opens S8's account form to add a mortgage. */
   onAddMortgage: () => void;
   /** Opens S8's account form for this mortgage; delete sits inside it. */
@@ -95,7 +95,7 @@ const open = (link: WebLink) => () => void Linking.openURL(link.url);
 
 /**
  * Your mortgage (E12 S11, plan 9.10c): web's Mortgage page for the same rows, in the approved
- * prototype's order: the line under the header's title, "Mortgage estimates" on the website, the Residential and Buy to let
+ * prototype's order: the line under the header's title, "Mortgage estimates", the Residential and Buy to let
  * tabs (only with both), a picker above the hero (only with two or more of a kind), then the empty,
  * partial or complete state. Complete: the hero, the strip of three, the fixed rate line, "Your
  * details", the what-if closed under them and "Show cost details". Edits go through S8's account
@@ -106,6 +106,7 @@ export function Mortgage({
   marketingOrigin,
   links,
   onOpenOverpayOrSave,
+  onOpenEstimates,
   onAddMortgage,
   onEditMortgage,
   onOpenAccounts,
@@ -138,14 +139,13 @@ export function Mortgage({
       {page && !page.noAccount ? <Text color="secondary">{MORTGAGE.description}</Text> : null}
       {/* Web's header action on a phone: outlined, at its own width. */}
       <Button
-        label={links.estimates.exact ? MORTGAGE.estimatesOnWebsite : OPEN_FLUMP_WEBSITE}
-        accessibilityLabel={websiteButtonName(links.estimates, MORTGAGE.estimatesOnWebsite)}
+        label={MORTGAGE.estimates}
         variant="outline"
         size="sm"
         style={styles.action}
         accessibilityRole="link"
         testID="mortgage-estimates"
-        onPress={open(links.estimates)}
+        onPress={onOpenEstimates}
       />
       {page?.showCategoryTabs ? (
         <OptionList

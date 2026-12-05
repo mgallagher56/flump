@@ -50,12 +50,13 @@ const editAccount = (id: string) =>
   router.push({ pathname: "/accounts/[id]/edit", params: { id } });
 /**
  * Web's "Mortgage estimates" (E12 S22, ruling 7): the app's own at `flump://page/mortgage-estimates`.
- * Web's drawer has no item for it, so it has no More row. Mortgage's and Savings' links still open
- * the website's page: their pinned link tests change in their own reviewed step.
+ * Web's drawer has no item for it, so it has no More row. Mortgage's "Mortgage estimates" and
+ * Savings' "See mortgage estimates" open it in the app.
  */
 const MORTGAGE_ESTIMATES_KEY = "mortgage-estimates";
-/** Web's "Mortgage estimates" page, where Mortgage's and Savings' links still go. */
-const MORTGAGE_ESTIMATES_WEB_ROUTE = "/app/mortgage-estimates";
+/** Mortgage's and Savings' links to Mortgage estimates, on top of the page so Back returns here. */
+const openMortgageEstimates = () =>
+  router.push({ pathname: "/page/[key]", params: { key: MORTGAGE_ESTIMATES_KEY } });
 /** Another page of the More list, on top of this one so Back returns here. */
 const openPage = (key: "pension" | "retirement") =>
   router.push({ pathname: "/page/[key]", params: { key } });
@@ -134,10 +135,10 @@ export default function MorePageRoute() {
             marketingOrigin={shell.marketingOrigin}
             links={{
               setUp: webLink(shell, SET_UP_WEB_ROUTE),
-              estimates: webLink(shell, MORTGAGE_ESTIMATES_WEB_ROUTE),
               btlProperties: webLink(shell, MORTGAGE_WEB_ROUTE),
             }}
             onOpenOverpayOrSave={openOverpayOrSave}
+            onOpenEstimates={openMortgageEstimates}
             onAddMortgage={() => addAccount("Mortgage")}
             onEditMortgage={editAccount}
             onOpenAccounts={() => router.navigate("/accounts")}
@@ -150,8 +151,8 @@ export default function MorePageRoute() {
             marketingOrigin={shell.marketingOrigin}
             links={{
               setUp: webLink(shell, SET_UP_WEB_ROUTE),
-              mortgageEstimates: webLink(shell, MORTGAGE_ESTIMATES_WEB_ROUTE),
             }}
+            onOpenEstimates={openMortgageEstimates}
             onAddAccount={() => addAccount("Saving")}
             onEditAccount={editAccount}
           />
