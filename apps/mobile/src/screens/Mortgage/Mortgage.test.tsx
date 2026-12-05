@@ -6,6 +6,7 @@ import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { renterHousehold } from "../../features/budget/budgetTestData";
 import { NOW, routes } from "../../features/check-in/checkInTestData";
 import { ownerHousehold } from "../../features/mortgage/mortgageTestData";
+import { taxRecord } from "../../features/tax/selfAssessmentTestData";
 import { ShellContext } from "../../navigation/shell";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Mortgage } from "./Mortgage";
@@ -104,6 +105,62 @@ beforeAll(async () => {
   await screen.findByTestId("mortgage-hero");
   screen.unmount();
 }, 30_000);
+
+const FLAT_ID = "00000000-0000-4000-8000-0000000000a1";
+const SECOND_FLAT_ID = "00000000-0000-4000-8000-0000000000b1";
+const BTL_PROMPT =
+  "Add rent in Self Assessment, linked to a property, to see that property's yield.";
+
+/** The owner with a buy to let mortgage, the flat it is on and a second, unnamed flat. */
+const landlord = () =>
+  ownerHousehold({
+    accounts: (rows) => {
+      const home = rows.find((a) => a.type === "Property");
+      const mortgageRow = rows.find((a) => a.type === "Mortgage");
+      if (!home || !mortgageRow) {
+        throw new Error("The owner household has a home and a mortgage");
+      }
+      return [
+        ...rows,
+        {
+          ...mortgageRow,
+          id: BTL_ID,
+          name: "Flat mortgage",
+          accountSubtype: "btl_mortgage",
+          balance: -120_000,
+          interestRate: 5,
+          monthlyContribution: null,
+          termMonths: 120,
+          repaymentType: "interest-only",
+          fixedRateEndDate: null,
+          linkedAccountId: FLAT_ID,
+        },
+        { ...home, id: FLAT_ID, name: "Flat 2", accountSubtype: "rental", balance: 230_000 },
+        { ...home, id: SECOND_FLAT_ID, name: "", accountSubtype: "rental", balance: 180_000 },
+      ];
+    },
+  });
+
+/** 1,150 a month from 6 April 2026, linked to the flat. */
+const flatRent = taxRecord({
+  id: "00000000-0000-4000-8000-000000000002",
+  name: "Flat rent",
+  source: "rental",
+  type: "income",
+  category: "rental_income",
+  amount: 1150,
+  frequency: "monthly",
+  date: "2026-04-06",
+  accountId: FLAT_ID,
+});
+
+/** Opens the Buy to let tab on the landlord's screen. */
+async function openBtl() {
+  await screen.findByLabelText(OWNER_HERO);
+  await user().press(screen.getByTestId("mortgage-tabs-btl"));
+  await screen.findByLabelText("Monthly payment, £500, Estimate");
+  await settle();
+}
 
 describe("Mortgage", () => {
   beforeEach(() => {
@@ -447,5 +504,73 @@ describe("Mortgage", () => {
         expect(json).not.toContain("m21.73 18-8-14");
       },
     );
+  });
+
+  describe("buy to let properties and their yields (S22 PR D)", () => {
+    it("online with records: each property with its yield from the linked rent", async () => {
+      const props = await mortgage(
+        fakeApi(routes(landlord(), { "GET /tax-records": () => [flatRent] })),
+      );
+      await openBtl();
+      expect(
+        await screen.findByRole("header", { name: "Your buy to let properties" }),
+      ).toBeOnTheScreen();
+      expect(screen.getByText("2 properties")).toBeOnTheScreen();
+      // 2026/27 on 20 November 2026: 1,150 x 12 = 13,800; 13,800 / 230,000 = 6.0%.
+      expect(screen.getByLabelText("Flat 2, Gross yield 6.0%")).toBeOnTheScreen();
+      // The unnamed flat has no rent linked: web's fallback name, no yield, and the prompt.
+      expect(screen.getByLabelText("Buy-to-let property")).toBeOnTheScreen();
+      expect(screen.getByText(BTL_PROMPT)).toBeOnTheScreen();
+      expect(screen.queryByTestId("mortgage-btl-properties")).toBeNull();
+      await user().press(screen.getByRole("button", { name: "Edit on Accounts" }));
+      expect(props.onOpenAccounts).toHaveBeenCalledTimes(1);
+    });
+
+    it("online with no rent recorded: no yield, and web's prompt", async () => {
+      await mortgage(fakeApi(routes(landlord(), { "GET /tax-records": () => [] })));
+      await openBtl();
+      expect(await screen.findByText(BTL_PROMPT)).toBeOnTheScreen();
+      expect(screen.getByLabelText("Flat 2")).toBeOnTheScreen();
+      expect(screen.queryByText(/^Gross yield/)).toBeNull();
+    });
+
+    it("the tax records fail to load: the website link, with no yield and no prompt", async () => {
+      await mortgage(
+        fakeApi(
+          routes(landlord(), {
+            "GET /tax-records": () => fail("server", 500),
+          }),
+        ),
+      );
+      await openBtl();
+      expect(
+        await screen.findByRole("link", { name: "Your buy to let properties on the website" }),
+      ).toBeOnTheScreen();
+      expect(screen.queryByTestId("mortgage-btl-overview")).toBeNull();
+      expect(screen.queryByText(BTL_PROMPT)).toBeNull();
+      await user().press(screen.getByTestId("mortgage-btl-properties"));
+      expect(Linking.openURL).toHaveBeenCalledWith("https://app.test.invalid/app/mortgage");
+    });
+
+    it("offline: the website link, no yield, no prompt, and no tax records read", async () => {
+      const api = fakeApi(routes(landlord(), { "GET /tax-records": () => [flatRent] }));
+      await mortgage(api, { offline: true });
+      await openBtl();
+      expect(
+        screen.getByRole("link", { name: "Your buy to let properties on the website" }),
+      ).toBeOnTheScreen();
+      expect(screen.queryByTestId("mortgage-btl-overview")).toBeNull();
+      expect(screen.queryByText(/^Gross yield/)).toBeNull();
+      expect(screen.queryByText(BTL_PROMPT)).toBeNull();
+      expect(api.calls.some((call) => call.path === "/tax-records")).toBe(false);
+    });
+
+    it("a residential mortgage reads no tax records", async () => {
+      const api = fakeApi(routes(ownerHousehold(), { "GET /tax-records": () => [flatRent] }));
+      await mortgage(api);
+      await screen.findByLabelText(OWNER_HERO);
+      await settle();
+      expect(api.calls.some((call) => call.path === "/tax-records")).toBe(false);
+    });
   });
 });

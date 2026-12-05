@@ -33,6 +33,9 @@ interface MobileMortgage {
   COST: Words;
   ADD_DETAILS: string;
   BTL_PROPERTIES_ON_WEBSITE: string;
+  BTL_OVERVIEW: Words;
+  btlPropertyCount(count: number): string;
+  grossYieldLine(yieldPct: number): string;
   accountOption(name: string | null | undefined, balance: number): string;
   emptyWords(kind: "btl" | "none" | "noAccount"): Words;
   partialPrompt(isBtl: boolean, missing: ReadonlyArray<string>): string;
@@ -184,6 +187,26 @@ describe("the mobile Mortgage screen says what web's Mortgage page says", () => 
     expect(alerts).toContain(`${m.FIXED_RATE.model}\n`);
     expect(btl).toContain('title="Your buy to let properties"');
     expect(m.BTL_PROPERTIES_ON_WEBSITE).toBe("Your buy to let properties on the website");
+  });
+
+  it("the buy to let overview: heading, count, list, yield line and prompt (S22 PR D)", async () => {
+    const m = await load();
+    const b = m.BTL_OVERVIEW;
+    expect(btl).toContain(`title="${b.title}"`);
+    expect(btl).toContain(`description="${b.description}"`);
+    expect(btl).toContain(`${b.manage}\n`);
+    expect(btl).toContain(`? "${b.none}"`);
+    expect(btl).toContain(`aria-label="${b.listLabel}"`);
+    expect(btl.replaceAll(/\s+/g, " ")).toContain(` ${b.prompt} `);
+    expect(btl).toContain('`${count} ${count === 1 ? "property" : "properties"}`');
+    expect([m.btlPropertyCount(1), m.btlPropertyCount(2)]).toEqual(["1 property", "2 properties"]);
+    expect(btl).toContain("{`Gross yield ${yieldFormat.format(property.yieldPct ?? 0)}%`}");
+    expect(btl).toContain("minimumFractionDigits: 1,\n  maximumFractionDigits: 1,");
+    // 6 to one decimal place is 6.0; 4.26 is 4.3.
+    expect([m.grossYieldLine(6), m.grossYieldLine(4.26)]).toEqual([
+      "Gross yield 6.0%",
+      "Gross yield 4.3%",
+    ]);
   });
 
   it("Your details: the heading, the facts, the Saved line and the equity share", async () => {

@@ -1,0 +1,96 @@
+import type { BtlPropertyYield } from "@flump/finance-engine/self-assessment";
+import { useMemo } from "react";
+import { View } from "react-native";
+import { BTL_OVERVIEW, btlPropertyCount, grossYieldLine } from "../../copy/mortgage";
+import { useTheme } from "../../theme/ThemeProvider";
+import { Button } from "../Button";
+import { Card } from "../Card";
+import { SectionHeader } from "../SectionHeader";
+import { Text } from "../Text";
+import { createStyles } from "./BtlOverview.styles";
+
+export interface BtlOverviewProps {
+  /**
+   * The rental Property accounts saved on Accounts, each with its gross yield for the current tax
+   * year from the rent linked to it in Self Assessment (the engine's `selectBtlPropertyYields`).
+   */
+  properties: ReadonlyArray<BtlPropertyYield>;
+  /** Opens Accounts, where each rental property is kept. */
+  onManage: () => void;
+  /** Defaults to "btl-overview". */
+  testID?: string;
+}
+
+const hasYield = (
+  property: BtlPropertyYield,
+): property is BtlPropertyYield & { yieldPct: number } => property.yieldPct !== null;
+
+/**
+ * Web's `BtlOverview` (E12 S22 PR D): the properties the person lets, each with its gross yield,
+ * and web's prompt when any has no linked rent. Facts only: no yield is called good or poor, and
+ * the yields come from the engine; this only puts them into words.
+ */
+export function BtlOverview({ properties, onManage, testID = "btl-overview" }: BtlOverviewProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const count = properties.length;
+  const anyWithoutRent = properties.some((property) => !hasYield(property));
+  return (
+    <View style={styles.base} testID={testID}>
+      <SectionHeader
+        title={BTL_OVERVIEW.title}
+        description={BTL_OVERVIEW.description}
+        tile={{ name: "building-2", tone: "teal" }}
+        testID={`${testID}-header`}
+      />
+      <Button
+        label={BTL_OVERVIEW.manage}
+        variant="secondary"
+        size="sm"
+        style={styles.manage}
+        testID={`${testID}-manage`}
+        onPress={onManage}
+      />
+      <Card variant="glass">
+        <View style={styles.card}>
+          <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-count`}>
+            {count === 0 ? BTL_OVERVIEW.none : btlPropertyCount(count)}
+          </Text>
+          {count > 0 ? (
+            <View
+              accessibilityLabel={BTL_OVERVIEW.listLabel}
+              accessibilityRole="list"
+              style={styles.list}
+            >
+              {properties.map((property) => (
+                <View
+                  key={property.id}
+                  accessible
+                  accessibilityLabel={
+                    hasYield(property)
+                      ? `${property.name}, ${grossYieldLine(property.yieldPct)}`
+                      : property.name
+                  }
+                  style={styles.item}
+                  testID={`${testID}-property-${property.id}`}
+                >
+                  <Text>{property.name}</Text>
+                  {hasYield(property) ? (
+                    <Text textStyle="body.sm" color="secondary" tabular>
+                      {grossYieldLine(property.yieldPct)}
+                    </Text>
+                  ) : null}
+                </View>
+              ))}
+            </View>
+          ) : null}
+          {anyWithoutRent ? (
+            <Text textStyle="body.sm" color="secondary" testID={`${testID}-prompt`}>
+              {BTL_OVERVIEW.prompt}
+            </Text>
+          ) : null}
+        </View>
+      </Card>
+    </View>
+  );
+}
