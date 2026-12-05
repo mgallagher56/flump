@@ -10,6 +10,7 @@ import type {
   LoanFromPaymentPrompt,
   LoanFromPaymentView,
   MortgageEstimatesScenario,
+  MortgageEstimateTool,
   PropertyPriceTaxAnswers,
 } from "@flump/finance-engine/mortgage-estimates";
 import { useMemo } from "react";
@@ -31,21 +32,23 @@ import {
 import { useTheme } from "../../theme/ThemeProvider";
 import { CollapsibleDrawer } from "../CollapsibleDrawer";
 import { OptionList } from "../OptionList";
+import { RateChangeTool } from "../RateChangeTool";
 import { Text } from "../Text";
 import { ToolInputs } from "../ToolInputs";
 import { ToolOutcome } from "../ToolOutcome";
 import type { ToolFigure } from "../ToolOutcome/ToolOutcome";
 import { createStyles } from "./MortgageEstimateTools.styles";
 
-/** The tools this screen offers now, in web's order. "If rates change" follows in S22 PR C. */
-export type EstimateTool = "from-payment" | "from-income";
+/** The three tools, in web's order. */
+export type EstimateTool = MortgageEstimateTool;
 
 const TOOLS = [
   { value: "from-payment", label: ZONE.fromPayment },
   { value: "from-income", label: ZONE.fromIncome },
+  { value: "rate-change", label: ZONE.rateChange },
 ] as const satisfies ReadonlyArray<{ value: EstimateTool; label: string }>;
 
-/** The scenario values the two tools read and write. */
+/** The scenario values the three tools read and write. */
 export type EstimateToolValues = Pick<
   MortgageEstimatesScenario,
   | "monthlyPaymentGbp"
@@ -57,12 +60,18 @@ export type EstimateToolValues = Pick<
   | "secondAnnualIncomeGbp"
   | "lowMultiple"
   | "highMultiple"
+  | "rateChangeLoanGbp"
+  | "rateChangeRatePct"
+  | "rateChangeDeltaPct"
 >;
 
 export interface MortgageEstimateToolsProps {
   /** The zone's figures: where it starts until the person types. Never stored, never sent. */
   values: EstimateToolValues;
-  onChange: <K extends keyof EstimateToolValues>(key: K, value: EstimateToolValues[K]) => void;
+  onChange: <K extends keyof EstimateToolValues>(
+    key: K,
+    value: MortgageEstimatesScenario[K],
+  ) => void;
   tool: EstimateTool;
   onToolChange: (tool: EstimateTool) => void;
   /**
@@ -70,6 +79,11 @@ export interface MortgageEstimateToolsProps {
    * the engine then takes the estimated tax off the deposit. Null until then.
    */
   propertyTax?: PropertyPriceTaxAnswers | null;
+  /**
+   * The loan and rate "If rates change" shows: typed there, else the engine's fallbacks
+   * (`estimatesRateChangeLoan`, `estimatesRateChangeRate`), worked out by the screen.
+   */
+  rateChange: { loanGbp: number | null; annualRatePct: number | null };
   /** The day the rate table's age is measured from. */
   referenceDate: Date;
   /** Defaults to "estimate-tools". */
@@ -100,7 +114,8 @@ function rateHelper(view: LoanFromPaymentView): string {
 }
 
 /**
- * "Model a mortgage"'s tools (E12 S22), web's `LoanFromPaymentTool` and `IncomeMultipleTool` with
+ * "Model a mortgage"'s tools (E12 S22), web's `LoanFromPaymentTool`, `IncomeMultipleTool` and
+ * `RateChangeTool` (its new-loan mode, the shared `RateChangeTool`) with
  * typed fields in place of sliders, one column with the outcome above the inputs. Every figure,
  * prompt, band, limit and row is the engine's (`loanFromPaymentView`, `incomeMultipleView`); this
  * lays them out and reads and writes scenario state only, never saved data.
@@ -111,6 +126,7 @@ export function MortgageEstimateTools({
   tool,
   onToolChange,
   propertyTax = null,
+  rateChange,
   referenceDate,
   testID = "estimate-tools",
 }: MortgageEstimateToolsProps) {
@@ -135,12 +151,29 @@ export function MortgageEstimateTools({
           referenceDate={referenceDate}
           testID={`${testID}-payment`}
         />
-      ) : (
+      ) : tool === "from-income" ? (
         <FromIncome
           values={values}
           onChange={onChange}
           propertyTax={propertyTax}
           testID={`${testID}-income`}
+        />
+      ) : (
+        // Web's new-loan mode, over the monthly payment tool's term.
+        <RateChangeTool
+          mode="new-loan"
+          loanGbp={rateChange.loanGbp}
+          annualRatePct={rateChange.annualRatePct}
+          termYears={values.termYears}
+          deltaPct={values.rateChangeDeltaPct}
+          onLoanChange={(value) => onChange("rateChangeLoanGbp", value)}
+          onRateChange={(value) => onChange("rateChangeRatePct", value)}
+          onDeltaChange={(value) => {
+            if (value !== null) {
+              onChange("rateChangeDeltaPct", value);
+            }
+          }}
+          testID={`${testID}-rate`}
         />
       )}
     </View>

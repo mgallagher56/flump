@@ -126,6 +126,8 @@ import { ProjectionNotice } from "../../components/ProjectionNotice";
 import { projectionNoticeStates } from "../../components/ProjectionNotice/ProjectionNotice.states";
 import { QuickBalanceUpdate } from "../../components/QuickBalanceUpdate";
 import { quickBalanceUpdateStates } from "../../components/QuickBalanceUpdate/QuickBalanceUpdate.states";
+import { RateChangeTool } from "../../components/RateChangeTool";
+import { rateChangeToolStates } from "../../components/RateChangeTool/RateChangeTool.states";
 import { RecordedReturns } from "../../components/RecordedReturns";
 import { recordedReturnsStates } from "../../components/RecordedReturns/RecordedReturns.states";
 import { RetirementPotChart } from "../../components/RetirementPotChart";
@@ -153,6 +155,8 @@ import type { SelectFieldProps } from "../../components/SelectField/SelectField"
 import { selectFieldStates } from "../../components/SelectField/SelectField.states";
 import { Skeleton } from "../../components/Skeleton";
 import { skeletonStates } from "../../components/Skeleton/Skeleton.states";
+import { StampDutyEstimate } from "../../components/StampDutyEstimate";
+import { stampDutyEstimateStates } from "../../components/StampDutyEstimate/StampDutyEstimate.states";
 import { StatusBadge } from "../../components/StatusBadge";
 import { statusBadgeStates } from "../../components/StatusBadge/StatusBadge.states";
 import { Switch } from "../../components/Switch";
@@ -355,6 +359,8 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("MortgageWhatIf", MortgageWhatIf, mortgageWhatIfStates),
   entry("HousingRoomDetails", HousingRoomDetails, housingRoomDetailsStates),
   entry("MortgageEstimateTools", MortgageEstimateTools, mortgageEstimateToolsStates),
+  entry("RateChangeTool", RateChangeTool, rateChangeToolStates),
+  entry("StampDutyEstimate", StampDutyEstimate, stampDutyEstimateStates),
   entry("PayRiseTool", PayRiseTool, payRiseToolStates),
   entry("PayDetailsForm", PayDetailsForm, payDetailsFormStates),
   entry("SavingsList", SavingsList, savingsListStates),

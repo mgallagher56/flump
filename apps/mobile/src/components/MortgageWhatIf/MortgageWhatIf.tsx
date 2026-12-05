@@ -1,8 +1,4 @@
-import {
-  roundRateChange,
-  selectOverpayment,
-  selectRateChange,
-} from "@flump/finance-engine/mortgage";
+import { selectOverpayment } from "@flump/finance-engine/mortgage";
 import type {
   FixedRateEndFact,
   MortgageScenarioValues,
@@ -12,21 +8,13 @@ import { useMemo } from "react";
 import { View } from "react-native";
 import { SHOW_DATA } from "../../copy/accounts";
 import {
-  higherLabel,
-  higherValue,
-  lowerLabel,
-  lowerValue,
   OVERPAY,
   overpayEmptyPrompt,
   overpayNote,
   overpayOutcome,
   overpaySummary,
   overpayTableCaption,
-  paymentAt,
-  RATE_CHANGE,
   rateAssumption,
-  rateChangeBasis,
-  rateChangeNote,
   STARTING,
   ZONE,
 } from "../../copy/mortgage";
@@ -40,6 +28,7 @@ import { InfoTip } from "../InfoTip";
 import { formatWholePounds } from "../Money/Money";
 import { OptionList } from "../OptionList";
 import { PercentInput } from "../PercentInput";
+import { RateChangeTool } from "../RateChangeTool";
 import { Text } from "../Text";
 import { WholeNumberInput } from "../WholeNumberInput";
 import { createStyles } from "./MortgageWhatIf.styles";
@@ -129,13 +118,16 @@ export function MortgageWhatIf({
           testID={`${testID}-overpay`}
         />
       ) : (
-        <RateChange
-          values={values}
+        <RateChangeTool
+          mode="saved-mortgage"
+          loanGbp={shown(values.loanAmount)}
+          annualRatePct={shown(values.interestRate)}
+          termYears={shown(values.remainingTerm)}
+          deltaPct={delta}
+          onDeltaChange={onDeltaChange}
           mortgageType={mortgageType}
           fixEnd={fixEnd}
-          currentPayment={currentPayment}
-          delta={delta}
-          onDeltaChange={onDeltaChange}
+          currentMonthlyPaymentGbp={currentPayment}
           testID={`${testID}-rate`}
         />
       )}
@@ -270,119 +262,6 @@ function Overpay({
           testID={`${testID}-table`}
         />
       </CollapsibleDrawer>
-    </View>
-  );
-}
-
-function RateChange({
-  values,
-  mortgageType,
-  fixEnd,
-  currentPayment,
-  delta,
-  onDeltaChange,
-  testID,
-}: Pick<
-  MortgageWhatIfProps,
-  "values" | "mortgageType" | "fixEnd" | "currentPayment" | "delta" | "onDeltaChange"
-> & { testID: string }) {
-  const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
-  const loan = values.loanAmount > 0 ? values.loanAmount : null;
-  const rate = values.interestRate > 0 ? values.interestRate : null;
-  const term = values.remainingTerm > 0 ? values.remainingTerm : null;
-  const points = delta !== null && delta > 0 ? delta : null;
-  const change = useMemo(
-    () =>
-      selectRateChange({
-        loanGbp: loan,
-        annualRatePct: rate,
-        termYears: term,
-        deltaPct: points ?? 0,
-        mortgageType,
-        fixEnd,
-        currentMonthlyPaymentGbp: currentPayment,
-      }),
-    [loan, rate, term, points, mortgageType, fixEnd, currentPayment],
-  );
-  const shownFigures = change ? roundRateChange(change.rates) : null;
-  const note = change
-    ? rateChangeNote({
-        fixEndDate: change.fixEndDate,
-        balanceAtFixEnd: change.balanceAtFixEndGbp,
-        termYears: term,
-        interestOnly: mortgageType === "interest-only",
-      })
-    : undefined;
-  return (
-    <View style={styles.panel} testID={testID}>
-      {change && loan !== null && rate !== null ? (
-        <Text textStyle="body.sm" color="secondary" tabular testID={`${testID}-basis`}>
-          {rateChangeBasis(loan, rate, fixEnd)}
-        </Text>
-      ) : null}
-      <FormField label={RATE_CHANGE.delta} hint={RATE_CHANGE.deltaHint}>
-        <PercentInput
-          value={delta}
-          onValueChange={(value) => onDeltaChange(value)}
-          accessibilityLabel={RATE_CHANGE.delta}
-          accessibilityHint={RATE_CHANGE.deltaHint}
-          testID={`${testID}-delta`}
-        />
-      </FormField>
-      {change && shownFigures ? (
-        <>
-          <View
-            accessible
-            accessibilityLabel={[
-              paymentAt(change.rates.baseRatePct),
-              formatWholePounds(shownFigures.base),
-              note,
-            ]
-              .filter(Boolean)
-              .join(", ")}
-            style={styles.result}
-            testID={`${testID}-result`}
-          >
-            <Text textStyle="label.md" color="secondary">
-              {paymentAt(change.rates.baseRatePct)}
-            </Text>
-            <Text textStyle="heading.md" tabular testID={`${testID}-base`}>
-              {formatWholePounds(shownFigures.base)}
-            </Text>
-            {note ? (
-              <Text textStyle="body.sm" color="secondary" tabular>
-                {note}
-              </Text>
-            ) : null}
-          </View>
-          {points !== null ? (
-            <DataList
-              rows={[
-                {
-                  id: "higher",
-                  label: higherLabel(change.rates.higherRatePct, change.rates.deltaPct),
-                  figure: higherValue(shownFigures.higher, shownFigures.higherChange),
-                },
-                {
-                  id: "lower",
-                  label: lowerLabel(change.rates.lowerRatePct, change.rates.deltaPct),
-                  figure: lowerValue(
-                    shownFigures.lower,
-                    shownFigures.lowerChange,
-                    shownFigures.lowerSame,
-                  ),
-                },
-              ]}
-              testID={`${testID}-comparisons`}
-            />
-          ) : null}
-        </>
-      ) : (
-        <Text color="secondary" testID={`${testID}-empty`}>
-          {RATE_CHANGE.emptyPrompt}
-        </Text>
-      )}
     </View>
   );
 }
