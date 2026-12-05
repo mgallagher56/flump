@@ -171,6 +171,7 @@ function Grow({
             term={FORECAST.todaysMoneyTerm}
             body={FORECAST.todaysMoneyInfo}
             testID={`${testID}-todays-money-info`}
+            fill
           >
             <View style={styles.fill}>
               <Switch

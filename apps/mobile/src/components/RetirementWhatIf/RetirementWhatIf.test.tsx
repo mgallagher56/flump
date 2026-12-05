@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+import { asElement } from "../../testing/hostTree";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { RetirementWhatIf } from "./RetirementWhatIf";
 import type { RetirementWhatIfProps } from "./RetirementWhatIf";
@@ -32,7 +34,7 @@ describe("RetirementWhatIf", () => {
     expect(screen.getByText("How long should your money last?")).toBeOnTheScreen();
     expect(
       screen.getByText(
-        "On average people in the UK live to their mid 80s, but many live longer, so it's safer to plan past 90.",
+        "On average, people who reach 65 in the UK live to their mid 80s. Many live past 90.",
       ),
     ).toBeOnTheScreen();
     expect(screen.getByText("Until age", { includeHiddenElements: true })).toBeOnTheScreen();
@@ -52,6 +54,18 @@ describe("RetirementWhatIf", () => {
     // UK qualifying earnings for 2026/27: £6,240 to £50,270 a year.
     expect(
       screen.getByText("Counts only pay between £6,240 and £50,270 a year."),
+    ).toBeOnTheScreen();
+  });
+
+  it("the pay that counts switch's label takes the row's width, so it shows beside the switch", async () => {
+    await draw(retirementWhatIfStates.saved);
+    // Without fill, InfoTip's label slot shrinks to its content, and the switch's words (flex 1)
+    // collapse to no width: the label vanished on an iPhone (5 Dec 2026).
+    const row = screen.getByTestId(`${ID}-qualifying-info-row`);
+    const slot = StyleSheet.flatten(asElement(row.children[0])?.props.style);
+    expect(slot?.flexGrow).toBe(1);
+    expect(
+      screen.getByText("Base contributions on pay that counts for your pension"),
     ).toBeOnTheScreen();
   });
 

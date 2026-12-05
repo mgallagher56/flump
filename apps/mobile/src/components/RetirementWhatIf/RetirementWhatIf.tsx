@@ -130,6 +130,7 @@ export function RetirementWhatIf({
             term={ZONE.qualifyingEarningsTerm}
             body={scenario.qualifyingEarningsTip}
             testID={`${testID}-qualifying-info`}
+            fill
           >
             <View style={styles.fill}>
               <Switch
