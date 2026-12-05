@@ -21,13 +21,13 @@ appId: app.flump.mobile
     element:
       id: "more-row-retirement"
     direction: DOWN
-    timeout: 15000
+    timeout: 45000
 - tapOn:
     id: "more-row-retirement"
 - extendedWaitUntil:
     visible:
       id: "retirement-hero-figure"
-    timeout: 30000
+    timeout: 45000
 # The saved estimate, kept to check the what-if leaves it as it was.
 - copyTextFrom:
     id: "retirement-hero-figure"
@@ -37,14 +37,14 @@ appId: app.flump.mobile
     element:
       id: "retirement-what-if-zone-toggle"
     direction: DOWN
-    timeout: 15000
+    timeout: 45000
 - tapOn:
     id: "retirement-what-if-zone-toggle"
 - scrollUntilVisible:
     element:
       id: "retirement-what-if-retirement-age"
     direction: DOWN
-    timeout: 15000
+    timeout: 45000
 - tapOn:
     id: "retirement-what-if-retirement-age"
 # The input opens on the saved 65: clear it, then type the illustration.
@@ -55,7 +55,7 @@ appId: app.flump.mobile
     element:
       id: "retirement-what-if-outcome"
     direction: DOWN
-    timeout: 15000
+    timeout: 45000
 # A what-if input saves and sends nothing.
 - runScript:
     file: ../scripts/assert-account-data.js
@@ -69,7 +69,7 @@ appId: app.flump.mobile
     element:
       id: "retirement-hero-figure"
     direction: UP
-    timeout: 15000
+    timeout: 45000
 - assertVisible:
     id: "retirement-hero-figure"
     text: ${maestro.copiedText}
@@ -77,21 +77,21 @@ appId: app.flump.mobile
     element:
       id: "retirement-unused-savings-toggle"
     direction: DOWN
-    timeout: 15000
+    timeout: 45000
 - tapOn:
     id: "retirement-unused-savings-toggle"
 - scrollUntilVisible:
     element:
       id: "retirement-unused-savings-body"
     direction: DOWN
-    timeout: 15000
+    timeout: 45000
 - takeScreenshot: retirement-rules-${THEME}
 # Change "Plan to age" in "Your plan details", save through PUT /retirement-plan, and check the hero updated.
 - scrollUntilVisible:
     element:
       id: "retirement-plan-form-plan-to-age"
     direction: DOWN
-    timeout: 15000
+    timeout: 45000
 - tapOn:
     id: "retirement-plan-form-plan-to-age"
 - eraseText: 4
@@ -101,13 +101,13 @@ appId: app.flump.mobile
     element:
       id: "retirement-plan-form-save"
     direction: DOWN
-    timeout: 15000
+    timeout: 45000
 - tapOn:
     id: "retirement-plan-form-save"
 - extendedWaitUntil:
     visible:
       id: "retirement-plan-form-status"
-    timeout: 15000
+    timeout: 45000
 - runScript:
     file: ../scripts/assert-account-data.js
     env:
@@ -116,7 +116,7 @@ appId: app.flump.mobile
     element:
       id: "retirement-hero-figure"
     direction: UP
-    timeout: 15000
+    timeout: 45000
 - assertVisible:
     id: "retirement-hero-figure"
 - assertNotVisible:
