@@ -364,7 +364,7 @@ describe("the Retirement plan page as web shows it before the engine move", () =
       target: { value: "66" },
     });
     // Plan to age below the retirement age: clamped to the retirement age plus one.
-    fireEvent.change(screen.getByRole("slider", { name: "Plan to age" }), {
+    fireEvent.change(screen.getByRole("slider", { name: "How long should your money last?" }), {
       target: { value: "60" },
     });
     lines.ages = outcomeLines();
@@ -402,11 +402,11 @@ describe("the Retirement plan page as web shows it before the engine move", () =
   it("pensionOnly: a change that rounds to £0 is hidden, and a lump sum shows its figure", () => {
     renderFixture("pensionOnly");
     const lines: Record<string, Array<string>> = {};
-    fireEvent.change(screen.getByRole("slider", { name: "Plan to age" }), {
+    fireEvent.change(screen.getByRole("slider", { name: "How long should your money last?" }), {
       target: { value: "81" },
     });
     lines.planTo = outcomeLines();
-    fireEvent.change(screen.getByRole("slider", { name: "Plan to age" }), {
+    fireEvent.change(screen.getByRole("slider", { name: "How long should your money last?" }), {
       target: { value: "80" },
     });
     fireEvent.change(screen.getByLabelText("Your contribution"), { target: { value: "4.5" } });
@@ -433,10 +433,10 @@ describe("the Retirement plan page as web shows it before the engine move", () =
     save();
     alerts.push(screen.queryByRole("alert")?.textContent ?? null);
     type("Retirement age", "70");
-    type("Plan to age", "70");
+    type("How long should your money last? Until age", "70");
     save();
     alerts.push(screen.queryByRole("alert")?.textContent ?? null);
-    type("Plan to age", "71");
+    type("How long should your money last? Until age", "71");
     type("Higher case growth (% a year)", "101");
     save();
     alerts.push(screen.queryByRole("alert")?.textContent ?? null);
@@ -458,9 +458,12 @@ describe("the Retirement plan page as web shows it before the engine move", () =
     const shown: Array<Array<string>> = [];
     const { unmount } = renderFixture("owner", { saveSuccess: "Retirement plan saved." });
     shown.push(statusOf());
-    fireEvent.change(screen.getByRole("textbox", { name: "Plan to age" }), {
-      target: { value: "91" },
-    });
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "How long should your money last? Until age" }),
+      {
+        target: { value: "91" },
+      },
+    );
     shown.push(statusOf());
     unmount();
     const second = renderFixture("owner", {
@@ -499,15 +502,16 @@ const EXPECTED = {
     "DIV A year, until age 66",
     "H2 Model a change",
     "SPAN Illustration, not saved",
-    "P Starting from your saved plan: retiring at 62, planning to age 90.",
+    "P Starting from your saved plan: retiring at 62, money lasting until age 90.",
     "BUTTON Hide what-if",
     "LABEL Retirement age",
     "INPUT Retirement age input = 62",
     "RANGE Retirement age = 62 [45 to 80 by 1] Age 62",
-    "LABEL Plan to age",
-    "INPUT Plan to age input = 90",
-    "RANGE Plan to age = 90 [63 to 105 by 1] Age 90",
-    "SPAN The age you want your retirement money to last until.",
+    "LABEL How long should your money last?",
+    "SPAN Until age",
+    "INPUT How long should your money last? input = 90",
+    "RANGE How long should your money last? = 90 [63 to 105 by 1] Until age 90",
+    "SPAN On average people in the UK live to their mid 80s, but many live longer, so it's safer to plan past 90.",
     "LABEL Your contribution",
     "INPUT Your contribution input = 5%",
     "RANGE Your contribution = 5 [0 to 40 by 0.5] 5%",
@@ -633,9 +637,10 @@ const EXPECTED = {
     "P These saved details make the estimate. Nothing changes until you select Save plan.",
     "LABEL Retirement age",
     "INPUT ret-age-input = 62",
-    "LABEL Plan to age",
-    "INPUT plan-to-age-input = 90",
-    "P The age you want your retirement money to last until.",
+    "LABEL How long should your money last?",
+    "SPAN Until age",
+    "INPUT How long should your money last? Until age = 90",
+    "P On average people in the UK live to their mid 80s, but many live longer, so it's safer to plan past 90.",
     "SPAN Your yearly target: spending after tax (today's prices)",
     "BUTTON Typed figure",
     "BUTTON From budget lines",
@@ -710,15 +715,16 @@ const EXPECTED = {
     "DIV A year, for life",
     "H2 Model a change",
     "SPAN Illustration, not saved",
-    "P Starting from your saved plan: retiring at 66, planning to age 85.",
+    "P Starting from your saved plan: retiring at 66, money lasting until age 85.",
     "BUTTON Hide what-if",
     "LABEL Retirement age",
     "INPUT Retirement age input = 66",
     "RANGE Retirement age = 66 [55 to 80 by 1] Age 66",
-    "LABEL Plan to age",
-    "INPUT Plan to age input = 85",
-    "RANGE Plan to age = 85 [67 to 105 by 1] Age 85",
-    "SPAN The age you want your retirement money to last until.",
+    "LABEL How long should your money last?",
+    "SPAN Until age",
+    "INPUT How long should your money last? input = 85",
+    "RANGE How long should your money last? = 85 [67 to 105 by 1] Until age 85",
+    "SPAN On average people in the UK live to their mid 80s, but many live longer, so it's safer to plan past 90.",
     "LABEL Extra monthly contribution",
     "INPUT Extra monthly contribution input = 0",
     "RANGE Extra monthly contribution = 0 [0 to 2000 by 50] £0",
@@ -833,9 +839,10 @@ const EXPECTED = {
     "P These saved details make the estimate. Nothing changes until you select Save plan.",
     "LABEL Retirement age",
     "INPUT ret-age-input = 66",
-    "LABEL Plan to age",
-    "INPUT plan-to-age-input = 85",
-    "P The age you want your retirement money to last until.",
+    "LABEL How long should your money last?",
+    "SPAN Until age",
+    "INPUT How long should your money last? Until age = 85",
+    "P On average people in the UK live to their mid 80s, but many live longer, so it's safer to plan past 90.",
     "SPAN Your yearly target: spending after tax (today's prices)",
     "BUTTON Typed figure",
     "BUTTON From budget lines",
@@ -896,15 +903,16 @@ const EXPECTED = {
     "DIV No housing payments",
     "H2 Model a change",
     "SPAN Illustration, not saved",
-    "P Starting from your saved plan: retiring at 60, planning to age 80.",
+    "P Starting from your saved plan: retiring at 60, money lasting until age 80.",
     "BUTTON Hide what-if",
     "LABEL Retirement age",
     "INPUT Retirement age input = 60",
     "RANGE Retirement age = 60 [60 to 80 by 1] Age 60",
-    "LABEL Plan to age",
-    "INPUT Plan to age input = 80",
-    "RANGE Plan to age = 80 [61 to 105 by 1] Age 80",
-    "SPAN The age you want your retirement money to last until.",
+    "LABEL How long should your money last?",
+    "SPAN Until age",
+    "INPUT How long should your money last? input = 80",
+    "RANGE How long should your money last? = 80 [61 to 105 by 1] Until age 80",
+    "SPAN On average people in the UK live to their mid 80s, but many live longer, so it's safer to plan past 90.",
     "LABEL Your contribution",
     "INPUT Your contribution input = 4%",
     "RANGE Your contribution = 4 [0 to 40 by 0.5] 4%",
@@ -993,9 +1001,10 @@ const EXPECTED = {
     "P These saved details make the estimate. Nothing changes until you select Save plan.",
     "LABEL Retirement age",
     "INPUT ret-age-input = 60",
-    "LABEL Plan to age",
-    "INPUT plan-to-age-input = 80",
-    "P The age you want your retirement money to last until.",
+    "LABEL How long should your money last?",
+    "SPAN Until age",
+    "INPUT How long should your money last? Until age = 80",
+    "P On average people in the UK live to their mid 80s, but many live longer, so it's safer to plan past 90.",
     "SPAN Your yearly target: spending after tax (today's prices)",
     "BUTTON Typed figure",
     "BUTTON From budget lines",
@@ -1053,15 +1062,16 @@ const EXPECTED = {
     "DIV Your own housing figure",
     "H2 Model a change",
     "SPAN Illustration, not saved",
-    "P Starting from your saved plan: retiring at 65, planning to age 95.",
+    "P Starting from your saved plan: retiring at 65, money lasting until age 95.",
     "BUTTON Hide what-if",
     "LABEL Retirement age",
     "INPUT Retirement age input = 65",
     "RANGE Retirement age = 65 [36 to 80 by 1] Age 65",
-    "LABEL Plan to age",
-    "INPUT Plan to age input = 95",
-    "RANGE Plan to age = 95 [66 to 105 by 1] Age 95",
-    "SPAN The age you want your retirement money to last until.",
+    "LABEL How long should your money last?",
+    "SPAN Until age",
+    "INPUT How long should your money last? input = 95",
+    "RANGE How long should your money last? = 95 [66 to 105 by 1] Until age 95",
+    "SPAN On average people in the UK live to their mid 80s, but many live longer, so it's safer to plan past 90.",
     "LABEL Extra monthly contribution",
     "INPUT Extra monthly contribution input = 0",
     "RANGE Extra monthly contribution = 0 [0 to 2000 by 50] £0",
@@ -1196,9 +1206,10 @@ const EXPECTED = {
     "P These saved details make the estimate. Nothing changes until you select Save plan.",
     "LABEL Retirement age",
     "INPUT ret-age-input = 65",
-    "LABEL Plan to age",
-    "INPUT plan-to-age-input = 95",
-    "P The age you want your retirement money to last until.",
+    "LABEL How long should your money last?",
+    "SPAN Until age",
+    "INPUT How long should your money last? Until age = 95",
+    "P On average people in the UK live to their mid 80s, but many live longer, so it's safer to plan past 90.",
     "SPAN Your yearly target: spending after tax (today's prices)",
     "BUTTON Typed figure",
     "BUTTON From budget lines",
@@ -1240,7 +1251,7 @@ const EXPECTED = {
     "P Estimates in today's prices, after income tax.",
     "P Estimated yearly income in retirement",
     "P Not set",
-    "P To see an estimate, add your year of birth, your retirement age and the age to plan to.",
+    "P To see an estimate, add your year of birth, your retirement age and how long your money should last.",
     "A Add your year of birth",
     "SPAN What happens to unused pension savings",
     "SPAN Hide rules",
@@ -1275,9 +1286,10 @@ const EXPECTED = {
     "P These saved details make the estimate. Nothing changes until you select Save plan.",
     "LABEL Retirement age",
     "INPUT ret-age-input = ",
-    "LABEL Plan to age",
-    "INPUT plan-to-age-input = ",
-    "P The age you want your retirement money to last until.",
+    "LABEL How long should your money last?",
+    "SPAN Until age",
+    "INPUT How long should your money last? Until age = ",
+    "P On average people in the UK live to their mid 80s, but many live longer, so it's safer to plan past 90.",
     "SPAN Your yearly target: spending after tax (today's prices)",
     "BUTTON Typed figure",
     "BUTTON From budget lines",
@@ -1315,7 +1327,7 @@ const EXPECTED = {
     "P Estimates in today's prices, after income tax.",
     "P Estimated yearly income in retirement",
     "P Not set",
-    "P To see an estimate, add your retirement age and the age to plan to.",
+    "P To see an estimate, add your retirement age and how long your money should last.",
     "A Add your plan details",
     "SPAN What happens to unused pension savings",
     "SPAN Hide rules",
@@ -1350,9 +1362,10 @@ const EXPECTED = {
     "P These saved details make the estimate. Nothing changes until you select Save plan.",
     "LABEL Retirement age",
     "INPUT ret-age-input = ",
-    "LABEL Plan to age",
-    "INPUT plan-to-age-input = ",
-    "P The age you want your retirement money to last until.",
+    "LABEL How long should your money last?",
+    "SPAN Until age",
+    "INPUT How long should your money last? Until age = ",
+    "P On average people in the UK live to their mid 80s, but many live longer, so it's safer to plan past 90.",
     "SPAN Your yearly target: spending after tax (today's prices)",
     "BUTTON Typed figure",
     "BUTTON From budget lines",
@@ -1425,9 +1438,10 @@ const EXPECTED = {
     "P These saved details make the estimate. Nothing changes until you select Save plan.",
     "LABEL Retirement age",
     "INPUT ret-age-input = 62",
-    "LABEL Plan to age",
-    "INPUT plan-to-age-input = 90",
-    "P The age you want your retirement money to last until.",
+    "LABEL How long should your money last?",
+    "SPAN Until age",
+    "INPUT How long should your money last? Until age = 90",
+    "P On average people in the UK live to their mid 80s, but many live longer, so it's safer to plan past 90.",
     "SPAN Your yearly target: spending after tax (today's prices)",
     "BUTTON Typed figure",
     "BUTTON From budget lines",
@@ -1499,9 +1513,10 @@ const EXPECTED = {
     "P These saved details make the estimate. Nothing changes until you select Save plan.",
     "LABEL Retirement age",
     "INPUT ret-age-input = 62",
-    "LABEL Plan to age",
-    "INPUT plan-to-age-input = 90",
-    "P The age you want your retirement money to last until.",
+    "LABEL How long should your money last?",
+    "SPAN Until age",
+    "INPUT How long should your money last? Until age = 90",
+    "P On average people in the UK live to their mid 80s, but many live longer, so it's safer to plan past 90.",
     "SPAN Your yearly target: spending after tax (today's prices)",
     "BUTTON Typed figure",
     "BUTTON From budget lines",
@@ -2194,7 +2209,7 @@ const EXPECTED = {
     ],
     alerts: [
       null,
-      "The age to plan to needs to be later than the retirement age.",
+      "The age your money should last until needs to be later than the retirement age.",
       "Growth rates go from 0% to 100% and inflation from -20% to 50%.",
       "Growth rates go from 0% to 100% and inflation from -20% to 50%.",
       null,

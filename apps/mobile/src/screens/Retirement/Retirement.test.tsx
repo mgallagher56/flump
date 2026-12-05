@@ -229,7 +229,7 @@ describe("Retirement", () => {
         screen.getByLabelText("Housing in retirement, £0, Mortgage ends before retirement"),
       ).toBeOnTheScreen();
       expect(screen.getByTestId("retirement-what-if-zone-summary")).toHaveTextContent(
-        "Starts from your saved plan: retiring at 65, planning to age 90.",
+        "Starts from your saved plan: retiring at 65, money lasting until age 90.",
       );
     });
 
@@ -384,7 +384,7 @@ describe("Retirement", () => {
       // Closed, the zone's summary names the ages the result uses.
       await openZone();
       expect(screen.getByTestId("retirement-what-if-zone-summary")).toHaveTextContent(
-        "Your illustration: retiring at 75, planning to age 76.",
+        "Your illustration: retiring at 75, money lasting until age 76.",
       );
       await openZone();
       // Back to 65: 70 is above 66 again, so the typed 70 is what the result uses once more.
@@ -393,7 +393,7 @@ describe("Retirement", () => {
       // Closed, the zone's summary names the ages the result uses.
       await openZone();
       expect(screen.getByTestId("retirement-what-if-zone-summary")).toHaveTextContent(
-        "Your illustration: retiring at 65, planning to age 70.",
+        "Your illustration: retiring at 65, money lasting until age 70.",
       );
       await openZone();
     });
@@ -467,7 +467,7 @@ describe("Retirement", () => {
       await retirement(fakeApi(planRoutes(h)));
       expect(
         await screen.findByText(
-          "To see an estimate, add your retirement age and the age to plan to.",
+          "To see an estimate, add your retirement age and how long your money should last.",
         ),
       ).toBeOnTheScreen();
       expect(screen.getByTestId("retirement-add-plan-details")).toBeOnTheScreen();
@@ -751,6 +751,9 @@ describe("Retirement", () => {
       expect(screen.queryByText("Save plan")).toBeNull();
       expect(screen.getByLabelText("Retirement age, 65")).toBeOnTheScreen();
       expect(
+        screen.getByLabelText("How long should your money last?, Until age 90"),
+      ).toBeOnTheScreen();
+      expect(
         screen.getByLabelText("Workplace pension, Pension, £96,000, Counted"),
       ).toBeOnTheScreen();
     });
@@ -782,7 +785,7 @@ describe("Retirement", () => {
   });
 
   describe("saving the plan", () => {
-    it("changes Plan to age, saves with If-Match, omits server-only keys and updates the hero", async () => {
+    it("changes how long your money should last, saves with If-Match, omits server-only keys and updates the hero", async () => {
       const base = ownerRetirementHousehold();
       const nextPlan = {
         ...base.plan,

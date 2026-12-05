@@ -104,7 +104,8 @@ export function RetirementWhatIf({
         <WholeNumberInput
           value={typed.planToAge}
           onValueChange={(value) => onType("planToAge", value)}
-          accessibilityLabel={ZONE.planToAge}
+          prefix={ZONE.planToAgePrefix}
+          accessibilityLabel={`${ZONE.planToAge} ${ZONE.planToAgePrefix}`}
           accessibilityHint={ZONE.planToAgeHelper}
           testID={`${testID}-plan-to-age`}
         />

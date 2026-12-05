@@ -1,6 +1,7 @@
 import { RetirementPlanResponse } from "@flump/api-contract";
 import type { BuildRetirementPlanInputArgs, RetirementSavedPlanInput } from "@flump/finance-engine";
 import { MAX_CONTRIBUTION_PERCENT } from "@flump/finance-engine";
+import { PLAN_TO_AGE_LABEL } from "@flump/finance-engine/retirement";
 import { MONEYHELPER_PENSIONS_URL } from "@repo/ui";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -91,7 +92,7 @@ describe("RetirementPlanner", () => {
     const toggle = screen.getByRole("button", { name: ZONE_SHOW });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(
-      screen.getByText("Starts from your saved plan: retiring at 60, planning to age 80."),
+      screen.getByText("Starts from your saved plan: retiring at 60, money lasting until age 80."),
     ).toBeTruthy();
     expect(screen.queryByRole("slider", { name: "Retirement age" })).toBeNull();
     fireEvent.click(toggle);
@@ -116,7 +117,8 @@ describe("RetirementPlanner", () => {
     expect(within(hero()).getByText("Estimated yearly income from age 60")).toBeTruthy();
     expect(within(hero()).getByText("~£5,000")).toBeTruthy();
     expect(within(hero()).getByText("Your target: £20,000 a year.")).toBeTruthy();
-    expect(container.textContent).not.toMatch(/\b(should|need|enough|on track|shortfall)\b/i);
+    const copyWithoutLabel = (container.textContent ?? "").replaceAll(PLAN_TO_AGE_LABEL, "");
+    expect(copyWithoutLabel).not.toMatch(/\b(should|need|enough|on track|shortfall)\b/i);
   });
 
   it("shows income from State Pension age as its own row when it differs", () => {
@@ -166,29 +168,41 @@ describe("RetirementPlanner", () => {
     renderPlanner({ planArgs: args, etag: null });
     expect(screen.queryByText(/~£/)).toBeNull();
     expect(
-      screen.getByText("To see an estimate, add your retirement age and the age to plan to."),
+      screen.getByText(
+        "To see an estimate, add your retirement age and how long your money should last.",
+      ),
     ).toBeTruthy();
     expect(
       (screen.getByRole("textbox", { name: "Retirement age" }) as HTMLInputElement).value,
     ).toBe("");
-    expect((screen.getByRole("textbox", { name: "Plan to age" }) as HTMLInputElement).value).toBe(
-      "",
-    );
+    expect(
+      (
+        screen.getByRole("textbox", {
+          name: "How long should your money last? Until age",
+        }) as HTMLInputElement
+      ).value,
+    ).toBe("");
   });
 
-  it("shows no estimate until the retirement age and the age to plan to are saved, with empty fields", () => {
+  it("shows no estimate until the retirement age and how long your money should last are saved, with empty fields", () => {
     renderPlanner({
       planArgs: { ...planArgs, plan: { ...plan, retirementAge: null, planToAge: null } },
     });
     expect(
-      screen.getByText("To see an estimate, add your retirement age and the age to plan to."),
+      screen.getByText(
+        "To see an estimate, add your retirement age and how long your money should last.",
+      ),
     ).toBeTruthy();
     expect(
       (screen.getByRole("textbox", { name: "Retirement age" }) as HTMLInputElement).value,
     ).toBe("");
-    expect((screen.getByRole("textbox", { name: "Plan to age" }) as HTMLInputElement).value).toBe(
-      "",
-    );
+    expect(
+      (
+        screen.getByRole("textbox", {
+          name: "How long should your money last? Until age",
+        }) as HTMLInputElement
+      ).value,
+    ).toBe("");
   });
 
   it("says the State Pension is not included until its age is entered, and links to the GOV.UK checker", () => {
@@ -249,26 +263,41 @@ describe("RetirementPlanner", () => {
     });
   });
 
-  it("does not save when the age to plan to is not after the retirement age", async () => {
+  it("does not save when the age your money should last until is not after the retirement age", async () => {
     const user = userEvent.setup();
     const onSavePlan = vi.fn();
     renderPlanner({ onSavePlan });
-    const planTo = screen.getByRole("textbox", { name: "Plan to age" });
+    const planTo = screen.getByRole("textbox", {
+      name: "How long should your money last? Until age",
+    });
     await user.clear(planTo);
     await user.type(planTo, "50");
     await user.click(screen.getByRole("button", { name: "Save plan" }));
     expect(onSavePlan).not.toHaveBeenCalled();
     expect(screen.getByRole("alert").textContent).toBe(
-      "The age to plan to needs to be later than the retirement age.",
+      "The age your money should last until needs to be later than the retirement age.",
     );
   });
 
-  it("shows plain helper text under Plan to age", () => {
+  it("shows plain helper text and Until age prefix for How long should your money last?", () => {
     renderPlanner();
-    const helpers = screen.getAllByText("The age you want your retirement money to last until.");
+    const helpers = screen.getAllByText(
+      "On average people in the UK live to their mid 80s, but many live longer, so it's safer to plan past 90.",
+    );
     expect(helpers.length).toBeGreaterThanOrEqual(2);
-    const input = screen.getByRole("textbox", { name: "Plan to age" });
+    const input = screen.getByRole("textbox", {
+      name: "How long should your money last? Until age",
+    });
     expect(input.getAttribute("aria-describedby")).toBe("plan-to-age-helper");
+    expect(
+      screen.getByRole("slider", { name: "Retirement age" }).getAttribute("aria-valuetext"),
+    ).toBe("Age 60");
+    expect(
+      screen
+        .getByRole("slider", { name: "How long should your money last?" })
+        .getAttribute("aria-valuetext"),
+    ).toBe("Until age 80");
+    expect(screen.getAllByText("Until age").length).toBeGreaterThanOrEqual(2);
   });
 
   it("shows saveError in an alert and saveSuccess in a status line", () => {
@@ -299,7 +328,9 @@ describe("RetirementPlanner", () => {
     renderPlanner({ saveSuccess: "Retirement plan saved." });
     expect(screen.getByText("Retirement plan saved.").getAttribute("role")).toBe("status");
 
-    const planTo = screen.getByRole("textbox", { name: "Plan to age" });
+    const planTo = screen.getByRole("textbox", {
+      name: "How long should your money last? Until age",
+    });
     await user.clear(planTo);
     await user.type(planTo, "92");
     expect(screen.queryByText("Retirement plan saved.")).toBeNull();

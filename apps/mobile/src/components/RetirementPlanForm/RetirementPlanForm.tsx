@@ -170,7 +170,8 @@ export function RetirementPlanForm({
         <WholeNumberInput
           value={parseWholeNumberInput(form.planToAge)}
           onValueChange={(_value, text) => updateField("planToAge", text)}
-          accessibilityLabel={PLAN_DETAILS.planToAge}
+          prefix={PLAN_DETAILS.planToAgePrefix}
+          accessibilityLabel={`${PLAN_DETAILS.planToAge} ${PLAN_DETAILS.planToAgePrefix}`}
           accessibilityHint={PLAN_DETAILS.planToAgeHelper}
           testID={`${testID}-plan-to-age`}
         />

@@ -14,6 +14,8 @@ export interface WholeNumberInputProps {
   onValueChange: (value: number | null, text: string) => void;
   accessibilityLabel: string;
   accessibilityHint?: string;
+  /** A word before the number, such as "Until age". Screen readers skip it: the label says it. */
+  prefix?: string;
   /** A word after the number, such as "years". Screen readers skip it: the label says it. */
   suffix?: string;
   /** Defaults to true. */
@@ -52,6 +54,7 @@ export function WholeNumberInput({
   onValueChange,
   accessibilityLabel,
   accessibilityHint,
+  prefix,
   suffix,
   editable = true,
   testID,
@@ -102,6 +105,16 @@ export function WholeNumberInput({
 
   return (
     <View style={[styles.box, focused ? styles.focused : null, editable ? null : styles.disabled]}>
+      {prefix ? (
+        <Text
+          color="secondary"
+          style={styles.affix}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {prefix}
+        </Text>
+      ) : null}
       <TextInput
         value={text}
         onChangeText={handleChange}
@@ -124,6 +137,7 @@ export function WholeNumberInput({
       {suffix ? (
         <Text
           color="secondary"
+          style={styles.affix}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
