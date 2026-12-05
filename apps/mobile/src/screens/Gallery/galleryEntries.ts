@@ -132,6 +132,8 @@ import { RateChangeTool } from "../../components/RateChangeTool";
 import { rateChangeToolStates } from "../../components/RateChangeTool/RateChangeTool.states";
 import { RecordedReturns } from "../../components/RecordedReturns";
 import { recordedReturnsStates } from "../../components/RecordedReturns/RecordedReturns.states";
+import { RetirementPlanForm } from "../../components/RetirementPlanForm";
+import { retirementPlanFormStates } from "../../components/RetirementPlanForm/RetirementPlanForm.states";
 import { RetirementPotChart } from "../../components/RetirementPotChart";
 import { retirementPotChartStates } from "../../components/RetirementPotChart/RetirementPotChart.states";
 import { RetirementWhatIf } from "../../components/RetirementWhatIf";
@@ -374,6 +376,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PensionRules", PensionRules, pensionRulesStates),
   entry("ContributionWhatIf", ContributionWhatIf, contributionWhatIfStates),
   entry("RetirementWhatIf", RetirementWhatIf, retirementWhatIfStates),
+  entry("RetirementPlanForm", RetirementPlanForm, retirementPlanFormStates),
   entry("RetirementPotChart", RetirementPotChart, retirementPotChartStates),
   entry("RetirementYearList", RetirementYearList, retirementYearListStates),
   entry("RulesDrawer", RulesDrawer, rulesDrawerStates),

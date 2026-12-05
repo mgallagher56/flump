@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 // Raw React Native inputs are allowed in src/components (no-restricted-imports, .oxlintrc.json).
-import { TextInput, View } from "react-native";
+import { Platform, TextInput, View } from "react-native";
 import { useScrollFieldIntoView } from "../../device/keyboardInset";
 import { useTheme } from "../../theme/ThemeProvider";
 import { useFieldName } from "../FormField/FormField";
@@ -16,6 +16,8 @@ export interface PercentInputProps {
   accessibilityHint?: string;
   /** Decimal places allowed. Defaults to 2; 0 takes whole numbers only (a share). */
   decimals?: number;
+  /** Allow a leading minus sign (e.g. a negative inflation rate). Defaults to false. */
+  allowNegative?: boolean;
   /** Defaults to true. */
   editable?: boolean;
   testID?: string;
@@ -40,20 +42,33 @@ export interface PercentInputProps {
   keepTextWhileFocused?: boolean;
 }
 
+const MINUS = new Set(["-", "\u2212"]);
+
 /**
  * Reads a typed percentage. Tolerant of spaces and a trailing "%"; at most `decimals` decimal
- * places (none when 0). Blank, negative, non-numeric or too many decimals give `null`. It does not
- * clamp: the form checks the bounds and says what is wrong.
+ * places (none when 0). Blank, non-numeric or too many decimals give `null`, and so does a
+ * negative rate unless `allowNegative` is set. It does not clamp: the form checks the bounds and
+ * says what is wrong.
  */
-export function parsePercentInput(text: string, decimals = 2): number | null {
+export function parsePercentInput(
+  text: string,
+  decimals = 2,
+  allowNegative = false,
+): number | null {
   const plain = text.replaceAll(/\s/g, "").replace(/%$/, "");
+  const negative = plain.length > 0 && MINUS.has(plain.charAt(0));
+  if (negative && !allowNegative) {
+    return null;
+  }
+  const digits = negative ? plain.slice(1) : plain;
   const places = Math.max(0, Math.floor(decimals));
   const pattern =
     places === 0 ? /^\d+$/ : new RegExp(`^(\\d+(\\.\\d{0,${places}})?|\\.\\d{1,${places}})$`);
-  if (!pattern.test(plain)) {
+  if (!pattern.test(digits)) {
     return null;
   }
-  return Number(plain);
+  const value = Number(digits);
+  return negative && value !== 0 ? -value : value;
 }
 
 /** The percentage as the field shows it after editing: "4.5", "50". The suffix shows the "%". */
@@ -77,6 +92,7 @@ export function PercentInput({
   accessibilityLabel,
   accessibilityHint,
   decimals = 2,
+  allowNegative = false,
   editable = true,
   testID,
   onSubmitEditing,
@@ -112,7 +128,7 @@ export function PercentInput({
 
   const handleChange = (next: string) => {
     setText(next);
-    const parsed = parsePercentInput(next, decimals);
+    const parsed = parsePercentInput(next, decimals, allowNegative);
     reported.current = parsed;
     onValueChange(parsed, next);
   };
@@ -128,7 +144,7 @@ export function PercentInput({
       setText(shownFromOutside(value, decimals));
       return;
     }
-    const parsed = parsePercentInput(text, decimals);
+    const parsed = parsePercentInput(text, decimals, allowNegative);
     if (parsed === null) {
       return;
     }
@@ -157,8 +173,18 @@ export function PercentInput({
         }}
         onBlur={handleBlur}
         onSubmitEditing={onSubmitEditing}
-        keyboardType={whole ? "number-pad" : "decimal-pad"}
-        inputMode={whole ? "numeric" : "decimal"}
+        keyboardType={
+          allowNegative
+            ? Platform.OS === "ios"
+              ? "numbers-and-punctuation"
+              : "numeric"
+            : whole
+              ? "number-pad"
+              : "decimal-pad"
+        }
+        {...(allowNegative
+          ? {}
+          : { inputMode: whole ? ("numeric" as const) : ("decimal" as const) })}
         accessibilityLabel={spokenName}
         accessibilityHint={accessibilityHint}
         accessibilityState={{ disabled: !editable }}

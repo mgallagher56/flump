@@ -2,9 +2,10 @@
 # 1982, a £96,000 workplace pot, the fixture server's saved plan: retire at 65, plan to 90), opened
 # from More: the hero by test id, then the what-if zone opened with a retirement age of 60 typed
 # (the result shows, the hero keeps its figure, and scripts/assert-account-data.js fails the flow
-# if anything was saved), then the "What happens to unused pension savings" drawer. Jest covers the
-# loading, error, terms, out of step and offline states, the prompts and "Your plan details"
-# (Retirement.test.tsx). The plan details form and its save come with S21 PR C.
+# if anything was saved), then the "What happens to unused pension savings" drawer, then "Plan to
+# age" changed to 95 in "Your plan details" and "Save plan" pressed (one retirement plan write, the
+# hero updated). Jest covers loading, error, terms, out of step, 412 conflict, ruling 7, offline
+# read-only fallback and the prompts (Retirement.test.tsx).
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
 appId: app.flump.mobile
 ---
@@ -61,6 +62,7 @@ appId: app.flump.mobile
     env:
       ACCOUNT_WRITES: "0"
       PROFILE_WRITES: "0"
+      RETIREMENT_PLAN_WRITES: "0"
 - takeScreenshot: retirement-what-if-${THEME}
 # The hero shows the saved estimate still.
 - scrollUntilVisible:
@@ -84,3 +86,40 @@ appId: app.flump.mobile
     direction: DOWN
     timeout: 15000
 - takeScreenshot: retirement-rules-${THEME}
+# Change "Plan to age" in "Your plan details", save through PUT /retirement-plan, and check the hero updated.
+- scrollUntilVisible:
+    element:
+      id: "retirement-plan-form-plan-to-age"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "retirement-plan-form-plan-to-age"
+- eraseText: 4
+- inputText: "95"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "retirement-plan-form-save"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "retirement-plan-form-save"
+- extendedWaitUntil:
+    visible:
+      id: "retirement-plan-form-status"
+    timeout: 15000
+- runScript:
+    file: ../scripts/assert-account-data.js
+    env:
+      RETIREMENT_PLAN_WRITES: "1"
+- scrollUntilVisible:
+    element:
+      id: "retirement-hero-figure"
+    direction: UP
+    timeout: 15000
+- assertVisible:
+    id: "retirement-hero-figure"
+- assertNotVisible:
+    id: "retirement-hero-figure"
+    text: ${maestro.copiedText}
+- takeScreenshot: retirement-saved-${THEME}

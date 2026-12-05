@@ -67,6 +67,14 @@ describe("parsePercentInput", () => {
     expect(parsePercentInput("4.75")).toBe(4.75);
     expect(parsePercentInput("4.755")).toBeNull();
   });
+
+  it("allows a leading minus only when allowNegative is set", () => {
+    expect(parsePercentInput("-2", 2, true)).toBe(-2);
+    expect(parsePercentInput("−2.5%", 2, true)).toBe(-2.5);
+    expect(parsePercentInput("-0", 2, true)).toBe(0);
+    expect(parsePercentInput("-2", 2, false)).toBeNull();
+    expect(parsePercentInput("-", 2, true)).toBeNull();
+  });
 });
 
 describe("PercentInput", () => {
@@ -83,6 +91,14 @@ describe("PercentInput", () => {
     const { ui } = renderInput({ decimals: 0 });
     await render(ui());
     expect(input().props.keyboardType).toBe("number-pad");
+  });
+
+  it("takes negative percentages when allowNegative is set", async () => {
+    const { onValueChange, ui } = renderInput({ allowNegative: true });
+    await render(ui());
+    expect(input().props.keyboardType).toBe("numbers-and-punctuation");
+    await fireEvent.changeText(input(), "-2.5");
+    expect(onValueChange).toHaveBeenLastCalledWith(-2.5, "-2.5");
   });
 
   it("shows a % suffix that screen readers skip", async () => {

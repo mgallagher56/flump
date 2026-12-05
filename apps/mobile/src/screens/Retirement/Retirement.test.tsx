@@ -1,3 +1,4 @@
+import { etagFor } from "@flump/api-contract";
 import {
   retirementArgsFromRows,
   selectRetirementPage,
@@ -14,9 +15,11 @@ import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { Linking } from "react-native";
+import { PLAN_DETAILS } from "../../copy/retirement";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import { queryKeys } from "../../data/queryKeys";
 import { AppRetirementPlan, usePlanReading } from "../../data/retirementPlan";
+import { withJoint } from "../../features/budget/budgetTestData";
 import { NOW, routes } from "../../features/check-in/checkInTestData";
 import {
   ownerRetirementHousehold,
@@ -468,9 +471,9 @@ describe("Retirement", () => {
         ),
       ).toBeOnTheScreen();
       expect(screen.getByTestId("retirement-add-plan-details")).toBeOnTheScreen();
-      // The saved values list each as Not set, never 0.
-      expect(screen.getByLabelText("Retirement age, Not set")).toBeOnTheScreen();
-      expect(screen.getByLabelText("Plan to age, Not set")).toBeOnTheScreen();
+      // The form inputs start blank for unset ages, never 0.
+      expect(screen.getByTestId("retirement-plan-form-retirement-age").props.value).toBe("");
+      expect(screen.getByTestId("retirement-plan-form-plan-to-age").props.value).toBe("");
     });
   });
 
@@ -494,63 +497,67 @@ describe("Retirement", () => {
       expect([...order].sort((a, b) => a - b)).toEqual(order);
     });
 
-    it("Your plan details: the saved values as a read-only list, with no form and no Save plan", async () => {
+    it("Your plan details: seeded with saved values, GOV.UK link and Save plan", async () => {
       await retirement(fakeApi(planRoutes(ownerRetirementHousehold())));
       await screen.findByTestId("retirement-hero");
       expect(screen.getByRole("header", { name: "Your plan details" })).toBeOnTheScreen();
-      for (const label of [
-        "Retirement age, 65",
-        "Plan to age, 90",
-        "Typed figure, £30,000",
-        "State Pension age, 67",
-        "State Pension forecast (pounds a year), Not set",
-        "Or National Insurance qualifying years, 35",
-        "Lower case growth (% a year), 2%",
-        "Middle case growth (% a year), 4%",
-        "Higher case growth (% a year), 6%",
-        "Inflation (% a year), 2.5%",
-        "Workplace pension, Pension, £96,000, Counted",
-      ]) {
-        expect(screen.getByLabelText(label)).toBeOnTheScreen();
-      }
-      expect(screen.queryByText("Save plan")).toBeNull();
-      expect(screen.queryByRole("textbox", { name: "Retirement age" })).toBeNull();
+      expect(screen.getByTestId("retirement-plan-form-retirement-age").props.value).toBe("65");
+      expect(screen.getByTestId("retirement-plan-form-plan-to-age").props.value).toBe("90");
+      expect(screen.getByTestId("retirement-plan-form-typed-target").props.value).toBe("30,000");
+      expect(screen.getByTestId("retirement-plan-form-state-pension-age").props.value).toBe("67");
+      expect(screen.getByTestId("retirement-plan-form-sp-forecast").props.value).toBe("");
+      expect(screen.getByTestId("retirement-plan-form-sp-years").props.value).toBe("35");
+      expect(screen.getByTestId("retirement-plan-form-growth-lower").props.value).toBe("2");
+      expect(screen.getByTestId("retirement-plan-form-growth-middle").props.value).toBe("4");
+      expect(screen.getByTestId("retirement-plan-form-growth-higher").props.value).toBe("6");
+      expect(screen.getByTestId("retirement-plan-form-inflation").props.value).toBe("2.5");
+      expect(screen.getByTestId("retirement-plan-form-save")).toBeOnTheScreen();
+
+      await press("retirement-plan-form-accounts-toggle");
+      expect(
+        screen.getAllByTestId(/^retirement-plan-form-account-/)[0]?.props.accessibilityState
+          .checked,
+      ).toBe(true);
+
       await user().press(
         screen.getByRole("link", { name: "Check your State Pension age on GOV.UK" }),
       );
       expect(Linking.openURL).toHaveBeenCalledWith("https://www.gov.uk/state-pension-age");
     });
 
-    it("an account left out of the plan is listed as left out, as web's unticked box", async () => {
+    it("an account left out of the plan has its switch off in the accounts drawer", async () => {
       const base = ownerRetirementHousehold();
       const isa = base.idOf("Cash ISA");
+      const pension = base.idOf("Workplace pension");
       const h = { ...base, plan: { ...base.plan, excludedAccountIds: [isa] } };
       await retirement(fakeApi(planRoutes(h)));
       await screen.findByTestId("retirement-hero");
+      await press("retirement-plan-form-accounts-toggle");
       expect(
-        screen.getByLabelText("Workplace pension, Pension, £96,000, Counted"),
-      ).toBeOnTheScreen();
-      expect(screen.getByLabelText("Cash ISA, Saving, £10,000, Left out")).toBeOnTheScreen();
-      expect(screen.queryByLabelText(/^Cash ISA, .*Counted$/)).toBeNull();
+        screen.getByTestId(`retirement-plan-form-account-${pension}`).props.accessibilityState
+          .checked,
+      ).toBe(true);
+      expect(
+        screen.getByTestId(`retirement-plan-form-account-${isa}`).props.accessibilityState.checked,
+      ).toBe(false);
     });
 
-    it("every account left out: each is still listed, left out, never the no-accounts line", async () => {
+    it("every account left out: each switch is off, never the no-accounts line", async () => {
       const base = ownerRetirementHousehold();
       const ids = webPage(base).accounts.map((account) => account.id);
       const h = { ...base, plan: { ...base.plan, excludedAccountIds: ids } };
       await retirement(fakeApi(planRoutes(h)));
       await screen.findByTestId("retirement-hero");
-      expect(
-        screen.getByLabelText("Workplace pension, Pension, £96,000, Left out"),
-      ).toBeOnTheScreen();
-      expect(screen.getByLabelText("Cash ISA, Saving, £10,000, Left out")).toBeOnTheScreen();
+      await press("retirement-plan-form-accounts-toggle");
       expect(screen.queryByText("No pensions, investments or savings saved yet.")).toBeNull();
-      const list = within(screen.getByTestId("retirement-plan-details-accounts"));
-      expect(list.queryByText("Counted")).toBeNull();
-      expect(list.getAllByText("Left out")).toHaveLength(ids.length);
+      for (const id of ids) {
+        expect(
+          screen.getByTestId(`retirement-plan-form-account-${id}`).props.accessibilityState.checked,
+        ).toBe(false);
+      }
     });
 
-    it("no account that could count: the no-accounts line, and no list", async () => {
+    it("no account that could count: the no-accounts line inside the drawer", async () => {
       const base = ownerRetirementHousehold();
       const h = {
         ...base,
@@ -562,8 +569,8 @@ describe("Retirement", () => {
       expect(web.accounts).toEqual([]);
       await retirement(fakeApi(planRoutes(h)));
       await screen.findByTestId("retirement-hero");
+      await press("retirement-plan-form-accounts-toggle");
       expect(screen.getByText("No pensions, investments or savings saved yet.")).toBeOnTheScreen();
-      expect(screen.queryByTestId("retirement-plan-details-accounts")).toBeNull();
     });
 
     it("every line of the engine's rule drawers and income tax notes shows once opened", async () => {
@@ -727,7 +734,7 @@ describe("Retirement", () => {
       expect(screen.queryByText("Check your connection and try again.")).toBeNull();
     });
 
-    it("offline with the sealed plan: the saved figures under their notice; the what-if stays", async () => {
+    it("offline with the sealed plan: the saved figures and read-only details; form and Save plan hidden", async () => {
       const h = ownerRetirementHousehold();
       const savedAt = NOW().getTime() - 2 * 3_600_000;
       const api = fakeApi(
@@ -740,8 +747,12 @@ describe("Retirement", () => {
       expect(await screen.findByLabelText(heroName(webPage(h)))).toBeOnTheScreen();
       expect(screen.getByTestId("saved-figures-notice")).toBeOnTheScreen();
       expect(screen.getByTestId("retirement-what-if-zone-toggle")).toBeOnTheScreen();
+      expect(screen.queryByTestId("retirement-plan-form")).toBeNull();
       expect(screen.queryByText("Save plan")).toBeNull();
       expect(screen.getByLabelText("Retirement age, 65")).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText("Workplace pension, Pension, £96,000, Counted"),
+      ).toBeOnTheScreen();
     });
 
     it("offline without a sealed plan: this page alone shows Offline", async () => {
@@ -767,6 +778,181 @@ describe("Retirement", () => {
       const text = treeText();
       expect(text).toContain(palette.colors["text.primary"]);
       expect(text).not.toContain(palette.colors["status.danger.text"]);
+    });
+  });
+
+  describe("saving the plan", () => {
+    it("changes Plan to age, saves with If-Match, omits server-only keys and updates the hero", async () => {
+      const base = ownerRetirementHousehold();
+      const nextPlan = {
+        ...base.plan,
+        planToAge: 95,
+        updatedAt: "2026-11-20T12:00:00.000Z",
+      };
+      let current = base.plan;
+      const api = fakeApi(
+        planRoutes(base, {
+          "GET /retirement-plan": () => ({ plan: current }),
+          "PUT /retirement-plan": () => {
+            current = nextPlan;
+            return { plan: current };
+          },
+        }),
+      );
+      await retirement(api);
+      await screen.findByTestId("retirement-hero");
+      const beforeHero = webPage(base);
+      const afterHero = webPage({ ...base, plan: nextPlan });
+      expect(afterHero.hero.value).not.toBe(beforeHero.hero.value);
+      expect(screen.getByLabelText(heroName(beforeHero))).toBeOnTheScreen();
+
+      await typeIn("retirement-plan-form-plan-to-age", "95");
+      await press("retirement-plan-form-save");
+
+      const puts = api.calls.filter((c) => c.method === "PUT" && c.path === "/retirement-plan");
+      expect(puts).toHaveLength(1);
+      expect(puts[0]?.ifMatch).toBe(etagFor(base.plan.updatedAt ?? ""));
+      const sent = puts[0]?.body;
+      expect(sent).toMatchObject({ planToAge: 95 });
+      expect(sent).not.toHaveProperty("housingOverride");
+      expect(sent).not.toHaveProperty("cashSavingsNominalRate");
+      expect(sent).not.toHaveProperty("realRentGrowthRate");
+
+      expect(screen.getByTestId("retirement-plan-form-status")).toHaveTextContent(
+        "Retirement plan saved.",
+      );
+      expect(screen.getByLabelText(heroName(afterHero))).toBeOnTheScreen();
+    });
+
+    it("first save on the default plan sends no If-Match", async () => {
+      const base = renterRetirementHousehold();
+      const unsaved = retirementPlanDto(base.profile.userId, {}, { saved: false });
+      const saved = retirementPlanDto(base.profile.userId, {
+        retirementAge: 65,
+        planToAge: 90,
+      });
+      let current = unsaved;
+      const api = fakeApi(
+        planRoutes(
+          { ...base, plan: unsaved },
+          {
+            "GET /retirement-plan": () => ({ plan: current }),
+            "PUT /retirement-plan": () => {
+              current = saved;
+              return { plan: saved };
+            },
+          },
+        ),
+      );
+      await retirement(api);
+      await screen.findByTestId("retirement-hero");
+      await typeIn("retirement-plan-form-retirement-age", "65");
+      await typeIn("retirement-plan-form-plan-to-age", "90");
+      await press("retirement-plan-form-save");
+
+      const puts = api.calls.filter((c) => c.method === "PUT" && c.path === "/retirement-plan");
+      expect(puts).toHaveLength(1);
+      expect(puts[0]?.ifMatch).toBeUndefined();
+      expect(screen.getByLabelText(heroName(webPage({ ...base, plan: saved })))).toBeOnTheScreen();
+    });
+
+    it("412 conflict: saves nothing, reloads the plan, restarts the form and shows the conflict line", async () => {
+      const base = ownerRetirementHousehold();
+      const freshPlan = {
+        ...base.plan,
+        planToAge: 92,
+        updatedAt: "2026-11-20T12:00:00.000Z",
+      };
+      let reads = 0;
+      const api = fakeApi(
+        planRoutes(base, {
+          "GET /retirement-plan": () => {
+            reads += 1;
+            return { plan: reads === 1 ? base.plan : freshPlan };
+          },
+          "PUT /retirement-plan": () => fail("client", 412, "precondition_failed"),
+        }),
+      );
+      await retirement(api);
+      await screen.findByTestId("retirement-hero");
+      await typeIn("retirement-plan-form-plan-to-age", "95");
+      await press("retirement-plan-form-save");
+
+      expect(screen.getByTestId("retirement-plan-form-alert")).toHaveTextContent(
+        PLAN_DETAILS.conflict,
+      );
+      // Form restarted from the fresh plan loaded after the 412.
+      expect(screen.getByTestId("retirement-plan-form-plan-to-age").props.value).toBe("92");
+      expect(
+        screen.getByLabelText(heroName(webPage({ ...base, plan: freshPlan }))),
+      ).toBeOnTheScreen();
+    });
+
+    it("ruling 7: a contract-refused body (retirement age 12) sends nothing and shows saveFailed", async () => {
+      const base = ownerRetirementHousehold();
+      const api = fakeApi(
+        planRoutes(base, {
+          "PUT /retirement-plan": () => ({ plan: base.plan }),
+        }),
+      );
+      await retirement(api);
+      await screen.findByTestId("retirement-hero");
+      await typeIn("retirement-plan-form-retirement-age", "12");
+      await press("retirement-plan-form-save");
+
+      const puts = api.calls.filter((c) => c.method === "PUT" && c.path === "/retirement-plan");
+      expect(puts).toHaveLength(0);
+      expect(screen.getByTestId("retirement-plan-form-alert")).toHaveTextContent(
+        PLAN_DETAILS.saveFailed,
+      );
+      expect(screen.getByTestId("retirement-plan-form-retirement-age").props.value).toBe("12");
+    });
+
+    it("shows joint budget lines at the person's share and sends a saved 'changes' status back unchanged", async () => {
+      const base = renterRetirementHousehold();
+      const budgetEntries = withJoint(base.budgetEntries, "Groceries", 50);
+      const groceries = budgetEntries.find((entry) => entry.name === "Groceries");
+      const travel = budgetEntries.find((entry) => entry.name === "Travel");
+      if (!groceries || !travel) {
+        throw new Error("missing groceries or travel entry");
+      }
+      const h: RetirementHousehold = {
+        ...base,
+        budgetEntries,
+        plan: {
+          ...base.plan,
+          target: {
+            kind: "budget",
+            lineSettings: [
+              { budgetEntryId: groceries.id, status: "continues" },
+              { budgetEntryId: travel.id, status: { kind: "changes", monthlyAmount: 100 } },
+            ],
+          },
+        },
+      };
+      const api = fakeApi(
+        planRoutes(h, {
+          "PUT /retirement-plan": () => ({ plan: h.plan }),
+        }),
+      );
+      await retirement(api);
+      await screen.findByTestId("retirement-hero");
+      expect(
+        screen.getByTestId(`retirement-plan-form-budget-line-amount-${groceries.id}`),
+      ).toHaveTextContent("£125 / monthly, your 50% share");
+
+      await press("retirement-plan-form-save");
+      const puts = api.calls.filter((c) => c.method === "PUT" && c.path === "/retirement-plan");
+      expect(puts).toHaveLength(1);
+      expect(puts[0]?.body).toMatchObject({
+        target: {
+          kind: "budget",
+          lineSettings: expect.arrayContaining([
+            { budgetEntryId: groceries.id, status: "continues" },
+            { budgetEntryId: travel.id, status: { kind: "changes", monthlyAmount: 100 } },
+          ]),
+        },
+      });
     });
   });
 });
