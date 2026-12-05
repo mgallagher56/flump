@@ -61,11 +61,8 @@ export const cannotRead = (value: number | null, text: string): boolean =>
  * way to "30" (a term from 5 years), so rewriting it to the minimum would fight the typing. A lone 0
  * in a whole number leads nowhere, so it is held at once (S14's months from 1, as before).
  */
-export const waitsForMinimum = (
-  value: number,
-  limit: ToolLimit,
-  kind: ToolField["kind"],
-): boolean => value < limit.min && (kind !== "whole" || value > 0);
+const waitsForMinimum = (value: number, limit: ToolLimit, kind: ToolField["kind"]): boolean =>
+  value < limit.min && (kind !== "whole" || value > 0);
 
 /** What to type in a field that cannot be read, in the form's error style. */
 export const unreadableError = (kind: ToolField["kind"], decimals = 2): string =>
