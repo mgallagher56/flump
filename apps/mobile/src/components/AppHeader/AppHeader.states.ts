@@ -11,4 +11,14 @@ export const appHeaderStates = {
   more: { title: "More" },
   longTitle: { title: "Savings and pension", onOpenMenu: noop },
   stacked: { title: "Pension", onBack: noop },
+  /**
+   * Mortgage estimates (S22 device check): the title always goes to the top of its route's page, so
+   * the bar holds only its buttons at any text size. The page is not drawn here.
+   */
+  titleAlwaysScrolls: {
+    title: "Mortgage estimates",
+    onBack: noop,
+    routeKey: "gallery-mortgage-estimates",
+    titleAlwaysScrolls: true,
+  },
 } satisfies Record<string, AppHeaderProps>;

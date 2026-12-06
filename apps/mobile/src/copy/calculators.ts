@@ -43,6 +43,9 @@ export const TOOL_NUMBER_ERROR = "Enter a number with up to 2 decimal places, su
 
 const UP_TO_TWO_PLACES = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
 
+/** "years" for 1 is "year"; a unit that is not a plural ("a month") stays as it is. */
+const singular = (unit: string) => (unit.endsWith("s") ? unit.slice(0, -1) : unit);
+
 /**
  * Mobile only: under a typed figure outside its limit, which the tool holds at the nearest end
  * (S22 device check: a term of 4009 years became 40 with no word). Web's sliders cannot go past
@@ -60,7 +63,7 @@ export const toolLimitError = (
       : kind === "percent"
         ? `${UP_TO_TWO_PLACES.format(n)}%`
         : unit
-          ? `${UP_TO_TWO_PLACES.format(n)} ${unit}`
+          ? `${UP_TO_TWO_PLACES.format(n)} ${n === 1 ? singular(unit) : unit}`
           : UP_TO_TWO_PLACES.format(n);
   const what = kind === "money" ? "an amount" : kind === "percent" ? "a percentage" : "a number";
   return `Enter ${what} from ${shown(limit.min)} to ${shown(limit.max)}. Until then, ${shown(held)} is used.`;

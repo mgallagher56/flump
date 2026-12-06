@@ -1,5 +1,6 @@
 import { dark, light } from "@flump/tokens/native";
 import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import { BottomTabBarHeightCallbackContext } from "expo-router/build/react-navigation/bottom-tabs/utils/BottomTabBarHeightCallbackContext";
 import { Profiler } from "react";
 import { Dimensions, ScrollView, StyleSheet } from "react-native";
 import type { TextStyle, ViewStyle } from "react-native";
@@ -119,6 +120,21 @@ const svgs = () => screen.queryAllByTestId(/^tab-.+-icon$/, { includeHiddenEleme
 const glyphOf = (key: string) => hostsUnder(`tab-${key}-icon`, "RNSVGPath", true)[0]?.props?.stroke;
 
 const ringOf = (key: string) => hostsUnder(`tab-${key}-icon`, "RNSVGCircle")[1]?.props;
+
+it("tells the navigator its whole height, bottom safe area included, so pages above it pad only for the keyboard's overlap", async () => {
+  const report = jest.fn();
+  await render(
+    <BottomTabBarHeightCallbackContext.Provider value={report}>
+      <ThemeProvider scheme="light">
+        <TabBar items={TABS} activeKey="home" onSelect={jest.fn()} />
+      </ThemeProvider>
+    </BottomTabBarHeightCallbackContext.Provider>,
+  );
+  await fireEvent(screen.getByTestId("tab-bar-frame"), "layout", {
+    nativeEvent: { layout: { x: 0, y: 700, width: 390, height: 98 } },
+  });
+  expect(report).toHaveBeenCalledWith(98);
+});
 
 describe("TabBar", () => {
   beforeEach(() => {

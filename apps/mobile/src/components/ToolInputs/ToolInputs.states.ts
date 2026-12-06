@@ -85,4 +85,19 @@ export const toolInputsStates = {
     ],
     onChange: noop,
   },
+  /** A term typed past its 40 year end (S22 device check): held at 40, and the line says so. */
+  heldAtLimit: {
+    fields: [
+      {
+        key: "term",
+        label: "Term in years",
+        kind: "number",
+        unit: "years",
+        limit: LOAN_FROM_PAYMENT_LIMITS.termYears,
+        value: LOAN_FROM_PAYMENT_LIMITS.termYears.max,
+      },
+    ],
+    startsHeld: ["term"],
+    onChange: noop,
+  },
 } satisfies Record<string, ToolInputsProps>;
