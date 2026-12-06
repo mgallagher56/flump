@@ -210,6 +210,36 @@ describe("InfoTip", () => {
     },
   );
 
+  it.each([
+    [1, false, 0, -16],
+    [2, false, 0, -8],
+    [1, true, 3, -16],
+  ] as const)(
+    "with reachBack off at %sx text (stamp %s), the target reaches forward, never over the label (marginLeft %s)",
+    async (textScale, stamp, marginLeft, marginVertical) => {
+      // S22 device check at 320 dp: the hero's pressed square covered the label's end. The glyph
+      // (16 at 1x, 32 at 2x) sits at the target's leading edge, a stamp's disc (3/16 of 16 = 3)
+      // after the row's gap; above and below it reaches out (16 - 48) / 2 = -16, (32 - 48) / 2 = -8.
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 320, height: 640, scale: 2, fontScale: textScale });
+      await render(
+        <ThemeProvider scheme="light">
+          <InfoTip term="Left" body="Take-home less essentials." stamp={stamp} reachBack={false}>
+            <Text>Left each month before housing</Text>
+          </InfoTip>
+        </ThemeProvider>,
+      );
+      const trigger = viewStyle(screen.getByRole("button", { name: "About Left" }).props.style);
+      expect(trigger).toMatchObject({
+        marginLeft,
+        marginVertical,
+        minWidth: 48,
+        alignItems: "flex-start",
+      });
+    },
+  );
+
   it("the label slot shrinks to its words rather than filling the row", async () => {
     await render(
       <ThemeProvider scheme="light">

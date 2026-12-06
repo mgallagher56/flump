@@ -62,3 +62,21 @@ export function rowTriggerOverlap(theme: Theme, textScale: number, stamp = false
   const disc = stamp ? glyph * SMALL_STAMP_PAD : 0;
   return { marginLeft: Math.min(0, spare + disc), marginVertical: spare / 2 };
 }
+
+/**
+ * The "i" beside a label that must not reach back over it (`reachBack` off, the hero): the glyph
+ * at the target's leading edge, right after the row's gap (and a stamp's disc), the 48 point
+ * target reaching forward into the row's free end instead. Its pressed square (Android's ripple)
+ * then never covers the label's words (S22 device check at 320 dp: "Left each month before
+ * housing" lost its end under it). Above and below it reaches out as `rowTriggerOverlap`.
+ */
+export function rowTriggerBeside(
+  theme: Theme,
+  textScale: number,
+  stamp = false,
+): TriggerOverlap & { alignItems: "flex-start" } {
+  const glyph = Math.round(ICON_SIZES.sm * Math.min(Math.max(textScale, 1), MAX_ICON_SCALE));
+  const spare = Math.min(0, glyph - theme.sizes["control.lg"]);
+  const disc = stamp ? glyph * SMALL_STAMP_PAD : 0;
+  return { marginLeft: disc, marginVertical: spare / 2, alignItems: "flex-start" };
+}

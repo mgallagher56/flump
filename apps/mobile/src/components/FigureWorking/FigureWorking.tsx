@@ -24,6 +24,8 @@ export interface FigureWorkingProps {
   children?: ReactNode;
   /** The label slot takes the row's width (a total row), as `InfoTip`'s `fill`. */
   fill?: boolean;
+  /** Whether the button's target reaches back over the label, as `InfoTip`'s. Defaults to on. */
+  reachBack?: boolean;
   testID?: string;
 }
 
@@ -117,7 +119,7 @@ function WorkingLines({ formatted }: { formatted: FormattedFigureWorking }) {
  * a screen reader hears "minus" and "equals" for the signs. Built on `InfoTip`, so it keeps the
  * 48 point target and announces the working when opened.
  */
-export function FigureWorking({ working, children, fill, testID }: FigureWorkingProps) {
+export function FigureWorking({ working, children, fill, reachBack, testID }: FigureWorkingProps) {
   const formatted = formattedOrNull(working);
   if (!formatted) {
     return children ?? null;
@@ -132,6 +134,7 @@ export function FigureWorking({ working, children, fill, testID }: FigureWorking
       content={<WorkingLines formatted={formatted} />}
       stamp
       fill={fill}
+      reachBack={reachBack}
       testID={testID}
     >
       {children}

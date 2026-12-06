@@ -17,6 +17,7 @@ import type {
   NativeScrollEvent,
   NativeSyntheticEvent,
   ScrollViewInstance,
+  ViewInstance,
 } from "react-native";
 import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
 import type { Edge } from "react-native-safe-area-context";
@@ -167,8 +168,17 @@ export function Screen({
   const tabBarAround = useContext(BottomTabBarHeightContext);
   const tabBar = sheet || claimAround ? undefined : tabBarAround;
   const insets = useContext(SafeAreaInsetsContext);
-  const below = tabBar ?? (pageEdges.includes("bottom") ? (insets?.bottom ?? 0) : 0);
-  const overlap = Math.max(0, inset - below);
+  const bottomInset = insets?.bottom ?? 0;
+  // Android tells the keyboard's height above the system bars (React Native's root view reports the
+  // IME inset less the navigation bar), but edge to edge the window runs under the navigation bar,
+  // so the keyboard covers that much more of it (S22 device check: a focused field's bottom stayed
+  // under the keyboard). iOS tells the keyboard's whole height.
+  const keyboard = inset > 0 && Platform.OS === "android" ? inset + bottomInset : inset;
+  // Android's sheet window is told nothing of the safe area (see `sheet`), so it pads no bottom
+  // inset under its content: the whole keyboard covers it.
+  const padsBottom = pageEdges.includes("bottom") && !(sheet && Platform.OS === "android");
+  const below = tabBar ?? (padsBottom ? bottomInset : 0);
+  const overlap = Math.max(0, keyboard - below);
   // Every scrolling page makes room for the keyboard while it is open, form or not.
   const room = (keyboardAware || scroll) && claims === 0 ? overlap : 0;
   const [overlayHeight, setOverlayHeight] = useState(0);
@@ -230,19 +240,26 @@ export function Screen({
     [stopFollowing],
   );
   useEffect(() => stopFollowing, [stopFollowing]);
-  const showFocusedField = useCallback(() => {
-    if (room === 0) {
-      return;
-    }
-    const field = TextInput.State.currentlyFocusedInput();
-    const scroller = own.current;
-    const content = scroller?.getInnerViewRef?.();
-    if (!field || !scroller || !content) {
-      return;
-    }
-    field.measureLayout(
-      content,
-      (_x, y, _w, height) => {
+  // The frame (`FormField`) of the field that last gained focus, kept with that field so every
+  // later try (the keyboard opening, a content-size change as its error line appears) brings the
+  // whole frame up while that field still has focus.
+  const focusedFrame = useRef<{ field: unknown; frame: ViewInstance } | null>(null);
+  const showFocusedField = useCallback(
+    (frame?: ViewInstance | null) => {
+      if (frame !== undefined) {
+        const focused = TextInput.State.currentlyFocusedInput();
+        focusedFrame.current = frame && focused ? { field: focused, frame } : null;
+      }
+      if (room === 0) {
+        return;
+      }
+      const field = TextInput.State.currentlyFocusedInput();
+      const scroller = own.current;
+      const content = scroller?.getInnerViewRef?.();
+      if (!field || !scroller || !content) {
+        return;
+      }
+      const scrollFor = (y: number, height: number) => {
         const to = scrollToShowField({
           fieldY: y,
           fieldHeight: height,
@@ -254,10 +271,34 @@ export function Screen({
         if (to !== null) {
           scrollUntilThere(to);
         }
-      },
-      () => {},
-    );
-  }, [room, margin, scrollUntilThere]);
+      };
+      const showInput = () =>
+        field.measureLayout(
+          content,
+          (_x, y, _w, height) => scrollFor(y, height),
+          () => {},
+        );
+      const held = focusedFrame.current;
+      if (!held || held.field !== field) {
+        showInput();
+        return;
+      }
+      held.frame.measureLayout(
+        content,
+        (_x, y, _w, height) => {
+          // A frame taller than the room above the keyboard (long lines at 200% text) would be
+          // lined up by its top, leaving the box itself behind the keyboard: show the box then.
+          if (height + margin > viewport.current - room) {
+            showInput();
+            return;
+          }
+          scrollFor(y, height);
+        },
+        showInput,
+      );
+    },
+    [room, margin, scrollUntilThere],
+  );
   // When the keyboard opens, the field that opened it comes into view: now, and again on every
   // content-size change while it is open. Until the keyboard's room below the content is laid out, a
   // field near the end cannot be scrolled far enough: the scroll view stops at its old end (device
