@@ -1507,6 +1507,63 @@ Existing calls reused: `selectHousingRoom`, `calculateBudgetLoanEstimate`, `calc
 - **PR C (1 day):** `StampDutyEstimate`, If rates change with the `RateChangeTool` lift, the Maestro flow.
 - **PR D (1 day, droppable):** buy to let yields on Mortgage.
 
+### 9.10i S15. Onboarding
+
+Specified 6 December 2026 from web's onboarding (`apps/web/app/routes/app.onboarding.tsx`, `apps/web/app/features/onboarding/**`), Home setup checklist (`SetupChecklist.tsx`), Budget setup wizard (`BudgetSetupWizard.tsx`), and Settings data reset (`DataTab.tsx`) as they are on `origin/main`.
+
+**Goal.** A person who has not finished setting up completes onboarding on the phone in the same four steps and same order as web, with "Save and exit", live take-home summary, "Your equity", skipped steps reading "Skipped", finishing into Home or "Add common budget items" (adding only missing items), Home's setup checklist row, Budget's setup wizard, and Settings "Delete your financial data" returning to onboarding. A finished user never lands on onboarding, and Terms acceptance always stays before setup.
+
+**Fixed**
+
+- Same four steps in the same order: `You and income`, `Housing and spending`, `Savings and debt`, `Review`.
+- Every derived figure, eligibility rule, module default, draft mapping, seed job, checklist step list, home equity, and budget wizard calculation comes from `@flump/finance-engine/onboarding` and `@flump/finance-engine/budget` (O5 seam 1). No money maths or tax thresholds in `apps/mobile/src`, and the engine root never re-exports a page entry.
+- Terms acceptance stays before setup: 403 `terms_not_accepted` always shows `TermsRequired` before onboarding or any tab.
+- A finished user (`onboardingCompleted: true`) never stays on onboarding: opening `/onboarding` or `flump://onboarding` redirects to Home (`/`).
+- Onboarding saves per finish (and `"Save and exit"` saves a partial profile draft without `onboardingCompleted`), never storing balances on the profile except as account and budget rows created on Finish, with idempotency keys and existing-row deduplication so retries never duplicate records.
+- Take-home mode saves `monthlyTakeHome` with `annualSalary: null`; salary mode saves `annualSalary` with `monthlyTakeHome: null`; a blank pension field is never saved as 0.
+- Rent is stored as the whole rent for the home; housing seed budget entries are created linked (`linkKind: "housing"`, `amount: 0`, `isEssential: true`).
+- Destructive financial data reset in Settings > Data goes through `PhraseConfirm` (`"RESET"`) and `ConfirmDialog`, handles `403 recent_login_required` via `reauthenticate()`, wipes the offline cache and financial queries, and returns to `/onboarding`.
+- No exclamation marks, no em dashes, no ampersands in new copy, no judging wording, `"ballpark figures"` for user-typed inputs and `"estimate"` for computed outputs.
+
+**Scope**
+
+| In S15 | Linked "on the website" / Deliberate differences | Out |
+| --- | --- | --- |
+| Onboarding flow (`app/(app)/onboarding.tsx`): 4 steps, live summary, `"Your equity"`, `"Save and exit"`, finish to Home or Budget common items, finished-user guard | Error/note wording says `"on this phone"` in place of `"in this browser tab"` (deliberate platform difference) | `SeedBanner` / `useSeedHydration` (web-only signed-out calculator handoff; mobile has no signed-out calculators until S17) |
+| `NotSetUp` updated to open `/onboarding` in the app; `SET_UP_WEB_ROUTE` and website setup links removed everywhere | | `BudgetEditor` deferred items outside the wizard (editing linked/joint rows, custom categories, `BudgetLinkNotice`, `AccountLinkNotice`, `HousingDetails` form) |
+| Home `SetupChecklist` row above `CheckInRow`: `ProgressRing`, collapsed next-step link, expanded list filtered by `enabledPages`, `"Not for me"` (`PATCH /v1/user-profile/checklist`), hide saved on profile (`setupChecklistDismissed`), one-visit `"Setup finished"` suppressed when `checkInShows` | Finished state uses `IconTile` + `CircleCheck` (sage) instead of `budgetSproutShapes` (`budgetSproutShapes` is outside `@repo/ui/illustration-data`, CROSS-PLATFORM X2); `tax` step completes via `setupChecklistCompletedSteps` or `"Not for me"` because Home does not fetch `/tax-records` (preserving S7 offline reading) | |
+| Budget `BudgetSetupWizard`: empty budget `"Add common budget items"` (`setup` mode), non-empty budget `"Add common budget items"` (`add` mode when missing items exist), `?setup=common` handoff from onboarding finish, adds only missing items, linked housing/savings/debt rows, marks `"budget"` checklist step | | |
+| Settings > Data `"Delete your financial data"` (`/settings/reset-data`): `PhraseConfirm` (`"RESET"`) + `ConfirmDialog` -> `POST /v1/user-profile/reset-financial-data` -> re-auth on 403 -> wipe offline cache and navigate to `/onboarding` | | |
+
+**Engine moves first (S5 method).** Characterisation tests (`onboarding.characterisation.test.ts` and `budgetWizard.characterisation.test.ts`) pin web's results before and after with no expected value edited; web's copies become thin re-exports or call the engine; Stryker / hand-worked tests cover the moved code.
+
+- New `packages/finance-engine/src/onboarding.ts` and `packages/finance-engine/src/setup-checklist.ts`, exported from `@flump/finance-engine/onboarding` (`onboarding-entry.ts`) alongside `estimateHomeEquity` and `getUkTaxYearContext`:
+  - `OnboardingValues`, `INITIAL_VALUES`, `STEP_IDS`, `STEP_LABELS`, `STEPPER_LABELS`, `OPTIONAL_STEPS`, `REVIEW_STEP`, `HOUSING_STATUSES`, `ownsHome`.
+  - `AGE_MIN`, `AGE_MAX`, `AGE_ERROR`, `birthYearFromAge`, `isInvalidAge`.
+  - `onboardingTakeHomeFacts`, `deriveOnboardingSummary`, `inferModules`, `MODULE_LABELS`.
+  - `draftFromValues`, `valuesFromProfile`, `onboardingProfileUpdate`, `buildOnboardingSeedJobs`.
+  - `stepperStates`, `stepHasEntries`, `applyHousingStatusChange`.
+  - `buildSetupChecklistSteps`, `selectSetupChecklistSteps`, `deriveSetupChecklistFlagsFromRows`.
+- New `packages/finance-engine/src/budget-wizard.ts`, exported from `@flump/finance-engine/budget` (`budget-entry.ts`):
+  - `CommonEntryKey`, `isSameCommonEntry`, `hasCommonEntry`, `WIZARD_COMMON_ITEMS`, `missingWizardCommonItems`, `buildWizardCommonEntryPayload`, `selectBudgetWizardTotals`, `selectWizardAccountChoices`.
+- Reach test `onboarding-entry.test.ts`: reaches `onboarding.ts`, `setup-checklist.ts`, `home-equity.ts`, `uk-take-home-core.ts`; reaches no `test-vectors`, no `tax-year-verification.ts`, no `uk-take-home.ts`, no `debt-payoff.ts`, no `health-score.ts`, no `picture/build.ts`.
+
+**States**
+
+- **Loading:** 200 ms delay and 400 ms minimum skeleton, no jump.
+- **Offline:** `NotSetUp` disables `"Finish setting up"` with `"Setting up Flump needs a connection. Try again once you are back online."`; `/onboarding` shows `Offline` with Try again; `SetupChecklist` hides `"Not for me"` and disables server-persisting hide offline (or hides locally without a request) while `SavedFiguresFrame` keeps Home readable; Budget hides `"Add common budget items"` offline; Settings > Data disables `"Delete your financial data"` offline and `/settings/reset-data` disables confirmation with the offline notice.
+- **Error:** `ErrorState` with Try again (out-of-step wording on `bad-response`, never blaming the connection); partial finish vs unconfirmed finish notes on Review; 412 conflict on profile/budget writes; 403 `recent_login_required` on financial data reset triggers `"Sign in again"` (`reauthenticate()`); 403 `terms_not_accepted` always renders `TermsRequired`.
+
+**Data.** No new backend route or contract change. Uses existing `/v1` routes through `apps/mobile/src/data/`:
+
+- `GET` and `PATCH /user-profile` (`profile.ts`), `PATCH /user-profile/checklist` (unconditional update, updates `setupChecklistCompletedSteps` / `setupChecklistDismissed`).
+- `POST /accounts`, `POST /accounts/mortgage-with-property`, `POST /budget-entries` (`onboarding.ts` idempotent finish).
+- `POST /user-profile/reset-financial-data` (`resetFinancialData.ts`, 30 s timeout via `deletionApi`).
+
+**Components.** New, 5 colocated files each + Gallery entries: `ProgressRing`, `HomeEquityLine`, `SetupChecklist`, `OnboardingStepper`, `OnboardingLiveSummary`, `BudgetSetupWizard`; screens `Onboarding`, `ResetFinancialData`; updated `NotSetUp`, `Home`, `Budget`, `DataSettings`.
+
+**Copy & Parity.** `apps/mobile/src/copy/onboarding.ts`, updates to `checkIn.ts`, `budget.ts`, `accountData.ts`; pinned by `onboardingCopyParity.test.tsx`, `budgetCopyParity.test.tsx`, `accountDataCopyParity.test.ts`. Maestro flows `not-set-up.yaml` (updated) and `onboarding.yaml` (new).
+
 ### 9.11 Later slices
 
 Each is specified in full when the slice before it merges, from the web page as it then is and the parity log. Fixed now:
