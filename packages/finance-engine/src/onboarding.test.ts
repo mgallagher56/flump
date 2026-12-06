@@ -196,7 +196,7 @@ describe("form helpers, inferModules, draft & seed jobs", () => {
       accounts: [{ type: "Saving" }, { type: "Mortgage" }],
       budgetEntries: [],
       completedSteps: ["budget"],
-      taxRecordsCount: 0,
+      currentTaxYearRecordsCount: 0,
     });
     expect(flags).toEqual({
       hasAccounts: true,

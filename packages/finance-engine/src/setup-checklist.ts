@@ -96,12 +96,18 @@ export interface SetupChecklistRowFlags {
   hasTax: boolean;
 }
 
-/** Derives checklist completion flags from saved API rows, matching web's Home loader. */
+/**
+ * Derives checklist completion flags from saved API rows, matching web's Home loader.
+ *
+ * `currentTaxYearRecordsCount` is the number of tax records active in the current UK tax year
+ * (`isRecordActiveInTaxYear`), not all saved records: web's Home counts only those
+ * (`taxData.recordsCount`), so a record from an earlier year never completes the tax step.
+ */
 export function deriveSetupChecklistFlagsFromRows(input: {
   accounts: ReadonlyArray<{ type?: string | null }>;
   budgetEntries: ReadonlyArray<unknown>;
   completedSteps: ReadonlyArray<string>;
-  taxRecordsCount?: number;
+  currentTaxYearRecordsCount?: number;
 }): SetupChecklistRowFlags {
   const savingsCount = input.accounts.filter(
     (a) => a.type === "Saving" || a.type === "Investment",
@@ -114,6 +120,6 @@ export function deriveSetupChecklistFlagsFromRows(input: {
     hasSavings: savingsCount > 0,
     hasPension: pensionCount > 0 || input.completedSteps.includes("pension"),
     hasMortgageAccount: mortgageCount > 0,
-    hasTax: (input.taxRecordsCount ?? 0) > 0,
+    hasTax: (input.currentTaxYearRecordsCount ?? 0) > 0,
   };
 }
