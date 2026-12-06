@@ -1,0 +1,119 @@
+/**
+ * Home setup checklist steps and completion rules (E12 S15), shared between web and mobile so
+ * both apps show the same steps in the same order and compute completion identically.
+ */
+
+export type ChecklistStepKey = "budget" | "accounts" | "savings" | "pension" | "mortgage" | "tax";
+
+export interface ChecklistStep {
+  key: ChecklistStepKey;
+  label: string;
+  description: string;
+  isComplete: boolean;
+  actionLabel: string;
+  href: string;
+}
+
+export interface SetupChecklistInputs {
+  hasAccounts: boolean;
+  hasBudget: boolean;
+  hasSavings?: boolean;
+  hasPension?: boolean;
+  hasMortgageAccount: boolean;
+  hasTax?: boolean;
+  completedSteps: ReadonlyArray<string>;
+  enabledPages?: ReadonlyArray<string>;
+}
+
+/** App housekeeping only: each step adds figures to Flump, never a money task (R4). */
+export function buildSetupChecklistSteps(props: SetupChecklistInputs): Array<ChecklistStep> {
+  return [
+    {
+      key: "budget",
+      label: "Add your monthly spending",
+      description:
+        "Split your spending into housing, bills, living costs and extras to see your breathing room.",
+      isComplete: props.hasBudget || props.completedSteps.includes("budget"),
+      actionLabel: "Add spending",
+      href: "/app/budget",
+    },
+    {
+      key: "accounts",
+      label: "Add your accounts",
+      description: "Add your current and savings accounts.",
+      isComplete: props.hasAccounts || props.completedSteps.includes("accounts"),
+      actionLabel: "Add account",
+      href: "/app/accounts",
+    },
+    {
+      key: "savings",
+      label: "Add your savings rates",
+      description: "Add the interest rate (AER) on each account and what you pay in each month.",
+      isComplete: !!props.hasSavings || props.completedSteps.includes("savings"),
+      actionLabel: "Add savings rates",
+      href: "/app/savings",
+    },
+    {
+      key: "pension",
+      label: "Add your pension details",
+      description: "Add what your employer pays in, and any other pension pots.",
+      isComplete: !!props.hasPension || props.completedSteps.includes("pension"),
+      actionLabel: "Add pension details",
+      href: "/app/pension",
+    },
+    {
+      key: "mortgage",
+      label: "Add your mortgage details",
+      description: "Add your balance, rate and term to see your repayment schedule.",
+      isComplete: props.hasMortgageAccount || props.completedSteps.includes("mortgage"),
+      actionLabel: "Add mortgage details",
+      href: "/app/mortgage",
+    },
+    {
+      key: "tax",
+      label: "Add self-employed or rental income",
+      description:
+        "Add income and allowable expenses to see an estimate of your Self Assessment tax bill.",
+      isComplete: Boolean(props.hasTax || props.completedSteps.includes("tax")),
+      actionLabel: "Open Self Assessment",
+      href: "/app/self-assessment",
+    },
+  ];
+}
+
+/** Filters setup checklist steps to those the user's enabled pages include. */
+export function selectSetupChecklistSteps(props: SetupChecklistInputs): Array<ChecklistStep> {
+  const all = buildSetupChecklistSteps(props);
+  return props.enabledPages ? all.filter((s) => props.enabledPages?.includes(s.key)) : all;
+}
+
+export interface SetupChecklistRowFlags {
+  hasAccounts: boolean;
+  hasBudget: boolean;
+  hasSavings: boolean;
+  hasPension: boolean;
+  hasMortgageAccount: boolean;
+  hasTax: boolean;
+}
+
+/** Derives checklist completion flags from saved API rows, matching web's Home loader. */
+export function deriveSetupChecklistFlagsFromRows(input: {
+  accounts: ReadonlyArray<{ type?: string | null }>;
+  budgetEntries: ReadonlyArray<unknown>;
+  completedSteps: ReadonlyArray<string>;
+  taxRecordsCount?: number;
+}): SetupChecklistRowFlags {
+  const savingsCount = input.accounts.filter(
+    (a) => a.type === "Saving" || a.type === "Investment",
+  ).length;
+  const pensionCount = input.accounts.filter((a) => a.type === "Pension").length;
+  const mortgageCount = input.accounts.filter((a) => a.type === "Mortgage").length;
+  return {
+    hasAccounts: input.accounts.length > 0,
+    hasBudget: input.completedSteps.includes("budget") || input.budgetEntries.length > 0,
+    hasSavings: savingsCount > 0,
+    hasPension: pensionCount > 0 || input.completedSteps.includes("pension"),
+    hasMortgageAccount: mortgageCount > 0,
+    hasTax: (input.taxRecordsCount ?? 0) > 0,
+  };
+}
