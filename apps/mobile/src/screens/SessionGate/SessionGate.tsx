@@ -79,6 +79,7 @@ export function SessionGate({ children }: { children?: ReactNode }) {
             retry: () => void app.session.retry(),
             marketingOrigin: app.marketingOrigin,
             webAppOrigin: app.webAppOrigin ?? null,
+            apiBaseUrl: app.apiBaseUrl,
           }
         : null,
     [

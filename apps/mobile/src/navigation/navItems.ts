@@ -46,6 +46,8 @@ export type StampIconName =
   | "zap"
   | "folder"
   | "clipboard-list"
+  | "clipboard-copy"
+  | "inbox"
   | "pause"
   | "play"
   | "layers"

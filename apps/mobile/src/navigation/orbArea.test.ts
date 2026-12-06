@@ -18,6 +18,7 @@ describe("orbAreaFor", () => {
     ["page/[key]", "mortgage-estimates", "mortgage"],
     ["page/[key]", "takeHome", "pay"],
     ["page/[key]", "retirement", "pension"],
+    ["page/[key]", "connectAi", "settings"],
     ["page/[key]", "tools", "other"],
     ["page/[key]", undefined, "other"],
     ["check-in", undefined, "other"],

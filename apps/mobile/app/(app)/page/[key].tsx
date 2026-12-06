@@ -12,7 +12,9 @@ import {
 } from "../../../src/features/tax/selfAssessmentLinks";
 import { findMorePage } from "../../../src/navigation/navItems";
 import {
+  AI_GUIDE_MARKETING_PATH,
   DEBTS_WEB_ROUTE,
+  IMPORTS_WEB_ROUTE,
   MORTGAGE_WEB_ROUTE,
   PROFILE_SETTINGS_WEB_ROUTE,
   SALARY_WEB_ROUTE,
@@ -22,6 +24,7 @@ import {
 } from "../../../src/navigation/shell";
 import { Calculators } from "../../../src/screens/Calculators";
 import { ComingSoon } from "../../../src/screens/ComingSoon";
+import { ConnectAi } from "../../../src/screens/ConnectAi";
 import { Debt } from "../../../src/screens/Debt";
 import { Mortgage } from "../../../src/screens/Mortgage";
 import { MortgageEstimates } from "../../../src/screens/MortgageEstimates";
@@ -186,6 +189,17 @@ export default function MorePageRoute() {
         />
       ) : page?.key === "tools" ? (
         <Calculators onOpenTool={openTool} />
+      ) : page?.key === "connectAi" ? (
+        // Never wrapped in OfflineReading: connection tokens are never cached offline (plan 9.11).
+        <ConnectAi
+          offline={shell.offline}
+          onRetry={shell.retry}
+          onSignOut={shell.signOut}
+          marketingOrigin={shell.marketingOrigin}
+          guideUrl={`${shell.marketingOrigin.replace(/\/+$/, "")}${AI_GUIDE_MARKETING_PATH}`}
+          serverUrl={shell.apiBaseUrl ? `${shell.apiBaseUrl.replace(/\/+$/, "")}/mcp` : undefined}
+          importsLink={webLink(shell, IMPORTS_WEB_ROUTE)}
+        />
       ) : page ? (
         <ComingSoon pageKey={page.key} label={page.label} webRoute={page.webRoute} />
       ) : (

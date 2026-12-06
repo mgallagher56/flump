@@ -1,0 +1,63 @@
+# E12 S16: Connect AI. Opens Connect AI from More, verifies the facts, creates an expiring
+# token (shown once), disconnects it through the platform confirmation dialog, and opens How to
+# connect. Checked by test id and exact UI copy.
+# The runner runs it in light and in dark, stopping and settling the app first; no retries.
+appId: app.flump.mobile
+---
+- runScript:
+    file: ../scripts/fixture.js
+    env:
+      SCENARIO: '{"data": "ok"}'
+- runFlow: ../subflows/launch-signed-out.yaml
+- runFlow: ../subflows/sign-in-to-home.yaml
+- tapOn:
+    id: "tab-more"
+- scrollUntilVisible:
+    element:
+      id: "more-row-connectAi"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "more-row-connectAi"
+- extendedWaitUntil:
+    visible:
+      id: "ai-connection-facts"
+    timeout: 15000
+- assertVisible: "Flump calculates the figures it sends to the assistant."
+- tapOn:
+    id: "generate-token-trigger"
+- extendedWaitUntil:
+    visible:
+      id: "confirm-generate-token"
+    timeout: 10000
+- tapOn:
+    id: "confirm-generate-token"
+- extendedWaitUntil:
+    visible:
+      id: "new-token-banner"
+    timeout: 15000
+- assertVisible: "Copy it now. It will not be shown again."
+- takeScreenshot: connect-ai-created-${THEME}
+- scrollUntilVisible:
+    element:
+      text: "Disconnect"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Disconnect"
+- extendedWaitUntil:
+    visible: "The assistant using this token loses access straight away. This cannot be undone."
+    timeout: 10000
+- tapOn: "(?i)disconnect"
+- extendedWaitUntil:
+    visible: "Disconnected"
+    timeout: 15000
+- takeScreenshot: connect-ai-disconnected-${THEME}
+- scrollUntilVisible:
+    element:
+      id: "how-to-connect-toggle"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "how-to-connect-toggle"
+- assertVisible:
+    id: "set-up-panel"

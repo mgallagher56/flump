@@ -96,6 +96,8 @@ export const SHOTS = [
   "account-deleted",
   "signed-out-calculators-list",
   "signed-out-calculator",
+  "connect-ai-created",
+  "connect-ai-disconnected",
 ];
 
 export function run(

@@ -17,6 +17,8 @@ export interface AppSession {
   marketingOrigin: string;
   /** The web app, for pages the app does not have yet (S4); null links them to the marketing site. */
   webAppOrigin?: string | null;
+  /** The `/v1` API origin, used to show the MCP server address on Connect AI (S16). */
+  apiBaseUrl?: string;
   /** The app's one API client, whose 401s ask this session to refresh (S3: screens read through it). */
   api?: ApiClient;
   /** The version gate: true when this build is below the server's minimum (plan section 4.9). */

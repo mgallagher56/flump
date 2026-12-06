@@ -1565,6 +1565,69 @@ Specified 6 December 2026 from web's onboarding (`apps/web/app/routes/app.onboar
 
 **Copy & Parity.** `apps/mobile/src/copy/onboarding.ts`, updates to `checkIn.ts`, `budget.ts`, `accountData.ts`; pinned by `onboardingCopyParity.test.tsx`, `budgetCopyParity.test.tsx`, `accountDataCopyParity.test.ts`. Maestro flows `not-set-up.yaml` (updated) and `onboarding.yaml` (new).
 
+### 9.10j S16. Connect AI
+
+Specified 6 December 2026 from web's `apps/web/app/features/ai-connections/` (`useMcpTokens.ts`, `McpConnectionCard.tsx`), `SecurityTab.tsx` and `app.profile.tsx` as they are on `origin/main` today.
+
+**Goal.** More's "Connect AI" row, Settings → Security's "Connect AI" row and `flump://page/connectAi` open a native screen where a signed-in person lists their AI connection tokens, creates a new expiring token (shown once and copied through Expo's clipboard), disconnects a token after confirming through `ConfirmDialog`, reads the setup steps and copies the server address, and copies a plain summary of their figures to paste into any AI assistant.
+
+**Fixed**
+
+- **One-time token secrecy (9.11):** a newly created plaintext `rawToken` is shown once in local component state only. It never reaches the sealed offline cache (`offlineCache.ts` / `cacheStore.ts`), React Query's query or mutation cache, logs, Sentry breadcrumbs, or the clipboard beyond the person's own press of Copy. Leaving the screen (unmount or navigation blur) drops it from memory immediately.
+- **No replay key on token creation:** `POST /mcp-tokens` passes `idempotencyKey: false`, matching web (`useMcpTokens.ts:40`), so the plaintext token is never cached for replay. When a create fails with an unknown outcome (network drop, timeout, 5xx or unreadable 2xx), the screen refreshes the list so any minted token appears and can be disconnected.
+- **Anonymised tokens only:** every created token sends `anonymizeInstitutions: true`, a deliberate choice. Web's hook takes the flag as an argument (`useMcpTokens.ts:126`), but its card passes `true` too (`McpConnectionCard.tsx:203`, the API refuses un-anonymised tokens until step-up exists, E20-N16), so the app offers no way to turn it off. Web's only names switch is the summary's "Hide bank and provider names in the summary", which the app has as well (default on). If web ever lets a person create un-anonymised tokens, the app stays stricter until a slice decides otherwise.
+- **The one-time token and the background:** the raw token is dropped on blur, on unmount, and when a create answers after the person left the screen, but not when the app goes to the background. Covering the app switcher (the recents card) is S18's work.
+- **Destructive action confirmation:** disconnecting an active token goes through `ConfirmDialog` (`Disconnect <name>?`), never immediately.
+- **Facts only and plain en-GB copy:** every shared label, fact, step, badge and safe error matches web's `McpConnectionCard` and `SecurityTab` word for word, pinned by a web copy parity test (`connectAiCopyParity.test.tsx`). No raw server error messages are shown.
+- **No money maths:** seam cost 0. No engine move is needed.
+
+**Scope**
+
+| In S16 | Linked "on the website" | Out |
+| --- | --- | --- |
+| **AI connections (preview)** section: four facts, Create token form (name, expiry 7/30/90/365 days, opt-in "Let this connection prepare imports for you to review" switch), one-time token banner with Copy, token list (status, masked prefix, badges, last-used date, request count, Disconnect via `ConfirmDialog`) | "AI connections on the Flump website" guide link inside "How to connect" (`${marketingOrigin}/features/ai-connection#setup`) | Token activity history (`GET /mcp-tokens/:id/activity`: not shown on web's Security tab) |
+| Closed "How to connect" drawer with web's four steps, MCP server address (`${apiBaseUrl}/mcp`) with Copy, and guide link | **Imports** section ("Review imports" at `/app/imports`) when any token holds the `write:stage` scope | Un-anonymised connection tokens (rejected by the backend) |
+| **Export a summary for an AI assistant** section (rendered in web's same `McpConnectionCard`): "Hide bank and provider names in the summary" switch (default on) and "Copy summary" via `expo-clipboard` | Downloading the summary as Markdown or JSON files (notes that file downloads are on the Flump website) | Offline token management or cached token lists (`ConnectAi` is never wrapped in `OfflineReading`) |
+| More's Connect AI row, Settings → Security's Connect AI row (`settings-row-connect-ai`), and `flump://page/connectAi` deep link (`orbAreaFor` mapped to `settings`) | | |
+
+**Screens**
+
+- **Connect AI** (`flump://page/connectAi` via `app/(app)/page/[key].tsx`, NOT wrapped in `OfflineReading`):
+  - **AI connections (preview)** (`SectionHeader` with `bot` tile, `Card`): four facts, inline error alert when an action fails, one-time `McpTokenBanner` when a token was just created, `"Create token"` button opening `McpTokenForm`, `McpTokenList` when one or more tokens exist (hidden when empty, matching web), and closed `McpSetupSteps` drawer (`"How to connect"` / `"Hide how to connect"`).
+  - **Imports** (`SectionHeader` with `inbox` tile, `Card`): shown only when at least one token in the list includes `write:stage`, linking to `/app/imports` on the website.
+  - **Export a summary for an AI assistant** (`SectionHeader` with `clipboard-copy` tile, `Card`): anonymise switch, `"Copy summary"` / `"Copied"` button, and a short note that Markdown and JSON downloads are on the Flump website.
+  - **Toast overlay** for `"Token copied"`, `"Address copied"`, `"Token disconnected"` and `"Summary copied"`.
+- **Settings, Security** (`SettingsSecurity.tsx`, `app/(app)/settings/security.tsx`): adds a `"Connect AI"` row (`settings-row-connect-ai`) opening `/page/connectAi`. **Settings, Profile** (`PROFILE.moreOnWebsite`) drops "Connect AI" from the list of website-only items.
+
+**States.**
+
+- **Loading:** skeleton after 200ms (`useDelayedLoading`) whenever the list is not yet known and no problem is shown, including coming back online and Try again (never an empty list). Create, Disconnect and Copy summary each ignore a second press while their request is in flight.
+- **Offline** (`restoredOffline`): renders `Offline` (Try again, Sign out) and sends no request; nothing is read from or written to the offline cache.
+- **Errors:** `terms_not_accepted` renders `TermsRequired`; `outOfStep` renders `ErrorState`; a failed initial token list load renders `ErrorState` with Try again (never an empty list); 404 on token routes shows `TOKENS_UNAVAILABLE` and 429 shows `RATE_LIMITED`; create/revoke/export errors keep current tokens intact and show safe fixed messages.
+- **Empty:** no token list is rendered when `tokens` is empty; facts, Create token and How to connect remain available.
+- **Accessibility & layout:** 48 by 48 targets, AA contrast in light and dark, 200% text at 320 points wide, tabular numerals on request counts and dates, every pressable labelled and roled, Reduce Motion honoured.
+
+**Data and clipboard.**
+
+- `src/device/clipboard.ts`: thin `ClipboardWriter` wrapping `expo-clipboard` (`setStringAsync`) via `requireOptionalNativeModule("ExpoClipboard")` so missing native modules fail safely without crashing.
+- `src/data/mcpTokens.ts`: small, auditable functions over `ApiClient`: `listMcpTokens` (`GET /mcp-tokens`, cursor-paginated via `requestPage`), `createMcpToken` (`POST /mcp-tokens` validated by `CreateMcpTokenRequest` with `idempotencyKey: false`), `revokeMcpToken` (`DELETE /mcp-tokens/:id` with `allowEmpty: true`), `fetchContextPack` (`GET /mcp-tokens/context-pack?anonymize=...`). Not added to `offlineCache.ts` (`CACHED_READS`) or `queryKeys.ts`, and `createMcpToken` never runs through React Query's mutation cache.
+- `apiBaseUrl` exposed on `AppSession` and `Shell` so `page/[key].tsx` passes `${apiBaseUrl}/mcp` as `serverUrl` and `${marketingOrigin}/features/ai-connection#setup` as `guideUrl`.
+
+**Components & copy.**
+
+- New colocated components under `src/components/`, each with gallery states: `McpTokenBanner`, `McpTokenForm`, `McpTokenList`, `McpSetupSteps`.
+- New screen under `src/screens/ConnectAi/`.
+- New copy module `src/copy/connectAi.ts`, pinned by `apps/web/app/features/ai-connections/connectAiCopyParity.test.tsx`. Uses `formatDate` from `@flump/format` for `lastUsedAt` and `Intl.NumberFormat("en-GB")` with a plain `n === 1` rule for request counts (Hermes-safe without `Intl.PluralRules`).
+
+**Tests**
+
+1. `clipboard.test.ts`: `createDeviceClipboard` with `ExpoClipboard` present and absent (expo mocked), and failing writes. `useConnectAi.test.tsx`: double calls of create, revoke and exportSummary send one request each.
+2. `mcpTokens.test.ts`: cursor pagination, `CreateMcpTokenRequest` validation, `anonymizeInstitutions: true`, `idempotencyKey: false`, `mayHaveCreatedMcpToken`, URL-encoded revoke, context-pack anonymise query, and assertion that `CACHED_READS` holds no MCP token key.
+3. Component Jest tests (`McpTokenBanner`, `McpTokenForm`, `McpTokenList`, `McpSetupSteps`), each with `expectHoldsAtDoubleText` over its states and a check that the token, prefix and server address wrap; the banner announces its title through `AccessibilityInfo`; plus `Gallery.test.tsx` light/dark/200% text.
+4. `ConnectAi.test.tsx`: all web behaviours (facts, create, unknown-outcome refresh, safe errors, revoke via `ConfirmDialog` confirm/cancel/error, setup drawer & server URL copy, summary copy anonymise toggle, Imports visibility), offline/error/terms states, the skeleton on coming back online, 200% text and a 320 point phone, and security assertions that `rawToken` never reaches `queryClient` query/mutation caches, console logs, or the clipboard without an explicit Copy press (the sealed cache check there is a smoke check: the guard is `mcpTokens.test.ts`), and is cleared on a real React Navigation blur (an expo-router Stack), on unmount, and when a create answers after blur.
+5. `SettingsSecurity.test.tsx`, `SettingsProfile.test.tsx`, `orbArea.test.ts`, `routes.test.tsx`.
+6. Web parity: `connectAiCopyParity.test.tsx`, `settingsCopyParity.test.tsx`, `mobileNavParity.test.tsx`.
+7. Fixture server & Maestro: `/v1/mcp-tokens*` routes in `e2e/fixture-server/server.ts` with `mcp-tokens.test.ts`, new `e2e/flows/connect-ai.yaml`, and flow-count updates in `run-android-flows.*`.
 ### 9.10k S17. Signed-out calculators
 
 Specified 6 December 2026 under the owner's ruling of 6 December 2026: no sandbox and no sample households on the phone; instead, people who are signed out can use the calculators from the sign-in screen. Decisions: accepted on 6 December 2026 (S14 ruling 1 in 9.10g and the owner's 6 December 2026 ruling).

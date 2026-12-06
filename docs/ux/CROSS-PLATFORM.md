@@ -208,6 +208,8 @@ We follow each platform's conventions for chrome and input, because people bring
 - **The More footer keeps a "Settings and tools" heading** over its two-column set, so a screen reader hears the group named as the groups above it are.
 - **The sign-in screen takes the way-in card.** Web signs in on WorkOS's hosted page, so mobile's own sign-in screen uses the card of its other way-in screens, words and buttons unchanged.
 
+**Exception: Connect AI summary file downloads (E12 S16, 6 December 2026).** Mobile copies the AI summary to the clipboard via `expo-clipboard` and leaves "Download as Markdown" and "Download as JSON" on the Flump website, avoiding persistent downloads of summary files on the phone.
+
 **X8.** A platform difference not in this table is either added here with a reason or removed. **Review only**. **X9.** The mobile app offers more than the website in a wrapper (native navigation, offline reading, device lock) and includes in-app account deletion; both stores require it. **Review only** (store review).
 
 ## 6. Shared assets
