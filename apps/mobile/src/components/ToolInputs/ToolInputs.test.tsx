@@ -1,4 +1,6 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
+import { AccessibilityInfo, Platform } from "react-native";
+import { toolLimitError } from "../../copy/calculators";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { ToolInputs } from "./ToolInputs";
@@ -11,6 +13,21 @@ const draw = (props: ToolInputsProps) =>
       <ToolInputs {...props} />
     </ThemeProvider>,
   );
+
+/** The numbers state with the term at `value`, as a screen passes it back. */
+const withTerm = (value: number) => ({
+  ...toolInputsStates.numbers,
+  fields: toolInputsStates.numbers.fields.map((field) =>
+    field.key === "term" ? { ...field, value } : field,
+  ),
+});
+
+/** The tool's fields with the term at `value`, drawn. */
+const drawn = (value: number) => (
+  <ThemeProvider scheme="light">
+    <ToolInputs {...withTerm(value)} onChange={jest.fn()} />
+  </ThemeProvider>
+);
 
 describe("ToolInputs", () => {
   it("draws a labelled field per input, with its value and hint", async () => {
@@ -162,6 +179,75 @@ describe("ToolInputs", () => {
     // Left at 2, held at the 5 year minimum, and it says so.
     expect(term).toHaveDisplayValue("5");
     expect(screen.getByText(under)).toBeOnTheScreen();
+  });
+
+  describe("a held line and a value from outside (S22 review)", () => {
+    const over = "Enter a number from 5 years to 40 years. Until then, 40 years is used.";
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it("goes when the value changes from outside (a fallback, a refresh), not when the held figure comes back", async () => {
+      const view = await render(drawn(235 / 12));
+      const term = screen.getByTestId("tool-inputs-term");
+      const u = userEvent.setup();
+      await u.clear(term);
+      await u.type(term, "4009", { skipBlur: true });
+      expect(screen.getByText(over)).toBeOnTheScreen();
+      // The screen takes the held 40 it was sent: the line stays.
+      await view.rerender(drawn(40));
+      expect(screen.getByText(over)).toBeOnTheScreen();
+      // The screen falls back to 25 years on its own: the line no longer describes the field.
+      await view.rerender(drawn(25));
+      expect(screen.queryByText(over)).toBeNull();
+    });
+
+    it("is read out on iOS as it appears, once", async () => {
+      jest.replaceProperty(Platform, "OS", "ios");
+      // React Native's Jest setup makes this a mock already, with calls from earlier tests.
+      const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+      announce.mockClear();
+      await render(drawn(235 / 12));
+      const term = screen.getByTestId("tool-inputs-term");
+      const u = userEvent.setup();
+      await u.clear(term);
+      await u.type(term, "4009", { skipBlur: true });
+      await u.type(term, "9", { skipBlur: true });
+      // 4009 and then 40099 both hold at 40: one line, read out once.
+      expect(announce.mock.calls.filter(([said]) => said === over)).toHaveLength(1);
+    });
+
+    it("is left to the line's live region on Android, so it is not heard twice", async () => {
+      jest.replaceProperty(Platform, "OS", "android");
+      // React Native's Jest setup makes this a mock already, with calls from earlier tests.
+      const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+      announce.mockClear();
+      await render(drawn(235 / 12));
+      const term = screen.getByTestId("tool-inputs-term");
+      const u = userEvent.setup();
+      await u.clear(term);
+      await u.type(term, "4009", { skipBlur: true });
+      expect(screen.getByText(over).props.accessibilityLiveRegion).toBe("polite");
+      expect(announce).not.toHaveBeenCalledWith(over);
+    });
+  });
+
+  it("the gallery's held state opens with the line under the field", async () => {
+    await draw(toolInputsStates.heldAtLimit);
+    expect(screen.getByTestId("tool-inputs-term")).toHaveDisplayValue("40");
+    expect(
+      screen.getByText("Enter a number from 5 years to 40 years. Until then, 40 years is used."),
+    ).toBeOnTheScreen();
+  });
+
+  it("names one of a plural unit in the singular: 1 year, not 1 years (S22 review)", () => {
+    const limit = { min: 1, max: 10 };
+    expect(toolLimitError("number", limit, 1, "years")).toBe(
+      "Enter a number from 1 year to 10 years. Until then, 1 year is used.",
+    );
+    // A unit that is not a plural stays as it is.
+    expect(toolLimitError("number", limit, 1, "a month")).toBe(
+      "Enter a number from 1 a month to 10 a month. Until then, 1 a month is used.",
+    );
   });
 
   it("says the limit in pounds for an amount over it", async () => {

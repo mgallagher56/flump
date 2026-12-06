@@ -1,8 +1,10 @@
 import { dark, spacing } from "@flump/tokens/native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { Keyboard, Platform, StatusBar, TextInput } from "react-native";
+import { BottomTabBarHeightContext } from "expo-router/build/react-navigation/bottom-tabs/utils/BottomTabBarHeightContext";
+import { Keyboard, Modal, Platform, StatusBar, TextInput } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
-import { asElement, callProp, rootChildren } from "../../testing/hostTree";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
+import { asElement, callProp, hostElements, rootChildren } from "../../testing/hostTree";
 import { refreshControl } from "../../testing/refresh";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -24,15 +26,34 @@ const view = () => {
 
 const scroller = () => rootChildren()[0];
 
-/** The keyboard's show and hide listeners, as the screen adds them. */
+/** The keyboard's show and hide listeners, as the screens add them: each event reaches them all. */
 const keyboardListeners = () => {
   const listeners = new Map<string, (e: unknown) => void>();
+  const added = new Map<string, Array<(e: unknown) => void>>();
   jest.spyOn(Keyboard, "addListener").mockImplementation((name, fn) => {
-    listeners.set(name, fn as (e: unknown) => void);
+    const all = [...(added.get(name) ?? []), fn as (e: unknown) => void];
+    added.set(name, all);
+    listeners.set(name, (e) => {
+      for (const listener of all) {
+        listener(e);
+      }
+    });
     return { remove: jest.fn() };
   });
   return listeners;
 };
+
+/** A 336 point keyboard opening. */
+const openKeyboard = async (listeners: Map<string, (e: unknown) => void>) => {
+  const show = listeners.get("keyboardWillShow") ?? listeners.get("keyboardDidShow");
+  await act(async () => show?.({ endCoordinates: { height: 336, screenY: 500 } }));
+};
+
+/** The room below the first scroll view's content. */
+const bottomPadding = () => flat(scroller()?.props.contentContainerStyle).paddingBottom;
+
+/** Every scroll view drawn, the page's first. */
+const scrollViews = () => hostElements().filter((node) => node.type === "RCTScrollView");
 
 /** A focused field `y` down the scroll content and `height` high. */
 const focusFieldAt = (y: number, height: number) =>
@@ -322,7 +343,7 @@ describe("Screen", () => {
     jest.restoreAllMocks();
   });
 
-  it("not a form: no keyboard room, but taps still act while a keyboard is open", async () => {
+  it("with the keyboard closed a plain page adds no room below its content, and taps still act while a keyboard is open", async () => {
     await render(
       <ThemeProvider scheme="light">
         <Screen testID="s">
@@ -377,6 +398,110 @@ describe("Screen", () => {
     await act(async () => hide?.({}));
     expect(flat(rootChildren()[0]?.props.contentContainerStyle).paddingBottom).toBeUndefined();
     expect(rootChildren()[0]?.props.onContentSizeChange).toBeUndefined();
+    jest.restoreAllMocks();
+  });
+
+  describe("room for only the part of the keyboard that covers the page (S22 review)", () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    const INSETS = { top: 47, right: 0, bottom: 34, left: 0 };
+
+    it("a tab page: the tab bar, bottom safe area included, already sits under the keyboard", async () => {
+      const listeners = keyboardListeners();
+      await render(
+        <SafeAreaInsetsContext.Provider value={INSETS}>
+          <BottomTabBarHeightContext.Provider value={98}>
+            <ThemeProvider scheme="light">
+              <Screen testID="s" edges={["right", "left"]}>
+                <Text>Tab page</Text>
+              </Screen>
+            </ThemeProvider>
+          </BottomTabBarHeightContext.Provider>
+        </SafeAreaInsetsContext.Provider>,
+      );
+      await openKeyboard(listeners);
+      // 336 of keyboard less the 98 point tab bar = 238 over the page; page.top.sm (20) + 238 = 258.
+      expect(bottomPadding()).toBe(258);
+    });
+
+    it("a stack page that pads the bottom safe area: only the keyboard above it covers the page", async () => {
+      const listeners = keyboardListeners();
+      await render(
+        <SafeAreaInsetsContext.Provider value={INSETS}>
+          <ThemeProvider scheme="light">
+            <Screen testID="s" edges={["right", "bottom", "left"]}>
+              <Text>Stack page</Text>
+            </Screen>
+          </ThemeProvider>
+        </SafeAreaInsetsContext.Provider>,
+      );
+      await openKeyboard(listeners);
+      // 336 less the 34 point bottom safe area = 302; 20 + 302 = 322.
+      expect(bottomPadding()).toBe(322);
+    });
+
+    it("a stack page that does not pad the bottom: the whole keyboard covers it", async () => {
+      const listeners = keyboardListeners();
+      await render(
+        <SafeAreaInsetsContext.Provider value={INSETS}>
+          <ThemeProvider scheme="light">
+            <Screen testID="s" edges={["right", "left"]}>
+              <Text>Stack page</Text>
+            </Screen>
+          </ThemeProvider>
+        </SafeAreaInsetsContext.Provider>,
+      );
+      await openKeyboard(listeners);
+      // 20 + 336 = 356.
+      expect(bottomPadding()).toBe(356);
+    });
+  });
+
+  it("the page behind a sheet neither pads nor scrolls for a field typed in the sheet (S22 review)", async () => {
+    // Budget, Pay and Self Assessment open their forms in a Modal the tab page renders itself.
+    const listeners = keyboardListeners();
+    focusFieldAt(900, 56);
+    const scrolledBehind = jest.fn();
+    const page = (open: boolean) => (
+      <BottomTabBarHeightContext.Provider value={98}>
+        <ThemeProvider scheme="light">
+          <Screen
+            testID="page"
+            edges={["right", "left"]}
+            scrollRef={(node) => {
+              if (node) {
+                Object.assign(node, {
+                  scrollTo: scrolledBehind,
+                  getInnerViewRef: () => ({ name: "page content" }),
+                });
+              }
+            }}
+          >
+            <Text>Page</Text>
+            <Modal visible={open} presentationStyle="pageSheet">
+              {open ? (
+                <Screen testID="sheet" keyboardAware sheet edges={["right", "left"]}>
+                  <Text>Sheet</Text>
+                </Screen>
+              ) : null}
+            </Modal>
+          </Screen>
+        </ThemeProvider>
+      </BottomTabBarHeightContext.Provider>
+    );
+    const view = await render(page(true));
+    const padding = (index: number) =>
+      flat(scrollViews()[index]?.props.contentContainerStyle).paddingBottom;
+    await openKeyboard(listeners);
+    expect(scrollViews()).toHaveLength(2);
+    // The page behind: no room, no scroll.
+    expect(padding(0)).toBeUndefined();
+    expect(scrolledBehind).not.toHaveBeenCalled();
+    // The sheet is its own window over the tab bar: the whole keyboard, 20 + 336 = 356.
+    expect(padding(1)).toBe(356);
+    // Once the sheet closes, the page makes room again: 20 + 336 - 98 = 258.
+    await view.rerender(page(false));
+    expect(padding(0)).toBe(258);
     jest.restoreAllMocks();
   });
 

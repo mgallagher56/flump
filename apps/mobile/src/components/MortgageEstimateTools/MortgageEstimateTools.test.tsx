@@ -187,6 +187,8 @@ describe("MortgageEstimateTools", () => {
   it("reads the new result once the inputs settle, never on arrival", async () => {
     jest.useFakeTimers();
     const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    // React Native's Jest setup makes this a mock already, with calls from earlier tests.
+    announce.mockClear();
     const props = mortgageEstimateToolsStates.fromPayment;
     const view = await draw(props);
     await act(async () => jest.advanceTimersByTimeAsync(2000));

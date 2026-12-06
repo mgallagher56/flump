@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+// The context file alone: the package's tabs entry loads the whole navigator and Expo's runtime.
+import { BottomTabBarHeightCallbackContext } from "expo-router/build/react-navigation/bottom-tabs/utils/BottomTabBarHeightCallbackContext";
+import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -90,6 +92,7 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
   const [width, setWidth] = useState(() => Math.max(0, window.width - theme.spacing["1"] * 2));
   const [height, setHeight] = useState(0);
   const textScale = useTextScale();
+  const reportHeight = useContext(BottomTabBarHeightCallbackContext);
   const labels = useMemo(() => items.map((item) => item.label), [items]);
   const labelsKey = useMemo(
     () => items.map((item) => `${item.key}:${item.label}`).join("\0"),
@@ -318,7 +321,14 @@ export function TabBar({ items, activeKey, onSelect }: TabBarProps) {
   );
 
   return (
-    <SafeAreaView edges={["right", "bottom", "left"]} style={styles.bar}>
+    <SafeAreaView
+      edges={["right", "bottom", "left"]}
+      style={styles.bar}
+      testID="tab-bar-frame"
+      // The navigator's tab bar height (bottom safe area included) is this bar's own, so a page
+      // above it makes room only for the part of the keyboard that covers the page (S22).
+      onLayout={(event) => reportHeight?.(event.nativeEvent.layout.height)}
+    >
       <View
         accessibilityRole="tablist"
         accessibilityLabel={TAB_BAR_LABEL}

@@ -1,7 +1,7 @@
 import { holdAtLimit } from "@flump/finance-engine/calculators";
 import type { ToolLimit } from "@flump/finance-engine/calculators";
-import { useMemo, useRef, useState } from "react";
-import { View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AccessibilityInfo, Platform, View } from "react-native";
 import { FIELD_ERRORS } from "../../copy/accountForms";
 import {
   TOOL_NUMBER_ERROR,
@@ -49,6 +49,11 @@ export interface ToolInputsProps<K extends string = string> {
    * text cannot be read, so the tool keeps its last readable value.
    */
   onChange: (key: K, value: number | null) => void;
+  /**
+   * Fields that open already held at their limit, saying so, as after typing past it: each one's
+   * value is the figure held. For the dev gallery and tests; a screen leaves it out.
+   */
+  startsHeld?: ReadonlyArray<K>;
   /** Each field's test id is `<testID>-<key>`. Defaults to "tool-inputs". */
   testID?: string;
 }
@@ -109,6 +114,7 @@ export function withKey<K>(set: ReadonlySet<K>, key: K, present: boolean): Reado
 export function ToolInputs<K extends string>({
   fields,
   onChange,
+  startsHeld = [],
   testID = "tool-inputs",
 }: ToolInputsProps<K>) {
   const theme = useTheme();
@@ -116,10 +122,68 @@ export function ToolInputs<K extends string>({
   const [unreadable, setUnreadable] = useState<ReadonlySet<K>>(() => new Set());
   // Each field whose typed figure is outside its limit, with the figure the tool uses instead, so
   // the field says so (S22 device check: 4009 years became 40 with no word).
-  const [held, setHeld] = useState<ReadonlyMap<K, number>>(() => new Map());
+  const [held, setHeld] = useState<ReadonlyMap<K, number>>(
+    () =>
+      new Map(
+        fields.flatMap((field) =>
+          startsHeld.includes(field.key) && field.value !== null ? [[field.key, field.value]] : [],
+        ),
+      ),
+  );
   // The field whose figure was just held as focus left: its own report of the held figure that
   // follows keeps the line, which only new typing clears.
   const heldOnBlur = useRef<K | null>(null);
+  // The figure last sent for each field, and each field's value as last seen: a value that changes
+  // to anything but the figure sent came from outside (a fallback, a refresh), and a held line no
+  // longer describes it, so it goes, as it does for new typing.
+  const sent = useRef(new Map<K, number | null>());
+  const seen = useRef(new Map<K, number | null>());
+  useEffect(() => {
+    const fromOutside = fields
+      .filter(
+        (field) =>
+          seen.current.has(field.key) &&
+          seen.current.get(field.key) !== field.value &&
+          sent.current.get(field.key) !== field.value,
+      )
+      .map((field) => field.key);
+    seen.current = new Map(fields.map((field) => [field.key, field.value]));
+    if (fromOutside.length === 0) {
+      return;
+    }
+    setHeld((was) => {
+      if (!fromOutside.some((key) => was.has(key))) {
+        return was;
+      }
+      const next = new Map(was);
+      for (const key of fromOutside) {
+        next.delete(key);
+      }
+      return next;
+    });
+  }, [fields]);
+  // Each held line as it appears is read out on iOS too, where the line's live region is not
+  // heard; Android hears the live region, so it is not announced twice there.
+  const heldKey = fields
+    .flatMap((field) => {
+      const heldAt = held.get(field.key);
+      return heldAt === undefined || unreadable.has(field.key)
+        ? []
+        : [toolLimitError(field.kind, field.limit, heldAt, field.unit)];
+    })
+    .join("\n");
+  const announced = useRef<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    const now = new Set(heldKey === "" ? [] : heldKey.split("\n"));
+    if (Platform.OS === "ios") {
+      for (const message of now) {
+        if (!announced.current.has(message)) {
+          AccessibilityInfo.announceForAccessibility(message);
+        }
+      }
+    }
+    announced.current = now;
+  }, [heldKey]);
   const markHeld = (key: K, to: number | null) =>
     setHeld((was) => {
       if (was.get(key) === (to ?? undefined)) {
@@ -150,7 +214,9 @@ export function ToolInputs<K extends string>({
           if (unread || (value !== null && waitsForMinimum(value, field.limit, field.kind))) {
             return;
           }
-          onChange(field.key, value === null ? null : holdAtLimit(value, field.limit));
+          const next = value === null ? null : holdAtLimit(value, field.limit);
+          sent.current.set(field.key, next);
+          onChange(field.key, next);
         };
         const holdOnBlur = (value: number) => {
           const within = holdAtLimit(value, field.limit);
