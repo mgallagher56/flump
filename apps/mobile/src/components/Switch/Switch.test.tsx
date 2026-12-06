@@ -3,6 +3,7 @@ import { dark, durations, light } from "@flump/tokens/native";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { Platform, StyleSheet } from "react-native";
 import type { ViewStyle } from "react-native";
+import { callProp } from "../../testing/hostTree";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -122,6 +123,43 @@ const track = () => screen.getByTestId("switch-track", { includeHiddenElements: 
 const thumb = () => screen.getByTestId("switch-thumb", { includeHiddenElements: true });
 const busySpinner = () => screen.queryByTestId("switch-busy", { includeHiddenElements: true });
 
+/** The drawn control's style, and the row's. */
+const control = () => viewStyle(screen.getByTestId("switch-control").props.style);
+const row = () => viewStyle(screen.getByRole("switch").props.style);
+
+/** Draws a switch, then lays its label out as Android measured it at 320 dp. */
+async function drawLevelCheck() {
+  await render(
+    <ThemeProvider scheme="light">
+      <Switch {...switchStates.withHint} />
+    </ThemeProvider>,
+  );
+  // Not measured yet: the row centres both, as before.
+  expect(row().alignItems).toBe("center");
+  expect(control().marginTop).toBeUndefined();
+  const label = screen.getByText("Self Assessment");
+  // Android measured the label 48 high but drew one 24 high line at its top.
+  await act(async () => {
+    callProp(label, "onLayout", {
+      nativeEvent: { layout: { x: 0, y: 0, width: 180, height: 48 } },
+    });
+    callProp(label, "onTextLayout", {
+      nativeEvent: { lines: [{ x: 0, y: 0, width: 170, height: 24, text: "Self Assessment" }] },
+    });
+  });
+  // The line's middle is 0 + 24 / 2 = 12; Android's control is 20 high (the thumb), so its top
+  // is 12 - 10 = 2: its middle level with the line's.
+  expect(row().alignItems).toBe("flex-start");
+  expect(control().marginTop).toBe(2);
+  // A label 4 down the words (a one-line label centred in them): 4 + 12 - 10 = 6.
+  await act(async () => {
+    callProp(label, "onLayout", {
+      nativeEvent: { layout: { x: 0, y: 4, width: 180, height: 24 } },
+    });
+  });
+  expect(control().marginTop).toBe(6);
+}
+
 describe("Switch", () => {
   beforeEach(() => jest.useRealTimers());
   afterEach(() => jest.restoreAllMocks());
@@ -138,6 +176,16 @@ describe("Switch", () => {
     expect(StyleSheet.flatten(control.props.style)).toMatchObject({ minHeight: 48 });
     // The hint is on screen too, not only read out.
     expect(screen.getByText(switchStates.withHint.hint)).toBeOnTheScreen();
+  });
+
+  it("the switch sits level with the label's first line as drawn, not a taller measured box (S22 at 320 dp)", async () => {
+    const os = Platform.OS;
+    Platform.OS = "android";
+    try {
+      await drawLevelCheck();
+    } finally {
+      Platform.OS = os;
+    }
   });
 
   it("a spoken name, when given, is read in place of the label", async () => {

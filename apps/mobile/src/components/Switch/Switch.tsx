@@ -1,11 +1,11 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ActivityIndicator, Platform, View } from "react-native";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useTheme } from "../../theme/ThemeProvider";
 import { pressedStyle } from "../Button/Button.styles";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
-import { createStyles } from "./Switch.styles";
+import { controlHeight, createStyles } from "./Switch.styles";
 
 export interface SwitchProps {
   /** What the switch turns on, which is also its accessible name. */
@@ -49,6 +49,14 @@ export function Switch({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme, Platform.OS), [theme]);
   const showBusy = useDelayedLoading(busy && !disabled);
+  // The middle of the label's first line, as drawn, measured from the top of the words. The switch
+  // is centred on it, so it sits level with a one-line label even where Android measures the label
+  // taller than the line it draws (S22 device check at 320 dp), and beside the first line of a
+  // label that wraps. Until it is measured the row centres both.
+  const [labelTop, setLabelTop] = useState(0);
+  const [lineMiddle, setLineMiddle] = useState<number | null>(null);
+  const firstLine = lineMiddle === null ? null : labelTop + lineMiddle;
+  const height = controlHeight(Platform.OS);
   return (
     <Pressable
       accessibilityRole="switch"
@@ -59,18 +67,37 @@ export function Switch({
       testID={testID}
       // Press feedback as the Button's: iOS dims, Android draws a ripple.
       android_ripple={busy || disabled ? undefined : { color: theme.colors["surface.subtle"] }}
-      style={({ pressed }) => [styles.row, pressedStyle(pressed && !busy, Platform.OS)]}
+      style={({ pressed }) => [
+        styles.row,
+        firstLine === null ? null : styles.rowFirstLine,
+        pressedStyle(pressed && !busy, Platform.OS),
+      ]}
       onPress={busy ? undefined : () => onValueChange(!value)}
     >
       <View style={styles.words}>
-        <Text color={disabled ? "muted" : "primary"}>{label}</Text>
+        <Text
+          color={disabled ? "muted" : "primary"}
+          onLayout={(event) => setLabelTop(event.nativeEvent.layout.y)}
+          onTextLayout={(event) => {
+            const line = event.nativeEvent.lines[0];
+            setLineMiddle(line ? line.y + line.height / 2 : null);
+          }}
+        >
+          {label}
+        </Text>
         {hint ? (
           <Text textStyle="body.sm" color="secondary">
             {hint}
           </Text>
         ) : null}
       </View>
-      <View style={styles.control}>
+      <View
+        testID="switch-control"
+        style={[
+          styles.control,
+          firstLine === null ? null : { marginTop: Math.max(0, firstLine - height / 2) },
+        ]}
+      >
         <View
           testID="switch-busy-slot"
           accessibilityElementsHidden
