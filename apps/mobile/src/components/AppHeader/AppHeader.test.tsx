@@ -344,6 +344,26 @@ describe("AppHeader", () => {
       expect(pageTitle()).toBeNull();
     });
 
+    it("a page that asks for it scrolls its title at the normal text size (S22 device check)", async () => {
+      phone(1);
+      await render(
+        <ThemeProvider scheme="light" textScale={1}>
+          <AppHeader
+            title="Net worth history"
+            onBack={() => {}}
+            routeKey="accounts-1"
+            titleAlwaysScrolls
+          />
+          <Screen edges={[]} testID="page">
+            <Text>First line of the page</Text>
+          </Screen>
+        </ThemeProvider>,
+      );
+      await act(async () => {});
+      expect(stickyTitle()).toBeNull();
+      expect(pageTitle()).toHaveTextContent("Net worth history");
+    });
+
     it("a header measured past a quarter of the screen hands its title to the page", async () => {
       phone(1);
       await render(page(1.4, "accounts-1"));
