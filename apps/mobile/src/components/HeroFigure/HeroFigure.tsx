@@ -209,12 +209,23 @@ export function HeroFigure({
   );
   const content = (
     <>
+      {/* The hero is full width: the button's target reaches forward, never over the label's
+          end, and the label wraps beside it (S22 device check at 320 dp). */}
       {shownWorking ? (
-        <FigureWorking working={shownWorking} testID={testID ? `${testID}-working` : undefined}>
+        <FigureWorking
+          working={shownWorking}
+          reachBack={false}
+          testID={testID ? `${testID}-working` : undefined}
+        >
           {labelNode}
         </FigureWorking>
       ) : shownExplain ? (
-        <InfoTip term={label} body={shownExplain} testID={testID ? `${testID}-explain` : undefined}>
+        <InfoTip
+          term={label}
+          body={shownExplain}
+          reachBack={false}
+          testID={testID ? `${testID}-explain` : undefined}
+        >
           {labelNode}
         </InfoTip>
       ) : null}

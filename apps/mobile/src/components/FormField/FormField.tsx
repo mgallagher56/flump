@@ -1,6 +1,8 @@
-import { createContext, useContext, useMemo } from "react";
+import { createContext, useContext, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
+import type { ViewInstance } from "react-native";
+import { FieldFrame } from "../../device/keyboardInset";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
 import { createStyles } from "./FormField.styles";
@@ -33,14 +35,20 @@ export function useFieldName(name: string): string {
   return `${name}. ${error.endsWith(".") ? error : `${error}.`}`;
 }
 
-/** A label, a control, an optional hint and an error read out when it appears. */
+/**
+ * A label, a control, an optional hint and an error read out when it appears. The control inside
+ * brings the whole field, its lines included, above the keyboard when it gains focus (`FieldFrame`).
+ */
 export function FormField({ label, hint, error, children, testID }: FormFieldProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const frame = useRef<ViewInstance>(null);
   return (
-    <View style={styles.base} testID={testID}>
+    <View ref={frame} style={styles.base} testID={testID}>
       <Text textStyle="label.md">{label}</Text>
-      <FieldError.Provider value={error ?? null}>{children}</FieldError.Provider>
+      <FieldFrame.Provider value={frame}>
+        <FieldError.Provider value={error ?? null}>{children}</FieldError.Provider>
+      </FieldFrame.Provider>
       {hint ? (
         <Text textStyle="body.sm" color="secondary">
           {hint}

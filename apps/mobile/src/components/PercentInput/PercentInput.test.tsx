@@ -1,6 +1,6 @@
 import { dark, light, sizes, textStyles } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { TextInput } from "react-native";
+import { Keyboard, TextInput } from "react-native";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -112,6 +112,39 @@ describe("PercentInput", () => {
     await fireEvent(screen.getByText("%", { includeHiddenElements: true }), "responderRelease");
     expect(focus).toHaveBeenCalledTimes(1);
     focus.mockRestore();
+  });
+
+  it("a tap on the unit after Back closed the keyboard reopens it, and that blur holds nothing (S22 device re-check)", async () => {
+    const focus = jest.spyOn(TextInput.prototype, "focus").mockImplementation(() => {});
+    const blur = jest.spyOn(TextInput.prototype, "blur").mockImplementation(() => {});
+    const isFocused = jest.spyOn(TextInput.prototype, "isFocused").mockReturnValue(true);
+    const keyboardOpen = jest.spyOn(Keyboard, "isVisible").mockReturnValue(false);
+    const holdOnBlur = jest.fn((value: number) => Math.max(5, value));
+    const { ui, onValueChange } = renderInput({ suffix: "years", holdOnBlur });
+    await render(ui());
+    await fireEvent(input(), "focus");
+    await fireEvent.changeText(input(), "3");
+    await fireEvent(screen.getByText("years", { includeHiddenElements: true }), "responderRelease");
+    expect(blur).toHaveBeenCalledTimes(1);
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(blur.mock.invocationCallOrder[0]).toBeLessThan(focus.mock.invocationCallOrder[0] ?? 0);
+    // The blur that comes back is the tap's own: "3" on its way to "30" is not held at 5.
+    await fireEvent(input(), "blur");
+    await fireEvent(input(), "focus");
+    expect(holdOnBlur).not.toHaveBeenCalled();
+    expect(input().props.value).toBe("3");
+    expect(onValueChange).toHaveBeenLastCalledWith(3, "3");
+    // A real blur afterwards still holds it.
+    await fireEvent(input(), "blur");
+    expect(holdOnBlur).toHaveBeenCalledWith(3);
+    // With the keyboard still open, a tap only focuses: no blur.
+    keyboardOpen.mockReturnValue(true);
+    await fireEvent(screen.getByText("years", { includeHiddenElements: true }), "responderRelease");
+    expect(blur).toHaveBeenCalledTimes(1);
+    expect(focus).toHaveBeenCalledTimes(2);
+    for (const spy of [focus, blur, isFocused, keyboardOpen]) {
+      spy.mockRestore();
+    }
   });
 
   it("shows a % suffix that screen readers skip", async () => {
