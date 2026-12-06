@@ -88,6 +88,24 @@ describe("RateChangeTool", () => {
     expect(screen.queryByText(/£0/)).toBeNull();
   });
 
+  it("a change past its limit is named in the field's own unit, the % it shows (S22 review)", async () => {
+    const seen: Array<[string, number | null]> = [];
+    await render(
+      <ThemeProvider scheme="light">
+        <Fed seen={seen} />
+      </ThemeProvider>,
+    );
+    const change = screen.getByTestId("rate-change-inputs-deltaPct");
+    const u = userEvent.setup();
+    await u.clear(change);
+    await u.type(change, "9", { skipBlur: true });
+    // RATE_CHANGE_LIMITS.deltaPct runs from 0.25 to 5, typed after the field's "%" suffix.
+    expect(seen.at(-1)).toEqual(["delta", 5]);
+    expect(
+      screen.getByText("Enter a percentage from 0.25% to 5%. Until then, 5% is used."),
+    ).toBeOnTheScreen();
+  });
+
   it("typed rate and change, fed back, are never rewritten mid-typing and hold at the limits", async () => {
     const seen: Array<[string, number | null]> = [];
     await render(

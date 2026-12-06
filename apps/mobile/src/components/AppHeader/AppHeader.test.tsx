@@ -203,8 +203,23 @@ describe("AppHeader", () => {
     await expectWholeWords(() => screen.getByRole("header", { name: "Your accounts" }), 0.5);
   });
 
-  it.each(Object.entries(appHeaderStates))("%s holds at 200%% text", async (_name, props) => {
-    await expectHoldsAtDoubleText(<AppHeader {...props} />);
+  // The title-always-scrolls state draws no words in the bar: its title is the page's.
+  it.each(Object.entries(appHeaderStates).filter(([name]) => name !== "titleAlwaysScrolls"))(
+    "%s holds at 200%% text",
+    async (_name, props) => {
+      await expectHoldsAtDoubleText(<AppHeader {...props} />);
+    },
+  );
+
+  it("the gallery's title-always-scrolls state: the bar keeps its back button and hands its title to the page", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <AppHeader {...appHeaderStates.titleAlwaysScrolls} />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+    expect(screen.queryByText("Mortgage estimates")).toBeNull();
+    expect(screen.getByRole("button", { name: "Back" })).toBeOnTheScreen();
   });
   describe("the area's orbs beside the title", () => {
     beforeEach(() => {

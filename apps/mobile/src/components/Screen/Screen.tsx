@@ -1,4 +1,15 @@
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+// The context file alone: the package's tabs entry loads the whole navigator and Expo's runtime.
+import { BottomTabBarHeightContext } from "expo-router/build/react-navigation/bottom-tabs/utils/BottomTabBarHeightContext";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { ReactNode, Ref } from "react";
 import { Platform, RefreshControl, ScrollView, StatusBar, TextInput, View } from "react-native";
 import type {
@@ -7,7 +18,7 @@ import type {
   NativeSyntheticEvent,
   ScrollViewInstance,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
 import type { Edge } from "react-native-safe-area-context";
 import {
   ScrollFieldIntoView,
@@ -45,9 +56,10 @@ export interface ScreenProps {
   onRefresh?: () => Promise<unknown>;
   /**
    * A form: the keyboard's room below the content is kept laid out (the page's own space below the
-   * content is set even while the keyboard is closed). Every scrolling screen adds the keyboard's
-   * height below its content while the keyboard is open and scrolls the field being typed in above
-   * it (S22 device check: a low field on Mortgage estimates stayed under the keyboard).
+   * content is set even while the keyboard is closed). Every scrolling screen adds the part of the
+   * keyboard over its content (less the tab bar or bottom safe area already under it) below its
+   * content while the keyboard is open and scrolls the field being typed in above it (S22 device
+   * check: a low field on Mortgage estimates stayed under the keyboard).
    */
   keyboardAware?: boolean;
   /** The scroll view, for a screen that opens at one of its groups (Settings' net worth choices). */
@@ -70,6 +82,13 @@ export interface ScreenProps {
 }
 
 const ALL_EDGES: ReadonlyArray<Edge> = ["top", "right", "bottom", "left"];
+
+/**
+ * A Screen inside another (a sheet's page in a `Modal` the page renders: Budget, Pay and Self
+ * Assessment) claims the keyboard from the Screens around it while it is shown, so the page
+ * behind the sheet neither pads nor scrolls for a field typed in the sheet. Returns the release.
+ */
+const KeyboardClaim = createContext<(() => () => void) | null>(null);
 
 /** How many frames a scroll to a field is followed up for: about a third of a second. */
 const FOLLOW_FRAMES = 20;
@@ -133,8 +152,25 @@ export function Screen({
     [scrollRef],
   );
   const inset = useKeyboardInset();
+  // A sheet's Screen inside this one handles the keyboard itself while it is shown.
+  const claimAround = useContext(KeyboardClaim);
+  useEffect(() => claimAround?.(), [claimAround]);
+  const [claims, setClaims] = useState(0);
+  const claim = useCallback(() => {
+    setClaims((n) => n + 1);
+    return () => setClaims((n) => n - 1);
+  }, []);
+  // What already sits under this page's content and so under the keyboard too: the tab bar
+  // (its height includes the bottom safe area) on a tab page, or the bottom safe area this page
+  // pads. Only the rest of the keyboard covers the content.
+  // A sheet is its own window over the tab bar, so the tab bar is not below it.
+  const tabBarAround = useContext(BottomTabBarHeightContext);
+  const tabBar = sheet || claimAround ? undefined : tabBarAround;
+  const insets = useContext(SafeAreaInsetsContext);
+  const below = tabBar ?? (pageEdges.includes("bottom") ? (insets?.bottom ?? 0) : 0);
+  const overlap = Math.max(0, inset - below);
   // Every scrolling page makes room for the keyboard while it is open, form or not.
-  const room = keyboardAware || scroll ? inset : 0;
+  const room = (keyboardAware || scroll) && claims === 0 ? overlap : 0;
   const [overlayHeight, setOverlayHeight] = useState(0);
   useEffect(() => {
     if (!overlay) {
@@ -305,11 +341,15 @@ export function Screen({
           {header}
         </View>
       ) : null}
-      {keyboardAware || scroll ? (
-        <ScrollFieldIntoView.Provider value={showFocusedField}>{page}</ScrollFieldIntoView.Provider>
-      ) : (
-        page
-      )}
+      <KeyboardClaim.Provider value={claim}>
+        {keyboardAware || scroll ? (
+          <ScrollFieldIntoView.Provider value={showFocusedField}>
+            {page}
+          </ScrollFieldIntoView.Provider>
+        ) : (
+          page
+        )}
+      </KeyboardClaim.Provider>
       {overlay ? (
         <SafeAreaView
           pointerEvents="box-none"
