@@ -1,3 +1,5 @@
+import { createElement } from "react";
+import { Text } from "../Text";
 import type { InfoTipProps } from "./InfoTip";
 
 /** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
@@ -15,6 +17,6 @@ export const infoTipStates = {
     term: "Left over each month",
     body: "The income in your budget, minus your bills, living costs and what you put aside for savings each month.",
     reachBack: false,
-    children: "Left over each month",
+    children: createElement(Text, { textStyle: "label.md" }, "Left over each month"),
   },
 } satisfies Record<string, InfoTipProps>;
