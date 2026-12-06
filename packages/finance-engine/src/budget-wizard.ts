@@ -22,6 +22,12 @@ import {
 import type { BudgetAccountLink } from "./picture/selectors/linked-budget-rows.js";
 import type { PortfolioSnapshot } from "./portfolio.js";
 
+/*
+ * Synonym groups and the name normaliser live in budget-entry-names (PR 779's groups), so the
+ * wizard's "Add common entries", the page's, and the engine's linked take-home and housing rows
+ * read one list and never add a second copy of an entry the budget already has under another name.
+ */
+
 /** The fields two entries are matched on. `isIncome` puts an entry under income, whatever its category. */
 export interface CommonEntryKey {
   name: string;
@@ -32,6 +38,7 @@ export interface CommonEntryKey {
 const categoryOf = (entry: CommonEntryKey): string =>
   entry.isIncome ? BUDGET_INCOME_CATEGORY : entry.category.trim().toLowerCase();
 
+/** The name an entry is compared by: its synonym group when it has one, else its own name. */
 const matchKey = (entry: CommonEntryKey): string => {
   const category = categoryOf(entry);
   const name = normaliseEntryName(entry.name);
@@ -82,8 +89,10 @@ const commonItem = (
 });
 
 /**
- * The wizard's common entries, each with the plain label shown on screen. Names only: the amount
- * starts at 0 for the person to fill in.
+ * The wizard's common entries, each with the plain label shown on screen (the saved names are
+ * kept as they were, so older budgets still match). Names only: the amount starts at 0 for the
+ * person to fill in, so no invented figure reaches budget totals, safe to spend or breathing room
+ * (E23).
  */
 export const WIZARD_COMMON_ITEMS: ReadonlyArray<{
   label: string;
@@ -98,7 +107,8 @@ export const WIZARD_COMMON_ITEMS: ReadonlyArray<{
 ];
 
 /**
- * The common entries `entries` does not already have, by `hasCommonEntry`, so adding them never
+ * The common entries `entries` does not already have, by `hasCommonEntry` (same category and
+ * the same or a synonym name), so adding them never
  * duplicates a saved row.
  */
 export const missingWizardCommonItems = (
@@ -115,6 +125,9 @@ export function buildWizardCommonEntryPayload(
   housingPayment: HousingPayment | null,
   existingEntries: ReadonlyArray<{ linkKind?: string | null }>,
 ): WizardCommonEntryTemplate {
+  // With a housing payment saved, the housing item is linked to it (audit slice 5): it reads the
+  // rent or mortgage payment, so there is nothing to retype and nothing to go stale. The budget
+  // allows one linked housing line, so only when none is there yet.
   const linkHousing =
     item.entry.category === BUDGET_HOUSING_CATEGORY &&
     housingPayment !== null &&
@@ -148,6 +161,10 @@ export function selectBudgetWizardTotals(
     accounts: Pick<PortfolioSnapshot, "getResolvedAccounts"> | null;
   },
 ): WizardTotals {
+  // The totals count what the page counts: the entries as they stand, resolved by the engine's
+  // linked-lines selector (owner items 7 and 33b), so a take-home or housing line the engine adds,
+  // or a line linked to a saved figure, is in them. A linked line whose figure is not set makes
+  // them unknown, never short by it (decision 1).
   const resolvedRows = withLinkedBudgetRows(
     entries.map((e, i) => budgetEntryFromRow(e, i)),
     {
@@ -159,9 +176,12 @@ export function selectBudgetWizardTotals(
     },
   ).rows;
   const linkNotSet = resolvedRows.some((r) => r.notSet);
+  // A take-home line standing in for an entry the person linked (not one the engine added).
   const takeHomeLinked = resolvedRows.some(
     (r) => r.linked === "take_home" && r.linkedRowId !== undefined && !r.notSet,
   );
+  // The take-home is in the budget through its linked line, or (with no income entries yet) it is
+  // added as soon as the budget has an entry. Otherwise it is left out until the person chooses.
   const takeHomeInBudget = takeHomeLinked || !entries.some((e) => e.isIncome);
   let totalIncome: number | null = null;
   let totalExpenses: number | null = null;
