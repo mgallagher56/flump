@@ -154,7 +154,9 @@ export function applyHousingStatusChange(
   return {
     ...current,
     housingStatus,
+    // A new answer starts with no amount, so rent never carries over into a mortgage payment.
     monthlyHousingCost: current.housingStatus === housingStatus ? current.monthlyHousingCost : null,
+    // Only a mortgage has a balance; only a home the person owns has a value to give.
     mortgageBalance: housingStatus === "mortgage" ? current.mortgageBalance : null,
     propertyValue: ownsHome(housingStatus) ? current.propertyValue : null,
   };
@@ -194,8 +196,14 @@ export function onboardingTakeHomeFacts(values: OnboardingValues): ProfileFacts 
   };
 }
 
+/** Under the live take-home while the pension field is blank: it is worked out with none. */
 const BEFORE_PENSION_NOTE = "Before any pension contribution";
 
+/**
+ * One sentence naming the deductions the take-home includes, or null when there are none. While
+ * the pension is blank the figure has no pension in it, so the note says so plainly: the Dashboard
+ * shows take-home as not set until a rate is saved.
+ */
 function takeHomeIncludesNote(values: OnboardingValues): string | null {
   const pension = (values.pensionPercent ?? 0) > 0;
   const loan = values.studentLoanPlan !== "NONE";
@@ -269,6 +277,8 @@ export function deriveOnboardingSummary(
     monthlyTakeHome = takeHomeNet;
     annualTakeHome = takeHomeNet * 12;
   } else {
+    // Gross mode uses the engine's one take-home selector, the same one the dashboard, budget and
+    // take-home pages read, so the figure here is the figure the user sees after finishing.
     const takeHome = selectTakeHome(onboardingTakeHomeFacts(values), opts);
     if (isFigureKnown(takeHome)) {
       monthlyTakeHome = takeHome.value.monthly;
@@ -276,6 +286,8 @@ export function deriveOnboardingSummary(
       const year = takeHome.value.taxYear;
       const loanNotice = year ? studentLoanThresholdNotPublishedNotice(year) : null;
       if (loanNotice && takeHome.assumptions?.includes(loanNotice)) {
+        // A plan with no published threshold for the year is left out of the figure, so the note
+        // says so instead of "Now includes your student loan".
         const includes = takeHomeIncludesNote({ ...values, studentLoanPlan: "NONE" });
         takeHomeNote = includes ? `${includes}. ${loanNotice}` : loanNotice;
       } else {
@@ -286,6 +298,8 @@ export function deriveOnboardingSummary(
     }
   }
 
+  // Own with no mortgage, or not answered, has no housing payment. Living with family or
+  // friends counts what the person pays, which is optional, so empty is £0.
   const paysForHousing =
     values.housingStatus === "renting" ||
     values.housingStatus === "mortgage" ||
@@ -405,7 +419,12 @@ function asStudentLoanPlan(value: string): Array<OnboardingStudentLoanPlan> {
 
 /**
  * The profile facts "Save and exit" keeps: only answers the person gave, and never
- * `onboardingCompleted`, so setup carries on next time.
+ * `onboardingCompleted`, so setup carries on next time. Balances are saved as accounts only by
+ * Finish (the profile has no field for them), so they are not part of the draft.
+ *
+ * `employmentType` always has a value in the form (it defaults to employed), so it is sent only
+ * when the person answered it (`employmentAnswered`): an untouched step must not overwrite a saved
+ * answer such as "other".
  */
 export function draftFromValues(
   values: OnboardingValues,
@@ -492,8 +511,13 @@ export function valuesFromProfile(
 }
 
 /**
- * The profile facts Finish saves, so take-home equals onboarding's figure whenever pension is
- * answered or take-home was typed.
+ * The profile facts Finish saves, so the Dashboard's take-home (`selectTakeHome` over the saved
+ * profile) equals the figure onboarding showed whenever the pension is answered or the take-home
+ * was typed:
+ * - take-home mode saves the typed figure as `monthlyTakeHome` and no salary (owner decision 2
+ *   option A); it is net pay, never turned into a salary;
+ * - salary mode saves the salary and no typed take-home (the engine works it out);
+ * - a blank pension field is never saved (not as 0, not presumed), so it stays "Not set".
  */
 export function onboardingProfileUpdate(
   values: OnboardingValues,
@@ -510,13 +534,18 @@ export function onboardingProfileUpdate(
     employmentType: values.employmentType,
     taxRegion: values.taxRegion ?? undefined,
     studentLoanPlans: asStudentLoanPlan(values.studentLoanPlan),
+    // Not answered sends nothing, so a saved answer is never cleared or presumed.
     ...(values.housingStatus !== null && {
       housingStatus: values.housingStatus,
       monthlyHousingCost: summary.monthlyHousing,
     }),
     monthlyOtherOutgoings: summary.otherOutgoings,
     hasMortgage: values.housingStatus === "mortgage" || mortgageBalance > 0,
+    // Blank is left out: never saved as 0 and never presumed (owner decision 3).
     ...(values.pensionPercent !== null && { pensionPercent: values.pensionPercent }),
+    // Not asked in onboarding: on the first run save net pay, the method the summary's take-home
+    // (and the budget income row) used. On a later run leave the field out, so a choice saved
+    // since (in settings or on the pension page) is never overwritten.
     ...(values.isSalarySacrifice !== null
       ? { isSalarySacrifice: values.isSalarySacrifice }
       : firstRun
@@ -529,15 +558,22 @@ export interface OnboardingSeedInput {
   cash: number;
   pensionPot: number;
   mortgageBalance: number;
+  /**
+   * The user's own estimate of their home's value. Saved as a Property account named
+   * "Home (your estimate)" so net worth and loan to value count it (E16 D3); the backend does
+   * not store the profile `homeValue`. Optional: absent or 0 seeds nothing.
+   */
   propertyValue?: number;
   unsecuredDebt: number;
   monthlyTakeHome: number;
+  /** Null when not answered: no housing entry is named as rent then. */
   housingStatus: HousingStatus | null;
   monthlyHousing: number;
   otherOutgoings: number;
 }
 
 interface SeedJobBase {
+  /** Stable key so a retry never creates the same record twice. */
   key: string;
   enabled: boolean;
 }
@@ -567,6 +603,7 @@ export interface OnboardingMortgagePayload {
   isCurrent: boolean;
 }
 
+/** One account or budget entry. */
 export type OnboardingRecordJob =
   | (SeedJobBase & {
       endpoint: "/accounts";
@@ -577,6 +614,11 @@ export type OnboardingRecordJob =
       payload: OnboardingBudgetEntryPayload;
     });
 
+/**
+ * The mortgage and the home it is on, created and linked in one backend transaction (system audit
+ * slice 4). Its key is the mortgage's, as a lone mortgage job's would be, so a retry that finds
+ * the mortgage saved never adds a second one.
+ */
 export interface OnboardingMortgageWithHomeJob extends SeedJobBase {
   endpoint: "/accounts/mortgage-with-property";
   payload: {
@@ -587,6 +629,7 @@ export interface OnboardingMortgageWithHomeJob extends SeedJobBase {
 
 export type OnboardingSeedJob = OnboardingRecordJob | OnboardingMortgageWithHomeJob;
 
+/** The name onboarding gives the mortgage it seeds. */
 const ONBOARDING_MORTGAGE_NAME = "Residential Mortgage";
 
 const accountJob = (
@@ -613,6 +656,7 @@ const budgetEntryJob = (
   enabled: amount > 0,
 });
 
+/** The budget entry name for each answer that has a monthly housing payment. */
 const HOUSING_ENTRY: Partial<Record<HousingStatus, string>> = {
   renting: "Rent Payment",
   mortgage: "Mortgage Payment",
@@ -626,12 +670,14 @@ const HOUSING_ENTRY: Partial<Record<HousingStatus, string>> = {
 export function buildOnboardingSeedJobs(input: OnboardingSeedInput): Array<OnboardingSeedJob> {
   const housingEntry = input.housingStatus ? HOUSING_ENTRY[input.housingStatus] : undefined;
   const homeValue = input.propertyValue ?? 0;
+  // Only a home the person owns is saved; any other answer's leftover value is not.
   const savesHome =
     homeValue > 0 && (input.housingStatus === "mortgage" || input.housingStatus === "own_outright");
   const hasMortgage = input.mortgageBalance > 0;
   return [
     accountJob("Cash and emergency savings", "Saving", input.cash),
     accountJob("Workplace and personal pension", "Pension", input.pensionPot),
+    // A mortgage and a home: one call creates both and links them (slice 4), in place of two.
     ...(savesHome && hasMortgage
       ? [
           {
@@ -650,6 +696,7 @@ export function buildOnboardingSeedJobs(input: OnboardingSeedInput): Array<Onboa
           } satisfies OnboardingMortgageWithHomeJob,
         ]
       : [
+          // Saved as the home, so it counts as the home and not as a second property.
           ...(savesHome ? [accountJob(HOME_ESTIMATE_LABEL, "Property", homeValue, "home")] : []),
           ...(hasMortgage
             ? [accountJob(ONBOARDING_MORTGAGE_NAME, "Mortgage", input.mortgageBalance)]
@@ -659,6 +706,8 @@ export function buildOnboardingSeedJobs(input: OnboardingSeedInput): Array<Onboa
       ? [accountJob("Cards and loans", "Credit Card", input.unsecuredDebt)]
       : []),
     budgetEntryJob("Monthly Take-Home Income", "income", input.monthlyTakeHome, true),
+    // Linked to the saved housing payment (the profile figure saved with these answers, or the
+    // mortgage account's payment once one is saved): no copy that goes stale (audit slice 5).
     ...(input.monthlyHousing > 0 && housingEntry
       ? [
           {
