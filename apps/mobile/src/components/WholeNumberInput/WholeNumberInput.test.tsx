@@ -65,6 +65,23 @@ describe("WholeNumberInput", () => {
     });
   });
 
+  it("keeps the input free of a line height at 200% text", async () => {
+    await render(
+      <ThemeProvider scheme="light" textScale={2}>
+        <WholeNumberInput
+          value={90}
+          onValueChange={jest.fn()}
+          accessibilityLabel={LABEL}
+          prefix="Until age"
+          testID="input"
+        />
+      </ThemeProvider>,
+    );
+    const style = textStyle(input().props.style);
+    expect(style.lineHeight).toBeUndefined();
+    expect(style.fontSize).toBe(textStyles["body.md"].fontSize * 2);
+  });
+
   it("is a number pad field with the label as its name and no placeholder", async () => {
     const { ui } = renderInput({ accessibilityHint: "Up to 50" });
     await render(ui());
