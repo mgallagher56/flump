@@ -71,11 +71,13 @@ appId: app.flump.mobile
       id: "more-row-pension"
     timeout: 10000
 - takeScreenshot: tab-more-${THEME}
+# Pension is the app's own since S12, and no More page is still "coming soon" for long (Connect AI
+# is being built), so the More page opened is Pension's own screen.
 - tapOn:
     id: "more-row-pension"
 - extendedWaitUntil:
     visible:
-      id: "coming-soon-pension"
+      id: "pension"
     timeout: 10000
 - takeScreenshot: more-page-${THEME}
 # The stacked page's own Back button returns to More; then Home by its tab, check-in row and all.
