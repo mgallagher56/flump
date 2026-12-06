@@ -15,6 +15,7 @@ const base = (): SignInProps => ({
   pending: false,
   onSignIn: jest.fn(),
   onCreateAccount: jest.fn(),
+  onOpenCalculators: jest.fn(),
   marketingOrigin: "https://site.test.invalid",
 });
 
@@ -69,10 +70,26 @@ describe("SignIn", () => {
     ]);
   });
 
-  it("while signing in, Sign in is busy and Create account is disabled", async () => {
+  it("while signing in, Sign in is busy and Create account and Use calculators are disabled", async () => {
     await show({ pending: true });
     expect(screen.getByRole("button", { name: "Sign in" })).toBeBusy();
     expect(screen.getByRole("button", { name: "Create account" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Use calculators" })).toBeDisabled();
+  });
+
+  it("shows a third quieter action to open the calculators without an account", async () => {
+    const props = await show();
+    const card = within(screen.getByTestId("sign-in-card"));
+    const button = card.getByRole("button", { name: "Use calculators" });
+    expect(button).toBeOnTheScreen();
+    expect(button.props.accessibilityHint).toBe(
+      "No account needed. Nothing you type is saved or sent.",
+    );
+    expect(
+      card.getByText("No account needed. Nothing you type is saved or sent."),
+    ).toBeOnTheScreen();
+    await userEvent.setup().press(button);
+    expect(props.onOpenCalculators).toHaveBeenCalledTimes(1);
   });
 
   it.each([

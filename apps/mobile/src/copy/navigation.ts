@@ -48,3 +48,7 @@ export const GO_TO_MORE = "Go to More";
 /** Any other link the app does not know. */
 export const LINK_NOT_FOUND_BODY = "The link may be old or mistyped.";
 export const GO_TO_HOME = "Go to Home";
+/** An unknown signed-out calculator slug (E12 S17). */
+export const CALCULATOR_NOT_FOUND_BODY =
+  "The link may be old. Go to calculators to find what you need.";
+export const GO_TO_CALCULATORS = "Go to calculators";

@@ -3,7 +3,7 @@ app: mobile
 route: /
 title: Flump
 auth: public
-purpose: First screen of the Expo app (E12 S2a). Signed out, it shows the name, the tagline, Sign in and Create account (WorkOS AuthKit in the system browser sheet, PKCE) and the privacy and terms links. After sign-in it checks the account with GET /v1/user-profile and shows the Home tab inside the tab bar (E12 S4) with the monthly check-in row when one is due (E12 S3); restored without reaching Flump, Home shows the offline screen while the tabs stay, Not invited, the terms screen (403 terms_not_accepted sends the person to the website to agree)or the session-ended screen.
+purpose: First screen of the Expo app (E12 S2a). Signed out, it shows the name, the tagline, Sign in and Create account (WorkOS AuthKit in the system browser sheet, PKCE), a third quieter action to open the signed-out calculators (/tools, E12 S17), and the privacy and terms links. After sign-in it checks the account with GET /v1/user-profile and shows the Home tab inside the tab bar (E12 S4) with the monthly check-in row when one is due (E12 S3); restored without reaching Flump, Home shows the offline screen while the tabs stay, Not invited, the terms screen (403 terms_not_accepted sends the person to the website to agree) or the session-ended screen.
 route_file: apps/mobile/app/(app)/(tabs)/index.tsx
 
 sections:

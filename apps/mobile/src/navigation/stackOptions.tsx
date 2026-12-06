@@ -61,3 +61,25 @@ export function useSignedInStackOptions() {
     [base],
   );
 }
+
+/**
+ * Stack options for the signed-out calculators group (E12 S17): Back returns inside the group when
+ * a tool was opened from the list, or exits back to sign-in (`onExit`) from the first screen.
+ */
+export function useSignedOutStackOptions(onExit: () => void) {
+  const base = useStackScreenOptions();
+  return useMemo(
+    () => ({
+      ...base,
+      header: ({ options, navigation, route, back }: StackHeaderProps) => (
+        <AppHeader
+          title={typeof options.title === "string" ? options.title : ""}
+          onBack={back ? () => navigation.goBack() : onExit}
+          orbArea="other"
+          routeKey={route.key}
+        />
+      ),
+    }),
+    [base, onExit],
+  );
+}

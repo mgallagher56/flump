@@ -115,21 +115,26 @@ import {
 import type { TaxAssumptionCode } from "../../copy/calculators";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { asAtTaxYear } from "../../copy/pension";
-import type { WebLink } from "../../navigation/shell";
 import { findTool } from "../../navigation/toolItems";
 import type { ToolSlug } from "../../navigation/toolItems";
+import type { WebLink } from "../../navigation/webLink";
 import { useTheme } from "../../theme/ThemeProvider";
 import { createStyles } from "./Calculator.styles";
 
 export interface CalculatorProps {
   slug: ToolSlug;
-  /** The tool's page on the website, with its guide and common questions (ruling 3). */
-  guide: WebLink;
+  /**
+   * The tool's page on the website, with its guide and common questions (ruling 3). Null only where
+   * the build has no site address (signed out, E12 S17): then no website link shows.
+   */
+  guide: WebLink | null;
   /**
    * The saved pay details Pay hands over (ruling 6): the pay rise tool starts from them in place
    * of web's examples. Read once, when the tool opens; nothing typed goes back.
    */
   fromPay?: PayRiseSaved;
+  /** Shown at the foot of the screen (used by signed-out routes for the sign-in prompt). */
+  footer?: ReactNode;
 }
 
 /** Under the stack header, which pads the top. */
@@ -142,7 +147,7 @@ const EDGES = ["right", "bottom", "left"] as const;
 const PIN_SHARE = 1 / 3;
 
 /** The tool's place on the page, handed to its layout. */
-type Page = Pick<CalculatorProps, "slug" | "guide">;
+type Page = Pick<CalculatorProps, "slug" | "guide" | "footer">;
 
 /**
  * One calculator (E12 S14, plan 9.10g), as web's `/tools/<slug>`: the line under the title (the
@@ -153,8 +158,8 @@ type Page = Pick<CalculatorProps, "slug" | "guide">;
  * (`@flump/finance-engine/calculators`). The pay rise tool alone may start from saved pay, when
  * Pay opens it (`fromPay`).
  */
-export function Calculator({ slug, guide, fromPay }: CalculatorProps) {
-  const page: Page = { slug, guide };
+export function Calculator({ slug, guide, fromPay, footer }: CalculatorProps) {
+  const page: Page = { slug, guide, footer };
   switch (slug) {
     case "uk-debt-snowball-vs-avalanche-calculator":
       return <DebtMethods page={page} />;
@@ -185,7 +190,7 @@ export function Calculator({ slug, guide, fromPay }: CalculatorProps) {
  * here, which stays put: an edit that pins or unpins the outcome is still read out.
  */
 function ToolPage({
-  page: { slug, guide },
+  page: { slug, guide, footer },
   outcome,
   announcement,
   children,
@@ -241,17 +246,20 @@ function ToolPage({
         </>
       )}
       {children}
-      <View style={styles.guide}>
-        <Button
-          label={guide.exact ? CALCULATORS.guideOnWebsite : OPEN_FLUMP_WEBSITE}
-          accessibilityLabel={websiteButtonName(guide, CALCULATORS.guideOnWebsite)}
-          variant="link"
-          size="sm"
-          accessibilityRole="link"
-          testID="calculator-guide"
-          onPress={() => void Linking.openURL(guide.url)}
-        />
-      </View>
+      {guide ? (
+        <View style={styles.guide}>
+          <Button
+            label={guide.exact ? CALCULATORS.guideOnWebsite : OPEN_FLUMP_WEBSITE}
+            accessibilityLabel={websiteButtonName(guide, CALCULATORS.guideOnWebsite)}
+            variant="link"
+            size="sm"
+            accessibilityRole="link"
+            testID="calculator-guide"
+            onPress={() => void Linking.openURL(guide.url)}
+          />
+        </View>
+      ) : null}
+      {footer}
     </Screen>
   );
 }
@@ -1255,6 +1263,7 @@ function payRiseStart(fromPay: PayRiseSaved | undefined): PayRiseStart {
  * Scotland in a year with no Scottish rates shows the engine's line in place of every figure.
  */
 function PayRise({ page, fromPay }: { page: Page; fromPay?: PayRiseSaved }) {
+  const { guide } = page;
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   // Read once: the hand-over only seeds the tool, as web's `useScenarioState` seeds its values.
@@ -1491,17 +1500,19 @@ function PayRise({ page, fromPay }: { page: Page; fromPay?: PayRiseSaved }) {
       inputs={inputs}
       drawers={
         <>
-          <View style={styles.guide}>
-            <Button
-              label={page.guide.exact ? PAY_RISE_CHART_ON_WEBSITE : OPEN_FLUMP_WEBSITE}
-              accessibilityLabel={websiteButtonName(page.guide, PAY_RISE_CHART_ON_WEBSITE)}
-              variant="link"
-              size="sm"
-              accessibilityRole="link"
-              testID="pay-rise-chart"
-              onPress={() => void Linking.openURL(page.guide.url)}
-            />
-          </View>
+          {guide ? (
+            <View style={styles.guide}>
+              <Button
+                label={guide.exact ? PAY_RISE_CHART_ON_WEBSITE : OPEN_FLUMP_WEBSITE}
+                accessibilityLabel={websiteButtonName(guide, PAY_RISE_CHART_ON_WEBSITE)}
+                variant="link"
+                size="sm"
+                accessibilityRole="link"
+                testID="pay-rise-chart"
+                onPress={() => void Linking.openURL(guide.url)}
+              />
+            </View>
+          ) : null}
           <CollapsibleDrawer
             label={DEDUCTIONS.tableCaption}
             openLabel={DEDUCTIONS.tableCaption}

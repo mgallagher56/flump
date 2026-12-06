@@ -1,5 +1,7 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
+import { Text } from "../../components/Text";
 import { stringProp } from "../../testing/hostTree";
+import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Calculators } from "./Calculators";
 
@@ -32,6 +34,24 @@ describe("Calculators", () => {
     ]);
   });
 
+  it("signedOut shows web's full 'No account needed.' line and renders its footer", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Calculators
+          signedOut
+          onOpenTool={jest.fn()}
+          footer={<Text testID="signed-out-footer">Sign in prompt</Text>}
+        />
+      </ThemeProvider>,
+    );
+    expect(
+      screen.getByText(
+        "Calculators for UK debt, mortgages, student loans and tax. No account needed.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId("signed-out-footer")).toBeOnTheScreen();
+  });
+
   it("a row opens its tool in the app", async () => {
     const onOpenTool = await show();
     await userEvent
@@ -45,5 +65,10 @@ describe("Calculators", () => {
     expect(screen.getAllByText(/£\d/).map((t) => stringProp(t, "children"))).toEqual([
       "Pension contributions and income above £100,000",
     ]);
+  });
+  it("signed out, with its footer, holds at 200% text", async () => {
+    await expectHoldsAtDoubleText(
+      <Calculators signedOut onOpenTool={jest.fn()} footer={<Text>Sign in prompt</Text>} />,
+    );
   });
 });

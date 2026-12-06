@@ -22,6 +22,12 @@ const money = (n: number) => formatCurrency(n, "GBP", { fractionDigits: 0 });
 export const CALCULATORS = {
   title: "UK money calculators, free during the beta",
   description: "Calculators for UK debt, mortgages, student loans and tax.",
+  /** Web's full `TOOLS_INDEX_DESCRIPTION`, shown when opened signed out (E12 S17). */
+  signedOutDescription:
+    "Calculators for UK debt, mortgages, student loans and tax. No account needed.",
+  /** Way back to sign in or create an account from the signed-out calculators (E12 S17). */
+  signedOutAccountNote: "Sign in or create an account to save your own figures.",
+  goToSignIn: "Go to sign in",
   /** Mobile-only: the website's tool page holds the guide and FAQ (ruling 3). */
   guideOnWebsite: "Guide and common questions on the website",
 } as const;

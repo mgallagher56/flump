@@ -11,5 +11,13 @@ export const createStyles = (theme: Theme) =>
     card: { alignSelf: "stretch", maxWidth: 560, width: "100%" },
     content: { gap: theme.spacing["3"] },
     actions: { gap: theme.spacing["3"], marginTop: theme.spacing["2"] },
+    calculators: {
+      gap: theme.spacing["1"],
+      marginTop: theme.spacing["2"],
+      paddingTop: theme.spacing["3"],
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.colors["border.subtle"],
+    },
+    calculatorsNote: { textAlign: "center" },
     after: { alignSelf: "stretch", maxWidth: 560, width: "100%" },
   });

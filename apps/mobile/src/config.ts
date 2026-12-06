@@ -197,6 +197,24 @@ export function readSiteConfig(
   };
 }
 
+/**
+ * Public site addresses alone, for signed-out calculators (E12 S17): reads no API or auth config
+ * and throws nothing when missing, so the tools still work in any build.
+ */
+export function loadSiteConfig(): SiteConfig | null {
+  try {
+    return readSiteConfig(
+      {
+        EXPO_PUBLIC_MARKETING_URL: process.env.EXPO_PUBLIC_MARKETING_URL,
+        EXPO_PUBLIC_WEB_APP_URL: process.env.EXPO_PUBLIC_WEB_APP_URL,
+      },
+      { releaseBuild: !__DEV__ },
+    );
+  } catch {
+    return null;
+  }
+}
+
 /** Everything sign-in needs, read once. Throws `MobileConfigError` on any bad value. */
 type SignInConfig = { api: MobileConfig; auth: AuthConfig; site: SiteConfig };
 
