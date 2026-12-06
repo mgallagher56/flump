@@ -32,6 +32,13 @@ const pageKey = (params: { key?: unknown } | undefined): string | undefined => {
 };
 
 /**
+ * More pages whose title scrolls with the page at every text size: Mortgage estimates' title wraps
+ * to two lines beside its orbs, and pinned it hid the tools' results above the keyboard (S22 device
+ * check).
+ */
+const TITLE_ALWAYS_SCROLLS: ReadonlySet<string> = new Set(["mortgage-estimates"]);
+
+/**
  * The signed-in pages stacked over the tabs draw the tabs' own header, with Back, not the
  * platform's (device check, 26 November 2026). A page opened cold by a link still has the tabs
  * beneath (`anchor`), so Back is always there.
@@ -47,6 +54,7 @@ export function useSignedInStackOptions() {
           onBack={back ? () => navigation.goBack() : undefined}
           orbArea={orbAreaFor(route.name, pageKey(route.params))}
           routeKey={route.key}
+          titleAlwaysScrolls={TITLE_ALWAYS_SCROLLS.has(pageKey(route.params) ?? "")}
         />
       ),
     }),

@@ -32,6 +32,12 @@ export interface AppHeaderProps {
    * sticky header into the top of that route's page at large text, so it scrolls away.
    */
   routeKey?: string;
+  /**
+   * The title always scrolls with the page, at any text size (with `routeKey`). For a page whose
+   * title wraps and whose results must stay in view above the keyboard (S22 device check: on
+   * Mortgage estimates the pinned two-line title took about 22% of the screen).
+   */
+  titleAlwaysScrolls?: boolean;
 }
 
 /**
@@ -47,7 +53,14 @@ export interface AppHeaderProps {
  * and scrolls away under the bar, as web's page title and iOS's large title do. Only the buttons
  * stay put. A screen reader still meets the bar's buttons, then the title as a header, then the page.
  */
-export function AppHeader({ title, onOpenMenu, onBack, orbArea, routeKey }: AppHeaderProps) {
+export function AppHeader({
+  title,
+  onOpenMenu,
+  onBack,
+  orbArea,
+  routeKey,
+  titleAlwaysScrolls = false,
+}: AppHeaderProps) {
   const theme = useTheme();
   const { preference, setPreference } = useThemeChoice();
   const motion = useMotionPreference();
@@ -63,7 +76,7 @@ export function AppHeader({ title, onOpenMenu, onBack, orbArea, routeKey }: AppH
   const titleScrolls =
     routeKey !== undefined &&
     title !== "" &&
-    (textScale >= LARGE_TEXT_SCALE || tooTallFor === fitKey);
+    (titleAlwaysScrolls || textScale >= LARGE_TEXT_SCALE || tooTallFor === fitKey);
   useEffect(() => {
     if (routeKey === undefined) {
       return;
