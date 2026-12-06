@@ -567,6 +567,13 @@ describe("HeroFigure text and explain (S21)", () => {
     expect(screen.getByText(heroFigureStates.retirement.explain)).toBeOnTheScreen();
   });
 
+  it("the explanation's i is on the small stamp, as a working's, so every hero's button matches (Android check)", async () => {
+    await drawRetirement();
+    const trigger = viewStyle(screen.getByTestId("hero-explain-trigger").props.style);
+    // A stamped i keeps its disc's width clear before it; a plain glyph has none.
+    expect(trigger.marginLeft).toBeGreaterThan(0);
+  });
+
   it("without explain, the label stays inside the item and no InfoTip shows", async () => {
     await drawRetirement({ explain: undefined });
     expect(screen.queryByRole("button", { name: /^About / })).toBeNull();
