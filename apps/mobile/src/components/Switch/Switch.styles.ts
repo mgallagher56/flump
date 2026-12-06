@@ -23,6 +23,13 @@ export const controlHeight = (os: string): number => {
   return Math.max(BUSY_SLOT_SIZE, shape.height, shape.thumb);
 };
 
+/**
+ * Holds a label to the lines it drew, on Android only. iOS reports just the lines that fit, so a
+ * cap measured there would stay when text grows (Dynamic Type, a longer label, a narrower row).
+ */
+export const labelCap = (drawnHeight: number, os: string) =>
+  os === "android" ? { maxHeight: drawnHeight } : undefined;
+
 export const createStyles = (theme: Theme, os: string) => {
   const shape = os === "android" ? SWITCH_SHAPE.android : SWITCH_SHAPE.ios;
   // On Android the thumb is taller than the track; the margin keeps it inside the row's layout.

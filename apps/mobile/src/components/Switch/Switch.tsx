@@ -5,7 +5,7 @@ import { useTheme } from "../../theme/ThemeProvider";
 import { pressedStyle } from "../Button/Button.styles";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
-import { controlHeight, createStyles } from "./Switch.styles";
+import { controlHeight, createStyles, labelCap } from "./Switch.styles";
 
 export interface SwitchProps {
   /** What the switch turns on, which is also its accessible name. */
@@ -58,7 +58,8 @@ export function Switch({
   const firstLine = lineMiddle === null ? null : labelTop + lineMiddle;
   // The bottom of the label's last line as drawn. Android can measure a label a line taller than
   // the lines it draws, leaving a gap under the row before whatever follows (S22 device check at
-  // 320 dp: "Subtract other spending" and its amount). The label is held to the lines it draws.
+  // 320 dp: "Subtract other spending" and its amount). The label is held to the lines it draws, on Android only: iOS's
+  // onTextLayout reports only the lines that fit, so a cap there could never grow again.
   const [drawnHeight, setDrawnHeight] = useState<number | null>(null);
   const height = controlHeight(Platform.OS);
   return (
@@ -89,7 +90,7 @@ export function Switch({
             setLineMiddle(line ? line.y + line.height / 2 : null);
             setDrawnHeight(last ? Math.ceil(last.y + last.height) : null);
           }}
-          style={drawnHeight === null ? undefined : { maxHeight: drawnHeight }}
+          style={drawnHeight === null ? undefined : labelCap(drawnHeight, Platform.OS)}
         >
           {label}
         </Text>

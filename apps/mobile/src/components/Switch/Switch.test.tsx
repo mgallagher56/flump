@@ -167,7 +167,23 @@ describe("Switch", () => {
   beforeEach(() => jest.useRealTimers());
   afterEach(() => jest.restoreAllMocks());
 
+  it("does not cap the label on iOS, whose text layout reports only the lines that fit", async () => {
+    jest.replaceProperty(Platform, "OS", "ios");
+    await render(
+      <ThemeProvider scheme="light">
+        <Switch {...switchStates.withHint} />
+      </ThemeProvider>,
+    );
+    await act(async () => {
+      callProp(switchLabel(), "onTextLayout", {
+        nativeEvent: { lines: [{ x: 0, y: 0, width: 170, height: 24, text: "Self Assessment" }] },
+      });
+    });
+    expect(textStyle(switchLabel().props.style).maxHeight).toBeUndefined();
+  });
+
   it("holds the label to the lines it draws, so no gap opens under a row Android measured a line taller (S22 device re-check)", async () => {
+    jest.replaceProperty(Platform, "OS", "android");
     await render(
       <ThemeProvider scheme="light">
         <Switch {...switchStates.withHint} />
