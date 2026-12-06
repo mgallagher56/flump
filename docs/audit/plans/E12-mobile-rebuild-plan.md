@@ -393,7 +393,7 @@ Each slice is one PR. Sizes are rough agent-days. "Depends on" names slices, bac
 | S14 | Free calculators (the web's tools catalogue) | S4 | 5 |
 | S15 | Onboarding | S8, S10 | 4 |
 | S16 | Connect AI: token list, create, revoke | S9 | 3 |
-| S17 | Sandbox with sample households, signed out | S5 | 3 |
+| S17 | Signed-out calculators from the sign-in screen (9.10k; no sandbox or sample households, owner, 6 December 2026) | S5 | 3 |
 | S18 | Hardening: VoiceOver and TalkBack audits, performance, `security-reviewer` on `src/auth` and `src/data`, offline edge cases; hide amounts on both platforms with the Android app switcher cover (`FLAG_SECURE`), moved from S9 on 27 November 2026 | S9 | 8 |
 | S19 | Release: profiles, store assets, privacy labels, reviewer account, TestFlight and Play | S18, OS2 to OS8, OS12 to OS16 | 6 |
 | S21 | Retirement (9.10f) | S12 | 5 (6.5 as specified) |
@@ -1357,7 +1357,7 @@ Specified 4 December 2026 by a Fable planning agent. The thread building it took
 | --- | --- | --- |
 | The list: eight tiles in `TOOL_SLUGS` order with web's titles, descriptions, domain colours and icons | Each tool's guide and common questions (`toolGuides.ts`), at `/tools/<slug>` | "Interactive preview" button, breadcrumbs, meta titles, slug aliases and redirects |
 | All eight tools, each with its drawers and notice | The pay rise curve chart (ruling 5) | Marketing's short forms (`shortForm`) |
-| Debt's "Compare paying off early with saving" and Mortgage's "Overpay or save" open the app's tool | Debt's "UK debt calculators" drawer (`DebtContainer.tsx:399`) | Signed-out use (S17) |
+| Debt's "Compare paying off early with saving" and Mortgage's "Overpay or save" open the app's tool | Debt's "UK debt calculators" drawer (`DebtContainer.tsx:399`) | Signed-out use (S17, built in 9.10k) |
 | Pay's "The next £1,000" link opens the pay rise tool, started from saved pay | | The explorer as a tab inside Pay's zone |
 
 **Engine moves first (S5 method).** Characterisation tests pin web's results and pass unchanged after; web's copies are deleted and the web components call the engine with no figure or pixel change; Stryker on the new file. New `packages/finance-engine/src/calculator-tools.ts`, one function per tool that takes the typed values (empty allowed) and returns limits, cleaned inputs, state and figures. It takes, from `packages/ui/src/calculators/`:
@@ -1564,6 +1564,56 @@ Specified 6 December 2026 from web's onboarding (`apps/web/app/routes/app.onboar
 **Components.** New, 5 colocated files each + Gallery entries: `ProgressRing`, `HomeEquityLine`, `SetupChecklist`, `OnboardingStepper`, `OnboardingLiveSummary`, `BudgetSetupWizard`; screens `Onboarding`, `ResetFinancialData`; updated `NotSetUp`, `Home`, `Budget`, `DataSettings`.
 
 **Copy & Parity.** `apps/mobile/src/copy/onboarding.ts`, updates to `checkIn.ts`, `budget.ts`, `accountData.ts`; pinned by `onboardingCopyParity.test.tsx`, `budgetCopyParity.test.tsx`, `accountDataCopyParity.test.ts`. Maestro flows `not-set-up.yaml` (updated) and `onboarding.yaml` (new).
+
+### 9.10k S17. Signed-out calculators
+
+Specified 6 December 2026 under the owner's ruling of 6 December 2026: no sandbox and no sample households on the phone; instead, people who are signed out can use the calculators from the sign-in screen. Decisions: accepted on 6 December 2026 (S14 ruling 1 in 9.10g and the owner's 6 December 2026 ruling).
+
+**Goal.** On the `SignIn` screen (`apps/mobile/src/screens/SignIn`), a third, quieter action below "Sign in" and "Create account" opens web's public `/tools` catalogue (`apps/web/app/routes/tools._index.tsx` and `tools.$slug.tsx`, inside `SignedOutPage`) in a signed-out route group outside `(app)` and outside `SessionGate`, reusing S14's `Calculators` and `Calculator` screens without forking them.
+
+**Fixed**
+
+- No sandbox and no sample households on mobile (owner, 6 December 2026).
+- Reuse S14's `Calculators` and `Calculator` screens and their components in place; do not fork them.
+- **Privacy and data:** nothing in the signed-out route group (`app/(signed-out)/`), `SignedOutAccountPrompt`, `signedOutReturn.ts` or `webLink.ts` may import `apiClient`, `ApiProvider`, `SessionProvider`, `session`, `offlineCache`, `shell.ts`, `payRiseHandOver`, `expo-secure-store`, `device/themePreference`, `device/motionPreference`, `device/storageKeys` or `expo-file-system`, call any authenticated API, or write to the secure store or preferences. Calculator inputs stay in memory only.
+- **Saved figures never leak:** `app/(signed-out)/tools/[slug].tsx` never imports `payRiseHandOver` and never passes `fromPay`, so the pay rise tool always starts from web's examples (`payRiseExampleValues`) with no `pay-rise-from-pay` line.
+- **`TaxRatesStatusBanner` verified pure:** `apps/mobile/src/components/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx` takes only bundled engine `RatesContext` (`taxTrapTool`, `payRiseTool`) and makes zero network requests; it stays rendered when signed out, matching web.
+- **Starting values and notices:** verified against `apps/web/app/routes/tools._index.tsx`, `tools.$slug.tsx` and `packages/ui/src/calculators/`: web's full signed-out `/tools` and `/tools/:slug` pages do not show `SampleDataNote` (only marketing short forms label starting debts "Example"). Each tool uses the engine's `*_EXAMPLE` starting values and carries the one `ProjectionNotice` (plus `TaxRatesStatusBanner` and `"Unverified estimate."` lead on tax tools where web shows them).
+- **`flump://` deep links unchanged:** links such as `flump://page/tools`, `flump://calculators/<slug>` and `flump://accounts/<id>` remain inside `(app)` / `SessionGate` and keep showing `SignIn` first when signed out. The signed-out group opens only from `SignIn`: a system link to `flump://tools` or `flump://tools/<slug>` is sent by `redirectSystemPath` (`src/navigation/nativeIntent.ts`) to `/page/tools` or `/calculators/<slug>`, so it too shows `SignIn` first when signed out and lands on the tool after sign-in.
+
+**Scope**
+
+| In S17 | Linked "on the website" | Out |
+| --- | --- | --- |
+| `SignIn` third quieter action ("Use calculators") with note ("No account needed. Nothing you type is saved or sent.") | Each tool's guide and common questions (`/tools/<slug>`), when `EXPO_PUBLIC_WEB_APP_URL` or `EXPO_PUBLIC_MARKETING_URL` is set | Sandbox and sample households (owner ruling, 6 December 2026) |
+| Signed-out route group `app/(signed-out)/` (`/tools` and `/tools/[slug]`) outside `(app)` and `SessionGate` | | Forking S14's `Calculators` or `Calculator` screens |
+| All eight tools with web's signed-out example starting values | | Reading saved pay or calling any API when signed out |
+| Way back to sign in or create an account (`SignedOutAccountPrompt` and header Back) | | Guides, FAQs, curve chart, slug aliases (as S14) |
+| Unknown signed-out slug `PageNotFound` returning to `/tools` ("Go to calculators") | | |
+
+**Engine moves.** None: S14 already moved all eight calculators, limits and example starting values into `@flump/finance-engine/calculators`.
+
+**Screens**
+
+- **`SignIn`** (`apps/mobile/src/screens/SignIn`): below "Sign in" and "Create account" inside the card, a ghost button "Use calculators" (`testID="sign-in-calculators"`, disabled while signing in) and the centred note "No account needed. Nothing you type is saved or sent." (`testID="sign-in-calculators-note"`).
+- **Signed-out Calculators** (`app/(signed-out)/tools/index.tsx`): header title `CALCULATORS.title` with Back returning to `/` (`SignIn`); `Calculators` with `signedOut` showing web's full `TOOLS_INDEX_DESCRIPTION` ("Calculators for UK debt, mortgages, student loans and tax. No account needed.") and `SignedOutAccountPrompt` as footer.
+- **Signed-out Calculator** (`app/(signed-out)/tools/[slug].tsx`): header title `tool.title` with Back returning to `/tools`; `Calculator` without `fromPay`, with `guide` from `loadSiteConfig()` + `webLink()` (not `shell`), or `null` when the build has no site address (the prop is required, `WebLink | null`, so a signed-in caller cannot drop it), and `SignedOutAccountPrompt` as footer. An unknown slug shows `PageNotFound` (`way="calculators"`, body "The link may be old. Go to calculators to find what you need.", button "Go to calculators" replacing to `/tools`).
+- **States:** no loading, empty or error state, since nothing is read; works offline. 48 by 48 targets, AA in both themes, 200% text, 320 points.
+
+**Data.** None. Pure helpers: `loadSiteConfig()` in `src/config.ts`, `webLink.ts` extracted from `shell.ts`, `useReturnToSignIn()` in `src/navigation/signedOutReturn.ts`. "Go to sign in", the header's Back on the list and Android's Back all pop the whole `(signed-out)` group off the root stack, so a pending `flump://` link that sign-in was showing over is kept; opened cold at `/tools`, with nothing beneath, it replaces the group with `/`.
+
+**Components.** New colocated component (with `.tsx`, `.styles.ts`, `.test.tsx`, `.states.ts`, `index.ts` and `galleryEntries.ts` entry): `SignedOutAccountPrompt` ("Sign in or create an account to save your own figures." + secondary button "Go to sign in"). Reused without forking: `SignIn`, `Calculators`, `Calculator`, `PageNotFound`, `AppHeader`, `Card`, `Button`, `Text`.
+
+**Copy.** In `src/copy/auth.ts`: `USE_CALCULATORS`, `SIGN_IN_CALCULATORS_NOTE`. In `src/copy/calculators.ts`: `CALCULATORS.signedOutDescription` (pinned to web's `TOOLS_INDEX_DESCRIPTION` by `calculatorsCopyParity.test.tsx`), `CALCULATORS.signedOutAccountNote`, `CALCULATORS.goToSignIn`. In `src/copy/navigation.ts`: `CALCULATOR_NOT_FOUND_BODY`, `ALL_CALCULATORS`.
+
+**Tests**
+
+1. Unit: `SignIn.test.tsx`, `SessionGate.test.tsx`, `Calculators.test.tsx`, `PageNotFound.test.tsx`, `SignedOutAccountPrompt.test.tsx`, `Gallery.test.tsx`, `calculatorsCopyParity.test.tsx`.
+2. Signed-out routes (`src/navigation/signedOutCalculators.test.tsx`): SignIn to `/tools` to `/tools/<slug>`, way back to sign in from both list and tool, header Back, every way back (both buttons, header Back, `router.back()` for Android's Back) keeping a pending `/accounts/some-id` link, unknown slug `PageNotFound`, `flump://` deep links still showing `SignIn` when signed out, signed-out pay rise ignoring `payRiseHandOver` (starts at £39,000 / £720), S14 no-request check across all 8 signed-out tools, typing into every field, with a `fetch` spy and a counting `XMLHttpRequest`, zero writes to `SecureStore` or theme/motion stores, static import isolation across signed-out files, and a walk of every file the signed-out routes reach through value imports: nothing under `src/data` (bar the pure `useDelayedLoading`), `src/auth` or `src/features`, no `shell.ts` or `payRiseHandOver.ts`, no `fetch(`, and the secure store reached only through the root's theme and Reduce motion stores, which the signed-out screens never write. `nativeIntent.test.ts` pins the `flump://tools` mapping. `expectHoldsAtDoubleText` on `SignIn`, `SignedOutAccountPrompt`, signed-out `Calculators`, `Calculator` with a footer and no website link, and `PageNotFound` (calculators).
+3. Maestro, local only (`bun run test:e2e:android`): `apps/mobile/e2e/flows/signed-out-calculators.yaml` (from `SignIn` via "Use calculators" to list, open overdraft, type 1000, assert £399, Android `back` to the list and again to `SignIn`, reopen the tool, tap "Go to sign in" back to `SignIn`), plus flow-count guard updates in `e2e/run-android-flows.*`.
+4. `bun run lint`, `bunx turbo check-types --continue --filter=@flump/mobile --filter=@flump/web`, `bun run check:laws`, `bunx knip`.
+
+**Parity log.** Update the `2026-11-16` `/sandbox` row to "No sandbox on mobile (owner, 6 Dec 2026); signed-out calculators built from the sign-in screen", and add a `2026-12-06` S17 row.
 
 ### 9.11 Later slices
 

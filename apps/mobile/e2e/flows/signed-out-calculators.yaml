@@ -1,0 +1,88 @@
+# E12 S17: signed-out calculators from the sign-in screen (no sandbox, no sample households, no
+# saved figures or network requests). Opens the list from SignIn, computes an overdraft estimate,
+# and returns to SignIn by Android's Back and by "Go to sign in". THEME comes from the runner.
+appId: app.flump.mobile
+---
+- runScript:
+    file: ../scripts/fixture.js
+    env:
+      SCENARIO: "{}"
+- runFlow: ../subflows/launch-signed-out.yaml
+- assertVisible: "Use calculators"
+- assertVisible: "No account needed. Nothing you type is saved or sent."
+- tapOn:
+    id: "sign-in-calculators"
+- extendedWaitUntil:
+    visible:
+      id: "calculators"
+    timeout: 30000
+- assertVisible: "Calculators for UK debt, mortgages, student loans and tax. No account needed."
+- takeScreenshot: signed-out-calculators-list-${THEME}
+- scrollUntilVisible:
+    element:
+      id: "tool-list-overdraft-cost-and-payoff-calculator"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "tool-list-overdraft-cost-and-payoff-calculator"
+- extendedWaitUntil:
+    visible:
+      id: "calculator-overdraft-cost-and-payoff-calculator"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "tool-inputs-balance"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "tool-inputs-balance"
+- eraseText
+- inputText: "1000"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "tool-outcome-headline-figure"
+      text: "£399"
+    direction: UP
+    timeout: 15000
+- takeScreenshot: signed-out-calculator-${THEME}
+# Android's Back: from the tool to the list, then from the list off the group to sign-in.
+- back
+- extendedWaitUntil:
+    visible:
+      id: "calculators"
+    timeout: 30000
+- back
+- extendedWaitUntil:
+    visible:
+      id: "sign-in-calculators"
+    timeout: 30000
+- tapOn:
+    id: "sign-in-calculators"
+- extendedWaitUntil:
+    visible:
+      id: "calculators"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "tool-list-overdraft-cost-and-payoff-calculator"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "tool-list-overdraft-cost-and-payoff-calculator"
+- extendedWaitUntil:
+    visible:
+      id: "calculator-overdraft-cost-and-payoff-calculator"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "signed-out-go-to-sign-in"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "signed-out-go-to-sign-in"
+- extendedWaitUntil:
+    visible: "Finance without the fog"
+    timeout: 30000
+- assertVisible: "Sign in"
+- assertVisible: "Create account"

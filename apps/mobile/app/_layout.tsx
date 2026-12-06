@@ -64,6 +64,8 @@ function ThemedStack() {
       <Stack screenOptions={screenOptions}>
         {/* Signed in: the gate, the tabs and their pages, with their own stack (S4). */}
         <Stack.Screen name="(app)" options={{ headerShown: false, title: HOME_TITLE }} />
+        {/* Signed out: public calculators outside SessionGate (E12 S17). */}
+        <Stack.Screen name="(signed-out)" options={{ headerShown: false }} />
         <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
         {__DEV__ ? (
           <Stack.Screen name="(dev)/engine-check" options={{ title: "Device check" }} />

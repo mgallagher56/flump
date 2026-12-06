@@ -1,0 +1,26 @@
+id: mobile-signed-out-calculator
+app: mobile
+route: /tools/:slug
+title: A signed-out calculator
+auth: public
+purpose: One of web's eight calculators when signed out (E12 S17), outside SessionGate, reusing S14's Calculator screen with web's example starting values, no saved-pay hand-over, a website link to its guide when configured, and a prompt back to sign-in. Nothing is read, stored or sent. An unknown slug shows not found with one way back, to the calculators list.
+route_file: apps/mobile/app/(signed-out)/tools/[slug].tsx
+
+sections:
+  - id: outcome
+    component: apps/mobile/src/components/ToolOutcome/ToolOutcome.tsx
+
+  - id: inputs
+    component: apps/mobile/src/components/ToolInputs/ToolInputs.tsx
+
+  - id: debt-rows
+    component: apps/mobile/src/components/DebtRowsEditor/DebtRowsEditor.tsx
+
+  - id: drawers-and-notice
+    component: apps/mobile/src/screens/Calculator/Calculator.tsx
+
+  - id: account-prompt
+    component: apps/mobile/src/components/SignedOutAccountPrompt/SignedOutAccountPrompt.tsx
+
+  - id: not-found
+    component: apps/mobile/src/screens/PageNotFound/PageNotFound.tsx
