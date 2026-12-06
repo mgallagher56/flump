@@ -17,6 +17,12 @@ const SWITCH_SHAPE = {
   android: { width: 36, height: 14, inset: 0, thumb: 20 },
 } as const;
 
+/** The drawn control's height: the taller of the busy slot and the track with its thumb. */
+export const controlHeight = (os: string): number => {
+  const shape = os === "android" ? SWITCH_SHAPE.android : SWITCH_SHAPE.ios;
+  return Math.max(BUSY_SLOT_SIZE, shape.height, shape.thumb);
+};
+
 export const createStyles = (theme: Theme, os: string) => {
   const shape = os === "android" ? SWITCH_SHAPE.android : SWITCH_SHAPE.ios;
   // On Android the thumb is taller than the track; the margin keeps it inside the row's layout.
@@ -33,8 +39,17 @@ export const createStyles = (theme: Theme, os: string) => {
       gap: theme.spacing["3"],
       paddingVertical: theme.spacing["2"],
     },
+    // Once the label's first line is measured, the switch is placed level with it (Switch.tsx).
+    rowFirstLine: { alignItems: "flex-start" },
     // The words take the room left by the switch and wrap at large text rather than clip.
-    words: { flex: 1, gap: theme.spacing["1"] },
+    // At least the row's 48 less its padding, the words centred in it, so a one-line row still
+    // sits in the middle of the touch target once the switch follows the first line.
+    words: {
+      flex: 1,
+      gap: theme.spacing["1"],
+      minHeight: theme.sizes["control.lg"] - 2 * theme.spacing["2"],
+      justifyContent: "center",
+    },
     control: {
       flexDirection: "row",
       alignItems: "center",
