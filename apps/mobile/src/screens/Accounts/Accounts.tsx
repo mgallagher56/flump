@@ -19,7 +19,6 @@ import { accountTypeTile, GROUP_TILE } from "../../features/accounts/accountTile
 import { useAccountsList } from "../../features/accounts/useAccountsData";
 import type { AccountsListState } from "../../features/accounts/useAccountsData";
 import { ShellContext } from "../../navigation/shell";
-import type { WebLink } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider";
 import { NotSetUp } from "../NotSetUp";
 import { TermsRequired } from "../TermsRequired";
@@ -28,15 +27,9 @@ import { createStyles } from "./Accounts.styles";
 /** The list sits under the tab header and above the tab bar, which pad the top and bottom. */
 const TAB_EDGES = ["right", "left"] as const;
 
-/** The website page the list links to: setting up, which the app does not have yet. */
-export interface AccountsWebLinks {
-  setUp: WebLink;
-}
-
 export interface AccountsProps {
   onSignOut: () => void;
   marketingOrigin: string;
-  links: AccountsWebLinks;
   onOpenAccount: (id: string) => void;
   /** Opens the add form (E12 S8). */
   onAddAccount: () => void;
@@ -61,7 +54,6 @@ export interface AccountsProps {
 export function Accounts({
   onSignOut,
   marketingOrigin,
-  links,
   onOpenAccount,
   onAddAccount,
   onAddEstimate,
@@ -83,7 +75,7 @@ export function Accounts({
     );
   }
   if (state.status === "notSetUp") {
-    return <NotSetUp setUp={links.setUp} edges={TAB_EDGES} />;
+    return <NotSetUp edges={TAB_EDGES} />;
   }
   return (
     <Screen edges={TAB_EDGES} testID="accounts" onRefresh={refresh}>

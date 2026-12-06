@@ -1,8 +1,8 @@
 import { router } from "expo-router";
+import { openSetupStep } from "../../../src/navigation/setupSteps";
 import {
   BUDGET_WEB_ROUTE,
   NET_WORTH_SETTINGS_ROUTE,
-  SET_UP_WEB_ROUTE,
   useShell,
   webLink,
 } from "../../../src/navigation/shell";
@@ -24,9 +24,9 @@ export default function HomeTab() {
         onChangeWhatCounts={() => router.push(NET_WORTH_SETTINGS_ROUTE)}
         onAddAccount={() => router.push("/accounts/new")}
         onAddEstimate={() => router.push({ pathname: "/accounts/new", params: { estimate: "1" } })}
+        onOpenSetupStep={openSetupStep}
         marketingOrigin={shell.marketingOrigin}
         links={{
-          setUp: webLink(shell, SET_UP_WEB_ROUTE),
           addBudget: webLink(shell, BUDGET_WEB_ROUTE),
           addSpending: webLink(shell, BUDGET_WEB_ROUTE),
         }}

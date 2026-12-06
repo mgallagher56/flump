@@ -1,0 +1,313 @@
+import {
+  deriveOnboardingSummary,
+  draftFromValues,
+  inferModules,
+  INITIAL_VALUES,
+} from "@flump/finance-engine/onboarding";
+import type { OnboardingValues } from "@flump/finance-engine/onboarding";
+import { bodyField, savedFrom } from "../testing/bodies";
+import { fail, fakeApi, fakePage, testQueryClient } from "./fakeApi";
+import type { FakeRoute } from "./fakeApi";
+import { finishOnboarding, newFinishMemory, saveOnboardingDraft } from "./onboarding";
+import { queryKeys } from "./queryKeys";
+
+const V1 = "2026-12-01T10:00:00.000Z";
+const V2 = "2026-12-01T10:00:01.000Z";
+const V3 = "2026-12-01T10:00:02.000Z";
+
+const values = (over: Partial<OnboardingValues> = {}): OnboardingValues => ({
+  ...INITIAL_VALUES,
+  grossSalary: 48_000,
+  taxRegion: "ENGLAND",
+  housingStatus: "renting",
+  monthlyHousingCost: 1100,
+  monthlyOtherOutgoings: 400,
+  cashSavings: 5000,
+  ...over,
+});
+
+const input = (v: OnboardingValues) => ({
+  values: v,
+  summary: deriveOnboardingSummary(v),
+  modules: inferModules(v),
+});
+
+const keys = () => {
+  let n = 0;
+  return () => `key-${++n}`;
+};
+
+/** A backend that answers every write, with the profile's version moving on each save. */
+function backend(over: Record<string, FakeRoute> = {}) {
+  let version = V1;
+  const next = () => (version = version === V1 ? V2 : V3);
+  return fakeApi({
+    "PATCH /user-profile": (body) => savedFrom({}, body, { updatedAt: next() }),
+    "GET /accounts": () => [],
+    "GET /budget-entries": () => [],
+    "POST /accounts": () => ({ id: "00000000-0000-4000-8000-000000000001" }),
+    "POST /budget-entries": (body) =>
+      savedFrom({ id: "00000000-0000-4000-8000-000000000002" }, body),
+    ...over,
+  });
+}
+
+function cachedProfile(onboardingCompleted = false) {
+  const queryClient = testQueryClient();
+  queryClient.setQueryData(queryKeys.userProfile(), { onboardingCompleted, updatedAt: V1 });
+  return queryClient;
+}
+
+describe("finishOnboarding", () => {
+  it("saves the engine's profile update and sections, seeds each row once, and finishes last", async () => {
+    const api = backend();
+    const queryClient = cachedProfile();
+    const v = values();
+    const result = await finishOnboarding(
+      api.client,
+      queryClient,
+      input(v),
+      newFinishMemory(),
+      keys(),
+    );
+    expect(result).toEqual({ status: "saved" });
+    const summary = deriveOnboardingSummary(v);
+    expect(api.calls[0]).toEqual({
+      method: "PATCH",
+      path: "/user-profile",
+      ifMatch: expect.any(String),
+      body: expect.objectContaining({
+        annualSalary: 48_000,
+        monthlyTakeHome: null,
+        taxRegion: "ENGLAND",
+        housingStatus: "renting",
+        monthlyHousingCost: 1100,
+        monthlyOtherOutgoings: 400,
+        isSalarySacrifice: false,
+        enabledPages: inferModules(v),
+        dashboardWidgets: inferModules(v),
+      }),
+    });
+    expect(api.calls[0]?.body).not.toHaveProperty("onboardingCompleted");
+    // A blank pension is never saved as 0.
+    expect(api.calls[0]?.body).not.toHaveProperty("pensionPercent");
+    const posts = api.calls.filter((c) => c.method === "POST");
+    expect(posts.map((c) => [c.path, bodyField(c.body, "name")])).toEqual([
+      ["/accounts", "Cash and emergency savings"],
+      ["/budget-entries", "Monthly Take-Home Income"],
+      ["/budget-entries", "Rent Payment"],
+      ["/budget-entries", "General living and outgoings"],
+    ]);
+    // The rent is linked, never a typed copy.
+    expect(posts[2]?.body).toMatchObject({ amount: 0, linkKind: "housing", isEssential: true });
+    expect(posts[1]?.body).toMatchObject({ amount: summary.monthlyTakeHome });
+    expect(posts.every((c) => typeof c.idempotencyKey === "string")).toBe(true);
+    const last = api.calls.at(-1);
+    expect(last).toMatchObject({
+      method: "PATCH",
+      path: "/user-profile",
+      body: { onboardingCompleted: true },
+    });
+    expect(queryClient.getQueryData(queryKeys.userProfile())).toMatchObject({
+      onboardingCompleted: true,
+    });
+  });
+
+  it("take-home mode saves the typed take-home with no salary", async () => {
+    const api = backend();
+    const v = values({ incomeMode: "net", grossSalary: null, monthlyTakeHome: 2900 });
+    await finishOnboarding(api.client, cachedProfile(), input(v), newFinishMemory(), keys());
+    expect(api.calls[0]?.body).toMatchObject({ annualSalary: null, monthlyTakeHome: 2900 });
+  });
+
+  it("a failed row leaves setup unfinished; the retry sends only what is missing, with the same key", async () => {
+    let failEntries = true;
+    const api = backend({
+      "POST /budget-entries": (body) => {
+        if (failEntries && bodyField(body, "name") === "Rent Payment") {
+          fail("server", 500);
+        }
+        return savedFrom({ id: "00000000-0000-4000-8000-000000000002" }, body);
+      },
+    });
+    const queryClient = cachedProfile();
+    const memory = newFinishMemory();
+    const make = keys();
+    const v = values();
+    expect(await finishOnboarding(api.client, queryClient, input(v), memory, make)).toEqual({
+      status: "failed",
+      profileSaved: true,
+    });
+    expect(api.calls.some((c) => bodyField(c.body, "onboardingCompleted") === true)).toBe(false);
+    const firstRent = api.calls.find((c) => bodyField(c.body, "name") === "Rent Payment");
+    api.calls.length = 0;
+    failEntries = false;
+    expect(await finishOnboarding(api.client, queryClient, input(v), memory, make)).toEqual({
+      status: "saved",
+    });
+    const posts = api.calls.filter((c) => c.method === "POST");
+    expect(posts.map((c) => bodyField(c.body, "name"))).toEqual(["Rent Payment"]);
+    expect(posts[0]?.idempotencyKey).toBe(firstRent?.idempotencyKey);
+  });
+
+  it("skips rows the account already has, by name, and a home when any Property is saved", async () => {
+    const api = backend({
+      "GET /accounts": () => [
+        {
+          id: "00000000-0000-4000-8000-000000000003",
+          name: "Cash and emergency savings",
+          type: "Saving",
+          balance: 5000,
+        },
+        {
+          id: "00000000-0000-4000-8000-000000000004",
+          name: "My flat",
+          type: "Property",
+          balance: 250_000,
+        },
+      ],
+      "GET /budget-entries": () => [
+        {
+          id: "00000000-0000-4000-8000-000000000005",
+          name: "Monthly Take-Home Income",
+          category: "income",
+          amount: 1,
+          frequency: "monthly",
+          isIncome: true,
+        },
+      ],
+      "POST /accounts/mortgage-with-property": () => ({}),
+    });
+    const v = values({
+      housingStatus: "own_outright",
+      monthlyHousingCost: null,
+      propertyValue: 300_000,
+    });
+    await finishOnboarding(api.client, cachedProfile(), input(v), newFinishMemory(), keys());
+    const posts = api.calls.filter((c) => c.method === "POST");
+    expect(posts.map((c) => bodyField(c.body, "name"))).toEqual(["General living and outgoings"]);
+  });
+
+  it("a failed lookup stops before any row is created: nothing on a guess", async () => {
+    const api = backend({ "GET /budget-entries": () => fail("server", 500) });
+    const result = await finishOnboarding(
+      api.client,
+      cachedProfile(),
+      input(values()),
+      newFinishMemory(),
+      keys(),
+    );
+    expect(result).toEqual({ status: "failed", profileSaved: true });
+    expect(api.calls.filter((c) => c.method === "POST")).toEqual([]);
+  });
+
+  it("looks past the first page for rows an earlier attempt saved", async () => {
+    const api = backend({
+      "GET /accounts": (query) =>
+        bodyField(query, "cursor") === "next"
+          ? [
+              {
+                id: "00000000-0000-4000-8000-000000000003",
+                name: "Cash and emergency savings",
+                type: "Saving",
+                balance: 5000,
+              },
+            ]
+          : fakePage([], "next"),
+    });
+    await finishOnboarding(api.client, cachedProfile(), input(values()), newFinishMemory(), keys());
+    const accountReads = api.calls.filter((c) => c.method === "GET" && c.path === "/accounts");
+    expect(accountReads.map((c) => bodyField(c.body, "cursor") ?? null)).toEqual([null, "next"]);
+    expect(accountReads.every((c) => bodyField(c.body, "details") === "none")).toBe(true);
+    expect(api.calls.some((c) => c.method === "POST" && c.path === "/accounts")).toBe(false);
+  });
+
+  it("a 412 on the profile reads it again, so the next try has the new version", async () => {
+    const api = backend({
+      "PATCH /user-profile": () => fail("client", 412, "precondition_failed"),
+    });
+    const queryClient = cachedProfile();
+    const result = await finishOnboarding(
+      api.client,
+      queryClient,
+      input(values()),
+      newFinishMemory(),
+      keys(),
+    );
+    expect(result).toEqual({ status: "failed", profileSaved: false });
+    expect(queryClient.getQueryState(queryKeys.userProfile())?.isInvalidated).toBe(true);
+  });
+
+  it("any other failure leaves the saved profile as read", async () => {
+    const api = backend({ "PATCH /user-profile": () => fail("server", 500) });
+    const queryClient = cachedProfile();
+    await finishOnboarding(api.client, queryClient, input(values()), newFinishMemory(), keys());
+    expect(queryClient.getQueryState(queryKeys.userProfile())?.isInvalidated).toBe(false);
+  });
+
+  it("a failed profile save is not partial", async () => {
+    const api = backend({ "PATCH /user-profile": () => fail("server", 500) });
+    const result = await finishOnboarding(
+      api.client,
+      cachedProfile(),
+      input(values()),
+      newFinishMemory(),
+      keys(),
+    );
+    expect(result).toEqual({ status: "failed", profileSaved: false });
+    expect(api.calls.map((c) => c.method)).toEqual(["PATCH"]);
+  });
+
+  it("a mortgage and its home go in one call", async () => {
+    const api = backend({ "POST /accounts/mortgage-with-property": () => ({}) });
+    const v = values({
+      housingStatus: "mortgage",
+      monthlyHousingCost: 900,
+      propertyValue: 300_000,
+      mortgageBalance: 200_000,
+      cashSavings: null,
+    });
+    await finishOnboarding(api.client, cachedProfile(), input(v), newFinishMemory(), keys());
+    expect(api.calls.filter((c) => c.path.startsWith("/accounts") && c.method === "POST")).toEqual([
+      expect.objectContaining({
+        path: "/accounts/mortgage-with-property",
+        body: {
+          mortgage: expect.objectContaining({ balance: 200_000 }),
+          property: expect.objectContaining({ balance: 300_000 }),
+        },
+      }),
+    ]);
+  });
+});
+
+describe("saveOnboardingDraft", () => {
+  it("saves only the answers given, never onboardingCompleted", async () => {
+    const api = backend();
+    const queryClient = cachedProfile();
+    const v = values({ cashSavings: null });
+    const draft = draftFromValues(v);
+    expect(await saveOnboardingDraft(api.client, queryClient, draft)).toBe("saved");
+    expect(api.calls).toEqual([
+      { method: "PATCH", path: "/user-profile", body: draft, ifMatch: expect.any(String) },
+    ]);
+    expect(draft).not.toHaveProperty("onboardingCompleted");
+  });
+
+  it("a 412 says failed and reads the profile again", async () => {
+    const api = backend({
+      "PATCH /user-profile": () => fail("client", 412, "precondition_failed"),
+    });
+    const queryClient = cachedProfile();
+    expect(await saveOnboardingDraft(api.client, queryClient, draftFromValues(values()))).toBe(
+      "failed",
+    );
+    expect(queryClient.getQueryState(queryKeys.userProfile())?.isInvalidated).toBe(true);
+  });
+
+  it("a failed save says failed", async () => {
+    const api = backend({ "PATCH /user-profile": () => fail("server", 500) });
+    expect(await saveOnboardingDraft(api.client, cachedProfile(), draftFromValues(values()))).toBe(
+      "failed",
+    );
+  });
+});

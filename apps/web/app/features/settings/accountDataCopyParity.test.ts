@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vite-plus/test";
+import { RESET_FINANCIAL_DATA_CONFIRMATION } from "~/hooks/useUserProfile";
 import { DELETE_ACCOUNT_CONFIRMATION, RECENT_LOGIN_MESSAGE } from "./account";
 import { IDENTITY_PENDING_MESSAGE } from "./components/DeleteAccountSection/DeleteAccountSection";
 
@@ -19,6 +20,8 @@ const MOBILE_SRC = new URL("../../../../mobile/src/", import.meta.url);
 
 interface MobileAccountData {
   DELETE_PHRASE: string;
+  RESET_PHRASE: string;
+  WEB_RESET: Record<string, string | ReadonlyArray<string>>;
   WEB_EXPORT: Record<string, string>;
   WEB_DELETE: Record<string, string | ReadonlyArray<string>>;
   WEB_ACCOUNT_DELETED: Record<string, string>;
@@ -80,6 +83,20 @@ describe("the mobile account data words are web's", () => {
     const { WEB_DELETE } = await loadMobile();
     const items = [...source("DeleteAccountSection").matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1]);
     expect(WEB_DELETE.list).toEqual(items);
+  });
+
+  it("Delete your financial data (DataTab, E12 S15)", async () => {
+    const { RESET_PHRASE, WEB_RESET } = await loadMobile();
+    expect(RESET_PHRASE).toBe(RESET_FINANCIAL_DATA_CONFIRMATION);
+    const { recentLogin, list, signInAgain, ...inline } = WEB_RESET;
+    expect(recentLogin).toBe(RECENT_LOGIN_MESSAGE);
+    expectAllIn(
+      "DataTab",
+      Object.values(inline).filter((v): v is string => typeof v === "string"),
+    );
+    const items = [...source("DataTab").matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1]);
+    expect(list).toEqual(items);
+    expectAllIn("SignInAgainButton", [signInAgain].flat());
   });
 
   it("the deletion confirmation (AccountDeletedNotice)", async () => {

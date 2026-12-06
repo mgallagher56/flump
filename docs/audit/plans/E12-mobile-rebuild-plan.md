@@ -1565,6 +1565,17 @@ Specified 6 December 2026 from web's onboarding (`apps/web/app/routes/app.onboar
 
 **Copy & Parity.** `apps/mobile/src/copy/onboarding.ts`, updates to `checkIn.ts`, `budget.ts`, `accountData.ts`; pinned by `onboardingCopyParity.test.tsx`, `budgetCopyParity.test.tsx`, `accountDataCopyParity.test.ts`. Maestro flows `not-set-up.yaml` (updated) and `onboarding.yaml` (new).
 
+**Built (S15, 6 December 2026).** Started by Antigravity, finished by Claude. Built as specified, with these corrections against web and these deferrals:
+
+- The wizard has web's welcome and common items steps only (`setup`: welcome, then common entries or blank; `add`: common items only), each item added one at a time with a key kept per item for the wizard's life; then the budget editor opens for the amounts. Web's later steps (income, essentials, savings, debt, expenses, summary) are the existing editor's job on mobile; linked savings and debt rows from the wizard are deferred.
+- The wizard's housing item is linked and named for the kind of housing payment only when the page already has its linked housing line. An empty budget has none (`withLinkedBudgetRows` builds no linked rows for an empty budget), so the item is added as web's unlinked "Rent / Mortgage". The engine exposing the page's `housingPayment` would close this; recorded as a follow-up.
+- Finish reads "Finish and open Home" (web's "Finish and open dashboard"), a second deliberate difference pinned by `onboardingCopyParity.test.tsx`. "Details saved" is announced (`announceForAccessibility`) and not shown as a toast, as Home has no toast.
+- The stepper is the compact summary (`Setup progress. Step 2 of 4: Housing`) with web's step states, not web's art panel.
+- Opened offline, `/onboarding` shows `"Setting up Flump needs a connection. Try again once you are back online."` in place of `Offline`, as `NotSetUp` says it. Offline on Home, the checklist shows its saved state with "Not for me" and Hide disabled under `SavedFiguresFrame`'s "Changes need a connection."; nothing is queued (ruled 6 Dec 2026).
+- The tax step counts tax records active in the current UK tax year (`currentTaxYearRecordsCount`, ruled 6 Dec 2026); the records are not read offline.
+- The example salaries are a segmented option list, so their labels are not set in tabular figures; every typed and derived figure is.
+- Maestro: `not-set-up.yaml` now expects the app's own setup button, and `onboarding.yaml` goes from not set up through Finish to Home. The fixture server keeps a not-set-up profile unfinished until setup saves `onboardingCompleted`.
+
 ### 9.10j S16. Connect AI
 
 Specified 6 December 2026 from web's `apps/web/app/features/ai-connections/` (`useMcpTokens.ts`, `McpConnectionCard.tsx`), `SecurityTab.tsx` and `app.profile.tsx` as they are on `origin/main` today.

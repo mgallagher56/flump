@@ -18,7 +18,6 @@ import {
   MORTGAGE_WEB_ROUTE,
   PROFILE_SETTINGS_WEB_ROUTE,
   SALARY_WEB_ROUTE,
-  SET_UP_WEB_ROUTE,
   useShell,
   webLink,
 } from "../../../src/navigation/shell";
@@ -88,7 +87,6 @@ export default function MorePageRoute() {
           <MortgageEstimates
             onSignOut={shell.signOut}
             marketingOrigin={shell.marketingOrigin}
-            links={{ setUp: webLink(shell, SET_UP_WEB_ROUTE) }}
             onOpenPay={() => router.navigate("/pay")}
             onOpenBudget={() => router.navigate("/budget")}
           />
@@ -122,7 +120,6 @@ export default function MorePageRoute() {
             onSignOut={shell.signOut}
             marketingOrigin={shell.marketingOrigin}
             links={{
-              setUp: webLink(shell, SET_UP_WEB_ROUTE),
               compare: webLink(shell, OVERPAY_OR_SAVE_WEB_ROUTE),
               calculators: webLink(shell, DEBTS_WEB_ROUTE),
             }}
@@ -137,7 +134,6 @@ export default function MorePageRoute() {
             onSignOut={shell.signOut}
             marketingOrigin={shell.marketingOrigin}
             links={{
-              setUp: webLink(shell, SET_UP_WEB_ROUTE),
               btlProperties: webLink(shell, MORTGAGE_WEB_ROUTE),
             }}
             onOpenOverpayOrSave={openOverpayOrSave}
@@ -152,9 +148,6 @@ export default function MorePageRoute() {
           <Savings
             onSignOut={shell.signOut}
             marketingOrigin={shell.marketingOrigin}
-            links={{
-              setUp: webLink(shell, SET_UP_WEB_ROUTE),
-            }}
             onOpenEstimates={openMortgageEstimates}
             onAddAccount={() => addAccount("Saving")}
             onEditAccount={editAccount}
@@ -166,7 +159,6 @@ export default function MorePageRoute() {
             onSignOut={shell.signOut}
             marketingOrigin={shell.marketingOrigin}
             links={{
-              setUp: webLink(shell, SET_UP_WEB_ROUTE),
               profile: webLink(shell, SALARY_WEB_ROUTE),
               region: webLink(shell, PROFILE_SETTINGS_WEB_ROUTE),
             }}
@@ -228,7 +220,6 @@ function RetirementPage() {
         onSignOut={shell.signOut}
         marketingOrigin={shell.marketingOrigin}
         links={{
-          setUp: webLink(shell, SET_UP_WEB_ROUTE),
           profile: webLink(shell, SALARY_WEB_ROUTE),
         }}
         onOpenPension={() => openPage("pension")}

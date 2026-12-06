@@ -1,0 +1,837 @@
+import {
+  AGE_ERROR,
+  birthYearFromAge,
+  deriveOnboardingSummary,
+  draftFromValues,
+  getUkTaxYearContext,
+  inferModules,
+  isInvalidAge,
+  MODULE_LABELS,
+  ownsHome,
+  REVIEW_STEP,
+  STEP_IDS,
+  STEP_LABELS,
+  STEPPER_LABELS,
+  valuesFromProfile,
+} from "@flump/finance-engine/onboarding";
+import type {
+  OnboardingPageKey,
+  OnboardingSummary,
+  OnboardingValues,
+  StepId,
+  StepOutcome,
+} from "@flump/finance-engine/onboarding";
+import { formatCurrency } from "@flump/format";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { AccessibilityInfo, Platform, View } from "react-native";
+import { Button } from "../../components/Button";
+import { Card } from "../../components/Card";
+import { CurrencyInput } from "../../components/CurrencyInput";
+import { ErrorState } from "../../components/ErrorState";
+import { FormField } from "../../components/FormField";
+import { HomeEquityLine } from "../../components/HomeEquityLine";
+import { InlineAlert } from "../../components/InlineAlert";
+import { OnboardingLiveSummary } from "../../components/OnboardingLiveSummary";
+import { OnboardingStepper } from "../../components/OnboardingStepper";
+import { OptionList } from "../../components/OptionList";
+import { PercentInput } from "../../components/PercentInput";
+import { ProjectionNotice } from "../../components/ProjectionNotice";
+import { Screen } from "../../components/Screen";
+import type { ScreenHandle } from "../../components/Screen";
+import { SelectField } from "../../components/SelectField";
+import { Skeleton } from "../../components/Skeleton";
+import { StatusBadge } from "../../components/StatusBadge";
+import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner";
+import { Text } from "../../components/Text";
+import { WholeNumberInput } from "../../components/WholeNumberInput";
+import { CHECK_IN } from "../../copy/checkIn";
+import { SAVED_FIGURES } from "../../copy/offline";
+import {
+  COST_FIELD,
+  EMPLOYMENT_OPTIONS,
+  HEADER,
+  HOUSING,
+  HOUSING_OPTIONS,
+  INCOME,
+  INCOME_MODE_OPTIONS,
+  ONBOARDING_APP,
+  REGION_OPTIONS,
+  REVIEW,
+  REVIEW_HOUSING_COST,
+  REVIEW_ROWS,
+  SAVE_ERRORS,
+  SAVINGS,
+  STEP_ACTIONS,
+  STEPPER as STEPPER_WORDS,
+  STUDENT_LOAN_OPTIONS,
+} from "../../copy/onboarding";
+import { useOnboardingWrites } from "../../data/onboarding";
+import { classifyApiError } from "../../data/problems";
+import { parseOnboardingProfile, useProfile } from "../../data/profile";
+import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { useShownOnline } from "../../features/offline/useShownOnline";
+import { useOnboardingForm } from "../../features/onboarding/useOnboardingForm";
+import { useTheme } from "../../theme/ThemeProvider";
+import { StatusMessage } from "../StatusMessage";
+import { TermsRequired } from "../TermsRequired";
+import { createStyles } from "./Onboarding.styles";
+
+const EDGES = ["right", "bottom", "left"] as const;
+
+/** Web's `SALARY_PRESETS`: example salaries a tap fills in. */
+const SALARY_PRESETS = [32_000, 45_000, 65_000] as const;
+
+const STEPPER = STEP_IDS.map((id) => STEPPER_LABELS[id]);
+
+type FinishDestination = "home" | "budget";
+
+export interface OnboardingProps {
+  offline: boolean;
+  onSignOut: () => void;
+  marketingOrigin: string;
+  /** Setup finished: Home, or the Budget tab's setup wizard (web's `?setup=common`). */
+  onFinished: (destination: FinishDestination) => void;
+  /** "Save and exit" saved the answers so far. */
+  onSavedAndExit: () => void;
+  /** Setup is already finished: web's loader sends the person home. */
+  onAlreadyFinished: () => void;
+}
+
+/**
+ * Setting up Flump (E12 S15, plan 9.10i), web's onboarding on a phone: the four steps, a running
+ * take-home estimate, the review and Finish, with "Save and exit" from any step. What is asked,
+ * worked out and saved is the engine's and web's (`deriveOnboardingSummary`,
+ * `onboardingProfileUpdate`, `buildOnboardingSeedJobs`, `draftFromValues`). Opened offline it says
+ * setup needs a connection; a connection lost part way keeps the answers and waits.
+ */
+export function Onboarding({
+  offline,
+  onSignOut,
+  marketingOrigin,
+  onFinished,
+  onSavedAndExit,
+  onAlreadyFinished,
+}: OnboardingProps) {
+  const profile = useProfile({ enabled: !offline });
+  const loading = !offline && profile.data === undefined && !profile.isError;
+  const skeleton = useDelayedLoading(loading);
+  const shownOnline = useShownOnline(offline);
+  // Set before leaving after Finish, so the saved `onboardingCompleted` is not a second redirect.
+  const leaving = useRef(false);
+  const finished = profile.data?.onboardingCompleted === true;
+  useEffect(() => {
+    if (finished && !leaving.current) {
+      leaving.current = true;
+      onAlreadyFinished();
+    }
+  }, [finished, onAlreadyFinished]);
+
+  if (offline && !shownOnline) {
+    return <StatusMessage heading={HEADER.title} body={ONBOARDING_APP.offline} edges={EDGES} />;
+  }
+  if (profile.isError && profile.data === undefined) {
+    const problem = classifyApiError(profile.error);
+    const retry = () => void profile.refetch();
+    if (problem === "termsNotAccepted") {
+      return (
+        <TermsRequired
+          marketingOrigin={marketingOrigin}
+          onRetry={retry}
+          onSignOut={onSignOut}
+          edges={EDGES}
+        />
+      );
+    }
+    return (
+      <Screen edges={EDGES}>
+        <ErrorState
+          heading={ONBOARDING_APP.loadErrorHeading}
+          body={problem === "outOfStep" ? CHECK_IN.loadErrorOutOfStepBody : CHECK_IN.loadErrorBody}
+          retryLabel={CHECK_IN.tryAgain}
+          testID="onboarding-error"
+          retryTestID="onboarding-retry"
+          onRetry={retry}
+        />
+      </Screen>
+    );
+  }
+  if (loading || skeleton || profile.data === undefined || finished) {
+    return (
+      <Screen edges={EDGES}>
+        {skeleton ? <Skeleton label={ONBOARDING_APP.loading} testID="onboarding-loading" /> : null}
+      </Screen>
+    );
+  }
+  // Answers saved with "Save and exit" come back, as web's `valuesFromProfile`.
+  const initial = valuesFromProfile(parseOnboardingProfile(profile.data));
+  return (
+    <Flow
+      initial={initial}
+      offline={offline}
+      onFinished={(destination) => {
+        leaving.current = true;
+        onFinished(destination);
+      }}
+      onSavedAndExit={onSavedAndExit}
+    />
+  );
+}
+
+function Flow({
+  initial,
+  offline,
+  onFinished,
+  onSavedAndExit,
+}: {
+  initial: OnboardingValues;
+  offline: boolean;
+  onFinished: (destination: FinishDestination) => void;
+  onSavedAndExit: () => void;
+}) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const form = useOnboardingForm(initial);
+  const { values, step } = form;
+  const summary = deriveOnboardingSummary(values);
+  const modules = inferModules(values);
+  const ratesContext = useMemo(() => getUkTaxYearContext(), []);
+  const writes = useOnboardingWrites();
+  const screenRef = useRef<ScreenHandle>(null);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [finishError, setFinishError] = useState<string | null>(null);
+  const [attempted, setAttempted] = useState(false);
+  // Once the answers are on the account they stay there: a later failure is still partial.
+  const [profileSaved, setProfileSaved] = useState(false);
+  const finishing = useRef(false);
+
+  const [exiting, setExiting] = useState(false);
+  const [exitError, setExitError] = useState<string | null>(null);
+  const exitingRef = useRef(false);
+
+  const [moved, setMoved] = useState(false);
+  useEffect(() => {
+    if (moved) {
+      screenRef.current?.scrollToTop();
+      // The new step is said without moving focus, as the check-in's cards (CheckIn.tsx).
+      AccessibilityInfo.announceForAccessibility(
+        `${STEPPER_WORDS.stepOf(step, STEPPER.length)}: ${STEPPER[step - 1] ?? ""}`,
+      );
+    }
+  }, [step, moved]);
+  const move =
+    <A extends Array<unknown>>(fn: (...args: A) => void) =>
+    (...args: A) => {
+      setMoved(true);
+      fn(...args);
+    };
+
+  const finish = async (destination: FinishDestination) => {
+    if (offline || !summary.canFinish || finishing.current || exitingRef.current) {
+      return;
+    }
+    finishing.current = true;
+    setSubmitting(true);
+    setFinishError(null);
+    // Never throws: a failure comes back as `failed`.
+    const result = await writes.finish({ values, summary, modules });
+    if (result.status === "saved") {
+      // The guard stays set: the screen is leaving, so a late second tap sends nothing.
+      AccessibilityInfo.announceForAccessibility(SAVE_ERRORS.saved);
+      onFinished(destination);
+      return;
+    }
+    const saved = profileSaved || result.profileSaved;
+    setProfileSaved(saved);
+    setAttempted(true);
+    setFinishError(saved ? SAVE_ERRORS.partial : SAVE_ERRORS.finish);
+    finishing.current = false;
+    setSubmitting(false);
+  };
+
+  const saveAndExit = async () => {
+    if (offline || exitingRef.current || finishing.current) {
+      return;
+    }
+    exitingRef.current = true;
+    setExiting(true);
+    setExitError(null);
+    const result = await writes.saveDraft(
+      draftFromValues(values, { employmentAnswered: form.employmentAnswered }),
+    );
+    if (result === "saved") {
+      // The guard stays set: the screen is leaving, so a second tap saves nothing again.
+      onSavedAndExit();
+      return;
+    }
+    exitingRef.current = false;
+    setExiting(false);
+    setExitError(SAVE_ERRORS.saveAndExit);
+  };
+
+  const stepId = STEP_IDS[step - 1] ?? "income";
+  const alertText = exitError ?? (step === REVIEW_STEP ? null : finishError);
+  const liveSummary = (
+    <OnboardingLiveSummary
+      summary={summary}
+      assumingRegion={values.taxRegion === null && values.incomeMode === "gross"}
+      testID="onboarding-live-summary"
+    />
+  );
+
+  return (
+    <Screen edges={EDGES} keyboardAware ref={screenRef} testID="onboarding">
+      <View style={styles.header}>
+        <Text color="secondary">{HEADER.lead}</Text>
+        <Button
+          label={HEADER.saveAndExit}
+          variant="secondary"
+          size="sm"
+          pending={exiting}
+          disabled={offline || exiting || submitting}
+          onPress={() => void saveAndExit()}
+          testID="onboarding-save-and-exit"
+        />
+      </View>
+      <OnboardingStepper labels={STEPPER} current={step} testID="onboarding-stepper" />
+      <TaxRatesStatusBanner rates={ratesContext} />
+      {offline ? (
+        <InlineAlert message={SAVED_FIGURES.changes} tone="info" testID="onboarding-offline" />
+      ) : null}
+      {alertText ? <InlineAlert message={alertText} testID="onboarding-alert" /> : null}
+      <Card>
+        {stepId === "income" ? (
+          <StepFrame
+            styles={styles}
+            title={STEP_LABELS.income}
+            description={INCOME.description}
+            summary={liveSummary}
+            onNext={move(form.next)}
+          >
+            <IncomeFields values={values} update={form.update} showMissing={form.showMissing} />
+          </StepFrame>
+        ) : null}
+        {stepId === "housing" ? (
+          <StepFrame
+            styles={styles}
+            title={STEP_LABELS.housing}
+            description={HOUSING.description}
+            summary={liveSummary}
+            onBack={move(form.back)}
+            onNext={move(form.next)}
+            onSkip={move(form.skip)}
+          >
+            <HousingFields
+              values={values}
+              update={form.update}
+              setHousingStatus={form.setHousingStatus}
+            />
+          </StepFrame>
+        ) : null}
+        {stepId === "savings" ? (
+          <StepFrame
+            styles={styles}
+            title={STEP_LABELS.savings}
+            description={SAVINGS.description}
+            summary={liveSummary}
+            onBack={move(form.back)}
+            onNext={move(form.next)}
+            onSkip={move(form.skip)}
+          >
+            <SavingsFields values={values} update={form.update} />
+          </StepFrame>
+        ) : null}
+        {stepId === "review" ? (
+          <Review
+            styles={styles}
+            values={values}
+            summary={summary}
+            modules={modules}
+            outcomes={form.outcomes}
+            liveSummary={liveSummary}
+            submitting={submitting}
+            offline={offline}
+            error={finishError}
+            saveState={!attempted ? "idle" : profileSaved ? "partial" : "unconfirmed"}
+            onBack={move(form.back)}
+            onEdit={move(form.goTo)}
+            onFixMissing={move(form.goToMissing)}
+            onFinish={(destination) => void finish(destination)}
+          />
+        ) : null}
+      </Card>
+    </Screen>
+  );
+}
+
+type Styles = ReturnType<typeof createStyles>;
+type Update = (patch: Partial<OnboardingValues>) => void;
+
+/** Web's `StepFrame`: the step's title and line, its fields, the estimate, then its actions. */
+function StepFrame({
+  styles,
+  title,
+  description,
+  summary,
+  children,
+  onBack,
+  onNext,
+  onSkip,
+}: {
+  styles: Styles;
+  title: string;
+  description: string;
+  summary: ReactNode;
+  children: ReactNode;
+  onBack?: () => void;
+  onNext: () => void;
+  onSkip?: () => void;
+}) {
+  return (
+    <View style={styles.step}>
+      <View style={styles.heading}>
+        <Text textStyle="heading.md" accessibilityRole="header">
+          {title}
+        </Text>
+        <Text color="secondary">{description}</Text>
+      </View>
+      {children}
+      {summary}
+      <View style={styles.nav}>
+        {onBack ? (
+          <Button
+            label={STEP_ACTIONS.back}
+            variant="ghost"
+            onPress={onBack}
+            testID="onboarding-back"
+          />
+        ) : null}
+        <Button label={STEP_ACTIONS.next} onPress={onNext} testID="onboarding-next" />
+      </View>
+      {onSkip ? (
+        <Button
+          label={STEP_ACTIONS.skip}
+          variant="link"
+          size="sm"
+          onPress={onSkip}
+          testID="onboarding-skip"
+        />
+      ) : null}
+    </View>
+  );
+}
+
+const descriptionOf = <T extends string>(
+  options: ReadonlyArray<{ value: T; description: string }>,
+  value: T,
+) => options.find((option) => option.value === value)?.description;
+
+function IncomeFields({
+  values,
+  update,
+  showMissing,
+}: {
+  values: OnboardingValues;
+  update: Update;
+  showMissing: boolean;
+}) {
+  const gross = values.incomeMode === "gross";
+  const income = gross ? values.grossSalary : values.monthlyTakeHome;
+  const incomeError =
+    showMissing && (income ?? 0) <= 0
+      ? gross
+        ? INCOME.missingGross
+        : INCOME.missingTakeHome
+      : null;
+  const regionError = showMissing && values.taxRegion === null ? INCOME.missingRegion : null;
+  return (
+    <>
+      <FormField label={INCOME.ageLabel} error={isInvalidAge(values.age) ? AGE_ERROR : null}>
+        <WholeNumberInput
+          value={values.age}
+          onValueChange={(age) => update({ age })}
+          accessibilityLabel={INCOME.ageLabel}
+          testID="onboarding-age"
+        />
+      </FormField>
+      <OptionList
+        label={INCOME.employmentLegend}
+        hint={descriptionOf(EMPLOYMENT_OPTIONS, values.employmentType)}
+        options={EMPLOYMENT_OPTIONS}
+        value={values.employmentType}
+        onChange={(employmentType) => update({ employmentType })}
+        testID="onboarding-employment"
+      />
+      <OptionList
+        label={INCOME.incomeModeLegend}
+        hint={descriptionOf(INCOME_MODE_OPTIONS, values.incomeMode)}
+        options={INCOME_MODE_OPTIONS}
+        value={values.incomeMode}
+        onChange={(incomeMode) => update({ incomeMode })}
+        testID="onboarding-income-mode"
+      />
+      {gross ? (
+        <>
+          <FormField label={INCOME.grossLabel} error={incomeError}>
+            <CurrencyInput
+              value={values.grossSalary}
+              onValueChange={(grossSalary) => update({ grossSalary })}
+              accessibilityLabel={INCOME.grossLabel}
+              testID="onboarding-gross"
+            />
+          </FormField>
+          <OptionList
+            label={INCOME.examplesLabel}
+            variant="segmented"
+            options={SALARY_PRESETS.map((preset) => ({
+              value: String(preset),
+              label: formatCurrency(preset),
+            }))}
+            value={
+              SALARY_PRESETS.some((preset) => preset === values.grossSalary)
+                ? String(values.grossSalary)
+                : null
+            }
+            onChange={(preset) => update({ grossSalary: Number(preset) })}
+            testID="onboarding-salary-examples"
+          />
+        </>
+      ) : (
+        <FormField label={INCOME.takeHomeLabel} error={incomeError}>
+          <CurrencyInput
+            value={values.monthlyTakeHome}
+            onValueChange={(monthlyTakeHome) => update({ monthlyTakeHome })}
+            accessibilityLabel={INCOME.takeHomeLabel}
+            testID="onboarding-take-home"
+          />
+        </FormField>
+      )}
+      <FormField label={INCOME.regionLabel} hint={INCOME.regionHint} error={regionError}>
+        <OptionList
+          label={INCOME.regionLabel}
+          labelHidden
+          options={REGION_OPTIONS}
+          value={values.taxRegion}
+          onChange={(taxRegion) => update({ taxRegion })}
+          testID="onboarding-region"
+        />
+      </FormField>
+      <SelectField
+        label={INCOME.studentLoanLabel}
+        options={STUDENT_LOAN_OPTIONS}
+        value={loanPlan(values.studentLoanPlan)}
+        onChange={(studentLoanPlan) => update({ studentLoanPlan })}
+        testID="onboarding-student-loan"
+      />
+    </>
+  );
+}
+
+function HousingFields({
+  values,
+  update,
+  setHousingStatus,
+}: {
+  values: OnboardingValues;
+  update: Update;
+  setHousingStatus: (status: NonNullable<OnboardingValues["housingStatus"]>) => void;
+}) {
+  const status = values.housingStatus;
+  const costField = status ? COST_FIELD[status] : undefined;
+  return (
+    <>
+      <OptionList
+        label={HOUSING.legend}
+        options={HOUSING_OPTIONS}
+        value={status}
+        onChange={setHousingStatus}
+        testID="onboarding-housing"
+      />
+      {costField ? (
+        <FormField label={costField.label} hint={costField.hint}>
+          <CurrencyInput
+            value={values.monthlyHousingCost}
+            onValueChange={(monthlyHousingCost) => update({ monthlyHousingCost })}
+            accessibilityLabel={costField.label}
+            testID="onboarding-housing-cost"
+          />
+        </FormField>
+      ) : null}
+      {ownsHome(status) ? (
+        <FormField label={HOUSING.homeValueLabel}>
+          <CurrencyInput
+            value={values.propertyValue}
+            onValueChange={(propertyValue) => update({ propertyValue })}
+            accessibilityLabel={HOUSING.homeValueLabel}
+            testID="onboarding-home-value"
+          />
+        </FormField>
+      ) : null}
+      {status === "mortgage" ? (
+        <FormField label={HOUSING.mortgageLabel}>
+          <CurrencyInput
+            value={values.mortgageBalance}
+            onValueChange={(mortgageBalance) => update({ mortgageBalance })}
+            accessibilityLabel={HOUSING.mortgageLabel}
+            testID="onboarding-mortgage-balance"
+          />
+        </FormField>
+      ) : null}
+      {/* Setup asks no share, so the equity is the whole home's. */}
+      {ownsHome(status) ? (
+        <HomeEquityLine
+          homeValue={values.propertyValue}
+          mortgageBalance={status === "mortgage" ? values.mortgageBalance : null}
+          testID="onboarding-home-equity"
+        />
+      ) : null}
+      <FormField label={HOUSING.otherLabel} hint={HOUSING.otherHint}>
+        <CurrencyInput
+          value={values.monthlyOtherOutgoings}
+          onValueChange={(monthlyOtherOutgoings) => update({ monthlyOtherOutgoings })}
+          accessibilityLabel={HOUSING.otherLabel}
+          testID="onboarding-other"
+        />
+      </FormField>
+    </>
+  );
+}
+
+/** Web's pension contribution limit on this step. */
+const PENSION_PERCENT_MAX = 50;
+
+function SavingsFields({ values, update }: { values: OnboardingValues; update: Update }) {
+  return (
+    <>
+      <FormField label={SAVINGS.cashLabel}>
+        <CurrencyInput
+          value={values.cashSavings}
+          onValueChange={(cashSavings) => update({ cashSavings })}
+          accessibilityLabel={SAVINGS.cashLabel}
+          testID="onboarding-cash"
+        />
+      </FormField>
+      <FormField label={SAVINGS.potLabel}>
+        <CurrencyInput
+          value={values.pensionPot}
+          onValueChange={(pensionPot) => update({ pensionPot })}
+          accessibilityLabel={SAVINGS.potLabel}
+          testID="onboarding-pot"
+        />
+      </FormField>
+      <FormField label={SAVINGS.percentLabel} hint={SAVINGS.percentHint}>
+        <PercentInput
+          value={values.pensionPercent}
+          decimals={1}
+          holdOnBlur={(v) => Math.min(v, PENSION_PERCENT_MAX)}
+          onValueChange={(pensionPercent) => update({ pensionPercent })}
+          accessibilityLabel={SAVINGS.percentLabel}
+          testID="onboarding-percent"
+        />
+      </FormField>
+      <FormField label={SAVINGS.debtLabel} hint={SAVINGS.debtHint}>
+        <CurrencyInput
+          value={values.unsecuredDebt}
+          onValueChange={(unsecuredDebt) => update({ unsecuredDebt })}
+          accessibilityLabel={SAVINGS.debtLabel}
+          testID="onboarding-debt"
+        />
+      </FormField>
+    </>
+  );
+}
+
+type Row = readonly [label: string, value: string];
+type LoanPlan = (typeof STUDENT_LOAN_OPTIONS)[number]["value"];
+/** A saved plan the list does not have reads as none, as the engine drops it on save. */
+const loanPlan = (value: string): LoanPlan =>
+  STUDENT_LOAN_OPTIONS.find((option) => option.value === value)?.value ?? "NONE";
+const labelOf = <T extends string>(options: ReadonlyArray<{ value: T; label: string }>, value: T) =>
+  options.find((option) => option.value === value)?.label ?? value;
+const percent = new Intl.NumberFormat("en-GB", { style: "percent", maximumFractionDigits: 1 });
+
+const money = (label: string, v: number | null): Row | null =>
+  v === null ? null : [label, formatCurrency(v)];
+const monthly = (label: string, v: number | null): Row | null =>
+  v === null ? null : [label, REVIEW.aMonth(formatCurrency(v))];
+
+/** Web's review rows, each only when answered. */
+function reviewGroups(values: OnboardingValues) {
+  const status = values.housingStatus;
+  const costLabel = status ? REVIEW_HOUSING_COST[status] : undefined;
+  const entered = (rows: Array<Row | null>) => rows.filter((row): row is Row => row !== null);
+  const groups: Array<{ id: StepId; step: number; rows: Array<Row> }> = [
+    {
+      id: "income",
+      step: 1,
+      rows: entered([
+        values.incomeMode === "gross"
+          ? money(REVIEW_ROWS.gross, values.grossSalary)
+          : monthly(REVIEW_ROWS.takeHome, values.monthlyTakeHome),
+        [REVIEW_ROWS.employment, labelOf(EMPLOYMENT_OPTIONS, values.employmentType)],
+        values.taxRegion ? [REVIEW_ROWS.region, labelOf(REGION_OPTIONS, values.taxRegion)] : null,
+        birthYearFromAge(values.age) === undefined ? null : [REVIEW_ROWS.age, String(values.age)],
+        [REVIEW_ROWS.studentLoan, labelOf(STUDENT_LOAN_OPTIONS, loanPlan(values.studentLoanPlan))],
+      ]),
+    },
+    {
+      id: "housing",
+      step: 2,
+      rows: entered([
+        status ? [REVIEW_ROWS.housing, labelOf(HOUSING_OPTIONS, status)] : null,
+        costLabel ? monthly(costLabel, values.monthlyHousingCost) : null,
+        ownsHome(status) ? money(REVIEW_ROWS.homeValue, values.propertyValue) : null,
+        status === "mortgage" ? money(REVIEW_ROWS.mortgage, values.mortgageBalance) : null,
+        monthly(REVIEW_ROWS.other, values.monthlyOtherOutgoings),
+      ]),
+    },
+    {
+      id: "savings",
+      step: 3,
+      rows: entered([
+        money(REVIEW_ROWS.cash, values.cashSavings),
+        money(REVIEW_ROWS.pot, values.pensionPot),
+        values.pensionPercent === null
+          ? null
+          : [REVIEW_ROWS.percent, percent.format(values.pensionPercent / 100)],
+        money(REVIEW_ROWS.debt, values.unsecuredDebt),
+      ]),
+    },
+  ];
+  return groups;
+}
+
+/** Web's `FinishSummary`: what will be saved, the sections, and the two ways to finish. */
+function Review({
+  styles,
+  values,
+  summary,
+  modules,
+  outcomes,
+  liveSummary,
+  submitting,
+  offline,
+  error,
+  saveState,
+  onBack,
+  onEdit,
+  onFixMissing,
+  onFinish,
+}: {
+  styles: Styles;
+  values: OnboardingValues;
+  summary: OnboardingSummary;
+  modules: ReadonlyArray<OnboardingPageKey>;
+  outcomes: Partial<Record<StepId, StepOutcome>>;
+  liveSummary: ReactNode;
+  submitting: boolean;
+  offline: boolean;
+  error: string | null;
+  saveState: "idle" | "partial" | "unconfirmed";
+  onBack: () => void;
+  onEdit: (step: number) => void;
+  onFixMissing: () => void;
+  onFinish: (destination: FinishDestination) => void;
+}) {
+  const cannotFinish = !summary.canFinish || offline;
+  // As web's role="status": the live region reads it on Android; iOS needs an announcement.
+  const missingLine = summary.missingForFinish
+    ? REVIEW.missingLine(summary.missingForFinish)
+    : null;
+  useEffect(() => {
+    if (missingLine && Platform.OS === "ios") {
+      AccessibilityInfo.announceForAccessibility(missingLine);
+    }
+  }, [missingLine]);
+  return (
+    <View style={styles.step} testID="onboarding-review">
+      <Text textStyle="heading.md" accessibilityRole="header">
+        {REVIEW.title}
+      </Text>
+      {liveSummary}
+      {reviewGroups(values).map((group) => (
+        <View key={group.id} style={styles.group} testID={`onboarding-review-${group.id}`}>
+          <View style={styles.groupHeader}>
+            <Text textStyle="heading.sm" accessibilityRole="header" style={styles.grow}>
+              {STEP_LABELS[group.id]}
+            </Text>
+            <Button
+              label={REVIEW.edit}
+              accessibilityLabel={REVIEW.editGroup(STEP_LABELS[group.id])}
+              variant="ghost"
+              size="sm"
+              onPress={() => onEdit(group.step)}
+            />
+          </View>
+          {group.rows.length > 0 ? (
+            group.rows.map(([label, value]) => (
+              <View
+                key={label}
+                style={styles.row}
+                accessible
+                accessibilityLabel={`${label}: ${value}`}
+              >
+                <Text color="secondary" style={styles.grow}>
+                  {label}
+                </Text>
+                <Text tabular style={styles.figure}>
+                  {value}
+                </Text>
+              </View>
+            ))
+          ) : (
+            <Text color="secondary">
+              {outcomes[group.id] === "skipped" ? REVIEW.skipped : REVIEW.nothingAdded}
+            </Text>
+          )}
+        </View>
+      ))}
+      <View style={styles.group}>
+        <Text textStyle="heading.sm" accessibilityRole="header">
+          {REVIEW.sectionsTitle}
+        </Text>
+        <View style={styles.badges}>
+          {modules.map((key) => (
+            <StatusBadge key={key} label={MODULE_LABELS[key] ?? key} />
+          ))}
+        </View>
+      </View>
+      {summary.missingForFinish ? (
+        <View style={styles.group} testID="onboarding-missing">
+          <Text accessibilityLiveRegion="polite">{missingLine}</Text>
+          <Button label={REVIEW.editIncome} variant="outline" size="sm" onPress={onFixMissing} />
+        </View>
+      ) : null}
+      {saveState !== "idle" ? (
+        <Text color="secondary" testID="onboarding-saved-note">
+          {REVIEW.savedNotes[saveState]}
+        </Text>
+      ) : null}
+      <ProjectionNotice />
+      {error ? <InlineAlert message={error} testID="onboarding-finish-error" /> : null}
+      <View style={styles.finish}>
+        <Button
+          label={submitting ? REVIEW.saving : REVIEW.finish}
+          pending={submitting}
+          disabled={cannotFinish}
+          onPress={() => onFinish("home")}
+          testID="onboarding-finish"
+        />
+        <Button
+          label={REVIEW.finishToBudget}
+          variant="outline"
+          disabled={cannotFinish || submitting}
+          onPress={() => onFinish("budget")}
+          testID="onboarding-finish-budget"
+        />
+        <Button
+          label={STEP_ACTIONS.back}
+          variant="ghost"
+          onPress={onBack}
+          testID="onboarding-back"
+        />
+      </View>
+    </View>
+  );
+}

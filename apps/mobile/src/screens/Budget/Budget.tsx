@@ -7,6 +7,7 @@ import {
   runwayIllustration,
 } from "@flump/finance-engine/budget";
 import type { RunwayScenarioInputs } from "@flump/finance-engine/budget";
+import { missingWizardCommonItems } from "@flump/finance-engine/budget";
 import * as Crypto from "expo-crypto";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Linking, Modal, View } from "react-native";
@@ -19,6 +20,7 @@ import type {
   EntryValues,
   ValidEntryValues,
 } from "../../components/BudgetEntryForm/BudgetEntryForm";
+import { BudgetSetupWizard } from "../../components/BudgetSetupWizard";
 import { Button } from "../../components/Button";
 import { CollapsibleDrawer } from "../../components/CollapsibleDrawer";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
@@ -40,6 +42,7 @@ import { Toast } from "../../components/Toast";
 import {
   BREATHING_ROOM,
   BUDGET,
+  CATEGORIES,
   deleteMessage,
   deleteTitle,
   EDITOR,
@@ -60,6 +63,7 @@ import { OPEN_FLUMP_WEBSITE } from "../../copy/navigation";
 import { useBudgetEntriesQuery, useBudgetWrites } from "../../data/budget";
 import type { AppBudgetEntry, BudgetWriteResult } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
+import { useChecklistMutations } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
 import {
@@ -70,6 +74,7 @@ import {
 } from "../../features/budget/budgetModel";
 import { useBudgetData } from "../../features/budget/useBudgetData";
 import type { BudgetDataState, BudgetPageState } from "../../features/budget/useBudgetData";
+import { wizardHousingPayment } from "../../features/budget/wizardHousing";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
 import { NotSetUp } from "../NotSetUp";
@@ -80,9 +85,7 @@ const TAB_EDGES = ["right", "left"] as const;
 
 /** The website pages the Budget tab links to until the app has them (S12, S15). */
 export interface BudgetWebLinks {
-  /** Web's onboarding, for a person who has not finished setting up. */
-  setUp: WebLink;
-  /** Web's Budget page: the setup wizard, linked and joint entries, categories and housing. */
+  /** Web's Budget page: linked and joint entries, categories and housing. */
   budget: WebLink;
   /** Web's Profile, where the salary behind take-home pay is added. */
   salary: WebLink;
@@ -98,6 +101,13 @@ export interface BudgetProps {
   onOpenAccounts: () => void;
   /** Opens the app's Mortgage screen, which a mortgage holder's housing row leads to (S11). */
   onOpenMortgage: () => void;
+  /**
+   * Opened from setup's "Finish and add common budget items" (web's `?setup=common`): the wizard
+   * opens once, for setup on an empty budget, otherwise to add the common items it lacks (S15).
+   */
+  openWizard?: boolean;
+  /** The wizard opened from `openWizard`: the route forgets the request, so Back never reopens it. */
+  onWizardOpened?: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
@@ -118,6 +128,8 @@ export function Budget({
   links,
   onOpenAccounts,
   onOpenMortgage,
+  openWizard = false,
+  onWizardOpened,
   now = () => new Date(),
 }: BudgetProps) {
   const data = useBudgetData(now);
@@ -142,7 +154,7 @@ export function Budget({
     );
   }
   if (data.status === "notSetUp") {
-    return <NotSetUp setUp={links.setUp} edges={TAB_EDGES} />;
+    return <NotSetUp edges={TAB_EDGES} />;
   }
   return (
     <Screen edges={TAB_EDGES} testID="budget" onRefresh={onRefresh} ref={screenRef}>
@@ -155,6 +167,8 @@ export function Budget({
         onOpenAccounts={onOpenAccounts}
         onOpenMortgage={onOpenMortgage}
         onMessage={showMessages}
+        openWizard={openWizard}
+        onWizardOpened={onWizardOpened}
       />
     </Screen>
   );
@@ -167,6 +181,8 @@ function Body({
   onOpenAccounts,
   onOpenMortgage,
   onMessage,
+  openWizard,
+  onWizardOpened,
 }: {
   data: Exclude<BudgetDataState, { status: "notSetUp" }>;
   skeleton: boolean;
@@ -174,6 +190,8 @@ function Body({
   onOpenAccounts: () => void;
   onOpenMortgage: () => void;
   onMessage: () => void;
+  openWizard: boolean;
+  onWizardOpened?: () => void;
 }) {
   if (data.status === "error") {
     // Never "No budget yet" or £0 for a failed read; out of step never blames the connection.
@@ -208,6 +226,8 @@ function Body({
       onOpenAccounts={onOpenAccounts}
       onOpenMortgage={onOpenMortgage}
       onMessage={onMessage}
+      openWizard={openWizard}
+      onWizardOpened={onWizardOpened}
     />
   );
 }
@@ -230,12 +250,17 @@ interface ToastState {
   count: number;
 }
 
+/** The page, the editor in place, or the setup wizard (for a first budget, or to add to one). */
+type PageView = "budget" | "editing" | "wizardSetup" | "wizardAdd";
+
 function Ready({
   data,
   links,
   onOpenAccounts,
   onOpenMortgage,
   onMessage,
+  openWizard,
+  onWizardOpened,
 }: {
   data: ReadyData;
   links: BudgetWebLinks;
@@ -243,6 +268,8 @@ function Ready({
   onOpenMortgage: () => void;
   /** A new toast or error sits at the top of the page: bring it into view (as the account form). */
   onMessage: () => void;
+  openWizard: boolean;
+  onWizardOpened?: () => void;
 }) {
   const { page, saved, housingStatus, customCategories } = data;
   const writes = useBudgetWrites();
@@ -251,8 +278,30 @@ function Ready({
   // softly: tests render no shell. The what-if zone stays, as it sends nothing. A sheet already
   // open when the connection drops stays open with what was typed (E12 S7 follow-up).
   const offline = useContext(ShellContext)?.offline ?? false;
-  const [chosenView, setView] = useState<"budget" | "editing">("budget");
+  const [chosenView, setView] = useState<PageView>("budget");
   const view = offline ? "budget" : chosenView;
+  const { markStep } = useChecklistMutations();
+  // What the wizard matches common items on; a row with no name matches none.
+  const savedRows = useMemo(
+    () =>
+      [...saved.values()].map((row) => ({
+        name: row.name ?? "",
+        category: row.category,
+        isIncome: row.isIncome,
+        linkKind: row.linkKind ?? null,
+      })),
+    [saved],
+  );
+  const missingCommon = missingWizardCommonItems(savedRows).length > 0;
+  // Setup's "Finish and add common budget items": once, and never offline, where nothing saves.
+  const wizardOpened = useRef(false);
+  useEffect(() => {
+    if (openWizard && !offline && !wizardOpened.current) {
+      wizardOpened.current = true;
+      setView(page.isEmpty ? "wizardSetup" : "wizardAdd");
+      onWizardOpened?.();
+    }
+  }, [openWizard, offline, page.isEmpty, onWizardOpened]);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -266,7 +315,6 @@ function Ready({
     toasts.current += 1;
     setToast({ message, count: toasts.current });
   };
-  const website = links.budget.exact ? undefined : OPEN_FLUMP_WEBSITE;
 
   const setEssential = async (id: string, isEssential: boolean) => {
     const result = await writes.update(id, { isEssential });
@@ -284,7 +332,38 @@ function Ready({
       <TaxRatesStatusBanner rates={page.ratesContext} />
       {actionError ? <InlineAlert message={actionError} testID="budget-action-error" /> : null}
       {toast ? <Toast key={toast.count} message={toast.message} testID="budget-toast" /> : null}
-      {view === "editing" ? (
+      {view === "wizardSetup" || view === "wizardAdd" ? (
+        <BudgetSetupWizard
+          mode={view === "wizardSetup" ? "setup" : "add"}
+          entries={savedRows}
+          housingPayment={wizardHousingPayment(page.rows)}
+          // The contract's create fields: the template's own flags (`isDefault`) are web's only.
+          onAddEntry={(
+            { category, name, amount, frequency, isIncome, isEssential, linkKind },
+            key,
+          ) =>
+            writes.add(
+              {
+                category,
+                name,
+                amount,
+                frequency,
+                isIncome,
+                isEssential,
+                linkKind,
+              },
+              key,
+            )
+          }
+          onComplete={() => {
+            // As web's: the checklist step is marked, and a failed mark changes nothing here.
+            markStep("budget", true).catch(() => undefined);
+            setView("editing");
+          }}
+          onCancel={() => setView("budget")}
+          makeKey={Crypto.randomUUID}
+        />
+      ) : view === "editing" ? (
         <>
           {page.isEmpty ? null : <Overview page={page} links={links} />}
           <Editor
@@ -301,19 +380,34 @@ function Ready({
         <EmptyState
           title={EMPTY.title}
           description={EMPTY.description}
-          actions={[
-            {
-              label: website ?? EMPTY.action,
-              variant: "link",
-              onPress: open(links.budget),
-              testID: "budget-empty-action",
-            },
-          ]}
+          // The wizard writes, so offline it is not offered; the notice says changes need a connection.
+          actions={
+            offline
+              ? []
+              : [
+                  {
+                    label: EMPTY.action,
+                    variant: "link",
+                    onPress: () => setView("wizardSetup"),
+                    testID: "budget-empty-action",
+                  },
+                ]
+          }
           testID="budget-empty"
         />
       ) : (
         <>
           <Overview page={page} links={links} />
+          {/* Web's header button: only while some common item is missing, never offline. */}
+          {missingCommon && !offline ? (
+            <Button
+              label={CATEGORIES.addCommonItems}
+              variant="outline"
+              size="sm"
+              testID="budget-add-common"
+              onPress={() => setView("wizardAdd")}
+            />
+          ) : null}
           <BudgetCategoryList
             rows={page.categories.map((row) => ({
               category: row.category,

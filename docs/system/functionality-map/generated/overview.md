@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 62 | Sections: 353 | Excluded routes: 25
+Mapped pages: 64 | Sections: 359 | Excluded routes: 25
 
 ## web
 
@@ -652,13 +652,14 @@ Mapped pages: 62 | Sections: 353 | Excluded routes: 25
 ### mobile-budget: Budget
 
 - Route: `/budget` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/budget.tsx`)
-- Purpose: The Budget tab (E12 S10), as web's Budget page for the same rows. The rates sentence, what is left over each month with safe to spend, money in and going out, where the money goes, Breathing room with the switches that set which entries are essential, the what-if zone (nothing in it is saved or sent) and the debt help line. Edit budget adds, changes and deletes the person's own sole, unlinked entries; a mortgage holder's housing row opens the app's Mortgage screen (S11); linked and joint entries, categories and the setup wizard open the website until S12 and S15.
+- Purpose: The Budget tab (E12 S10), as web's Budget page for the same rows. The rates sentence, what is left over each month with safe to spend, money in and going out, where the money goes, Breathing room with the switches that set which entries are essential, the what-if zone (nothing in it is saved or sent) and the debt help line. Edit budget adds, changes and deletes the person's own sole, unlinked entries; a mortgage holder's housing row opens the app's Mortgage screen (S11); Add common budget items opens the setup wizard (S15), which adds the common entries the budget lacks with empty amounts and then opens the editor; linked and joint entries and categories open the website until S12.
 
 | Section           | Component                                                              | Facts read                                                                                                                                     | Figures                                   |
 | ----------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
 | `header`          | `apps/mobile/src/screens/Budget/Budget.tsx`                            | -                                                                                                                                              | -                                         |
 | `overview`        | `apps/mobile/src/screens/Budget/Budget.tsx`                            | `budget-entries`, `budget-entry-link-kind`, `budget-entry-link-account`, `salary`, `typed-take-home`, `housing-cost`, `account-monthly-amount` | `left-over`, `safe-to-spend`, `take-home` |
 | `category-list`   | `apps/mobile/src/components/BudgetCategoryList/BudgetCategoryList.tsx` | `budget-entries`, `custom-budget-categories`, `housing-status`, `housing-cost`, `budget-entry-link-kind`, `budget-entry-link-account`          | -                                         |
+| `setup-wizard`    | `apps/mobile/src/components/BudgetSetupWizard/BudgetSetupWizard.tsx`   | `budget-entries`, `housing-cost`                                                                                                               | -                                         |
 | `editor`          | `apps/mobile/src/components/BudgetEditor/BudgetEditor.tsx`             | `budget-entries`, `custom-budget-categories`                                                                                                   | -                                         |
 | `entry-form`      | `apps/mobile/src/components/BudgetEntryForm/BudgetEntryForm.tsx`       | `budget-entries`, `custom-budget-categories`                                                                                                   | -                                         |
 | `breathing-room`  | `apps/mobile/src/components/BreathingRoom/BreathingRoom.tsx`           | `account-balance`, `budget-entries`                                                                                                            | `months-of-cover`                         |
@@ -738,6 +739,18 @@ Mapped pages: 62 | Sections: 353 | Excluded routes: 25
 | ----------- | ------------------------------------------------------- | ---------- | ------- |
 | `not-found` | `apps/mobile/src/screens/PageNotFound/PageNotFound.tsx` | -          | -       |
 
+### mobile-onboarding: Set up Flump
+
+- Route: `/onboarding` (auth: `required`, file: `apps/mobile/app/(app)/onboarding.tsx`)
+- Purpose: Web's onboarding on a phone (E12 S15). The four steps (income, housing and spending, savings and debt, review) with the running take-home estimate, Save and exit from any step, and Finish, which saves the profile, adds the starting accounts and budget lines once each and only then marks setup finished. Finish opens Home, or the Budget tab's setup wizard. Opened offline it says setup needs a connection; a finished setup goes to Home.
+
+| Section        | Component                                                      | Facts read                                                                                                                                                         | Figures                    |
+| -------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| `header`       | `apps/mobile/src/screens/Onboarding/Onboarding.tsx`            | -                                                                                                                                                                  | -                          |
+| `step-income`  | `apps/mobile/src/screens/Onboarding/Onboarding.tsx`            | -                                                                                                                                                                  | `take-home`                |
+| `step-housing` | `apps/mobile/src/components/HomeEquityLine/HomeEquityLine.tsx` | -                                                                                                                                                                  | `home-equity`, `take-home` |
+| `step-review`  | `apps/mobile/src/screens/Onboarding/Onboarding.tsx`            | `salary`, `typed-take-home`, `employment-type`, `birth-year`, `tax-region`, `student-loan-plan`, `housing-status`, `housing-cost`, `home-value`, `other-outgoings` | `take-home`                |
+
 ### mobile-pay: Pay
 
 - Route: `/pay` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/pay.tsx`)
@@ -771,7 +784,7 @@ Mapped pages: 62 | Sections: 353 | Excluded routes: 25
 ### mobile-settings-data: Data settings
 
 - Route: `/settings/data` (auth: `required`, file: `apps/mobile/app/(app)/settings/data.tsx`)
-- Purpose: Web's Data tab on a phone (E12 S9). Download your data hands the JSON export to the system share sheet and deletes the app's copy when the sheet closes; Delete your account opens its own page; the four legal pages open in the system browser. Restored offline both actions wait for a connection. The Not invited and Terms screens offer the same two actions.
+- Purpose: Web's Data tab on a phone (E12 S9). Download your data hands the JSON export to the system share sheet and deletes the app's copy when the sheet closes; Delete your financial data (S15) and Delete your account each open their own page; the four legal pages open in the system browser. Restored offline the actions wait for a connection. The Not invited and Terms screens offer the same two actions.
 
 | Section  | Component                                                            | Facts read | Figures |
 | -------- | -------------------------------------------------------------------- | ---------- | ------- |
@@ -808,6 +821,15 @@ Mapped pages: 62 | Sections: 353 | Excluded routes: 25
 | `net-worth-choices` | `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx` | `net-worth-choices`, `account-type` | -       |
 | `check-in-day`      | `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx` | `check-in-day`                      | -       |
 | `sections`          | `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx` | `enabled-pages-and-widgets`         | -       |
+
+### mobile-settings-reset-data: Delete your financial data
+
+- Route: `/settings/reset-data` (auth: `required`, file: `apps/mobile/app/(app)/settings/reset-data.tsx`)
+- Purpose: Web's "Delete your financial data" on a phone (E12 S15). Lists what goes, takes the typed phrase RESET, asks once more in web's words, then deletes every account, budget entry and tax record and the profile's figures, keeping the sign-in. Setup then starts again. A sign-in older than 15 minutes offers Sign in again and deletes nothing.
+
+| Section   | Component                                                           | Facts read | Figures |
+| --------- | ------------------------------------------------------------------- | ---------- | ------- |
+| `confirm` | `apps/mobile/src/screens/ResetFinancialData/ResetFinancialData.tsx` | -          | -       |
 
 ### mobile-settings-security: Security settings
 

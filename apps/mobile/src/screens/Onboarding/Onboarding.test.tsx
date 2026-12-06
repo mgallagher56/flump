@@ -1,0 +1,345 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { AccessibilityInfo, Dimensions, Platform } from "react-native";
+import { ApiProvider } from "../../data/ApiProvider";
+import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import type { FakeRoute } from "../../data/fakeApi";
+import { queryKeys } from "../../data/queryKeys";
+import { bodyField, savedFrom } from "../../testing/bodies";
+import { doubleTap } from "../../testing/doubleTap";
+import { stringProp } from "../../testing/hostTree";
+import { textStyle } from "../../testing/styles";
+
+import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { Onboarding } from "./Onboarding";
+import type { OnboardingProps } from "./Onboarding";
+import { onboardingProfileStates as states } from "./Onboarding.states";
+
+const ID = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+
+/** A backend for setup: the profile, an empty account and budget, and every write answered. */
+type SavedProfile = Readonly<Record<string, string | number | boolean | null>>;
+
+function backend(profile: SavedProfile = states.fresh, over: Record<string, FakeRoute> = {}) {
+  let saved = profile;
+  let version = 1;
+  return fakeApi({
+    "GET /user-profile": () => saved,
+    "PATCH /user-profile": (body) => {
+      version += 1;
+      saved = savedFrom(saved, body, { updatedAt: `2026-12-01T10:00:0${version}.000Z` });
+      return saved;
+    },
+    "GET /accounts": () => [],
+    "GET /budget-entries": () => [],
+    "POST /accounts": () => ({ id: ID(1) }),
+    "POST /budget-entries": (body) => savedFrom({ id: ID(2) }, body),
+    ...over,
+  });
+}
+
+const props = (over: Partial<OnboardingProps> = {}): OnboardingProps => ({
+  offline: false,
+  onSignOut: jest.fn(),
+  marketingOrigin: "https://m.test.invalid",
+  onFinished: jest.fn(),
+  onSavedAndExit: jest.fn(),
+  onAlreadyFinished: jest.fn(),
+  ...over,
+});
+
+const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
+
+async function open(api: ReturnType<typeof fakeApi>, p: OnboardingProps = props()) {
+  const { ui, queryClient } = withApi(<Onboarding {...p} />, api.client);
+  const view = await render(ui);
+  await settle();
+  return { view, queryClient, p };
+}
+
+const press = async (name: string | RegExp, role: "button" | "radio" = "button") => {
+  await fireEvent.press(screen.getByRole(role, { name }));
+  await settle();
+};
+const type = async (label: string, text: string) => {
+  await fireEvent.changeText(screen.getByLabelText(label), text);
+  await settle();
+};
+const writes = (api: ReturnType<typeof fakeApi>) => api.calls.filter((c) => c.method !== "GET");
+
+beforeAll(async () => {
+  await open(backend());
+  await screen.unmount();
+}, 30_000);
+
+describe("Onboarding", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => {});
+    jest.mocked(AccessibilityInfo.announceForAccessibility).mockClear();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("opens on the income step with web's words, the stepper and the running estimate", async () => {
+    await open(backend());
+    expect(
+      screen.getByText("Add what you know. You can change your details later."),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText("Setup progress. Step 1 of 4: Income")).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "You and income" })).toBeOnTheScreen();
+    expect(screen.getByText("Not set")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Skip this step" })).toBeNull();
+  });
+
+  it("all the way through: each answer saved as web saves it, then Home with Details saved", async () => {
+    const api = backend();
+    const { p, queryClient } = await open(api);
+    await press("£45,000", "radio");
+    expect(screen.getByLabelText("Yearly salary before tax").props.value).toBe("45,000");
+    await press("England", "radio");
+    await press("Next");
+    expect(screen.getByLabelText("Setup progress. Step 2 of 4: Housing")).toBeOnTheScreen();
+    await press("Renting", "radio");
+    await type("Monthly rent", "1100");
+    await type("Other monthly spending (bills, food, travel, subscriptions)", "400");
+    await press("Next");
+    await press("Skip this step");
+    expect(screen.getByRole("header", { name: "Review what will be saved" })).toBeOnTheScreen();
+    expect(screen.getByLabelText("Monthly rent: £1,100 a month")).toBeOnTheScreen();
+    // The review figures are set in tabular figures, so they line up (AGENTS.md section 2).
+    expect(textStyle(screen.getByText("£1,100 a month").props.style).fontVariant).toEqual([
+      "tabular-nums",
+    ]);
+    expect(screen.getByText("Skipped")).toBeOnTheScreen();
+    expect(api.calls.filter((c) => c.method !== "GET")).toEqual([]);
+
+    await press("Finish and open Home");
+    const sent = writes(api);
+    expect(sent[0]).toMatchObject({
+      method: "PATCH",
+      path: "/user-profile",
+      body: expect.objectContaining({
+        annualSalary: 45_000,
+        taxRegion: "ENGLAND",
+        monthlyHousingCost: 1100,
+      }),
+    });
+    expect(sent[0]?.body).not.toHaveProperty("onboardingCompleted");
+    expect(sent.filter((c) => c.method === "POST").map((c) => bodyField(c.body, "name"))).toEqual([
+      "Monthly Take-Home Income",
+      "Rent Payment",
+      "General living and outgoings",
+    ]);
+    expect(sent.at(-1)).toMatchObject({ body: { onboardingCompleted: true } });
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith("Details saved");
+    expect(p.onFinished).toHaveBeenCalledWith("home");
+    expect(p.onAlreadyFinished).not.toHaveBeenCalled();
+    expect(queryClient.getQueryData(queryKeys.userProfile())).toMatchObject({
+      onboardingCompleted: true,
+    });
+  });
+
+  it("Finish and add common budget items saves the same and opens the budget wizard", async () => {
+    const api = backend(states.resumed);
+    const { p } = await open(api);
+    await press("Next");
+    await press("Next");
+    await press("Next");
+    await press("Finish and add common budget items");
+    expect(p.onFinished).toHaveBeenCalledWith("budget");
+  });
+
+  it("what Finish needs: Finish waits, and Edit you and income marks the missing fields", async () => {
+    await open(backend());
+    await press("Next");
+    await press("Next");
+    await press("Next");
+    expect(screen.getByTestId("onboarding-finish")).toBeDisabled();
+    await press("Edit you and income");
+    expect(screen.getByText("Enter your yearly salary before tax")).toBeOnTheScreen();
+    expect(screen.getAllByText("Choose where you pay tax").length).toBeGreaterThan(0);
+  });
+
+  it("a row that does not save leaves setup unfinished and says what is saved; Finish again saves the rest", async () => {
+    let failRent = true;
+    const api = backend(states.resumed, {
+      "POST /budget-entries": (body) => {
+        if (failRent && bodyField(body, "name") === "Rent Payment") {
+          fail("server", 500);
+        }
+        return savedFrom({ id: ID(2) }, body);
+      },
+    });
+    const { p } = await open(api);
+    await press("Next");
+    await press("Next");
+    await press("Next");
+    await press("Finish and open Home");
+    expect(
+      screen.getByText(
+        "We saved some of your details, but not all. Check your connection, then finish again to save the rest.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId("onboarding-saved-note")).toBeOnTheScreen();
+    expect(p.onFinished).not.toHaveBeenCalled();
+    expect(api.calls.some((c) => bodyField(c.body, "onboardingCompleted") === true)).toBe(false);
+    failRent = false;
+    api.calls.length = 0;
+    await press("Finish and open Home");
+    expect(
+      api.calls.filter((c) => c.method === "POST").map((c) => bodyField(c.body, "name")),
+    ).toEqual(["Rent Payment"]);
+    expect(p.onFinished).toHaveBeenCalledWith("home");
+  });
+
+  it("while Finish saves, Save and exit waits", async () => {
+    // The first profile save never answers, so Finish stays busy.
+    await open(backend(states.fresh, { "PATCH /user-profile": () => new Promise(() => {}) }));
+    await press("£45,000", "radio");
+    await press("England", "radio");
+    await press("Next");
+    await press("Skip this step");
+    await press("Skip this step");
+    await fireEvent.press(screen.getByTestId("onboarding-finish"));
+    await settle();
+    expect(screen.getByTestId("onboarding-save-and-exit")).toBeDisabled();
+  });
+
+  it("each new step is said without moving focus, never on first open", async () => {
+    await open(backend());
+    expect(AccessibilityInfo.announceForAccessibility).not.toHaveBeenCalledWith(
+      expect.stringMatching(/^Step /),
+    );
+    await press("Next");
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith("Step 2 of 4: Housing");
+  });
+
+  it("what is missing to finish is a polite live region, and read out on iOS", async () => {
+    jest.replaceProperty(Platform, "OS", "ios");
+    await open(backend());
+    await press("Next");
+    await press("Skip this step");
+    await press("Skip this step");
+    const line = within(screen.getByTestId("onboarding-missing")).getByText(
+      /to finish setting up\.$/,
+    );
+    expect(line.props.accessibilityLiveRegion).toBe("polite");
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith(
+      stringProp(line, "children"),
+    );
+  });
+
+  it("Finish tapped twice saves once", async () => {
+    const api = backend();
+    await open(api);
+    await press("£45,000", "radio");
+    await press("England", "radio");
+    await press("Next");
+    await press("Skip this step");
+    await press("Skip this step");
+    await doubleTap(screen.getByTestId("onboarding-finish"));
+    await settle();
+    const profileSaves = writes(api).filter((c) => c.path === "/user-profile");
+    // The answers once, then setup finished once.
+    expect(profileSaves).toHaveLength(2);
+    expect(profileSaves.at(-1)).toMatchObject({ body: { onboardingCompleted: true } });
+  });
+
+  it("Save and exit saves only the answers given, once, however many taps", async () => {
+    const api = backend();
+    const { p } = await open(api);
+    await type("Yearly salary before tax", "52000");
+    const exit = screen.getByRole("button", { name: "Save and exit" });
+    await doubleTap(exit);
+    await settle();
+    expect(writes(api)).toEqual([
+      {
+        method: "PATCH",
+        path: "/user-profile",
+        body: { annualSalary: 52_000 },
+        ifMatch: expect.any(String),
+      },
+    ]);
+    expect(p.onSavedAndExit).toHaveBeenCalledTimes(1);
+  });
+
+  it("a Save and exit that does not save says so and stays", async () => {
+    const api = backend(states.fresh, { "PATCH /user-profile": () => fail("server", 500) });
+    const { p } = await open(api);
+    await press("Save and exit");
+    expect(
+      screen.getByText(
+        "We could not save your details. They are still on this phone. Check your connection and try again.",
+      ),
+    ).toBeOnTheScreen();
+    expect(p.onSavedAndExit).not.toHaveBeenCalled();
+  });
+
+  it("answers saved before come back", async () => {
+    await open(backend(states.resumed));
+    expect(screen.getByLabelText("Monthly take-home pay").props.value).toBe("2,900");
+    expect(screen.getByRole("radio", { name: "Scotland" }).props.accessibilityState).toMatchObject({
+      checked: true,
+    });
+  });
+
+  it("setup already finished goes home and shows no form", async () => {
+    const { p } = await open(backend({ onboardingCompleted: true }));
+    expect(p.onAlreadyFinished).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("onboarding")).toBeNull();
+  });
+
+  it("opened offline says setup needs a connection and asks for nothing", async () => {
+    const api = backend();
+    await open(api, props({ offline: true }));
+    expect(
+      screen.getByText("Setting up Flump needs a connection. Try again once you are back online."),
+    ).toBeOnTheScreen();
+    expect(api.calls).toEqual([]);
+  });
+
+  it("a connection lost part way keeps the answers; Finish and Save and exit wait for it", async () => {
+    const api = backend(states.resumed);
+    const p = props();
+    const { view } = await open(api, p);
+    await press("Next");
+    await press("Next");
+    await press("Next");
+    const { ui } = withApi(<Onboarding {...p} offline />, api.client);
+    await view.rerender(ui);
+    await settle();
+    expect(screen.getByText("Changes need a connection.")).toBeOnTheScreen();
+  });
+
+  it("a profile that does not load says so, never an empty form", async () => {
+    await open(backend(states.fresh, { "GET /user-profile": () => fail("server", 503) }));
+    // The query client's own retries come first.
+    await act(async () => jest.advanceTimersByTimeAsync(60_000));
+    expect(screen.getByTestId("onboarding-error")).toBeOnTheScreen();
+    expect(screen.queryByTestId("onboarding")).toBeNull();
+  });
+
+  describe.each(Object.entries(states))("%s", (_name, profile) => {
+    const ui = () => {
+      const queryClient = testQueryClient();
+      queryClient.setQueryData(queryKeys.userProfile(), profile);
+      return (
+        <ApiProvider client={backend(profile).client} queryClient={queryClient}>
+          <Onboarding {...props()} />
+        </ApiProvider>
+      );
+    };
+    it("holds at 200% text", async () => {
+      await expectHoldsAtDoubleText(ui());
+    });
+    it("holds at 200% text on a 320 point wide phone", async () => {
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 320, height: 640, scale: 2, fontScale: 2 });
+      await expectHoldsAtDoubleText(ui());
+    });
+  });
+});

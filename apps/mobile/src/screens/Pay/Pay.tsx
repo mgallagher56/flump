@@ -59,8 +59,6 @@ const TAB_EDGES = ["right", "left"] as const;
 
 /** The website pages the Pay tab links to: what the app does not have. */
 export interface PayWebLinks {
-  /** Web's onboarding, for a person who has not finished setting up. */
-  setUp: WebLink;
   /** Web's "Your age and pay", where the year of birth is changed (S12). */
   ageAndPay: WebLink;
   /** Web's Pension page: the employer's contribution and its National Insurance (S12). */
@@ -109,7 +107,7 @@ export function Pay({ onSignOut, marketingOrigin, links, now = () => new Date() 
     );
   }
   if (data.status === "notSetUp") {
-    return <NotSetUp setUp={links.setUp} edges={TAB_EDGES} />;
+    return <NotSetUp edges={TAB_EDGES} />;
   }
   return (
     <Screen edges={TAB_EDGES} testID="pay" onRefresh={onRefresh} ref={screenRef}>

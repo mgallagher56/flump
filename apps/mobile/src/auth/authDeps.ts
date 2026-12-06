@@ -26,6 +26,7 @@ import { createExportData, sweepExports } from "../data/exportData";
 import { sweepHttpCache } from "../data/httpCacheSweep";
 import { createOfflineCache } from "../data/offlineCache";
 import type { OfflineCache } from "../data/offlineCache";
+import { createResetFinancialData } from "../data/resetFinancialData";
 import { createServerSignOut } from "../data/serverSignOut";
 import { createWorkosClient } from "../data/workos";
 import { createConnectivity } from "../device/connectivity";
@@ -201,6 +202,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
       clientHeader: `mobile/${version} (${platform})`,
     }),
     deleteAccount: createDeleteAccount(deletionApi),
+    resetFinancialData: createResetFinancialData(deletionApi),
   };
   return {
     session,

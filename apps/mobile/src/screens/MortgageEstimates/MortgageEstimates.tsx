@@ -37,7 +37,6 @@ import type {
   MortgageEstimatesDataState,
   MortgageEstimatesPage,
 } from "../../features/mortgage/useMortgageEstimatesData";
-import type { WebLink } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider";
 import { NotSetUp } from "../NotSetUp";
 import { TermsRequired } from "../TermsRequired";
@@ -49,8 +48,6 @@ const EDGES = ["right", "bottom", "left"] as const;
 export interface MortgageEstimatesProps {
   onSignOut: () => void;
   marketingOrigin: string;
-  /** The website's set-up, for a person who has not finished it. */
-  links: { setUp: WebLink };
   /** Opens the Pay tab, where salary is saved (web's "Open Settings", ruling 3). */
   onOpenPay: () => void;
   /** Opens the Budget tab. */
@@ -70,7 +67,6 @@ export interface MortgageEstimatesProps {
 export function MortgageEstimates({
   onSignOut,
   marketingOrigin,
-  links,
   onOpenPay,
   onOpenBudget,
   now = () => new Date(),
@@ -89,7 +85,7 @@ export function MortgageEstimates({
     );
   }
   if (data.status === "notSetUp") {
-    return <NotSetUp setUp={links.setUp} edges={EDGES} />;
+    return <NotSetUp edges={EDGES} />;
   }
   return (
     <Screen edges={EDGES} testID="mortgage-estimates" onRefresh={refreshAll}>

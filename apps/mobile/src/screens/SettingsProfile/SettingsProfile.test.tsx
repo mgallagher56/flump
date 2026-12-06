@@ -9,7 +9,7 @@ import { Home } from "../Home";
 import { SettingsProfile } from "./SettingsProfile";
 import type { SettingsProfileProps } from "./SettingsProfile";
 
-const SET_UP = { url: "https://app.test.invalid/app/onboarding", exact: true };
+const BUDGET_PAGE = { url: "https://app.test.invalid/app/budget", exact: true };
 const WEBSITE = { url: "https://app.test.invalid/app/profile?tab=profile", exact: true };
 
 /** A home owner: the property choice changes the figure, the student loan one does not. */
@@ -24,7 +24,6 @@ const props = (over: Partial<SettingsProfileProps> = {}): SettingsProfileProps =
   onRetry: jest.fn(),
   onSignOut: jest.fn(),
   marketingOrigin: "https://m.test.invalid",
-  setUp: SET_UP,
   website: WEBSITE,
   ...over,
 });
@@ -180,11 +179,11 @@ describe("SettingsProfile", () => {
           onChangeWhatCounts={jest.fn()}
           onAddAccount={jest.fn()}
           onAddEstimate={jest.fn()}
+          onOpenSetupStep={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           links={{
-            setUp: SET_UP,
-            addBudget: SET_UP,
-            addSpending: SET_UP,
+            addBudget: BUDGET_PAGE,
+            addSpending: BUDGET_PAGE,
           }}
           now={NOW}
         />
@@ -252,11 +251,11 @@ describe("SettingsProfile", () => {
           onChangeWhatCounts={jest.fn()}
           onAddAccount={jest.fn()}
           onAddEstimate={jest.fn()}
+          onOpenSetupStep={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           links={{
-            setUp: SET_UP,
-            addBudget: SET_UP,
-            addSpending: SET_UP,
+            addBudget: BUDGET_PAGE,
+            addSpending: BUDGET_PAGE,
           }}
           now={NOW}
         />
@@ -617,11 +616,11 @@ describe("SettingsProfile", () => {
     expect(patch).toHaveBeenCalledWith(expect.objectContaining({ firstName: "Robin" }));
   });
 
-  it("with no profile yet, the website's setup", async () => {
+  it("with no profile yet, the way to set up", async () => {
     const h = household(OWNER);
     await profilePage(fakeApi(routes(h, { "GET /user-profile": () => undefined })));
     await settle();
-    expect(screen.getByTestId("not-set-up-open-website")).toBeOnTheScreen();
+    expect(screen.getByTestId("not-set-up-open")).toBeOnTheScreen();
   });
 
   it("terms changed: the terms screen in the page", async () => {

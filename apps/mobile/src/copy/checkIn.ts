@@ -59,10 +59,10 @@ export const CHECK_IN = {
   /** Flump answered in a shape this version does not understand: not a connection problem. */
   loadErrorOutOfStepBody:
     "This version of the app did not understand Flump's answer. Try again later, or update the app if an update is available.",
-  /** A person with no profile yet, or who has not finished setup on the website. */
-  notSetUpHeading: "Finish setting up Flump on the website",
+  /** A person with no profile yet, or who has not finished setting up. */
+  notSetUpHeading: "Finish setting up Flump",
   notSetUpBody: "Your accounts and monthly check-in appear here once setup is done.",
-  notSetUpAction: "Finish setup on the website",
+  notSetUpAction: "Finish setting up",
   empty: "Add an account first, then its balance appears here.",
   addAccount: "Add an account on the website",
   offline: "Saving needs a connection. Your answers will save once you are back online.",

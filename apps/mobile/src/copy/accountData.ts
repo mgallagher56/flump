@@ -9,6 +9,9 @@
  * sheet and no in-place re-authentication.
  */
 
+/** Web's `RESET_FINANCIAL_DATA_CONFIRMATION`. */
+export const RESET_PHRASE = "RESET";
+
 /** Web's `DELETE_ACCOUNT_CONFIRMATION`, the contract's `DELETE_USER_CONFIRMATION`. */
 export const DELETE_PHRASE = "DELETE";
 
@@ -49,6 +52,32 @@ export const WEB_DELETE = {
   signInAgain: "Sign in again",
 } as const;
 
+/**
+ * `DataTab`'s "Delete your financial data" section and dialog (E12 S15). Web shows any failure
+ * other than a recent sign-in as `failed`; `recentLogin` is web's `RECENT_LOGIN_MESSAGE`.
+ */
+export const WEB_RESET = {
+  heading: "Delete your financial data",
+  description:
+    "This deletes your accounts and balances, budget entries and tax records. You then set up Flump again.",
+  trigger: "Delete all data",
+  confirmTitle: "Delete all your financial data?",
+  listIntro: "This deletes the following for good:",
+  list: [
+    "All accounts and their balance history",
+    "All budget entries and recurring rules",
+    "All income and cost records by tax year",
+    "Your property, salary and savings details",
+  ],
+  final: "This cannot be undone. Your sign-in stays, and you set up Flump again.",
+  confirm: "Delete all data",
+  pending: "Deleting",
+  success: "All financial data deleted",
+  recentLogin: "For your security, sign in again, then try again.",
+  failed: "We could not delete your financial data. Nothing has changed. Try again.",
+  signInAgain: "Sign in again",
+} as const;
+
 /** `AccountDeletedNotice`. */
 export const WEB_ACCOUNT_DELETED = {
   heading: "Your account has been deleted",
@@ -77,7 +106,8 @@ export const typePhraseLabel = (phrase: string) => `Type ${phrase} to confirm`;
 export const DATA_PAGE = {
   title: "Data",
   legalHeading: "Legal pages",
-  offline: "You are offline. Downloading your data and deleting your account need a connection.",
+  offline:
+    "You are offline. Downloading your data, deleting your data and deleting your account need a connection.",
 } as const;
 
 /** The app's own export words: the share sheet stands in for web's browser download. */
@@ -86,6 +116,12 @@ export const EXPORT = {
   beforeSharing:
     "The file holds all your figures. Once you share it, Flump can no longer protect it.",
   shared: "Flump has removed its copy of the file from this phone.",
+} as const;
+
+/** The app's own reset outcome beyond web's: the request had no answer in time. */
+export const RESET = {
+  noAnswer:
+    "We did not get an answer in time, so we cannot tell yet if your data was deleted. Try again.",
 } as const;
 
 /** The app's own delete outcomes, beyond web's. */

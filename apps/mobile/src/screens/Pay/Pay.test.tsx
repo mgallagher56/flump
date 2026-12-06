@@ -12,7 +12,6 @@ import type { PayWebLinks } from "./Pay";
 
 /** The website's pages (placeholder addresses). */
 const LINKS: PayWebLinks = {
-  setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
   ageAndPay: { url: "https://app.test.invalid/app/profile#settings-age-and-pay", exact: true },
   pension: { url: "https://app.test.invalid/app/pension", exact: true },
   takeHome: { url: "https://app.test.invalid/app/take-home", exact: true },
@@ -382,9 +381,9 @@ describe("Pay", () => {
       expect(screen.queryByText("Check your connection and try again.")).toBeNull();
     });
 
-    it("not set up: the website's setup, not a prompt", async () => {
+    it("not set up: the way to set up, not a prompt", async () => {
       await pay(fakeApi(routes(payHousehold({ ...EMPLOYEE, onboardingCompleted: false }))));
-      expect(await screen.findByTestId("not-set-up-open-website")).toBeOnTheScreen();
+      expect(await screen.findByTestId("not-set-up-open")).toBeOnTheScreen();
       expect(screen.queryByTestId("pay-hero")).toBeNull();
     });
 

@@ -43,9 +43,6 @@ export function useShell(): Shell {
   return shell;
 }
 
-/** Web's onboarding, where a person with no profile yet sets up. */
-export const SET_UP_WEB_ROUTE = "/app/onboarding";
-
 /** The app's own net worth choices: Settings, Profile, opened at the group (E12 S9). */
 export const NET_WORTH_SETTINGS_ROUTE = "/settings/profile?focus=net-worth";
 /** Web's Profile settings, where the rest of the profile is changed (E12 S9). */

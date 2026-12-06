@@ -7,18 +7,8 @@ import { ShellContext } from "../../navigation/shell";
 import { stringProp } from "../../testing/hostTree";
 import { refreshControl } from "../../testing/refresh";
 import { Accounts } from "./Accounts";
-import type { AccountsWebLinks } from "./Accounts";
 
-/** The website's page (a placeholder address). */
-const LINKS: AccountsWebLinks = {
-  setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
-};
-
-async function accounts(
-  api: ReturnType<typeof fakeApi>,
-  links: AccountsWebLinks = LINKS,
-  notice: string | null = null,
-) {
+async function accounts(api: ReturnType<typeof fakeApi>, notice: string | null = null) {
   const props = {
     onSignOut: jest.fn(),
     onOpenAccount: jest.fn(),
@@ -29,13 +19,7 @@ async function accounts(
     onChangeWhatCounts: jest.fn(),
   };
   const { ui } = withApi(
-    <Accounts
-      {...props}
-      marketingOrigin="https://m.test.invalid"
-      links={links}
-      notice={notice}
-      now={NOW}
-    />,
+    <Accounts {...props} marketingOrigin="https://m.test.invalid" notice={notice} now={NOW} />,
     api.client,
   );
   await render(ui);
@@ -214,11 +198,7 @@ describe("Accounts", () => {
   });
 
   it("nothing left out but a choice applies: Change what counts on its own, opening the app's setting (S9)", async () => {
-    // With no web app address too: the link opens the app, so it keeps its own words.
-    const site = { url: "https://m.test.invalid", exact: false };
-    const { onChangeWhatCounts } = await accounts(fakeApi(routes(personaHousehold(HOMEOWNER))), {
-      setUp: site,
-    });
+    const { onChangeWhatCounts } = await accounts(fakeApi(routes(personaHousehold(HOMEOWNER))));
     await userEvent.setup().press(await screen.findByRole("link", { name: "Change what counts" }));
     expect(onChangeWhatCounts).toHaveBeenCalledTimes(1);
     expect(Linking.openURL).not.toHaveBeenCalled();
@@ -289,7 +269,7 @@ describe("Accounts", () => {
   });
 
   it("a save that left something out says so once, at the top", async () => {
-    await accounts(fakeApi(routes(household())), LINKS, "We saved the property.");
+    await accounts(fakeApi(routes(household())), "We saved the property.");
     expect(await screen.findByText("We saved the property.")).toBeOnTheScreen();
     await accounts(fakeApi(routes(household())));
     await screen.findByTestId("accounts-hero");
@@ -416,10 +396,10 @@ describe("Accounts", () => {
     expect(props.onSignOut).toHaveBeenCalledTimes(1);
   });
 
-  it("no profile yet: the way to set up on the website, not an empty list", async () => {
+  it("no profile yet: the way to set up, not an empty list", async () => {
     await accounts(fakeApi({ ...routes(household()), "GET /user-profile": () => undefined }));
     expect(
-      await screen.findByRole("header", { name: "Finish setting up Flump on the website" }),
+      await screen.findByRole("header", { name: "Finish setting up Flump" }),
     ).toBeOnTheScreen();
     expect(screen.queryByText("No accounts yet")).toBeNull();
   });
@@ -479,7 +459,6 @@ describe("Accounts with saved figures offline (E12 S7 with S8)", () => {
           onOpenCheckIn={jest.fn()}
           onChangeWhatCounts={jest.fn()}
           marketingOrigin="https://m.test.invalid"
-          links={LINKS}
           now={NOW}
         />
       </ShellContext.Provider>,

@@ -13,7 +13,6 @@ import type { DebtWebLinks } from "./Debt";
 
 /** The website's pages (placeholder addresses). */
 const LINKS: DebtWebLinks = {
-  setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
   compare: {
     url: "https://app.test.invalid/tools/mortgage-overpayment-vs-isa-calculator",
     exact: true,
