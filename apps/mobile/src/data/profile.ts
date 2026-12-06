@@ -9,12 +9,13 @@ import { BackendError } from "@flump/api-client";
 import type { ApiClient } from "@flump/api-client";
 import {
   etagFor,
+  UpdateChecklistRequest,
   UpdateProfileRequest,
   UserEmailResponse,
   UserProfileResponse,
 } from "@flump/api-contract";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { useApi } from "./ApiProvider";
 import { queryKeys } from "./queryKeys";
 
@@ -26,6 +27,8 @@ import { queryKeys } from "./queryKeys";
  */
 export const AppProfile = UserProfileResponse.pick({
   onboardingCompleted: true,
+  setupChecklistCompletedSteps: true,
+  setupChecklistDismissed: true,
   checkInDay: true,
   netWorthCountsProperty: true,
   netWorthCountsStudentLoan: true,
@@ -39,6 +42,37 @@ export const AppProfile = UserProfileResponse.pick({
   .partial()
   .loose();
 export type AppProfile = ReturnType<typeof AppProfile.parse>;
+
+/**
+ * The Onboarding screen's facts (E12 S15): the saved profile fields onboarding hydrates from
+ * when a person returns with "Save and exit" or opens setup again before finishing, each optional,
+ * other fields ignored. Kept apart from `AppProfile` so a value only onboarding reads never stops
+ * the rest of the app.
+ */
+const OnboardingProfile = AppProfile.extend(
+  UserProfileResponse.pick({
+    employmentType: true,
+    annualSalary: true,
+    monthlyTakeHome: true,
+    taxRegion: true,
+    birthYear: true,
+    studentLoanPlans: true,
+    pensionPercent: true,
+    isSalarySacrifice: true,
+    housingStatus: true,
+    monthlyHousingCost: true,
+    monthlyOtherOutgoings: true,
+  })
+    .partial()
+    .loose().shape,
+).loose();
+export type OnboardingProfile = ReturnType<typeof OnboardingProfile.parse>;
+
+/** Onboarding's profile facts from the cached answer, or null when they do not parse. */
+export function parseOnboardingProfile(profile: unknown): OnboardingProfile | null {
+  const parsed = OnboardingProfile.safeParse(profile ?? {});
+  return parsed.success ? parsed.data : null;
+}
 
 /**
  * The Pension screen's facts (E12 S12): the app's own pick and the salary, rates, method and the
@@ -216,5 +250,50 @@ export function useSaveProfile(): SaveProfile {
       return result;
     },
     [api, queryClient],
+  );
+}
+
+/** `PATCH /user-profile/checklist`: marks a checklist step or dismisses the checklist (no If-Match). */
+export async function patchChecklist(
+  api: ApiClient | null,
+  update: UpdateChecklistRequest,
+): Promise<AppProfile> {
+  const body = UpdateChecklistRequest.parse(update);
+  return need(api).request("/user-profile/checklist", {
+    method: "PATCH",
+    body,
+    schema: AppProfile,
+  });
+}
+
+export interface ChecklistMutations {
+  markStep: (step: string, completed: boolean) => Promise<void>;
+  dismiss: () => Promise<void>;
+}
+
+/**
+ * Checklist step and dismiss writes for Home and the Budget wizard (E12 S15), writing the
+ * updated profile straight into the one profile query.
+ */
+export function useChecklistMutations(): ChecklistMutations {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const key = queryKeys.userProfile();
+  const apply = useCallback(
+    async (update: UpdateChecklistRequest): Promise<void> => {
+      const saved = await patchChecklist(api, update);
+      queryClient.setQueryData<AppProfile | null>(key, (previous) => ({
+        ...(previous ?? {}),
+        ...saved,
+      }));
+    },
+    [api, key, queryClient],
+  );
+  return useMemo(
+    () => ({
+      markStep: (step: string, completed: boolean) => apply({ step, completed }),
+      dismiss: () => apply({ dismissed: true }),
+    }),
+    [apply],
   );
 }

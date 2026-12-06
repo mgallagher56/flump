@@ -11,7 +11,7 @@ export type HostElement = NonNullable<ReturnType<typeof screen.toJSON>>;
 type HostChild = HostElement["children"][number];
 
 /** Anything with host props: a host tree element, or a node a query found. */
-interface HasProps {
+export interface HasProps {
   readonly props: HostElement["props"];
 }
 

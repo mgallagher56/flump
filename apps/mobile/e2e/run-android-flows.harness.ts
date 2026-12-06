@@ -33,6 +33,7 @@ export const SHOTS = [
   "more-page",
   "link-not-found",
   "not-set-up",
+  "onboarding-review",
   "home-owner",
   "home-renter",
   "home-out-of-step",

@@ -12,6 +12,7 @@ import type { AppSession } from "../auth/SessionProvider";
 import type { DeleteOutcome } from "../data/deleteAccount";
 import type { ExportOutcome } from "../data/exportData";
 import type { OfflineCache } from "../data/offlineCache";
+import type { ResetFinancialDataOutcome } from "../data/resetFinancialData";
 import type { Connectivity } from "../device/connectivity";
 import { ThemeProvider } from "../theme/ThemeProvider";
 
@@ -56,6 +57,10 @@ function fakeAccountData() {
   return {
     exportData: jest.fn(async (): Promise<ExportOutcome> => "shared"),
     deleteAccount: jest.fn(async (): Promise<DeleteOutcome> => "deleted"),
+    resetFinancialData: jest.fn(async (): Promise<ResetFinancialDataOutcome> => ({
+      status: "reset",
+      profile: { onboardingCompleted: false },
+    })),
   };
 }
 

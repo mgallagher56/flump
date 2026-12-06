@@ -14,6 +14,7 @@ import * as signedInLayout from "../../app/(app)/_layout";
 import AccountDetailRoute from "../../app/(app)/accounts/[id]";
 import NetWorthHistoryRoute from "../../app/(app)/accounts/history";
 import CalculatorRoute from "../../app/(app)/calculators/[slug]";
+import OnboardingRoute from "../../app/(app)/onboarding";
 import MorePageRoute from "../../app/(app)/page/[key]";
 import SelfAssessmentSourceRoute from "../../app/(app)/self-assessment/[source]";
 import SettingsRoute from "../../app/(app)/settings/index";
@@ -131,6 +132,7 @@ async function openApp(
       "(app)/settings/security": SettingsSecurityRoute,
       "(app)/+not-found": NotFoundRoute,
       "(app)/check-in": () => <Text>Check-in stand-in</Text>,
+      "(app)/onboarding": OnboardingRoute,
     },
     { initialUrl },
   );
@@ -179,8 +181,10 @@ describe("the signed-in routes", () => {
     expect(tab("Budget").props.accessibilityState).toMatchObject({ selected: true });
     expect(await screen.findByText("No budget yet")).toBeOnTheScreen();
     expect(screen.queryByText(/This page is not in the app yet/)).toBeNull();
-    await user.press(screen.getByRole("link", { name: "Add common budget items on the website" }));
-    expect(Linking.openURL).toHaveBeenCalledWith("https://app.test.invalid/app/budget");
+    // S15: the empty budget's action opens the app's own setup wizard, never the website.
+    await user.press(screen.getByRole("link", { name: "Add common budget items" }));
+    expect(await screen.findByText("Set up your budget")).toBeOnTheScreen();
+    expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
   it("the Pay tab is the app's own page (S13): the canned profile has no salary yet", async () => {
@@ -241,6 +245,27 @@ describe("the signed-in routes", () => {
     await user.press(screen.getByRole("link", { name: "This phone" }));
     expect(router.getPathname()).toBe("/settings/phone");
     expect(screen.getByRole("radio", { name: "System" })).toBeOnTheScreen();
+  });
+
+  it("not set up: Finish setting up opens the app's own setup, never the browser (S15)", async () => {
+    const h = household();
+    const notSetUp = { ...h, profile: { ...h.profile, onboardingCompleted: false } };
+    const { router } = await openApp("/", { status: "signedIn" }, notSetUp);
+    await userEvent.setup().press(await screen.findByRole("button", { name: "Finish setting up" }));
+    expect(await screen.findByTestId("onboarding")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/onboarding");
+    expect(Linking.openURL).not.toHaveBeenCalled();
+  });
+
+  it("setup already finished: /onboarding goes to Home (S15)", async () => {
+    const { router } = await openApp("/onboarding");
+    expect(await screen.findByTestId("home")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/");
+  });
+
+  it("/budget?setup=common opens the budget wizard once (S15)", async () => {
+    await openApp("/budget?setup=common");
+    expect(await screen.findByTestId("budget-wizard")).toBeOnTheScreen();
   });
 
   it("flump://page/settings opens the Settings list, not a placeholder (S9)", async () => {

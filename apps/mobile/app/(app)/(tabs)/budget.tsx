@@ -1,8 +1,8 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
+import { useCallback } from "react";
 import {
   BUDGET_WEB_ROUTE,
   SALARY_WEB_ROUTE,
-  SET_UP_WEB_ROUTE,
   useShell,
   webLink,
 } from "../../../src/navigation/shell";
@@ -11,11 +11,14 @@ import { OfflineReading } from "../../../src/screens/OfflineReading";
 
 /**
  * Budget (E12 S10): web's Budget page for the same rows, with the editing core for the person's
- * own entries. Restored without reaching Flump, it shows the saved figures with their age and no
- * editing (S7), or says so with Try again, as Home does.
+ * own entries and the setup wizard (S15). Restored without reaching Flump, it shows the saved
+ * figures with their age and no editing (S7), or says so with Try again, as Home does.
+ * `?setup=common`, from setup's "Finish and add common budget items", opens the wizard once.
  */
 export default function BudgetTab() {
   const shell = useShell();
+  const { setup } = useLocalSearchParams<{ setup?: string }>();
+  const forgetSetup = useCallback(() => router.setParams({ setup: undefined }), []);
   return (
     <OfflineReading>
       <Budget
@@ -23,8 +26,9 @@ export default function BudgetTab() {
         marketingOrigin={shell.marketingOrigin}
         onOpenAccounts={() => router.navigate("/accounts")}
         onOpenMortgage={() => router.push({ pathname: "/page/[key]", params: { key: "mortgage" } })}
+        openWizard={setup === "common"}
+        onWizardOpened={forgetSetup}
         links={{
-          setUp: webLink(shell, SET_UP_WEB_ROUTE),
           budget: webLink(shell, BUDGET_WEB_ROUTE),
           salary: webLink(shell, SALARY_WEB_ROUTE),
         }}

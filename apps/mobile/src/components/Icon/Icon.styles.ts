@@ -17,7 +17,8 @@ export type IconColor =
   | "apricot"
   | "sky"
   | "decor"
-  | "onHero";
+  | "onHero"
+  | "positive";
 
 /** The redesign's small stamp behind a glyph (spec 3.4; web's W1 `Icon` API). */
 export type IconStamp = "none" | "small";
@@ -83,6 +84,8 @@ export const createStyles = (theme: Theme) => ({
     decor: theme.colors.accent,
     /** The hero card's ink (`text.onHero`), for the change arrow beside its words. */
     onHero: theme.colors["text.onHero"],
+    /** A done mark (E12 S15): the semantic positive ink, never a named colour. */
+    positive: theme.colors["status.positive.text"],
   } satisfies Record<IconColor, string>,
   /** The small stamp's paper and its rim, press and drop (`gradients.stampDisc`, `shadows.stampSmall`). */
   paper: theme.gradients.stampDisc,

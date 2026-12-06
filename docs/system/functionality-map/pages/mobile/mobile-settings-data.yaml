@@ -3,7 +3,7 @@ app: mobile
 route: /settings/data
 title: Data settings
 auth: required
-purpose: Web's Data tab on a phone (E12 S9). Download your data hands the JSON export to the system share sheet and deletes the app's copy when the sheet closes; Delete your account opens its own page; the four legal pages open in the system browser. Restored offline both actions wait for a connection. The Not invited and Terms screens offer the same two actions.
+purpose: Web's Data tab on a phone (E12 S9). Download your data hands the JSON export to the system share sheet and deletes the app's copy when the sheet closes; Delete your financial data (S15) and Delete your account each open their own page; the four legal pages open in the system browser. Restored offline the actions wait for a connection. The Not invited and Terms screens offer the same two actions.
 route_file: apps/mobile/app/(app)/settings/data.tsx
 
 sections:

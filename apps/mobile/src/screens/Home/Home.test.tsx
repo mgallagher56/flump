@@ -2,17 +2,21 @@ import { light } from "@flump/tokens/native";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking, StyleSheet } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import type { FakeRoute } from "../../data/fakeApi";
 import { household, MONTH, NOW, routes } from "../../features/check-in/checkInTestData";
 import type { BudgetSeed } from "../../features/check-in/checkInTestData";
+import { taxRecord } from "../../features/tax/selfAssessmentTestData";
 import { ShellContext } from "../../navigation/shell";
+import { bodyField } from "../../testing/bodies";
+import { stringProp } from "../../testing/hostTree";
 import { refreshControl } from "../../testing/refresh";
+import { expectScreenHoldsAtDoubleText } from "../../testing/screenTextScale";
 import { textStyle } from "../../testing/styles";
 import { Home } from "./Home";
 import type { HomeWebLinks } from "./Home";
 
 /** The website's pages (placeholder addresses). */
 const LINKS: HomeWebLinks = {
-  setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
   addBudget: { url: "https://app.test.invalid/app/budget", exact: true },
   addSpending: { url: "https://app.test.invalid/app/budget", exact: true },
 };
@@ -41,6 +45,7 @@ async function home(
   const onChangeWhatCounts = jest.fn();
   const onAddAccount = jest.fn();
   const onAddEstimate = jest.fn();
+  const onOpenSetupStep = jest.fn();
   const { ui } = withApi(
     <Home
       onSignOut={onSignOut}
@@ -49,6 +54,7 @@ async function home(
       onChangeWhatCounts={onChangeWhatCounts}
       onAddAccount={onAddAccount}
       onAddEstimate={onAddEstimate}
+      onOpenSetupStep={onOpenSetupStep}
       marketingOrigin="https://m.test.invalid"
       links={links}
       now={now}
@@ -63,6 +69,7 @@ async function home(
     onChangeWhatCounts,
     onAddAccount,
     onAddEstimate,
+    onOpenSetupStep,
   };
 }
 
@@ -254,7 +261,6 @@ describe("Home", () => {
   it("with no web app address, the hero's add link still opens the app's form (S8)", async () => {
     const site = { url: "https://m.test.invalid", exact: false };
     const { onAddAccount } = await home(fakeApi(routes(household([]))), {
-      setUp: site,
       addBudget: site,
       addSpending: site,
     });
@@ -398,10 +404,10 @@ describe("Home", () => {
     expect(onSignOut).toHaveBeenCalledTimes(1);
   });
 
-  it("no profile yet: the way to set up on the website, not a hero or a check-in row", async () => {
+  it("no profile yet: the way to set up, not a hero or a check-in row", async () => {
     await home(fakeApi({ ...routes(household()), "GET /user-profile": () => undefined }));
     expect(
-      await screen.findByRole("header", { name: "Finish setting up Flump on the website" }),
+      await screen.findByRole("header", { name: "Finish setting up Flump" }),
     ).toBeOnTheScreen();
     expect(screen.queryByTestId("check-in-row")).toBeNull();
     expect(screen.queryByTestId("home-hero")).toBeNull();
@@ -935,9 +941,7 @@ describe("Home's two-figure strip (S5b)", () => {
       ),
     );
     await act(async () => jest.advanceTimersByTimeAsync(10_000));
-    expect(
-      screen.getByRole("header", { name: "Finish setting up Flump on the website" }),
-    ).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Finish setting up Flump" })).toBeOnTheScreen();
     expect(screen.queryByTestId("home-error")).toBeNull();
   });
 
@@ -973,6 +977,7 @@ describe("Home with saved figures offline (E12 S7 with S8)", () => {
           onChangeWhatCounts={jest.fn()}
           onAddAccount={jest.fn()}
           onAddEstimate={jest.fn()}
+          onOpenSetupStep={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           links={LINKS}
           now={NOW}
@@ -985,4 +990,180 @@ describe("Home with saved figures offline (E12 S7 with S8)", () => {
     expect(screen.queryByTestId("home-add-account")).toBeNull();
     jest.useRealTimers();
   });
+});
+
+/** Home with the checklist's tax step on, the given tax records, and checklist saves kept. */
+function setUpWith(
+  records: ReadonlyArray<unknown>,
+  over: Record<string, FakeRoute> = {},
+  profile: { setupChecklistDismissed?: boolean; setupChecklistCompletedSteps?: Array<string> } = {},
+) {
+  const h = household();
+  let saved = { ...h.profile, enabledPages: ["accounts", "budget", "tax"], ...profile };
+  return fakeApi(
+    routes(h, {
+      "GET /user-profile": () => saved,
+      "GET /tax-records": () => records,
+      "PATCH /user-profile/checklist": (body) => {
+        const step = bodyField(body, "step");
+        saved =
+          bodyField(body, "dismissed") === true
+            ? { ...saved, setupChecklistDismissed: true }
+            : { ...saved, setupChecklistCompletedSteps: typeof step === "string" ? [step] : [] };
+        return saved;
+      },
+      ...over,
+    }),
+  );
+}
+
+/** The checklist's first "Not for me" button and its name. */
+function firstSkip() {
+  const skip = screen.getAllByRole("button", { name: /^Not for me, skip / })[0];
+  const name = stringProp(skip, "accessibilityLabel");
+  if (!skip || !name) {
+    throw new Error("No Not for me button");
+  }
+  return { skip, name };
+}
+
+describe("Home's setup checklist (S15)", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  /** A record active every tax year since 2020, and a one-off in 2021/22 only. */
+  const ACTIVE = taxRecord({
+    id: "00000000-0000-4000-8000-000000000001",
+    date: "2020-04-06",
+    frequency: "monthly",
+  });
+  const PAST = taxRecord({
+    id: "00000000-0000-4000-8000-000000000002",
+    date: "2021-05-01",
+    frequency: "one-off",
+  });
+  const TAX_STEP = "Add self-employed or rental income";
+
+  it.each([
+    ["a record active this tax year", [ACTIVE, PAST], "Done"],
+    ["only an earlier year's record", [PAST], "Not done"],
+  ])("the tax step with %s: %s, as web counts it", async (_case, records, state) => {
+    await home(setUpWith(records));
+    await settle();
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(await screen.findByTestId("setup-checklist-toggle"));
+    expect(screen.getByLabelText(`${TAX_STEP}, ${state}`)).toBeOnTheScreen();
+  });
+
+  it("Not for me saves the step and shows it done at once", async () => {
+    const api = setUpWith([]);
+    await home(api);
+    await settle();
+    const u = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await u.press(await screen.findByTestId("setup-checklist-toggle"));
+    const { skip, name } = firstSkip();
+    await u.press(skip);
+    await settle();
+    const patches = api.calls.filter((c) => c.path === "/user-profile/checklist");
+    expect(patches).toHaveLength(1);
+    expect(patches[0]?.body).toMatchObject({ completed: true });
+    expect(screen.queryByRole("button", { name })).toBeNull();
+  });
+
+  it("a Not for me that does not save is undone, with web's message", async () => {
+    await home(setUpWith([], { "PATCH /user-profile/checklist": () => fail("server", 500) }));
+    await settle();
+    const u = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await u.press(await screen.findByTestId("setup-checklist-toggle"));
+    const { skip, name } = firstSkip();
+    await u.press(skip);
+    await settle();
+    expect(screen.getByText("We could not save that step change. Try again.")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name })).toBeOnTheScreen();
+  });
+
+  it("Hide closes it and saves the closing", async () => {
+    const api = setUpWith([]);
+    await home(api);
+    await settle();
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(await screen.findByRole("button", { name: "Hide setup checklist" }));
+    await settle();
+    expect(screen.queryByTestId("setup-checklist")).toBeNull();
+    expect(api.calls.find((c) => c.path === "/user-profile/checklist")?.body).toEqual({
+      dismissed: true,
+    });
+  });
+
+  it("a step's action opens its page in the app", async () => {
+    const { onOpenSetupStep } = await home(setUpWith([]));
+    await settle();
+    jest.mocked(Linking.openURL).mockClear();
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(await screen.findByTestId("setup-checklist-next-action"));
+    expect(onOpenSetupStep).toHaveBeenCalledWith(expect.stringMatching(/^(budget|accounts|tax)$/));
+    expect(Linking.openURL).not.toHaveBeenCalled();
+  });
+
+  it("a tax read that fails guesses nothing: the step goes by the saved steps", async () => {
+    await home(setUpWith([], { "GET /tax-records": () => fail("server", 500) }));
+    // The query client's own retries come first.
+    await act(async () => jest.advanceTimersByTimeAsync(60_000));
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(await screen.findByTestId("setup-checklist-toggle"));
+    expect(screen.getByLabelText(`${TAX_STEP}, Not done`)).toBeOnTheScreen();
+  });
+
+  it.each([
+    ["closed", { setupChecklistDismissed: true }],
+    ["with the tax step already marked done", { setupChecklistCompletedSteps: ["tax"] }],
+  ])("%s, the tax records are not read", async (_case, profile) => {
+    const api = setUpWith([ACTIVE], {}, profile);
+    await home(api);
+    await settle();
+    await screen.findByTestId("home-hero");
+    expect(api.calls.some((c) => c.path === "/tax-records")).toBe(false);
+  });
+
+  it("open, the tax records are read", async () => {
+    const api = setUpWith([]);
+    await home(api);
+    await settle();
+    await screen.findByTestId("setup-checklist");
+    expect(api.calls.some((c) => c.path === "/tax-records")).toBe(true);
+  });
+
+  it.each([false, true])(
+    "with the checklist, holds at 200%% text (320 points wide: %s)",
+    async (narrow) => {
+      const api = setUpWith([]);
+      await expectScreenHoldsAtDoubleText(
+        api,
+        <Home
+          onSignOut={jest.fn()}
+          onOpenCheckIn={jest.fn()}
+          onOpenHistory={jest.fn()}
+          onChangeWhatCounts={jest.fn()}
+          onAddAccount={jest.fn()}
+          onAddEstimate={jest.fn()}
+          onOpenSetupStep={jest.fn()}
+          marketingOrigin="https://m.test.invalid"
+          links={LINKS}
+          now={NOW}
+        />,
+        { narrow, readyTestID: "setup-checklist" },
+      );
+      expect(screen.getByTestId("setup-checklist")).toBeOnTheScreen();
+    },
+  );
 });

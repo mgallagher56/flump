@@ -48,7 +48,6 @@ import { createStyles } from "./NetWorthHistory.styles";
 const EDGES = ["right", "bottom", "left"] as const;
 
 export interface NetWorthHistoryWebLinks {
-  setUp: WebLink;
   /** Web's history page, where earlier months are added until S8. */
   addEarlierMonths: WebLink;
 }
@@ -92,7 +91,7 @@ export function NetWorthHistory({
     );
   }
   if (state.status === "notSetUp") {
-    return <NotSetUp setUp={links.setUp} edges={EDGES} />;
+    return <NotSetUp edges={EDGES} />;
   }
   return (
     <Screen edges={EDGES} testID="net-worth-history" onRefresh={refresh}>

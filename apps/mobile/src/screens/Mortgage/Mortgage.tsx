@@ -74,7 +74,6 @@ const EDGES = ["right", "bottom", "left"] as const;
 
 /** The website pages the Mortgage screen links to: what the app does not have yet. */
 export interface MortgageWebLinks {
-  setUp: WebLink;
   /**
    * Web's Mortgage page, where the buy to let properties and their yields are listed: opened
    * offline or when the tax records do not load, since the yields read them (S13, S22 PR D).
@@ -139,7 +138,7 @@ export function Mortgage({
     );
   }
   if (data.status === "notSetUp") {
-    return <NotSetUp setUp={links.setUp} edges={EDGES} />;
+    return <NotSetUp edges={EDGES} />;
   }
   const page = data.status === "ready" ? data.page : null;
   return (

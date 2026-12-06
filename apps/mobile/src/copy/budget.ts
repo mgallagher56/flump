@@ -27,13 +27,13 @@ export const BUDGET = {
   loadErrorHeading: "We could not show your budget",
 } as const;
 
-/** Web's empty budget (`EmptyState` in `BudgetContainer`). The wizard is on the website until S15. */
+/** Web's empty budget (`EmptyState` in `BudgetContainer`). */
 export const EMPTY = {
   title: "No budget yet",
   description:
     "Add your income and what you spend each month to see what is left over and how long your money lasts.",
-  /** Web's "Add common budget items", saying it opens the website. */
-  action: "Add common budget items on the website",
+  /** Web's "Add common budget items", opening the setup wizard on mobile (S15). */
+  action: "Add common budget items",
 } as const;
 
 /** Web's `BudgetOverview`. */
@@ -72,8 +72,10 @@ export const CATEGORIES = {
   title: "Where your money goes",
   description:
     "Your regular monthly spending, by category (not one-off purchases). Open one to see its entries.",
-  /** Web's "Edit budget", the page's one edit action. */
+  /** Web's "Edit budget", the page's edit action. */
   editBudget: "Edit budget",
+  /** Web's "Add common budget items" button. */
+  addCommonItems: "Add common budget items",
   /** Read after a row's figure when it opens the website (web: "open the mortgage page"). */
   aMonth: "a month",
   /** A linked or joint entry is changed on the website for now (S11, S12). Mobile only. */

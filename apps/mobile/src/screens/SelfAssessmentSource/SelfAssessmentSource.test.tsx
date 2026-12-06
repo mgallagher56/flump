@@ -21,7 +21,6 @@ import type { SelfAssessmentLinks } from "../SelfAssessment";
 import { SelfAssessmentSource } from "./SelfAssessmentSource";
 
 const LINKS: SelfAssessmentLinks = {
-  setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
   website: (route) => ({ url: `https://app.test.invalid${route}`, exact: true }),
   yearRoute: (year) => `/app/self-assessment?year=${year}`,
   sourceRoute: (source, year) => `/app/self-assessment/${source}?year=${year}`,

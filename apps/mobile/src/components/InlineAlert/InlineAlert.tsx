@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { View } from "react-native";
+import { useEffect, useMemo } from "react";
+import { AccessibilityInfo, Platform, View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
 import { createStyles } from "./InlineAlert.styles";
@@ -10,16 +10,32 @@ export interface InlineAlertProps {
   message: string;
   /** Defaults to `danger`. */
   tone?: InlineAlertTone;
+  /**
+   * Read the message out on iOS when it appears or changes (default true). Off only where the
+   * caller already reads it out on both platforms, so it is never said twice.
+   */
+  announce?: boolean;
   testID?: string;
 }
 
 /**
- * A message in the flow of the screen, read out by screen readers when it appears. Not a toast:
- * it stays until the next action, so nobody has to catch it in time.
+ * A message in the flow of the screen, read out by screen readers when it appears: Android through
+ * the live region, iOS (where a live region is not read) through an announcement, as web's
+ * role="alert". Not a toast: it stays until the next action, so nobody has to catch it in time.
  */
-export function InlineAlert({ message, tone = "danger", testID }: InlineAlertProps) {
+export function InlineAlert({
+  message,
+  tone = "danger",
+  announce = true,
+  testID,
+}: InlineAlertProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  useEffect(() => {
+    if (announce && message && Platform.OS === "ios") {
+      AccessibilityInfo.announceForAccessibility(message);
+    }
+  }, [announce, message]);
   return (
     <View
       accessible

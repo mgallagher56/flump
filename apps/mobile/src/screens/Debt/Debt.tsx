@@ -55,8 +55,6 @@ const SAVED_ORDER: PayoffOrder = "avalanche";
 
 /** The website pages the Debt screen links to: what the app does not have. */
 export interface DebtWebLinks {
-  /** Web's onboarding, for a person who has not finished setting up. */
-  setUp: WebLink;
   /** Web's "Compare paying off early with saving" calculator. */
   compare: WebLink;
   /** Web's Debt page, which holds the UK debt calculators. */
@@ -117,7 +115,7 @@ export function Debt({
     );
   }
   if (data.status === "notSetUp") {
-    return <NotSetUp setUp={links.setUp} edges={EDGES} />;
+    return <NotSetUp edges={EDGES} />;
   }
   const hasDebts = data.status === "ready" && data.page.hasDebts;
   return (

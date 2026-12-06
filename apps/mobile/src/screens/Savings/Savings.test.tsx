@@ -12,12 +12,6 @@ import type { Shell } from "../../navigation/shell";
 import { hostElements, stringProp } from "../../testing/hostTree";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Savings } from "./Savings";
-import type { SavingsWebLinks } from "./Savings";
-
-/** The website's pages (placeholder addresses). */
-const LINKS: SavingsWebLinks = {
-  setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
-};
 
 type Api = ReturnType<typeof fakeApi>;
 
@@ -39,7 +33,7 @@ async function savings(api: Api, { offline = false }: { offline?: boolean } = {}
   const { ui } = withApi(
     <ThemeProvider scheme="light">
       <ShellContext.Provider value={shell(offline)}>
-        <Savings {...props} marketingOrigin="https://m.test.invalid" links={LINKS} now={NOW} />
+        <Savings {...props} marketingOrigin="https://m.test.invalid" now={NOW} />
       </ShellContext.Provider>
     </ThemeProvider>,
     api.client,

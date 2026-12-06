@@ -111,7 +111,7 @@ export function SelfAssessmentSource({
     );
   }
   if (data.status === "notSetUp") {
-    return <NotSetUp setUp={links.setUp} edges={EDGES} />;
+    return <NotSetUp edges={EDGES} />;
   }
   return (
     <Screen edges={EDGES} testID="self-assessment-source" ref={screenRef}>

@@ -61,7 +61,6 @@ const EDGES = ["right", "bottom", "left"] as const;
 
 /** The website pages the Pension screen links to: what the app does not have yet. */
 export interface PensionWebLinks {
-  setUp: WebLink;
   /** Web's Profile, where the employment type and the rest of the pay facts are added. */
   profile: WebLink;
   /** Web's Profile settings, where the tax region is set. */
@@ -122,7 +121,7 @@ export function Pension({
     );
   }
   if (data.status === "notSetUp") {
-    return <NotSetUp setUp={links.setUp} edges={EDGES} />;
+    return <NotSetUp edges={EDGES} />;
   }
   const page = data.status === "ready" ? data.page : null;
   return (

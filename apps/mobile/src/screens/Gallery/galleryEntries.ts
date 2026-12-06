@@ -19,6 +19,8 @@ import { BudgetEditor } from "../../components/BudgetEditor";
 import { budgetEditorStates } from "../../components/BudgetEditor/BudgetEditor.states";
 import { BudgetEntryForm } from "../../components/BudgetEntryForm";
 import { budgetEntryFormStates } from "../../components/BudgetEntryForm/BudgetEntryForm.states";
+import { BudgetSetupWizard } from "../../components/BudgetSetupWizard";
+import { budgetSetupWizardStates } from "../../components/BudgetSetupWizard/BudgetSetupWizard.states";
 import { Button } from "../../components/Button";
 import { buttonStates } from "../../components/Button/Button.states";
 import { Card } from "../../components/Card";
@@ -63,6 +65,8 @@ import type { GrainLayerProps } from "../../components/GrainLayer/GrainLayer";
 import { grainLayerStates } from "../../components/GrainLayer/GrainLayer.states";
 import { HeroFigure } from "../../components/HeroFigure";
 import { heroFigureStates } from "../../components/HeroFigure/HeroFigure.states";
+import { HomeEquityLine } from "../../components/HomeEquityLine";
+import { homeEquityLineStates } from "../../components/HomeEquityLine/HomeEquityLine.states";
 import { HousingRoomDetails } from "../../components/HousingRoomDetails";
 import { housingRoomDetailsStates } from "../../components/HousingRoomDetails/HousingRoomDetails.states";
 import { Icon } from "../../components/Icon";
@@ -101,6 +105,10 @@ import { NetWorthBasisLine } from "../../components/NetWorthBasisLine";
 import { netWorthBasisLineStates } from "../../components/NetWorthBasisLine/NetWorthBasisLine.states";
 import { NetWorthTrendBars } from "../../components/NetWorthTrendBars";
 import { netWorthTrendBarsStates } from "../../components/NetWorthTrendBars/NetWorthTrendBars.states";
+import { OnboardingLiveSummary } from "../../components/OnboardingLiveSummary";
+import { onboardingLiveSummaryStates } from "../../components/OnboardingLiveSummary/OnboardingLiveSummary.states";
+import { OnboardingStepper } from "../../components/OnboardingStepper";
+import { onboardingStepperStates } from "../../components/OnboardingStepper/OnboardingStepper.states";
 import { OptionList } from "../../components/OptionList";
 import type { OptionListProps } from "../../components/OptionList/OptionList";
 import { optionListStates } from "../../components/OptionList/OptionList.states";
@@ -132,6 +140,8 @@ import { PotList } from "../../components/PotList";
 import { potListStates } from "../../components/PotList/PotList.states";
 import { Pressable } from "../../components/Pressable";
 import { pressableStates } from "../../components/Pressable/Pressable.states";
+import { ProgressRing } from "../../components/ProgressRing";
+import { progressRingStates } from "../../components/ProgressRing/ProgressRing.states";
 import { ProjectionNotice } from "../../components/ProjectionNotice";
 import { projectionNoticeStates } from "../../components/ProjectionNotice/ProjectionNotice.states";
 import { QuickBalanceUpdate } from "../../components/QuickBalanceUpdate";
@@ -165,6 +175,8 @@ import { sectionHeaderStates } from "../../components/SectionHeader/SectionHeade
 import { SelectField } from "../../components/SelectField";
 import type { SelectFieldProps } from "../../components/SelectField/SelectField";
 import { selectFieldStates } from "../../components/SelectField/SelectField.states";
+import { SetupChecklist } from "../../components/SetupChecklist";
+import { setupChecklistStates } from "../../components/SetupChecklist/SetupChecklist.states";
 import { SignedOutAccountPrompt } from "../../components/SignedOutAccountPrompt";
 import { signedOutAccountPromptStates } from "../../components/SignedOutAccountPrompt/SignedOutAccountPrompt.states";
 import { Skeleton } from "../../components/Skeleton";
@@ -405,4 +417,10 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("McpTokenForm", McpTokenForm, mcpTokenFormStates),
   entry("McpTokenList", McpTokenList, mcpTokenListStates),
   entry("McpSetupSteps", McpSetupSteps, mcpSetupStepsStates),
+  entry("ProgressRing", ProgressRing, progressRingStates),
+  entry("HomeEquityLine", HomeEquityLine, homeEquityLineStates),
+  entry("OnboardingLiveSummary", OnboardingLiveSummary, onboardingLiveSummaryStates),
+  entry("OnboardingStepper", OnboardingStepper, onboardingStepperStates),
+  entry("SetupChecklist", SetupChecklist, setupChecklistStates),
+  entry("BudgetSetupWizard", BudgetSetupWizard, budgetSetupWizardStates),
 ];

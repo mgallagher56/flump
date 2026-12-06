@@ -1,3 +1,4 @@
+import type { ChecklistStepKey } from "@flump/finance-engine/onboarding";
 import { useContext } from "react";
 import { Linking } from "react-native";
 import { Button } from "../../components/Button";
@@ -9,6 +10,7 @@ import { NetWorthBasisLine } from "../../components/NetWorthBasisLine";
 import { NetWorthTrendBars, TREND_PLOT_HEIGHT } from "../../components/NetWorthTrendBars";
 import { Pressable } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
+import { SetupChecklist } from "../../components/SetupChecklist";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner";
 import { Text } from "../../components/Text";
 import { ACCOUNTS } from "../../copy/accounts";
@@ -23,6 +25,7 @@ import { londonToday } from "../../features/check-in/useCheckInData";
 import type { CheckInDataState } from "../../features/check-in/useCheckInData";
 import { useHomeData } from "../../features/home/useHomeData";
 import type { HomeDataState } from "../../features/home/useHomeData";
+import { useSetupChecklist } from "../../features/home/useSetupChecklist";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
 import { NotSetUp } from "../NotSetUp";
@@ -33,8 +36,6 @@ const TAB_EDGES = ["right", "left"] as const;
 
 /** The website pages Home links to until the app has them (S10). */
 export interface HomeWebLinks {
-  /** Web's onboarding, for a person who has not finished setting up. */
-  setUp: WebLink;
   /** Web's budget page, where a budget is added (S10). */
   addBudget: WebLink;
   /** Web's budget page, where spending is added to a budget that holds income only (S10). */
@@ -56,6 +57,8 @@ export interface HomeProps {
   onAddAccount: () => void;
   /** Opens the add form as web's "Add an estimate" does. */
   onAddEstimate: () => void;
+  /** Opens a setup checklist step's page in the app (E12 S15). */
+  onOpenSetupStep: (key: ChecklistStepKey) => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
@@ -75,6 +78,7 @@ export function Home({
   onChangeWhatCounts,
   onAddAccount,
   onAddEstimate,
+  onOpenSetupStep,
   marketingOrigin,
   links,
   now = () => new Date(),
@@ -106,6 +110,7 @@ export function Home({
       onChangeWhatCounts={onChangeWhatCounts}
       onAddAccount={onAddAccount}
       onAddEstimate={onAddEstimate}
+      onOpenSetupStep={onOpenSetupStep}
       now={now}
     />
   );
@@ -121,6 +126,7 @@ function HomeBody({
   onChangeWhatCounts,
   onAddAccount,
   onAddEstimate,
+  onOpenSetupStep,
   now,
 }: {
   home: HomeDataState;
@@ -134,13 +140,16 @@ function HomeBody({
   onAddAccount: () => void;
   /** Opens the add form as web's "Add an estimate" does. */
   onAddEstimate: () => void;
+  onOpenSetupStep: (key: ChecklistStepKey) => void;
   now: () => Date;
 }) {
+  const offline = useContext(ShellContext)?.offline ?? false;
+  const checklist = useSetupChecklist({ offline });
   // Nothing for 200 ms, then blocks the hero's and the strip's size for at least 400 ms, on one
   // timer so both arrive together. A refetch keeps what is shown.
   const skeleton = useDelayedLoading(home.status === "loading");
   if (home.status === "notSetUp") {
-    return <NotSetUp setUp={links.setUp} edges={TAB_EDGES} />;
+    return <NotSetUp edges={TAB_EDGES} />;
   }
   return (
     <Screen edges={TAB_EDGES} testID="home" onRefresh={onRefresh}>
@@ -158,6 +167,19 @@ function HomeBody({
         onAddEstimate={onAddEstimate}
       />
       <Strip home={home} links={links} skeleton={skeleton} />
+      {/* Web's housekeeping group: the setup checklist, then the check-in row. */}
+      {home.status === "ready" && checklist ? (
+        <SetupChecklist
+          {...checklist.inputs}
+          dismissed={checklist.dismissed}
+          skipError={checklist.skipError}
+          anotherNoticeShows={checkInRow(checkIn, londonToday(now())) !== null}
+          offline={offline}
+          onOpenStep={onOpenSetupStep}
+          onSkipStep={checklist.onSkipStep}
+          onDismiss={checklist.onDismiss}
+        />
+      ) : null}
       <CheckInRow data={checkIn} onOpen={onOpenCheckIn} now={now} />
     </Screen>
   );

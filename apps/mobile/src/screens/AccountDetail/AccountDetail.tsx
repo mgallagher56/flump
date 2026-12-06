@@ -44,7 +44,6 @@ import { HISTORY_TILE } from "../../features/accounts/accountTiles";
 import { useAccountDetail } from "../../features/accounts/useAccountsData";
 import type { AccountDetailState } from "../../features/accounts/useAccountsData";
 import { ShellContext } from "../../navigation/shell";
-import type { WebLink } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider";
 import { NotSetUp } from "../NotSetUp";
 import { TermsRequired } from "../TermsRequired";
@@ -60,9 +59,6 @@ export interface AccountDetailProps {
   id: string;
   onSignOut: () => void;
   marketingOrigin: string;
-  links: {
-    setUp: WebLink;
-  };
   /**
    * Opens the app's page that owns this account's detail (web's `ownerPageFor`): the Mortgage
    * screen for a mortgage, Cards and loans for a debt or student loan (E12 S11).
@@ -87,7 +83,6 @@ export function AccountDetail({
   id,
   onSignOut,
   marketingOrigin,
-  links,
   onBackToAccounts,
   onEdit,
   onOpenOwnerPage,
@@ -114,7 +109,7 @@ export function AccountDetail({
     return (
       <>
         {header(ACCOUNT.titleFallback)}
-        <NotSetUp setUp={links.setUp} edges={EDGES} />
+        <NotSetUp edges={EDGES} />
       </>
     );
   }

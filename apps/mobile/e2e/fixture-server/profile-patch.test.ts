@@ -103,6 +103,16 @@ describe("PATCH /v1/user-profile", () => {
     expect([after.netWorthCountsProperty, after.updatedAt]).toEqual([false, saved.updatedAt]);
   });
 
+  it("not set up until setup saves onboardingCompleted, then set up (S15's onboarding flow)", async () => {
+    server.setScenario({ profile: "not-set-up" });
+    const api = await signedIn();
+    expect((await profileOf(api)).onboardingCompleted).toBe(false);
+    await api("/v1/user-profile", { method: "PATCH", body: { monthlyTakeHome: 2900 } });
+    expect((await profileOf(api)).onboardingCompleted).toBe(false);
+    await api("/v1/user-profile", { method: "PATCH", body: { onboardingCompleted: true } });
+    expect((await profileOf(api)).onboardingCompleted).toBe(true);
+  });
+
   it("the home owner's net worth drops by the home less its mortgage once property is not counted", async () => {
     server.setScenario({ data: "owner" });
     const api = await signedIn();

@@ -6,19 +6,10 @@ import { HOMEOWNER, personaHousehold } from "../../features/accounts/accountsTes
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
 import { refreshControl } from "../../testing/refresh";
 import { AccountDetail } from "./AccountDetail";
-import type { AccountDetailProps } from "./AccountDetail";
-
-const LINKS: AccountDetailProps["links"] = {
-  setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
-};
-
-/** A build with no web app address: every website link opens the marketing home page. */
-const MARKETING = { url: "https://m.test.invalid", exact: false };
-const NO_WEB_APP: AccountDetailProps["links"] = { setUp: MARKETING };
 
 const ON_WEBSITE = "Goals and the estimated return are on the Flump website for now.";
 
-async function detail(api: ReturnType<typeof fakeApi>, id: string, links = LINKS) {
+async function detail(api: ReturnType<typeof fakeApi>, id: string) {
   const props = {
     onSignOut: jest.fn(),
     onBackToAccounts: jest.fn(),
@@ -30,7 +21,6 @@ async function detail(api: ReturnType<typeof fakeApi>, id: string, links = LINKS
       {...props}
       id={id}
       marketingOrigin="https://m.test.invalid"
-      links={links}
       header={(title) => <Text testID="header-title">{title}</Text>}
       now={NOW}
     />,
@@ -252,17 +242,6 @@ describe("AccountDetail", () => {
     await detail(fakeApi(routes(h)), h.idOf("Mortgage"));
     expect(await screen.findByText(ON_WEBSITE)).toBeOnTheScreen();
     expect(screen.queryByText(/Edit this account on the website/)).toBeNull();
-  });
-
-  it("without a web app address, the owner page link still opens the app's own page", async () => {
-    const h = household();
-    const props = await detail(fakeApi(routes(h)), h.idOf("Mortgage"), NO_WEB_APP);
-    expect(await screen.findByText(ON_WEBSITE)).toBeOnTheScreen();
-    // The Mortgage screen is in the app (S11): no website button stands in for it.
-    expect(screen.queryAllByRole("link", { name: /^Open the Flump website\. ./ })).toHaveLength(0);
-    await userEvent.setup().press(screen.getByRole("link", { name: "See your mortgage" }));
-    expect(props.onOpenOwnerPage).toHaveBeenCalledWith("mortgage");
-    expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
   it("the quick update saves a debt's amount owed as minus it, with If-Match (S8)", async () => {
@@ -494,7 +473,7 @@ describe("AccountDetail", () => {
       h.idOf("Mortgage"),
     );
     expect(
-      await screen.findByRole("header", { name: "Finish setting up Flump on the website" }),
+      await screen.findByRole("header", { name: "Finish setting up Flump" }),
     ).toBeOnTheScreen();
     expect(screen.queryByText("We cannot find that account.")).toBeNull();
   });

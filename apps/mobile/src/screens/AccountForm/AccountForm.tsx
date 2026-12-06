@@ -214,7 +214,10 @@ function AccountForm({
         {offline ? (
           <InlineAlert tone="info" message={SAVE_NEEDS_CONNECTION} testID="account-form-offline" />
         ) : null}
-        {form.alert ? <InlineAlert message={form.alert} testID="account-form-alert" /> : null}
+        {form.alert ? (
+          // useAccountForm reads it out on both platforms.
+          <InlineAlert message={form.alert} announce={false} testID="account-form-alert" />
+        ) : null}
         <Fields form={form} />
         <Button
           label={form.editing ? ACCOUNT_FORM.save : ACCOUNT_FORM.addTitle}

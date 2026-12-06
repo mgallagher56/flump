@@ -64,7 +64,6 @@ const EDGES = ["right", "bottom", "left"] as const;
 
 /** The website pages the Retirement screen links to: what the app does not have yet. */
 export interface RetirementWebLinks {
-  setUp: WebLink;
   /** Web's Profile, age and pay, where the year of birth is added. */
   profile: WebLink;
 }
@@ -114,7 +113,7 @@ export function Retirement({
     );
   }
   if (data.status === "notSetUp") {
-    return <NotSetUp setUp={links.setUp} edges={EDGES} />;
+    return <NotSetUp edges={EDGES} />;
   }
   if (data.status === "offline") {
     // Restored offline with no sealed plan: this page alone shows Offline (ruling 1).

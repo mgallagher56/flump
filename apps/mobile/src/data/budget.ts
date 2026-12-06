@@ -141,7 +141,7 @@ function ifMatchFor(updatedAt: string | null | undefined): string | undefined {
  * The caller names the Idempotency-Key: the client's default reads the global
  * `crypto.randomUUID`, which Hermes does not have, so without one the add never left the phone.
  */
-async function createBudgetEntry(
+export async function createBudgetEntry(
   api: ApiClient | null,
   entry: NewBudgetEntry,
   idempotencyKey: string,

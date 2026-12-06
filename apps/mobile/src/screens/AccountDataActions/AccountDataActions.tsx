@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { Button } from "../../components/Button";
 import { ExportDataSection } from "../../components/ExportDataSection";
 import { Text } from "../../components/Text";
-import { WEB_DELETE } from "../../copy/accountData";
+import { WEB_DELETE, WEB_RESET } from "../../copy/accountData";
 import { useExportData } from "../../features/account-data/useAccountData";
 import { useTheme } from "../../theme/ThemeProvider";
 import { createStyles } from "./AccountDataActions.styles";
@@ -13,6 +13,11 @@ export interface AccountDataActionsProps {
   offline?: boolean;
   /** Opens "Delete your account". */
   onOpenDelete: () => void;
+  /**
+   * Opens "Delete your financial data" (E12 S15). Only the Data page offers it, between the
+   * download and the account deletion, as web's Data tab.
+   */
+  onOpenReset?: () => void;
   /**
    * `page` (the default): the Data page's sections, the delete action on its own below a divider
    * (A9). `quiet`: compact rows under another card, on the Not invited and Terms screens (A6).
@@ -28,6 +33,7 @@ export interface AccountDataActionsProps {
 export function AccountDataActions({
   offline = false,
   onOpenDelete,
+  onOpenReset,
   layout = "page",
 }: AccountDataActionsProps) {
   const theme = useTheme();
@@ -43,6 +49,23 @@ export function AccountDataActions({
         quiet={quiet}
         onDownload={exportData.download}
       />
+      {onOpenReset ? (
+        <View style={styles.delete} testID="account-data-reset">
+          <Text accessibilityRole="header" textStyle="heading.sm">
+            {WEB_RESET.heading}
+          </Text>
+          <Text color="secondary">{WEB_RESET.description}</Text>
+          <View style={styles.fit}>
+            <Button
+              label={WEB_RESET.trigger}
+              variant="dangerSubtle"
+              disabled={offline}
+              testID="reset-financial-data-open"
+              onPress={onOpenReset}
+            />
+          </View>
+        </View>
+      ) : null}
       <View style={quiet ? styles.quietDelete : styles.delete} testID="account-data-delete">
         <Text accessibilityRole="header" textStyle={quiet ? "label.md" : "heading.sm"}>
           {WEB_DELETE.heading}
