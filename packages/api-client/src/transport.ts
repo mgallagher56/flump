@@ -124,6 +124,15 @@ function headerIn(headers: Record<string, string>, name: string): string | undef
   return undefined;
 }
 
+/** The URL without trailing slashes. A loop, not /\/+$/, which is slow on a long run of slashes. */
+function withoutTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === "/") {
+    end -= 1;
+  }
+  return url.slice(0, end);
+}
+
 function withQuery(path: string, query?: Record<string, QueryValue>): string {
   if (!query) {
     return path;
@@ -242,7 +251,7 @@ export async function callBackend<T>(
   // The error endpoint is the bare path: a cursor can encode a row's sort key, so no query in errors.
   const endpoint = path;
   const target = withQuery(cfg.version === false ? path : versionedPath(path), opts.query);
-  const base = cfg.baseUrl.replace(/\/+$/, "");
+  const base = withoutTrailingSlashes(cfg.baseUrl);
   const doFetch = cfg.fetch ?? fetch;
 
   // The caller's signal is linked before anything is awaited, so an abort that lands while the

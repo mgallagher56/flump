@@ -29,6 +29,9 @@ describe("bank-provider call law (BE-11, H2, H5)", () => {
       "swallowed-catch",
     ]);
     expect(rules(`try { a(); } catch (err) { throw wrap(err); }`)).toEqual([]);
+    expect(rules(`try { a(); } catch { /* ignored ** on purpose */ }`)).toEqual([
+      "swallowed-catch",
+    ]);
   });
 
   test("flags a catch that invents a result", () => {

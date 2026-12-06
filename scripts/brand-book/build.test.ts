@@ -27,20 +27,23 @@ const HTML_PATH = resolve(BRAND_DIR, "BRAND-BOOK.html");
 const README_PATH = resolve(BRAND_DIR, "README.md");
 
 function decodeHtmlEntities(text: string): string {
-  return text
-    .replaceAll("&amp;", "&")
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replaceAll("&quot;", '"')
-    .replaceAll("&#39;", "'");
+  return (
+    text
+      .replaceAll("&lt;", "<")
+      .replaceAll("&gt;", ">")
+      .replaceAll("&quot;", '"')
+      .replaceAll("&#39;", "'")
+      // Last, so "&amp;lt;" decodes to "&lt;" and not on to "<".
+      .replaceAll("&amp;", "&")
+  );
 }
 
 function stripTags(html: string): string {
   return decodeHtmlEntities(
     html
       .replaceAll(/<!--[\s\S]*?-->/g, " ")
-      .replaceAll(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
-      .replaceAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+      .replaceAll(/<style\b[^>]*>[\s\S]*?<\/style\b[^>]*>/gi, " ")
+      .replaceAll(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, " ")
       .replaceAll(/<[^>]+>/g, " ")
       .replaceAll(/\s+/g, " ")
       .trim(),
@@ -203,7 +206,7 @@ describe("Flump brand book", () => {
   });
 
   it("saves the reader's choices under the keys the marketing site already uses and discloses", () => {
-    const scripts = [...committedHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
+    const scripts = [...committedHtml.matchAll(/<script>([\s\S]*?)<\/script\b[^>]*>/gi)].map(
       (m) => m[1] ?? "",
     );
     const code = scripts.join("\n");
@@ -297,7 +300,9 @@ describe("Flump brand book", () => {
     expect(committedHtml).not.toMatch(/@import\s+[^;]*(?:https?:)?\/\//i);
     expect(committedHtml).not.toMatch(/https?:\/\//i);
 
-    const scriptBlocks = [...committedHtml.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+    const scriptBlocks = [
+      ...committedHtml.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi),
+    ];
     expect(scriptBlocks.length).toBeGreaterThanOrEqual(1);
     for (const match of scriptBlocks) {
       const code = match[1] ?? "";

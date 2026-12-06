@@ -295,7 +295,7 @@ describe("WorkOsJwtVerifier diagnostics", { timeout: 15_000 }, () => {
     new WorkOsJwtVerifier({ jwks: t.jwks, issuer: "https://a.example" });
     const lines = log.mock.calls.map((c) => String(c[0]));
     log.mockRestore();
-    expect(lines.some((l) => l.includes("https://a.example"))).toBe(true);
+    expect(lines).toContain("expected token issuer: https://a.example");
   });
 });
 

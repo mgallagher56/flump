@@ -85,14 +85,15 @@ export class TokenVerifier {
    * Verifies an Authorization header: "Bearer flump_pat_..." or "Bearer <jwt>"
    */
   async verifyAuthorizationHeader(authHeader?: string): Promise<VerifiedToken> {
-    const match = authHeader ? /^bearer\s+(.*)$/i.exec(authHeader) : null;
-    if (!match) {
+    // Checks the scheme, then slices: one regex with \s+ then (.*) is slow on a long run of
+    // spaces (CodeQL js/polynomial-redos).
+    if (!authHeader || !/^bearer\s/i.test(authHeader)) {
       throw new AuthenticationError(
         "Missing or malformed Authorization header. Expected: Bearer <token>",
       );
     }
 
-    const token = (match[1] ?? "").trim();
+    const token = authHeader.slice("bearer".length).trim();
     if (!token) {
       throw new AuthenticationError("Empty Bearer token provided.");
     }

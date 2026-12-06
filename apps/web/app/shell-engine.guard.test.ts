@@ -94,7 +94,7 @@ function resolveWorkspace(specifier: string): string | null | typeof NOT_EXPORTE
   if (!target && wildcard) {
     const pattern = pkg.exports?.[wildcard];
     const rest = subpath.slice(wildcard.length - 1);
-    target = typeof pattern === "string" ? pattern.replace("*", rest) : undefined;
+    target = typeof pattern === "string" ? pattern.replaceAll("*", rest) : undefined;
   }
   if (!target) {
     return NOT_EXPORTED;

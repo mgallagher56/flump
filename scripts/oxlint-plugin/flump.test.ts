@@ -130,6 +130,8 @@ const FAILING: Record<RuleName, Array<Case>> = {
     { file: "template.tsx", source: "export const A = () => <a href={`javascript:x`}>x</a>;" },
     { file: "case.tsx", source: 'export const A = () => <a href="JavaScript:x">x</a>;' },
     { file: "space.tsx", source: 'export const A = () => <a href=" javascript:x">x</a>;' },
+    { file: "vbscript.tsx", source: 'export const A = () => <a href="VBScript:x">x</a>;' },
+    { file: "data.tsx", source: 'export const A = () => <a href="data:text/html,x">x</a>;' },
   ],
 };
 

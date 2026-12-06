@@ -129,7 +129,7 @@ const local = (p: string) => !/^[a-z]+:\/\//i.test(p) && !p.startsWith("//");
 export function firstLoadAssets(html: string): { scripts: Array<string>; styles: Array<string> } {
   const scripts: Array<string> = [];
   const styles: Array<string> = [];
-  for (const [tag] of html.matchAll(/<(?:script|link)\b[^>]*>/g)) {
+  for (const [tag] of html.matchAll(/<(?:script|link)\b[^>]*>/gi)) {
     const src = attr(tag, "src");
     const href = attr(tag, "href");
     const rel = attr(tag, "rel");

@@ -52,10 +52,14 @@ const hasTextChild = (src: string, tag: string, from: number): boolean => {
   if (close === -1) {
     return false;
   }
-  const inner = src
-    .slice(from, close)
-    .replaceAll(/<[^>]*>/g, "")
-    .trim();
+  // Repeated until nothing changes, so a tag left behind by removing another is removed too
+  // (CodeQL js/incomplete-multi-character-sanitization).
+  let inner = src.slice(from, close);
+  for (let previous = ""; previous !== inner;) {
+    previous = inner;
+    inner = inner.replaceAll(/<[^>]*>/g, "");
+  }
+  inner = inner.trim();
   // Any remaining text or `{expression}` child counts as a visible label.
   return inner.length > 0;
 };
