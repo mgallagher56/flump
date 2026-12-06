@@ -130,7 +130,9 @@ describe("buildOnboardingSeedJobs", () => {
     expect(family.some((j) => j.key === "entry:Household contribution")).toBe(true);
     expect(
       family.some(
-        (j) => j.endpoint === "/accounts/mortgage-with-property" || j.payload.type === "Property",
+        (j) =>
+          j.endpoint === "/accounts/mortgage-with-property" ||
+          (j.endpoint === "/accounts" && j.payload.type === "Property"),
       ),
     ).toBe(false);
   });

@@ -82,3 +82,25 @@ export { type SafeToSpend, selectSafeToSpend } from "./picture/selectors/safe-to
 export { selectTakeHome, type TakeHome } from "./picture/selectors/take-home.js";
 export { PortfolioSnapshot, type RawAccount, type RawAccountDetail } from "./portfolio.js";
 export { getUkTaxYearContext, type UkTaxYearContext } from "./uk-tax-year-calendar.js";
+export { defaultIsEssential } from "./budget-entry-names.js";
+export { type HousingPayment } from "./picture/selectors/housing-cost.js";
+export {
+  BUDGET_ACCOUNT_LINK_CATEGORY,
+  type BudgetAccountLink,
+  HOUSING_ROW_NAME,
+  isBudgetAccountLink,
+  withLinkedBudgetRows,
+} from "./picture/selectors/linked-budget-rows.js";
+export {
+  buildWizardCommonEntryPayload,
+  type CommonEntryKey,
+  hasCommonEntry,
+  isSameCommonEntry,
+  missingWizardCommonItems,
+  selectBudgetWizardTotals,
+  selectWizardAccountChoices,
+  WIZARD_COMMON_ITEMS,
+  type WizardAccountChoice,
+  type WizardCommonEntryTemplate,
+  type WizardTotals,
+} from "./budget-wizard.js";

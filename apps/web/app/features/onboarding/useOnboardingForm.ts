@@ -1,9 +1,21 @@
+import {
+  applyHousingStatusChange,
+  INITIAL_VALUES,
+  OPTIONAL_STEPS,
+  REVIEW_STEP,
+  STEP_IDS,
+  stepHasEntries,
+  stepperStates,
+} from "@flump/finance-engine/onboarding";
+import type {
+  HousingStatus,
+  OnboardingValues,
+  StepId,
+  StepOutcome,
+} from "@flump/finance-engine/onboarding";
 import { useCallback, useState } from "react";
-import { INITIAL_VALUES, OPTIONAL_STEPS, ownsHome, REVIEW_STEP, STEP_IDS } from "./types";
-import type { HousingStatus, OnboardingValues, StepId } from "./types";
 
-/** How the user last left a step: with Next ("complete") or with "Skip this step" ("skipped"). */
-export type StepOutcome = "complete" | "skipped";
+export { stepperStates, type StepOutcome };
 
 export function useOnboardingForm(initial: OnboardingValues = INITIAL_VALUES) {
   const [values, setValues] = useState<OnboardingValues>(initial);
@@ -28,16 +40,7 @@ export function useOnboardingForm(initial: OnboardingValues = INITIAL_VALUES) {
   }, []);
 
   const setHousingStatus = useCallback((housingStatus: HousingStatus) => {
-    setValues((current) => ({
-      ...current,
-      housingStatus,
-      // A new answer starts with no amount, so rent never carries over into a mortgage payment.
-      monthlyHousingCost:
-        current.housingStatus === housingStatus ? current.monthlyHousingCost : null,
-      // Only a mortgage has a balance; only a home the person owns has a value to give.
-      mortgageBalance: housingStatus === "mortgage" ? current.mortgageBalance : null,
-      propertyValue: ownsHome(housingStatus) ? current.propertyValue : null,
-    }));
+    setValues((current) => applyHousingStatusChange(current, housingStatus));
   }, []);
 
   const markAndAdvance = useCallback((stepNumber: number, outcome: StepOutcome) => {
@@ -100,46 +103,4 @@ export function useOnboardingForm(initial: OnboardingValues = INITIAL_VALUES) {
     back,
     skip,
   };
-}
-
-/**
- * Stepper overrides from what the user actually did, so a skipped or never-visited step is never
- * shown as complete. Steps after the current one with no outcome keep the Stepper default.
- */
-export function stepperStates(
-  outcomes: Partial<Record<StepId, StepOutcome>>,
-  current: number,
-): Partial<Record<StepId, StepOutcome>> {
-  const states: Partial<Record<StepId, StepOutcome>> = {};
-  for (const [index, id] of STEP_IDS.entries()) {
-    if (index + 1 === current) {
-      continue;
-    }
-    const outcome = outcomes[id];
-    if (outcome) {
-      states[id] = outcome;
-    } else if (index + 1 < current) {
-      states[id] = "skipped";
-    }
-  }
-  return states;
-}
-
-const STEP_FIELDS: Partial<Record<StepId, Array<keyof OnboardingValues>>> = {
-  housing: [
-    "housingStatus",
-    "monthlyHousingCost",
-    "propertyValue",
-    "mortgageBalance",
-    "monthlyOtherOutgoings",
-  ],
-  savings: ["cashSavings", "pensionPot", "pensionPercent", "isSalarySacrifice", "unsecuredDebt"],
-};
-
-/** True when an optional step holds any answer (a field that is not null). */
-function stepHasEntries(id: StepId | undefined, values: OnboardingValues): boolean {
-  if (!id) {
-    return false;
-  }
-  return (STEP_FIELDS[id] ?? []).some((field) => values[field] !== null);
 }
