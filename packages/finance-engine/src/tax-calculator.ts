@@ -710,23 +710,35 @@ export function calculateUKTax(
   let dividendIncomeGross = 0;
   let savingsExpenses = 0;
 
-  const rentalRecordValues: Record<string, Array<number>> = {};
-  const seRecordValues: Record<string, Array<number>> = {};
-  const payeRecordValues: Record<string, Array<number>> = {};
-  const savingsRecordValues: Record<string, Array<number>> = {};
+  const rentalRecordValues = new Map<string, Array<number>>();
+  const seRecordValues = new Map<string, Array<number>>();
+  const payeRecordValues = new Map<string, Array<number>>();
+  const savingsRecordValues = new Map<string, Array<number>>();
 
   // Setup containers
   for (const cat of RENTAL_CATEGORIES) {
-    rentalRecordValues[cat.id] = months.map(() => 0);
+    rentalRecordValues.set(
+      cat.id,
+      months.map(() => 0),
+    );
   }
   for (const cat of SELF_EMPLOYED_CATEGORIES) {
-    seRecordValues[cat.id] = months.map(() => 0);
+    seRecordValues.set(
+      cat.id,
+      months.map(() => 0),
+    );
   }
   for (const cat of PAYE_CATEGORIES) {
-    payeRecordValues[cat.id] = months.map(() => 0);
+    payeRecordValues.set(
+      cat.id,
+      months.map(() => 0),
+    );
   }
   for (const cat of SAVINGS_CATEGORIES) {
-    savingsRecordValues[cat.id] = months.map(() => 0);
+    savingsRecordValues.set(
+      cat.id,
+      months.map(() => 0),
+    );
   }
 
   for (const record of records) {
@@ -738,22 +750,22 @@ export function calculateUKTax(
       const val = getRecordValueForMonth(record, month);
       if (val > 0) {
         if (record.source === "rental") {
-          const arr = rentalRecordValues[record.category];
+          const arr = rentalRecordValues.get(record.category);
           if (arr && arr[i] !== undefined) {
             arr[i] = (arr[i] ?? 0) + val;
           }
         } else if (record.source === "self-employed") {
-          const arr = seRecordValues[record.category];
+          const arr = seRecordValues.get(record.category);
           if (arr && arr[i] !== undefined) {
             arr[i] = (arr[i] ?? 0) + val;
           }
         } else if (record.source === "paye") {
-          const arr = payeRecordValues[record.category];
+          const arr = payeRecordValues.get(record.category);
           if (arr && arr[i] !== undefined) {
             arr[i] = (arr[i] ?? 0) + val;
           }
         } else if (record.source === "savings") {
-          const arr = savingsRecordValues[record.category];
+          const arr = savingsRecordValues.get(record.category);
           if (arr && arr[i] !== undefined) {
             arr[i] = (arr[i] ?? 0) + val;
           }
@@ -780,9 +792,8 @@ export function calculateUKTax(
       financeCostsBroughtForwardRecords += amount;
     }
   }
-  for (const catId in rentalRecordValues) {
-    const arr = rentalRecordValues[catId];
-    const sum = arr ? arr.reduce((a, b) => a + b, 0) : 0;
+  for (const [catId, arr] of rentalRecordValues) {
+    const sum = arr.reduce((a, b) => a + b, 0);
     if (catId === "rental_income") {
       rentalIncomeGross += sum;
     } else if (catId === "mortgage_interest") {
@@ -793,9 +804,8 @@ export function calculateUKTax(
   }
 
   // Sum Self Employed
-  for (const catId in seRecordValues) {
-    const arr = seRecordValues[catId];
-    const sum = arr ? arr.reduce((a, b) => a + b, 0) : 0;
+  for (const [catId, arr] of seRecordValues) {
+    const sum = arr.reduce((a, b) => a + b, 0);
     if (catId === "self_employed_income") {
       seIncomeGross += sum;
     } else {
@@ -807,9 +817,8 @@ export function calculateUKTax(
   // the extras add to the salary instead of replacing it (C-10).
   let payeSalaryRecords = 0;
   let payeExtrasRecords = 0;
-  for (const catId in payeRecordValues) {
-    const arr = payeRecordValues[catId];
-    const sum = arr ? arr.reduce((a, b) => a + b, 0) : 0;
+  for (const [catId, arr] of payeRecordValues) {
+    const sum = arr.reduce((a, b) => a + b, 0);
     if (catId === "paye_pension") {
       payeExpenses += sum;
     } else if (catId === "paye_salary") {
@@ -821,9 +830,8 @@ export function calculateUKTax(
   payeIncomeGross = payeSalaryRecords + payeExtrasRecords;
 
   // Sum Savings & Dividends
-  for (const catId in savingsRecordValues) {
-    const arr = savingsRecordValues[catId];
-    const sum = arr ? arr.reduce((a, b) => a + b, 0) : 0;
+  for (const [catId, arr] of savingsRecordValues) {
+    const sum = arr.reduce((a, b) => a + b, 0);
     if (catId === "savings_interest") {
       savingsInterestGross += sum;
     } else if (catId === "isa_interest") {

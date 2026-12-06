@@ -77,7 +77,12 @@ export interface HttpTransportOptions extends TokenVerifierOptions {
 
 /** Normalises an origin for comparison: trimmed, lower-cased, no trailing slash. */
 export function normalizeOrigin(origin: string): string {
-  return origin.trim().toLowerCase().replace(/\/+$/, "");
+  let normalised = origin.trim().toLowerCase();
+  // A loop, not /\/+$/: that regex is slow on a long run of slashes (CodeQL js/polynomial-redos).
+  while (normalised.endsWith("/")) {
+    normalised = normalised.slice(0, -1);
+  }
+  return normalised;
 }
 
 const JSON_HEADERS = { "Content-Type": "application/json" };

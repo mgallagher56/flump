@@ -55,10 +55,28 @@ export interface AdviceHit {
   text: string;
 }
 
+/**
+ * Each `/* ... *\/` block replaced by spaces, newlines kept. An unclosed `/*` is left as it is.
+ * A scan with indexOf, not a lazy regex, which is slow on many unclosed openers (CodeQL
+ * js/polynomial-redos).
+ */
+function blankBlockComments(source: string): string {
+  let out = "";
+  let from = 0;
+  for (;;) {
+    const start = source.indexOf("/*", from);
+    const end = start === -1 ? -1 : source.indexOf("*/", start + 2);
+    if (end === -1) {
+      return out + source.slice(from);
+    }
+    out += source.slice(from, start) + source.slice(start, end + 2).replaceAll(/[^\n]/g, " ");
+    from = end + 2;
+  }
+}
+
 /** Blank out block comments (keeping newlines so line numbers hold) and whole-line `//` comments. */
 export function stripComments(source: string): string {
-  const withoutBlocks = source.replaceAll(/\/\*[\s\S]*?\*\//g, (m) => m.replaceAll(/[^\n]/g, " "));
-  return withoutBlocks
+  return blankBlockComments(source)
     .split("\n")
     .map((line) => (/^\s*\/\//.test(line) ? "" : line))
     .join("\n");

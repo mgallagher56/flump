@@ -108,7 +108,10 @@ const routeModules = import.meta.glob<RouteModule>(
 const modules: Record<string, RouteModule> = {
   "root.tsx": (await import("../root")) as unknown,
   ...Object.fromEntries(
-    Object.entries(routeModules).map(([key, mod]) => [key.replace("../", ""), mod]),
+    Object.entries(routeModules).map(([key, mod]) => [
+      key.startsWith("../") ? key.slice("../".length) : key,
+      mod,
+    ]),
   ),
 };
 

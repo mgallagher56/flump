@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import express from "express";
 import type { Router } from "express";
+import rateLimit from "express-rate-limit";
+import { pageRateLimit } from "./rateLimit";
 
 /**
  * The brand book (docs/brand/BRAND-BOOK.html and docs/brand/assets) served at an unlisted address
@@ -53,7 +55,8 @@ export function brandBookRouter({ dir, cacheHtml }: BrandBookOptions): Router {
   });
 
   // Stamped per request, so the page is never stored: a cached copy would carry a stale nonce.
-  router.get(`${BRAND_BOOK_PATH}/`, (_req, res, next) => {
+  // Limited per IP like the SSR pages: in development every request reads the file from disk.
+  router.get(`${BRAND_BOOK_PATH}/`, rateLimit(pageRateLimit()), (_req, res, next) => {
     let html = cached;
     if (html === undefined) {
       if (!fs.existsSync(file)) {
