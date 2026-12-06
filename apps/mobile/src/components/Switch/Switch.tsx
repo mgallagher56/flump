@@ -56,6 +56,10 @@ export function Switch({
   const [labelTop, setLabelTop] = useState(0);
   const [lineMiddle, setLineMiddle] = useState<number | null>(null);
   const firstLine = lineMiddle === null ? null : labelTop + lineMiddle;
+  // The bottom of the label's last line as drawn. Android can measure a label a line taller than
+  // the lines it draws, leaving a gap under the row before whatever follows (S22 device check at
+  // 320 dp: "Subtract other spending" and its amount). The label is held to the lines it draws.
+  const [drawnHeight, setDrawnHeight] = useState<number | null>(null);
   const height = controlHeight(Platform.OS);
   return (
     <Pressable
@@ -79,9 +83,13 @@ export function Switch({
           color={disabled ? "muted" : "primary"}
           onLayout={(event) => setLabelTop(event.nativeEvent.layout.y)}
           onTextLayout={(event) => {
-            const line = event.nativeEvent.lines[0];
+            const { lines } = event.nativeEvent;
+            const line = lines[0];
+            const last = lines.at(-1);
             setLineMiddle(line ? line.y + line.height / 2 : null);
+            setDrawnHeight(last ? Math.ceil(last.y + last.height) : null);
           }}
+          style={drawnHeight === null ? undefined : { maxHeight: drawnHeight }}
         >
           {label}
         </Text>

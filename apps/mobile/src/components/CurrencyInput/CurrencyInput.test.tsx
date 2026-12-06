@@ -1,6 +1,6 @@
 import { dark, light, sizes, textStyles } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { TextInput } from "react-native";
+import { Keyboard, TextInput } from "react-native";
 import { ScrollFieldIntoView } from "../../device/keyboardInset";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -72,6 +72,25 @@ describe("CurrencyInput", () => {
     await fireEvent(screen.getByText("£", { includeHiddenElements: true }), "responderRelease");
     expect(focus).toHaveBeenCalledTimes(1);
     focus.mockRestore();
+  });
+
+  it("a tap on the sign after Back closed the keyboard blurs and focuses to reopen it, tidying nothing (S22 device re-check)", async () => {
+    const focus = jest.spyOn(TextInput.prototype, "focus").mockImplementation(() => {});
+    const blur = jest.spyOn(TextInput.prototype, "blur").mockImplementation(() => {});
+    const isFocused = jest.spyOn(TextInput.prototype, "isFocused").mockReturnValue(true);
+    const keyboardOpen = jest.spyOn(Keyboard, "isVisible").mockReturnValue(false);
+    const { ui } = renderInput();
+    await render(ui());
+    await fireEvent.changeText(screen.getByTestId("input"), "1250");
+    await fireEvent(screen.getByText("£", { includeHiddenElements: true }), "responderRelease");
+    expect(blur).toHaveBeenCalledTimes(1);
+    expect(focus).toHaveBeenCalledTimes(1);
+    // A real blur would tidy "1250" to "1,250"; the tap's own blur leaves the words as typed.
+    await fireEvent(screen.getByTestId("input"), "blur");
+    expect(screen.getByTestId("input").props.value).toBe("1250");
+    for (const spy of [focus, blur, isFocused, keyboardOpen]) {
+      spy.mockRestore();
+    }
   });
 
   it("shows a £ prefix that screen readers skip", async () => {

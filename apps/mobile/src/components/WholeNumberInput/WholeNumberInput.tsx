@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 // Raw React Native inputs are allowed in src/components (no-restricted-imports, .oxlintrc.json).
 import { TextInput, View } from "react-native";
 import type { TextInputInstance } from "react-native";
+import { useFocusOnTap } from "../../device/focusOnTap";
 import { useScrollFieldIntoView } from "../../device/keyboardInset";
 import { useTheme } from "../../theme/ThemeProvider";
 import { useFieldName } from "../FormField/FormField";
@@ -71,17 +72,10 @@ export function WholeNumberInput({
   const [focused, setFocused] = useState(false);
   // The last value this field reported, so its own changes coming back as `value` leave the text alone.
   const reported = useRef<number | null>(value);
-  // A tap anywhere in the box, its unit or sign included, types in the field (S22 device check:
-  // tapping "years" did nothing). The text input claims taps on itself first; a drag still scrolls.
+  // A tap anywhere in the box, its unit or sign included, types in the field and reopens a
+  // keyboard Back closed (`useFocusOnTap`).
   const input = useRef<TextInputInstance>(null);
-  const focusOnTap = {
-    onStartShouldSetResponder: () => editable,
-    onResponderRelease: () => {
-      if (editable) {
-        input.current?.focus();
-      }
-    },
-  };
+  const focusOnTap = useFocusOnTap(input, editable);
 
   useEffect(() => {
     if (value === reported.current) {
@@ -99,6 +93,10 @@ export function WholeNumberInput({
   };
 
   const handleBlur = () => {
+    if (focusOnTap.reopening()) {
+      // The tap's own blur on the way to reopening the keyboard: typing goes on.
+      return;
+    }
     setFocused(false);
     const parsed = parseWholeNumberInput(text);
     if (parsed === null) {
@@ -118,7 +116,7 @@ export function WholeNumberInput({
   return (
     <View
       style={[styles.box, focused ? styles.focused : null, editable ? null : styles.disabled]}
-      {...focusOnTap}
+      {...focusOnTap.responder}
     >
       {prefix ? (
         <Text
@@ -135,6 +133,7 @@ export function WholeNumberInput({
         value={text}
         onChangeText={handleChange}
         onFocus={() => {
+          focusOnTap.focused();
           setFocused(true);
           showField();
         }}

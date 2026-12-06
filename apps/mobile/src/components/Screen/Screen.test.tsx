@@ -1,14 +1,18 @@
 import { dark, spacing } from "@flump/tokens/native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { BottomTabBarHeightContext } from "expo-router/build/react-navigation/bottom-tabs/utils/BottomTabBarHeightContext";
+import { useContext, useEffect } from "react";
+import type { ReactNode } from "react";
 import { Keyboard, Modal, Platform, StatusBar, TextInput } from "react-native";
-import type { StyleProp, ViewStyle } from "react-native";
+import type { StyleProp, ViewInstance, ViewStyle } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
+import { FieldFrame, useScrollFieldIntoView } from "../../device/keyboardInset";
 import { asElement, callProp, hostElements, rootChildren } from "../../testing/hostTree";
 import { refreshControl } from "../../testing/refresh";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
+import { FormField } from "../FormField";
 import { Text } from "../Text";
 import { Screen } from "./Screen";
 import type { ScreenHandle } from "./Screen";
@@ -61,6 +65,30 @@ const focusFieldAt = (y: number, height: number) =>
     measureLayout: (_to: unknown, done: (x: number, y: number, w: number, h: number) => void) =>
       done(0, y, 300, height),
   } as never);
+
+/**
+ * A text control's stand-in: hands over the way it brings itself above the keyboard, and the
+ * view of the `FormField` around it, if any.
+ */
+function Probe({
+  onReady,
+}: {
+  onReady: (show: () => void, frame: ViewInstance | null | undefined) => void;
+}) {
+  const show = useScrollFieldIntoView();
+  const frame = useContext(FieldFrame);
+  useEffect(() => onReady(show, frame?.current), [onReady, show, frame]);
+  return null;
+}
+
+/** Until the field hands its own over. */
+const notYet = () => {};
+
+/** A keyboard opening on Android: 300 above a 24 dp navigation bar it does not count. */
+const openAndroidKeyboard = async (listeners: Map<string, (e: unknown) => void>) => {
+  const show = listeners.get("keyboardDidShow");
+  await act(async () => show?.({ endCoordinates: { height: 300, screenY: 500 } }));
+};
 
 /** A sheet's page, in dark so its canvas colour is told from light's. */
 const sheet = () =>
@@ -455,6 +483,138 @@ describe("Screen", () => {
       // 20 + 336 = 356.
       expect(bottomPadding()).toBe(356);
     });
+  });
+
+  describe("on Android the keyboard also covers the navigation bar it is reported above (S22 device re-check)", () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    // React Native's root view reports the IME inset less the system bars: 300 here, over a 24 dp
+    // navigation bar, so the keyboard covers 324 dp of the edge-to-edge window.
+    const INSETS = { top: 24, right: 0, bottom: 24, left: 0 };
+    const draw = (page: ReactNode, tabBar?: number) =>
+      render(
+        <SafeAreaInsetsContext.Provider value={INSETS}>
+          <BottomTabBarHeightContext.Provider value={tabBar}>
+            <ThemeProvider scheme="light">{page}</ThemeProvider>
+          </BottomTabBarHeightContext.Provider>
+        </SafeAreaInsetsContext.Provider>,
+      );
+
+    it("a tab page: 300 + 24 = 324 of keyboard less the 80 dp tab bar = 244; 20 + 244 = 264", async () => {
+      jest.replaceProperty(Platform, "OS", "android");
+      const listeners = keyboardListeners();
+      await draw(
+        <Screen testID="s" edges={["right", "left"]}>
+          <Text>Tab page</Text>
+        </Screen>,
+        80,
+      );
+      await openAndroidKeyboard(listeners);
+      expect(bottomPadding()).toBe(264);
+    });
+
+    it("a stack page padding the bottom inset: 324 less 24 = 300; 20 + 300 = 320", async () => {
+      jest.replaceProperty(Platform, "OS", "android");
+      const listeners = keyboardListeners();
+      await draw(
+        <Screen testID="s" edges={["right", "bottom", "left"]}>
+          <Text>Stack page</Text>
+        </Screen>,
+      );
+      await openAndroidKeyboard(listeners);
+      expect(bottomPadding()).toBe(320);
+    });
+
+    it("a sheet, whose window pads no bottom inset on Android: all 324; 20 + 324 = 344", async () => {
+      jest.replaceProperty(Platform, "OS", "android");
+      const listeners = keyboardListeners();
+      await draw(
+        <Screen testID="s" keyboardAware sheet>
+          <Text>Sheet</Text>
+        </Screen>,
+      );
+      await openAndroidKeyboard(listeners);
+      expect(bottomPadding()).toBe(344);
+    });
+  });
+
+  it("brings the focused field's whole frame (its FormField lines) above the keyboard, again as it grows (S22 device re-check)", async () => {
+    const listeners = keyboardListeners();
+    // The text input: 1,500 down, 48 high.
+    focusFieldAt(1500, 48);
+    const scrollTo = jest.fn();
+    let showInField = notYet;
+    let showAlone = notYet;
+    let fieldView: ViewInstance | null | undefined = null;
+    await render(
+      <ThemeProvider scheme="light">
+        <Screen
+          testID="s"
+          keyboardAware
+          scrollRef={(node) => {
+            if (node) {
+              Object.assign(node, { scrollTo, getInnerViewRef: () => ({}) });
+            }
+          }}
+        >
+          <FormField label="Mortgage term" testID="term-field">
+            <Probe
+              onReady={(show, frame) => {
+                showInField = show;
+                fieldView = frame;
+              }}
+            />
+          </FormField>
+          <Probe
+            onReady={(show) => {
+              showAlone = show;
+            }}
+          />
+        </Screen>
+      </ThemeProvider>,
+    );
+    // Its FormField: from its label at 1,450, 140 high with its hint, until a held line grows it.
+    let frameHeight = 140;
+    expect(fieldView).toBeTruthy();
+    Object.assign(fieldView ?? {}, {
+      measureLayout: (_to: unknown, done: (x: number, y: number, w: number, h: number) => void) =>
+        done(0, 1450, 300, frameHeight),
+    });
+    const [view] = rootChildren();
+    if (!view) {
+      throw new Error("expected the scroll view");
+    }
+    await act(async () =>
+      callProp(scroller() ?? view, "onLayout", { nativeEvent: { layout: { height: 700 } } }),
+    );
+    // The field gains focus with its frame, then the 336 point keyboard opens: 364 of room.
+    await act(async () => showInField());
+    await openKeyboard(listeners);
+    // 1,450 + 140 + 16 - 364 = 1,242 (the input alone would be 1,500 + 48 + 16 - 364 = 1,200).
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 1242, animated: false });
+    await act(async () =>
+      callProp(scroller() ?? view, "onScroll", { nativeEvent: { contentOffset: { y: 1242 } } }),
+    );
+    // The held line appears under the box while typing: the frame is 180 high and the content
+    // grows, so 1,450 + 180 + 16 - 364 = 1,282.
+    frameHeight = 180;
+    await act(async () => callProp(scroller() ?? view, "onContentSizeChange", 300, 2000));
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 1282, animated: false });
+    // A frame taller than the room (400 + 16 > 364) shows the box instead: 1,200.
+    await act(async () =>
+      callProp(scroller() ?? view, "onScroll", { nativeEvent: { contentOffset: { y: 0 } } }),
+    );
+    frameHeight = 400;
+    await act(async () => callProp(scroller() ?? view, "onContentSizeChange", 300, 2100));
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 1200, animated: false });
+    // A field with no frame: the text input alone, from 0 again.
+    frameHeight = 140;
+    await act(async () =>
+      callProp(scroller() ?? view, "onScroll", { nativeEvent: { contentOffset: { y: 0 } } }),
+    );
+    await act(async () => showAlone());
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 1200, animated: false });
+    jest.restoreAllMocks();
   });
 
   it("the page behind a sheet neither pads nor scrolls for a field typed in the sheet (S22 review)", async () => {
