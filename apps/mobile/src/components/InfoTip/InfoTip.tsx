@@ -7,7 +7,7 @@ import { pressedStyle } from "../Button/Button.styles";
 import { Icon } from "../Icon";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
-import { createStyles, rowTriggerOverlap } from "./InfoTip.styles";
+import { createStyles, rowTriggerBeside, rowTriggerOverlap } from "./InfoTip.styles";
 
 export interface InfoTipProps {
   /** What the tip explains, used for the default trigger label `About {term}`. */
@@ -30,6 +30,12 @@ export interface InfoTipProps {
   stamp?: boolean;
   /** The label slot takes the row's width, the "i" at its end (a total row: words, then figure). */
   fill?: boolean;
+  /**
+   * Beside a label, the 48 point target reaches back over the label's end so the row keeps only
+   * the glyph's width (a half-width KPI card). Off, it reaches forward into the row's free end
+   * instead, and its pressed square never covers the words (a full-width hero). Defaults to on.
+   */
+  reachBack?: boolean;
   testID?: string;
 }
 
@@ -48,6 +54,7 @@ export function InfoTip({
   content,
   stamp = false,
   fill = false,
+  reachBack = true,
   testID,
 }: InfoTipProps) {
   const theme = useTheme();
@@ -72,7 +79,11 @@ export function InfoTip({
       android_ripple={{ color: theme.colors["surface.subtle"] }}
       style={({ pressed }) => [
         styles.trigger,
-        children ? [styles.rowTrigger, rowTriggerOverlap(theme, textScale, stamp)] : null,
+        children
+          ? reachBack
+            ? [styles.rowTrigger, rowTriggerOverlap(theme, textScale, stamp)]
+            : rowTriggerBeside(theme, textScale, stamp)
+          : null,
         pressedStyle(pressed, Platform.OS),
       ]}
       testID={testID ? `${testID}-trigger` : undefined}

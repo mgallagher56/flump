@@ -4,7 +4,7 @@ import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { Platform, StyleSheet } from "react-native";
 import type { ViewStyle } from "react-native";
 import { callProp } from "../../testing/hostTree";
-import { viewStyle } from "../../testing/styles";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Switch } from "./Switch";
@@ -160,9 +160,44 @@ async function drawLevelCheck() {
   expect(control().marginTop).toBe(6);
 }
 
+/** The withHint state's label. */
+const switchLabel = () => screen.getByText("Self Assessment");
+
 describe("Switch", () => {
   beforeEach(() => jest.useRealTimers());
   afterEach(() => jest.restoreAllMocks());
+
+  it("holds the label to the lines it draws, so no gap opens under a row Android measured a line taller (S22 device re-check)", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Switch {...switchStates.withHint} />
+      </ThemeProvider>,
+    );
+    // Not measured yet: no limit.
+    expect(textStyle(switchLabel().props.style).maxHeight).toBeUndefined();
+    // Measured 48 high, one 23.6 high line drawn: held to 24 (rounded up, never clipping).
+    await act(async () => {
+      callProp(switchLabel(), "onLayout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 180, height: 48 } },
+      });
+      callProp(switchLabel(), "onTextLayout", {
+        nativeEvent: { lines: [{ x: 0, y: 0, width: 170, height: 23.6, text: "Self Assessment" }] },
+      });
+    });
+    expect(textStyle(switchLabel().props.style).maxHeight).toBe(24);
+    // Wrapped to two lines at 200% text: the second ends at 24 + 24 = 48.
+    await act(async () => {
+      callProp(switchLabel(), "onTextLayout", {
+        nativeEvent: {
+          lines: [
+            { x: 0, y: 0, width: 170, height: 24, text: "Self " },
+            { x: 0, y: 24, width: 170, height: 24, text: "Assessment" },
+          ],
+        },
+      });
+    });
+    expect(textStyle(switchLabel().props.style).maxHeight).toBe(48);
+  });
 
   it("is a switch named by its label, with its state and hint, at least 48 high", async () => {
     await render(

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 // Raw React Native inputs are allowed in src/components (no-restricted-imports, .oxlintrc.json).
 import { Platform, TextInput, View } from "react-native";
 import type { TextInputInstance } from "react-native";
+import { useFocusOnTap } from "../../device/focusOnTap";
 import { useScrollFieldIntoView } from "../../device/keyboardInset";
 import { useTheme } from "../../theme/ThemeProvider";
 import { useFieldName } from "../FormField/FormField";
@@ -110,17 +111,10 @@ export function PercentInput({
   const [focused, setFocused] = useState(false);
   // The last value this field reported, so its own changes coming back as `value` leave the text alone.
   const reported = useRef<number | null>(value);
-  // A tap anywhere in the box, its unit or sign included, types in the field (S22 device check:
-  // tapping "years" did nothing). The text input claims taps on itself first; a drag still scrolls.
+  // A tap anywhere in the box, its unit or sign included, types in the field and reopens a
+  // keyboard Back closed (`useFocusOnTap`).
   const input = useRef<TextInputInstance>(null);
-  const focusOnTap = {
-    onStartShouldSetResponder: () => editable,
-    onResponderRelease: () => {
-      if (editable) {
-        input.current?.focus();
-      }
-    },
-  };
+  const focusOnTap = useFocusOnTap(input, editable);
   // Whether the field has focus, read by the effect below without running it again, and whether
   // a value from outside was held back while it had focus (`keepTextWhileFocused`).
   const editing = useRef(false);
@@ -146,6 +140,10 @@ export function PercentInput({
   };
 
   const handleBlur = () => {
+    if (focusOnTap.reopening()) {
+      // The tap's own blur on the way to reopening the keyboard: typing goes on.
+      return;
+    }
     setFocused(false);
     editing.current = false;
     const cameBack = heldBack.current;
@@ -175,13 +173,14 @@ export function PercentInput({
   return (
     <View
       style={[styles.box, focused ? styles.focused : null, editable ? null : styles.disabled]}
-      {...focusOnTap}
+      {...focusOnTap.responder}
     >
       <TextInput
         ref={input}
         value={text}
         onChangeText={handleChange}
         onFocus={() => {
+          focusOnTap.focused();
           setFocused(true);
           editing.current = true;
           heldBack.current = false;
