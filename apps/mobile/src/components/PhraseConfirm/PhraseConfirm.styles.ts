@@ -1,13 +1,13 @@
 import { StyleSheet } from "react-native";
 import { CONTROL_BORDER_WIDTH } from "../../theme/borders";
 import type { Theme } from "../../theme/ThemeProvider";
-import { scaledTextStyle } from "../Text/Text.styles";
+import { inputTextStyle } from "../Text/Text.styles";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     base: { gap: theme.spacing["density.gap"], alignSelf: "stretch" },
     input: {
-      ...scaledTextStyle("body.md", theme),
+      ...inputTextStyle(theme),
       minHeight: theme.sizes["control.lg"],
       paddingHorizontal: theme.spacing["density.controlPadX"],
       paddingVertical: theme.spacing["density.controlPadY"],
