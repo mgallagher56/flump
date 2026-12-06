@@ -11,6 +11,7 @@ const PAGE_AREAS: Readonly<Record<string, OrbArea>> = {
   savings: "savings",
   pension: "pension",
   retirement: "pension",
+  connectAi: "settings",
 };
 
 /** The tabs' route files (navItems `routeName`) and their areas. */

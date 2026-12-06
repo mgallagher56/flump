@@ -95,7 +95,7 @@ describe("SettingsProfile", () => {
     });
     await settle();
     expect(screen.getByTestId("settings-profile-on-website")).toHaveTextContent(
-      "Your picture, age and pay, tax details, partner mode, check-in questions, Connect AI and deleting your financial data are on the Flump website for now.",
+      "Your picture, age and pay, tax details, partner mode, check-in questions and deleting your financial data are on the Flump website for now.",
     );
     expect(screen.queryByRole("link", { name: "Open Settings on the website" })).toBeNull();
     await userEvent

@@ -123,4 +123,19 @@ describe("SettingsSecurity", () => {
     expect(Linking.openURL).not.toHaveBeenCalled();
     expect(api.request).not.toHaveBeenCalled();
   });
+
+  it("opens Connect AI when onOpenConnectAi is wired and the Connect AI row is pressed", async () => {
+    const api = fakeApi({
+      "GET /user-profile": () => ({ email: null }),
+      "GET /user-profile/email": () => ({ email: null }),
+    });
+    const onOpenConnectAi = jest.fn();
+    const { ui } = withApi(
+      <SettingsSecurity offline={false} changePassword={LINK} onOpenConnectAi={onOpenConnectAi} />,
+      api.client,
+    );
+    await render(ui);
+    await userEvent.setup().press(screen.getByRole("link", { name: "Connect AI" }));
+    expect(onOpenConnectAi).toHaveBeenCalledTimes(1);
+  });
 });

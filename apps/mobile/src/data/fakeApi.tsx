@@ -8,6 +8,7 @@ import type { ApiClient } from "@flump/api-client";
 import {
   CreateAccountRequest,
   CreateBudgetEntryRequest,
+  CreateMcpTokenRequest,
   CreateMortgageWithPropertyRequest,
   CreateTaxRecordRequest,
   UpdateAccountRequest,
@@ -61,6 +62,7 @@ const REQUEST_SCHEMAS: Readonly<Record<string, { safeParse(u: unknown): { succes
   "PUT /snapshots/:id": UpsertSnapshotRequest,
   "POST /tax-records": CreateTaxRecordRequest,
   "PATCH /tax-records/:id": UpdateTaxRecordRequest,
+  "POST /mcp-tokens": CreateMcpTokenRequest,
 };
 
 /** One page of a list, as a route answers it for `requestPage`: the rows and the next cursor. */

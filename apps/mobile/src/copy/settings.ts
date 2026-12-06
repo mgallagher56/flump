@@ -77,7 +77,7 @@ export const PROFILE = {
    * configuration, so the page says it even when the link can only say "Open the Flump website".
    */
   moreOnWebsite:
-    "Your picture, age and pay, tax details, partner mode, check-in questions, Connect AI and deleting your financial data are on the Flump website for now.",
+    "Your picture, age and pay, tax details, partner mode, check-in questions and deleting your financial data are on the Flump website for now.",
   /** The website link's words when it opens web's settings. */
   openOnWebsite: "Open Settings on the website",
   loading: "Loading your profile",
@@ -99,6 +99,8 @@ export const SECURITY = {
   changePasswordLine: "You change your password on the Flump website, which emails you a link.",
   /** Restored without reaching Flump. */
   offline: "Changing your password needs a connection.",
+  /** Connect AI row in Security settings (E12 S16). */
+  connectAiTitle: "Connect AI",
 } as const;
 
 export const PHONE = {

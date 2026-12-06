@@ -77,6 +77,14 @@ import { KpiStrip } from "../../components/KpiStrip";
 import { kpiStripStates } from "../../components/KpiStrip/KpiStrip.states";
 import { ListRow } from "../../components/ListRow";
 import { listRowStates } from "../../components/ListRow/ListRow.states";
+import { McpSetupSteps } from "../../components/McpSetupSteps";
+import { mcpSetupStepsStates } from "../../components/McpSetupSteps/McpSetupSteps.states";
+import { McpTokenBanner } from "../../components/McpTokenBanner";
+import { mcpTokenBannerStates } from "../../components/McpTokenBanner/McpTokenBanner.states";
+import { McpTokenForm } from "../../components/McpTokenForm";
+import { mcpTokenFormStates } from "../../components/McpTokenForm/McpTokenForm.states";
+import { McpTokenList } from "../../components/McpTokenList";
+import { mcpTokenListStates } from "../../components/McpTokenList/McpTokenList.states";
 import { Money } from "../../components/Money";
 import { moneyStates } from "../../components/Money/Money.states";
 import { MoneyHelperGuidance } from "../../components/MoneyHelperGuidance";
@@ -393,4 +401,8 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("ToolInputs", ToolInputs, toolInputsStates),
   entry("DebtRowsEditor", DebtRowsEditor, debtRowsEditorStates),
   entry("SignedOutAccountPrompt", SignedOutAccountPrompt, signedOutAccountPromptStates),
+  entry("McpTokenBanner", McpTokenBanner, mcpTokenBannerStates),
+  entry("McpTokenForm", McpTokenForm, mcpTokenFormStates),
+  entry("McpTokenList", McpTokenList, mcpTokenListStates),
+  entry("McpSetupSteps", McpSetupSteps, mcpSetupStepsStates),
 ];
