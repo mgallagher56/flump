@@ -59,9 +59,9 @@ export function scaledTextStyle(key: TextStyleKey, theme: Theme): TextStyle {
 /**
  * The text style for a single-line text input: body.md at the preview scale, without its line
  * height. iOS draws a single-line input's text at the bottom of a line height taller than the
- * font, so a typed "90" sat below "Until age", "£" and "%" beside it (Marc's iPhone, 6 Dec 2026).
- * Without it both platforms centre the text in the box by the font's own height, as the affix
- * text beside it is.
+ * font, so a typed "90" sat below "Until age", "£" and "%" beside it (iPhone check, 6 Dec 2026).
+ * Without it iOS centres the text in the box by the font's own height, as the affix text
+ * beside it is. Android already centred it; `textAlignVertical` keeps it so.
  */
 export function inputTextStyle(theme: Theme): TextStyle {
   const { lineHeight: _dropped, ...style } = scaledTextStyle("body.md", theme);
