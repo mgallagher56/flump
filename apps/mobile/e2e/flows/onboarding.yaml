@@ -20,6 +20,10 @@ appId: app.flump.mobile
     visible:
       id: "onboarding"
     timeout: 30000
+- scrollUntilVisible:
+    element: "£45,000"
+    direction: DOWN
+    timeout: 15000
 - tapOn: "£45,000"
 - scrollUntilVisible:
     element: "England"
