@@ -3,6 +3,7 @@ import type { ProfileFacts } from "./picture/input.js";
 import { HOME_ESTIMATE_LABEL } from "./picture/selectors/portfolio-totals.js";
 import { selectTakeHome } from "./picture/selectors/take-home.js";
 import type { UkTaxYear } from "./types.js";
+import { getUkCalendarDateNumbers } from "./uk-tax-year-calendar.js";
 import { studentLoanThresholdNotPublishedNotice } from "./uk-tax-year.js";
 
 export type OnboardingTaxRegion = "ENGLAND" | "WALES" | "SCOTLAND" | "NORTHERN_IRELAND";
@@ -166,10 +167,13 @@ export const AGE_MIN = 16;
 export const AGE_MAX = 100;
 export const AGE_ERROR = `Enter an age between ${AGE_MIN} and ${AGE_MAX}`;
 
+/** The current year on the UK calendar, so a device clock in another zone never shifts it. */
+const ukYear = (now: Date): number => getUkCalendarDateNumbers(now)[0];
+
 /** A typed age outside 16 to 100 or with decimals is left unset rather than failing the save. */
 export const birthYearFromAge = (age: number | null, now = new Date()): number | undefined =>
   age !== null && Number.isInteger(age) && age >= AGE_MIN && age <= AGE_MAX
-    ? now.getFullYear() - age
+    ? ukYear(now) - age
     : undefined;
 
 /** True when an age was typed but cannot be saved. An empty age is not an error. */
@@ -479,7 +483,7 @@ export function valuesFromProfile(
     return values;
   }
   if (typeof profile.birthYear === "number") {
-    values.age = now.getFullYear() - profile.birthYear;
+    values.age = ukYear(now) - profile.birthYear;
   }
   if (profile.employmentType === "self-employed") {
     values.employmentType = "self-employed";
