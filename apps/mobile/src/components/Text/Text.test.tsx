@@ -7,7 +7,7 @@ import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Text } from "./Text";
 import type { TextProps } from "./Text";
 import { textStates } from "./Text.states";
-import { breaksInsideWord, wholeWordsFloor } from "./Text.styles";
+import { breaksInsideWord, inputTextStyle, wholeWordsFloor } from "./Text.styles";
 
 const styleOf = (testID: string) => textStyle(screen.getByTestId(testID).props.style);
 
@@ -112,6 +112,18 @@ describe("Text", () => {
     expect(wholeWordsFloor("numeric.kpi", theme, 24)).toBeCloseTo(14 / 24, 10);
     expect(wholeWordsFloor("body.md", theme)).toBe(0.875);
     expect(wholeWordsFloor("pageTitle", theme)).toBe(0.5);
+  });
+
+  it("inputTextStyle is body.md at the preview scale with no line height (iPhone check, 6 Dec 2026)", () => {
+    const at = (textScale: number) =>
+      inputTextStyle({ textScale } as unknown as Parameters<typeof inputTextStyle>[0]);
+    expect(at(1).lineHeight).toBeUndefined();
+    expect(at(1)).toMatchObject({
+      fontSize: textStyles["body.md"].fontSize,
+      textAlignVertical: "center",
+    });
+    expect(at(2).lineHeight).toBeUndefined();
+    expect(at(2).fontSize).toBe(textStyles["body.md"].fontSize * 2);
   });
 
   it("breaksInsideWord tells a break inside a word from one between words", () => {

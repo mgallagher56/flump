@@ -53,8 +53,8 @@ describe("parseWholeNumberInput", () => {
 });
 
 describe("WholeNumberInput", () => {
-  it("centres the typed figure on the prefix's line: no line height on the input", async () => {
-    // iOS drew the figure at the foot of the 24 pt line, below "Until age" (Marc's iPhone, 6 Dec).
+  it("gives the input no line height, so iOS centres the figure beside its prefix", async () => {
+    // iOS drew the figure at the foot of the 24 pt line, below "Until age" (iPhone check, 6 Dec 2026).
     const { ui } = renderInput({ prefix: "Until age", value: 90 });
     await render(ui());
     const style = textStyle(input().props.style);
