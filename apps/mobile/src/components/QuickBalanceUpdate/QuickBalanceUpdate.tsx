@@ -136,7 +136,10 @@ export function QuickBalanceUpdate({
       {offline ? (
         <InlineAlert tone="info" message={SAVE_NEEDS_CONNECTION} testID={`${testID}-offline`} />
       ) : null}
-      {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
+      {error ? (
+        // Read out on both platforms when the save fails (above).
+        <InlineAlert message={error} announce={false} testID={`${testID}-error`} />
+      ) : null}
       <View style={styles.actions}>
         <Button
           label={pending ? QUICK_BALANCE.saving : QUICK_BALANCE.save}

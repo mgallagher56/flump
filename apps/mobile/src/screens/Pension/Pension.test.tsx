@@ -20,7 +20,6 @@ import type { PensionWebLinks } from "./Pension";
 
 /** The website's pages (placeholder addresses). */
 const LINKS: PensionWebLinks = {
-  setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
   profile: { url: "https://app.test.invalid/app/profile#settings-age-and-pay", exact: true },
   region: { url: "https://app.test.invalid/app/profile?tab=profile", exact: true },
 };

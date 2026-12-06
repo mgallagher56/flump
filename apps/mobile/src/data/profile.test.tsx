@@ -5,12 +5,15 @@ import { fail, fakeApi, withApi } from "./fakeApi";
 import {
   AppProfile,
   fetchUserEmail,
+  parseOnboardingProfile,
+  patchChecklist,
   patchProfile,
+  useChecklistMutations,
   useProfile,
   useSaveProfile,
   useUserEmail,
 } from "./profile";
-import type { SaveProfile } from "./profile";
+import type { ChecklistMutations, SaveProfile } from "./profile";
 import { queryKeys } from "./queryKeys";
 
 const UPDATED_AT = "2026-11-20T09:15:00.000Z";
@@ -222,5 +225,81 @@ describe("fetchUserEmail and useUserEmail", () => {
     await render(ui);
     expect(screen.getByText("pending")).toBeOnTheScreen();
     expect(api.request).not.toHaveBeenCalled();
+  });
+});
+
+function ChecklistHarness({ onReady }: { onReady(actions: ChecklistMutations): void }) {
+  const profile = useProfile();
+  const actions = useChecklistMutations();
+  useEffect(() => {
+    onReady(actions);
+  }, [actions, onReady]);
+  return (
+    <Text testID="dismissed">
+      {String(profile.data?.setupChecklistDismissed ?? false)}:
+      {(profile.data?.setupChecklistCompletedSteps ?? []).join(",")}
+    </Text>
+  );
+}
+
+describe("parseOnboardingProfile and checklist mutations", () => {
+  it("parses onboarding profile fields loosely and rejects broken types", () => {
+    expect(parseOnboardingProfile({ annualSalary: 45_000, taxRegion: "SCOTLAND" })).toEqual({
+      annualSalary: 45_000,
+      taxRegion: "SCOTLAND",
+    });
+    expect(parseOnboardingProfile({ annualSalary: "lots" })).toBeNull();
+  });
+
+  it("patchChecklist sends step or dismissed without If-Match and validates body before sending", async () => {
+    const api = fakeApi({
+      "PATCH /user-profile/checklist": () => ({
+        setupChecklistCompletedSteps: ["tax"],
+        setupChecklistDismissed: false,
+      }),
+    });
+    await patchChecklist(api.client, { step: "tax", completed: true });
+    await patchChecklist(api.client, { dismissed: true });
+    expect(api.calls).toEqual([
+      { method: "PATCH", path: "/user-profile/checklist", body: { step: "tax", completed: true } },
+      { method: "PATCH", path: "/user-profile/checklist", body: { dismissed: true } },
+    ]);
+    await expect(
+      patchChecklist(api.client, { step: "tax", completed: true, dismissed: true }),
+    ).rejects.toThrow();
+  });
+
+  it("useChecklistMutations writes returned checklist state into queryKeys.userProfile", async () => {
+    const api = fakeApi({
+      "GET /user-profile": () => ({
+        onboardingCompleted: true,
+        setupChecklistCompletedSteps: [],
+        setupChecklistDismissed: false,
+      }),
+      "PATCH /user-profile/checklist": (body) => {
+        const isDismiss = typeof body === "object" && body !== null && "dismissed" in body;
+        return isDismiss
+          ? { setupChecklistDismissed: true, setupChecklistCompletedSteps: ["budget"] }
+          : { setupChecklistDismissed: false, setupChecklistCompletedSteps: ["budget"] };
+      },
+    });
+    let actions: ChecklistMutations | undefined;
+    const { ui, queryClient } = withApi(
+      <ChecklistHarness onReady={(a) => (actions = a)} />,
+      api.client,
+    );
+    await render(ui);
+    await waitFor(() => expect(screen.getByTestId("dismissed")).toHaveTextContent("false:"));
+    await act(async () => {
+      await actions?.markStep("budget", true);
+    });
+    await waitFor(() => expect(screen.getByTestId("dismissed")).toHaveTextContent("false:budget"));
+    await act(async () => {
+      await actions?.dismiss();
+    });
+    await waitFor(() => expect(screen.getByTestId("dismissed")).toHaveTextContent("true:budget"));
+    expect(
+      queryClient.getQueryData<AppProfile>(queryKeys.userProfile())?.setupChecklistDismissed,
+    ).toBe(true);
   });
 });

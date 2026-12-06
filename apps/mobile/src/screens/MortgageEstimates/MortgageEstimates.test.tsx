@@ -28,12 +28,7 @@ async function estimates(
   const { ui } = withApi(
     <ThemeProvider scheme={scheme}>
       <ShellContext.Provider value={shell(offline)}>
-        <MortgageEstimates
-          {...props}
-          marketingOrigin="https://m.test.invalid"
-          links={{ setUp: { url: "https://app.test.invalid/app/onboarding", exact: true } }}
-          now={NOW}
-        />
+        <MortgageEstimates {...props} marketingOrigin="https://m.test.invalid" now={NOW} />
       </ShellContext.Provider>
     </ThemeProvider>,
     api.client,

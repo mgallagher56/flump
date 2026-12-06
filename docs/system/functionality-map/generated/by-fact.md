@@ -191,6 +191,7 @@
 | `balance-history`                 | `web.retirement.what-if-zone`                                | web/retirement                       | `/app/retirement`              |
 | `balance-history`                 | `web.savings.investment-returns`                             | web/savings                          | `/app/savings`                 |
 | `birth-year`                      | `mobile.mobile-more-page.retirement-hero-and-kpis`           | mobile/mobile-more-page              | `/page/:key`                   |
+| `birth-year`                      | `mobile.mobile-onboarding.step-review`                       | mobile/mobile-onboarding             | `/onboarding`                  |
 | `birth-year`                      | `web.onboarding.step-review`                                 | web/onboarding                       | `/app/onboarding`              |
 | `birth-year`                      | `web.retirement.hero`                                        | web/retirement                       | `/app/retirement`              |
 | `birth-year`                      | `web.settings.age-and-pay`                                   | web/settings                         | `/app/profile`                 |
@@ -200,6 +201,7 @@
 | `budget-entries`                  | `mobile.mobile-budget.entry-form`                            | mobile/mobile-budget                 | `/budget`                      |
 | `budget-entries`                  | `mobile.mobile-budget.overview`                              | mobile/mobile-budget                 | `/budget`                      |
 | `budget-entries`                  | `mobile.mobile-budget.runway-scenario`                       | mobile/mobile-budget                 | `/budget`                      |
+| `budget-entries`                  | `mobile.mobile-budget.setup-wizard`                          | mobile/mobile-budget                 | `/budget`                      |
 | `budget-entries`                  | `mobile.mobile-more-page.debt-scenario-zone`                 | mobile/mobile-more-page              | `/page/:key`                   |
 | `budget-entries`                  | `mobile.mobile-more-page.retirement-hero-and-kpis`           | mobile/mobile-more-page              | `/page/:key`                   |
 | `budget-entries`                  | `mobile.mobile-more-page.retirement-plan-details`            | mobile/mobile-more-page              | `/page/:key`                   |
@@ -255,6 +257,7 @@
 | `employment-type`                 | `mobile.mobile-more-page.retirement-rules`                   | mobile/mobile-more-page              | `/page/:key`                   |
 | `employment-type`                 | `mobile.mobile-more-page.self-assessment-headline-or-empty`  | mobile/mobile-more-page              | `/page/:key`                   |
 | `employment-type`                 | `mobile.mobile-more-page.self-assessment-mtd-notice`         | mobile/mobile-more-page              | `/page/:key`                   |
+| `employment-type`                 | `mobile.mobile-onboarding.step-review`                       | mobile/mobile-onboarding             | `/onboarding`                  |
 | `employment-type`                 | `mobile.mobile-self-assessment-source.estimate-notice`       | mobile/mobile-self-assessment-source | `/self-assessment/:source`     |
 | `employment-type`                 | `web.invoicing.mtd-notice`                                   | web/invoicing                        | `/app/invoicing`               |
 | `employment-type`                 | `web.onboarding.step-review`                                 | web/onboarding                       | `/app/onboarding`              |
@@ -271,6 +274,7 @@
 | `home-value`                      | `mobile.mobile-accounts.net-worth-summary`                   | mobile/mobile-accounts               | `/accounts`                    |
 | `home-value`                      | `mobile.mobile-more-page.mortgage-details`                   | mobile/mobile-more-page              | `/page/:key`                   |
 | `home-value`                      | `mobile.mobile-more-page.mortgage-hero-and-kpis`             | mobile/mobile-more-page              | `/page/:key`                   |
+| `home-value`                      | `mobile.mobile-onboarding.step-review`                       | mobile/mobile-onboarding             | `/onboarding`                  |
 | `home-value`                      | `web.accounts.net-worth-summary`                             | web/accounts                         | `/app/accounts`                |
 | `home-value`                      | `web.dashboard.hero`                                         | web/dashboard                        | `/`                            |
 | `home-value`                      | `web.mortgage.btl-overview`                                  | web/mortgage                         | `/app/mortgage`                |
@@ -280,7 +284,9 @@
 | `home-value`                      | `web.onboarding.step-review`                                 | web/onboarding                       | `/app/onboarding`              |
 | `housing-cost`                    | `mobile.mobile-budget.category-list`                         | mobile/mobile-budget                 | `/budget`                      |
 | `housing-cost`                    | `mobile.mobile-budget.overview`                              | mobile/mobile-budget                 | `/budget`                      |
+| `housing-cost`                    | `mobile.mobile-budget.setup-wizard`                          | mobile/mobile-budget                 | `/budget`                      |
 | `housing-cost`                    | `mobile.mobile-more-page.retirement-hero-and-kpis`           | mobile/mobile-more-page              | `/page/:key`                   |
+| `housing-cost`                    | `mobile.mobile-onboarding.step-review`                       | mobile/mobile-onboarding             | `/onboarding`                  |
 | `housing-cost`                    | `web.budget.category-list`                                   | web/budget                           | `/app/budget`                  |
 | `housing-cost`                    | `web.budget.editor`                                          | web/budget                           | `/app/budget`                  |
 | `housing-cost`                    | `web.budget.link-notice`                                     | web/budget                           | `/app/budget`                  |
@@ -293,6 +299,7 @@
 | `housing-status`                  | `mobile.mobile-budget.category-list`                         | mobile/mobile-budget                 | `/budget`                      |
 | `housing-status`                  | `mobile.mobile-more-page.mortgage-empty-or-partial-state`    | mobile/mobile-more-page              | `/page/:key`                   |
 | `housing-status`                  | `mobile.mobile-more-page.retirement-hero-and-kpis`           | mobile/mobile-more-page              | `/page/:key`                   |
+| `housing-status`                  | `mobile.mobile-onboarding.step-review`                       | mobile/mobile-onboarding             | `/onboarding`                  |
 | `housing-status`                  | `web.budget.category-list`                                   | web/budget                           | `/app/budget`                  |
 | `housing-status`                  | `web.budget.editor`                                          | web/budget                           | `/app/budget`                  |
 | `housing-status`                  | `web.mortgage.empty-or-partial-state`                        | web/mortgage                         | `/app/mortgage`                |
@@ -347,6 +354,7 @@
 | `net-worth-choices`               | `web.history.history-chart`                                  | web/history                          | `/app/accounts/history`        |
 | `net-worth-choices`               | `web.history.holdings-over-time`                             | web/history                          | `/app/accounts/history`        |
 | `net-worth-choices`               | `web.settings.net-worth-choices`                             | web/settings                         | `/app/profile`                 |
+| `other-outgoings`                 | `mobile.mobile-onboarding.step-review`                       | mobile/mobile-onboarding             | `/onboarding`                  |
 | `other-outgoings`                 | `web.mortgage-estimates.housing-room-details`                | web/mortgage-estimates               | `/app/mortgage-estimates`      |
 | `other-outgoings`                 | `web.onboarding.step-review`                                 | web/onboarding                       | `/app/onboarding`              |
 | `ownership-share`                 | `mobile.mobile-account-add.add-account-form`                 | mobile/mobile-account-add            | `/accounts/new`                |
@@ -427,6 +435,7 @@
 | `salary`                          | `mobile.mobile-more-page.retirement-scenario-zone`           | mobile/mobile-more-page              | `/page/:key`                   |
 | `salary`                          | `mobile.mobile-more-page.self-assessment-calculation-drawer` | mobile/mobile-more-page              | `/page/:key`                   |
 | `salary`                          | `mobile.mobile-more-page.self-assessment-headline-or-empty`  | mobile/mobile-more-page              | `/page/:key`                   |
+| `salary`                          | `mobile.mobile-onboarding.step-review`                       | mobile/mobile-onboarding             | `/onboarding`                  |
 | `salary`                          | `mobile.mobile-self-assessment-source.estimate-notice`       | mobile/mobile-self-assessment-source | `/self-assessment/:source`     |
 | `salary`                          | `web.budget.link-notice`                                     | web/budget                           | `/app/budget`                  |
 | `salary`                          | `web.budget.overview`                                        | web/budget                           | `/app/budget`                  |
@@ -451,6 +460,7 @@
 | `salary`                          | `web.take-home.hero-and-kpis`                                | web/take-home                        | `/app/take-home`               |
 | `salary`                          | `web.take-home.scenario-zone`                                | web/take-home                        | `/app/take-home`               |
 | `setup-checklist`                 | `web.dashboard.housekeeping`                                 | web/dashboard                        | `/`                            |
+| `student-loan-plan`               | `mobile.mobile-onboarding.step-review`                       | mobile/mobile-onboarding             | `/onboarding`                  |
 | `student-loan-plan`               | `web.dashboard.kpis`                                         | web/dashboard                        | `/`                            |
 | `student-loan-plan`               | `web.onboarding.step-review`                                 | web/onboarding                       | `/app/onboarding`              |
 | `student-loan-plan`               | `web.pension.scenario-zone`                                  | web/pension                          | `/app/pension`                 |
@@ -482,6 +492,7 @@
 | `tax-region`                      | `mobile.mobile-more-page.retirement-hero-and-kpis`           | mobile/mobile-more-page              | `/page/:key`                   |
 | `tax-region`                      | `mobile.mobile-more-page.retirement-scenario-zone`           | mobile/mobile-more-page              | `/page/:key`                   |
 | `tax-region`                      | `mobile.mobile-more-page.self-assessment-headline-or-empty`  | mobile/mobile-more-page              | `/page/:key`                   |
+| `tax-region`                      | `mobile.mobile-onboarding.step-review`                       | mobile/mobile-onboarding             | `/onboarding`                  |
 | `tax-region`                      | `mobile.mobile-self-assessment-source.estimate-notice`       | mobile/mobile-self-assessment-source | `/self-assessment/:source`     |
 | `tax-region`                      | `web.dashboard.kpis`                                         | web/dashboard                        | `/`                            |
 | `tax-region`                      | `web.onboarding.step-review`                                 | web/onboarding                       | `/app/onboarding`              |
@@ -496,6 +507,7 @@
 | `tax-region`                      | `web.take-home.hero-and-kpis`                                | web/take-home                        | `/app/take-home`               |
 | `tax-region`                      | `web.take-home.scenario-zone`                                | web/take-home                        | `/app/take-home`               |
 | `typed-take-home`                 | `mobile.mobile-budget.overview`                              | mobile/mobile-budget                 | `/budget`                      |
+| `typed-take-home`                 | `mobile.mobile-onboarding.step-review`                       | mobile/mobile-onboarding             | `/onboarding`                  |
 | `typed-take-home`                 | `web.budget.link-notice`                                     | web/budget                           | `/app/budget`                  |
 | `typed-take-home`                 | `web.budget.overview`                                        | web/budget                           | `/app/budget`                  |
 | `typed-take-home`                 | `web.budget.setup-wizard`                                    | web/budget                           | `/app/budget`                  |
@@ -532,6 +544,7 @@
 | `finance-costs-carried-forward`     | `web.self-assessment.headline-or-empty`                      | web/self-assessment             | `/app/self-assessment`         |
 | `holdings-over-time`                | `web.history.holdings-over-time`                             | web/history                     | `/app/accounts/history`        |
 | `home-equity`                       | `mobile.mobile-more-page.mortgage-details`                   | mobile/mobile-more-page         | `/page/:key`                   |
+| `home-equity`                       | `mobile.mobile-onboarding.step-housing`                      | mobile/mobile-onboarding        | `/onboarding`                  |
 | `home-equity`                       | `web.mortgage.details-summary`                               | web/mortgage                    | `/app/mortgage`                |
 | `home-equity`                       | `web.onboarding.step-housing`                                | web/onboarding                  | `/app/onboarding`              |
 | `home-strip`                        | `web.dashboard.kpis`                                         | web/dashboard                   | `/`                            |
@@ -609,6 +622,9 @@
 | `savings-total`                     | `web.savings.hero-and-kpis`                                  | web/savings                     | `/app/savings`                 |
 | `savings-total`                     | `web.savings.scenario-zone`                                  | web/savings                     | `/app/savings`                 |
 | `take-home`                         | `mobile.mobile-budget.overview`                              | mobile/mobile-budget            | `/budget`                      |
+| `take-home`                         | `mobile.mobile-onboarding.step-housing`                      | mobile/mobile-onboarding        | `/onboarding`                  |
+| `take-home`                         | `mobile.mobile-onboarding.step-income`                       | mobile/mobile-onboarding        | `/onboarding`                  |
+| `take-home`                         | `mobile.mobile-onboarding.step-review`                       | mobile/mobile-onboarding        | `/onboarding`                  |
 | `take-home`                         | `web.budget.link-notice`                                     | web/budget                      | `/app/budget`                  |
 | `take-home`                         | `web.budget.overview`                                        | web/budget                      | `/app/budget`                  |
 | `take-home`                         | `web.budget.setup-wizard`                                    | web/budget                      | `/app/budget`                  |

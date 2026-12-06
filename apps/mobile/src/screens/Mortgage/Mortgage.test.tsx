@@ -16,7 +16,6 @@ type Account = AccountListResponse[number];
 
 /** The website's pages (placeholder addresses). */
 const LINKS: MortgageWebLinks = {
-  setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
   btlProperties: { url: "https://app.test.invalid/app/mortgage", exact: true },
 };
 

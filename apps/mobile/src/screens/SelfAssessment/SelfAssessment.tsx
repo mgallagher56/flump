@@ -84,8 +84,6 @@ const EDGES = ["right", "bottom", "left"] as const;
 
 /** Web's routes the Self Assessment pages link to, made into website links by the route. */
 export interface SelfAssessmentLinks {
-  /** Web's onboarding, for a person who has not finished setting up. */
-  setUp: WebLink;
   /** A website page by its route (`shell.ts`'s Self Assessment routes). */
   website: (route: string) => WebLink;
   /** Web's list page on a tax year: "Year by year", "Figures to check", copy, delete a year. */
@@ -178,7 +176,7 @@ export function SelfAssessment({
     );
   }
   if (data.status === "notSetUp") {
-    return <NotSetUp setUp={links.setUp} edges={EDGES} />;
+    return <NotSetUp edges={EDGES} />;
   }
   return (
     <Screen edges={EDGES} testID="self-assessment" ref={screenRef}>

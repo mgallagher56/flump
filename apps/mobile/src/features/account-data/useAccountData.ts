@@ -5,6 +5,7 @@
  * step) is the session controller's. Shared by the Data page, the delete page, the last step, and
  * the Not invited and Terms screens.
  */
+import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import type { ReauthResult } from "../../auth/session";
 import { useSession } from "../../auth/SessionProvider";
@@ -13,16 +14,21 @@ import {
   DELETE,
   REAUTH,
   reauthConfirmed,
+  RESET,
   WEB_DELETE,
   WEB_FINISH_DELETION,
+  WEB_RESET,
 } from "../../copy/accountData";
 import type { DeleteOutcome } from "../../data/deleteAccount";
 import type { ExportOutcome } from "../../data/exportData";
+import { queryKeys } from "../../data/queryKeys";
+import type { ResetFinancialDataOutcome } from "../../data/resetFinancialData";
 
-/** What the app session hands these hooks: the two requests, with the session's token. */
+/** What the app session hands these hooks: the three requests, with the session's token. */
 export interface AccountDataActions {
   exportData(): Promise<ExportOutcome>;
   deleteAccount(): Promise<DeleteOutcome>;
+  resetFinancialData(): Promise<ResetFinancialDataOutcome>;
 }
 
 /** "Download your data": the section's state and its one action. */
@@ -189,6 +195,128 @@ export function useDeletionFlow(step: DeletionStep): DeletionFlow {
     message,
     action: needsSignIn
       ? { label: WEB_DELETE.signInAgain, onPress: () => void signInAgain(), pending: reauthPending }
+      : null,
+    confirm: () => void run(),
+  };
+}
+
+/** The queries holding financial rows: everything the reset deletes. */
+const FINANCIAL_KEYS = [
+  queryKeys.accounts(),
+  queryKeys.accountDetails(),
+  queryKeys.checkIns(),
+  queryKeys.budgetEntries(),
+  queryKeys.taxRecords(),
+  queryKeys.retirementPlan(),
+];
+
+/**
+ * "Delete your financial data" (E12 S15, plan 9.10i), as web's `DataTab`: one request at a time
+ * (the ref, not the pending state a render behind, stops a double tap sending two). On `reset` the
+ * saved figures on this phone go (the offline copy and every financial read; web clears its stored
+ * copy too), the reset profile is written into the one profile query, the success line shows (its
+ * InlineAlert reads it out), and `onReset` returns the person to setup. A 403 offers "Sign in again", which deletes
+ * nothing: the person presses the button again.
+ */
+export function useResetFinancialDataFlow(onReset: () => void): DeletionFlow & { done: boolean } {
+  const app = useSession();
+  const queryClient = useQueryClient();
+  const [pending, setPending] = useState(false);
+  const [done, setDone] = useState(false);
+  const [message, setMessage] = useState<DeletionFlow["message"]>(null);
+  const [needsSignIn, setNeedsSignIn] = useState(false);
+  const [reauthPending, setReauthPending] = useState(false);
+  const inFlight = useRef(false);
+
+  async function run() {
+    const actions = app?.accountData;
+    if (inFlight.current || !app || !actions) {
+      return;
+    }
+    inFlight.current = true;
+    setPending(true);
+    setMessage(null);
+    setNeedsSignIn(false);
+    let outcome: ResetFinancialDataOutcome;
+    try {
+      outcome = await actions.resetFinancialData();
+    } catch {
+      outcome = { status: "failed" };
+    }
+    if (outcome.status === "reset") {
+      // Order matters (security review): reads already in flight are cancelled first, so an answer
+      // from before the reset can never land in the cache; then every financial query is reset, so
+      // a screen still open shows nothing old and reads again; only then is the offline copy wiped,
+      // so nothing old is saved back into it after the wipe.
+      await Promise.all(
+        [...FINANCIAL_KEYS, queryKeys.userProfile()].map((queryKey) =>
+          queryClient.cancelQueries({ queryKey }).catch(() => undefined),
+        ),
+      );
+      queryClient.setQueryData(queryKeys.userProfile(), outcome.profile);
+      for (const queryKey of FINANCIAL_KEYS) {
+        // Not awaited: the reads again go on behind the return to setup.
+        queryClient.resetQueries({ queryKey }).catch(() => undefined);
+      }
+      await app.offlineCache?.wipe().catch(() => undefined);
+      setDone(true);
+      setMessage({ text: WEB_RESET.success, tone: "info" });
+      // The request is not sent again from this page: it has gone back to setup.
+      onReset();
+      return;
+    }
+    inFlight.current = false;
+    setPending(false);
+    switch (outcome.status) {
+      case "recentLoginRequired":
+        setNeedsSignIn(true);
+        return setMessage({ text: WEB_RESET.recentLogin, tone: "danger" });
+      case "noAnswer":
+        // It may have landed: read everything again (nothing is wiped on a guess).
+        for (const queryKey of [...FINANCIAL_KEYS, queryKeys.userProfile()]) {
+          queryClient.invalidateQueries({ queryKey }).catch(() => undefined);
+        }
+        return setMessage({ text: RESET.noAnswer, tone: "danger" });
+      case "failed":
+        return setMessage({ text: WEB_RESET.failed, tone: "danger" });
+    }
+  }
+
+  async function signInAgain() {
+    if (!app || reauthPending) {
+      return;
+    }
+    setReauthPending(true);
+    let result: ReauthResult;
+    try {
+      result = await app.session.reauthenticate();
+    } catch {
+      result = "failed";
+    }
+    setReauthPending(false);
+    switch (result) {
+      case "confirmed":
+        setNeedsSignIn(false);
+        return setMessage({ text: reauthConfirmed(WEB_RESET.confirm), tone: "info" });
+      case "differentAccount":
+        return setMessage({ text: REAUTH.differentAccount, tone: "danger" });
+      case "failed":
+        return setMessage({ text: REAUTH.failed, tone: "danger" });
+      case "unavailable":
+        return setMessage({ text: REAUTH.unavailable, tone: "danger" });
+      case "cancelled":
+        return;
+    }
+  }
+
+  return {
+    pending,
+    done,
+    confirmLabel: WEB_RESET.confirm,
+    pendingLabel: WEB_RESET.pending,
+    message,
+    action: needsSignIn
+      ? { label: WEB_RESET.signInAgain, onPress: () => void signInAgain(), pending: reauthPending }
       : null,
     confirm: () => void run(),
   };

@@ -1,0 +1,65 @@
+# E12 S15: the app's own setup. A person who has not finished setting up opens it from the
+# not-set-up screen, picks a salary and where they pay tax, skips housing and savings, sees the
+# review and finishes: Home, and setup is not offered again. Jest covers each answer's save, the
+# partial save, Save and exit and the offline states (Onboarding.test.tsx).
+# The runner runs it in light and in dark, stopping and settling the app first; no retries.
+appId: app.flump.mobile
+---
+- runScript:
+    file: ../scripts/fixture.js
+    env:
+      SCENARIO: '{"profile": "not-set-up"}'
+- runFlow: ../subflows/launch-signed-out.yaml
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      AFTER: "Finish setting up Flump"
+- tapOn:
+    id: "not-set-up-open"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding"
+    timeout: 30000
+- tapOn: "£45,000"
+- scrollUntilVisible:
+    element: "England"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "England"
+- scrollUntilVisible:
+    element:
+      id: "onboarding-next"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "onboarding-next"
+- scrollUntilVisible:
+    element:
+      id: "onboarding-skip"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "onboarding-skip"
+- scrollUntilVisible:
+    element:
+      id: "onboarding-skip"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "onboarding-skip"
+- extendedWaitUntil:
+    visible: "Review what will be saved"
+    timeout: 10000
+- takeScreenshot: onboarding-review-${THEME}
+- scrollUntilVisible:
+    element:
+      id: "onboarding-finish"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "onboarding-finish"
+- extendedWaitUntil:
+    visible:
+      id: "home"
+    timeout: 30000
+- assertNotVisible: "Finish setting up Flump"

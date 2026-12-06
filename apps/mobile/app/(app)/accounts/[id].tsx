@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { SET_UP_WEB_ROUTE, useShell, webLink } from "../../../src/navigation/shell";
+import { useShell } from "../../../src/navigation/shell";
 import { AccountDetail } from "../../../src/screens/AccountDetail";
 import { OfflineReading } from "../../../src/screens/OfflineReading";
 
@@ -16,7 +16,6 @@ export default function AccountDetailRoute() {
         id={id}
         onSignOut={shell.signOut}
         marketingOrigin={shell.marketingOrigin}
-        links={{ setUp: webLink(shell, SET_UP_WEB_ROUTE) }}
         // Web's owner page: the app's Mortgage and Cards and loans screens (E12 S11).
         onOpenOwnerPage={(page) =>
           router.push({

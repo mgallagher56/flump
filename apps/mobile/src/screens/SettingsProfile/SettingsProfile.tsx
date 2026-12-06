@@ -47,8 +47,6 @@ export interface SettingsProfileProps {
   onSignOut: () => void;
   /** The website, for the terms screen. */
   marketingOrigin: string;
-  /** Web's onboarding, for a person who has not finished setting up. */
-  setUp: WebLink;
   /** Web's settings, where the rest of the profile is changed. */
   website: WebLink;
   /** Opens at the net worth choices (Home's "Change what counts"). */
@@ -70,7 +68,6 @@ export function SettingsProfile({
   onRetry,
   onSignOut,
   marketingOrigin,
-  setUp,
   website,
   focus,
 }: SettingsProfileProps) {
@@ -120,7 +117,7 @@ export function SettingsProfile({
     );
   }
   if (profile.data === null || profile.data.onboardingCompleted === false) {
-    return <NotSetUp setUp={setUp} edges={EDGES} />;
+    return <NotSetUp edges={EDGES} />;
   }
   // Unknown is not "no": with the accounts unread, both choices are offered (web's rule).
   const choices = accounts.data ? netWorthChoicesAvailable(accounts.data) : null;

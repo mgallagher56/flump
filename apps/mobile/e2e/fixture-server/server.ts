@@ -803,7 +803,8 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       if (scenario.profile === "none") {
         return void res.writeHead(200).end();
       }
-      if (scenario.profile === "not-set-up") {
+      // Until the app's own setup (S15) saves onboardingCompleted, as the backend keeps it.
+      if (scenario.profile === "not-set-up" && profileEdits.onboardingCompleted !== true) {
         profile.onboardingCompleted = false;
       }
       return json(res, 200, profile);

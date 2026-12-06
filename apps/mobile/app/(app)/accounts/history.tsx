@@ -1,10 +1,5 @@
 import { router } from "expo-router";
-import {
-  NET_WORTH_HISTORY_WEB_ROUTE,
-  SET_UP_WEB_ROUTE,
-  useShell,
-  webLink,
-} from "../../../src/navigation/shell";
+import { NET_WORTH_HISTORY_WEB_ROUTE, useShell, webLink } from "../../../src/navigation/shell";
 import { NetWorthHistory } from "../../../src/screens/NetWorthHistory";
 import { OfflineReading } from "../../../src/screens/OfflineReading";
 
@@ -22,7 +17,6 @@ export default function NetWorthHistoryRoute() {
         onOpenCheckIn={() => router.push("/check-in")}
         onAddAccount={() => router.push("/accounts/new")}
         links={{
-          setUp: webLink(shell, SET_UP_WEB_ROUTE),
           addEarlierMonths: webLink(shell, NET_WORTH_HISTORY_WEB_ROUTE),
         }}
       />

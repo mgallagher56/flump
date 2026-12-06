@@ -38,7 +38,6 @@ import type { RetirementWebLinks } from "./Retirement";
 
 /** The website's pages (placeholder addresses). */
 const LINKS: RetirementWebLinks = {
-  setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
   profile: { url: "https://app.test.invalid/app/profile#settings-age-and-pay", exact: true },
 };
 

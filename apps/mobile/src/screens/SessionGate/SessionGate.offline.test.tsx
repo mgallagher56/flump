@@ -43,9 +43,8 @@ import { SessionGate } from "./SessionGate";
 const NOW_MS = NOW().getTime();
 const OWNER = async () => "owner_hash_a";
 const HOUR = 3_600_000;
-const LINKS = {
-  setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
-};
+/** Any website page: these tests never open one. */
+const SITE = { url: "https://app.test.invalid/app", exact: true };
 // Own 427,000 less owe 195,600 (accountsTestData's home owner).
 const TOTAL = "Total of the accounts listed, £231,400";
 
@@ -108,7 +107,6 @@ async function start(app: FakeApp, api = offlineApi()) {
                 onOpenCheckIn={jest.fn()}
                 onChangeWhatCounts={jest.fn()}
                 marketingOrigin="https://m.test.invalid"
-                links={LINKS}
                 now={NOW}
               />
             </OfflineReading>
@@ -499,7 +497,6 @@ async function accountPage(status: "restoredOffline" | "signedIn") {
                 id={id}
                 onSignOut={jest.fn()}
                 marketingOrigin="https://m.test.invalid"
-                links={{ setUp: LINKS.setUp }}
                 onBackToAccounts={jest.fn()}
                 onEdit={jest.fn()}
                 onOpenOwnerPage={jest.fn()}
@@ -570,9 +567,8 @@ async function budgetPage(status: "restoredOffline" | "signedIn") {
                 onSignOut={jest.fn()}
                 marketingOrigin="https://m.test.invalid"
                 links={{
-                  setUp: LINKS.setUp,
-                  budget: LINKS.setUp,
-                  salary: LINKS.setUp,
+                  budget: SITE,
+                  salary: SITE,
                 }}
                 onOpenAccounts={jest.fn()}
                 onOpenMortgage={jest.fn()}
@@ -634,10 +630,9 @@ async function payPage(status: "restoredOffline" | "signedIn") {
                 onSignOut={jest.fn()}
                 marketingOrigin="https://m.test.invalid"
                 links={{
-                  setUp: LINKS.setUp,
-                  ageAndPay: LINKS.setUp,
-                  pension: LINKS.setUp,
-                  takeHome: LINKS.setUp,
+                  ageAndPay: SITE,
+                  pension: SITE,
+                  takeHome: SITE,
                 }}
                 now={NOW}
               />
@@ -745,9 +740,8 @@ describe("the connection drops mid-session (E12 S7 follow-up)", () => {
                   onSignOut={jest.fn()}
                   marketingOrigin="https://m.test.invalid"
                   links={{
-                    setUp: LINKS.setUp,
-                    budget: LINKS.setUp,
-                    salary: LINKS.setUp,
+                    budget: SITE,
+                    salary: SITE,
                   }}
                   onOpenAccounts={jest.fn()}
                   onOpenMortgage={jest.fn()}
@@ -869,7 +863,7 @@ function RetirementRoute({ clock }: { clock: () => number }) {
       <Retirement
         onSignOut={jest.fn()}
         marketingOrigin="https://m.test.invalid"
-        links={{ setUp: LINKS.setUp, profile: LINKS.setUp }}
+        links={{ profile: SITE }}
         onOpenPension={jest.fn()}
         now={NOW}
       />
@@ -934,7 +928,6 @@ async function startBoth(store: CacheStore, clock: () => number) {
                 onOpenCheckIn={jest.fn()}
                 onChangeWhatCounts={jest.fn()}
                 marketingOrigin="https://m.test.invalid"
-                links={LINKS}
                 now={NOW}
               />
             </OfflineReading>

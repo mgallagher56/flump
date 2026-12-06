@@ -9,14 +9,12 @@ import { NetWorthHistory } from "./NetWorthHistory";
 import type { NetWorthHistoryWebLinks } from "./NetWorthHistory";
 
 const LINKS: NetWorthHistoryWebLinks = {
-  setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
   addEarlierMonths: { url: "https://app.test.invalid/app/accounts/history", exact: true },
 };
 
 /** A build with no web app address: every website link opens the marketing home page. */
 const MARKETING = { url: "https://m.test.invalid", exact: false };
 const NO_WEB_APP: NetWorthHistoryWebLinks = {
-  setUp: MARKETING,
   addEarlierMonths: MARKETING,
 };
 
@@ -386,7 +384,7 @@ describe("NetWorthHistory", () => {
   it("not set up: the way to set up", async () => {
     await history(fakeApi({ ...routes(household()), "GET /user-profile": () => undefined }));
     expect(
-      await screen.findByRole("header", { name: "Finish setting up Flump on the website" }),
+      await screen.findByRole("header", { name: "Finish setting up Flump" }),
     ).toBeOnTheScreen();
   });
 

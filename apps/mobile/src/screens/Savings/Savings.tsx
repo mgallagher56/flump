@@ -44,7 +44,6 @@ import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useSavingsData } from "../../features/savings/useSavingsData";
 import type { SavingsDataState, SavingsPageState } from "../../features/savings/useSavingsData";
 import { ShellContext } from "../../navigation/shell";
-import type { WebLink } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider";
 import { NotSetUp } from "../NotSetUp";
 import { TermsRequired } from "../TermsRequired";
@@ -53,16 +52,9 @@ import { createStyles } from "./Savings.styles";
 /** Under the stack header, which pads the top. */
 const EDGES = ["right", "bottom", "left"] as const;
 
-/** The website pages the Savings screen links to: what the app does not have. */
-export interface SavingsWebLinks {
-  /** Web's onboarding, for a person who has not finished setting up. */
-  setUp: WebLink;
-}
-
 export interface SavingsProps {
   onSignOut: () => void;
   marketingOrigin: string;
-  links: SavingsWebLinks;
   /** Opens the app's own Mortgage estimates screen (S22), from "Time to a target". */
   onOpenEstimates: () => void;
   /** Opens S8's account form to add a savings account. */
@@ -83,7 +75,6 @@ export interface SavingsProps {
 export function Savings({
   onSignOut,
   marketingOrigin,
-  links,
   onOpenEstimates,
   onAddAccount,
   onEditAccount,
@@ -103,7 +94,7 @@ export function Savings({
     );
   }
   if (data.status === "notSetUp") {
-    return <NotSetUp setUp={links.setUp} edges={EDGES} />;
+    return <NotSetUp edges={EDGES} />;
   }
   const hasAccounts = data.status === "ready" && data.page.accountCount > 0;
   return (
@@ -113,7 +104,6 @@ export function Savings({
       <Body
         data={data}
         skeleton={skeleton}
-        links={links}
         onOpenEstimates={onOpenEstimates}
         onAddAccount={onAddAccount}
         onEditAccount={onEditAccount}
@@ -129,7 +119,6 @@ function Body({
 }: {
   data: Exclude<SavingsDataState, { status: "notSetUp" }>;
   skeleton: boolean;
-  links: SavingsWebLinks;
   onOpenEstimates(): void;
   onAddAccount(): void;
   onEditAccount(id: string): void;

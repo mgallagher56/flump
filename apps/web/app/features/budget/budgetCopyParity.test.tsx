@@ -92,8 +92,9 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
     expect(container).toContain(`subtitle="${BUDGET.subtitle}"`);
     expect(container).toContain(`title="${EMPTY.title}"`);
     expect(container).toContain(`description="${EMPTY.description}"`);
-    expect(container).toContain("Add common budget items\n");
-    expect(EMPTY.action).toBe("Add common budget items on the website");
+    // S15: the app opens its own setup wizard, so the words are web's own.
+    expect(container).toContain(`${EMPTY.action}\n`);
+    expect((await load()).CATEGORIES.addCommonItems).toBe(EMPTY.action);
   });
 
   it("the overview's labels, prompts and sub-lines", async () => {

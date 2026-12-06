@@ -1,7 +1,6 @@
 import {
   PAY_PENSION_WEB_ROUTE,
   SALARY_WEB_ROUTE,
-  SET_UP_WEB_ROUTE,
   TAKE_HOME_WEB_ROUTE,
   useShell,
   webLink,
@@ -22,7 +21,6 @@ export default function PayTab() {
         onSignOut={shell.signOut}
         marketingOrigin={shell.marketingOrigin}
         links={{
-          setUp: webLink(shell, SET_UP_WEB_ROUTE),
           ageAndPay: webLink(shell, SALARY_WEB_ROUTE),
           pension: webLink(shell, PAY_PENSION_WEB_ROUTE),
           takeHome: webLink(shell, TAKE_HOME_WEB_ROUTE),

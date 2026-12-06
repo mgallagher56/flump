@@ -16,6 +16,8 @@ export interface DataSettingsProps {
   /** The marketing site, where the legal pages live. */
   marketingOrigin: string;
   onOpenDelete: () => void;
+  /** Opens "Delete your financial data" (E12 S15). */
+  onOpenReset: () => void;
 }
 
 /**
@@ -27,6 +29,7 @@ export function DataSettings({
   offline = false,
   marketingOrigin,
   onOpenDelete,
+  onOpenReset,
 }: DataSettingsProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -34,7 +37,11 @@ export function DataSettings({
     <Screen edges={["right", "left", "bottom"]} testID="data-settings">
       {offline ? <InlineAlert tone="info" message={DATA_PAGE.offline} /> : null}
       <View style={styles.page}>
-        <AccountDataActions offline={offline} onOpenDelete={onOpenDelete} />
+        <AccountDataActions
+          offline={offline}
+          onOpenDelete={onOpenDelete}
+          onOpenReset={onOpenReset}
+        />
         <View style={styles.legal} testID="data-settings-legal">
           <Text accessibilityRole="header" textStyle="heading.sm">
             {DATA_PAGE.legalHeading}

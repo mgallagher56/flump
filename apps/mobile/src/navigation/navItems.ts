@@ -53,7 +53,10 @@ export type StampIconName =
   | "layers"
   | "graduation-cap"
   | "pound-sterling"
-  | "percent";
+  | "percent"
+  | "circle-check"
+  | "circle"
+  | "plus";
 
 /**
  * A direction glyph (spec 3.5): these stay lucide's line shapes, as on web (`directionShapes.ts`).

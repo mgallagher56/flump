@@ -9,21 +9,28 @@ import {
   withJoint,
 } from "../../features/budget/budgetTestData";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
+import { ShellContext } from "../../navigation/shell";
+import type { Shell } from "../../navigation/shell";
+import { bodyField, savedFrom } from "../../testing/bodies";
 import { stringProp } from "../../testing/hostTree";
 import { refreshControl } from "../../testing/refresh";
+import { expectScreenHoldsAtDoubleText } from "../../testing/screenTextScale";
 import { Budget } from "./Budget";
-import type { BudgetWebLinks } from "./Budget";
+import type { BudgetProps, BudgetWebLinks } from "./Budget";
 
 /** The website's pages (placeholder addresses). */
 const LINKS: BudgetWebLinks = {
-  setUp: { url: "https://app.test.invalid/app/onboarding", exact: true },
   budget: { url: "https://app.test.invalid/app/budget", exact: true },
   salary: { url: "https://app.test.invalid/app/profile#settings-age-and-pay", exact: true },
 };
 
 type Api = ReturnType<typeof fakeApi>;
 
-async function budget(api: Api, now: () => Date = NOW) {
+async function budget(
+  api: Api,
+  now: () => Date = NOW,
+  extra: Partial<Pick<BudgetProps, "openWizard" | "onWizardOpened">> = {},
+) {
   const onSignOut = jest.fn();
   const onOpenAccounts = jest.fn();
   const onOpenMortgage = jest.fn();
@@ -35,6 +42,7 @@ async function budget(api: Api, now: () => Date = NOW) {
       marketingOrigin="https://m.test.invalid"
       links={LINKS}
       now={now}
+      {...extra}
     />,
     api.client,
   );
@@ -234,7 +242,7 @@ describe("Budget", () => {
       expect(screen.getByLabelText(HERO)).toBeOnTheScreen();
     });
 
-    it("no budget: web's empty words and the website, never £0", async () => {
+    it("no budget: web's empty words and the setup wizard, never £0", async () => {
       await budget(fakeApi(routes(renterHousehold([]))));
       expect(await screen.findByText("No budget yet")).toBeOnTheScreen();
       expect(
@@ -246,10 +254,9 @@ describe("Budget", () => {
       expect(screen.queryByTestId("budget-hero")).toBeNull();
       // The debt help line is for everyone, empty budget included.
       expect(screen.getByTestId("debt-help-link")).toBeOnTheScreen();
-      await user().press(
-        screen.getByRole("link", { name: "Add common budget items on the website" }),
-      );
-      expect(Linking.openURL).toHaveBeenCalledWith("https://app.test.invalid/app/budget");
+      await user().press(screen.getByRole("link", { name: "Add common budget items" }));
+      expect(screen.getByRole("header", { name: "Set up your budget" })).toBeOnTheScreen();
+      expect(Linking.openURL).not.toHaveBeenCalled();
     });
 
     it("a budget of £0 rows only is empty too (the engine's rule)", async () => {
@@ -295,7 +302,9 @@ describe("Budget", () => {
         ),
       );
       await settle();
-      expect(await screen.findByRole("link", { name: /website/ })).toBeOnTheScreen();
+      expect(
+        await screen.findByRole("header", { name: "Finish setting up Flump" }),
+      ).toBeOnTheScreen();
       expect(screen.queryByTestId("budget")).toBeNull();
     });
 
@@ -1032,5 +1041,164 @@ describe("Budget", () => {
     // 2,085 - 950 = 1,135.
     expect(await screen.findByLabelText(/^Left over each month, £1,135, /)).toBeOnTheScreen();
     expect(RENTER_FACTS.monthlyTakeHome).toBe(2085);
+  });
+});
+
+const OFFLINE_SHELL: Shell = {
+  offline: true,
+  signOut: jest.fn(),
+  retry: jest.fn(),
+  marketingOrigin: "https://m.test.invalid",
+  webAppOrigin: null,
+};
+
+/** Every add answered as saved, and the checklist mark as the profile. */
+function wizardRoutes(h: ReturnType<typeof renterHousehold>) {
+  let n = 0;
+  return routes(h, {
+    "POST /budget-entries": (body) => {
+      n += 1;
+      return savedFrom({ ...h.budgetEntries[0] }, body, {
+        id: `6f1c2a8e-0000-4000-8000-0000000001${String(n).padStart(2, "0")}`,
+      });
+    },
+    "PATCH /user-profile/checklist": () => h.profile,
+  });
+}
+
+describe("Budget setup wizard (S15)", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("a first budget: the common items with no amounts, then the editor", async () => {
+    const h = renterHousehold([]);
+    const api = fakeApi(wizardRoutes(h));
+    await budget(api);
+    const u = user();
+    await u.press(await screen.findByRole("link", { name: "Add common budget items" }));
+    await u.press(screen.getByRole("button", { name: "Next" }));
+    await u.press(screen.getByRole("button", { name: "Add common entries" }));
+    await settle();
+    const posts = api.calls.filter((c) => c.method === "POST");
+    // An empty budget has no linked housing line to read the kind from (plan 9.10i's known gap).
+    expect(posts.map((c) => bodyField(c.body, "name"))).toEqual([
+      "Rent / Mortgage",
+      "Council Tax",
+      "Gas & Electricity",
+      "Water",
+      "Broadband",
+      "Groceries",
+    ]);
+    expect(posts.every((c) => bodyField(c.body, "amount") === 0)).toBe(true);
+    expect(api.calls.find((c) => c.path === "/user-profile/checklist")?.body).toEqual({
+      step: "budget",
+      completed: true,
+    });
+    // The amounts are filled in the editor.
+    expect(screen.getByTestId("budget-editor")).toBeOnTheScreen();
+  });
+
+  it("a saved budget lacking common items: Add common budget items adds only those", async () => {
+    const h = renterHousehold();
+    const api = fakeApi(wizardRoutes(h));
+    await budget(api);
+    await screen.findByLabelText(HERO);
+    const u = user();
+    await u.press(screen.getByRole("button", { name: "Add common budget items" }));
+    expect(screen.getByText("Groceries: already in your budget")).toBeOnTheScreen();
+    await u.press(screen.getByTestId("budget-wizard-add"));
+    await settle();
+    const names = api.calls
+      .filter((c) => c.method === "POST")
+      .map((c) => bodyField(c.body, "name"));
+    expect(names).not.toContain("Groceries");
+    expect(names.length).toBeGreaterThan(0);
+  });
+
+  it("a budget with no housing row: the housing item is added linked to the saved rent", async () => {
+    const h = renterHousehold([
+      { name: "Salary after tax", category: "income", amount: 2085, isIncome: true },
+      { name: "Groceries", category: "expenses", amount: 250, isEssential: true },
+    ]);
+    const api = fakeApi(wizardRoutes(h));
+    await budget(api);
+    const u = user();
+    await u.press(await screen.findByRole("button", { name: "Add common budget items" }));
+    await u.press(screen.getByTestId("budget-wizard-add"));
+    await settle();
+    expect(api.calls.find((c) => c.method === "POST")?.body).toEqual({
+      category: "housing",
+      name: "Rent",
+      amount: 0,
+      frequency: "monthly",
+      isIncome: false,
+      isEssential: true,
+      linkKind: "housing",
+    });
+  });
+
+  it.each([
+    ["setup", renterHousehold([]), false],
+    ["setup", renterHousehold([]), true],
+    ["add", renterHousehold(), false],
+    ["add", renterHousehold(), true],
+  ])("the wizard (%s) holds at 200%% text (320 points wide: %s)", async (_mode, h, narrow) => {
+    await expectScreenHoldsAtDoubleText(
+      fakeApi(wizardRoutes(h)),
+      <Budget
+        onSignOut={jest.fn()}
+        onOpenAccounts={jest.fn()}
+        onOpenMortgage={jest.fn()}
+        marketingOrigin="https://m.test.invalid"
+        links={LINKS}
+        now={NOW}
+        openWizard
+      />,
+      { narrow, readyTestID: "budget-wizard" },
+    );
+    expect(screen.getByTestId("budget-wizard")).toBeOnTheScreen();
+  });
+
+  it.each([
+    ["the empty state", renterHousehold([])],
+    ["the page", renterHousehold()],
+  ])("offline: no wizard from %s, where nothing saves", async (_where, h) => {
+    const { ui } = withApi(
+      <ShellContext.Provider value={OFFLINE_SHELL}>
+        <Budget
+          onSignOut={jest.fn()}
+          onOpenAccounts={jest.fn()}
+          onOpenMortgage={jest.fn()}
+          marketingOrigin="https://m.test.invalid"
+          links={LINKS}
+          now={NOW}
+          openWizard
+        />
+      </ShellContext.Provider>,
+      fakeApi(wizardRoutes(h)).client,
+    );
+    await render(ui);
+    await settle();
+    expect(screen.queryByText(/^Add common budget items$/)).toBeNull();
+    expect(screen.queryByTestId("budget-wizard")).toBeNull();
+  });
+
+  it("from setup's Finish and add common budget items: the wizard opens once", async () => {
+    const onWizardOpened = jest.fn();
+    await budget(fakeApi(wizardRoutes(renterHousehold([]))), NOW, {
+      openWizard: true,
+      onWizardOpened,
+    });
+    expect(await screen.findByRole("header", { name: "Set up your budget" })).toBeOnTheScreen();
+    await settle();
+    expect(onWizardOpened).toHaveBeenCalledTimes(1);
+    await user().press(screen.getByRole("button", { name: "Cancel" }));
+    expect(await screen.findByText("No budget yet")).toBeOnTheScreen();
   });
 });

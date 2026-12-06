@@ -1,11 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { ACCOUNT_FORM } from "../../../src/copy/accountForms";
-import {
-  NET_WORTH_SETTINGS_ROUTE,
-  SET_UP_WEB_ROUTE,
-  useShell,
-  webLink,
-} from "../../../src/navigation/shell";
+import { NET_WORTH_SETTINGS_ROUTE, useShell } from "../../../src/navigation/shell";
 import { Accounts } from "../../../src/screens/Accounts";
 import { OfflineReading } from "../../../src/screens/OfflineReading";
 
@@ -29,9 +24,6 @@ export default function AccountsTab() {
         onOpenHistory={() => router.push("/accounts/history")}
         onOpenCheckIn={() => router.push("/check-in")}
         onChangeWhatCounts={() => router.push(NET_WORTH_SETTINGS_ROUTE)}
-        links={{
-          setUp: webLink(shell, SET_UP_WEB_ROUTE),
-        }}
       />
     </OfflineReading>
   );
