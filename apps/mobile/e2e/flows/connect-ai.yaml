@@ -59,5 +59,8 @@ appId: app.flump.mobile
     timeout: 10000
 - tapOn:
     id: "how-to-connect-toggle"
-- assertVisible:
-    id: "set-up-panel"
+- scrollUntilVisible:
+    element:
+      id: "set-up-panel"
+    direction: DOWN
+    timeout: 10000
