@@ -48,20 +48,27 @@ export const createStyles = (theme: Theme, os: string) => {
     },
     // Once the label's first line is measured, the switch is placed level with it (Switch.tsx).
     rowFirstLine: { alignItems: "flex-start" },
+    // From 150% text the switch goes under the words, which then take the row's whole width.
+    rowStacked: { flexDirection: "column", alignItems: "stretch" },
     // The words take the room left by the switch and wrap at large text rather than clip.
     // At least the row's 48 less its padding, the words centred in it, so a one-line row still
     // sits in the middle of the touch target once the switch follows the first line.
+    // minWidth 0 so the column never holds its content's width and squeezes the row.
     words: {
       flex: 1,
+      minWidth: 0,
       gap: theme.spacing["1"],
       minHeight: theme.sizes["control.lg"] - 2 * theme.spacing["2"],
       justifyContent: "center",
     },
+    // In a column the words keep their own height rather than share a zero basis.
+    wordsStacked: { flex: 0 },
     control: {
       flexDirection: "row",
       alignItems: "center",
       gap: theme.spacing["2"],
     },
+    controlStacked: { alignSelf: "flex-start" },
     busySlot: {
       width: BUSY_SLOT_SIZE,
       height: BUSY_SLOT_SIZE,

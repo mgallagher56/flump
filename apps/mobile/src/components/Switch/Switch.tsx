@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ActivityIndicator, Platform, View } from "react-native";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useTheme } from "../../theme/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { pressedStyle } from "../Button/Button.styles";
 import { Pressable } from "../Pressable";
 import { Text } from "../Text";
@@ -34,7 +35,9 @@ export interface SwitchProps {
  * switch inside the row stayed a second clickable, focusable control on Android whatever its props
  * said. It moves without animation, so there is nothing for Reduce Motion to stop. While busy, it
  * keeps its enabled colours and shows a delayed saving spinner so fast saves do not flicker. It
- * changes nothing itself: the caller saves and passes the saved value back.
+ * changes nothing itself: the caller saves and passes the saved value back. From 150% text up the
+ * switch moves under the words, as KpiStrip and DataList stack, so 200% text on a 320 point phone
+ * wraps across the whole row rather than beside the switch (Android device check).
  */
 export function Switch({
   label,
@@ -62,6 +65,9 @@ export function Switch({
   // onTextLayout reports only the lines that fit, so a cap there could never grow again.
   const [drawnHeight, setDrawnHeight] = useState<number | null>(null);
   const height = controlHeight(Platform.OS);
+  const stacked = useLargeText();
+  // Stacked, the switch sits under the words, so it is not placed level with the first line.
+  const levelLine = stacked ? null : firstLine;
   return (
     <Pressable
       accessibilityRole="switch"
@@ -74,12 +80,12 @@ export function Switch({
       android_ripple={busy || disabled ? undefined : { color: theme.colors["surface.subtle"] }}
       style={({ pressed }) => [
         styles.row,
-        firstLine === null ? null : styles.rowFirstLine,
+        stacked ? styles.rowStacked : levelLine === null ? null : styles.rowFirstLine,
         pressedStyle(pressed && !busy, Platform.OS),
       ]}
       onPress={busy ? undefined : () => onValueChange(!value)}
     >
-      <View style={styles.words}>
+      <View testID="switch-words" style={[styles.words, stacked ? styles.wordsStacked : null]}>
         <Text
           color={disabled ? "muted" : "primary"}
           onLayout={(event) => setLabelTop(event.nativeEvent.layout.y)}
@@ -104,7 +110,8 @@ export function Switch({
         testID="switch-control"
         style={[
           styles.control,
-          firstLine === null ? null : { marginTop: Math.max(0, firstLine - height / 2) },
+          stacked ? styles.controlStacked : null,
+          levelLine === null ? null : { marginTop: Math.max(0, levelLine - height / 2) },
         ]}
       >
         <View
