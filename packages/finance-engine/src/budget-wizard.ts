@@ -1,0 +1,223 @@
+/**
+ * Shared BudgetSetupWizard helpers (E12 S15): common budget items, synonym deduplication,
+ * linked housing item creation, wizard summary totals, and linkable account choices.
+ */
+import {
+  BUDGET_HOUSING_CATEGORY,
+  BUDGET_INCOME_CATEGORY,
+  BUDGET_SYNONYM_GROUPS,
+  normaliseEntryName,
+} from "./budget-entry-names.js";
+import { budgetEntryFromRow } from "./picture/budget-rows.js";
+import type { BudgetRowLike } from "./picture/budget-rows.js";
+import { figureKnown, figureUnknown } from "./picture/figure.js";
+import { budgetRowMonthly } from "./picture/selectors/budget-totals.js";
+import type { HousingPayment } from "./picture/selectors/housing-cost.js";
+import {
+  accountFitsBudgetLink,
+  budgetLinkAccountMonthly,
+  HOUSING_ROW_NAME,
+  withLinkedBudgetRows,
+} from "./picture/selectors/linked-budget-rows.js";
+import type { BudgetAccountLink } from "./picture/selectors/linked-budget-rows.js";
+import type { PortfolioSnapshot } from "./portfolio.js";
+
+/** The fields two entries are matched on. `isIncome` puts an entry under income, whatever its category. */
+export interface CommonEntryKey {
+  name: string;
+  category: string;
+  isIncome?: boolean;
+}
+
+const categoryOf = (entry: CommonEntryKey): string =>
+  entry.isIncome ? BUDGET_INCOME_CATEGORY : entry.category.trim().toLowerCase();
+
+const matchKey = (entry: CommonEntryKey): string => {
+  const category = categoryOf(entry);
+  const name = normaliseEntryName(entry.name);
+  const group = BUDGET_SYNONYM_GROUPS.findIndex(
+    (g) => g.category === category && g.names.includes(name),
+  );
+  return group >= 0 ? `group:${group}` : `name:${name}`;
+};
+
+/** Whether two entries are the same common entry: same category and the same or a synonym name. */
+export const isSameCommonEntry = (a: CommonEntryKey, b: CommonEntryKey): boolean =>
+  categoryOf(a) === categoryOf(b) && matchKey(a) === matchKey(b);
+
+/** Whether `entries` already holds an entry that is the same common entry as `candidate`. */
+export const hasCommonEntry = (
+  entries: ReadonlyArray<CommonEntryKey>,
+  candidate: CommonEntryKey,
+): boolean => entries.some((entry) => isSameCommonEntry(entry, candidate));
+
+/** The fields the wizard creates a common entry with. */
+export interface WizardCommonEntryTemplate {
+  name: string;
+  amount: number;
+  category: string;
+  frequency: "monthly";
+  isIncome: boolean;
+  isPrimaryIncome: false;
+  isEssential: boolean;
+  notes: null;
+  isDefault: true;
+  linkKind?: "housing";
+}
+
+const commonItem = (
+  name: string,
+  category: string,
+  isEssential: boolean,
+): WizardCommonEntryTemplate => ({
+  name,
+  amount: 0,
+  category,
+  frequency: "monthly",
+  isIncome: false,
+  isPrimaryIncome: false,
+  isEssential,
+  notes: null,
+  isDefault: true,
+});
+
+/**
+ * The wizard's common entries, each with the plain label shown on screen. Names only: the amount
+ * starts at 0 for the person to fill in.
+ */
+export const WIZARD_COMMON_ITEMS: ReadonlyArray<{
+  label: string;
+  entry: WizardCommonEntryTemplate;
+}> = [
+  { label: "Rent or mortgage", entry: commonItem("Rent / Mortgage", "housing", true) },
+  { label: "Council tax", entry: commonItem("Council Tax", "bills", true) },
+  { label: "Gas and electricity", entry: commonItem("Gas & Electricity", "bills", true) },
+  { label: "Water", entry: commonItem("Water", "bills", true) },
+  { label: "Broadband", entry: commonItem("Broadband", "bills", false) },
+  { label: "Groceries", entry: commonItem("Groceries", "expenses", true) },
+];
+
+/**
+ * The common entries `entries` does not already have, by `hasCommonEntry`, so adding them never
+ * duplicates a saved row.
+ */
+export const missingWizardCommonItems = (
+  entries: ReadonlyArray<CommonEntryKey>,
+): Array<{ label: string; entry: WizardCommonEntryTemplate }> =>
+  WIZARD_COMMON_ITEMS.filter((item) => !hasCommonEntry(entries, item.entry));
+
+/**
+ * Builds the entry payload for adding a common item in the wizard, linking the housing item to
+ * saved housing payment when one is known and no linked housing entry exists yet.
+ */
+export function buildWizardCommonEntryPayload(
+  item: { entry: WizardCommonEntryTemplate },
+  housingPayment: HousingPayment | null,
+  existingEntries: ReadonlyArray<{ linkKind?: string | null }>,
+): WizardCommonEntryTemplate {
+  const linkHousing =
+    item.entry.category === BUDGET_HOUSING_CATEGORY &&
+    housingPayment !== null &&
+    !existingEntries.some((e) => e.linkKind === "housing");
+  return linkHousing && housingPayment
+    ? {
+        ...item.entry,
+        name: HOUSING_ROW_NAME[housingPayment.kind],
+        isEssential: true,
+        linkKind: "housing",
+      }
+    : item.entry;
+}
+
+export interface WizardTotals {
+  resolvedRows: ReturnType<typeof withLinkedBudgetRows>["rows"];
+  linkNotSet: boolean;
+  takeHomeLinked: boolean;
+  takeHomeInBudget: boolean;
+  totalIncome: number | null;
+  totalExpenses: number | null;
+  surplus: number | null;
+}
+
+/** Summary totals and resolved rows for `BudgetSetupWizard`. */
+export function selectBudgetWizardTotals(
+  entries: ReadonlyArray<BudgetRowLike>,
+  opts: {
+    monthlyTakeHome: number | null;
+    housingPayment: HousingPayment | null;
+    accounts: Pick<PortfolioSnapshot, "getResolvedAccounts"> | null;
+  },
+): WizardTotals {
+  const resolvedRows = withLinkedBudgetRows(
+    entries.map((e, i) => budgetEntryFromRow(e, i)),
+    {
+      takeHome: opts.monthlyTakeHome
+        ? figureKnown({ monthly: opts.monthlyTakeHome })
+        : figureUnknown(["annualSalary"], "not-set"),
+      housing: opts.housingPayment,
+      accounts: opts.accounts,
+    },
+  ).rows;
+  const linkNotSet = resolvedRows.some((r) => r.notSet);
+  const takeHomeLinked = resolvedRows.some(
+    (r) => r.linked === "take_home" && r.linkedRowId !== undefined && !r.notSet,
+  );
+  const takeHomeInBudget = takeHomeLinked || !entries.some((e) => e.isIncome);
+  let totalIncome: number | null = null;
+  let totalExpenses: number | null = null;
+  if (!linkNotSet) {
+    let incomeSum = 0;
+    let expenseSum = 0;
+    for (const r of resolvedRows) {
+      const monthly = budgetRowMonthly(r);
+      if (r.isIncome) {
+        incomeSum += monthly;
+      } else {
+        expenseSum += monthly;
+      }
+    }
+    totalIncome = incomeSum;
+    totalExpenses = expenseSum;
+  }
+  const surplus =
+    totalIncome === null || totalExpenses === null ? null : totalIncome - totalExpenses;
+
+  return {
+    resolvedRows,
+    linkNotSet,
+    takeHomeLinked,
+    takeHomeInBudget,
+    totalIncome,
+    totalExpenses,
+    surplus,
+  };
+}
+
+export interface WizardAccountChoice {
+  id: string;
+  name: string;
+  monthly: number;
+}
+
+/** Accounts with a saved monthly amount that no budget entry is linked to yet. */
+export function selectWizardAccountChoices(
+  link: BudgetAccountLink,
+  accounts: Pick<PortfolioSnapshot, "getResolvedAccounts"> | null,
+  entries: ReadonlyArray<{ linkAccountId?: string | null }>,
+): Array<WizardAccountChoice> {
+  const linkedAccountIds = new Set<string>();
+  for (const e of entries) {
+    if (e.linkAccountId) {
+      linkedAccountIds.add(e.linkAccountId);
+    }
+  }
+  return (accounts?.getResolvedAccounts() ?? []).flatMap((account) => {
+    const monthly = budgetLinkAccountMonthly(account);
+    return accountFitsBudgetLink(link, account.rawType) &&
+      !linkedAccountIds.has(account.id) &&
+      monthly !== null &&
+      monthly > 0
+      ? [{ id: account.id, name: account.name, monthly }]
+      : [];
+  });
+}

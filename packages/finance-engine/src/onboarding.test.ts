@@ -1,0 +1,203 @@
+// @vitest-environment node
+import { describe, expect, it } from "vite-plus/test";
+import {
+  AGE_ERROR,
+  applyHousingStatusChange,
+  birthYearFromAge,
+  buildOnboardingSeedJobs,
+  deriveOnboardingSummary,
+  draftFromValues,
+  INITIAL_VALUES,
+  inferModules,
+  isInvalidAge,
+  onboardingProfileUpdate,
+  ownsHome,
+  stepHasEntries,
+  stepperStates,
+  valuesFromProfile,
+} from "./onboarding.js";
+import type { OnboardingValues } from "./onboarding.js";
+import {
+  buildSetupChecklistSteps,
+  deriveSetupChecklistFlagsFromRows,
+  selectSetupChecklistSteps,
+} from "./setup-checklist.js";
+
+const v = (patch: Partial<OnboardingValues>): OnboardingValues => ({ ...INITIAL_VALUES, ...patch });
+
+describe("onboarding age rules", () => {
+  it("computes birthYear on integer edges 16..100 and rejects out-of-range or decimal values", () => {
+    const now = new Date("2026-05-01T12:00:00Z");
+    // By hand: 2026 - 16 = 2010; 2026 - 100 = 1926; 15 and 101 are outside [16, 100].
+    expect(birthYearFromAge(16, now)).toBe(2010);
+    expect(birthYearFromAge(100, now)).toBe(1926);
+    expect(birthYearFromAge(15, now)).toBeUndefined();
+    expect(birthYearFromAge(101, now)).toBeUndefined();
+    expect(birthYearFromAge(34.5, now)).toBeUndefined();
+    expect(isInvalidAge(null)).toBe(false);
+    expect(isInvalidAge(15)).toBe(true);
+    expect(isInvalidAge(16)).toBe(false);
+    expect(AGE_ERROR).toBe("Enter an age between 16 and 100");
+  });
+});
+
+describe("deriveOnboardingSummary", () => {
+  it("computes net take-home surplus, home equity (floored at 0) and starting net worth by hand", () => {
+    // By hand:
+    //   monthlyTakeHome = 3,200, annualTakeHome = 3,200 * 12 = 38,400
+    //   monthlyHousing = 1,150, otherOutgoings = 650 => monthlySurplus = 3,200 - 1,150 - 650 = 1,400
+    //   homeEquity = max(0, 320,000 - 210,000) = 110,000
+    //   startingNetWorth = cash(8,000) + pension(22,000) + homeEquity(110,000) - debt(3,000) = 137,000
+    const summary = deriveOnboardingSummary(
+      v({
+        incomeMode: "net",
+        monthlyTakeHome: 3200,
+        taxRegion: "ENGLAND",
+        housingStatus: "mortgage",
+        monthlyHousingCost: 1150,
+        propertyValue: 320_000,
+        mortgageBalance: 210_000,
+        monthlyOtherOutgoings: 650,
+        cashSavings: 8000,
+        pensionPot: 22_000,
+        unsecuredDebt: 3000,
+      }),
+    );
+    expect(summary.annualTakeHome).toBe(38_400);
+    expect(summary.monthlySurplus).toBe(1400);
+    expect(summary.homeEquity).toBe(110_000);
+    expect(summary.startingNetWorth).toBe(137_000);
+    expect(summary.canFinish).toBe(true);
+    expect(summary.takeHomeTyped).toBe(true);
+    expect(summary.takeHomeNote).toBeNull();
+  });
+
+  it("floors negative equity to 0 in summary and returns null surplus when Scottish 2027/28 rates are refused", () => {
+    const negativeEq = deriveOnboardingSummary(
+      v({
+        incomeMode: "gross",
+        grossSalary: 40_000,
+        taxRegion: "SCOTLAND",
+        housingStatus: "mortgage",
+        propertyValue: 180_000,
+        mortgageBalance: 200_000,
+        cashSavings: 1000,
+      }),
+      { taxYear: "2027/28" },
+    );
+    expect(negativeEq.homeEquity).toBe(0);
+    // startingNetWorth = 1000 + 0 + 0 - 0 = 1000
+    expect(negativeEq.startingNetWorth).toBe(1000);
+    expect(negativeEq.takeHomeRefusal).toContain("Scottish Income Tax rates for 2027/28");
+    expect(negativeEq.monthlySurplus).toBeNull();
+    expect(negativeEq.canFinish).toBe(true);
+  });
+});
+
+describe("form helpers, inferModules, draft & seed jobs", () => {
+  it("clears non-applicable fields when housing status changes", () => {
+    const mortgage = applyHousingStatusChange(
+      v({
+        housingStatus: "mortgage",
+        monthlyHousingCost: 1200,
+        propertyValue: 300_000,
+        mortgageBalance: 180_000,
+      }),
+      "own_outright",
+    );
+    expect(ownsHome("own_outright")).toBe(true);
+    expect(mortgage.monthlyHousingCost).toBeNull();
+    expect(mortgage.propertyValue).toBe(300_000);
+    expect(mortgage.mortgageBalance).toBeNull();
+  });
+
+  it("tracks step entries, stepper states, and inferred modules", () => {
+    expect(stepHasEntries("housing", v({}))).toBe(false);
+    expect(stepHasEntries("housing", v({ monthlyOtherOutgoings: 0 }))).toBe(true);
+    expect(stepperStates({ income: "complete" }, 3)).toEqual({
+      income: "complete",
+      housing: "skipped",
+    });
+    expect(
+      inferModules(
+        v({
+          employmentType: "self-employed",
+          unsecuredDebt: 500,
+          pensionPercent: 3,
+          propertyValue: 250_000,
+        }),
+      ),
+    ).toEqual(["accounts", "budget", "savings", "debt", "pension", "mortgage", "tax"]);
+  });
+
+  it("draftFromValues, valuesFromProfile, onboardingProfileUpdate and buildOnboardingSeedJobs preserve contract fields", () => {
+    const now = new Date("2026-06-01T12:00:00Z");
+    const values = v({
+      age: 30,
+      incomeMode: "net",
+      monthlyTakeHome: 2500,
+      taxRegion: "WALES",
+      housingStatus: "renting",
+      monthlyHousingCost: 900,
+      monthlyOtherOutgoings: 400,
+    });
+    const draft = draftFromValues(values, { employmentAnswered: false, now });
+    expect(draft.birthYear).toBe(1996);
+    expect(draft.employmentType).toBeUndefined();
+    expect(valuesFromProfile({ onboardingCompleted: false, ...draft }, now).age).toBe(30);
+
+    const finish = onboardingProfileUpdate(
+      values,
+      { monthlyHousing: 900, otherOutgoings: 400 },
+      { firstRun: true, now },
+    );
+    expect(finish.annualSalary).toBeNull();
+    expect(finish.monthlyTakeHome).toBe(2500);
+    expect(finish.isSalarySacrifice).toBe(false);
+
+    const jobs = buildOnboardingSeedJobs({
+      cash: 0,
+      pensionPot: 0,
+      mortgageBalance: 0,
+      propertyValue: 250_000,
+      unsecuredDebt: 0,
+      monthlyTakeHome: 2500,
+      housingStatus: "own_outright",
+      monthlyHousing: 0,
+      otherOutgoings: 400,
+    });
+    expect(jobs.filter((j) => j.enabled).map((j) => [j.key, j.endpoint])).toEqual([
+      ["account:Home (your estimate)", "/accounts"],
+      ["entry:Monthly Take-Home Income", "/budget-entries"],
+      ["entry:General living and outgoings", "/budget-entries"],
+    ]);
+  });
+
+  it("selectSetupChecklistSteps and deriveSetupChecklistFlagsFromRows match web Home rules", () => {
+    const flags = deriveSetupChecklistFlagsFromRows({
+      accounts: [{ type: "Saving" }, { type: "Mortgage" }],
+      budgetEntries: [],
+      completedSteps: ["budget"],
+      taxRecordsCount: 0,
+    });
+    expect(flags).toEqual({
+      hasAccounts: true,
+      hasBudget: true,
+      hasSavings: true,
+      hasPension: false,
+      hasMortgageAccount: true,
+      hasTax: false,
+    });
+    const steps = selectSetupChecklistSteps({
+      ...flags,
+      completedSteps: ["budget"],
+      enabledPages: ["accounts", "budget", "pension"],
+    });
+    expect(steps.map((s) => [s.key, s.isComplete])).toEqual([
+      ["budget", true],
+      ["accounts", true],
+      ["pension", false],
+    ]);
+    expect(buildSetupChecklistSteps({ ...flags, completedSteps: [] })).toHaveLength(6);
+  });
+});

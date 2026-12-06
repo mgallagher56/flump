@@ -1,18 +1,17 @@
 import {
-  accountFitsBudgetLink,
   BUDGET_ACCOUNT_LINK_CATEGORY,
-  BUDGET_HOUSING_CATEGORY,
-  budgetEntryFromRow,
-  budgetLinkAccountMonthly,
   budgetRowMonthly,
   defaultIsEssential,
-  figureKnown,
-  figureUnknown,
-  HOUSING_ROW_NAME,
   isBudgetAccountLink,
-  withLinkedBudgetRows,
 } from "@flump/finance-engine";
 import type { BudgetAccountLink, HousingPayment, PortfolioSnapshot } from "@flump/finance-engine";
+import {
+  buildWizardCommonEntryPayload,
+  missingWizardCommonItems,
+  selectBudgetWizardTotals,
+  selectWizardAccountChoices,
+  WIZARD_COMMON_ITEMS,
+} from "@flump/finance-engine/budget";
 import { CheckCircle2, Circle, PiggyBank, Plus, Rocket } from "@flump/icons/web";
 import {
   Button,
@@ -34,7 +33,6 @@ import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import type { BudgetEntry } from "~/types/budget";
 import { linkedSourceText } from "../../linkedEntries";
 import type { LinkableAccount } from "../../linkedEntries";
-import { missingWizardCommonItems, WIZARD_COMMON_ITEMS } from "../../wizardCommonItems";
 import { WizardEntryRow } from "../WizardEntryRow";
 import {
   addActions,
@@ -327,23 +325,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
     setSaving(true);
     try {
       for (const item of missingWizardCommonItems(entries)) {
-        // With a housing payment saved, the housing item is linked to it (audit slice 5): it
-        // reads the rent or mortgage payment, so there is nothing to retype and nothing to go
-        // stale. The budget allows one linked housing line, so only when none is there yet.
-        const linkHousing =
-          item.entry.category === BUDGET_HOUSING_CATEGORY &&
-          housingPayment !== null &&
-          !entries.some((e) => e.linkKind === "housing");
-        await onAddEntry(
-          linkHousing && housingPayment
-            ? {
-                ...item.entry,
-                name: HOUSING_ROW_NAME[housingPayment.kind],
-                isEssential: true,
-                linkKind: "housing",
-              }
-            : item.entry,
-        );
+        await onAddEntry(buildWizardCommonEntryPayload(item, housingPayment, entries));
       }
       void saveAllAndProceed();
     } catch (error) {
@@ -355,36 +337,12 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
   };
 
   const allEffective = entries.map(getEffectiveEntry);
-  // The totals count what the page counts: the entries as they stand, resolved by the engine's
-  // linked-lines selector (owner items 7 and 33b), so a take-home or housing line the engine adds,
-  // or a line linked to a saved figure, is in them. A linked line whose figure is not set makes
-  // them unknown, never short by it (decision 1).
-  const resolvedRows = withLinkedBudgetRows(
-    allEffective.map((e, i) => budgetEntryFromRow(e, i)),
-    {
-      takeHome: monthlyTakeHome
-        ? figureKnown({ monthly: monthlyTakeHome })
-        : figureUnknown(["annualSalary"], "not-set"),
-      housing: housingPayment,
+  const { resolvedRows, takeHomeLinked, takeHomeInBudget, totalIncome, totalExpenses, surplus } =
+    selectBudgetWizardTotals(allEffective, {
+      monthlyTakeHome,
+      housingPayment,
       accounts,
-    },
-  ).rows;
-  const linkNotSet = resolvedRows.some((r) => r.notSet);
-  // The take-home is in the budget through its linked line, or (with no income entries yet) it is
-  // added as soon as the budget has an entry. Otherwise it is left out until the person chooses.
-  // A take-home line standing in for an entry the person linked (not one the engine added).
-  const takeHomeLinked = resolvedRows.some(
-    (r) => r.linked === "take_home" && r.linkedRowId !== undefined && !r.notSet,
-  );
-  const takeHomeInBudget = takeHomeLinked || !allEffective.some((e) => e.isIncome);
-  const totalIncome = linkNotSet
-    ? null
-    : resolvedRows.filter((r) => r.isIncome).reduce((s, r) => s + budgetRowMonthly(r), 0);
-  const totalExpenses = linkNotSet
-    ? null
-    : resolvedRows.filter((r) => !r.isIncome).reduce((s, r) => s + budgetRowMonthly(r), 0);
-  const surplus =
-    totalIncome === null || totalExpenses === null ? null : totalIncome - totalExpenses;
+    });
 
   const stepLabel = STEP_LABELS[currentStep];
 
@@ -415,17 +373,8 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
 
   // Accounts with a saved monthly amount that no entry is linked to yet: each can be added as a
   // linked line, so the budget follows the account instead of holding a typed copy.
-  const linkedAccountIds = new Set(entries.map((e) => e.linkAccountId).filter(Boolean));
   const accountChoices = (link: BudgetAccountLink) =>
-    resolvedAccounts.flatMap((account) => {
-      const monthly = budgetLinkAccountMonthly(account);
-      return accountFitsBudgetLink(link, account.rawType) &&
-        !linkedAccountIds.has(account.id) &&
-        monthly !== null &&
-        monthly > 0
-        ? [{ id: account.id, name: account.name, monthly }]
-        : [];
-    });
+    selectWizardAccountChoices(link, accounts, entries);
   const [addingAccount, setAddingAccount] = useState<string | null>(null);
   const addAccountLine = async (link: BudgetAccountLink, account: { id: string; name: string }) => {
     if (addingAccount) {

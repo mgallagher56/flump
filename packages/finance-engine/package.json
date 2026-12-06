@@ -91,6 +91,11 @@
       "import": "./dist/disclaimers.js",
       "default": "./src/disclaimers.ts"
     },
+    "./onboarding": {
+      "types": "./dist/onboarding-entry.d.ts",
+      "import": "./dist/onboarding-entry.js",
+      "default": "./src/onboarding-entry.ts"
+    },
     "./onboarding-seed": {
       "types": "./dist/onboarding-seed.d.ts",
       "import": "./dist/onboarding-seed.js",

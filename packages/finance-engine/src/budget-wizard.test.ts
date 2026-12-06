@@ -1,0 +1,137 @@
+// @vitest-environment node
+import { describe, expect, it } from "vite-plus/test";
+import {
+  buildWizardCommonEntryPayload,
+  hasCommonEntry,
+  isSameCommonEntry,
+  missingWizardCommonItems,
+  selectBudgetWizardTotals,
+  selectWizardAccountChoices,
+  WIZARD_COMMON_ITEMS,
+} from "./budget-wizard.js";
+import { PortfolioSnapshot } from "./portfolio.js";
+
+describe("budget-wizard helpers", () => {
+  it("deduplicates common items by synonym group within the same category", () => {
+    expect(
+      isSameCommonEntry(
+        { name: "Rent / Mortgage", category: "housing", isIncome: false },
+        { name: "Rent Payment", category: "housing", isIncome: false },
+      ),
+    ).toBe(true);
+    expect(
+      isSameCommonEntry(
+        { name: "Council tax bill", category: "bills", isIncome: false },
+        { name: "Council Tax", category: "bills", isIncome: false },
+      ),
+    ).toBe(true);
+    expect(
+      hasCommonEntry([{ name: "Food shopping", category: "expenses", isIncome: false }], {
+        name: "Groceries",
+        category: "expenses",
+        isIncome: false,
+      }),
+    ).toBe(true);
+
+    const missing = missingWizardCommonItems([
+      { name: "Mortgage Payment", category: "housing", isIncome: false },
+      { name: "Energy", category: "bills", isIncome: false },
+      { name: "Wi-Fi", category: "bills", isIncome: false },
+    ]);
+    expect(missing.map((m) => m.label)).toEqual(["Council tax", "Water", "Groceries"]);
+  });
+
+  it("links housing common item when housingPayment exists and no linked housing entry is saved", () => {
+    const housingItem = WIZARD_COMMON_ITEMS[0];
+    if (!housingItem) {
+      throw new Error("expected housing common item");
+    }
+    expect(
+      buildWizardCommonEntryPayload(
+        housingItem,
+        { kind: "rent", monthly: 950, paymentEstimated: false },
+        [],
+      ),
+    ).toMatchObject({
+      name: "Rent",
+      category: "housing",
+      amount: 0,
+      isEssential: true,
+      linkKind: "housing",
+    });
+
+    // When a linked housing entry already exists, do not add a second linked housing row.
+    expect(
+      buildWizardCommonEntryPayload(
+        housingItem,
+        { kind: "rent", monthly: 950, paymentEstimated: false },
+        [{ linkKind: "housing" }],
+      ).linkKind,
+    ).toBeUndefined();
+  });
+
+  it("computes wizard summary totals and linkable account choices by hand", () => {
+    // By hand: takeHome = 2,600 (auto-added since no income entry), linked rent = 950, bills = 150
+    //   totalIncome = 2,600, totalExpenses = 950 + 150 = 1,100, surplus = 1,500
+    const totals = selectBudgetWizardTotals(
+      [
+        {
+          id: "h1",
+          category: "housing",
+          name: "Rent",
+          amount: 0,
+          frequency: "monthly",
+          isIncome: false,
+          isEssential: true,
+          linkKind: "housing",
+        },
+        {
+          id: "b1",
+          category: "bills",
+          name: "Council Tax",
+          amount: 150,
+          frequency: "monthly",
+          isIncome: false,
+          isEssential: true,
+        },
+      ],
+      {
+        monthlyTakeHome: 2600,
+        housingPayment: { kind: "rent", monthly: 950, paymentEstimated: false },
+        accounts: null,
+      },
+    );
+    expect(totals.totalIncome).toBe(2600);
+    expect(totals.totalExpenses).toBe(1100);
+    expect(totals.surplus).toBe(1500);
+    expect(totals.takeHomeInBudget).toBe(true);
+    expect(totals.takeHomeLinked).toBe(false);
+
+    const snapshot = new PortfolioSnapshot(
+      [
+        { id: "s1", name: "ISA", type: "Saving", balance: 4000, monthlyContribution: 250 },
+        {
+          id: "s2",
+          name: "Already linked",
+          type: "Saving",
+          balance: 1000,
+          monthlyContribution: 100,
+        },
+        {
+          id: "d1",
+          name: "Barclaycard",
+          type: "Credit Card",
+          balance: 800,
+          monthlyContribution: 40,
+        },
+      ],
+      [],
+    );
+    expect(selectWizardAccountChoices("savings", snapshot, [{ linkAccountId: "s2" }])).toEqual([
+      { id: "s1", name: "ISA", monthly: 250 },
+    ]);
+    expect(selectWizardAccountChoices("debt", snapshot, [])).toEqual([
+      { id: "d1", name: "Barclaycard", monthly: 40 },
+    ]);
+  });
+});
