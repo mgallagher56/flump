@@ -1,5 +1,6 @@
 import { dark, light, sizes, textStyles } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { TextInput } from "react-native";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -99,6 +100,18 @@ describe("PercentInput", () => {
     expect(input().props.keyboardType).toBe("numbers-and-punctuation");
     await fireEvent.changeText(input(), "-2.5");
     expect(onValueChange).toHaveBeenLastCalledWith(-2.5, "-2.5");
+  });
+
+  it("a tap on the % types in the field, but not when it cannot be edited (S22 device check)", async () => {
+    const focus = jest.spyOn(TextInput.prototype, "focus");
+    const { ui } = renderInput();
+    const view = await render(ui());
+    await fireEvent(screen.getByText("%", { includeHiddenElements: true }), "responderRelease");
+    expect(focus).toHaveBeenCalledTimes(1);
+    await view.rerender(ui({ editable: false }));
+    await fireEvent(screen.getByText("%", { includeHiddenElements: true }), "responderRelease");
+    expect(focus).toHaveBeenCalledTimes(1);
+    focus.mockRestore();
   });
 
   it("shows a % suffix that screen readers skip", async () => {

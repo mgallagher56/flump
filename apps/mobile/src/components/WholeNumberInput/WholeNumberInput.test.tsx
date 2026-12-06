@@ -1,5 +1,6 @@
 import { dark, light, sizes } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { TextInput } from "react-native";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -69,6 +70,19 @@ describe("WholeNumberInput", () => {
     expect(suffix.props.accessibilityElementsHidden).toBe(true);
     await view.rerender(ui({ suffix: undefined }));
     expect(screen.queryByText("years", { includeHiddenElements: true })).toBeNull();
+  });
+
+  it("a tap on the unit types in the field, but not when it cannot be edited (S22 device check)", async () => {
+    const focus = jest.spyOn(TextInput.prototype, "focus");
+    const { ui } = renderInput({ suffix: "years" });
+    const view = await render(ui());
+    const unit = screen.getByText("years", { includeHiddenElements: true });
+    await fireEvent(unit, "responderRelease");
+    expect(focus).toHaveBeenCalledTimes(1);
+    await view.rerender(ui({ editable: false }));
+    await fireEvent(unit, "responderRelease");
+    expect(focus).toHaveBeenCalledTimes(1);
+    focus.mockRestore();
   });
 
   it("shows the prefix hidden from screen readers, and none when not given", async () => {

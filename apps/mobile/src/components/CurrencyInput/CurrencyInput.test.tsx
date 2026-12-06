@@ -1,5 +1,6 @@
 import { dark, light, sizes, textStyles } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { TextInput } from "react-native";
 import { ScrollFieldIntoView } from "../../device/keyboardInset";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -59,6 +60,18 @@ describe("CurrencyInput", () => {
     expect(input().props.accessibilityHint).toBe("Your latest statement balance");
     expect(input().props.placeholder).toBeUndefined();
     expect(input().props.allowFontScaling).not.toBe(false);
+  });
+
+  it("a tap on the sign types in the field, but not when it cannot be edited (S22 device check)", async () => {
+    const focus = jest.spyOn(TextInput.prototype, "focus");
+    const { ui } = renderInput();
+    const view = await render(ui());
+    await fireEvent(screen.getByText("£", { includeHiddenElements: true }), "responderRelease");
+    expect(focus).toHaveBeenCalledTimes(1);
+    await view.rerender(ui({ editable: false }));
+    await fireEvent(screen.getByText("£", { includeHiddenElements: true }), "responderRelease");
+    expect(focus).toHaveBeenCalledTimes(1);
+    focus.mockRestore();
   });
 
   it("shows a £ prefix that screen readers skip", async () => {

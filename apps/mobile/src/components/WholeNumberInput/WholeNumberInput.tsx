@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 // Raw React Native inputs are allowed in src/components (no-restricted-imports, .oxlintrc.json).
 import { TextInput, View } from "react-native";
+import type { TextInputInstance } from "react-native";
 import { useScrollFieldIntoView } from "../../device/keyboardInset";
 import { useTheme } from "../../theme/ThemeProvider";
 import { useFieldName } from "../FormField/FormField";
@@ -70,6 +71,17 @@ export function WholeNumberInput({
   const [focused, setFocused] = useState(false);
   // The last value this field reported, so its own changes coming back as `value` leave the text alone.
   const reported = useRef<number | null>(value);
+  // A tap anywhere in the box, its unit or sign included, types in the field (S22 device check:
+  // tapping "years" did nothing). The text input claims taps on itself first; a drag still scrolls.
+  const input = useRef<TextInputInstance>(null);
+  const focusOnTap = {
+    onStartShouldSetResponder: () => editable,
+    onResponderRelease: () => {
+      if (editable) {
+        input.current?.focus();
+      }
+    },
+  };
 
   useEffect(() => {
     if (value === reported.current) {
@@ -104,7 +116,10 @@ export function WholeNumberInput({
   const preview = theme.textScale !== 1;
 
   return (
-    <View style={[styles.box, focused ? styles.focused : null, editable ? null : styles.disabled]}>
+    <View
+      style={[styles.box, focused ? styles.focused : null, editable ? null : styles.disabled]}
+      {...focusOnTap}
+    >
       {prefix ? (
         <Text
           color="secondary"
@@ -116,6 +131,7 @@ export function WholeNumberInput({
         </Text>
       ) : null}
       <TextInput
+        ref={input}
         value={text}
         onChangeText={handleChange}
         onFocus={() => {
