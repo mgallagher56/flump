@@ -1,7 +1,7 @@
 import { contrast, parseColor } from "@flump/tokens/contrast";
 import { dark, durations, light } from "@flump/tokens/native";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
-import { Platform, StyleSheet } from "react-native";
+import { Dimensions, Platform, StyleSheet } from "react-native";
 import type { ViewStyle } from "react-native";
 import { callProp } from "../../testing/hostTree";
 import { textStyle, viewStyle } from "../../testing/styles";
@@ -164,7 +164,14 @@ async function drawLevelCheck() {
 const switchLabel = () => screen.getByText("Self Assessment");
 
 describe("Switch", () => {
-  beforeEach(() => jest.useRealTimers());
+  beforeEach(() => {
+    jest.useRealTimers();
+    // React Native's Jest window has a font scale of 2; the phone's default text size is 1, where
+    // the switch sits beside its words (useWindowDimensions reads Dimensions, as KpiStrip's test).
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 320, height: 640, scale: 3, fontScale: 1 });
+  });
   afterEach(() => jest.restoreAllMocks());
 
   it("does not cap the label on iOS, whose text layout reports only the lines that fit", async () => {
@@ -448,6 +455,41 @@ describe("Switch", () => {
     );
     await userEvent.setup().press(screen.getByText("Count"));
     expect(onValueChange.mock.calls).toEqual([[true]]);
+  });
+
+  it("at 200% text the switch goes under the words, which take the whole row (320 dp device check)", async () => {
+    jest.replaceProperty(Platform, "OS", "android");
+    await render(
+      <ThemeProvider scheme="light" textScale={2}>
+        <Switch {...switchStates.withHint} />
+      </ThemeProvider>,
+    );
+    await act(async () => {
+      callProp(switchLabel(), "onLayout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 180, height: 48 } },
+      });
+      callProp(switchLabel(), "onTextLayout", {
+        nativeEvent: { lines: [{ x: 0, y: 0, width: 170, height: 48, text: "Self Assessment" }] },
+      });
+    });
+    expect(row()).toMatchObject({ flexDirection: "column", alignItems: "stretch" });
+    const words = viewStyle(screen.getByTestId("switch-words").props.style);
+    expect(words).toMatchObject({ flex: 0, minWidth: 0 });
+    expect(control().alignSelf).toBe("flex-start");
+    expect(control().marginTop).toBeUndefined();
+  });
+
+  it("at normal text the words fill the room beside the switch and never hold their content width", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Switch {...switchStates.withHint} />
+      </ThemeProvider>,
+    );
+    expect(row().flexDirection).toBe("row");
+    expect(viewStyle(screen.getByTestId("switch-words").props.style)).toMatchObject({
+      flex: 1,
+      minWidth: 0,
+    });
   });
 
   it.each(Object.entries(switchStates))("%s holds at 200%% text", async (_name, props) => {

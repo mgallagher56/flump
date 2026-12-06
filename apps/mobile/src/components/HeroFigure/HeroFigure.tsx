@@ -79,6 +79,7 @@ export interface HeroFigureProps {
   /**
    * Plain-English explanation behind an `InfoTip` beside the label, as web's hero `explain` and
    * `KpiStrip`'s (S21 ruling 3). The working, when there is one, takes its place. Only with a figure.
+   * Its "i" is on the small stamp, as a working's is, so every hero's button looks the same.
    */
   explain?: string;
   testID?: string;
@@ -223,6 +224,8 @@ export function HeroFigure({
         <InfoTip
           term={label}
           body={shownExplain}
+          // The stamp, as FigureWorking's, so Mortgage estimates' hero matches Home's (Android check).
+          stamp
           reachBack={false}
           testID={testID ? `${testID}-explain` : undefined}
         >
