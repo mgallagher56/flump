@@ -173,6 +173,24 @@ describe("form helpers, inferModules, draft & seed jobs", () => {
     ]);
   });
 
+  it("drops a student loan plan string outside the five plans from the draft and the Finish save", () => {
+    const now = new Date("2026-06-01T12:00:00Z");
+    const summary = { monthlyHousing: 0, otherOutgoings: 0 };
+    // Deliberate tightening (spec 9.10i): web once sent any non-"NONE" string; the UI and the
+    // backend allow only PLAN_1, PLAN_2, PLAN_4, PLAN_5 and POSTGRAD.
+    const unknown = v({ studentLoanPlan: "PLAN_3" });
+    expect(draftFromValues(unknown, { now }).studentLoanPlans).toBeUndefined();
+    expect(
+      onboardingProfileUpdate(unknown, summary, { firstRun: true, now }).studentLoanPlans,
+    ).toEqual([]);
+
+    const plan2 = v({ studentLoanPlan: "PLAN_2" });
+    expect(draftFromValues(plan2, { now }).studentLoanPlans).toEqual(["PLAN_2"]);
+    expect(
+      onboardingProfileUpdate(plan2, summary, { firstRun: true, now }).studentLoanPlans,
+    ).toEqual(["PLAN_2"]);
+  });
+
   it("selectSetupChecklistSteps and deriveSetupChecklistFlagsFromRows match web Home rules", () => {
     const flags = deriveSetupChecklistFlagsFromRows({
       accounts: [{ type: "Saving" }, { type: "Mortgage" }],
