@@ -1,11 +1,12 @@
 import { holdAtLimit } from "@flump/finance-engine/calculators";
 import type { ToolLimit } from "@flump/finance-engine/calculators";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { FIELD_ERRORS } from "../../copy/accountForms";
 import {
   TOOL_NUMBER_ERROR,
   TOOL_WHOLE_NUMBER_ERROR,
+  toolLimitError,
   toolPercentError,
 } from "../../copy/calculators";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -113,18 +114,53 @@ export function ToolInputs<K extends string>({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [unreadable, setUnreadable] = useState<ReadonlySet<K>>(() => new Set());
+  // Each field whose typed figure is outside its limit, with the figure the tool uses instead, so
+  // the field says so (S22 device check: 4009 years became 40 with no word).
+  const [held, setHeld] = useState<ReadonlyMap<K, number>>(() => new Map());
+  // The field whose figure was just held as focus left: its own report of the held figure that
+  // follows keeps the line, which only new typing clears.
+  const heldOnBlur = useRef<K | null>(null);
+  const markHeld = (key: K, to: number | null) =>
+    setHeld((was) => {
+      if (was.get(key) === (to ?? undefined)) {
+        return was;
+      }
+      const next = new Map(was);
+      if (to === null) {
+        next.delete(key);
+      } else {
+        next.set(key, to);
+      }
+      return next;
+    });
   return (
     <View style={styles.base} testID={testID}>
       {fields.map((field) => {
         const change = (value: number | null, text: string) => {
           const unread = cannotRead(value, text);
           setUnreadable((was) => withKey(was, field.key, unread));
+          if (heldOnBlur.current === field.key) {
+            heldOnBlur.current = null;
+          } else if (unread || value === null || waitsForMinimum(value, field.limit, field.kind)) {
+            markHeld(field.key, null);
+          } else {
+            const within = holdAtLimit(value, field.limit);
+            markHeld(field.key, within === value ? null : within);
+          }
           if (unread || (value !== null && waitsForMinimum(value, field.limit, field.kind))) {
             return;
           }
           onChange(field.key, value === null ? null : holdAtLimit(value, field.limit));
         };
-        const holdOnBlur = (value: number) => holdAtLimit(value, field.limit);
+        const holdOnBlur = (value: number) => {
+          const within = holdAtLimit(value, field.limit);
+          if (within !== value) {
+            heldOnBlur.current = field.key;
+            markHeld(field.key, within);
+          }
+          return within;
+        };
+        const heldAt = held.get(field.key);
         const keepText = field.keepTextWhileFocused ?? false;
         const common = {
           value: field.value,
@@ -138,7 +174,13 @@ export function ToolInputs<K extends string>({
             key={field.key}
             label={field.label}
             hint={field.hint}
-            error={unreadable.has(field.key) ? unreadableError(field.kind, field.decimals) : null}
+            error={
+              unreadable.has(field.key)
+                ? unreadableError(field.kind, field.decimals)
+                : heldAt === undefined
+                  ? null
+                  : toolLimitError(field.kind, field.limit, heldAt, field.unit)
+            }
           >
             {field.kind === "money" ? (
               <CurrencyInput {...common} keepTextWhileFocused={keepText} />

@@ -41,6 +41,31 @@ export const TOOL_WHOLE_NUMBER_ERROR = "Enter a whole number, such as 12.";
 /** Mobile only: under a typed number with decimals and no % (a term in years, an income multiple). */
 export const TOOL_NUMBER_ERROR = "Enter a number with up to 2 decimal places, such as 4.5.";
 
+const UP_TO_TWO_PLACES = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
+
+/**
+ * Mobile only: under a typed figure outside its limit, which the tool holds at the nearest end
+ * (S22 device check: a term of 4009 years became 40 with no word). Web's sliders cannot go past
+ * their ends, so web has no such line.
+ */
+export const toolLimitError = (
+  kind: "money" | "percent" | "whole" | "number",
+  limit: { readonly min: number; readonly max: number },
+  held: number,
+  unit?: string,
+) => {
+  const shown = (n: number) =>
+    kind === "money"
+      ? money(n)
+      : kind === "percent"
+        ? `${UP_TO_TWO_PLACES.format(n)}%`
+        : unit
+          ? `${UP_TO_TWO_PLACES.format(n)} ${unit}`
+          : UP_TO_TWO_PLACES.format(n);
+  const what = kind === "money" ? "an amount" : kind === "percent" ? "a percentage" : "a number";
+  return `Enter ${what} from ${shown(limit.min)} to ${shown(limit.max)}. Until then, ${shown(held)} is used.`;
+};
+
 /** Web's `DEBT_SNOWBALL_COPY`, the words the full tool shows. */
 export const DEBT_METHODS = {
   balance: "Balance",

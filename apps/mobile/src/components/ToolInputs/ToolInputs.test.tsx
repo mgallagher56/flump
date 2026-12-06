@@ -133,6 +133,48 @@ describe("ToolInputs", () => {
     expect(term).toHaveDisplayValue("5");
   });
 
+  it("says when a typed figure is held at its limit, until new typing is inside it (S22 device check)", async () => {
+    await draw({ ...toolInputsStates.numbers, onChange: jest.fn() });
+    const term = screen.getByTestId("tool-inputs-term");
+    const u = userEvent.setup();
+    // LOAN_FROM_PAYMENT_LIMITS.termYears runs from 5 to 40 years.
+    const over = "Enter a number from 5 years to 40 years. Until then, 40 years is used.";
+    const under = "Enter a number from 5 years to 40 years. Until then, 5 years is used.";
+    await u.clear(term);
+    await u.type(term, "40", { skipBlur: true });
+    // 40 is the limit itself: no line.
+    expect(screen.queryByText(over)).toBeNull();
+    await u.type(term, "09", { skipBlur: true });
+    // 4009 while typing: the line shows at once.
+    expect(screen.getByText(over)).toBeOnTheScreen();
+    await u.type(term, "", {});
+    // Focus leaves: the field reads 40 and the line stays.
+    expect(term).toHaveDisplayValue("40");
+    expect(screen.getByText(over)).toBeOnTheScreen();
+    await u.clear(term);
+    await u.type(term, "25");
+    expect(screen.queryByText(over)).toBeNull();
+    await u.clear(term);
+    await u.type(term, "2", { skipBlur: true });
+    // 2 may still grow to 20: no line while typing.
+    expect(screen.queryByText(under)).toBeNull();
+    await u.type(term, "", {});
+    // Left at 2, held at the 5 year minimum, and it says so.
+    expect(term).toHaveDisplayValue("5");
+    expect(screen.getByText(under)).toBeOnTheScreen();
+  });
+
+  it("says the limit in pounds for an amount over it", async () => {
+    await draw({ ...toolInputsStates.overdraft, onChange: jest.fn() });
+    const field = screen.getByTestId("tool-inputs-balance");
+    await userEvent.setup().clear(field);
+    await userEvent.setup().type(field, "25001");
+    // OVERDRAFT_LIMITS.balance runs from £0 to £25,000.
+    expect(
+      screen.getByText("Enter an amount from £0 to £25,000. Until then, £25,000 is used."),
+    ).toBeOnTheScreen();
+  });
+
   it.each(Object.entries(toolInputsStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<ToolInputs {...props} />);
   });
