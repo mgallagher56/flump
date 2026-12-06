@@ -157,6 +157,8 @@ import { sectionHeaderStates } from "../../components/SectionHeader/SectionHeade
 import { SelectField } from "../../components/SelectField";
 import type { SelectFieldProps } from "../../components/SelectField/SelectField";
 import { selectFieldStates } from "../../components/SelectField/SelectField.states";
+import { SignedOutAccountPrompt } from "../../components/SignedOutAccountPrompt";
+import { signedOutAccountPromptStates } from "../../components/SignedOutAccountPrompt/SignedOutAccountPrompt.states";
 import { Skeleton } from "../../components/Skeleton";
 import { skeletonStates } from "../../components/Skeleton/Skeleton.states";
 import { StampDutyEstimate } from "../../components/StampDutyEstimate";
@@ -390,4 +392,5 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("ToolOutcome", ToolOutcome, toolOutcomeStates),
   entry("ToolInputs", ToolInputs, toolInputsStates),
   entry("DebtRowsEditor", DebtRowsEditor, debtRowsEditorStates),
+  entry("SignedOutAccountPrompt", SignedOutAccountPrompt, signedOutAccountPromptStates),
 ];

@@ -1,9 +1,11 @@
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, Linking } from "react-native";
+import { Text } from "../../components/Text";
 import { SETTLE_MS } from "../../components/ToolOutcome/ToolOutcome";
 import { TOOL_ITEMS } from "../../navigation/toolItems";
 import type { ToolSlug } from "../../navigation/toolItems";
+import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { Calculator } from "./Calculator";
 
@@ -442,5 +444,27 @@ describe("Calculator", () => {
       }),
     );
     expect(Linking.openURL).toHaveBeenCalledWith("https://site.test.invalid");
+  });
+  it("with no site address and a footer (signed out, E12 S17): no website link, the footer last", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Calculator
+          slug="uk-pay-rise-take-home-calculator"
+          guide={null}
+          footer={<Text testID="calculator-footer">Footer</Text>}
+        />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByTestId("calculator-guide")).toBeNull();
+    expect(screen.queryByTestId("pay-rise-chart")).toBeNull();
+    expect(screen.queryByRole("link", { name: /website/ })).toBeNull();
+    expect(screen.getByTestId("calculator-footer")).toBeOnTheScreen();
+    expect(fetchSpy).toHaveBeenCalledTimes(0);
+  });
+
+  it("holds at 200% text with a footer and no website link", async () => {
+    await expectHoldsAtDoubleText(
+      <Calculator slug={OVERDRAFT} guide={null} footer={<Text>Footer</Text>} />,
+    );
   });
 });

@@ -4,8 +4,14 @@
  * address to the waiting sign-in. With the app already open, that copy is ignored, so the person
  * stays where they were: a `flump://` link opened while signed out then lands on its own screen
  * after sign-in (E12 S4). On a cold start it still opens the callback route, which goes home.
+ *
+ * The signed-out calculators (`/tools`, E12 S17) open only from the sign-in screen. A system link to
+ * `flump://tools` or `flump://tools/<slug>` goes to the signed-in Calculators (`/page/tools`) or
+ * tool (`/calculators/<slug>`) instead, so every `flump://` link still shows sign-in first when
+ * signed out, as before S17.
  */
 const SIGN_IN_CALLBACK = /^(?:flump:\/\/\/?|\/)?auth\/callback(?:[/?#]|$)/;
+const SIGNED_OUT_TOOLS = /^(?:flump:\/\/\/?|\/)?tools(?:\/([^/?#]+))?\/?(?:[?#].*)?$/;
 
 export function redirectSystemPath({
   path,
@@ -14,5 +20,12 @@ export function redirectSystemPath({
   path: string;
   initial: boolean;
 }): string | null {
-  return !initial && SIGN_IN_CALLBACK.test(path) ? null : path;
+  if (!initial && SIGN_IN_CALLBACK.test(path)) {
+    return null;
+  }
+  const tools = SIGNED_OUT_TOOLS.exec(path);
+  if (tools) {
+    return tools[1] ? `/calculators/${tools[1]}` : "/page/tools";
+  }
+  return path;
 }

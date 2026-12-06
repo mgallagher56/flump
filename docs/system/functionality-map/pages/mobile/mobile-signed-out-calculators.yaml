@@ -1,0 +1,14 @@
+id: mobile-signed-out-calculators
+app: mobile
+route: /tools
+title: UK money calculators, free during the beta
+auth: public
+purpose: Public calculators catalogue opened from Sign in (E12 S17), outside SessionGate, reusing S14's Calculators screen with web's "No account needed." line and a prompt back to sign-in. Nothing is read, stored or sent.
+route_file: apps/mobile/app/(signed-out)/tools/index.tsx
+
+sections:
+  - id: calculators-list
+    component: apps/mobile/src/components/ToolList/ToolList.tsx
+
+  - id: account-prompt
+    component: apps/mobile/src/components/SignedOutAccountPrompt/SignedOutAccountPrompt.tsx

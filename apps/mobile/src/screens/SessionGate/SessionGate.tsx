@@ -1,4 +1,4 @@
-import { useNavigationContainerRef } from "expo-router";
+import { router, useNavigationContainerRef } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { Platform, StyleSheet, View } from "react-native";
@@ -167,6 +167,7 @@ export function SessionGate({ children }: { children?: ReactNode }) {
             pending={state.status === "signingIn"}
             onSignIn={signIn}
             onCreateAccount={() => void session.signIn("sign-up")}
+            onOpenCalculators={() => router.push("/tools")}
             marketingOrigin={marketingOrigin}
           />
         );
