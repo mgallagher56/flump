@@ -366,7 +366,7 @@ async function publishTimes(mismatches: ReadonlyArray<Mismatch>): Promise<Publis
   const entries = await Promise.all(
     mismatches.map(async (m): Promise<[string, Date | null]> => {
       try {
-        const res = await fetch(`https://registry.npmjs.org/${m.name.replace("/", "%2f")}`, {
+        const res = await fetch(`https://registry.npmjs.org/${m.name.replaceAll("/", "%2f")}`, {
           signal: AbortSignal.timeout(20_000),
         });
         if (!res.ok) {

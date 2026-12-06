@@ -585,8 +585,19 @@ function attributeText(attr: Node): string | undefined {
   return undefined;
 }
 
+/** Schemes that can run code when a link is followed (CodeQL js/incomplete-url-scheme-check). */
+const SCRIPT_SCHEMES = ["javascript:", "vbscript:", "data:"] as const;
+
+const scriptScheme = (href: string): string | undefined => {
+  const lower = href.trim().toLowerCase();
+  return SCRIPT_SCHEMES.find((scheme) => lower.startsWith(scheme));
+};
+
 const noScriptUrl: Rule = {
-  meta: { type: "problem", docs: { description: "No javascript: URLs in an href." } },
+  meta: {
+    type: "problem",
+    docs: { description: "No javascript:, vbscript: or data: URLs in an href." },
+  },
   create(context) {
     return {
       JSXAttribute(node) {
@@ -594,12 +605,13 @@ const noScriptUrl: Rule = {
           return;
         }
         const text = attributeText(node);
-        if (text === undefined || !text.trim().toLowerCase().startsWith("javascript:")) {
+        const scheme = text === undefined ? undefined : scriptScheme(text);
+        if (scheme === undefined) {
           return;
         }
         context.report({
           node,
-          message: "A javascript: URL runs code from a link. Use a button with an onClick handler.",
+          message: `A ${scheme} URL can run code from a link. Use a button with an onClick handler.`,
         });
       },
     };

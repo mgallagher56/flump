@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { assertLaunchReady } from "@flump/business-details";
 import express from "express";
+import rateLimit from "express-rate-limit";
 // Type only: vite is a devDependency, loaded lazily in development so the production image
 // (a production-only install) never needs it.
 import type { ViteDevServer } from "vite";
@@ -14,7 +15,7 @@ import type { HeadMetaInput } from "./server/headMeta";
 import { registerOps } from "./server/ops";
 import { fontPreloadLinks, pagePreloadLinks } from "./server/pageChunks";
 import type { BuildManifest } from "./server/pageChunks";
-import { rateLimit } from "./server/rateLimit";
+import { pageRateLimit } from "./server/rateLimit";
 import { redirectMiddleware } from "./server/redirects";
 import {
   buildCsp,
@@ -113,7 +114,7 @@ async function createServer() {
   app.use(analyticsMiddleware());
 
   // Health, ops and static assets are handled above, so only SSR renders are limited.
-  app.use(rateLimit({ windowMs: 60_000, max: 120 }));
+  app.use(rateLimit(pageRateLimit()));
 
   app.use(async (req, res) => {
     const url = req.originalUrl;

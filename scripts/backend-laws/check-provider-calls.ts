@@ -35,12 +35,12 @@ const RULES: Array<{ rule: ProviderCallViolation["rule"]; pattern: RegExp }> = [
   { rule: "raw-fetch", pattern: /\b(?:globalThis|window|self)\.fetch\s*\(/g },
   {
     rule: "swallowed-catch",
-    pattern: /catch\s*(?:\([^)]*\))?\s*\{(?:\s|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*\}/g,
+    pattern: /catch\s*(?:\([^)]*\))?\s*\{(?:\s|\/\/[^\n]*\n|\/\*(?:[^*]|\*+[^*/])*\*+\/)*\}/g,
   },
   {
     rule: "catch-default",
     pattern:
-      /catch\s*(?:\([^)]*\))?\s*\{(?:\s|\/\/[^\n]*)*return\s+(?:\[\s*\]|0|null|undefined)\s*;?(?:\s|\/\/[^\n]*)*\}/g,
+      /catch\s*(?:\([^)]*\))?\s*\{(?:\s|\/\/[^\n]*\n)*return\s+(?:\[\s*\]|0|null|undefined)\s*;?(?:\s|\/\/[^\n]*\n)*\}/g,
   },
   {
     rule: "catch-default",

@@ -39,7 +39,7 @@ test("the page has the site's unchanged CSP and every script carries that reques
   expect(withoutNonce(csp)).toBe(withoutNonce(home.headers()["content-security-policy"] ?? ""));
   const nonce = csp.match(/'nonce-([^']+)'/)?.[1];
   expect(nonce, "a nonce in the CSP").toBeTruthy();
-  const tags = (await book.text()).match(/<script\b[^>]*>/g) ?? [];
+  const tags = (await book.text()).match(/<script\b[^>]*>/gi) ?? [];
   expect(tags.length).toBeGreaterThan(0);
   for (const tag of tags) {
     expect(tag).toBe(`<script nonce="${nonce}">`);
