@@ -11,4 +11,10 @@ export const infoTipStates = {
     body: "The income in your budget, minus your bills, living costs and what you put aside for savings each month.",
     initiallyOpen: true,
   },
+  beside: {
+    term: "Left over each month",
+    body: "The income in your budget, minus your bills, living costs and what you put aside for savings each month.",
+    reachBack: false,
+    children: "Left over each month",
+  },
 } satisfies Record<string, InfoTipProps>;

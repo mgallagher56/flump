@@ -291,6 +291,7 @@ export function HeroFigure({
       {shownCaptionWorking ? (
         <FigureWorking
           working={shownCaptionWorking}
+          reachBack={false}
           testID={testID ? `${testID}-caption-working` : undefined}
         >
           <Text textStyle="body.sm" color="onHero" {...hiddenFromReader}>
