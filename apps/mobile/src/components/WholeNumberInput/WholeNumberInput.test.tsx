@@ -1,7 +1,7 @@
-import { dark, light, sizes } from "@flump/tokens/native";
+import { dark, light, sizes, textStyles } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { TextInput } from "react-native";
-import { viewStyle } from "../../testing/styles";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { parseWholeNumberInput, WholeNumberInput } from "./WholeNumberInput";
@@ -53,6 +53,18 @@ describe("parseWholeNumberInput", () => {
 });
 
 describe("WholeNumberInput", () => {
+  it("centres the typed figure on the prefix's line: no line height on the input", async () => {
+    // iOS drew the figure at the foot of the 24 pt line, below "Until age" (Marc's iPhone, 6 Dec).
+    const { ui } = renderInput({ prefix: "Until age", value: 90 });
+    await render(ui());
+    const style = textStyle(input().props.style);
+    expect(style.lineHeight).toBeUndefined();
+    expect(style).toMatchObject({
+      fontSize: textStyles["body.md"].fontSize,
+      textAlignVertical: "center",
+    });
+  });
+
   it("is a number pad field with the label as its name and no placeholder", async () => {
     const { ui } = renderInput({ accessibilityHint: "Up to 50" });
     await render(ui());
