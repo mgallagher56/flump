@@ -1,7 +1,7 @@
 import { holdAtLimit } from "@flump/finance-engine/calculators";
 import type { ToolLimit } from "@flump/finance-engine/calculators";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Platform, View } from "react-native";
+import { View } from "react-native";
 import { FIELD_ERRORS } from "../../copy/accountForms";
 import {
   TOOL_NUMBER_ERROR,
@@ -162,28 +162,6 @@ export function ToolInputs<K extends string>({
       return next;
     });
   }, [fields]);
-  // Each held line as it appears is read out on iOS too, where the line's live region is not
-  // heard; Android hears the live region, so it is not announced twice there.
-  const heldKey = fields
-    .flatMap((field) => {
-      const heldAt = held.get(field.key);
-      return heldAt === undefined || unreadable.has(field.key)
-        ? []
-        : [toolLimitError(field.kind, field.limit, heldAt, field.unit)];
-    })
-    .join("\n");
-  const announced = useRef<ReadonlySet<string>>(new Set());
-  useEffect(() => {
-    const now = new Set(heldKey === "" ? [] : heldKey.split("\n"));
-    if (Platform.OS === "ios") {
-      for (const message of now) {
-        if (!announced.current.has(message)) {
-          AccessibilityInfo.announceForAccessibility(message);
-        }
-      }
-    }
-    announced.current = now;
-  }, [heldKey]);
   const markHeld = (key: K, to: number | null) =>
     setHeld((was) => {
       if (was.get(key) === (to ?? undefined)) {

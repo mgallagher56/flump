@@ -201,22 +201,7 @@ describe("ToolInputs", () => {
       expect(screen.queryByText(over)).toBeNull();
     });
 
-    it("is read out on iOS as it appears, once", async () => {
-      jest.replaceProperty(Platform, "OS", "ios");
-      // React Native's Jest setup makes this a mock already, with calls from earlier tests.
-      const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
-      announce.mockClear();
-      await render(drawn(235 / 12));
-      const term = screen.getByTestId("tool-inputs-term");
-      const u = userEvent.setup();
-      await u.clear(term);
-      await u.type(term, "4009", { skipBlur: true });
-      await u.type(term, "9", { skipBlur: true });
-      // 4009 and then 40099 both hold at 40: one line, read out once.
-      expect(announce.mock.calls.filter(([said]) => said === over)).toHaveLength(1);
-    });
-
-    it("is left to the line's live region on Android, so it is not heard twice", async () => {
+    it("is left to the line's live region, not announced on top of the result", async () => {
       jest.replaceProperty(Platform, "OS", "android");
       // React Native's Jest setup makes this a mock already, with calls from earlier tests.
       const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
