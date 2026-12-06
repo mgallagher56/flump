@@ -96,6 +96,7 @@ async function openApp(
   const api = fakeApi(
     routes(h, {
       "GET /retirement-plan": () => ({ plan: retirementPlanDto(h.profile.userId, OWNER_PLAN) }),
+      "GET /mcp-tokens": () => [],
     }),
   );
   current = {
@@ -104,6 +105,7 @@ async function openApp(
       api: api.client,
       marketingOrigin: "https://site.test.invalid",
       webAppOrigin: "https://app.test.invalid",
+      apiBaseUrl: "https://api.test.invalid",
     },
     client: api.client,
     queryClient: testQueryClient(),
@@ -202,15 +204,32 @@ describe("the signed-in routes", () => {
     expect(screen.queryByRole("button", { name: "Open More" })).toBeNull();
   });
 
-  it("a More row opens its page, which links to the same web page", async () => {
+  it("More's Connect AI row opens the app's Connect AI screen, not the browser (S16)", async () => {
     const { router } = await openApp("/more");
     const user = userEvent.setup();
     await user.press(screen.getByRole("link", { name: "Connect AI" }));
     expect(router.getPathname()).toBe("/page/connectAi");
-    await user.press(screen.getByRole("link", { name: "Open Connect AI on the website" }));
-    expect(Linking.openURL).toHaveBeenCalledWith(
-      "https://app.test.invalid/app/profile?tab=ai_connections",
-    );
+    expect(await screen.findByTestId("connect-ai")).toBeOnTheScreen();
+    expect(screen.queryByText(/This page is not in the app yet/)).toBeNull();
+    expect(Linking.openURL).not.toHaveBeenCalled();
+  });
+
+  it("a page still on the website opens its placeholder, which links to the same web page", async () => {
+    // Take-home pay is the one More page key left without its own screen (the Pay tab reaches it).
+    const { router } = await openApp("/page/takeHome");
+    expect(router.getPathname()).toBe("/page/takeHome");
+    expect(screen.getByTestId("coming-soon-takeHome")).toBeOnTheScreen();
+    await userEvent
+      .setup()
+      .press(screen.getByRole("link", { name: "Open Take-home pay on the website" }));
+    expect(Linking.openURL).toHaveBeenCalledWith("https://app.test.invalid/app/take-home");
+  });
+
+  it("Settings Security's Connect AI row opens the app's Connect AI screen (S16)", async () => {
+    const { router } = await openApp("/settings/security");
+    await userEvent.setup().press(await screen.findByRole("link", { name: "Connect AI" }));
+    expect(router.getPathname()).toBe("/page/connectAi");
+    expect(await screen.findByTestId("connect-ai")).toBeOnTheScreen();
   });
 
   it("More's Settings row opens the Settings list, whose rows open their pages (S9)", async () => {
@@ -288,16 +307,15 @@ describe("the signed-in routes", () => {
     expect(screen.queryByText("Page not found")).toBeNull();
   });
 
-  it("flump://page/connectAi opens its placeholder page", async () => {
+  it("flump://page/connectAi opens the app's Connect AI screen, not a placeholder (S16)", async () => {
     const { router } = await openApp("/page/connectAi");
     expect(router.getPathname()).toBe("/page/connectAi");
-    expect(
-      screen.getByText("This page is not in the app yet. You can use it on the Flump website."),
-    ).toBeOnTheScreen();
+    expect(await screen.findByTestId("connect-ai")).toBeOnTheScreen();
+    expect(screen.queryByText(/This page is not in the app yet/)).toBeNull();
     // Opened cold, the tabs are still beneath it: Back goes to them, not out of the app.
     expect(testRouter.canGoBack()).toBe(true);
     await act(async () => appRouter.back());
-    expect(screen.queryByText(/This page is not in the app yet/)).toBeNull();
+    expect(screen.queryByTestId("connect-ai")).toBeNull();
     expect(tab("Home").props.accessibilityState).toMatchObject({ selected: true });
   });
 
@@ -469,7 +487,7 @@ describe("the signed-in routes", () => {
     expect(screen.queryByRole("tab")).toBeNull();
     await act(async () => app.set({ status: "signedIn" }));
     expect(router.getPathname()).toBe("/page/connectAi");
-    expect(screen.getByText(/This page is not in the app yet/)).toBeOnTheScreen();
+    expect(await screen.findByTestId("connect-ai")).toBeOnTheScreen();
   });
 
   it("restored offline: the tabs stay, Home says so with Try again, More still works", async () => {

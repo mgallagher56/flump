@@ -1,0 +1,679 @@
+import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { router as appRouter, Stack } from "expo-router";
+import { renderRouter } from "expo-router/testing-library";
+import { Alert, Dimensions, Linking } from "react-native";
+import { ApiProvider } from "../../data/ApiProvider";
+import type { CacheStore } from "../../data/cacheStore";
+import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import type { CreatedMcpToken, McpTokenItem } from "../../data/mcpTokens";
+import { createOfflineCache } from "../../data/offlineCache";
+import type { ClipboardWriter } from "../../device/clipboard";
+import { hostElements } from "../../testing/hostTree";
+import { textStyle, viewStyle } from "../../testing/styles";
+import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { MotionProvider } from "../../theme/MotionProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ConnectAi } from "./ConnectAi";
+
+const SAMPLE_PREFIX = ["flump", "pat", "aaaa...aaaa"].join("_");
+const SAMPLE_RAW_TOKEN = `flump_pat_${"a".repeat(32)}`;
+const IMPORTS_LINK = { url: "https://app.test.invalid/app/imports", exact: true } as const;
+const GUIDE_URL = "https://marketing.test.invalid/features/ai-connection#setup";
+const SERVER_URL = "https://api.test.invalid/mcp";
+
+const token = (overrides: Partial<McpTokenItem> = {}): McpTokenItem => ({
+  id: "00000000-0000-4000-8000-000000000718",
+  name: "Claude Desktop",
+  tokenPrefix: SAMPLE_PREFIX,
+  scopes: ["mcp:read:anonymized"],
+  anonymizeInstitutions: true,
+  expiresAt: null,
+  lastUsedAt: null,
+  totalToolCalls: 0,
+  createdAt: "2026-11-01T00:00:00.000Z",
+  isRevoked: false,
+  isExpired: false,
+  ...overrides,
+});
+
+const createdToken = (overrides: Partial<CreatedMcpToken> = {}): CreatedMcpToken => ({
+  id: "00000000-0000-4000-8000-000000000719",
+  name: "ChatGPT Action",
+  tokenPrefix: SAMPLE_PREFIX,
+  rawToken: SAMPLE_RAW_TOKEN,
+  scopes: ["mcp:read:anonymized"],
+  anonymizeInstitutions: true,
+  expiresAt: "2027-02-11T10:00:00.000Z",
+  createdAt: "2026-11-13T10:00:00.000Z",
+  ...overrides,
+});
+
+const samplePack = (isAnonymized: boolean) => ({
+  metadata: {
+    generatedAt: "2026-11-13T10:00:00.000Z",
+    schemaVersion: "1.0.0" as const,
+    isAnonymized,
+    currency: "GBP",
+  },
+  baseline: { userId: "anonymous-user" },
+  observations: [],
+  portfolio: {
+    netWorth: 0,
+    totalAssets: 0,
+    homeEstimate: 0,
+    totalLiabilities: 0,
+    totalLiquidCash: 0,
+    totalInvestments: 0,
+    totalPensions: 0,
+    totalConsumerDebt: 0,
+    totalMortgageBalance: 0,
+    totalStudentLoans: 0,
+    totalSavings: 0,
+    monthlySavingsContributions: 0,
+    weightedSavingsRate: null,
+    monthlyHistory: [],
+    netWorthBasis: { countProperty: true, countStudentLoan: false },
+    netWorthLeavesOut: [],
+    accounts: [],
+  },
+  debtSummary: {
+    consumerDebts: [],
+    totalStartingDebtGbp: 0,
+    monthlyMinimumsGbp: null,
+    monthlyMinimumsEstimated: false,
+    debtFreeDate: null,
+    debtFreeDateUnknownReason: null,
+    totalInterestGbp: null,
+    avalancheVsSnowballComparison: null,
+    promoCliffAlerts: [],
+  },
+  budgetSummary: {
+    monthlyIncome: null,
+    essentialBillsMonthly: null,
+    discretionarySpendMonthly: null,
+    plannedSavingsMonthly: null,
+    monthlySurplus: null,
+    safeToSpend: null,
+    emergencyRunwayMonths: null,
+    entries: [],
+  },
+  taxSummary: { currentTaxYear: "2026/27", ukTaxCalculation: {} },
+  isaAllowance: { allowanceGbp: 20_000, usedGbp: null, remainingGbp: null },
+});
+
+function fakeClipboard(): ClipboardWriter & { copy: jest.Mock } {
+  return { copy: jest.fn(async () => true) };
+}
+
+function memoryStore() {
+  const state = { text: null as string | null };
+  const store: CacheStore & typeof state = Object.assign(state, {
+    read: jest.fn(async () => state.text),
+    write: jest.fn(async (text: string) => {
+      state.text = text;
+    }),
+    wipe: jest.fn(async () => {
+      state.text = null;
+      return true;
+    }),
+  });
+  return store;
+}
+
+function renderScreen(
+  api: ReturnType<typeof fakeApi> | null,
+  options: {
+    offline?: boolean;
+    clipboard?: ClipboardWriter;
+    queryClient?: ReturnType<typeof testQueryClient>;
+    subscribeBlur?: (listener: () => void) => () => void;
+  } = {},
+) {
+  const onRetry = jest.fn();
+  const onSignOut = jest.fn();
+  const clipboard = options.clipboard ?? fakeClipboard();
+  const content = (
+    <MotionProvider>
+      <ConnectAi
+        offline={options.offline ?? false}
+        onRetry={onRetry}
+        onSignOut={onSignOut}
+        marketingOrigin="https://marketing.test.invalid"
+        guideUrl={GUIDE_URL}
+        serverUrl={SERVER_URL}
+        importsLink={IMPORTS_LINK}
+        clipboard={clipboard}
+        subscribeBlur={options.subscribeBlur}
+      />
+    </MotionProvider>
+  );
+  const { ui, queryClient } = withApi(
+    content,
+    api?.client ?? null,
+    options.queryClient ?? testQueryClient(),
+  );
+  return { ui, queryClient, clipboard, onRetry, onSignOut };
+}
+
+interface RoutedDeps {
+  api: ReturnType<typeof fakeApi>;
+  queryClient: ReturnType<typeof testQueryClient>;
+}
+
+/** What the routed screen below reads: set by the test before it renders the router. */
+let routed: RoutedDeps;
+
+function StackLayout() {
+  return <Stack screenOptions={{ headerShown: false }} />;
+}
+
+/** The screen as a route, so blur comes from React Navigation itself (no `subscribeBlur`). */
+function RoutedConnectAi() {
+  return renderScreen(routed.api, { queryClient: routed.queryClient }).ui;
+}
+
+/** Waits for the loaded list, then opens How to connect so the server address shows. */
+async function openLoadedScreen() {
+  await screen.findByTestId("active-tokens-table");
+  await userEvent.setup().press(screen.getByTestId("how-to-connect-toggle"));
+  await screen.findByTestId("mcp-server-url");
+}
+
+/** Creates one token through the form and waits for its one-time banner. */
+async function createOnce() {
+  await waitFor(() => expect(screen.getByTestId("generate-token-trigger")).toBeOnTheScreen());
+  const user = userEvent.setup();
+  await user.press(screen.getByTestId("generate-token-trigger"));
+  await user.press(screen.getByTestId("confirm-generate-token"));
+  await waitFor(() => expect(screen.getByTestId("new-token-banner")).toBeOnTheScreen());
+}
+
+/** The loaded screen with a token listed and How to connect open, for the large text checks. */
+function loadedScreen() {
+  const api = fakeApi({ "GET /mcp-tokens": () => [token()] });
+  const ui = (
+    <ApiProvider client={api.client} queryClient={testQueryClient()}>
+      <MotionProvider>
+        <ConnectAi
+          offline={false}
+          onRetry={() => {}}
+          onSignOut={() => {}}
+          marketingOrigin="https://marketing.test.invalid"
+          guideUrl={GUIDE_URL}
+          serverUrl={SERVER_URL}
+          importsLink={IMPORTS_LINK}
+          clipboard={fakeClipboard()}
+        />
+      </MotionProvider>
+    </ApiProvider>
+  );
+  return { ui, ready: openLoadedScreen };
+}
+
+describe("ConnectAi", () => {
+  beforeEach(() => {
+    jest.useRealTimers();
+    jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it("renders facts, empty token list hidden, closed How to connect drawer, server URL copy and guide link", async () => {
+    const api = fakeApi({ "GET /mcp-tokens": () => [] });
+    const { ui, clipboard } = renderScreen(api);
+    await render(ui);
+
+    await waitFor(() => expect(screen.getByTestId("ai-connection-facts")).toBeOnTheScreen());
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.queryByTestId("active-tokens-table")).toBeNull();
+    expect(
+      screen.getByText("Flump calculates the figures it sends to the assistant."),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText("Bank and provider names are always replaced with generic labels."),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("Flump has no feature to make payments.")).toBeOnTheScreen();
+    expect(
+      screen.getByText("Each connection can make up to 60 requests a minute."),
+    ).toBeOnTheScreen();
+
+    expect(screen.queryByTestId("set-up-panel")).toBeNull();
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId("how-to-connect-toggle"));
+    expect(screen.getByTestId("set-up-panel")).toBeOnTheScreen();
+    expect(screen.getByTestId("mcp-server-url")).toHaveTextContent(SERVER_URL);
+
+    await user.press(screen.getByRole("button", { name: "Copy the server address" }));
+    expect(clipboard.copy).toHaveBeenCalledWith(SERVER_URL);
+    expect(screen.getByText("Address copied")).toBeOnTheScreen();
+
+    await user.press(screen.getByRole("link", { name: "AI connections on the Flump website" }));
+    expect(Linking.openURL).toHaveBeenCalledWith(GUIDE_URL);
+  });
+
+  it("creates an anonymised token with idempotencyKey false, shows it once, and enforces every secrecy rule", async () => {
+    const store = memoryStore();
+    const queryClient = testQueryClient();
+    const offlineCache = createOfflineCache({
+      store,
+      now: () => Date.now(),
+      owner: async () => "owner_hash",
+    });
+    const stopWatch = offlineCache.watch(queryClient, () => true);
+
+    const logSpy = jest.spyOn(console, "log").mockImplementation(() => {});
+    const infoSpy = jest.spyOn(console, "info").mockImplementation(() => {});
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+
+    let blurHandler: (() => void) | undefined;
+    const subscribeBlur = (cb: () => void) => {
+      blurHandler = cb;
+      return () => {
+        blurHandler = undefined;
+      };
+    };
+
+    const api = fakeApi({
+      "GET /mcp-tokens": () => [],
+      "POST /mcp-tokens": () =>
+        createdToken({
+          name: "My Client",
+          scopes: ["mcp:read:anonymized", "write:stage"],
+        }),
+    });
+    const { ui, clipboard } = renderScreen(api, { queryClient, subscribeBlur });
+    await render(ui);
+    await waitFor(() => expect(screen.getByTestId("generate-token-trigger")).toBeOnTheScreen());
+
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId("generate-token-trigger"));
+    await user.clear(screen.getByLabelText("Connection name"));
+    await user.type(screen.getByLabelText("Connection name"), "My Client");
+    await user.press(screen.getByTestId("mcp-token-expiry"));
+    await user.press(screen.getByText("1 year"));
+    await user.press(
+      screen.getByRole("switch", { name: "Let this connection prepare imports for you to review" }),
+    );
+    await user.press(screen.getByTestId("confirm-generate-token"));
+
+    await waitFor(() => expect(screen.getByTestId("new-token-banner")).toBeOnTheScreen());
+    expect(screen.getByTestId("new-token-banner-value")).toHaveTextContent(SAMPLE_RAW_TOKEN);
+    expect(screen.getByText("Can prepare imports")).toBeOnTheScreen();
+    expect(screen.getByTestId("connect-ai-imports")).toBeOnTheScreen();
+
+    // Always sends anonymizeInstitutions: true and idempotencyKey: false.
+    expect(api.calls.find((c) => c.method === "POST")).toEqual({
+      method: "POST",
+      path: "/mcp-tokens",
+      body: {
+        name: "My Client",
+        expiryDays: 365,
+        anonymizeInstitutions: true,
+        allowStaging: true,
+      },
+    });
+    expect(api.request).toHaveBeenCalledWith(
+      "/mcp-tokens",
+      expect.objectContaining({ idempotencyKey: false }),
+    );
+
+    // 1. Clipboard is NEVER touched until the user explicitly presses Copy.
+    expect(clipboard.copy).not.toHaveBeenCalled();
+
+    // 2. Smoke check only: the sealed cache holds no token text here. It would pass whatever React
+    // Query held; the real guard is `mcpTokens.test.ts` (no MCP read in `CACHED_READS`).
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(store.text ?? "").not.toContain(SAMPLE_RAW_TOKEN);
+
+    // 3. Plaintext rawToken NEVER enters React Query's query cache or mutation cache.
+    const querySerialised = JSON.stringify(queryClient.getQueryCache().getAll());
+    const mutationSerialised = JSON.stringify(queryClient.getMutationCache().getAll());
+    expect(querySerialised).not.toContain(SAMPLE_RAW_TOKEN);
+    expect(mutationSerialised).not.toContain(SAMPLE_RAW_TOKEN);
+
+    // 4. Plaintext rawToken NEVER reaches console logs.
+    for (const spy of [logSpy, infoSpy, warnSpy, errorSpy]) {
+      expect(JSON.stringify(spy.mock.calls)).not.toContain(SAMPLE_RAW_TOKEN);
+    }
+
+    // Pressing Copy writes the token to the clipboard and shows the toast.
+    await user.press(screen.getByTestId("new-token-banner-copy"));
+    expect(clipboard.copy).toHaveBeenCalledTimes(1);
+    expect(clipboard.copy).toHaveBeenCalledWith(SAMPLE_RAW_TOKEN);
+    expect(screen.getByText("Token copied")).toBeOnTheScreen();
+
+    // 5a. Leaving the screen (navigation blur) drops the one-time token from memory.
+    expect(blurHandler).toBeDefined();
+    await act(async () => {
+      blurHandler?.();
+    });
+    expect(screen.queryByTestId("new-token-banner")).toBeNull();
+    expect(screen.queryByText(SAMPLE_RAW_TOKEN)).toBeNull();
+
+    stopWatch();
+  });
+
+  it("refreshes the list when create fails with an unknown outcome, and shows safe errors for 404/429", async () => {
+    let creates = 0;
+    let listCalls = 0;
+    const api = fakeApi({
+      "GET /mcp-tokens": () => {
+        listCalls += 1;
+        return listCalls === 1 ? [] : [token({ name: "Minted Anyway" })];
+      },
+      "POST /mcp-tokens": () => {
+        creates += 1;
+        if (creates === 1) {
+          fail("server", 504);
+        }
+        fail("client", 429);
+      },
+    });
+    const { ui } = renderScreen(api);
+    await render(ui);
+    await waitFor(() => expect(screen.getByTestId("generate-token-trigger")).toBeOnTheScreen());
+
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId("generate-token-trigger"));
+    await user.press(screen.getByTestId("confirm-generate-token"));
+
+    await waitFor(() => expect(screen.getByTestId("mcp-token-error")).toBeOnTheScreen());
+    expect(screen.getByTestId("mcp-token-error")).toHaveTextContent(
+      "The token could not be created. Try again in a moment.",
+    );
+    await waitFor(() => expect(screen.getByText("Minted Anyway")).toBeOnTheScreen());
+    expect(listCalls).toBe(2);
+
+    // A 429 refusal does not re-read the list and shows the fixed rate-limit copy.
+    await user.press(screen.getByTestId("confirm-generate-token"));
+    await waitFor(() =>
+      expect(screen.getByTestId("mcp-token-error")).toHaveTextContent(
+        "Too many tokens created recently. Try again later.",
+      ),
+    );
+    expect(listCalls).toBe(2);
+  });
+
+  it("asks before disconnecting via ConfirmDialog, handles Cancel, Confirm and revoke failures", async () => {
+    let shouldFailRevoke = true;
+    const api = fakeApi({
+      "GET /mcp-tokens": () => [token()],
+      "DELETE /mcp-tokens/00000000-0000-4000-8000-000000000718": () => {
+        if (shouldFailRevoke) {
+          fail("server", 500);
+        }
+        return;
+      },
+    });
+    const { ui } = renderScreen(api);
+    await render(ui);
+    await waitFor(() => expect(screen.getByTestId("active-tokens-table")).toBeOnTheScreen());
+
+    const user = userEvent.setup();
+    await user.press(screen.getByRole("button", { name: "Disconnect Claude Desktop" }));
+    expect(Alert.alert).toHaveBeenCalledWith(
+      "Disconnect Claude Desktop?",
+      "The assistant using this token loses access straight away. This cannot be undone.",
+      expect.any(Array),
+      expect.objectContaining({ cancelable: true }),
+    );
+
+    // Cancel does nothing.
+    const buttons1 = jest.mocked(Alert.alert).mock.calls.at(-1)?.[2];
+    await act(async () => {
+      buttons1?.find((b) => b.text === "Cancel")?.onPress?.();
+    });
+    expect(api.calls.filter((c) => c.method === "DELETE")).toEqual([]);
+    expect(screen.getByText("Active")).toBeOnTheScreen();
+
+    // Confirm when backend fails keeps the token Active and shows REVOKE_FAILED.
+    await user.press(screen.getByRole("button", { name: "Disconnect Claude Desktop" }));
+    const buttons2 = jest.mocked(Alert.alert).mock.calls.at(-1)?.[2];
+    await act(async () => {
+      buttons2?.find((b) => b.text === "Disconnect")?.onPress?.();
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("mcp-revoke-error")).toHaveTextContent(
+        "The token could not be disconnected. Try again in a moment.",
+      ),
+    );
+    expect(screen.getByText("Active")).toBeOnTheScreen();
+
+    // Confirm when backend succeeds marks the token Disconnected and shows the toast.
+    shouldFailRevoke = false;
+    await user.press(screen.getByRole("button", { name: "Disconnect Claude Desktop" }));
+    const buttons3 = jest.mocked(Alert.alert).mock.calls.at(-1)?.[2];
+    await act(async () => {
+      buttons3?.find((b) => b.text === "Disconnect")?.onPress?.();
+    });
+    await waitFor(() => expect(screen.getByText("Disconnected")).toBeOnTheScreen());
+    expect(screen.getByText("Token disconnected")).toBeOnTheScreen();
+  });
+
+  it("copies an anonymised summary by default, respects the switch, and handles export failures", async () => {
+    let failExport = false;
+    const api = fakeApi({
+      "GET /mcp-tokens": () => [],
+      "GET /mcp-tokens/context-pack?anonymize=true": () => {
+        if (failExport) {
+          fail("server", 500);
+        }
+        return { pack: samplePack(true), markdown: "# Anonymised summary" };
+      },
+      "GET /mcp-tokens/context-pack?anonymize=false": () => ({
+        pack: samplePack(false),
+        markdown: "# Named summary",
+      }),
+    });
+    const { ui, clipboard } = renderScreen(api);
+    await render(ui);
+    await waitFor(() => expect(screen.getByTestId("copy-context-pack-btn")).toBeOnTheScreen());
+
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId("copy-context-pack-btn"));
+    await waitFor(() => expect(clipboard.copy).toHaveBeenCalledWith("# Anonymised summary"));
+    expect(screen.getByText("Summary copied")).toBeOnTheScreen();
+
+    await user.press(
+      screen.getByRole("switch", { name: "Hide bank and provider names in the summary" }),
+    );
+    await user.press(screen.getByTestId("copy-context-pack-btn"));
+    await waitFor(() => expect(clipboard.copy).toHaveBeenCalledWith("# Named summary"));
+
+    failExport = true;
+    await user.press(
+      screen.getByRole("switch", { name: "Hide bank and provider names in the summary" }),
+    );
+    await user.press(screen.getByTestId("copy-context-pack-btn"));
+    await waitFor(() =>
+      expect(screen.getByTestId("mcp-token-error")).toHaveTextContent(
+        "The summary could not be loaded. Try again in a moment.",
+      ),
+    );
+  });
+
+  it("shows Offline and sends no request when restored offline", async () => {
+    const api = fakeApi({ "GET /mcp-tokens": () => [] });
+    const { ui } = renderScreen(api, { offline: true });
+    await render(ui);
+
+    expect(screen.getByRole("header", { name: "We could not reach Flump" })).toBeOnTheScreen();
+    expect(api.calls).toEqual([]);
+  });
+
+  it("shows ErrorState with Try again on a failed load (never an empty token list)", async () => {
+    let shouldFail = true;
+    const api = fakeApi({
+      "GET /mcp-tokens": () => {
+        if (shouldFail) {
+          fail("server", 503);
+        }
+        return [token()];
+      },
+    });
+    const { ui } = renderScreen(api);
+    await render(ui);
+
+    await waitFor(() => expect(screen.getByTestId("connect-ai-error")).toBeOnTheScreen());
+    expect(screen.queryByTestId("generate-token-trigger")).toBeNull();
+
+    shouldFail = false;
+    await userEvent.setup().press(screen.getByTestId("connect-ai-retry"));
+    await waitFor(() => expect(screen.getByTestId("active-tokens-table")).toBeOnTheScreen());
+  });
+
+  it("shows TermsRequired when the backend answers 403 terms_not_accepted", async () => {
+    const api = fakeApi({
+      "GET /mcp-tokens": () => fail("forbidden", 403, "terms_not_accepted"),
+    });
+    const { ui } = renderScreen(api);
+    await render(ui);
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("header", { name: "Please agree to our terms on the website" }),
+      ).toBeOnTheScreen(),
+    );
+  });
+
+  it("handles 404 on token list gracefully without hiding summary export", async () => {
+    const api = fakeApi({
+      "GET /mcp-tokens": () => fail("not-found", 404),
+    });
+    const { ui } = renderScreen(api);
+    await render(ui);
+
+    await waitFor(() => expect(screen.getByTestId("token-creation-unavailable")).toBeOnTheScreen());
+    expect(screen.getByTestId("copy-context-pack-btn")).toBeOnTheScreen();
+  });
+
+  it("shows the skeleton, never an empty list, when it comes back online", async () => {
+    const api = fakeApi({ "GET /mcp-tokens": () => new Promise<never>(() => {}) });
+    const queryClient = testQueryClient();
+    const offline = renderScreen(api, { offline: true, queryClient });
+    const view = await render(offline.ui);
+    expect(screen.getByRole("header", { name: "We could not reach Flump" })).toBeOnTheScreen();
+
+    await view.rerender(renderScreen(api, { offline: false, queryClient }).ui);
+    expect(await screen.findByTestId("connect-ai-loading")).toBeOnTheScreen();
+    expect(screen.queryByTestId("generate-token-trigger")).toBeNull();
+    expect(screen.queryByTestId("ai-connection-facts")).toBeNull();
+  });
+
+  it("hides the decorative fact bullets from screen readers", async () => {
+    const api = fakeApi({ "GET /mcp-tokens": () => [] });
+    await render(renderScreen(api).ui);
+    await waitFor(() => expect(screen.getByTestId("ai-connection-facts")).toBeOnTheScreen());
+    const bullets = screen.getAllByTestId("ai-connection-fact-bullet", {
+      includeHiddenElements: true,
+    });
+    expect(bullets).toHaveLength(4);
+    for (const bullet of bullets) {
+      expect(bullet.props.accessibilityElementsHidden).toBe(true);
+      expect(bullet.props.importantForAccessibility).toBe("no-hide-descendants");
+    }
+    expect(screen.queryByText("•")).toBeNull();
+  });
+
+  it("holds at 200% text", async () => {
+    const { ui, ready } = loadedScreen();
+    await expectHoldsAtDoubleText(ui, { ready });
+  });
+
+  it("at 200% text on a 320 point phone, the long prefix and address wrap and nothing is fixed wider", async () => {
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: 2 });
+    const { ui, ready } = loadedScreen();
+    await render(
+      <ThemeProvider scheme="light" textScale={2}>
+        {ui}
+      </ThemeProvider>,
+    );
+    await ready();
+
+    for (const long of [screen.getByText(SAMPLE_PREFIX), screen.getByTestId("mcp-server-url")]) {
+      expect(long.props.numberOfLines).toBeUndefined();
+      expect(textStyle(long.props.style)).toMatchObject({ alignSelf: "stretch" });
+    }
+    // No box anywhere is set to a width (or minimum width) a 320 point screen cannot hold.
+    const tooWide: Array<string> = [];
+    for (const element of hostElements()) {
+      const box = viewStyle(element.props.style);
+      for (const size of [box.width, box.minWidth]) {
+        if (typeof size === "number" && size > 320) {
+          tooWide.push(`${element.type} ${size}`);
+        }
+      }
+    }
+    expect(tooWide).toEqual([]);
+  });
+
+  it("drops a token that arrives after the person left the screen, and lists it as Active", async () => {
+    let answer: ((value: CreatedMcpToken) => void) | undefined;
+    let blurHandler: (() => void) | undefined;
+    const api = fakeApi({
+      "GET /mcp-tokens": () => [],
+      "POST /mcp-tokens": () =>
+        new Promise<CreatedMcpToken>((resolve) => {
+          answer = resolve;
+        }),
+    });
+    const { ui } = renderScreen(api, {
+      subscribeBlur: (cb) => {
+        blurHandler = cb;
+        return () => {
+          blurHandler = undefined;
+        };
+      },
+    });
+    await render(ui);
+    await waitFor(() => expect(screen.getByTestId("generate-token-trigger")).toBeOnTheScreen());
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId("generate-token-trigger"));
+    await user.press(screen.getByTestId("confirm-generate-token"));
+    await waitFor(() => expect(answer).toBeDefined());
+
+    await act(async () => blurHandler?.());
+    await act(async () => answer?.(createdToken()));
+
+    await waitFor(() => expect(screen.getByText("ChatGPT Action")).toBeOnTheScreen());
+    expect(screen.getByText("Active")).toBeOnTheScreen();
+    expect(screen.queryByTestId("new-token-banner")).toBeNull();
+    expect(screen.queryByText(SAMPLE_RAW_TOKEN)).toBeNull();
+  });
+
+  it("drops the token on a real navigation blur and on unmount", async () => {
+    const api = fakeApi({
+      "GET /mcp-tokens": () => [],
+      "POST /mcp-tokens": () => createdToken(),
+    });
+    routed = { api, queryClient: testQueryClient() };
+    const router = await renderRouter(
+      {
+        _layout: StackLayout,
+        index: RoutedConnectAi,
+        "check-in": () => null,
+      },
+      { initialUrl: "/" },
+    );
+    // Blur through NavigationContext: the screen stays mounted under the pushed one.
+    await createOnce();
+    await act(async () => appRouter.push("/check-in"));
+    expect(router.getPathname()).toBe("/check-in");
+    expect(screen.queryByTestId("new-token-banner")).toBeNull();
+    expect(screen.queryByText(SAMPLE_RAW_TOKEN)).toBeNull();
+    await act(async () => appRouter.back());
+    expect(await screen.findByTestId("generate-token-trigger")).toBeOnTheScreen();
+    expect(screen.queryByTestId("new-token-banner")).toBeNull();
+
+    // Unmount: replacing the screen takes it out of the tree, token and all.
+    await createOnce();
+    await act(async () => appRouter.replace("/check-in"));
+    expect(screen.queryByTestId("connect-ai")).toBeNull();
+    expect(screen.queryByText(SAMPLE_RAW_TOKEN)).toBeNull();
+  });
+});

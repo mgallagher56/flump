@@ -48,6 +48,7 @@ function startApp(): StartResult {
         connectivity,
         marketingOrigin: config.site.marketingOrigin,
         webAppOrigin: config.site.webAppOrigin,
+        apiBaseUrl: config.api.apiBaseUrl,
       },
     };
   } catch {

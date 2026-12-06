@@ -41,18 +41,28 @@ function textNodes(tree: unknown): Array<TextNode> {
 const styleOf = (node: HostNode): TextStyle =>
   StyleSheet.flatten(node.props.style as TextStyle) ?? {};
 
-async function textAt(ui: ReactElement, textScale: number): Promise<Array<TextNode>> {
+async function textAt(
+  ui: ReactElement,
+  textScale: number,
+  ready?: () => Promise<void>,
+): Promise<Array<TextNode>> {
   const view = await render(
     <ThemeProvider scheme="light" textScale={textScale}>
       {ui}
     </ThemeProvider>,
   );
+  await ready?.();
   return textNodes(view.toJSON());
 }
 
 export interface DoubleTextOptions {
   /** The state truncates on purpose (Text's `truncate` or `lineClamp`). */
   readonly truncates?: boolean;
+  /**
+   * For a screen that loads: awaited after each render, before the tree is read (find what the
+   * loaded screen shows, open a drawer).
+   */
+  readonly ready?: () => Promise<void>;
 }
 
 /**
@@ -84,10 +94,10 @@ export function lineLimitHolds(props: {
 
 export async function expectHoldsAtDoubleText(
   ui: ReactElement,
-  { truncates = false }: DoubleTextOptions = {},
+  { truncates = false, ready }: DoubleTextOptions = {},
 ): Promise<void> {
-  const normal = await textAt(ui, 1);
-  const doubled = await textAt(ui, 2);
+  const normal = await textAt(ui, 1, ready);
+  const doubled = await textAt(ui, 2, ready);
 
   expect(normal.length).toBeGreaterThan(0);
   expect(doubled).toHaveLength(normal.length);

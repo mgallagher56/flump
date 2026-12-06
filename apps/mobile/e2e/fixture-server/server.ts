@@ -107,6 +107,7 @@ import type { AddressInfo } from "node:net";
 import {
   CreateAccountRequest,
   CreateBudgetEntryRequest,
+  CreateMcpTokenRequest,
   CreateMortgageWithPropertyRequest,
   etagFor,
   SnapshotMonth,
@@ -115,9 +116,11 @@ import {
   UpdateProfileRequest,
   UpsertRetirementPlanRequest,
   UpsertSnapshotRequest,
+  WRITE_STAGE_SCOPE,
 } from "@flump/api-contract";
 import type {
   BudgetEntryListResponse,
+  McpTokenDto,
   RetirementPlanDto,
   UserProfileResponse,
 } from "@flump/api-contract";
@@ -546,6 +549,8 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
   let profileUpdatedAt = new Date(now()).toISOString();
   /** Retirement plans saved by PUT, per household, kept until a reset (S21 PR C). */
   let retirementPlans: Partial<Record<keyof typeof HOUSEHOLDS, RetirementPlanDto>> = {};
+  /** MCP connection tokens created during a flow, kept until a reset (S16). */
+  let mcpTokens: Array<McpTokenDto> = [];
   let lastAuthorizeMaxAge: string | null = null;
   /** The account is erased (S9): reads answer 410 account_deleted. */
   let erased = false;
@@ -833,6 +838,86 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
         return apiError(res, 503, "service_unavailable", "The service is not available.");
       }
       return handleRetirementPlanPut(session, req, res);
+    }
+    const mcpTokenId = /^\/mcp-tokens\/([^/]+)$/.exec(path)?.[1];
+    if (path === "/mcp-tokens/context-pack" && req.method === "GET") {
+      const session = invitedSession(req, res);
+      if (!session) {
+        return;
+      }
+      if (scenario.data === "unavailable") {
+        return apiError(res, 503, "service_unavailable", "The service is not available.");
+      }
+      const anonymize = query.get("anonymize") !== "false";
+      const at = new Date(now()).toISOString();
+      return json(res, 200, {
+        pack: {
+          metadata: {
+            generatedAt: at,
+            schemaVersion: "1.0.0",
+            isAnonymized: anonymize,
+            currency: "GBP",
+          },
+          baseline: { userId: "anonymous-user" },
+          observations: [],
+          portfolio: {
+            netWorth: 0,
+            totalAssets: 0,
+            homeEstimate: 0,
+            totalLiabilities: 0,
+            totalLiquidCash: 0,
+            totalInvestments: 0,
+            totalPensions: 0,
+            totalConsumerDebt: 0,
+            totalMortgageBalance: 0,
+            totalStudentLoans: 0,
+            totalSavings: 0,
+            monthlySavingsContributions: 0,
+            weightedSavingsRate: null,
+            monthlyHistory: [],
+            netWorthBasis: { countProperty: true, countStudentLoan: false },
+            netWorthLeavesOut: [],
+            accounts: [],
+          },
+          debtSummary: {
+            consumerDebts: [],
+            totalStartingDebtGbp: 0,
+            monthlyMinimumsGbp: null,
+            monthlyMinimumsEstimated: false,
+            debtFreeDate: null,
+            debtFreeDateUnknownReason: null,
+            totalInterestGbp: null,
+            avalancheVsSnowballComparison: null,
+            promoCliffAlerts: [],
+          },
+          budgetSummary: {
+            monthlyIncome: null,
+            essentialBillsMonthly: null,
+            discretionarySpendMonthly: null,
+            plannedSavingsMonthly: null,
+            monthlySurplus: null,
+            safeToSpend: null,
+            emergencyRunwayMonths: null,
+            entries: [],
+          },
+          taxSummary: { currentTaxYear: "2026/27", ukTaxCalculation: {} },
+          isaAllowance: { allowanceGbp: 20_000, usedGbp: null, remainingGbp: null },
+        },
+        markdown: `# Flump summary\nAnonymised: ${anonymize ? "yes" : "no"}\n`,
+      });
+    }
+    if (
+      (path === "/mcp-tokens" && (req.method === "GET" || req.method === "POST")) ||
+      (req.method === "DELETE" && mcpTokenId !== undefined)
+    ) {
+      const session = invitedSession(req, res);
+      if (!session) {
+        return;
+      }
+      if (scenario.data === "unavailable") {
+        return apiError(res, 503, "service_unavailable", "The service is not available.");
+      }
+      return handleMcpTokens(mcpTokenId ? decodeURIComponent(mcpTokenId) : null, req, res);
     }
     const accountId = /^\/accounts\/([^/]+)$/.exec(path)?.[1];
     const isAccountWrite =
@@ -1155,6 +1240,67 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     return json(res, 200, result.body);
   }
 
+  /** MCP connection tokens (S16): list, create and revoke against contract schemas. */
+  async function handleMcpTokens(id: string | null, req: IncomingMessage, res: ServerResponse) {
+    if (req.method === "GET") {
+      return json(res, 200, mcpTokens);
+    }
+    if (req.method === "DELETE" && id !== null) {
+      const existing = mcpTokens.find((t) => t.id === id);
+      if (!existing) {
+        return apiError(res, 404, "not_found", "No such token.");
+      }
+      mcpTokens = mcpTokens.map((t) => (t.id === id ? { ...t, isRevoked: true } : t));
+      return json(res, 200, { success: true });
+    }
+    const raw = await readJson(req);
+    if (raw === undefined) {
+      return apiError(res, 400, "invalid_json", "The body is not JSON.");
+    }
+    const body = CreateMcpTokenRequest.safeParse(raw);
+    if (!body.success) {
+      const issues = body.error.issues.map((i) => ({
+        path: ["body", ...i.path.map(String)].join("."),
+        code: i.code,
+        message: i.message,
+      }));
+      return apiError(res, 400, "validation_failed", "The request is not valid.", issues);
+    }
+    const atMs = now();
+    const createdAt = new Date(atMs).toISOString();
+    const expiresAt = new Date(atMs + (body.data.expiryDays ?? 90) * 86_400_000).toISOString();
+    const suffix = String(mcpTokens.length % 100).padStart(2, "0");
+    const tokenPrefix = ["flump", "pat", "0000...0000"].join("_");
+    const rawToken = `flump_pat_${"0".repeat(30)}${suffix}`;
+    const scopes = body.data.allowStaging
+      ? ["mcp:read:anonymized", "mcp:simulate", WRITE_STAGE_SCOPE]
+      : ["mcp:read:anonymized", "mcp:simulate"];
+    const listed: McpTokenDto = {
+      id: randomUUID(),
+      name: body.data.name,
+      tokenPrefix,
+      scopes,
+      anonymizeInstitutions: body.data.anonymizeInstitutions ?? true,
+      expiresAt,
+      lastUsedAt: null,
+      totalToolCalls: 0,
+      createdAt,
+      isRevoked: false,
+      isExpired: false,
+    };
+    mcpTokens = [listed, ...mcpTokens];
+    return json(res, 201, {
+      id: listed.id,
+      name: listed.name,
+      tokenPrefix: listed.tokenPrefix,
+      rawToken,
+      scopes: listed.scopes,
+      anonymizeInstitutions: listed.anonymizeInstitutions,
+      expiresAt,
+      createdAt,
+    });
+  }
+
   /** As the backend: the strict body first, then the version in If-Match when one is sent. */
   async function handleProfilePatch(session: Session, req: IncomingMessage, res: ServerResponse) {
     const raw = await readJson(req);
@@ -1409,6 +1555,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     profileEdits = {};
     profileUpdatedAt = new Date(now()).toISOString();
     retirementPlans = {};
+    mcpTokens = [];
     codes.clear();
     refreshTokens.clear();
     spent.clear();

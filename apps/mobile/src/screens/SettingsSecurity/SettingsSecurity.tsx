@@ -1,6 +1,7 @@
 import { Linking } from "react-native";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { ListRow } from "../../components/ListRow";
 import { Screen } from "../../components/Screen";
 import { Text } from "../../components/Text";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
@@ -13,14 +14,20 @@ export interface SettingsSecurityProps {
   offline: boolean;
   /** Web's settings, Security tab, where the password is changed. */
   changePassword: WebLink;
+  /** Opens Connect AI in the app (E12 S16). */
+  onOpenConnectAi?: () => void;
 }
 
 /**
  * Settings, Security (E12 S9, plan 9.10), as web's "How you sign in": the account email, read only,
  * and Change password, which opens the website in the system browser. The app never shows or takes
- * a password (coordinator, 27 November 2026).
+ * a password (coordinator, 27 November 2026). Since S16, also links to Connect AI in the app.
  */
-export function SettingsSecurity({ offline, changePassword }: SettingsSecurityProps) {
+export function SettingsSecurity({
+  offline,
+  changePassword,
+  onOpenConnectAi,
+}: SettingsSecurityProps) {
   const profile = useProfile({ enabled: !offline });
   const userEmail = useUserEmail({ enabled: !offline });
   const email = userEmail.data || profile.data?.email || null;
@@ -56,6 +63,16 @@ export function SettingsSecurity({ offline, changePassword }: SettingsSecurityPr
           onPress={() => void Linking.openURL(changePassword.url)}
         />
       </Card>
+      {onOpenConnectAi ? (
+        <Card variant="glass" padding="sm">
+          <ListRow
+            label={SECURITY.connectAiTitle}
+            tile={{ name: "bot", tone: "neutral" }}
+            testID="settings-row-connect-ai"
+            onPress={onOpenConnectAi}
+          />
+        </Card>
+      ) : null}
     </Screen>
   );
 }
