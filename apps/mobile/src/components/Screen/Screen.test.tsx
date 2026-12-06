@@ -24,6 +24,23 @@ const view = () => {
 
 const scroller = () => rootChildren()[0];
 
+/** The keyboard's show and hide listeners, as the screen adds them. */
+const keyboardListeners = () => {
+  const listeners = new Map<string, (e: unknown) => void>();
+  jest.spyOn(Keyboard, "addListener").mockImplementation((name, fn) => {
+    listeners.set(name, fn as (e: unknown) => void);
+    return { remove: jest.fn() };
+  });
+  return listeners;
+};
+
+/** A focused field `y` down the scroll content and `height` high. */
+const focusFieldAt = (y: number, height: number) =>
+  jest.spyOn(TextInput.State, "currentlyFocusedInput").mockReturnValue({
+    measureLayout: (_to: unknown, done: (x: number, y: number, w: number, h: number) => void) =>
+      done(0, y, 300, height),
+  } as never);
+
 /** A sheet's page, in dark so its canvas colour is told from light's. */
 const sheet = () =>
   render(
@@ -107,16 +124,9 @@ describe("Screen", () => {
   });
 
   it("a field near the end scrolls above the keyboard once the room below it is laid out (device re-check)", async () => {
-    const listeners = new Map<string, (e: unknown) => void>();
-    jest.spyOn(Keyboard, "addListener").mockImplementation((name, fn) => {
-      listeners.set(name, fn as (e: unknown) => void);
-      return { remove: jest.fn() };
-    });
+    const listeners = keyboardListeners();
     // The 0% date's year box near the end of a short form: 600 down, 56 high.
-    jest.spyOn(TextInput.State, "currentlyFocusedInput").mockReturnValue({
-      measureLayout: (_to: unknown, done: (x: number, y: number, w: number, h: number) => void) =>
-        done(0, 600, 300, 56),
-    } as never);
+    focusFieldAt(600, 56);
     // A scroll view as the phone's: it cannot scroll past its content's end.
     let content = 800;
     let at = 0;
@@ -325,6 +335,49 @@ describe("Screen", () => {
     expect(flat(plain?.props.contentContainerStyle).paddingBottom).toBeUndefined();
     expect(plain?.props.onContentSizeChange).toBeUndefined();
     expect(plain?.props.keyboardShouldPersistTaps).toBe("handled");
+  });
+
+  it("any scrolling page, form or not, makes room for the keyboard and scrolls the field above it (S22 device check)", async () => {
+    // Mortgage estimates was not marked a form: its loan amount and term stayed under the keyboard.
+    const listeners = keyboardListeners();
+    focusFieldAt(900, 56);
+    const scrollTo = jest.fn();
+    let scroller: { scrollTo?: unknown; getInnerViewRef?: unknown } | null = null;
+    await render(
+      <ThemeProvider scheme="light">
+        <Screen
+          testID="s"
+          scrollRef={(node) => {
+            scroller = node;
+          }}
+        >
+          <Text>Page</Text>
+        </Screen>
+      </ThemeProvider>,
+    );
+    if (!scroller) {
+      throw new Error("expected the scroll view");
+    }
+    Object.assign(scroller, { scrollTo, getInnerViewRef: () => ({ name: "content" }) });
+    const [view] = rootChildren();
+    if (!view) {
+      throw new Error("expected the scroll view");
+    }
+    await act(async () => callProp(view, "onLayout", { nativeEvent: { layout: { height: 700 } } }));
+    await act(async () =>
+      callProp(view, "onScroll", { nativeEvent: { contentOffset: { y: 400 } } }),
+    );
+    const show = listeners.get("keyboardWillShow") ?? listeners.get("keyboardDidShow");
+    const hide = listeners.get("keyboardWillHide") ?? listeners.get("keyboardDidHide");
+    await act(async () => show?.({ endCoordinates: { height: 330, screenY: 500 } }));
+    // page.top.sm (20) + 330 of keyboard = 350 below the content while it is open.
+    expect(flat(rootChildren()[0]?.props.contentContainerStyle).paddingBottom).toBe(350);
+    // Field 900 to 956 plus 16 of room (density.gap) = 972; visible 400 to 770: 972 - 370 = 602.
+    expect(scrollTo).toHaveBeenCalledWith({ y: 602, animated: false });
+    await act(async () => hide?.({}));
+    expect(flat(rootChildren()[0]?.props.contentContainerStyle).paddingBottom).toBeUndefined();
+    expect(rootChildren()[0]?.props.onContentSizeChange).toBeUndefined();
+    jest.restoreAllMocks();
   });
 
   it("pads every safe-area edge unless told otherwise", async () => {

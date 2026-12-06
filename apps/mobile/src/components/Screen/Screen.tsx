@@ -44,9 +44,10 @@ export interface ScreenProps {
    */
   onRefresh?: () => Promise<unknown>;
   /**
-   * A form: while the keyboard is open the keyboard's height is added below the content, so every
-   * field and button can be scrolled above it, and the field being typed in is scrolled into view.
-   * A tap on a button while the keyboard is open presses it.
+   * A form: the keyboard's room below the content is kept laid out (the page's own space below the
+   * content is set even while the keyboard is closed). Every scrolling screen adds the keyboard's
+   * height below its content while the keyboard is open and scrolls the field being typed in above
+   * it (S22 device check: a low field on Mortgage estimates stayed under the keyboard).
    */
   keyboardAware?: boolean;
   /** The scroll view, for a screen that opens at one of its groups (Settings' net worth choices). */
@@ -132,7 +133,8 @@ export function Screen({
     [scrollRef],
   );
   const inset = useKeyboardInset();
-  const room = keyboardAware ? inset : 0;
+  // Every scrolling page makes room for the keyboard while it is open, form or not.
+  const room = keyboardAware || scroll ? inset : 0;
   const [overlayHeight, setOverlayHeight] = useState(0);
   useEffect(() => {
     if (!overlay) {
@@ -193,7 +195,7 @@ export function Screen({
   );
   useEffect(() => stopFollowing, [stopFollowing]);
   const showFocusedField = useCallback(() => {
-    if (!keyboardAware || room === 0) {
+    if (room === 0) {
       return;
     }
     const field = TextInput.State.currentlyFocusedInput();
@@ -219,7 +221,7 @@ export function Screen({
       },
       () => {},
     );
-  }, [keyboardAware, room, margin, scrollUntilThere]);
+  }, [room, margin, scrollUntilThere]);
   // When the keyboard opens, the field that opened it comes into view: now, and again on every
   // content-size change while it is open. Until the keyboard's room below the content is laid out, a
   // field near the end cannot be scrolled far enough: the scroll view stops at its old end (device
@@ -248,18 +250,18 @@ export function Screen({
     }
   }, [onRefresh]);
 
-  const keyboardProps = keyboardAware
-    ? {
-        scrollEventThrottle: 16,
-        onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-          scrollY.current = e.nativeEvent.contentOffset.y;
-        },
-        onLayout: (e: LayoutChangeEvent) => {
-          viewport.current = e.nativeEvent.layout.height;
-        },
-        onContentSizeChange: () => showFocusedField(),
-      }
-    : {};
+  // Where the page is scrolled and how tall it is are followed on every scrolling page, so a
+  // field can be brought above the keyboard the moment it opens.
+  const keyboardProps = {
+    scrollEventThrottle: 16,
+    onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      scrollY.current = e.nativeEvent.contentOffset.y;
+    },
+    onLayout: (e: LayoutChangeEvent) => {
+      viewport.current = e.nativeEvent.layout.height;
+    },
+    onContentSizeChange: keyboardAware || room > 0 ? () => showFocusedField() : undefined,
+  };
   const page = scroll ? (
     <ScrollView
       ref={setScroller}
@@ -269,7 +271,7 @@ export function Screen({
       contentContainerStyle={[
         content,
         // Below the content: the page's own space, plus keyboard height and any bottom overlay height.
-        keyboardAware || overlayRoom > 0
+        keyboardAware || room > 0 || overlayRoom > 0
           ? { paddingBottom: theme.spacing["page.top.sm"] + room + overlayRoom }
           : null,
       ]}
@@ -303,7 +305,7 @@ export function Screen({
           {header}
         </View>
       ) : null}
-      {keyboardAware ? (
+      {keyboardAware || scroll ? (
         <ScrollFieldIntoView.Provider value={showFocusedField}>{page}</ScrollFieldIntoView.Provider>
       ) : (
         page
