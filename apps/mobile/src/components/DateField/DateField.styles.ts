@@ -2,7 +2,7 @@ import { StyleSheet } from "react-native";
 import { CONTROL_BORDER_WIDTH } from "../../theme/borders";
 import { textStyle } from "../../theme/textStyle";
 import type { Theme } from "../../theme/ThemeProvider";
-import { scaledTextStyle } from "../Text/Text.styles";
+import { inputTextStyle } from "../Text/Text.styles";
 
 const BORDER = CONTROL_BORDER_WIDTH;
 /** A tabular digit's width as a share of the font size, with a little room to spare. */
@@ -41,7 +41,7 @@ export const createStyles = (theme: Theme) =>
     focused: { borderColor: theme.colors["border.focusRing"] },
     disabled: { backgroundColor: theme.colors["surface.sunken"] },
     input: {
-      ...scaledTextStyle("body.md", theme),
+      ...inputTextStyle(theme),
       // The input is the touch target: at least 48 high, over the box's edge (device check, M1 step 5).
       minHeight: theme.sizes["control.lg"],
       marginVertical: -BORDER,
