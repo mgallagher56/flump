@@ -1546,6 +1546,7 @@ Specified 6 December 2026 from web's onboarding (`apps/web/app/routes/app.onboar
   - `buildSetupChecklistSteps`, `selectSetupChecklistSteps`, `deriveSetupChecklistFlagsFromRows`.
 - New `packages/finance-engine/src/budget-wizard.ts`, exported from `@flump/finance-engine/budget` (`budget-entry.ts`):
   - `CommonEntryKey`, `isSameCommonEntry`, `hasCommonEntry`, `WIZARD_COMMON_ITEMS`, `missingWizardCommonItems`, `buildWizardCommonEntryPayload`, `selectBudgetWizardTotals`, `selectWizardAccountChoices`.
+- Deliberate tightening: `draftFromValues` and `onboardingProfileUpdate` save a student loan plan only when it is one of `PLAN_1`, `PLAN_2`, `PLAN_4`, `PLAN_5` or `POSTGRAD`, where web's old code sent any string other than `"NONE"`. The UI offers only those five and the backend accepts only those five, so no value the UI can produce changes; an unknown string is dropped, pinned by a unit test in `onboarding.test.ts`.
 - Reach test `onboarding-entry.test.ts`: reaches `onboarding.ts`, `setup-checklist.ts`, `home-equity.ts`, `uk-take-home-core.ts`; reaches no `test-vectors`, no `tax-year-verification.ts`, no `uk-take-home.ts`, no `debt-payoff.ts`, no `health-score.ts`, no `picture/build.ts`.
 
 **States**
