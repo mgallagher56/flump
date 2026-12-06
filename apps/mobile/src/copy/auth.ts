@@ -7,6 +7,8 @@ import type { SignInNotice } from "../auth/sessionMachine";
 
 export const SIGN_IN = "Sign in";
 export const CREATE_ACCOUNT = "Create account";
+export const USE_CALCULATORS = "Use calculators";
+export const SIGN_IN_CALCULATORS_NOTE = "No account needed. Nothing you type is saved or sent.";
 export const SIGN_OUT = "Sign out";
 export const TRY_AGAIN = "Try again";
 

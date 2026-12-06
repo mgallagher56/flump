@@ -94,6 +94,8 @@ export const SHOTS = [
   "settings-theme-system",
   "settings-data",
   "account-deleted",
+  "signed-out-calculators-list",
+  "signed-out-calculator",
 ];
 
 export function run(

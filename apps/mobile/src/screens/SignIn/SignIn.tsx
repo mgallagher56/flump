@@ -8,7 +8,13 @@ import { FlumpLogo } from "../../components/FlumpLogo";
 import { InlineAlert } from "../../components/InlineAlert";
 import { Screen } from "../../components/Screen";
 import { Text } from "../../components/Text";
-import { CREATE_ACCOUNT, SIGN_IN, SIGN_IN_NOTICES } from "../../copy/auth";
+import {
+  CREATE_ACCOUNT,
+  SIGN_IN,
+  SIGN_IN_CALCULATORS_NOTE,
+  SIGN_IN_NOTICES,
+  USE_CALCULATORS,
+} from "../../copy/auth";
 import { APP_NAME, TAGLINE } from "../../copy/brand";
 import { useTheme } from "../../theme/ThemeProvider";
 import { DevLinks } from "../DevLinks";
@@ -20,6 +26,7 @@ export interface SignInProps {
   pending: boolean;
   onSignIn: () => void;
   onCreateAccount: () => void;
+  onOpenCalculators: () => void;
   marketingOrigin: string;
 }
 
@@ -34,6 +41,7 @@ export function SignIn({
   pending,
   onSignIn,
   onCreateAccount,
+  onOpenCalculators,
   marketingOrigin,
 }: SignInProps) {
   const theme = useTheme();
@@ -65,6 +73,24 @@ export function SignIn({
                 disabled={pending}
                 onPress={onCreateAccount}
               />
+            </View>
+            <View style={styles.calculators}>
+              <Button
+                label={USE_CALCULATORS}
+                accessibilityHint={SIGN_IN_CALCULATORS_NOTE}
+                variant="ghost"
+                disabled={pending}
+                testID="sign-in-calculators"
+                onPress={onOpenCalculators}
+              />
+              <Text
+                textStyle="body.sm"
+                color="secondary"
+                style={styles.calculatorsNote}
+                testID="sign-in-calculators-note"
+              >
+                {SIGN_IN_CALCULATORS_NOTE}
+              </Text>
             </View>
           </View>
         </Card>

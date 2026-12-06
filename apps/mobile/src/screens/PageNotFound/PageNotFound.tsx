@@ -1,6 +1,8 @@
 import { Button } from "../../components/Button";
 import { DocumentPicture } from "../../components/DocumentPicture";
 import {
+  CALCULATOR_NOT_FOUND_BODY,
+  GO_TO_CALCULATORS,
   GO_TO_HOME,
   GO_TO_MORE,
   LINK_NOT_FOUND_BODY,
@@ -12,6 +14,7 @@ import { StatusMessage } from "../StatusMessage";
 const WAYS = {
   more: { body: PAGE_NOT_FOUND_BODY, label: GO_TO_MORE },
   home: { body: LINK_NOT_FOUND_BODY, label: GO_TO_HOME },
+  calculators: { body: CALCULATOR_NOT_FOUND_BODY, label: GO_TO_CALCULATORS },
 } as const;
 
 /**

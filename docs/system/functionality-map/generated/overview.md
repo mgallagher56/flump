@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 60 | Sections: 345 | Excluded routes: 25
+Mapped pages: 62 | Sections: 353 | Excluded routes: 25
 
 ## web
 
@@ -818,10 +818,34 @@ Mapped pages: 60 | Sections: 345 | Excluded routes: 25
 | --------- | --------------------------------------------------------------- | ---------- | ------- |
 | `sign-in` | `apps/mobile/src/screens/SettingsSecurity/SettingsSecurity.tsx` | -          | -       |
 
+### mobile-signed-out-calculator: A signed-out calculator
+
+- Route: `/tools/:slug` (auth: `public`, file: `apps/mobile/app/(signed-out)/tools/[slug].tsx`)
+- Purpose: One of web's eight calculators when signed out (E12 S17), outside SessionGate, reusing S14's Calculator screen with web's example starting values, no saved-pay hand-over, a website link to its guide when configured, and a prompt back to sign-in. Nothing is read, stored or sent. An unknown slug shows not found with one way back, to the calculators list.
+
+| Section              | Component                                                                      | Facts read | Figures |
+| -------------------- | ------------------------------------------------------------------------------ | ---------- | ------- |
+| `outcome`            | `apps/mobile/src/components/ToolOutcome/ToolOutcome.tsx`                       | -          | -       |
+| `inputs`             | `apps/mobile/src/components/ToolInputs/ToolInputs.tsx`                         | -          | -       |
+| `debt-rows`          | `apps/mobile/src/components/DebtRowsEditor/DebtRowsEditor.tsx`                 | -          | -       |
+| `drawers-and-notice` | `apps/mobile/src/screens/Calculator/Calculator.tsx`                            | -          | -       |
+| `account-prompt`     | `apps/mobile/src/components/SignedOutAccountPrompt/SignedOutAccountPrompt.tsx` | -          | -       |
+| `not-found`          | `apps/mobile/src/screens/PageNotFound/PageNotFound.tsx`                        | -          | -       |
+
+### mobile-signed-out-calculators: UK money calculators, free during the beta
+
+- Route: `/tools` (auth: `public`, file: `apps/mobile/app/(signed-out)/tools/index.tsx`)
+- Purpose: Public calculators catalogue opened from Sign in (E12 S17), outside SessionGate, reusing S14's Calculators screen with web's "No account needed." line and a prompt back to sign-in. Nothing is read, stored or sent.
+
+| Section            | Component                                                                      | Facts read | Figures |
+| ------------------ | ------------------------------------------------------------------------------ | ---------- | ------- |
+| `calculators-list` | `apps/mobile/src/components/ToolList/ToolList.tsx`                             | -          | -       |
+| `account-prompt`   | `apps/mobile/src/components/SignedOutAccountPrompt/SignedOutAccountPrompt.tsx` | -          | -       |
+
 ### sign-in: Flump
 
 - Route: `/` (auth: `public`, file: `apps/mobile/app/(app)/(tabs)/index.tsx`)
-- Purpose: First screen of the Expo app (E12 S2a). Signed out, it shows the name, the tagline, Sign in and Create account (WorkOS AuthKit in the system browser sheet, PKCE) and the privacy and terms links. After sign-in it checks the account with GET /v1/user-profile and shows the Home tab inside the tab bar (E12 S4) with the monthly check-in row when one is due (E12 S3); restored without reaching Flump, Home shows the offline screen while the tabs stay, Not invited, the terms screen (403 terms_not_accepted sends the person to the website to agree)or the session-ended screen.
+- Purpose: First screen of the Expo app (E12 S2a). Signed out, it shows the name, the tagline, Sign in and Create account (WorkOS AuthKit in the system browser sheet, PKCE), a third quieter action to open the signed-out calculators (/tools, E12 S17), and the privacy and terms links. After sign-in it checks the account with GET /v1/user-profile and shows the Home tab inside the tab bar (E12 S4) with the monthly check-in row when one is due (E12 S3); restored without reaching Flump, Home shows the offline screen while the tabs stay, Not invited, the terms screen (403 terms_not_accepted sends the person to the website to agree) or the session-ended screen.
 
 | Section               | Component                                                         | Facts read                                         | Figures |
 | --------------------- | ----------------------------------------------------------------- | -------------------------------------------------- | ------- |

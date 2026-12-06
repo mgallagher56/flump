@@ -11,10 +11,13 @@ import { useShell } from "../../navigation/shell";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { SessionGate } from "./SessionGate";
 
+const mockPush = jest.fn((_href: unknown) => undefined);
+
 jest.mock("expo-router", () => {
   const { Fragment } = require("react");
   return {
     Link: ({ children }: { children: unknown }) => <Fragment>{children}</Fragment>,
+    router: { push: (href: unknown) => mockPush(href) },
     // No navigator here: the routes test (src/navigation/routesAppLock.test.tsx) covers return
     // after unlock with the real one.
     useNavigationContainerRef: () => ({
@@ -102,6 +105,7 @@ describe("SessionGate", () => {
   // (here a probe of the shell; the real tabs are tested through the router in routes.test.tsx).
   let alert: jest.SpyInstance;
   beforeEach(() => {
+    mockPush.mockClear();
     jest.useFakeTimers();
     alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
   });
@@ -138,7 +142,9 @@ describe("SessionGate", () => {
     const user = userEvent.setup();
     await user.press(screen.getByRole("button", { name: "Sign in" }));
     await user.press(screen.getByRole("button", { name: "Create account" }));
+    await user.press(screen.getByRole("button", { name: "Use calculators" }));
     expect(app.session.signIn.mock.calls).toEqual([["sign-in"], ["sign-up"]]);
+    expect(mockPush).toHaveBeenCalledWith("/tools");
     await act(async () => app.set({ status: "restoredOffline" }));
     await user.press(screen.getByRole("button", { name: "Try again" }));
     await user.press(screen.getByRole("button", { name: "Sign out" }));
