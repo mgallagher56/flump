@@ -137,19 +137,22 @@ describe("createScreenCaptureGuard", () => {
     guard.hold("appLock");
     guard.hold("hideAmounts");
     expect(h.calls()).toEqual(["prevent"]);
-    // Back in front, prevent is applied again (S18 security review), once while it is in flight.
+    // Back in front, prevent is applied again (S18 security review); a second return while that
+    // is in flight applies it once more when it settles, never two at once.
     guard.appStateChanged("active");
     guard.appStateChanged("active");
     expect(h.calls()).toEqual(["prevent", "prevent"]);
     await flushMicrotasks();
+    expect(h.calls()).toEqual(["prevent", "prevent", "prevent"]);
+    await flushMicrotasks();
     guard.release("hideAmounts");
-    expect(h.calls()).toEqual(["prevent", "prevent"]);
+    expect(h.calls()).toEqual(["prevent", "prevent", "prevent"]);
 
     guard.release("appLock");
     await flushMicrotasks();
     guard.release("appLock");
     guard.appStateChanged("active");
-    expect(h.calls()).toEqual(["prevent", "prevent", "allow"]);
+    expect(h.calls()).toEqual(["prevent", "prevent", "prevent", "allow"]);
   });
 
   it("waits to call allow until an in-flight prevent resolves when released in flight", async () => {
@@ -489,13 +492,49 @@ describe("createScreenCaptureGuard timers", () => {
     guard.hold("appLock");
     guard.appStateChanged("active");
     expect(h.prevent).toHaveBeenCalledTimes(1);
-    pendingPrevent.resolve();
-    await flushMicrotasks();
-
+    // Released before the in-flight prevent settles: no re-apply, just the allow.
     guard.release("appLock");
+    pendingPrevent.resolve();
     await flushMicrotasks();
     guard.appStateChanged("active");
     expect(h.calls()).toEqual(["prevent", "allow"]);
+  });
+
+  it("re-applies once an in-flight prevent settles when the app came back to active meanwhile", async () => {
+    const h = fakeCapture();
+    const pendingPrevent = deferred();
+    h.prevent.mockReturnValueOnce(pendingPrevent.promise);
+    const guard = createScreenCaptureGuard(h.capture);
+
+    guard.hold("appLock");
+    guard.appStateChanged("active");
+    guard.appStateChanged("active");
+    expect(h.calls()).toEqual(["prevent"]);
+    // The activity may have been rebuilt after the window got the flag: apply it once more.
+    pendingPrevent.resolve();
+    await flushMicrotasks();
+    expect(h.calls()).toEqual(["prevent", "prevent"]);
+    await flushMicrotasks();
+    expect(h.calls()).toEqual(["prevent", "prevent"]);
+
+    guard.release("appLock");
+    await flushMicrotasks();
+    expect(h.calls()).toEqual(["prevent", "prevent", "allow"]);
+  });
+
+  it("re-applies once an in-flight prevent is refused, at once, when the app came back to active meanwhile", async () => {
+    const h = fakeCapture();
+    const t = fakeTimers();
+    const pendingPrevent = deferred();
+    h.prevent.mockReturnValueOnce(pendingPrevent.promise);
+    const guard = createScreenCaptureGuard(h.capture, { schedule: t.schedule });
+
+    guard.hold("appLock");
+    guard.appStateChanged("active");
+    pendingPrevent.reject(new Error("no window"));
+    await flushMicrotasks();
+    // The return to active is the retry: no wait for the backoff timer.
+    expect(h.calls()).toEqual(["prevent", "prevent"]);
   });
   it("still allows on release when the re-apply on active was refused, as FLAG_SECURE may still be on", async () => {
     const h = fakeCapture();
