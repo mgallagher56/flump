@@ -30,6 +30,13 @@ export interface WholeNumberInputProps {
    * left out: the figure is kept as typed.
    */
   holdOnBlur?: (value: number) => number;
+  /**
+   * Leaves the words alone while the field has focus, whatever value comes back (a calculator
+   * holding a figure at its limit while typing, or a cleared field falling back to another figure):
+   * an emptied field stays empty while typing, and shows a value that came back meanwhile once
+   * focus leaves. Off by default: a value from outside replaces the words at once.
+   */
+  keepTextWhileFocused?: boolean;
 }
 
 const WHOLE = /^\d+$/;
@@ -62,6 +69,7 @@ export function WholeNumberInput({
   testID,
   onSubmitEditing,
   holdOnBlur,
+  keepTextWhileFocused = false,
 }: WholeNumberInputProps) {
   const theme = useTheme();
   const spokenName = useFieldName(accessibilityLabel);
@@ -76,14 +84,22 @@ export function WholeNumberInput({
   // keyboard Back closed (`useFocusOnTap`).
   const input = useRef<TextInputInstance>(null);
   const focusOnTap = useFocusOnTap(input, editable);
+  // Whether the field has focus, read by the effect below without running it again, and whether
+  // a value from outside was held back while it had focus (`keepTextWhileFocused`).
+  const editing = useRef(false);
+  const heldBack = useRef(false);
 
   useEffect(() => {
     if (value === reported.current) {
       return;
     }
+    if (keepTextWhileFocused && editing.current) {
+      heldBack.current = true;
+      return;
+    }
     reported.current = value;
     setText(value === null ? "" : String(value));
-  }, [value]);
+  }, [value, keepTextWhileFocused]);
 
   const handleChange = (next: string) => {
     setText(next);
@@ -98,6 +114,15 @@ export function WholeNumberInput({
       return;
     }
     setFocused(false);
+    editing.current = false;
+    const cameBack = heldBack.current;
+    heldBack.current = false;
+    if (cameBack && text.trim() === "" && value !== null) {
+      // Emptied while focused and another figure came back: now that typing has ended, show it.
+      reported.current = value;
+      setText(String(value));
+      return;
+    }
     const parsed = parseWholeNumberInput(text);
     if (parsed === null) {
       return;
@@ -135,6 +160,8 @@ export function WholeNumberInput({
         onFocus={() => {
           focusOnTap.focused();
           setFocused(true);
+          editing.current = true;
+          heldBack.current = false;
           showField();
         }}
         onBlur={handleBlur}

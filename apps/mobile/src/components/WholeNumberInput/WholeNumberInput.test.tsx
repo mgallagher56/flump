@@ -179,6 +179,27 @@ describe("WholeNumberInput", () => {
     expect(input().props.value).toBe("30");
   });
 
+  it("keeps the typed words while focused when keepTextWhileFocused is set, and replaces them when off", async () => {
+    const { ui } = renderInput({ value: 18, keepTextWhileFocused: true });
+    const view = await render(ui());
+    await fireEvent(input(), "focus");
+    await fireEvent.changeText(input(), "99");
+    await view.rerender(ui({ value: 48, keepTextWhileFocused: true }));
+    expect(input().props.value).toBe("99");
+    // Emptied while focused with a fallback coming back: stays blank until focus leaves.
+    await fireEvent.changeText(input(), "");
+    await view.rerender(ui({ value: 12, keepTextWhileFocused: true }));
+    expect(input().props.value).toBe("");
+    await fireEvent(input(), "blur");
+    expect(input().props.value).toBe("12");
+    // Off by default: a value from outside replaces the words at once even while focused.
+    await view.rerender(ui({ value: 18, keepTextWhileFocused: false }));
+    await fireEvent(input(), "focus");
+    await fireEvent.changeText(input(), "99");
+    await view.rerender(ui({ value: 48, keepTextWhileFocused: false }));
+    expect(input().props.value).toBe("48");
+  });
+
   it("is at least 48 high", async () => {
     const { ui } = renderInput();
     await render(ui());

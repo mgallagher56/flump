@@ -1,4 +1,5 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { useState } from "react";
 import { AccessibilityInfo, Platform } from "react-native";
 import { toolLimitError } from "../../copy/calculators";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -28,6 +29,30 @@ const drawn = (value: number) => (
     <ToolInputs {...withTerm(value)} onChange={jest.fn()} />
   </ThemeProvider>
 );
+
+/** Feeds each `onChange` figure straight back into `fields`, as a calculator screen does. */
+function FedToolInputs({
+  initial,
+  onChange,
+}: {
+  initial: ToolInputsProps["fields"];
+  onChange?: (key: string, value: number | null) => void;
+}) {
+  const [values, setValues] = useState<Record<string, number | null>>(() =>
+    Object.fromEntries(initial.map((field) => [field.key, field.value])),
+  );
+  return (
+    <ThemeProvider scheme="light">
+      <ToolInputs
+        fields={initial.map((field) => ({ ...field, value: values[field.key] ?? null }))}
+        onChange={(key, value) => {
+          onChange?.(key, value);
+          setValues((was) => ({ ...was, [key]: value }));
+        }}
+      />
+    </ThemeProvider>
+  );
+}
 
 describe("ToolInputs", () => {
   it("draws a labelled field per input, with its value and hint", async () => {
@@ -244,6 +269,62 @@ describe("ToolInputs", () => {
     expect(
       screen.getByText("Enter an amount from £0 to £25,000. Until then, £25,000 is used."),
     ).toBeOnTheScreen();
+  });
+
+  describe("keeps the typed words over the limit while focused, and shows the held figure on blur", () => {
+    it("money: typing past £25,000 keeps the words while focused, then shows 25,000 on blur", async () => {
+      const onChange = jest.fn();
+      await render(
+        <FedToolInputs initial={toolInputsStates.overdraft.fields} onChange={onChange} />,
+      );
+      const balance = screen.getByTestId("tool-inputs-balance");
+      const u = userEvent.setup();
+      await u.clear(balance);
+      await u.type(balance, "99999", { skipBlur: true });
+      await u.type(balance, "99", { skipBlur: true });
+      // Held figure (25,000) is sent back, but the typed words stay while focused (never "25,00099").
+      expect(balance).toHaveDisplayValue("9999999");
+      expect(onChange).toHaveBeenLastCalledWith("balance", 25_000);
+      const line = "Enter an amount from £0 to £25,000. Until then, £25,000 is used.";
+      expect(screen.getByText(line)).toBeOnTheScreen();
+      await fireEvent(balance, "blur");
+      expect(balance).toHaveDisplayValue("25,000");
+      expect(screen.getByText(line)).toBeOnTheScreen();
+    });
+
+    it("percent: typing past 60% keeps the words while focused, then shows 60 on blur", async () => {
+      const onChange = jest.fn();
+      await render(<FedToolInputs initial={toolInputsStates.mixed.fields} onChange={onChange} />);
+      const rate = screen.getByTestId("tool-inputs-rate");
+      const u = userEvent.setup();
+      await u.clear(rate);
+      await u.type(rate, "75", { skipBlur: true });
+      await u.type(rate, "0", { skipBlur: true });
+      expect(rate).toHaveDisplayValue("750");
+      expect(onChange).toHaveBeenLastCalledWith("rate", 60);
+      const line = "Enter a percentage from 0% to 60%. Until then, 60% is used.";
+      expect(screen.getByText(line)).toBeOnTheScreen();
+      await fireEvent(rate, "blur");
+      expect(rate).toHaveDisplayValue("60");
+      expect(screen.getByText(line)).toBeOnTheScreen();
+    });
+
+    it("whole: typing past 48 months keeps the words while focused, then shows 48 on blur", async () => {
+      const onChange = jest.fn();
+      await render(<FedToolInputs initial={toolInputsStates.mixed.fields} onChange={onChange} />);
+      const months = screen.getByTestId("tool-inputs-months");
+      const u = userEvent.setup();
+      await u.clear(months);
+      await u.type(months, "99", { skipBlur: true });
+      await u.type(months, "9", { skipBlur: true });
+      expect(months).toHaveDisplayValue("999");
+      expect(onChange).toHaveBeenLastCalledWith("months", 48);
+      const line = "Enter a number from 1 to 48. Until then, 48 is used.";
+      expect(screen.getByText(line)).toBeOnTheScreen();
+      await fireEvent(months, "blur");
+      expect(months).toHaveDisplayValue("48");
+      expect(screen.getByText(line)).toBeOnTheScreen();
+    });
   });
 
   it.each(Object.entries(toolInputsStates))("%s holds at 200%% text", async (_name, props) => {

@@ -35,9 +35,8 @@ export interface ToolField<K extends string = string> {
   /** The value as typed, or null while blank. Blank is never 0 on screen. */
   readonly value: number | null;
   /**
-   * Money, percent and number fields: the words stay as typed while the field has focus, so a
-   * value the screen falls back to when it is cleared shows only once focus leaves (S22's "If
-   * rates change"). Off when left out: a value from outside replaces the words at once.
+   * Leaves the words as typed while the field has focus, so a held figure or a fallback from
+   * outside shows only once focus leaves. On by default; set to false to replace the words at once.
    */
   readonly keepTextWhileFocused?: boolean;
 }
@@ -165,7 +164,8 @@ export function useUnreadable<K extends string>(values: {
 /**
  * A calculator's typed inputs (E12 S14 ruling 8): a field per engine limit in place of web's
  * sliders. A value above the limit is held at the limit (the engine's `holdAtLimit`), as S11 and
- * S12's what-ifs. A value below the minimum that typing may still grow out of is not sent while
+ * S12's what-ifs. Each field keeps the typed words while it has focus and shows the held figure
+ * once focus leaves. A value below the minimum that typing may still grow out of is not sent while
  * typing (the tool keeps its last figure) and is held at the minimum when focus leaves, so the
  * words are never rewritten mid-entry (`waitsForMinimum`). A blank field stays blank and the
  * engine reads it as 0. Text the field cannot
@@ -274,7 +274,7 @@ export function ToolInputs<K extends string>({
           return within;
         };
         const heldAt = held.get(field.key);
-        const keepText = field.keepTextWhileFocused ?? false;
+        const keepText = field.keepTextWhileFocused ?? true;
         const common = {
           value: field.value,
           onValueChange: change,
@@ -296,7 +296,7 @@ export function ToolInputs<K extends string>({
             }
           >
             {field.kind === "money" ? (
-              <CurrencyInput {...common} keepTextWhileFocused={keepText} />
+              <CurrencyInput {...common} holdOnBlur={holdOnBlur} keepTextWhileFocused={keepText} />
             ) : field.kind === "percent" ? (
               <PercentInput
                 {...common}
@@ -314,7 +314,11 @@ export function ToolInputs<K extends string>({
                 keepTextWhileFocused={keepText}
               />
             ) : (
-              <WholeNumberInput {...common} holdOnBlur={holdOnBlur} />
+              <WholeNumberInput
+                {...common}
+                holdOnBlur={holdOnBlur}
+                keepTextWhileFocused={keepText}
+              />
             )}
           </FormField>
         );
