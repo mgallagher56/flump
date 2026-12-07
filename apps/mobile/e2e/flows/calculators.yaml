@@ -1,0 +1,147 @@
+# E12 S14: the signed-in calculators (plan 9.10g, test 5). Opens Calculators from More, checks the
+# eight tools are listed in web's order, types a balance into the overdraft tool and sees the
+# estimate change, then opens the pay rise tool and its "More details" drawer. Nothing is read,
+# saved or sent. THEME comes from the runner.
+appId: app.flump.mobile
+---
+- runScript:
+    file: ../scripts/fixture.js
+    env:
+      SCENARIO: "{}"
+- runFlow: ../subflows/launch-signed-out.yaml
+- runFlow: ../subflows/sign-in-to-home.yaml
+- tapOn:
+    id: "header-menu"
+- scrollUntilVisible:
+    element:
+      id: "more-row-tools"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "more-row-tools"
+- extendedWaitUntil:
+    visible:
+      id: "calculators"
+    timeout: 30000
+- assertVisible: "Calculators for UK debt, mortgages, student loans and tax."
+- assertNotVisible: "No account needed"
+# Web's order: each tool sits below the one before it.
+- assertVisible:
+    id: "tool-list-0-percent-balance-transfer-payoff-calculator"
+    below:
+      id: "tool-list-uk-debt-snowball-vs-avalanche-calculator"
+- assertVisible:
+    id: "tool-list-overdraft-cost-and-payoff-calculator"
+    below:
+      id: "tool-list-0-percent-balance-transfer-payoff-calculator"
+- takeScreenshot: calculators-list-${THEME}
+- scrollUntilVisible:
+    element:
+      id: "tool-list-mortgage-overpayment-vs-isa-calculator"
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: "tool-list-mortgage-overpayment-vs-isa-calculator"
+    below:
+      id: "tool-list-overdraft-cost-and-payoff-calculator"
+- scrollUntilVisible:
+    element:
+      id: "tool-list-uk-student-loan-overpay-or-invest-calculator"
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: "tool-list-uk-student-loan-overpay-or-invest-calculator"
+    below:
+      id: "tool-list-mortgage-overpayment-vs-isa-calculator"
+- scrollUntilVisible:
+    element:
+      id: "tool-list-uk-pay-rise-take-home-calculator"
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: "tool-list-uk-pay-rise-take-home-calculator"
+    below:
+      id: "tool-list-uk-student-loan-overpay-or-invest-calculator"
+- scrollUntilVisible:
+    element:
+      id: "tool-list-section-24-landlord-tax-calculator"
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: "tool-list-section-24-landlord-tax-calculator"
+    below:
+      id: "tool-list-uk-pay-rise-take-home-calculator"
+- scrollUntilVisible:
+    element:
+      id: "tool-list-uk-100k-tax-trap-calculator"
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: "tool-list-uk-100k-tax-trap-calculator"
+    below:
+      id: "tool-list-section-24-landlord-tax-calculator"
+# Overdraft: web's example first, then a typed balance changes the estimate.
+- scrollUntilVisible:
+    element:
+      id: "tool-list-overdraft-cost-and-payoff-calculator"
+    direction: UP
+    timeout: 15000
+- tapOn:
+    id: "tool-list-overdraft-cost-and-payoff-calculator"
+- extendedWaitUntil:
+    visible:
+      id: "calculator-overdraft-cost-and-payoff-calculator"
+    timeout: 30000
+- assertVisible:
+    id: "tool-outcome-headline-figure"
+    text: "£479"
+- scrollUntilVisible:
+    element:
+      id: "tool-inputs-balance"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "tool-inputs-balance"
+- eraseText: 10
+- inputText: "1000"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "tool-outcome-headline-figure"
+      text: "£399"
+    direction: UP
+    timeout: 15000
+- takeScreenshot: calculators-overdraft-${THEME}
+# Back to the list by the header's Back, then the pay rise tool and its drawer.
+- tapOn:
+    id: "header-back"
+- extendedWaitUntil:
+    visible:
+      id: "calculators"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "tool-list-uk-pay-rise-take-home-calculator"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "tool-list-uk-pay-rise-take-home-calculator"
+- extendedWaitUntil:
+    visible:
+      id: "calculator-uk-pay-rise-take-home-calculator"
+    timeout: 30000
+- assertNotVisible:
+    id: "pay-rise-from-pay"
+- scrollUntilVisible:
+    element:
+      id: "pay-rise-options-toggle"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "pay-rise-options-toggle"
+- scrollUntilVisible:
+    element:
+      id: "pay-rise-region"
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: calculators-pay-rise-${THEME}
