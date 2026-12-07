@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentRef } from "react";
-import { AccessibilityInfo, findNodeHandle, Modal, Platform, ScrollView, View } from "react-native";
+import { AccessibilityInfo, findNodeHandle, Platform, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Button } from "../Button";
@@ -9,6 +9,7 @@ import { useFieldName } from "../FormField/FormField";
 import { Icon } from "../Icon";
 import { OptionList } from "../OptionList";
 import { Pressable } from "../Pressable";
+import { SheetModal } from "../SheetModal";
 import { Text } from "../Text";
 import { createStyles } from "./SelectField.styles";
 
@@ -162,7 +163,7 @@ export function SelectField<T extends string>({
         </Text>
         <Icon name="chevron-right" testID="select-chevron" />
       </Pressable>
-      <Modal
+      <SheetModal
         visible={open}
         animationType={reduceMotion ? "none" : "slide"}
         {...(ios
@@ -173,7 +174,7 @@ export function SelectField<T extends string>({
         testID={testID ? `${testID}-sheet` : undefined}
       >
         {ios ? sheet : <View style={styles.backdrop}>{sheet}</View>}
-      </Modal>
+      </SheetModal>
     </>
   );
 }

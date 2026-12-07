@@ -1,0 +1,22 @@
+import { useContext } from "react";
+import type { ComponentProps } from "react";
+import { Modal } from "react-native";
+import { SwitcherCoverContext } from "../../auth/switcherCover";
+
+export type SheetModalProps = ComponentProps<typeof Modal>;
+
+/**
+ * The app's only React Native `Modal` (a test bans any other import of it): a sheet (Budget, Pay,
+ * Self Assessment, a select field) is a native window above the signed-in shell, so the iOS app
+ * switcher cover `SessionGate` draws over the shell would sit under it. While that cover is on, the
+ * sheet draws the same cover as its last child, over its own page (E12 S18 security review).
+ */
+export function SheetModal({ children, ...props }: SheetModalProps) {
+  const cover = useContext(SwitcherCoverContext);
+  return (
+    <Modal {...props}>
+      {children}
+      {cover}
+    </Modal>
+  );
+}
