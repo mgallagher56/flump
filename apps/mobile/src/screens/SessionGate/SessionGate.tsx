@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { useSession, useStartProblem } from "../../auth/SessionProvider";
+import { SwitcherCoverContext } from "../../auth/switcherCover";
 import { lockHidesShell, useAppLock } from "../../auth/useAppLock";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { SIGN_OUT, SIGN_OUT_CONFIRM_TITLE, signOutConfirmMessage } from "../../copy/auth";
@@ -127,7 +128,8 @@ export function SessionGate({ children }: { children?: ReactNode }) {
    * not rendered behind that cover: a native stack's screens sit outside a parent view's
    * accessibility flags, so a hidden shell still let a screen reader read figures. Unlock comes
    * back to the page (`useReturnAfterUnlock`); what a page held only in its own state (an unsaved
-   * field) is lost. While the shell is mounted on iOS, the app switcher cover goes over it when away.
+   * field) is lost. While the shell is mounted on iOS, the app switcher cover goes over it when away,
+   * and inside any open sheet (`SheetModal`), which is a window of its own above the shell.
    */
   function signedInShell(): ReactElement {
     if (lock.locked) {
@@ -139,15 +141,17 @@ export function SessionGate({ children }: { children?: ReactNode }) {
         />
       );
     }
+    // An open sheet (`SheetModal`) is a window above the shell, so it draws this same cover too.
+    const cover = lock.switcherCover ? (
+      <View style={StyleSheet.absoluteFill} testID="app-switcher-cover">
+        <Locked phase="checking" onUnlock={() => undefined} onSignOut={signOut} />
+      </View>
+    ) : null;
     return (
-      <>
+      <SwitcherCoverContext.Provider value={cover}>
         <ShellContext.Provider value={shell}>{children}</ShellContext.Provider>
-        {lock.switcherCover ? (
-          <View style={StyleSheet.absoluteFill} testID="app-switcher-cover">
-            <Locked phase="checking" onUnlock={() => undefined} onSignOut={signOut} />
-          </View>
-        ) : null}
-      </>
+        {cover}
+      </SwitcherCoverContext.Provider>
     );
   }
 

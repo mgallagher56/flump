@@ -10,7 +10,7 @@ import type { RunwayScenarioInputs } from "@flump/finance-engine/budget";
 import { missingWizardCommonItems } from "@flump/finance-engine/budget";
 import * as Crypto from "expo-crypto";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Linking, Modal, View } from "react-native";
+import { AccessibilityInfo, Linking, View } from "react-native";
 import { BreathingRoom } from "../../components/BreathingRoom";
 import { BudgetCategoryList } from "../../components/BudgetCategoryList";
 import { BudgetEditor } from "../../components/BudgetEditor";
@@ -35,6 +35,7 @@ import { KpiStrip } from "../../components/KpiStrip";
 import { ScenarioZone } from "../../components/ScenarioZone";
 import { Screen } from "../../components/Screen";
 import type { ScreenHandle } from "../../components/Screen";
+import { SheetModal } from "../../components/SheetModal";
 import { Switch } from "../../components/Switch";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner";
 import { Text } from "../../components/Text";
@@ -764,7 +765,7 @@ function EntrySheet({
         };
 
   return (
-    <Modal
+    <SheetModal
       visible={sheet !== null}
       animationType={reduceMotion ? "none" : "slide"}
       presentationStyle="pageSheet"
@@ -800,7 +801,7 @@ function EntrySheet({
           ) : null}
         </Screen>
       ) : null}
-    </Modal>
+    </SheetModal>
   );
 }
 

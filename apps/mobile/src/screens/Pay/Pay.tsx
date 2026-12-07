@@ -2,7 +2,7 @@ import { DEFAULT_RAISE, selectPayRise } from "@flump/finance-engine/pay";
 import type { MonthlyPayParts, PayPage } from "@flump/finance-engine/pay";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { AccessibilityInfo, Linking, Modal } from "react-native";
+import { AccessibilityInfo, Linking } from "react-native";
 import { Button } from "../../components/Button";
 import { CollapsibleDrawer } from "../../components/CollapsibleDrawer";
 import { DataList } from "../../components/DataList";
@@ -20,6 +20,7 @@ import { PayRiseTool } from "../../components/PayRiseTool";
 import { ScenarioZone } from "../../components/ScenarioZone";
 import { Screen } from "../../components/Screen";
 import type { ScreenHandle } from "../../components/Screen";
+import { SheetModal } from "../../components/SheetModal";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner";
 import { Text } from "../../components/Text";
 import { Toast } from "../../components/Toast";
@@ -538,14 +539,14 @@ function DetailsSheet({
   // ignored while a save runs.
   const [saving, setSaving] = useState(false);
   return (
-    <Modal
+    <SheetModal
       visible={visible}
       animationType={reduceMotion ? "none" : "slide"}
       presentationStyle="pageSheet"
       onRequestClose={saving ? undefined : onClose}
     >
       {visible ? <SheetContent {...content} onClose={onClose} onSaving={setSaving} /> : null}
-    </Modal>
+    </SheetModal>
   );
 }
 
