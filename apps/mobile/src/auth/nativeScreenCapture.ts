@@ -19,7 +19,8 @@ interface ExpoScreenCaptureModule {
  * so the guard's re-apply on each return to the foreground (a rebuilt activity drops
  * FLAG_SECURE) would never reach `window.addFlags`. Nothing calls the wrapper, so its key set stays
  * empty and cannot fall out of step with this. The package stays a dependency for autolinking the
- * native module (knip.json ignores it, as no JS imports it). Looked up with `requireOptionalNativeModule`, never
+ * native module; nativeScreenCapture.package.test.ts reads its source, which also keeps knip
+ * counting it as used. Looked up with `requireOptionalNativeModule`, never
  * a dynamic `import()`, which breaks check-mobile-bundle's single-install check.
  */
 export function createNativeScreenCapture(): NativeScreenCapture | undefined {
