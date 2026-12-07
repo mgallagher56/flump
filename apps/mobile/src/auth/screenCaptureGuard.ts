@@ -15,7 +15,8 @@
  *   the timer stops once blocked or once every reason is released. A refused `allow` is let go.
  * - A native call that never settles is given up after 10 seconds: the guard forgets it and syncs
  *   again (a timed-out `allow` counts as refused). A timed-out `prevent` that succeeds late, with
- *   nothing else in flight, counts as blocked, so a release since then still allows.
+ *   nothing else in flight, counts as blocked, so a release since then still allows. A timed-out
+ *   `allow` that succeeds late after a later block counts as unblocked, so `prevent` runs again.
  * - With no capture (iOS, or a build without the module), it only counts reasons.
  */
 export type ScreenCaptureReason = "appLock" | "hideAmounts" | "oneTimeToken";
@@ -139,6 +140,11 @@ export function createScreenCaptureGuard(
             blocked = true;
             applied = true;
             cancelRetry();
+            sync();
+          }
+          // A timed-out allow that worked after all, over a later block: FLAG_SECURE is off again.
+          if (kind === "allow" && blocked) {
+            blocked = false;
             sync();
           }
           return;

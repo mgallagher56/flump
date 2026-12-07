@@ -514,4 +514,27 @@ describe("createScreenCaptureGuard timers", () => {
     await flushMicrotasks();
     expect(t.pendingCount()).toBe(0);
   });
+  it("re-blocks when an allow given up on settles late after a new hold was already blocked", async () => {
+    const h = fakeCapture();
+    const t = fakeTimers();
+    const pendingAllow = deferred();
+    h.allow.mockReturnValueOnce(pendingAllow.promise);
+    const guard = createScreenCaptureGuard(h.capture, { schedule: t.schedule });
+
+    guard.hold("appLock");
+    await flushMicrotasks();
+    guard.release("appLock");
+    expect(h.calls()).toEqual(["prevent", "allow"]);
+
+    // The allow hangs past the timeout; held again, the second prevent works.
+    await t.advance(10_000);
+    guard.hold("hideAmounts");
+    await flushMicrotasks();
+    expect(h.calls()).toEqual(["prevent", "allow", "prevent"]);
+
+    // The first allow lands after all and clears FLAG_SECURE: prevent a third time.
+    pendingAllow.resolve();
+    await flushMicrotasks();
+    expect(h.calls()).toEqual(["prevent", "allow", "prevent", "prevent"]);
+  });
 });
