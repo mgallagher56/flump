@@ -37,6 +37,18 @@ interface ConfirmAlertCall {
   env: Record<string, string>;
 }
 
+/** Whether a line is `file:` naming confirm-alert.yaml, quoted or not (string checks, no regex). */
+function isConfirmAlertFile(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed.startsWith("file:")) {
+    return false;
+  }
+  const value = trimmed.slice("file:".length).trim().replaceAll('"', "").replaceAll("'", "");
+  return ["confirm-alert.yaml", "./confirm-alert.yaml", "../subflows/confirm-alert.yaml"].includes(
+    value,
+  );
+}
+
 /**
  * Finds each `runFlow` whose `file:` is confirm-alert.yaml and reads its `env:` block, which is
  * the more-indented lines after `env:` up to the next line at or below the `env:` indent.
@@ -45,7 +57,7 @@ function confirmAlertCalls(entry: YamlEntry): Array<ConfirmAlertCall> {
   const lines = entry.content.split("\n");
   const calls: Array<ConfirmAlertCall> = [];
   lines.forEach((text, index) => {
-    if (!/^\s*file:\s*["']?(?:\.\.\/subflows\/|\.\/)?confirm-alert\.yaml["']?\s*$/.test(text)) {
+    if (!isConfirmAlertFile(text)) {
       return;
     }
     const fileIndent = text.search(/\S/);
