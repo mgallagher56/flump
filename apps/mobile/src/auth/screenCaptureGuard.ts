@@ -7,9 +7,10 @@
  * - On Android (an injected `{ prevent, allow }` capture is present), `prevent` runs when the
  *   first reason is held and `allow` runs when the last is released, never overlapping an
  *   in-flight native call. Outside a return to the foreground, neither runs twice in a row.
- * - Each return to the foreground (`"active"`) while a reason holds and nothing is in flight calls
- *   `prevent` again, even when already blocked: Android rebuilds the activity (a display size
- *   change) without the window's FLAG_SECURE (E12 S18 security review).
+ * - Each return to the foreground (`"active"`) while a reason holds calls `prevent` again, even
+ *   when already blocked: Android rebuilds the activity (a display size change) without the
+ *   window's FLAG_SECURE (E12 S18 security review). With a native call in flight, it runs once that
+ *   settles (at once, too, after a refused `prevent`), if a reason still holds.
  * - A refused `prevent` is retried on the next return to the foreground (`"active"`) and on a
  *   timer with backoff (1, 2, 4 seconds and so on, capped at 30), while any reason still holds;
  *   the timer stops once blocked or once every reason is released. A refused `allow` is let go.
@@ -77,6 +78,11 @@ export function createScreenCaptureGuard(
   let cancelRetryTimer: (() => void) | null = null;
   /** Refused `prevent` calls in a row: sets the next retry delay. */
   let refusals = 0;
+  /**
+   * A return to the foreground came while a native call was in flight: once it settles, `prevent`
+   * runs again (even when blocked, and at once after a refusal) while any reason still holds.
+   */
+  let reapplyPending = false;
 
   function cancelRetry() {
     cancelRetryTimer?.();
@@ -167,9 +173,10 @@ export function createScreenCaptureGuard(
       return;
     }
     if (reasons.size > 0) {
-      if (blocked) {
+      if (blocked && !reapplyPending) {
         return;
       }
+      reapplyPending = false;
       cancelRetry();
       run(
         capture,
@@ -183,6 +190,11 @@ export function createScreenCaptureGuard(
         },
         () => {
           refusals += 1;
+          if (reapplyPending) {
+            // Back in front while it was refused: that return is the retry, so try again now.
+            sync();
+            return;
+          }
           scheduleRetry();
         },
       );
@@ -190,6 +202,7 @@ export function createScreenCaptureGuard(
     }
     cancelRetry();
     refusals = 0;
+    reapplyPending = false;
     if (!applied) {
       return;
     }
@@ -221,9 +234,14 @@ export function createScreenCaptureGuard(
       if (next !== "active") {
         return;
       }
-      if (reasons.size > 0 && inFlight === "none") {
-        // Back in front: FLAG_SECURE may have gone with a rebuilt activity, so apply it again.
-        blocked = false;
+      if (reasons.size > 0) {
+        // Back in front: FLAG_SECURE may have gone with a rebuilt activity, so apply it again, now
+        // or once the native call in flight settles.
+        if (inFlight === "none") {
+          blocked = false;
+        } else {
+          reapplyPending = true;
+        }
       }
       sync();
     },
