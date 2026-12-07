@@ -134,17 +134,23 @@ describe("saving", () => {
     expect(store.write).not.toHaveBeenCalled();
   });
 
-  it("ignores reads it does not cache, including the account email query", async () => {
+  it("ignores reads it does not cache, including the account email and the tax records", async () => {
     const store = memoryStore();
     const cache = createOfflineCache({ store, now: () => NOW, owner: OWNER });
     const queryClient = testQueryClient();
     const stop = cache.watch(queryClient, () => true);
     const cachedKeys = Object.values(CACHED_READS).map((read) => JSON.stringify(read.key));
     expect(cachedKeys).not.toContain(JSON.stringify(queryKeys.userEmail()));
+    // Ruling 9 (S18): tax records carry free-text names and notes and are never saved offline.
+    expect(cachedKeys).not.toContain(JSON.stringify(queryKeys.taxRecords()));
     await queryClient.fetchQuery({ queryKey: ["flump", "other"], queryFn: async () => ({ a: 1 }) });
     await queryClient.fetchQuery({
       queryKey: queryKeys.userEmail(),
       queryFn: async () => ["person", "example.com"].join("@"),
+    });
+    await queryClient.fetchQuery({
+      queryKey: queryKeys.taxRecords(),
+      queryFn: async () => [{ name: "Rental flat", notes: "Tenant's name" }],
     });
     await settle();
     stop();
