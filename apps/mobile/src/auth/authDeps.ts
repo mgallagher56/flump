@@ -8,7 +8,6 @@ import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
 import type * as LocalAuthentication from "expo-local-authentication";
 import type * as Network from "expo-network";
-import type * as ScreenCapture from "expo-screen-capture";
 import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
 import { Platform, Settings } from "react-native";
@@ -38,10 +37,11 @@ import { createAppLock } from "./deviceLock";
 import type { AppLock } from "./deviceLock";
 import { createHideAmounts } from "./hideAmounts";
 import type { HideAmounts } from "./hideAmounts";
+import { createNativeScreenCapture } from "./nativeScreenCapture";
 import { offlineAwareAccessToken } from "./offlineAccess";
 import { wipeAfterReinstall } from "./reinstall";
 import { createScreenCaptureGuard } from "./screenCaptureGuard";
-import type { NativeScreenCapture, ScreenCaptureGuard } from "./screenCaptureGuard";
+import type { ScreenCaptureGuard } from "./screenCaptureGuard";
 import { createSession } from "./session";
 import type { BrowserResult, Session } from "./session";
 import { createTokenStore } from "./tokenStore";
@@ -69,23 +69,6 @@ async function openSystemBrowser(url: string, redirectUri: string): Promise<Brow
 
 const openBrowser = (url: string, redirectUri: string) =>
   browserActivity.track(() => openSystemBrowser(url, redirectUri));
-
-/**
- * Android only: FLAG_SECURE on the app's window while any screen capture reason holds (app lock,
- * hide amounts, one-time token), so the recents card is blank and screenshots are refused. Not on
- * iOS, where the same call also blocks screen recording and the gate's cover handles the app
- * switcher. Absent from a build without the module.
- */
-function createNativeScreenCapture(): NativeScreenCapture | undefined {
-  if (Platform.OS !== "android" || !requireOptionalNativeModule("ExpoScreenCapture")) {
-    return undefined;
-  }
-  const capture: typeof ScreenCapture = require("expo-screen-capture");
-  return {
-    prevent: () => capture.preventScreenCaptureAsync(),
-    allow: () => capture.allowScreenCaptureAsync(),
-  };
-}
 
 /**
  * The phone's connection signal (E12 S7 follow-up), when this app binary carries expo-network (a
