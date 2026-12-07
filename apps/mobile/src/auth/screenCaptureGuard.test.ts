@@ -128,21 +128,28 @@ describe("createScreenCaptureGuard", () => {
     expect(h.calls()).toEqual([]);
   });
 
-  it("never calls prevent or allow twice in a row for the same state", async () => {
+  it("never calls prevent or allow twice in a row for the same state, but for a return to active", async () => {
     const h = fakeCapture();
     const guard = createScreenCaptureGuard(h.capture);
 
     guard.hold("appLock");
     await flushMicrotasks();
-    guard.appStateChanged("active");
-    guard.appStateChanged("active");
+    guard.hold("appLock");
+    guard.hold("hideAmounts");
     expect(h.calls()).toEqual(["prevent"]);
+    // Back in front, prevent is applied again (S18 security review), once while it is in flight.
+    guard.appStateChanged("active");
+    guard.appStateChanged("active");
+    expect(h.calls()).toEqual(["prevent", "prevent"]);
+    await flushMicrotasks();
+    guard.release("hideAmounts");
+    expect(h.calls()).toEqual(["prevent", "prevent"]);
 
     guard.release("appLock");
     await flushMicrotasks();
     guard.release("appLock");
     guard.appStateChanged("active");
-    expect(h.calls()).toEqual(["prevent", "allow"]);
+    expect(h.calls()).toEqual(["prevent", "prevent", "allow"]);
   });
 
   it("waits to call allow until an in-flight prevent resolves when released in flight", async () => {
@@ -213,10 +220,10 @@ describe("createScreenCaptureGuard", () => {
 
     guard.appStateChanged("active");
     expect(h.prevent).toHaveBeenCalledTimes(2);
-    await flushMicrotasks();
-
+    // In flight: a second return to active waits for it.
     guard.appStateChanged("active");
     expect(h.prevent).toHaveBeenCalledTimes(2);
+    await flushMicrotasks();
   });
 
   it("does not retry a refused prevent on active once all reasons are released", async () => {
@@ -453,5 +460,58 @@ describe("createScreenCaptureGuard timers", () => {
     pendingPrevent.resolve();
     await flushMicrotasks();
     expect(h.calls()).toEqual(["prevent", "prevent", "allow"]);
+  });
+  it("calls prevent again on each return to active while a reason holds: an Android activity rebuild drops FLAG_SECURE", async () => {
+    const h = fakeCapture();
+    const guard = createScreenCaptureGuard(h.capture);
+
+    guard.hold("appLock");
+    await flushMicrotasks();
+    expect(h.prevent).toHaveBeenCalledTimes(1);
+
+    guard.appStateChanged("background");
+    expect(h.prevent).toHaveBeenCalledTimes(1);
+    guard.appStateChanged("active");
+    expect(h.prevent).toHaveBeenCalledTimes(2);
+    await flushMicrotasks();
+
+    // Still blocked: a release allows once.
+    guard.release("appLock");
+    expect(h.calls()).toEqual(["prevent", "prevent", "allow"]);
+  });
+
+  it("does not call prevent on active while a native call is in flight, nor with no reason held", async () => {
+    const h = fakeCapture();
+    const pendingPrevent = deferred();
+    h.prevent.mockReturnValueOnce(pendingPrevent.promise);
+    const guard = createScreenCaptureGuard(h.capture);
+
+    guard.hold("appLock");
+    guard.appStateChanged("active");
+    expect(h.prevent).toHaveBeenCalledTimes(1);
+    pendingPrevent.resolve();
+    await flushMicrotasks();
+
+    guard.release("appLock");
+    await flushMicrotasks();
+    guard.appStateChanged("active");
+    expect(h.calls()).toEqual(["prevent", "allow"]);
+  });
+  it("still allows on release when the re-apply on active was refused, as FLAG_SECURE may still be on", async () => {
+    const h = fakeCapture();
+    const t = fakeTimers();
+    const guard = createScreenCaptureGuard(h.capture, { schedule: t.schedule });
+
+    guard.hold("appLock");
+    await flushMicrotasks();
+    h.prevent.mockRejectedValueOnce(new Error("no window"));
+    guard.appStateChanged("active");
+    await flushMicrotasks();
+    expect(h.calls()).toEqual(["prevent", "prevent"]);
+
+    guard.release("appLock");
+    expect(h.calls()).toEqual(["prevent", "prevent", "allow"]);
+    await flushMicrotasks();
+    expect(t.pendingCount()).toBe(0);
   });
 });
