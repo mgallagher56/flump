@@ -1,0 +1,136 @@
+# E12 S18: Hide amounts on This phone, for the renting household of apps/e2e/support/personas.ts
+# (£1,800 owed on Home's strip and on the Accounts list). Turned on, Home and the Accounts list draw
+# the mask in place of every amount and the change line goes; turned off, the figures come back.
+# While it is on, Android sets FLAG_SECURE and screenshots come out black, so everything is
+# asserted by test id or text and the flow takes no screenshot.
+# The runner runs it in light and in dark, stopping and settling the app first; no retries.
+appId: app.flump.mobile
+---
+- runScript:
+    file: ../scripts/fixture.js
+    env:
+      SCENARIO: '{"data": "renter"}'
+- runFlow: ../subflows/launch-signed-out.yaml
+- runFlow: ../subflows/sign-in-to-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: "home-hero"
+    timeout: 30000
+- assertVisible:
+    id: "home-hero-change"
+# The strip sits under the fold on CI's 320 x 640 dp emulator: scroll to what is owed.
+- scrollUntilVisible:
+    element:
+      id: "kpi-strip-owed"
+    direction: DOWN
+    timeout: 15000
+- assertVisible: "£1,800"
+# This phone: the switch is off by default; turning it on asks for nothing.
+- tapOn:
+    id: "tab-more"
+- scrollUntilVisible:
+    element:
+      id: "more-row-settings"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "more-row-settings"
+- extendedWaitUntil:
+    visible:
+      id: "settings-row-phone"
+    timeout: 10000
+- tapOn:
+    id: "settings-row-phone"
+- extendedWaitUntil:
+    visible:
+      id: "hide-amounts-switch"
+    timeout: 10000
+- assertVisible:
+    id: "hide-amounts-switch"
+    checked: false
+- tapOn:
+    id: "hide-amounts-switch"
+- assertVisible:
+    id: "hide-amounts-switch"
+    checked: true
+# Back to the tabs: This phone, then Settings.
+- back
+- extendedWaitUntil:
+    visible:
+      id: "settings-row-phone"
+    timeout: 10000
+- back
+# Home: the mask, no change line, and the known figure gone.
+- tapOn:
+    id: "tab-home"
+- extendedWaitUntil:
+    visible:
+      id: "home"
+    timeout: 30000
+- assertVisible: "£••••"
+- assertNotVisible:
+    id: "home-hero-change"
+- scrollUntilVisible:
+    element:
+      id: "kpi-strip-owed"
+    direction: DOWN
+    timeout: 15000
+- assertNotVisible: "£1,800"
+# The Accounts list: the mask in place of the total and every balance.
+- tapOn:
+    id: "tab-accounts"
+- extendedWaitUntil:
+    visible:
+      id: "accounts-hero"
+    timeout: 30000
+- assertVisible: "£••••"
+- scrollUntilVisible:
+    element:
+      id: "accounts-owe"
+    direction: DOWN
+    timeout: 15000
+- assertNotVisible: "£1,800"
+# Off again: the figures come back.
+- tapOn:
+    id: "tab-more"
+- scrollUntilVisible:
+    element:
+      id: "more-row-settings"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "more-row-settings"
+- extendedWaitUntil:
+    visible:
+      id: "settings-row-phone"
+    timeout: 10000
+- tapOn:
+    id: "settings-row-phone"
+- extendedWaitUntil:
+    visible:
+      id: "hide-amounts-switch"
+    timeout: 10000
+- tapOn:
+    id: "hide-amounts-switch"
+- assertVisible:
+    id: "hide-amounts-switch"
+    checked: false
+- back
+- extendedWaitUntil:
+    visible:
+      id: "settings-row-phone"
+    timeout: 10000
+- back
+- tapOn:
+    id: "tab-home"
+- extendedWaitUntil:
+    visible:
+      id: "home"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "kpi-strip-owed"
+    direction: DOWN
+    timeout: 15000
+- assertVisible: "£1,800"
+- assertNotVisible: "£••••"

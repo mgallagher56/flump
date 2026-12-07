@@ -1,7 +1,11 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { dark, light, textStyles } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
+import { HIDE_AMOUNTS } from "../../copy/settings";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { HideAmountsContext } from "../../theme/hideAmounts";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { formatWholePounds, Money, spokenPounds } from "./Money";
 import { moneyStates } from "./Money.states";
@@ -147,5 +151,41 @@ describe("Money", () => {
     expect(lg.maxFontSizeMultiplier).toBeUndefined();
     // Already at the floor: it never shrinks.
     expect(screen.getByTestId("sm").props.minimumFontScale).toBe(1);
+  });
+
+  it("hidden (E12 S18): one fixed mask whatever the figure, tabular, read as Hidden", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <HideAmountsContext.Provider value={{ hidden: true }}>
+          <Money value={641_700} size="hero" testID="big" />
+          <Money value={-12} signed testID="small" />
+          <Money value={12.34} fractionDigits={2} testID="pence" />
+        </HideAmountsContext.Provider>
+      </ThemeProvider>,
+    );
+    for (const id of ["big", "small", "pence"]) {
+      expect(screen.getByTestId(id)).toHaveTextContent(HIDE_AMOUNTS.mask);
+      expect(screen.getByTestId(id).props.accessibilityLabel).toBe(HIDE_AMOUNTS.spoken);
+    }
+    expect(HIDE_AMOUNTS.mask).not.toMatch(/\d/);
+    expect(styleOf("big").fontVariant).toEqual(["tabular-nums"]);
+  });
+
+  it("hidden: an unknown figure still says Not set, which gives no amount away", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <HideAmountsContext.Provider value={{ hidden: true }}>
+          <Money value={null} testID="unknown" />
+        </HideAmountsContext.Provider>
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId("unknown")).toHaveTextContent("Not set");
+  });
+
+  it("reads hiding from a plain context: Money imports no store, session or provider", () => {
+    const source = readFileSync(join(__dirname, "Money.tsx"), "utf8");
+    for (const spec of ["auth/", "expo-secure-store", "HideAmountsProvider", "storageKeys"]) {
+      expect([spec, source.includes(spec)]).toEqual([spec, false]);
+    }
   });
 });

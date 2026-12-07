@@ -2,6 +2,8 @@ import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine/
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
+import { HIDE_AMOUNTS } from "../../copy/settings";
+import { useAmountsHidden } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Button } from "../Button";
 import { Card } from "../Card";
@@ -94,6 +96,9 @@ export interface HeroFigureProps {
  * corners, the `heroGlow` shadow and the figure grain, the figure in `text.heroFigure` (mint in
  * Midnight, owner ruling A1). With no figure it is the ordinary figure card with "Not set", a
  * prompt and one action, never the hero; while loading, still blocks on that card.
+ *
+ * Where amounts are hidden (E12 S18) a known figure is the mask, read "Hidden", with no change line
+ * or arrow, no caption (which can name a figure) and no working (which opens the figures).
  */
 export function HeroFigure({
   label,
@@ -118,6 +123,7 @@ export function HeroFigure({
   const theme = useTheme();
   const { fontScale } = useWindowDimensions();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const amountsHidden = useAmountsHidden();
 
   if (loading) {
     const heights = skeletonHeights(theme, fontScale);
@@ -181,18 +187,22 @@ export function HeroFigure({
     );
   }
 
-  const line = change ? change.spoken : caption;
   // "Not set" is no headline: an unknown figure takes the ordinary card, as on web.
   const known = value !== null || text !== undefined;
+  // Hidden: the mask in place of the figure, and nothing beside it that carries an amount.
+  const masked = amountsHidden && known;
+  const shownChange = masked ? null : change;
+  const shownCaption = masked ? null : caption;
+  const line = shownChange ? shownChange.spoken : shownCaption;
   const shownEstimate = known && estimateLabel ? estimateLabel : null;
-  const spoken = [label, shownEstimate, text ?? spokenPounds(value, signed), line]
-    .filter(Boolean)
-    .join(", ");
-  const shownWorking = known && working ? working : null;
+  const spokenFigure = masked ? HIDE_AMOUNTS.spoken : (text ?? spokenPounds(value, signed));
+  const spoken = [label, shownEstimate, spokenFigure, line].filter(Boolean).join(", ");
+  const shownWorking = known && !masked && working ? working : null;
   // The working, when there is one, replaces the free-text explanation (G15), as on a KPI card.
   const shownExplain = known && !shownWorking && explain ? explain : null;
   const besideLabel = shownWorking !== null || shownExplain !== null;
-  const shownCaptionWorking = known && caption && !change && captionWorking ? captionWorking : null;
+  const shownCaptionWorking =
+    known && shownCaption && !shownChange && captionWorking ? captionWorking : null;
   const hiddenFromReader = {
     accessibilityElementsHidden: true,
     importantForAccessibility: "no-hide-descendants" as const,
@@ -258,7 +268,7 @@ export function HeroFigure({
             minimumFontScale={fitScale("hero", theme)}
             testID={testID ? `${testID}-figure` : undefined}
           >
-            {text}
+            {masked ? HIDE_AMOUNTS.mask : text}
           </Text>
         ) : (
           <Money
@@ -269,10 +279,10 @@ export function HeroFigure({
             testID={testID ? `${testID}-figure` : undefined}
           />
         )}
-        {change ? (
+        {shownChange ? (
           <View style={styles.change} testID={testID ? `${testID}-change` : undefined}>
             <Icon
-              name={CHANGE_ICON[change.direction]}
+              name={CHANGE_ICON[shownChange.direction]}
               size="sm"
               color={known ? "onHero" : "primary"}
             />
@@ -282,12 +292,12 @@ export function HeroFigure({
               color={known ? "onHero" : "primary"}
               style={styles.changeText}
             >
-              {change.text}
+              {shownChange.text}
             </Text>
           </View>
-        ) : caption && !shownCaptionWorking ? (
+        ) : shownCaption && !shownCaptionWorking ? (
           <Text textStyle="body.sm" color={known ? "onHero" : "onCardSecondary"}>
-            {caption}
+            {shownCaption}
           </Text>
         ) : null}
       </View>
@@ -298,7 +308,7 @@ export function HeroFigure({
           testID={testID ? `${testID}-caption-working` : undefined}
         >
           <Text textStyle="body.sm" color="onHero" {...hiddenFromReader}>
-            {caption}
+            {shownCaption}
           </Text>
         </FigureWorking>
       ) : null}

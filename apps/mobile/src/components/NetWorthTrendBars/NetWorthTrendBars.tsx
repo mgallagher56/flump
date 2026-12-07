@@ -4,6 +4,8 @@ import { useMemo } from "react";
 import { View } from "react-native";
 import Svg, { Circle, Line, Rect } from "react-native-svg";
 import { barLine, missedLine, todayLine, trendIntro } from "../../copy/home";
+import { HIDE_AMOUNTS } from "../../copy/settings";
+import { useAmountsHidden } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider";
 import {
   createStyles,
@@ -21,6 +23,9 @@ export interface NetWorthTrendBarsProps {
 }
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
+
+/** Where amounts are hidden (E12 S18): every bar at the engine's level height, 60% of the plot. */
+const HIDDEN_LEVEL = 60;
 
 /**
  * What a screen reader hears for the bars: web's visually hidden list, read in order. The
@@ -43,11 +48,13 @@ function trendSummary(trend: NetWorthTrend): string {
  * at 60%); when any month is zero or below, bars run from a drawn zero line on one uncropped scale.
  * Each missed month is one quiet dot on the baseline, three at most per break. No colour or arrow
  * for a fall. The drawing is hidden from screen readers, which hear the same months as one list.
+ * Where amounts are hidden (E12 S18) every bar is drawn level and the summary says "Hidden".
  */
 export function NetWorthTrendBars({ trend, testID = "net-worth-trend" }: NetWorthTrendBarsProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(), []);
   const ink = trendInk(theme);
+  const hidden = useAmountsHidden();
   const slots: Array<NetWorthTrendBar | null> = trend.bars.flatMap((bar) => [
     ...Array.from<null>({
       length: bar.missedBefore ? Math.min(bar.missedBefore.count, TREND_MAX_GAP_DOTS) : 0,
@@ -55,14 +62,15 @@ export function NetWorthTrendBars({ trend, testID = "net-worth-trend" }: NetWort
     bar,
   ]);
   const plotHeight = V.base - V.top;
-  const fitted = trend.scale === "fitted";
+  // Hidden: the fitted scale with every bar at one height, so no bar tells one month from another.
+  const fitted = hidden || trend.scale === "fitted";
   const zeroY = fitted ? V.base + 2 : round2(V.top + (trend.zeroLine / 100) * plotHeight);
   const dotY = fitted ? V.base - 2 : zeroY;
   return (
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel={trendSummary(trend)}
+      accessibilityLabel={hidden ? HIDE_AMOUNTS.spoken : trendSummary(trend)}
       testID={testID}
       style={styles.root}
     >
@@ -102,7 +110,8 @@ export function NetWorthTrendBars({ trend, testID = "net-worth-trend" }: NetWort
                 />
               );
             }
-            const h = round2(((fitted ? bar.fittedHeight : bar.height) / 100) * plotHeight);
+            const percent = hidden ? HIDDEN_LEVEL : fitted ? bar.fittedHeight : bar.height;
+            const h = round2((percent / 100) * plotHeight);
             if (h === 0) {
               return null;
             }

@@ -19,6 +19,7 @@ import { accountTypeTile, GROUP_TILE } from "../../features/accounts/accountTile
 import { useAccountsList } from "../../features/accounts/useAccountsData";
 import type { AccountsListState } from "../../features/accounts/useAccountsData";
 import { ShellContext } from "../../navigation/shell";
+import { HideAmountsContext, useHideAmountsHere } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider";
 import { NotSetUp } from "../NotSetUp";
 import { TermsRequired } from "../TermsRequired";
@@ -50,6 +51,7 @@ export interface AccountsProps {
  * the way to history and the check-in, then what you own, what you owe and what is not counted,
  * each row one account. Laid out as the approved prototype (W1): the page's line and "Add account"
  * under the title, the hero card, then each group under its stamp tile with a tile on every row.
+ * With Hide amounts on (E12 S18) every amount here, saved figures offline included, is the mask.
  */
 export function Accounts({
   onSignOut,
@@ -64,6 +66,7 @@ export function Accounts({
   now = () => new Date(),
 }: AccountsProps) {
   const { state, refresh } = useAccountsList(now);
+  const amounts = useHideAmountsHere();
   if (state.status === "error" && state.problem === "termsNotAccepted") {
     return (
       <TermsRequired
@@ -78,18 +81,20 @@ export function Accounts({
     return <NotSetUp edges={TAB_EDGES} />;
   }
   return (
-    <Screen edges={TAB_EDGES} testID="accounts" onRefresh={refresh}>
-      <Toast message={notice} testID="accounts-notice" />
-      <Body
-        state={state}
-        onOpenAccount={onOpenAccount}
-        onAddAccount={onAddAccount}
-        onAddEstimate={onAddEstimate}
-        onOpenHistory={onOpenHistory}
-        onOpenCheckIn={onOpenCheckIn}
-        onChangeWhatCounts={onChangeWhatCounts}
-      />
-    </Screen>
+    <HideAmountsContext.Provider value={amounts}>
+      <Screen edges={TAB_EDGES} testID="accounts" onRefresh={refresh}>
+        <Toast message={notice} testID="accounts-notice" />
+        <Body
+          state={state}
+          onOpenAccount={onOpenAccount}
+          onAddAccount={onAddAccount}
+          onAddEstimate={onAddEstimate}
+          onOpenHistory={onOpenHistory}
+          onOpenCheckIn={onOpenCheckIn}
+          onChangeWhatCounts={onChangeWhatCounts}
+        />
+      </Screen>
+    </HideAmountsContext.Provider>
   );
 }
 

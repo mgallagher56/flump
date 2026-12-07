@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 import { View } from "react-native";
+import { HIDE_AMOUNTS } from "../../copy/settings";
 import type { IconName } from "../../navigation/navItems";
+import { useAmountsHidden } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
 import { Icon } from "../Icon";
@@ -66,13 +68,13 @@ export function AccountRow({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const stacked = useLargeText();
   const figure = balance === undefined ? null : balance;
+  // Hidden (E12 S18): a known balance is read "Hidden", as Money draws its mask.
+  const masked = useAmountsHidden() && figure !== null;
+  const spokenBalance = masked
+    ? HIDE_AMOUNTS.spoken
+    : formatWholePounds(figure).replace(/^-/, "minus ");
   // The type line's "·" is sight only; a screen reader hears commas.
-  const spoken = [
-    name,
-    typeLine?.replaceAll(" · ", ", "),
-    showBalance ? formatWholePounds(figure).replace(/^-/, "minus ") : null,
-    note,
-  ]
+  const spoken = [name, typeLine?.replaceAll(" · ", ", "), showBalance ? spokenBalance : null, note]
     .filter(Boolean)
     .join(", ");
   const balanceFigure = (

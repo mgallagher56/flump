@@ -2,7 +2,9 @@ import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine/
 import { Children, useMemo } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
+import { HIDE_AMOUNTS } from "../../copy/settings";
 import type { IconName } from "../../navigation/navItems";
+import { useAmountsHidden } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Card } from "../Card";
 import { FigureWorking } from "../FigureWorking";
@@ -39,7 +41,8 @@ export interface AccountGroupProps {
 /**
  * One group of the accounts list, as web's `Group`: the section header (tile, heading and its line
  * on the rule), the rows in a glass card with the standard grain (ruling 2) and the total under
- * them, then a footnote. The total is one element ("Total you own, £427,000"). As web's DataList,
+ * them, then a footnote. The total is one element ("Total you own, £427,000", or "Total you own,
+ * Hidden" where amounts are hidden, E12 S18). As web's DataList,
  * the rows touch, with a fine line between them, so every point of the list opens a row (M1 step 5
  * round 2: the card's 8 point gap left dead strips between rows).
  */
@@ -54,6 +57,8 @@ export function AccountGroup({
 }: AccountGroupProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  // Hidden (E12 S18): the total's working, which opens the figures, is not offered.
+  const hidden = useAmountsHidden();
   return (
     <View style={styles.base} testID={testID}>
       <SectionHeader
@@ -74,7 +79,7 @@ export function AccountGroup({
             ),
           )}
           {total ? (
-            total.working ? (
+            total.working && !hidden ? (
               <View style={styles.totalWithWorking}>
                 <FigureWorking
                   working={total.working}
@@ -112,10 +117,13 @@ function TotalLine({
   /** Carries the row's padding and rule itself (no working's row around it). */
   framed?: boolean;
 }) {
+  const spokenTotal = useAmountsHidden()
+    ? HIDE_AMOUNTS.spoken
+    : formatWholePounds(total.value).replace(/^-/, "minus ");
   return (
     <View
       accessible
-      accessibilityLabel={`${total.label}, ${formatWholePounds(total.value).replace(/^-/, "minus ")}`}
+      accessibilityLabel={`${total.label}, ${spokenTotal}`}
       style={[styles.totalLine, framed ? styles.total : null]}
       testID={testID ? `${testID}-total` : undefined}
     >

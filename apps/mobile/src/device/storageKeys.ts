@@ -18,6 +18,13 @@ export const MOTION_KEY = "flump.motion";
 export const DEVICE_LOCK_KEY = "flump.device-lock";
 
 /**
+ * "on" while Hide amounts is switched on (E12 S18): Home and the Accounts list draw a mask in place
+ * of every amount. Only the exact value "on" counts; a flag that cannot be read hides for that run.
+ * Cleared on sign-out, session end, deletion and by the reinstall wipe, as the app lock flag is.
+ */
+export const HIDE_AMOUNTS_KEY = "flump.hide-amounts";
+
+/**
  * The offline cache's AES-256 key (E12 S7), base64. "When unlocked, this device only", so a backup
  * or a copy of the sealed file on another phone cannot be read. Cleared, with the file, on
  * sign-out, session end, deletion, every new sign-in and a launch with no session.

@@ -7,6 +7,7 @@ import type { OfflineCache } from "../data/offlineCache";
 import type { Connectivity } from "../device/connectivity";
 import type { AccountDataActions } from "../features/account-data/useAccountData";
 import type { AppLock } from "./deviceLock";
+import type { HideAmounts } from "./hideAmounts";
 import type { ScreenCaptureGuard } from "./screenCaptureGuard";
 import type { Session } from "./session";
 import { INITIAL_STATE } from "./sessionMachine";
@@ -29,6 +30,8 @@ export interface AppSession {
   accountData?: AccountDataActions;
   /** The optional app lock on this phone (E12 S9); absent where the build has no lock module. */
   appLock?: AppLock;
+  /** Hide amounts on this phone (E12 S18), read by `HideAmountsProvider` inside `app/(app)`. */
+  hideAmounts?: HideAmounts;
   /** The shared screen capture guard (E12 S18); counts reasons and manages Android FLAG_SECURE. */
   screenCaptureGuard?: ScreenCaptureGuard;
   /** The sealed offline cache (E12 S7); absent where the platform gives no cache folder. */

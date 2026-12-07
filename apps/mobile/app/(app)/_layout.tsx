@@ -5,6 +5,7 @@ import { HOME_TITLE } from "../../src/copy/brand";
 import { CHECK_IN } from "../../src/copy/checkIn";
 import { HEADER } from "../../src/copy/onboarding";
 import { useSignedInStackOptions } from "../../src/navigation/stackOptions";
+import { HideAmountsProvider } from "../../src/screens/HideAmountsProvider";
 import { SessionGate } from "../../src/screens/SessionGate";
 
 /**
@@ -16,27 +17,30 @@ export const unstable_settings = { anchor: "(tabs)" };
 
 /**
  * Everything signed in (E12 S4, plan 9.7): the gate shows the screen for the session's state, and
- * while someone is signed in, the tabs with the pages they open on top.
+ * while someone is signed in, the tabs with the pages they open on top. Hide amounts' choice
+ * (E12 S18) is read here, inside the gate, before the first signed-in frame; never at the root.
  */
 export default function SignedInLayout() {
   const screenOptions = useSignedInStackOptions();
   return (
     <SessionGate>
-      <Stack screenOptions={screenOptions}>
-        {/* The title is what iOS's back button on the next screen reads. */}
-        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: HOME_TITLE }} />
-        <Stack.Screen name="check-in" options={{ title: CHECK_IN.title }} />
-        <Stack.Screen name="onboarding" options={{ title: HEADER.title }} />
-        <Stack.Screen name="accounts/history" options={{ title: HISTORY.title }} />
-        {/* The page sets the account's name once it is known. */}
-        <Stack.Screen name="accounts/[id]" options={{ title: ACCOUNT.titleFallback }} />
-        <Stack.Screen name="accounts/new" options={{ title: ACCOUNT_FORM.addTitle }} />
-        <Stack.Screen name="accounts/[id]/edit" options={{ title: ACCOUNT_FORM.editTitle }} />
-        <Stack.Screen name="page/[key]" />
-        {/* The page sets the tool's name. */}
-        <Stack.Screen name="calculators/[slug]" />
-        <Stack.Screen name="+not-found" />
-      </Stack>
+      <HideAmountsProvider>
+        <Stack screenOptions={screenOptions}>
+          {/* The title is what iOS's back button on the next screen reads. */}
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: HOME_TITLE }} />
+          <Stack.Screen name="check-in" options={{ title: CHECK_IN.title }} />
+          <Stack.Screen name="onboarding" options={{ title: HEADER.title }} />
+          <Stack.Screen name="accounts/history" options={{ title: HISTORY.title }} />
+          {/* The page sets the account's name once it is known. */}
+          <Stack.Screen name="accounts/[id]" options={{ title: ACCOUNT.titleFallback }} />
+          <Stack.Screen name="accounts/new" options={{ title: ACCOUNT_FORM.addTitle }} />
+          <Stack.Screen name="accounts/[id]/edit" options={{ title: ACCOUNT_FORM.editTitle }} />
+          <Stack.Screen name="page/[key]" />
+          {/* The page sets the tool's name. */}
+          <Stack.Screen name="calculators/[slug]" />
+          <Stack.Screen name="+not-found" />
+        </Stack>
+      </HideAmountsProvider>
     </SessionGate>
   );
 }

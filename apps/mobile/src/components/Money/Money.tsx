@@ -1,5 +1,7 @@
 import { formatCurrency } from "@flump/format";
 import { useMemo } from "react";
+import { HIDE_AMOUNTS } from "../../copy/settings";
+import { useAmountsHidden } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
 import { createStyles, fitScale, SIZE_TEXT } from "./Money.styles";
@@ -41,7 +43,11 @@ export function spokenPounds(value: number | null, signed = false): string {
   return text.replace(/^-/, "minus ").replace(/^\+/, "plus ");
 }
 
-/** A figure in pounds with tabular numerals, the same colour whatever its sign. */
+/**
+ * A figure in pounds with tabular numerals, the same colour whatever its sign. Where amounts are
+ * hidden (Hide amounts on Home and the Accounts list, E12 S18) a known figure is the one fixed
+ * mask, read as "Hidden"; "Not set" stays, as it gives no amount away.
+ */
 export function Money({
   value,
   size = "md",
@@ -52,6 +58,7 @@ export function Money({
 }: MoneyProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const masked = useAmountsHidden() && value !== null;
   return (
     // One line always: a figure never breaks mid-number ("£641,70 / 0"). Where it cannot fit at
     // the person's text size it shrinks, never below the smallest numeric token (`fitScale`).
@@ -63,8 +70,13 @@ export function Money({
       lineClamp={1}
       adjustsFontSizeToFit
       minimumFontScale={fitScale(size, theme)}
+      accessibilityLabel={masked ? HIDE_AMOUNTS.spoken : undefined}
     >
-      {signed ? formatSignedPounds(value, fractionDigits) : formatPounds(value, fractionDigits)}
+      {masked
+        ? HIDE_AMOUNTS.mask
+        : signed
+          ? formatSignedPounds(value, fractionDigits)
+          : formatPounds(value, fractionDigits)}
     </Text>
   );
 }
