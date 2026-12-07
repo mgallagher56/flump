@@ -39,22 +39,63 @@ export const DEV_ONLY_MARKERS = [
  */
 export const FIXTURE_MARKERS = ["10.0.2.2:8787", "__fixture"] as const;
 
+/** Where a secret-shaped string starts in a bundle's text, and the string itself. */
+export interface SecretHit {
+  readonly text: string;
+  readonly index: number;
+}
+
+/** Every match of a global pattern. `matchAll` copies it, so its lastIndex never carries over. */
+function byPattern(pattern: RegExp): (text: string) => Array<SecretHit> {
+  return (text) => [...text.matchAll(pattern)].map((m) => ({ text: m[0], index: m.index }));
+}
+
+const TOKEN_RUN = /[A-Za-z0-9_-]+/g;
+/** A JWT's second part, tried once where a run of token characters ends in a `.`. */
+const JWT_PAYLOAD = /\.eyJ[A-Za-z0-9_-]{8}/y;
+
+/**
+ * JWT-shaped strings (`eyJ` + 8 token characters, `.`, `eyJ` + 8 more), with no boundary needed
+ * before the first `eyJ`: Hermes packs its string table with no separator, so a JWT usually sits
+ * glued to the token characters of the string before it (`scrollHeight` + JWT). One pass over the
+ * runs of token characters: a run counts when a `.eyJ` payload follows it and its first `eyJ` has
+ * at least 8 token characters after it (the first `eyJ` leaves the most). Each run is read once,
+ * so the search is linear; a regex from every `eyJ` inside one long run was quadratic.
+ */
+function findJwts(text: string): Array<SecretHit> {
+  const hits: Array<SecretHit> = [];
+  for (const run of text.matchAll(TOKEN_RUN)) {
+    JWT_PAYLOAD.lastIndex = run.index + run[0].length;
+    if (!JWT_PAYLOAD.test(text)) {
+      continue;
+    }
+    const header = run[0].indexOf("eyJ");
+    if (header !== -1 && run[0].length - header - 3 >= 8) {
+      hits.push({ text: run[0].slice(header), index: run.index + header });
+    }
+  }
+  return hits;
+}
+
 /**
  * Secret-shaped strings no bundle may carry (E12 S18 security review): a WorkOS or Stripe style
  * secret key, a Flump MCP token, a JWT, a private key, and a local server URL with a port (the
- * bare word "localhost" in src/config.ts LOCAL_HOSTS is not one). Each is linear (no nested or
- * overlapping quantifiers, no rescan of one long run; the test compares two input sizes), and
- * global for `matchAll`. A finding names the pattern, never the
- * value, so CI logs stay clean.
+ * bare word "localhost" in src/config.ts LOCAL_HOSTS is not one). Each search is linear (no
+ * nested or overlapping quantifiers, no rescan of one long run; the test compares two input
+ * sizes). A finding names the pattern, never the value, so CI logs stay clean.
  */
-export const SECRET_PATTERNS: ReadonlyArray<{ readonly name: string; readonly pattern: RegExp }> = [
-  { name: "secret key", pattern: /sk_(live|test)_[A-Za-z0-9]{16,}/g },
-  { name: "Flump token", pattern: /flp_[A-Za-z0-9_-]{16,}/g },
-  // Only from the start of a run of token characters: from every `eyJ` inside one long run, the
-  // greedy run and its failing `.` made the search quadratic.
-  { name: "JWT", pattern: /(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}/g },
-  { name: "private key", pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/g },
-  { name: "local URL with a port", pattern: /http:\/\/(localhost|127\.0\.0\.1|\[::1\]):\d+/g },
+export const SECRET_PATTERNS: ReadonlyArray<{
+  readonly name: string;
+  readonly search: (text: string) => Array<SecretHit>;
+}> = [
+  { name: "secret key", search: byPattern(/sk_(live|test)_[A-Za-z0-9]{16,}/g) },
+  { name: "Flump token", search: byPattern(/flp_[A-Za-z0-9_-]{16,}/g) },
+  { name: "JWT", search: findJwts },
+  { name: "private key", search: byPattern(/-----BEGIN [A-Z ]*PRIVATE KEY-----/g) },
+  {
+    name: "local URL with a port",
+    search: byPattern(/http:\/\/(localhost|127\.0\.0\.1|\[::1\]):\d+/g),
+  },
 ];
 
 /**
@@ -115,9 +156,8 @@ export function checkBundle(
       findings.push({ file, problem: `contains e2e fixture text "${m}"` });
     }
   }
-  for (const { name, pattern } of SECRET_PATTERNS) {
-    // matchAll copies the global pattern, so its lastIndex never carries between bundles.
-    const hit = [...text.matchAll(pattern)].some((m) => !isFrameworkFallback(text, m[0], m.index));
+  for (const { name, search } of SECRET_PATTERNS) {
+    const hit = search(text).some((m) => !isFrameworkFallback(text, m.text, m.index));
     if (hit) {
       findings.push({ file, problem: `contains a secret-shaped string (${name})` });
     }
