@@ -91,7 +91,8 @@ export function createHideAmounts(deps: HideAmountsDeps): HideAmounts {
       try {
         await deps.store.setItemAsync(HIDE_AMOUNTS_KEY, "", options);
       } catch {
-        // Left as it was: the switch still shows the figures for this run.
+        // Left as it was: figures show for this run, and a flag still "on" hides them on the next
+        // launch, for whoever signs in. That fails towards hiding, so nothing is shown that should not be.
       }
     }
   }

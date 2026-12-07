@@ -33,7 +33,7 @@ import { createConnectivity } from "../device/connectivity";
 import type { Connectivity } from "../device/connectivity";
 import type { AccountDataActions } from "../features/account-data/useAccountData";
 import { createBrowserActivity, createDeviceHousekeeping } from "./deviceHousekeeping";
-import { reinstallDeviceKeys } from "./deviceKeys";
+import { deviceKeys } from "./deviceKeys";
 import { createAppLock } from "./deviceLock";
 import type { AppLock } from "./deviceLock";
 import { createHideAmounts } from "./hideAmounts";
@@ -191,7 +191,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     // iOS keeps Keychain items after an uninstall; Android removes the app's storage with it.
     reinstallWipe:
       Platform.OS === "ios"
-        ? () => wipeAfterReinstall(Settings, tokens, reinstallDeviceKeys(SecureStore, accessible))
+        ? () => wipeAfterReinstall(Settings, tokens, deviceKeys(SecureStore, accessible))
         : undefined,
   });
   session = createSession({
