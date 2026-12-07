@@ -116,8 +116,14 @@ describe.each([
 
 const cover = () => screen.queryByTestId("app-switcher-cover");
 /**
+ * The shell, there for a screen reader: the default query, which skips hidden elements. Used
+ * whenever no cover shows, so a shell left hidden after the cover goes fails.
+ */
+const shell = () => screen.getByTestId("shell");
+/**
  * The shell, mounted: hidden elements included, because while the cover shows its
  * `accessibilityViewIsModal` hides the shell from screen readers (and so from default queries).
+ * Only while the cover is on.
  */
 const mountedShell = () => screen.getByTestId("shell", { includeHiddenElements: true });
 /**
@@ -199,7 +205,7 @@ describe("the app lock over the shell", () => {
   it("with the lock off, the shell shows and nothing covers it", async () => {
     const { lock } = lockWith({});
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
-    expect(mountedShell()).toHaveTextContent(FIGURE);
+    expect(shell()).toHaveTextContent(FIGURE);
     expect(screen.queryByText(LOCKED.heading)).toBeNull();
   });
 
@@ -210,7 +216,7 @@ describe("the app lock over the shell", () => {
     // The shell is not rendered behind the cover; the route lives in expo-router's global state.
     expect(shellHidden()).toBe(true);
     await fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock }));
-    expect(mountedShell()).toBeOnTheScreen();
+    expect(shell()).toBeOnTheScreen();
     expect(screen.queryByText(LOCKED.heading)).toBeNull();
   });
 
@@ -238,7 +244,7 @@ describe("the app lock over the shell", () => {
     const { lock } = lockWith({ flag: "on" });
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
     await fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock }));
-    expect(mountedShell()).toBeOnTheScreen();
+    expect(shell()).toBeOnTheScreen();
     expect(cover()).toBeNull();
     for (const state of ["inactive", "background"] as const) {
       await act(async () => {
@@ -258,6 +264,7 @@ describe("the app lock over the shell", () => {
         }
       });
       expect(cover()).toBeNull();
+      expect(shell()).toHaveTextContent(FIGURE);
     }
     // Mounted once at Unlock and never again: the page and its state are where they were.
     expect(shellMounts).toBe(1);
@@ -306,7 +313,7 @@ describe("the app lock over the shell", () => {
       }
     });
     expect(cover()).toBeNull();
-    expect(mountedShell()).toBeOnTheScreen();
+    expect(shell()).toBeOnTheScreen();
     expect(shellMounts).toBe(1);
   });
 
@@ -339,7 +346,7 @@ describe("the app lock over the shell", () => {
       await turnedOff;
     });
     expect(lock.getPhase()).toBe("off");
-    expect(mountedShell()).toBeOnTheScreen();
+    expect(shell()).toBeOnTheScreen();
     expect(shellMounts).toBe(1);
   });
 
@@ -390,7 +397,7 @@ describe("S18 iOS switcher cover and browser exemption", () => {
     const { lock } = lockWith({});
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
     expect(lock.getPhase()).toBe("off");
-    expect(mountedShell()).toBeOnTheScreen();
+    expect(shell()).toBeOnTheScreen();
     expect(cover()).toBeNull();
 
     for (const state of ["inactive", "background"] as const) {
@@ -403,6 +410,7 @@ describe("S18 iOS switcher cover and browser exemption", () => {
       expect(screen.getByText(FIGURE, { includeHiddenElements: true })).toBeTruthy();
       await emitAppState("active");
       expect(cover()).toBeNull();
+      expect(shell()).toHaveTextContent(FIGURE);
     }
     expect(shellMounts).toBe(1);
   });
@@ -410,6 +418,7 @@ describe("S18 iOS switcher cover and browser exemption", () => {
   it("on iOS with no appLock instance, background covers the shell without unmounting it", async () => {
     await gate(fakeApp({ status: "signedIn" }));
     expect(cover()).toBeNull();
+    expect(shell()).toBeOnTheScreen();
 
     await emitAppState("background");
     expect(cover()).toBeOnTheScreen();
@@ -417,6 +426,7 @@ describe("S18 iOS switcher cover and browser exemption", () => {
 
     await emitAppState("active");
     expect(cover()).toBeNull();
+    expect(shell()).toBeOnTheScreen();
     expect(shellMounts).toBe(1);
   });
 
@@ -451,6 +461,7 @@ describe("S18 iOS switcher cover and browser exemption", () => {
     clock += LOCK_AFTER_MS * 2;
     await emitAppState("active");
     expect(cover()).toBeNull();
+    expect(shell()).toBeOnTheScreen();
     expect(lock.getPhase()).toBe("unlocked");
   });
 
@@ -465,6 +476,7 @@ describe("S18 iOS switcher cover and browser exemption", () => {
 
     await emitAppState("active");
     expect(cover()).toBeNull();
+    expect(shell()).toBeOnTheScreen();
   });
 
   it("on iOS while the phone's own prompt is showing (turning on from off, or turning off from unlocked), no cover shows", async () => {
