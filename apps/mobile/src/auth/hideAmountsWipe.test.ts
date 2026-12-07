@@ -6,7 +6,7 @@ import {
   THEME_KEY,
 } from "../device/storageKeys";
 import { createDeviceHousekeeping } from "./deviceHousekeeping";
-import { reinstallDeviceKeys } from "./deviceKeys";
+import { deviceKeys } from "./deviceKeys";
 import { createHideAmounts } from "./hideAmounts";
 import { INSTALL_MARKER_KEY, INSTALL_MARKER_VALUE, wipeAfterReinstall } from "./reinstall";
 import type { PreferencesLike } from "./reinstall";
@@ -97,7 +97,7 @@ describe("the hide amounts flag is wiped with the app lock flag (E12 S18)", () =
   it("the reinstall wipe clears it after the S9 keys", async () => {
     const store = memoryStore({ [HIDE_AMOUNTS_KEY]: "on", [THEME_KEY]: "dark" });
     const prefs = preferences();
-    await wipeAfterReinstall(prefs, { clear: async () => true }, reinstallDeviceKeys(store, 7));
+    await wipeAfterReinstall(prefs, { clear: async () => true }, deviceKeys(store, 7));
     expect(store.deleteItemAsync.mock.calls).toEqual([
       [THEME_KEY, { keychainAccessible: 7 }],
       [MOTION_KEY, { keychainAccessible: 7 }],
@@ -117,7 +117,7 @@ describe("the hide amounts flag is wiped with the app lock flag (E12 S18)", () =
       }
     });
     const prefs = preferences();
-    await wipeAfterReinstall(prefs, { clear: async () => true }, reinstallDeviceKeys(store, 7));
+    await wipeAfterReinstall(prefs, { clear: async () => true }, deviceKeys(store, 7));
     expect(prefs.values.has(INSTALL_MARKER_KEY)).toBe(false);
   });
 });
