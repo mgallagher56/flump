@@ -3,7 +3,7 @@ import { join, relative, resolve } from "node:path";
 import { render, renderHook, screen, within } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
 import { Platform, View } from "react-native";
-import { SwitcherCoverContext } from "../../auth/switcherCover";
+import { SwitcherCoverContext } from "../../navigation/switcherCover";
 import { ThemeProvider, useTheme } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
 import { SheetModal } from "./SheetModal";
