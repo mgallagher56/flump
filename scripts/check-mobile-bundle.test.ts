@@ -21,6 +21,21 @@ const tail = (n: number) => "Ab3".repeat(n);
 const local = (rest: string) => ["http:", "", `localhost:${rest}`].join("/");
 const bundle = (text: string) => Buffer.from(`\u0000HBC${text}\u0000`, "latin1");
 
+/** A bundle of n near-misses of each secret pattern. */
+const near = (n: number) =>
+  bundle(
+    `${PRODUCTION_MARKER} ${"sk_live_".repeat(n)}${"eyJ".repeat(n)}${"-----BEGIN ".repeat(n)}`,
+  );
+/** The best of three timed bundle searches, in milliseconds. */
+const fastest = (input: Buffer) =>
+  Math.min(
+    ...[0, 1, 2].map(() => {
+      const started = performance.now();
+      checkBundle("a.hbc", input);
+      return performance.now() - started;
+    }),
+  );
+
 describe("checkBundle", () => {
   test("passes a bundle with the tagline and no dev-only text", () => {
     expect(checkBundle("a.hbc", bundle(`x ${PRODUCTION_MARKER} y`))).toEqual([]);
@@ -114,10 +129,13 @@ describe("checkBundle secret search", () => {
   });
 
   test("searches a long run of near-misses in linear time", () => {
-    const near = `${"sk_live_".repeat(20_000)}${"eyJ".repeat(20_000)}${"-----BEGIN ".repeat(20_000)}`;
-    const started = performance.now();
-    checkBundle("a.hbc", bundle(`${PRODUCTION_MARKER} ${near}`));
-    expect(performance.now() - started).toBeLessThan(1000);
+    // Compared with itself at a tenth of the size, not with a wall clock: a quadratic search takes
+    // about 100 times as long on ten times the input, a linear one about 10. Best of three runs.
+    const small = fastest(near(4000));
+    const large = fastest(near(40_000));
+    // 40 leaves room for a noisy CI runner while still far below the quadratic 100; the 5 ms
+    // floor keeps a near-zero small run from turning the ratio into noise.
+    expect(large).toBeLessThan(Math.max(small, 5) * 40);
   });
 });
 
