@@ -104,7 +104,7 @@ appId: app.flump.mobile
     id: "tool-inputs-balance"
 - eraseText: 10
 - inputText: "1000"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "tool-outcome-headline-figure"
