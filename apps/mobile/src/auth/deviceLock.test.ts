@@ -407,7 +407,7 @@ describe("screenshots and the recents card (Android's FLAG_SECURE) follow the lo
     expect(calls(h)).toEqual([]);
   });
 
-  it("turning on blocks them once; locking and unlocking again changes nothing", async () => {
+  it("turning on blocks them once; locking and unlocking again never allows", async () => {
     const h = harness();
     await h.lock.start();
     await h.lock.turnOn();
@@ -416,7 +416,8 @@ describe("screenshots and the recents card (Android's FLAG_SECURE) follow the lo
     expect(h.lock.getPhase()).toBe("locked");
     await h.lock.unlock();
     expect(h.lock.getPhase()).toBe("unlocked");
-    expect(calls(h)).toEqual(["prevent"]);
+    // The return to the foreground applies the block again (S18 security review), never allows.
+    expect(calls(h)).toEqual(["prevent", "prevent"]);
   });
 
   it("a cancelled turn-on blocks nothing", async () => {
@@ -470,9 +471,10 @@ describe("screenshots and the recents card (Android's FLAG_SECURE) follow the lo
     h.lock.appStateChanged("active");
     expect(h.screenCapture.prevent).toHaveBeenCalledTimes(2);
     await Promise.resolve();
-    // Blocked now: no more calls.
+    // Blocked now: a later return to the foreground applies it again, as a rebuilt activity drops it.
     h.lock.appStateChanged("active");
-    expect(h.screenCapture.prevent).toHaveBeenCalledTimes(2);
+    expect(h.screenCapture.prevent).toHaveBeenCalledTimes(3);
+    expect(h.screenCapture.allow).not.toHaveBeenCalled();
   });
 
   it("a refused block is not tried again once the lock is off", async () => {
