@@ -104,7 +104,7 @@ export function More({ onOpenPage, onSignOut, enabledPages }: MoreProps) {
                 onPress={() => onOpenPage(page.key)}
               >
                 <IconTile name={page.icon} {...ROW_STAMP} testID={`more-row-${page.key}-tile`} />
-                <Text textStyle="label.md" style={styles.tileLabel}>
+                <Text textStyle="label.md" wholeWords style={styles.tileLabel}>
                   {page.label}
                 </Text>
               </Pressable>

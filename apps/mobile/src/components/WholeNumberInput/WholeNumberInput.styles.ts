@@ -25,9 +25,10 @@ export const createStyles = (theme: Theme) =>
     },
     focused: { borderColor: theme.colors["border.focusRing"] },
     disabled: { backgroundColor: theme.colors["surface.sunken"] },
+    // No vertical padding on the affix (as CurrencyInput and PercentInput): at large text sizes
+    // body.md's line height plus controlPadY would stretch the box taller than a plain input.
     affix: {
       flexShrink: 1,
-      paddingVertical: theme.spacing["density.controlPadY"],
     },
     input: {
       ...inputTextStyle(theme),

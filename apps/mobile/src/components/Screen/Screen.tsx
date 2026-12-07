@@ -11,12 +11,21 @@ import {
   useState,
 } from "react";
 import type { ReactNode, Ref } from "react";
-import { Platform, RefreshControl, ScrollView, StatusBar, TextInput, View } from "react-native";
+import {
+  Animated,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  StatusBar,
+  TextInput,
+  View,
+} from "react-native";
 import type {
   LayoutChangeEvent,
   NativeScrollEvent,
   NativeSyntheticEvent,
   ScrollViewInstance,
+  ScrollViewProps,
   ViewInstance,
 } from "react-native";
 import { SafeAreaInsetsContext, SafeAreaView } from "react-native-safe-area-context";
@@ -29,7 +38,7 @@ import {
 import { useScrollingTitle } from "../../navigation/scrollingTitle";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
-import { createStyles } from "./Screen.styles";
+import { createStyles, stickySlotStyle } from "./Screen.styles";
 
 export interface ScreenHandle {
   scrollToTop(): void;
@@ -73,6 +82,13 @@ export interface ScreenProps {
    */
   header?: ReactNode;
   /**
+   * Rendered in-place inside the scroll view so pinning can toggle via `stickyHeaderPinned`
+   * without remounting the subtree (a screen reader hears changes once).
+   */
+  stickyHeader?: ReactNode;
+  /** Pins `stickyHeader` at the top of the scroll view when true while keeping it mounted. */
+  stickyHeaderPinned?: boolean;
+  /**
    * The page of a full-screen sheet (a `Modal`). Android draws the sheet's window under a
    * transparent status bar but tells the safe area there nothing of it, so content scrolled behind
    * the clock (S13 device check, pay details and add record). There the top is padded by the
@@ -90,6 +106,49 @@ const ALL_EDGES: ReadonlyArray<Edge> = ["top", "right", "bottom", "left"];
  * behind the sheet neither pads nor scrolls for a field typed in the sheet. Returns the release.
  */
 const KeyboardClaim = createContext<(() => () => void) | null>(null);
+
+/**
+ * Whether the sticky header is pinned, and how far its backdrop reaches above its slot (the page's
+ * top space when no scrolling title sits above it), so it sticks with that space above it.
+ */
+const StickyPinnedContext = createContext({ pinned: false, above: 0 });
+
+type StickyHeaderSlotProps = Parameters<NonNullable<ScrollViewProps["StickyHeaderComponent"]>>[0];
+
+function StickyHeaderSlot({
+  ref,
+  children,
+  onLayout,
+  scrollAnimatedValue,
+  nativeID,
+}: StickyHeaderSlotProps) {
+  const { pinned, above } = useContext(StickyPinnedContext);
+  const [layoutY, setLayoutY] = useState(0);
+  useImperativeHandle(ref, () => ({ setNextHeaderY: () => {} }), []);
+  const start = Math.max(0, layoutY - above);
+  const translateY = useMemo(
+    () =>
+      scrollAnimatedValue.interpolate({
+        inputRange: [-1, start, start + 1],
+        outputRange: [0, 0, 1],
+      }),
+    [scrollAnimatedValue, start],
+  );
+  return (
+    <Animated.View
+      collapsable={false}
+      nativeID={nativeID}
+      onLayout={(event) => {
+        setLayoutY(event.nativeEvent.layout.y);
+        onLayout(event);
+      }}
+      // Inline: an animated value cannot live in a StyleSheet.
+      style={pinned ? [stickySlotStyle, { transform: [{ translateY }] }] : undefined}
+    >
+      {children}
+    </Animated.View>
+  );
+}
 
 /** How many frames a scroll to a field is followed up for: about a third of a second. */
 const FOLLOW_FRAMES = 20;
@@ -110,6 +169,8 @@ export function Screen({
   scrollRef,
   overlay,
   header,
+  stickyHeader,
+  stickyHeaderPinned = false,
   sheet = false,
   testID,
 }: ScreenProps) {
@@ -129,15 +190,37 @@ export function Screen({
     header ? styles.underHeader : null,
   ];
   const scrollingTitle = useScrollingTitle();
-  const body = (
-    <>
-      {scrollingTitle ? (
-        <Text accessibilityRole="header" textStyle="pageTitle" wholeWords testID="page-title">
-          {scrollingTitle}
-        </Text>
+  const titleNode = scrollingTitle ? (
+    <Text accessibilityRole="header" textStyle="pageTitle" wholeWords testID="page-title">
+      {scrollingTitle}
+    </Text>
+  ) : null;
+  // Pinned, the header's canvas and rule are drawn by a backdrop that takes no room (up over the
+  // page's top space when no title sits above, down over the gap below), so pinning or unpinning
+  // moves nothing on the page.
+  const stickyAbove = scrollingTitle ? 0 : theme.spacing["page.top.sm"];
+  const stickyHeight = useRef(0);
+  const stickyNode = stickyHeader ? (
+    <View
+      key="screen-sticky-header"
+      testID={stickyHeaderPinned && testID ? `${testID}-sticky-header` : undefined}
+      style={styles.stickyHeader}
+      onLayout={(event) => {
+        stickyHeight.current = event.nativeEvent.layout.height;
+      }}
+    >
+      {stickyHeaderPinned ? (
+        <View
+          pointerEvents="none"
+          style={[styles.stickyBackdrop, scrollingTitle ? null : styles.stickyBackdropTop]}
+        />
       ) : null}
-      {children}
-    </>
+      {stickyHeader}
+    </View>
+  ) : null;
+  const sticky = useMemo(
+    () => ({ pinned: Boolean(stickyHeader) && stickyHeaderPinned, above: stickyAbove }),
+    [stickyHeader, stickyHeaderPinned, stickyAbove],
   );
   const [refreshing, setRefreshing] = useState(false);
   const own = useRef<ScrollViewInstance | null>(null);
@@ -191,6 +274,12 @@ export function Screen({
   const scrollY = useRef(0);
   const viewport = useRef(0);
   const margin = theme.spacing["density.gap"];
+  // While pinned, the header covers the top of the scroll area once stuck: its backdrop, from the
+  // top space above it to the gap below it. A field under it is not in view.
+  const coveredTop = useCallback(
+    () => (sticky.pinned ? sticky.above + stickyHeight.current + margin : 0),
+    [sticky, margin],
+  );
   // A scroll to a field, followed up on the next frames until the scroll view gets there. The
   // content-size event reaches JS from layout before the phone's scroll view holds the taller
   // content, so a scroll sent then stops at the old end, and nothing says when the phone catches
@@ -267,6 +356,7 @@ export function Screen({
           viewport: viewport.current,
           inset: room,
           margin,
+          covered: coveredTop(),
         });
         if (to !== null) {
           scrollUntilThere(to);
@@ -288,7 +378,7 @@ export function Screen({
         (_x, y, _w, height) => {
           // A frame taller than the room above the keyboard (long lines at 200% text) would be
           // lined up by its top, leaving the box itself behind the keyboard: show the box then.
-          if (height + margin > viewport.current - room) {
+          if (height + margin > viewport.current - room - coveredTop()) {
             showInput();
             return;
           }
@@ -297,7 +387,7 @@ export function Screen({
         showInput,
       );
     },
-    [room, margin, scrollUntilThere],
+    [room, margin, coveredTop, scrollUntilThere],
   );
   // When the keyboard opens, the field that opened it comes into view: now, and again on every
   // content-size change while it is open. Until the keyboard's room below the content is laid out, a
@@ -340,35 +430,45 @@ export function Screen({
     onContentSizeChange: keyboardAware || room > 0 ? () => showFocusedField() : undefined,
   };
   const page = scroll ? (
-    <ScrollView
-      ref={setScroller}
-      // Persist taps on every Screen so buttons on non-form screens and inside nested modal sheets
-      // act on the first tap while a keyboard is open.
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[
-        content,
-        // Below the content: the page's own space, plus keyboard height and any bottom overlay height.
-        keyboardAware || room > 0 || overlayRoom > 0
-          ? { paddingBottom: theme.spacing["page.top.sm"] + room + overlayRoom }
-          : null,
-      ]}
-      {...keyboardProps}
-      refreshControl={
-        onRefresh ? (
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={refresh}
-            tintColor={theme.colors["text.secondary"]}
-            colors={[theme.colors.primary]}
-            progressBackgroundColor={theme.colors["surface.card"]}
-          />
-        ) : undefined
-      }
-    >
-      {body}
-    </ScrollView>
+    <StickyPinnedContext.Provider value={sticky}>
+      <ScrollView
+        ref={setScroller}
+        // Persist taps on every Screen so buttons on non-form screens and inside nested modal sheets
+        // act on the first tap while a keyboard is open.
+        keyboardShouldPersistTaps="handled"
+        stickyHeaderIndices={stickyHeader ? [scrollingTitle ? 1 : 0] : undefined}
+        StickyHeaderComponent={stickyHeader ? StickyHeaderSlot : undefined}
+        contentContainerStyle={[
+          content,
+          // Below the content: the page's own space, plus keyboard height and any bottom overlay height.
+          keyboardAware || room > 0 || overlayRoom > 0
+            ? { paddingBottom: theme.spacing["page.top.sm"] + room + overlayRoom }
+            : null,
+        ]}
+        {...keyboardProps}
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={theme.colors["text.secondary"]}
+              colors={[theme.colors.primary]}
+              progressBackgroundColor={theme.colors["surface.card"]}
+            />
+          ) : undefined
+        }
+      >
+        {titleNode}
+        {stickyNode}
+        {children}
+      </ScrollView>
+    </StickyPinnedContext.Provider>
   ) : (
-    <View style={content}>{body}</View>
+    <View style={content}>
+      {titleNode}
+      {stickyHeader}
+      {children}
+    </View>
   );
 
   return (
