@@ -28,6 +28,7 @@ import type { HomeDataState } from "../../features/home/useHomeData";
 import { useSetupChecklist } from "../../features/home/useSetupChecklist";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
+import { HideAmountsContext, useHideAmountsHere } from "../../theme/hideAmounts";
 import { NotSetUp } from "../NotSetUp";
 import { TermsRequired } from "../TermsRequired";
 
@@ -69,7 +70,8 @@ const open = (link: WebLink) => () => void Linking.openURL(link.url);
  * The Home tab (E12 S5, plan 9.8; the strip since S5b, 9.8b): the net worth hero with its change
  * and trend bars, the line saying what the figure leaves out, the rates notice when one is due, the
  * two-figure strip, then the check-in row when one is due. Offline is the shell's (the route shows
- * `Offline`); terms and setup are their own screens in the tab.
+ * `Offline`); terms and setup are their own screens in the tab. With Hide amounts on (E12 S18)
+ * every amount here, saved figures offline included, is the mask.
  */
 export function Home({
   onSignOut,
@@ -88,6 +90,7 @@ export function Home({
   // Pull to refresh reads again everything Home shows: the check-in's four reads and the budget.
   const budget = useBudgetEntriesQuery();
   const onRefresh = () => Promise.all([refreshAll(), budget.refetch()]).then(() => undefined);
+  const amounts = useHideAmountsHere();
   // The terms changed while signed in (PR #939): every read is refused until they are agreed.
   if (home.status === "error" && home.problem === "termsNotAccepted") {
     return (
@@ -100,19 +103,21 @@ export function Home({
     );
   }
   return (
-    <HomeBody
-      home={home}
-      checkIn={checkIn}
-      links={links}
-      onOpenCheckIn={onOpenCheckIn}
-      onOpenHistory={onOpenHistory}
-      onRefresh={onRefresh}
-      onChangeWhatCounts={onChangeWhatCounts}
-      onAddAccount={onAddAccount}
-      onAddEstimate={onAddEstimate}
-      onOpenSetupStep={onOpenSetupStep}
-      now={now}
-    />
+    <HideAmountsContext.Provider value={amounts}>
+      <HomeBody
+        home={home}
+        checkIn={checkIn}
+        links={links}
+        onOpenCheckIn={onOpenCheckIn}
+        onOpenHistory={onOpenHistory}
+        onRefresh={onRefresh}
+        onChangeWhatCounts={onChangeWhatCounts}
+        onAddAccount={onAddAccount}
+        onAddEstimate={onAddEstimate}
+        onOpenSetupStep={onOpenSetupStep}
+        now={now}
+      />
+    </HideAmountsContext.Provider>
   );
 }
 
@@ -294,7 +299,11 @@ function NetWorth({
         emptyAction={
           offline
             ? undefined
-            : { label: HOME.addAccount, onPress: onAddAccount, testID: "home-add-account" }
+            : {
+                label: HOME.addAccount,
+                onPress: onAddAccount,
+                testID: "home-add-account",
+              }
         }
         testID="home-empty"
       />

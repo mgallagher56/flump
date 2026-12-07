@@ -33,9 +33,11 @@ import { createConnectivity } from "../device/connectivity";
 import type { Connectivity } from "../device/connectivity";
 import type { AccountDataActions } from "../features/account-data/useAccountData";
 import { createBrowserActivity, createDeviceHousekeeping } from "./deviceHousekeeping";
-import { deviceKeys } from "./deviceKeys";
+import { reinstallDeviceKeys } from "./deviceKeys";
 import { createAppLock } from "./deviceLock";
 import type { AppLock } from "./deviceLock";
+import { createHideAmounts } from "./hideAmounts";
+import type { HideAmounts } from "./hideAmounts";
 import { offlineAwareAccessToken } from "./offlineAccess";
 import { wipeAfterReinstall } from "./reinstall";
 import { createScreenCaptureGuard } from "./screenCaptureGuard";
@@ -127,6 +129,7 @@ type AppSessionParts = {
   checkForUpdate: UpdateCheck;
   accountData: AccountDataActions;
   appLock: AppLock | undefined;
+  hideAmounts: HideAmounts;
   screenCaptureGuard: ScreenCaptureGuard;
   offlineCache: OfflineCache | undefined;
   connectivity: Connectivity | undefined;
@@ -162,6 +165,12 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
   const files = createDeviceFiles();
   const screenCaptureGuard = createScreenCaptureGuard(createNativeScreenCapture());
   const appLock = createDeviceAppLock(screenCaptureGuard);
+  // Hide amounts (E12 S18): its flag beside the app lock's, with the same keychain option.
+  const hideAmounts = createHideAmounts({
+    store: SecureStore,
+    accessible,
+    screenCapture: screenCaptureGuard,
+  });
   // The offline cache (E12 S7): sealed with AES-256-GCM, its key beside the refresh token.
   const cacheStore = createDeviceCacheStore(SecureStore, accessible);
   const offlineCache = cacheStore
@@ -178,10 +187,11 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     clearLock: async () => {
       await appLock?.clear();
     },
+    clearHideAmounts: () => hideAmounts.clear(),
     // iOS keeps Keychain items after an uninstall; Android removes the app's storage with it.
     reinstallWipe:
       Platform.OS === "ios"
-        ? () => wipeAfterReinstall(Settings, tokens, deviceKeys(SecureStore, accessible))
+        ? () => wipeAfterReinstall(Settings, tokens, reinstallDeviceKeys(SecureStore, accessible))
         : undefined,
   });
   session = createSession({
@@ -215,6 +225,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     checkForUpdate: createUpdateCheck(api, version),
     accountData,
     appLock,
+    hideAmounts,
     screenCaptureGuard,
     offlineCache,
     connectivity: deviceConnectivity(),
