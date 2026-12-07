@@ -35,9 +35,11 @@ import type { AccountDataActions } from "../features/account-data/useAccountData
 import { createBrowserActivity, createDeviceHousekeeping } from "./deviceHousekeeping";
 import { deviceKeys } from "./deviceKeys";
 import { createAppLock } from "./deviceLock";
-import type { AppLock, ScreenCaptureGuard } from "./deviceLock";
+import type { AppLock } from "./deviceLock";
 import { offlineAwareAccessToken } from "./offlineAccess";
 import { wipeAfterReinstall } from "./reinstall";
+import { createScreenCaptureGuard } from "./screenCaptureGuard";
+import type { NativeScreenCapture, ScreenCaptureGuard } from "./screenCaptureGuard";
 import { createSession } from "./session";
 import type { BrowserResult, Session } from "./session";
 import { createTokenStore } from "./tokenStore";
@@ -67,11 +69,12 @@ const openBrowser = (url: string, redirectUri: string) =>
   browserActivity.track(() => openSystemBrowser(url, redirectUri));
 
 /**
- * Android only: FLAG_SECURE on the app's window while app lock is on, so the recents card is blank
- * and screenshots are refused. Not on iOS, where the same call also blocks screen recording and
- * the gate's cover handles the app switcher. Absent from a build without the module.
+ * Android only: FLAG_SECURE on the app's window while any screen capture reason holds (app lock,
+ * hide amounts, one-time token), so the recents card is blank and screenshots are refused. Not on
+ * iOS, where the same call also blocks screen recording and the gate's cover handles the app
+ * switcher. Absent from a build without the module.
  */
-function createScreenCaptureGuard(): ScreenCaptureGuard | undefined {
+function createNativeScreenCapture(): NativeScreenCapture | undefined {
   if (Platform.OS !== "android" || !requireOptionalNativeModule("ExpoScreenCapture")) {
     return undefined;
   }
@@ -98,7 +101,7 @@ function deviceConnectivity(): Connectivity | undefined {
  * The app lock, when this app binary carries expo-local-authentication (a development build from
  * before S9 does not): the module is required only once it is known to be there.
  */
-function createDeviceAppLock(): AppLock | undefined {
+function createDeviceAppLock(screenCapture: ScreenCaptureGuard): AppLock | undefined {
   if (!requireOptionalNativeModule("ExpoLocalAuthentication")) {
     return undefined;
   }
@@ -106,7 +109,7 @@ function createDeviceAppLock(): AppLock | undefined {
   return createAppLock({
     auth,
     store: SecureStore,
-    screenCapture: createScreenCaptureGuard(),
+    screenCapture,
     accessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
     now: () => Date.now(),
     isExempt: browserActivity.isOpen,
@@ -124,6 +127,7 @@ type AppSessionParts = {
   checkForUpdate: UpdateCheck;
   accountData: AccountDataActions;
   appLock: AppLock | undefined;
+  screenCaptureGuard: ScreenCaptureGuard;
   offlineCache: OfflineCache | undefined;
   connectivity: Connectivity | undefined;
 };
@@ -156,7 +160,8 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
   const accessible = SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY;
   const tokens = createTokenStore(SecureStore, accessible);
   const files = createDeviceFiles();
-  const appLock = createDeviceAppLock();
+  const screenCaptureGuard = createScreenCaptureGuard(createNativeScreenCapture());
+  const appLock = createDeviceAppLock(screenCaptureGuard);
   // The offline cache (E12 S7): sealed with AES-256-GCM, its key beside the refresh token.
   const cacheStore = createDeviceCacheStore(SecureStore, accessible);
   const offlineCache = cacheStore
@@ -210,6 +215,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     checkForUpdate: createUpdateCheck(api, version),
     accountData,
     appLock,
+    screenCaptureGuard,
     offlineCache,
     connectivity: deviceConnectivity(),
   };

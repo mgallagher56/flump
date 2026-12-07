@@ -35,8 +35,16 @@ function startApp(): StartResult {
   try {
     const config = loadSignInConfig();
     const { createAppSession }: typeof AuthDeps = require("../src/auth/authDeps");
-    const { session, api, checkForUpdate, accountData, appLock, offlineCache, connectivity } =
-      createAppSession(config);
+    const {
+      session,
+      api,
+      checkForUpdate,
+      accountData,
+      appLock,
+      screenCaptureGuard,
+      offlineCache,
+      connectivity,
+    } = createAppSession(config);
     return {
       app: {
         session,
@@ -44,6 +52,7 @@ function startApp(): StartResult {
         checkForUpdate,
         accountData,
         appLock,
+        screenCaptureGuard,
         offlineCache,
         connectivity,
         marketingOrigin: config.site.marketingOrigin,

@@ -6,7 +6,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { useEffect } from "react";
 import { Alert, AppState, Platform } from "react-native";
 import type { AppStateStatus } from "react-native";
-import { createAppLock } from "../../auth/deviceLock";
+import { createAppLock, LOCK_AFTER_MS } from "../../auth/deviceLock";
 import type { AppLock } from "../../auth/deviceLock";
 import { SessionProvider } from "../../auth/SessionProvider";
 import { Text } from "../../components/Text";
@@ -292,7 +292,7 @@ describe("the app lock over the shell", () => {
     expect(shellMounts).toBe(1);
   });
 
-  it("no cover while the sign-in browser is open", async () => {
+  it("the sign-in browser keeps the shell mounted", async () => {
     const { lock } = lockWith({ flag: "on", exempt: true });
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
     await fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock }));
@@ -309,5 +309,168 @@ describe("the app lock over the shell", () => {
     await gate(fakeApp({ status: "signedOut", notice: null }, { appLock: lock }));
     expect(screen.queryByText(LOCKED.heading)).toBeNull();
     expect(screen.getByRole("button", { name: "Sign in" })).toBeOnTheScreen();
+  });
+});
+
+const noopAuthResult = (_result: { success: boolean }) => undefined;
+
+describe("S18 iOS switcher cover and browser exemption", () => {
+  let appStateListeners: Array<(next: AppStateStatus) => void> = [];
+  beforeEach(() => {
+    appStateListeners = [];
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_type, handler) => {
+      appStateListeners.push(handler);
+      return { remove: () => undefined };
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  const emitAppState = async (next: AppStateStatus) => {
+    await act(async () => {
+      for (const listener of appStateListeners) {
+        listener(next);
+      }
+    });
+  };
+
+  it("on iOS with app lock off, background and inactive cover the shell without unmounting it", async () => {
+    const { lock } = lockWith({});
+    await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
+    expect(lock.getPhase()).toBe("off");
+    expect(screen.getByTestId("shell")).toBeOnTheScreen();
+    expect(cover()).toBeNull();
+
+    for (const state of ["inactive", "background"] as const) {
+      await emitAppState(state);
+      expect(cover()).toBeOnTheScreen();
+      expect(screen.getByTestId("shell")).toBeOnTheScreen();
+      await emitAppState("active");
+      expect(cover()).toBeNull();
+    }
+    expect(shellMounts).toBe(1);
+  });
+
+  it("on iOS with no appLock instance, background covers the shell without unmounting it", async () => {
+    await gate(fakeApp({ status: "signedIn" }));
+    expect(cover()).toBeNull();
+
+    await emitAppState("background");
+    expect(cover()).toBeOnTheScreen();
+    expect(screen.getByTestId("shell")).toBeOnTheScreen();
+
+    await emitAppState("active");
+    expect(cover()).toBeNull();
+    expect(shellMounts).toBe(1);
+  });
+
+  it("on iOS while the sign-in or re-auth browser is open, the cover still shows while the lock timer stays exempt", async () => {
+    let clock = 1_000_000;
+    let browserOpen = true;
+    const values = new Map<string, string>([[DEVICE_LOCK_KEY, "on"]]);
+    const lock = createAppLock({
+      auth: {
+        getEnrolledLevelAsync: async () => 3,
+        authenticateAsync: async () => ({ success: true }),
+      },
+      store: {
+        getItemAsync: async (key: string) => values.get(key) ?? null,
+        setItemAsync: async (key: string, value: string) => void values.set(key, value),
+        deleteItemAsync: async (key: string) => void values.delete(key),
+      },
+      accessible: 0,
+      now: () => clock,
+      isExempt: () => browserOpen,
+      prompts: { unlock: "u", turnOn: "on", turnOff: "off" },
+    });
+
+    await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
+    await fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock }));
+    expect(lock.getPhase()).toBe("unlocked");
+
+    await emitAppState("background");
+    expect(cover()).toBeOnTheScreen();
+    expect(screen.getByTestId("shell")).toBeOnTheScreen();
+
+    clock += LOCK_AFTER_MS * 2;
+    await emitAppState("active");
+    expect(cover()).toBeNull();
+    expect(lock.getPhase()).toBe("unlocked");
+    browserOpen = false;
+  });
+
+  it("on iOS while the sign-in browser is open with app lock off, the cover still shows", async () => {
+    const { lock } = lockWith({ exempt: true });
+    await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
+    expect(lock.getPhase()).toBe("off");
+
+    await emitAppState("background");
+    expect(cover()).toBeOnTheScreen();
+    expect(screen.getByTestId("shell")).toBeOnTheScreen();
+
+    await emitAppState("active");
+    expect(cover()).toBeNull();
+  });
+
+  it("on iOS while the phone's own prompt is showing (turning on from off, or turning off from unlocked), no cover shows", async () => {
+    const offCase = lockWith({});
+    await gate(fakeApp({ status: "signedIn" }, { appLock: offCase.lock }));
+    expect(offCase.lock.getPhase()).toBe("off");
+    let resolveTurnOn: (result: { success: boolean }) => void = noopAuthResult;
+    offCase.auth.authenticateAsync.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveTurnOn = resolve;
+        }),
+    );
+    let turningOn: Promise<unknown> = Promise.resolve();
+    await act(async () => {
+      turningOn = offCase.lock.turnOn();
+    });
+    await emitAppState("inactive");
+    expect(cover()).toBeNull();
+    await act(async () => {
+      await emitAppState("active");
+      resolveTurnOn({ success: true });
+      await turningOn;
+    });
+
+    let resolveTurnOff: (result: { success: boolean }) => void = noopAuthResult;
+    offCase.auth.authenticateAsync.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveTurnOff = resolve;
+        }),
+    );
+    let turningOff: Promise<unknown> = Promise.resolve();
+    await act(async () => {
+      turningOff = offCase.lock.turnOff();
+    });
+    await emitAppState("inactive");
+    expect(cover()).toBeNull();
+    await act(async () => {
+      await emitAppState("active");
+      resolveTurnOff({ success: true });
+      await turningOff;
+    });
+    expect(shellMounts).toBe(1);
+  });
+
+  it("on Android, never shows the cover when phase is off or unlocked", async () => {
+    jest.replaceProperty(Platform, "OS", "android");
+    const { lock } = lockWith({});
+    await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
+    expect(lock.getPhase()).toBe("off");
+
+    for (const state of ["inactive", "background"] as const) {
+      await emitAppState(state);
+      expect(cover()).toBeNull();
+    }
+    await emitAppState("active");
+    await act(async () => lock.turnOn());
+    expect(lock.getPhase()).toBe("unlocked");
+    for (const state of ["inactive", "background"] as const) {
+      await emitAppState(state);
+      expect(cover()).toBeNull();
+    }
   });
 });

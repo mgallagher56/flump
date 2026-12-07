@@ -1,13 +1,17 @@
 import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { router as appRouter, Stack } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
-import { Alert, Dimensions, Linking } from "react-native";
+import { Alert, AppState, Dimensions, Linking } from "react-native";
+import type { AppStateStatus } from "react-native";
+import { createScreenCaptureGuard } from "../../auth/screenCaptureGuard";
+import { SessionProvider } from "../../auth/SessionProvider";
 import { ApiProvider } from "../../data/ApiProvider";
 import type { CacheStore } from "../../data/cacheStore";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { CreatedMcpToken, McpTokenItem } from "../../data/mcpTokens";
 import { createOfflineCache } from "../../data/offlineCache";
 import type { ClipboardWriter } from "../../device/clipboard";
+import { fakeApp } from "../../testing/fakeAppSession";
 import { hostElements } from "../../testing/hostTree";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -675,5 +679,116 @@ describe("ConnectAi", () => {
     await act(async () => appRouter.replace("/check-in"));
     expect(screen.queryByTestId("connect-ai")).toBeNull();
     expect(screen.queryByText(SAMPLE_RAW_TOKEN)).toBeNull();
+  });
+});
+
+describe("screen capture guard for one-time token (S18 ruling 5)", () => {
+  beforeEach(() => {
+    jest.useRealTimers();
+    jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it("holds oneTimeToken while a newly created raw token is on screen and releases on blur or unmount", async () => {
+    const prevent = jest.fn(async () => {});
+    const allow = jest.fn(async () => {});
+    const guard = createScreenCaptureGuard({ prevent, allow });
+    let blurHandler: (() => void) | undefined;
+
+    let creates = 0;
+    const api = fakeApi({
+      "GET /mcp-tokens": () => [],
+      "POST /mcp-tokens": () => {
+        creates += 1;
+        return createdToken({
+          id: `00000000-0000-4000-8000-${String(718 + creates).padStart(12, "0")}`,
+        });
+      },
+    });
+    const { ui } = renderScreen(api, {
+      subscribeBlur: (cb) => {
+        blurHandler = cb;
+        return () => {
+          blurHandler = undefined;
+        };
+      },
+    });
+    const view = await render(
+      <SessionProvider app={fakeApp({ status: "signedIn" }, { screenCaptureGuard: guard }).app}>
+        {ui}
+      </SessionProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("generate-token-trigger")).toBeOnTheScreen());
+    expect(guard.held()).toEqual(new Set());
+    expect(prevent).not.toHaveBeenCalled();
+
+    await createOnce();
+    expect(guard.held()).toEqual(new Set(["oneTimeToken"]));
+    expect(prevent).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      blurHandler?.();
+    });
+    expect(screen.queryByTestId("new-token-banner")).toBeNull();
+    expect(guard.held()).toEqual(new Set());
+    expect(allow).toHaveBeenCalledTimes(1);
+
+    await createOnce();
+    expect(guard.held()).toEqual(new Set(["oneTimeToken"]));
+    expect(prevent).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      await view.unmount();
+    });
+    expect(guard.held()).toEqual(new Set());
+    expect(allow).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the token on screen and holds oneTimeToken across background and active app states", async () => {
+    const appStateListeners: Array<(next: AppStateStatus) => void> = [];
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_type, handler) => {
+      appStateListeners.push(handler);
+      return { remove: () => undefined };
+    });
+
+    const prevent = jest.fn(async () => {});
+    const allow = jest.fn(async () => {});
+    const guard = createScreenCaptureGuard({ prevent, allow });
+    let creates = 0;
+    const api = fakeApi({
+      "GET /mcp-tokens": () => [],
+      "POST /mcp-tokens": () => {
+        creates += 1;
+        return createdToken({
+          id: `00000000-0000-4000-8000-${String(718 + creates).padStart(12, "0")}`,
+        });
+      },
+    });
+    const { ui } = renderScreen(api);
+    await render(
+      <SessionProvider app={fakeApp({ status: "signedIn" }, { screenCaptureGuard: guard }).app}>
+        {ui}
+      </SessionProvider>,
+    );
+
+    await createOnce();
+    expect(screen.getByTestId("new-token-banner-value")).toHaveTextContent(SAMPLE_RAW_TOKEN);
+    expect(guard.held()).toEqual(new Set(["oneTimeToken"]));
+    expect(prevent).toHaveBeenCalledTimes(1);
+
+    for (const next of ["inactive", "background", "active"] as const) {
+      await act(async () => {
+        for (const listener of appStateListeners) {
+          listener(next);
+        }
+      });
+    }
+
+    expect(screen.getByTestId("new-token-banner")).toBeOnTheScreen();
+    expect(screen.getByTestId("new-token-banner-value")).toHaveTextContent(SAMPLE_RAW_TOKEN);
+    expect(guard.held()).toEqual(new Set(["oneTimeToken"]));
+    expect(allow).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,7 @@
 import { DEVICE_LOCK_KEY } from "../device/storageKeys";
 import { createAppLock, LOCK_AFTER_MS } from "./deviceLock";
 import type { AppLockDeps, Authenticator } from "./deviceLock";
+import { createScreenCaptureGuard } from "./screenCaptureGuard";
 import type { SecureStoreLike } from "./tokenStore";
 
 // expo-local-authentication's SecurityLevel: NONE 0, SECRET 1 (passcode only), BIOMETRIC_STRONG 3.
@@ -501,5 +502,73 @@ describe("screenshots and the recents card (Android's FLAG_SECURE) follow the lo
     await lock.unlock();
     await lock.clear();
     expect(lock.getPhase()).toBe("off");
+  });
+});
+
+describe("shared screenCaptureGuard integration", () => {
+  it("holds appLock on cold start or turnOn and keeps capture blocked while another reason holds", async () => {
+    const prevent = jest.fn(async () => {});
+    const allow = jest.fn(async () => {});
+    const guard = createScreenCaptureGuard({ prevent, allow });
+    const store = memoryStore({ [DEVICE_LOCK_KEY]: "on" });
+    const lock = createAppLock({
+      auth: {
+        getEnrolledLevelAsync: async () => BIOMETRIC_STRONG,
+        authenticateAsync: async () => ({ success: true }),
+      },
+      store,
+      screenCapture: guard,
+      accessible: 7,
+      now: () => 0,
+      isExempt: () => false,
+      prompts: { unlock: "u", turnOn: "on", turnOff: "off" },
+    });
+
+    await lock.start();
+    expect(guard.held()).toEqual(new Set(["appLock"]));
+    expect(prevent).toHaveBeenCalledTimes(1);
+
+    await lock.unlock();
+    guard.hold("oneTimeToken");
+    expect(await lock.turnOff()).toBe("off");
+    expect(guard.held()).toEqual(new Set(["oneTimeToken"]));
+    expect(allow).not.toHaveBeenCalled();
+
+    guard.release("oneTimeToken");
+    expect(guard.held()).toEqual(new Set());
+    expect(allow).toHaveBeenCalledTimes(1);
+  });
+
+  it("clear releases appLock from the shared guard without dropping other held reasons", async () => {
+    const prevent = jest.fn(async () => {});
+    const allow = jest.fn(async () => {});
+    const guard = createScreenCaptureGuard({ prevent, allow });
+    const store = memoryStore();
+    const lock = createAppLock({
+      auth: {
+        getEnrolledLevelAsync: async () => BIOMETRIC_STRONG,
+        authenticateAsync: async () => ({ success: true }),
+      },
+      store,
+      screenCapture: guard,
+      accessible: 7,
+      now: () => 0,
+      isExempt: () => false,
+      prompts: { unlock: "u", turnOn: "on", turnOff: "off" },
+    });
+
+    await lock.start();
+    expect(guard.held()).toEqual(new Set());
+    guard.hold("hideAmounts");
+    expect(await lock.turnOn()).toBe("on");
+    expect(guard.held()).toEqual(new Set(["hideAmounts", "appLock"]));
+    expect(prevent).toHaveBeenCalledTimes(1);
+
+    await lock.clear();
+    expect(guard.held()).toEqual(new Set(["hideAmounts"]));
+    expect(allow).not.toHaveBeenCalled();
+
+    guard.release("hideAmounts");
+    expect(allow).toHaveBeenCalledTimes(1);
   });
 });

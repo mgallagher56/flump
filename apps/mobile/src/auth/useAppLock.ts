@@ -1,10 +1,13 @@
 /**
- * The app lock as the session gate reads it (E12 S9): its phase, whether the signed-in shell must
- * be taken away (`locked`: locked, or still checking on a cold start), and whether an opaque cover
- * goes over the still-mounted shell (`switcherCover`). The cover is iOS only: while unlocked and
- * the app is not in the foreground (a system sheet, the app switcher), so the switcher's snapshot
- * shows no figures. Android needs none, since the lock sets FLAG_SECURE there. Neither the cover
- * nor a remount ever comes from the sign-in browser or the phone's own prompt.
+ * The app lock as the session gate reads it (E12 S9, updated in S18 ruling 6 and owner question 3):
+ * its phase, whether the signed-in shell must be taken away (`locked`: locked, or still checking on
+ * a cold start), and whether an opaque cover goes over the still-mounted shell (`switcherCover`).
+ *
+ * The cover is iOS only: whenever the signed-in shell is mounted (including when the app lock is
+ * off) and the app is `background` or `inactive`, so the switcher's snapshot shows no figures.
+ * Android never gets the cover (FLAG_SECURE handles the recents card when any capture reason
+ * holds). Only the phone's own prompt (`isPrompting`) exempts the cover; the sign-in and re-auth
+ * browser no longer does.
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AppState, Platform } from "react-native";
@@ -23,10 +26,10 @@ export function lockHidesShell(phase: AppLockPhase): boolean {
 export function lockCoversShell(
   phase: AppLockPhase,
   appState: AppStateStatus,
-  exempt: boolean,
+  prompting: boolean,
   os: typeof Platform.OS,
 ): boolean {
-  if (phase !== "unlocked" || exempt || os !== "ios") {
+  if (lockHidesShell(phase) || prompting || os !== "ios") {
     return false;
   }
   return appState === "background" || appState === "inactive";
@@ -46,12 +49,9 @@ export function useAppLock(lock: AppLock | undefined): {
     () => (AppState.currentState as AppStateStatus | null) ?? "active",
   );
   useEffect(() => {
-    if (!lock) {
-      return;
-    }
-    void lock.start();
+    void lock?.start();
     const subscription = AppState.addEventListener("change", (next) => {
-      lock.appStateChanged(next);
+      lock?.appStateChanged(next);
       setAppState(next);
     });
     return () => subscription.remove();
@@ -59,6 +59,6 @@ export function useAppLock(lock: AppLock | undefined): {
   return {
     phase,
     locked: lockHidesShell(phase),
-    switcherCover: lockCoversShell(phase, appState, lock?.isExempt() ?? false, Platform.OS),
+    switcherCover: lockCoversShell(phase, appState, lock?.isPrompting() ?? false, Platform.OS),
   };
 }
