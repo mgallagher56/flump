@@ -19,6 +19,27 @@ import { MotionProvider } from "../../theme/MotionProvider";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { ConnectAi } from "./ConnectAi";
 
+/**
+ * Counts the passive effects of the one-time token banner, which run before the screen's own
+ * passive effects in the same commit: the token's hold must come before them, in a layout effect,
+ * so no frame shows the token without FLAG_SECURE (S18 security review). The banner is otherwise
+ * the real one.
+ */
+const mockBannerPassive = { runs: 0 };
+jest.mock("../../components/McpTokenBanner", () => {
+  const actual = jest.requireActual("../../components/McpTokenBanner");
+  const { createElement, useEffect } = jest.requireActual("react");
+  return {
+    ...actual,
+    McpTokenBanner: (props: object) => {
+      useEffect(() => {
+        mockBannerPassive.runs += 1;
+      });
+      return createElement(actual.McpTokenBanner, props);
+    },
+  };
+});
+
 const SAMPLE_PREFIX = ["flump", "pat", "aaaa...aaaa"].join("_");
 const SAMPLE_RAW_TOKEN = `flump_pat_${"a".repeat(32)}`;
 const IMPORTS_LINK = { url: "https://app.test.invalid/app/imports", exact: true } as const;
@@ -744,6 +765,30 @@ describe("screen capture guard for one-time token (S18 ruling 5)", () => {
     });
     expect(guard.held()).toEqual(new Set());
     expect(allow).toHaveBeenCalledTimes(2);
+  });
+
+  it("holds oneTimeToken before any passive effect of the commit that shows the token", async () => {
+    const guard = createScreenCaptureGuard({ prevent: async () => {}, allow: async () => {} });
+    const passiveRunsAtHold: Array<number> = [];
+    const hold = guard.hold.bind(guard);
+    guard.hold = (reason) => {
+      passiveRunsAtHold.push(mockBannerPassive.runs);
+      hold(reason);
+    };
+    mockBannerPassive.runs = 0;
+    const api = fakeApi({
+      "GET /mcp-tokens": () => [],
+      "POST /mcp-tokens": () => createdToken(),
+    });
+    const { ui } = renderScreen(api);
+    await render(
+      <SessionProvider app={fakeApp({ status: "signedIn" }, { screenCaptureGuard: guard }).app}>
+        {ui}
+      </SessionProvider>,
+    );
+    await createOnce();
+    expect(passiveRunsAtHold).toEqual([0]);
+    expect(mockBannerPassive.runs).toBeGreaterThan(0);
   });
 
   it("keeps the token on screen and holds oneTimeToken across background and active app states", async () => {
