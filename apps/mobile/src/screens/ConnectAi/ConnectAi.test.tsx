@@ -1,6 +1,7 @@
 import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { router as appRouter, Stack } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
+import type { ComponentProps } from "react";
 import { Alert, AppState, Dimensions, Linking } from "react-native";
 import type { AppStateStatus } from "react-native";
 import { createScreenCaptureGuard } from "../../auth/screenCaptureGuard";
@@ -27,11 +28,13 @@ import { ConnectAi } from "./ConnectAi";
  */
 const mockBannerPassive = { runs: 0 };
 jest.mock("../../components/McpTokenBanner", () => {
-  const actual = jest.requireActual("../../components/McpTokenBanner");
-  const { createElement, useEffect } = jest.requireActual("react");
+  const actual = jest.requireActual<typeof import("../../components/McpTokenBanner")>(
+    "../../components/McpTokenBanner",
+  );
+  const { createElement, useEffect } = jest.requireActual<typeof import("react")>("react");
   return {
     ...actual,
-    McpTokenBanner: (props: object) => {
+    McpTokenBanner: (props: ComponentProps<typeof actual.McpTokenBanner>) => {
       useEffect(() => {
         mockBannerPassive.runs += 1;
       });

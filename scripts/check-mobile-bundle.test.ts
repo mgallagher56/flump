@@ -13,6 +13,10 @@ import {
   SECRET_PATTERNS,
 } from "./check-mobile-bundle";
 
+/** A secret-shaped tail of 3n letters and digits. */
+const tail = (n: number) => "Ab3".repeat(n);
+/** A localhost URL, put together at run time. */
+const local = (rest: string) => ["http:", "", `localhost:${rest}`].join("/");
 const bundle = (text: string) => Buffer.from(`\u0000HBC${text}\u0000`, "latin1");
 
 describe("checkBundle", () => {
@@ -46,7 +50,6 @@ describe("checkBundle", () => {
 describe("checkBundle secret search", () => {
   // Every secret-shaped fixture is put together at run time, so secret scanners (GitGuardian,
   // gitleaks) reading this file find no secret in it.
-  const tail = (n: number) => "Ab3".repeat(n);
   const cases: Array<[string, string]> = [
     ["a WorkOS or Stripe style secret key", ["sk", "live", tail(8)].join("_")],
     ["a WorkOS or Stripe style test key", ["sk", "test", tail(8)].join("_")],
@@ -90,8 +93,6 @@ describe("checkBundle secret search", () => {
   ])("passes a bundle that contains %s", (_name, text) => {
     expect(checkBundle("a.hbc", bundle(`${PRODUCTION_MARKER} ${text}`))).toEqual([]);
   });
-
-  const local = (rest: string) => ["http:", "", `localhost:${rest}`].join("/");
 
   test.each([
     ["the dev server fallback of React Native and Expo", local("8081/")],

@@ -33,8 +33,7 @@ describe("SheetModal", () => {
     const modal = screen.getByTestId("probe-sheet");
     expect(within(modal).getByTestId("app-switcher-cover")).toBeOnTheScreen();
     // The last child, so it is drawn over the page the sheet shows.
-    const children = (modal.props.children ?? []) as Array<ReactNode>;
-    expect(Array.isArray(children) ? children.at(-1) : children).toBe(COVER);
+    expect(modal.children.at(-1)).toBe(screen.getByTestId("app-switcher-cover"));
   });
 
   it("with the cover off, shows only the sheet's page", async () => {
@@ -116,9 +115,9 @@ describe("the only Modal is SheetModal", () => {
   });
 
   it("no source file but SheetModal imports Modal from react-native, so every sheet draws the iOS cover", () => {
-    const offenders = files
-      .filter((f) => usesNativeModal(readFileSync(f, "utf8")))
-      .map((f) => relative(appRoot, f));
+    const offenders = files.flatMap((f) =>
+      usesNativeModal(readFileSync(f, "utf8")) ? [relative(appRoot, f)] : [],
+    );
     expect(offenders).toEqual(["src/components/SheetModal/SheetModal.tsx"]);
   });
 });
