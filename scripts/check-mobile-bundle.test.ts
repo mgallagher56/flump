@@ -10,6 +10,7 @@ import {
   findBundles,
   PRODUCTION_MARKER,
   packagesBundledTwice,
+  SECRET_PATTERNS,
 } from "./check-mobile-bundle";
 
 const bundle = (text: string) => Buffer.from(`\u0000HBC${text}\u0000`, "latin1");
@@ -39,6 +40,81 @@ describe("checkBundle", () => {
     expect(checkBundle("a.hbc", bundle("nothing here"))).toEqual([
       { file: "a.hbc", problem: `does not contain "${PRODUCTION_MARKER}"` },
     ]);
+  });
+});
+
+describe("checkBundle secret search", () => {
+  // Every secret-shaped fixture is put together at run time, so secret scanners (GitGuardian,
+  // gitleaks) reading this file find no secret in it.
+  const tail = (n: number) => "Ab3".repeat(n);
+  const cases: Array<[string, string]> = [
+    ["a WorkOS or Stripe style secret key", ["sk", "live", tail(8)].join("_")],
+    ["a WorkOS or Stripe style test key", ["sk", "test", tail(8)].join("_")],
+    ["a Flump MCP token", ["flp", tail(8)].join("_")],
+    ["a JWT", ["ey", "J", tail(4), ".ey", "J", tail(4), ".sig"].join("")],
+    ["a private key", ["-----BEGIN", "RSA", "PRIVATE", "KEY-----"].join(" ")],
+    [
+      "a localhost URL with a port (the local backend)",
+      ["http:", "", "localhost:4000/v1"].join("/"),
+    ],
+    ["a loopback IPv4 URL with a port", ["http:", "", "127.0.0.1:8080/v1"].join("/")],
+    ["a loopback IPv6 URL with a port", ["http:", "", "[::1]:4000"].join("/")],
+  ];
+
+  test.each(cases)(
+    "fails a bundle that contains %s, naming the pattern but not the value",
+    (_name, secret) => {
+      const findings = checkBundle("a.hbc", bundle(`${PRODUCTION_MARKER} "${secret}"`));
+      expect(findings).toHaveLength(1);
+      expect(findings[0]?.problem).toMatch(/^contains a secret-shaped string \(.+\)$/);
+      expect(findings[0]?.problem).not.toContain(secret);
+    },
+  );
+
+  test("has one failing case per pattern", () => {
+    const named = new Set(
+      cases.flatMap(([, secret]) =>
+        SECRET_PATTERNS.filter(({ pattern }) => secret.match(pattern) !== null).map(
+          ({ name }) => name,
+        ),
+      ),
+    );
+    expect([...named].sort()).toEqual(SECRET_PATTERNS.map(({ name }) => name).sort());
+  });
+
+  test.each([
+    ["the bare word localhost (config.ts LOCAL_HOSTS)", '["localhost","127.0.0.1"]'],
+    ["an https URL", ["https:", "", "app.flump.example/v1"].join("/")],
+    ["a short sk_ word", "sk_live_short"],
+    ["a public key header", ["-----BEGIN", "PUBLIC", "KEY-----"].join(" ")],
+  ])("passes a bundle that contains %s", (_name, text) => {
+    expect(checkBundle("a.hbc", bundle(`${PRODUCTION_MARKER} ${text}`))).toEqual([]);
+  });
+
+  const local = (rest: string) => ["http:", "", `localhost:${rest}`].join("/");
+
+  test.each([
+    ["the dev server fallback of React Native and Expo", local("8081/")],
+    ["expo-router's bare web origin, next to the next string in the table", `${local("3000")}get`],
+  ])("passes %s", (_name, text) => {
+    expect(checkBundle("a.hbc", bundle(`${PRODUCTION_MARKER} ${text}`))).toEqual([]);
+  });
+
+  test.each([
+    ["port 3000 with a path (an API base, not expo-router's origin)", local("3000/v1")],
+    ["port 8081 with no slash", `${local("8081")} `],
+    ["another port beside an allowed fallback", `${local("8081/")} ${local("4000")}`],
+  ])("still fails %s", (_name, text) => {
+    expect(checkBundle("a.hbc", bundle(`${PRODUCTION_MARKER} ${text}`))).toEqual([
+      { file: "a.hbc", problem: "contains a secret-shaped string (local URL with a port)" },
+    ]);
+  });
+
+  test("searches a long run of near-misses in linear time", () => {
+    const near = `${"sk_live_".repeat(20_000)}${"eyJ".repeat(20_000)}${"-----BEGIN ".repeat(20_000)}`;
+    const started = performance.now();
+    checkBundle("a.hbc", bundle(`${PRODUCTION_MARKER} ${near}`));
+    expect(performance.now() - started).toBeLessThan(1000);
   });
 });
 
