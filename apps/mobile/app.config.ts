@@ -1,4 +1,6 @@
 import type { ExpoConfig } from "expo/config";
+import { AndroidConfig, withAndroidManifest } from "expo/config-plugins";
+import type { ExportedConfig } from "expo/config-plugins";
 
 /** The iOS Face ID sentence (E12 S9): neutral en-GB, the same words as `src/copy/accountData.ts`. */
 export const FACE_ID_PERMISSION = "Flump uses Face ID to open the app when you turn on app lock.";
@@ -14,7 +16,7 @@ export const ICON_BACKGROUND = "#14171c";
  * steps OS2, OS3 and OS6 in docs/audit/plans/E12-mobile-rebuild-plan.md section 11. The bundle
  * identifiers below are placeholders until the owner picks the app identifier (OS2).
  */
-const config: ExpoConfig = {
+const baseConfig: ExpoConfig = {
   name: "Flump",
   slug: "flump",
   scheme: "flump",
@@ -54,5 +56,23 @@ const config: ExpoConfig = {
     typedRoutes: true,
   },
 };
+
+/**
+ * Keep Android from restarting MainActivity on system text size changes (E12 S18 ruling 10),
+ * so the current route is preserved instead of resetting to Home.
+ */
+const config: ExportedConfig = withAndroidManifest(baseConfig, (modConfig) => {
+  const mainActivity = AndroidConfig.Manifest.getMainActivityOrThrow(modConfig.modResults);
+  const current = mainActivity.$["android:configChanges"] ?? "";
+  const values = current
+    .split("|")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  if (!values.includes("fontScale")) {
+    values.push("fontScale");
+  }
+  mainActivity.$["android:configChanges"] = values.join("|");
+  return modConfig;
+});
 
 export default config;

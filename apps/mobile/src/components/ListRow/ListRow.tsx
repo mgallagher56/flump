@@ -56,7 +56,9 @@ export function ListRow({
       ) : icon ? (
         <Icon name={icon} />
       ) : null}
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label} wholeWords>
+        {label}
+      </Text>
       {accessibilityRole === "link" ? (
         <View style={styles.end}>
           <Icon name="chevron-right" size="sm" testID="row-chevron" />

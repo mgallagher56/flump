@@ -1,6 +1,7 @@
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { NavigationRouteContext } from "expo-router/react-navigation";
+import { useEffect } from "react";
 import { AccessibilityInfo, Dimensions, Linking } from "react-native";
 import { Text } from "../../components/Text";
 import { SETTLE_MS } from "../../components/ToolOutcome/ToolOutcome";
@@ -430,6 +431,61 @@ describe("Calculator", () => {
         "Illustration: estimated overdraft interest £399 a year",
       );
       expect(announce).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the outcome mounted in one place in the tree when pinning flips and announces once", async () => {
+      const announce = jest
+        .spyOn(AccessibilityInfo, "announceForAccessibility")
+        .mockImplementation(() => {});
+      announce.mockClear();
+      let mounts = 0;
+      let unmounts = 0;
+      const toolOutcomeModule = jest.requireActual<
+        typeof import("../../components/ToolOutcome/ToolOutcome")
+      >("../../components/ToolOutcome/ToolOutcome");
+      const ActualToolOutcome = toolOutcomeModule.ToolOutcome;
+      jest.spyOn(toolOutcomeModule, "ToolOutcome").mockImplementation((props) => {
+        useEffect(() => {
+          mounts += 1;
+          return () => {
+            unmounts += 1;
+          };
+        }, []);
+        return <ActualToolOutcome {...props} />;
+      });
+
+      await show(OVERDRAFT);
+      const screenHeight = Dimensions.get("window").height;
+      const outcomeNode = screen.getByTestId("calculator-outcome");
+      const toolOutcomeNode = screen.getByTestId("tool-outcome");
+      expect(mounts).toBe(1);
+      expect(unmounts).toBe(0);
+      expect(screen.queryByTestId(`calculator-${OVERDRAFT}-header`)).toBeNull();
+
+      await fireEvent(
+        screen.getByTestId("calculator-outcome"),
+        "layout",
+        layout(screenHeight / 3 - 1),
+      );
+      expect(screen.getByTestId(`calculator-${OVERDRAFT}-header`)).toBeOnTheScreen();
+      expect(screen.getByTestId("calculator-outcome")).toBe(outcomeNode);
+      expect(screen.getByTestId("tool-outcome")).toBe(toolOutcomeNode);
+      expect(mounts).toBe(1);
+      expect(unmounts).toBe(0);
+
+      await retype("tool-inputs-balance", "1000");
+      await fireEvent(screen.getByTestId("calculator-outcome"), "layout", layout(screenHeight / 3));
+      expect(screen.queryByTestId(`calculator-${OVERDRAFT}-header`)).toBeNull();
+      expect(screen.getByTestId("calculator-outcome")).toBe(outcomeNode);
+      expect(screen.getByTestId("tool-outcome")).toBe(toolOutcomeNode);
+      expect(mounts).toBe(1);
+      expect(unmounts).toBe(0);
+
+      await act(async () => jest.advanceTimersByTime(SETTLE_MS));
+      expect(announce).toHaveBeenCalledTimes(1);
+      expect(announce).toHaveBeenLastCalledWith(
+        "Illustration: estimated overdraft interest £399 a year",
+      );
     });
   });
 

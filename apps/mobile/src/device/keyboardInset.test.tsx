@@ -35,6 +35,18 @@ describe("scrollToShowField", () => {
     // 600 + 56 + 16 = 672 inside 700.
     expect(scrollToShowField({ ...base, inset: 0, fieldY: 600 })).toBeNull();
   });
+
+  it("a pinned header over the top of the scroll area is not counted as visible", () => {
+    const pinned = { ...base, scrollY: 500, covered: 150 };
+    // 600 is inside 500 to 870 but under the header (500 to 650): to just below it, 600 - 16 - 150.
+    expect(scrollToShowField({ ...pinned, fieldY: 600 })).toBe(434);
+    // Just below the header already: no scroll.
+    expect(scrollToShowField({ ...pinned, fieldY: 650 })).toBeNull();
+    // Behind the keyboard: the bottom edge is unchanged, 1,500 + 56 + 16 - 370.
+    expect(scrollToShowField({ ...pinned, fieldY: 1500 })).toBe(1202);
+    // Taller than the 220 left between header and keyboard: its start just below the header.
+    expect(scrollToShowField({ ...pinned, fieldY: 900, fieldHeight: 300 })).toBe(734);
+  });
 });
 
 describe("useKeyboardInset", () => {

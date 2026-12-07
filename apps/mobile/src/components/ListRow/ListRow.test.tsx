@@ -1,6 +1,7 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { Dimensions, StyleSheet } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { ListRow } from "./ListRow";
 import { listRowStates } from "./ListRow.states";
@@ -76,5 +77,14 @@ describe("ListRow", () => {
 
   it.each(Object.entries(listRowStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<ListRow {...props} />);
+  });
+
+  it("the label breaks only between words (wholeWords)", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <ListRow {...listRowStates.tile} />
+      </ThemeProvider>,
+    );
+    await expectWholeWords(() => screen.getByText("Cards and loans"), 0.875);
   });
 });

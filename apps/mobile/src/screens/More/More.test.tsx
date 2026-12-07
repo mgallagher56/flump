@@ -1,6 +1,7 @@
 import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { Dimensions, StyleSheet } from "react-native";
 import { stringProp } from "../../testing/hostTree";
+import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { More } from "./More";
 
@@ -131,6 +132,25 @@ describe("More", () => {
       expect(
         StyleSheet.flatten(screen.getAllByTestId("more-row-tools").at(-1)?.props.style),
       ).toMatchObject({ flexBasis: 272 });
+    });
+
+    it("More rows break only between words (wholeWords)", async () => {
+      await more();
+      await expectWholeWords(() => screen.getByText("Cards and loans"), 0.875);
+      await expectWholeWords(() => screen.getByText("Sign out"), 0.875);
+    });
+
+    it("footer tiles pass wholeWords to Text", async () => {
+      const textModule = jest.requireActual<typeof import("../../components/Text/Text")>(
+        "../../components/Text/Text",
+      );
+      const textSpy = jest.spyOn(textModule, "Text");
+      await more();
+      for (const label of ["Settings", "Connect AI", "Calculators"]) {
+        const call = textSpy.mock.calls.find(([props]) => props.children === label);
+        expect(call?.[0].wholeWords).toBe(true);
+      }
+      textSpy.mockRestore();
     });
   });
 });

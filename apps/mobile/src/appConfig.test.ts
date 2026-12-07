@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { dark } from "@flump/tokens/native";
+import type { AndroidManifest } from "expo/config-plugins";
 import config, { FACE_ID_PERMISSION, ICON_BACKGROUND } from "../app.config";
 import { FACE_ID_PERMISSION as COPY_FACE_ID_PERMISSION } from "./copy/accountData";
 
@@ -41,5 +42,83 @@ describe("app.config icon (logo K2, 27 Nov 2026)", () => {
   it("sits on the Midnight canvas", () => {
     expect(ICON_BACKGROUND).toBe(dark.colors["surface.canvas"]);
     expect(config.android?.adaptiveIcon?.backgroundColor).toBe(ICON_BACKGROUND);
+  });
+});
+
+function sampleManifest(configChanges?: string): AndroidManifest {
+  return {
+    manifest: {
+      $: { "xmlns:android": "http://schemas.android.com/apk/res/android" },
+      queries: [],
+      application: [
+        {
+          $: { "android:name": ".MainApplication" },
+          activity: [
+            {
+              $:
+                configChanges === undefined
+                  ? { "android:name": ".MainActivity" }
+                  : { "android:name": ".MainActivity", "android:configChanges": configChanges },
+            },
+          ],
+        },
+      ],
+    },
+  };
+}
+
+async function runManifestMod(manifest: AndroidManifest) {
+  const manifestMod = config.mods?.android?.manifest;
+  expect(manifestMod).toBeDefined();
+  return manifestMod?.({
+    ...config,
+    modResults: manifest,
+    modRawConfig: config,
+    modRequest: {
+      projectRoot: "/tmp/flump-test",
+      platformProjectRoot: "/tmp/flump-test/android",
+      modName: "manifest",
+      platform: "android",
+      introspect: false,
+    },
+  });
+}
+
+describe("app.config Android fontScale (E12 S18 ruling 10)", () => {
+  it("adds fontScale to MainActivity android:configChanges and keeps existing values", async () => {
+    const manifest = sampleManifest(
+      "keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode",
+    );
+    await runManifestMod(manifest);
+    const configChanges =
+      manifest.manifest.application?.[0]?.activity?.[0]?.$["android:configChanges"] ?? "";
+    const values = configChanges.split("|");
+    expect(values).toEqual([
+      "keyboard",
+      "keyboardHidden",
+      "orientation",
+      "screenSize",
+      "screenLayout",
+      "uiMode",
+      "fontScale",
+    ]);
+  });
+
+  it("does not duplicate fontScale when already present in android:configChanges", async () => {
+    const manifest = sampleManifest("keyboard|fontScale|orientation");
+    await runManifestMod(manifest);
+    const configChanges =
+      manifest.manifest.application?.[0]?.activity?.[0]?.$["android:configChanges"] ?? "";
+    const values = configChanges.split("|");
+    expect(values).toEqual(["keyboard", "fontScale", "orientation"]);
+    expect(values.filter((v) => v === "fontScale")).toHaveLength(1);
+  });
+
+  it("sets android:configChanges to fontScale when missing on MainActivity", async () => {
+    const manifest = sampleManifest();
+    await runManifestMod(manifest);
+    const configChanges =
+      manifest.manifest.application?.[0]?.activity?.[0]?.$["android:configChanges"];
+    expect(configChanges).toBe("fontScale");
   });
 });

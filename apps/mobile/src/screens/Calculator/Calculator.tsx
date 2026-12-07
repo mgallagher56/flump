@@ -190,9 +190,9 @@ export function Calculator({ slug, guide, fromPay, footer }: CalculatorProps) {
  * sits in the app header (`useScrollingTitle()` is null) and that block takes under a third of
  * the screen, it is held above the scrolling page (ruling 9), so the line is still read first as
  * on web. When the title scrolls with the page, or the block is a third of the screen or more,
- * nothing is held and title, line, outcome and inputs all scroll in order. A move between the two
- * mounts the block afresh, so its announcement is read from here, which stays put: an edit that
- * pins or unpins the outcome is still read out.
+ * nothing is held and title, line, outcome and inputs all scroll in order. The block stays in one
+ * place in the React tree either way (Screen's `stickyHeader`), so pinning or unpinning never
+ * remounts the outcome and its announcement is read once (S18 ruling 11).
  */
 function ToolPage({
   page: { slug, guide, footer },
@@ -218,33 +218,33 @@ function ToolPage({
     outcome !== undefined &&
     heldHeight !== null &&
     heldHeight < screenHeight * PIN_SHARE;
-  const description = (
-    <Text color="secondary" testID="calculator-description">
-      {tool?.description ?? ""}
-    </Text>
-  );
-  const outcomeBlock = outcome ? <View testID="calculator-outcome">{outcome}</View> : null;
-  const heldBlock = (
-    <View
-      style={styles.held}
-      testID="calculator-held"
-      onLayout={(event) => {
-        const next = event.nativeEvent.layout.height;
-        setHeldHeight((was) => (was === next ? was : next));
-      }}
-    >
-      {description}
-      {outcomeBlock}
+  // The outer View is the same element pinned or not, so nothing remounts; it carries the page's
+  // header id only while pinned, as Screen's header slot did.
+  const stickyHeader = (
+    <View testID={pinned ? `calculator-${slug}-header` : undefined}>
+      <View
+        style={styles.held}
+        testID="calculator-held"
+        onLayout={(event) => {
+          const next = event.nativeEvent.layout.height;
+          setHeldHeight((was) => (was === next ? was : next));
+        }}
+      >
+        <Text color="secondary" testID="calculator-description">
+          {tool?.description ?? ""}
+        </Text>
+        {outcome ? <View testID="calculator-outcome">{outcome}</View> : null}
+      </View>
     </View>
   );
   return (
     <Screen
       edges={EDGES}
       keyboardAware
-      header={pinned ? heldBlock : undefined}
+      stickyHeader={stickyHeader}
+      stickyHeaderPinned={pinned}
       testID={`calculator-${slug}`}
     >
-      {pinned ? null : heldBlock}
       {children}
       {guide ? (
         <View style={styles.guide}>
@@ -304,7 +304,7 @@ function ToolLayout({
 }: {
   page: Page;
   outcome: ReactNode;
-  /** Read from the page, not the outcome, which moves when it pins (`ToolPage`). */
+  /** Read from the page, keeping a single announcement when pinning changes (`ToolPage`). */
   announcement: string | undefined;
   inputs: ReactNode;
   drawers?: ReactNode;
