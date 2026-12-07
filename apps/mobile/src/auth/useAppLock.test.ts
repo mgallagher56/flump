@@ -30,27 +30,19 @@ describe("lockCoversShell", () => {
     ["unlocked", "inactive", false, "android", false],
     // Off on iOS: covered too while signed in (S18, owner question 3).
     ["off", "background", false, "ios", true],
-    // Locked (the shell is not rendered then): never.
-    ["locked", "background", false, "ios", false],
-  ])("%s, app %s, exempt %s, %s: covered %s", (phase, appState, exempt, os, covered) => {
-    expect(lockCoversShell(phase, appState, exempt, os)).toBe(covered);
-  });
-});
-
-describe("lockCoversShell (S18 cover rule)", () => {
-  it.each<[AppLockPhase, AppStateStatus, boolean, "ios" | "android", boolean]>([
-    // On iOS while signed in (shell mounted), background or inactive is always covered, phase off included.
-    ["off", "active", false, "ios", false],
     ["off", "inactive", false, "ios", true],
-    ["off", "background", false, "ios", true],
-    // Only the phone's own prompt exempts the iOS cover.
+    ["off", "active", false, "ios", false],
+    // Only the phone's own prompt exempts the iOS cover, phase off included.
     ["off", "inactive", true, "ios", false],
     ["off", "background", true, "ios", false],
-    // Android never gets the cover.
     ["off", "background", false, "android", false],
     ["off", "inactive", false, "android", false],
-    ["unlocked", "background", false, "android", false],
-    ["unlocked", "inactive", false, "android", false],
+    // Locked, checking or no screen lock (the shell is not rendered then): never.
+    ["locked", "background", false, "ios", false],
+    ["checking", "background", false, "ios", false],
+    ["checking", "inactive", false, "ios", false],
+    ["noScreenLock", "background", false, "ios", false],
+    ["noScreenLock", "inactive", false, "ios", false],
   ])("%s, app %s, prompting %s, %s: covered %s", (phase, appState, prompting, os, covered) => {
     expect(lockCoversShell(phase, appState, prompting, os)).toBe(covered);
   });

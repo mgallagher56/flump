@@ -88,11 +88,8 @@ export function ConnectAi({
   const data = useConnectAi({ online: !offline, subscribeBlur });
   const skeleton = useDelayedLoading(data.loading && data.tokens === null);
 
-  const tokenOnScreen =
-    !offline &&
-    (data.loadProblem === null || data.loadProblem === "tokensUnavailable") &&
-    !(data.loading && data.tokens === null) &&
-    data.newlyCreatedToken !== null;
+  // Held whenever the raw token is in memory, whatever the screen shows around it.
+  const tokenOnScreen = data.newlyCreatedToken !== null;
 
   useEffect(() => {
     if (!screenCaptureGuard || !tokenOnScreen) {
