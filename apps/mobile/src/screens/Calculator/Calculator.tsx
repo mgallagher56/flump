@@ -115,6 +115,7 @@ import {
 import type { TaxAssumptionCode } from "../../copy/calculators";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { asAtTaxYear } from "../../copy/pension";
+import { useScrollingTitle } from "../../navigation/scrollingTitle";
 import { findTool } from "../../navigation/toolItems";
 import type { ToolSlug } from "../../navigation/toolItems";
 import type { WebLink } from "../../navigation/webLink";
@@ -141,8 +142,9 @@ export interface CalculatorProps {
 const EDGES = ["right", "bottom", "left"] as const;
 
 /**
- * The outcome stays in view while the inputs scroll only when it takes under this share of the
- * screen's height (ruling 9); taller, at 200% text say, it scrolls with the page.
+ * The held block (description and outcome) stays in view while the inputs scroll only when the
+ * page title sits in the app header and the whole held block takes under this share of the
+ * screen's height (ruling 9); otherwise it scrolls with the page.
  */
 const PIN_SHARE = 1 / 3;
 
@@ -183,11 +185,14 @@ export function Calculator({ slug, guide, fromPay, footer }: CalculatorProps) {
 }
 
 /**
- * The page around a tool: the line, the outcome, the tool, the website link. The outcome is
- * measured where it is drawn; under a third of the screen it is held above the scrolling page with
- * the line over it (ruling 9), so the line is still read first as on web; otherwise both scroll in
- * their place. A move between the two mounts the outcome afresh, so its announcement is read from
- * here, which stays put: an edit that pins or unpins the outcome is still read out.
+ * The page around a tool: the line, the outcome, the tool, the website link. The whole block that
+ * would be held (the line over the outcome) is measured where it is drawn. While the page title
+ * sits in the app header (`useScrollingTitle()` is null) and that block takes under a third of
+ * the screen, it is held above the scrolling page (ruling 9), so the line is still read first as
+ * on web. When the title scrolls with the page, or the block is a third of the screen or more,
+ * nothing is held and title, line, outcome and inputs all scroll in order. A move between the two
+ * mounts the block afresh, so its announcement is read from here, which stays put: an edit that
+ * pins or unpins the outcome is still read out.
  */
 function ToolPage({
   page: { slug, guide, footer },
@@ -204,47 +209,42 @@ function ToolPage({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const tool = findTool(slug);
+  const scrollingTitle = useScrollingTitle();
   const { height: screenHeight } = useWindowDimensions();
-  const [outcomeHeight, setOutcomeHeight] = useState<number | null>(null);
+  const [heldHeight, setHeldHeight] = useState<number | null>(null);
   useSettledAnnouncement(announcement);
   const pinned =
-    outcome !== undefined && outcomeHeight !== null && outcomeHeight < screenHeight * PIN_SHARE;
+    scrollingTitle === null &&
+    outcome !== undefined &&
+    heldHeight !== null &&
+    heldHeight < screenHeight * PIN_SHARE;
   const description = (
     <Text color="secondary" testID="calculator-description">
       {tool?.description ?? ""}
     </Text>
   );
-  const measured = outcome ? (
+  const outcomeBlock = outcome ? <View testID="calculator-outcome">{outcome}</View> : null;
+  const heldBlock = (
     <View
-      testID="calculator-outcome"
+      style={styles.held}
+      testID="calculator-held"
       onLayout={(event) => {
         const next = event.nativeEvent.layout.height;
-        setOutcomeHeight((was) => (was === next ? was : next));
+        setHeldHeight((was) => (was === next ? was : next));
       }}
     >
-      {outcome}
+      {description}
+      {outcomeBlock}
     </View>
-  ) : null;
+  );
   return (
     <Screen
       edges={EDGES}
       keyboardAware
-      header={
-        pinned ? (
-          <View style={styles.held}>
-            {description}
-            {measured}
-          </View>
-        ) : undefined
-      }
+      header={pinned ? heldBlock : undefined}
       testID={`calculator-${slug}`}
     >
-      {pinned ? null : (
-        <>
-          {description}
-          {measured}
-        </>
-      )}
+      {pinned ? null : heldBlock}
       {children}
       {guide ? (
         <View style={styles.guide}>
