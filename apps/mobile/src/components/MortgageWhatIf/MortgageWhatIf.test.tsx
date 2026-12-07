@@ -3,6 +3,8 @@ import { fireEvent, render, screen, userEvent } from "@testing-library/react-nat
 import { useState } from "react";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
+import { FieldResets } from "../FormField";
+import { Text } from "../Text";
 import { MortgageWhatIf } from "./MortgageWhatIf";
 import type { MortgageWhatIfProps } from "./MortgageWhatIf";
 import { mortgageWhatIfStates } from "./MortgageWhatIf.states";
@@ -17,14 +19,27 @@ const draw = (props: MortgageWhatIfProps) =>
 function StatefulMortgageWhatIf() {
   const [values, setValues] = useState<MortgageScenarioValues>(mortgageWhatIfStates.overpay.values);
   const [delta, setDelta] = useState<number | null>(1);
+  const [resets, setResets] = useState(0);
   return (
-    <MortgageWhatIf
-      {...mortgageWhatIfStates.overpay}
-      values={values}
-      onChange={(key, value) => setValues((was) => ({ ...was, [key]: value }))}
-      delta={delta}
-      onDeltaChange={setDelta}
-    />
+    <FieldResets.Provider value={resets}>
+      <MortgageWhatIf
+        {...mortgageWhatIfStates.overpay}
+        values={values}
+        onChange={(key, value) => setValues((was) => ({ ...was, [key]: value }))}
+        delta={delta}
+        onDeltaChange={setDelta}
+      />
+      {/* Stands in for ScenarioZone's Reset: the saved figures back and the fields drawn afresh. */}
+      <Text
+        testID="test-reset"
+        onPress={() => {
+          setValues(mortgageWhatIfStates.overpay.values);
+          setResets((n) => n + 1);
+        }}
+      >
+        Reset
+      </Text>
+    </FieldResets.Provider>
   );
 }
 
@@ -272,6 +287,27 @@ describe("MortgageWhatIf", () => {
     await fireEvent.changeText(years, "0");
     expect(overpayResult()).toBe(twoMonths);
     await fireEvent.changeText(years, "18");
+    expect(overpayResult()).toBe(saved);
+  });
+
+  it("Reset forgets a blank years box, so the next months entry keeps the saved years", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <StatefulMortgageWhatIf />
+      </ThemeProvider>,
+    );
+    await fireEvent.changeText(screen.getByTestId("mortgage-what-if-overpay-extra"), "200");
+    const saved = overpayResult();
+    await fireEvent.press(screen.getByText("Starting figures"));
+    await fireEvent.changeText(screen.getByTestId("mortgage-what-if-years"), "");
+    await fireEvent.changeText(screen.getByTestId("mortgage-what-if-months"), "3");
+    expect(overpayResult()).not.toBe(saved);
+    await fireEvent.press(screen.getByTestId("test-reset"));
+    await fireEvent.changeText(screen.getByTestId("mortgage-what-if-overpay-extra"), "200");
+    expect(overpayResult()).toBe(saved);
+    expect(screen.getByTestId("mortgage-what-if-years")).toHaveDisplayValue("18");
+    // 18 years 2 months saved: typing 2 months again is the saved term, not 2 months.
+    await fireEvent.changeText(screen.getByTestId("mortgage-what-if-months"), "2");
     expect(overpayResult()).toBe(saved);
   });
 
