@@ -24,7 +24,7 @@ const bundle = (text: string) => Buffer.from(`\u0000HBC${text}\u0000`, "latin1")
 /** A bundle of n near-misses of each secret pattern. */
 const near = (n: number) =>
   bundle(
-    `${PRODUCTION_MARKER} ${"sk_live_".repeat(n)}${"eyJ".repeat(n)}${"-----BEGIN ".repeat(n)}`,
+    `${PRODUCTION_MARKER} ${"sk_live_".repeat(n)}${"eyJ".repeat(n)}.eyJ ${"-----BEGIN ".repeat(n)}`,
   );
 /** The best of three timed bundle searches, in milliseconds. */
 const fastest = (input: Buffer) =>
@@ -72,6 +72,10 @@ describe("checkBundle secret search", () => {
     ["a WorkOS or Stripe style test key", ["sk", "test", tail(8)].join("_")],
     ["a Flump MCP token", ["flp", tail(8)].join("_")],
     ["a JWT", ["ey", "J", tail(4), ".ey", "J", tail(4), ".sig"].join("")],
+    [
+      "a JWT glued after token characters (Hermes packs strings with no separator)",
+      ["scroll", "Height", "ey", "J", tail(4), ".ey", "J", tail(4), ".sig"].join(""),
+    ],
     ["a private key", ["-----BEGIN", "RSA", "PRIVATE", "KEY-----"].join(" ")],
     [
       "a localhost URL with a port (the local backend)",
@@ -94,9 +98,7 @@ describe("checkBundle secret search", () => {
   test("has one failing case per pattern", () => {
     const named = new Set(
       cases.flatMap(([, secret]) =>
-        SECRET_PATTERNS.filter(({ pattern }) => secret.match(pattern) !== null).map(
-          ({ name }) => name,
-        ),
+        SECRET_PATTERNS.filter(({ search }) => search(secret).length > 0).map(({ name }) => name),
       ),
     );
     expect([...named].sort()).toEqual(SECRET_PATTERNS.map(({ name }) => name).sort());
