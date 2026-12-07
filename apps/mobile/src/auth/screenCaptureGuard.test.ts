@@ -128,7 +128,7 @@ describe("createScreenCaptureGuard", () => {
     expect(h.calls()).toEqual([]);
   });
 
-  it("never calls prevent or allow twice in a row for the same state, but for a return to active", async () => {
+  it("never overlaps native calls: repeat holds add none, and each return to the front re-applies prevent", async () => {
     const h = fakeCapture();
     const guard = createScreenCaptureGuard(h.capture);
 
