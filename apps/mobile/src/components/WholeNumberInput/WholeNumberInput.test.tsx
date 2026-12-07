@@ -1,6 +1,6 @@
 import { dark, light, sizes, textStyles } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { Keyboard, TextInput } from "react-native";
+import { Dimensions, Keyboard, TextInput } from "react-native";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -32,6 +32,34 @@ function renderInput(
 
 const input = () => screen.getByTestId("input");
 const boxOf = () => viewStyle(input().parent?.props.style);
+
+const boxHeightProps = (testID: string) => {
+  const box = viewStyle(screen.getByTestId(testID).parent?.props.style);
+  return {
+    minHeight: box.minHeight,
+    height: box.height,
+    paddingTop: box.paddingTop,
+    paddingBottom: box.paddingBottom,
+    paddingVertical: box.paddingVertical,
+    borderWidth: box.borderWidth,
+  };
+};
+
+const inputHeightProps = (testID: string) => {
+  const s = textStyle(screen.getByTestId(testID).props.style);
+  return {
+    minHeight: s.minHeight,
+    marginVertical: s.marginVertical,
+    paddingVertical: s.paddingVertical,
+    fontSize: s.fontSize,
+    lineHeight: s.lineHeight,
+  };
+};
+
+/** A text style's vertical padding, top and bottom together. */
+const vertical = (style: ReturnType<typeof textStyle>) =>
+  Number(style.paddingTop ?? style.paddingVertical ?? style.padding ?? 0) +
+  Number(style.paddingBottom ?? style.paddingVertical ?? style.padding ?? 0);
 
 describe("parseWholeNumberInput", () => {
   it.each([
@@ -80,6 +108,64 @@ describe("WholeNumberInput", () => {
     const style = textStyle(input().props.style);
     expect(style.lineHeight).toBeUndefined();
     expect(style.fontSize).toBe(textStyles["body.md"].fontSize * 2);
+  });
+
+  it("a prefix or suffix asks no more height of the box than a plain input at the largest text size", async () => {
+    const dimensionsSpy = jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 320, height: 640, scale: 2, fontScale: 2 });
+    await render(
+      <ThemeProvider scheme="light" textScale={2}>
+        <WholeNumberInput
+          value={90}
+          onValueChange={jest.fn()}
+          accessibilityLabel={LABEL}
+          testID="plain"
+        />
+        <WholeNumberInput
+          value={90}
+          onValueChange={jest.fn()}
+          accessibilityLabel={LABEL}
+          prefix="£"
+          testID="prefixed"
+        />
+        <WholeNumberInput
+          value={90}
+          onValueChange={jest.fn()}
+          accessibilityLabel={LABEL}
+          suffix="%"
+          testID="suffixed"
+        />
+      </ThemeProvider>,
+    );
+    const plainBox = boxHeightProps("plain");
+    expect(boxHeightProps("prefixed")).toEqual(plainBox);
+    expect(boxHeightProps("suffixed")).toEqual(plainBox);
+
+    const plainInput = inputHeightProps("plain");
+    expect(plainInput.lineHeight).toBeUndefined();
+    expect(inputHeightProps("prefixed")).toEqual(plainInput);
+    expect(inputHeightProps("suffixed")).toEqual(plainInput);
+
+    // What each part asks of the row's height: its vertical padding plus its line of text. The
+    // plain input's is the box's height; an affix asking for more would stretch the box past it.
+    const plain = textStyle(screen.getByTestId("plain").props.style);
+    const plainHeight = Math.max(
+      Number(plain.minHeight ?? 0),
+      vertical(plain) + Number(plain.lineHeight ?? plain.fontSize),
+    );
+    for (const affixText of ["£", "%"]) {
+      const affix = textStyle(
+        screen.getByText(affixText, { includeHiddenElements: true }).props.style,
+      );
+      expect(affix.fontSize).toBe(textStyles["body.md"].fontSize * 2);
+      expect(vertical(affix) + Number(affix.lineHeight ?? affix.fontSize)).toBeLessThanOrEqual(
+        plainHeight,
+      );
+      // The affix adds no vertical padding of its own beyond the plain input's text.
+      expect(vertical(affix)).toBe(0);
+    }
+    dimensionsSpy.mockRestore();
   });
 
   it("is a number pad field with the label as its name and no placeholder", async () => {

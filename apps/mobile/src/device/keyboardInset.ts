@@ -39,11 +39,17 @@ export interface FieldInView {
   inset: number;
   /** Room to leave between the field and the keyboard. */
   margin: number;
+  /**
+   * How much of the top of the scroll area a pinned header covers (a calculator's held outcome);
+   * a field under it is not in view. 0 when nothing is pinned.
+   */
+  covered?: number;
 }
 
 /**
  * Where to scroll so the field sits above the keyboard, or null when it already does. A field
- * taller than the space left is lined up with the top instead, so its start is what shows.
+ * taller than the space left is lined up with the top instead, so its start is what shows. The top
+ * is just below a pinned header, when there is one.
  */
 export function scrollToShowField({
   fieldY,
@@ -52,18 +58,19 @@ export function scrollToShowField({
   viewport,
   inset,
   margin,
+  covered = 0,
 }: FieldInView): number | null {
-  const visibleTop = scrollY;
+  const visibleTop = scrollY + covered;
   const visibleBottom = scrollY + viewport - inset;
   const fieldBottom = fieldY + fieldHeight + margin;
   if (fieldY >= visibleTop && fieldBottom <= visibleBottom) {
     return null;
   }
-  const room = viewport - inset;
-  if (fieldHeight + margin > room || fieldY < visibleTop) {
-    return Math.max(0, fieldY - margin);
+  const aboveKeyboard = viewport - inset;
+  if (fieldHeight + margin > aboveKeyboard - covered || fieldY < visibleTop) {
+    return Math.max(0, fieldY - margin - covered);
   }
-  return Math.max(0, fieldBottom - room);
+  return Math.max(0, fieldBottom - aboveKeyboard);
 }
 
 /**

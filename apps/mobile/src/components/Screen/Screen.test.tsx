@@ -100,6 +100,27 @@ const sheet = () =>
     </ThemeProvider>,
   );
 
+function StickyProbe({ onMount, onUnmount }: { onMount: () => void; onUnmount: () => void }) {
+  useEffect(() => {
+    onMount();
+    return () => onUnmount();
+  }, [onMount, onUnmount]);
+  return <Text testID="sticky-probe">Pinned</Text>;
+}
+
+/** A page with a sticky header, pinned or not. */
+const stickyPage = (pinned: boolean) => (
+  <ThemeProvider scheme="light">
+    <Screen
+      testID="s"
+      stickyHeader={<Text testID="sticky-text">Held</Text>}
+      stickyHeaderPinned={pinned}
+    >
+      <Text>Scrolls</Text>
+    </Screen>
+  </ThemeProvider>
+);
+
 describe("Screen", () => {
   it("fills the canvas colour of the theme", async () => {
     await render(
@@ -982,5 +1003,136 @@ describe("Screen", () => {
       </ThemeProvider>,
     );
     expect(screen.queryByTestId("s-header")).toBeNull();
+  });
+
+  it("stickyHeader stays mounted in place when stickyHeaderPinned flips", async () => {
+    let mounts = 0;
+    let unmounts = 0;
+    const onMount = () => {
+      mounts += 1;
+    };
+    const onUnmount = () => {
+      unmounts += 1;
+    };
+    const page = (pinned: boolean) => (
+      <ThemeProvider scheme="light">
+        <Screen
+          testID="s"
+          stickyHeader={<StickyProbe onMount={onMount} onUnmount={onUnmount} />}
+          stickyHeaderPinned={pinned}
+        >
+          <Text>Scrolls</Text>
+        </Screen>
+      </ThemeProvider>
+    );
+    const view = await render(page(false));
+    const node = screen.getByTestId("sticky-probe");
+    expect(mounts).toBe(1);
+    expect(unmounts).toBe(0);
+    expect(screen.queryByTestId("s-sticky-header")).toBeNull();
+
+    await view.rerender(page(true));
+    expect(screen.getByTestId("s-sticky-header")).toBeOnTheScreen();
+    expect(screen.getByTestId("sticky-probe")).toBe(node);
+    expect(mounts).toBe(1);
+    expect(unmounts).toBe(0);
+
+    await view.rerender(page(false));
+    expect(screen.queryByTestId("s-sticky-header")).toBeNull();
+    expect(screen.getByTestId("sticky-probe")).toBe(node);
+    expect(mounts).toBe(1);
+    expect(unmounts).toBe(0);
+  });
+
+  it("the sticky header's layout box is the same size pinned or not, so nothing below it moves", async () => {
+    const LAYOUT = [
+      "margin",
+      "marginTop",
+      "marginBottom",
+      "marginHorizontal",
+      "marginVertical",
+      "padding",
+      "paddingTop",
+      "paddingBottom",
+      "paddingHorizontal",
+      "paddingVertical",
+      "borderWidth",
+      "borderTopWidth",
+      "borderBottomWidth",
+    ] as const;
+    const box = () => {
+      let node = screen.getByTestId("sticky-text").parent;
+      // The first host view around the header's content is the wrapper Screen draws.
+      while (node && node.type !== "View") {
+        node = node.parent;
+      }
+      if (!node) {
+        throw new Error("expected the sticky header's wrapper");
+      }
+      const style = flat(node.props.style);
+      return Object.fromEntries(LAYOUT.map((key) => [key, style[key]]));
+    };
+    const view = await render(stickyPage(false));
+    const unpinned = box();
+    await view.rerender(stickyPage(true));
+    expect(box()).toEqual(unpinned);
+  });
+
+  it("a focused field partly under the pinned header scrolls to just below it, only while pinned", async () => {
+    const listeners = keyboardListeners();
+    const inner = { name: "content" };
+    // Scrolled to 1,000; the field at 1,050 is inside 1,000 to 1,370 but under the pinned header.
+    focusFieldAt(1050, 56);
+    const scrollTo = jest.fn();
+    const page = (pinned: boolean) => (
+      <ThemeProvider scheme="light">
+        <Screen
+          testID="s"
+          keyboardAware
+          scrollRef={(node) => {
+            if (node) {
+              Object.assign(node, { scrollTo, getInnerViewRef: () => inner });
+            }
+          }}
+          stickyHeader={<Text>Held</Text>}
+          stickyHeaderPinned={pinned}
+        >
+          <Text>Form</Text>
+        </Screen>
+      </ThemeProvider>
+    );
+    const view = await render(page(true));
+    const scroll = scrollViews()[0];
+    if (!scroll) {
+      throw new Error("expected the scroll view");
+    }
+    await act(async () =>
+      callProp(scroll, "onLayout", { nativeEvent: { layout: { height: 700 } } }),
+    );
+    await act(async () =>
+      callProp(scroll, "onScroll", { nativeEvent: { contentOffset: { y: 1000 } } }),
+    );
+    await fireEvent(screen.getByTestId("s-sticky-header"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 120 } },
+    });
+    await openKeyboard(listeners);
+    // Stuck, the header covers the page's top space, its 120 and the gap below its rule.
+    const covered = spacing["page.top.sm"] + 120 + spacing["density.gap"];
+    expect(scrollTo).toHaveBeenLastCalledWith({
+      y: 1050 - spacing["density.gap"] - covered,
+      animated: false,
+    });
+
+    // Not pinned, it scrolls away with the page: the field is in view as it is.
+    const hide = listeners.get("keyboardWillHide") ?? listeners.get("keyboardDidHide");
+    await act(async () => hide?.({}));
+    await view.rerender(page(false));
+    await act(async () =>
+      callProp(scroll, "onScroll", { nativeEvent: { contentOffset: { y: 1000 } } }),
+    );
+    scrollTo.mockClear();
+    await openKeyboard(listeners);
+    expect(scrollTo).not.toHaveBeenCalled();
+    jest.restoreAllMocks();
   });
 });

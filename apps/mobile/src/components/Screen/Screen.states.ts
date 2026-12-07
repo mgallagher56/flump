@@ -12,4 +12,13 @@ export const screenStates = {
   fixed: { children: body("A screen that manages its own scrolling."), scroll: false },
   form: { children: body("A form above the keyboard."), keyboardAware: true },
   underHeader: { children: body("Under a stack header."), edges: ["right", "bottom", "left"] },
+  stickyHeader: {
+    children: body("Scrolls with the header above it."),
+    stickyHeader: body("A header that scrolls with the page."),
+  },
+  stickyHeaderPinned: {
+    children: body("Scrolls under the pinned header."),
+    stickyHeader: body("A header pinned at the top."),
+    stickyHeaderPinned: true,
+  },
 } satisfies Record<string, ScreenProps>;
