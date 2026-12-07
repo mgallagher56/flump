@@ -53,7 +53,7 @@ appId: app.flump.mobile
 - tapOn:
     id: "pay-extra-extra"
 - inputText: "100"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "pay-extra-outcome"

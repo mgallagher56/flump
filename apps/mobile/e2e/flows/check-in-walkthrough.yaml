@@ -25,7 +25,7 @@ appId: app.flump.mobile
 - tapOn:
     id: "check-in-input"
 - inputText: "1250"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - tapOn:
     id: "check-in-update"
 - extendedWaitUntil:

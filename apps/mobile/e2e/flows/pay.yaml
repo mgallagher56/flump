@@ -64,7 +64,7 @@ appId: app.flump.mobile
     id: "pay-rise-amount"
 - eraseText: 10
 - inputText: "10000"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "pay-rise-outcome"
@@ -106,7 +106,7 @@ appId: app.flump.mobile
     id: "pay-details-salary"
 - eraseText: 10
 - inputText: "36000"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "pay-details-save"

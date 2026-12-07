@@ -50,7 +50,7 @@ appId: app.flump.mobile
 # The input opens on the saved 65: clear it, then type the illustration.
 - eraseText: 4
 - inputText: "60"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "retirement-what-if-outcome"
@@ -96,7 +96,7 @@ appId: app.flump.mobile
     id: "retirement-plan-form-plan-to-age"
 - eraseText: 4
 - inputText: "95"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "retirement-plan-form-save"

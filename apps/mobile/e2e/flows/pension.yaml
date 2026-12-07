@@ -51,7 +51,7 @@ appId: app.flump.mobile
 # The input opens on the saved 8%: clear it, then type the illustration.
 - eraseText: 6
 - inputText: "10"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "pension-what-if-result-take-home"

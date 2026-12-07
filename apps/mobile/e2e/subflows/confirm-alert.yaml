@@ -1,0 +1,66 @@
+# Taps a native alert's button on both platforms. Takes BUTTON ("positive" or "negative"; anything
+# else fails at once on both platforms) and LABEL (the button's visible text).
+#
+# Android: AlertDialog assigns fixed resource ids (android:id/button1 for positive,
+# android:id/button2 for negative), which avoids matching an identically named button behind the
+# dialog.
+#
+# iOS: there are no such ids, and the system alert carries no test id to anchor childOf or
+# containsDescendants on, so a plain `text: ${LABEL}` could hit the same-named button behind the
+# alert ("Delete record" on the Self Assessment form, "Sign out" on More). Maestro 2.12.1 has no
+# negative index, so this counts the LABEL matches and taps the last one: the alert sits in its own
+# window above the app, which XCUITest lists after the app's own views. (Maestro docs recipe
+# "get the last matching element".)
+appId: app.flump.mobile
+---
+- assertTrue:
+    condition: ${BUTTON == 'positive' || BUTTON == 'negative'}
+    label: confirm-alert BUTTON is "positive" or "negative"
+- assertTrue:
+    condition: ${!!LABEL}
+    label: confirm-alert LABEL is set
+- runFlow:
+    when:
+      platform: Android
+      true: ${BUTTON == 'positive'}
+    commands:
+      - tapOn:
+          id: "android:id/button1"
+- runFlow:
+    when:
+      platform: Android
+      true: ${BUTTON == 'negative'}
+    commands:
+      - tapOn:
+          id: "android:id/button2"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            text: ${LABEL}
+          timeout: 10000
+      - evalScript: ${output.confirmAlertLast = 0}
+      - evalScript: ${output.confirmAlertDone = false}
+      - repeat:
+          while:
+            true: ${!output.confirmAlertDone}
+          commands:
+            - runFlow:
+                when:
+                  visible:
+                    text: ${LABEL}
+                    index: ${output.confirmAlertLast + 1}
+                commands:
+                  - evalScript: ${output.confirmAlertLast = output.confirmAlertLast + 1}
+            - runFlow:
+                when:
+                  notVisible:
+                    text: ${LABEL}
+                    index: ${output.confirmAlertLast + 1}
+                commands:
+                  - evalScript: ${output.confirmAlertDone = true}
+      - tapOn:
+          text: ${LABEL}
+          index: ${output.confirmAlertLast}
