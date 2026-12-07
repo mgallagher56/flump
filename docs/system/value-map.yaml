@@ -3420,6 +3420,13 @@ browser_storage:
       note: 'mobile app (E12 S9): "on" while app lock is switched on, absent otherwise; a screen gate on this phone only; cleared on sign-out, session end, deletion and a reinstall; the check follows it from apps/mobile/src/auth since S9',
     }
   - {
+      key: flump.hide-amounts,
+      storage: secureStore,
+      user_data: false,
+      path: apps/mobile/src/device/storageKeys.ts,
+      note: 'mobile app (E12 S18): "on" while Hide amounts is switched on, absent otherwise; Home and the Accounts list draw a mask in place of every amount on this phone only; an unreadable flag hides for that run and writes nothing; cleared on sign-out, session end, deletion and a reinstall, as flump.device-lock',
+    }
+  - {
       key: flump.auth.cache-owner,
       storage: secureStore,
       user_data: true,

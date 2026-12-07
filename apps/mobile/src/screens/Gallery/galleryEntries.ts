@@ -65,6 +65,8 @@ import type { GrainLayerProps } from "../../components/GrainLayer/GrainLayer";
 import { grainLayerStates } from "../../components/GrainLayer/GrainLayer.states";
 import { HeroFigure } from "../../components/HeroFigure";
 import { heroFigureStates } from "../../components/HeroFigure/HeroFigure.states";
+import { HideAmountsSetting } from "../../components/HideAmountsSetting";
+import { hideAmountsSettingStates } from "../../components/HideAmountsSetting/HideAmountsSetting.states";
 import { HomeEquityLine } from "../../components/HomeEquityLine";
 import { homeEquityLineStates } from "../../components/HomeEquityLine/HomeEquityLine.states";
 import { HousingRoomDetails } from "../../components/HousingRoomDetails";
@@ -367,6 +369,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("ExportDataSection", ExportDataSection, exportDataSectionStates),
   entry("PhraseConfirm", PhraseConfirm, phraseConfirmStates),
   entry("AppLockSetting", AppLockSetting, appLockSettingStates),
+  entry("HideAmountsSetting", HideAmountsSetting, hideAmountsSettingStates),
   entry("PercentInput", PercentInput, percentInputStates),
   entry("WholeNumberInput", WholeNumberInput, wholeNumberInputStates),
   entry("DateField", DateField, dateFieldStates),

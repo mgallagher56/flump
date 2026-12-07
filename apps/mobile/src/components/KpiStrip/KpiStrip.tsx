@@ -8,6 +8,8 @@ import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { STRIP, spokenPounds } from "../../copy/home";
+import { HIDE_AMOUNTS } from "../../copy/settings";
+import { useAmountsHidden } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Button } from "../Button";
 import { Card } from "../Card";
@@ -133,7 +135,10 @@ function KpiCard({
 }: KpiCardProps) {
   // A known figure's working replaces the free-text explanation (G15); unknown figures have none.
   const known = text !== undefined || (value !== null && value !== undefined);
-  const shownWorking = working && known ? working : null;
+  // Hidden (E12 S18): a pounds figure is read "Hidden", and its working, which opens the figures,
+  // is not offered.
+  const masked = useAmountsHidden() && text === undefined && value !== null && value !== undefined;
+  const shownWorking = working && known && !masked ? working : null;
   const explain = shownWorking ? undefined : explainText;
   const besideLabel = shownWorking !== null || explain !== undefined;
   const figure =
@@ -143,7 +148,9 @@ function KpiCard({
         ? null
         : value === null
           ? formatWholePounds(null)
-          : spokenPounds(value);
+          : masked
+            ? HIDE_AMOUNTS.spoken
+            : spokenPounds(value);
   const spoken = [label, figure, caption, note].filter(Boolean).join(", ");
   const labelNode = (
     <Text
