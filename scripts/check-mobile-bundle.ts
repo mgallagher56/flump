@@ -1,6 +1,6 @@
 /**
  * Mobile bundle search (E12 S1a, S1b): after `expo export`, fails when a production bundle carries
- * development-only code. The engine check screen, the tax vector catalogue and the gallery must be stripped by
+ * development-only code or a secret-shaped string (S18). The engine check screen, the tax vector catalogue and the gallery must be stripped by
  * the `__DEV__` guards; a known production string must be present, so a search that reads nothing
  * cannot pass by accident.
  *
@@ -39,6 +39,40 @@ export const DEV_ONLY_MARKERS = [
  */
 export const FIXTURE_MARKERS = ["10.0.2.2:8787", "__fixture"] as const;
 
+/**
+ * Secret-shaped strings no bundle may carry (E12 S18 security review): a WorkOS or Stripe style
+ * secret key, a Flump MCP token, a JWT, a private key, and a local server URL with a port (the
+ * bare word "localhost" in src/config.ts LOCAL_HOSTS is not one). Each is linear: no nested or
+ * overlapping quantifiers, and global for `matchAll`. A finding names the pattern, never the
+ * value, so CI logs stay clean.
+ */
+export const SECRET_PATTERNS: ReadonlyArray<{ readonly name: string; readonly pattern: RegExp }> = [
+  { name: "secret key", pattern: /sk_(live|test)_[A-Za-z0-9]{16,}/g },
+  { name: "Flump token", pattern: /flp_[A-Za-z0-9_-]{16,}/g },
+  { name: "JWT", pattern: /eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}/g },
+  { name: "private key", pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/g },
+  { name: "local URL with a port", pattern: /http:\/\/(localhost|127\.0\.0\.1|\[::1\]):\d+/g },
+];
+
+/**
+ * Local URLs the framework itself carries, never reached by a release build: React Native's and
+ * Expo's dev server fallback (`getDevServer`, always with its trailing slash), and expo-router's
+ * web origin fallback (`head/url.js`, a bare origin: a path after it is not this one). Checked
+ * against the bundle exported on 7 December 2026.
+ */
+export const FRAMEWORK_LOCAL_URLS: ReadonlyArray<{
+  readonly url: string;
+  readonly allowsNext: (next: string | undefined) => boolean;
+}> = [
+  { url: "http://localhost:8081", allowsNext: (next) => next === "/" },
+  { url: "http://localhost:3000", allowsNext: (next) => next !== "/" },
+];
+
+function isFrameworkFallback(text: string, match: string, index: number): boolean {
+  const next = text[index + match.length];
+  return FRAMEWORK_LOCAL_URLS.some((f) => f.url === match && f.allowsNext(next));
+}
+
 /** A string every production bundle must contain (the tagline on the first screen). */
 export const PRODUCTION_MARKER = "Finance without the fog";
 
@@ -58,6 +92,13 @@ export function checkBundle(file: string, bytes: Buffer): Array<BundleFinding> {
   for (const m of FIXTURE_MARKERS) {
     if (text.includes(m)) {
       findings.push({ file, problem: `contains e2e fixture text "${m}"` });
+    }
+  }
+  for (const { name, pattern } of SECRET_PATTERNS) {
+    // matchAll copies the global pattern, so its lastIndex never carries between bundles.
+    const hit = [...text.matchAll(pattern)].some((m) => !isFrameworkFallback(text, m[0], m.index));
+    if (hit) {
+      findings.push({ file, problem: `contains a secret-shaped string (${name})` });
     }
   }
   if (!text.includes(PRODUCTION_MARKER)) {
@@ -163,6 +204,6 @@ if (import.meta.main) {
     process.exit(1);
   }
   console.log(
-    "check-mobile-bundle: OK (no development-only code, one copy of each package, iOS and Android)",
+    "check-mobile-bundle: OK (no development-only code, no secrets, one copy of each package, iOS and Android)",
   );
 }
