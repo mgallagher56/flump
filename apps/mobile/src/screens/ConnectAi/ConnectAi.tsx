@@ -89,7 +89,8 @@ export function ConnectAi({
   const skeleton = useDelayedLoading(data.loading && data.tokens === null);
 
   // Held whenever the raw token is in memory, whatever the screen shows around it. A layout effect,
-  // so the hold comes before the frame that first shows the token is drawn.
+  // so the hold is asked for before the frame that first shows the token is drawn; the native
+  // FLAG_SECURE call it starts is still asynchronous, so it may land a frame or so after that.
   const tokenOnScreen = data.newlyCreatedToken !== null;
 
   useLayoutEffect(() => {
