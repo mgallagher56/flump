@@ -1,8 +1,10 @@
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import { NavigationRouteContext } from "expo-router/react-navigation";
 import { AccessibilityInfo, Dimensions, Linking } from "react-native";
 import { Text } from "../../components/Text";
 import { SETTLE_MS } from "../../components/ToolOutcome/ToolOutcome";
+import { setScrollingTitle } from "../../navigation/scrollingTitle";
 import { TOOL_ITEMS } from "../../navigation/toolItems";
 import type { ToolSlug } from "../../navigation/toolItems";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -22,16 +24,29 @@ const BUILT: ReadonlyArray<ToolSlug> = [DEBT, ZERO, OVERDRAFT, MORTGAGE];
 
 async function show(
   slug: ToolSlug,
-  { scheme = "light", exact = true }: { scheme?: "light" | "dark"; exact?: boolean } = {},
+  {
+    scheme = "light",
+    exact = true,
+    routeKey,
+  }: { scheme?: "light" | "dark"; exact?: boolean; routeKey?: string } = {},
 ) {
   // No ApiProvider and no ShellContext: a tool that read anything would throw here.
-  await render(
+  const page = (
     <ThemeProvider scheme={scheme}>
       <Calculator
         slug={slug}
         guide={exact ? GUIDE(slug) : { url: "https://site.test.invalid", exact: false }}
       />
-    </ThemeProvider>,
+    </ThemeProvider>
+  );
+  await render(
+    routeKey === undefined ? (
+      page
+    ) : (
+      <NavigationRouteContext.Provider value={{ key: routeKey, name: "calculators/[slug]" }}>
+        {page}
+      </NavigationRouteContext.Provider>
+    ),
   );
 }
 
@@ -46,7 +61,7 @@ async function retype(testID: string, text: string) {
   }
 }
 
-/** A layout event for the measured outcome, `height` points tall. */
+/** A layout event for a measured view, `height` points tall. */
 const layout = (height: number) => ({
   nativeEvent: { layout: { x: 0, y: 0, width: 320, height } },
 });
@@ -295,7 +310,7 @@ describe("Calculator", () => {
       const screenHeight = Dimensions.get("window").height;
       expect(screen.queryByTestId(`calculator-${OVERDRAFT}-header`)).toBeNull();
       await fireEvent(
-        screen.getByTestId("calculator-outcome"),
+        screen.getByTestId("calculator-held"),
         "layout",
         layout(screenHeight / 3 - 1),
       );
@@ -310,12 +325,12 @@ describe("Calculator", () => {
       await show(OVERDRAFT);
       const screenHeight = Dimensions.get("window").height;
       await fireEvent(
-        screen.getByTestId("calculator-outcome"),
+        screen.getByTestId("calculator-held"),
         "layout",
         layout(screenHeight / 3 - 1),
       );
       expect(screen.getByTestId(`calculator-${OVERDRAFT}-header`)).toBeOnTheScreen();
-      await fireEvent(screen.getByTestId("calculator-outcome"), "layout", layout(screenHeight / 3));
+      await fireEvent(screen.getByTestId("calculator-held"), "layout", layout(screenHeight / 3));
       expect(screen.queryByTestId(`calculator-${OVERDRAFT}-header`)).toBeNull();
       expect(screen.getByTestId("tool-outcome")).toBeOnTheScreen();
     });
@@ -324,7 +339,7 @@ describe("Calculator", () => {
       await show(OVERDRAFT);
       const screenHeight = Dimensions.get("window").height;
       await fireEvent(
-        screen.getByTestId("calculator-outcome"),
+        screen.getByTestId("calculator-held"),
         "layout",
         layout(screenHeight / 3 - 1),
       );
@@ -335,6 +350,53 @@ describe("Calculator", () => {
         screen.getByTestId("calculator-outcome"),
       ]);
       expect(screen.getAllByTestId("calculator-description")).toHaveLength(1);
+    });
+
+    it("when the page title scrolls with the page, nothing is held and the title comes first", async () => {
+      const routeKey = "calculator-debt-1";
+      setScrollingTitle(routeKey, "Debt payoff methods compared");
+      try {
+        await show(DEBT, { routeKey });
+        const screenHeight = Dimensions.get("window").height;
+        await fireEvent(
+          screen.getByTestId("calculator-held"),
+          "layout",
+          layout(screenHeight / 3 - 1),
+        );
+        expect(screen.queryByTestId(`calculator-${DEBT}-header`)).toBeNull();
+        expect(
+          screen.getAllByTestId(/^(page-title|calculator-description|calculator-outcome)$/),
+        ).toEqual([
+          screen.getByTestId("page-title"),
+          screen.getByTestId("calculator-description"),
+          screen.getByTestId("calculator-outcome"),
+        ]);
+
+        await act(async () => setScrollingTitle(routeKey, null));
+        expect(screen.getByTestId(`calculator-${DEBT}-header`)).toBeOnTheScreen();
+
+        await act(async () => setScrollingTitle(routeKey, "Debt payoff methods compared"));
+        expect(screen.queryByTestId(`calculator-${DEBT}-header`)).toBeNull();
+        expect(
+          screen.getAllByTestId(/^(page-title|calculator-description|calculator-outcome)$/),
+        ).toEqual([
+          screen.getByTestId("page-title"),
+          screen.getByTestId("calculator-description"),
+          screen.getByTestId("calculator-outcome"),
+        ]);
+      } finally {
+        setScrollingTitle(routeKey, null);
+      }
+    });
+
+    it("measures the whole held block: a block of a third or more is not pinned even if the outcome alone is shorter", async () => {
+      await show(OVERDRAFT);
+      const screenHeight = Dimensions.get("window").height;
+      await fireEvent(screen.getByTestId("calculator-outcome"), "layout", layout(screenHeight / 4));
+      await fireEvent(screen.getByTestId("calculator-held"), "layout", layout(screenHeight / 3));
+      expect(screen.queryByTestId(`calculator-${OVERDRAFT}-header`)).toBeNull();
+      expect(screen.getByTestId("calculator-description")).toBeOnTheScreen();
+      expect(screen.getByTestId("calculator-outcome")).toBeOnTheScreen();
     });
 
     it.each([
@@ -349,7 +411,7 @@ describe("Calculator", () => {
       await show(OVERDRAFT);
       const screenHeight = Dimensions.get("window").height;
       await fireEvent(
-        screen.getByTestId("calculator-outcome"),
+        screen.getByTestId("calculator-held"),
         "layout",
         layout(screenHeight * before),
       );
@@ -357,7 +419,7 @@ describe("Calculator", () => {
       await retype("tool-inputs-balance", "1000");
       // The new figures change the outcome's height across the line: it moves, mounted afresh.
       await fireEvent(
-        screen.getByTestId("calculator-outcome"),
+        screen.getByTestId("calculator-held"),
         "layout",
         layout(screenHeight * after),
       );
