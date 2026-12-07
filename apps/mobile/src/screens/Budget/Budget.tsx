@@ -39,6 +39,7 @@ import { Switch } from "../../components/Switch";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner";
 import { Text } from "../../components/Text";
 import { Toast } from "../../components/Toast";
+import { unreadableError, useUnreadable } from "../../components/ToolInputs";
 import {
   BREATHING_ROOM,
   BUDGET,
@@ -818,6 +819,7 @@ function Runway({ page }: { page: BudgetPageState }) {
   const [inputs, setInputs] = useState<RunwayScenarioInputs>({});
   const [lump, setLump] = useState<number | null>(null);
   const [cut, setCut] = useState<number | null>(null);
+  const unreadable = useUnreadable({ lump, cut });
   const scenario: RunwayScenarioInputs = {
     ...inputs,
     severanceLump: lump ?? undefined,
@@ -836,6 +838,7 @@ function Runway({ page }: { page: BudgetPageState }) {
     setInputs({});
     setLump(null);
     setCut(null);
+    unreadable.clear();
   };
 
   return (
@@ -920,19 +923,27 @@ function Runway({ page }: { page: BudgetPageState }) {
         </CollapsibleDrawer>
       }
     >
-      <FormField label={RUNWAY.lump} hint={RUNWAY.lumpHint}>
+      <FormField
+        label={RUNWAY.lump}
+        hint={RUNWAY.lumpHint}
+        error={unreadable.has("lump") ? unreadableError("money") : null}
+      >
         <CurrencyInput
           value={lump}
-          onValueChange={(v) => setLump(v === null ? null : clampRunwayLump(v))}
+          onValueChange={unreadable.read("lump", (v) =>
+            setLump(v === null ? null : clampRunwayLump(v)),
+          )}
           accessibilityLabel={RUNWAY.lump}
           accessibilityHint={RUNWAY.lumpHint}
           testID="runway-lump"
         />
       </FormField>
-      <FormField label={RUNWAY.cut}>
+      <FormField label={RUNWAY.cut} error={unreadable.has("cut") ? unreadableError("money") : null}>
         <CurrencyInput
           value={cut}
-          onValueChange={(v) => setCut(v === null ? null : clampRunwayCut(v))}
+          onValueChange={unreadable.read("cut", (v) =>
+            setCut(v === null ? null : clampRunwayCut(v)),
+          )}
           accessibilityLabel={RUNWAY.cut}
           testID="runway-cut"
         />

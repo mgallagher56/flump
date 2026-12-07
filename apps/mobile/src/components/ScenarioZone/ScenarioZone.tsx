@@ -4,6 +4,7 @@ import { AccessibilityInfo, View } from "react-native";
 import { SCENARIO } from "../../copy/budget";
 import { useTheme } from "../../theme/ThemeProvider";
 import { Button } from "../Button";
+import { FieldResets } from "../FormField";
 import { Icon } from "../Icon";
 import { Pressable } from "../Pressable";
 import { ProjectionNotice } from "../ProjectionNotice";
@@ -86,6 +87,9 @@ export function ScenarioZone({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [ownOpened, setOwnOpened] = useState(false);
+  // Each reset draws the fields afresh (`FieldResets`), so words a field could not read go with the
+  // figures, while the rest of the zone (an open drawer, a choice made) stays as it was.
+  const [resets, setResets] = useState(0);
   const opened = openProp ?? ownOpened;
   const open = !collapsible || opened;
   const headerLine = open ? basis : (summary ?? basis);
@@ -144,7 +148,9 @@ export function ScenarioZone({
       </View>
       {open ? (
         <View style={styles.content} testID={`${testID}-content`}>
-          <View style={styles.inputs}>{children}</View>
+          <View style={styles.inputs}>
+            <FieldResets.Provider value={resets}>{children}</FieldResets.Provider>
+          </View>
           {result ? <View testID={`${testID}-result`}>{result}</View> : null}
           {extra}
           {isModified && onReset ? (
@@ -153,7 +159,10 @@ export function ScenarioZone({
               variant="secondary"
               size="sm"
               testID={`${testID}-reset`}
-              onPress={onReset}
+              onPress={() => {
+                setResets((n) => n + 1);
+                onReset();
+              }}
             />
           ) : null}
           {footer}

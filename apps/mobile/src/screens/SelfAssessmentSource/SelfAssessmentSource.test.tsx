@@ -1,9 +1,12 @@
+import { CreateTaxRecordRequest } from "@flump/api-contract";
 import type { TaxRecordDto } from "@flump/api-contract";
 import type { TaxSource } from "@flump/finance-engine/self-assessment";
 import { act, render, screen, userEvent, within } from "@testing-library/react-native";
+import * as Crypto from "expo-crypto";
 import { Linking } from "react-native";
 import { OFFLINE_HEADING } from "../../copy/auth";
-import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
 import { NOW } from "../../features/check-in/checkInTestData";
 import {
@@ -56,32 +59,38 @@ async function sourcePage(
   }: { source?: TaxSource; yearParam?: string; offline?: boolean } = {},
 ) {
   const props = { onOpenSource: jest.fn(), onOpenPay: jest.fn(), onOpenAccounts: jest.fn() };
-  const { ui } = withApi(
-    <ThemeProvider scheme="light">
-      <ShellContext.Provider
-        value={{
-          offline,
-          signOut: jest.fn(),
-          retry: jest.fn(),
-          marketingOrigin: "https://m.test.invalid",
-          webAppOrigin: "https://app.test.invalid",
-        }}
-      >
-        <SelfAssessmentSource
-          source={source}
-          yearParam={yearParam}
-          onSignOut={jest.fn()}
-          marketingOrigin="https://m.test.invalid"
-          links={LINKS}
-          now={NOW}
-          {...props}
-        />
-      </ShellContext.Provider>
-    </ThemeProvider>,
-    api.client,
-  );
-  await render(ui);
-  return props;
+  const queryClient = testQueryClient();
+  const build = (isOffline: boolean) =>
+    withApi(
+      <ThemeProvider scheme="light">
+        <ShellContext.Provider
+          value={{
+            offline: isOffline,
+            signOut: jest.fn(),
+            retry: jest.fn(),
+            marketingOrigin: "https://m.test.invalid",
+            webAppOrigin: "https://app.test.invalid",
+          }}
+        >
+          <SelfAssessmentSource
+            source={source}
+            yearParam={yearParam}
+            onSignOut={jest.fn()}
+            marketingOrigin="https://m.test.invalid"
+            links={LINKS}
+            now={NOW}
+            {...props}
+          />
+        </ShellContext.Provider>
+      </ThemeProvider>,
+      api.client,
+      queryClient,
+    ).ui;
+  const view = await render(build(offline));
+  return {
+    ...props,
+    setOffline: (next: boolean) => view.rerender(build(next)),
+  };
 }
 
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -196,5 +205,49 @@ describe("SelfAssessmentSource", () => {
     await sourcePage(api, { offline: true });
     expect(await screen.findByText(OFFLINE_HEADING)).toBeOnTheScreen();
     expect(api.calls).toEqual([]);
+  });
+
+  it("an open sheet keeps what was typed when offline; Save sends nothing offline and uses the original idempotency key back online", async () => {
+    jest
+      .spyOn(Crypto, "randomUUID")
+      .mockReturnValueOnce("00000000-0000-4000-8000-000000000718")
+      .mockReturnValueOnce("00000000-0000-4000-8000-000000000719");
+    let records: Array<TaxRecordDto> = [];
+    const post = jest.fn((body: unknown) => {
+      const saved = taxRecord({ id: IDS.trading, ...CreateTaxRecordRequest.parse(body) });
+      records = [saved];
+      return saved;
+    });
+    const api = fakeApi(
+      routesFor({
+        overrides: { "GET /tax-records": () => records, "POST /tax-records": post },
+      }),
+    );
+    const { setOffline } = await sourcePage(api);
+    expect(await screen.findByText("No records for 2026/27")).toBeOnTheScreen();
+    await user().press(screen.getByRole("button", { name: "Add income" }));
+    await user().type(await screen.findByTestId("tax-record-form-name"), "Design work");
+    await user().type(screen.getByTestId("tax-record-form-amount"), "2000");
+
+    await setOffline(true);
+    await act(async () => jest.advanceTimersByTimeAsync(0));
+    expect(screen.getByTestId("tax-record-sheet")).toBeOnTheScreen();
+    expect(screen.queryByText(OFFLINE_HEADING)).toBeNull();
+    expect(screen.getByTestId("tax-record-form-name").props.value).toBe("Design work");
+    expect(screen.getByTestId("tax-record-form-amount").props.value).toBe("2,000");
+    expect(screen.getByTestId("tax-record-form-offline")).toHaveTextContent(SAVE_NEEDS_CONNECTION);
+    await user().press(screen.getByTestId("tax-record-form-save"));
+    await act(async () => jest.advanceTimersByTimeAsync(0));
+    expect(api.calls.filter((c) => c.method === "POST")).toHaveLength(0);
+
+    await setOffline(false);
+    await act(async () => jest.advanceTimersByTimeAsync(0));
+    expect(screen.queryByTestId("tax-record-form-offline")).toBeNull();
+    await user().press(screen.getByTestId("tax-record-form-save"));
+    await act(async () => jest.advanceTimersByTimeAsync(0));
+    const sent = api.calls.filter((c) => c.method === "POST");
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.idempotencyKey).toBe("00000000-0000-4000-8000-000000000718");
+    expect(screen.getByText("Saved")).toBeOnTheScreen();
   });
 });

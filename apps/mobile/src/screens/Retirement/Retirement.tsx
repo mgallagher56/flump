@@ -259,6 +259,14 @@ function Ready({
   );
 
   const onType = (key: RetirementInputKey, value: number | null) => {
+    if (value === null) {
+      setEdits((was) => ({
+        ...was,
+        typed: { ...was.typed, [key]: null },
+        errors: { ...was.errors, [key]: undefined },
+      }));
+      return;
+    }
     const { bounds } = scenario;
     const range: Record<RetirementInputKey, RetirementInputBounds> = {
       retirementAge: bounds.retirementAge,

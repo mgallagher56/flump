@@ -6,6 +6,7 @@ import { CurrencyInput } from "../CurrencyInput";
 import { FormField } from "../FormField";
 import { Money, spokenPounds } from "../Money/Money";
 import { Text } from "../Text";
+import { unreadableError, useUnreadable } from "../ToolInputs";
 import { createStyles } from "./PayRiseTool.styles";
 
 export interface PayRiseToolProps {
@@ -31,12 +32,18 @@ export function PayRiseTool({
 }: PayRiseToolProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const unreadable = useUnreadable({ salaryIncrease });
   return (
     <View style={styles.base} testID={testID}>
-      <FormField label={PAY_RISE.label}>
+      <FormField
+        label={PAY_RISE.label}
+        error={unreadable.has("salaryIncrease") ? unreadableError("money") : null}
+      >
         <CurrencyInput
           value={salaryIncrease}
-          onValueChange={(value) => onSalaryIncreaseChange(value)}
+          onValueChange={unreadable.read("salaryIncrease", (value) =>
+            onSalaryIncreaseChange(value),
+          )}
           accessibilityLabel={PAY_RISE.label}
           testID={`${testID}-amount`}
         />

@@ -437,6 +437,21 @@ describe("Retirement", () => {
       expect(screen.queryByText(/whole number of pounds/)).toBeNull();
     });
 
+    it("unreadable words keep the last readable figure and show the field error; blank stays blank", async () => {
+      await retirement(fakeApi(planRoutes(ownerRetirementHousehold())));
+      await screen.findByTestId("retirement-hero");
+      await openZone();
+      await typeIn("retirement-what-if-retirement-age", "60");
+      const age60Outcome = screen.getByTestId("retirement-what-if-outcome").props.children;
+      await typeIn("retirement-what-if-retirement-age", "abc");
+      expect(screen.getByTestId("retirement-what-if-outcome")).toHaveTextContent(age60Outcome);
+      expect(screen.getByText("Enter a whole number, such as 12.")).toBeOnTheScreen();
+      await typeIn("retirement-what-if-retirement-age", "");
+      expect(screen.queryByText("Enter a whole number, such as 12.")).toBeNull();
+      expect(screen.getByTestId("retirement-what-if-retirement-age")).toHaveDisplayValue("");
+      expect(screen.getByTestId("retirement-what-if-outcome")).toHaveTextContent(age60Outcome);
+    });
+
     it("the drawer's Pension link opens the app's Pension page (ruling 8)", async () => {
       const props = await retirement(fakeApi(planRoutes(ownerRetirementHousehold())));
       await screen.findByTestId("retirement-hero");

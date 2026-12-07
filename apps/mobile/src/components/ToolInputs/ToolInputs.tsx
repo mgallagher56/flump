@@ -1,6 +1,6 @@
 import { holdAtLimit } from "@flump/finance-engine/calculators";
 import type { ToolLimit } from "@flump/finance-engine/calculators";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { FIELD_ERRORS } from "../../copy/accountForms";
 import {
@@ -11,7 +11,7 @@ import {
 } from "../../copy/calculators";
 import { useTheme } from "../../theme/ThemeProvider";
 import { CurrencyInput } from "../CurrencyInput";
-import { FormField } from "../FormField";
+import { FieldResets, FormField } from "../FormField";
 import { PercentInput } from "../PercentInput";
 import { WholeNumberInput } from "../WholeNumberInput";
 import { createStyles } from "./ToolInputs.styles";
@@ -100,6 +100,68 @@ export function withKey<K>(set: ReadonlySet<K>, key: K, present: boolean): Reado
   return next;
 }
 
+/** What `useUnreadable` gives a form: which fields hold words it cannot read, and their handlers. */
+interface Unreadable<K extends string> {
+  /** Whether the field holds words it cannot read. */
+  has: (key: K) => boolean;
+  /**
+   * An input's `onValueChange` that marks the field while its words cannot be read and passes
+   * anything readable (blank as null) to `apply`, so the form keeps its last readable figure.
+   */
+  read: (
+    key: K,
+    apply: (value: number | null, text: string) => void,
+  ) => (value: number | null, text: string) => void;
+  /** Clears every field's mark, as a reset does. */
+  clear: () => void;
+}
+
+/**
+ * The fields of a what-if that hold words they cannot read (S18 ruling 7). `values` is each field's
+ * figure as the form holds it: a figure that changes from outside (a reset, a button) clears that
+ * field's mark, as the words it described are gone.
+ */
+export function useUnreadable<K extends string>(values: {
+  readonly [P in K]: number | null;
+}): Unreadable<K> {
+  // Each marked field, with the figure the form held when its words could not be read.
+  const [marked, setMarked] = useState<ReadonlyMap<K, number | null>>(() => new Map());
+  // A reset of the what-if around the form draws its fields afresh; their marks go with them.
+  const resets = useContext(FieldResets);
+  const [seenResets, setSeenResets] = useState(resets);
+  if (resets !== seenResets) {
+    setSeenResets(resets);
+    setMarked(new Map());
+  }
+  const stale = [...marked.keys()].filter((key) => !Object.is(marked.get(key), values[key]));
+  if (stale.length > 0) {
+    setMarked((was) => new Map([...was].filter(([key]) => !stale.includes(key))));
+  }
+  return {
+    has: (key) => marked.has(key) && !stale.includes(key),
+    read: (key, apply) => (value, text) => {
+      const unread = cannotRead(value, text);
+      const held = values[key];
+      setMarked((was) => {
+        if (unread === was.has(key)) {
+          return was;
+        }
+        const next = new Map(was);
+        if (unread) {
+          next.set(key, held);
+        } else {
+          next.delete(key);
+        }
+        return next;
+      });
+      if (!unread) {
+        apply(value, text);
+      }
+    },
+    clear: () => setMarked(new Map()),
+  };
+}
+
 /**
  * A calculator's typed inputs (E12 S14 ruling 8): a field per engine limit in place of web's
  * sliders. A value above the limit is held at the limit (the engine's `holdAtLimit`), as S11 and
@@ -120,6 +182,13 @@ export function ToolInputs<K extends string>({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [unreadable, setUnreadable] = useState<ReadonlySet<K>>(() => new Set());
+  // A reset of the what-if around it draws the fields afresh; words they could not read go too.
+  const resets = useContext(FieldResets);
+  const [seenResets, setSeenResets] = useState(resets);
+  if (resets !== seenResets) {
+    setSeenResets(resets);
+    setUnreadable(new Set());
+  }
   // Each field whose typed figure is outside its limit, with the figure the tool uses instead, so
   // the field says so (S22 device check: 4009 years became 40 with no word).
   const [held, setHeld] = useState<ReadonlyMap<K, number>>(

@@ -1,4 +1,4 @@
-import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { Linking, StyleSheet } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
@@ -370,6 +370,23 @@ describe("Savings", () => {
       await u.press(screen.getByRole("button", { name: "Reset to saved figures" }));
       expect(screen.getByTestId("savings-tools-grow-monthly").props.value).toBe("300");
       expect(api.calls.length).toBe(sent);
+    });
+
+    it("Reset clears words a field cannot read and their error", async () => {
+      await savings(fakeApi(routes(savingsOwnerHousehold())));
+      await screen.findByLabelText(OWNER_HERO);
+      const u = user();
+      await u.press(screen.getByRole("button", { name: "Show what-if: grow your savings" }));
+      await u.clear(screen.getByTestId("savings-tools-grow-rate"));
+      await u.type(screen.getByTestId("savings-tools-grow-rate"), "0");
+      await fireEvent.changeText(screen.getByTestId("savings-tools-grow-monthly"), "abc");
+      expect(
+        screen.getByText("Enter an amount in pounds, such as 250 or 250.50."),
+      ).toBeOnTheScreen();
+      await u.press(screen.getByRole("button", { name: "Reset to saved figures" }));
+      expect(screen.getByTestId("savings-tools-grow-monthly").props.value).toBe("300");
+      expect(screen.getByTestId("savings-tools-grow-rate").props.value).toBe("4.1");
+      expect(screen.queryByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeNull();
     });
 
     it("the closed zone carries the illustration once an input moved", async () => {

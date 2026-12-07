@@ -20,7 +20,7 @@ import { FormField } from "../FormField";
 import { formatWholePounds } from "../Money/Money";
 import { PercentInput } from "../PercentInput";
 import { Text } from "../Text";
-import { ToolInputs } from "../ToolInputs";
+import { ToolInputs, unreadableError, useUnreadable } from "../ToolInputs";
 import { ToolOutcome } from "../ToolOutcome";
 import { createStyles } from "./RateChangeTool.styles";
 
@@ -86,6 +86,7 @@ function SavedMortgage({
 }: RateChangeToolProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const unreadable = useUnreadable({ delta });
   const points = delta !== null && delta > 0 ? delta : null;
   const change = useMemo(
     () =>
@@ -116,10 +117,14 @@ function SavedMortgage({
           {rateChangeBasis(loan, rate, fixEnd)}
         </Text>
       ) : null}
-      <FormField label={RATE_CHANGE.delta} hint={RATE_CHANGE.deltaHint}>
+      <FormField
+        label={RATE_CHANGE.delta}
+        hint={RATE_CHANGE.deltaHint}
+        error={unreadable.has("delta") ? unreadableError("percent") : null}
+      >
         <PercentInput
           value={delta}
-          onValueChange={(value) => onDeltaChange(value)}
+          onValueChange={unreadable.read("delta", (value) => onDeltaChange(value))}
           accessibilityLabel={RATE_CHANGE.delta}
           accessibilityHint={RATE_CHANGE.deltaHint}
           testID={`${testID}-delta`}

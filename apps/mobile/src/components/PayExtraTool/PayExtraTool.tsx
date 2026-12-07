@@ -22,6 +22,7 @@ import { FormField } from "../FormField";
 import { formatWholePounds } from "../Money/Money";
 import { OptionList } from "../OptionList";
 import { Text } from "../Text";
+import { unreadableError, useUnreadable } from "../ToolInputs";
 import { createStyles } from "./PayExtraTool.styles";
 
 export interface PayExtraToolProps {
@@ -79,6 +80,7 @@ export function PayExtraTool({
 }: PayExtraToolProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const unreadable = useUnreadable({ extra });
   const extraPayment = extra ?? 0;
   const payExtra = useMemo(
     () => selectPayExtra({ comparison, strategy: order, extraPayment, startBalance }),
@@ -107,10 +109,14 @@ export function PayExtraTool({
 
   return (
     <View style={styles.base} testID={testID}>
-      <FormField label={PAY_EXTRA.extra} hint={PAY_EXTRA.extraInfo}>
+      <FormField
+        label={PAY_EXTRA.extra}
+        hint={PAY_EXTRA.extraInfo}
+        error={unreadable.has("extra") ? unreadableError("money") : null}
+      >
         <CurrencyInput
           value={extra}
-          onValueChange={(value) => onExtraChange(value)}
+          onValueChange={unreadable.read("extra", (value) => onExtraChange(value))}
           accessibilityLabel={PAY_EXTRA.extra}
           accessibilityHint={PAY_EXTRA.extraInfo}
           testID={`${testID}-extra`}
@@ -134,7 +140,10 @@ export function PayExtraTool({
           variant="secondary"
           size="sm"
           testID={`${testID}-use-left-over`}
-          onPress={() => onExtraChange(useTarget)}
+          onPress={() => {
+            unreadable.clear();
+            onExtraChange(useTarget);
+          }}
         />
       ) : null}
       {monthlySurplus !== null && monthlySurplusLeavesOut ? (
