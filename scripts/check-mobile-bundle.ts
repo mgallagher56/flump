@@ -59,6 +59,17 @@ export const SECRET_PATTERNS: ReadonlyArray<{ readonly name: string; readonly pa
  * Expo's dev server fallback (`getDevServer`, always with its trailing slash), and expo-router's
  * web origin fallback (`head/url.js`, a bare origin: a path after it is not this one). Checked
  * against the bundle exported on 7 December 2026.
+ *
+ * The bundle alone cannot tell expo-router's `http://localhost:3000` from our own API on the same
+ * port (NestJS's default) inlined as a bare origin: Hermes keeps one copy of a repeated string.
+ * So `checkExportEnv` fails the run when any `EXPO_PUBLIC_*` address the export inlined is plain
+ * HTTP or a local host, and `checkBundle` requires the environment's API address in each bundle,
+ * so the check cannot pass by reading an environment other than the export's. Accepted gaps:
+ * - an export run in another shell, with an API address passed only on its command line, and the
+ *   check run without it (CI runs both in one job, with no API address set);
+ * - `$VAR` expansion inside a .env file, which `exportEnv` does not do (Expo's loader does);
+ * - another local address on port 3000 or 8081 with the same shape as the fallbacks (a hard-coded
+ *   one in our source, not from config), which the review of each change has to catch.
  */
 export const FRAMEWORK_LOCAL_URLS: ReadonlyArray<{
   readonly url: string;
@@ -78,13 +89,20 @@ export const PRODUCTION_MARKER = "Finance without the fog";
 
 export const PLATFORMS = ["ios", "android"] as const;
 
+/** The `EXPO_PUBLIC_*` values an export inlined, by name (`exportEnv`). */
+export type ExportEnv = Readonly<Record<string, string | undefined>>;
+
 export interface BundleFinding {
   readonly file: string;
   readonly problem: string;
 }
 
 /** Check one bundle's bytes. Hermes bytecode keeps string literals as plain UTF-8 in its string table. */
-export function checkBundle(file: string, bytes: Buffer): Array<BundleFinding> {
+export function checkBundle(
+  file: string,
+  bytes: Buffer,
+  env: ExportEnv = {},
+): Array<BundleFinding> {
   const text = bytes.toString("latin1");
   const findings: Array<BundleFinding> = DEV_ONLY_MARKERS.flatMap((m) =>
     text.includes(m) ? [{ file, problem: `contains development-only text "${m}"` }] : [],
@@ -104,7 +122,89 @@ export function checkBundle(file: string, bytes: Buffer): Array<BundleFinding> {
   if (!text.includes(PRODUCTION_MARKER)) {
     findings.push({ file, problem: `does not contain "${PRODUCTION_MARKER}"` });
   }
+  // Expo inlines the raw value: `src/config.ts` trims it and takes the origin only at run time.
+  const apiUrl = env.EXPO_PUBLIC_API_URL;
+  if (apiUrl && !text.includes(apiUrl)) {
+    findings.push({
+      file,
+      problem: "does not contain the EXPO_PUBLIC_API_URL of this environment (built with another?)",
+    });
+  }
   return findings;
+}
+
+/** Hosts a release build must never reach: `src/config.ts` LOCAL_HOSTS and Bonjour names. */
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "10.0.2.2"]);
+
+function isPlainOrLocal(value: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(value.trim());
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    return false;
+  }
+  return (
+    url.protocol === "http:" ||
+    LOCAL_HOSTS.has(url.hostname) ||
+    /^[a-z0-9-]+\.local$/i.test(url.hostname)
+  );
+}
+
+/**
+ * The export's inlined config: every `EXPO_PUBLIC_*` address must be HTTPS to a host that is not
+ * local, as a release build's `src/config.ts` requires. A finding names the variable, never the
+ * value.
+ */
+export function checkExportEnv(env: ExportEnv): Array<BundleFinding> {
+  return Object.entries(env).flatMap(([key, value]) =>
+    key.startsWith("EXPO_PUBLIC_") && value !== undefined && isPlainOrLocal(value)
+      ? [{ file: "export environment", problem: `${key} is a plain HTTP or local address` }]
+      : [],
+  );
+}
+
+/** One .env file's `KEY=value` lines: `export`, quotes and a trailing ` # comment` allowed. */
+function parseEnvFile(text: string): Map<string, string> {
+  const values = new Map<string, string>();
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
+    if (!m?.[1]) {
+      continue;
+    }
+    const raw = (m[2] ?? "").trim();
+    const quoted = raw.match(/^(["'])(.*)\1(?:\s+#.*)?$/);
+    values.set(m[1], quoted ? (quoted[2] ?? "") : raw.replace(/\s+#.*$/, ""));
+  }
+  return values;
+}
+
+/**
+ * The `EXPO_PUBLIC_*` values `expo export` (production mode) inlines from `appDir`: the shell's
+ * own first, then `.env.production.local`, `.env.local`, `.env.production` and `.env`, the first
+ * that sets a value winning, as Expo's loader does.
+ */
+export function exportEnv(appDir: string, processEnv: ExportEnv) {
+  const env: Record<string, string> = {};
+  for (const [key, value] of Object.entries(processEnv)) {
+    if (key.startsWith("EXPO_PUBLIC_") && value !== undefined) {
+      env[key] = value;
+    }
+  }
+  for (const name of [".env.production.local", ".env.local", ".env.production", ".env"]) {
+    const path = join(appDir, name);
+    if (!existsSync(path)) {
+      continue;
+    }
+    for (const [key, value] of parseEnvFile(readFileSync(path, "utf8"))) {
+      if (key.startsWith("EXPO_PUBLIC_") && !(key in env)) {
+        env[key] = value;
+      }
+    }
+  }
+  return env;
 }
 
 /**
@@ -184,13 +284,15 @@ export function findBundles(distDir: string): Array<{ platform: string; files: A
 
 if (import.meta.main) {
   const distDir = resolve(process.argv[2] ?? "apps/mobile/dist");
-  const findings: Array<BundleFinding> = [];
+  // `expo export --output-dir dist` runs in the app's folder, so its .env files sit beside dist.
+  const env = exportEnv(resolve(distDir, ".."), process.env);
+  const findings: Array<BundleFinding> = checkExportEnv(env);
   for (const { platform, files } of findBundles(distDir)) {
     if (files.length === 0) {
       findings.push({ file: platform, problem: "no bundle exported" });
     }
     for (const file of files) {
-      findings.push(...checkBundle(file, readFileSync(file)));
+      findings.push(...checkBundle(file, readFileSync(file), env));
       const map = `${file}.map`;
       findings.push(
         ...checkSourceMap(file, existsSync(map) ? readFileSync(map, "utf8") : undefined),
@@ -204,6 +306,6 @@ if (import.meta.main) {
     process.exit(1);
   }
   console.log(
-    "check-mobile-bundle: OK (no development-only code, no secrets, one copy of each package, iOS and Android)",
+    "check-mobile-bundle: OK (no development-only code, no secrets, no local addresses in config, one copy of each package, iOS and Android)",
   );
 }
