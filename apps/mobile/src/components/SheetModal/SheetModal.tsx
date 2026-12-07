@@ -1,7 +1,7 @@
 import { useContext } from "react";
 import type { ComponentProps } from "react";
 import { Modal } from "react-native";
-import { SwitcherCoverContext } from "../../auth/switcherCover";
+import { SwitcherCoverContext } from "../../navigation/switcherCover";
 
 export type SheetModalProps = ComponentProps<typeof Modal>;
 
