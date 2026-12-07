@@ -24,6 +24,7 @@ import { PercentInput } from "../PercentInput";
 import { StatusBadge } from "../StatusBadge";
 import { TaxRatesStatusBanner } from "../TaxRatesStatusBanner";
 import { Text } from "../Text";
+import { unreadableError, useUnreadable } from "../ToolInputs";
 import { createStyles } from "./ContributionWhatIf.styles";
 
 export interface ContributionWhatIfProps {
@@ -72,16 +73,21 @@ export function ContributionWhatIf({
 }: ContributionWhatIfProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const unreadable = useUnreadable({ percent });
   return (
     <View style={styles.base} testID={testID}>
       <Text textStyle="body.sm" color="secondary">
         {ZONE.inputHint}
       </Text>
-      <FormField label={ZONE.input} hint={inputHelper} error={inputError}>
+      <FormField
+        label={ZONE.input}
+        hint={inputHelper}
+        error={unreadable.has("percent") ? unreadableError("percent", 1) : inputError}
+      >
         <PercentInput
           value={percent}
           decimals={1}
-          onValueChange={onPercentChange}
+          onValueChange={unreadable.read("percent", onPercentChange)}
           accessibilityLabel={ZONE.input}
           testID={`${testID}-input`}
         />

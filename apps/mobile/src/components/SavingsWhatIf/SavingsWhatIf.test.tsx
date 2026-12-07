@@ -1,11 +1,16 @@
-import { selectSavingsForecast } from "@flump/finance-engine/savings";
-import type { SavingsForecastValues } from "@flump/finance-engine/savings";
-import { render, screen, userEvent } from "@testing-library/react-native";
+import {
+  depositOutcome,
+  depositReachedBy,
+  selectSavingsForecast,
+} from "@flump/finance-engine/savings";
+import type { DepositTimelineValues, SavingsForecastValues } from "@flump/finance-engine/savings";
+import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { useState } from "react";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import type { ChartFigureProps } from "../ChartFigure/ChartFigure";
 import { SavingsWhatIf } from "./SavingsWhatIf";
-import type { SavingsWhatIfProps } from "./SavingsWhatIf";
+import type { SavingsTool, SavingsWhatIfProps } from "./SavingsWhatIf";
 import { savingsWhatIfStates } from "./SavingsWhatIf.states";
 
 let mockChartHidden = false;
@@ -31,6 +36,38 @@ const grown = (values: Partial<SavingsForecastValues>) => {
   };
   return { forecastValues, forecast: selectSavingsForecast(forecastValues, 17_600) };
 };
+
+function StatefulSavingsWhatIf({
+  initialTool = "forecast",
+  initialForecast = savingsWhatIfStates.grow.forecastValues,
+  initialDeposit = savingsWhatIfStates.target.depositValues,
+}: {
+  initialTool?: SavingsTool;
+  initialForecast?: SavingsForecastValues;
+  initialDeposit?: DepositTimelineValues;
+}) {
+  const [tool, setTool] = useState<SavingsTool>(initialTool);
+  const [forecastValues, setForecastValues] = useState(initialForecast);
+  const [depositValues, setDepositValues] = useState(initialDeposit);
+  const forecast = selectSavingsForecast(forecastValues, 17_600);
+  const deposit = depositOutcome(depositValues);
+  const reachedBy =
+    deposit.kind === "months" ? depositReachedBy({ year: 2026, month: 11 }, deposit.months) : null;
+  return (
+    <SavingsWhatIf
+      tool={tool}
+      onToolChange={setTool}
+      forecastValues={forecastValues}
+      onForecastChange={(key, value) => setForecastValues((v) => ({ ...v, [key]: value }))}
+      forecast={forecast}
+      startYear={2026}
+      depositValues={depositValues}
+      onDepositChange={(key, value) => setDepositValues((v) => ({ ...v, [key]: value }))}
+      deposit={deposit}
+      reachedBy={reachedBy}
+    />
+  );
+}
 
 describe("SavingsWhatIf", () => {
   it("How it could grow: web's typed fields, the result, the chart and its data", async () => {
@@ -118,6 +155,91 @@ describe("SavingsWhatIf", () => {
     expect(screen.getByTestId("savings-what-if-target-outcome").props.children).toBe(
       "With no monthly saving, this target is not reached in this estimate.",
     );
+  });
+
+  it("unreadable words keep the last readable figure and show the field error; blank stays blank", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <StatefulSavingsWhatIf
+          initialForecast={{
+            ...savingsWhatIfStates.grow.forecastValues,
+            rate: null,
+          }}
+        />
+      </ThemeProvider>,
+    );
+    const monthly = screen.getByTestId("savings-what-if-grow-monthly");
+    await fireEvent.changeText(monthly, "300");
+    expect(screen.getByTestId("savings-what-if-grow-outcome").props.children).toBe("~£35,600");
+    await fireEvent.changeText(monthly, "abc");
+    expect(screen.getByTestId("savings-what-if-grow-outcome").props.children).toBe("~£35,600");
+    expect(screen.getByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeOnTheScreen();
+    await fireEvent.changeText(monthly, "");
+    expect(screen.queryByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeNull();
+    expect(monthly).toHaveDisplayValue("");
+
+    const rate = screen.getByTestId("savings-what-if-grow-rate");
+    await fireEvent.changeText(rate, "4");
+    const years = screen.getByTestId("savings-what-if-grow-years");
+    await fireEvent.changeText(years, "1");
+    expect(screen.getByTestId("savings-what-if-grow-outcome").props.children).toBe("~£18,300");
+    await fireEvent.changeText(rate, "4.56");
+    expect(screen.getByTestId("savings-what-if-grow-outcome").props.children).toBe("~£18,300");
+    expect(
+      screen.getByText("Enter a percentage with up to 1 decimal place, such as 24.9."),
+    ).toBeOnTheScreen();
+    await fireEvent.changeText(rate, "");
+    expect(
+      screen.queryByText("Enter a percentage with up to 1 decimal place, such as 24.9."),
+    ).toBeNull();
+    expect(rate).toHaveDisplayValue("");
+
+    await fireEvent.changeText(rate, "4");
+    await fireEvent.changeText(years, "1");
+    await fireEvent.changeText(years, "abc");
+    expect(screen.getByTestId("savings-what-if-grow-outcome").props.children).toBe("~£18,300");
+    expect(screen.getByText("Enter a whole number, such as 12.")).toBeOnTheScreen();
+    await fireEvent.changeText(years, "");
+    expect(screen.queryByText("Enter a whole number, such as 12.")).toBeNull();
+    expect(years).toHaveDisplayValue("");
+
+    await fireEvent.press(screen.getByTestId("savings-what-if-grow-options-toggle"));
+    await fireEvent.changeText(monthly, "300");
+    await fireEvent.changeText(rate, "");
+    await fireEvent.changeText(years, "5");
+    const goal = screen.getByTestId("savings-what-if-grow-goal");
+    await fireEvent.changeText(goal, "30000");
+    expect(screen.getByTestId("savings-what-if-grow-goal-line").props.children).toBe(
+      "Estimated time to reach your goal: 3 years 6 months",
+    );
+    await fireEvent.changeText(goal, "abc");
+    expect(screen.getByTestId("savings-what-if-grow-goal-line").props.children).toBe(
+      "Estimated time to reach your goal: 3 years 6 months",
+    );
+    expect(screen.getByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeOnTheScreen();
+    await fireEvent.changeText(goal, "");
+    expect(screen.queryByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeNull();
+    expect(goal).toHaveDisplayValue("");
+
+    await fireEvent.press(screen.getByRole("radio", { name: "Time to a target" }));
+    const target = screen.getByTestId("savings-what-if-target-amount");
+    const targetMonthly = screen.getByTestId("savings-what-if-target-monthly");
+    await fireEvent.changeText(target, "20000");
+    await fireEvent.changeText(targetMonthly, "300");
+    expect(screen.getByTestId("savings-what-if-target-outcome")).toHaveTextContent("8 months");
+    await fireEvent.changeText(target, "abc");
+    expect(screen.getByTestId("savings-what-if-target-outcome")).toHaveTextContent("8 months");
+    expect(screen.getByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeOnTheScreen();
+    await fireEvent.changeText(target, "");
+    expect(screen.queryByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeNull();
+    expect(target).toHaveDisplayValue("");
+    await fireEvent.changeText(target, "20000");
+    await fireEvent.changeText(targetMonthly, "abc");
+    expect(screen.getByTestId("savings-what-if-target-outcome")).toHaveTextContent("8 months");
+    expect(screen.getByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeOnTheScreen();
+    await fireEvent.changeText(targetMonthly, "");
+    expect(screen.queryByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeNull();
+    expect(targetMonthly).toHaveDisplayValue("");
   });
 
   // ChartFigure draws its end label inside its fixed-height plot by design (as on the account

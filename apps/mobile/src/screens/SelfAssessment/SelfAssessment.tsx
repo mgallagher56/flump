@@ -153,11 +153,13 @@ export function SelfAssessment({
   const offline = shell?.offline ?? false;
   // The year asked for on screen (web's `?year=` param): kept only while the page is open.
   const [chosenYear, setChosenYear] = useState<string | null>(null);
+  // Held above the offline gate so an open sheet keeps what was typed when the connection drops.
+  const [sheet, setSheet] = useState<RecordSheetState>(null);
   const data = useSelfAssessmentData(chosenYear, { online: !offline, now });
   const skeleton = useDelayedLoading(data.status === "loading");
   const screenRef = useRef<ScreenHandle>(null);
   const showMessages = useCallback(() => screenRef.current?.scrollToTop(), []);
-  if (offline) {
+  if (offline && sheet === null) {
     return (
       <Offline
         onRetry={shell?.retry ?? (() => undefined)}
@@ -185,6 +187,9 @@ export function SelfAssessment({
       <Body
         data={data}
         skeleton={skeleton}
+        offline={offline}
+        sheet={sheet}
+        onSheetChange={setSheet}
         links={links}
         onChooseYear={setChosenYear}
         onOpenSource={onOpenSource}
@@ -199,11 +204,17 @@ export function SelfAssessment({
 function Body({
   data,
   skeleton,
+  offline,
+  sheet,
+  onSheetChange,
   onMessage,
   ...rest
 }: {
   data: Exclude<SelfAssessmentDataState, { status: "notSetUp" }>;
   skeleton: boolean;
+  offline: boolean;
+  sheet: RecordSheetState;
+  onSheetChange: (sheet: RecordSheetState) => void;
   links: SelfAssessmentLinks;
   onChooseYear: (year: string) => void;
   onOpenSource: SelfAssessmentProps["onOpenSource"];
@@ -240,7 +251,16 @@ function Body({
   if (data.status === "off") {
     return <SelfAssessmentOff profile={data.profile} />;
   }
-  return <Ready data={data} onMessage={onMessage} {...rest} />;
+  return (
+    <Ready
+      data={data}
+      offline={offline}
+      sheet={sheet}
+      onSheetChange={onSheetChange}
+      onMessage={onMessage}
+      {...rest}
+    />
+  );
 }
 
 /**
@@ -310,6 +330,9 @@ const SOURCE_TILE = {
 
 function Ready({
   data,
+  offline,
+  sheet,
+  onSheetChange: setSheet,
   links,
   onChooseYear,
   onOpenSource,
@@ -318,6 +341,9 @@ function Ready({
   onMessage,
 }: {
   data: ReadyData;
+  offline: boolean;
+  sheet: RecordSheetState;
+  onSheetChange: (sheet: RecordSheetState) => void;
   links: SelfAssessmentLinks;
   onChooseYear: (year: string) => void;
   onOpenSource: SelfAssessmentProps["onOpenSource"];
@@ -329,7 +355,6 @@ function Ready({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { page, records, accounts, facts, rates, scottish, mtdPosition } = data;
   const { taxYear, headline, result } = page;
-  const [sheet, setSheet] = useState<RecordSheetState>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toasts = useRef(0);
   useEffect(() => {
@@ -573,6 +598,7 @@ function Ready({
         accounts={accounts}
         taxYear={taxYear}
         yearLink={yearLink}
+        offline={offline}
         onClose={() => setSheet(null)}
         onDone={(message) => {
           setSheet(null);
@@ -746,6 +772,7 @@ export function RecordSheet({
   accounts,
   taxYear,
   yearLink,
+  offline = false,
   onClose,
   onDone,
 }: {
@@ -755,6 +782,8 @@ export function RecordSheet({
   taxYear: string;
   /** Web's list page on the year, where receipts and account links are. */
   yearLink: WebLink;
+  /** The connection dropped while open: typed values stay and writes wait for reconnection. */
+  offline?: boolean;
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
@@ -799,7 +828,7 @@ export function RecordSheet({
 
   const lastAdd = useRef<{ sheet: string; body: string; key: string } | null>(null);
   const save = async (values: TaxRecordValues) => {
-    if (!sheet || saving) {
+    if (!sheet || saving || offline) {
       return;
     }
     setSaving(true);
@@ -824,7 +853,7 @@ export function RecordSheet({
 
   const remove = async () => {
     setConfirming(false);
-    if (sheet?.mode !== "edit") {
+    if (sheet?.mode !== "edit" || offline) {
       return;
     }
     setSaving(true);
@@ -880,6 +909,7 @@ export function RecordSheet({
             elsewhere={elsewhere}
             saving={saving}
             error={error}
+            offline={offline}
             onSave={(values) => void save(values)}
             onTry={() => setError(null)}
             onInvalid={() => sheetScroll.current?.scrollToTop()}

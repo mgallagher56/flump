@@ -1,4 +1,6 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import type { MortgageScenarioValues } from "@flump/finance-engine/mortgage";
+import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { useState } from "react";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { MortgageWhatIf } from "./MortgageWhatIf";
@@ -11,6 +13,24 @@ const draw = (props: MortgageWhatIfProps) =>
       <MortgageWhatIf {...props} />
     </ThemeProvider>,
   );
+
+function StatefulMortgageWhatIf() {
+  const [values, setValues] = useState<MortgageScenarioValues>(mortgageWhatIfStates.overpay.values);
+  const [delta, setDelta] = useState<number | null>(1);
+  return (
+    <MortgageWhatIf
+      {...mortgageWhatIfStates.overpay}
+      values={values}
+      onChange={(key, value) => setValues((was) => ({ ...was, [key]: value }))}
+      delta={delta}
+      onDeltaChange={setDelta}
+    />
+  );
+}
+
+/** The Overpay outcome, the interest saved and the payment with the extra, as one label. */
+const overpayResult = () =>
+  String(screen.getByTestId("mortgage-what-if-overpay-result").props.accessibilityLabel);
 
 describe("MortgageWhatIf", () => {
   it("Overpay at £0: the prompt, the rate assumption and no table columns for the extra", async () => {
@@ -137,6 +157,122 @@ describe("MortgageWhatIf", () => {
     await user.type(screen.getByTestId("mortgage-what-if-months"), "6");
     // 20 years and 6 months is 246 months, 20.5 years.
     expect(onChange).toHaveBeenLastCalledWith("remainingTerm", 20.5);
+  });
+
+  it("unreadable words keep the last readable figure and show the field error; blank stays blank", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <StatefulMortgageWhatIf />
+      </ThemeProvider>,
+    );
+    const extra = screen.getByTestId("mortgage-what-if-overpay-extra");
+    await fireEvent.changeText(extra, "200");
+    expect(screen.getByTestId("mortgage-what-if-overpay-outcome").props.children).toBe(
+      "3 years 6 months",
+    );
+    await fireEvent.changeText(extra, "abc");
+    expect(screen.getByTestId("mortgage-what-if-overpay-outcome").props.children).toBe(
+      "3 years 6 months",
+    );
+    expect(screen.getByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeOnTheScreen();
+    await fireEvent.changeText(extra, "");
+    expect(screen.queryByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeNull();
+    expect(extra).toHaveDisplayValue("");
+
+    await fireEvent.changeText(extra, "200");
+    await fireEvent.press(screen.getByText("Starting figures"));
+    const balance = screen.getByTestId("mortgage-what-if-balance");
+    await fireEvent.changeText(balance, "abc");
+    expect(screen.getByTestId("mortgage-what-if-overpay-outcome").props.children).toBe(
+      "3 years 6 months",
+    );
+    expect(screen.getByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeOnTheScreen();
+    await fireEvent.changeText(balance, "186000");
+    expect(screen.queryByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeNull();
+
+    const rate = screen.getByTestId("mortgage-what-if-rate-to-try");
+    await fireEvent.changeText(rate, "abc");
+    expect(screen.getByTestId("mortgage-what-if-overpay-outcome").props.children).toBe(
+      "3 years 6 months",
+    );
+    expect(
+      screen.getByText("Enter a percentage with up to 2 decimal places, such as 4.25."),
+    ).toBeOnTheScreen();
+    await fireEvent.changeText(rate, "4.5");
+    expect(
+      screen.queryByText("Enter a percentage with up to 2 decimal places, such as 4.25."),
+    ).toBeNull();
+
+    const years = screen.getByTestId("mortgage-what-if-years");
+    await fireEvent.changeText(years, "abc");
+    expect(screen.getByTestId("mortgage-what-if-overpay-outcome").props.children).toBe(
+      "3 years 6 months",
+    );
+    expect(screen.getByText("Enter a whole number, such as 12.")).toBeOnTheScreen();
+    await fireEvent.changeText(years, "");
+    expect(screen.queryByText("Enter a whole number, such as 12.")).toBeNull();
+    expect(years).toHaveDisplayValue("");
+
+    await fireEvent.changeText(years, "18");
+    const months = screen.getByTestId("mortgage-what-if-months");
+    await fireEvent.changeText(months, "abc");
+    expect(screen.getByTestId("mortgage-what-if-overpay-outcome").props.children).toBe(
+      "3 years 6 months",
+    );
+    expect(screen.getByText("Enter a whole number, such as 12.")).toBeOnTheScreen();
+    await fireEvent.changeText(months, "");
+    expect(screen.queryByText("Enter a whole number, such as 12.")).toBeNull();
+    expect(months).toHaveDisplayValue("");
+  });
+
+  it("a blank balance or rate keeps the last readable figure; a blank years or months box counts as 0", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <StatefulMortgageWhatIf />
+      </ThemeProvider>,
+    );
+    await fireEvent.changeText(screen.getByTestId("mortgage-what-if-overpay-extra"), "200");
+    const saved = overpayResult();
+    expect(saved).toContain("3 years 6 months");
+    await fireEvent.press(screen.getByText("Starting figures"));
+    const balance = screen.getByTestId("mortgage-what-if-balance");
+    await fireEvent.changeText(balance, "");
+    expect(balance).toHaveDisplayValue("");
+    expect(overpayResult()).toBe(saved);
+    await fireEvent.changeText(balance, "186000");
+    const rate = screen.getByTestId("mortgage-what-if-rate-to-try");
+    await fireEvent.changeText(rate, "");
+    expect(rate).toHaveDisplayValue("");
+    expect(overpayResult()).toBe(saved);
+    await fireEvent.changeText(rate, "4.5");
+    expect(overpayResult()).toBe(saved);
+
+    // 18 years 2 months saved; a blank months box is 18 years, the same as typing 0.
+    const years = screen.getByTestId("mortgage-what-if-years");
+    const months = screen.getByTestId("mortgage-what-if-months");
+    await fireEvent.changeText(months, "0");
+    const eighteenYears = overpayResult();
+    expect(eighteenYears).not.toBe(saved);
+    await fireEvent.changeText(months, "2");
+    expect(overpayResult()).toBe(saved);
+    await fireEvent.changeText(months, "");
+    expect(months).toHaveDisplayValue("");
+    expect(years).toHaveDisplayValue("18");
+    expect(overpayResult()).toBe(eighteenYears);
+    // Both blank: the last readable term, 18 years, stands.
+    await fireEvent.changeText(years, "");
+    expect(years).toHaveDisplayValue("");
+    expect(months).toHaveDisplayValue("");
+    expect(overpayResult()).toBe(eighteenYears);
+    // A blank years box with 2 months typed is 2 months, the same as typing 0 years.
+    await fireEvent.changeText(months, "2");
+    expect(years).toHaveDisplayValue("");
+    const twoMonths = overpayResult();
+    expect(twoMonths).not.toBe(eighteenYears);
+    await fireEvent.changeText(years, "0");
+    expect(overpayResult()).toBe(twoMonths);
+    await fireEvent.changeText(years, "18");
+    expect(overpayResult()).toBe(saved);
   });
 
   it.each(Object.entries(mortgageWhatIfStates))("%s holds at 200%% text", async (_n, props) => {

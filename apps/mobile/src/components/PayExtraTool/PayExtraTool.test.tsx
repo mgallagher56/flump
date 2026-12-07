@@ -1,5 +1,6 @@
 import { compareAvalancheAndSnowball } from "@flump/finance-engine/debt";
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { useState } from "react";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { PayExtraTool } from "./PayExtraTool";
@@ -12,6 +13,18 @@ const draw = (props: PayExtraToolProps) =>
       <PayExtraTool {...props} />
     </ThemeProvider>,
   );
+
+function StatefulPayExtra() {
+  const [extra, setExtra] = useState<number | null>(null);
+  return (
+    <PayExtraTool
+      {...payExtraToolStates.atMinimum}
+      comparison={compareAvalancheAndSnowball(OWNER_DEBTS, extra ?? 0)}
+      extra={extra}
+      onExtraChange={setExtra}
+    />
+  );
+}
 
 describe("PayExtraTool", () => {
   it("at £0: the prompt in place of a change, and the interest at minimum payments", async () => {
@@ -107,6 +120,23 @@ describe("PayExtraTool", () => {
     expect(screen.getByText("Both orders give the same result for your debts.")).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByTestId("pay-extra-order-snowball"));
     expect(onOrderChange).toHaveBeenCalledWith("snowball");
+  });
+
+  it("unreadable words keep the last readable figure and show the field error; blank stays blank", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <StatefulPayExtra />
+      </ThemeProvider>,
+    );
+    const input = screen.getByTestId("pay-extra-extra");
+    await fireEvent.changeText(input, "100");
+    expect(screen.getByText("Debt-free 10 months sooner")).toBeOnTheScreen();
+    await fireEvent.changeText(input, "abc");
+    expect(screen.getByText("Debt-free 10 months sooner")).toBeOnTheScreen();
+    expect(screen.getByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeOnTheScreen();
+    await fireEvent.changeText(input, "");
+    expect(screen.queryByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeNull();
+    expect(input).toHaveDisplayValue("");
   });
 
   it.each(Object.entries(payExtraToolStates))("%s holds at 200%% text", async (_name, props) => {

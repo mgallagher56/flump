@@ -19,6 +19,13 @@ export interface FormFieldProps {
   testID?: string;
 }
 
+/**
+ * How many times the what-if around a field was reset ("Reset to saved figures", S18 ruling 7):
+ * each reset draws the control afresh, so words it could not read go with the figures, even where
+ * the figure put back is the one the field already held. 0 outside a what-if.
+ */
+export const FieldResets = createContext(0);
+
 /** The field's error, for the control inside it to say with its own name (S8 device check). */
 const FieldError = createContext<string | null>(null);
 
@@ -43,11 +50,14 @@ export function FormField({ label, hint, error, children, testID }: FormFieldPro
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const frame = useRef<ViewInstance>(null);
+  const resets = useContext(FieldResets);
   return (
     <View ref={frame} style={styles.base} testID={testID}>
       <Text textStyle="label.md">{label}</Text>
       <FieldFrame.Provider value={frame}>
-        <FieldError.Provider value={error ?? null}>{children}</FieldError.Provider>
+        <FieldError.Provider key={resets} value={error ?? null}>
+          {children}
+        </FieldError.Provider>
       </FieldFrame.Provider>
       {hint ? (
         <Text textStyle="body.sm" color="secondary">

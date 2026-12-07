@@ -15,7 +15,7 @@ import { CurrencyInput } from "../CurrencyInput";
 import { FormField } from "../FormField";
 import { PercentInput } from "../PercentInput";
 import { Text } from "../Text";
-import { cannotRead, unreadableError, withKey } from "../ToolInputs/ToolInputs";
+import { cannotRead, unreadableError, withKey } from "../ToolInputs";
 import { createStyles } from "./DebtRowsEditor.styles";
 
 export interface DebtRowsEditorProps {

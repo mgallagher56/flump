@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { useState } from "react";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -36,6 +36,17 @@ function Fed({ seen }: { seen: Array<[string, number | null]> }) {
         seen.push(["delta", value]);
         setDelta(value);
       }}
+    />
+  );
+}
+
+function StatefulSavedRateChange() {
+  const [delta, setDelta] = useState<number | null>(null);
+  return (
+    <RateChangeTool
+      {...rateChangeToolStates.savedMortgage}
+      deltaPct={delta}
+      onDeltaChange={setDelta}
     />
   );
 }
@@ -140,6 +151,50 @@ describe("RateChangeTool", () => {
     await u.clear(delta);
     await u.type(delta, "7");
     expect(seen.at(-1)).toEqual(["delta", 5]);
+  });
+
+  it("saved mortgage: unreadable words keep the last readable figure and show the field error; blank stays blank", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <StatefulSavedRateChange />
+      </ThemeProvider>,
+    );
+    const delta = screen.getByTestId("rate-change-delta");
+    await fireEvent.changeText(delta, "1");
+    expect(
+      screen.getByLabelText("Payment at 5.5%, 1 point higher, £1,343 (+£93)"),
+    ).toBeOnTheScreen();
+    await fireEvent.changeText(delta, "abc");
+    expect(
+      screen.getByLabelText("Payment at 5.5%, 1 point higher, £1,343 (+£93)"),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText("Enter a percentage with up to 2 decimal places, such as 4.25."),
+    ).toBeOnTheScreen();
+    await fireEvent.changeText(delta, "");
+    expect(
+      screen.queryByText("Enter a percentage with up to 2 decimal places, such as 4.25."),
+    ).toBeNull();
+    expect(delta).toHaveDisplayValue("");
+    expect(screen.queryByTestId("rate-change-comparisons")).toBeNull();
+  });
+
+  it("new loan: unreadable words keep the last readable figure and show the field error", async () => {
+    const seen: Array<[string, number | null]> = [];
+    await render(
+      <ThemeProvider scheme="light">
+        <Fed seen={seen} />
+      </ThemeProvider>,
+    );
+    const delta = screen.getByTestId("rate-change-inputs-deltaPct");
+    await fireEvent.changeText(delta, "abc");
+    expect(screen.getByTestId("rate-change-outcome-supporting-0")).toHaveProp(
+      "accessibilityLabel",
+      "Payment at 5.5%, 1 point higher, £1,228 (+£117)",
+    );
+    expect(
+      screen.getByText("Enter a percentage with up to 2 decimal places, such as 4.25."),
+    ).toBeOnTheScreen();
   });
 
   it.each(Object.entries(rateChangeToolStates))("%s holds at 200%% text", async (_n, props) => {

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { useState } from "react";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -12,6 +13,24 @@ const draw = (props: ContributionWhatIfProps) =>
       <ContributionWhatIf {...props} />
     </ThemeProvider>,
   );
+
+function StatefulContribution({
+  onPercentChange,
+}: {
+  onPercentChange: (percent: number | null, text: string) => void;
+}) {
+  const [percent, setPercent] = useState<number | null>(10);
+  return (
+    <ContributionWhatIf
+      {...contributionWhatIfStates.raised}
+      percent={percent}
+      onPercentChange={(next, text) => {
+        onPercentChange(next, text);
+        setPercent(next);
+      }}
+    />
+  );
+}
 
 const showDetails = async () => {
   await fireEvent.press(screen.getByTestId("contribution-what-if-result-details-toggle"));
@@ -112,6 +131,28 @@ describe("ContributionWhatIf", () => {
     ).toBeOnTheScreen();
     await fireEvent.changeText(screen.getByTestId("contribution-what-if-input"), "12.5");
     expect(onPercentChange).toHaveBeenLastCalledWith(12.5, "12.5");
+  });
+
+  it("unreadable words keep the last readable figure and show the field error; blank stays blank", async () => {
+    const onPercentChange = jest.fn();
+    await render(
+      <ThemeProvider scheme="light">
+        <StatefulContribution onPercentChange={onPercentChange} />
+      </ThemeProvider>,
+    );
+    const input = screen.getByTestId("contribution-what-if-input");
+    expect(screen.getByText("-£58 a month")).toBeOnTheScreen();
+    await fireEvent.changeText(input, "abc");
+    expect(onPercentChange).not.toHaveBeenCalled();
+    expect(screen.getByText("-£58 a month")).toBeOnTheScreen();
+    expect(
+      screen.getByText("Enter a percentage with up to 1 decimal place, such as 24.9."),
+    ).toBeOnTheScreen();
+    await fireEvent.changeText(input, "");
+    expect(
+      screen.queryByText("Enter a percentage with up to 1 decimal place, such as 24.9."),
+    ).toBeNull();
+    expect(input).toHaveDisplayValue("");
   });
 
   it.each(Object.entries(contributionWhatIfStates))(

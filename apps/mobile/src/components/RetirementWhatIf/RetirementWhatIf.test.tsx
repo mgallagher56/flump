@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { useState } from "react";
 import { StyleSheet } from "react-native";
 import { asElement } from "../../testing/hostTree";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -23,6 +24,26 @@ const draw = async (props: RetirementWhatIfProps) => {
   return { view, onType, onChange, onOpenPension };
 };
 const ID = "retirement-what-if";
+
+function StatefulRetirementWhatIf({
+  base,
+  onType,
+}: {
+  base: RetirementWhatIfProps;
+  onType: (key: keyof RetirementWhatIfProps["typed"], value: number | null) => void;
+}) {
+  const [typed, setTyped] = useState(base.typed);
+  return (
+    <RetirementWhatIf
+      {...base}
+      typed={typed}
+      onType={(key, value) => {
+        onType(key, value);
+        setTyped((was) => ({ ...was, [key]: value }));
+      }}
+    />
+  );
+}
 
 describe("RetirementWhatIf", () => {
   it("typed ages and the contribution go to the caller as numbers", async () => {
@@ -152,6 +173,49 @@ describe("RetirementWhatIf", () => {
     ).toBeOnTheScreen();
     await user.press(screen.getByRole("link", { name: "Add your salary on the Pension page" }));
     expect(onOpenPension).toHaveBeenCalledTimes(1);
+  });
+
+  it("unreadable words keep the last readable figure and show the field error; blank stays blank", async () => {
+    const onType = jest.fn();
+    const { rerender } = await render(
+      <ThemeProvider scheme="light">
+        <StatefulRetirementWhatIf base={retirementWhatIfStates.saved} onType={onType} />
+      </ThemeProvider>,
+    );
+    const expectedOutcome = retirementWhatIfStates.saved.scenario.resultFigure ?? "";
+
+    for (const [fieldId, errorText] of [
+      [`${ID}-retirement-age`, "Enter a whole number, such as 12."],
+      [`${ID}-plan-to-age`, "Enter a whole number, such as 12."],
+      [`${ID}-contribution`, "Enter a percentage with up to 1 decimal place, such as 24.9."],
+    ] as const) {
+      const input = screen.getByTestId(fieldId);
+      onType.mockClear();
+      await fireEvent.changeText(input, "abc");
+      expect(onType).not.toHaveBeenCalled();
+      expect(screen.getByTestId(`${ID}-outcome`)).toHaveTextContent(expectedOutcome);
+      expect(screen.getByText(errorText)).toBeOnTheScreen();
+      await fireEvent.changeText(input, "");
+      expect(screen.queryByText(errorText)).toBeNull();
+      expect(input).toHaveDisplayValue("");
+    }
+
+    await rerender(
+      <ThemeProvider scheme="light">
+        <StatefulRetirementWhatIf base={retirementWhatIfStates.noSalary} onType={onType} />
+      </ThemeProvider>,
+    );
+    const extra = screen.getByTestId(`${ID}-extra-monthly`);
+    onType.mockClear();
+    await fireEvent.changeText(extra, "abc");
+    expect(onType).not.toHaveBeenCalled();
+    expect(screen.getByTestId(`${ID}-outcome`)).toHaveTextContent(
+      retirementWhatIfStates.noSalary.scenario.resultFigure ?? "",
+    );
+    expect(screen.getByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeOnTheScreen();
+    await fireEvent.changeText(extra, "");
+    expect(screen.queryByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeNull();
+    expect(extra).toHaveDisplayValue("");
   });
 
   it("Counted towards retirement: web's heading, its tip and the saved line", async () => {

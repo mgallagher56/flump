@@ -35,6 +35,7 @@ import { OptionList } from "../OptionList";
 import { PercentInput } from "../PercentInput";
 import { Switch } from "../Switch";
 import { Text } from "../Text";
+import { unreadableError, useUnreadable } from "../ToolInputs";
 import { WholeNumberInput } from "../WholeNumberInput";
 import { createStyles, MAX_YEARS, MIN_YEARS } from "./SavingsWhatIf.styles";
 
@@ -107,6 +108,11 @@ export function SavingsWhatIf({
   );
 }
 
+/** The Grow panel's typed fields. */
+type GrowField = "monthly" | "rate" | "years" | "goal";
+/** The Target panel's typed fields. */
+type TargetField = "targetDeposit" | "monthlySaving";
+
 type PanelProps = Omit<SavingsWhatIfProps, "tool" | "onToolChange" | "testID"> & {
   testID: string;
 };
@@ -120,6 +126,12 @@ function Grow({
 }: PanelProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const unreadable = useUnreadable<GrowField>({
+    monthly: values.monthly,
+    rate: values.rate,
+    years: values.years,
+    goal: values.goal,
+  });
   const result = forecast.projection;
   const fractions = useMemo(
     () => selectChartFractions(result.points.map((p) => p.balance)),
@@ -128,35 +140,45 @@ function Grow({
   const goal = goalSentence(forecast.goal, forecast.goalSearchYears);
   return (
     <View style={styles.panel} testID={testID}>
-      <FormField label={FORECAST.monthly} hint={FORECAST.monthlyHint}>
+      <FormField
+        label={FORECAST.monthly}
+        hint={FORECAST.monthlyHint}
+        error={unreadable.has("monthly") ? unreadableError("money") : null}
+      >
         <CurrencyInput
           value={values.monthly}
-          onValueChange={(value) => onForecastChange("monthly", value)}
+          onValueChange={unreadable.read("monthly", (value) => onForecastChange("monthly", value))}
           accessibilityLabel={FORECAST.monthly}
           accessibilityHint={FORECAST.monthlyHint}
           testID={`${testID}-monthly`}
         />
       </FormField>
-      <FormField label={FORECAST.rate}>
+      <FormField
+        label={FORECAST.rate}
+        error={unreadable.has("rate") ? unreadableError("percent", 1) : null}
+      >
         <PercentInput
           value={values.rate}
           decimals={1}
-          onValueChange={(value) => onForecastChange("rate", value)}
+          onValueChange={unreadable.read("rate", (value) => onForecastChange("rate", value))}
           accessibilityLabel={FORECAST.rate}
           testID={`${testID}-rate`}
         />
       </FormField>
-      <FormField label={FORECAST.years}>
+      <FormField
+        label={FORECAST.years}
+        error={unreadable.has("years") ? unreadableError("whole") : null}
+      >
         <WholeNumberInput
           value={values.years}
           suffix={FORECAST.yearsSuffix}
           // A blank field keeps the last years until a number is typed, as web's slider never
           // empties; the range is web's, 1 to 40.
-          onValueChange={(value) => {
+          onValueChange={unreadable.read("years", (value) => {
             if (value !== null) {
               onForecastChange("years", Math.min(MAX_YEARS, Math.max(MIN_YEARS, value)));
             }
-          }}
+          })}
           accessibilityLabel={FORECAST.years}
           testID={`${testID}-years`}
         />
@@ -182,11 +204,14 @@ function Grow({
               />
             </View>
           </InfoTip>
-          <FormField label={FORECAST.goal}>
+          <FormField
+            label={FORECAST.goal}
+            error={unreadable.has("goal") ? unreadableError("money") : null}
+          >
             <InfoTip term={FORECAST.goal} body={FORECAST.goalInfo} testID={`${testID}-goal-info`} />
             <CurrencyInput
               value={values.goal}
-              onValueChange={(value) => onForecastChange("goal", value)}
+              onValueChange={unreadable.read("goal", (value) => onForecastChange("goal", value))}
               accessibilityLabel={FORECAST.goal}
               accessibilityHint={FORECAST.goalInfo}
               testID={`${testID}-goal`}
@@ -278,20 +303,32 @@ function Target({
 }: PanelProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const unreadable = useUnreadable<TargetField>({
+    targetDeposit: values.targetDeposit,
+    monthlySaving: values.monthlySaving,
+  });
+  const handleTarget = (field: TargetField) =>
+    unreadable.read(field, (value) => onDepositChange(field, value));
   return (
     <View style={styles.panel} testID={testID}>
-      <FormField label={DEPOSIT.target}>
+      <FormField
+        label={DEPOSIT.target}
+        error={unreadable.has("targetDeposit") ? unreadableError("money") : null}
+      >
         <CurrencyInput
           value={values.targetDeposit}
-          onValueChange={(value) => onDepositChange("targetDeposit", value)}
+          onValueChange={handleTarget("targetDeposit")}
           accessibilityLabel={DEPOSIT.target}
           testID={`${testID}-amount`}
         />
       </FormField>
-      <FormField label={DEPOSIT.monthly}>
+      <FormField
+        label={DEPOSIT.monthly}
+        error={unreadable.has("monthlySaving") ? unreadableError("money") : null}
+      >
         <CurrencyInput
           value={values.monthlySaving}
-          onValueChange={(value) => onDepositChange("monthlySaving", value)}
+          onValueChange={handleTarget("monthlySaving")}
           accessibilityLabel={DEPOSIT.monthly}
           testID={`${testID}-monthly`}
         />

@@ -88,11 +88,13 @@ export function SelfAssessmentSource({
   const offline = shell?.offline ?? false;
   // The year chosen on screen, starting from the link's (web's `?year=` param).
   const [chosenParam, setChosenParam] = useState(yearParam);
+  // Held above the offline gate so an open sheet keeps what was typed when the connection drops.
+  const [sheet, setSheet] = useState<RecordSheetState>(null);
   const data = useSelfAssessmentSourceData(source, chosenParam, { online: !offline, now });
   const skeleton = useDelayedLoading(data.status === "loading");
   const screenRef = useRef<ScreenHandle>(null);
   const showMessages = useCallback(() => screenRef.current?.scrollToTop(), []);
-  if (offline) {
+  if (offline && sheet === null) {
     return (
       <Offline
         onRetry={shell?.retry ?? (() => undefined)}
@@ -145,6 +147,9 @@ export function SelfAssessmentSource({
         <Ready
           source={source}
           data={data}
+          offline={offline}
+          sheet={sheet}
+          onSheetChange={setSheet}
           links={links}
           onChooseYear={(year) => setChosenParam(taxYearToParam(year))}
           onOpenSource={onOpenSource}
@@ -162,6 +167,9 @@ type ReadyData = Extract<SelfAssessmentSourceDataState, { status: "ready" }>;
 function Ready({
   source,
   data,
+  offline,
+  sheet,
+  onSheetChange: setSheet,
   links,
   onChooseYear,
   onOpenSource,
@@ -171,6 +179,9 @@ function Ready({
 }: {
   source: TaxSource;
   data: ReadyData;
+  offline: boolean;
+  sheet: RecordSheetState;
+  onSheetChange: (sheet: RecordSheetState) => void;
   links: SelfAssessmentLinks;
   onChooseYear: (year: string) => void;
   onOpenSource: SelfAssessmentSourceProps["onOpenSource"];
@@ -185,7 +196,6 @@ function Ready({
   const yearParam = taxYearToParam(taxYear);
   const yearLink = links.website(links.yearRoute(yearParam));
   const label = SOURCE_LABEL[source];
-  const [sheet, setSheet] = useState<RecordSheetState>(null);
   const [toast, setToast] = useState<{ message: string; count: number } | null>(null);
   const toasts = useRef(0);
   useEffect(() => {
@@ -349,6 +359,7 @@ function Ready({
         accounts={accounts}
         taxYear={taxYear}
         yearLink={yearLink}
+        offline={offline}
         onClose={() => setSheet(null)}
         onDone={(message) => {
           setSheet(null);

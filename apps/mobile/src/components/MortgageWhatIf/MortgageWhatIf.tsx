@@ -4,7 +4,7 @@ import type {
   MortgageScenarioValues,
   RepaymentType,
 } from "@flump/finance-engine/mortgage";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { SHOW_DATA } from "../../copy/accounts";
 import {
@@ -30,6 +30,7 @@ import { OptionList } from "../OptionList";
 import { PercentInput } from "../PercentInput";
 import { RateChangeTool } from "../RateChangeTool";
 import { Text } from "../Text";
+import { unreadableError, useUnreadable, withKey } from "../ToolInputs";
 import { WholeNumberInput } from "../WholeNumberInput";
 import { createStyles } from "./MortgageWhatIf.styles";
 
@@ -63,6 +64,9 @@ export interface MortgageWhatIfProps {
   /** Defaults to "mortgage-what-if". */
   testID?: string;
 }
+
+/** The Starting figures' typed fields: years and months both write the term. */
+type StartingField = "loanAmount" | "interestRate" | "years" | "months";
 
 /** A positive figure, or blank: a figure not yet given shows as an empty field, never 0. */
 const shown = (value: number) => (value > 0 ? value : null);
@@ -153,13 +157,17 @@ function Overpay({
 }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const unreadable = useUnreadable({ overpayment: values.overpayment });
   const interestOnly = mortgageType === "interest-only";
   const selected = useMemo(
     () => selectOverpayment(values, mortgageType, today),
     [values, mortgageType, today],
   );
   const field = (
-    <FormField label={OVERPAY.extra}>
+    <FormField
+      label={OVERPAY.extra}
+      error={unreadable.has("overpayment") ? unreadableError("money") : null}
+    >
       <InfoTip
         term={OVERPAY.limitsTerm}
         label={OVERPAY.limitsLabel}
@@ -168,7 +176,10 @@ function Overpay({
       />
       <CurrencyInput
         value={shown(values.overpayment)}
-        onValueChange={(value) => onChange("overpayment", value ?? 0)}
+        // A blank extra is no overpayment: the field shows blank and the tool reads £0 extra.
+        onValueChange={unreadable.read("overpayment", (value) =>
+          onChange("overpayment", value ?? 0),
+        )}
         accessibilityLabel={OVERPAY.extra}
         accessibilityHint={OVERPAY.ercNote}
         testID={`${testID}-extra`}
@@ -274,13 +285,33 @@ function StartingFigures({
 }: Pick<MortgageWhatIfProps, "values" | "saved" | "onChange"> & { testID: string }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  // A blank years or months box shows blank and counts as 0 of its unit, as a person reads an
+  // empty box; with both blank the last readable term stands (S18 ruling 7, blank stays blank).
+  const [blank, setBlank] = useState<ReadonlySet<"years" | "months">>(() => new Set());
   // The term is held in years (a stored term in months reads as 18.1666...), so it is shown and
   // typed as whole years and months, as web's: "18 years 2 months", never a decimal.
   const totalMonths = Math.max(1, Math.round(values.remainingTerm * 12));
   const years = Math.floor(totalMonths / 12);
   const months = totalMonths % 12;
+  const unreadable = useUnreadable<StartingField>({
+    loanAmount: values.loanAmount,
+    interestRate: values.interestRate,
+    years,
+    months,
+  });
   const setTerm = (nextYears: number, nextMonths: number) =>
     onChange("remainingTerm", Math.max(1, nextYears * 12 + nextMonths) / 12);
+  const typeTerm = (field: "years" | "months", value: number | null) => {
+    const other = field === "years" ? "months" : "years";
+    setBlank((was) => withKey(was, field, value === null));
+    if (value === null && blank.has(other)) {
+      return;
+    }
+    const nextYears = field === "years" ? (value ?? 0) : blank.has("years") ? 0 : years;
+    const nextMonths =
+      field === "months" ? Math.min(11, value ?? 0) : blank.has("months") ? 0 : months;
+    setTerm(nextYears, nextMonths);
+  };
   const edited = (key: keyof typeof values) =>
     values[key] !== saved[key] ? (
       <Text textStyle="body.sm" color="secondary" testID={`${testID}-edited-${key}`}>
@@ -294,19 +325,35 @@ function StartingFigures({
           {STARTING.hint}
         </Text>
       </InfoTip>
-      <FormField label={STARTING.balance}>
+      <FormField
+        label={STARTING.balance}
+        error={unreadable.has("loanAmount") ? unreadableError("money") : null}
+      >
         <CurrencyInput
           value={shown(values.loanAmount)}
-          onValueChange={(value) => onChange("loanAmount", value ?? 0)}
+          // Blank shows blank and the outcome keeps the last balance it could read.
+          onValueChange={unreadable.read("loanAmount", (value) => {
+            if (value !== null) {
+              onChange("loanAmount", value);
+            }
+          })}
           accessibilityLabel={STARTING.balance}
           testID={`${testID}-balance`}
         />
       </FormField>
       {edited("loanAmount")}
-      <FormField label={STARTING.rate}>
+      <FormField
+        label={STARTING.rate}
+        error={unreadable.has("interestRate") ? unreadableError("percent") : null}
+      >
         <PercentInput
           value={shown(values.interestRate)}
-          onValueChange={(value) => onChange("interestRate", value ?? 0)}
+          // Blank shows blank and the outcome keeps the last rate it could read.
+          onValueChange={unreadable.read("interestRate", (value) => {
+            if (value !== null) {
+              onChange("interestRate", value);
+            }
+          })}
           accessibilityLabel={STARTING.rate}
           testID={`${testID}-rate-to-try`}
         />
@@ -314,20 +361,26 @@ function StartingFigures({
       {edited("interestRate")}
       <View style={styles.term}>
         <View style={styles.termField}>
-          <FormField label={STARTING.years}>
+          <FormField
+            label={STARTING.years}
+            error={unreadable.has("years") ? unreadableError("whole") : null}
+          >
             <WholeNumberInput
-              value={years}
-              onValueChange={(value) => setTerm(value ?? 0, months)}
+              value={blank.has("years") ? null : years}
+              onValueChange={unreadable.read("years", (value) => typeTerm("years", value))}
               accessibilityLabel={STARTING.years}
               testID={`${testID}-years`}
             />
           </FormField>
         </View>
         <View style={styles.termField}>
-          <FormField label={STARTING.months}>
+          <FormField
+            label={STARTING.months}
+            error={unreadable.has("months") ? unreadableError("whole") : null}
+          >
             <WholeNumberInput
-              value={months}
-              onValueChange={(value) => setTerm(years, Math.min(11, value ?? 0))}
+              value={blank.has("months") ? null : months}
+              onValueChange={unreadable.read("months", (value) => typeTerm("months", value))}
               accessibilityLabel={STARTING.months}
               testID={`${testID}-months`}
             />
