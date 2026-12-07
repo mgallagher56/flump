@@ -141,6 +141,28 @@ describe("CurrencyInput", () => {
     expect(input().props.value).toBe("1,000");
   });
 
+  it("holds an amount on blur when holdOnBlur is given, leaving the words alone while focused", async () => {
+    const holdOnBlur = jest.fn((amount: number) => Math.min(amount, 25_000));
+    const { onValueChange, ui } = renderInput({ holdOnBlur, keepTextWhileFocused: true });
+    await render(ui());
+    await fireEvent(input(), "focus");
+    await fireEvent.changeText(input(), "99999");
+    expect(holdOnBlur).not.toHaveBeenCalled();
+    expect(input().props.value).toBe("99999");
+    await fireEvent(input(), "blur");
+    expect(holdOnBlur).toHaveBeenCalledWith(99_999);
+    expect(input().props.value).toBe("25,000");
+    expect(onValueChange).toHaveBeenLastCalledWith(25_000, "25,000");
+    // An amount inside the limit tidies without reporting again.
+    onValueChange.mockClear();
+    await fireEvent(input(), "focus");
+    await fireEvent.changeText(input(), "1200");
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    await fireEvent(input(), "blur");
+    expect(input().props.value).toBe("1,200");
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+  });
+
   it("clears when the value is set to null from outside", async () => {
     const { ui } = renderInput({ value: 300 });
     const view = await render(ui());
