@@ -33,7 +33,7 @@ appId: app.flump.mobile
 - tapOn:
     id: "account-form-name"
 - inputText: "Holiday fund"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - tapOn:
     id: "account-form-type"
 - extendedWaitUntil:
@@ -49,7 +49,7 @@ appId: app.flump.mobile
 - tapOn:
     id: "account-form-balance"
 - inputText: "1250"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "account-form-save"
@@ -88,7 +88,7 @@ appId: app.flump.mobile
 - tapOn:
     id: "account-form-name"
 - inputText: "Student loan"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - tapOn:
     id: "account-form-type"
 - scrollUntilVisible:
@@ -101,7 +101,7 @@ appId: app.flump.mobile
 - tapOn:
     id: "account-form-balance"
 - inputText: "38500"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "account-form-save"

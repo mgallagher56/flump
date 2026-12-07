@@ -69,7 +69,7 @@ appId: app.flump.mobile
 - tapOn:
     id: "tax-record-form-amount"
 - inputText: "1000"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "tax-record-form-save"
@@ -121,10 +121,13 @@ appId: app.flump.mobile
 - extendedWaitUntil:
     visible: "It will no longer count towards your estimate. This cannot be undone."
     timeout: 10000
-# The platform alert's confirm button: its own label is the form's button's, so it is tapped by
-# the alert's positive button id.
-- tapOn:
-    id: "android:id/button1"
+# The platform alert's confirm button: its own label is the form's button's, so Android taps by
+# resource id and iOS taps by label.
+- runFlow:
+    file: ../subflows/confirm-alert.yaml
+    env:
+      BUTTON: "positive"
+      LABEL: "Delete record"
 - extendedWaitUntil:
     visible:
       id: "self-assessment-source-toast"

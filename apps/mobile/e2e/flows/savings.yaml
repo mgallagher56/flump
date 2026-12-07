@@ -76,7 +76,7 @@ appId: app.flump.mobile
     id: "savings-tools-grow-monthly"
 - eraseText: 10
 - inputText: "500"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "savings-tools-grow-outcome"

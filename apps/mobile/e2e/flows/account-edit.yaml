@@ -34,7 +34,7 @@ appId: app.flump.mobile
     id: "quick-balance-value"
 - eraseText: 20
 - inputText: "2650"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - takeScreenshot: account-quick-update-${THEME}
 - tapOn:
     id: "quick-balance-save"
@@ -54,7 +54,7 @@ appId: app.flump.mobile
     id: "account-form-name"
 - eraseText: 30
 - inputText: "Everyday account"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - takeScreenshot: account-edit-${THEME}
 - scrollUntilVisible:
     element:
