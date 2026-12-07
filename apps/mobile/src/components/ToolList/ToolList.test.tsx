@@ -1,7 +1,8 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { Dimensions, StyleSheet } from "react-native";
 import { stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { ToolList } from "./ToolList";
 import type { ToolListProps } from "./ToolList";
@@ -11,6 +12,13 @@ const draw = (props: ToolListProps) =>
   render(
     <ThemeProvider scheme="light">
       <ToolList {...props} />
+    </ThemeProvider>,
+  );
+
+const at = (textScale: number) =>
+  render(
+    <ThemeProvider scheme="light" textScale={textScale}>
+      <ToolList {...toolListStates.one} />
     </ThemeProvider>,
   );
 
@@ -52,5 +60,66 @@ describe("ToolList", () => {
 
   it.each(Object.entries(toolListStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<ToolList {...props} />);
+  });
+
+  describe("at large text (320 dp Android device check)", () => {
+    const hidden = { includeHiddenElements: true };
+    const rowId = "tool-list-overdraft-cost-and-payoff-calculator";
+    const tileId = `${rowId}-tile`;
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it.each([1.5, 2])(
+      "at %d times text, the tile stays at 40 points, the row aligns to the top and keeps its chevron",
+      async (scale) => {
+        await at(scale);
+        expect(StyleSheet.flatten(screen.getByTestId(rowId).props.style)).toMatchObject({
+          flexDirection: "row",
+          alignItems: "flex-start",
+        });
+        expect(StyleSheet.flatten(screen.getByTestId(tileId, hidden).props.style)).toMatchObject({
+          width: 40,
+          height: 40,
+        });
+        expect(JSON.stringify(screen.toJSON())).toContain("m9 18 6-6-6-6");
+      },
+    );
+
+    it("at normal text size, the row is vertically centred and the tile is 40 points", async () => {
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 390, height: 800, scale: 2, fontScale: 1 });
+      await draw(toolListStates.one);
+      expect(StyleSheet.flatten(screen.getByTestId(rowId).props.style)).toMatchObject({
+        flexDirection: "row",
+        alignItems: "center",
+      });
+      expect(StyleSheet.flatten(screen.getByTestId(tileId, hidden).props.style)).toMatchObject({
+        width: 40,
+        height: 40,
+      });
+    });
+
+    it("just below 150% text, the row stays centred and the tile still grows with text", async () => {
+      await at(1.4);
+      expect(StyleSheet.flatten(screen.getByTestId(rowId).props.style)).toMatchObject({
+        flexDirection: "row",
+        alignItems: "center",
+      });
+      expect(StyleSheet.flatten(screen.getByTestId(tileId, hidden).props.style)).toMatchObject({
+        width: 56,
+        height: 56,
+      });
+    });
+
+    it("the title and description break only between words", async () => {
+      await at(2);
+      await expectWholeWords(() => screen.getByText("Overdraft interest cost calculator"), 0.875);
+      const description = screen.getByText(
+        "Estimate a year's interest on an arranged overdraft from the balance and rate you enter.",
+      );
+      expect(description.props.numberOfLines).toBeUndefined();
+      expect(description.props.onTextLayout).toBeDefined();
+    });
   });
 });

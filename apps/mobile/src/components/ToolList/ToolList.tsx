@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { View } from "react-native";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { Card } from "../Card";
 import { Icon } from "../Icon";
 import { IconTile } from "../IconTile";
@@ -29,11 +30,13 @@ export interface ToolListProps {
 /**
  * The calculators, as web's `/tools` tiles in one column (E12 S14): each row a domain tile, the
  * tool's name and the line under it, and one control, the whole row, that opens it. The order is
- * the list's, which is web's.
+ * the list's, which is web's. From 150% text the tile stays at 40 points and the row aligns to the
+ * top, so the name and line keep their width and the tile stays level with the name.
  */
 export function ToolList({ tools, onOpen, testID = "tool-list" }: ToolListProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const stacked = useLargeText();
   return (
     <Card padding="none" testID={testID}>
       {tools.map((tool, i) => (
@@ -44,17 +47,23 @@ export function ToolList({ tools, onOpen, testID = "tool-list" }: ToolListProps)
           testID={`${testID}-${tool.slug}`}
           style={({ pressed }) => [
             styles.row,
+            stacked ? styles.rowStacked : null,
             i > 0 ? styles.divided : null,
             pressed ? styles.pressed : null,
           ]}
           onPress={() => onOpen(tool.slug)}
         >
-          <IconTile name={tool.icon} tone={tool.tone} testID={`${testID}-${tool.slug}-tile`} />
+          <IconTile
+            name={tool.icon}
+            tone={tool.tone}
+            growWithText={!stacked}
+            testID={`${testID}-${tool.slug}-tile`}
+          />
           <View style={styles.words}>
             <Text textStyle="body.md" wholeWords>
               {tool.title}
             </Text>
-            <Text textStyle="body.sm" color="secondary">
+            <Text textStyle="body.sm" color="secondary" wholeWords>
               {tool.description}
             </Text>
           </View>
