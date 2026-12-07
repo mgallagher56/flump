@@ -30,6 +30,12 @@ export interface CurrencyInputProps {
   testID?: string;
   onSubmitEditing?: () => void;
   /**
+   * Holds the figure when focus leaves (a calculator's limit, applied once typing ends so typed
+   * words are never rewritten mid-entry). A held figure replaces the words and is reported. None
+   * when left out: the figure is kept as typed.
+   */
+  holdOnBlur?: (value: number) => number;
+  /**
    * Leaves the words alone while the field has focus, whatever value comes back (S22's "If rates
    * change", where a cleared loan or rate makes the screen fall back to another figure): an emptied
    * field stays empty while typing, and shows a value that came back meanwhile once focus leaves.
@@ -101,6 +107,7 @@ export function CurrencyInput({
   allowNegative = false,
   testID,
   onSubmitEditing,
+  holdOnBlur,
   keepTextWhileFocused = false,
 }: CurrencyInputProps) {
   const theme = useTheme();
@@ -156,8 +163,14 @@ export function CurrencyInput({
       return;
     }
     const parsed = parseMoneyInput(text, allowNegative);
-    if (parsed !== null) {
-      setText(display(parsed));
+    if (parsed === null) {
+      return;
+    }
+    const held = holdOnBlur ? holdOnBlur(parsed) : parsed;
+    setText(display(held));
+    if (held !== parsed) {
+      reported.current = held;
+      onValueChange(held, display(held));
     }
   };
 
