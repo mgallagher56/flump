@@ -22,6 +22,38 @@ function flushMicrotasks() {
   });
 }
 
+/** A hand-driven clock for the guard's injected timers. */
+function fakeTimers() {
+  let clock = 0;
+  let nextId = 1;
+  const pending = new Map<number, { at: number; run: () => void }>();
+  const schedule = (run: () => void, ms: number) => {
+    const id = nextId++;
+    pending.set(id, { at: clock + ms, run });
+    return () => {
+      pending.delete(id);
+    };
+  };
+  /** Moves the clock on, running each timer that falls due in order. */
+  async function advance(ms: number) {
+    const until = clock + ms;
+    for (;;) {
+      const due = [...pending.entries()]
+        .filter(([, t]) => t.at <= until)
+        .sort(([, a], [, b]) => a.at - b.at)[0];
+      if (!due) {
+        break;
+      }
+      pending.delete(due[0]);
+      clock = due[1].at;
+      due[1].run();
+      await flushMicrotasks();
+    }
+    clock = until;
+  }
+  return { schedule, advance, pendingCount: () => pending.size };
+}
+
 function fakeCapture() {
   const prevent = jest.fn(async () => {});
   const allow = jest.fn(async () => {});
@@ -271,5 +303,155 @@ describe("createScreenCaptureGuard", () => {
 
     guard.release("hideAmounts");
     expect(h.calls()).toEqual(["prevent", "allow"]);
+  });
+});
+
+describe("createScreenCaptureGuard timers", () => {
+  it("retries a refused prevent on a backoff of 1, 2 and 4 seconds until it is blocked", async () => {
+    const h = fakeCapture();
+    const t = fakeTimers();
+    h.prevent
+      .mockRejectedValueOnce(new Error("no window"))
+      .mockRejectedValueOnce(new Error("no window"))
+      .mockRejectedValueOnce(new Error("no window"));
+    const guard = createScreenCaptureGuard(h.capture, { schedule: t.schedule });
+
+    guard.hold("appLock");
+    await flushMicrotasks();
+    expect(h.prevent).toHaveBeenCalledTimes(1);
+
+    await t.advance(999);
+    expect(h.prevent).toHaveBeenCalledTimes(1);
+    await t.advance(1);
+    expect(h.prevent).toHaveBeenCalledTimes(2);
+
+    await t.advance(1999);
+    expect(h.prevent).toHaveBeenCalledTimes(2);
+    await t.advance(1);
+    expect(h.prevent).toHaveBeenCalledTimes(3);
+
+    await t.advance(3999);
+    expect(h.prevent).toHaveBeenCalledTimes(3);
+    await t.advance(1);
+    expect(h.prevent).toHaveBeenCalledTimes(4);
+
+    // Blocked now: no timer left and no more calls.
+    expect(t.pendingCount()).toBe(0);
+    await t.advance(60_000);
+    expect(h.calls()).toEqual(["prevent", "prevent", "prevent", "prevent"]);
+  });
+
+  it("caps the retry backoff at 30 seconds", async () => {
+    const h = fakeCapture();
+    const t = fakeTimers();
+    h.prevent.mockRejectedValue(new Error("no window"));
+    const guard = createScreenCaptureGuard(h.capture, { schedule: t.schedule });
+
+    guard.hold("hideAmounts");
+    await flushMicrotasks();
+    // 1 + 2 + 4 + 8 + 16 seconds, then 30 seconds each.
+    await t.advance(31_000);
+    expect(h.prevent).toHaveBeenCalledTimes(6);
+    await t.advance(29_999);
+    expect(h.prevent).toHaveBeenCalledTimes(6);
+    await t.advance(1);
+    expect(h.prevent).toHaveBeenCalledTimes(7);
+    await t.advance(30_000);
+    expect(h.prevent).toHaveBeenCalledTimes(8);
+  });
+
+  it("stops retrying once every reason is released", async () => {
+    const h = fakeCapture();
+    const t = fakeTimers();
+    h.prevent.mockRejectedValue(new Error("no window"));
+    const guard = createScreenCaptureGuard(h.capture, { schedule: t.schedule });
+
+    guard.hold("oneTimeToken");
+    await flushMicrotasks();
+    await t.advance(1000);
+    expect(h.prevent).toHaveBeenCalledTimes(2);
+
+    guard.release("oneTimeToken");
+    expect(t.pendingCount()).toBe(0);
+    await t.advance(60_000);
+    expect(h.calls()).toEqual(["prevent", "prevent"]);
+  });
+
+  it("starts the backoff again at 1 second after a block succeeds", async () => {
+    const h = fakeCapture();
+    const t = fakeTimers();
+    h.prevent
+      .mockRejectedValueOnce(new Error("no window"))
+      .mockRejectedValueOnce(new Error("no window"))
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error("no window"));
+    const guard = createScreenCaptureGuard(h.capture, { schedule: t.schedule });
+
+    guard.hold("appLock");
+    await flushMicrotasks();
+    await t.advance(3000);
+    expect(h.prevent).toHaveBeenCalledTimes(3);
+
+    guard.release("appLock");
+    await flushMicrotasks();
+    guard.hold("appLock");
+    await flushMicrotasks();
+    expect(h.calls()).toEqual(["prevent", "prevent", "prevent", "allow", "prevent"]);
+    await t.advance(1000);
+    expect(h.prevent).toHaveBeenCalledTimes(5);
+  });
+
+  it("clears a prevent that never settles after 10 seconds and tries again", async () => {
+    const h = fakeCapture();
+    const t = fakeTimers();
+    h.prevent.mockReturnValueOnce(new Promise<void>(noop));
+    const guard = createScreenCaptureGuard(h.capture, { schedule: t.schedule });
+
+    guard.hold("appLock");
+    await t.advance(9999);
+    expect(h.prevent).toHaveBeenCalledTimes(1);
+    await t.advance(1);
+    expect(h.prevent).toHaveBeenCalledTimes(2);
+
+    // The second call settled: blocked, so release allows.
+    guard.release("appLock");
+    expect(h.calls()).toEqual(["prevent", "prevent", "allow"]);
+    await flushMicrotasks();
+    expect(t.pendingCount()).toBe(0);
+  });
+
+  it("clears an allow that never settles after 10 seconds so a later hold blocks again", async () => {
+    const h = fakeCapture();
+    const t = fakeTimers();
+    h.allow.mockReturnValueOnce(new Promise<void>(noop));
+    const guard = createScreenCaptureGuard(h.capture, { schedule: t.schedule });
+
+    guard.hold("appLock");
+    await flushMicrotasks();
+    guard.release("appLock");
+    guard.hold("hideAmounts");
+    expect(h.calls()).toEqual(["prevent", "allow"]);
+
+    await t.advance(10_000);
+    expect(h.calls()).toEqual(["prevent", "allow", "prevent"]);
+  });
+
+  it("allows once a timed-out prevent settles late after its reasons were released", async () => {
+    const h = fakeCapture();
+    const t = fakeTimers();
+    const pendingPrevent = deferred();
+    h.prevent.mockReturnValueOnce(pendingPrevent.promise);
+    h.prevent.mockRejectedValueOnce(new Error("no window"));
+    const guard = createScreenCaptureGuard(h.capture, { schedule: t.schedule });
+
+    guard.hold("appLock");
+    await t.advance(10_000);
+    await flushMicrotasks();
+    guard.release("appLock");
+    expect(h.calls()).toEqual(["prevent", "prevent"]);
+
+    pendingPrevent.resolve();
+    await flushMicrotasks();
+    expect(h.calls()).toEqual(["prevent", "prevent", "allow"]);
   });
 });

@@ -47,7 +47,10 @@ export type AppLockPhase = "checking" | "off" | "unlocked" | "locked" | "noScree
 export interface AppLockDeps {
   auth: Authenticator;
   store: SecureStoreLike;
-  /** Shared guard (Android FLAG_SECURE) or raw native capture for isolated tests. */
+  /**
+   * The shared guard (Android FLAG_SECURE) from `authDeps.ts`; SessionProvider forwards AppState
+   * to it. A raw native capture is accepted for the older isolated tests only (`toCaptureGuard`).
+   */
   screenCapture?: ScreenCaptureGuard | NativeScreenCapture;
   /** expo-secure-store's WHEN_UNLOCKED_THIS_DEVICE_ONLY, as for the refresh token. */
   accessible: number;
@@ -80,20 +83,29 @@ export interface AppLock {
   clear(): Promise<void>;
 }
 
+/**
+ * Test-only: the app passes the shared guard, used as is. The S9 FLAG_SECURE tests pass a raw
+ * `{ prevent, allow }`, which gets a private guard; as nothing else sees that guard, the lock
+ * forwards the return to the foreground to it (`owned`). A shared guard hears it from
+ * SessionProvider alone.
+ */
 function toCaptureGuard(
   capture?: ScreenCaptureGuard | NativeScreenCapture,
-): ScreenCaptureGuard | undefined {
+): { guard: ScreenCaptureGuard; owned: boolean } | undefined {
   if (!capture) {
     return undefined;
   }
-  return "hold" in capture ? capture : createScreenCaptureGuard(capture);
+  return "hold" in capture
+    ? { guard: capture, owned: false }
+    : { guard: createScreenCaptureGuard(capture), owned: true };
 }
 
 export function createAppLock(deps: AppLockDeps): AppLock {
   let phase: AppLockPhase = "checking";
   let leftAt: number | null = null;
   let prompting = 0;
-  const captureGuard = toCaptureGuard(deps.screenCapture);
+  const capture = toCaptureGuard(deps.screenCapture);
+  const captureGuard = capture?.guard;
   const listeners = new Set<(phase: AppLockPhase) => void>();
   const options = { keychainAccessible: deps.accessible };
 
@@ -175,7 +187,9 @@ export function createAppLock(deps: AppLockDeps): AppLock {
     if (next !== "active") {
       return;
     }
-    captureGuard?.appStateChanged(next);
+    if (capture?.owned) {
+      capture.guard.appStateChanged(next);
+    }
     const awayFrom = leftAt;
     leftAt = null;
     if (phase === "unlocked" && awayFrom !== null && deps.now() - awayFrom >= LOCK_AFTER_MS) {

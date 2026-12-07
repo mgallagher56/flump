@@ -301,7 +301,9 @@ describe("the app lock over the shell", () => {
         listener("background");
       }
     });
+    expect(cover()).toBeOnTheScreen();
     expect(screen.getByTestId("shell")).toBeOnTheScreen();
+    expect(shellMounts).toBe(1);
   });
 
   it("the lock never covers the sign-in screen", async () => {
@@ -365,7 +367,7 @@ describe("S18 iOS switcher cover and browser exemption", () => {
 
   it("on iOS while the sign-in or re-auth browser is open, the cover still shows while the lock timer stays exempt", async () => {
     let clock = 1_000_000;
-    let browserOpen = true;
+    const browserOpen = true;
     const values = new Map<string, string>([[DEVICE_LOCK_KEY, "on"]]);
     const lock = createAppLock({
       auth: {
@@ -395,7 +397,6 @@ describe("S18 iOS switcher cover and browser exemption", () => {
     await emitAppState("active");
     expect(cover()).toBeNull();
     expect(lock.getPhase()).toBe("unlocked");
-    browserOpen = false;
   });
 
   it("on iOS while the sign-in browser is open with app lock off, the cover still shows", async () => {
