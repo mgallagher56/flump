@@ -48,7 +48,7 @@ appId: app.flump.mobile
 - tapOn:
     id: "estimate-tools-payment-inputs-annualRatePct"
 - inputText: "5"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "estimate-tools-payment-outcome-headline-text"
@@ -82,7 +82,7 @@ appId: app.flump.mobile
 - tapOn:
     id: "mortgage-estimates-stamp-duty-inputs-propertyPriceGbp"
 - inputText: "300000"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "mortgage-estimates-stamp-duty-place-WALES"

@@ -54,7 +54,7 @@ appId: app.flump.mobile
 - tapOn:
     id: "runway-lump"
 - inputText: "5000"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "runway-reset"
@@ -98,7 +98,7 @@ appId: app.flump.mobile
     id: "budget-entry-form-amount"
 - eraseText: 10
 - inputText: "100"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "budget-entry-form-save"

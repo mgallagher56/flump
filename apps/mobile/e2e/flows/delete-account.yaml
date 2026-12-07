@@ -53,7 +53,7 @@ appId: app.flump.mobile
 - tapOn:
     id: "delete-account-confirm-field"
 - inputText: "DELETE"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: "delete-account-confirm-confirm"
