@@ -5,8 +5,11 @@
  * Rules it keeps:
  * - Reasons are idempotent: holding the same reason twice is one hold.
  * - On Android (an injected `{ prevent, allow }` capture is present), `prevent` runs when the
- *   first reason is held and `allow` runs when the last is released, never twice in a row for the
- *   same state, and never overlapping an in-flight native call.
+ *   first reason is held and `allow` runs when the last is released, never overlapping an
+ *   in-flight native call. Outside a return to the foreground, neither runs twice in a row.
+ * - Each return to the foreground (`"active"`) while a reason holds and nothing is in flight calls
+ *   `prevent` again, even when already blocked: Android rebuilds the activity (a display size
+ *   change) without the window's FLAG_SECURE (E12 S18 security review).
  * - A refused `prevent` is retried on the next return to the foreground (`"active"`) and on a
  *   timer with backoff (1, 2, 4 seconds and so on, capped at 30), while any reason still holds;
  *   the timer stops once blocked or once every reason is released. A refused `allow` is let go.
@@ -59,8 +62,13 @@ export function createScreenCaptureGuard(
   const retryMaxMs = options.retryMaxMs ?? 30_000;
   const callTimeoutMs = options.callTimeoutMs ?? 10_000;
   const reasons = new Set<ScreenCaptureReason>();
-  /** True once `prevent` has succeeded and no `allow` has run since. */
+  /** True once `prevent` has succeeded and is believed still in force. */
   let blocked = false;
+  /**
+   * True once any `prevent` has succeeded and no `allow` has run since: the last release allows
+   * even while a foreground re-apply of `prevent` (which clears `blocked`) is refused or running.
+   */
+  let applied = false;
   let inFlight: "none" | "prevent" | "allow" = "none";
   /** Bumped per native call, so a call given up on cannot settle the state of a later one. */
   let callId = 0;
@@ -119,6 +127,7 @@ export function createScreenCaptureGuard(
       settle();
       if (kind === "allow") {
         blocked = false;
+        applied = false;
       }
       sync();
     }, callTimeoutMs);
@@ -128,6 +137,7 @@ export function createScreenCaptureGuard(
           // A timed-out prevent that worked after all: blocked, if nothing else is under way.
           if (kind === "prevent" && inFlight === "none" && !blocked) {
             blocked = true;
+            applied = true;
             cancelRetry();
             sync();
           }
@@ -160,6 +170,7 @@ export function createScreenCaptureGuard(
         "prevent",
         () => {
           blocked = true;
+          applied = true;
           refusals = 0;
           // Released while prevent was in flight: allow again.
           sync();
@@ -173,12 +184,13 @@ export function createScreenCaptureGuard(
     }
     cancelRetry();
     refusals = 0;
-    if (!blocked) {
+    if (!applied) {
       return;
     }
     const allowed = () => {
       // A refused allow is let go; only a new hold re-blocks. Held again meanwhile: prevent again.
       blocked = false;
+      applied = false;
       sync();
     };
     run(capture, "allow", allowed, allowed);
@@ -200,9 +212,14 @@ export function createScreenCaptureGuard(
     },
     held: () => new Set(reasons),
     appStateChanged(next) {
-      if (next === "active") {
-        sync();
+      if (next !== "active") {
+        return;
       }
+      if (reasons.size > 0 && inFlight === "none") {
+        // Back in front: FLAG_SECURE may have gone with a rebuilt activity, so apply it again.
+        blocked = false;
+      }
+      sync();
     },
   };
 }
