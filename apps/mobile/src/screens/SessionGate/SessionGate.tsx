@@ -142,8 +142,10 @@ export function SessionGate({ children }: { children?: ReactNode }) {
       );
     }
     // An open sheet (`SheetModal`) is a window above the shell, so it draws this same cover too.
+    // `accessibilityViewIsModal`: VoiceOver reads only the cover, never the mounted shell beside it.
+    // The cover is iOS only (`useAppLock`), so Android's `importantForAccessibility` is not needed.
     const cover = lock.switcherCover ? (
-      <View style={StyleSheet.absoluteFill} testID="app-switcher-cover">
+      <View style={StyleSheet.absoluteFill} accessibilityViewIsModal testID="app-switcher-cover">
         <Locked phase="checking" onUnlock={() => undefined} onSignOut={signOut} />
       </View>
     ) : null;
