@@ -30,9 +30,10 @@ import { TermsRequired } from "../TermsRequired";
  * Since S9: an erased account shows the last step of the deletion and a deleted one the
  * confirmation, both in place of the shell; the Not invited and Terms screens open "Delete your
  * account" in place; and while app lock is on, the `Locked` cover replaces the shell (which is not
- * rendered at all) while locked or checking. While unlocked the shell is never unmounted by the
- * lock, so a system sheet (the export's share sheet, a prompt) leaves the person where they were;
- * on iOS an opaque cover goes over it while the app is away (Android has FLAG_SECURE instead).
+ * rendered at all) while locked or checking. Otherwise the shell stays mounted so a system sheet or
+ * prompt leaves the person where they were; on iOS an opaque cover goes over it whenever the app is
+ * away (`background` or `inactive`), including with app lock off, except during the phone's own
+ * prompt (Android uses FLAG_SECURE while any screen capture reason holds).
  */
 const noReconnect = () => Promise.resolve();
 
@@ -126,7 +127,7 @@ export function SessionGate({ children }: { children?: ReactNode }) {
    * not rendered behind that cover: a native stack's screens sit outside a parent view's
    * accessibility flags, so a hidden shell still let a screen reader read figures. Unlock comes
    * back to the page (`useReturnAfterUnlock`); what a page held only in its own state (an unsaved
-   * field) is lost. While unlocked, the iOS app switcher cover goes over the mounted shell.
+   * field) is lost. While the shell is mounted on iOS, the app switcher cover goes over it when away.
    */
   function signedInShell(): ReactElement {
     if (lock.locked) {

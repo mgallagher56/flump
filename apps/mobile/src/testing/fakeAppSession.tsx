@@ -5,6 +5,7 @@
 import { render } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import type { AppLock } from "../auth/deviceLock";
+import type { ScreenCaptureGuard } from "../auth/screenCaptureGuard";
 import type { ReauthResult, Session } from "../auth/session";
 import type { SessionState } from "../auth/sessionMachine";
 import { SessionProvider } from "../auth/SessionProvider";
@@ -73,6 +74,7 @@ export function fakeApp(
   initial?: SessionState,
   over: {
     appLock?: AppLock;
+    screenCaptureGuard?: ScreenCaptureGuard;
     accountData?: boolean;
     offlineCache?: OfflineCache;
     connectivity?: Connectivity;
@@ -89,6 +91,7 @@ export function fakeApp(
       webAppOrigin: "https://app.test.invalid",
       accountData: over.accountData === false ? undefined : accountData,
       appLock: over.appLock,
+      screenCaptureGuard: over.screenCaptureGuard,
       offlineCache: over.offlineCache,
       connectivity: over.connectivity,
     },

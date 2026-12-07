@@ -1,11 +1,13 @@
 import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
+import { AppState } from "react-native";
 import type { ApiClient } from "../data/apiClient";
 import type { UpdateCheck } from "../data/clientPolicy";
 import type { OfflineCache } from "../data/offlineCache";
 import type { Connectivity } from "../device/connectivity";
 import type { AccountDataActions } from "../features/account-data/useAccountData";
 import type { AppLock } from "./deviceLock";
+import type { ScreenCaptureGuard } from "./screenCaptureGuard";
 import type { Session } from "./session";
 import { INITIAL_STATE } from "./sessionMachine";
 import type { SessionState } from "./sessionMachine";
@@ -27,6 +29,8 @@ export interface AppSession {
   accountData?: AccountDataActions;
   /** The optional app lock on this phone (E12 S9); absent where the build has no lock module. */
   appLock?: AppLock;
+  /** The shared screen capture guard (E12 S18); counts reasons and manages Android FLAG_SECURE. */
+  screenCaptureGuard?: ScreenCaptureGuard;
   /** The sealed offline cache (E12 S7); absent where the platform gives no cache folder. */
   offlineCache?: OfflineCache;
   /**
@@ -70,6 +74,16 @@ export function SessionProvider({
     }
     return watchConnection(app.session, app.connectivity);
   }, [app]);
+  useEffect(() => {
+    const guard = app?.screenCaptureGuard;
+    if (!guard) {
+      return;
+    }
+    const subscription = AppState.addEventListener("change", (next) => {
+      guard.appStateChanged(next);
+    });
+    return () => subscription.remove();
+  }, [app]);
   return (
     <StartProblemContext.Provider value={problem}>
       <SessionContext.Provider value={app}>{children}</SessionContext.Provider>
@@ -80,6 +94,11 @@ export function SessionProvider({
 /** Why sign-in is off when `useSession` gives null. */
 export function useStartProblem(): StartProblem {
   return useContext(StartProblemContext);
+}
+
+/** The shared screen capture guard for this app session, or undefined in isolated renders. */
+export function useScreenCaptureGuard(): ScreenCaptureGuard | undefined {
+  return useContext(SessionContext)?.screenCaptureGuard;
 }
 
 /** The session and its state, or null in a misconfigured build. */

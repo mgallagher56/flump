@@ -22,16 +22,36 @@ describe("lockCoversShell", () => {
     ["unlocked", "active", false, "ios", false],
     ["unlocked", "inactive", false, "ios", true],
     ["unlocked", "background", false, "ios", true],
-    // Not while the sign-in browser or the phone's own prompt is up.
+    // Not while the phone's own prompt is up.
     ["unlocked", "inactive", true, "ios", false],
     ["unlocked", "background", true, "ios", false],
     // Android: never, FLAG_SECURE blanks the recents card instead.
     ["unlocked", "background", false, "android", false],
     ["unlocked", "inactive", false, "android", false],
-    // Off, or locked (the shell is not rendered then): never.
-    ["off", "background", false, "ios", false],
+    // Off on iOS: covered too while signed in (S18, owner question 3).
+    ["off", "background", false, "ios", true],
+    // Locked (the shell is not rendered then): never.
     ["locked", "background", false, "ios", false],
   ])("%s, app %s, exempt %s, %s: covered %s", (phase, appState, exempt, os, covered) => {
     expect(lockCoversShell(phase, appState, exempt, os)).toBe(covered);
+  });
+});
+
+describe("lockCoversShell (S18 cover rule)", () => {
+  it.each<[AppLockPhase, AppStateStatus, boolean, "ios" | "android", boolean]>([
+    // On iOS while signed in (shell mounted), background or inactive is always covered, phase off included.
+    ["off", "active", false, "ios", false],
+    ["off", "inactive", false, "ios", true],
+    ["off", "background", false, "ios", true],
+    // Only the phone's own prompt exempts the iOS cover.
+    ["off", "inactive", true, "ios", false],
+    ["off", "background", true, "ios", false],
+    // Android never gets the cover.
+    ["off", "background", false, "android", false],
+    ["off", "inactive", false, "android", false],
+    ["unlocked", "background", false, "android", false],
+    ["unlocked", "inactive", false, "android", false],
+  ])("%s, app %s, prompting %s, %s: covered %s", (phase, appState, prompting, os, covered) => {
+    expect(lockCoversShell(phase, appState, prompting, os)).toBe(covered);
   });
 });

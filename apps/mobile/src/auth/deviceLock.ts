@@ -12,12 +12,13 @@
  * - A failed or cancelled unlock stays locked. A phone whose screen lock was removed while the
  *   lock was on cannot unlock at all: only signing out (which clears the flag) leaves it.
  * - Time in the sign-in browser or in the phone's own prompt never counts as time away.
- * - While it is on (locked or not), screen capture is blocked through the injected
- *   `screenCapture` (Android only, `authDeps.ts`): the recents card is blank and screenshots are
- *   refused. Set from the lock's own phase before anyone hears of it, so from a cold start too;
- *   allowed again when it is turned off or cleared.
+ * - While it is on (locked or not), it holds `"appLock"` in the shared screen capture guard
+ *   (`screenCaptureGuard.ts`, Android only via `authDeps.ts`) before anyone hears of the phase,
+ *   so from a cold start too, and releases it when turned off or cleared.
  */
 import { DEVICE_LOCK_KEY } from "../device/storageKeys";
+import { createScreenCaptureGuard } from "./screenCaptureGuard";
+import type { AppStateLike, NativeScreenCapture, ScreenCaptureGuard } from "./screenCaptureGuard";
 import type { SecureStoreLike } from "./tokenStore";
 
 /** Back after this long in the background, the app is locked again. */
@@ -43,20 +44,11 @@ export interface Authenticator {
  */
 export type AppLockPhase = "checking" | "off" | "unlocked" | "locked" | "noScreenLock";
 
-/** React Native's `AppStateStatus`, without importing React Native here. */
-type AppStateLike = "active" | "background" | "inactive" | "unknown" | "extension";
-
-/** expo-screen-capture's two calls: Android's FLAG_SECURE on the app's window, and off again. */
-export interface ScreenCaptureGuard {
-  prevent(): Promise<void>;
-  allow(): Promise<void>;
-}
-
 export interface AppLockDeps {
   auth: Authenticator;
   store: SecureStoreLike;
-  /** Absent on iOS (the cover handles the app switcher there) and in builds without the module. */
-  screenCapture?: ScreenCaptureGuard;
+  /** Shared guard (Android FLAG_SECURE) or raw native capture for isolated tests. */
+  screenCapture?: ScreenCaptureGuard | NativeScreenCapture;
   /** expo-secure-store's WHEN_UNLOCKED_THIS_DEVICE_ONLY, as for the refresh token. */
   accessible: number;
   now(): number;
@@ -74,10 +66,11 @@ export interface AppLock {
   /** Every AppState change: times the trips to the background. */
   appStateChanged(next: AppStateLike): void;
   /**
-   * True while the sign-in browser or the phone's own prompt is showing (either may background
-   * the app on Android): neither is time away, and neither gets the app switcher cover.
+   * True while the phone's own prompt is showing (biometrics or passcode): exempts the iOS app
+   * switcher cover so the prompt stays unobstructed. Leaving for the sign-in or re-auth browser
+   * still exempts the 60-second time-away timer via `deps.isExempt()`, not the cover.
    */
-  isExempt(): boolean;
+  isPrompting(): boolean;
   unlock(): Promise<void>;
   /** Whether the phone has a screen lock to confirm with. */
   availability(): Promise<"available" | "noScreenLock">;
@@ -87,13 +80,20 @@ export interface AppLock {
   clear(): Promise<void>;
 }
 
+function toCaptureGuard(
+  capture?: ScreenCaptureGuard | NativeScreenCapture,
+): ScreenCaptureGuard | undefined {
+  if (!capture) {
+    return undefined;
+  }
+  return "hold" in capture ? capture : createScreenCaptureGuard(capture);
+}
+
 export function createAppLock(deps: AppLockDeps): AppLock {
   let phase: AppLockPhase = "checking";
   let leftAt: number | null = null;
   let prompting = 0;
-  /** True only once a block has succeeded; `preventing` while one is in flight. */
-  let captureBlocked = false;
-  let preventing = false;
+  const captureGuard = toCaptureGuard(deps.screenCapture);
   const listeners = new Set<(phase: AppLockPhase) => void>();
   const options = { keychainAccessible: deps.accessible };
 
@@ -102,44 +102,14 @@ export function createAppLock(deps: AppLockDeps): AppLock {
       return;
     }
     phase = next;
-    guardScreenCapture();
+    if (phase !== "off" && phase !== "checking") {
+      captureGuard?.hold("appLock");
+    } else {
+      captureGuard?.release("appLock");
+    }
     for (const listener of listeners) {
       listener(phase);
     }
-  }
-
-  /**
-   * Blocks or allows screen capture to match the phase. A refused block is tried again on the next
-   * return to the foreground while the lock is on; a refused allow is let go.
-   */
-  function guardScreenCapture() {
-    const guard = deps.screenCapture;
-    if (!guard) {
-      return;
-    }
-    if (phase !== "off" && phase !== "checking") {
-      if (captureBlocked || preventing) {
-        return;
-      }
-      preventing = true;
-      void guard.prevent().then(
-        () => {
-          preventing = false;
-          captureBlocked = true;
-          // Switched off while the block was in flight: allow again.
-          guardScreenCapture();
-        },
-        () => {
-          preventing = false;
-        },
-      );
-      return;
-    }
-    if (!captureBlocked) {
-      return;
-    }
-    captureBlocked = false;
-    void guard.allow().catch(() => undefined);
   }
 
   async function hasScreenLock(): Promise<boolean> {
@@ -205,7 +175,7 @@ export function createAppLock(deps: AppLockDeps): AppLock {
     if (next !== "active") {
       return;
     }
-    guardScreenCapture();
+    captureGuard?.appStateChanged(next);
     const awayFrom = leftAt;
     leftAt = null;
     if (phase === "unlocked" && awayFrom !== null && deps.now() - awayFrom >= LOCK_AFTER_MS) {
@@ -299,7 +269,7 @@ export function createAppLock(deps: AppLockDeps): AppLock {
     },
     start,
     appStateChanged,
-    isExempt: () => prompting > 0 || deps.isExempt(),
+    isPrompting: () => prompting > 0,
     unlock,
     availability,
     turnOn,

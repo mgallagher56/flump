@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, View } from "react-native";
+import { useScreenCaptureGuard } from "../../auth/SessionProvider";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
@@ -66,6 +67,8 @@ interface ToastState {
  * Connect AI screen (E12 S16, plan 9.10j): manages MCP connection tokens (list, create shown once,
  * revoke via `ConfirmDialog`), setup steps, Imports link when staging is enabled, and copying a
  * summary for any AI assistant. Never wrapped in `OfflineReading` and never cached offline.
+ * Holds `"oneTimeToken"` in the shared screen capture guard while a newly created raw token is on
+ * screen (E12 S18 ruling 5).
  */
 export function ConnectAi({
   offline,
@@ -81,8 +84,25 @@ export function ConnectAi({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const writer = useMemo(() => clipboard ?? createDeviceClipboard(), [clipboard]);
+  const screenCaptureGuard = useScreenCaptureGuard();
   const data = useConnectAi({ online: !offline, subscribeBlur });
   const skeleton = useDelayedLoading(data.loading && data.tokens === null);
+
+  const tokenOnScreen =
+    !offline &&
+    (data.loadProblem === null || data.loadProblem === "tokensUnavailable") &&
+    !(data.loading && data.tokens === null) &&
+    data.newlyCreatedToken !== null;
+
+  useEffect(() => {
+    if (!screenCaptureGuard || !tokenOnScreen) {
+      return;
+    }
+    screenCaptureGuard.hold("oneTimeToken");
+    return () => {
+      screenCaptureGuard.release("oneTimeToken");
+    };
+  }, [screenCaptureGuard, tokenOnScreen]);
 
   const [showForm, setShowForm] = useState(false);
   const [tokenName, setTokenName] = useState<string>(TOKEN_FORM.defaultName);
