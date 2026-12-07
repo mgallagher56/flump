@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { render, renderHook, screen, within } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 import { SwitcherCoverContext } from "../../navigation/switcherCover";
 import { ThemeProvider, useTheme } from "../../theme/ThemeProvider";
 import { Text } from "../Text";
@@ -24,11 +24,8 @@ async function sheet(cover: ReactElement | null, visible = true) {
   );
 }
 
-afterEach(() => jest.restoreAllMocks());
-
 describe("SheetModal", () => {
-  it("on iOS with the app switcher cover on, draws the cover inside the sheet, over its page", async () => {
-    jest.replaceProperty(Platform, "OS", "ios");
+  it("with the app switcher cover on (SessionGate provides it on iOS only), draws the cover inside the sheet, over its page", async () => {
     await sheet(COVER);
     const modal = screen.getByTestId("probe-sheet");
     expect(within(modal).getByTestId("app-switcher-cover")).toBeOnTheScreen();
@@ -37,7 +34,6 @@ describe("SheetModal", () => {
   });
 
   it("with the cover on, hides the sheet's page from VoiceOver (accessibilityViewIsModal)", async () => {
-    jest.replaceProperty(Platform, "OS", "ios");
     await sheet(COVER);
     expect(screen.getByTestId("sheet-switcher-cover")).toHaveProp("accessibilityViewIsModal", true);
     expect(screen.queryByText("£52,100")).toBeNull();
@@ -99,15 +95,77 @@ function sourceFiles(dir: string): Array<string> {
   });
 }
 
-/** The names a file imports from react-native, or reaches as `<namespace>.Modal`. */
-function usesNativeModal(text: string): boolean {
-  const named = [
-    ...text.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']react-native["']/g),
-  ]
-    .flatMap((m) => (m[1] ?? "").split(","))
-    .map((name) => name.trim().split(/\s+/)[0]);
-  return named.includes("Modal") || /\b(?:RN|ReactNative)\.Modal\b/.test(text);
+const RN = String.raw`["']react-native["']`;
+const NAMED_IMPORT = new RegExp(
+  String.raw`import\s+(?:type\s+)?(?:[\w$]+\s*,\s*)?\{([^}]*)\}\s*from\s*${RN}`,
+  "g",
+);
+const BOUND_IMPORT = new RegExp(
+  String.raw`import\s+(?:type\s+)?(?:\*\s*as\s+([\w$]+)|([\w$]+))(?:\s*,\s*(?:\{[^}]*\}|\*\s*as\s+([\w$]+)))?\s*from\s*${RN}`,
+  "g",
+);
+const REQUIRE = String.raw`require\(\s*${RN}\s*\)`;
+const DESTRUCTURED_REQUIRE = new RegExp(String.raw`\{([^}]*)\}\s*=\s*${REQUIRE}`, "g");
+const BOUND_REQUIRE = new RegExp(String.raw`(?:const|let|var)\s+([\w$]+)\s*=\s*${REQUIRE}`, "g");
+const REQUIRE_MODAL = new RegExp(String.raw`${REQUIRE}\s*\.\s*Modal\b`);
+
+/** The first name of each entry in `{ a, type b, c as d, e: f }`. */
+function listedNames(list: string): Array<string> {
+  return list.split(",").map(
+    (entry) =>
+      entry
+        .trim()
+        .replace(/^type\s+/, "")
+        .split(/[\s:]/)[0] ?? "",
+  );
 }
+
+/**
+ * Whether a file reaches react-native's `Modal`: a named import (beside a default one too), a
+ * namespace or default import's `.Modal`, `require("react-native").Modal`, or a destructured or
+ * bound `require`.
+ */
+function usesNativeModal(text: string): boolean {
+  const named = [...text.matchAll(NAMED_IMPORT), ...text.matchAll(DESTRUCTURED_REQUIRE)].flatMap(
+    (m) => listedNames(m[1] ?? ""),
+  );
+  if (named.includes("Modal") || REQUIRE_MODAL.test(text)) {
+    return true;
+  }
+  const bindings = [
+    ...[...text.matchAll(BOUND_IMPORT)].flatMap((m) => [m[1], m[2], m[3]]),
+    ...[...text.matchAll(BOUND_REQUIRE)].map((m) => m[1]),
+  ].filter((name): name is string => name !== undefined);
+  return bindings.some((name) =>
+    new RegExp(String.raw`(?<![\w$.])${name.replaceAll("$", String.raw`\$`)}\s*\.\s*Modal\b`).test(
+      text,
+    ),
+  );
+}
+
+describe("usesNativeModal", () => {
+  it.each([
+    ["a named import", 'import { Modal, View } from "react-native";'],
+    ["a type-only named import", 'import type { Modal } from "react-native";'],
+    ["a renamed import", 'import { Modal as M } from "react-native";'],
+    ["a default with named imports", 'import RN, { Modal } from "react-native";'],
+    ["a namespace import's Modal", 'import * as Native from "react-native";\n<Native.Modal />'],
+    ["a default import's Modal", 'import ReactNative from "react-native";\nReactNative.Modal'],
+    ["a require's Modal", 'const M = require("react-native").Modal;'],
+    ["a destructured require", 'const { View, Modal } = require("react-native");'],
+  ])("finds %s", (_name, text) => {
+    expect(usesNativeModal(text)).toBe(true);
+  });
+
+  it.each([
+    ["other names", 'import { View, Text } from "react-native";'],
+    ["a Modal from elsewhere", 'import { Modal } from "./Modal";'],
+    ["a namespace import without Modal", 'import * as Native from "react-native";\nNative.View'],
+    ["SheetModal", 'import { SheetModal } from "../SheetModal";'],
+  ])("passes %s", (_name, text) => {
+    expect(usesNativeModal(text)).toBe(false);
+  });
+});
 
 describe("the only Modal is SheetModal", () => {
   const files = ["src", "app"].flatMap((dir) => sourceFiles(join(appRoot, dir)));
