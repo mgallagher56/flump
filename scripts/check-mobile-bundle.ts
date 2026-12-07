@@ -42,14 +42,17 @@ export const FIXTURE_MARKERS = ["10.0.2.2:8787", "__fixture"] as const;
 /**
  * Secret-shaped strings no bundle may carry (E12 S18 security review): a WorkOS or Stripe style
  * secret key, a Flump MCP token, a JWT, a private key, and a local server URL with a port (the
- * bare word "localhost" in src/config.ts LOCAL_HOSTS is not one). Each is linear: no nested or
- * overlapping quantifiers, and global for `matchAll`. A finding names the pattern, never the
+ * bare word "localhost" in src/config.ts LOCAL_HOSTS is not one). Each is linear (no nested or
+ * overlapping quantifiers, no rescan of one long run; the test compares two input sizes), and
+ * global for `matchAll`. A finding names the pattern, never the
  * value, so CI logs stay clean.
  */
 export const SECRET_PATTERNS: ReadonlyArray<{ readonly name: string; readonly pattern: RegExp }> = [
   { name: "secret key", pattern: /sk_(live|test)_[A-Za-z0-9]{16,}/g },
   { name: "Flump token", pattern: /flp_[A-Za-z0-9_-]{16,}/g },
-  { name: "JWT", pattern: /eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}/g },
+  // Only from the start of a run of token characters: from every `eyJ` inside one long run, the
+  // greedy run and its failing `.` made the search quadratic.
+  { name: "JWT", pattern: /(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}/g },
   { name: "private key", pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/g },
   { name: "local URL with a port", pattern: /http:\/\/(localhost|127\.0\.0\.1|\[::1\]):\d+/g },
 ];
