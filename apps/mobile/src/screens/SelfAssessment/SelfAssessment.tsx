@@ -10,7 +10,7 @@ import { formatDate } from "@flump/format";
 import * as Crypto from "expo-crypto";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { AccessibilityInfo, Linking, Modal, View } from "react-native";
+import { AccessibilityInfo, Linking, View } from "react-native";
 import { Button } from "../../components/Button";
 import { CollapsibleDrawer } from "../../components/CollapsibleDrawer";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
@@ -30,6 +30,7 @@ import { ProjectionNotice } from "../../components/ProjectionNotice";
 import { Screen } from "../../components/Screen";
 import type { ScreenHandle } from "../../components/Screen";
 import { SectionHeader } from "../../components/SectionHeader";
+import { SheetModal } from "../../components/SheetModal";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner";
 import { TaxRecordForm } from "../../components/TaxRecordForm";
 import type { TaxRecordDraft } from "../../components/TaxRecordForm/TaxRecordForm";
@@ -893,7 +894,7 @@ export function RecordSheet({
       : [];
 
   return (
-    <Modal
+    <SheetModal
       visible={sheet !== null && initial !== null}
       animationType={reduceMotion ? "none" : "slide"}
       presentationStyle="pageSheet"
@@ -928,7 +929,7 @@ export function RecordSheet({
           ) : null}
         </Screen>
       ) : null}
-    </Modal>
+    </SheetModal>
   );
 }
 

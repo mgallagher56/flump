@@ -2,13 +2,14 @@
  * The session gate's S9 screens: the deletion states, the in-place delete on the Not invited and
  * Terms screens, and the app lock's cover over the shell.
  */
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { useEffect } from "react";
 import { Alert, AppState, Platform } from "react-native";
 import type { AppStateStatus } from "react-native";
 import { createAppLock, LOCK_AFTER_MS } from "../../auth/deviceLock";
 import type { AppLock } from "../../auth/deviceLock";
 import { SessionProvider } from "../../auth/SessionProvider";
+import { SheetModal } from "../../components/SheetModal";
 import { Text } from "../../components/Text";
 import {
   ACCOUNT_DELETED_CLOSE,
@@ -242,6 +243,38 @@ describe("the app lock over the shell", () => {
     }
     // Mounted once at Unlock and never again: the page and its state are where they were.
     expect(shellMounts).toBe(1);
+  });
+
+  it("on iOS, an open sheet (a Modal, its own window above the shell) gets the cover inside it", async () => {
+    const { lock } = lockWith({});
+    shellMounts = 0;
+    await render(
+      <ThemeProvider scheme="light">
+        <SessionProvider app={fakeApp({ status: "signedIn" }, { appLock: lock }).app}>
+          <SessionGate>
+            <ShellProbe />
+            <SheetModal visible presentationStyle="pageSheet" testID="probe-sheet">
+              <Text>{FIGURE}</Text>
+            </SheetModal>
+          </SessionGate>
+        </SessionProvider>
+      </ThemeProvider>,
+    );
+    const inSheet = () =>
+      within(screen.getByTestId("probe-sheet")).queryByTestId("app-switcher-cover");
+    expect(inSheet()).toBeNull();
+    await act(async () => {
+      for (const listener of appStateListeners) {
+        listener("inactive");
+      }
+    });
+    expect(inSheet()).toBeOnTheScreen();
+    await act(async () => {
+      for (const listener of appStateListeners) {
+        listener("active");
+      }
+    });
+    expect(inSheet()).toBeNull();
   });
 
   it("while unlocked on Android, no cover: FLAG_SECURE blanks the recents card instead", async () => {

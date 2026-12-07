@@ -179,6 +179,9 @@ import type { SelectFieldProps } from "../../components/SelectField/SelectField"
 import { selectFieldStates } from "../../components/SelectField/SelectField.states";
 import { SetupChecklist } from "../../components/SetupChecklist";
 import { setupChecklistStates } from "../../components/SetupChecklist/SetupChecklist.states";
+import { SheetModal } from "../../components/SheetModal";
+import type { SheetModalProps } from "../../components/SheetModal/SheetModal";
+import { sheetModalStates } from "../../components/SheetModal/SheetModal.states";
 import { SignedOutAccountPrompt } from "../../components/SignedOutAccountPrompt";
 import { signedOutAccountPromptStates } from "../../components/SignedOutAccountPrompt/SignedOutAccountPrompt.states";
 import { Skeleton } from "../../components/Skeleton";
@@ -264,6 +267,26 @@ function ConfirmDialogPreview(props: ConfirmDialogProps) {
       onConfirm: () => setOpen(false),
       onCancel: () => setOpen(false),
     }),
+  );
+}
+
+/** A sheet covers the whole screen, so the gallery shows a button that opens it and one to close it. */
+function SheetModalPreview(props: SheetModalProps) {
+  const [open, setOpen] = useState(false);
+  return createElement(
+    Fragment,
+    null,
+    createElement(Button, {
+      label: "Open the sheet",
+      variant: "secondary",
+      onPress: () => setOpen(true),
+    }),
+    createElement(
+      SheetModal,
+      { ...props, visible: open, onRequestClose: () => setOpen(false) },
+      props.children,
+      createElement(Button, { label: "Close", onPress: () => setOpen(false) }),
+    ),
   );
 }
 
@@ -425,5 +448,6 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("OnboardingLiveSummary", OnboardingLiveSummary, onboardingLiveSummaryStates),
   entry("OnboardingStepper", OnboardingStepper, onboardingStepperStates),
   entry("SetupChecklist", SetupChecklist, setupChecklistStates),
+  entry("SheetModal", SheetModalPreview, sheetModalStates),
   entry("BudgetSetupWizard", BudgetSetupWizard, budgetSetupWizardStates),
 ];
