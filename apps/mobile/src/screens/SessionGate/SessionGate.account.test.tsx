@@ -115,6 +115,8 @@ describe.each([
 });
 
 const cover = () => screen.queryByTestId("app-switcher-cover");
+/** The cover drawn inside an open sheet, a window of its own above the shell. */
+const inSheet = () => within(screen.getByTestId("probe-sheet")).queryByTestId("app-switcher-cover");
 
 /**
  * Not rendered at all, not merely hidden: a native stack's screens sit outside the accessibility
@@ -260,8 +262,6 @@ describe("the app lock over the shell", () => {
         </SessionProvider>
       </ThemeProvider>,
     );
-    const inSheet = () =>
-      within(screen.getByTestId("probe-sheet")).queryByTestId("app-switcher-cover");
     expect(inSheet()).toBeNull();
     await act(async () => {
       for (const listener of appStateListeners) {
