@@ -4,8 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   checkBundle,
+  checkExportEnv,
   checkSourceMap,
   DEV_ONLY_MARKERS,
+  exportEnv,
   FIXTURE_MARKERS,
   findBundles,
   PRODUCTION_MARKER,
@@ -116,6 +118,82 @@ describe("checkBundle secret search", () => {
     const started = performance.now();
     checkBundle("a.hbc", bundle(`${PRODUCTION_MARKER} ${near}`));
     expect(performance.now() - started).toBeLessThan(1000);
+  });
+});
+
+describe("the export's environment (what Expo inlined as EXPO_PUBLIC_*)", () => {
+  const prod = ["https:", "", "api.flump.example"].join("/");
+
+  test("expo-router's bare origin passes the bundle search, so the same bytes from our own dev API need this check", () => {
+    // Hermes keeps one copy of a repeated string, so the bundle cannot tell the two apart.
+    expect(checkBundle("a.hbc", bundle(`${PRODUCTION_MARKER} ${local("3000")}get`))).toEqual([]);
+    expect(checkExportEnv({ EXPO_PUBLIC_API_URL: local("3000") })).toEqual([
+      {
+        file: "export environment",
+        problem: "EXPO_PUBLIC_API_URL is a plain HTTP or local address",
+      },
+    ]);
+  });
+
+  test.each([
+    ["the dev API on another port", "EXPO_PUBLIC_API_URL", local("4000/v1")],
+    ["HTTPS to localhost", "EXPO_PUBLIC_API_URL", ["https:", "", "localhost:3000"].join("/")],
+    [
+      "the Android emulator's host",
+      "EXPO_PUBLIC_API_URL",
+      ["http:", "", "10.0.2.2:8787"].join("/"),
+    ],
+    ["a Bonjour name", "EXPO_PUBLIC_WEB_APP_URL", ["https:", "", "my-mac.local"].join("/")],
+    ["plain HTTP anywhere", "EXPO_PUBLIC_MARKETING_URL", ["http:", "", "flump.example"].join("/")],
+    ["a WorkOS override to a local host", "EXPO_PUBLIC_WORKOS_API_URL", local("8787")],
+  ])("fails %s, naming the variable but not the value", (_name, key, value) => {
+    const findings = checkExportEnv({ [key]: value });
+    expect(findings).toEqual([
+      { file: "export environment", problem: `${key} is a plain HTTP or local address` },
+    ]);
+    expect(findings[0]?.problem).not.toContain(value);
+  });
+
+  test("passes HTTPS production addresses, unset values and values that are not addresses", () => {
+    expect(
+      checkExportEnv({
+        EXPO_PUBLIC_API_URL: ` ${prod} `,
+        EXPO_PUBLIC_WEB_APP_URL: undefined,
+        EXPO_PUBLIC_WORKOS_CLIENT_ID: "client_ABC123",
+        PATH: "/usr/bin",
+        HOME_URL: local("3000"),
+      }),
+    ).toEqual([]);
+  });
+
+  test("a bundle must carry the API address the environment names, so the check reads the export's environment", () => {
+    expect(
+      checkBundle("a.hbc", bundle(`${PRODUCTION_MARKER} ${prod}`), { EXPO_PUBLIC_API_URL: prod }),
+    ).toEqual([]);
+    expect(checkBundle("a.hbc", bundle(PRODUCTION_MARKER), { EXPO_PUBLIC_API_URL: prod })).toEqual([
+      {
+        file: "a.hbc",
+        problem:
+          "does not contain the EXPO_PUBLIC_API_URL of this environment (built with another?)",
+      },
+    ]);
+  });
+
+  test("reads the app's .env files as Expo's export does, the shell's own values first", () => {
+    const app = mkdtempSync(join(tmpdir(), "mobile-app-"));
+    writeFileSync(join(app, ".env"), "EXPO_PUBLIC_A=env\nEXPO_PUBLIC_B=env\nEXPO_PUBLIC_C=env\n");
+    writeFileSync(join(app, ".env.production"), "EXPO_PUBLIC_B=production\n");
+    writeFileSync(
+      join(app, ".env.local"),
+      "# a comment\nexport EXPO_PUBLIC_C='local'\nEXPO_PUBLIC_D=\"local\" # note\n",
+    );
+    writeFileSync(join(app, ".env.production.local"), "EXPO_PUBLIC_D=production-local\n");
+    expect(exportEnv(app, { EXPO_PUBLIC_A: "shell" })).toEqual({
+      EXPO_PUBLIC_A: "shell",
+      EXPO_PUBLIC_B: "production",
+      EXPO_PUBLIC_C: "local",
+      EXPO_PUBLIC_D: "production-local",
+    });
   });
 });
 
