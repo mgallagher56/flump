@@ -33,7 +33,15 @@ describe("SheetModal", () => {
     const modal = screen.getByTestId("probe-sheet");
     expect(within(modal).getByTestId("app-switcher-cover")).toBeOnTheScreen();
     // The last child, so it is drawn over the page the sheet shows.
-    expect(modal.children.at(-1)).toBe(screen.getByTestId("app-switcher-cover"));
+    expect(modal.children.at(-1)).toBe(screen.getByTestId("sheet-switcher-cover"));
+  });
+
+  it("with the cover on, hides the sheet's page from VoiceOver (accessibilityViewIsModal)", async () => {
+    jest.replaceProperty(Platform, "OS", "ios");
+    await sheet(COVER);
+    expect(screen.getByTestId("sheet-switcher-cover")).toHaveProp("accessibilityViewIsModal", true);
+    expect(screen.queryByText("£52,100")).toBeNull();
+    expect(screen.getByText("£52,100", { includeHiddenElements: true })).toBeTruthy();
   });
 
   it("with the cover off, shows only the sheet's page", async () => {

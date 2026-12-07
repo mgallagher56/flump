@@ -115,8 +115,20 @@ describe.each([
 });
 
 const cover = () => screen.queryByTestId("app-switcher-cover");
-/** The cover drawn inside an open sheet, a window of its own above the shell. */
-const inSheet = () => within(screen.getByTestId("probe-sheet")).queryByTestId("app-switcher-cover");
+/**
+ * The shell, mounted: hidden elements included, because while the cover shows its
+ * `accessibilityViewIsModal` hides the shell from screen readers (and so from default queries).
+ */
+const mountedShell = () => screen.getByTestId("shell", { includeHiddenElements: true });
+/**
+ * The cover drawn inside an open sheet, a window of its own above the shell. On a phone the sheet's
+ * window is not a sibling of the shell's cover; in the test tree it is, so hidden elements count.
+ */
+const inSheet = () =>
+  within(screen.getByTestId("probe-sheet", { includeHiddenElements: true })).queryByTestId(
+    "app-switcher-cover",
+    { includeHiddenElements: true },
+  );
 
 /**
  * Not rendered at all, not merely hidden: a native stack's screens sit outside the accessibility
@@ -187,7 +199,7 @@ describe("the app lock over the shell", () => {
   it("with the lock off, the shell shows and nothing covers it", async () => {
     const { lock } = lockWith({});
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
-    expect(screen.getByTestId("shell")).toHaveTextContent(FIGURE);
+    expect(mountedShell()).toHaveTextContent(FIGURE);
     expect(screen.queryByText(LOCKED.heading)).toBeNull();
   });
 
@@ -198,7 +210,7 @@ describe("the app lock over the shell", () => {
     // The shell is not rendered behind the cover; the route lives in expo-router's global state.
     expect(shellHidden()).toBe(true);
     await fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock }));
-    expect(screen.getByTestId("shell")).toBeOnTheScreen();
+    expect(mountedShell()).toBeOnTheScreen();
     expect(screen.queryByText(LOCKED.heading)).toBeNull();
   });
 
@@ -226,7 +238,7 @@ describe("the app lock over the shell", () => {
     const { lock } = lockWith({ flag: "on" });
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
     await fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock }));
-    expect(screen.getByTestId("shell")).toBeOnTheScreen();
+    expect(mountedShell()).toBeOnTheScreen();
     expect(cover()).toBeNull();
     for (const state of ["inactive", "background"] as const) {
       await act(async () => {
@@ -235,7 +247,11 @@ describe("the app lock over the shell", () => {
         }
       });
       expect(cover()).toBeOnTheScreen();
-      expect(screen.getByTestId("shell")).toBeOnTheScreen();
+      expect(mountedShell()).toBeOnTheScreen();
+      // VoiceOver reads only the cover: the mounted shell's figures are hidden from it.
+      expect(cover()).toHaveProp("accessibilityViewIsModal", true);
+      expect(screen.queryByText(FIGURE)).toBeNull();
+      expect(screen.getByText(FIGURE, { includeHiddenElements: true })).toBeTruthy();
       await act(async () => {
         for (const listener of appStateListeners) {
           listener("active");
@@ -269,6 +285,8 @@ describe("the app lock over the shell", () => {
       }
     });
     expect(inSheet()).toBeOnTheScreen();
+    // No figure is left for a screen reader past the cover (the sheet's own: SheetModal.test.tsx).
+    expect(screen.queryByText(FIGURE)).toBeNull();
     await act(async () => {
       for (const listener of appStateListeners) {
         listener("active");
@@ -288,7 +306,7 @@ describe("the app lock over the shell", () => {
       }
     });
     expect(cover()).toBeNull();
-    expect(screen.getByTestId("shell")).toBeOnTheScreen();
+    expect(mountedShell()).toBeOnTheScreen();
     expect(shellMounts).toBe(1);
   });
 
@@ -321,7 +339,7 @@ describe("the app lock over the shell", () => {
       await turnedOff;
     });
     expect(lock.getPhase()).toBe("off");
-    expect(screen.getByTestId("shell")).toBeOnTheScreen();
+    expect(mountedShell()).toBeOnTheScreen();
     expect(shellMounts).toBe(1);
   });
 
@@ -335,7 +353,7 @@ describe("the app lock over the shell", () => {
       }
     });
     expect(cover()).toBeOnTheScreen();
-    expect(screen.getByTestId("shell")).toBeOnTheScreen();
+    expect(mountedShell()).toBeOnTheScreen();
     expect(shellMounts).toBe(1);
   });
 
@@ -372,13 +390,17 @@ describe("S18 iOS switcher cover and browser exemption", () => {
     const { lock } = lockWith({});
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
     expect(lock.getPhase()).toBe("off");
-    expect(screen.getByTestId("shell")).toBeOnTheScreen();
+    expect(mountedShell()).toBeOnTheScreen();
     expect(cover()).toBeNull();
 
     for (const state of ["inactive", "background"] as const) {
       await emitAppState(state);
       expect(cover()).toBeOnTheScreen();
-      expect(screen.getByTestId("shell")).toBeOnTheScreen();
+      expect(mountedShell()).toBeOnTheScreen();
+      // VoiceOver reads only the cover: the mounted shell's figures are hidden from it.
+      expect(cover()).toHaveProp("accessibilityViewIsModal", true);
+      expect(screen.queryByText(FIGURE)).toBeNull();
+      expect(screen.getByText(FIGURE, { includeHiddenElements: true })).toBeTruthy();
       await emitAppState("active");
       expect(cover()).toBeNull();
     }
@@ -391,7 +413,7 @@ describe("S18 iOS switcher cover and browser exemption", () => {
 
     await emitAppState("background");
     expect(cover()).toBeOnTheScreen();
-    expect(screen.getByTestId("shell")).toBeOnTheScreen();
+    expect(mountedShell()).toBeOnTheScreen();
 
     await emitAppState("active");
     expect(cover()).toBeNull();
@@ -424,7 +446,7 @@ describe("S18 iOS switcher cover and browser exemption", () => {
 
     await emitAppState("background");
     expect(cover()).toBeOnTheScreen();
-    expect(screen.getByTestId("shell")).toBeOnTheScreen();
+    expect(mountedShell()).toBeOnTheScreen();
 
     clock += LOCK_AFTER_MS * 2;
     await emitAppState("active");
@@ -439,7 +461,7 @@ describe("S18 iOS switcher cover and browser exemption", () => {
 
     await emitAppState("background");
     expect(cover()).toBeOnTheScreen();
-    expect(screen.getByTestId("shell")).toBeOnTheScreen();
+    expect(mountedShell()).toBeOnTheScreen();
 
     await emitAppState("active");
     expect(cover()).toBeNull();
