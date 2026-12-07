@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Linking, View } from "react-native";
 import { useScreenCaptureGuard } from "../../auth/SessionProvider";
 import { Button } from "../../components/Button";
@@ -88,10 +88,11 @@ export function ConnectAi({
   const data = useConnectAi({ online: !offline, subscribeBlur });
   const skeleton = useDelayedLoading(data.loading && data.tokens === null);
 
-  // Held whenever the raw token is in memory, whatever the screen shows around it.
+  // Held whenever the raw token is in memory, whatever the screen shows around it. A layout effect,
+  // so the hold comes before the frame that first shows the token is drawn.
   const tokenOnScreen = data.newlyCreatedToken !== null;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!screenCaptureGuard || !tokenOnScreen) {
       return;
     }
