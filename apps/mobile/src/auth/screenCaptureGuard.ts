@@ -24,7 +24,7 @@ export type ScreenCaptureReason = "appLock" | "hideAmounts" | "oneTimeToken";
 /** React Native's `AppStateStatus`, without importing React Native here. */
 export type AppStateLike = "active" | "background" | "inactive" | "unknown" | "extension";
 
-/** expo-screen-capture's two calls: Android's FLAG_SECURE on the app's window, and off again. */
+/** expo-screen-capture's two native calls: Android's FLAG_SECURE on the app's window, and off again. */
 export interface NativeScreenCapture {
   prevent(): Promise<void>;
   allow(): Promise<void>;
