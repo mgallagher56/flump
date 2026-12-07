@@ -248,7 +248,11 @@ function Ready({
     isModified && change.figures ? takeHomeAnnouncement(change.figures.takeHomeMonthly) : "";
 
   const onPercentChange = (typed: number | null) => {
-    const fits = typed !== null && typed >= 0 && typed <= max && Number.isInteger(typed * 2);
+    if (typed === null) {
+      setEdit({ percent: scenarioPercent, typed: null, error: null });
+      return;
+    }
+    const fits = typed >= 0 && typed <= max && Number.isInteger(typed * 2);
     setEdit({
       percent: fits ? typed : scenarioPercent,
       typed,

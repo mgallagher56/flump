@@ -23,6 +23,7 @@ import { RetirementPotChart } from "../RetirementPotChart";
 import { RetirementYearList } from "../RetirementYearList";
 import { Switch } from "../Switch";
 import { Text } from "../Text";
+import { unreadableError, useUnreadable } from "../ToolInputs";
 import { WholeNumberInput } from "../WholeNumberInput";
 import { createStyles } from "./RetirementWhatIf.styles";
 
@@ -87,23 +88,33 @@ export function RetirementWhatIf({
 }: RetirementWhatIfProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const unreadable = useUnreadable<RetirementInputKey>(typed);
+  const handleType = (key: RetirementInputKey) =>
+    unreadable.read(key, (value) => onType(key, value));
+  const errorFor = (key: RetirementInputKey) =>
+    unreadable.has(key)
+      ? unreadableError(
+          key === "employeePercent" ? "percent" : key === "extraMonthly" ? "money" : "whole",
+          1,
+        )
+      : errors[key];
   const { drawer, result } = scenario;
   const hasError = Object.values(errors).some(Boolean);
   const growthOptions = RETIREMENT_GROWTH_CASES.map((c) => ({ value: c, label: caseLabels[c] }));
   return (
     <View style={styles.base} testID={testID}>
-      <FormField label={ZONE.retirementAge} error={errors.retirementAge}>
+      <FormField label={ZONE.retirementAge} error={errorFor("retirementAge")}>
         <WholeNumberInput
           value={typed.retirementAge}
-          onValueChange={(value) => onType("retirementAge", value)}
+          onValueChange={handleType("retirementAge")}
           accessibilityLabel={ZONE.retirementAge}
           testID={`${testID}-retirement-age`}
         />
       </FormField>
-      <FormField label={ZONE.planToAge} error={errors.planToAge}>
+      <FormField label={ZONE.planToAge} error={errorFor("planToAge")}>
         <WholeNumberInput
           value={typed.planToAge}
-          onValueChange={(value) => onType("planToAge", value)}
+          onValueChange={handleType("planToAge")}
           prefix={ZONE.planToAgePrefix}
           accessibilityLabel={`${ZONE.planToAge} ${ZONE.planToAgePrefix}`}
           testID={`${testID}-plan-to-age`}
@@ -114,12 +125,12 @@ export function RetirementWhatIf({
           <FormField
             label={ZONE.contribution}
             hint={scenario.contributionHelper}
-            error={errors.employeePercent}
+            error={errorFor("employeePercent")}
           >
             <PercentInput
               value={typed.employeePercent}
               decimals={1}
-              onValueChange={(value) => onType("employeePercent", value)}
+              onValueChange={handleType("employeePercent")}
               accessibilityLabel={ZONE.contribution}
               accessibilityHint={scenario.contributionHelper}
               testID={`${testID}-contribution`}
@@ -145,11 +156,11 @@ export function RetirementWhatIf({
         <FormField
           label={ZONE.extraMonthly}
           hint={ZONE.extraMonthlyHelper}
-          error={errors.extraMonthly}
+          error={errorFor("extraMonthly")}
         >
           <CurrencyInput
             value={typed.extraMonthly}
-            onValueChange={(value) => onType("extraMonthly", value)}
+            onValueChange={handleType("extraMonthly")}
             accessibilityLabel={ZONE.extraMonthly}
             accessibilityHint={ZONE.extraMonthlyHelper}
             testID={`${testID}-extra-monthly`}

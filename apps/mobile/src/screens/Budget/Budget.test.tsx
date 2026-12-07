@@ -1,5 +1,5 @@
 import { etagFor } from "@flump/api-contract";
-import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { Alert, Keyboard, Linking, ScrollView, StyleSheet } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import {
@@ -478,6 +478,54 @@ describe("Budget", () => {
       expect(screen.getByTestId("runway-outcome").props.children).toBe(before);
       expect(screen.queryByRole("button", { name: "Reset to saved figures" })).toBeNull();
       expect(api.calls.length).toBe(sent);
+    });
+
+    it("unreadable words keep the last readable figure and show the field error; blank stays blank", async () => {
+      await budget(fakeApi(routes(renterHousehold())));
+      await screen.findByLabelText(HERO);
+      await user().press(
+        screen.getByRole("button", {
+          name: "Show what-if: redundancy pay, a spending cut",
+        }),
+      );
+      const before = screen.getByTestId("runway-outcome").props.children;
+      const lump = screen.getByTestId("runway-lump");
+      await fireEvent.changeText(lump, "5000");
+      await settle();
+      const afterLump = screen.getByTestId("runway-outcome").props.children;
+      await fireEvent.changeText(lump, "abc");
+      await settle();
+      expect(screen.getByTestId("runway-outcome").props.children).toBe(afterLump);
+      expect(
+        screen.getByText("Enter an amount in pounds, such as 250 or 250.50."),
+      ).toBeOnTheScreen();
+      await fireEvent.changeText(lump, "");
+      await settle();
+      expect(screen.queryByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeNull();
+      expect(lump).toHaveDisplayValue("");
+      expect(screen.getByTestId("runway-outcome").props.children).toBe(before);
+    });
+
+    it("Reset clears words a field cannot read and their error", async () => {
+      await budget(fakeApi(routes(renterHousehold())));
+      await screen.findByLabelText(HERO);
+      await user().press(
+        screen.getByRole("button", {
+          name: "Show what-if: redundancy pay, a spending cut",
+        }),
+      );
+      const before = screen.getByTestId("runway-outcome").props.children;
+      await fireEvent.changeText(screen.getByTestId("runway-lump"), "5000");
+      await fireEvent.changeText(screen.getByTestId("runway-lump"), "abc");
+      await settle();
+      expect(
+        screen.getByText("Enter an amount in pounds, such as 250 or 250.50."),
+      ).toBeOnTheScreen();
+      await user().press(screen.getByRole("button", { name: "Reset to saved figures" }));
+      await settle();
+      expect(screen.getByTestId("runway-lump")).toHaveDisplayValue("");
+      expect(screen.queryByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeNull();
+      expect(screen.getByTestId("runway-outcome").props.children).toBe(before);
     });
   });
 

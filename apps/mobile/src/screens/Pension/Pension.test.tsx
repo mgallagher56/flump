@@ -305,6 +305,26 @@ describe("Pension", () => {
       expect(screen.queryByText(/in steps of 0.5/)).toBeNull();
     });
 
+    it("unreadable words keep the last readable figure and show the field error; blank stays blank", async () => {
+      await pension(fakeApi(routes(ownerPensionHousehold())));
+      await screen.findByLabelText(OWNER_HERO);
+      await press("pension-what-if-zone-toggle");
+      await typeContribution("10");
+      expect(screen.getByLabelText("Change in take-home pay, minus £58 a month")).toBeOnTheScreen();
+      await typeContribution("abc");
+      expect(screen.getByLabelText("Change in take-home pay, minus £58 a month")).toBeOnTheScreen();
+      expect(
+        screen.getByText("Enter a percentage with up to 1 decimal place, such as 24.9."),
+      ).toBeOnTheScreen();
+      await typeContribution("");
+      expect(
+        screen.queryByText("Enter a percentage with up to 1 decimal place, such as 24.9."),
+      ).toBeNull();
+      expect(screen.queryByText(/in steps of 0.5/)).toBeNull();
+      expect(screen.getByTestId("pension-what-if-input")).toHaveDisplayValue("");
+      expect(screen.getByLabelText("Change in take-home pay, minus £58 a month")).toBeOnTheScreen();
+    });
+
     it("a Scottish taxpayer in 2027/28: the refusal line in place of a figure", async () => {
       const h = ownerPensionHousehold();
       const api = fakeApi(routes({ ...h, profile: { ...h.profile, taxRegion: "SCOTLAND" } }));

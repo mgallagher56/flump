@@ -1,0 +1,472 @@
+// At the root of screens/ as it spans every read screen: each read failing on each screen.
+import { act, render, screen } from "@testing-library/react-native";
+import type { ReactElement } from "react";
+import { Money } from "../components/Money";
+import { fail, fakeApi, withApi } from "../data/fakeApi";
+import type { FakeRoute } from "../data/fakeApi";
+import { household, NOW, routes } from "../features/check-in/checkInTestData";
+import { ownerRetirementHousehold } from "../features/retirement/retirementTestData";
+import { SELF_EMPLOYED, TRADING } from "../features/tax/selfAssessmentTestData";
+import { ShellContext } from "../navigation/shell";
+import type { Shell } from "../navigation/shell";
+import { ThemeProvider } from "../theme/ThemeProvider";
+import { AccountDetail } from "./AccountDetail";
+import { AccountFormScreen } from "./AccountForm";
+import { Accounts } from "./Accounts";
+import { Budget } from "./Budget";
+import { CheckIn } from "./CheckIn";
+import { ConnectAi } from "./ConnectAi";
+import { Debt } from "./Debt";
+import { Home } from "./Home";
+import { Mortgage } from "./Mortgage";
+import { MortgageEstimates } from "./MortgageEstimates";
+import { NetWorthHistory } from "./NetWorthHistory";
+import { Onboarding } from "./Onboarding";
+import { Pay } from "./Pay";
+import { Pension } from "./Pension";
+import { Retirement } from "./Retirement";
+import { Savings } from "./Savings";
+import { SelfAssessment } from "./SelfAssessment";
+import { SelfAssessmentSource } from "./SelfAssessmentSource";
+import { SettingsProfile } from "./SettingsProfile";
+
+const ORIGIN = "https://m.test.invalid";
+const LINK = { url: "https://app.test.invalid/app/test", exact: true } as const;
+const SA_LINKS = {
+  website: (route: string) => ({ url: `https://app.test.invalid${route}`, exact: true }),
+  yearRoute: (year: string) => `/app/self-assessment?year=${year}`,
+  sourceRoute: (source: string, year: string) => `/app/self-assessment/${source}?year=${year}`,
+};
+const SHELL: Shell = {
+  offline: false,
+  signOut: jest.fn(),
+  retry: jest.fn(),
+  marketingOrigin: ORIGIN,
+  webAppOrigin: "https://app.test.invalid",
+};
+
+const noop = () => undefined;
+
+/** The rendered tree as text, omitting RefreshControl and React internals. */
+function treeText(): string {
+  const seen = new WeakSet<object>();
+  return JSON.stringify(screen.toJSON(), (key, value: unknown) => {
+    if (key === "refreshControl" || key === "_owner") {
+      return;
+    }
+    if (value && typeof value === "object") {
+      if (seen.has(value)) {
+        return;
+      }
+      seen.add(value);
+    }
+    return value;
+  });
+}
+
+interface ScreenCase {
+  name: string;
+  reads: ReadonlyArray<string>;
+  errorTestID: string;
+  baseRoutes: () => Record<string, FakeRoute>;
+  element: () => ReactElement;
+}
+
+const CHECK_IN_READS = [
+  "GET /accounts",
+  "GET /account-details",
+  "GET /user-profile",
+  "GET /snapshots/check-ins",
+] as const;
+
+const owner = () => ownerRetirementHousehold();
+const checkInHousehold = () => household();
+const taxRoutes = () => ({
+  "GET /user-profile": () => SELF_EMPLOYED,
+  "GET /tax-records": () => TRADING,
+  "GET /accounts": () => [],
+});
+
+const SCREENS: ReadonlyArray<ScreenCase> = [
+  {
+    name: "Home",
+    reads: [...CHECK_IN_READS, "GET /budget-entries"],
+    errorTestID: "home-error",
+    baseRoutes: () => routes(checkInHousehold()),
+    element: () => (
+      <Home
+        onSignOut={noop}
+        marketingOrigin={ORIGIN}
+        links={{ addBudget: LINK, addSpending: LINK }}
+        onOpenCheckIn={noop}
+        onOpenHistory={noop}
+        onChangeWhatCounts={noop}
+        onAddAccount={noop}
+        onAddEstimate={noop}
+        onOpenSetupStep={noop}
+        now={NOW}
+      />
+    ),
+  },
+  {
+    name: "Accounts",
+    reads: CHECK_IN_READS,
+    errorTestID: "accounts-error",
+    baseRoutes: () => routes(checkInHousehold()),
+    element: () => (
+      <Accounts
+        onSignOut={noop}
+        marketingOrigin={ORIGIN}
+        onOpenAccount={noop}
+        onAddAccount={noop}
+        onAddEstimate={noop}
+        onOpenHistory={noop}
+        onOpenCheckIn={noop}
+        onChangeWhatCounts={noop}
+        now={NOW}
+      />
+    ),
+  },
+  {
+    name: "AccountDetail",
+    reads: CHECK_IN_READS,
+    errorTestID: "account-detail-error",
+    baseRoutes: () => routes(checkInHousehold()),
+    element: () => (
+      <AccountDetail
+        id={checkInHousehold().idOf("Mortgage")}
+        onSignOut={noop}
+        marketingOrigin={ORIGIN}
+        onOpenOwnerPage={noop}
+        onBackToAccounts={noop}
+        onEdit={noop}
+        now={NOW}
+      />
+    ),
+  },
+  {
+    name: "AccountFormScreen",
+    reads: ["GET /accounts"],
+    errorTestID: "account-form-error",
+    baseRoutes: () => routes(checkInHousehold()),
+    element: () => (
+      <AccountFormScreen
+        open={{ kind: "edit", id: checkInHousehold().idOf("Mortgage") }}
+        offline={false}
+        onSaved={noop}
+        onDeleted={noop}
+        onCancel={noop}
+        onBackToAccounts={noop}
+      />
+    ),
+  },
+  {
+    name: "NetWorthHistory",
+    reads: CHECK_IN_READS,
+    errorTestID: "history-error",
+    baseRoutes: () => routes(checkInHousehold()),
+    element: () => (
+      <NetWorthHistory
+        onSignOut={noop}
+        marketingOrigin={ORIGIN}
+        links={{ addEarlierMonths: LINK }}
+        onOpenCheckIn={noop}
+        onAddAccount={noop}
+        now={NOW}
+      />
+    ),
+  },
+  {
+    name: "CheckIn",
+    reads: CHECK_IN_READS,
+    errorTestID: "check-in-load-error",
+    baseRoutes: () => routes(checkInHousehold()),
+    element: () => <CheckIn marketingOrigin={ORIGIN} onClose={noop} now={NOW} />,
+  },
+  {
+    name: "Budget",
+    reads: [...CHECK_IN_READS, "GET /budget-entries"],
+    errorTestID: "budget-error",
+    baseRoutes: () => routes(checkInHousehold()),
+    element: () => (
+      <Budget
+        onSignOut={noop}
+        marketingOrigin={ORIGIN}
+        links={{ budget: LINK, salary: LINK }}
+        onOpenAccounts={noop}
+        onOpenMortgage={noop}
+        now={NOW}
+      />
+    ),
+  },
+  {
+    name: "Debt",
+    reads: [...CHECK_IN_READS, "GET /budget-entries"],
+    errorTestID: "debt-error",
+    baseRoutes: () => routes(checkInHousehold()),
+    element: () => (
+      <Debt
+        onSignOut={noop}
+        marketingOrigin={ORIGIN}
+        links={{ compare: LINK, calculators: LINK }}
+        onAddDebt={noop}
+        onEditDebt={noop}
+        onOpenBudget={noop}
+        now={NOW}
+      />
+    ),
+  },
+  {
+    name: "Mortgage",
+    reads: CHECK_IN_READS,
+    errorTestID: "mortgage-error",
+    baseRoutes: () => routes(checkInHousehold()),
+    element: () => (
+      <Mortgage
+        onSignOut={noop}
+        marketingOrigin={ORIGIN}
+        links={{ btlProperties: LINK }}
+        onOpenOverpayOrSave={noop}
+        onOpenEstimates={noop}
+        onAddMortgage={noop}
+        onEditMortgage={noop}
+        onOpenAccounts={noop}
+        now={NOW}
+      />
+    ),
+  },
+  {
+    name: "MortgageEstimates",
+    reads: [...CHECK_IN_READS, "GET /budget-entries"],
+    errorTestID: "mortgage-estimates-error",
+    baseRoutes: () => routes(checkInHousehold()),
+    element: () => (
+      <MortgageEstimates
+        onSignOut={noop}
+        marketingOrigin={ORIGIN}
+        onOpenPay={noop}
+        onOpenBudget={noop}
+        now={NOW}
+      />
+    ),
+  },
+  {
+    name: "Savings",
+    reads: CHECK_IN_READS,
+    errorTestID: "savings-error",
+    baseRoutes: () => routes(checkInHousehold()),
+    element: () => (
+      <Savings
+        onSignOut={noop}
+        marketingOrigin={ORIGIN}
+        onOpenEstimates={noop}
+        onAddAccount={noop}
+        onEditAccount={noop}
+        now={NOW}
+      />
+    ),
+  },
+  {
+    name: "Pension",
+    reads: CHECK_IN_READS,
+    errorTestID: "pension-error",
+    baseRoutes: () => routes(checkInHousehold()),
+    element: () => (
+      <Pension
+        onSignOut={noop}
+        marketingOrigin={ORIGIN}
+        links={{ profile: LINK, region: LINK }}
+        onAddPot={noop}
+        onEditPot={noop}
+        onOpenRetirement={noop}
+        now={NOW}
+      />
+    ),
+  },
+  {
+    name: "Retirement",
+    reads: [...CHECK_IN_READS, "GET /budget-entries", "GET /retirement-plan"],
+    errorTestID: "retirement-error",
+    baseRoutes: () => {
+      const h = owner();
+      return routes(h, { "GET /retirement-plan": () => ({ plan: h.plan }) });
+    },
+    element: () => (
+      <Retirement
+        onSignOut={noop}
+        marketingOrigin={ORIGIN}
+        links={{ profile: LINK }}
+        onOpenPension={noop}
+        now={NOW}
+      />
+    ),
+  },
+  {
+    name: "Pay",
+    reads: ["GET /user-profile"],
+    errorTestID: "pay-error",
+    baseRoutes: () => routes(checkInHousehold()),
+    element: () => (
+      <Pay
+        onSignOut={noop}
+        marketingOrigin={ORIGIN}
+        links={{ ageAndPay: LINK, pension: LINK, takeHome: LINK }}
+        now={NOW}
+      />
+    ),
+  },
+  {
+    name: "SelfAssessment",
+    reads: ["GET /user-profile", "GET /tax-records", "GET /accounts"],
+    errorTestID: "self-assessment-error",
+    baseRoutes: taxRoutes,
+    element: () => (
+      <SelfAssessment
+        onSignOut={noop}
+        marketingOrigin={ORIGIN}
+        links={SA_LINKS}
+        onOpenSource={noop}
+        onOpenPay={noop}
+        onOpenAccounts={noop}
+        now={NOW}
+      />
+    ),
+  },
+  {
+    name: "SelfAssessmentSource",
+    reads: ["GET /user-profile", "GET /tax-records", "GET /accounts"],
+    errorTestID: "self-assessment-source-error",
+    baseRoutes: taxRoutes,
+    element: () => (
+      <SelfAssessmentSource
+        source="self-employed"
+        yearParam="2026-27"
+        onSignOut={noop}
+        marketingOrigin={ORIGIN}
+        links={SA_LINKS}
+        onOpenSource={noop}
+        onOpenPay={noop}
+        onOpenAccounts={noop}
+        now={NOW}
+      />
+    ),
+  },
+  {
+    name: "SettingsProfile",
+    reads: ["GET /user-profile"],
+    errorTestID: "settings-profile-error",
+    baseRoutes: () => routes(checkInHousehold()),
+    element: () => (
+      <SettingsProfile
+        offline={false}
+        onRetry={noop}
+        onSignOut={noop}
+        marketingOrigin={ORIGIN}
+        website={LINK}
+      />
+    ),
+  },
+  {
+    name: "Onboarding",
+    reads: ["GET /user-profile"],
+    errorTestID: "onboarding-error",
+    baseRoutes: () => ({
+      "GET /user-profile": () => ({ onboardingCompleted: false }),
+    }),
+    element: () => (
+      <Onboarding
+        offline={false}
+        onSignOut={noop}
+        marketingOrigin={ORIGIN}
+        onFinished={noop}
+        onSavedAndExit={noop}
+        onAlreadyFinished={noop}
+      />
+    ),
+  },
+  {
+    name: "ConnectAi",
+    reads: ["GET /mcp-tokens"],
+    errorTestID: "connect-ai-error",
+    baseRoutes: () => ({ "GET /mcp-tokens": () => [] }),
+    element: () => (
+      <ConnectAi
+        offline={false}
+        onRetry={noop}
+        onSignOut={noop}
+        marketingOrigin={ORIGIN}
+        importsLink={LINK}
+      />
+    ),
+  },
+];
+
+const CASES = SCREENS.flatMap((s) =>
+  s.reads.map((failingRead) => ({
+    label: `${s.name} when ${failingRead} fails`,
+    screenCase: s,
+    failingRead,
+  })),
+);
+
+// A warm-up render before the timed cases: the first screen a Jest worker renders pays one-off
+// set-up costs (modules required on first use, first formatters) that can outrun one case's
+// timeout, so the cases below each time only their own screen.
+beforeAll(async () => {
+  const api = fakeApi(routes(checkInHousehold()));
+  const { ui } = withApi(
+    <ThemeProvider scheme="light">
+      <ShellContext.Provider value={SHELL}>
+        <Pay
+          onSignOut={noop}
+          marketingOrigin={ORIGIN}
+          links={{ ageAndPay: LINK, pension: LINK, takeHome: LINK }}
+          now={NOW}
+        />
+      </ShellContext.Provider>
+    </ThemeProvider>,
+    api.client,
+  );
+  await render(ui);
+  await screen.findByTestId("pay");
+  await screen.unmount();
+}, 30_000);
+
+describe("failed read never shows £0", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("the tree text finds a £0 that is drawn, so its absence below means something", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Money value={0} />
+      </ThemeProvider>,
+    );
+    expect(treeText()).toContain("£0");
+  });
+
+  it.each(CASES)(
+    "$label shows its error state and never £0",
+    async ({ screenCase, failingRead }) => {
+      const api = fakeApi({
+        ...screenCase.baseRoutes(),
+        [failingRead]: () => fail("unavailable", 503, "service_unavailable"),
+      });
+      const { ui } = withApi(
+        <ThemeProvider scheme="light">
+          <ShellContext.Provider value={SHELL}>{screenCase.element()}</ShellContext.Provider>
+        </ThemeProvider>,
+        api.client,
+      );
+      await render(ui);
+      await act(async () => jest.advanceTimersByTimeAsync(10_000));
+      expect(screen.getByTestId(screenCase.errorTestID)).toBeOnTheScreen();
+      expect(treeText()).not.toContain("£0");
+    },
+  );
+});

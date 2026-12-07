@@ -1,4 +1,5 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { useState } from "react";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { PayRiseTool } from "./PayRiseTool";
@@ -11,6 +12,18 @@ const draw = (props: PayRiseToolProps) =>
       <PayRiseTool {...props} />
     </ThemeProvider>,
   );
+
+function StatefulPayRise() {
+  const [salaryIncrease, setSalaryIncrease] = useState<number | null>(null);
+  const monthlyIncrease = salaryIncrease === 5000 ? 283 : Math.round((salaryIncrease ?? 0) * 0.05);
+  return (
+    <PayRiseTool
+      salaryIncrease={salaryIncrease}
+      monthlyIncrease={monthlyIncrease}
+      onSalaryIncreaseChange={setSalaryIncrease}
+    />
+  );
+}
 
 describe("PayRiseTool", () => {
   it("shows the typed rise and the engine's change with its sign, read as one item", async () => {
@@ -33,6 +46,23 @@ describe("PayRiseTool", () => {
     await draw({ ...payRiseToolStates.blank, onSalaryIncreaseChange });
     await userEvent.setup().type(screen.getByLabelText("Pay rise a year, before tax"), "12");
     expect(onSalaryIncreaseChange).toHaveBeenLastCalledWith(12);
+  });
+
+  it("unreadable words keep the last readable figure and show the field error; blank stays blank", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <StatefulPayRise />
+      </ThemeProvider>,
+    );
+    const input = screen.getByLabelText("Pay rise a year, before tax");
+    await fireEvent.changeText(input, "5000");
+    expect(screen.getByTestId("pay-rise-figure")).toHaveTextContent("+£283");
+    await fireEvent.changeText(input, "abc");
+    expect(screen.getByTestId("pay-rise-figure")).toHaveTextContent("+£283");
+    expect(screen.getByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeOnTheScreen();
+    await fireEvent.changeText(input, "");
+    expect(screen.queryByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeNull();
+    expect(input).toHaveDisplayValue("");
   });
 
   it.each(Object.entries(payRiseToolStates))("%s holds at 200%% text", async (_n, props) => {
