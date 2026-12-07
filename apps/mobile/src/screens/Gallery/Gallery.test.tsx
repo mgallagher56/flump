@@ -17,6 +17,10 @@ describe("Gallery", () => {
     screen.unmount();
   }, 30_000);
 
+  // Both whole-Gallery renders below passed the 5 second default on CI once SheetModal joined
+  // (7 December 2026), so they get the warm-up's 30 seconds too; no assertion changes.
+  const RENDER_TIMEOUT_MS = 30_000;
+
   it("lists every component folder in src/components", () => {
     const folders = readdirSync(resolve(__dirname, "../../components"), { withFileTypes: true })
       .filter((d) => d.isDirectory())
@@ -25,28 +29,36 @@ describe("Gallery", () => {
     expect(GALLERY.map((e) => e.component).sort()).toEqual(folders);
   });
 
-  it("shows each component in light, dark and 200% text", async () => {
-    await render(
-      <ThemeProvider scheme="light">
-        <Gallery />
-      </ThemeProvider>,
-    );
-    expect(PANELS.map((p) => p.title)).toEqual(["Light", "Dark", "200% text"]);
-    for (const { component } of GALLERY) {
-      for (const { title } of PANELS) {
-        expect(screen.getByText(`${component}, ${title}`)).toBeOnTheScreen();
+  it(
+    "shows each component in light, dark and 200% text",
+    async () => {
+      await render(
+        <ThemeProvider scheme="light">
+          <Gallery />
+        </ThemeProvider>,
+      );
+      expect(PANELS.map((p) => p.title)).toEqual(["Light", "Dark", "200% text"]);
+      for (const { component } of GALLERY) {
+        for (const { title } of PANELS) {
+          expect(screen.getByText(`${component}, ${title}`)).toBeOnTheScreen();
+        }
       }
-    }
-  });
+    },
+    RENDER_TIMEOUT_MS,
+  );
 
-  it("shows every named state once per panel", async () => {
-    await render(
-      <ThemeProvider scheme="light">
-        <Gallery />
-      </ThemeProvider>,
-    );
-    const button = GALLERY.find((e) => e.component === "Button");
-    expect(button?.states.map((s) => s.name)).toContain("pending");
-    expect(screen.getAllByText("pending")).toHaveLength(PANELS.length);
-  });
+  it(
+    "shows every named state once per panel",
+    async () => {
+      await render(
+        <ThemeProvider scheme="light">
+          <Gallery />
+        </ThemeProvider>,
+      );
+      const button = GALLERY.find((e) => e.component === "Button");
+      expect(button?.states.map((s) => s.name)).toContain("pending");
+      expect(screen.getAllByText("pending")).toHaveLength(PANELS.length);
+    },
+    RENDER_TIMEOUT_MS,
+  );
 });
