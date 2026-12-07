@@ -4,7 +4,7 @@ import type {
   MortgageScenarioValues,
   RepaymentType,
 } from "@flump/finance-engine/mortgage";
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { View } from "react-native";
 import { SHOW_DATA } from "../../copy/accounts";
 import {
@@ -23,7 +23,7 @@ import { Button } from "../Button";
 import { CollapsibleDrawer } from "../CollapsibleDrawer";
 import { CurrencyInput } from "../CurrencyInput";
 import { DataList } from "../DataList";
-import { FormField } from "../FormField";
+import { FieldResets, FormField } from "../FormField";
 import { InfoTip } from "../InfoTip";
 import { formatWholePounds } from "../Money/Money";
 import { OptionList } from "../OptionList";
@@ -288,6 +288,13 @@ function StartingFigures({
   // A blank years or months box shows blank and counts as 0 of its unit, as a person reads an
   // empty box; with both blank the last readable term stands (S18 ruling 7, blank stays blank).
   const [blank, setBlank] = useState<ReadonlySet<"years" | "months">>(() => new Set());
+  // A reset of the what-if draws the boxes afresh with the saved term, so no box is blank after it.
+  const resets = useContext(FieldResets);
+  const [seenResets, setSeenResets] = useState(resets);
+  if (resets !== seenResets) {
+    setSeenResets(resets);
+    setBlank(new Set());
+  }
   // The term is held in years (a stored term in months reads as 18.1666...), so it is shown and
   // typed as whole years and months, as web's: "18 years 2 months", never a decimal.
   const totalMonths = Math.max(1, Math.round(values.remainingTerm * 12));
