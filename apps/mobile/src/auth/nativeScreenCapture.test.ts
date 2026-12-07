@@ -9,7 +9,7 @@ const mockNative = {
 
 // The one native module, as both the app's lookup and expo-screen-capture's own JS reach it.
 jest.mock("expo", () => ({
-  ...jest.requireActual("expo"),
+  ...jest.requireActual<typeof import("expo")>("expo"),
   requireOptionalNativeModule: (name: string) => (name === "ExpoScreenCapture" ? mockNative : null),
   requireNativeModule: (name: string) => {
     if (name !== "ExpoScreenCapture") {
@@ -32,7 +32,10 @@ function loadAndroid() {
   return capture;
 }
 
-const flush = () => new Promise((resolve) => setImmediate(resolve));
+const flush = () =>
+  new Promise<void>((resolve) => {
+    setImmediate(resolve);
+  });
 
 describe("createNativeScreenCapture", () => {
   beforeEach(() => {
