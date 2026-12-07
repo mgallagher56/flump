@@ -571,4 +571,29 @@ describe("shared screenCaptureGuard integration", () => {
     guard.release("hideAmounts");
     expect(allow).toHaveBeenCalledTimes(1);
   });
+
+  it("leaves foreground forwarding for a shared guard to the session provider", async () => {
+    const guard = createScreenCaptureGuard({
+      prevent: jest.fn(async () => {}),
+      allow: jest.fn(async () => {}),
+    });
+    const forwarded = jest.spyOn(guard, "appStateChanged");
+    const lock = createAppLock({
+      auth: {
+        getEnrolledLevelAsync: async () => BIOMETRIC_STRONG,
+        authenticateAsync: async () => ({ success: true }),
+      },
+      store: memoryStore({ [DEVICE_LOCK_KEY]: "on" }),
+      screenCapture: guard,
+      accessible: 7,
+      now: () => 0,
+      isExempt: () => false,
+      prompts: { unlock: "u", turnOn: "on", turnOff: "off" },
+    });
+
+    await lock.start();
+    lock.appStateChanged("background");
+    lock.appStateChanged("active");
+    expect(forwarded).not.toHaveBeenCalled();
+  });
 });
