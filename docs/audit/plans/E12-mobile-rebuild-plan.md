@@ -1689,6 +1689,48 @@ Specified 6 December 2026 under the owner's ruling of 6 December 2026: no sandbo
 
 **Parity log.** Update the `2026-11-16` `/sandbox` row to "No sandbox on mobile (owner, 6 Dec 2026); signed-out calculators built from the sign-in screen", and add a `2026-12-06` S17 row.
 
+### 9.10l S18. Hardening
+
+Specified 7 December 2026 from the code on `origin/main` and from what S5, S9, S13, S14, S16, S21 and S22 left for this slice. Scope rulings by a Fable decider. Decisions: three owner questions below; the slice is built to the recommended answers, and only PR 4 and the cover rule in PR 3 depend on them.
+
+**Goal.** Before the first release, the app never shows a wrong or empty figure for a failure or for words it cannot read, keeps what a person typed when the connection drops, reads correctly at the largest text sizes and with VoiceOver and TalkBack, keeps figures out of the app switcher, and gives the person a switch that hides amounts on this phone.
+
+**Owner questions (recommended answer in force until answered).**
+
+1. What hide amounts covers: Home and the Accounts list, complete there. Other pages still show figures and the hint says so.
+2. Whether it lasts after the app closes: yes, until switched off or signed out.
+3. App switcher: iOS always covered while signed in. Android blank only while app lock or hide amounts is on, since FLAG_SECURE also blocks screenshots.
+
+**Rulings.**
+
+1. **Hide amounts** is a switch on This phone, off by default, mobile only (web has no privacy mode). While on, Home and the Accounts list draw a fixed mask in place of every amount, the same length whatever the figure, read as "Hidden". Change lines and their arrows are not shown. The trend bars draw level and their summary says "Hidden". The check-in, every field being edited and every other page stay readable. Note: money reaches Home and Accounts through more than `Money`/`HeroFigure`/bars: spoken labels in `AccountRow.tsx`, `AccountGroup.tsx`, `KpiStrip.tsx`, `copy/home.ts` trend summary, `HeroFigure` change/caption props, `NetWorthBasisLine`, `HomeEquityLine`. All must mask.
+2. **Where it is kept:** `flump.hide-amounts` in the secure store, "on" or absent, read before the first signed-in frame so no figure flashes. Cleared on sign-out, session end, deletion and the reinstall wipe (`storageKeys.ts`, `deviceKeys.ts`, value map, law 16). A store that cannot be read counts as on for that run and writes nothing. Replaces S9 ruling 4's "no `flump.privacy-mode` key".
+3. **Signed-out calculators are untouched.** The provider sits inside `app/(app)`; `Money` and other components read a pure context with no store behind it. The S17 isolation test's allow-list (`signedOutCalculators.test.tsx`) does not change.
+4. **Screen capture** is one guard with named reasons (`src/auth/screenCaptureGuard.ts`): app lock, hide amounts, a one-time token on screen. Counting in our own code; Android sets FLAG_SECURE while any reason holds and clears it with the last; refused prevent retried on foreground. iOS never blocks capture; its cover handles the switcher.
+5. **Connect AI:** while a new raw token is on screen the guard holds a reason. The token is still not dropped when the app goes to the background (9.10j).
+6. **Sign-in and re-auth browser** no longer exempts the cover; the phone's own prompt still does. If a device check shows a remount, the exemption returns and the gap is recorded as accepted.
+7. **Words a field cannot read are never a figure.** Every what-if keeps its last readable figure and shows the field's error, as `ToolInputs` (`cannotRead`, `unreadableError`) does: `PayExtraTool`, `SavingsWhatIf`, `PayRiseTool`, `MortgageWhatIf`, `RateChangeTool`, `ContributionWhatIf`, `RetirementWhatIf` and the `?? 0` in their screens. Blank stays blank.
+8. **A form in progress survives the connection dropping.** `SelfAssessment.tsx` returns `Offline` above the state holding the sheet and Modal; move the offline branch so the record sheet stays open with what was typed; Save sends nothing offline and says why; back online Save sends once with the same idempotency key.
+9. **Self Assessment offline** stays `Offline`: `/tax-records` is not sealed (names and notes, paged read, opt-in page), confirmed with the security review.
+10. **Android text size changes** no longer restart the activity (`fontScale` in MainActivity `configChanges` via an inline config plugin in `app.config.ts`, with a manifest check), so the route is kept and the "configured linking in multiple places" LogBox goes. Proved on a device; fallback is restoring the route after the restart.
+11. **Large text fixes:** More rows and footer tiles use `Text`'s `wholeWords` (`ListRow.tsx`, `More.tsx`); `WholeNumberInput` affix keeps the box the same height as a plain input at the largest size (never a `lineHeight` on a single-line input); `Calculator.tsx` keeps the pinned outcome in one place in the tree when pinning flips (no remount, announcement once).
+12. **Maestro portable to iOS:** shared `e2e/subflows/hide-keyboard.yaml` and `confirm-alert.yaml` with platform conditions; no flow count change.
+13. **Kept as they are:** the menu button with the More tab, and the check-in day as a 31-row list. Reviewed in the device audit.
+14. **Out:** Sentry (OS10, owner), hiding amounts beyond ruling 1, an Android recents cover that leaves screenshots working, an iOS Maestro runner, store gates (S19).
+
+**The flow.** This phone gains "Hide amounts" between the theme and app lock. Hint: "Hides the figures on Home and Accounts on this phone. The check-in and anything you are editing stay readable." On Android a second line: "While this is on, screenshots are off and the app switcher shows a blank card." Turning it on masks Home and Accounts at once, with no request. Signing out turns it off. Offline, the switch works and saved figures are masked the same way.
+
+**PRs (in order).**
+1. Figures never wrong or lost: rulings 7, 8, plus `src/screens/failedReadNeverZero.test.tsx` (each read screen with each read failing shows its error state and no "£0").
+2. Large text and screen reader fixes: rulings 10, 11.
+3. Screen capture guard and switcher cover: rulings 4 to 6.
+4. Hide amounts: rulings 1 to 3, one new Maestro flow `settings-hide-amounts.yaml` (pinned counts 39 to 40 and 78 to 80, guard change), value map, parity log, CROSS-PLATFORM X9. With FLAG_SECURE on, Maestro screenshots are black: assert by id/text.
+5. iOS-portable Maestro flows: ruling 12.
+6. Security review (`security-reviewer`) of `src/auth`, `src/data`, the cache, the capture guard, the new flag, clipboard, export, deep links, logs, backups, bundle; fixes.
+7. Device check (no PR unless faults): VoiceOver and TalkBack on each screen; hide amounts on Home/Accounts, recents and screenshots; Connect AI token and switcher; browser open then switcher; Android text and display size change on a pushed page; iOS largest size on Retirement, More, a calculator pinning under VoiceOver; 200% at 320pt on each tab; Reduce Motion; offline with record sheet open, mid-save, cold start with cache, cache older than 7 days; performance (cold start, Accounts scroll, history chart, calculator typing); menu button and check-in day list review; Maestro Android set and portable flows on iOS.
+
+**Acceptance.** Each ruling has a test seen to fail first. Lint, types, `check:laws`, knip, mobile tests, `expo export` and `check:bundle` pass. Each PR lists Guard changes ("None" except PR 4's two flow counts).
+
 ### 9.11 Later slices
 
 Each is specified in full when the slice before it merges, from the web page as it then is and the parity log. Fixed now:
