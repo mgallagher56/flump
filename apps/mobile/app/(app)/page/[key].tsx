@@ -34,15 +34,13 @@ import { Retirement } from "../../../src/screens/Retirement";
 import { Savings } from "../../../src/screens/Savings";
 import { SelfAssessment } from "../../../src/screens/SelfAssessment";
 
-/**
- * Web's "Compare paying off early with saving": the same calculator on the website until the Debt
- * screen's test is updated for the in-app link (S14 PR B left it, see the parity log).
- */
-const OVERPAY_OR_SAVE_WEB_ROUTE = "/tools/mortgage-overpayment-vs-isa-calculator";
 /** One calculator in the app (E12 S14). */
 const openTool = (slug: string) =>
   router.push({ pathname: "/calculators/[slug]", params: { slug } });
-/** Web's "Overpay or save" on the Mortgage screen: the app's own calculator (S14). */
+/**
+ * Web's "Overpay or save" on the Mortgage screen and "Compare paying off early with saving" on the
+ * Debt screen: the app's own calculator (S14).
+ */
 const openOverpayOrSave = () => openTool("mortgage-overpayment-vs-isa-calculator");
 
 /** S8's add form, opened on a starting type. */
@@ -120,9 +118,9 @@ export default function MorePageRoute() {
             onSignOut={shell.signOut}
             marketingOrigin={shell.marketingOrigin}
             links={{
-              compare: webLink(shell, OVERPAY_OR_SAVE_WEB_ROUTE),
               calculators: webLink(shell, DEBTS_WEB_ROUTE),
             }}
+            onOpenCompare={openOverpayOrSave}
             onAddDebt={() => addAccount("Credit Card")}
             onEditDebt={editAccount}
             onOpenBudget={() => router.navigate("/budget")}

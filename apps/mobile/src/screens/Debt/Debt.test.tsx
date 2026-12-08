@@ -13,10 +13,6 @@ import type { DebtWebLinks } from "./Debt";
 
 /** The website's pages (placeholder addresses). */
 const LINKS: DebtWebLinks = {
-  compare: {
-    url: "https://app.test.invalid/tools/mortgage-overpayment-vs-isa-calculator",
-    exact: true,
-  },
   calculators: { url: "https://app.test.invalid/app/debt", exact: true },
 };
 
@@ -28,6 +24,7 @@ async function debt(
 ) {
   const props = {
     onSignOut: jest.fn(),
+    onOpenCompare: jest.fn(),
     onAddDebt: jest.fn(),
     onEditDebt: jest.fn(),
     onOpenBudget: jest.fn(),
@@ -407,14 +404,13 @@ describe("Debt", () => {
       expect(props.onAddDebt).toHaveBeenCalledTimes(1);
     });
 
-    it("the two pages the app does not have say so and open the website", async () => {
-      await debt(fakeApi(routes(ownerHousehold())));
+    it("compare opens the app's calculator; the debt calculators say so and open the website", async () => {
+      const props = await debt(fakeApi(routes(ownerHousehold())));
       await screen.findByLabelText(OWNER_HERO);
       const u = user();
-      await u.press(
-        screen.getByRole("link", { name: "Compare paying off early with saving on the website" }),
-      );
-      expect(Linking.openURL).toHaveBeenCalledWith(LINKS.compare.url);
+      await u.press(screen.getByRole("link", { name: "Compare paying off early with saving" }));
+      expect(props.onOpenCompare).toHaveBeenCalledTimes(1);
+      expect(Linking.openURL).not.toHaveBeenCalled();
       await u.press(screen.getByRole("link", { name: "UK debt calculators on the website" }));
       expect(Linking.openURL).toHaveBeenCalledWith(LINKS.calculators.url);
     });

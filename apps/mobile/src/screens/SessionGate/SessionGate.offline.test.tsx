@@ -632,8 +632,8 @@ async function payPage(status: "restoredOffline" | "signedIn") {
                 links={{
                   ageAndPay: SITE,
                   pension: SITE,
-                  takeHome: SITE,
                 }}
+                onOpenNextThousand={jest.fn()}
                 now={NOW}
               />
             </OfflineReading>

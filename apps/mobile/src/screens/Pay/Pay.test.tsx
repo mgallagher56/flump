@@ -14,7 +14,6 @@ import type { PayWebLinks } from "./Pay";
 const LINKS: PayWebLinks = {
   ageAndPay: { url: "https://app.test.invalid/app/profile#settings-age-and-pay", exact: true },
   pension: { url: "https://app.test.invalid/app/pension", exact: true },
-  takeHome: { url: "https://app.test.invalid/app/take-home", exact: true },
 };
 
 type Api = ReturnType<typeof fakeApi>;
@@ -48,6 +47,7 @@ async function pay(
   }: { offline?: boolean; scheme?: "light" | "dark"; now?: () => Date } = {},
 ) {
   const onSignOut = jest.fn();
+  const onOpenNextThousand = jest.fn();
   const { ui, queryClient } = withApi(
     <ThemeProvider scheme={scheme}>
       <ShellContext.Provider
@@ -63,6 +63,7 @@ async function pay(
           onSignOut={onSignOut}
           marketingOrigin="https://m.test.invalid"
           links={LINKS}
+          onOpenNextThousand={onOpenNextThousand}
           now={now}
         />
       </ShellContext.Provider>
@@ -70,7 +71,7 @@ async function pay(
     api.client,
   );
   await render(ui);
-  return { onSignOut, queryClient };
+  return { onSignOut, onOpenNextThousand, queryClient };
 }
 
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -447,12 +448,14 @@ describe("Pay", () => {
       expect(api.calls.length).toBe(before);
     });
 
-    it("The next £1,000 opens web's Take-home pay page", async () => {
-      await pay(fakeApi(routes(payHousehold())));
+    it("The next £1,000 opens the app's pay rise calculator with this page's details", async () => {
+      const { onOpenNextThousand } = await pay(fakeApi(routes(payHousehold())));
       await screen.findByLabelText(HERO);
       await user().press(screen.getByRole("button", { name: "Show what-if: change your pay" }));
-      await user().press(screen.getByRole("link", { name: "The next £1,000 on the website" }));
-      expect(Linking.openURL).toHaveBeenCalledWith(LINKS.takeHome.url);
+      await user().press(screen.getByRole("link", { name: "The next £1,000" }));
+      expect(onOpenNextThousand).toHaveBeenCalledTimes(1);
+      expect(onOpenNextThousand.mock.calls[0][0]).toMatchObject({ savedSalary: 32_000 });
+      expect(Linking.openURL).not.toHaveBeenCalled();
     });
   });
 
