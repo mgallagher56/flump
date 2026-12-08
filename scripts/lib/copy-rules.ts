@@ -321,14 +321,17 @@ function hitsFor(strings: Array<CopyString>): Array<CopyHit> {
     const text = withoutAllowed(s.text);
     for (const rule of COPY_RULES) {
       if (rule.test(rule.raw ? s.text : text)) {
-        hits.push({
+        const hit: CopyHit = {
           rule: rule.id,
           guide: rule.guide,
           use: rule.use,
           line: s.line,
           text: s.text,
-          ...(rule.strict ? { strict: true } : {}),
-        });
+        };
+        if (rule.strict) {
+          hit.strict = true;
+        }
+        hits.push(hit);
       }
     }
   }
