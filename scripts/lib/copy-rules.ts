@@ -37,6 +37,10 @@ export interface CopyHit {
 
 /** HMRC by any of its names, for the E28 claims rule. */
 const HMRC = String.raw`(?:HMRC|HM Revenue (?:and|&) Customs|His Majesty's Revenue and Customs)`;
+const SUBMIT_TO_HMRC = new RegExp(
+  String.raw`\bsubmit(?:s|ted|ting)? (?:[\w'’]+ ){0,4}(?:to|with) ${HMRC}`,
+  "gi",
+);
 const word = (source: string, flags = "i") => new RegExp(`\\b(?:${source})\\b`, flags);
 const banned = (id: string, guide: string, source: string, use: string, flags = "i"): CopyRule => {
   const re = word(source, flags);
@@ -267,15 +271,28 @@ export const COPY_RULES: Array<CopyRule> = [
       "7.4",
       [
         String.raw`(?:MTD|Making Tax Digital)[- ]?(?:compliant|ready|approved|recogni[sz]ed|accredited|certified|compatible)`,
-        String.raw`(?:compliant|ready|approved|recogni[sz]ed|accredited|certified|compatible) (?:with|for|under) (?:HMRC'?s )?(?:MTD|Making Tax Digital)`,
+        String.raw`(?:compliant|approved|recogni[sz]ed|accredited|certified|compatible) (?:with|for|under) (?:HMRC'?s )?(?:MTD|Making Tax Digital)`,
         String.raw`(?:works|integrates|connects) with (?:HMRC|MTD|Making Tax Digital)`,
         String.raw`${HMRC}[- ](?:recogni[sz]ed|approved|accredited|certified|authori[sz]ed)`,
         String.raw`(?:recogni[sz]ed|approved|accredited|certified|authori[sz]ed|listed) by ${HMRC}`,
-        String.raw`(?:Flump|we|the app) (?:submits?|sends?|files?) (?:[\w'’]+ ){0,4}(?:to|with) ${HMRC}`,
-        String.raw`(?:submit|send|file)(?:s|ted|ting|ing)? (?:[\w'’]+ ){0,3}(?:quarterly|MTD) (?:[\w'’]+ ){0,2}to ${HMRC}`,
+        String.raw`(?:Flump|we|the app)(?:'ll| (?:can|will|then))? (?:sends?|files?) (?:[\w'’]+ ){0,4}(?:to|with) ${HMRC}`,
+        String.raw`(?:send|file)(?:s|ing)? (?:[\w'’]+ ){0,3}(?:quarterly|MTD) (?:[\w'’]+ ){0,2}to ${HMRC}`,
       ].join("|"),
       "'Flump does not send anything to HMRC'; never claim an HMRC or MTD status (E28)",
     ),
+    strict: true,
+    raw: true,
+  },
+  {
+    // "Submit to HMRC" in any form, unless the user is the one submitting ("You still submit your
+    // Self Assessment return to HMRC yourself").
+    id: "mtd-submit",
+    guide: "7.4",
+    use: "'Flump does not send anything to HMRC'; only the user submits to HMRC (E28)",
+    test: (t) =>
+      [...t.matchAll(SUBMIT_TO_HMRC)].some(
+        (m) => !/\byou(?:\s+[\w'’]+){0,3}\s+$/i.test(t.slice(0, m.index)),
+      ),
     strict: true,
     raw: true,
   },
