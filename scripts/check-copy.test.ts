@@ -124,14 +124,21 @@ describe("copy rules", () => {
     ["<p>HMRC-recognised software</p>", "mtd-claim"],
     ["<p>Approved by HMRC</p>", "mtd-claim"],
     ["<p>Accredited by HMRC</p>", "mtd-claim"],
-    ["<p>Submit your quarterly update to HMRC</p>", "mtd-claim"],
-    ["<p>Flump submits to HMRC for you</p>", "mtd-claim"],
+    ["<p>Submit your quarterly update to HMRC</p>", "mtd-submit"],
+    ["<p>Flump submits to HMRC for you</p>", "mtd-submit"],
+    ["<p>Submit to HMRC</p>", "mtd-submit"],
+    ["<p>Submitted to HMRC</p>", "mtd-submit"],
+    ["<p>Submit your return to HMRC</p>", "mtd-submit"],
+    ["<p>We'll submit your return to HMRC</p>", "mtd-submit"],
+    ["<p>Flump can submit your figures to HMRC</p>", "mtd-submit"],
+    ["<p>Your figures are submitted to HMRC automatically</p>", "mtd-submit"],
     ["<p>Compliant with Making Tax Digital</p>", "mtd-claim"],
-    ["<p>Ready for MTD</p>", "mtd-claim"],
+    ["<p>MTDready records</p>", "mtd-claim"],
     ["<p>Approved by HM Revenue and Customs</p>", "mtd-claim"],
     ["<p>Recognised by His Majesty's Revenue and Customs</p>", "mtd-claim"],
     ["<p>Flump sends your figures straight to HMRC</p>", "mtd-claim"],
     ["<p>Send your quarterly updates to HMRC from here</p>", "mtd-claim"],
+    ["<p>We'll send your figures to HMRC</p>", "mtd-claim"],
     ["<p>Compatible with FreeAgent</p>", "mtd-compatible-product"],
     ["<p>Export compatible with Google Sheets</p>", "mtd-compatible-product"],
   ])("E28 A2: %s -> %s, and the hit is strict", (jsx, rule) => {
@@ -152,6 +159,10 @@ describe("copy rules", () => {
         <p>You need to submit a tax return to HMRC by 31 January.</p>
       </section>);`;
     expect(rules(source)).toEqual([]);
+    // Title case is a separate rule; only the E28 rules matter for this phrase.
+    expect(rules("export const A = () => <p>Get ready for Making Tax Digital.</p>;")).not.toContain(
+      "mtd-claim",
+    );
   });
 
   test("plain, neutral copy has no hits", () => {
