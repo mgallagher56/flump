@@ -245,7 +245,7 @@ export const interestCompared = (less: number) =>
 export const payExtraSummary = (months: number, interest: number, orderLabel: string) =>
   `Illustration: paid off in ${formatPayoffDuration(months)}, ${pounds(interest)} interest, paying the ${orderLabel.toLowerCase()}.`;
 
-/** Web's links to pages the app does not have. */
+/** Web's two links: compare opens the app's own calculator, the debt calculators the website. */
 export const DEBT_LINKS = {
   /** The app's overpay or save calculator (S14 device check). */
   compare: "Compare paying off early with saving",
