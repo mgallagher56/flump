@@ -313,6 +313,39 @@ describe("AppHeader", () => {
       expect(pause()).toBeNull();
     });
 
+    it("is absent where the title, and its orbs with it, scrolls with the page", async () => {
+      // The same page with its title in the header: orbs, so Pause motion.
+      await draw({ title: "Mortgage estimates", onBack: () => {}, orbArea: "mortgage" });
+      expect(screen.getByTestId("header-orbs", { includeHiddenElements: true })).toBeTruthy();
+      expect(pause()).toBeOnTheScreen();
+      // Its title always scrolls with the page (Mortgage estimates): no orbs are drawn anywhere.
+      await draw({
+        title: "Mortgage estimates",
+        onBack: () => {},
+        orbArea: "mortgage",
+        routeKey: "mortgage-estimates-1",
+        titleAlwaysScrolls: true,
+      });
+      expect(screen.queryByTestId("header-orbs", { includeHiddenElements: true })).toBeNull();
+      expect(pause()).toBeNull();
+    });
+
+    it("is absent where the header measured too tall keeps the title, and its orbs, out", async () => {
+      await draw({
+        title: "Accounts",
+        onOpenMenu: () => {},
+        orbArea: "accounts",
+        routeKey: "accounts-1",
+      });
+      expect(pause()).toBeOnTheScreen();
+      // Over a quarter of the 844 point screen: the title leaves for the page.
+      await fireEvent(screen.getByTestId("header-shell"), "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 300 } },
+      });
+      expect(screen.queryByTestId("header-orbs", { includeHiddenElements: true })).toBeNull();
+      expect(pause()).toBeNull();
+    });
+
     it("is absent where no orbs show: Settings, no area, and large text", async () => {
       await draw({ title: "Settings", onBack: () => {}, orbArea: "settings" });
       expect(pause()).toBeNull();
