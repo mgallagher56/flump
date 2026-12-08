@@ -126,6 +126,12 @@ describe("copy rules", () => {
     ["<p>Accredited by HMRC</p>", "mtd-claim"],
     ["<p>Submit your quarterly update to HMRC</p>", "mtd-claim"],
     ["<p>Flump submits to HMRC for you</p>", "mtd-claim"],
+    ["<p>Compliant with Making Tax Digital</p>", "mtd-claim"],
+    ["<p>Ready for MTD</p>", "mtd-claim"],
+    ["<p>Approved by HM Revenue and Customs</p>", "mtd-claim"],
+    ["<p>Recognised by His Majesty's Revenue and Customs</p>", "mtd-claim"],
+    ["<p>Flump sends your figures straight to HMRC</p>", "mtd-claim"],
+    ["<p>Send your quarterly updates to HMRC from here</p>", "mtd-claim"],
     ["<p>Compatible with FreeAgent</p>", "mtd-compatible-product"],
     ["<p>Export compatible with Google Sheets</p>", "mtd-compatible-product"],
   ])("E28 A2: %s -> %s, and the hit is strict", (jsx, rule) => {
@@ -142,6 +148,8 @@ describe("copy rules", () => {
         <p>HMRC works this out from your Self Assessment tax return, not from Flump.</p>
         <p>Paid to HMRC</p>
         <p>Export your records as a spreadsheet.</p>
+        <p>You still submit your Self Assessment return to HMRC yourself.</p>
+        <p>You need to submit a tax return to HMRC by 31 January.</p>
       </section>);`;
     expect(rules(source)).toEqual([]);
   });
