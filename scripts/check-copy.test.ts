@@ -116,6 +116,36 @@ describe("copy rules", () => {
     expect(rules(source)).toEqual([]);
   });
 
+  test.each([
+    ["<p>Flump is MTD-compliant</p>", "mtd-claim"],
+    ["<p>MTD ready records</p>", "mtd-claim"],
+    ["<p>Making Tax Digital compatible</p>", "mtd-claim"],
+    ["<p>Works with Making Tax Digital</p>", "mtd-claim"],
+    ["<p>HMRC-recognised software</p>", "mtd-claim"],
+    ["<p>Approved by HMRC</p>", "mtd-claim"],
+    ["<p>Accredited by HMRC</p>", "mtd-claim"],
+    ["<p>Submit your quarterly update to HMRC</p>", "mtd-claim"],
+    ["<p>Flump submits to HMRC for you</p>", "mtd-claim"],
+    ["<p>Compatible with FreeAgent</p>", "mtd-compatible-product"],
+    ["<p>Export compatible with Google Sheets</p>", "mtd-compatible-product"],
+  ])("E28 A2: %s -> %s, and the hit is strict", (jsx, rule) => {
+    const hits = findCopyHits(`export const A = () => ${jsx};`, "x.tsx");
+    expect(hits.find((h) => h.rule === rule)?.strict).toBe(true);
+  });
+
+  test("E28 A2: the approved Making Tax Digital notice wording has no hits", () => {
+    const source = `export const A = () => (
+      <section aria-label="Tax notice">
+        <p>Making Tax Digital for Income Tax may apply to you from 6 April 2027.</p>
+        <p>From 6 April 2027, HMRC expects people over its threshold to keep digital records and send quarterly updates using compatible software.</p>
+        <p>Flump does not send anything to HMRC and is not compatible software for this.</p>
+        <p>HMRC works this out from your Self Assessment tax return, not from Flump.</p>
+        <p>Paid to HMRC</p>
+        <p>Export your records as a spreadsheet.</p>
+      </section>);`;
+    expect(rules(source)).toEqual([]);
+  });
+
   test("plain, neutral copy has no hits", () => {
     const source = `export const A = () => (
       <section aria-label="Your debts">
