@@ -1,0 +1,16 @@
+# Closes the system share sheet without sharing, on both platforms. Android sends the system back
+# event; iOS taps the page above the sheet (the page title area, where nothing acts on a tap), which
+# dismisses it as a person's tap outside would.
+appId: app.flump.mobile
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          point: "50%,20%"

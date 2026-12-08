@@ -1,7 +1,7 @@
 # Dismisses the software keyboard on both platforms. Both run Maestro's own hideKeyboard: on Android
 # it sends a back event; on iOS Maestro uses its iOS implementation (a swipe/tap outside the
-# keyboard). The iOS path, including the number pad that has no return key, is proved in the S18
-# device check; if it fails there, the fix goes here so every flow picks it up. A tap on a fixed
+# keyboard, which Screen's keyboardDismissMode="on-drag" turns into a dismissal, number pads
+# included). A per-platform fix goes here so every flow picks it up. A tap on a fixed
 # screen point is not used: it lands on the nav header, outside the ScrollView
 # (keyboardShouldPersistTaps="handled"), and leaves the keyboard up.
 appId: app.flump.mobile
@@ -15,4 +15,9 @@ appId: app.flump.mobile
     when:
       platform: iOS
     commands:
-      - hideKeyboard
+      # Optional on iOS only: a simulator with "Connect Hardware Keyboard" on (the default) never
+      # shows the software keyboard, and Maestro then reports it could not hide one (S18 device
+      # check, 8 December 2026). Where the keyboard is up, the drag hides it, since every Screen
+      # sets keyboardDismissMode="on-drag"; a keyboard left up still fails the next step it covers.
+      - hideKeyboard:
+          optional: true
