@@ -51,7 +51,7 @@
     "@radix-ui/react-slot": "1.5.0",
     "@radix-ui/react-tabs": "1.2.1",
     "@radix-ui/react-tooltip": "1.4.1",
-    "lucide-react": "1.79.0"
+    "lucide-react": "1.85.0"
   },
   "devDependencies": {
     "@flump/format": "workspace:*",
@@ -59,7 +59,7 @@
     "@pandacss/preset-base": "2.6.0",
     "@pandacss/preset-panda": "2.6.0",
     "@repo/typescript-config": "workspace:*",
-    "@storybook/react": "10.6.8",
+    "@storybook/react": "10.6.10",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.13",
@@ -67,7 +67,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
     "happy-dom": "21.0.4",
-    "storybook": "10.6.8",
+    "storybook": "10.6.10",
     "typescript": "7.0.2",
     "vite-plus": "catalog:"
   },
