@@ -17,6 +17,13 @@ export interface CopyRule {
   /** What to write instead, shown in the failure message. */
   use: string;
   test: (text: string) => boolean;
+  /**
+   * Zero tolerance: a hit fails the check whatever the baseline says and is never written to it.
+   * For claims that must never ship, such as an HMRC or Making Tax Digital status (E28 A2).
+   */
+  strict?: boolean;
+  /** Judged on the original text, before ALLOWED_PHRASES blank out product names. */
+  raw?: boolean;
 }
 
 export interface CopyHit {
@@ -25,6 +32,7 @@ export interface CopyHit {
   use: string;
   line: number;
   text: string;
+  strict?: boolean;
 }
 
 const word = (source: string, flags = "i") => new RegExp(`\\b(?:${source})\\b`, flags);
@@ -132,7 +140,7 @@ export const COPY_RULES: Array<CopyRule> = [
     use: "end with a full stop or nothing",
     test: (t) => /[A-Za-z0-9)]!(?!=)/.test(t),
   },
-  { id: "title-case", guide: "5.1", use: "sentence case", test: isTitleCase },
+  { id: "title-case", guide: "5.1", use: "sentence case", test: isTitleCase, raw: true },
   { id: "all-caps", guide: "5.1", use: "sentence case; no uppercase eyebrows", test: isAllCaps },
   {
     id: "em-dash",
@@ -248,6 +256,25 @@ export const COPY_RULES: Array<CopyRule> = [
     "click here|click (?:on )?the|learn more|read more|find out more",
     "a link that names its destination; 'select', not 'click'",
   ),
+  // 7.4 Claims: E28 A2, the Making Tax Digital wording rule (E28-mtd-discovery.md section 3).
+  // Flump does not send anything to HMRC and is not recognised by it, so these never ship.
+  {
+    ...banned(
+      "mtd-claim",
+      "7.4",
+      String.raw`(?:MTD|Making Tax Digital)[- ](?:compliant|ready|approved|recogni[sz]ed|accredited|certified|compatible)|(?:works|integrates|connects) with (?:HMRC|MTD|Making Tax Digital)|HMRC[- ](?:recogni[sz]ed|approved|accredited|certified|authori[sz]ed)|(?:recogni[sz]ed|approved|accredited|certified|authori[sz]ed|listed) by HMRC|submit(?:s|ted|ting)? (?:[\w'’]+ ){0,3}to HMRC`,
+      "'Flump does not send anything to HMRC'; never claim an HMRC or MTD status (E28)",
+    ),
+    strict: true,
+  },
+  {
+    id: "mtd-compatible-product",
+    guide: "7.4",
+    use: "name no product Flump is 'compatible with'; 'export your records as a spreadsheet' (E28)",
+    test: (t) => /\b[Cc]ompatible with (?:HMRC\b|[A-Z0-9])/.test(t),
+    strict: true,
+    raw: true,
+  },
   {
     id: "latin",
     guide: "3.2",
@@ -267,9 +294,15 @@ function hitsFor(strings: Array<CopyString>): Array<CopyHit> {
   for (const s of strings) {
     const text = withoutAllowed(s.text);
     for (const rule of COPY_RULES) {
-      // Title case is judged on the original text; it removes allowed phrases itself.
-      if (rule.test(rule.id === "title-case" ? s.text : text)) {
-        hits.push({ rule: rule.id, guide: rule.guide, use: rule.use, line: s.line, text: s.text });
+      if (rule.test(rule.raw ? s.text : text)) {
+        hits.push({
+          rule: rule.id,
+          guide: rule.guide,
+          use: rule.use,
+          line: s.line,
+          text: s.text,
+          ...(rule.strict ? { strict: true } : {}),
+        });
       }
     }
   }

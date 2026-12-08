@@ -14,7 +14,8 @@ export { COPY_RULES, type CopyHit, type CopyRule, findCopyHits };
  * Copy guard: the mechanical rules of docs/copy/COPY-GUIDE.md (banned words, Title Case,
  * exclamation marks, jargon, en-US spelling, and E35 N1–N3 no-shaming/gamification rules) as a
  * ratchet. Existing hits sit in scripts/copy-baseline.json; a file may never gain hits, and the
- * baseline shrinks as copy is fixed.
+ * baseline shrinks as copy is fixed. Strict rules (the E28 Making Tax Digital claims) are not a
+ * ratchet: any hit fails, and none is ever written to the baseline.
  *
  *   bun scripts/check-copy.ts                    check against the baseline
  *   bun scripts/check-copy.ts --write-baseline   regenerate after fixing copy
@@ -85,7 +86,14 @@ function main() {
       hits[file] = found;
     }
   }
-  const counts = Object.fromEntries(Object.entries(hits).map(([f, h]) => [f, h.length]));
+  const counts = Object.fromEntries(
+    Object.entries(hits)
+      .map(([f, h]) => [f, h.filter((x) => !x.strict).length] as const)
+      .filter(([, n]) => n > 0),
+  );
+  const strictHits = Object.values(hits)
+    .flat()
+    .filter((h) => h.strict);
   const print = (file: string) => {
     for (const h of hits[file] ?? []) {
       console.error(`  ${file}:${h.line} [${h.rule}, guide ${h.guide}] "${h.text}" -> ${h.use}`);
@@ -112,6 +120,13 @@ function main() {
     return;
   }
 
+  for (const [file, found] of Object.entries(hits)) {
+    for (const h of found.filter((x) => x.strict)) {
+      console.error(
+        `FAIL ${file}:${h.line} [${h.rule}, guide ${h.guide}] "${h.text}" -> ${h.use} (never allowed; not baselined)`,
+      );
+    }
+  }
   const baseline = readCountBaseline(baselinePath);
   const { failures, stale } = compareToBaseline(counts, baseline);
   for (const f of failures) {
@@ -121,7 +136,7 @@ function main() {
   for (const s of stale) {
     console.error(`STALE ${s} (run: bun scripts/check-copy.ts --write-baseline)`);
   }
-  if (failures.length || stale.length) {
+  if (strictHits.length || failures.length || stale.length) {
     process.exit(1);
   }
   console.log("check-copy: OK");
