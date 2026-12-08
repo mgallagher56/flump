@@ -64,8 +64,6 @@ export interface PayWebLinks {
   ageAndPay: WebLink;
   /** Web's Pension page: the employer's contribution and its National Insurance (S12). */
   pension: WebLink;
-  /** Web's Take-home pay page, which holds "The next £1,000" (S14). */
-  takeHome: WebLink;
 }
 
 export interface PayProps {
@@ -74,6 +72,8 @@ export interface PayProps {
   /** The website, for the terms screen. */
   marketingOrigin: string;
   links: PayWebLinks;
+  /** "The next £1,000": the app's pay rise calculator, handed this page's saved details (S14). */
+  onOpenNextThousand: (page: PayPage) => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
@@ -89,7 +89,13 @@ const open = (link: WebLink) => () => void Linking.openURL(link.url);
  * six facts the estimate needs. Every figure comes from the engine (`selectPayPage`,
  * `selectPayRise`); tax is never shown in a warning colour.
  */
-export function Pay({ onSignOut, marketingOrigin, links, now = () => new Date() }: PayProps) {
+export function Pay({
+  onSignOut,
+  marketingOrigin,
+  links,
+  onOpenNextThousand,
+  now = () => new Date(),
+}: PayProps) {
   const data = usePayData(now);
   const profile = useProfile();
   const onRefresh = () => profile.refetch().then(() => undefined);
@@ -114,7 +120,13 @@ export function Pay({ onSignOut, marketingOrigin, links, now = () => new Date() 
     <Screen edges={TAB_EDGES} testID="pay" onRefresh={onRefresh} ref={screenRef}>
       {/* The title is the header's page title (AppHeader). */}
       <Text color="secondary">{PAY.description}</Text>
-      <Body data={data} skeleton={skeleton} links={links} onMessage={showMessages} />
+      <Body
+        data={data}
+        skeleton={skeleton}
+        links={links}
+        onOpenNextThousand={onOpenNextThousand}
+        onMessage={showMessages}
+      />
     </Screen>
   );
 }
@@ -123,11 +135,13 @@ function Body({
   data,
   skeleton,
   links,
+  onOpenNextThousand,
   onMessage,
 }: {
   data: Exclude<PayDataState, { status: "notSetUp" }>;
   skeleton: boolean;
   links: PayWebLinks;
+  onOpenNextThousand: (page: PayPage) => void;
   onMessage: () => void;
 }) {
   if (data.status === "error") {
@@ -156,7 +170,14 @@ function Body({
       />
     ) : null;
   }
-  return <Ready data={data} links={links} onMessage={onMessage} />;
+  return (
+    <Ready
+      data={data}
+      links={links}
+      onOpenNextThousand={onOpenNextThousand}
+      onMessage={onMessage}
+    />
+  );
 }
 
 type ReadyData = Extract<PayDataState, { status: "ready" }>;
@@ -182,10 +203,12 @@ function detailsFrom(facts: PayProfile): PayDetailsValues {
 function Ready({
   data,
   links,
+  onOpenNextThousand,
   onMessage,
 }: {
   data: ReadyData;
   links: PayWebLinks;
+  onOpenNextThousand: (page: PayPage) => void;
   onMessage: () => void;
 }) {
   const { page, rates, facts } = data;
@@ -269,7 +292,14 @@ function Ready({
       </>
     );
   } else {
-    body = <WorkedOut page={page} state={state} links={links} taxYear={rates.ratesYear} />;
+    body = (
+      <WorkedOut
+        page={page}
+        state={state}
+        taxYear={rates.ratesYear}
+        onOpenNextThousand={onOpenNextThousand}
+      />
+    );
   }
 
   return (
@@ -323,13 +353,13 @@ const TABLE_ORDER: ReadonlyArray<keyof MonthlyPayParts> = [
 function WorkedOut({
   page,
   state,
-  links,
   taxYear,
+  onOpenNextThousand,
 }: {
   page: PayPage;
   state: WorkedOutState;
-  links: PayWebLinks;
   taxYear: string;
+  onOpenNextThousand: (page: PayPage) => void;
 }) {
   const { strip, loanLeftOutNotice, otherAssumptions, payAfterPension, shareNotTakenHome } = state;
   const v = state.takeHome;
@@ -430,7 +460,11 @@ function WorkedOut({
           </Text>
         ))}
       </CollapsibleDrawer>
-      <PayRise page={page} savedSalary={page.savedSalary} nextThousand={links.takeHome} />
+      <PayRise
+        page={page}
+        savedSalary={page.savedSalary}
+        onOpenNextThousand={() => onOpenNextThousand(page)}
+      />
     </>
   );
 }
@@ -438,16 +472,16 @@ function WorkedOut({
 /**
  * Web's "Model a change to your pay" with "A pay rise", closed under the saved figures. Its input
  * lives here only: it never reaches the hero, the strip, storage or the network. "The next £1,000"
- * is on the website (decision 1).
+ * opens the app's pay rise calculator with this page's saved details (S14 device check).
  */
 function PayRise({
   page,
   savedSalary,
-  nextThousand,
+  onOpenNextThousand,
 }: {
   page: PayPage;
   savedSalary: number;
-  nextThousand: WebLink;
+  onOpenNextThousand: () => void;
 }) {
   const [salaryIncrease, setSalaryIncrease] = useState<number | null>(DEFAULT_RAISE);
   const monthlyIncrease = useMemo(
@@ -471,13 +505,12 @@ function PayRise({
       noticeLead={ZONE.unverifiedBanner}
       footer={
         <Button
-          label={nextThousand.exact ? ZONE.nextThousandOnWebsite : OPEN_FLUMP_WEBSITE}
-          accessibilityLabel={websiteButtonName(nextThousand, ZONE.nextThousandOnWebsite)}
+          label={ZONE.nextThousand}
           variant="link"
           size="sm"
           accessibilityRole="link"
           testID="pay-next-thousand"
-          onPress={open(nextThousand)}
+          onPress={onOpenNextThousand}
         />
       }
       testID="pay-what-if"

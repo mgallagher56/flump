@@ -247,8 +247,8 @@ export const payExtraSummary = (months: number, interest: number, orderLabel: st
 
 /** Web's links to pages the app does not have. */
 export const DEBT_LINKS = {
+  /** The app's overpay or save calculator (S14 device check). */
   compare: "Compare paying off early with saving",
-  compareOnWebsite: "Compare paying off early with saving on the website",
   calculators: "UK debt calculators",
   calculatorsOnWebsite: "UK debt calculators on the website",
 } as const;

@@ -55,8 +55,6 @@ const SAVED_ORDER: PayoffOrder = "avalanche";
 
 /** The website pages the Debt screen links to: what the app does not have. */
 export interface DebtWebLinks {
-  /** Web's "Compare paying off early with saving" calculator. */
-  compare: WebLink;
   /** Web's Debt page, which holds the UK debt calculators. */
   calculators: WebLink;
 }
@@ -65,6 +63,8 @@ export interface DebtProps {
   onSignOut: () => void;
   marketingOrigin: string;
   links: DebtWebLinks;
+  /** "Compare paying off early with saving": the app's own calculator (S14 device check). */
+  onOpenCompare: () => void;
   /** Opens S8's account form to add a debt (a credit card to start). */
   onAddDebt: () => void;
   /** Opens S8's account form for this debt; delete sits inside it. */
@@ -80,7 +80,8 @@ const open = (link: WebLink) => () => void Linking.openURL(link.url);
 /**
  * Cards and loans (E12 S11, plan 9.10c): web's Debt page for the same rows. The title, the hero
  * ("Total you owe"), the strip of two (or the one prompt while a rate is missing), "Your debts",
- * the pay-extra what-if closed under the saved figures, the two website links and the debt help
+ * the pay-extra what-if closed under the saved figures, the in-app "Compare paying off early with
+ * saving", the website's debt calculators and the debt help
  * line, in the approved prototype's order and web's words. Add, edit and delete go through S8's
  * account form. Every figure comes from the engine (`selectDebtPageFromRows`, `selectPayExtra`);
  * an amount owed is a positive figure in the ordinary colours, never red.
@@ -89,6 +90,7 @@ export function Debt({
   onSignOut,
   marketingOrigin,
   links,
+  onOpenCompare,
   onAddDebt,
   onEditDebt,
   onOpenBudget,
@@ -126,6 +128,7 @@ export function Debt({
         data={data}
         skeleton={skeleton}
         links={links}
+        onOpenCompare={onOpenCompare}
         onAddDebt={onAddDebt}
         onEditDebt={onEditDebt}
         onOpenBudget={onOpenBudget}
@@ -171,6 +174,7 @@ function Body({
   data: Exclude<DebtDataState, { status: "notSetUp" }>;
   skeleton: boolean;
   links: DebtWebLinks;
+  onOpenCompare(): void;
   onAddDebt(): void;
   onEditDebt(id: string): void;
   onOpenBudget(): void;
@@ -209,6 +213,7 @@ function Body({
 function Ready({
   page,
   links,
+  onOpenCompare,
   onAddDebt,
   onEditDebt,
   onOpenBudget,
@@ -217,6 +222,7 @@ function Ready({
 }: {
   page: DebtPageState;
   links: DebtWebLinks;
+  onOpenCompare: () => void;
   onAddDebt: () => void;
   onEditDebt: (id: string) => void;
   onOpenBudget: () => void;
@@ -335,10 +341,13 @@ function Ready({
         today={today}
         onUpdateDetails={() => showDebts(jump)}
       />
-      <WebsiteLink
-        link={links.compare}
-        label={DEBT_LINKS.compareOnWebsite}
+      <Button
+        label={DEBT_LINKS.compare}
+        variant="link"
+        size="sm"
+        accessibilityRole="link"
         testID="debt-compare-saving"
+        onPress={onOpenCompare}
       />
       <WebsiteLink
         link={links.calculators}

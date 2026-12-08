@@ -1,7 +1,8 @@
+import { router } from "expo-router";
+import { openPayRiseFromPay } from "../../../src/navigation/payRiseHandOver";
 import {
   PAY_PENSION_WEB_ROUTE,
   SALARY_WEB_ROUTE,
-  TAKE_HOME_WEB_ROUTE,
   useShell,
   webLink,
 } from "../../../src/navigation/shell";
@@ -23,8 +24,8 @@ export default function PayTab() {
         links={{
           ageAndPay: webLink(shell, SALARY_WEB_ROUTE),
           pension: webLink(shell, PAY_PENSION_WEB_ROUTE),
-          takeHome: webLink(shell, TAKE_HOME_WEB_ROUTE),
         }}
+        onOpenNextThousand={(page) => openPayRiseFromPay(router, page)}
       />
     </OfflineReading>
   );

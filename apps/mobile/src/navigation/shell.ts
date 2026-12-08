@@ -66,11 +66,6 @@ export const MORTGAGE_WEB_ROUTE = "/app/mortgage";
  */
 export const DEBTS_WEB_ROUTE = "/app/debt";
 /**
- * Web's Take-home pay page. The app has its own Pay tab since S13; the website's is linked for "The
- * next £1,000", which the app does not have until S14.
- */
-export const TAKE_HOME_WEB_ROUTE = "/app/take-home";
-/**
  * Web's Pension page, where the pay details sheet sends the employer's contribution and whether
  * the employer adds its National Insurance until the app has its own (S12).
  */

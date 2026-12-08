@@ -104,8 +104,8 @@ export const ZONE = {
   /** Web's `DELTA_PANEL_COPY.unverifiedBanner`, first in the zone's notice. */
   unverifiedBanner:
     "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them.",
-  /** Web's tab name for "The next £1,000" (`EXPLORER_COPY.tabNextThousand`), on the website. */
-  nextThousandOnWebsite: "The next £1,000 on the website",
+  /** Web's tab name for "The next £1,000" (`EXPLORER_COPY.tabNextThousand`): the app's tool. */
+  nextThousand: "The next £1,000",
 } as const;
 
 /** Web's summary while the zone is closed and nothing has changed. */
