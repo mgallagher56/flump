@@ -208,7 +208,8 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
       <Debt
         onSignOut={noop}
         marketingOrigin={ORIGIN}
-        links={{ compare: LINK, calculators: LINK }}
+        links={{ calculators: LINK }}
+        onOpenCompare={noop}
         onAddDebt={noop}
         onEditDebt={noop}
         onOpenBudget={noop}
@@ -310,7 +311,8 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
       <Pay
         onSignOut={noop}
         marketingOrigin={ORIGIN}
-        links={{ ageAndPay: LINK, pension: LINK, takeHome: LINK }}
+        links={{ ageAndPay: LINK, pension: LINK }}
+        onOpenNextThousand={noop}
         now={NOW}
       />
     ),
@@ -420,7 +422,8 @@ beforeAll(async () => {
         <Pay
           onSignOut={noop}
           marketingOrigin={ORIGIN}
-          links={{ ageAndPay: LINK, pension: LINK, takeHome: LINK }}
+          links={{ ageAndPay: LINK, pension: LINK }}
+          onOpenNextThousand={noop}
           now={NOW}
         />
       </ShellContext.Provider>

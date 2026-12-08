@@ -235,11 +235,10 @@ describe("the mobile Debt screen says what web's Debt page says", () => {
     expect(payExtra).toContain(`"${p.notPaidOffCell}"`);
   });
 
-  it("the two links, with on the website after web's words", async () => {
+  it("the two links: compare in the app, the calculators on the website after web's words", async () => {
     const { DEBT_LINKS: l } = await load();
     expect(container).toContain(`${l.compare}\n`);
     expect(container).toContain(`title="${l.calculators}"`);
-    expect(l.compareOnWebsite).toBe(`${l.compare} on the website`);
     expect(l.calculatorsOnWebsite).toBe(`${l.calculators} on the website`);
   });
 });
