@@ -113,6 +113,11 @@ function main() {
   const baselinePath = resolve(import.meta.dir, "copy-baseline.json");
   if (args.includes("--write-baseline")) {
     writeFileSync(baselinePath, `${JSON.stringify(counts, null, 2)}\n`);
+    if (strictHits.length) {
+      console.error(
+        `Note: ${strictHits.length} strict hit(s) are never baselined and still fail the check (run: bun scripts/check-copy.ts --list)`,
+      );
+    }
     const total = Object.values(counts).reduce((a, b) => a + b, 0);
     console.log(
       `Wrote ${total} hit(s) in ${Object.keys(counts).length} file(s) to ${baselinePath}`,
