@@ -27,7 +27,7 @@
   "devDependencies": {
     "@flump/finance-engine": "workspace:*",
     "@repo/typescript-config": "workspace:*",
-    "@types/node": "26.6.7",
+    "@types/node": "26.6.11",
     "typescript": "7.0.2",
     "vite-plus": "catalog:"
   }
