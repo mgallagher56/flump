@@ -35,6 +35,8 @@ export interface CopyHit {
   strict?: boolean;
 }
 
+/** HMRC by any of its names, for the E28 claims rule. */
+const HMRC = String.raw`(?:HMRC|HM Revenue (?:and|&) Customs|His Majesty's Revenue and Customs)`;
 const word = (source: string, flags = "i") => new RegExp(`\\b(?:${source})\\b`, flags);
 const banned = (id: string, guide: string, source: string, use: string, flags = "i"): CopyRule => {
   const re = word(source, flags);
@@ -257,15 +259,25 @@ export const COPY_RULES: Array<CopyRule> = [
     "a link that names its destination; 'select', not 'click'",
   ),
   // 7.4 Claims: E28 A2, the Making Tax Digital wording rule (E28-mtd-discovery.md section 3).
-  // Flump does not send anything to HMRC and is not recognised by it, so these never ship.
+  // Flump does not send anything to HMRC and is not recognised by it, so these never ship. Judged
+  // on the original text, so "Flump" and HMRC's long name are still there to match.
   {
     ...banned(
       "mtd-claim",
       "7.4",
-      String.raw`(?:MTD|Making Tax Digital)[- ](?:compliant|ready|approved|recogni[sz]ed|accredited|certified|compatible)|(?:works|integrates|connects) with (?:HMRC|MTD|Making Tax Digital)|HMRC[- ](?:recogni[sz]ed|approved|accredited|certified|authori[sz]ed)|(?:recogni[sz]ed|approved|accredited|certified|authori[sz]ed|listed) by HMRC|submit(?:s|ted|ting)? (?:[\w'’]+ ){0,3}to HMRC`,
+      [
+        String.raw`(?:MTD|Making Tax Digital)[- ]?(?:compliant|ready|approved|recogni[sz]ed|accredited|certified|compatible)`,
+        String.raw`(?:compliant|ready|approved|recogni[sz]ed|accredited|certified|compatible) (?:with|for|under) (?:HMRC'?s )?(?:MTD|Making Tax Digital)`,
+        String.raw`(?:works|integrates|connects) with (?:HMRC|MTD|Making Tax Digital)`,
+        String.raw`${HMRC}[- ](?:recogni[sz]ed|approved|accredited|certified|authori[sz]ed)`,
+        String.raw`(?:recogni[sz]ed|approved|accredited|certified|authori[sz]ed|listed) by ${HMRC}`,
+        String.raw`(?:Flump|we|the app) (?:submits?|sends?|files?) (?:[\w'’]+ ){0,4}(?:to|with) ${HMRC}`,
+        String.raw`(?:submit|send|file)(?:s|ted|ting|ing)? (?:[\w'’]+ ){0,3}(?:quarterly|MTD) (?:[\w'’]+ ){0,2}to ${HMRC}`,
+      ].join("|"),
       "'Flump does not send anything to HMRC'; never claim an HMRC or MTD status (E28)",
     ),
     strict: true,
+    raw: true,
   },
   {
     id: "mtd-compatible-product",
