@@ -100,8 +100,14 @@ export function AppHeader({
     }
   };
   const titleWidth = width - 2 * theme.spacing["page.gutter.sm"];
+  // The orbs sit beside the header's title: none while the title scrolls with the page (or there
+  // is none), and so no Pause motion either.
   const orbs =
-    orbArea !== undefined && showsOrbs(orbArea) && orbsFit(theme, titleWidth, textScale)
+    orbArea !== undefined &&
+    showsOrbs(orbArea) &&
+    title !== "" &&
+    !titleScrolls &&
+    orbsFit(theme, titleWidth, textScale)
       ? orbArea
       : undefined;
   return (
