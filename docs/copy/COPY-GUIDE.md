@@ -471,6 +471,7 @@ These strings are fixed. A copy change to any of them needs the owner, and for t
 - Signed-out pages never show sample figures as if they were the visitor's.
 - **A page may only describe what the tool on that page does today.** A title, description, meta description, catalogue entry or callout names the inputs the tool has and the outputs it shows, nothing more. If the calculator has no pension input, the description does not mention pensions. Check the tool before writing about it.
 - No verb that claims a connection or automation the visitor's session does not have: "syncs", "automatically monitors", "tracks live", "files your return".
+- No Making Tax Digital or HMRC status (E28). Never write "MTD-compliant", "MTD-ready", "works with Making Tax Digital", "HMRC-recognised", "approved", "accredited" or "certified" by HMRC, "submit to HMRC", or "compatible with" a named product. Write "Flump does not send anything to HMRC" and "export your records as a spreadsheet". The guard fails on any of these with no baseline (section 8).
 - No scare words and no promise of money: "dangerous", "stealth", "hidden", "trap", "guaranteed", "Save £…" as a headline. State the cost or the difference as an estimate with its assumption.
 - An example in a callout uses the figures the person entered, or is labelled "Example". It never shows a fixed figure as if it were theirs.
 
@@ -490,9 +491,10 @@ Flump does not model benefits. If a surface mentions them, it signposts only, wi
 
 ## 8. The guard
 
-`bun scripts/check-copy.ts` runs in `bun run check:laws` and in CI. It reads every user-facing string in `apps/web/app`, `apps/marketing/src`, `packages/ui/src`, `packages/mcp/src`, `packages/finance-engine/src` and the locale file, and applies the mechanical rules: exclamation marks, Title Case, block capitals, em dashes, ampersands, the never-use list (6.2), plain words (3.2), hype (2.2), minimisers and judgement words (2.3), no-shaming and gamification words (2.5), vague errors (5.6), "click here" links (5.3), Latin abbreviations and en-US spelling (3.4).
+`bun scripts/check-copy.ts` runs in `bun run check:laws` and in CI. It reads every user-facing string in `apps/web/app`, `apps/marketing/src`, `packages/ui/src`, `packages/mcp/src`, `packages/finance-engine/src` and the locale file, and applies the mechanical rules: exclamation marks, Title Case, block capitals, em dashes, ampersands, the never-use list (6.2), plain words (3.2), hype (2.2), minimisers and judgement words (2.3), no-shaming and gamification words (2.5), vague errors (5.6), "click here" links (5.3), Latin abbreviations and en-US spelling (3.4). It reads `apps/mobile` too, and applies the Making Tax Digital claims rule (7.4).
 
 - It is a ratchet. Existing hits sit in `scripts/copy-baseline.json`. A file may never gain hits.
+- The Making Tax Digital claims rules (`mtd-claim`, `mtd-compatible-product`) are strict, not a ratchet: any hit fails, and `--write-baseline` never records one.
 - When you fix copy, the baseline goes stale and the check fails until you run `bun scripts/check-copy.ts --write-baseline` and commit the file.
 - `bun scripts/check-copy.ts --list apps/web/app/features/debt` prints every hit under a path, with the guide section and what to write instead.
 - `bun scripts/check-copy.ts --inventory <dir>` writes every user-facing string, one file per polish PR, with hits marked. The audit is built from it.
