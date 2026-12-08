@@ -107,14 +107,42 @@ const ALL_EDGES: ReadonlyArray<Edge> = ["top", "right", "bottom", "left"];
  */
 const KeyboardClaim = createContext<(() => () => void) | null>(null);
 
+/** Where the page is scrolled, read now or followed as it changes; for the sticky slot. */
+interface ScrollFollower {
+  current(): number;
+  /** Calls `onScroll` on every scroll event until the returned function is called. */
+  follow(onScroll: () => void): () => void;
+}
+
+const NO_SCROLL: ScrollFollower = { current: () => 0, follow: () => () => {} };
+
 /**
- * Whether the sticky header is pinned, and how far its backdrop reaches above its slot (the page's
- * top space when no scrolling title sits above it), so it sticks with that space above it.
+ * Whether the sticky header is pinned, how far its backdrop reaches above its slot (the page's top
+ * space when no scrolling title sits above it), so it sticks with that space above it, and the
+ * page's scroll, so the slot can tell React where it is drawn.
  */
-const StickyPinnedContext = createContext({ pinned: false, above: 0 });
+const StickyPinnedContext = createContext<{
+  pinned: boolean;
+  above: number;
+  scroll: ScrollFollower;
+}>({ pinned: false, above: 0, scroll: NO_SCROLL });
+
+/**
+ * How long scrolling holds still before the stuck slot's place is committed: React Native's own
+ * `ScrollViewStickyHeader` waits the same.
+ */
+const COMMIT_SETTLE_MS = Platform.OS === "android" ? 15 : 64;
 
 type StickyHeaderSlotProps = Parameters<NonNullable<ScrollViewProps["StickyHeaderComponent"]>>[0];
 
+/**
+ * The pinned header's slot in the scroll view. The phone moves it on the native driver, which React
+ * never hears of, so (as React Native's own `ScrollViewStickyHeader` does) it also commits where it
+ * is drawn once scrolling settles. Without that, the new architecture's committed tree still holds
+ * the pinned block where it was laid out, scrolled away above the page, so touches that start on it
+ * are placed there, and a drag starting on the pinned outcome did not scroll the page (S18
+ * simulator check).
+ */
 function StickyHeaderSlot({
   ref,
   children,
@@ -122,8 +150,9 @@ function StickyHeaderSlot({
   scrollAnimatedValue,
   nativeID,
 }: StickyHeaderSlotProps) {
-  const { pinned, above } = useContext(StickyPinnedContext);
+  const { pinned, above, scroll } = useContext(StickyPinnedContext);
   const [layoutY, setLayoutY] = useState(0);
+  const [committedY, setCommittedY] = useState(0);
   useImperativeHandle(ref, () => ({ setNextHeaderY: () => {} }), []);
   const start = Math.max(0, layoutY - above);
   const translateY = useMemo(
@@ -134,6 +163,24 @@ function StickyHeaderSlot({
       }),
     [scrollAnimatedValue, start],
   );
+  useEffect(() => {
+    // Unpinned, nothing is committed (below), so the last offset needs no reset.
+    if (!pinned) {
+      return;
+    }
+    // The same offset as `translateY`: none until the slot reaches its stuck place, then the scroll past it.
+    const commit = () => setCommittedY(Math.max(0, scroll.current() - start));
+    // Where the page stands now (pinning on, or the slot moved), then after each scroll settles.
+    let timer = setTimeout(commit, COMMIT_SETTLE_MS);
+    const stop = scroll.follow(() => {
+      clearTimeout(timer);
+      timer = setTimeout(commit, COMMIT_SETTLE_MS);
+    });
+    return () => {
+      stop();
+      clearTimeout(timer);
+    };
+  }, [pinned, scroll, start]);
   return (
     <Animated.View
       collapsable={false}
@@ -144,6 +191,9 @@ function StickyHeaderSlot({
       }}
       // Inline: an animated value cannot live in a StyleSheet.
       style={pinned ? [stickySlotStyle, { transform: [{ translateY }] }] : undefined}
+      passthroughAnimatedPropExplicitValues={
+        pinned ? { style: { transform: [{ translateY: committedY }] } } : undefined
+      }
     >
       {children}
     </Animated.View>
@@ -218,9 +268,26 @@ export function Screen({
       {stickyHeader}
     </View>
   ) : null;
+  const scrollY = useRef(0);
+  // The sticky slot follows the page's scroll to tell React where it is drawn while pinned.
+  const scrollFollowers = useRef(new Set<() => void>());
+  const scrollFollower = useMemo<ScrollFollower>(
+    () => ({
+      current: () => scrollY.current,
+      follow: (onScroll) => {
+        scrollFollowers.current.add(onScroll);
+        return () => scrollFollowers.current.delete(onScroll);
+      },
+    }),
+    [],
+  );
   const sticky = useMemo(
-    () => ({ pinned: Boolean(stickyHeader) && stickyHeaderPinned, above: stickyAbove }),
-    [stickyHeader, stickyHeaderPinned, stickyAbove],
+    () => ({
+      pinned: Boolean(stickyHeader) && stickyHeaderPinned,
+      above: stickyAbove,
+      scroll: scrollFollower,
+    }),
+    [stickyHeader, stickyHeaderPinned, stickyAbove, scrollFollower],
   );
   const [refreshing, setRefreshing] = useState(false);
   const own = useRef<ScrollViewInstance | null>(null);
@@ -271,7 +338,6 @@ export function Screen({
     }
   }, [overlay]);
   const overlayRoom = overlay ? overlayHeight : 0;
-  const scrollY = useRef(0);
   const viewport = useRef(0);
   const margin = theme.spacing["density.gap"];
   // While pinned, the header covers the top of the scroll area once stuck: its backdrop, from the
@@ -423,6 +489,9 @@ export function Screen({
     scrollEventThrottle: 16,
     onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       scrollY.current = e.nativeEvent.contentOffset.y;
+      for (const onScroll of scrollFollowers.current) {
+        onScroll();
+      }
     },
     onLayout: (e: LayoutChangeEvent) => {
       viewport.current = e.nativeEvent.layout.height;

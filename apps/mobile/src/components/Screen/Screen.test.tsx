@@ -3,8 +3,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { BottomTabBarHeightContext } from "expo-router/build/react-navigation/bottom-tabs/utils/BottomTabBarHeightContext";
 import { useContext, useEffect } from "react";
 import type { ReactNode } from "react";
-import { Keyboard, Modal, Platform, StatusBar, TextInput } from "react-native";
-import type { StyleProp, ViewInstance, ViewStyle } from "react-native";
+import { Animated, Keyboard, Modal, Platform, StatusBar, TextInput } from "react-native";
+import type { ScrollViewProps, StyleProp, ViewInstance, ViewStyle } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { FieldFrame, useScrollFieldIntoView } from "../../device/keyboardInset";
 import { asElement, callProp, hostElements, rootChildren } from "../../testing/hostTree";
@@ -107,6 +107,37 @@ function StickyProbe({ onMount, onUnmount }: { onMount: () => void; onUnmount: (
   }, [onMount, onUnmount]);
   return <Text testID="sticky-probe">Pinned</Text>;
 }
+
+type StickySlot = NonNullable<ScrollViewProps["StickyHeaderComponent"]>;
+
+/** Screen's sticky slot, as the scroll view is handed it. */
+const isStickySlot = (value: unknown): value is StickySlot => typeof value === "function";
+
+/** The offset the sticky slot (`nativeID="slot"`) commits to React's tree, if any. */
+const committedY = (): number | undefined => {
+  const node = hostElements().find((element) => element.props.nativeID === "slot");
+  const transform = flat(node?.props.style).transform;
+  const first = Array.isArray(transform) ? transform[0] : undefined;
+  const offset: unknown = first && "translateY" in first ? first.translateY : undefined;
+  return typeof offset === "number" ? offset : undefined;
+};
+
+/** A scroll event from the page's scroll view, then the time scrolling takes to settle. */
+const scrollPageTo = async (y: number) => {
+  await act(async () => {
+    callProp(scrollViews()[0], "onScroll", { nativeEvent: { contentOffset: { y } } });
+    jest.advanceTimersByTime(100);
+  });
+};
+
+/** A page with a sticky header, and in its content the slot under test when given. */
+const slotPage = (pinned: boolean, slot?: ReactNode) => (
+  <ThemeProvider scheme="light">
+    <Screen testID="s" stickyHeader={<Text>Held</Text>} stickyHeaderPinned={pinned}>
+      {slot ?? <Text>Scrolls</Text>}
+    </Screen>
+  </ThemeProvider>
+);
 
 /** A page with a sticky header, pinned or not. */
 const stickyPage = (pinned: boolean) => (
@@ -1042,6 +1073,48 @@ describe("Screen", () => {
     expect(screen.getByTestId("sticky-probe")).toBe(node);
     expect(mounts).toBe(1);
     expect(unmounts).toBe(0);
+  });
+
+  it("pinned, the sticky slot commits where it is drawn, so a drag starting on it reaches the scroll view", async () => {
+    // On the phone the slot moves on the native driver: React hears nothing of `scrollValue`, which
+    // stays at 0 here as it does in React's tree there. Like React Native's own
+    // ScrollViewStickyHeader, the slot commits the stuck offset once scrolling settles, or React's
+    // committed tree still holds the pinned outcome where it sat unscrolled.
+    jest.useFakeTimers();
+    const scrollValue = new Animated.Value(0);
+    const view = await render(slotPage(true));
+    // Jest's scroll view stands in for the native one and draws no slot: draw Screen's own.
+    const Slot: unknown = scrollViews()[0]?.props.StickyHeaderComponent;
+    if (!isStickySlot(Slot)) {
+      throw new Error("expected Screen to hand the scroll view its sticky slot");
+    }
+    const slot = (
+      <Slot
+        scrollAnimatedValue={scrollValue}
+        onLayout={() => {}}
+        nextHeaderLayoutY={undefined}
+        inverted={false}
+        scrollViewHeight={700}
+        nativeID="slot"
+      >
+        <Text>Outcome</Text>
+      </Slot>
+    );
+    await view.rerender(slotPage(true, slot));
+    expect(committedY()).toBe(0);
+    // Laid out at 0 under the page's top space, it sticks from 0: scrolled to 300 it is drawn 300
+    // below where it was laid out.
+    await scrollPageTo(300);
+    expect(committedY()).toBe(300);
+    // Pulled down past the top (pull to refresh), it is not stuck: no offset.
+    await scrollPageTo(-40);
+    expect(committedY()).toBe(0);
+
+    // Unpinned it scrolls with the page: no offset is committed.
+    await view.rerender(slotPage(false, slot));
+    await scrollPageTo(500);
+    expect(committedY()).toBeUndefined();
+    jest.useRealTimers();
   });
 
   it("the sticky header's layout box is the same size pinned or not, so nothing below it moves", async () => {
