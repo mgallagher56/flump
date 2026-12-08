@@ -2,7 +2,7 @@
 
 2026-11-15, on `main` at `eb816fac85dd432557553bc3af53acdfb38090e7` (branch `claude/e16-r3-rescore`), after rounds 2 and 3 of the polish programme merged. The findings (counts per page, cross-page figure tables, defects and flow notes) are kept outside the repository; this folder holds the frames and the metrics.
 
-The frames are not meant to be committed (41 MB). Note: the root `.gitignore` ignores `docs/design/e16-polish/after/**/*.jpg` only, so the JPEGs here show as untracked files.
+The frames are not meant to be committed (41 MB). The root `.gitignore` ignores every image under `docs/design`, so they stay local.
 
 ## How it was run
 
