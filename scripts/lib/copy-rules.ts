@@ -284,15 +284,23 @@ export const COPY_RULES: Array<CopyRule> = [
     raw: true,
   },
   {
-    // "Submit to HMRC" in any form, unless the user is the one submitting ("You still submit your
-    // Self Assessment return to HMRC yourself").
+    // "Submit to HMRC" in any form, unless the user is the one submitting on their own ("You still
+    // submit your Self Assessment return to HMRC yourself"). The exemption is void when the line
+    // names Flump or the app, or says the user can, now, or is let or helped to submit.
     id: "mtd-submit",
     guide: "7.4",
     use: "'Flump does not send anything to HMRC'; only the user submits to HMRC (E28)",
-    test: (t) =>
-      [...t.matchAll(SUBMIT_TO_HMRC)].some(
-        (m) => !/\byou(?:\s+[\w'’]+){0,3}\s+$/i.test(t.slice(0, m.index)),
-      ),
+    test: (t) => {
+      const exemptable = !/\b(?:Flump|we|us|our|the app|here)\b/i.test(t);
+      return [...t.matchAll(SUBMIT_TO_HMRC)].some((m) => {
+        const before = t.slice(0, m.index);
+        return !(
+          exemptable &&
+          /\byou(?:\s+[\w'’]+){0,3}\s+$/i.test(before) &&
+          !/\b(?:lets?|helps?|allows?|enables?|can|could|now)\s+(?:[\w'’]+\s+){0,3}$/i.test(before)
+        );
+      });
+    },
     strict: true,
     raw: true,
   },
