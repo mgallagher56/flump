@@ -128,10 +128,12 @@ const StickyPinnedContext = createContext<{
 }>({ pinned: false, above: 0, scroll: NO_SCROLL });
 
 /**
- * How long scrolling holds still before the stuck slot's place is committed: React Native's own
- * `ScrollViewStickyHeader` waits the same.
+ * How long scrolling holds still before the stuck slot's place is committed. The commit only has to
+ * land before the next touch, so one wait serves both platforms: React Native's own
+ * `ScrollViewStickyHeader` waits 15 ms on Android, under the ~16 ms between its scroll events, so
+ * it commits every frame while stuck.
  */
-const COMMIT_SETTLE_MS = Platform.OS === "android" ? 15 : 64;
+const COMMIT_SETTLE_MS = 64;
 
 type StickyHeaderSlotProps = Parameters<NonNullable<ScrollViewProps["StickyHeaderComponent"]>>[0];
 
@@ -164,14 +166,15 @@ function StickyHeaderSlot({
     [scrollAnimatedValue, start],
   );
   useEffect(() => {
-    // Unpinned, nothing is committed (below), so the last offset needs no reset.
     if (!pinned) {
       return;
     }
     // The same offset as `translateY`: none until the slot reaches its stuck place, then the scroll past it.
     const commit = () => setCommittedY(Math.max(0, scroll.current() - start));
-    // Where the page stands now (pinning on, or the slot moved), then after each scroll settles.
-    let timer = setTimeout(commit, COMMIT_SETTLE_MS);
+    // Where the page stands now (pinning on, or the slot moved), at once, so an offset from before
+    // is never committed; then once each run of scroll events settles.
+    commit();
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const stop = scroll.follow(() => {
       clearTimeout(timer);
       timer = setTimeout(commit, COMMIT_SETTLE_MS);
@@ -179,6 +182,8 @@ function StickyHeaderSlot({
     return () => {
       stop();
       clearTimeout(timer);
+      // Unpinned (or about to commit from a new place), the last offset is forgotten.
+      setCommittedY(0);
     };
   }, [pinned, scroll, start]);
   return (
@@ -366,6 +371,9 @@ export function Screen({
       TextInput.State.blurTextInput(focused);
     }
     scrollY.current = 0;
+    for (const onScroll of scrollFollowers.current) {
+      onScroll();
+    }
     own.current?.scrollTo({ y: 0, animated: false });
   }, [stopFollowing]);
   useImperativeHandle(ref, () => ({ scrollToTop }), [scrollToTop]);
