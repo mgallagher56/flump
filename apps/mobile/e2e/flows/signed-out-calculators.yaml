@@ -46,13 +46,13 @@ appId: app.flump.mobile
     direction: UP
     timeout: 15000
 - takeScreenshot: signed-out-calculator-${THEME}
-# Android's Back: from the tool to the list, then from the list off the group to sign-in.
-- back
+# Back: from the tool to the list, then from the list off the group to sign-in.
+- runFlow: ../subflows/go-back.yaml
 - extendedWaitUntil:
     visible:
       id: "calculators"
     timeout: 30000
-- back
+- runFlow: ../subflows/go-back.yaml
 - extendedWaitUntil:
     visible:
       id: "sign-in-calculators"

@@ -54,20 +54,21 @@ appId: app.flump.mobile
     id: "hide-amounts-switch"
     checked: true
 # Back to the tabs: This phone, then Settings.
-- back
+- runFlow: ../subflows/go-back.yaml
 - extendedWaitUntil:
     visible:
       id: "settings-row-phone"
     timeout: 10000
-- back
-# Home: the mask, no change line, and the known figure gone.
+- runFlow: ../subflows/go-back.yaml
+# Home: the mask, no change line, and the known figure gone. Android reads the mask as drawn;
+# iOS reads a masked figure by its spoken name, "Hidden".
 - tapOn:
     id: "tab-home"
 - extendedWaitUntil:
     visible:
       id: "home"
     timeout: 30000
-- assertVisible: "£••••"
+- assertVisible: "£••••|Hidden"
 - assertNotVisible:
     id: "home-hero-change"
 - scrollUntilVisible:
@@ -83,7 +84,7 @@ appId: app.flump.mobile
     visible:
       id: "accounts-hero"
     timeout: 30000
-- assertVisible: "£••••"
+- assertVisible: "£••••|Hidden"
 - scrollUntilVisible:
     element:
       id: "accounts-owe"
@@ -115,12 +116,12 @@ appId: app.flump.mobile
 - assertVisible:
     id: "hide-amounts-switch"
     checked: false
-- back
+- runFlow: ../subflows/go-back.yaml
 - extendedWaitUntil:
     visible:
       id: "settings-row-phone"
     timeout: 10000
-- back
+- runFlow: ../subflows/go-back.yaml
 - tapOn:
     id: "tab-home"
 - extendedWaitUntil:
@@ -133,4 +134,4 @@ appId: app.flump.mobile
     direction: DOWN
     timeout: 15000
 - assertVisible: "£1,800"
-- assertNotVisible: "£••••"
+- assertNotVisible: "£••••|Hidden"

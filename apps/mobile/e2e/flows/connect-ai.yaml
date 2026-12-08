@@ -26,9 +26,11 @@ appId: app.flump.mobile
 - assertVisible: "Flump calculates the figures it sends to the assistant."
 - tapOn:
     id: "generate-token-trigger"
-- extendedWaitUntil:
-    visible:
+# The form's button sits below the fold on a phone the size of the iPhone simulator.
+- scrollUntilVisible:
+    element:
       id: "confirm-generate-token"
+    direction: DOWN
     timeout: 10000
 - tapOn:
     id: "confirm-generate-token"
@@ -38,16 +40,22 @@ appId: app.flump.mobile
     timeout: 15000
 - assertVisible: "Copy it now. It will not be shown again."
 - takeScreenshot: connect-ai-created-${THEME}
+# By test id: iOS reads the button as its spoken name, "Disconnect <connection name>".
 - scrollUntilVisible:
     element:
-      text: "Disconnect"
+      id: "revoke-token-.*"
     direction: DOWN
     timeout: 10000
-- tapOn: "Disconnect"
+- tapOn:
+    id: "revoke-token-.*"
 - extendedWaitUntil:
     visible: "The assistant using this token loses access straight away. This cannot be undone."
     timeout: 10000
-- tapOn: "(?i)disconnect"
+- runFlow:
+    file: ../subflows/confirm-alert.yaml
+    env:
+      BUTTON: "positive"
+      LABEL: "Disconnect"
 - extendedWaitUntil:
     visible: "Disconnected"
     timeout: 15000

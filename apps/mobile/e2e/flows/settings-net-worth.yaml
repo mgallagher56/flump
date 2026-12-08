@@ -49,12 +49,12 @@ appId: app.flump.mobile
     timeout: 30000
 - takeScreenshot: settings-profile-${THEME}
 # Profile and Settings are pushed pages with no tab bar (S4): Back twice returns to More.
-- back
+- runFlow: ../subflows/go-back.yaml
 - extendedWaitUntil:
     visible:
       id: "settings-row-profile"
     timeout: 10000
-- back
+- runFlow: ../subflows/go-back.yaml
 - extendedWaitUntil:
     visible:
       id: "tab-home"

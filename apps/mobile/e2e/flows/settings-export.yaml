@@ -41,7 +41,7 @@ appId: app.flump.mobile
     file: ../scripts/assert-account-data.js
     env:
       EXPORTS: "1"
-- back
+- runFlow: ../subflows/close-share-sheet.yaml
 - extendedWaitUntil:
     visible: "Flump has removed its copy of the file from this phone."
     timeout: 15000

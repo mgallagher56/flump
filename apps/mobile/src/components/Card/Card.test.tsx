@@ -109,6 +109,34 @@ describe("Card", () => {
     expect(boxOf("c").boxShadow).toBeUndefined();
   });
 
+  it("padding none clips its rows to the inner corners, and the card keeps its shadow", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Card testID="c" padding="none">
+          <Text>Row</Text>
+        </Card>
+      </ThemeProvider>,
+    );
+    const clip = boxOf("c-rows-clip");
+    expect(clip.overflow).toBe("hidden");
+    // radii.panel (20) less the 1 point border.
+    expect(clip.borderRadius).toBe(19);
+    expect(boxOf("c").overflow).toBeUndefined();
+    expect(boxOf("c").boxShadow).toBeDefined();
+    expect(screen.getByText("Row")).toBeTruthy();
+  });
+
+  it("a padded card does not wrap its children", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Card testID="c">
+          <Text>Body</Text>
+        </Card>
+      </ThemeProvider>,
+    );
+    expect(screen.queryByTestId("c-rows-clip", HIDDEN)).toBeNull();
+  });
+
   it.each([
     ["none", 0],
     ["sm", 12],
