@@ -8,7 +8,7 @@
 # Base images pinned by digest (BE-01, M17).
 FROM oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643 AS bun
 
-FROM postgres:18-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+FROM postgres:19-bookworm@sha256:f8b826440669ad283328d2ac8326682539eddd91867904ad5abf4ec19269d241
 RUN apt-get update \
   && apt-get install -y --no-install-recommends age ca-certificates \
   && rm -rf /var/lib/apt/lists/*
