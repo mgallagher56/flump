@@ -75,7 +75,16 @@ export function Card({
           <GrainLayer strength={grain} testID={testID ? `${testID}-grain` : undefined} />
         </View>
       )}
-      {children}
+      {padding === "none" ? (
+        // A card with no padding holds edge-to-edge rows (lists of tools, accounts, records): their
+        // pressed shade is clipped to the card's corners here, so the first and last rows keep the
+        // rounding. The card itself stays unclipped and keeps its shadow.
+        <View testID={testID ? `${testID}-rows-clip` : undefined} style={styles.rowsClip}>
+          {children}
+        </View>
+      ) : (
+        children
+      )}
     </View>
   );
 }

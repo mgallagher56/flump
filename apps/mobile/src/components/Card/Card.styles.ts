@@ -55,6 +55,13 @@ export const createStyles = (theme: Theme) =>
       overflow: "hidden",
       borderRadius: theme.radii.panel - BORDER_WIDTH,
     },
+    /** Clips edge-to-edge rows (and their pressed shade) to the card's inner corners. */
+    rowsClip: {
+      flexGrow: 1,
+      overflow: "hidden",
+      borderRadius: theme.radii.panel - BORDER_WIDTH,
+      gap: theme.spacing["2"],
+    },
     padNone: { padding: theme.spacing["0"] },
     // The web sm is 12px; lg is 20px on a phone-width screen (it grows only from md up).
     padSm: { padding: theme.spacing["3"] },

@@ -1,0 +1,16 @@
+# Goes back one page on both platforms. Android sends the system back event (Maestro's `back`,
+# which iOS does not support); iOS taps the header's back button (`header-back`, AppHeader), which
+# every pushed page shows.
+appId: app.flump.mobile
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: "header-back"

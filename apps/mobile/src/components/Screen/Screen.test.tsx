@@ -245,6 +245,8 @@ describe("Screen", () => {
     // page.top.sm (20) below the content while the keyboard is closed.
     expect(flat(scroller()?.props.contentContainerStyle).paddingBottom).toBe(20);
     expect(scroller()?.props.keyboardShouldPersistTaps).toBe("handled");
+    // Dragging the page puts the keyboard away (iOS number pads have no return key).
+    expect(scroller()?.props.keyboardDismissMode).toBe("on-drag");
     const show = listeners.get("keyboardWillShow") ?? listeners.get("keyboardDidShow");
     const hide = listeners.get("keyboardWillHide") ?? listeners.get("keyboardDidHide");
     // A 336 point keyboard: 20 + 336 = 356, so the last button can scroll above it.

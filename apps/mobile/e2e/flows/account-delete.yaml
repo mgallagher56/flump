@@ -45,15 +45,20 @@ appId: app.flump.mobile
     visible: "Its balance history will be deleted too. This cannot be undone."
     timeout: 10000
 - takeScreenshot: account-delete-confirm-${THEME}
-- tapOn: "(?i)cancel"
+- runFlow:
+    file: ../subflows/confirm-alert.yaml
+    env:
+      BUTTON: "negative"
+      LABEL: "Cancel"
 - assertVisible:
     id: "account-form"
 - tapOn:
     id: "account-form-delete"
-- extendedWaitUntil:
-    visible: "(?i)delete credit card"
-    timeout: 10000
-- tapOn: "(?i)delete credit card"
+- runFlow:
+    file: ../subflows/confirm-alert.yaml
+    env:
+      BUTTON: "positive"
+      LABEL: "Delete Credit card"
 - extendedWaitUntil:
     visible:
       id: "accounts-hero"

@@ -5,8 +5,10 @@
  * Keeps Maestro flows portable between Android and iOS (E12 S18 ruling 12):
  * - keyboard dismissal goes through `subflows/hide-keyboard.yaml`, so a per-platform fix lands once,
  * - native alert taps go through `subflows/confirm-alert.yaml` (iOS has no `android:id/button*`),
+ * - going back goes through `subflows/go-back.yaml`, and closing the share sheet through
+ *   `subflows/close-share-sheet.yaml` (Maestro's `back` is Android only),
  *   and every call passes BUTTON "positive" or "negative" and a non-empty LABEL,
- * - both subflows branch on `platform: iOS` and `platform: Android`.
+ * - the four subflows branch on `platform: iOS` and `platform: Android`.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -112,21 +114,26 @@ describe("iOS-portable Maestro flows", () => {
     expect(content).not.toContain("android:id/button");
   });
 
-  it("subflows/hide-keyboard.yaml has Android and iOS branches", () => {
-    const path = join(e2e, "subflows/hide-keyboard.yaml");
-    expect(existsSync(path)).toBe(true);
-    const content = readFileSync(path, "utf8");
-    expect(content).toMatch(/platform:\s*Android\b/);
-    expect(content).toMatch(/platform:\s*iOS\b/);
+  it.each(
+    allYaml.flatMap((entry) =>
+      ["subflows/go-back.yaml", "subflows/close-share-sheet.yaml"].includes(entry.relPath)
+        ? []
+        : [[entry.relPath, entry.content]],
+    ),
+  )("%s has no bare back command", (_relPath, content) => {
+    expect(content).not.toMatch(/^\s*-\s*back\s*$/m);
   });
 
-  it("subflows/confirm-alert.yaml has Android and iOS branches", () => {
-    const path = join(e2e, "subflows/confirm-alert.yaml");
-    expect(existsSync(path)).toBe(true);
-    const content = readFileSync(path, "utf8");
-    expect(content).toMatch(/platform:\s*Android\b/);
-    expect(content).toMatch(/platform:\s*iOS\b/);
-  });
+  it.each(["hide-keyboard", "confirm-alert", "go-back", "close-share-sheet"])(
+    "subflows/%s.yaml has Android and iOS branches",
+    (name) => {
+      const path = join(e2e, `subflows/${name}.yaml`);
+      expect(existsSync(path)).toBe(true);
+      const content = readFileSync(path, "utf8");
+      expect(content).toMatch(/platform:\s*Android\b/);
+      expect(content).toMatch(/platform:\s*iOS\b/);
+    },
+  );
 
   it("finds the confirm-alert.yaml calls", () => {
     expect(alertCalls.length).toBeGreaterThan(0);
