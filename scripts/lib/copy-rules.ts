@@ -39,7 +39,7 @@ export interface CopyHit {
 const HMRC = String.raw`(?:HMRC|HM Revenue (?:and|&) Customs|His Majesty's Revenue and Customs)`;
 const SUBMIT_TO_HMRC = new RegExp(
   String.raw`\bsubmit(?:s|ted|ting)? (?:[\w'’]+ ){0,4}(?:to|with) ${HMRC}`,
-  "gi",
+  "i",
 );
 const word = (source: string, flags = "i") => new RegExp(`\\b(?:${source})\\b`, flags);
 const banned = (id: string, guide: string, source: string, use: string, flags = "i"): CopyRule => {
@@ -284,23 +284,12 @@ export const COPY_RULES: Array<CopyRule> = [
     raw: true,
   },
   {
-    // "Submit to HMRC" in any form, unless the user is the one submitting on their own ("You still
-    // submit your Self Assessment return to HMRC yourself"). The exemption is void when the line
-    // names Flump or the app, or says the user can, now, or is let or helped to submit.
+    // "Submit to HMRC" in any form and with any subject, as the discovery note bans it. To tell the
+    // user about their own return, write "send your tax return to HMRC".
     id: "mtd-submit",
     guide: "7.4",
-    use: "'Flump does not send anything to HMRC'; only the user submits to HMRC (E28)",
-    test: (t) => {
-      const exemptable = !/\b(?:Flump|we|us|our|the app|here)\b/i.test(t);
-      return [...t.matchAll(SUBMIT_TO_HMRC)].some((m) => {
-        const before = t.slice(0, m.index);
-        return !(
-          exemptable &&
-          /\byou(?:\s+[\w'’]+){0,3}\s+$/i.test(before) &&
-          !/\b(?:lets?|helps?|allows?|enables?|can|could|now)\s+(?:[\w'’]+\s+){0,3}$/i.test(before)
-        );
-      });
-    },
+    use: "'Flump does not send anything to HMRC'; 'send your tax return to HMRC' for the user's own return (E28)",
+    test: (t) => SUBMIT_TO_HMRC.test(t),
     strict: true,
     raw: true,
   },

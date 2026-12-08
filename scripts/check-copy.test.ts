@@ -136,6 +136,10 @@ describe("copy rules", () => {
     ["<p>Flump helps you submit your quarterly updates to HMRC</p>", "mtd-submit"],
     ["<p>You can now submit to HMRC from Flump</p>", "mtd-submit"],
     ["<p>So you can submit to HMRC without leaving the app</p>", "mtd-submit"],
+    ["<p>You submit your quarterly update to HMRC</p>", "mtd-submit"],
+    ["<p>Makes it easy for you to submit to HMRC</p>", "mtd-submit"],
+    ["<p>You are able to submit to HMRC in one tap</p>", "mtd-submit"],
+    ["<p>You still submit your Self Assessment return to HMRC yourself</p>", "mtd-submit"],
     ["<p>Compliant with Making Tax Digital</p>", "mtd-claim"],
     ["<p>MTDready records</p>", "mtd-claim"],
     ["<p>Approved by HM Revenue and Customs</p>", "mtd-claim"],
@@ -159,8 +163,7 @@ describe("copy rules", () => {
         <p>HMRC works this out from your Self Assessment tax return, not from Flump.</p>
         <p>Paid to HMRC</p>
         <p>Export your records as a spreadsheet.</p>
-        <p>You still submit your Self Assessment return to HMRC yourself.</p>
-        <p>You need to submit a tax return to HMRC by 31 January.</p>
+        <p>Send your Self Assessment tax return to HMRC by 31 January.</p>
       </section>);`;
     expect(rules(source)).toEqual([]);
     // Title case is a separate rule; only the E28 rules matter for this phrase.
