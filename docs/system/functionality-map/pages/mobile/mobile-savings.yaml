@@ -1,0 +1,48 @@
+id: mobile-savings
+app: mobile
+route: /savings
+title: Your savings
+auth: required
+purpose: Your savings when shown as a tab in the phone bottom bar, rendering the Savings screen with total savings, interest, ISA allowance, account list, recorded returns and savings what-if.
+route_file: apps/mobile/app/(app)/(tabs)/savings.tsx
+
+sections:
+  - id: hero-and-kpis
+    component: apps/mobile/src/screens/Savings/Savings.tsx
+    facts_read:
+      - account-balance
+      - account-monthly-amount
+      - account-rate
+      - account-type
+      - ownership-share
+    figures_shown:
+      - savings-total
+      - savings-interest
+      - isa-allowance-used
+
+  - id: accounts-list
+    component: apps/mobile/src/components/SavingsList/SavingsList.tsx
+    facts_read:
+      - account-name
+      - account-balance
+      - account-type
+      - ownership-share
+
+  - id: recorded-returns
+    component: apps/mobile/src/components/RecordedReturns/RecordedReturns.tsx
+    facts_read:
+      - balance-history
+      - investment-return
+      - account-monthly-amount
+
+  - id: scenario-zone
+    component: apps/mobile/src/components/SavingsWhatIf/SavingsWhatIf.tsx
+    facts_read:
+      - account-balance
+      - account-monthly-amount
+      - account-rate
+    figures_shown:
+      - savings-total
+
+  - id: empty-state
+    component: apps/mobile/src/screens/Savings/Savings.tsx

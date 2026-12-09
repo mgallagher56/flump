@@ -1,3 +1,4 @@
+import { isPhoneTabKey } from "@flump/api-contract";
 import { Redirect, router, Stack, useLocalSearchParams } from "expo-router";
 import { CALCULATORS } from "../../../src/copy/calculators";
 import { MORTGAGE } from "../../../src/copy/mortgage";
@@ -5,77 +6,55 @@ import { ESTIMATES } from "../../../src/copy/mortgageEstimates";
 import { PENSION } from "../../../src/copy/pension";
 import { RETIREMENT_PAGE } from "../../../src/copy/retirement";
 import { SAVINGS } from "../../../src/copy/savings";
-import { usePlanReading } from "../../../src/data/retirementPlan";
-import {
-  openSelfAssessmentSource,
-  selfAssessmentLinks,
-} from "../../../src/features/tax/selfAssessmentLinks";
 import { findMorePage } from "../../../src/navigation/navItems";
+import { TAB_PATH_FOR_KEY, usePhoneTabs } from "../../../src/navigation/phoneTabs";
+import {
+  DebtSectionPage,
+  MORTGAGE_ESTIMATES_KEY,
+  MortgageSectionPage,
+  openTool,
+  PensionSectionPage,
+  RetirementSectionPage,
+  SavingsSectionPage,
+  SelfAssessmentSectionPage,
+} from "../../../src/navigation/sectionPages";
 import {
   AI_GUIDE_MARKETING_PATH,
   IMPORTS_WEB_ROUTE,
-  MORTGAGE_WEB_ROUTE,
-  SALARY_WEB_ROUTE,
   useShell,
   webLink,
 } from "../../../src/navigation/shell";
 import { Calculators } from "../../../src/screens/Calculators/Calculators";
 import { ComingSoon } from "../../../src/screens/ComingSoon/ComingSoon";
 import { ConnectAi } from "../../../src/screens/ConnectAi/ConnectAi";
-import { Debt } from "../../../src/screens/Debt/Debt";
-import { Mortgage } from "../../../src/screens/Mortgage/Mortgage";
 import { MortgageEstimates } from "../../../src/screens/MortgageEstimates/MortgageEstimates";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
 import { PageNotFound } from "../../../src/screens/PageNotFound/PageNotFound";
-import { Pension } from "../../../src/screens/Pension/Pension";
-import { Retirement } from "../../../src/screens/Retirement/Retirement";
-import { Savings } from "../../../src/screens/Savings/Savings";
-import { SelfAssessment } from "../../../src/screens/SelfAssessment/SelfAssessment";
-
-/** One calculator in the app (E12 S14). */
-const openTool = (slug: string) =>
-  router.push({ pathname: "/calculators/[slug]", params: { slug } });
-/**
- * Web's "Overpay or save" on the Mortgage screen and "Compare paying off early with saving" on the
- * Debt screen: the app's own calculator (S14).
- */
-const openOverpayOrSave = () => openTool("mortgage-overpayment-vs-isa-calculator");
-
-/** S8's add form, opened on a starting type. */
-const addAccount = (type: string) => router.push({ pathname: "/accounts/new", params: { type } });
-/** S8's edit form; delete sits inside it. */
-const editAccount = (id: string) =>
-  router.push({ pathname: "/accounts/[id]/edit", params: { id } });
-/**
- * Web's "Mortgage estimates" (E12 S22, ruling 7): the app's own at `flump://page/mortgage-estimates`.
- * Web's drawer has no item for it, so it has no More row. Mortgage's "Mortgage estimates" and
- * Savings' "See mortgage estimates" open it in the app.
- */
-const MORTGAGE_ESTIMATES_KEY = "mortgage-estimates";
-/** Mortgage's and Savings' links to Mortgage estimates, on top of the page so Back returns here. */
-const openMortgageEstimates = () =>
-  router.push({ pathname: "/page/[key]", params: { key: MORTGAGE_ESTIMATES_KEY } });
-/** Another page of the More list, on top of this one so Back returns here. */
-const openPage = (key: "pension" | "retirement" | "tools") =>
-  router.push({ pathname: "/page/[key]", params: { key } });
 
 /**
- * A page from the More list, also opened by `flump://page/<key>` (E12 S4). Cards and loans and
- * Mortgage are the app's own (E12 S11), and Savings and Pension (E12 S12); the rest link to the same
- * page on the website until their slice. Retirement is the app's own since S21, and Mortgage
- * estimates since S22 (no More row: web's drawer has none). Settings is the
- * app's own list (E12 S9), and Calculators (E12 S14), which reads nothing, so it is not wrapped in
- * `OfflineReading`. An unknown key gets one way back, to More. Restored without reaching Flump,
- * these show the saved figures with their age (S7).
+ * A page from the More list, also opened by `flump://page/<key>` (E12 S4). Pages currently in
+ * the active tab bar redirect to their tab route so the bar stays visible with that tab selected;
+ * pages not currently on the bar open here stacked over the tabs with Back.
  */
 export default function MorePageRoute() {
   const { key } = useLocalSearchParams<{ key: string }>();
   const shell = useShell();
+  const { activeKeys } = usePhoneTabs();
+
   if (key === "settings") {
     return <Redirect href="/settings" />;
   }
+  if (key === "accounts") {
+    return <Redirect href="/accounts" />;
+  }
+  if (key === "budget") {
+    return <Redirect href="/budget" />;
+  }
   if (key === "takeHome") {
     return <Redirect href="/pay" />;
+  }
+  if (isPhoneTabKey(key) && activeKeys.has(key)) {
+    return <Redirect href={TAB_PATH_FOR_KEY[key]} />;
   }
   if (key === MORTGAGE_ESTIMATES_KEY) {
     return (
@@ -114,65 +93,17 @@ export default function MorePageRoute() {
         }}
       />
       {page?.key === "debt" ? (
-        <OfflineReading>
-          <Debt
-            onSignOut={shell.signOut}
-            marketingOrigin={shell.marketingOrigin}
-            onOpenCompare={openOverpayOrSave}
-            onOpenCalculators={() => openPage("tools")}
-            onAddDebt={() => addAccount("Credit Card")}
-            onEditDebt={editAccount}
-            onOpenBudget={() => router.navigate("/budget")}
-          />
-        </OfflineReading>
+        <DebtSectionPage />
       ) : page?.key === "mortgage" ? (
-        <OfflineReading>
-          <Mortgage
-            onSignOut={shell.signOut}
-            marketingOrigin={shell.marketingOrigin}
-            links={{
-              btlProperties: webLink(shell, MORTGAGE_WEB_ROUTE),
-            }}
-            onOpenOverpayOrSave={openOverpayOrSave}
-            onOpenEstimates={openMortgageEstimates}
-            onAddMortgage={() => addAccount("Mortgage")}
-            onEditMortgage={editAccount}
-            onOpenAccounts={() => router.navigate("/accounts")}
-          />
-        </OfflineReading>
+        <MortgageSectionPage />
       ) : page?.key === "savings" ? (
-        <OfflineReading>
-          <Savings
-            onSignOut={shell.signOut}
-            marketingOrigin={shell.marketingOrigin}
-            onOpenEstimates={openMortgageEstimates}
-            onAddAccount={() => addAccount("Saving")}
-            onEditAccount={editAccount}
-          />
-        </OfflineReading>
+        <SavingsSectionPage />
       ) : page?.key === "pension" ? (
-        <OfflineReading>
-          <Pension
-            onSignOut={shell.signOut}
-            marketingOrigin={shell.marketingOrigin}
-            onOpenPayDetails={() => router.navigate({ pathname: "/pay", params: { edit: "1" } })}
-            onAddPot={() => addAccount("Pension")}
-            onEditPot={editAccount}
-            onOpenRetirement={() => openPage("retirement")}
-          />
-        </OfflineReading>
+        <PensionSectionPage />
       ) : page?.key === "retirement" ? (
-        <RetirementPage />
+        <RetirementSectionPage />
       ) : page?.key === "tax" ? (
-        // Self Assessment is the app's own (E12 S13); offline it shows Offline (decision 5).
-        <SelfAssessment
-          onSignOut={shell.signOut}
-          marketingOrigin={shell.marketingOrigin}
-          links={selfAssessmentLinks(shell)}
-          onOpenSource={openSelfAssessmentSource}
-          onOpenPay={() => router.navigate("/pay")}
-          onOpenAccounts={() => router.navigate("/accounts")}
-        />
+        <SelfAssessmentSectionPage />
       ) : page?.key === "tools" ? (
         <Calculators onOpenTool={openTool} />
       ) : page?.key === "connectAi" ? (
@@ -192,32 +123,5 @@ export default function MorePageRoute() {
         <PageNotFound way="more" onGo={() => router.navigate("/more")} />
       )}
     </>
-  );
-}
-
-/**
- * Retirement (S21). Its plan is an optional sealed read (ruling 1): restored offline with the other
- * figures but no plan, this page alone shows `Offline`, with no saved-figures notice above it. The
- * page judges its plan's own age: the notice gives the older of the plan and the other figures, and
- * past 7 days the plan goes and this page alone shows `Offline`.
- */
-function RetirementPage() {
-  const shell = useShell();
-  const plan = usePlanReading();
-  return (
-    <OfflineReading
-      readable={plan.readable}
-      ownSavedAt={plan.ownSavedAt}
-      onOwnTooOld={plan.onOwnTooOld}
-    >
-      <Retirement
-        onSignOut={shell.signOut}
-        marketingOrigin={shell.marketingOrigin}
-        links={{
-          profile: webLink(shell, SALARY_WEB_ROUTE),
-        }}
-        onOpenPension={() => openPage("pension")}
-      />
-    </OfflineReading>
   );
 }

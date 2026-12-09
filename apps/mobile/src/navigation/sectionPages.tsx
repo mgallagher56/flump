@@ -1,0 +1,156 @@
+import { router } from "expo-router";
+import { usePlanReading } from "../data/retirementPlan";
+import { openSelfAssessmentSource, selfAssessmentLinks } from "../features/tax/selfAssessmentLinks";
+import { Debt } from "../screens/Debt/Debt";
+import { Mortgage } from "../screens/Mortgage/Mortgage";
+import { OfflineReading } from "../screens/OfflineReading/OfflineReading";
+import { Pension } from "../screens/Pension/Pension";
+import { Retirement } from "../screens/Retirement/Retirement";
+import { Savings } from "../screens/Savings/Savings";
+import { SelfAssessment } from "../screens/SelfAssessment/SelfAssessment";
+import { MORTGAGE_WEB_ROUTE, SALARY_WEB_ROUTE, useShell, webLink } from "./shell";
+
+/**
+ * Web's "Mortgage estimates" (E12 S22, ruling 7): the app's own at `flump://page/mortgage-estimates`.
+ * Web's drawer has no item for it, so it has no More row. Mortgage's "Mortgage estimates" and
+ * Savings' "See mortgage estimates" open it in the app.
+ */
+export const MORTGAGE_ESTIMATES_KEY = "mortgage-estimates";
+
+/** One calculator in the app (E12 S14). */
+export const openTool = (slug: string) =>
+  router.push({ pathname: "/calculators/[slug]", params: { slug } });
+
+/**
+ * Web's "Overpay or save" on the Mortgage screen and "Compare paying off early with saving" on the
+ * Debt screen: the app's own calculator (S14).
+ */
+const openOverpayOrSave = () => openTool("mortgage-overpayment-vs-isa-calculator");
+
+/** S8's add form, opened on a starting type. */
+const addAccount = (type: string) => router.push({ pathname: "/accounts/new", params: { type } });
+
+/** S8's edit form; delete sits inside it. */
+const editAccount = (id: string) =>
+  router.push({ pathname: "/accounts/[id]/edit", params: { id } });
+
+/** Mortgage's and Savings' links to Mortgage estimates, on top of the page so Back returns here. */
+const openMortgageEstimates = () =>
+  router.push({ pathname: "/page/[key]", params: { key: MORTGAGE_ESTIMATES_KEY } });
+
+/** Another page of the More list, on top of this one so Back returns here. */
+const openPage = (key: "pension" | "retirement" | "tools") =>
+  router.push({ pathname: "/page/[key]", params: { key } });
+
+/** Shared Debt screen wrapper used by both `/(tabs)/debt` and `/page/debt`. */
+export function DebtSectionPage() {
+  const shell = useShell();
+  return (
+    <OfflineReading>
+      <Debt
+        onSignOut={shell.signOut}
+        marketingOrigin={shell.marketingOrigin}
+        onOpenCompare={openOverpayOrSave}
+        onOpenCalculators={() => openPage("tools")}
+        onAddDebt={() => addAccount("Credit Card")}
+        onEditDebt={editAccount}
+        onOpenBudget={() => router.navigate("/budget")}
+      />
+    </OfflineReading>
+  );
+}
+
+/** Shared Mortgage screen wrapper used by both `/(tabs)/mortgage` and `/page/mortgage`. */
+export function MortgageSectionPage() {
+  const shell = useShell();
+  return (
+    <OfflineReading>
+      <Mortgage
+        onSignOut={shell.signOut}
+        marketingOrigin={shell.marketingOrigin}
+        links={{
+          btlProperties: webLink(shell, MORTGAGE_WEB_ROUTE),
+        }}
+        onOpenOverpayOrSave={openOverpayOrSave}
+        onOpenEstimates={openMortgageEstimates}
+        onAddMortgage={() => addAccount("Mortgage")}
+        onEditMortgage={editAccount}
+        onOpenAccounts={() => router.navigate("/accounts")}
+      />
+    </OfflineReading>
+  );
+}
+
+/** Shared Savings screen wrapper used by both `/(tabs)/savings` and `/page/savings`. */
+export function SavingsSectionPage() {
+  const shell = useShell();
+  return (
+    <OfflineReading>
+      <Savings
+        onSignOut={shell.signOut}
+        marketingOrigin={shell.marketingOrigin}
+        onOpenEstimates={openMortgageEstimates}
+        onAddAccount={() => addAccount("Saving")}
+        onEditAccount={editAccount}
+      />
+    </OfflineReading>
+  );
+}
+
+/** Shared Pension screen wrapper used by both `/(tabs)/pension` and `/page/pension`. */
+export function PensionSectionPage() {
+  const shell = useShell();
+  return (
+    <OfflineReading>
+      <Pension
+        onSignOut={shell.signOut}
+        marketingOrigin={shell.marketingOrigin}
+        onOpenPayDetails={() => router.navigate({ pathname: "/pay", params: { edit: "1" } })}
+        onAddPot={() => addAccount("Pension")}
+        onEditPot={editAccount}
+        onOpenRetirement={() => openPage("retirement")}
+      />
+    </OfflineReading>
+  );
+}
+
+/**
+ * Shared Retirement screen wrapper used by both `/(tabs)/retirement` and `/page/retirement`.
+ * Its plan is an optional sealed read (ruling 1): restored offline with the other figures but no
+ * plan, this page alone shows `Offline`, with no saved-figures notice above it.
+ */
+export function RetirementSectionPage() {
+  const shell = useShell();
+  const plan = usePlanReading();
+  return (
+    <OfflineReading
+      readable={plan.readable}
+      ownSavedAt={plan.ownSavedAt}
+      onOwnTooOld={plan.onOwnTooOld}
+    >
+      <Retirement
+        onSignOut={shell.signOut}
+        marketingOrigin={shell.marketingOrigin}
+        links={{
+          profile: webLink(shell, SALARY_WEB_ROUTE),
+        }}
+        onOpenPension={() => openPage("pension")}
+      />
+    </OfflineReading>
+  );
+}
+
+/** Shared Self Assessment screen wrapper used by both `/(tabs)/tax` and `/page/tax`. */
+export function SelfAssessmentSectionPage() {
+  const shell = useShell();
+  return (
+    <SelfAssessment
+      onSignOut={shell.signOut}
+      marketingOrigin={shell.marketingOrigin}
+      links={selfAssessmentLinks(shell)}
+      onOpenSource={openSelfAssessmentSource}
+      onOpenPay={() => router.navigate("/pay")}
+      onOpenAccounts={() => router.navigate("/accounts")}
+    />
+  );
+}

@@ -225,6 +225,27 @@ describe("restoring", () => {
     }
   });
 
+  it("round-trips custom phoneTabs on the cached profile", async () => {
+    const store = memoryStore();
+    const cache = createOfflineCache({ store, now: () => NOW, owner: OWNER });
+    const online = testQueryClient();
+    const stop = cache.watch(online, () => true);
+    const customProfile = { ...ANSWERS.userProfile, phoneTabs: ["debt", "pension", "mortgage"] };
+    jest.setSystemTime(NOW - HOUR);
+    for (const name of NAMES) {
+      await online.fetchQuery({
+        queryKey: CACHED_READS[name].key,
+        queryFn: async () => (name === "userProfile" ? customProfile : ANSWERS[name]),
+      });
+    }
+    await settle();
+    stop();
+
+    const offline = testQueryClient();
+    expect(await cache.restore(offline)).toEqual({ savedAt: NOW - HOUR });
+    expect(offline.getQueryData(queryKeys.userProfile())).toEqual(customProfile);
+  });
+
   it("keeps a person with no profile yet (null) as null", async () => {
     const store = memoryStore();
     store.text = envelope(allSavedAt(NOW - HOUR, { userProfile: null }));

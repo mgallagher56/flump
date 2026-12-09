@@ -161,3 +161,15 @@ export const CHECK_IN_REMINDER = {
   notificationBody: "Update your balances to see how your net worth has changed.",
   channelName: "Monthly check-in",
 } as const;
+
+/** Web's Phone tabs section in Settings, word for word (`PhoneTabsSetting.tsx`). */
+export const PHONE_TABS = {
+  title: "Phone tabs",
+  description:
+    "Choose the three tabs between Home and More on your phone's bar. The Flump app uses the same choice.",
+  slotLabels: ["Second tab", "Third tab", "Fourth tab"] as const,
+  defaultButton: "Use the default tabs",
+  switchedOff: "(switched off)",
+  switchedOffNote:
+    "A page you have switched off is not shown on the bar. Another page takes its place until you switch it on.",
+} as const;

@@ -20,6 +20,12 @@ const TAB_AREAS: Readonly<Record<string, OrbArea>> = {
   accounts: "accounts",
   budget: "budget",
   pay: "pay",
+  tax: "pay",
+  savings: "savings",
+  pension: "pension",
+  retirement: "pension",
+  debt: "debt",
+  mortgage: "mortgage",
 };
 
 /**

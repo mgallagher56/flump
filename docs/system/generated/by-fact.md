@@ -1650,7 +1650,7 @@ Read by:
 - Id: `phone-tabs` (stored fact)
 - Verdict: Holds. Findings: none. Links: none.
 - Source of truth: `user_profiles.phone_tabs` in `apps/backend/src/entities/user-profile.entity.ts`
-- Note: Owner decision 9 Dec 2026. Null shows DEFAULT_PHONE_TABS. The mobile reader is added by the pull request that builds it; until then the app shows the default tabs.
+- Note: Owner decision 9 Dec 2026. Null shows DEFAULT_PHONE_TABS. Web and the mobile app both read and write it through the shared contract.
 
 Other stores:
 
@@ -1659,11 +1659,13 @@ Other stores:
 Entered or changed by:
 
 - Settings: `apps/web/app/features/settings/components/PhoneTabsSetting/PhoneTabsSetting.tsx` (Settings, General: three pickers (a repeat swaps) and Use the default tabs (null))
+- Settings: `apps/mobile/src/components/PhoneTabsSetting/PhoneTabsSetting.tsx` (Settings, Preferences: three pickers (a repeat swaps) and Use the default tabs (null))
 
 Read by:
 
 - Settings: `packages/api-contract/src/domains/phone-tabs.ts` (resolvePhoneTabs: the three tabs the web phone bar and the mobile app show)
 - App navigation (header: `apps/web/app/components/navigation/navConfig.ts` (bottomBarTabs: the web phone bar and its drawer, from the saved profile)
+- App navigation (header: `apps/mobile/src/navigation/phoneTabs.ts` (usePhoneTabs / resolveMobilePhoneTabs: the mobile bottom bar and More list, from the live or cached profile)
 - Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
 
 ### Enabled pages and dashboard widgets

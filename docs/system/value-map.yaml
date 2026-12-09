@@ -2549,6 +2549,11 @@ facts:
           path: apps/web/app/features/settings/components/PhoneTabsSetting/PhoneTabsSetting.tsx,
           note: "Settings, General: three pickers (a repeat swaps) and Use the default tabs (null)",
         }
+      - {
+          surface: settings,
+          path: apps/mobile/src/components/PhoneTabsSetting/PhoneTabsSetting.tsx,
+          note: "Settings, Preferences: three pickers (a repeat swaps) and Use the default tabs (null)",
+        }
     readers:
       - {
           surface: settings,
@@ -2560,9 +2565,14 @@ facts:
           path: apps/web/app/components/navigation/navConfig.ts,
           note: "bottomBarTabs: the web phone bar and its drawer, from the saved profile",
         }
+      - {
+          surface: navigation,
+          path: apps/mobile/src/navigation/phoneTabs.ts,
+          note: "usePhoneTabs / resolveMobilePhoneTabs: the mobile bottom bar and More list, from the live or cached profile",
+        }
       - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
     verdict: holds
-    note: Owner decision 9 Dec 2026. Null shows DEFAULT_PHONE_TABS. The mobile reader is added by the pull request that builds it; until then the app shows the default tabs.
+    note: Owner decision 9 Dec 2026. Null shows DEFAULT_PHONE_TABS. Web and the mobile app both read and write it through the shared contract.
 
   - id: enabled-pages-and-widgets
     name: Enabled pages and dashboard widgets

@@ -40,6 +40,10 @@ export const AppProfile = UserProfileResponse.pick({
   updatedAt: true,
 })
   .partial()
+  .extend({
+    // The contract defaults a missing phoneTabs to null; keep absent when omitted so {} stays {}.
+    phoneTabs: UserProfileResponse.shape.phoneTabs.unwrap().optional(),
+  })
   .loose();
 export type AppProfile = ReturnType<typeof AppProfile.parse>;
 

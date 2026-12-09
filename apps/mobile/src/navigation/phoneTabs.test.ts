@@ -1,0 +1,106 @@
+import { DEFAULT_PHONE_TABS } from "@flump/api-contract";
+import { TABS } from "./navItems";
+import {
+  isPhoneTabEnabled,
+  phoneTabLabel,
+  pickOf,
+  placePhoneTab,
+  resolveMobilePhoneTabs,
+  tabItemsFor,
+} from "./phoneTabs";
+
+describe("phoneTabs", () => {
+  it("falls back to the default three when there is no profile or phoneTabs is null", () => {
+    expect(resolveMobilePhoneTabs(undefined)).toEqual(DEFAULT_PHONE_TABS);
+    expect(resolveMobilePhoneTabs(null)).toEqual(DEFAULT_PHONE_TABS);
+    expect(resolveMobilePhoneTabs({ phoneTabs: null, enabledPages: [] })).toEqual(
+      DEFAULT_PHONE_TABS,
+    );
+  });
+
+  it("keeps a saved pick in order when all picked pages are switched on", () => {
+    expect(
+      resolveMobilePhoneTabs({
+        phoneTabs: ["debt", "pension", "mortgage"],
+        enabledPages: [],
+      }),
+    ).toEqual(["debt", "pension", "mortgage"]);
+  });
+
+  it("skips switched-off picks and fills gaps from defaults then PHONE_TAB_KEYS", () => {
+    // Self Assessment ("tax") is opt-in and off when enabledPages is [].
+    expect(
+      resolveMobilePhoneTabs({
+        phoneTabs: ["tax", "debt", "mortgage"],
+        enabledPages: [],
+      }),
+    ).toEqual(["debt", "mortgage", "accounts"]);
+
+    // Retirement follows Pension: when Pension is switched off, both are skipped.
+    expect(
+      resolveMobilePhoneTabs({
+        phoneTabs: ["pension", "retirement", "savings"],
+        enabledPages: ["savings", "budget", "mortgage"],
+      }),
+    ).toEqual(["savings", "budget", "takeHome"]);
+  });
+
+  it("falls back past enabledPages when fewer than three pages are switched on", () => {
+    expect(
+      resolveMobilePhoneTabs({
+        phoneTabs: ["debt", "mortgage", "pension"],
+        enabledPages: ["savings"],
+      }),
+    ).toEqual(["takeHome", "savings", "accounts"]);
+  });
+
+  it("treats takeHome as always on and Retirement as following Pension", () => {
+    expect(isPhoneTabEnabled(["savings"], "takeHome")).toBe(true);
+    expect(isPhoneTabEnabled(["savings"], "pension")).toBe(false);
+    expect(isPhoneTabEnabled(["savings"], "retirement")).toBe(false);
+    expect(isPhoneTabEnabled(["pension"], "retirement")).toBe(true);
+    expect(isPhoneTabEnabled([], "tax")).toBe(false);
+    expect(isPhoneTabEnabled(["tax"], "tax")).toBe(true);
+  });
+
+  it("returns web's short tab labels", () => {
+    expect(phoneTabLabel("takeHome")).toBe("Pay");
+    expect(phoneTabLabel("tax")).toBe("Tax");
+    expect(phoneTabLabel("debt")).toBe("Debt");
+    expect(phoneTabLabel("mortgage")).toBe("Mortgage");
+  });
+
+  it("tabItemsFor keeps TABS identity for defaults and maps custom picks with Home and More", () => {
+    expect(tabItemsFor(DEFAULT_PHONE_TABS)).toBe(TABS);
+    expect(tabItemsFor(["debt", "pension", "mortgage"]).map((item) => item.key)).toEqual([
+      "home",
+      "debt",
+      "pension",
+      "mortgage",
+      "more",
+    ]);
+  });
+
+  it("pickOf keeps switched-off picks visible in the picker", () => {
+    expect(pickOf(null)).toEqual(["accounts", "budget", "takeHome"]);
+    expect(pickOf(["tax", "debt", "mortgage"])).toEqual(["tax", "debt", "mortgage"]);
+  });
+
+  it("placePhoneTab replaces a slot or swaps when the page is already in another slot", () => {
+    expect(placePhoneTab(["accounts", "budget", "takeHome"], 2, "debt")).toEqual([
+      "accounts",
+      "budget",
+      "debt",
+    ]);
+    expect(placePhoneTab(["accounts", "budget", "takeHome"], 0, "takeHome")).toEqual([
+      "takeHome",
+      "budget",
+      "accounts",
+    ]);
+    expect(placePhoneTab(["accounts", "budget", "takeHome"], 1, "budget")).toEqual([
+      "accounts",
+      "budget",
+      "takeHome",
+    ]);
+  });
+});

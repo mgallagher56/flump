@@ -5,7 +5,7 @@
  * data and functions, so web's `mobileNavParity.test.tsx` runs both over every combination of
  * switchable pages and fails when they drift.
  */
-import { MORE_GROUPS, TABS } from "./navItems";
+import { MORE_GROUPS } from "./navItems";
 import type { MorePage } from "./navItems";
 
 /** Web's `AppPageKey`: the pages a person can switch on and off. */
@@ -81,16 +81,17 @@ export type MoreEntry =
       readonly pageKey: string;
     };
 
-/** The pages the tab bar reaches (web's `BAR_KEYS`: the bar's tabs and the page Pay opens). */
-const BAR_KEYS: ReadonlySet<string> = new Set([...TABS.map((tab) => tab.key), "takeHome"]);
+/** The default middle tab page keys (when `phoneTabs` is null or omitted). */
+const DEFAULT_BAR_PAGE_KEYS: ReadonlySet<string> = new Set(["accounts", "budget", "takeHome"]);
 
 /**
  * What More lists above its footer for these switched-on pages, as web's phone drawer: switched-off
  * pages dropped, a group left with no page dropped, a group left with one page turned into a row
- * for it, then whatever the tab bar already reaches dropped. With no profile read, the default set.
+ * for it, then whatever the tab bar already shows dropped. With no profile read, the default set.
  */
 export function moreEntries(
   enabledPages: ReadonlyArray<string> | null | undefined,
+  barPageKeys: ReadonlySet<string> = DEFAULT_BAR_PAGE_KEYS,
 ): Array<MoreEntry> {
   const entries: Array<MoreEntry> = [];
   for (const group of MORE_GROUPS) {
@@ -122,12 +123,12 @@ export function moreEntries(
               webRoute: only.webRoute,
               pageKey: only.key,
             };
-      if (!BAR_KEYS.has(row.key)) {
+      if (!barPageKeys.has(row.pageKey)) {
         entries.push(row);
       }
       continue;
     }
-    const shown = pages.filter((page) => !BAR_KEYS.has(page.key));
+    const shown = pages.filter((page) => !barPageKeys.has(page.key));
     if (shown.length > 0) {
       entries.push({ kind: "group", key: group.key, label: group.label, pages: shown });
     }

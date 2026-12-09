@@ -16,7 +16,11 @@ const HIDDEN = { includeHiddenElements: true } as const;
 const atTextScale = (fontScale: number) =>
   jest.spyOn(Dimensions, "get").mockReturnValue({ width: 390, height: 800, scale: 2, fontScale });
 
-async function more(enabledPages?: ReadonlyArray<string> | null, profileName?: string | null) {
+async function more(
+  enabledPages?: ReadonlyArray<string> | null,
+  profileName?: string | null,
+  barPageKeys?: ReadonlySet<string>,
+) {
   const onOpenPage = jest.fn();
   const onOpenProfile = jest.fn();
   const onSignOut = jest.fn();
@@ -28,6 +32,7 @@ async function more(enabledPages?: ReadonlyArray<string> | null, profileName?: s
         onSignOut={onSignOut}
         profileName={profileName}
         enabledPages={enabledPages}
+        barPageKeys={barPageKeys}
       />
     </ThemeProvider>,
   );
@@ -121,6 +126,21 @@ describe("More", () => {
     // Debt and borrowing collapses under the group's name and opens Cards and loans.
     await userEvent.setup().press(screen.getByRole("link", { name: "Debt and borrowing" }));
     expect(onOpenPage.mock.calls).toEqual([["debt"]]);
+  });
+
+  it("drops pages currently on the bar, lists replaced defaults, and hides the card if none left", async () => {
+    const { onOpenPage } = await more(undefined, null, new Set(["debt", "pension", "mortgage"]));
+    expect(screen.getByRole("link", { name: "Accounts" })).toBeOnTheScreen();
+    expect(screen.getByRole("link", { name: "Budget" })).toBeOnTheScreen();
+    expect(screen.getByRole("link", { name: "Pay" })).toBeOnTheScreen();
+    expect(screen.queryByRole("link", { name: "Cards and loans" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Pension" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Mortgage" })).toBeNull();
+    await userEvent.setup().press(screen.getByRole("link", { name: "Pay" }));
+    expect(onOpenPage.mock.calls).toEqual([["takeHome"]]);
+
+    await more(["savings", "mortgage"], null, new Set(["savings", "takeHome", "mortgage"]));
+    expect(screen.queryByTestId("more-groups")).toBeNull();
   });
 
   it("opens a page by its key, and Sign out asks through onSignOut", async () => {

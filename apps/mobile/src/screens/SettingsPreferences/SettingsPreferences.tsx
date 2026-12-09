@@ -14,6 +14,7 @@ import { Card } from "../../components/Card/Card";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { OptionList } from "../../components/OptionList/OptionList";
+import { PhoneTabsSetting } from "../../components/PhoneTabsSetting/PhoneTabsSetting";
 import { Screen } from "../../components/Screen/Screen";
 import { Skeleton } from "../../components/Skeleton/Skeleton";
 import { Switch } from "../../components/Switch/Switch";
@@ -21,7 +22,7 @@ import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
-import { CHECK_IN_REMINDER, checkInDayLabel, PROFILE, SAVE } from "../../copy/settings";
+import { CHECK_IN_REMINDER, checkInDayLabel, PHONE_TABS, PROFILE, SAVE } from "../../copy/settings";
 import { useAccounts } from "../../data/checkIn";
 import { classifyApiError } from "../../data/problems";
 import { useProfile } from "../../data/profile";
@@ -179,6 +180,7 @@ function PreferencesForm({
           testID="settings-preferences-offline"
         />
       ) : null}
+      <PhoneTabs profile={profile} saves={saves} />
       <NetWorthChoices
         profile={profile}
         choices={choices}
@@ -234,6 +236,29 @@ function Group({
         </Text>
       ) : null}
     </Card>
+  );
+}
+
+/** Web's "Phone tabs": the three middle tabs of the phone bottom bar, saved straight away. */
+function PhoneTabs({ profile, saves }: { profile: AppProfile; saves: ProfileSaves }) {
+  const shown =
+    saves.pending.phoneTabs !== undefined ? saves.pending.phoneTabs : (profile.phoneTabs ?? null);
+  const enabledPages = saves.pending.enabledPages ?? profile.enabledPages;
+  return (
+    <Group
+      title={PHONE_TABS.title}
+      description={PHONE_TABS.description}
+      error={saves.errors.phoneTabs}
+      testID="settings-phone-tabs"
+    >
+      <PhoneTabsSetting
+        phoneTabs={shown}
+        enabledPages={enabledPages}
+        busy={saves.busy.has("phoneTabs")}
+        disabled={saves.offline}
+        onChange={(next) => void saves.save("phoneTabs", { phoneTabs: next })}
+      />
+    </Group>
   );
 }
 
