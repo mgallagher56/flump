@@ -47,6 +47,7 @@ type MobileEntry =
 interface MobileSwitches {
   moreEntries(
     enabledPages: ReadonlyArray<string> | null | undefined,
+    barPageKeys?: ReadonlySet<string>,
     facts?: { selfEmployed?: boolean },
   ): Array<MobileEntry>;
   isPageEnabled(enabledPages: ReadonlyArray<string> | null | undefined, key: string): boolean;
@@ -189,7 +190,7 @@ describe("the mobile More list mirrors the phone drawer", () => {
     expect(pageKeys(moreEntries(SWITCHABLE)).sort()).toEqual(
       ["debt", "mortgage", "pension", "retirement", "savings", "tax"].sort(),
     );
-    expect(pageKeys(moreEntries(SWITCHABLE, { selfEmployed: true })).sort()).toEqual(
+    expect(pageKeys(moreEntries(SWITCHABLE, undefined, { selfEmployed: true })).sort()).toEqual(
       ["debt", "invoicing", "mortgage", "pension", "retirement", "savings", "tax"].sort(),
     );
     expect(SWITCHABLE.length).toBe(7);
@@ -211,7 +212,7 @@ describe("the mobile More list mirrors the phone drawer", () => {
     "has the drawer's groups and rows, without the tab bar's, for %s (%s)",
     async (_name, _factLabel, list, facts) => {
       const { moreEntries } = await loadMobile();
-      expect(mobileFor(moreEntries(list, facts))).toEqual(drawerFor(list, facts));
+      expect(mobileFor(moreEntries(list, undefined, facts))).toEqual(drawerFor(list, facts));
     },
   );
 
@@ -226,7 +227,7 @@ describe("the mobile More list mirrors the phone drawer", () => {
       const { moreEntries } = await loadMobile();
       const facts = { selfEmployed };
       // Web's drawer reads a missing list as [] (`profile.enabledPages || []`): the default set.
-      expect(mobileFor(moreEntries(list, facts))).toEqual(drawerFor([], facts));
+      expect(mobileFor(moreEntries(list, undefined, facts))).toEqual(drawerFor([], facts));
       expect(
         drawerFor([], facts).flatMap((e) => ("pages" in e ? e.pages.map((p) => p.key) : [])),
       ).not.toContain("tax");
