@@ -54,6 +54,16 @@ const propertySwitch = () =>
 
 const selfAssessmentSwitch = () => screen.getByRole("switch", { name: "Self Assessment" });
 const reminderSwitch = () => screen.getByRole("switch", { name: CHECK_IN_REMINDER.label });
+/** The check-in day's one row, which opens the days in a sheet. */
+const checkInDayRow = () => screen.getByTestId("settings-check-in-day");
+/** The days, once the row has opened its sheet. */
+const dayRadios = () =>
+  within(screen.getByTestId("settings-check-in-day-option")).getAllByRole("radio");
+/** Opens the check-in day's sheet and chooses `day` ("12th"). */
+async function chooseDay(user: ReturnType<typeof userEvent.setup>, day: string) {
+  await user.press(checkInDayRow());
+  await user.press(screen.getByRole("radio", { name: day }));
+}
 /** The second tab's field: its picker, and the switched-off note when it holds such a page. */
 const taxSlot = () => within(screen.getByTestId("settings-phone-tab-field-2"));
 
@@ -409,14 +419,25 @@ describe("SettingsPreferences", () => {
     ).toBe(false);
   });
 
-  it("the check-in day lists the 1st to the 31st with web's hint, and saves the one chosen", async () => {
+  it("the check-in day is one row with web's hint, opening the 1st to the 31st in a sheet, and saves the one chosen", async () => {
     const h = household(OWNER);
     const api = fakeApi(
       routes(h, { "PATCH /user-profile": (body) => patchProfile(h.profile, body) }),
     );
     await preferencesPage(api);
     await settle();
-    const radios = within(screen.getByTestId("settings-check-in-day")).getAllByRole("radio");
+    // Compact: one row naming the chosen day, no list of 31 days pushing the reminder down.
+    expect(checkInDayRow().props.accessibilityRole).toBe("button");
+    expect(checkInDayRow().props.accessibilityLabel).toBe("Check-in day, 1st");
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    expect(
+      screen.getByText(
+        "In months with fewer days, the check-in falls on the last day of the month.",
+      ),
+    ).toBeOnTheScreen();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(checkInDayRow());
+    const radios = dayRadios();
     expect(radios).toHaveLength(31);
     expect(
       [radios[0], radios[1], radios[2], radios[10], radios[21], radios[30]].map((r) =>
@@ -424,17 +445,12 @@ describe("SettingsPreferences", () => {
       ),
     ).toEqual(["1st", "2nd", "3rd", "11th", "22nd", "31st"]);
     expect(radios[0]?.props.accessibilityState.checked).toBe(true);
-    expect(
-      screen.getByText(
-        "In months with fewer days, the check-in falls on the last day of the month.",
-      ),
-    ).toBeOnTheScreen();
-    await userEvent
-      .setup({ advanceTimers: jest.advanceTimersByTime })
-      .press(screen.getByRole("radio", { name: "12th" }));
+    await user.press(screen.getByRole("radio", { name: "12th" }));
     await settle();
     expect(patches(api).map((c) => c.body)).toEqual([{ checkInDay: 12 }]);
-    expect(screen.getByRole("radio", { name: "12th" }).props.accessibilityState.checked).toBe(true);
+    // The sheet closes on the choice and the row names the new day.
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    expect(checkInDayRow().props.accessibilityLabel).toBe("Check-in day, 12th");
   });
 
   it("Self Assessment writes the page and section lists, keeping the default pages on", async () => {
@@ -465,7 +481,7 @@ describe("SettingsPreferences", () => {
     expect(api.request).not.toHaveBeenCalled();
   });
 
-  it("open when the connection drops: switches and check-in radios are off, nothing is sent", async () => {
+  it("open when the connection drops: switches and the check-in day are off, nothing is sent", async () => {
     const h = household(OWNER);
     const patch = jest.fn((body: unknown) => patchProfile(h.profile, body));
     const api = fakeApi(routes(h, { "PATCH /user-profile": patch }));
@@ -481,21 +497,12 @@ describe("SettingsPreferences", () => {
     expect(
       screen.getByRole("switch", { name: "Self Assessment" }).props.accessibilityState,
     ).toMatchObject({ disabled: true });
-    const radios = within(screen.getByTestId("settings-check-in-day")).getAllByRole("radio");
-    const chosen = radios.filter((r) => r.props.accessibilityState.checked);
-    for (const radio of radios) {
-      expect(radio.props.accessibilityState).toMatchObject({ disabled: true });
-    }
-    const other = radios.find((r) => !r.props.accessibilityState.checked);
-    if (other) {
-      await fireEvent.press(other);
-    }
+    // The day's row takes no press: it opens no sheet and sends nothing.
+    expect(checkInDayRow().props.accessibilityState).toMatchObject({ disabled: true });
+    expect(checkInDayRow().props.accessibilityLabel).toBe("Check-in day, 1st");
+    await fireEvent.press(checkInDayRow());
     await settle();
-    expect(
-      within(screen.getByTestId("settings-check-in-day"))
-        .getAllByRole("radio")
-        .filter((r) => r.props.accessibilityState.checked),
-    ).toEqual(chosen);
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
     expect(patch).not.toHaveBeenCalled();
   });
 
@@ -672,7 +679,7 @@ describe("SettingsPreferences", () => {
     await settle();
 
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-    await user.press(screen.getByRole("radio", { name: "12th" }));
+    await chooseDay(user, "12th");
     await settle();
     expect(reminder.fakeNotifications.scheduled).toEqual([]);
 
@@ -682,12 +689,12 @@ describe("SettingsPreferences", () => {
     expect(reminder.fakeNotifications.scheduled[0]?.request.trigger).toMatchObject({ day: 12 });
 
     failPatch = true;
-    await user.press(screen.getByRole("radio", { name: "20th" }));
+    await chooseDay(user, "20th");
     await settle();
     expect(reminder.fakeNotifications.scheduled).toHaveLength(1);
 
     failPatch = false;
-    await user.press(screen.getByRole("radio", { name: "20th" }));
+    await chooseDay(user, "20th");
     await settle();
     expect(reminder.fakeNotifications.scheduled).toHaveLength(2);
     expect(reminder.fakeNotifications.scheduled[1]?.request.trigger).toMatchObject({ day: 20 });
@@ -715,7 +722,7 @@ describe("SettingsPreferences", () => {
     const reminder = memoryCheckInReminder({ available: false });
     await preferencesPage(fakeApi(routes(h)), { reminder });
     await settle();
-    expect(screen.getByRole("radio", { name: "1st" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Check-in day, 1st" })).toBeOnTheScreen();
     expect(screen.queryByRole("switch", { name: CHECK_IN_REMINDER.label })).toBeNull();
     expect(screen.queryByTestId("settings-check-in-reminder-denied")).toBeNull();
   });

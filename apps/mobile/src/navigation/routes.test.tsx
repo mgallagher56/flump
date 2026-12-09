@@ -1099,7 +1099,7 @@ describe("the signed-in routes", () => {
       expect(attempts).toBe(2);
     });
 
-    it("/page/debt shows nothing until the profile says whether Debt is a tab", async () => {
+    it("/page/debt shows the Debt page, not a bare header, until the profile says whether Debt is a tab", async () => {
       const h = household();
       h.profile.phoneTabs = ["debt", "pension", "mortgage"];
       const profile = held(h.profile);
@@ -1107,12 +1107,41 @@ describe("the signed-in routes", () => {
         "GET /user-profile": profile.route,
       });
       expect(router.getPathname()).toBe("/page/debt");
-      expect(screen.queryByTestId("debt")).toBeNull();
-      expect(screen.queryByRole("header", { name: "Cards and loans" })).toBeNull();
+      expect(await screen.findByTestId("debt")).toBeOnTheScreen();
+      expect(screen.getAllByRole("header", { name: "Cards and loans" })).toHaveLength(1);
+      // Nothing is decided yet: no bar, still the stacked page.
+      expect(screen.queryByRole("tab")).toBeNull();
       await act(async () => profile.release());
       await screen.findByTestId("tab-debt");
       expect(router.getPathname()).toBe("/debt");
       expect(appStack(router)).toEqual(["(tabs)"]);
+      expect(screen.getAllByRole("header", { name: "Cards and loans" })).toHaveLength(1);
+    });
+
+    it("while /page/debt switches to the Debt tab, the stacked screen shows the Debt page, not a blank", async () => {
+      const h = household();
+      h.profile.phoneTabs = ["debt", "pension", "mortgage"];
+      const { router } = await openApp("/", { status: "signedIn" }, h);
+      await screen.findByTestId("tab-debt");
+      // Holds the switch, as a slow phone does for a second or more. (The first render binds the
+      // imperative router, so the spy goes on after it.)
+      const dismissTo = jest.spyOn(appRouter, "dismissTo").mockImplementation(() => {});
+      await act(async () => appRouter.push("/page/debt"));
+      await waitFor(() => expect(dismissTo).toHaveBeenCalledWith("/debt"));
+      expect(router.getPathname()).toBe("/page/debt");
+      expect(await screen.findByTestId("debt")).toBeOnTheScreen();
+      expect(screen.getAllByRole("header", { name: "Cards and loans" })).toHaveLength(1);
+    });
+
+    it("while /page/takeHome switches to the Pay tab, the stacked screen shows a named progress indicator", async () => {
+      const { router } = await openApp("/");
+      await screen.findByTestId("tab-home");
+      const dismissTo = jest.spyOn(appRouter, "dismissTo").mockImplementation(() => {});
+      await act(async () => appRouter.push("/page/takeHome"));
+      await waitFor(() => expect(dismissTo).toHaveBeenCalledWith("/pay"));
+      expect(router.getPathname()).toBe("/page/takeHome");
+      expect(screen.getByRole("progressbar", { name: "Loading" })).toBeOnTheScreen();
+      expect(screen.queryByTestId("coming-soon-takeHome")).toBeNull();
     });
 
     it("flump://debt with Debt off the bar opens /page/debt over Home, with Back to Home", async () => {

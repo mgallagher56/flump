@@ -162,11 +162,14 @@ export const CHECK_IN_REMINDER = {
   channelName: "Monthly check-in",
 } as const;
 
-/** Web's Phone tabs section in Settings, word for word (`PhoneTabsSetting.tsx`). */
+/**
+ * Web's Phone tabs section in Settings, word for word (`PhoneTabsSetting.tsx`), except that the
+ * description's second sentence names the other place the choice applies: on the phone, the website.
+ */
 export const PHONE_TABS = {
   title: "Phone tabs",
   description:
-    "Choose the three tabs between Home and More on your phone's bar. The Flump app uses the same choice.",
+    "Choose the three tabs between Home and More on your phone's bar. The Flump website uses the same choice.",
   slotLabels: ["Second tab", "Third tab", "Fourth tab"] as const,
   defaultButton: "Use the default tabs",
   switchedOff: "(switched off)",
