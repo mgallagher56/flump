@@ -7,7 +7,7 @@ import { sva } from "../../../styled-system/css";
  * themes), so sections are clearly separated.
  */
 export const sectionHeader = sva({
-  slots: ["root", "text", "titleRow", "description", "action", "toggle", "chevron"],
+  slots: ["root", "text", "titleRow", "description", "action", "toggle", "lastWord", "chevron"],
   base: {
     root: {
       display: "flex",
@@ -70,6 +70,7 @@ export const sectionHeader = sva({
         outlineOffset: "2px",
       },
     },
+    lastWord: { whiteSpace: "nowrap" },
     chevron: {
       display: "inline-flex",
       verticalAlign: "middle",

@@ -74,6 +74,9 @@ export const SectionHeader: FC<SectionHeaderProps> = ({
   const closed = disclosure !== undefined && !disclosure.open;
   const summary = closed ? disclosure.summary : undefined;
   const summaryId = `${id}-summary`;
+  const lastSpace = title.lastIndexOf(" ");
+  const titleHead = title.slice(0, lastSpace + 1);
+  const titleTail = title.slice(lastSpace + 1);
   return (
     <div className={cx(slots.root, className)} data-testid={id} id={id}>
       <IconTile domain={domain} icon={icon} tone={tone} />
@@ -94,9 +97,14 @@ export const SectionHeader: FC<SectionHeaderProps> = ({
                 type="button"
                 onClick={disclosure.onToggle}
               >
-                {title}
-                <span aria-hidden="true" className={slots.chevron}>
-                  <Icon icon={ChevronDown} size="sm" />
+                {titleHead}
+                {/* The last word and the chevron never break apart, so the chevron stays on
+                    the title's last line at 200% text. */}
+                <span className={slots.lastWord}>
+                  {titleTail}
+                  <span aria-hidden="true" className={slots.chevron}>
+                    <Icon icon={ChevronDown} size="sm" />
+                  </span>
                 </span>
               </button>
             ) : (
