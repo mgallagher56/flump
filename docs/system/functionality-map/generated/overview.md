@@ -48,7 +48,7 @@ Mapped pages: 64 | Sections: 442 | Excluded routes: 25
 ### budget: Your budget
 
 - Route: `/app/budget` (auth: `required`, file: `apps/web/app/routes/app.budget.tsx`)
-- Purpose: See what is left over each month and safe to spend, add common budget items with a setup wizard, edit income and spending lines and categories, link lines to saved take-home, housing or account amounts, mark essential items for breathing room, and test runway scenarios.
+- Purpose: See what is left over each month and safe to spend, add common budget items with a setup wizard, edit income and spending lines and categories, link lines to saved take-home, housing or account amounts, mark essential items in Edit budget, and see breathing room with its runway what-if in one collapsible section.
 
 | Section                | Component                                                                           | Facts read                                                                                                                                     | Figures                                                  |
 | ---------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |

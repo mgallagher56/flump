@@ -8,6 +8,7 @@ import {
   BREATHING_ROOM_DESCRIPTION,
   BREATHING_ROOM_DETAIL,
   BREATHING_ROOM_LABEL,
+  breathingRoomPhrase,
   describeBreathingRoom,
 } from "~/utils/breathingRoom";
 import {
@@ -29,7 +30,15 @@ export interface BreathingRoomProps {
    * Built by the page, since it changes saved entries.
    */
   basis?: ReactNode;
+  /**
+   * Under the figure: the runway what-if (`RunwayCalculator`, heading level h3), so breathing room
+   * and its what-if are one section (collapsible sections spec, choice C).
+   */
+  whatIf?: ReactNode;
 }
+
+/** The section's title: breathing room and the runway what-if under one heading. */
+export const MONEY_LASTS_TITLE = "How long your money lasts";
 
 /**
  * "Breathing room" (owner ruling 15 November 2026): the saved figure in a section of its own, in
@@ -39,17 +48,28 @@ export interface BreathingRoomProps {
  * that says a number is good or bad. No scene of its own: the budget page's illustration is its
  * page icon in the header, and one illustration is in view (owner direction, 18 Nov 2026).
  */
-export const BreathingRoom: FC<BreathingRoomProps> = ({ figure, basis }) => {
+export const BreathingRoom: FC<BreathingRoomProps> = ({ figure, basis, whatIf }) => {
   const saved = isFigureKnown(figure) ? figure.value : null;
   const wording = saved ? describeBreathingRoom(saved.months) : null;
   return (
+    // One supplementary section, closed by default (collapsible sections spec, choices B and C):
+    // closed, its summary still says the saved figure, so closing never hides it.
     <PageSection
+      collapsible
       description={BREATHING_ROOM_DESCRIPTION}
+      persistKey="budget.money-lasts"
+      summary={
+        <span data-testid="breathing-room-summary" id="breathing-room-summary">
+          {saved
+            ? `${BREATHING_ROOM_LABEL}: ${breathingRoomPhrase(saved.months)}.`
+            : "Add your essential spending to see your breathing room."}
+        </span>
+      }
       // The budget tile: the figure is about the budget, and the accent stays off money figures (C8).
       domain="budget"
       icon={LifeBuoy}
       id="breathing-room"
-      title={BREATHING_ROOM_LABEL}
+      title={MONEY_LASTS_TITLE}
       titleAddon={
         saved?.workings?.months ? (
           <FigureWorking id="breathing-room-result-working" working={saved.workings.months} />
@@ -70,7 +90,6 @@ export const BreathingRoom: FC<BreathingRoomProps> = ({ figure, basis }) => {
                 </span>
               ) : null
             }
-            hideLabel
             id="breathing-room-result"
             label={BREATHING_ROOM_LABEL}
             leadIn={wording?.leadIn}
@@ -129,6 +148,7 @@ export const BreathingRoom: FC<BreathingRoomProps> = ({ figure, basis }) => {
         </div>
         {basis}
       </div>
+      {whatIf}
     </PageSection>
   );
 };

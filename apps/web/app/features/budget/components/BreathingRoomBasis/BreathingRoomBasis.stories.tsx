@@ -16,7 +16,7 @@ const meta: Meta<typeof BreathingRoomBasis> = {
       { id: "a3", name: "Stocks and shares ISA", type: "Investment", balance: 9800 },
     ],
     accountDetails: [],
-    onSetEssential: fn(async () => undefined),
+    onEditEssentials: fn(),
   },
 };
 
@@ -33,11 +33,11 @@ export const Open: Story = {
     await expect(
       canvas.getAllByRole("region", { name: "Accounts it draws on" })[0],
     ).toBeInTheDocument();
-    const switches = canvas.getAllByRole("switch");
-    const free = switches.find((s) => !(s as HTMLInputElement).disabled);
-    if (free) {
-      await userEvent.click(free);
-      await expect(args.onSetEssential).toHaveBeenCalled();
-    }
+    // Shown, not changed, here: the button opens Edit budget (spec choice D).
+    await expect(canvas.queryByRole("switch")).toBeNull();
+    await userEvent.click(
+      canvas.getAllByRole("button", { name: "Change what is essential in Edit budget" })[0],
+    );
+    await expect(args.onEditEssentials).toHaveBeenCalled();
   },
 };

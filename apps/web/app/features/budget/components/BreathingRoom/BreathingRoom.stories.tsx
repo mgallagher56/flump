@@ -65,6 +65,20 @@ export const Default: Story = {
   },
 };
 
+/** Opened: the saved figure, where it comes from, and the what-if below it. */
+export const Open: Story = {
+  args: { whatIf: <p>The runway what-if sits here.</p> },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const toggle = canvas.getAllByRole("button", { name: "How long your money lasts" })[0];
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(canvas.getAllByText("Breathing room: about 1.5 months.")[0]).toBeVisible();
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(canvas.getAllByText("The runway what-if sits here.")[0]).toBeVisible();
+  },
+};
+
 export const EssentialsNotSet: Story = {
   args: { figure: figureUnknown(["budgetEssentials"], "not-set") },
   play: async ({ canvasElement }) => {
@@ -77,6 +91,8 @@ export const EssentialsNotSet: Story = {
 const workingPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   const body = within(canvasElement.ownerDocument.body);
+  // The section starts closed to its summary (collapsible sections spec, choice C).
+  await userEvent.click(canvas.getAllByRole("button", { name: "How long your money lasts" })[0]);
   const trigger = canvas.getAllByRole("button", { name: "How money to draw on is worked out" })[0];
   await expect(trigger).toHaveAttribute("data-working-id", "breathing-room-savings-working");
   if (!trigger) {
