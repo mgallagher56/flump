@@ -11,13 +11,12 @@ import type {
   WorkLogEntryDto,
   WorkLogListQuery,
 } from "@flump/api-contract";
+import { getUkTaxYearForDate, SELF_EMPLOYED_INCOME_CATEGORY } from "@flump/finance-engine";
 import {
   calculateInvoiceTotals,
   calculateWorkLogAmount,
   formatInvoiceNumber,
-  getUkTaxYearForDate,
-  SELF_EMPLOYED_INCOME_CATEGORY,
-} from "@flump/finance-engine";
+} from "@flump/finance-engine/invoicing";
 import {
   BadRequestException,
   ConflictException,
