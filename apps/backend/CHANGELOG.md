@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.52.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.51.0...flump/backend-v1.52.0) (2026-12-09)
+
+
+### Features ✨
+
+* **backend:** drop bank_connections.institution_name and derive it (E36 D2) ([fee7692](https://github.com/mgallagher56/flump/commit/fee7692fe72aa4188a17aeef8b3a0b34709597a8))
+* **web:** one name per area, Profile and Settings split, phone tabs, history headroom ([9b18117](https://github.com/mgallagher56/flump/commit/9b1811767f607b83fee349aec2233323b58ed245))
+
+
+### Bug Fixes 🪲
+
+* **backend:** refuse legacy External Bank rows; derived export fields never read excluded columns ([b15eea8](https://github.com/mgallagher56/flump/commit/b15eea89106cdefd63e946b97d83603128b27423))
+* **deps:** update non-major third-party dependencies ([8e206b9](https://github.com/mgallagher56/flump/commit/8e206b9b78d4820e59ff6e1e55ce0cb9a7b45f36))
+* **security:** clear the CodeQL alerts raised by the first scan on main ([44cd4fe](https://github.com/mgallagher56/flump/commit/44cd4fee1624794f7a789e3983cdc43306fd856c))
+
+
+### Refactor 🔥
+
+* **engine:** invoicing names leave the engine root; the backend reads them from the subpath ([0f0e854](https://github.com/mgallagher56/flump/commit/0f0e8546d4030ca68d8a5dbfb43d42ee45777cb6))
+
 ## [1.51.0](https://github.com/mgallagher56/flump/compare/flump/backend-v1.50.2...flump/backend-v1.51.0) (2026-12-04)
 
 
