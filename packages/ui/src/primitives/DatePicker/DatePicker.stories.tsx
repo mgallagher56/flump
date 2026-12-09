@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { controlProps, FormField } from "../FormField";
+import { controlProps, FormField } from "../FormField/FormField";
 import { DatePicker } from "./DatePicker";
 
 const meta: Meta<typeof DatePicker> = {

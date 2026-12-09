@@ -1,8 +1,8 @@
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
-import { controlProps, FormField } from "../FormField";
-import { Select } from "../Select";
-import { TextInput } from "../TextInput";
+import { controlProps, FormField } from "../FormField/FormField";
+import { Select } from "../Select/Select";
+import { TextInput } from "../TextInput/TextInput";
 import { tableSearchField, tableToolbar } from "./TableToolbar.styles";
 
 export interface TableToolbarProps {

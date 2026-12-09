@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "@storybook/test";
 import { useState } from "react";
 import { css } from "../../../styled-system/css";
-import { CarouselStepButton, getCarouselStep } from "../CarouselStepButton";
+import { CarouselStepButton, getCarouselStep } from "../CarouselStepButton/CarouselStepButton";
 import { CarouselDots } from "./CarouselDots";
 
 const SLIDES = [

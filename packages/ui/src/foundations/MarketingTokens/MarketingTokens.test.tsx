@@ -1,6 +1,6 @@
+import { marketingDurations, marketingEasings, semanticTokens } from "@flump/tokens";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import { marketingDurations, marketingEasings, semanticTokens } from "../../tokens";
 import { MarketingTokens } from "./MarketingTokens";
 
 /** The dotted path of every token (an object with a `value`) under a token group. */

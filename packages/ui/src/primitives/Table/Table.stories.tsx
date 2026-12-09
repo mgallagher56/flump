@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
 import { useTableSort } from "../../hooks/useTableSort";
-import { Money } from "../Money";
-import { StatusBadge } from "../StatusBadge";
+import { Money } from "../Money/Money";
+import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { Table, TBody, Td, THead, Th, Tr } from "./Table";
 
 const panel = css({

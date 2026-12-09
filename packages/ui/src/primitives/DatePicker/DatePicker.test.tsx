@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { domAs } from "../../testing";
-import { controlProps, FormField } from "../FormField";
+import { controlProps, FormField } from "../FormField/FormField";
 import { DatePicker } from "./DatePicker";
 
 const openPicker = (props: Partial<Parameters<typeof DatePicker>[0]> = {}) => {

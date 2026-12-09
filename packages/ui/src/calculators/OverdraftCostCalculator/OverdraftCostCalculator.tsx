@@ -13,7 +13,7 @@ import { ProjectionNotice } from "../../patterns/ProjectionNotice/ProjectionNoti
 import { SimulatorSplitLayout } from "../../patterns/SimulatorSplitLayout/SimulatorSplitLayout";
 import { Button } from "../../primitives/Button/Button";
 import { CollapsibleDrawer } from "../../primitives/CollapsibleDrawer/CollapsibleDrawer";
-import { Icon } from "../../primitives/Icon";
+import { Icon } from "../../primitives/Icon/Icon";
 import { KpiCard } from "../../primitives/KpiCard/KpiCard";
 import { LiveRegion } from "../../primitives/LiveRegion/LiveRegion";
 import { formatMoney, Money } from "../../primitives/Money/Money";

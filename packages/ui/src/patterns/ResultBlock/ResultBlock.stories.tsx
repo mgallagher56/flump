@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
-import { InfoTip } from "../../primitives/InfoTip";
+import { InfoTip } from "../../primitives/InfoTip/InfoTip";
 import { Money } from "../../primitives/Money/Money";
 import { ResultBlock } from "./ResultBlock";
 

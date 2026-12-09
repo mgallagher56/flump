@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "@storybook/test";
 import { Check } from "lucide-react";
 import { css } from "../../../styled-system/css";
-import { Icon } from "../Icon";
+import { Icon } from "../Icon/Icon";
 import { StatusBadge } from "./StatusBadge";
 
 const row = css({ display: "flex", flexWrap: "wrap", gap: "3", alignItems: "center" });

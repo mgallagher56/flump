@@ -1,4 +1,3 @@
-import type { Preset } from "@pandacss/dev";
 import {
   colorSchemeConditions,
   colors,
@@ -24,7 +23,8 @@ import {
   textStyles,
   withSystemDark,
   zIndex,
-} from "./src/tokens";
+} from "@flump/tokens";
+import type { Preset } from "@pandacss/dev";
 
 // Re-exported so each app's panda.config.ts declares the same dark conditions (D30).
 export { colorSchemeConditions };

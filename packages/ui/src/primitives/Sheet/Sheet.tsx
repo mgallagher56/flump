@@ -4,7 +4,7 @@ import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { useDialogFocusReturn } from "../Dialog/useDialogFocusReturn";
 import { useVisualViewportInset } from "../Dialog/useVisualViewportInset";
-import { Icon } from "../Icon";
+import { Icon } from "../Icon/Icon";
 import { visuallyHiddenRecipe } from "../VisuallyHidden/VisuallyHidden.styles";
 import {
   sheetBodyRecipe,

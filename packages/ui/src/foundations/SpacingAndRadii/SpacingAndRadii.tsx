@@ -1,6 +1,6 @@
+import { densityRadii, radii, sizes, spacing } from "@flump/tokens";
 import type { FC } from "react";
 import { css } from "../../../styled-system/css";
-import { densityRadii, radii, sizes, spacing } from "../../tokens";
 import { gridBox, scaleItem } from "./SpacingAndRadii.styles";
 
 // `spacing.page.*` is the E16 page template group, shown in its own list below the 4px scale.

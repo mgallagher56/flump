@@ -2,8 +2,8 @@ import { Pencil, Trash2 } from "@flump/icons/web";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
-import { Button } from "../Button";
-import { Icon } from "../Icon";
+import { Button } from "../Button/Button";
+import { Icon } from "../Icon/Icon";
 import { Tooltip } from "./Tooltip";
 
 const iconButton = (label: string, icon = Pencil) => (

@@ -1,8 +1,8 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ButtonHTMLAttributes, FC, MouseEvent } from "react";
 import { cx } from "../../../styled-system/css";
-import { Icon } from "../Icon";
-import { VisuallyHidden } from "../VisuallyHidden";
+import { Icon } from "../Icon/Icon";
+import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
 import { carouselStepButtonRecipe } from "./CarouselStepButton.styles";
 
 export type CarouselDirection = "previous" | "next";

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import { cx } from "../../../styled-system/css";
-import { VisuallyHidden } from "../VisuallyHidden";
+import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
 import { liveRegionRecipe } from "./LiveRegion.styles";
 
 export interface LiveRegionProps {

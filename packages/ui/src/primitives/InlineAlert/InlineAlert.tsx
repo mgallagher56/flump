@@ -3,8 +3,8 @@ import type { IconComponent } from "@flump/icons/web";
 import { X } from "lucide-react";
 import type { FC, HTMLAttributes, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
-import { Icon } from "../Icon";
-import { VisuallyHidden } from "../VisuallyHidden";
+import { Icon } from "../Icon/Icon";
+import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
 import {
   inlineAlertActionRecipe,
   inlineAlertBody,

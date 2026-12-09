@@ -1,8 +1,9 @@
 import { act, renderHook } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { useChartAnimation, usePrefersReducedMotion } from "./index";
+import { useChartAnimation } from "./useChartAnimation";
 import { useHydratingRender } from "./useHydratingRender";
+import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 
 type Listener = () => void;
 

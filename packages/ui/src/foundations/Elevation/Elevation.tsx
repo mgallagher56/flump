@@ -1,6 +1,6 @@
+import { elevationShadows } from "@flump/tokens";
 import type { FC } from "react";
 import { css } from "../../../styled-system/css";
-import { elevationShadows } from "../../tokens";
 import { elevationCard, elevationGrid } from "./Elevation.styles";
 
 const LEVELS = [

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { CarouselStepButton } from "../CarouselStepButton";
+import { CarouselStepButton } from "../CarouselStepButton/CarouselStepButton";
 import { CarouselDots } from "./CarouselDots";
 import {
   carouselDotButtonRecipe,

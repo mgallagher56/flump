@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "@storybook/test";
 import { useState } from "react";
-import { InfoTip } from "../InfoTip";
+import { InfoTip } from "../InfoTip/InfoTip";
 import { SliderField } from "./SliderField";
 import type { SliderFieldProps } from "./SliderField";
 
