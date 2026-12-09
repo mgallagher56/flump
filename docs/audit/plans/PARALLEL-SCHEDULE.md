@@ -4,9 +4,9 @@ Written 2026-11-12 against `origin/main` `06c520e0`. This plan covers the ticket
 
 - [E17-next-phases-plan.md](E17-next-phases-plan.md)
 - [E18-no-owner-plan.md](E18-no-owner-plan.md)
-- [E20-next-phases-plan.md](E20-next-phases-plan.md)
+- [E20-next-phases-plan.md](https://github.com/mgallagher56/flump/blob/f0642cd/docs/audit/plans/E20-next-phases-plan.md)
 - [E24-plan.md](E24-plan.md)
-- [E25-plan.md](E25-plan.md)
+- [E25-plan.md](https://github.com/mgallagher56/flump/blob/f0642cd/docs/audit/plans/E25-plan.md)
 - [E29-plan.md](E29-plan.md)
 
 Decisions are in [DECISIONS.md](DECISIONS.md) round 4. Each plan opens with a "Round 4 overrides" box, and those overrides win over the plan body.

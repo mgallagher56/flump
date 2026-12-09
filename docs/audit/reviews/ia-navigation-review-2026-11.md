@@ -1,6 +1,6 @@
 # Flump IA, navigation and ease-of-use review, November 2026
 
-Date: 2026-11-12. Pinned to `origin/main` at `70f4ec76`. Read-only: no code was changed. Builds on [app-review-2026-11.md](app-review-2026-11.md) (IDs `R-nn` cited, not repeated), [E16 decision pack](../plans/E16-decision-pack.md) (`F`, `D`, `T-` IDs), [E15 plan](../plans/E15-plan-draft.md) and [market research](../../research/market-research-2026-11.md).
+Date: 2026-11-12. Pinned to `origin/main` at `70f4ec76`. Read-only: no code was changed. Builds on [app-review-2026-11.md](app-review-2026-11.md) (IDs `R-nn` cited, not repeated), [E16 decision pack](https://github.com/mgallagher56/flump/blob/f0642cd/docs/audit/plans/E16-decision-pack.md) (`F`, `D`, `T-` IDs), [E15 plan](https://github.com/mgallagher56/flump/blob/f0642cd/docs/audit/plans/E15-plan-draft.md) and [market research](../../research/market-research-2026-11.md).
 
 ## Method and limits
 
