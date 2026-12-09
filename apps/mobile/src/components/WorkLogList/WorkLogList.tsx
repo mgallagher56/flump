@@ -14,6 +14,7 @@ import { useMemo } from "react";
 import { View } from "react-native";
 import {
   hoursText,
+  selectEntryLabel,
   showAllWorkLogEntries,
   WORK_LOG_FILTER_OPTIONS,
   WORK_LOG_LIST,
@@ -23,7 +24,9 @@ import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
 import { FormField } from "../FormField/FormField";
+import { Icon } from "../Icon/Icon";
 import { formatPounds } from "../Money/Money";
+import { Pressable } from "../Pressable/Pressable";
 import { SectionHeader } from "../SectionHeader/SectionHeader";
 import { SelectField } from "../SelectField/SelectField";
 import { StatusBadge } from "../StatusBadge/StatusBadge";
@@ -41,6 +44,14 @@ export interface WorkLogListProps<T extends InvoicingPageWorkLogEntry = Invoicin
   offline?: boolean;
   onEdit: (entry: T) => void;
   onDelete: (entry: T) => void;
+  /**
+   * Ids of the unbilled entries selected for a draft invoice. With `onToggleSelect`, each unbilled
+   * row shows a checkbox (hidden offline, as every write).
+   */
+  selectedIds?: ReadonlyArray<string>;
+  onToggleSelect?: (entry: T) => void;
+  /** The selection is at the engine's limit: unselected rows cannot be ticked. */
+  selectionFull?: boolean;
   /** Defaults to "work-log-list". */
   testID?: string;
 }
@@ -57,9 +68,10 @@ function formatMoneyAmount(value: number): string {
 }
 
 /**
- * Recorded work log entries (E12 S23 PR B2): billed filter, keyword search, first 8 rows with the
- * rest behind a closed CollapsibleDrawer, "Not set" for missing client names, formatted dates,
- * billed lock ("Locked on invoice" with no edit or delete), and no red token on resting rows.
+ * Recorded work log entries (E12 S23 PRs B2 and C): billed filter, keyword search, first 8 rows
+ * with the rest behind a closed CollapsibleDrawer, "Not set" for missing client names, formatted
+ * dates, billed lock ("Locked on invoice" with no edit, delete or select), a checkbox on each
+ * unbilled row for the draft invoice, and no red token on resting rows.
  */
 export function WorkLogList<T extends InvoicingPageWorkLogEntry = InvoicingPageWorkLogEntry>({
   entries,
@@ -70,6 +82,9 @@ export function WorkLogList<T extends InvoicingPageWorkLogEntry = InvoicingPageW
   offline = false,
   onEdit,
   onDelete,
+  selectedIds = [],
+  onToggleSelect,
+  selectionFull = false,
   testID = "work-log-list",
 }: WorkLogListProps<T>) {
   const theme = useTheme();
@@ -133,6 +148,16 @@ export function WorkLogList<T extends InvoicingPageWorkLogEntry = InvoicingPageW
             </Text>
           ) : offline ? null : (
             <View style={styles.actions}>
+              {onToggleSelect ? (
+                <SelectControl
+                  checked={selectedIds.includes(entry.id)}
+                  disabled={selectionFull && !selectedIds.includes(entry.id)}
+                  label={selectEntryLabel(entry.description)}
+                  styles={styles}
+                  testID={`${testID}-select-${entry.id}`}
+                  onPress={() => onToggleSelect(entry)}
+                />
+              ) : null}
               <Button
                 label={WORK_LOG_LIST.edit}
                 accessibilityLabel={`${WORK_LOG_LIST.edit} ${entry.description}`}
@@ -198,5 +223,47 @@ export function WorkLogList<T extends InvoicingPageWorkLogEntry = InvoicingPageW
         </Card>
       )}
     </View>
+  );
+}
+
+/** Web's checkbox for one unbilled row: a 48 by 48 target, its state read out, "Select" beside. */
+function SelectControl({
+  checked,
+  disabled,
+  label,
+  styles,
+  testID,
+  onPress,
+}: {
+  checked: boolean;
+  disabled: boolean;
+  label: string;
+  styles: ReturnType<typeof createStyles>;
+  testID: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={label}
+      accessibilityState={{ checked, disabled }}
+      disabled={disabled}
+      style={styles.select}
+      testID={testID}
+      onPress={onPress}
+    >
+      <View
+        style={[
+          styles.box,
+          checked ? styles.boxChecked : null,
+          disabled ? styles.boxDisabled : null,
+        ]}
+      >
+        {checked ? <Icon name="circle-check" size="sm" color="accent" /> : null}
+      </View>
+      <Text textStyle="label.md" color={disabled ? "secondary" : "primary"}>
+        {WORK_LOG_LIST.select}
+      </Text>
+    </Pressable>
   );
 }

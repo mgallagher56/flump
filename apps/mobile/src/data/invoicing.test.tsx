@@ -3,11 +3,13 @@ import type { ReactNode } from "react";
 import { fail, fakeApi, fakePage, testQueryClient, withApi } from "./fakeApi";
 import type { FakeRoute } from "./fakeApi";
 import {
+  useInvoiceWrites,
   useInvoicesQuery,
   useInvoicingSettingsQuery,
   useWorkLogsQuery,
   useWorkLogWrites,
 } from "./invoicing";
+import type { InvoicingWriteResult } from "./invoicing";
 import { CACHED_READS } from "./offlineCache";
 import { queryKeys } from "./queryKeys";
 
@@ -337,5 +339,182 @@ describe("invoicing data door", () => {
     }
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.workLogs() });
     expect(invalidateSpy).not.toHaveBeenCalledWith({ queryKey: queryKeys.invoices() });
+  });
+});
+
+const key = (k: ReadonlyArray<string>) => JSON.stringify(k);
+
+describe("invoice writes (S23 PR C)", () => {
+  const DRAFT_INVOICE = {
+    ...INVOICE_1,
+    id: "33333333-3333-4333-8333-333333333309",
+    status: "draft" as const,
+    updatedAt: "2026-11-12T09:00:00.000Z",
+  };
+  type InvoiceRow = Omit<typeof INVOICE_1, "status"> & { status: "draft" | "issued" };
+  const answer = (row: InvoiceRow) => () => ({ invoice: row });
+  const writeRoutes = (id: string, row: InvoiceRow) => ({
+    "GET /work-logs": () => fakePage({ entries: [ENTRY_1], nextCursor: null }, null),
+    "GET /invoices": () => fakePage({ invoices: [row], nextCursor: null }, null),
+    "GET /invoicing/settings": () => ({ settings: SETTINGS }),
+    "GET /tax-records": () => [],
+    "POST /invoices": answer(row),
+    [`PATCH /invoices/${id}`]: answer(row),
+    [`DELETE /invoices/${id}`]: () => ({ id }),
+    [`POST /invoices/${id}/issue`]: answer(row),
+    [`POST /invoices/${id}/mark-paid`]: answer(row),
+    [`POST /invoices/${id}/void`]: answer(row),
+    [`POST /invoices/${id}/sync-to-tax`]: answer(row),
+  });
+
+  it("sends If-Match on every conditional write, strict bodies, and refreshes the affected keys", async () => {
+    const { api, queryClient, wrapper } = setup(writeRoutes(DRAFT_INVOICE.id, DRAFT_INVOICE));
+    queryClient.setQueryData(queryKeys.invoices(), [DRAFT_INVOICE]);
+    const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
+    const { result } = await renderHook(() => useInvoiceWrites(), { wrapper });
+    const id = DRAFT_INVOICE.id;
+    const keysFor = async (run: () => Promise<InvoicingWriteResult>) => {
+      invalidateSpy.mockClear();
+      expect(await run()).toBe("saved");
+      return invalidateSpy.mock.calls.map(([filters]) => JSON.stringify(filters?.queryKey));
+    };
+    const billing = [
+      key(queryKeys.invoices()),
+      key(queryKeys.workLogs()),
+      key(queryKeys.invoicingSettings()),
+    ];
+
+    expect(
+      await keysFor(() =>
+        result.current.create(
+          {
+            workLogEntryIds: [ENTRY_1.id],
+            clientName: "Client",
+            clientEmail: null,
+            clientAddress: null,
+            issueDate: "2026-11-21",
+            vatRatePct: null,
+            notes: null,
+          },
+          "00000000-0000-4000-8000-000000000b01",
+        ),
+      ),
+    ).toEqual(billing);
+    expect(
+      await keysFor(() =>
+        result.current.update(id, { clientName: "Client", vatRatePct: 20, notes: null }),
+      ),
+    ).toEqual([key(queryKeys.invoices())]);
+    expect(await keysFor(() => result.current.issue(id))).toEqual([key(queryKeys.invoices())]);
+    expect(await keysFor(() => result.current.markPaid(id, "2026-11-21"))).toEqual([
+      key(queryKeys.invoices()),
+    ]);
+    expect(await keysFor(() => result.current.voidInvoice(id))).toEqual(billing);
+    expect(await keysFor(() => result.current.syncToTax(id))).toEqual([
+      key(queryKeys.invoices()),
+      key(queryKeys.taxRecords()),
+    ]);
+    expect(await keysFor(() => result.current.remove(id))).toEqual(billing);
+
+    const writes = api.calls.filter((c) => c.method !== "GET");
+    expect(writes.map((c) => [c.method, c.path, c.body])).toEqual([
+      [
+        "POST",
+        "/invoices",
+        {
+          workLogEntryIds: [ENTRY_1.id],
+          clientName: "Client",
+          clientEmail: null,
+          clientAddress: null,
+          issueDate: "2026-11-21",
+          vatRatePct: null,
+          notes: null,
+        },
+      ],
+      ["PATCH", `/invoices/${id}`, { clientName: "Client", vatRatePct: 20, notes: null }],
+      ["POST", `/invoices/${id}/issue`, {}],
+      ["POST", `/invoices/${id}/mark-paid`, { paidDate: "2026-11-21" }],
+      ["POST", `/invoices/${id}/void`, {}],
+      ["POST", `/invoices/${id}/sync-to-tax`, {}],
+      ["DELETE", `/invoices/${id}`, undefined],
+    ]);
+    expect(writes[0]?.idempotencyKey).toBe("00000000-0000-4000-8000-000000000b01");
+    expect(writes[0]?.ifMatch).toBeUndefined();
+    for (const call of writes.slice(1)) {
+      expect(call.ifMatch).toBe(`"${DRAFT_INVOICE.updatedAt}"`);
+    }
+  });
+
+  it("never sends a conditional write without If-Match: it is refused and the lists read again", async () => {
+    const { updatedAt: _dropped, ...noVersion } = DRAFT_INVOICE;
+    const { api, queryClient, wrapper } = setup(writeRoutes(DRAFT_INVOICE.id, DRAFT_INVOICE));
+    queryClient.setQueryData(queryKeys.invoices(), [noVersion]);
+    const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
+    const { result } = await renderHook(() => useInvoiceWrites(), { wrapper });
+    const id = DRAFT_INVOICE.id;
+
+    for (const run of [
+      () => result.current.update(id, { clientName: "Client", vatRatePct: null, notes: null }),
+      () => result.current.issue(id),
+      () => result.current.markPaid(id, "2026-11-21"),
+      () => result.current.voidInvoice(id),
+      () => result.current.syncToTax(id),
+      () => result.current.remove(id),
+      () => result.current.issue("33333333-3333-4333-8333-333333333399"),
+    ]) {
+      expect(await run()).toBe("refused");
+    }
+    expect(api.calls.filter((c) => c.method !== "GET")).toEqual([]);
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.invoices() });
+  });
+
+  it("maps 412 to conflict, 409 and 400 to refused, an unknown create to failed, and a refused body to invalid", async () => {
+    let status = 412;
+    const id = DRAFT_INVOICE.id;
+    const { api, queryClient, wrapper } = setup({
+      ...writeRoutes(id, DRAFT_INVOICE),
+      [`POST /invoices/${id}/issue`]: () => fail("client", status),
+      "POST /invoices": () => fail(status >= 500 ? "unavailable" : "client", status),
+    });
+    queryClient.setQueryData(queryKeys.invoices(), [DRAFT_INVOICE]);
+    const { result } = await renderHook(() => useInvoiceWrites(), { wrapper });
+
+    expect(await result.current.issue(id)).toBe("conflict");
+    status = 409;
+    expect(await result.current.issue(id)).toBe("refused");
+    status = 400;
+    expect(await result.current.issue(id)).toBe("refused");
+
+    const create = {
+      workLogEntryIds: [ENTRY_1.id],
+      clientName: "Client",
+      clientEmail: null,
+      clientAddress: null,
+      issueDate: "2026-11-21",
+      vatRatePct: null,
+      notes: null,
+    };
+    for (const next of [503, 409, 422]) {
+      status = next;
+      expect(await result.current.create(create, "00000000-0000-4000-8000-000000000b02")).toBe(
+        "failed",
+      );
+    }
+    status = 400;
+    expect(await result.current.create(create, "00000000-0000-4000-8000-000000000b02")).toBe(
+      "refused",
+    );
+
+    const before = api.calls.length;
+    expect(
+      await result.current.create(
+        { ...create, workLogEntryIds: Array.from({ length: 201 }, () => ENTRY_1.id) },
+        "00000000-0000-4000-8000-000000000b03",
+      ),
+    ).toBe("invalid");
+    expect(
+      await result.current.update(id, { clientName: "Client", vatRatePct: 101, notes: null }),
+    ).toBe("invalid");
+    expect(api.calls.slice(before)).toEqual([]);
   });
 });

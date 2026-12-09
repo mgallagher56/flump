@@ -104,6 +104,49 @@ describe("WorkLogList", () => {
     ).toBeNull();
   });
 
+  it("gives each unbilled row an accessible checkbox, none on a billed row, and stops ticking when full", async () => {
+    const onToggleSelect = jest.fn();
+    await renderList({ ...workLogListStates.selecting, onToggleSelect });
+
+    const ticked = screen.getByRole("checkbox", {
+      name: "Select Frontend accessibility pass for draft invoice",
+    });
+    expect(ticked).toBeChecked();
+    const unticked = screen.getByRole("checkbox", {
+      name: "Select Backend contract wiring for draft invoice",
+    });
+    expect(unticked).not.toBeChecked();
+    expect(
+      screen.queryByTestId("work-log-list-select-22222222-2222-4222-8222-222222222203"),
+    ).toBeNull();
+
+    await userEvent.setup().press(unticked);
+    expect(onToggleSelect).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "22222222-2222-4222-8222-222222222202" }),
+    );
+
+    await screen.unmount();
+    const onFullToggle = jest.fn();
+    await renderList({ ...workLogListStates.selectionFull, onToggleSelect: onFullToggle });
+    const blocked = screen.getByRole("checkbox", {
+      name: "Select Backend contract wiring for draft invoice",
+    });
+    expect(blocked).toBeDisabled();
+    await userEvent.setup().press(blocked);
+    expect(onFullToggle).not.toHaveBeenCalled();
+    // A ticked row can still be cleared at the limit.
+    expect(
+      screen.getByRole("checkbox", {
+        name: "Select Frontend accessibility pass for draft invoice",
+      }),
+    ).toBeEnabled();
+  });
+
+  it("hides the checkbox offline", async () => {
+    await renderList({ ...workLogListStates.selecting, offline: true });
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
   it.each(Object.entries(workLogListStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<WorkLogList {...props} />);
   });

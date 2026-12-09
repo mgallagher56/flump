@@ -1,7 +1,9 @@
 /**
- * Work log and invoicing reads and work-log writes (E12 S23 PR B2):
- * `GET /invoicing/settings`, `GET /work-logs`, `GET /invoices`, and
- * `POST /work-logs`, `PATCH /work-logs/:id`, `DELETE /work-logs/:id`.
+ * Work log and invoicing reads and writes (E12 S23 PRs B2 and C):
+ * `GET /invoicing/settings`, `GET /work-logs`, `GET /invoices`; work log writes
+ * `POST /work-logs`, `PATCH /work-logs/:id`, `DELETE /work-logs/:id`; and invoice writes
+ * `POST /invoices`, `PATCH /invoices/:id`, `DELETE /invoices/:id` and
+ * `POST /invoices/:id/issue`, `/mark-paid`, `/void`, `/sync-to-tax`.
  *
  * List endpoints return `{ entries | invoices, nextCursor }` with `X-Next-Cursor`. Both reads
  * follow every page to the end; any failed page or mismatched cursor fails the whole read (a
@@ -13,10 +15,18 @@
 import { BackendError, MAX_PAGES } from "@flump/api-client";
 import type { ApiClient, ContractIssue, ContractParseResult } from "@flump/api-client";
 import {
+  CreateInvoiceRequest,
   CreateWorkLogEntryRequest,
+  DeleteInvoiceResponse,
   DeleteWorkLogEntryResponse,
   InvoiceDto,
   InvoiceListResponse,
+  InvoiceResponse,
+  IssueInvoiceRequest,
+  MarkInvoicePaidRequest,
+  SyncInvoiceToTaxRequest,
+  UpdateInvoiceRequest,
+  VoidInvoiceRequest,
   InvoicingSettingsDto,
   InvoicingSettingsResponse,
   UpdateWorkLogEntryRequest,
@@ -24,7 +34,12 @@ import {
   WorkLogEntryListResponse,
   WorkLogEntryResponse,
 } from "@flump/api-contract";
-import type { CreateWorkLogPayload, UpdateWorkLogPayload } from "@flump/finance-engine/invoicing";
+import type {
+  CreateInvoicePayload,
+  CreateWorkLogPayload,
+  UpdateInvoicePayload,
+  UpdateWorkLogPayload,
+} from "@flump/finance-engine/invoicing";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useApi } from "./ApiProvider";
@@ -176,6 +191,7 @@ const AppInvoiceFields = InvoiceDto.pick({
     total: true,
   });
 const AppInvoiceRow = AppInvoiceFields.loose();
+const AppInvoiceEnvelope = InvoiceResponse.extend({ invoice: AppInvoiceRow }).loose();
 type AppInvoiceRow = ReturnType<typeof AppInvoiceFields.parse>;
 
 export type AppInvoice = Omit<
@@ -507,4 +523,196 @@ export function useWorkLogWrites(): WorkLogWrites {
   );
 
   return { add, update, remove };
+}
+
+// ---------------------------------------------------------------------------
+// Invoice writes (POST, PATCH, DELETE and the four transitions)
+// ---------------------------------------------------------------------------
+
+export interface InvoiceWrites {
+  create(payload: CreateInvoicePayload, idempotencyKey: string): Promise<InvoicingWriteResult>;
+  update(id: string, payload: UpdateInvoicePayload): Promise<InvoicingWriteResult>;
+  remove(id: string): Promise<InvoicingWriteResult>;
+  issue(id: string): Promise<InvoicingWriteResult>;
+  markPaid(id: string, paidDate: string): Promise<InvoicingWriteResult>;
+  voidInvoice(id: string): Promise<InvoicingWriteResult>;
+  syncToTax(id: string): Promise<InvoicingWriteResult>;
+}
+
+const pathOf = (id: string, action?: string) =>
+  `/invoices/${encodeURIComponent(id)}${action ? `/${action}` : ""}`;
+
+/** Which reads a saved invoice write changes, beyond the invoice list itself. */
+type InvoiceRefresh = "invoices" | "billing" | "tax";
+
+/**
+ * Invoice mutations for S23 PR C. Every body is parsed by the contract's strict request schema
+ * before sending. `POST /invoices` carries the caller's idempotency key; every other write carries
+ * `If-Match` from the cached invoice's `updatedAt` and is never sent without it. After a save the
+ * affected keys are read again: creating, voiding or deleting an invoice refreshes the invoices,
+ * the work log entries and the settings (the next number); a sync refreshes the invoices and the
+ * tax records. A conflict or refusal reads the three invoicing lists again.
+ */
+export function useInvoiceWrites(): InvoiceWrites {
+  const api = useApi();
+  const queryClient = useQueryClient();
+
+  const refresh = useCallback(
+    (scope: InvoiceRefresh) => {
+      const keys = [queryKeys.invoices()] as Array<ReadonlyArray<string>>;
+      if (scope === "billing") {
+        keys.push(queryKeys.workLogs(), queryKeys.invoicingSettings());
+      } else if (scope === "tax") {
+        keys.push(queryKeys.taxRecords());
+      }
+      return Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
+        .then(() => undefined)
+        .catch(() => undefined);
+    },
+    [queryClient],
+  );
+
+  const ifMatchOf = useCallback(
+    (id: string) =>
+      ifMatchFor(
+        queryClient
+          .getQueryData<Array<AppInvoice>>(queryKeys.invoices())
+          ?.find((row) => row.id === id)?.updatedAt,
+      ),
+    [queryClient],
+  );
+
+  const handleWriteError = useCallback(
+    async (error: unknown): Promise<InvoicingWriteResult> => {
+      if (isConflict(error)) {
+        await refresh("billing");
+        return "conflict";
+      }
+      if (isRefusal(error)) {
+        await refresh("billing");
+        return "refused";
+      }
+      return "failed";
+    },
+    [refresh],
+  );
+
+  /** One conditional write: parsed, sent with If-Match (or held back and read again), refreshed. */
+  const conditional = useCallback(
+    async (
+      id: string,
+      path: string,
+      method: "PATCH" | "POST" | "DELETE",
+      parsed: { success: true; data: unknown } | { success: false } | null,
+      scope: InvoiceRefresh,
+    ): Promise<InvoicingWriteResult> => {
+      if (parsed !== null && !parsed.success) {
+        return "invalid";
+      }
+      const ifMatch = ifMatchOf(id);
+      if (!ifMatch) {
+        await refresh("billing");
+        return "refused";
+      }
+      try {
+        if (method === "DELETE") {
+          await need(api).request(path, {
+            method,
+            schema: DeleteInvoiceResponse.loose(),
+            allowEmpty: true,
+            ifMatch,
+          });
+        } else {
+          await need(api).request(path, {
+            method,
+            ...(parsed !== null && { body: parsed.data }),
+            schema: AppInvoiceEnvelope,
+            ifMatch,
+          });
+        }
+        await refresh(scope);
+        return "saved";
+      } catch (error) {
+        return handleWriteError(error);
+      }
+    },
+    [api, handleWriteError, ifMatchOf, refresh],
+  );
+
+  const create = useCallback(
+    async (
+      payload: CreateInvoicePayload,
+      idempotencyKey: string,
+    ): Promise<InvoicingWriteResult> => {
+      const parsed = CreateInvoiceRequest.safeParse(payload);
+      if (!parsed.success) {
+        return "invalid";
+      }
+      try {
+        await need(api).request("/invoices", {
+          method: "POST",
+          body: parsed.data,
+          schema: AppInvoiceEnvelope,
+          idempotencyKey,
+        });
+        await refresh("billing");
+        return "saved";
+      } catch (error) {
+        // A 409 here is either the key still running or entries already on an invoice; the
+        // contract gives both the same code, so the outcome is unknown, never "nothing changed".
+        const result = isBusyKey(error) ? "failed" : await handleWriteError(error);
+        if (result === "failed") {
+          // A POST that timed out may still have landed on the server.
+          void refresh("billing");
+        }
+        return result;
+      }
+    },
+    [api, handleWriteError, refresh],
+  );
+
+  const update = useCallback(
+    (id: string, payload: UpdateInvoicePayload) =>
+      conditional(id, pathOf(id), "PATCH", UpdateInvoiceRequest.safeParse(payload), "invoices"),
+    [conditional],
+  );
+  // The server takes no If-Match on DELETE today; it is sent anyway so no write goes without it.
+  const remove = useCallback(
+    (id: string) => conditional(id, pathOf(id), "DELETE", null, "billing"),
+    [conditional],
+  );
+  const issue = useCallback(
+    (id: string) =>
+      conditional(id, pathOf(id, "issue"), "POST", IssueInvoiceRequest.safeParse({}), "invoices"),
+    [conditional],
+  );
+  const markPaid = useCallback(
+    (id: string, paidDate: string) =>
+      conditional(
+        id,
+        pathOf(id, "mark-paid"),
+        "POST",
+        MarkInvoicePaidRequest.safeParse({ paidDate }),
+        "invoices",
+      ),
+    [conditional],
+  );
+  const voidInvoice = useCallback(
+    (id: string) =>
+      conditional(id, pathOf(id, "void"), "POST", VoidInvoiceRequest.safeParse({}), "billing"),
+    [conditional],
+  );
+  const syncToTax = useCallback(
+    (id: string) =>
+      conditional(
+        id,
+        pathOf(id, "sync-to-tax"),
+        "POST",
+        SyncInvoiceToTaxRequest.safeParse({}),
+        "tax",
+      ),
+    [conditional],
+  );
+
+  return { create, update, remove, issue, markPaid, voidInvoice, syncToTax };
 }

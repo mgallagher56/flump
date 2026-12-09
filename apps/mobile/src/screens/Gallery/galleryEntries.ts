@@ -48,6 +48,8 @@ import { DebtRowsEditor } from "../../components/DebtRowsEditor/DebtRowsEditor";
 import { debtRowsEditorStates } from "../../components/DebtRowsEditor/DebtRowsEditor.states";
 import { DocumentPicture } from "../../components/DocumentPicture/DocumentPicture";
 import { documentPictureStates } from "../../components/DocumentPicture/DocumentPicture.states";
+import { DraftInvoiceForm } from "../../components/DraftInvoiceForm/DraftInvoiceForm";
+import { draftInvoiceFormStates } from "../../components/DraftInvoiceForm/DraftInvoiceForm.states";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { emptyStateStates } from "../../components/EmptyState/EmptyState.states";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
@@ -79,6 +81,11 @@ import { InfoTip } from "../../components/InfoTip/InfoTip";
 import { infoTipStates } from "../../components/InfoTip/InfoTip.states";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { inlineAlertStates } from "../../components/InlineAlert/InlineAlert.states";
+import { InvoiceCard } from "../../components/InvoiceCard/InvoiceCard";
+import type { InvoiceCardProps } from "../../components/InvoiceCard/InvoiceCard";
+import { invoiceCardStates } from "../../components/InvoiceCard/InvoiceCard.states";
+import { InvoiceEditForm } from "../../components/InvoiceEditForm/InvoiceEditForm";
+import { invoiceEditFormStates } from "../../components/InvoiceEditForm/InvoiceEditForm.states";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { kpiStripStates } from "../../components/KpiStrip/KpiStrip.states";
 import { ListRow } from "../../components/ListRow/ListRow";
@@ -460,4 +467,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("BudgetSetupWizard", BudgetSetupWizard, budgetSetupWizardStates),
   entry("WorkLogEntryForm", WorkLogEntryForm, workLogEntryFormStates),
   entry("WorkLogList", WorkLogList as ComponentType<WorkLogListProps>, workLogListStates),
+  entry("DraftInvoiceForm", DraftInvoiceForm, draftInvoiceFormStates),
+  entry("InvoiceCard", InvoiceCard as ComponentType<InvoiceCardProps>, invoiceCardStates),
+  entry("InvoiceEditForm", InvoiceEditForm, invoiceEditFormStates),
 ];
