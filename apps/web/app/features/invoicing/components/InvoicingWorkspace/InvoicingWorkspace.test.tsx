@@ -145,6 +145,17 @@ function expectFieldLine(control: HTMLElement, message: string) {
   expect(described.some((text) => text.includes(message))).toBe(true);
 }
 
+/** The numbered entry's description in the 201-entry selection test ("Entry 007"). */
+const entryName = (i: number) => `Entry ${String(i).padStart(3, "0")}`;
+
+/** Searches for the numbered entry alone (one row draws, so 200 ticks stay quick) and finds its box. */
+const selectBox = (i: number): HTMLElement => {
+  fireEvent.change(screen.getByLabelText("Search description or client"), {
+    target: { value: entryName(i) },
+  });
+  return screen.getByLabelText(`Select ${entryName(i)} for draft invoice`);
+};
+
 const renderForSettings = () => {
   const onUpdateSettings = vi.fn();
   render(
@@ -292,6 +303,53 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       vatRatePct: 20,
       notes: null,
     });
+  });
+
+  it("stops the selection at the engine's 200 entries, with a line, and a ticked entry still clears", () => {
+    const base = workLogsFixture[0];
+    if (!base) {
+      throw new Error("no work log fixture");
+    }
+    const entries: Array<WorkLogEntryDto> = Array.from({ length: 201 }, (_, i) => ({
+      ...base,
+      id: `22222222-2222-4222-8222-${String(i).padStart(12, "0")}`,
+      description: entryName(i),
+    }));
+    const onCreateInvoice = vi.fn();
+    render(
+      <InvoicingWorkspace
+        settings={settingsFixture}
+        settingsEtag='"2026-11-15T10:00:00.000Z"'
+        workLogs={entries}
+        invoices={[]}
+        todayIso="2026-11-21"
+        onCreateInvoice={onCreateInvoice}
+      />,
+    );
+    for (let i = 0; i < 199; i++) {
+      fireEvent.click(selectBox(i));
+    }
+    expect(screen.queryByTestId("work-log-selection-full")).toBeNull();
+    fireEvent.click(selectBox(199));
+    expect(screen.getByTestId("work-log-selection-full").textContent).toBe(
+      "A draft invoice takes up to 200 entries. Clear one to select another.",
+    );
+    expect(selectBox(200).hasAttribute("disabled")).toBe(true);
+    expect(selectBox(0).hasAttribute("disabled")).toBe(false);
+    fireEvent.click(selectBox(200));
+    expect(selectBox(200).matches(":checked")).toBe(false);
+
+    // Clearing one makes room for another.
+    fireEvent.click(selectBox(0));
+    expect(screen.queryByTestId("work-log-selection-full")).toBeNull();
+    fireEvent.click(selectBox(200));
+    expect(selectBox(200).matches(":checked")).toBe(true);
+
+    fireEvent.change(screen.getByLabelText("Client name"), { target: { value: "Albion Retail" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create draft invoice from selected" }));
+    expect(onCreateInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({ workLogEntryIds: entries.slice(1).map((entry) => entry.id) }),
+    );
   });
 
   it("issues, marks paid, and voids invoices and updates invoicing settings with If-Match", () => {
