@@ -1150,7 +1150,7 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     expect(screen.getByText("200 selected (1100.00 hrs)")).toBeOnTheScreen();
   }, 60_000);
 
-  it("Void, Delete draft and Mark as paid wait for ConfirmDialog; each sends If-Match only when confirmed", async () => {
+  it("Void and Delete draft wait for ConfirmDialog, Mark as paid for its sheet; each sends If-Match only when confirmed", async () => {
     const live = liveInvoices();
     const api = fakeApi(
       routesFor({
@@ -1173,26 +1173,49 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     await openInvoices();
     const writes = () => api.calls.filter((c) => c.method !== "GET");
 
-    // Mark as paid: the dialog names the invoice and today's London date; Cancel sends nothing.
-    answerAlert(alertSpy, 0);
+    // Mark as paid: a sheet (S23 follow-ups ruling 2), not an alert. It names the invoice, starts
+    // on today's London date and Cancel sends nothing.
     await user().press(screen.getByTestId(`${card(ISSUED)}-mark-paid`));
     await settle();
-    expect(alertSpy).toHaveBeenLastCalledWith(
-      "Mark INV-0002 as paid?",
-      "It will be marked as paid on 21 Nov 2026. The paid date cannot be changed or undone.",
-      expect.anything(),
-      expect.anything(),
+    expect(alertSpy).not.toHaveBeenCalled();
+    const sheet = within(screen.getByTestId("mark-paid-sheet"));
+    expect(sheet.getByText("Mark INV-0002 as paid?")).toBeOnTheScreen();
+    expect(
+      sheet.getByText("This cannot be undone, and the paid date cannot be changed afterwards."),
+    ).toBeOnTheScreen();
+    expect(sheet.getByTestId("mark-paid-form-tax-year")).toHaveTextContent(
+      "It will count as paid in the 2026/27 tax year.",
     );
+    await user().press(sheet.getByTestId("mark-paid-form-cancel"));
+    await settle();
+    expect(screen.queryByTestId("mark-paid-sheet")).toBeNull();
     expect(writes()).toEqual([]);
 
-    answerAlert(alertSpy, 1);
+    // A date before the issue date (6 Nov 2026) shows the field line and sends nothing.
     await user().press(screen.getByTestId(`${card(ISSUED)}-mark-paid`));
     await settle();
+    await user().clear(screen.getByTestId("mark-paid-form-date-day"));
+    await user().type(screen.getByTestId("mark-paid-form-date-day"), "5");
+    await user().clear(screen.getByTestId("mark-paid-form-date-month"));
+    await user().type(screen.getByTestId("mark-paid-form-date-month"), "11");
+    await user().press(screen.getByTestId("mark-paid-form-submit"));
+    await settle();
+    expect(
+      screen.getByText("The paid date cannot be before the issue date, 6 Nov 2026."),
+    ).toBeOnTheScreen();
+    expect(writes()).toEqual([]);
+
+    // The issue date itself is sent as typed.
+    await user().clear(screen.getByTestId("mark-paid-form-date-day"));
+    await user().type(screen.getByTestId("mark-paid-form-date-day"), "6");
+    await user().press(screen.getByTestId("mark-paid-form-submit"));
+    await settle();
+    expect(screen.queryByTestId("mark-paid-sheet")).toBeNull();
     expect(writes()).toEqual([
       {
         method: "POST",
         path: `/invoices/${ISSUED.id}/mark-paid`,
-        body: { paidDate: TODAY_ISO },
+        body: { paidDate: "2026-11-06" },
         ifMatch: `"${ISSUED.updatedAt}"`,
       },
     ]);
@@ -1455,13 +1478,11 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     expect(screen.getByTestId("invoicing-action-error")).toHaveTextContent(WORK_LOG_FORM.conflict);
   });
 
-  it("confirming a dialog after the connection drops sends nothing and says changes need a connection", async () => {
+  it("confirming the Mark as paid sheet after the connection drops sends nothing and says changes need a connection", async () => {
     const api = fakeApi(routesFor());
-    const alertSpy = jest.spyOn(Alert, "alert");
     const { setOffline } = await renderInvoicing(api);
     await openInvoices();
 
-    const held = holdAlert(alertSpy);
     await user().press(screen.getByTestId(`${card(ISSUED)}-mark-paid`));
     await settle();
 
@@ -1469,9 +1490,7 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     await settle();
     expect(screen.queryByText(OFFLINE_HEADING)).toBeNull();
 
-    await act(async () => {
-      held.buttons?.[1]?.onPress?.();
-    });
+    await user().press(screen.getByTestId("mark-paid-form-submit"));
     await settle();
     expect(api.calls.filter((c) => c.method !== "GET")).toEqual([]);
     expect(screen.getByTestId("invoicing-action-error")).toHaveTextContent(SAVED_FIGURES.changes);

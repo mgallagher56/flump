@@ -20,7 +20,6 @@ import type {
   WorkLogBilledFilter,
 } from "@flump/finance-engine/invoicing";
 import { getUkCalendarDate } from "@flump/finance-engine/self-assessment";
-import { formatDate } from "@flump/format";
 import * as Crypto from "expo-crypto";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
@@ -39,6 +38,7 @@ import {
 } from "../../components/InvoicingSettingsForm/InvoicingSettingsForm";
 import type { InvoicingSettingsFormValues } from "../../components/InvoicingSettingsForm/InvoicingSettingsForm";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
+import { MarkPaidForm } from "../../components/MarkPaidForm/MarkPaidForm";
 import { formatPounds } from "../../components/Money/Money";
 import { MtdNotice } from "../../components/MtdNotice/MtdNotice";
 import { OptionList } from "../../components/OptionList/OptionList";
@@ -67,8 +67,6 @@ import {
   INVOICING_STRIP,
   invoicesSectionLabel,
   issuedCountCaption,
-  markPaidMessage,
-  markPaidTitle,
   paidInTaxYearCaption,
   paidInTaxYearLabel,
   selectedEntriesLabel,
@@ -109,11 +107,15 @@ export type InvoicingSheetState =
   | { mode: "edit-invoice"; id: string }
   | null;
 
-/** An invoice action waiting for `ConfirmDialog` (ruling 5); "Mark as paid" holds the date sent. */
+/**
+ * An invoice action waiting for confirmation (ruling 5): void and delete through `ConfirmDialog`,
+ * "Mark as paid" through its sheet, which asks for the paid date (S23 follow-ups ruling 2) and
+ * holds today in London, the default and latest date, as it was when the sheet opened.
+ */
 type InvoiceConfirm =
   | { kind: "void"; invoice: AppInvoice }
   | { kind: "delete-draft"; invoice: AppInvoice }
-  | { kind: "mark-paid"; invoice: AppInvoice; paidDate: string };
+  | { kind: "mark-paid"; invoice: AppInvoice; today: string };
 
 type InvoiceAction = "issue" | "mark-paid" | "void" | "delete-draft" | "sync-to-tax";
 
@@ -639,7 +641,8 @@ function Ready({
     onScrollTop();
   };
 
-  const handleConfirmInvoice = () => {
+  /** `paidDate` is the date the "Mark as paid" sheet sends; void and delete send none. */
+  const handleConfirmInvoice = (paidDate?: string) => {
     const target = confirm;
     setConfirm(null);
     if (!target) {
@@ -649,11 +652,7 @@ function Ready({
       holdOffline();
       return;
     }
-    void runInvoiceAction(
-      target.kind,
-      target.invoice,
-      target.kind === "mark-paid" ? target.paidDate : undefined,
-    );
+    void runInvoiceAction(target.kind, target.invoice, paidDate);
   };
 
   const handleSaveSettings = async (payload: UpdateInvoicingSettingsPayload) => {
@@ -835,8 +834,8 @@ function Ready({
                 onIssue={(invoice) => void runInvoiceAction("issue", invoice)}
                 onMarkPaid={(invoice) => {
                   setActionError(null);
-                  // The date sent is the one the dialog names: today in London, read at the tap.
-                  setConfirm({ kind: "mark-paid", invoice, paidDate: getUkCalendarDate(now()) });
+                  // Today in London, read at the tap: the sheet's default and latest paid date.
+                  setConfirm({ kind: "mark-paid", invoice, today: getUkCalendarDate(now()) });
                 }}
                 onVoid={(invoice) => {
                   setActionError(null);
@@ -948,35 +947,49 @@ function Ready({
         />
       ) : null}
 
-      {confirm ? (
+      {confirm && confirm.kind !== "mark-paid" ? (
         <ConfirmDialog
           visible
           title={
             confirm.kind === "void"
               ? voidInvoiceTitle(confirm.invoice.invoiceNumber)
-              : confirm.kind === "delete-draft"
-                ? deleteDraftTitle(confirm.invoice.invoiceNumber)
-                : markPaidTitle(confirm.invoice.invoiceNumber)
+              : deleteDraftTitle(confirm.invoice.invoiceNumber)
           }
           message={
             confirm.kind === "void"
               ? INVOICE_ACTIONS.voidConfirmMessage
-              : confirm.kind === "delete-draft"
-                ? INVOICE_ACTIONS.deleteConfirmMessage
-                : markPaidMessage(formatDate(confirm.paidDate, { placeholder: confirm.paidDate }))
+              : INVOICE_ACTIONS.deleteConfirmMessage
           }
           confirmLabel={
             confirm.kind === "void"
               ? INVOICE_ACTIONS.voidConfirmLabel
-              : confirm.kind === "delete-draft"
-                ? INVOICE_ACTIONS.deleteConfirmLabel
-                : INVOICE_ACTIONS.markPaidConfirmLabel
+              : INVOICE_ACTIONS.deleteConfirmLabel
           }
-          tone={confirm.kind === "mark-paid" ? "default" : "destructive"}
-          onConfirm={handleConfirmInvoice}
+          tone="destructive"
+          onConfirm={() => handleConfirmInvoice()}
           onCancel={() => setConfirm(null)}
         />
       ) : null}
+
+      <SheetModal
+        visible={confirm?.kind === "mark-paid"}
+        animationType={reduceMotion ? "none" : "slide"}
+        presentationStyle="pageSheet"
+        onRequestClose={() => setConfirm(null)}
+      >
+        {confirm?.kind === "mark-paid" ? (
+          <Screen testID="mark-paid-sheet" keyboardAware sheet>
+            <MarkPaidForm
+              key={confirm.invoice.id}
+              invoiceNumber={confirm.invoice.invoiceNumber}
+              issueDate={confirm.invoice.issueDate}
+              todayIso={confirm.today}
+              onConfirm={handleConfirmInvoice}
+              onCancel={() => setConfirm(null)}
+            />
+          </Screen>
+        ) : null}
+      </SheetModal>
     </>
   );
 }

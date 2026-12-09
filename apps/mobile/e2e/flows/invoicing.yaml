@@ -113,16 +113,15 @@ appId: app.flump.mobile
     timeout: 30000
 - tapOn:
     id: "invoice-card-.*-mark-paid"
+# "Mark as paid" opens a sheet with the paid date (S23 follow-ups ruling 2), starting on today in
+# London, which the fixture server accepts; its confirm is tapped by test id.
 - extendedWaitUntil:
-    visible: "It will be marked as paid on .*"
+    visible:
+      id: "mark-paid-form-tax-year"
     timeout: 10000
-# The platform alert's confirm button: its label is the card's button's too, so Android taps by
-# resource id and iOS taps the last match.
-- runFlow:
-    file: ../subflows/confirm-alert.yaml
-    env:
-      BUTTON: "positive"
-      LABEL: "Mark as paid"
+- assertVisible: "It will count as paid in the .* tax year."
+- tapOn:
+    id: "mark-paid-form-submit"
 - scrollUntilVisible:
     element:
       id: "invoice-card-.*-sync"
