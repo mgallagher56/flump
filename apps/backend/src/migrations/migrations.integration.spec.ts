@@ -2441,16 +2441,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     it("drops the column when every stored name is what the lookup gives back", async () => {
       await ds.runMigrations();
       await undoThrough(NAME);
-      // Each follows the connect-time rule: the known name of the lowercase id, "External Bank" for an
-      // unknown id connected by token, and the id itself otherwise.
+      // Each is what the API now derives: the known name of the lowercase id, else the id itself.
       await insertNamed("u1", "monzo", "Monzo Bank");
       await insertNamed("u2", "Starling", "Starling Bank", "token");
-      await insertNamed("u3", "acme", "External Bank", "token");
       await insertNamed("u4", "acme", "acme");
       await ds.runMigrations();
       expect(await applied()).toContain(NAME);
       expect(await nameColumn()).toEqual([]);
-      expect(await ds.query("SELECT count(*)::int AS n FROM bank_connections")).toEqual([{ n: 4 }]);
+      expect(await ds.query("SELECT count(*)::int AS n FROM bank_connections")).toEqual([{ n: 3 }]);
     });
 
     it("refuses, with counts and no names, when a stored name differs, and changes nothing", async () => {
@@ -2458,8 +2456,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       await undoThrough(NAME);
       await insertNamed("u1", "monzo", "Monzo Bank");
       await insertNamed("u2", "starling", "My joint account");
-      // "External Bank" is only what connect wrote for a token connection.
-      await insertNamed("u3", "acme", "External Bank", "oauth");
+      // Connect once wrote "External Bank" for an unknown id by token; the API would show the id.
+      await insertNamed("u3", "acme", "External Bank", "token");
       const up = runUpInTransaction(new DropBankConnectionInstitutionName1795790000000());
       await expect(up).rejects.toThrow("refused: 2 of 3 bank_connections rows");
       await expect(up).rejects.not.toThrow("My joint account");
@@ -2483,7 +2481,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       expect(await nameColumn()).toEqual([{ is_nullable: "NO", data_type: "character varying" }]);
       expect(await names()).toEqual([
         { user_id: "u1", institution_id: "MONZO", institution_name: "Monzo Bank" },
-        { user_id: "u2", institution_id: "acme", institution_name: "External Bank" },
+        { user_id: "u2", institution_id: "acme", institution_name: "acme" },
         { user_id: "u3", institution_id: "acme", institution_name: "acme" },
       ]);
       // What down restored passes up's check, so the round trip loses nothing.

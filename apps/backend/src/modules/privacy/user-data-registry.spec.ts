@@ -119,6 +119,10 @@ describe("user-data registry coverage", () => {
         expect(all, `${name} is a stored column, so it cannot be derived`).not.toContain(name);
         expect(t.export.columns).toContain(name);
         expect(all).toContain(rule.from);
+        expect(
+          excluded,
+          `${name} must not be computed from a column kept out of the export`,
+        ).not.toContain(rule.from);
         expect(rule.reason.length).toBeGreaterThan(20);
       }
     },
