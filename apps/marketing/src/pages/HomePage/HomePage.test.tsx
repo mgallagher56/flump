@@ -24,12 +24,13 @@ const serverMain = () => {
   return doc.querySelector("main") as HTMLElement;
 };
 
+// The order money moves (feature review, 9 Dec 2026).
 const JOURNEY_STOPS = [
-  "Accounts and net worth",
-  "Budget and breathing room",
   "Take-home pay and Self Assessment",
-  "Savings and pension",
+  "Budget and breathing room",
   "Debt and borrowing",
+  "Savings and pension",
+  "Accounts and net worth",
   "Where you stand, on one page",
 ];
 
@@ -50,7 +51,7 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     expect(document.querySelector('a[href*="/sandbox"]')).toBeNull();
   });
 
-  it("orders the bands hero, features, journey, rough figures, try it, security, the pair, close", () => {
+  it("orders the bands hero, features, journey, rough figures, try it, security, mobile app, the pair, close", () => {
     renderHome();
     const bands = Array.from(main().children);
     expect(bands.map((el) => el.id || el.getAttribute("data-testid") || el.tagName)).toEqual([
@@ -60,11 +61,12 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
       "rough-figures",
       "where-you-stand",
       "security",
+      "mobile-app",
       "DIV",
       "get-started",
     ]);
     // More detail beside the questions: card and canvas stacked, one card band side by side.
-    const pair = Array.from(bands[6]?.children ?? []);
+    const pair = Array.from(bands[7]?.children ?? []);
     expect(pair.map((s) => [s.id, s.getAttribute("data-tone-band")])).toEqual([
       ["more-detail", "card"],
       ["faq", "canvas"],
@@ -79,7 +81,7 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
       .filter((el) => el.id !== "journey")
       .map((el) => el.getAttribute("data-tone-band") ?? "pair");
     // Prototype 11: security, More detail and the close follow its tones, not strict alternation.
-    expect(tones).toEqual(["card", "card", "canvas", "card", "pair", "canvas"]);
+    expect(tones).toEqual(["card", "card", "canvas", "card", "canvas", "pair", "canvas"]);
     // The owner's rulings: no solid mint band, no dark closing band, no tinted band.
     expect(main().querySelector('[data-tone-band="hero"], [data-tone-band="contrast"]')).toBeNull();
     expect(main().querySelector('[data-tone-band="teal"]')).toBeNull();
@@ -95,6 +97,7 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
       "Start in minutes",
       "Try it",
       "Security",
+      "Mobile app",
       "More detail",
       "Questions",
       "Get started",
@@ -281,7 +284,12 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
   it("promises no bank feed or connection and makes no regulatory claim", () => {
     const { container } = renderHome();
     const text = container.textContent ?? "";
-    expect(text).not.toMatch(/bank feed|bank connection|coming soon|Open Banking/i);
+    expect(text).not.toMatch(/bank feed|bank connection|Open Banking/i);
+    // "Coming soon" only for the mobile app in the stores (owner, 9 Dec 2026), nowhere else.
+    const mobile = container.querySelector("#mobile-app");
+    const elsewhere = text.replace(mobile?.textContent ?? "", "");
+    expect(elsewhere).not.toMatch(/coming soon/i);
+    expect(mobile?.textContent ?? "").toMatch(/Coming soon to both stores\./);
     expect(text).not.toMatch(/AISP|PISP|FCA-regulated/);
   });
 

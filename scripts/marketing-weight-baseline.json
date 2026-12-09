@@ -81,6 +81,17 @@
         "lazyJsGzip": 80000
       }
     },
+    "MobileAppPage": {
+      "baseline": {
+        "firstLoadJsGzip": 189231,
+        "cssGzip": 32005,
+        "lazyJsGzip": 0
+      },
+      "budgetFloor": {
+        "cssGzip": 25000,
+        "lazyJsGzip": 80000
+      }
+    },
     "ContactPage": {
       "baseline": {
         "firstLoadJsGzip": 146450,

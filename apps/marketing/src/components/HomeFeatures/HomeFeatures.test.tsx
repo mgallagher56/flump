@@ -155,7 +155,7 @@ describe("HomeFeatures: the carousel dots (MK9)", () => {
       "Pay",
       "Savings and pension",
       "Debt and borrowing",
-      "AI connection",
+      "Connect AI",
     ]);
     expect(currentDot()).toEqual(["Accounts"]);
     // At the start, previous is disabled but stays focusable; next names the tile it shows.
@@ -238,7 +238,7 @@ describe("HomeFeatures: the carousel dots (MK9)", () => {
     renderFeatures();
     // 1,800 − 600: the end. Tiles five and six are in view.
     scrollRowTo(1200);
-    expect(currentDot()).toEqual(["AI connection"]);
+    expect(currentDot()).toEqual(["Connect AI"]);
     const next = screen.getByRole("button", { name: "Next" });
     expect(next.getAttribute("aria-disabled")).toBe("true");
     scrollTo.mockClear();

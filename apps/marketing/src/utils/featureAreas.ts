@@ -35,7 +35,7 @@ export interface Feature {
   /** "More detail when you want it": deeper tools in the area. */
   depth: ReadonlyArray<string>;
   sample: FeatureSample;
-  /** Where the hero's "Interactive preview" button goes. Left out where the preview shows none of it. */
+  /** Where the hero's "Interactive preview" button goes: the part of the preview, or of the page, that shows this area. */
   previewHref?: string;
   meta: { title: string; description: string };
 }
@@ -118,7 +118,8 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
       "Compare one tax year with another",
     ],
     sample: "none",
-    previewHref: "/preview",
+    // Pay has no preview sample: its button opens the page's own pay rise tool.
+    previewHref: "#try-it-title",
     meta: {
       title: "Take-home pay and Self Assessment | Flump",
       description:
@@ -144,7 +145,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
       "Investment returns",
     ],
     sample: "savings-pension",
-    previewHref: "/preview",
+    previewHref: "/preview#preview-section-savings-pension-title",
     meta: {
       title: "Savings and pension | Flump",
       description:
@@ -170,7 +171,7 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
       "Loan to value (LTV) milestones",
     ],
     sample: "debt-borrowing",
-    previewHref: "/preview",
+    previewHref: "/preview#preview-section-debt-borrowing-title",
     meta: {
       title: "Debt and borrowing: cards, loans and mortgage | Flump",
       description:
@@ -185,10 +186,11 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
  */
 export const AI_CONNECTION: Feature = {
   key: "ai-connection",
-  name: "AI connection",
+  // One name with the app (feature review, 9 Dec 2026): the page keeps its address.
+  name: "Connect AI",
   path: "/features/ai-connection",
   menuDescription: "Ask an AI assistant about your saved figures",
-  h1: "AI connection",
+  h1: "Connect AI",
   lead: "Ask an AI assistant about the figures you have saved in Flump.",
   facts: [
     "Connect an AI assistant such as Claude Desktop to Flump and ask questions in your own words.",
@@ -198,7 +200,7 @@ export const AI_CONNECTION: Feature = {
   depth: [],
   sample: "none",
   meta: {
-    title: "AI connection | Flump",
+    title: "Connect AI | Flump",
     description:
       "Ask an AI assistant about the figures you have saved in Flump. Tax and debt figures are calculated by Flump, not by the AI model.",
   },
@@ -225,7 +227,7 @@ export const FEATURES_INDEX = {
   meta: {
     title: "Flump features | Flump",
     description:
-      "Every Flump feature in one list, grouped by area: accounts, budget, pay, savings and pension, debt and borrowing, and the AI connection.",
+      "Every Flump feature in one list, grouped by area: accounts, budget, pay, savings and pension, debt and borrowing, and Connect AI.",
   },
 } as const;
 

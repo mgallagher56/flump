@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router-dom";
 import { ThemeProvider } from "./context/ThemeContext";
 import type { PageSet } from "./pageSet";
 import { AI_CONNECTION, FEATURES_INDEX, MONEY_AREAS } from "./utils/featureAreas";
+import { MOBILE_APP } from "./utils/mobileApp";
 
 /**
  * The routes. `pages` is the eager set on the server and in tests, and the lazy set in the browser,
@@ -18,6 +19,7 @@ export default function App({ pages }: { pages: PageSet }) {
     PreviewPage,
     PricingPage,
     SecurityPage,
+    MobileAppPage,
     ContactPage,
     PrivacyPage,
     TermsPage,
@@ -40,12 +42,13 @@ export default function App({ pages }: { pages: PageSet }) {
               element={<AreaPage feature={area} key={area.key} />}
             />
           ))}
-          {/* /mcp answers 301 here, and /tools and the former calculator pages to the features and
-            area pages (server/redirects.ts). */}
+          {/* /mcp answers 301 here, and /tools and the former calculator pages to the web app's
+            calculators (server/redirects.ts). */}
           <Route path={AI_CONNECTION.path} element={<AiConnectionPage />} />
           <Route path="/preview" element={<PreviewPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/security" element={<SecurityPage />} />
+          <Route path={MOBILE_APP.path} element={<MobileAppPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />

@@ -94,6 +94,9 @@ describe("Footer", () => {
       "/features",
     ]);
     expect(product.querySelector('a[href="/features"]')?.textContent).toBe("All features");
+    // The mobile app after the features (feature review, owner, 9 Dec 2026).
+    expect(hrefs[7]).toBe("/mobile-app");
+    expect(product.querySelector('a[href="/mobile-app"]')?.textContent).toBe("Mobile app");
     expect(document.querySelector('a[href^="/mcp"]')).toBeNull();
   });
 

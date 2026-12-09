@@ -38,6 +38,13 @@ describe.each(MONEY_AREAS.map((area) => [area.name, area] as const))("AreaPage: 
     const ctas = Array.from(heroBlock.querySelectorAll("[data-lit-ctas] a"));
     expect(ctas.map((a) => a.textContent)).toEqual(["Interactive preview"]);
     expect(ctas[0]?.getAttribute("href")).toBe(area.previewHref);
+    // An in-page target (Pay's own pay rise tool) must exist on this page, not only match the data.
+    const href = ctas[0]?.getAttribute("href") ?? "";
+    if (href.startsWith("#")) {
+      expect(document.getElementById(href.slice(1))?.textContent).toBe(
+        "Try it with your own numbers",
+      );
+    }
     expect(ctas[0]?.getAttribute("data-variant")).toBe("primary");
     expect(heroBlock.textContent).not.toMatch(/request an invite/i);
     expectPageRules(heroBlock, { projectionNotices: 0 });

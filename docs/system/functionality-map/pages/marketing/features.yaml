@@ -3,7 +3,7 @@ app: marketing
 route: /features
 title: Flump features | Flump
 auth: public
-purpose: List every feature of Flump as one line, grouped as Home and setup, the five areas in the app's navigation order, AI connection, and Settings and your data, after a Start here strip of four goals; each line opens in place to two or three sentences and, where there is one, a link to the matching section of an area page or the security page.
+purpose: List every feature of Flump as one line, grouped as Home and setup, the five areas in the app's navigation order, Connect AI, and Settings and your data, after a Start here strip of four goals; each line opens in place to two or three sentences and, where there is one, a link to the matching section of an area page or the security page.
 route_file: apps/marketing/src/pages/FeaturesIndexPage/FeaturesIndexPage.tsx
 
 sections:

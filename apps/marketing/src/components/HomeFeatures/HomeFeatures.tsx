@@ -244,7 +244,7 @@ export const HomeFeatures: FC = () => {
       bubbles="b"
       id="features"
       stop="Five areas"
-      subtitle="The app's five areas, and the AI connection. Use one area or all five."
+      subtitle="The app's five areas, and Connect AI. Use one area or all five."
       title={FEATURES_INDEX.title}
       tone="card"
     >

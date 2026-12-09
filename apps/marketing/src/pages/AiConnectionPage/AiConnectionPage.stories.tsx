@@ -32,7 +32,7 @@ type Story = StoryObj<typeof AiConnectionPage>;
 
 const assertPage: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
-  await expect(canvas.getByRole("heading", { level: 1, name: "AI connection" })).toBeVisible();
+  await expect(canvas.getByRole("heading", { level: 1, name: "Connect AI" })).toBeVisible();
   await expect(canvas.queryByTestId("mcp-technical-details")).not.toBeInTheDocument();
   await userEvent.click(canvas.getByRole("button", { name: "Show technical details" }));
   await waitFor(() => expect(canvas.getByTestId("mcp-tool-get_tax_year_position")).toBeVisible());

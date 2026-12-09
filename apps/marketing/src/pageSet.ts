@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import { AI_CONNECTION, FEATURES_INDEX, MONEY_AREAS } from "./utils/featureAreas";
 import type { MoneyArea } from "./utils/featureAreas";
+import { MOBILE_APP } from "./utils/mobileApp";
 
 /**
  * Every page component, by name. The server renders from the eager set (`eagerPages.ts`); the
@@ -16,6 +17,7 @@ export interface PageSet {
   PreviewPage: ComponentType;
   PricingPage: ComponentType;
   SecurityPage: ComponentType;
+  MobileAppPage: ComponentType;
   ContactPage: ComponentType;
   PrivacyPage: ComponentType;
   TermsPage: ComponentType;
@@ -35,6 +37,7 @@ const EVERY_PAGE: Record<PageName, true> = {
   PreviewPage: true,
   PricingPage: true,
   SecurityPage: true,
+  MobileAppPage: true,
   ContactPage: true,
   PrivacyPage: true,
   TermsPage: true,
@@ -55,6 +58,7 @@ const FIXED: Record<string, PageName> = {
   "/preview": "PreviewPage",
   "/pricing": "PricingPage",
   "/security": "SecurityPage",
+  [MOBILE_APP.path]: "MobileAppPage",
   "/contact": "ContactPage",
   "/privacy": "PrivacyPage",
   "/terms": "TermsPage",

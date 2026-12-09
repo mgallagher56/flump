@@ -18,12 +18,13 @@ const page = (
   </MemoryRouter>
 );
 
+// The order money moves (feature review, 9 Dec 2026): pay, budget, debt, savings, accounts.
 const TITLES = [
-  "Accounts and net worth",
-  "Budget and breathing room",
   "Take-home pay and Self Assessment",
-  "Savings and pension",
+  "Budget and breathing room",
   "Debt and borrowing",
+  "Savings and pension",
+  "Accounts and net worth",
   "Where you stand, on one page",
 ];
 
@@ -74,17 +75,17 @@ describe("HomeJourney", () => {
     expect(journey?.querySelector("h2")?.textContent).toBe("From ballpark figures to one picture");
     const stops = Array.from(host.querySelectorAll("section[data-journey-stop]"));
     expect(stops.map((el) => el.getAttribute("data-stop-key"))).toEqual([
-      "accounts",
-      "budget",
       "pay",
-      "savings-and-pension",
+      "budget",
       "debt-and-borrowing",
+      "savings-and-pension",
+      "accounts",
       "picture",
     ]);
     expect(stops.map((el) => el.querySelector("h2")?.textContent)).toEqual(TITLES);
     expect(
       stops.map((el) => el.querySelector("[data-sample]")?.getAttribute("data-sample")),
-    ).toEqual(["accounts", "budget", "pay", "savings", "debt", "picture"]);
+    ).toEqual(["pay", "budget", "debt", "savings", "accounts", "picture"]);
     // Finished and still: no inline style at all in the server render.
     expect(host.innerHTML).not.toMatch(/style="/);
   });
@@ -93,11 +94,11 @@ describe("HomeJourney", () => {
     const host = serverDom();
     const stops = Array.from(host.querySelectorAll("[data-home-section]"));
     expect(stops.map((el) => el.getAttribute("data-home-section-name"))).toEqual([
-      "Accounts",
-      "Budget",
       "Pay",
-      "Savings",
+      "Budget",
       "Debt",
+      "Savings",
+      "Accounts",
       "The picture",
     ]);
     for (const stop of stops) {

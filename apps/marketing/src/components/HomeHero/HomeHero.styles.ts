@@ -65,6 +65,34 @@ export const heroCopy = css({
   lg: { alignItems: "flex-start", textAlign: "left" },
 });
 
+/**
+ * The name and tagline above the headline (owner, 9 Dec 2026): the logo, then "Flump" large and
+ * bold with "Finance without the fog" under it. Centred on phones, at the left from 1024px.
+ */
+export const heroBrand = css({
+  display: "flex",
+  alignItems: "center",
+  gap: "3",
+  margin: 0,
+  textAlign: "left",
+});
+
+export const heroBrandText = css({ display: "grid", gap: "0.5" });
+
+export const heroBrandName = css({
+  textStyle: "heading.xl",
+  fontSize: { base: "3xl", lg: "4xl" },
+  fontWeight: "bold",
+  lineHeight: "tight",
+  color: "text.primary",
+});
+
+export const heroBrandTagline = css({
+  textStyle: "body.lg",
+  fontWeight: "semibold",
+  color: "primary",
+});
+
 export const heroHeading = css({
   textStyle: "display",
   color: "text.primary",

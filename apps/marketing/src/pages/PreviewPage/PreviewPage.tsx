@@ -2,8 +2,10 @@ import {
   BreathingRoomPreview,
   CheckInPreview,
   DashboardPreview,
+  DebtBorrowingPreview,
   DocumentIllustration,
   PreviewFrame,
+  SavingsPensionPreview,
 } from "@repo/ui";
 import type { SampleHouseholdKey } from "@repo/ui";
 import { useRef, useState } from "react";
@@ -52,7 +54,7 @@ interface PreviewMomentProps {
 }
 
 /**
- * One of the three moments as a band: its heading and line, the production preview in its frame,
+ * One of the moments as a band: its heading and line, the production preview in its frame,
  * then its link. The intro, the frame and the picture arrive once; nothing moves inside the frame.
  */
 const PreviewMoment: FC<PreviewMomentProps> = ({
@@ -103,10 +105,11 @@ const PreviewMoment: FC<PreviewMomentProps> = ({
 
 /**
  * The interactive preview (PR A; the approved preview prototype, 27 Nov 2026, OTHER-PAGES-PLAN
- * slice P2): the hero with still orbs (scene level S0, no script), then the three moments, each a
- * band, then the close with the getting started ticket. By the rules for previews: the frames
+ * slice P2): the hero with still orbs (scene level S0, no script), then the moments, each a band
+ * (Savings and pension and Debt and borrowing added 9 Dec 2026, so every area page's preview
+ * link lands on something), then the close with the getting started ticket. By the rules for previews: the frames
  * arrive once and then nothing moves near them, no counting and no chart drawing inside them, and
- * the bands stay solid. One household switch drives all three frames. Strictly fed from
+ * the bands stay solid. One household switch drives every frame. Strictly fed from
  * @flump/finance-engine over static renter and homeowner fixtures.
  */
 export const PreviewPage: FC = () => {
@@ -176,6 +179,40 @@ export const PreviewPage: FC = () => {
             titleAs="p"
           >
             <BreathingRoomPreview household={household} id="marketing-breathing-room-preview" />
+          </PreviewFrame>
+        </PreviewMoment>
+        <PreviewMoment
+          id="savings-pension"
+          link={{ to: "/features/savings-and-pension", label: "About savings and pension" }}
+          text="See each savings account with its rate and an estimate of how it could grow, beside your pension pots."
+          title="Savings and pension"
+          tone="canvas"
+        >
+          <PreviewFrame
+            household={household}
+            id="preview-frame-savings-pension"
+            onHouseholdChange={setHousehold}
+            title="Savings and pension"
+            titleAs="p"
+          >
+            <SavingsPensionPreview household={household} id="marketing-savings-pension-preview" />
+          </PreviewFrame>
+        </PreviewMoment>
+        <PreviewMoment
+          id="debt-borrowing"
+          link={{ to: "/features/debt-and-borrowing", label: "About debt and borrowing" }}
+          text="See what you owe and an estimate of when it could be paid off."
+          title="Debt and borrowing"
+          tone="card"
+        >
+          <PreviewFrame
+            household={household}
+            id="preview-frame-debt-borrowing"
+            onHouseholdChange={setHousehold}
+            title="Debt and borrowing"
+            titleAs="p"
+          >
+            <DebtBorrowingPreview household={household} id="marketing-debt-borrowing-preview" />
           </PreviewFrame>
         </PreviewMoment>
         <TicketClose

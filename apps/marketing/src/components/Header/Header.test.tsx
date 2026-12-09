@@ -19,6 +19,29 @@ describe("Header", () => {
     document.cookie = "flump_has_session=; path=/; max-age=0";
   });
 
+  it("shows the Flump name beside the logo in the bar and the phone menu (owner, 9 Dec 2026)", () => {
+    render(
+      <HelmetProvider>
+        <ThemeProvider>
+          <MemoryRouter>
+            <Header />
+          </MemoryRouter>
+        </ThemeProvider>
+      </HelmetProvider>,
+    );
+    const inBar = screen.getAllByTestId("home-logo-name");
+    expect(inBar.map((el) => el.textContent)).toEqual(["Flump"]);
+    fireEvent.click(screen.getByRole("button", { name: /open navigation menu/i }));
+    const names = screen.getAllByTestId("home-logo-name");
+    expect(names.map((el) => el.textContent)).toEqual(["Flump", "Flump"]);
+    // Hidden from assistive technology and inside the home link, so the link's name is read once.
+    const homeLinks = screen.getAllByRole("link", { name: "Flump home" });
+    for (const name of names) {
+      expect(name.getAttribute("aria-hidden")).toBe("true");
+      expect(homeLinks.some((link) => link.contains(name))).toBe(true);
+    }
+  });
+
   it("starts with a skip link and lists the Features group first in the menu, then each page with a hint", () => {
     render(
       <HelmetProvider>
@@ -46,13 +69,15 @@ describe("Header", () => {
       ["Pay", "/features/pay"],
       ["Savings and pension", "/features/savings-and-pension"],
       ["Debt and borrowing", "/features/debt-and-borrowing"],
-      ["AI connection", "/features/ai-connection"],
+      ["Connect AI", "/features/ai-connection"],
       ["All features", "/features"],
+      ["Mobile app", "/mobile-app"],
       ["Security and privacy", "/security"],
     ]);
     // A divider sets Security and privacy apart (the approved features prototype); only there.
     const items = within(group).getAllByRole("listitem");
     expect(items.map((item) => item.className !== "")).toEqual([
+      false,
       false,
       false,
       false,
@@ -101,7 +126,7 @@ describe("Header", () => {
         .map((li) => li.textContent),
     ).toEqual(["Features", "Preview", "Pricing"]);
     expect(screen.queryByRole("link", { name: /calculators/i })).toBeNull();
-    expect(within(primary).queryByRole("link", { name: "AI connection" })).toBeNull();
+    expect(within(primary).queryByRole("link", { name: "Connect AI" })).toBeNull();
     // The Features menu opens on press and lists the areas, the AI connection and Security.
     const features = within(primary).getByRole("button", { name: "Features" });
     expect(features.getAttribute("aria-expanded")).toBe("false");
@@ -110,7 +135,7 @@ describe("Header", () => {
     for (const [name, href] of [
       ["All features", "/features"],
       ["Debt and borrowing", "/features/debt-and-borrowing"],
-      ["AI connection", "/features/ai-connection"],
+      ["Connect AI", "/features/ai-connection"],
       ["Security and privacy", "/security"],
     ]) {
       expect(
@@ -168,7 +193,7 @@ describe("Header", () => {
 
   it.each([
     ["/features/budget", "Budget"],
-    ["/features/ai-connection/", "AI connection"],
+    ["/features/ai-connection/", "Connect AI"],
     ["/security", "Security and privacy"],
   ])("on %s marks the Features menu and, in the phone menu, the page's own link", (path, label) => {
     render(
@@ -357,7 +382,7 @@ describe("Header", () => {
     expect(screen.getByRole("button", { name: /^Colour theme: / })).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: /open navigation menu/i }));
     const drawer = screen.getByRole("dialog");
-    expect(within(drawer).getByRole("link", { name: /AI connection/ })).toBeDefined();
+    expect(within(drawer).getByRole("link", { name: /Connect AI/ })).toBeDefined();
     expect(within(drawer).getByRole("link", { name: /Sign in/ })).toBeDefined();
     // The theme switch lives in the top bar at every width, so the drawer leaves it out.
     expect(within(drawer).queryByRole("group", { name: "Colour theme" })).toBeNull();

@@ -59,3 +59,11 @@ export function signupCta(
 export function signInHref(appUrl: string = getAppUrl()): string {
   return `${appUrl}/login`;
 }
+
+/**
+ * "Join the waitlist" on the mobile app page and band. The web app's sign-in page has the
+ * waitlist while sign-up is invite-only (feature review, owner, 9 Dec 2026), so it goes there.
+ */
+export function waitlistHref(appUrl: string = getAppUrl()): string {
+  return signInHref(appUrl);
+}

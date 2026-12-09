@@ -53,7 +53,7 @@ describe("Marketing AI connection page (E42 S2b)", () => {
   it("is a feature page: name, h1, lead, how a tester gets it, and one call to action", () => {
     renderPage();
     const hero = screen.getByTestId("feature-hero");
-    expect(screen.getByRole("heading", { level: 1, name: "AI connection" })).toBeDefined();
+    expect(screen.getByRole("heading", { level: 1, name: "Connect AI" })).toBeDefined();
     expect(
       within(hero).getByText("Ask an AI assistant about the figures you have saved in Flump."),
     ).toBeDefined();
@@ -135,7 +135,7 @@ describe("Marketing AI connection page (E42 S2b)", () => {
     const section = screen.getByRole("region", { name: "How to get it" });
     expect(section.id).toBe("setup");
     expect(screen.getByTestId("mcp-how-to-get-it").textContent).toBe(
-      "While Flump is being tested, the AI connection is switched on one account at a time. Ask us to switch it on for yours. Once it is on, create an access token in Settings and add Flump to your AI assistant.",
+      "While Flump is being tested, Connect AI is switched on one account at a time. Ask us to switch it on for yours. Once it is on, create an access token in Settings and add Flump to your AI assistant.",
     );
     expect(within(section).getByRole("link", { name: "Ask us" }).getAttribute("href")).toBe(
       "/contact",
