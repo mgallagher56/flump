@@ -1,4 +1,5 @@
 import { act, render, screen, userEvent, within } from "@testing-library/react-native";
+import { createRef, useImperativeHandle, useState } from "react";
 import { Linking, StyleSheet } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { HOMEOWNER, personaHousehold, RENTER } from "../../features/accounts/accountsTestData";
@@ -470,6 +471,109 @@ describe("Accounts: a balance below zero to check (ruled 27 November 2026)", () 
     expect(screen.queryByText(/below zero/, { includeHiddenElements: true })).toBeNull();
     expect(screen.getByTestId(row).props.accessibilityLabel).toBe("Rainy day, Savings, Hidden");
     jest.useRealTimers();
+  });
+});
+
+/** The Hide amounts switch, flipped from a test as This phone's switch flips it. */
+const hiddenSwitch = createRef<{ set: (next: boolean) => void }>();
+function Switchable({ children }: { children: React.ReactNode }) {
+  const [on, set] = useState(false);
+  useImperativeHandle(hiddenSwitch, () => ({ set }), []);
+  return (
+    <HideAmountsChoiceContext.Provider value={{ on, setOn: set }}>
+      {children}
+    </HideAmountsChoiceContext.Provider>
+  );
+}
+const SWITCHABLE_SEEDS = [
+  { name: "Everyday", type: "Current", balance: 2000, nov: 2000 },
+  { name: "Easy access savings", type: "Saving", balance: 8200, nov: 8200 },
+  { name: "Rainy day", type: "Saving", balance: -150, nov: -150 },
+  { name: "Credit card", type: "Credit Card", balance: -650, nov: -650 },
+] as const;
+/** The rows of one group, by test id, in order. */
+const rowIdsIn = (group: string) =>
+  within(screen.getByTestId(group))
+    .getAllByRole("link")
+    .map((r) => stringProp(r, "testID"));
+const switchHidden = (on: boolean) =>
+  act(async () => {
+    hiddenSwitch.current?.set(on);
+    await jest.advanceTimersByTimeAsync(0);
+  });
+async function renderSwitchable() {
+  jest.useFakeTimers();
+  const h = household([...SWITCHABLE_SEEDS]);
+  const { ui } = withApi(
+    <Switchable>
+      <Accounts
+        onSignOut={jest.fn()}
+        onOpenAccount={jest.fn()}
+        onAddAccount={jest.fn()}
+        onAddEstimate={jest.fn()}
+        onOpenHistory={jest.fn()}
+        onOpenCheckIn={jest.fn()}
+        onChangeWhatCounts={jest.fn()}
+        marketingOrigin="https://m.test.invalid"
+        now={NOW}
+      />
+    </Switchable>,
+    fakeApi(routes(h)).client,
+  );
+  await render(ui);
+  await act(async () => jest.advanceTimersByTimeAsync(0));
+  return h;
+}
+
+describe("Accounts: switching Hide amounts moves no account between groups (S18 follow-up)", () => {
+  afterEach(() => jest.useRealTimers());
+  it("a below-zero savings account keeps its group and place, hidden or shown; totals are masked when hidden", async () => {
+    const h = await renderSwitchable();
+    const row = (name: string) => `account-row-${h.idOf(name)}`;
+    // The shared rule (DECISIONS, 27 Nov 2026): a savings balance below zero sits under what you owe.
+    const own = [row("Everyday"), row("Easy access savings")];
+    const owe = [row("Rainy day"), row("Credit card")];
+    expect(rowIdsIn("accounts-own")).toEqual(own);
+    expect(rowIdsIn("accounts-owe")).toEqual(owe);
+    expect(screen.getByTestId("accounts-own-total").props.accessibilityLabel).toBe(
+      "Total you own, £10,200",
+    );
+    expect(screen.getByTestId("accounts-owe-total").props.accessibilityLabel).toBe(
+      "Total you owe, £800",
+    );
+
+    await switchHidden(true);
+    expect(rowIdsIn("accounts-own")).toEqual(own);
+    expect(rowIdsIn("accounts-owe")).toEqual(owe);
+    expect(screen.getByTestId("accounts-own-total").props.accessibilityLabel).toBe(
+      "Total you own, Hidden",
+    );
+    expect(screen.getByTestId("accounts-owe-total").props.accessibilityLabel).toBe(
+      "Total you owe, Hidden",
+    );
+    expect(screen.queryByText(/£[\d,]+/, { includeHiddenElements: true })).toBeNull();
+
+    await switchHidden(false);
+    expect(rowIdsIn("accounts-own")).toEqual(own);
+    expect(rowIdsIn("accounts-owe")).toEqual(owe);
+  });
+
+  it("switching keeps every row and group total mounted, so screen reader focus stays put", async () => {
+    const h = await renderSwitchable();
+    const tracked = [
+      ...SWITCHABLE_SEEDS.map((s) => `account-row-${h.idOf(s.name)}`),
+      "accounts-own-total",
+      "accounts-owe-total",
+    ];
+    const before = tracked.map((id) => screen.getByTestId(id));
+    await switchHidden(true);
+    for (const [i, id] of tracked.entries()) {
+      expect(screen.getByTestId(id)).toBe(before[i]);
+    }
+    await switchHidden(false);
+    for (const [i, id] of tracked.entries()) {
+      expect(screen.getByTestId(id)).toBe(before[i]);
+    }
   });
 });
 

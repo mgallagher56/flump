@@ -1,5 +1,5 @@
 import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine/accounts";
-import { Children, useMemo } from "react";
+import { Children, isValidElement, useMemo } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { HIDE_AMOUNTS } from "../../copy/settings";
@@ -73,17 +73,23 @@ export function AccountGroup({
             index === 0 ? (
               row
             ) : (
-              <View key={index} style={styles.divided}>
+              // Keyed by the row's own key, so a row keeps its place in the tree (E12 S18).
+              <View
+                key={isValidElement(row) && row.key !== null ? row.key : index}
+                style={styles.divided}
+              >
                 {row}
               </View>
             ),
           )}
           {total ? (
-            total.working && !hidden ? (
+            total.working ? (
+              // One tree hidden or shown (E12 S18): the line stays mounted, so focus stays on it.
               <View style={styles.totalWithWorking}>
                 <FigureWorking
                   working={total.working}
                   fill
+                  offered={!hidden}
                   testID={testID ? `${testID}-total-working` : undefined}
                 >
                   <TotalLine total={total} styles={styles} testID={testID} />
