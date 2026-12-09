@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { buildHeadMeta, splitHoistables } from "../server/headMeta";
 import { render } from "./entry-server";
+import { SITE_TAGLINE } from "./utils/site";
 
 const PAGES = [
   "/",
@@ -96,6 +97,12 @@ describe("SSR social meta per page", () => {
     const out = head("/does-not-exist", undefined);
     expect(out).toContain("<title>We cannot find that page | Flump</title>");
     expect(out).toContain('name="robots" content="noindex"');
+  });
+
+  it("describes the share image with the site tagline", () => {
+    expect(head("/", "https://flump.example")).toContain(
+      `<meta property="og:image:alt" content="${SITE_TAGLINE}" />`,
+    );
   });
 
   it("does not emit og:url on a 404", () => {

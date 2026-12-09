@@ -388,6 +388,12 @@ describe("root loader", () => {
     expect((await loader(args)).inviteOnly).toBe(true);
   });
 
+  it("gives the share image as an absolute URL on the request's own origin", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(jsonResponse(profileFixture));
+    args = { ...args, request: new Request("https://app.flump.example/app/budget?x=1") };
+    expect((await loader(args)).shareImage).toBe("https://app.flump.example/share-image.png");
+  });
+
   it("on an invite link, marks the person not invited instead of throwing, with no user", async () => {
     globalThis.fetch = vi
       .fn()

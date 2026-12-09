@@ -194,6 +194,11 @@ describe("Shared chrome law (marketing and web)", () => {
       }
       const iconPaths = [...read("apps/web/public/site.webmanifest").matchAll(/"src": "([^"]+)"/g)];
       expect(iconPaths.map((match) => match[1])).toEqual(["/icon-192.png", "/icon-512.png"]);
+      // JSON cannot read tokens: the background (behind the Midnight icons) is pinned to the token.
+      const background = /"background_color": "([^"]+)"/.exec(
+        read("apps/web/public/site.webmanifest"),
+      );
+      expect(background?.[1]).toBe(native.dark.colors["surface.canvas"]);
     });
 
     // The small mark (owner, 27 Nov 2026: "C, all three flat"): the logo K2's three bubbles in flat
