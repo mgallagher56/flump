@@ -1,5 +1,6 @@
+import { BUSINESS_DETAILS } from "@flump/business-details";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
-import { Dimensions, StyleSheet } from "react-native";
+import { Dimensions, Linking, StyleSheet } from "react-native";
 import { stringProp } from "../../testing/hostTree";
 import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -29,6 +30,18 @@ async function more(enabledPages?: ReadonlyArray<string> | null) {
 describe("More", () => {
   beforeEach(() => jest.useRealTimers());
 
+  it("Send feedback opens web's feedback email, and the build's version shows under Sign out", async () => {
+    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    await more();
+    await userEvent.setup().press(screen.getByRole("link", { name: "Send feedback" }));
+    // Jest runs as iOS with app.config.ts's version "0.0.0".
+    expect(openURL).toHaveBeenCalledWith(
+      `mailto:${BUSINESS_DETAILS.supportEmail.value}?subject=Flump%20feedback%20%5Bapp-ios%5D%20%5B0.0.0%5D`,
+    );
+    expect(screen.getByTestId("more-version")).toHaveTextContent("Version 0.0.0");
+    openURL.mockRestore();
+  });
+
   it("lists web's drawer groups and pages in order, then the footer rows, then Sign out", async () => {
     await more();
     expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
@@ -46,6 +59,8 @@ describe("More", () => {
       "more-row-settings",
       "more-row-connectAi",
       "more-row-tools",
+      // Web's avatar menu and footer have it too.
+      "more-send-feedback",
       // The development links at the foot (S5: moved from Home; Jest runs as a development build).
       "dev-link-engine-check",
       "dev-link-gallery",

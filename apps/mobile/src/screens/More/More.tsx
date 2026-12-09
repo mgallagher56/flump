@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { View } from "react-native";
+import { Linking, View } from "react-native";
 import { Card } from "../../components/Card";
 import { IconTile } from "../../components/IconTile";
 import { ListRow } from "../../components/ListRow";
@@ -7,7 +7,8 @@ import { Pressable } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
 import { Text } from "../../components/Text";
 import { SIGN_OUT } from "../../copy/auth";
-import { MORE_SETTINGS_HEADING } from "../../copy/navigation";
+import { appVersionLine, MORE_SETTINGS_HEADING, SEND_FEEDBACK } from "../../copy/navigation";
+import { appVersion, feedbackMailto } from "../../features/support/feedback";
 import { MORE_FOOTER } from "../../navigation/navItems";
 import { moreEntries } from "../../navigation/pageSwitches";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -34,7 +35,8 @@ const ROW_STAMP = { tone: "teal", size: 24 } as const;
  * The More tab (E12 S4, plan 9.7) in the slide-out menu's grouping (app redesign A8, web's
  * `MobileNavDrawer` at 390): the pages the person has switched on (`pageSwitches.ts`, E12 S9) as
  * labelled sections on one card, in web's groups and order; Settings, Connect AI and Calculators as
- * a compact set of tiles, two columns while two fit; Sign out apart at the foot. Every row icon is
+ * a compact set of tiles, two columns while two fit; Send feedback (web's avatar menu and footer
+ * have it) and Sign out apart at the foot, then the build's version. Every row icon is
  * a stamp. In a development build the device check, gallery and sign-in check links sit at the foot
  * (moved from Home in S5); `DevLinks` is stripped from a production export.
  */
@@ -42,6 +44,7 @@ export function More({ onOpenPage, onSignOut, enabledPages }: MoreProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const tileBasis = FOOTER_TILE_MIN * Math.max(useTextScale(), 1);
+  const version = appVersion();
   return (
     <Screen edges={["right", "left"]}>
       <View style={styles.page}>
@@ -112,6 +115,13 @@ export function More({ onOpenPage, onSignOut, enabledPages }: MoreProps) {
           </View>
           <View style={styles.signOut}>
             <ListRow
+              label={SEND_FEEDBACK}
+              tile={{ name: "inbox", ...ROW_STAMP }}
+              accessibilityRole="link"
+              testID="more-send-feedback"
+              onPress={() => void Linking.openURL(feedbackMailto(version))}
+            />
+            <ListRow
               label={SIGN_OUT}
               tile={{ name: "log-out", tone: "neutral", size: 24 }}
               accessibilityRole="button"
@@ -119,6 +129,9 @@ export function More({ onOpenPage, onSignOut, enabledPages }: MoreProps) {
               onPress={onSignOut}
             />
           </View>
+          <Text textStyle="label.sm" color="muted" style={styles.version} testID="more-version">
+            {appVersionLine(version)}
+          </Text>
         </View>
         <DevLinks />
       </View>

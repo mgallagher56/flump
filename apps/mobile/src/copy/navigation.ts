@@ -52,3 +52,9 @@ export const GO_TO_HOME = "Go to Home";
 export const CALCULATOR_NOT_FOUND_BODY =
   "The link may be old. Go to calculators to find what you need.";
 export const GO_TO_CALCULATORS = "Go to calculators";
+
+/** More's row that opens an email to Flump, as web's avatar menu and footer say it. */
+export const SEND_FEEDBACK = "Send feedback";
+
+/** The line under Sign out naming this build, so feedback and support can say which one. */
+export const appVersionLine = (version: string) => `Version ${version}`;

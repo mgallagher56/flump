@@ -11,6 +11,20 @@ export const FACE_ID_PERMISSION = "Flump uses Face ID to open the app when you t
  */
 export const ICON_BACKGROUND = "#14171c";
 
+/** The splash screen's backgrounds: each theme's `surface.canvas` (appConfig.test.ts checks). */
+export const SPLASH_BACKGROUND = { light: "#eef6f3", dark: ICON_BACKGROUND } as const;
+
+/**
+ * The splash screen (basics sweep, owner go 9 Dec 2026): the logo on the canvas of the phone's
+ * light or dark setting, while the app loads. Drawn by `bun run generate:app-icons` in apps/e2e.
+ */
+export const SPLASH = {
+  image: "./assets/splash-icon.png",
+  backgroundColor: SPLASH_BACKGROUND.light,
+  imageWidth: 200,
+  dark: { image: "./assets/splash-icon-dark.png", backgroundColor: SPLASH_BACKGROUND.dark },
+} as const;
+
 /**
  * Flump mobile app config (E12 S1a). No signing, store or EAS project values yet: those are owner
  * steps OS2, OS3 and OS6 in docs/audit/plans/E12-mobile-rebuild-plan.md section 11. The bundle
@@ -24,8 +38,8 @@ const baseConfig: ExpoConfig = {
   orientation: "portrait",
   // Follow the system light or dark setting; the theme provider reads the same setting.
   userInterfaceStyle: "automatic",
-  // The logo "K2" on the Midnight canvas. Drawn by `bun run generate:app-icons` in apps/e2e. No
-  // splash screen yet: that needs expo-splash-screen and a rebuilt dev client (follow-up).
+  // The logo "K2" on the Midnight canvas. Drawn by `bun run generate:app-icons` in apps/e2e. The
+  // splash screen is `SPLASH` above (expo-splash-screen; a new dev client build picks it up).
   icon: "./assets/icon.png",
   ios: {
     supportsTablet: false,
@@ -51,6 +65,7 @@ const baseConfig: ExpoConfig = {
     ["expo-router", { sitemap: false }],
     ["expo-secure-store", { configureAndroidBackup: true, faceIDPermission: FACE_ID_PERMISSION }],
     ["expo-local-authentication", { faceIDPermission: FACE_ID_PERMISSION }],
+    ["expo-splash-screen", SPLASH],
   ],
   experiments: {
     typedRoutes: true,
