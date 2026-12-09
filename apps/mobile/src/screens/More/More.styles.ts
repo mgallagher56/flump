@@ -45,10 +45,12 @@ export const createStyles = (theme: Theme) =>
     tilePressed: { backgroundColor: theme.colors["surface.subtle"] },
     // The word may wrap inside its tile, never run past the border.
     tileLabel: { flexShrink: 1 },
-    // Sign out sits apart at the foot, under a hairline, as web's drawer footer.
+    // Send feedback and Sign out sit apart at the foot, under a hairline, as web's drawer footer.
     signOut: {
       paddingTop: theme.spacing["3"],
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors["border.subtle"],
     },
+    // The build's version, quiet, under Sign out.
+    version: { paddingHorizontal: theme.spacing["1"] },
   });
