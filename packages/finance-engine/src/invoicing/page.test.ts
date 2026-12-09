@@ -5,6 +5,7 @@ import {
   DEFAULT_PRINT_BUSINESS_NAME,
   DEFAULT_WORK_LOG_HOURS_TEXT,
   FALLBACK_WORK_LOG_HOURLY_RATE_TEXT,
+  MAX_INVOICE_ENTRIES,
   MAX_VAT_RATE_PCT,
   WORK_LOG_BILLED_FILTERS,
   WORK_LOG_INITIAL_VISIBLE_COUNT,
@@ -47,6 +48,8 @@ import {
   validateInvoicingSettingsFields,
   validateWorkLogFields,
   splitWorkLogEntries,
+  isWorkLogSelectionFull,
+  toggleWorkLogSelection,
   workLogsCsvFileName,
 } from "./page.js";
 import type {
@@ -284,6 +287,38 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
       ];
       expect(selectUnbilledWorkLogEntries(entries, ["w1", "w2"]).map((e) => e.id)).toEqual(["w1"]);
       expect(selectUnbilledWorkLogEntries(entries, []).map((e) => e.id)).toEqual([]);
+    });
+
+    it("stops the selection at the contract's 200 entries per draft invoice", () => {
+      expect(MAX_INVOICE_ENTRIES).toBe(200);
+      expect(isWorkLogSelectionFull(199)).toBe(false);
+      expect(isWorkLogSelectionFull(200)).toBe(true);
+      expect(isWorkLogSelectionFull(0)).toBe(false);
+
+      expect(toggleWorkLogSelection([], "w1")).toEqual(["w1"]);
+      expect(toggleWorkLogSelection(["w1", "w2"], "w1")).toEqual(["w2"]);
+
+      const full = Array.from({ length: 200 }, (_, i) => `w${i}`);
+      const almost = full.slice(0, 199);
+      expect(toggleWorkLogSelection(almost, "new")).toHaveLength(200);
+      // At 200, an unselected entry is not added; a selected one can still be cleared.
+      expect(toggleWorkLogSelection(full, "new")).toEqual(full);
+      expect(toggleWorkLogSelection(full, "w0")).toHaveLength(199);
+
+      const form = {
+        clientName: "Client X",
+        clientEmail: "",
+        clientAddress: "",
+        issueDate: "2026-11-21",
+        vatRateText: "",
+        notes: "",
+      };
+      expect(
+        buildCreateInvoiceRequest({ ...form, selectedEntryIds: full })?.workLogEntryIds,
+      ).toHaveLength(200);
+      expect(
+        buildCreateInvoiceRequest({ ...form, selectedEntryIds: [...full, "w200"] }),
+      ).toBeNull();
     });
 
     it("splits at 8 visible entries and puts 9+ into overflow", () => {

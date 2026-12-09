@@ -6,6 +6,13 @@
  * InvoicingWorkspace so web and mobile share one source of truth.
  */
 
+import type {
+  InvoiceCsvRowInput,
+  InvoiceLineInput,
+  InvoiceTotals,
+  InvoicingKpiSummary,
+  WorkLogCsvRowInput,
+} from "./index.js";
 import {
   calculateInvoiceTotals,
   calculateWorkLogAmount,
@@ -14,13 +21,6 @@ import {
   formatWorkLogsCsv,
   getUkTaxYearForDate,
   summarizeInvoicingKpis,
-} from "./index.js";
-import type {
-  InvoiceCsvRowInput,
-  InvoiceLineInput,
-  InvoiceTotals,
-  InvoicingKpiSummary,
-  WorkLogCsvRowInput,
 } from "./index.js";
 
 // ---------------------------------------------------------------------------
@@ -258,6 +258,28 @@ export function selectUnbilledWorkLogEntries<
   T extends Pick<InvoicingPageWorkLogEntry, "id" | "invoiceId">,
 >(entries: ReadonlyArray<T>, selectedIds: ReadonlyArray<string>): Array<T> {
   return entries.filter((entry) => entry.invoiceId == null && selectedIds.includes(entry.id));
+}
+
+/** The most work log entries one draft invoice takes (the contract's `CreateInvoiceRequest`). */
+export const MAX_INVOICE_ENTRIES = 200;
+
+/** True when `selectedCount` entries already fill one draft invoice, so no more can be selected. */
+export function isWorkLogSelectionFull(selectedCount: number): boolean {
+  return selectedCount >= MAX_INVOICE_ENTRIES;
+}
+
+/**
+ * Selects or clears one entry: a selected id is removed; an unselected one is added only while
+ * the selection holds fewer than `MAX_INVOICE_ENTRIES`, so the selection stops at the limit.
+ */
+export function toggleWorkLogSelection(
+  selectedIds: ReadonlyArray<string>,
+  entryId: string,
+): Array<string> {
+  if (selectedIds.includes(entryId)) {
+    return selectedIds.filter((id) => id !== entryId);
+  }
+  return isWorkLogSelectionFull(selectedIds.length) ? [...selectedIds] : [...selectedIds, entryId];
 }
 
 export interface WorkLogVisibleSplit<T> {
@@ -672,7 +694,11 @@ export interface CreateInvoicePayload {
 export function buildCreateInvoiceRequest(
   input: CreateInvoiceFormInput,
 ): CreateInvoicePayload | null {
-  if (input.selectedEntryIds.length === 0 || hasFieldErrors(validateInvoiceFields(input))) {
+  if (
+    input.selectedEntryIds.length === 0 ||
+    input.selectedEntryIds.length > MAX_INVOICE_ENTRIES ||
+    hasFieldErrors(validateInvoiceFields(input))
+  ) {
     return null;
   }
   return {
