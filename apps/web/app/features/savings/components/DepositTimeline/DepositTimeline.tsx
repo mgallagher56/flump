@@ -170,5 +170,3 @@ export const DepositTimeline: FC<DepositTimelineProps> = ({
     />
   );
 };
-
-export default DepositTimeline;

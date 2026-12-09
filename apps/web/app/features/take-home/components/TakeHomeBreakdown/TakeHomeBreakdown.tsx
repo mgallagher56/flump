@@ -82,5 +82,3 @@ export const TakeHomeBreakdown: FC<TakeHomeBreakdownProps> = ({ details, parts }
     </section>
   );
 };
-
-export default TakeHomeBreakdown;

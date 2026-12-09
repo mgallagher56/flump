@@ -134,5 +134,3 @@ export const CheckInCard: FC<CheckInCardProps> = ({ checkIn }) => {
     </div>
   );
 };
-
-export default CheckInCard;

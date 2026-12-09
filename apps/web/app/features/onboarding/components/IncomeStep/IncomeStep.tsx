@@ -18,7 +18,7 @@ import { StepFrame } from "../StepFrame/StepFrame";
 import { incomeStepRecipe } from "./IncomeStep.styles";
 
 /** Example yearly salaries, offered as shortcuts. Not a recommendation or a comparison. */
-export const SALARY_PRESETS = [32_000, 45_000, 65_000] as const;
+const SALARY_PRESETS = [32_000, 45_000, 65_000] as const;
 
 export const MISSING_GROSS_ERROR = "Enter your yearly salary before tax";
 export const MISSING_TAKE_HOME_ERROR = "Enter your monthly take-home pay";

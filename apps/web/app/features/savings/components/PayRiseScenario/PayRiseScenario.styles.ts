@@ -27,15 +27,3 @@ export const rowText = cva({
     fontVariantNumeric: "tabular-nums",
   },
 });
-
-/** Visually hidden, so the button reads "Remove pay rise from take-home" to assistive tech. */
-export const removeLabel = cva({
-  base: {
-    position: "absolute",
-    width: "1px",
-    height: "1px",
-    overflow: "hidden",
-    clipPath: "inset(50%)",
-    whiteSpace: "nowrap",
-  },
-});

@@ -12,7 +12,7 @@ import {
   stackedHeaderSection,
 } from "./BtlOverview.styles";
 
-export interface BtlOverviewProperty {
+interface BtlOverviewProperty {
   id: string;
   name: string;
   /**

@@ -10,9 +10,9 @@ export interface LiveSummaryBarProps {
   assumingRegion: boolean;
 }
 
-export const TAKE_HOME_LABEL = "Monthly take-home pay (estimate)";
+const TAKE_HOME_LABEL = "Monthly take-home pay (estimate)";
 /** Take-home mode: the figure is the one the person typed, so it is not called an estimate. */
-export const TYPED_TAKE_HOME_LABEL = "Monthly take-home pay";
+const TYPED_TAKE_HOME_LABEL = "Monthly take-home pay";
 const NOT_SET = "Not set";
 
 /**

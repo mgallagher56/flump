@@ -7,7 +7,7 @@ import { WidgetCard } from "../WidgetCard/WidgetCard";
 import { monthsOfCoverText } from "./BudgetWidget.styles";
 
 /** Figures from the loader's financial picture (E23): the card never recomputes them. */
-export interface BudgetWidgetData {
+interface BudgetWidgetData {
   monthlyIncome?: number;
   /** Essentials plus discretionary (savings is its own line). */
   monthlyExpenses: number;
@@ -82,5 +82,3 @@ export const BudgetWidget: FC<BudgetWidgetProps> = ({ data }) => {
     />
   );
 };
-
-export default BudgetWidget;

@@ -511,5 +511,3 @@ const ListFormSheet: FC<CheckInSheetProps> = ({
     </Sheet>
   );
 };
-
-export default CheckInSheet;

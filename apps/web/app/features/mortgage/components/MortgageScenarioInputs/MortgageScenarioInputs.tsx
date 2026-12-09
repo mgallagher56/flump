@@ -10,7 +10,7 @@ import {
   termPair,
 } from "./MortgageScenarioInputs.styles";
 
-export interface MortgageScenarioFigures {
+interface MortgageScenarioFigures {
   loanAmount: number;
   interestRate: number;
   remainingTerm: number;
@@ -115,5 +115,3 @@ export const MortgageScenarioInputs: FC<MortgageScenarioInputsProps> = ({
     </div>
   );
 };
-
-export default MortgageScenarioInputs;

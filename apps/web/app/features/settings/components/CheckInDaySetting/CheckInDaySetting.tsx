@@ -16,7 +16,7 @@ import { sectionCard, statusText } from "~/features/settings/settings.styles";
 import { dayField } from "./CheckInDaySetting.styles";
 
 /** The anchor a link to this setting points at (/app/settings?tab=general#settings-check-in). */
-export const CHECK_IN_SETTING_ID = "settings-check-in";
+const CHECK_IN_SETTING_ID = "settings-check-in";
 
 export const CHECK_IN_SETTING_TITLE = "Monthly check-in";
 export const CHECK_IN_DAY_LABEL = "Check-in day";
@@ -33,7 +33,7 @@ const DAY_OPTIONS: ReadonlyArray<SelectOption> = CHECK_IN_DAYS.map((day) => ({
   label: ordinalDay(day),
 }));
 
-export interface CheckInDayUpdate {
+interface CheckInDayUpdate {
   checkInDay: number;
 }
 
@@ -115,5 +115,3 @@ export const CheckInDaySetting: FC<CheckInDaySettingProps> = ({ checkInDay, onSa
     </PageSection>
   );
 };
-
-export default CheckInDaySetting;

@@ -98,5 +98,3 @@ export const TaxWidget: FC<TaxWidgetProps> = ({ data }) => {
     />
   );
 };
-
-export default TaxWidget;

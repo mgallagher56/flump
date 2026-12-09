@@ -328,5 +328,3 @@ export const PensionDetails: FC<PensionDetailsProps> = ({
     </PageSection>
   );
 };
-
-export default PensionDetails;

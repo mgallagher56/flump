@@ -48,5 +48,3 @@ export const PensionRules: FC<PensionRulesProps> = ({
     </CollapsibleDrawer>
   );
 };
-
-export default PensionRules;

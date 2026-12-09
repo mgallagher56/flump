@@ -151,5 +151,3 @@ export const ImportsListPage: FC<ImportsListPageProps> = ({ batches }) => {
     </PageBody>
   );
 };
-
-export default ImportsListPage;

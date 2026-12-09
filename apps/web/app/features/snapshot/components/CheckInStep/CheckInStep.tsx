@@ -39,9 +39,9 @@ export interface CheckInStepProps {
 }
 
 /** The balance field's id (and test id), also used to move focus to a step. */
-export const checkInFieldId = (accountId: string) => `checkin-value-${accountId}`;
+const checkInFieldId = (accountId: string) => `checkin-value-${accountId}`;
 /** The "Keep this figure" button's id, the first control of a calculated step. */
-export const checkInKeepId = (accountId: string) => `checkin-keep-${accountId}`;
+const checkInKeepId = (accountId: string) => `checkin-keep-${accountId}`;
 export const checkInHeadingId = (accountId: string) => `checkin-name-${accountId}`;
 
 /** Focus a step's balance field, so typing starts at once. */
@@ -261,5 +261,3 @@ export const CheckInStep: FC<CheckInStepProps> = ({
     </div>
   );
 };
-
-export default CheckInStep;

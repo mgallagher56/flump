@@ -22,7 +22,7 @@ import {
  * steps. The third says the rough picture can grow sharper, kept optional in tone so it never
  * takes back the promise that rough is fine; the check-in stays last as the ongoing habit.
  */
-export const ROUGH_FIGURE_STEPS = [
+const ROUGH_FIGURE_STEPS = [
   {
     id: "enter",
     title: "Enter ballpark figures",
@@ -57,7 +57,7 @@ const STEP_GAP = 1.1;
 export const SCROLL_LAG = 0.8;
 
 /** A scroll-linked moment's trigger: from the band nearing the screen over a share of screens. */
-export const momentScroll = (trigger: Element, screens: number) => ({
+const momentScroll = (trigger: Element, screens: number) => ({
   trigger,
   start: "top 84%",
   end: () => `+=${Math.round(screens * window.innerHeight)}`,

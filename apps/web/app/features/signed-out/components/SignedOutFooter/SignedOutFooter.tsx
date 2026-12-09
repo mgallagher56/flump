@@ -49,5 +49,3 @@ export const SignedOutFooter: FC = () => {
     />
   );
 };
-
-export default SignedOutFooter;

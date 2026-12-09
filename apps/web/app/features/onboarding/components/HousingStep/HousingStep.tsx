@@ -8,7 +8,7 @@ import { StepFrame } from "../StepFrame/StepFrame";
 import { housingStepRecipe } from "./HousingStep.styles";
 
 /** Four answers with equal weight, in a fixed order. None is picked until the person picks one. */
-export const HOUSING_OPTIONS: Array<{ value: HousingStatus; label: string }> = [
+const HOUSING_OPTIONS: Array<{ value: HousingStatus; label: string }> = [
   { value: "renting", label: "Renting" },
   { value: "mortgage", label: "Paying a mortgage" },
   { value: "own_outright", label: "Own with no mortgage" },

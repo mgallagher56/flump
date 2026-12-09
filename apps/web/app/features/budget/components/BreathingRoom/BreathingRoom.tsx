@@ -39,7 +39,7 @@ export interface BreathingRoomProps {
 }
 
 /** The section's title: breathing room and the runway what-if under one heading. */
-export const MONEY_LASTS_TITLE = "How long your money lasts";
+const MONEY_LASTS_TITLE = "How long your money lasts";
 
 /**
  * "Breathing room" (owner ruling 15 November 2026): the saved figure, in
@@ -155,5 +155,3 @@ export const BreathingRoom: FC<BreathingRoomProps> = ({ figure, basis, whatIf })
     </CollapsibleSection>
   );
 };
-
-export default BreathingRoom;

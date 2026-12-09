@@ -94,7 +94,7 @@ export interface AccountsGroupListProps {
  * The home value notice shows only when no Property account is listed and no home value is
  * saved on the profile (P41): a listed home must never sit beside "not counted".
  */
-export const basisLeftOut = (
+const basisLeftOut = (
   rows: ReadonlyArray<AccountRow>,
   leftOut: ReadonlyArray<NetWorthLeftOut>,
   profileHomeValue: number | null | undefined,
@@ -173,7 +173,7 @@ const TYPE_DOMAIN: Record<string, IconTileDomain> = {
 };
 
 /** Law 3: a list over eight rows keeps the rest behind "Show all". */
-export const VISIBLE_ROWS = 8;
+const VISIBLE_ROWS = 8;
 
 /** An ISA is named as one by the user; its allowance lives on the savings page. */
 const isIsa = (row: AccountRow) => /\bisas?\b/i.test(row.name);
@@ -393,5 +393,3 @@ export const AccountsGroupList: FC<AccountsGroupListProps> = ({
     </div>
   );
 };
-
-export default AccountsGroupList;

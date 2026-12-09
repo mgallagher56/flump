@@ -33,5 +33,3 @@ export const MortgageWidget: FC<MortgageWidgetProps> = ({ data }) => {
     />
   );
 };
-
-export default MortgageWidget;

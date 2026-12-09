@@ -10,8 +10,8 @@ import RecordedReturn, {
 import { londonMonth } from "~/utils/londonMonth";
 import { returnsGrid } from "./InvestmentReturns.styles";
 
-export type InvestmentReturnsAccount = RecordedReturnAccount;
-export type InvestmentReturnsDetail = RecordedReturnDetail;
+type InvestmentReturnsAccount = RecordedReturnAccount;
+type InvestmentReturnsDetail = RecordedReturnDetail;
 
 export interface InvestmentReturnsProps {
   accounts: ReadonlyArray<InvestmentReturnsAccount>;
@@ -26,7 +26,7 @@ export interface InvestmentReturnsProps {
  * account. Supplementary (collapsible sections spec, 9 Dec 2026): closed to how many accounts it
  * covers, remembered per device.
  */
-export const investmentReturnsSummary = (count: number): string =>
+const investmentReturnsSummary = (count: number): string =>
   `${count} investment ${count === 1 ? "account" : "accounts"}`;
 
 export const InvestmentReturns: FC<InvestmentReturnsProps> = ({ accounts, accountDetails }) => {

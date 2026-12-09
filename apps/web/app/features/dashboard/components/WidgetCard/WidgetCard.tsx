@@ -21,7 +21,7 @@ import {
   widgetWorkingWrap,
 } from "./WidgetCard.styles";
 
-export interface WidgetCardLink {
+interface WidgetCardLink {
   to: string;
   label: string;
 }
@@ -125,5 +125,3 @@ export const WidgetCard: FC<WidgetCardProps> = ({
     </section>
   );
 };
-
-export default WidgetCard;

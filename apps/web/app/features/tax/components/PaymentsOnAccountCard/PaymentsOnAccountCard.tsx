@@ -93,5 +93,3 @@ export const PaymentsOnAccountCard: FC<PaymentsOnAccountCardProps> = ({
     </Card>
   );
 };
-
-export default PaymentsOnAccountCard;

@@ -429,5 +429,3 @@ export const SavingsForecast: FC<SavingsForecastProps> = ({
     />
   );
 };
-
-export default SavingsForecast;

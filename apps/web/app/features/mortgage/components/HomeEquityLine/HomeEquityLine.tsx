@@ -70,5 +70,3 @@ export const HomeEquityLine: FC<HomeEquityLineProps> = ({
     </div>
   );
 };
-
-export default HomeEquityLine;

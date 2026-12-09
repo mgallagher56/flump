@@ -110,5 +110,3 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
     </div>
   );
 };
-
-export default HouseholdTab;

@@ -4,7 +4,7 @@ import type { FC } from "react";
 import { WIDGET_ICONS } from "../../widgetIcons";
 import { WidgetCard } from "../WidgetCard/WidgetCard";
 
-export interface SavingsWidgetData {
+interface SavingsWidgetData {
   totalSavingsBalance: number;
   accountsCount: number;
   working?: FigureWorking | null;
@@ -45,5 +45,3 @@ export const SavingsWidget: FC<SavingsWidgetProps> = ({ data }) => {
     />
   );
 };
-
-export default SavingsWidget;

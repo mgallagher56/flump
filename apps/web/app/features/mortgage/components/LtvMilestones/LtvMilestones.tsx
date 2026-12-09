@@ -14,7 +14,7 @@ import {
   tierTop,
 } from "./LtvMilestones.styles";
 
-export interface LtvMilestone {
+interface LtvMilestone {
   targetLtvPct: number;
   isAchieved: boolean;
   lumpSumNeededGbp: number;

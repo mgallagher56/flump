@@ -30,7 +30,7 @@ import { debtForm, deleteAction, fieldRow, footerButton } from "./AddDebtDialog.
  * What the edit form needs on top of a debt row, whose minimum payment is at the user's share: the
  * whole stored payment and the ownership, so a joint debt is edited and saved whole (SD-7).
  */
-export interface DebtEditSource {
+interface DebtEditSource {
   /** The stored amount owed, the whole of it (a joint debt's row holds only the user's share). */
   wholeBalance?: number;
   /** The stored monthly payment, the whole of it, when one is saved above £0. */
@@ -439,5 +439,3 @@ export const AddDebtDialog: FC<AddDebtDialogProps> = ({
     </Dialog>
   );
 };
-
-export default AddDebtDialog;

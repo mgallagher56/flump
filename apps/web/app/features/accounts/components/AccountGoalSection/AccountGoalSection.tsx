@@ -14,7 +14,7 @@ import {
   goalSectionRoot,
 } from "./AccountGoalSection.styles";
 
-export interface AccountGoalInput {
+interface AccountGoalInput {
   targetAmount: number | null;
   targetDate: string | null;
   label: string | null;
@@ -52,7 +52,7 @@ const monthOnlyFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
-export function formatGoalMonthYear(isoDate: string): string {
+function formatGoalMonthYear(isoDate: string): string {
   const parsed = new Date(`${isoDate}T00:00:00Z`);
   if (Number.isNaN(parsed.getTime())) {
     return isoDate;
@@ -65,7 +65,7 @@ function formatMonthOnly(month: number, year: number): string {
   return monthOnlyFormatter.format(parsed);
 }
 
-export function formatGoalSummaryLine(goal: AccountGoalDto, isLiability: boolean): string {
+function formatGoalSummaryLine(goal: AccountGoalDto, isLiability: boolean): string {
   const datePart = goal.targetDate ? ` by ${formatGoalMonthYear(goal.targetDate)}` : "";
   if (goal.targetAmount !== null) {
     const amount = wholeGbp.format(Math.round(goal.targetAmount));
@@ -79,7 +79,7 @@ export function formatGoalSummaryLine(goal: AccountGoalDto, isLiability: boolean
   return goal.label ? `Goal: ${goal.label}.` : "Goal set.";
 }
 
-export function formatGoalProgressLine(
+function formatGoalProgressLine(
   currentBalance: number,
   earliestRecord: { value: number; month: number; year: number } | null | undefined,
   isLiability: boolean,
@@ -100,7 +100,7 @@ export function formatGoalProgressLine(
   return `Balance changed by ${signed} since ${since}.`;
 }
 
-export function isGoalReached(
+function isGoalReached(
   goal: AccountGoalDto,
   currentBalance: number,
   isLiability: boolean,
@@ -111,7 +111,7 @@ export function isGoalReached(
   return isLiability ? currentBalance <= goal.targetAmount : currentBalance >= goal.targetAmount;
 }
 
-export function formatGoalReachedLine(goal: AccountGoalDto, currentBalance: number): string {
+function formatGoalReachedLine(goal: AccountGoalDto, currentBalance: number): string {
   const balance = wholeGbp.format(Math.round(currentBalance));
   if (goal.targetDate) {
     return `Balance ${balance}. You set this goal for ${formatGoalMonthYear(goal.targetDate)}.`;
@@ -383,5 +383,3 @@ export const AccountGoalSection: FC<AccountGoalSectionProps> = ({
     </section>
   );
 };
-
-export default AccountGoalSection;

@@ -116,5 +116,3 @@ export const DebtSummary: FC<DebtSummaryProps> = ({
     </div>
   );
 };
-
-export default DebtSummary;

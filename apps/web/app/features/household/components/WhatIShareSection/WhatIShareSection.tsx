@@ -40,5 +40,3 @@ export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
     </Card>
   </PageSection>
 );
-
-export default WhatIShareSection;

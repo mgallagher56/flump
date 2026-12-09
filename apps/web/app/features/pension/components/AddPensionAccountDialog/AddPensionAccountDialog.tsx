@@ -263,5 +263,3 @@ export const AddPensionAccountDialog: FC<AddPensionAccountDialogProps> = ({
     </Dialog>
   </>
 );
-
-export default AddPensionAccountDialog;

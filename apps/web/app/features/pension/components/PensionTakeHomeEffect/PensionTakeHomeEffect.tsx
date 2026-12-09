@@ -52,7 +52,7 @@ export const PENSION_TAKE_HOME_COPY = {
 } as const;
 
 /** The engine's take-home effect of a contribution change (E12 S12). */
-export type PensionTakeHomeEffectData = ContributionChange;
+type PensionTakeHomeEffectData = ContributionChange;
 
 export interface PensionTakeHomeEffectProps {
   effect: PensionTakeHomeEffectData;
@@ -229,5 +229,3 @@ export const PensionTakeHomeEffect: FC<PensionTakeHomeEffectProps> = ({ effect }
     </div>
   );
 };
-
-export default PensionTakeHomeEffect;

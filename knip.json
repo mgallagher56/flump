@@ -4,10 +4,7 @@
     ".claude/skills/**",
     ".agents/**",
     "scripts/__fixtures__/**",
-    "docs/design/app-redesign/reference/capture/**",
-    "apps/web/app/features/dashboard/components/MortgageWidget/MortgageWidget.styles.ts",
-    "apps/web/app/features/dashboard/components/PensionWidget/PensionWidget.styles.ts",
-    "apps/marketing/src/components/MarketingSection/MarketingSection.styles.ts"
+    "docs/design/app-redesign/reference/capture/**"
   ],
   "workspaces": {
     ".": {
@@ -32,8 +29,6 @@
         "test/*.ts",
         "react-router.config.ts",
         "vitest.stryker.config.mts",
-        "app/**/components/*/[A-Z]*.tsx",
-        "app/**/components/*/[A-Z]*.styles.ts",
         ".storybook/*.{ts,tsx}",
         "app/entry.server.tsx",
         "app/entry.client.tsx",
@@ -45,22 +40,14 @@
       "vite": false
     },
     "apps/marketing": {
-      "entry": [
-        "postcss.config.cjs",
-        "src/**/components/*/[A-Z]*.tsx",
-        "src/**/components/*/[A-Z]*.styles.ts"
-      ]
+      "entry": ["postcss.config.cjs"]
     },
     "packages/ui": {
       "ignoreDependencies": [
         "@fontsource-variable/inter",
         "@fontsource-variable/plus-jakarta-sans"
       ],
-      "entry": [
-        "postcss.config.cjs",
-        "src/foundations/*/[A-Z]*.tsx",
-        "src/foundations/*/[A-Z]*.styles.ts"
-      ]
+      "entry": ["postcss.config.cjs"]
     },
     "apps/mobile": {
       "entry": ["e2e/fixture-server/main.ts", "e2e/scripts/*.js"],

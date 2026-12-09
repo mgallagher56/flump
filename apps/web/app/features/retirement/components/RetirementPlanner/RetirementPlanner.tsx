@@ -107,20 +107,20 @@ export const EXTRA_CONTRIBUTION_HELPER =
   "The amount going into the pension each month, including any tax relief.";
 
 /** Year of birth lives in the age and pay section of the Profile page. */
-export const PROFILE_PATH = "/app/profile#settings-age-and-pay";
-export const STATE_PENSION_AGE_CHECKER_URL = "https://www.gov.uk/state-pension-age";
-export const PENSION_DETAILS_PATH = "/app/pension#pension-details";
-export const PLAN_DETAILS_DESCRIPTION =
+const PROFILE_PATH = "/app/profile#settings-age-and-pay";
+const STATE_PENSION_AGE_CHECKER_URL = "https://www.gov.uk/state-pension-age";
+const PENSION_DETAILS_PATH = "/app/pension#pension-details";
+const PLAN_DETAILS_DESCRIPTION =
   "These saved details make the estimate. Nothing changes until you select Save plan.";
-export const ESTIMATE_A_CHANGE_TITLE = "Estimate a change";
-export const UPDATE_DETAILS_LABEL = "Update your details";
+const ESTIMATE_A_CHANGE_TITLE = "Estimate a change";
+const UPDATE_DETAILS_LABEL = "Update your details";
 /** Remembered open or closed per device (optional storage): a fixed section name only. */
 const PLAN_DETAILS_KEY = "retirement.plan-details";
 /** The section's disclosure button: SectionHeader names it after the section's header id. */
-export const PLAN_DETAILS_TOGGLE_ID = "retirement-plan-details-header-toggle";
+const PLAN_DETAILS_TOGGLE_ID = "retirement-plan-details-header-toggle";
 
 /** The closed plan details' one line, from the SAVED plan only. */
-export const planDetailsSummary = (plan: RetirementSavedPlanInput | null | undefined): string => {
+const planDetailsSummary = (plan: RetirementSavedPlanInput | null | undefined): string => {
   const parts: Array<string> = [];
   if (plan?.retirementAge) {
     parts.push(`Retirement age ${plan.retirementAge}.`);

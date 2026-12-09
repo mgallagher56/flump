@@ -3,7 +3,7 @@ import type { ChartSwatchStyle, ChartTooltipRow } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 
 /** The parts of a recharts tooltip payload entry this adapter reads. */
-export interface ChartTooltipPayloadEntry {
+interface ChartTooltipPayloadEntry {
   dataKey?: string | number;
   name?: string | number;
   value?: unknown;
@@ -89,5 +89,3 @@ export const ChartTooltip: FC<ChartTooltipProps> = ({
 
   return <ChartTooltipContent fractionDigits={fractionDigits} rows={rows} title={title} />;
 };
-
-export default ChartTooltip;

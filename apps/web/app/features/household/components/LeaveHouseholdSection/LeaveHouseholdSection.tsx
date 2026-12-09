@@ -48,5 +48,3 @@ export const LeaveHouseholdSection: FC<LeaveHouseholdSectionProps> = ({
     </div>
   );
 };
-
-export default LeaveHouseholdSection;

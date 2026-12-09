@@ -1,8 +1,8 @@
 import type { FC } from "react";
 import { Helmet } from "react-helmet-async";
 
-export const SOCIAL_SITE_NAME = "Flump";
-export const SOCIAL_LOCALE = "en_GB";
+const SOCIAL_SITE_NAME = "Flump";
+const SOCIAL_LOCALE = "en_GB";
 
 export interface PageMetaProps {
   title: string;

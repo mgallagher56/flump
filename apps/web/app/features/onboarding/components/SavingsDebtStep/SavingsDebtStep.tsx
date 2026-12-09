@@ -5,7 +5,7 @@ import { StepFrame } from "../StepFrame/StepFrame";
 import { savingsDebtStepRecipe } from "./SavingsDebtStep.styles";
 
 /** A blank contribution is never saved or presumed, so 0 is how to say there is none. */
-export const PENSION_CONTRIBUTION_HINT = "Enter 0 if you do not pay into one.";
+const PENSION_CONTRIBUTION_HINT = "Enter 0 if you do not pay into one.";
 
 export interface SavingsDebtStepProps {
   values: OnboardingValues;

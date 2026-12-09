@@ -261,7 +261,3 @@ export const navRow = cva({
 export const navRight = cva({
   base: { display: "flex", alignItems: "center", gap: "12px" },
 });
-
-export const stepCount = cva({
-  base: { textStyle: "label.sm", color: "text.muted", fontVariantNumeric: "tabular-nums" },
-});

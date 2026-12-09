@@ -14,7 +14,7 @@ import type { FC } from "react";
 import { formatInviteDate } from "~/features/invites/inviteFormat";
 import { linkActions, linkInput, linkNote, linkRow, linkStack } from "./InvitationLinkPanel.styles";
 
-export type InvitationLinkPending = "create" | "cancel" | null;
+type InvitationLinkPending = "create" | "cancel" | null;
 
 export interface InvitationLinkPanelProps {
   /** The link just made. Shown here once: it is never stored and cannot be shown again. */
@@ -136,5 +136,3 @@ export const InvitationLinkPanel: FC<InvitationLinkPanelProps> = ({
     </PageSection>
   );
 };
-
-export default InvitationLinkPanel;

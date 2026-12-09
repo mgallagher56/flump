@@ -126,5 +126,3 @@ export const MonthlyChangeTable: FC<MonthlyChangeTableProps> = ({ rows, month, p
     </div>
   );
 };
-
-export default MonthlyChangeTable;

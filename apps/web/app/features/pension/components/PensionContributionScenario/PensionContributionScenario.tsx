@@ -25,7 +25,7 @@ export const PENSION_SCENARIO_ZONE_ID = "pension-scenario-zone";
 export const PENSION_ZONE_TITLE = "Estimate a change";
 
 /** The zone's one what-if input, in memory only (`useScenarioState`), seeded from saved data. */
-export type PensionContributionScenarioValues = {
+type PensionContributionScenarioValues = {
   /** Your contribution as a percentage of salary (8 means 8%). */
   contributionPercent: number;
 };
@@ -33,7 +33,7 @@ export type PensionContributionScenarioValues = {
 export type PensionContributionScenarioState = ScenarioState<PensionContributionScenarioValues>;
 
 /** Whole percentages read "5%", others keep one decimal place: "5.5%". */
-export const percentDigits = (value: number | null | undefined): number =>
+const percentDigits = (value: number | null | undefined): number =>
   typeof value === "number" && Number.isInteger(value) ? 0 : 1;
 
 export interface PensionContributionScenarioProps {
@@ -158,5 +158,3 @@ export const PensionContributionScenario: FC<PensionContributionScenarioProps> =
     </ScenarioZone>
   );
 };
-
-export default PensionContributionScenario;

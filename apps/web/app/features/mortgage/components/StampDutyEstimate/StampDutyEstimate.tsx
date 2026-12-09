@@ -26,7 +26,7 @@ import {
   stampDutyRoot,
 } from "./StampDutyEstimate.styles";
 
-export type { StampDutyFromEstimate, StampDutyInputs };
+export type { StampDutyFromEstimate };
 
 export interface StampDutyEstimateProps extends StampDutyInputs {
   /**

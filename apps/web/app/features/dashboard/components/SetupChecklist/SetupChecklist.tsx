@@ -277,5 +277,3 @@ export const SetupChecklist: FC<SetupChecklistProps> = (props) => {
     </section>
   );
 };
-
-export default SetupChecklist;

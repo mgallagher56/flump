@@ -17,7 +17,7 @@ import {
   summaryCard,
 } from "./MortgageSummary.styles";
 
-export type MortgageKind = "repayment" | "interest-only";
+type MortgageKind = "repayment" | "interest-only";
 
 export interface MortgageSummaryProps {
   propertyCategory: "residential" | "btl";

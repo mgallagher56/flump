@@ -23,7 +23,3 @@ export const listItem = cva({
     _last: { borderBottomWidth: 0 },
   },
 });
-
-export const listFooter = cva({
-  base: { display: "flex", justifyContent: "flex-start" },
-});

@@ -51,7 +51,7 @@ import {
   sourceLink,
 } from "./BudgetEditor.styles";
 
-export type NewBudgetEntry = Omit<BudgetEntry, "id" | "userId" | "createdAt" | "updatedAt">;
+type NewBudgetEntry = Omit<BudgetEntry, "id" | "userId" | "createdAt" | "updatedAt">;
 
 export interface BudgetEditorProps {
   /** Every saved entry. Income entries (category "income" or `isIncome`) show under "Money in". */
@@ -158,7 +158,7 @@ const hasEssentialSwitch = (entry: Pick<BudgetEntry, "isIncome" | "category">) =
  * The add row's Essential default: spending is essential except everyday expenses, and savings
  * start off (owner item 28). Income is always counted, so it has no switch.
  */
-export const defaultEssential = (category: string): boolean =>
+const defaultEssential = (category: string): boolean =>
   category === INCOME ? true : category !== "expenses" && defaultIsEssential(category);
 
 /** What the saved housing figure is called in a button, by how the person pays for housing. */
@@ -615,7 +615,7 @@ interface AddEntryRowProps {
 }
 
 /** What the add row collects: the same fields a saved row shows (owner item 26). */
-export interface NewEntryFields {
+interface NewEntryFields {
   name: string;
   amount: number;
   frequency: BudgetEntry["frequency"];

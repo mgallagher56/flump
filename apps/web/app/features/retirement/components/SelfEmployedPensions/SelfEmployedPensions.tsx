@@ -52,5 +52,3 @@ export const SelfEmployedPensions: FC<SelfEmployedPensionsProps> = ({
     </CollapsibleDrawer>
   );
 };
-
-export default SelfEmployedPensions;

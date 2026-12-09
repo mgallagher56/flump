@@ -6,8 +6,8 @@ import { sectionCard, statusText } from "~/features/settings/settings.styles";
 import type { UserProfile, UserProfileUpdate } from "~/hooks/useUserProfile";
 import { sectionsSwitches } from "./SectionsYouUse.styles";
 
-export const SECTIONS_SAVED_MESSAGE = "Saved";
-export const SELF_ASSESSMENT_FAILED =
+const SECTIONS_SAVED_MESSAGE = "Saved";
+const SELF_ASSESSMENT_FAILED =
   "We could not change the Self Assessment section. Nothing has changed. Try again.";
 
 export interface SectionsYouUseProps {
