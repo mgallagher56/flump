@@ -131,10 +131,13 @@ const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user }) =>
   });
 
   const enabled = profile.enabledPages || [];
-  // Signed in, the bar shows the person's phone tabs.
+  // Signed in, the bar shows the person's phone tabs. Signed out the drawer lists Home only, so
+  // no `showWhen` item (Work log and invoicing) ever shows there.
   const signedInDrawer = user
     ? drawerLayout(
-        filterNavRoutes(AUTH_NAV_ROUTES, enabled, isPageEnabled),
+        filterNavRoutes(AUTH_NAV_ROUTES, enabled, isPageEnabled, {
+          selfEmployed: profile.employmentType === "self-employed",
+        }),
         barRoutesOf(bottomBarTabs(profile)),
       )
     : undefined;

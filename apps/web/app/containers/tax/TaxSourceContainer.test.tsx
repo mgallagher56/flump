@@ -110,7 +110,19 @@ describe("TaxSourceContainer", () => {
     expect(back.getAttribute("href")).toBe(
       `/app/self-assessment?year=${current.replace("/", "-")}`,
     );
+    expect(screen.getByRole("link", { name: "Work log and invoicing" }).getAttribute("href")).toBe(
+      "/app/invoicing",
+    );
     expect((screen.getByLabelText("Tax year") as HTMLSelectElement).value).toBe(current);
+  });
+
+  it("omits the Work log and invoicing link on non-self-employed source pages", () => {
+    for (const source of ["rental", "savings", "paye"] as const) {
+      mockSource = source;
+      const view = render(<TaxSourceContainer />);
+      expect(screen.queryByRole("link", { name: "Work log and invoicing" })).toBeNull();
+      view.unmount();
+    }
   });
 
   it("shows the year's income and expenses for the source, and nothing else in the strip", () => {

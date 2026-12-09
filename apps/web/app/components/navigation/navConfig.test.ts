@@ -70,6 +70,28 @@ describe("navConfig", () => {
     ]);
   });
 
+  it("shows Work log and invoicing under Pay only when selfEmployed is true, keeping Pay as a group when Self Assessment is off", () => {
+    const notSelfEmployed = filterNavRoutes(AUTH_NAV_ROUTES, [], isPageEnabled, {
+      selfEmployed: false,
+    });
+    expect(notSelfEmployed.find((r) => r.key === "taxAndPay")?.children).toBeUndefined();
+    expect(keys(notSelfEmployed)).not.toContain("invoicing");
+
+    const selfEmployedNoTax = filterNavRoutes(AUTH_NAV_ROUTES, [], isPageEnabled, {
+      selfEmployed: true,
+    });
+    const payGroup = selfEmployedNoTax.find((r) => r.key === "taxAndPay");
+    expect(payGroup?.children?.map((c) => c.key)).toEqual(["takeHome", "invoicing"]);
+    expect(payGroup?.children?.find((c) => c.key === "invoicing")?.route).toBe("/app/invoicing");
+
+    const selfEmployedWithTax = filterNavRoutes(AUTH_NAV_ROUTES, ["tax"], isPageEnabled, {
+      selfEmployed: true,
+    });
+    expect(
+      selfEmployedWithTax.find((r) => r.key === "taxAndPay")?.children?.map((c) => c.key),
+    ).toEqual(["takeHome", "tax", "invoicing"]);
+  });
+
   it("always lists Mortgage estimates, so Debt and borrowing never collapses, and drops empty groups", () => {
     const estimates = AUTH_NAV_ROUTES.flatMap((r) => r.children ?? []).find(
       (c) => c.key === "mortgageEstimates",

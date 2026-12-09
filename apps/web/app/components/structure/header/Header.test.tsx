@@ -108,6 +108,35 @@ describe("<Header />", () => {
     expect(hrefs).toContain("/app/budget");
   });
 
+  test("signed-in header shows Work log and invoicing only when employmentType is self-employed", () => {
+    // Not self-employed: Pay has one page left, so it is a direct link with no menu to open.
+    mocks.mockUseLoaderData.mockReturnValue({
+      user: mockUser,
+      userProfile: { employmentType: "employed" },
+    });
+    const { unmount } = customRender(<Header />);
+    let nav = screen.getByRole("navigation", { name: "Primary" });
+    // This harness shows nav labels as their keys: "taxAndPay" is Pay.
+    expect(within(nav).getByRole("link", { name: "taxAndPay" }).getAttribute("href")).toBe(
+      "/app/take-home",
+    );
+    expect(within(nav).queryByRole("button", { name: "taxAndPay" })).toBeNull();
+    unmount();
+
+    // Self-employed: Pay becomes a group whose menu holds Work log and invoicing.
+    resetRememberedRootUser();
+    mocks.mockUseLoaderData.mockReturnValue({
+      user: mockUser,
+      userProfile: { employmentType: "self-employed" },
+    });
+    customRender(<Header />);
+    nav = screen.getByRole("navigation", { name: "Primary" });
+    fireEvent.click(within(nav).getByRole("button", { name: "taxAndPay" }));
+    const hrefs = Array.from(nav.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+    expect(hrefs).toContain("/app/take-home");
+    expect(hrefs).toContain("/app/invoicing");
+  });
+
   test("signed in on Home, the logo link carries no current-page mark (P46)", () => {
     mocks.mockUseLoaderData.mockReturnValue({ user: mockUser });
     vi.mocked(renderHomeLogoLink).mockClear();
