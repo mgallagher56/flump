@@ -1,6 +1,7 @@
 import type { MetaFunction } from "react-router";
 import { describe, expect, it } from "vite-plus/test";
 import { meta as dashboardMeta } from "./_index";
+import { meta as accountDetailMeta } from "./app.accounts.$account";
 import { meta as accountsMeta } from "./app.accounts._index";
 import { meta as budgetMeta } from "./app.budget";
 import { meta as debtMeta } from "./app.debt";
@@ -18,6 +19,7 @@ describe("signed-in page titles", () => {
   it.each([
     ["/", dashboardMeta, "Your money | Flump"],
     ["/app/accounts", accountsMeta, "Accounts | Flump"],
+    ["/app/accounts/:account", accountDetailMeta, "Account details | Flump"],
     ["/app/budget", budgetMeta, "Budget | Flump"],
     ["/app/debt", debtMeta, "Cards and loans | Flump"],
     ["/app/mortgage", mortgageMeta, "Mortgage | Flump"],

@@ -70,6 +70,7 @@ import {
 } from "./services/terms-gate.server";
 import { ThemeContext } from "./ThemeContext";
 import { getAuthSession } from "./utils/auth.server";
+import { SHARE_IMAGE, shareMetaTags } from "./utils/shareMeta";
 import { watchLogoutForms } from "./utils/userStorage";
 
 /**
@@ -81,7 +82,10 @@ const APP_LOOK = "app";
 
 // Same favicon file as the marketing site (guarded by chrome-parity.laws.test.ts).
 export const links = () => [
+  { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
   { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+  { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+  { rel: "manifest", href: "/site.webmanifest" },
   { rel: "stylesheet", href: styles },
 ];
 
@@ -183,6 +187,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
     inviteOnly: await inviteOnlyRead,
     isMobileClient,
     locale,
+    // The image link previews show (invite links are shared by hand). Previews need an absolute URL.
+    shareImage: `${new URL(args.request.url).origin}${SHARE_IMAGE.path}`,
     // Origin of the marketing site, the home of the legal pages the footers link to. Public.
     marketingUrl: getMarketingUrl(args.request.url),
     // Uninvited (only ever on an invite link): no user, so the chrome offers nothing of the app.
@@ -295,7 +301,8 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
 }
 
 export default function App() {
-  const { user, ENV, isMobileClient, notInvited, termsUpcoming } = useLoaderData<typeof loader>();
+  const { user, ENV, isMobileClient, notInvited, termsUpcoming, shareImage } =
+    useLoaderData<typeof loader>();
   const location = useLocation();
   const nonce = useNonce();
   const { theme, preference, setPreference, toggleTheme } = useThemePreference();
@@ -324,6 +331,9 @@ export default function App() {
         <meta name="color-scheme" content="light dark" />
         <Meta />
         <Links />
+        {shareMetaTags(shareImage).map((tag) => (
+          <meta key={"property" in tag ? tag.property : tag.name} {...tag} />
+        ))}
         <script
           nonce={nonce}
           dangerouslySetInnerHTML={{
@@ -411,7 +421,7 @@ export function ErrorBoundary() {
         <meta charSet="utf-8" />
         <meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport" />
         <meta name="color-scheme" content="light dark" />
-        <title>{title}</title>
+        <title>{`${title} | Flump`}</title>
         <Meta />
         <Links />
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />

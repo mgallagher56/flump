@@ -64,6 +64,10 @@ export function setStaticCacheHeaders(
   if (pathname.startsWith("/assets/")) {
     res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
   }
+  // sirv's type table has no .ico, and with nosniff a browser drops an icon sent with no type.
+  if (pathname.endsWith(".ico")) {
+    res.setHeader("Content-Type", "image/x-icon");
+  }
 }
 
 /** Logs the error server-side and returns the only body a client may see. */

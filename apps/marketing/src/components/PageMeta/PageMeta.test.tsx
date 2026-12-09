@@ -19,7 +19,7 @@ describe("PageMeta", () => {
       'property="og:type" content="website"',
       'property="og:site_name" content="Flump"',
       'property="og:locale" content="en_GB"',
-      'name="twitter:card" content="summary"',
+      'name="twitter:card" content="summary_large_image"',
       'name="twitter:title"',
       'name="twitter:description"',
     ]) {
