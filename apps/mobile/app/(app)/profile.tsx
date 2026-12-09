@@ -1,5 +1,6 @@
 import { router, Stack } from "expo-router";
 import { SETTINGS } from "../../src/copy/settings";
+import { useOpenTab } from "../../src/navigation/openTab";
 import { PROFILE_SETTINGS_WEB_ROUTE, useShell, webLink } from "../../src/navigation/shell";
 import { SettingsProfile } from "../../src/screens/SettingsProfile/SettingsProfile";
 
@@ -9,6 +10,7 @@ import { SettingsProfile } from "../../src/screens/SettingsProfile/SettingsProfi
  */
 export default function ProfileRoute() {
   const shell = useShell();
+  const openTab = useOpenTab();
   return (
     <>
       <Stack.Screen options={{ title: SETTINGS.profile }} />
@@ -18,7 +20,7 @@ export default function ProfileRoute() {
         onSignOut={shell.signOut}
         marketingOrigin={shell.marketingOrigin}
         website={webLink(shell, PROFILE_SETTINGS_WEB_ROUTE)}
-        onEditPayDetails={() => router.navigate({ pathname: "/pay", params: { edit: "1" } })}
+        onEditPayDetails={() => openTab({ pathname: "/pay", params: { edit: "1" } })}
         onOpenSettings={() => router.push("/settings")}
       />
     </>

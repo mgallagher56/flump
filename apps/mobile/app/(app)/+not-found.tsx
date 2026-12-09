@@ -1,4 +1,5 @@
-import { router, Stack } from "expo-router";
+import { Stack } from "expo-router";
+import { useOpenTab } from "../../src/navigation/openTab";
 import { PageNotFound } from "../../src/screens/PageNotFound/PageNotFound";
 
 /**
@@ -8,10 +9,11 @@ import { PageNotFound } from "../../src/screens/PageNotFound/PageNotFound";
  * back: Home.
  */
 export default function NotFoundRoute() {
+  const openTab = useOpenTab();
   return (
     <>
       <Stack.Screen options={{ title: "" }} />
-      <PageNotFound way="home" onGo={() => router.navigate("/")} />
+      <PageNotFound way="home" onGo={() => openTab("/")} />
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
+import { useOpenTab } from "../../../src/navigation/openTab";
 import { useShell } from "../../../src/navigation/shell";
 import { AccountDetail } from "../../../src/screens/AccountDetail/AccountDetail";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
@@ -9,6 +10,7 @@ import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReadi
  */
 export default function AccountDetailRoute() {
   const shell = useShell();
+  const openTab = useOpenTab();
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   return (
     <OfflineReading>
@@ -23,7 +25,7 @@ export default function AccountDetailRoute() {
             params: { key: page === "debts" ? "debt" : "mortgage" },
           })
         }
-        onBackToAccounts={() => router.navigate("/accounts")}
+        onBackToAccounts={() => openTab("/accounts")}
         onEdit={() => router.push({ pathname: "/accounts/[id]/edit", params: { id } })}
         header={(title) => <Stack.Screen options={{ title }} />}
       />

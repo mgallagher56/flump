@@ -29,6 +29,7 @@ import SettingsPhoneRoute from "../../app/(app)/settings/phone";
 import SettingsPreferencesRoute from "../../app/(app)/settings/preferences";
 import SettingsProfileRoute from "../../app/(app)/settings/profile";
 import SettingsSecurityRoute from "../../app/(app)/settings/security";
+import AuthCallback from "../../app/auth/callback";
 import type { Session } from "../auth/session";
 import type { SessionState } from "../auth/sessionMachine";
 import { SessionProvider } from "../auth/SessionProvider";
@@ -156,6 +157,7 @@ async function openApp(
       "(app)/+not-found": NotFoundRoute,
       "(app)/check-in": () => <Text>Check-in stand-in</Text>,
       "(app)/onboarding": OnboardingRoute,
+      "auth/callback": AuthCallback,
     },
     { initialUrl },
   );
@@ -174,33 +176,47 @@ async function openApp(
 
 const tab = (name: string) => screen.getByRole("tab", { name });
 
+/** A route in the router's state, as far as these tests read it. */
+interface RouteNode {
+  readonly name?: string;
+  readonly state?: { readonly index?: number; readonly routes: ReadonlyArray<RouteNode> };
+}
+
+/** The router's whole state, below expo-router's own `__root` route. */
+const routerTree = (router: Awaited<ReturnType<typeof openApp>>["router"]) =>
+  router.getRouterState() as RouteNode["state"] | undefined;
+
 /**
- * The signed-in stack's route names, bottom first. One `(tabs)` at the bottom means Back never
- * lands on a second copy of the tabs. (`canGoBack` cannot say this: on any tab but Home the tabs'
- * own Back to Home makes it true.)
+ * The focused signed-in stack's route names, bottom first. One `(tabs)` at the bottom means Back
+ * never lands on a second copy of the tabs. (`canGoBack` cannot say this: on any tab but Home the
+ * tabs' own Back to Home makes it true.)
  */
 function appStack(router: Awaited<ReturnType<typeof openApp>>["router"]): Array<string> {
-  interface Node {
-    readonly name?: string;
-    readonly state?: { readonly routes: ReadonlyArray<Node> };
-  }
+  type Node = RouteNode;
+  // Down the focused route at each level, so with two `(app)` routes at the root it reads the one shown.
   const find = (node: Node | undefined): Node | undefined => {
-    if (!node) {
-      return undefined;
-    }
-    if (node.name === "(app)") {
+    if (!node || node.name === "(app)") {
       return node;
     }
-    for (const child of node.state?.routes ?? []) {
-      const found = find(child);
-      if (found) {
-        return found;
-      }
-    }
-    return undefined;
+    const routes = node.state?.routes ?? [];
+    return find(routes[node.state?.index ?? routes.length - 1]);
   };
-  const root = router.getRouterState() as Node["state"] | undefined;
-  return find({ state: root })?.state?.routes.map((r) => r.name ?? "") ?? [];
+  return find({ state: routerTree(router) })?.state?.routes.map((r) => r.name ?? "") ?? [];
+}
+
+/**
+ * Android opens the app at the sign-in redirect too; its `<Redirect href="/">` leaves a second
+ * `(app)` on the root stack, so `router.canDismiss()` is true even on a tab.
+ */
+async function withRootHistory(h = household()) {
+  const opened = await openApp("/", { status: "signedIn" }, h);
+  await act(async () => appRouter.push("/auth/callback"));
+  await screen.findByTestId("home");
+  // The root layout's stack, inside expo-router's own `__root` route.
+  const rootStack = routerTree(opened.router)?.routes[0]?.state?.routes.map((r) => r.name);
+  expect(rootStack).toEqual(["(app)", "(app)"]);
+  expect(appRouter.canDismiss()).toBe(true);
+  return opened;
 }
 
 /** A read that answers only when the test says so. */
@@ -362,6 +378,15 @@ describe("the signed-in routes", () => {
     expect(router.getPathname()).toBe("/settings");
   });
 
+  it("Profile's Edit pay details opens the Pay tab's sheet in the one set of tabs", async () => {
+    const { router } = await openApp("/profile");
+    await userEvent.setup().press(await screen.findByTestId("profile-edit-pay"));
+    expect(router.getPathname()).toBe("/pay");
+    expect(await screen.findByTestId("pay-details-sheet")).toBeOnTheScreen();
+    expect(appStack(router)).toEqual(["(tabs)"]);
+    expect(tab("Pay").props.accessibilityState).toMatchObject({ selected: true });
+  });
+
   it("flump://settings/profile lands on Profile and ?focus=net-worth lands on Preferences", async () => {
     const first = await openApp("/settings/profile");
     expect(first.router.getPathname()).toBe("/profile");
@@ -386,6 +411,7 @@ describe("the signed-in routes", () => {
     const { router } = await openApp("/onboarding");
     expect(await screen.findByTestId("home")).toBeOnTheScreen();
     expect(router.getPathname()).toBe("/");
+    expect(appStack(router)).toEqual(["(tabs)"]);
   });
 
   it("/budget?setup=common opens the budget wizard once (S15)", async () => {
@@ -409,6 +435,8 @@ describe("the signed-in routes", () => {
     await userEvent.setup().press(screen.getByRole("link", { name: "Set your region" }));
     expect(router.getPathname()).toBe("/pay");
     expect(await screen.findByTestId("pay-details-sheet")).toBeOnTheScreen();
+    // Back to the one set of tabs beneath /page/pension, not a second set on top of it.
+    expect(appStack(router)).toEqual(["(tabs)"]);
     expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
@@ -476,6 +504,20 @@ describe("the signed-in routes", () => {
     expect(screen.queryByText("Page not found")).toBeNull();
   });
 
+  it("Mortgage estimates' Open Pay and Open Budget select their tab in the one set of tabs", async () => {
+    const user = userEvent.setup();
+    const pay = await openApp("/page/mortgage-estimates");
+    await user.press(await screen.findByRole("button", { name: "Open Pay" }));
+    expect(pay.router.getPathname()).toBe("/pay");
+    expect(appStack(pay.router)).toEqual(["(tabs)"]);
+
+    const budget = await openApp("/page/mortgage-estimates");
+    await user.press(await screen.findByRole("button", { name: "Open Budget" }));
+    expect(budget.router.getPathname()).toBe("/budget");
+    expect(appStack(budget.router)).toEqual(["(tabs)"]);
+    expect(tab("Budget").props.accessibilityState).toMatchObject({ selected: true });
+  });
+
   it("flump://page/connectAi opens the app's Connect AI screen, not a placeholder (S16)", async () => {
     const { router } = await openApp("/page/connectAi");
     expect(router.getPathname()).toBe("/page/connectAi");
@@ -501,6 +543,7 @@ describe("the signed-in routes", () => {
     expect(screen.getByRole("header", { name: "We could not find that page" })).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByRole("button", { name: "Go to More" }));
     expect(router.getPathname()).toBe("/more");
+    expect(appStack(router)).toEqual(["(tabs)"]);
   });
 
   it("flump://page/tools is the app's Calculators list, each tool opening in the app (S14)", async () => {
@@ -581,6 +624,7 @@ describe("the signed-in routes", () => {
     expect(screen.getByRole("header", { name: "We could not find that page" })).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByRole("button", { name: "Go to More" }));
     expect(router.getPathname()).toBe("/more");
+    expect(appStack(router)).toEqual(["(tabs)"]);
   });
 
   it("an unknown page says so and offers one way back, to More", async () => {
@@ -588,6 +632,7 @@ describe("the signed-in routes", () => {
     expect(screen.getByRole("header", { name: "We could not find that page" })).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByRole("button", { name: "Go to More" }));
     expect(router.getPathname()).toBe("/more");
+    expect(appStack(router)).toEqual(["(tabs)"]);
   });
 
   describe("a link the app does not know", () => {
@@ -598,6 +643,7 @@ describe("the signed-in routes", () => {
       expect(screen.getAllByRole("button", { name: /Go to/ })).toHaveLength(1);
       await userEvent.setup().press(screen.getByRole("button", { name: "Go to Home" }));
       expect(router.getPathname()).toBe("/");
+      expect(appStack(router)).toEqual(["(tabs)"]);
       expect(tab("Home").props.accessibilityState).toMatchObject({ selected: true });
     });
 
@@ -768,6 +814,7 @@ describe("the signed-in routes", () => {
       expect(await screen.findByText("We cannot find that account.")).toBeOnTheScreen();
       await userEvent.setup().press(screen.getByRole("button", { name: "Back to accounts" }));
       expect(router.getPathname()).toBe("/accounts");
+      expect(appStack(router)).toEqual(["(tabs)"]);
     });
 
     it("signed out, an account link shows sign-in, then the account once signed in", async () => {
@@ -909,6 +956,30 @@ describe("the signed-in routes", () => {
       expect(appStack(router)).toEqual(["(tabs)", "page/[key]", "page/[key]"]);
     });
 
+    it("with history in the root stack, Pension's retirement plan link on a tab selects the Retirement tab", async () => {
+      const h = household();
+      h.profile.phoneTabs = ["pension", "retirement", "debt"];
+      const { router } = await withRootHistory(h);
+      const user = userEvent.setup();
+      await user.press(tab("Pension"));
+      await user.press(await screen.findByRole("link", { name: "Open your retirement plan" }));
+      expect(router.getPathname()).toBe("/retirement");
+      expect(tab("Retirement").props.accessibilityState).toMatchObject({ selected: true });
+    });
+
+    it("with history in the root stack, More's Accounts row opens the Accounts tab", async () => {
+      // Budget and Pay rows take the same path (useOpenPage, then useOpenTab); one row keeps the
+      // test quick when the suite runs on four workers.
+      const h = household();
+      h.profile.phoneTabs = ["pension", "retirement", "debt"];
+      const { router } = await withRootHistory(h);
+      const user = userEvent.setup();
+      await user.press(tab("More"));
+      await user.press(screen.getByRole("link", { name: "Accounts" }));
+      expect(router.getPathname()).toBe("/accounts");
+      expect(appStack(router)).toEqual(["(tabs)"]);
+    });
+
     it("online, the bar waits for the profile instead of drawing the defaults first", async () => {
       const h = household();
       h.profile.phoneTabs = ["debt", "pension", "mortgage"];
@@ -940,6 +1011,39 @@ describe("the signed-in routes", () => {
         "tab-taxAndPay",
         "tab-more",
       ]);
+    });
+
+    it("online, a profile read whose first attempt fails draws the default tabs before its retries end", async () => {
+      const h = household();
+      h.profile.phoneTabs = ["debt", "pension", "mortgage"];
+      // Unavailable is retried twice (1 s, then 2 s apart; on a phone each attempt may also wait
+      // 15 s for its timeout): the first answer fails, the retries would succeed.
+      let attempts = 0;
+      await openApp("/", { status: "signedIn" }, h, undefined, {
+        "GET /user-profile": () => {
+          attempts += 1;
+          return attempts === 1 ? fail("unavailable") : h.profile;
+        },
+      });
+      await screen.findByTestId("tab-accounts");
+      const state = current.queryClient.getQueryState(queryKeys.userProfile());
+      // Drawn after one failed attempt, while the read is still pending its retry.
+      expect(attempts).toBe(1);
+      expect(state?.status).toBe("pending");
+      expect(state?.fetchFailureCount).toBe(1);
+      expect(screen.getAllByRole("tab").map((t) => stringProp(t, "testID"))).toEqual([
+        "tab-home",
+        "tab-accounts",
+        "tab-budget",
+        "tab-taxAndPay",
+        "tab-more",
+      ]);
+      // The retry answers: the saved tabs replace the defaults.
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      await screen.findByTestId("tab-debt");
+      expect(attempts).toBe(2);
     });
 
     it("/page/debt shows nothing until the profile says whether Debt is a tab", async () => {

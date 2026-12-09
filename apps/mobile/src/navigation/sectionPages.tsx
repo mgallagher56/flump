@@ -9,6 +9,7 @@ import { Retirement } from "../screens/Retirement/Retirement";
 import { Savings } from "../screens/Savings/Savings";
 import { SelfAssessment } from "../screens/SelfAssessment/SelfAssessment";
 import { useOpenPage } from "./openPage";
+import { useOpenTab } from "./openTab";
 import { MORTGAGE_WEB_ROUTE, SALARY_WEB_ROUTE, useShell, webLink } from "./shell";
 
 /**
@@ -43,6 +44,7 @@ const openMortgageEstimates = () =>
 export function DebtSectionPage() {
   const shell = useShell();
   const openPage = useOpenPage();
+  const openTab = useOpenTab();
   return (
     <OfflineReading>
       <Debt
@@ -52,7 +54,7 @@ export function DebtSectionPage() {
         onOpenCalculators={() => openPage("tools")}
         onAddDebt={() => addAccount("Credit Card")}
         onEditDebt={editAccount}
-        onOpenBudget={() => router.navigate("/budget")}
+        onOpenBudget={() => openTab("/budget")}
       />
     </OfflineReading>
   );
@@ -61,6 +63,7 @@ export function DebtSectionPage() {
 /** Shared Mortgage screen wrapper used by both `/(tabs)/mortgage` and `/page/mortgage`. */
 export function MortgageSectionPage() {
   const shell = useShell();
+  const openTab = useOpenTab();
   return (
     <OfflineReading>
       <Mortgage
@@ -73,7 +76,7 @@ export function MortgageSectionPage() {
         onOpenEstimates={openMortgageEstimates}
         onAddMortgage={() => addAccount("Mortgage")}
         onEditMortgage={editAccount}
-        onOpenAccounts={() => router.navigate("/accounts")}
+        onOpenAccounts={() => openTab("/accounts")}
       />
     </OfflineReading>
   );
@@ -99,12 +102,13 @@ export function SavingsSectionPage() {
 export function PensionSectionPage() {
   const shell = useShell();
   const openPage = useOpenPage();
+  const openTab = useOpenTab();
   return (
     <OfflineReading>
       <Pension
         onSignOut={shell.signOut}
         marketingOrigin={shell.marketingOrigin}
-        onOpenPayDetails={() => router.navigate({ pathname: "/pay", params: { edit: "1" } })}
+        onOpenPayDetails={() => openTab({ pathname: "/pay", params: { edit: "1" } })}
         onAddPot={() => addAccount("Pension")}
         onEditPot={editAccount}
         onOpenRetirement={() => openPage("retirement")}
@@ -143,14 +147,15 @@ export function RetirementSectionPage() {
 /** Shared Self Assessment screen wrapper used by both `/(tabs)/tax` and `/page/tax`. */
 export function SelfAssessmentSectionPage() {
   const shell = useShell();
+  const openTab = useOpenTab();
   return (
     <SelfAssessment
       onSignOut={shell.signOut}
       marketingOrigin={shell.marketingOrigin}
       links={selfAssessmentLinks(shell)}
       onOpenSource={openSelfAssessmentSource}
-      onOpenPay={() => router.navigate("/pay")}
-      onOpenAccounts={() => router.navigate("/accounts")}
+      onOpenPay={() => openTab("/pay")}
+      onOpenAccounts={() => openTab("/accounts")}
     />
   );
 }
