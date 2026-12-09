@@ -7,7 +7,7 @@ import { sva } from "../../../styled-system/css";
  * themes), so sections are clearly separated.
  */
 export const sectionHeader = sva({
-  slots: ["root", "text", "titleRow", "description", "action", "toggle", "lastWord", "chevron"],
+  slots: ["root", "text", "titleRow", "description", "action"],
   base: {
     root: {
       display: "flex",
@@ -45,39 +45,6 @@ export const sectionHeader = sva({
     action: {
       flexShrink: "0",
       alignSelf: "center",
-    },
-    /**
-     * The title as a disclosure button: it looks like the heading, with a chevron after the last
-     * word. Inline-block, so the title wraps as text at 200% and the chevron follows it; 44px tall.
-     */
-    toggle: {
-      display: "inline-block",
-      minHeight: "touch",
-      p: "0",
-      margin: "0",
-      border: "none",
-      borderRadius: "md",
-      backgroundColor: "transparent",
-      color: "inherit",
-      font: "inherit",
-      letterSpacing: "inherit",
-      textAlign: "left",
-      cursor: "pointer",
-      _hover: { textDecoration: "underline", textUnderlineOffset: "0.2em" },
-      _focusVisible: {
-        outline: "2px solid",
-        outlineColor: "border.focusRing",
-        outlineOffset: "2px",
-      },
-    },
-    lastWord: { whiteSpace: "nowrap" },
-    chevron: {
-      display: "inline-flex",
-      verticalAlign: "middle",
-      marginInlineStart: "2",
-      color: "text.secondary",
-      _motionSafe: { transition: "transform token(durations.base) token(easings.standard)" },
-      "[aria-expanded='true'] > &": { transform: "rotate(180deg)" },
     },
   },
 });

@@ -1,5 +1,6 @@
 import { LifeBuoy } from "@flump/icons/web";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { SECTION_OPEN_STORAGE_KEY, setOptionalStorageOff } from "../../hooks/optionalStorage";
 import { CollapsibleSection } from "./CollapsibleSection";
@@ -45,6 +46,20 @@ describe("CollapsibleSection", () => {
     expect(content?.dataset.state).toBe("closed");
     expect(content?.getAttribute("aria-hidden")).toBe("true");
     expect(content?.id).toBe(button.getAttribute("aria-controls"));
+  });
+
+  it("is a keyboard button inside an h2, named by the title, toggled by Enter and Space", async () => {
+    const user = userEvent.setup();
+    renderCollapsible();
+    const button = screen.getByRole("button", { name: "How long your money lasts" });
+    expect(button.id).toBe("money-lasts-header-toggle");
+    expect(button.closest("h2")).not.toBeNull();
+    expect(button.getAttribute("aria-controls")).toBe(screen.getByTestId("money-lasts-content").id);
+    button.focus();
+    await user.keyboard("{Enter}");
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    await user.keyboard(" ");
+    expect(button.getAttribute("aria-expanded")).toBe("false");
   });
 
   it("opens and closes on press, keeping what was typed", () => {
