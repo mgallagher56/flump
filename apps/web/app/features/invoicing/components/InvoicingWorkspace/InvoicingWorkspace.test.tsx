@@ -1,5 +1,5 @@
 import type { InvoiceDto, InvoicingSettingsDto, WorkLogEntryDto } from "@flump/api-contract";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { InvoicingWorkspace } from "./InvoicingWorkspace";
@@ -112,6 +112,27 @@ const invoicesFixture: Array<InvoiceDto> = [
   },
 ];
 
+/** Renders the page with no saved default rate and spies on every write a field line guards. */
+const renderForValidation = () => {
+  const handlers = {
+    onCreateWorkLog: vi.fn(),
+    onUpdateWorkLog: vi.fn(),
+    onCreateInvoice: vi.fn(),
+    onUpdateInvoice: vi.fn(),
+  };
+  render(
+    <InvoicingWorkspace
+      settings={{ ...settingsFixture, defaultHourlyRate: null }}
+      settingsEtag='"2026-11-15T10:00:00.000Z"'
+      workLogs={workLogsFixture}
+      invoices={invoicesFixture}
+      todayIso="2026-11-21"
+      {...handlers}
+    />,
+  );
+  return handlers;
+};
+
 describe("InvoicingWorkspace (E37 S2)", () => {
   it("renders the 4 KPI strip figures from @repo/finance-engine and the VAT helper line", () => {
     render(
@@ -129,6 +150,13 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     // Unbilled amount: £625 + £625 = £1,250
     // Outstanding issued invoices: INV-0001 total = £1,500 (1 issued)
     expect(screen.getAllByText("20.00 hrs").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByTestId(`work-log-row-${workLogsFixture[0].id}`).textContent).toContain(
+      "18 Nov 2026",
+    );
+    expect(screen.getByTestId(`work-log-row-${workLogsFixture[0].id}`).textContent).not.toContain(
+      "2026-11-18",
+    );
+    expect(screen.getByLabelText<HTMLInputElement>("Date worked").value).toBe("2026-11-21");
     // Matching any count, so a wrong count fails on its value, not on a missing element.
     expect(screen.getAllByText(/^\d+ unbilled entries$/).map((el) => el.textContent)).toEqual([
       "2 unbilled entries",
@@ -263,6 +291,11 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     fireEvent.pointerDown(invoicesTab, { button: 0 });
     fireEvent.keyDown(invoicesTab, { key: "Enter", code: "Enter" });
 
+    expect(
+      screen.getByText("Manage draft invoices, issue finalised bills, and record client payments."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/finalized/i)).toBeNull();
+
     // Issue draft invoice INV-0002
     fireEvent.click(screen.getByTestId("issue-invoice-33333333-3333-4333-8333-333333333302"));
     expect(onIssueInvoice).toHaveBeenCalledWith(
@@ -289,9 +322,22 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     fireEvent.pointerDown(settingsTab, { button: 0 });
     fireEvent.keyDown(settingsTab, { key: "Enter", code: "Enter" });
 
+    // An unreadable default rate shows a field line and sends nothing (it never clears the rate).
+    fireEvent.change(screen.getByLabelText("Default hourly rate (£)"), {
+      target: { value: "ninety" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save invoicing settings" }));
+    expect(onUpdateSettings).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("Enter a default hourly rate of 0 or more, or leave it empty."),
+    ).toBeTruthy();
+
     fireEvent.change(screen.getByLabelText("Default hourly rate (£)"), {
       target: { value: "95" },
     });
+    expect(
+      screen.queryByText("Enter a default hourly rate of 0 or more, or leave it empty."),
+    ).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save invoicing settings" }));
     expect(onUpdateSettings).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -378,6 +424,10 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       expect(printSheetEl.textContent).toContain("Studio North Ltd");
       expect(printSheetEl.textContent).toContain("VAT number: GB123456789");
       expect(printSheetEl.textContent).toContain("Invoice INV-0003");
+      expect(printSheetEl.textContent).toContain("Issue date: 6 Nov 2026");
+      expect(printSheetEl.textContent).toContain("Due date: 6 Dec 2026");
+      expect(printSheetEl.textContent).toContain("Paid date: 20 Nov 2026");
+      expect(printSheetEl.textContent).toContain("5 Nov 2026");
       expect(printSheetEl.textContent).toContain("VAT (20%)");
       fireEvent.click(screen.getByTestId("close-print-sheet-btn"));
       expect(screen.queryByTestId("invoice-print-sheet")).toBeNull();
@@ -445,5 +495,104 @@ describe("InvoicingWorkspace (E37 S2)", () => {
         .toSorted();
       expect(rows).toEqual(expectedRows.get(value));
     }
+  });
+
+  it("renders actionError in a danger InlineAlert above the tabs and hides it when absent", () => {
+    const { rerender } = render(
+      <InvoicingWorkspace
+        settings={settingsFixture}
+        settingsEtag='"2026-11-15T10:00:00.000Z"'
+        workLogs={workLogsFixture}
+        invoices={invoicesFixture}
+        todayIso="2026-11-21"
+      />,
+    );
+    expect(screen.queryByTestId("invoicing-action-error")).toBeNull();
+
+    const msg =
+      "That change could not be saved. The page has been refreshed with the latest details.";
+    rerender(
+      <InvoicingWorkspace
+        settings={settingsFixture}
+        settingsEtag='"2026-11-15T10:00:00.000Z"'
+        workLogs={workLogsFixture}
+        invoices={invoicesFixture}
+        todayIso="2026-11-21"
+        actionError={msg}
+      />,
+    );
+    const alert = screen.getByTestId("invoicing-action-error");
+    expect(alert.getAttribute("role")).toBe("alert");
+    expect(alert.textContent).toContain(msg);
+  });
+
+  describe("field lines: an empty or unreadable value shows a line and sends nothing", () => {
+    it("adding work: empty description, unreadable hours and the empty rate", () => {
+      const { onCreateWorkLog } = renderForValidation();
+      fireEvent.change(screen.getByLabelText("Hours worked"), { target: { value: "abc" } });
+      fireEvent.click(screen.getByRole("button", { name: "Add work entry" }));
+      expect(onCreateWorkLog).not.toHaveBeenCalled();
+      expect(screen.getByText("Enter a work description.")).toBeTruthy();
+      expect(screen.getByText("Enter hours worked as a number of 0 or more.")).toBeTruthy();
+      expect(screen.getByText("Enter an hourly rate of 0 or more.")).toBeTruthy();
+    });
+
+    it("editing work: blank description, negative hours and a rate that is not a number", () => {
+      const { onUpdateWorkLog } = renderForValidation();
+      const row = screen.getByTestId(`work-log-row-${workLogsFixture[0].id}`);
+      fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
+      fireEvent.change(screen.getByLabelText("Edit work description"), {
+        target: { value: "   " },
+      });
+      fireEvent.change(screen.getByLabelText("Edit hours worked"), { target: { value: "-2" } });
+      fireEvent.change(screen.getByLabelText("Edit hourly rate"), { target: { value: "nope" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
+      expect(onUpdateWorkLog).not.toHaveBeenCalled();
+      const editingRow = screen.getByTestId(`work-log-row-${workLogsFixture[0].id}`);
+      expect(within(editingRow).getByText("Enter a work description.")).toBeTruthy();
+      expect(
+        within(editingRow).getByText("Enter hours worked as a number of 0 or more."),
+      ).toBeTruthy();
+      expect(within(editingRow).getByText("Enter an hourly rate of 0 or more.")).toBeTruthy();
+    });
+
+    it("creating a draft: empty client name and a VAT rate over 100, negative or not a number", () => {
+      const { onCreateInvoice } = renderForValidation();
+      fireEvent.click(
+        screen.getByLabelText("Select Frontend accessibility pass for draft invoice"),
+      );
+      for (const badVat of ["105", "-5", "abc"]) {
+        fireEvent.change(screen.getByLabelText("Client name"), { target: { value: "   " } });
+        fireEvent.change(screen.getByLabelText("VAT rate (%)"), { target: { value: badVat } });
+        fireEvent.click(screen.getByRole("button", { name: "Create draft invoice from selected" }));
+        expect(onCreateInvoice).not.toHaveBeenCalled();
+        expect(screen.getByText("Enter a client name.")).toBeTruthy();
+        expect(
+          screen.getByText("Enter a VAT rate between 0 and 100, or leave it empty."),
+        ).toBeTruthy();
+      }
+    });
+
+    it("editing a draft: blank client name and a VAT rate over 100", () => {
+      const { onUpdateInvoice } = renderForValidation();
+      const invoicesTab = screen.getByRole("tab", { name: /Invoices/i });
+      fireEvent.pointerDown(invoicesTab, { button: 0 });
+      fireEvent.keyDown(invoicesTab, { key: "Enter", code: "Enter" });
+      const draftCard = screen.getByTestId(`invoice-card-${invoicesFixture[1].id}`);
+      fireEvent.click(within(draftCard).getByRole("button", { name: "Edit draft" }));
+      fireEvent.change(screen.getByTestId(`edit-invoice-client-${invoicesFixture[1].id}`), {
+        target: { value: "  " },
+      });
+      fireEvent.change(screen.getByTestId(`edit-invoice-vat-${invoicesFixture[1].id}`), {
+        target: { value: "101" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Save draft changes" }));
+      expect(onUpdateInvoice).not.toHaveBeenCalled();
+      const editedCard = screen.getByTestId(`invoice-card-${invoicesFixture[1].id}`);
+      expect(within(editedCard).getByText("Enter a client name.")).toBeTruthy();
+      expect(
+        within(editedCard).getByText("Enter a VAT rate between 0 and 100, or leave it empty."),
+      ).toBeTruthy();
+    });
   });
 });

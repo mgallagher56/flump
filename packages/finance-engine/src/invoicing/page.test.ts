@@ -24,6 +24,7 @@ import {
   invoiceMetaParts,
   invoicesCsvFileName,
   invoicingMoneyFractionDigits,
+  isValidOptionalVatRateText,
   isWorkLogEntryBilled,
   isWorkLogEntryLocked,
   mapInvoicesToCsvRows,
@@ -121,6 +122,15 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
       expect(parseVatRatePct("20")).toBe(20);
       expect(parseVatRatePct("100")).toBe(100);
       expect(parseVatRatePct("100.01")).toBeNull();
+
+      expect(isValidOptionalVatRateText("")).toBe(true);
+      expect(isValidOptionalVatRateText("   ")).toBe(true);
+      expect(isValidOptionalVatRateText("0")).toBe(true);
+      expect(isValidOptionalVatRateText("20")).toBe(true);
+      expect(isValidOptionalVatRateText("100")).toBe(true);
+      expect(isValidOptionalVatRateText("100.01")).toBe(false);
+      expect(isValidOptionalVatRateText("-0.01")).toBe(false);
+      expect(isValidOptionalVatRateText("abc")).toBe(false);
     });
 
     it("uses 0 fraction digits for whole pounds and 2 for fractional pennies", () => {
@@ -132,20 +142,20 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
   });
 
   describe("defaults", () => {
-    it("prefills hours '1' and saved hourly rate or '65' when null", () => {
+    it("prefills hours '1' and saved hourly rate or '' when null", () => {
       expect(DEFAULT_WORK_LOG_HOURS_TEXT).toBe("1");
-      expect(FALLBACK_WORK_LOG_HOURLY_RATE_TEXT).toBe("65");
+      expect(FALLBACK_WORK_LOG_HOURLY_RATE_TEXT).toBe("");
       expect(DEFAULT_INVOICE_PREFIX).toBe("INV-");
       expect(DEFAULT_NEXT_INVOICE_SEQUENCE).toBe(1);
       expect(DEFAULT_PAYMENT_TERMS_DAYS).toBe(30);
 
       expect(defaultWorkLogFormValues({ defaultHourlyRate: null })).toEqual({
         hoursText: "1",
-        hourlyRateText: "65",
+        hourlyRateText: "",
       });
       expect(defaultWorkLogFormValues({ defaultHourlyRate: undefined })).toEqual({
         hoursText: "1",
-        hourlyRateText: "65",
+        hourlyRateText: "",
       });
       expect(defaultWorkLogFormValues({ defaultHourlyRate: 0 })).toEqual({
         hoursText: "1",
@@ -159,7 +169,7 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
   });
 
   describe("work log filtering, locking, preview, selection, and split", () => {
-    it("computes live entry amount from hours and rate strings", () => {
+    it("computes live entry amount from hours and rate strings, or null when unset or unreadable", () => {
       // Working: 1 x 80 = £80
       expect(previewWorkLogAmount("1", "80")).toBe(80);
       // Working: 2.5 x 62.5 = £156.25
@@ -167,9 +177,11 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
       // Working: 4 x 50 = £200
       expect(previewWorkLogAmount("4", "50")).toBe(200);
       expect(previewWorkLogAmount("0", "50")).toBe(0);
-      expect(previewWorkLogAmount("", "80")).toBe(0);
-      expect(previewWorkLogAmount("2", "-1")).toBe(0);
-      expect(previewWorkLogAmount("abc", "80")).toBe(0);
+      expect(previewWorkLogAmount("1", "0")).toBe(0);
+      expect(previewWorkLogAmount("1", "")).toBeNull();
+      expect(previewWorkLogAmount("", "80")).toBeNull();
+      expect(previewWorkLogAmount("2", "-1")).toBeNull();
+      expect(previewWorkLogAmount("abc", "80")).toBeNull();
     });
 
     it("identifies billed and locked work log entries", () => {
@@ -580,6 +592,40 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
           vatRateText: "105",
           notes: "  BACS only  ",
         }),
+      ).toBeNull();
+      expect(
+        buildCreateInvoiceRequest({
+          selectedEntryIds: ["w1"],
+          clientName: "  Client X  ",
+          clientEmail: "  billing@clientx.example  ",
+          clientAddress: "   ",
+          issueDate: "2026-11-21",
+          vatRateText: "-5",
+          notes: "  BACS only  ",
+        }),
+      ).toBeNull();
+      expect(
+        buildCreateInvoiceRequest({
+          selectedEntryIds: ["w1"],
+          clientName: "  Client X  ",
+          clientEmail: "  billing@clientx.example  ",
+          clientAddress: "   ",
+          issueDate: "2026-11-21",
+          vatRateText: "abc",
+          notes: "  BACS only  ",
+        }),
+      ).toBeNull();
+
+      expect(
+        buildCreateInvoiceRequest({
+          selectedEntryIds: ["w1"],
+          clientName: "  Client X  ",
+          clientEmail: "  billing@clientx.example  ",
+          clientAddress: "   ",
+          issueDate: "2026-11-21",
+          vatRateText: "   ",
+          notes: "  BACS only  ",
+        }),
       ).toEqual({
         workLogEntryIds: ["w1"],
         clientName: "Client X",
@@ -612,6 +658,15 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
 
       expect(
         buildUpdateInvoiceRequest({ clientName: "  ", vatRateText: "20", notes: "" }),
+      ).toBeNull();
+      expect(
+        buildUpdateInvoiceRequest({ clientName: "Client Z", vatRateText: "105", notes: "" }),
+      ).toBeNull();
+      expect(
+        buildUpdateInvoiceRequest({ clientName: "Client Z", vatRateText: "-1", notes: "" }),
+      ).toBeNull();
+      expect(
+        buildUpdateInvoiceRequest({ clientName: "Client Z", vatRateText: "abc", notes: "" }),
       ).toBeNull();
       expect(
         buildUpdateInvoiceRequest({

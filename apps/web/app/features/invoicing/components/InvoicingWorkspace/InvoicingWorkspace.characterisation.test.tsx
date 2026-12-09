@@ -96,10 +96,10 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
     expect(rateInput.value).toBe("80");
     expect(liveAmount.textContent).toBe("Line amount: £80");
 
-    // Invalid / blank / negative / non-finite values yield £0
+    // Incomplete / negative / non-finite values show "Not set"
     for (const bad of ["", "   ", "-1", "abc", "Infinity"]) {
       fireEvent.change(hoursInput, { target: { value: bad } });
-      expect(liveAmount.textContent).toBe("Line amount: £0");
+      expect(liveAmount.textContent).toBe("Line amount: Not set");
     }
 
     // Zero is non-negative and gives £0
@@ -118,7 +118,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
     expect(liveAmount.textContent).toBe("Line amount: £200");
   });
 
-  it("pins default hourly rate prefills (null -> '65', 0 -> '0', positive -> string)", () => {
+  it("pins default hourly rate prefills (null -> '', 0 -> '0', positive -> string)", () => {
     const { unmount } = render(
       <InvoicingWorkspace
         settings={{ ...baseSettings, defaultHourlyRate: null }}
@@ -128,7 +128,8 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
         todayIso="2026-11-21"
       />,
     );
-    expect(screen.getByLabelText<HTMLInputElement>("Hourly rate (£)").value).toBe("65");
+    expect(screen.getByLabelText<HTMLInputElement>("Hourly rate (£)").value).toBe("");
+    expect(screen.getByTestId("live-entry-amount").textContent).toBe("Line amount: Not set");
     expect(screen.getByText("Default rate: Not set.")).toBeTruthy();
     unmount();
 
@@ -429,7 +430,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
     // Draft card actions & notes fallback
     const draftCard = screen.getByTestId("invoice-card-33333333-3333-4333-8333-333333333301");
     expect(draftCard.textContent).toContain(
-      "Issued 2026-11-06 · Due 2026-12-06 · Tax year 2026/27",
+      "Issued 6 Nov 2026 · Due 6 Dec 2026 · Tax year 2026/27",
     );
     expect(draftCard.textContent).not.toContain("· Paid ");
     expect(within(draftCard).getByText("No payment notes added.")).toBeTruthy();
@@ -459,7 +460,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
       "invoice-card-33333333-3333-4333-8333-333333333303",
     );
     expect(paidUnsyncedCard.textContent).toContain(
-      "Issued 2026-11-06 · Due 2026-12-06 · Tax year 2026/27 · Paid 2026-11-20",
+      "Issued 6 Nov 2026 · Due 6 Dec 2026 · Tax year 2026/27 · Paid 20 Nov 2026",
     );
     expect(
       within(paidUnsyncedCard)
@@ -569,7 +570,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
       '"2026-11-18T17:00:00.000Z"',
     );
 
-    // 3. Create invoice: invalid without selected entries or blank clientName; valid trims & clears VAT out of range
+    // 3. Create invoice: invalid without selected entries or blank clientName; VAT > 100 blocks submit with a field line; valid empty VAT sends null
     fireEvent.change(screen.getByLabelText("Client name"), { target: { value: "  Client X  " } });
     fireEvent.submit(screen.getByTestId("create-draft-invoice-form"));
     expect(onCreateInvoice).not.toHaveBeenCalled();
@@ -585,6 +586,11 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
     fireEvent.change(screen.getByLabelText("Payment notes (optional)"), {
       target: { value: "  BACS only  " },
     });
+    fireEvent.submit(screen.getByTestId("create-draft-invoice-form"));
+    expect(onCreateInvoice).not.toHaveBeenCalled();
+    expect(screen.getByText("Enter a VAT rate between 0 and 100, or leave it empty.")).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("VAT rate (%)"), { target: { value: "" } });
     fireEvent.submit(screen.getByTestId("create-draft-invoice-form"));
     expect(onCreateInvoice).toHaveBeenCalledWith({
       workLogEntryIds: [editableWorkLog.id],
@@ -758,7 +764,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
       expect(within(sheet).getByRole("heading", { name: "Self-employed invoice" })).toBeTruthy();
       expect(sheet.textContent).not.toContain("VAT number:");
       expect(sheet.textContent).not.toContain("Payment notes:");
-      expect(sheet.textContent).toContain("Paid date: 2026-11-20");
+      expect(sheet.textContent).toContain("Paid date: 20 Nov 2026");
     } finally {
       window.print = origPrint;
     }

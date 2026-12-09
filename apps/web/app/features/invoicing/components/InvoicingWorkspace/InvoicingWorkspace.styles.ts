@@ -80,6 +80,14 @@ export const fieldHelper = cva({
   },
 });
 
+export const fieldError = cva({
+  base: {
+    fontSize: "xs",
+    fontWeight: "semibold",
+    color: "text.primary",
+  },
+});
+
 export const textInputStyle = cva({
   base: {
     width: "full",
