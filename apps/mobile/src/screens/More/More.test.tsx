@@ -1,6 +1,6 @@
 import { BUSINESS_DETAILS } from "@flump/business-details";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
-import { Dimensions, Linking, StyleSheet } from "react-native";
+import { Alert, Dimensions, Linking, StyleSheet } from "react-native";
 import { stringProp } from "../../testing/hostTree";
 import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider";
@@ -40,6 +40,19 @@ describe("More", () => {
     );
     expect(screen.getByTestId("more-version")).toHaveTextContent("Version 0.0.0");
     openURL.mockRestore();
+  });
+
+  it("with no email app, Send feedback says so and gives the address", async () => {
+    const openURL = jest.spyOn(Linking, "openURL").mockRejectedValue(new Error("no handler"));
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    await more();
+    await userEvent.setup().press(screen.getByRole("link", { name: "Send feedback" }));
+    expect(alert).toHaveBeenCalledWith(
+      "Send feedback",
+      `This phone has no email app set up. You can write to ${BUSINESS_DETAILS.supportEmail.value} from any email account.`,
+    );
+    openURL.mockRestore();
+    alert.mockRestore();
   });
 
   it("lists web's drawer groups and pages in order, then the footer rows, then Sign out", async () => {

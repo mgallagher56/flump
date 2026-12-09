@@ -56,5 +56,9 @@ export const GO_TO_CALCULATORS = "Go to calculators";
 /** More's row that opens an email to Flump, as web's avatar menu and footer say it. */
 export const SEND_FEEDBACK = "Send feedback";
 
+/** Said when the phone has no email app to open: the address, so the person can still write. */
+export const noMailApp = (address: string) =>
+  `This phone has no email app set up. You can write to ${address} from any email account.`;
+
 /** The line under Sign out naming this build, so feedback and support can say which one. */
 export const appVersionLine = (version: string) => `Version ${version}`;

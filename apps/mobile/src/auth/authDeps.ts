@@ -4,7 +4,6 @@
  * Everything else in `src/auth` is plain code tested on Node.
  */
 import { requireOptionalNativeModule } from "expo";
-import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
 import type * as LocalAuthentication from "expo-local-authentication";
 import type * as Network from "expo-network";
@@ -28,6 +27,7 @@ import type { OfflineCache } from "../data/offlineCache";
 import { createResetFinancialData } from "../data/resetFinancialData";
 import { createServerSignOut } from "../data/serverSignOut";
 import { createWorkosClient } from "../data/workos";
+import { appVersion } from "../device/appVersion";
 import { createConnectivity } from "../device/connectivity";
 import type { Connectivity } from "../device/connectivity";
 import type { AccountDataActions } from "../features/account-data/useAccountData";
@@ -119,7 +119,7 @@ type AppSessionParts = {
 };
 
 export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }): AppSessionParts {
-  const version = Constants.expoConfig?.version ?? "0.0.0";
+  const version = appVersion();
   let session: Session | undefined;
   const platform = Platform.OS === "ios" ? "ios" : "android";
   // The clients are built before the session they ask; their calls happen only after sign-in starts.
