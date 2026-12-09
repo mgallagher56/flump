@@ -1,5 +1,46 @@
 # Changelog
 
+## [1.48.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.47.1...flump/marketing-v1.48.0) (2026-12-09)
+
+
+### Features ✨
+
+* **marketing:** mobile app page and home band, the Flump name in the hero and header, journey order, Connect AI, preview links, calculator redirects ([30066bf](https://github.com/mgallagher56/flump/commit/30066bf54eb4c549f582ce8a21afbe1abcba6bcd))
+* **ui:** collapsible PageSection, remembered per device ([978f8cc](https://github.com/mgallagher56/flump/commit/978f8cc3ddc1f6c41f018cc1791c3996968b0dad))
+* **web,marketing:** share image, link preview tags and home screen icons; tab titles ([c4355b8](https://github.com/mgallagher56/flump/commit/c4355b81985ff57e77e19bf4415461154da4edb4))
+* **web:** one name per area, Profile and Settings split, phone tabs, history headroom ([9b18117](https://github.com/mgallagher56/flump/commit/9b1811767f607b83fee349aec2233323b58ed245))
+
+
+### Bug Fixes 🪲
+
+* **deps:** update non-major third-party dependencies ([8e206b9](https://github.com/mgallagher56/flump/commit/8e206b9b78d4820e59ff6e1e55ce0cb9a7b45f36))
+* **marketing:** the header name is one size smaller on phones, not hidden, so the header styles set no breakpoint (shared chrome law) ([7ddcda4](https://github.com/mgallagher56/flump/commit/7ddcda462ed9e114a341cf13521cfa82ce3df664))
+* **marketing:** the journey loads its scene and stop moments from three screens away ([443da05](https://github.com/mgallagher56/flump/commit/443da0513643ffe93252d62259f35321d80cfbe4))
+* **mobile:** Retirement plan save review fixes ([859ba75](https://github.com/mgallagher56/flump/commit/859ba751c26d178915c23664b60ec7a9a223cae4))
+* **security:** clear the CodeQL alerts raised by the first scan on main ([44cd4fe](https://github.com/mgallagher56/flump/commit/44cd4fee1624794f7a789e3983cdc43306fd856c))
+* **ui:** review fixes for collapsible PageSection ([e766fe1](https://github.com/mgallagher56/flump/commit/e766fe145d0c329e34721aea1c48b493308e4fbf))
+
+
+### Documentation 📙
+
+* **laws:** components have no index.ts barrel; guards forbid new ones ([431fa34](https://github.com/mgallagher56/flump/commit/431fa349c17e551aa1afa16603feb990d258d38c))
+* **system:** bring the value map, functionality map and feature catalog up to date with main ([c2d6aec](https://github.com/mgallagher56/flump/commit/c2d6aec6722cfdf8a48a9561f08c2af023e0875b))
+
+
+### Refactor 🔥
+
+* remove apps/marketing component barrels, import from defining files ([f46f3f7](https://github.com/mgallagher56/flump/commit/f46f3f7e3e3653e881ac6ee697848b05853956ae))
+
+
+### Tests 🧪
+
+* **web,marketing:** pin the share image URL, manifest background and alt text ([5e32143](https://github.com/mgallagher56/flump/commit/5e32143a4c176104c2ade2316b7c7407f74e5624))
+
+
+### Miscellaneous 🙃
+
+* **marketing:** keep main's calculator redirects after the rebase ([ea79401](https://github.com/mgallagher56/flump/commit/ea79401b5c995e3b3df47c6716625a577e2dd0f3))
+
 ## [1.47.1](https://github.com/mgallagher56/flump/compare/flump/marketing-v1.47.0...flump/marketing-v1.47.1) (2026-12-04)
 
 
