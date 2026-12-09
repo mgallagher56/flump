@@ -1,0 +1,56 @@
+id: mobile-pension
+app: mobile
+route: /pension
+title: Your pension
+auth: required
+purpose: Your pension when shown as a tab in the phone bottom bar, rendering the Pension screen with pot totals, monthly contributions, details, rules and contribution what-if.
+route_file: apps/mobile/app/(app)/(tabs)/pension.tsx
+
+sections:
+  - id: hero-and-kpis
+    component: apps/mobile/src/screens/Pension/Pension.tsx
+    facts_read:
+      - account-balance
+      - salary
+      - pension-rates
+      - account-monthly-amount
+    figures_shown:
+      - pension-going-in
+
+  - id: details
+    component: apps/mobile/src/components/PensionDetails/PensionDetails.tsx
+    facts_read:
+      - salary
+      - pension-rates
+      - account-name
+      - account-balance
+      - account-rate
+      - account-monthly-amount
+
+  - id: rules
+    component: apps/mobile/src/components/PensionRules/PensionRules.tsx
+    facts_read:
+      - pension-rates
+    figures_shown:
+      - pension-going-in
+
+  - id: scenario-zone
+    component: apps/mobile/src/components/ContributionWhatIf/ContributionWhatIf.tsx
+    facts_read:
+      - salary
+      - pension-rates
+      - tax-region
+      - student-loan-plan
+    figures_shown:
+      - pension-going-in
+      - take-home
+
+  - id: tax-trap-note
+    component: apps/mobile/src/screens/Pension/Pension.tsx
+    facts_read:
+      - salary
+      - pension-rates
+      - tax-region
+
+  - id: empty-state
+    component: apps/mobile/src/screens/Pension/Pension.tsx

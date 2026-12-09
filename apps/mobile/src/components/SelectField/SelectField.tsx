@@ -32,6 +32,8 @@ export interface SelectFieldProps<T extends string> {
   onChange: (value: T) => void;
   /** Defaults to true. */
   editable?: boolean;
+  /** Saving: announced as busy and ignores presses until it clears. */
+  busy?: boolean;
   /**
    * The row's test id. The sheet is `<testID>-sheet`, its options `<testID>-option-<value>` and
    * its cancel button `<testID>-cancel`.
@@ -74,6 +76,7 @@ export function SelectField<T extends string>({
   value,
   onChange,
   editable = true,
+  busy = false,
   testID,
 }: SelectFieldProps<T>) {
   const theme = useTheme();
@@ -147,6 +150,7 @@ export function SelectField<T extends string>({
         accessibilityRole="button"
         accessibilityLabel={spokenName}
         accessibilityHint={OPENS_LIST_HINT}
+        busy={busy}
         disabled={!editable}
         testID={testID}
         // Press feedback as the Button's: iOS dims, Android draws a ripple.
@@ -156,7 +160,11 @@ export function SelectField<T extends string>({
           editable ? null : styles.disabled,
           pressedStyle(pressed, Platform.OS),
         ]}
-        onPress={() => setOpen(true)}
+        onPress={() => {
+          if (editable && !busy) {
+            setOpen(true);
+          }
+        }}
       >
         <Text style={styles.chosen} color={editable ? "primary" : "secondary"}>
           {chosen}

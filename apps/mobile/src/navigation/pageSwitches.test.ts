@@ -74,4 +74,50 @@ describe("pageSwitches", () => {
       "mortgage",
     ]);
   });
+
+  it("drops the pages currently on the tab bar and shows replaced defaults in More", () => {
+    const entries = moreEntries(undefined, new Set(["debt", "pension", "mortgage"]));
+    expect(entries.map((entry) => [entry.kind, entry.key])).toEqual([
+      ["row", "accounts"],
+      ["row", "budget"],
+      ["row", "taxAndPay"],
+      ["group", "savingsAndPension"],
+    ]);
+    expect(entries[2]).toEqual({
+      kind: "row",
+      key: "taxAndPay",
+      label: "Pay",
+      icon: "calculator",
+      webRoute: "/app/take-home",
+      pageKey: "takeHome",
+    });
+    const savingsAndPension = entries[3];
+    if (savingsAndPension?.kind !== "group") {
+      throw new Error("expected savingsAndPension group");
+    }
+    expect(savingsAndPension.pages.map((p) => p.key)).toEqual(["savings", "retirement"]);
+  });
+
+  it("when Tax is a tab, Pay keeps Take-home pay in More under its group", () => {
+    const entries = moreEntries(
+      ["accounts", "budget", "tax"],
+      new Set(["tax", "accounts", "budget"]),
+    );
+    expect(entries).toEqual([
+      {
+        kind: "group",
+        key: "taxAndPay",
+        label: "Pay",
+        pages: [
+          {
+            key: "takeHome",
+            label: "Take-home pay",
+            icon: "calculator",
+            webRoute: "/app/take-home",
+            alwaysOn: true,
+          },
+        ],
+      },
+    ]);
+  });
 });

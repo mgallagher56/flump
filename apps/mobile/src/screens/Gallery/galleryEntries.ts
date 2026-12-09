@@ -134,6 +134,8 @@ import { PensionRules } from "../../components/PensionRules/PensionRules";
 import { pensionRulesStates } from "../../components/PensionRules/PensionRules.states";
 import { PercentInput } from "../../components/PercentInput/PercentInput";
 import { percentInputStates } from "../../components/PercentInput/PercentInput.states";
+import { PhoneTabsSetting } from "../../components/PhoneTabsSetting/PhoneTabsSetting";
+import { phoneTabsSettingStates } from "../../components/PhoneTabsSetting/PhoneTabsSetting.states";
 import { PhraseConfirm } from "../../components/PhraseConfirm/PhraseConfirm";
 import { phraseConfirmStates } from "../../components/PhraseConfirm/PhraseConfirm.states";
 import { PictureScene } from "../../components/PictureScene/PictureScene";
@@ -393,6 +395,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PhraseConfirm", PhraseConfirm, phraseConfirmStates),
   entry("AppLockSetting", AppLockSetting, appLockSettingStates),
   entry("HideAmountsSetting", HideAmountsSetting, hideAmountsSettingStates),
+  entry("PhoneTabsSetting", PhoneTabsSetting, phoneTabsSettingStates),
   entry("PercentInput", PercentInput, percentInputStates),
   entry("WholeNumberInput", WholeNumberInput, wholeNumberInputStates),
   entry("DateField", DateField, dateFieldStates),

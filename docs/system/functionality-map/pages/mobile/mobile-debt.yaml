@@ -1,0 +1,49 @@
+id: mobile-debt
+app: mobile
+route: /debt
+title: Cards and loans
+auth: required
+purpose: Cards and loans when shown as a tab in the phone bottom bar, rendering the Debt screen with its saved balances, debt-free date, pay-extra scenario and links to calculators and Budget.
+route_file: apps/mobile/app/(app)/(tabs)/debt.tsx
+
+sections:
+  - id: hero-and-kpis
+    component: apps/mobile/src/screens/Debt/Debt.tsx
+    facts_read:
+      - account-balance
+      - account-rate
+      - account-monthly-amount
+      - card-limit-and-zero-percent-end
+      - ownership-share
+    figures_shown:
+      - total-debts
+      - debt-free-date
+
+  - id: list
+    component: apps/mobile/src/components/DebtList/DebtList.tsx
+    facts_read:
+      - account-name
+      - account-balance
+      - account-type
+      - card-limit-and-zero-percent-end
+
+  - id: scenario-zone
+    component: apps/mobile/src/components/PayExtraTool/PayExtraTool.tsx
+    facts_read:
+      - account-balance
+      - account-rate
+      - account-monthly-amount
+      - budget-entries
+    figures_shown:
+      - total-debts
+      - debt-free-date
+      - left-over
+
+  - id: compare-and-calculators
+    component: apps/mobile/src/screens/Debt/Debt.tsx
+
+  - id: help
+    component: apps/mobile/src/components/DebtHelpLink/DebtHelpLink.tsx
+
+  - id: empty-state
+    component: apps/mobile/src/screens/Debt/Debt.tsx

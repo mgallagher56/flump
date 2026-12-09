@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 68 | Sections: 456 | Excluded routes: 23
+Mapped pages: 74 | Sections: 494 | Excluded routes: 23
 
 ## web
 
@@ -745,19 +745,33 @@ Mapped pages: 68 | Sections: 456 | Excluded routes: 23
 | `drawers-and-notice` | `apps/mobile/src/screens/Calculator/Calculator.tsx`            | -                                                                               | -       |
 | `not-found`          | `apps/mobile/src/screens/PageNotFound/PageNotFound.tsx`        | -                                                                               | -       |
 
+### mobile-debt: Cards and loans
+
+- Route: `/debt` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/debt.tsx`)
+- Purpose: Cards and loans when shown as a tab in the phone bottom bar, rendering the Debt screen with its saved balances, debt-free date, pay-extra scenario and links to calculators and Budget.
+
+| Section                   | Component                                                  | Facts read                                                                                                        | Figures                                      |
+| ------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `hero-and-kpis`           | `apps/mobile/src/screens/Debt/Debt.tsx`                    | `account-balance`, `account-rate`, `account-monthly-amount`, `card-limit-and-zero-percent-end`, `ownership-share` | `total-debts`, `debt-free-date`              |
+| `list`                    | `apps/mobile/src/components/DebtList/DebtList.tsx`         | `account-name`, `account-balance`, `account-type`, `card-limit-and-zero-percent-end`                              | -                                            |
+| `scenario-zone`           | `apps/mobile/src/components/PayExtraTool/PayExtraTool.tsx` | `account-balance`, `account-rate`, `account-monthly-amount`, `budget-entries`                                     | `total-debts`, `debt-free-date`, `left-over` |
+| `compare-and-calculators` | `apps/mobile/src/screens/Debt/Debt.tsx`                    | -                                                                                                                 | -                                            |
+| `help`                    | `apps/mobile/src/components/DebtHelpLink/DebtHelpLink.tsx` | -                                                                                                                 | -                                            |
+| `empty-state`             | `apps/mobile/src/screens/Debt/Debt.tsx`                    | -                                                                                                                 | -                                            |
+
 ### mobile-more: More
 
 - Route: `/more` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/more.tsx`)
-- Purpose: The More tab (E12 S4, S9), also opened by each tab's header menu button. Starts with a Profile row showing the person's name (falling back to Profile). Below that, lists what web's phone drawer lists below the bottom bar for the pages the person has switched on, in web's groups and order on one card. Self Assessment (when switched on) is shown as its own row with no Pay heading; Savings and pension holds Savings, Pension and Retirement; Debt and borrowing holds Cards and loans and Mortgage; a group left with one page becomes one row under the group's name or the page's. Then come Settings, Connect AI and Calculators as tiles, and Sign out, which asks first. Development builds add the device check, gallery and sign-in check links. It reads the name and switched-on pages from the profile; offline or with none read, the default set. Mortgage estimates has no row; it is reached from Mortgage and Savings.
+- Purpose: The More tab (E12 S4, S9), also opened by each tab's header menu button. Starts with a Profile row showing the person's name (falling back to Profile). Below that, lists what web's phone drawer lists below the bottom bar for the pages the person has switched on, dropping whichever pages are currently shown on the bottom tab bar (resolved from phoneTabs). Accounts, Budget and Pay appear here whenever replaced by other tabs. Then come Settings, Connect AI and Calculators as tiles, and Sign out, which asks first. Development builds add the device check, gallery and sign-in check links. It reads the name, phoneTabs and switched-on pages from the profile; offline or with none read, the cached profile or default set. Mortgage estimates has no row; it is reached from Mortgage and Savings.
 
-| Section | Component                               | Facts read                                     | Figures |
-| ------- | --------------------------------------- | ---------------------------------------------- | ------- |
-| `list`  | `apps/mobile/src/screens/More/More.tsx` | `name-and-avatar`, `enabled-pages-and-widgets` | -       |
+| Section | Component                               | Facts read                                                   | Figures |
+| ------- | --------------------------------------- | ------------------------------------------------------------ | ------- |
+| `list`  | `apps/mobile/src/screens/More/More.tsx` | `name-and-avatar`, `enabled-pages-and-widgets`, `phone-tabs` | -       |
 
 ### mobile-more-page: A More page
 
 - Route: `/page/:key` (auth: `required`, file: `apps/mobile/app/(app)/page/[key].tsx`)
-- Purpose: A page opened from the More list, also by flump://page/<key> (E12 S4); the header carries the page's own title. Cards and loans (debt, E12 S11) and Your mortgage (mortgage, S11, S22) show web's Debt and Mortgage pages for the same rows, with their what-ifs (nothing in them is saved or sent), the in-app overpay or save calculator, Mortgage estimates, buy to let properties with their yields, and edits through the account form; Cards and loans still links the UK debt calculators to the website's Debt page. Your savings (savings) and Your pension (pension, S12) show web's pages with add and edit through the account form, Pension's salary and contributions saved through the profile. Retirement plan (retirement, S21) shows web's page with the estimate, the strip, the what-if, the rule drawers, the MoneyHelper line and Your plan details, saved in the app (read only offline; without the sealed plan offline it shows Offline). Mortgage estimates (mortgage-estimates, S22) has no More row and opens from Mortgage and Savings. Self Assessment (tax, S13) shows web's page for the same records, off until switched on, with the estimated bill, its workings and payment dates, the income sources, the Making Tax Digital notice and the records, added, edited and deleted in a sheet; offline it shows Offline. Connect AI (connectAi, S16) lists, creates and revokes AI connection tokens, shows the setup steps, an Imports link to the website and copies a summary for any AI assistant; it is never kept offline. Calculators (tools, S14) lists web's eight calculators, each opening in the app, and reads nothing. Take-home pay (takeHome) has no More row, since the Pay tab is that page; its deep link still shows the placeholder that opens the same web page. flump://page/settings opens the Settings list (S9). An unknown key shows not found with one way back, to More. Pages that read figures show the saved figures with their age when restored offline.
+- Purpose: A page opened from the More list, also by flump://page/<key> (E12 S4); the header carries the page's own title. Any key currently shown on the bottom tab bar redirects to its tab route so the tab bar remains visible with that tab selected; accounts, budget and takeHome redirect to /accounts, /budget and /pay. Pages not currently on the bar open stacked here with Back. Cards and loans (debt, E12 S11) and Your mortgage (mortgage, S11, S22) show web's Debt and Mortgage pages for the same rows, with their what-ifs (nothing in them is saved or sent), the in-app overpay or save calculator, Mortgage estimates, buy to let properties with their yields, and edits through the account form; Cards and loans still links the UK debt calculators to the website's Debt page. Your savings (savings) and Your pension (pension, S12) show web's pages with add and edit through the account form, Pension's salary and contributions saved through the profile. Retirement plan (retirement, S21) shows web's page with the estimate, the strip, the what-if, the rule drawers, the MoneyHelper line and Your plan details, saved in the app (read only offline; without the sealed plan offline it shows Offline). Mortgage estimates (mortgage-estimates, S22) has no More row and opens from Mortgage and Savings. Self Assessment (tax, S13) shows web's page for the same records, off until switched on, with the estimated bill, its workings and payment dates, the income sources, the Making Tax Digital notice and the records, added, edited and deleted in a sheet; offline it shows Offline. Connect AI (connectAi, S16) lists, creates and revokes AI connection tokens, shows the setup steps, an Imports link to the website and copies a summary for any AI assistant; it is never kept offline. Calculators (tools, S14) lists web's eight calculators, each opening in the app, and reads nothing. flump://page/settings opens the Settings list (S9). An unknown key shows not found with one way back, to More. Pages that read figures show the saved figures with their age when restored offline.
 
 | Section                                   | Component                                                                    | Facts read                                                                                                                                                                   | Figures                                                                                                                                                      |
 | ----------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -809,6 +823,21 @@ Mapped pages: 68 | Sections: 456 | Excluded routes: 23
 | `placeholder`                             | `apps/mobile/src/screens/ComingSoon/ComingSoon.tsx`                          | -                                                                                                                                                                            | -                                                                                                                                                            |
 | `not-found`                               | `apps/mobile/src/screens/PageNotFound/PageNotFound.tsx`                      | -                                                                                                                                                                            | -                                                                                                                                                            |
 
+### mobile-mortgage: Your mortgage
+
+- Route: `/mortgage` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/mortgage.tsx`)
+- Purpose: Your mortgage when shown as a tab in the phone bottom bar, rendering the Mortgage screen with saved balances, buy-to-let overview, details, rate-change what-if and links to Mortgage estimates and Accounts.
+
+| Section                  | Component                                                        | Facts read                                                                                                                                                            | Figures                                        |
+| ------------------------ | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `header`                 | `apps/mobile/src/screens/Mortgage/Mortgage.tsx`                  | `account-name`, `account-balance`, `account-type`, `buy-to-let-mortgage`                                                                                              | -                                              |
+| `empty-or-partial-state` | `apps/mobile/src/screens/Mortgage/Mortgage.tsx`                  | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `housing-status`                                                                                      | -                                              |
+| `hero-and-kpis`          | `apps/mobile/src/screens/Mortgage/Mortgage.tsx`                  | `account-balance`, `account-monthly-amount`, `account-rate`, `mortgage-term-and-fix-end`, `home-value`, `ownership-share`, `repayment-type`, `mortgage-property-link` | `mortgage-payment`, `loan-to-value`            |
+| `btl-overview`           | `apps/mobile/src/components/BtlOverview/BtlOverview.tsx`         | `buy-to-let-mortgage`, `buy-to-let-rent`, `home-value`, `tax-records`                                                                                                 | -                                              |
+| `details`                | `apps/mobile/src/components/MortgageDetails/MortgageDetails.tsx` | `account-name`, `repayment-type`, `mortgage-term-and-fix-end`, `home-value`, `account-balance`, `ownership-share`                                                     | `home-equity`                                  |
+| `scenario-zone`          | `apps/mobile/src/components/MortgageWhatIf/MortgageWhatIf.tsx`   | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type`                                                                                      | `mortgage-payment`, `mortgage-rate-comparison` |
+| `cost-details`           | `apps/mobile/src/screens/Mortgage/Mortgage.tsx`                  | `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `repayment-type`                                                                                      | -                                              |
+
 ### mobile-net-worth-history: Net worth history
 
 - Route: `/accounts/history` (auth: `required`, file: `apps/mobile/app/(app)/accounts/history.tsx`)
@@ -857,6 +886,20 @@ Mapped pages: 68 | Sections: 456 | Excluded routes: 23
 | `scenario-zone`     | `apps/mobile/src/components/PayRiseTool/PayRiseTool.tsx`       | `salary`, `tax-region`, `pension-rates`, `student-loan-plan`                                       | `take-home` |
 | `pay-details-sheet` | `apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx` | `salary`, `employment-type`, `tax-region`, `student-loan-plan`, `pension-rates`                    | -           |
 
+### mobile-pension: Your pension
+
+- Route: `/pension` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/pension.tsx`)
+- Purpose: Your pension when shown as a tab in the phone bottom bar, rendering the Pension screen with pot totals, monthly contributions, details, rules and contribution what-if.
+
+| Section         | Component                                                              | Facts read                                                                                             | Figures                         |
+| --------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------- |
+| `hero-and-kpis` | `apps/mobile/src/screens/Pension/Pension.tsx`                          | `account-balance`, `salary`, `pension-rates`, `account-monthly-amount`                                 | `pension-going-in`              |
+| `details`       | `apps/mobile/src/components/PensionDetails/PensionDetails.tsx`         | `salary`, `pension-rates`, `account-name`, `account-balance`, `account-rate`, `account-monthly-amount` | -                               |
+| `rules`         | `apps/mobile/src/components/PensionRules/PensionRules.tsx`             | `pension-rates`                                                                                        | `pension-going-in`              |
+| `scenario-zone` | `apps/mobile/src/components/ContributionWhatIf/ContributionWhatIf.tsx` | `salary`, `pension-rates`, `tax-region`, `student-loan-plan`                                           | `pension-going-in`, `take-home` |
+| `tax-trap-note` | `apps/mobile/src/screens/Pension/Pension.tsx`                          | `salary`, `pension-rates`, `tax-region`                                                                | -                               |
+| `empty-state`   | `apps/mobile/src/screens/Pension/Pension.tsx`                          | -                                                                                                      | -                               |
+
 ### mobile-profile: Profile
 
 - Route: `/profile` (auth: `required`, file: `apps/mobile/app/(app)/profile.tsx`)
@@ -866,6 +909,32 @@ Mapped pages: 68 | Sections: 456 | Excluded routes: 23
 | -------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------- | ------- |
 | `details`      | `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx` | `name-and-avatar`                                                       | -       |
 | `money-basics` | `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx` | `salary`, `typed-take-home`, `tax-region`, `birth-year`, `partner-mode` | -       |
+
+### mobile-retirement: Your retirement
+
+- Route: `/retirement` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/retirement.tsx`)
+- Purpose: Your retirement when shown as a tab in the phone bottom bar, rendering the Retirement screen with estimate, strip, what-if, rule drawers, guidance and editable plan details.
+
+| Section                | Component                                                                | Facts read                                                                                                                                                                   | Figures             |
+| ---------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| `hero-and-kpis`        | `apps/mobile/src/screens/Retirement/Retirement.tsx`                      | `retirement-plan`, `account-balance`, `salary`, `pension-rates`, `birth-year`, `housing-cost`, `housing-status`, `budget-entries`, `mortgage-term-and-fix-end`, `tax-region` | `retirement-income` |
+| `scenario-zone`        | `apps/mobile/src/components/RetirementWhatIf/RetirementWhatIf.tsx`       | `retirement-plan`, `salary`, `pension-rates`, `account-balance`, `balance-history`, `tax-region`                                                                             | `retirement-income` |
+| `rules`                | `apps/mobile/src/components/RulesDrawer/RulesDrawer.tsx`                 | `employment-type`                                                                                                                                                            | -                   |
+| `moneyhelper-guidance` | `apps/mobile/src/components/MoneyHelperGuidance/MoneyHelperGuidance.tsx` | -                                                                                                                                                                            | -                   |
+| `plan-details`         | `apps/mobile/src/components/RetirementPlanForm/RetirementPlanForm.tsx`   | `retirement-plan`, `budget-entries`, `account-balance`, `account-name`, `ownership-share`                                                                                    | -                   |
+
+### mobile-savings: Your savings
+
+- Route: `/savings` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/savings.tsx`)
+- Purpose: Your savings when shown as a tab in the phone bottom bar, rendering the Savings screen with total savings, interest, ISA allowance, account list, recorded returns and savings what-if.
+
+| Section            | Component                                                        | Facts read                                                                                     | Figures                                                   |
+| ------------------ | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `hero-and-kpis`    | `apps/mobile/src/screens/Savings/Savings.tsx`                    | `account-balance`, `account-monthly-amount`, `account-rate`, `account-type`, `ownership-share` | `savings-total`, `savings-interest`, `isa-allowance-used` |
+| `accounts-list`    | `apps/mobile/src/components/SavingsList/SavingsList.tsx`         | `account-name`, `account-balance`, `account-type`, `ownership-share`                           | -                                                         |
+| `recorded-returns` | `apps/mobile/src/components/RecordedReturns/RecordedReturns.tsx` | `balance-history`, `investment-return`, `account-monthly-amount`                               | -                                                         |
+| `scenario-zone`    | `apps/mobile/src/components/SavingsWhatIf/SavingsWhatIf.tsx`     | `account-balance`, `account-monthly-amount`, `account-rate`                                    | `savings-total`                                           |
+| `empty-state`      | `apps/mobile/src/screens/Savings/Savings.tsx`                    | -                                                                                              | -                                                         |
 
 ### mobile-self-assessment-source: Income source
 
@@ -924,13 +993,14 @@ Mapped pages: 68 | Sections: 456 | Excluded routes: 23
 ### mobile-settings-preferences: Preferences
 
 - Route: `/settings/preferences` (auth: `required`, file: `apps/mobile/app/(app)/settings/preferences.tsx`)
-- Purpose: Settings, Preferences. Holds how Flump behaves across your account, moved from Profile. Includes what counts in your net worth (shown only for accounts they change, opened directly from Home's and Accounts' Change what counts via ?focus=net-worth), check-in day (1st to 31st) with a device-only monthly reminder switch (local notifications via expo-notifications, no push tokens), and Self Assessment under Sections you use. Each profile change saves at once with PATCH /v1/user-profile and If-Match.
+- Purpose: Settings, Preferences. Holds how Flump behaves across your account, moved from Profile. Includes Phone tabs (picking the three middle tabs of the bottom bar and Use the default tabs), what counts in your net worth (shown only for accounts they change, opened directly from Home's and Accounts' Change what counts via ?focus=net-worth), check-in day (1st to 31st) with a device-only monthly reminder switch (local notifications via expo-notifications, no push tokens), and Self Assessment under Sections you use. Each profile change saves at once with PATCH /v1/user-profile and If-Match.
 
-| Section             | Component                                                             | Facts read                          | Figures |
-| ------------------- | --------------------------------------------------------------------- | ----------------------------------- | ------- |
-| `net-worth-choices` | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `net-worth-choices`, `account-type` | -       |
-| `check-in-day`      | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `check-in-day`                      | -       |
-| `sections`          | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `enabled-pages-and-widgets`         | -       |
+| Section             | Component                                                             | Facts read                                | Figures |
+| ------------------- | --------------------------------------------------------------------- | ----------------------------------------- | ------- |
+| `phone-tabs`        | `apps/mobile/src/components/PhoneTabsSetting/PhoneTabsSetting.tsx`    | `phone-tabs`, `enabled-pages-and-widgets` | -       |
+| `net-worth-choices` | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `net-worth-choices`, `account-type`       | -       |
+| `check-in-day`      | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `check-in-day`                            | -       |
+| `sections`          | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `enabled-pages-and-widgets`               | -       |
 
 ### mobile-settings-profile: Profile
 
@@ -983,6 +1053,22 @@ Mapped pages: 68 | Sections: 456 | Excluded routes: 23
 | ------------------ | ------------------------------------------------------------------------------ | ---------- | ------- |
 | `calculators-list` | `apps/mobile/src/components/ToolList/ToolList.tsx`                             | -          | -       |
 | `account-prompt`   | `apps/mobile/src/components/SignedOutAccountPrompt/SignedOutAccountPrompt.tsx` | -          | -       |
+
+### mobile-tax: Self Assessment
+
+- Route: `/tax` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/tax.tsx`)
+- Purpose: Self Assessment when shown as a tab in the phone bottom bar, rendering the Self Assessment screen with estimated bill, calculation drawer, payment dates, income sources, MTD notice and records.
+
+| Section              | Component                                                    | Facts read                                                                       | Figures                                          |
+| -------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `opt-in-gate`        | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`  | `enabled-pages-and-widgets`                                                      | -                                                |
+| `headline-or-empty`  | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`  | `tax-records`, `salary`, `tax-region`, `employment-type`, `rental-share-for-tax` | `estimated-tax`, `finance-costs-carried-forward` |
+| `calculation-drawer` | `apps/mobile/src/components/TaxWorkings/TaxWorkings.tsx`     | `tax-records`, `salary`, `rental-share-for-tax`                                  | `estimated-tax`, `finance-costs-carried-forward` |
+| `payment-dates`      | `apps/mobile/src/components/PaymentDates/PaymentDates.tsx`   | `tax-records`                                                                    | `estimated-tax`                                  |
+| `sources`            | `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx`  | `tax-records`                                                                    | -                                                |
+| `mtd-notice`         | `apps/mobile/src/components/MtdNotice/MtdNotice.tsx`         | `tax-records`, `employment-type`, `rental-share-for-tax`                         | `mtd-qualifying-income`                          |
+| `records`            | `apps/mobile/src/components/TaxRecordList/TaxRecordList.tsx` | `tax-records`                                                                    | -                                                |
+| `record-sheet`       | `apps/mobile/src/components/TaxRecordForm/TaxRecordForm.tsx` | `tax-records`                                                                    | -                                                |
 
 ### sign-in: Home
 
