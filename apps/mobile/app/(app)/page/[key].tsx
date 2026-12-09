@@ -21,18 +21,18 @@ import {
   useShell,
   webLink,
 } from "../../../src/navigation/shell";
-import { Calculators } from "../../../src/screens/Calculators";
-import { ComingSoon } from "../../../src/screens/ComingSoon";
-import { ConnectAi } from "../../../src/screens/ConnectAi";
-import { Debt } from "../../../src/screens/Debt";
-import { Mortgage } from "../../../src/screens/Mortgage";
-import { MortgageEstimates } from "../../../src/screens/MortgageEstimates";
-import { OfflineReading } from "../../../src/screens/OfflineReading";
-import { PageNotFound } from "../../../src/screens/PageNotFound";
-import { Pension } from "../../../src/screens/Pension";
-import { Retirement } from "../../../src/screens/Retirement";
-import { Savings } from "../../../src/screens/Savings";
-import { SelfAssessment } from "../../../src/screens/SelfAssessment";
+import { Calculators } from "../../../src/screens/Calculators/Calculators";
+import { ComingSoon } from "../../../src/screens/ComingSoon/ComingSoon";
+import { ConnectAi } from "../../../src/screens/ConnectAi/ConnectAi";
+import { Debt } from "../../../src/screens/Debt/Debt";
+import { Mortgage } from "../../../src/screens/Mortgage/Mortgage";
+import { MortgageEstimates } from "../../../src/screens/MortgageEstimates/MortgageEstimates";
+import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
+import { PageNotFound } from "../../../src/screens/PageNotFound/PageNotFound";
+import { Pension } from "../../../src/screens/Pension/Pension";
+import { Retirement } from "../../../src/screens/Retirement/Retirement";
+import { Savings } from "../../../src/screens/Savings/Savings";
+import { SelfAssessment } from "../../../src/screens/SelfAssessment/SelfAssessment";
 
 /** One calculator in the app (E12 S14). */
 const openTool = (slug: string) =>

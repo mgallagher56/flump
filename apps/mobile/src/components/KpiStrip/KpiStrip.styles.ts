@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 import { LARGE_TEXT_SCALE } from "../../theme/useTextScale";
 import { kpiStep } from "../Money/Money.styles";
 

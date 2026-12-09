@@ -7,12 +7,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { TAB_BAR_LABEL, tabPosition } from "../../copy/navigation";
 import type { IconName } from "../../navigation/navItems";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
-import { IconTile } from "../IconTile";
-import { Pressable } from "../Pressable";
-import { Text } from "../Text";
-import { TokenGradient } from "../TokenGradient";
+import { IconTile } from "../IconTile/IconTile";
+import { Pressable } from "../Pressable/Pressable";
+import { Text } from "../Text/Text";
+import { TokenGradient } from "../TokenGradient/TokenGradient";
 import {
   createStyles,
   LABEL_FIT_EPSILON,

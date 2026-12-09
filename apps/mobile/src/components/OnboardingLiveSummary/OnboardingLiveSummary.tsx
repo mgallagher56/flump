@@ -2,9 +2,9 @@ import type { OnboardingSummary } from "@flump/finance-engine/onboarding";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { LIVE_SUMMARY } from "../../copy/onboarding";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Money } from "../Money";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Money } from "../Money/Money";
+import { Text } from "../Text/Text";
 import { createStyles } from "./OnboardingLiveSummary.styles";
 
 export interface OnboardingLiveSummaryProps {

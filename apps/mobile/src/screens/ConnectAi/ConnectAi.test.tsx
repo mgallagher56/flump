@@ -16,8 +16,8 @@ import { fakeApp } from "../../testing/fakeAppSession";
 import { hostElements } from "../../testing/hostTree";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { MotionProvider } from "../../theme/MotionProvider";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { MotionProvider } from "../../theme/MotionProvider/MotionProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ConnectAi } from "./ConnectAi";
 
 /**
@@ -27,10 +27,10 @@ import { ConnectAi } from "./ConnectAi";
  * the real one.
  */
 const mockBannerPassive = { runs: 0 };
-jest.mock("../../components/McpTokenBanner", () => {
-  const actual = jest.requireActual<typeof import("../../components/McpTokenBanner")>(
-    "../../components/McpTokenBanner",
-  );
+jest.mock("../../components/McpTokenBanner/McpTokenBanner", () => {
+  const actual = jest.requireActual<
+    typeof import("../../components/McpTokenBanner/McpTokenBanner")
+  >("../../components/McpTokenBanner/McpTokenBanner");
   const { createElement, useEffect } = jest.requireActual<typeof import("react")>("react");
   return {
     ...actual,

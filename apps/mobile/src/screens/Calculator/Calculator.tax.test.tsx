@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, userEvent } from "@testing-library/reac
 import { AccessibilityInfo, Linking } from "react-native";
 import { SETTLE_MS } from "../../components/ToolOutcome/ToolOutcome";
 import type { ToolSlug } from "../../navigation/toolItems";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Calculator } from "./Calculator";
 
 /**

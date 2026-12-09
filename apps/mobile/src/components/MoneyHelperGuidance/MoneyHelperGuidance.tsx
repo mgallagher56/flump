@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { Linking, View } from "react-native";
 import { MONEYHELPER } from "../../copy/retirement";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { Text } from "../Text/Text";
 import { createStyles } from "./MoneyHelperGuidance.styles";
 
 export interface MoneyHelperGuidanceProps {

@@ -31,13 +31,13 @@ import {
 import { OWNER_PLAN, retirementPlanDto } from "../../features/retirement/retirementTestData";
 import { fakeApp } from "../../testing/fakeAppSession";
 import type { FakeApp } from "../../testing/fakeAppSession";
-import { ThemeProvider } from "../../theme/ThemeProvider";
-import { AccountDetail } from "../AccountDetail";
-import { Accounts } from "../Accounts";
-import { Budget } from "../Budget";
-import { OfflineReading } from "../OfflineReading";
-import { Pay } from "../Pay";
-import { Retirement } from "../Retirement";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { AccountDetail } from "../AccountDetail/AccountDetail";
+import { Accounts } from "../Accounts/Accounts";
+import { Budget } from "../Budget/Budget";
+import { OfflineReading } from "../OfflineReading/OfflineReading";
+import { Pay } from "../Pay/Pay";
+import { Retirement } from "../Retirement/Retirement";
 import { SessionGate } from "./SessionGate";
 
 const NOW_MS = NOW().getTime();

@@ -2,13 +2,13 @@ import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { Image, View } from "react-native";
 import type { Edge } from "react-native-safe-area-context";
-import { Card } from "../../components/Card";
-import { FlumpLogo } from "../../components/FlumpLogo";
+import { Card } from "../../components/Card/Card";
+import { FlumpLogo } from "../../components/FlumpLogo/FlumpLogo";
 import { ORB_IMAGES } from "../../components/OrbGroup/OrbGroup.styles";
-import { Screen } from "../../components/Screen";
-import { Text } from "../../components/Text";
+import { Screen } from "../../components/Screen/Screen";
+import { Text } from "../../components/Text/Text";
 import { usePlainSurfaces } from "../../theme/plainSurfaces";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./StatusMessage.styles";
 
 export interface StatusMessageProps {

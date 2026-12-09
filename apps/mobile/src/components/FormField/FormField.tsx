@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import type { ViewInstance } from "react-native";
 import { FieldFrame } from "../../device/keyboardInset";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Text } from "../Text/Text";
 import { createStyles } from "./FormField.styles";
 
 export interface FormFieldProps {

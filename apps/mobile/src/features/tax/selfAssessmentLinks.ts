@@ -6,7 +6,7 @@ import {
   webLink,
 } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
-import type { SelfAssessmentLinks } from "../../screens/SelfAssessment";
+import type { SelfAssessmentLinks } from "../../screens/SelfAssessment/SelfAssessment";
 
 /** The website pages both Self Assessment routes link to (S13). */
 export const selfAssessmentLinks = (shell: Shell): SelfAssessmentLinks => ({

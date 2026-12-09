@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { AppState } from "react-native";
-import { SavedFiguresFrame } from "../../components/SavedFiguresFrame";
+import { SavedFiguresFrame } from "../../components/SavedFiguresFrame/SavedFiguresFrame";
 import { useShownOnline } from "../../features/offline/useShownOnline";
 import { useShell } from "../../navigation/shell";
-import { Loading } from "../Loading";
-import { Offline } from "../Offline";
+import { Loading } from "../Loading/Loading";
+import { Offline } from "../Offline/Offline";
 
 /**
  * Around each screen that reads figures (Home, Accounts, an account, the history; E12 S7). Online it

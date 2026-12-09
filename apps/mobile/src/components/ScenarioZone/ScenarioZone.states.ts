@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { Text } from "../Text";
+import { Text } from "../Text/Text";
 import type { ScenarioZoneProps } from "./ScenarioZone";
 
 const inputs = createElement(Text, null, "The inputs go here.");

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { OnboardingLiveSummary } from "./OnboardingLiveSummary";
 import type { OnboardingLiveSummaryProps } from "./OnboardingLiveSummary";
 import { onboardingLiveSummaryStates as states } from "./OnboardingLiveSummary.states";

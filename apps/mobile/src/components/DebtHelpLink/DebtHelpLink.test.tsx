@@ -1,7 +1,7 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { DebtHelpLink } from "./DebtHelpLink";
 import { debtHelpLinkStates } from "./DebtHelpLink.states";
 

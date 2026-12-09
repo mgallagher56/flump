@@ -1,7 +1,7 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { IDS } from "../../features/tax/selfAssessmentTestData";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { TaxWorkings } from "./TaxWorkings";
 import type { TaxWorkingsProps } from "./TaxWorkings";
 import { taxWorkingsStates } from "./TaxWorkings.states";

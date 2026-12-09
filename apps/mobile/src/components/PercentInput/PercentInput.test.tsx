@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Keyboard, TextInput } from "react-native";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { PercentInput, parsePercentInput } from "./PercentInput";
 import type { PercentInputProps } from "./PercentInput";
 import { percentInputStates } from "./PercentInput.states";

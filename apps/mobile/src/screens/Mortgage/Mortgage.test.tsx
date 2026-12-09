@@ -8,7 +8,7 @@ import { NOW, routes } from "../../features/check-in/checkInTestData";
 import { ownerHousehold } from "../../features/mortgage/mortgageTestData";
 import { taxRecord } from "../../features/tax/selfAssessmentTestData";
 import { ShellContext } from "../../navigation/shell";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Mortgage } from "./Mortgage";
 import type { MortgageWebLinks } from "./Mortgage";
 

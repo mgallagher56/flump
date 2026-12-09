@@ -3,7 +3,7 @@ import { render, screen, userEvent, within } from "@testing-library/react-native
 import { Alert, Dimensions, Linking, StyleSheet } from "react-native";
 import { stringProp } from "../../testing/hostTree";
 import { expectWholeWords } from "../../testing/wholeWords";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { More } from "./More";
 
 jest.mock("expo-router", () => {

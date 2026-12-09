@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { View } from "react-native";
-import { Screen } from "../../components/Screen";
-import { Text } from "../../components/Text";
-import { ThemeProvider, useTheme } from "../../theme/ThemeProvider";
+import { Screen } from "../../components/Screen/Screen";
+import { Text } from "../../components/Text/Text";
+import { ThemeProvider, useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./Gallery.styles";
 import { GALLERY } from "./galleryEntries";
 import type { GalleryEntry } from "./galleryEntries";

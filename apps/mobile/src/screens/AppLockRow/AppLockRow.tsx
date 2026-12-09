@@ -1,8 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { AppLock } from "../../auth/deviceLock";
 import { useSession } from "../../auth/SessionProvider";
-import { AppLockSetting } from "../../components/AppLockSetting";
-import { Card } from "../../components/Card";
+import { AppLockSetting } from "../../components/AppLockSetting/AppLockSetting";
+import { Card } from "../../components/Card/Card";
 import { APP_LOCK } from "../../copy/accountData";
 
 /**

@@ -1,7 +1,7 @@
 import { dark, light } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { BtlOverview } from "./BtlOverview";
 import type { BtlOverviewProps } from "./BtlOverview";
 import { btlOverviewStates } from "./BtlOverview.states";

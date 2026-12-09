@@ -1,1 +1,0 @@
-export { NotInvited } from "./NotInvited";

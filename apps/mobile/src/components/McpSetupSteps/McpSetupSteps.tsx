@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import { View } from "react-native";
 import { HOW_TO_CONNECT } from "../../copy/connectAi";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { CollapsibleDrawer } from "../CollapsibleDrawer";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
+import { Text } from "../Text/Text";
 import { createStyles } from "./McpSetupSteps.styles";
 
 export interface McpSetupStepsProps {

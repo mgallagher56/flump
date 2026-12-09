@@ -18,20 +18,20 @@ import {
   STARTING,
   ZONE,
 } from "../../copy/mortgage";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { CollapsibleDrawer } from "../CollapsibleDrawer";
-import { CurrencyInput } from "../CurrencyInput";
-import { DataList } from "../DataList";
-import { FieldResets, FormField } from "../FormField";
-import { InfoTip } from "../InfoTip";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
+import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
+import { DataList } from "../DataList/DataList";
+import { FieldResets, FormField } from "../FormField/FormField";
+import { InfoTip } from "../InfoTip/InfoTip";
 import { formatWholePounds } from "../Money/Money";
-import { OptionList } from "../OptionList";
-import { PercentInput } from "../PercentInput";
-import { RateChangeTool } from "../RateChangeTool";
-import { Text } from "../Text";
-import { unreadableError, useUnreadable, withKey } from "../ToolInputs";
-import { WholeNumberInput } from "../WholeNumberInput";
+import { OptionList } from "../OptionList/OptionList";
+import { PercentInput } from "../PercentInput/PercentInput";
+import { RateChangeTool } from "../RateChangeTool/RateChangeTool";
+import { Text } from "../Text/Text";
+import { unreadableError, useUnreadable, withKey } from "../ToolInputs/ToolInputs";
+import { WholeNumberInput } from "../WholeNumberInput/WholeNumberInput";
 import { createStyles } from "./MortgageWhatIf.styles";
 
 export type MortgageTool = "overpayment" | "rate-change";

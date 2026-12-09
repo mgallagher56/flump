@@ -3,7 +3,7 @@ import { useState } from "react";
 import { AccessibilityInfo } from "react-native";
 import { hostElements, stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { MortgageEstimateTools } from "./MortgageEstimateTools";
 import type { EstimateToolValues, MortgageEstimateToolsProps } from "./MortgageEstimateTools";
 import { mortgageEstimateToolsStates } from "./MortgageEstimateTools.states";

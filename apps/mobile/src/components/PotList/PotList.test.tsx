@@ -2,7 +2,7 @@ import { light } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { PotList } from "./PotList";
 import type { PotListProps } from "./PotList";
 import { potListStates } from "./PotList.states";

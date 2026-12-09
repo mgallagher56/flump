@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { useState } from "react";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { RateChangeTool } from "./RateChangeTool";
 import type { RateChangeToolProps } from "./RateChangeTool";
 import { rateChangeToolStates } from "./RateChangeTool.states";

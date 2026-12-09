@@ -17,23 +17,23 @@ import {
 import { useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Linking, View } from "react-native";
-import { BtlOverview } from "../../components/BtlOverview";
-import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
-import { CollapsibleDrawer } from "../../components/CollapsibleDrawer";
-import { EmptyState } from "../../components/EmptyState";
-import { ErrorState } from "../../components/ErrorState";
-import { HeroFigure } from "../../components/HeroFigure";
-import { KpiStrip } from "../../components/KpiStrip";
+import { BtlOverview } from "../../components/BtlOverview/BtlOverview";
+import { Button } from "../../components/Button/Button";
+import { Card } from "../../components/Card/Card";
+import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
+import { EmptyState } from "../../components/EmptyState/EmptyState";
+import { ErrorState } from "../../components/ErrorState/ErrorState";
+import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
+import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { formatWholePounds } from "../../components/Money/Money";
-import { MortgageDetails } from "../../components/MortgageDetails";
-import { MortgageWhatIf } from "../../components/MortgageWhatIf";
+import { MortgageDetails } from "../../components/MortgageDetails/MortgageDetails";
+import { MortgageWhatIf } from "../../components/MortgageWhatIf/MortgageWhatIf";
 import type { MortgageTool } from "../../components/MortgageWhatIf/MortgageWhatIf";
-import { OptionList } from "../../components/OptionList";
-import { ScenarioZone } from "../../components/ScenarioZone";
-import { Screen } from "../../components/Screen";
-import { SelectField } from "../../components/SelectField";
-import { Text } from "../../components/Text";
+import { OptionList } from "../../components/OptionList/OptionList";
+import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
+import { Screen } from "../../components/Screen/Screen";
+import { SelectField } from "../../components/SelectField/SelectField";
+import { Text } from "../../components/Text/Text";
 import { CHECK_IN } from "../../copy/checkIn";
 import {
   ADD_DETAILS,
@@ -64,9 +64,9 @@ import { useMortgageData } from "../../features/mortgage/useMortgageData";
 import type { MortgageChoice, MortgageDataState } from "../../features/mortgage/useMortgageData";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
-import { useTheme } from "../../theme/ThemeProvider";
-import { NotSetUp } from "../NotSetUp";
-import { TermsRequired } from "../TermsRequired";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { NotSetUp } from "../NotSetUp/NotSetUp";
+import { TermsRequired } from "../TermsRequired/TermsRequired";
 import { createStyles } from "./Mortgage.styles";
 
 /** Under the stack header, which pads the top. */

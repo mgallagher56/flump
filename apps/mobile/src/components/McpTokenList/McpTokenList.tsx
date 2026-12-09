@@ -3,10 +3,10 @@ import { View } from "react-native";
 import { AI_CONNECTIONS, TOKEN_ROW } from "../../copy/connectAi";
 import { WRITE_STAGE_SCOPE } from "../../data/mcpTokens";
 import type { McpTokenItem } from "../../data/mcpTokens";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { StatusBadge } from "../StatusBadge";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { StatusBadge } from "../StatusBadge/StatusBadge";
+import { Text } from "../Text/Text";
 import { createStyles } from "./McpTokenList.styles";
 
 export interface McpTokenListProps {

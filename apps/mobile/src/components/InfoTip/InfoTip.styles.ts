@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 import { ICON_SIZES, MAX_ICON_SCALE, SMALL_STAMP_PAD } from "../Icon/Icon.styles";
 
 export const createStyles = (theme: Theme) =>

@@ -3,19 +3,19 @@ import type { PayoffOrder } from "@flump/finance-engine/debt";
 import { useContext, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, findNodeHandle, Linking, View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
-import { Button } from "../../components/Button";
-import { DebtHelpLink } from "../../components/DebtHelpLink";
-import { DebtList } from "../../components/DebtList";
-import { DocumentPicture } from "../../components/DocumentPicture";
-import { EmptyState } from "../../components/EmptyState";
-import { ErrorState } from "../../components/ErrorState";
-import { HeroFigure } from "../../components/HeroFigure";
-import { KpiStrip } from "../../components/KpiStrip";
-import { PayExtraTool } from "../../components/PayExtraTool";
-import { ScenarioZone } from "../../components/ScenarioZone";
-import { Screen } from "../../components/Screen";
-import { Text } from "../../components/Text";
-import type { TextRef } from "../../components/Text";
+import { Button } from "../../components/Button/Button";
+import { DebtHelpLink } from "../../components/DebtHelpLink/DebtHelpLink";
+import { DebtList } from "../../components/DebtList/DebtList";
+import { DocumentPicture } from "../../components/DocumentPicture/DocumentPicture";
+import { EmptyState } from "../../components/EmptyState/EmptyState";
+import { ErrorState } from "../../components/ErrorState/ErrorState";
+import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
+import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
+import { PayExtraTool } from "../../components/PayExtraTool/PayExtraTool";
+import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
+import { Screen } from "../../components/Screen/Screen";
+import { Text } from "../../components/Text/Text";
+import type { TextRef } from "../../components/Text/Text";
 import { CHECK_IN } from "../../copy/checkIn";
 import {
   acrossDebts,
@@ -42,9 +42,9 @@ import { useDebtData } from "../../features/debt/useDebtData";
 import type { DebtDataState, DebtPageState } from "../../features/debt/useDebtData";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
-import { useTheme } from "../../theme/ThemeProvider";
-import { NotSetUp } from "../NotSetUp";
-import { TermsRequired } from "../TermsRequired";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { NotSetUp } from "../NotSetUp/NotSetUp";
+import { TermsRequired } from "../TermsRequired/TermsRequired";
 import { createStyles } from "./Debt.styles";
 
 /** Under the stack header, which pads the top. */

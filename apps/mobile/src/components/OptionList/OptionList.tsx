@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import { Platform, View } from "react-native";
 import { tabPosition } from "../../copy/navigation";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { pressedStyle } from "../Button/Button.styles";
-import { Pressable } from "../Pressable";
-import { Text } from "../Text";
+import { Pressable } from "../Pressable/Pressable";
+import { Text } from "../Text/Text";
 import { createStyles } from "./OptionList.styles";
 
 interface Option<T extends string> {

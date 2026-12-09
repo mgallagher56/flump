@@ -3,7 +3,7 @@ import { MissingNativeModulesError } from "../../auth/nativeModules";
 import { NotSignedInError } from "../../auth/signInCheck";
 import type { SignInCheckReport } from "../../auth/signInCheck";
 import { MobileConfigError } from "../../config";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { problemText, SignInCheck } from "./SignInCheck";
 
 const report: SignInCheckReport = {

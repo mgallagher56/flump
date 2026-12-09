@@ -1,12 +1,12 @@
-import { Card } from "../../components/Card";
-import { HideAmountsSetting } from "../../components/HideAmountsSetting";
-import { OptionList } from "../../components/OptionList";
-import { Screen } from "../../components/Screen";
+import { Card } from "../../components/Card/Card";
+import { HideAmountsSetting } from "../../components/HideAmountsSetting/HideAmountsSetting";
+import { OptionList } from "../../components/OptionList/OptionList";
+import { Screen } from "../../components/Screen/Screen";
 import { PHONE } from "../../copy/settings";
 import type { ThemePreference } from "../../device/themePreference";
 import { useHideAmountsChoice } from "../../theme/hideAmounts";
-import { useThemeChoice } from "../../theme/ThemeProvider";
-import { AppLockRow } from "../AppLockRow";
+import { useThemeChoice } from "../../theme/ThemeProvider/ThemeProvider";
+import { AppLockRow } from "../AppLockRow/AppLockRow";
 
 const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; label: string }> = [
   { value: "system", label: PHONE.system },

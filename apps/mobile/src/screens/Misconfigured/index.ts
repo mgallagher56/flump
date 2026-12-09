@@ -1,1 +1,0 @@
-export { Misconfigured } from "./Misconfigured";

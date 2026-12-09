@@ -2,12 +2,12 @@ import { useMemo } from "react";
 import type { Ref } from "react";
 import { View } from "react-native";
 import { editDebt, LIST } from "../../copy/debt";
-import { useTheme } from "../../theme/ThemeProvider";
-import { AccountRow } from "../AccountRow";
-import { Card } from "../Card";
-import { CollapsibleDrawer } from "../CollapsibleDrawer";
-import { SectionHeader } from "../SectionHeader";
-import type { TextRef } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { AccountRow } from "../AccountRow/AccountRow";
+import { Card } from "../Card/Card";
+import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
+import { SectionHeader } from "../SectionHeader/SectionHeader";
+import type { TextRef } from "../Text/Text";
 import { createStyles, VISIBLE_ROWS } from "./DebtList.styles";
 
 /** One debt as the list shows it: the engine's amount owed (positive) and its detail in words. */

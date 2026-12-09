@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { NetWorthBasisLine } from "./NetWorthBasisLine";
 import type { NetWorthBasisLineProps } from "./NetWorthBasisLine";
 import { netWorthBasisLineStates } from "./NetWorthBasisLine.states";

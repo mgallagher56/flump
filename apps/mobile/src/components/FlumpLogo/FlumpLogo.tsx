@@ -1,7 +1,7 @@
 import { useId, useMemo } from "react";
 import { View } from "react-native";
 import Svg, { Circle, Defs, Ellipse, G, RadialGradient, Stop } from "react-native-svg";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles, floorLayout, LOGO_ART, LOGO_SIZES, orbLayout } from "./FlumpLogo.styles";
 import type { FlumpLogoSize } from "./FlumpLogo.styles";
 

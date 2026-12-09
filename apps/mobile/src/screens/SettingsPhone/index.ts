@@ -1,1 +1,0 @@
-export { SettingsPhone } from "./SettingsPhone";

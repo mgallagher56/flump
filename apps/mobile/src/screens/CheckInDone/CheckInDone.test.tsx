@@ -2,7 +2,7 @@ import { dark, light } from "@flump/tokens/native";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { hostElements, stringProp } from "../../testing/hostTree";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { CheckInDone } from "./CheckInDone";
 
 // Made up for the test: net worth £52,100 in November, £320 more than October's £51,780.

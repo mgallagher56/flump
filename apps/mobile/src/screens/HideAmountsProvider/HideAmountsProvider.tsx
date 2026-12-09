@@ -4,7 +4,7 @@ import type { HideAmounts } from "../../auth/hideAmounts";
 import { useSession } from "../../auth/SessionProvider";
 import { HideAmountsChoiceContext } from "../../theme/hideAmounts";
 import type { HideAmountsChoice } from "../../theme/hideAmounts";
-import { Loading } from "../Loading";
+import { Loading } from "../Loading/Loading";
 
 /**
  * Hide amounts' choice for the signed-in shell (E12 S18 rulings 2 and 3), inside `app/(app)` and

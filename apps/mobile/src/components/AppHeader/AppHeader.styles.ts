@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 import { ORB_GROUP_BOX } from "../OrbGroup/OrbGroup.styles";
 
 /**

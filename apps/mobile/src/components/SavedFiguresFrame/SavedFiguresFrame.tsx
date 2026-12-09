@@ -3,9 +3,9 @@ import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { SAVED_FIGURES } from "../../copy/offline";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { Text } from "../Text/Text";
 import { createStyles } from "./SavedFiguresFrame.styles";
 
 export interface SavedFiguresFrameProps {

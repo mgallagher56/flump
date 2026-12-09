@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 import { asElement } from "../../testing/hostTree";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { AccountGroup } from "./AccountGroup";
 import { accountGroupStates } from "./AccountGroup.states";
 

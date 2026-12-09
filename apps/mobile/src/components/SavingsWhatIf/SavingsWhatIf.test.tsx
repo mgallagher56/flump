@@ -7,15 +7,17 @@ import type { DepositTimelineValues, SavingsForecastValues } from "@flump/financ
 import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { useState } from "react";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import type { ChartFigureProps } from "../ChartFigure/ChartFigure";
 import { SavingsWhatIf } from "./SavingsWhatIf";
 import type { SavingsTool, SavingsWhatIfProps } from "./SavingsWhatIf";
 import { savingsWhatIfStates } from "./SavingsWhatIf.states";
 
 let mockChartHidden = false;
-jest.mock("../ChartFigure", () => {
-  const actual = jest.requireActual<typeof import("../ChartFigure")>("../ChartFigure");
+jest.mock("../ChartFigure/ChartFigure", () => {
+  const actual = jest.requireActual<typeof import("../ChartFigure/ChartFigure")>(
+    "../ChartFigure/ChartFigure",
+  );
   return {
     ChartFigure: (props: ChartFigureProps) => (mockChartHidden ? null : actual.ChartFigure(props)),
   };

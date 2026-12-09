@@ -9,13 +9,13 @@ import type { DebtMethodsRow } from "@flump/finance-engine/calculators";
 import { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { DEBT_METHODS, debtLegend, editDebtLabel, removeDebtLabel } from "../../copy/calculators";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { CurrencyInput } from "../CurrencyInput";
-import { FormField } from "../FormField";
-import { PercentInput } from "../PercentInput";
-import { Text } from "../Text";
-import { cannotRead, unreadableError, withKey } from "../ToolInputs";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
+import { FormField } from "../FormField/FormField";
+import { PercentInput } from "../PercentInput/PercentInput";
+import { Text } from "../Text/Text";
+import { cannotRead, unreadableError, withKey } from "../ToolInputs/ToolInputs";
 import { createStyles } from "./DebtRowsEditor.styles";
 
 export interface DebtRowsEditorProps {

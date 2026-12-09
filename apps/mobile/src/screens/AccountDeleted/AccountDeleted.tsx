@@ -1,8 +1,8 @@
 import { Linking } from "react-native";
-import { Button } from "../../components/Button";
-import { Text } from "../../components/Text";
+import { Button } from "../../components/Button/Button";
+import { Text } from "../../components/Text/Text";
 import { ACCOUNT_DELETED_CLOSE, WEB_ACCOUNT_DELETED } from "../../copy/accountData";
-import { StatusMessage } from "../StatusMessage";
+import { StatusMessage } from "../StatusMessage/StatusMessage";
 
 export interface AccountDeletedProps {
   /** The public marketing site, where web's home link goes. */

@@ -2,8 +2,8 @@ import { useMemo } from "react";
 import { View } from "react-native";
 import { ratesNoticeSentence } from "../../copy/home";
 import type { RatesContext } from "../../copy/home";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Text } from "../Text/Text";
 import { createStyles, KIND_COLOURS } from "./TaxRatesStatusBanner.styles";
 
 export interface TaxRatesStatusBannerProps {

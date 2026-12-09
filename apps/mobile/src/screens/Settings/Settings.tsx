@@ -1,13 +1,13 @@
 import { useMemo } from "react";
 import { View } from "react-native";
-import { Card } from "../../components/Card";
-import { ListRow } from "../../components/ListRow";
-import { Screen } from "../../components/Screen";
-import { Switch } from "../../components/Switch";
-import { Text } from "../../components/Text";
+import { Card } from "../../components/Card/Card";
+import { ListRow } from "../../components/ListRow/ListRow";
+import { Screen } from "../../components/Screen/Screen";
+import { Switch } from "../../components/Switch/Switch";
+import { Text } from "../../components/Text/Text";
 import { MOTION, SETTINGS } from "../../copy/settings";
-import { useMotionPreference } from "../../theme/MotionProvider";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./Settings.styles";
 
 /** The four Settings pages, in web's order (Profile, Security, Data) with This phone after Profile. */

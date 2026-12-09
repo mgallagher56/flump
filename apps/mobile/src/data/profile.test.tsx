@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from "@testing-library/react-native";
 import { useEffect } from "react";
-import { Text } from "../components/Text";
+import { Text } from "../components/Text/Text";
 import { fail, fakeApi, withApi } from "./fakeApi";
 import {
   AppProfile,

@@ -12,14 +12,14 @@ import {
   breathingRoomSource,
   spendingHint,
 } from "../../copy/budget";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { Card } from "../Card";
-import { CollapsibleDrawer } from "../CollapsibleDrawer";
-import { FigureWorking } from "../FigureWorking";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { Card } from "../Card/Card";
+import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
+import { FigureWorking } from "../FigureWorking/FigureWorking";
 import { formatWholePounds, Money } from "../Money/Money";
-import { Switch } from "../Switch";
-import { Text } from "../Text";
+import { Switch } from "../Switch/Switch";
+import { Text } from "../Text/Text";
 import { createStyles } from "./BreathingRoom.styles";
 
 /** The saved figure (the engine's `monthsOfCover`), or null when it is not known. */

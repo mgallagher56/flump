@@ -1,6 +1,6 @@
 import { StyleSheet } from "react-native";
 import { CONTROL_BORDER_WIDTH } from "../../theme/borders";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({

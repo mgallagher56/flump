@@ -1,7 +1,7 @@
 import { Stack } from "expo-router";
 import { WEB_DELETE } from "../../../src/copy/accountData";
 import { useShell } from "../../../src/navigation/shell";
-import { DeleteAccount } from "../../../src/screens/DeleteAccount";
+import { DeleteAccount } from "../../../src/screens/DeleteAccount/DeleteAccount";
 
 /**
  * "Delete your account" (E12 S9): a pushed page, since the platform alert cannot hold the typed

@@ -2,7 +2,7 @@ import { light } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { PhraseConfirm, phraseMatches } from "./PhraseConfirm";
 import type { PhraseConfirmProps } from "./PhraseConfirm";
 import { phraseConfirmStates } from "./PhraseConfirm.states";

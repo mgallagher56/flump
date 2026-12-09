@@ -9,11 +9,11 @@ import {
   toolLimitError,
   toolPercentError,
 } from "../../copy/calculators";
-import { useTheme } from "../../theme/ThemeProvider";
-import { CurrencyInput } from "../CurrencyInput";
-import { FieldResets, FormField } from "../FormField";
-import { PercentInput } from "../PercentInput";
-import { WholeNumberInput } from "../WholeNumberInput";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
+import { FieldResets, FormField } from "../FormField/FormField";
+import { PercentInput } from "../PercentInput/PercentInput";
+import { WholeNumberInput } from "../WholeNumberInput/WholeNumberInput";
 import { createStyles } from "./ToolInputs.styles";
 
 /** One typed input of a calculator, with the engine's limit for it. */

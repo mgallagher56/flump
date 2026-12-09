@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** `default` is the foreground card; `subtle` and `sunken` sit back for quiet blocks (as on web). */
 export type CardSurface = "default" | "subtle" | "sunken";

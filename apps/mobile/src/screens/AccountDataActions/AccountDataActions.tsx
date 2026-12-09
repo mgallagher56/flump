@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { View } from "react-native";
-import { Button } from "../../components/Button";
-import { ExportDataSection } from "../../components/ExportDataSection";
-import { Text } from "../../components/Text";
+import { Button } from "../../components/Button/Button";
+import { ExportDataSection } from "../../components/ExportDataSection/ExportDataSection";
+import { Text } from "../../components/Text/Text";
 import { WEB_DELETE, WEB_RESET } from "../../copy/accountData";
 import { useExportData } from "../../features/account-data/useAccountData";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./AccountDataActions.styles";
 
 export interface AccountDataActionsProps {

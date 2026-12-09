@@ -6,7 +6,7 @@ import {
 } from "@repo/ui/illustration-data";
 import type { DocumentScene } from "@repo/ui/illustration-data";
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** How wide a picture may grow, as web's `DocumentIllustration` sizes (sm 280 to xl 400 points). */
 const DOCUMENT_PICTURE_WIDTH = { sm: 280, md: 320, lg: 360, xl: 400 } as const;

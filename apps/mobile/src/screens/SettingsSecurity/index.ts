@@ -1,1 +1,0 @@
-export { SettingsSecurity } from "./SettingsSecurity";

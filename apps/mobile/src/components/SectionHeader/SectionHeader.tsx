@@ -2,11 +2,11 @@ import { useMemo } from "react";
 import type { Ref } from "react";
 import { View } from "react-native";
 import type { IconName } from "../../navigation/navItems";
-import { useTheme } from "../../theme/ThemeProvider";
-import { IconTile } from "../IconTile";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { IconTile } from "../IconTile/IconTile";
 import type { IconTileTone } from "../IconTile/IconTile.styles";
-import { Text } from "../Text";
-import type { TextRef } from "../Text";
+import { Text } from "../Text/Text";
+import type { TextRef } from "../Text/Text";
 import { createStyles } from "./SectionHeader.styles";
 
 /** Hidden from a screen reader, as `ChartFigure`'s `SAID_BY_CHART`. */

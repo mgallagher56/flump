@@ -2,10 +2,10 @@ import type { SelfAssessmentPaymentDates } from "@flump/finance-engine/self-asse
 import { useMemo } from "react";
 import { View } from "react-native";
 import { dueOn, PAYMENT_DATES } from "../../copy/selfAssessment";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Card } from "../Card";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Card } from "../Card/Card";
 import { Money, spokenPounds } from "../Money/Money";
-import { Text } from "../Text";
+import { Text } from "../Text/Text";
 import { createStyles } from "./PaymentDates.styles";
 
 export interface PaymentDatesProps {

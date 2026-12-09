@@ -1,12 +1,12 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { Appearance } from "react-native";
-import { AppHeader } from "../../components/AppHeader";
+import { AppHeader } from "../../components/AppHeader/AppHeader";
 import { HIDE_AMOUNTS } from "../../copy/settings";
 import { memoryThemePreferenceStore } from "../../device/themePreference";
 import type { ThemePreferenceStore } from "../../device/themePreference";
 import { stringProp } from "../../testing/hostTree";
 import { HideAmountsChoiceContext } from "../../theme/hideAmounts";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SettingsPhone } from "./SettingsPhone";
 
 const checked = () =>

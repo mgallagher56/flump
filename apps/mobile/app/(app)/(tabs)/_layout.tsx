@@ -1,12 +1,12 @@
 import { Tabs } from "expo-router";
-import { AppHeader } from "../../../src/components/AppHeader";
-import { TabBar } from "../../../src/components/TabBar";
+import { AppHeader } from "../../../src/components/AppHeader/AppHeader";
+import { TabBar } from "../../../src/components/TabBar/TabBar";
 import { ACCOUNTS } from "../../../src/copy/accounts";
 import { BUDGET } from "../../../src/copy/budget";
 import { PAY } from "../../../src/copy/pay";
 import { TABS } from "../../../src/navigation/navItems";
 import { orbAreaFor } from "../../../src/navigation/orbArea";
-import { useTheme } from "../../../src/theme/ThemeProvider";
+import { useTheme } from "../../../src/theme/ThemeProvider/ThemeProvider";
 
 const MORE_ROUTE = "more";
 

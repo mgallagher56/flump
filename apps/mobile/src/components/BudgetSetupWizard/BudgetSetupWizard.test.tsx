@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { doubleTap } from "../../testing/doubleTap";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { BudgetSetupWizard } from "./BudgetSetupWizard";
 import type { BudgetSetupWizardProps } from "./BudgetSetupWizard";
 import { budgetSetupWizardStates as states } from "./BudgetSetupWizard.states";

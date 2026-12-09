@@ -5,7 +5,7 @@ import {
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { unusedPensionSavingsDrawer } from "../../features/retirement/rulesDrawers";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { RulesDrawer } from "./RulesDrawer";
 import type { RulesDrawerProps } from "./RulesDrawer";
 import { rulesDrawerStates } from "./RulesDrawer.states";

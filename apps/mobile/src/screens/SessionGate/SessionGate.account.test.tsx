@@ -9,8 +9,8 @@ import type { AppStateStatus } from "react-native";
 import { createAppLock, LOCK_AFTER_MS } from "../../auth/deviceLock";
 import type { AppLock } from "../../auth/deviceLock";
 import { SessionProvider } from "../../auth/SessionProvider";
-import { SheetModal } from "../../components/SheetModal";
-import { Text } from "../../components/Text";
+import { SheetModal } from "../../components/SheetModal/SheetModal";
+import { Text } from "../../components/Text/Text";
 import {
   ACCOUNT_DELETED_CLOSE,
   LOCKED,
@@ -23,7 +23,7 @@ import { SIGN_OUT } from "../../copy/auth";
 import { DEVICE_LOCK_KEY } from "../../device/storageKeys";
 import { fakeApp } from "../../testing/fakeAppSession";
 import type { FakeApp } from "../../testing/fakeAppSession";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SessionGate } from "./SessionGate";
 
 const FIGURE = "£52,100";

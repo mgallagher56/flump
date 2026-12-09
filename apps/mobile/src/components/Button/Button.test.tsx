@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, userEvent } from "@testing-library/reac
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "./Button";
 import { buttonStates } from "./Button.states";
 import { IOS_PRESSED_OPACITY, pressedStyle, rippleFor } from "./Button.styles";

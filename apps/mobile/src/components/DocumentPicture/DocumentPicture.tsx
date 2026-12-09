@@ -21,8 +21,8 @@ import Svg, {
   Text as SvgText,
   TSpan,
 } from "react-native-svg";
-import { useTheme } from "../../theme/ThemeProvider";
-import type { Theme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 import { svgId } from "../Icon/Icon.styles";
 import {
   bleedBox,

@@ -4,10 +4,10 @@ import { MissingNativeModulesError, missingNativeModules } from "../../auth/nati
 import { NotSignedInError, REUSE_WAIT_MS, runSignInCheck } from "../../auth/signInCheck";
 import type { SignInCheckReport } from "../../auth/signInCheck";
 import { createTokenStore } from "../../auth/tokenStore";
-import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
-import { Screen } from "../../components/Screen";
-import { Text } from "../../components/Text";
+import { Button } from "../../components/Button/Button";
+import { Card } from "../../components/Card/Card";
+import { Screen } from "../../components/Screen/Screen";
+import { Text } from "../../components/Text/Text";
 import { loadSignInConfig, MobileConfigError } from "../../config";
 import { checkAccountWithToken } from "../../data/account";
 import { createServerSignOut } from "../../data/serverSignOut";

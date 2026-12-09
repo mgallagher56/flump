@@ -6,7 +6,7 @@ import { HIDE_AMOUNTS } from "../../copy/settings";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { HideAmountsContext } from "../../theme/hideAmounts";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { formatWholePounds, Money, spokenPounds } from "./Money";
 import { moneyStates } from "./Money.states";
 

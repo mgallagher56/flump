@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ProgressRing } from "./ProgressRing";
 import { progressRingStates } from "./ProgressRing.states";
 

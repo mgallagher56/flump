@@ -2,11 +2,11 @@ import type { BtlPropertyYield } from "@flump/finance-engine/self-assessment";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { BTL_OVERVIEW, btlPropertyCount, grossYieldLine } from "../../copy/mortgage";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { Card } from "../Card";
-import { SectionHeader } from "../SectionHeader";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { Card } from "../Card/Card";
+import { SectionHeader } from "../SectionHeader/SectionHeader";
+import { Text } from "../Text/Text";
 import { createStyles } from "./BtlOverview.styles";
 
 export interface BtlOverviewProps {

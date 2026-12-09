@@ -6,8 +6,8 @@ import {
   useShell,
   webLink,
 } from "../../../src/navigation/shell";
-import { Budget } from "../../../src/screens/Budget";
-import { OfflineReading } from "../../../src/screens/OfflineReading";
+import { Budget } from "../../../src/screens/Budget/Budget";
+import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
 
 /**
  * Budget (E12 S10): web's Budget page for the same rows, with the editing core for the person's

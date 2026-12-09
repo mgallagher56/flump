@@ -13,11 +13,11 @@ import { useMemo } from "react";
 import { View } from "react-native";
 import { SHOW_DATA } from "../../copy/accounts";
 import { retirementPounds } from "../../features/retirement/useRetirementData";
-import { useTheme } from "../../theme/ThemeProvider";
-import { ChartFigure } from "../ChartFigure";
-import { CollapsibleDrawer } from "../CollapsibleDrawer";
-import { DataList } from "../DataList";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { ChartFigure } from "../ChartFigure/ChartFigure";
+import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
+import { DataList } from "../DataList/DataList";
+import { Text } from "../Text/Text";
 import { createStyles } from "./RetirementPotChart.styles";
 
 export interface RetirementPotChartProps {

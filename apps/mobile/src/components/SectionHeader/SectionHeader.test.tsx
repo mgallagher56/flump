@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 import { inkedPaths } from "../../testing/hostTree";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SectionHeader } from "./SectionHeader";
 import { sectionHeaderStates } from "./SectionHeader.states";
 

@@ -14,14 +14,14 @@ import {
   rateChangeNote,
 } from "../../copy/mortgage";
 import { RATE_NEW_LOAN, resultAnnouncement } from "../../copy/mortgageEstimates";
-import { useTheme } from "../../theme/ThemeProvider";
-import { DataList } from "../DataList";
-import { FormField } from "../FormField";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { DataList } from "../DataList/DataList";
+import { FormField } from "../FormField/FormField";
 import { formatWholePounds } from "../Money/Money";
-import { PercentInput } from "../PercentInput";
-import { Text } from "../Text";
-import { ToolInputs, unreadableError, useUnreadable } from "../ToolInputs";
-import { ToolOutcome } from "../ToolOutcome";
+import { PercentInput } from "../PercentInput/PercentInput";
+import { Text } from "../Text/Text";
+import { ToolInputs, unreadableError, useUnreadable } from "../ToolInputs/ToolInputs";
+import { ToolOutcome } from "../ToolOutcome/ToolOutcome";
 import { createStyles } from "./RateChangeTool.styles";
 
 /**

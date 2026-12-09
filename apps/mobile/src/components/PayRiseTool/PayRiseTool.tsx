@@ -1,12 +1,12 @@
 import { useMemo } from "react";
 import { View } from "react-native";
 import { PAY_RISE } from "../../copy/pay";
-import { useTheme } from "../../theme/ThemeProvider";
-import { CurrencyInput } from "../CurrencyInput";
-import { FormField } from "../FormField";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
+import { FormField } from "../FormField/FormField";
 import { Money, spokenPounds } from "../Money/Money";
-import { Text } from "../Text";
-import { unreadableError, useUnreadable } from "../ToolInputs";
+import { Text } from "../Text/Text";
+import { unreadableError, useUnreadable } from "../ToolInputs/ToolInputs";
 import { createStyles } from "./PayRiseTool.styles";
 
 export interface PayRiseToolProps {

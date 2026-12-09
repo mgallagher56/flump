@@ -14,7 +14,7 @@ import {
 } from "../../features/pension/pensionTestData";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Pension } from "./Pension";
 import type { PensionWebLinks } from "./Pension";
 

@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /**
  * Web's plot geometry (A3, Q4, Q6; `NetWorthTrendBars.tsx`): a 280 by 100 drawing whose plot runs

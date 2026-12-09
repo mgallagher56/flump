@@ -2,7 +2,7 @@ import { light } from "@flump/tokens/native";
 import { act, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SETTLE_MS, ToolOutcome } from "./ToolOutcome";
 import type { ToolOutcomeProps } from "./ToolOutcome";
 import { toolOutcomeStates } from "./ToolOutcome.states";

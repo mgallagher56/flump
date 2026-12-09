@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { AccountRow } from "../AccountRow";
+import { AccountRow } from "../AccountRow/AccountRow";
 import { accountRowStates } from "../AccountRow/AccountRow.states";
 import type { AccountGroupProps } from "./AccountGroup";
 

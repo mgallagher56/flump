@@ -1,1 +1,0 @@
-export { KpiStrip } from "./KpiStrip";

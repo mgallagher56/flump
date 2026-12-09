@@ -3,7 +3,7 @@ import { Linking } from "react-native";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { TermsRequired } from "./TermsRequired";
 
 const ORIGIN = "https://m.test.invalid";

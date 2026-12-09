@@ -13,11 +13,11 @@ import {
   stampDutyDates,
   stampDutyLabel,
 } from "../../copy/mortgageEstimates";
-import { useTheme } from "../../theme/ThemeProvider";
-import { CollapsibleDrawer } from "../CollapsibleDrawer";
-import { OptionList } from "../OptionList";
-import { Text } from "../Text";
-import { ToolInputs } from "../ToolInputs";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
+import { OptionList } from "../OptionList/OptionList";
+import { Text } from "../Text/Text";
+import { ToolInputs } from "../ToolInputs/ToolInputs";
 import { useSettledAnnouncement } from "../ToolOutcome/ToolOutcome";
 import { createStyles } from "./StampDutyEstimate.styles";
 

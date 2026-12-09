@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react-native";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { EngineCheck } from "./EngineCheck";
 import type { CheckReport } from "./runChecks";
 

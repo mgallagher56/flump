@@ -3,14 +3,14 @@ import type { ChecklistStepKey, SetupChecklistInputs } from "@flump/finance-engi
 import { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { CHECKLIST } from "../../copy/onboarding";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { Card } from "../Card";
-import { Icon } from "../Icon";
-import { InlineAlert } from "../InlineAlert";
-import { Pressable } from "../Pressable";
-import { ProgressRing } from "../ProgressRing";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { Card } from "../Card/Card";
+import { Icon } from "../Icon/Icon";
+import { InlineAlert } from "../InlineAlert/InlineAlert";
+import { Pressable } from "../Pressable/Pressable";
+import { ProgressRing } from "../ProgressRing/ProgressRing";
+import { Text } from "../Text/Text";
 import { createStyles } from "./SetupChecklist.styles";
 
 export interface SetupChecklistProps extends SetupChecklistInputs {

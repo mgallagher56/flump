@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { LOCKED } from "../../copy/accountData";
 import { SIGN_OUT } from "../../copy/auth";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Locked } from "./Locked";
 import type { LockedProps } from "./Locked";
 

@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { View } from "react-native";
 import { editAccount, LIST } from "../../copy/savings";
-import { useTheme } from "../../theme/ThemeProvider";
-import { AccountRow } from "../AccountRow";
-import { Card } from "../Card";
-import { CollapsibleDrawer } from "../CollapsibleDrawer";
-import { SectionHeader } from "../SectionHeader";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { AccountRow } from "../AccountRow/AccountRow";
+import { Card } from "../Card/Card";
+import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
+import { SectionHeader } from "../SectionHeader/SectionHeader";
 import { createStyles, VISIBLE_ROWS } from "./SavingsList.styles";
 
 /** One savings or investment account as the list shows it. */

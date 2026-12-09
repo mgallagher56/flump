@@ -4,8 +4,8 @@ import { render, renderHook, screen, within } from "@testing-library/react-nativ
 import type { ReactElement, ReactNode } from "react";
 import { View } from "react-native";
 import { SwitcherCoverContext } from "../../navigation/switcherCover";
-import { ThemeProvider, useTheme } from "../../theme/ThemeProvider";
-import { Text } from "../Text";
+import { ThemeProvider, useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Text } from "../Text/Text";
 import { SheetModal } from "./SheetModal";
 import { sheetModalStates } from "./SheetModal.states";
 import { createStyles } from "./SheetModal.styles";

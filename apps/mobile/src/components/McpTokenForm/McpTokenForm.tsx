@@ -1,12 +1,12 @@
 import { useMemo } from "react";
 import { View } from "react-native";
 import { TOKEN_EXPIRY_OPTIONS, TOKEN_FORM } from "../../copy/connectAi";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { FormField } from "../FormField";
-import { SelectField } from "../SelectField";
-import { Switch } from "../Switch";
-import { TextField } from "../TextField";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { FormField } from "../FormField/FormField";
+import { SelectField } from "../SelectField/SelectField";
+import { Switch } from "../Switch/Switch";
+import { TextField } from "../TextField/TextField";
 import { createStyles } from "./McpTokenForm.styles";
 
 export type McpExpiryOptionValue = (typeof TOKEN_EXPIRY_OPTIONS)[number]["value"];

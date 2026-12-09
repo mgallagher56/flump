@@ -1,5 +1,5 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { RetirementPotChart } from "./RetirementPotChart";
 import type { RetirementPotChartProps } from "./RetirementPotChart";
 import { retirementPotChartStates } from "./RetirementPotChart.states";

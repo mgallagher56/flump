@@ -1,1 +1,0 @@
-export { WholeNumberInput } from "./WholeNumberInput";

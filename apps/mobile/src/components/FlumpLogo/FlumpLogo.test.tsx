@@ -6,7 +6,7 @@ import { processColor } from "react-native";
 import * as web from "../../../../../packages/ui/src/primitives/FlumpLogo/FlumpLogo.art";
 import type { HostElement } from "../../testing/hostTree";
 import { hostElements } from "../../testing/hostTree";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { FlumpLogo } from "./FlumpLogo";
 import { flumpLogoStates } from "./FlumpLogo.states";
 import { floorLayout, LOGO_ART, LOGO_OPACITY, orbLayout } from "./FlumpLogo.styles";

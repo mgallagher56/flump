@@ -1,7 +1,7 @@
 import { router, Stack } from "expo-router";
 import { SETTINGS } from "../../../src/copy/settings";
 import { useShell } from "../../../src/navigation/shell";
-import { DataSettings } from "../../../src/screens/DataSettings";
+import { DataSettings } from "../../../src/screens/DataSettings/DataSettings";
 
 /**
  * Settings, Data (E12 S9): Download your data, Delete your financial data (S15), Delete your

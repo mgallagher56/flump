@@ -2,8 +2,8 @@ import { useMemo, useState } from "react";
 import { View } from "react-native";
 import type { LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Line } from "react-native-svg";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Text } from "../Text/Text";
 import {
   CHART_HEIGHT,
   CHART_INSET,

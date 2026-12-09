@@ -18,16 +18,16 @@ import {
 } from "../../copy/selfAssessment";
 import type { TaxRecordValues } from "../../data/taxRecords";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { CollapsibleDrawer } from "../CollapsibleDrawer";
-import { CurrencyInput } from "../CurrencyInput";
-import { DateField } from "../DateField";
-import { FormField } from "../FormField";
-import { InlineAlert } from "../InlineAlert";
-import { OptionList } from "../OptionList";
-import { Text } from "../Text";
-import { TextField } from "../TextField";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
+import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
+import { DateField } from "../DateField/DateField";
+import { FormField } from "../FormField/FormField";
+import { InlineAlert } from "../InlineAlert/InlineAlert";
+import { OptionList } from "../OptionList/OptionList";
+import { Text } from "../Text/Text";
+import { TextField } from "../TextField/TextField";
 import { createStyles } from "./TaxRecordForm.styles";
 
 type Frequency = TaxRecordValues["frequency"];

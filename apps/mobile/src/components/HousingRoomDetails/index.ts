@@ -1,1 +1,0 @@
-export { HousingRoomDetails } from "./HousingRoomDetails";

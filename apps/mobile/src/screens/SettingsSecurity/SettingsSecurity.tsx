@@ -1,9 +1,9 @@
 import { Linking } from "react-native";
-import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
-import { ListRow } from "../../components/ListRow";
-import { Screen } from "../../components/Screen";
-import { Text } from "../../components/Text";
+import { Button } from "../../components/Button/Button";
+import { Card } from "../../components/Card/Card";
+import { ListRow } from "../../components/ListRow/ListRow";
+import { Screen } from "../../components/Screen/Screen";
+import { Text } from "../../components/Text/Text";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { SECURITY } from "../../copy/settings";
 import { useProfile, useUserEmail } from "../../data/profile";

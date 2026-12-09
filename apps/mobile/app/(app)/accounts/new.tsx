@@ -2,8 +2,8 @@ import { ACCOUNT_FORM_TYPES } from "@flump/finance-engine/account-form";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useShownOnline } from "../../../src/features/offline/useShownOnline";
 import { useShell } from "../../../src/navigation/shell";
-import { AccountFormScreen } from "../../../src/screens/AccountForm";
-import { Offline } from "../../../src/screens/Offline";
+import { AccountFormScreen } from "../../../src/screens/AccountForm/AccountForm";
+import { Offline } from "../../../src/screens/Offline/Offline";
 
 /**
  * Add an account (S8), also opened by `flump://accounts/new`; `?estimate=1` opens it as web's

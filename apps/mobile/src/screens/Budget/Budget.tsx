@@ -11,36 +11,36 @@ import { missingWizardCommonItems } from "@flump/finance-engine/budget";
 import * as Crypto from "expo-crypto";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Linking, View } from "react-native";
-import { BreathingRoom } from "../../components/BreathingRoom";
-import { BudgetCategoryList } from "../../components/BudgetCategoryList";
-import { BudgetEditor } from "../../components/BudgetEditor";
+import { BreathingRoom } from "../../components/BreathingRoom/BreathingRoom";
+import { BudgetCategoryList } from "../../components/BudgetCategoryList/BudgetCategoryList";
+import { BudgetEditor } from "../../components/BudgetEditor/BudgetEditor";
 import type { EditorSectionView } from "../../components/BudgetEditor/BudgetEditor";
-import { BudgetEntryForm } from "../../components/BudgetEntryForm";
+import { BudgetEntryForm } from "../../components/BudgetEntryForm/BudgetEntryForm";
 import type {
   EntryValues,
   ValidEntryValues,
 } from "../../components/BudgetEntryForm/BudgetEntryForm";
-import { BudgetSetupWizard } from "../../components/BudgetSetupWizard";
-import { Button } from "../../components/Button";
-import { CollapsibleDrawer } from "../../components/CollapsibleDrawer";
-import { ConfirmDialog } from "../../components/ConfirmDialog";
-import { CurrencyInput } from "../../components/CurrencyInput";
-import { DebtHelpLink } from "../../components/DebtHelpLink";
-import { EmptyState } from "../../components/EmptyState";
-import { ErrorState } from "../../components/ErrorState";
-import { FormField } from "../../components/FormField";
-import { HeroFigure } from "../../components/HeroFigure";
-import { InlineAlert } from "../../components/InlineAlert";
-import { KpiStrip } from "../../components/KpiStrip";
-import { ScenarioZone } from "../../components/ScenarioZone";
-import { Screen } from "../../components/Screen";
-import type { ScreenHandle } from "../../components/Screen";
-import { SheetModal } from "../../components/SheetModal";
-import { Switch } from "../../components/Switch";
-import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner";
-import { Text } from "../../components/Text";
-import { Toast } from "../../components/Toast";
-import { unreadableError, useUnreadable } from "../../components/ToolInputs";
+import { BudgetSetupWizard } from "../../components/BudgetSetupWizard/BudgetSetupWizard";
+import { Button } from "../../components/Button/Button";
+import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
+import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
+import { CurrencyInput } from "../../components/CurrencyInput/CurrencyInput";
+import { DebtHelpLink } from "../../components/DebtHelpLink/DebtHelpLink";
+import { EmptyState } from "../../components/EmptyState/EmptyState";
+import { ErrorState } from "../../components/ErrorState/ErrorState";
+import { FormField } from "../../components/FormField/FormField";
+import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
+import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
+import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
+import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
+import { Screen } from "../../components/Screen/Screen";
+import type { ScreenHandle } from "../../components/Screen/Screen";
+import { SheetModal } from "../../components/SheetModal/SheetModal";
+import { Switch } from "../../components/Switch/Switch";
+import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
+import { Text } from "../../components/Text/Text";
+import { Toast } from "../../components/Toast/Toast";
+import { unreadableError, useUnreadable } from "../../components/ToolInputs/ToolInputs";
 import {
   BREATHING_ROOM,
   BUDGET,
@@ -79,8 +79,8 @@ import type { BudgetDataState, BudgetPageState } from "../../features/budget/use
 import { wizardHousingPayment } from "../../features/budget/wizardHousing";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
-import { NotSetUp } from "../NotSetUp";
-import { TermsRequired } from "../TermsRequired";
+import { NotSetUp } from "../NotSetUp/NotSetUp";
+import { TermsRequired } from "../TermsRequired/TermsRequired";
 
 /** The Budget tab sits under the tab header and above the tab bar, which pad the top and bottom. */
 const TAB_EDGES = ["right", "left"] as const;

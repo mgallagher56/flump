@@ -19,7 +19,7 @@ import { DEVICE_LOCK_KEY } from "../device/storageKeys";
 import { household, routes } from "../features/check-in/checkInTestData";
 import { fakeApp } from "../testing/fakeAppSession";
 import type { FakeApp } from "../testing/fakeAppSession";
-import { ThemeProvider } from "../theme/ThemeProvider";
+import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
 
 /**
  * App lock with the real signed-in routes (E12 S9, plan 9.10): a system sheet or prompt while

@@ -1,6 +1,6 @@
 import { dark, light } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { NetWorthTrendBars } from "./NetWorthTrendBars";
 import { netWorthTrendBarsStates } from "./NetWorthTrendBars.states";
 

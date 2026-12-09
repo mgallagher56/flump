@@ -1,6 +1,6 @@
 import type { ColorKey, NativeGradient } from "@flump/tokens/native";
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** The redesign's tile tones (spec 3.1; web's W1 `IconTile`): one per area of the app. */
 export type IconTileTone =

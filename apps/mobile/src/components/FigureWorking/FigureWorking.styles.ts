@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** A working's lines (web's FigureWorking rows): sign, what it is, amount lined up on the right. */
 export const createStyles = (theme: Theme) =>

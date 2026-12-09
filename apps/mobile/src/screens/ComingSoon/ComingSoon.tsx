@@ -1,7 +1,7 @@
 import { Linking } from "react-native";
-import { Button } from "../../components/Button";
-import { Screen } from "../../components/Screen";
-import { Text } from "../../components/Text";
+import { Button } from "../../components/Button/Button";
+import { Screen } from "../../components/Screen/Screen";
+import { Text } from "../../components/Text/Text";
 import {
   COMING_SOON_BODY,
   comingSoonAction,

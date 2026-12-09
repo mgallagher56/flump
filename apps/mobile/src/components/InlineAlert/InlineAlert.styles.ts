@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** `danger` for something that went wrong; `info` for a neutral notice. Red is for errors only. */
 export type InlineAlertTone = "danger" | "info";

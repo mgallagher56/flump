@@ -2,8 +2,8 @@ import { formatCurrency } from "@flump/format";
 import { useMemo } from "react";
 import { HIDE_AMOUNTS } from "../../copy/settings";
 import { useAmountsHidden } from "../../theme/hideAmounts";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Text } from "../Text/Text";
 import { createStyles, fitScale, SIZE_TEXT } from "./Money.styles";
 import type { MoneyColor, MoneySize } from "./Money.styles";
 

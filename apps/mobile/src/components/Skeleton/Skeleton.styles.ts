@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** How wide the last block is, so the placeholder reads as a paragraph and not a table. */
 const LAST_LINE_WIDTH = "60%";

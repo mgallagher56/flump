@@ -1,13 +1,13 @@
 import { useMemo } from "react";
 import { View } from "react-native";
 import { addToLabel, CATEGORIES, categoryLabel, EDITOR, perFrequency } from "../../copy/budget";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { Card } from "../Card";
-import { Icon } from "../Icon";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { Card } from "../Card/Card";
+import { Icon } from "../Icon/Icon";
 import { formatPounds, Money } from "../Money/Money";
-import { Pressable } from "../Pressable";
-import { Text } from "../Text";
+import { Pressable } from "../Pressable/Pressable";
+import { Text } from "../Text/Text";
 import { createStyles } from "./BudgetEditor.styles";
 
 /** One entry in the editor, as saved: its amount at the frequency it was typed. */
