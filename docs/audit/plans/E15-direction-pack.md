@@ -1,6 +1,6 @@
 # E15 phase 0: visual direction pack and owner decisions
 
-Status: decision pack, nothing implemented. Evidence is in [E15-phase0-critique.md](./E15-phase0-critique.md) (screens, journeys, measured baseline) and [`docs/design/e15/benchmark.md`](../../design/e15/benchmark.md) (market patterns, sources attributed, unverified items marked). Plan: [E15-plan-draft.md](./E15-plan-draft.md).
+Status: decision pack, nothing implemented. Evidence is in [E15-phase0-critique.md](https://github.com/mgallagher56/flump/blob/f0642cd/docs/audit/plans/E15-phase0-critique.md) (screens, journeys, measured baseline) and [`docs/design/e15/benchmark.md`](../../design/e15/benchmark.md) (market patterns, sources attributed, unverified items marked). Plan: [E15-plan-draft.md](https://github.com/mgallagher56/flump/blob/f0642cd/docs/audit/plans/E15-plan-draft.md).
 
 ## 1. Recommendation in one paragraph
 

@@ -372,7 +372,7 @@ The fifteen decisions in [docs/audit/system-2026-11/PLAN.md](../system-2026-11/P
 
 # Owner decisions, round 12 (2026-11-19): E41 mutation testing and faster tests
 
-The thirteen decisions in [E41-mutation-testing-and-test-speed-plan.md](./E41-mutation-testing-and-test-speed-plan.md), section 12. Shown the plan summary and asked on 19 November 2026 whether they accept the recommended option on all thirteen, the owner answered: "Accept all 13".
+The thirteen decisions in [E41-mutation-testing-and-test-speed-plan.md](https://github.com/mgallagher56/flump/blob/f0642cd/docs/audit/plans/E41-mutation-testing-and-test-speed-plan.md), section 12. Shown the plan summary and asked on 19 November 2026 whether they accept the recommended option on all thirteen, the owner answered: "Accept all 13".
 
 | # | Decision | Accepted option |
 |---|---|---|

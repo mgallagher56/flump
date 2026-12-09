@@ -1,6 +1,6 @@
 # Test speed baseline (E41 slice P0)
 
-Taken on 19 November 2026 for [E41](../audit/plans/E41-mutation-testing-and-test-speed-plan.md). Nothing was changed to take it: no test, no CI job. Every figure says whether it was measured, when, and over how many runs. "Not measured" means exactly that. Estimates are labelled as estimates.
+Taken on 19 November 2026 for [E41](https://github.com/mgallagher56/flump/blob/f0642cd/docs/audit/plans/E41-mutation-testing-and-test-speed-plan.md). Nothing was changed to take it: no test, no CI job. Every figure says whether it was measured, when, and over how many runs. "Not measured" means exactly that. Estimates are labelled as estimates.
 
 Re-take any of it with `bun scripts/test-timings.ts` (usage at the top of the file). It needs no secret: CI figures come from the `gh` CLI you are already signed in to.
 
