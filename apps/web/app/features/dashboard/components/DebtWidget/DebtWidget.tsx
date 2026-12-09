@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import type { DebtSummary } from "~/utils/debtSummary";
 import { WIDGET_ICONS } from "../../widgetIcons";
-import { WidgetCard } from "../WidgetCard";
+import { WidgetCard } from "../WidgetCard/WidgetCard";
 
 export interface DebtWidgetProps {
   data?: DebtSummary | null;

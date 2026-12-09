@@ -10,7 +10,7 @@ vi.mock("./utils/auth.server", () => ({ getAuthSession: vi.fn() }));
 vi.mock("./services/beta-mode.server", () => ({ isInviteOnly: vi.fn() }));
 
 import { jsonResponse, profileFixture } from "~/test/fixtures/contractResponses";
-import { RouteErrorBoundary } from "./features/feedback/components/RouteErrorBoundary";
+import { RouteErrorBoundary } from "./features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";
 import { resetRememberedRootUser, useRootUser } from "./hooks/useRootUser";
 import App, { ErrorBoundary, loader } from "./root";
 import * as splatRoute from "./routes/$";

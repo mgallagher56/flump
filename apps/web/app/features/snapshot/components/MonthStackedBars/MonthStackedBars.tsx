@@ -27,14 +27,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { monthTicks, yTicks } from "~/components/charts/MonthLinePlot";
+import { monthTicks, yTicks } from "~/components/charts/MonthLinePlot/MonthLinePlot";
+import { ChartTooltip } from "~/features/charts/components/ChartTooltip/ChartTooltip";
 import {
-  ChartTooltip,
   chartBarCursorProps,
   chartGridProps,
   chartXAxisProps,
   chartYAxisProps,
-} from "~/features/charts";
+} from "~/features/charts/utils/chartProps";
 import { formatShare, monthSource } from "../../holdingsModel";
 import type { StackedMonthRow, StackedSeries } from "../../holdingsModel";
 import { formatMonth } from "../../snapshotModel";

@@ -19,7 +19,7 @@ import { isHouseholdIntent } from "~/features/household/household";
 import { householdAction, loadHouseholdSettings } from "~/features/household/household.server";
 import { DELETE_ACCOUNT_INTENT } from "~/features/settings/account";
 import { deleteAccountAction } from "~/features/settings/account.server";
-import { SettingsPage } from "~/features/settings/components/SettingsPage";
+import { SettingsPage } from "~/features/settings/components/SettingsPage/SettingsPage";
 import { parseSettingsTab } from "~/features/settings/settings-tabs";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
@@ -151,4 +151,4 @@ const ProfileRoute = (): ReactElement => {
 
 export default ProfileRoute;
 
-export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary";
+export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";

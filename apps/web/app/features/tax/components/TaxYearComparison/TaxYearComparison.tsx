@@ -14,7 +14,7 @@ import {
 import { cx } from "@repo/ui/styled-system/css";
 import { Fragment } from "react";
 import type { FC, ReactNode } from "react";
-import { NotSet } from "~/features/feedback/components/NotSet";
+import { NotSet } from "~/features/feedback/components/NotSet/NotSet";
 import {
   groupRow,
   indent,

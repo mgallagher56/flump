@@ -3,7 +3,7 @@ import { ClipboardList } from "@flump/icons/web";
 import { Button, Icon, Money, PageSection } from "@repo/ui";
 import { Check } from "lucide-react";
 import type { FC } from "react";
-import { equityShareSubline } from "~/features/mortgage/components/HomeEquityLine";
+import { equityShareSubline } from "~/features/mortgage/components/HomeEquityLine/HomeEquityLine";
 import {
   detailLabel,
   detailRow,

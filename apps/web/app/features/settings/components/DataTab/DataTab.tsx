@@ -5,10 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import { useNavigate } from "react-router";
 import { RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
-import { DataExportSection } from "~/features/settings/components/DataExportSection";
-import { DeleteAccountSection } from "~/features/settings/components/DeleteAccountSection";
-import { PrivacyChoicesSection } from "~/features/settings/components/PrivacyChoicesSection";
-import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton";
+import { DataExportSection } from "~/features/settings/components/DataExportSection/DataExportSection";
+import { DeleteAccountSection } from "~/features/settings/components/DeleteAccountSection/DeleteAccountSection";
+import { PrivacyChoicesSection } from "~/features/settings/components/PrivacyChoicesSection/PrivacyChoicesSection";
+import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
 import { useDeleteAccount } from "~/features/settings/hooks/useDeleteAccount";
 import {
   compactCard,

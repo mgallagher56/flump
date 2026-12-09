@@ -20,14 +20,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { ChartTooltip } from "~/features/charts/components/ChartTooltip/ChartTooltip";
 import {
-  ChartTooltip,
   chartCursorProps,
   chartGridProps,
   chartLineProps,
   chartXAxisProps,
   chartYAxisProps,
-} from "~/features/charts";
+} from "~/features/charts/utils/chartProps";
 import type { HistoryChartPoint } from "~/features/snapshot/snapshotModel";
 import { chartWrap, directLabel } from "./MonthLinePlot.styles";
 

@@ -1,5 +1,5 @@
 import type { FC, ReactNode } from "react";
-import { SignedOutFooter } from "../SignedOutFooter";
+import { SignedOutFooter } from "../SignedOutFooter/SignedOutFooter";
 import { pageContent, pageRoot } from "./SignedOutPage.styles";
 
 export interface SignedOutPageProps {

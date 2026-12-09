@@ -17,7 +17,7 @@ import { ToolGuide } from "@repo/ui/tools/guide";
 import type { ComponentType, FC } from "react";
 import { Link as RouterLink, redirect, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
-import { SignedOutPage } from "~/features/signed-out/components/SignedOutPage";
+import { SignedOutPage } from "~/features/signed-out/components/SignedOutPage/SignedOutPage";
 import { getMarketingUrl } from "~/utils/marketingUrl";
 
 const renderCrumbLink: ToolBreadcrumbsRenderLink = (href, className, children) => (

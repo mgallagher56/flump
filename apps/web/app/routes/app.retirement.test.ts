@@ -27,7 +27,7 @@ vi.mock("~/utils/auth.server", () => ({
   getAuthSession: async () => ({ user: { id: "u1" }, accessToken: "tok" }),
   requireAccessToken: ({ accessToken }: { accessToken?: string }) => accessToken,
 }));
-vi.mock("~/features/retirement/components/RetirementPlanner", () => ({
+vi.mock("~/features/retirement/components/RetirementPlanner/RetirementPlanner", () => ({
   RetirementPlanner: () => null,
 }));
 

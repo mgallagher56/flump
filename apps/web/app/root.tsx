@@ -24,12 +24,12 @@ import {
   useRouteError,
   useRouteLoaderData,
 } from "react-router";
-import { AppBottomBar } from "./components/navigation/AppBottomBar";
-import { NavigationProgress } from "./components/navigation/NavigationProgress";
-import { AppFooter } from "./components/structure/footer/AppFooter";
+import { AppBottomBar } from "./components/navigation/AppBottomBar/AppBottomBar";
+import { NavigationProgress } from "./components/navigation/NavigationProgress/NavigationProgress";
+import { AppFooter } from "./components/structure/footer/AppFooter/AppFooter";
 import Header from "./components/structure/header/Header";
 import { ResponsiveProvider } from "./context/ResponsiveContext";
-import { RouteErrorBoundary } from "./features/feedback/components/RouteErrorBoundary";
+import { RouteErrorBoundary } from "./features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";
 import { useIsFocusedShell } from "./features/onboarding/focusedShell";
 import { forgetRootUserOnAuthError, useRootUser } from "./hooks/useRootUser";
 import { useRouteFocus } from "./hooks/useRouteFocus";
@@ -47,7 +47,7 @@ import "@repo/ui/orbs.css";
 import "@repo/ui/app-look.css";
 import { TermsStatusResponse } from "@flump/api-contract";
 import { hasUpcomingAcceptanceChange } from "@flump/business-details";
-import { TermsChangeNotice } from "~/features/legal/components/TermsChangeNotice";
+import { TermsChangeNotice } from "~/features/legal/components/TermsChangeNotice/TermsChangeNotice";
 import { isUpcoming } from "~/features/legal/terms";
 import { backendFetch } from "~/services/backend-client.server";
 import { getMarketingUrl } from "~/utils/marketingUrl";

@@ -4,7 +4,7 @@ import { Button, CollapsibleDrawer, Icon, PageSection } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
-import { AddDebtDialog } from "../AddDebtDialog";
+import { AddDebtDialog } from "../AddDebtDialog/AddDebtDialog";
 import {
   balanceFigure,
   drawerWrap,

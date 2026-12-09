@@ -22,7 +22,7 @@ import {
 import { useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
-import { NetWorthBasisLine } from "~/features/accounts/components/NetWorthBasisLine";
+import { NetWorthBasisLine } from "~/features/accounts/components/NetWorthBasisLine/NetWorthBasisLine";
 import { isCheckInDue } from "~/features/snapshot/checkInDue";
 import type { CheckInDueInput } from "~/features/snapshot/checkInDue";
 import { londonMonth } from "~/features/snapshot/snapshotModel";
@@ -44,20 +44,20 @@ import {
   SECTION_PRIORITY,
   selectSectionCards,
 } from "../../sectionOrder";
-import { AccountsWidget } from "../AccountsWidget";
-import { BudgetWidget } from "../BudgetWidget";
-import { CheckInRow } from "../CheckInRow";
-import { DashboardEmptyState } from "../DashboardEmptyState";
-import { DashboardKpiStrip, stripShowsDebt } from "../DashboardKpiStrip";
-import { DebtWidget, debtCardShowsEstimate } from "../DebtWidget";
-import { MortgageWidget } from "../MortgageWidget";
-import { NetWorthTrendBars } from "../NetWorthTrendBars";
-import { PensionWidget } from "../PensionWidget";
-import { SavingsWidget } from "../SavingsWidget";
-import { SetupChecklist } from "../SetupChecklist";
-import type { SetupChecklistProps } from "../SetupChecklist";
-import { TaxWidget, taxCardShowsEstimate } from "../TaxWidget";
-import { WidgetVisibilityPanel } from "../WidgetVisibilityPanel";
+import { AccountsWidget } from "../AccountsWidget/AccountsWidget";
+import { BudgetWidget } from "../BudgetWidget/BudgetWidget";
+import { CheckInRow } from "../CheckInRow/CheckInRow";
+import { DashboardEmptyState } from "../DashboardEmptyState/DashboardEmptyState";
+import { DashboardKpiStrip, stripShowsDebt } from "../DashboardKpiStrip/DashboardKpiStrip";
+import { DebtWidget, debtCardShowsEstimate } from "../DebtWidget/DebtWidget";
+import { MortgageWidget } from "../MortgageWidget/MortgageWidget";
+import { NetWorthTrendBars } from "../NetWorthTrendBars/NetWorthTrendBars";
+import { PensionWidget } from "../PensionWidget/PensionWidget";
+import { SavingsWidget } from "../SavingsWidget/SavingsWidget";
+import { SetupChecklist } from "../SetupChecklist/SetupChecklist";
+import type { SetupChecklistProps } from "../SetupChecklist/SetupChecklist";
+import { TaxWidget, taxCardShowsEstimate } from "../TaxWidget/TaxWidget";
+import { WidgetVisibilityPanel } from "../WidgetVisibilityPanel/WidgetVisibilityPanel";
 import {
   dashboardHeader,
   housekeepingGroup,

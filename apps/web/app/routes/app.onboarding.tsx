@@ -1,7 +1,7 @@
 import { UpdateProfileResponse, UserProfileResponse } from "@flump/api-contract";
 import { data, redirect, useActionData, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
-import { OnboardingFlow } from "~/features/onboarding/components/OnboardingFlow";
+import { OnboardingFlow } from "~/features/onboarding/components/OnboardingFlow/OnboardingFlow";
 import { FOCUSED_SHELL_HANDLE } from "~/features/onboarding/focusedShell";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { backendFetch } from "~/services/backend-client.server";
@@ -83,4 +83,4 @@ export default function OnboardingRoute() {
   );
 }
 
-export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary";
+export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";

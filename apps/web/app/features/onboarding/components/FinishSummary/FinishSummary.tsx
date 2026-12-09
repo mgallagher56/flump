@@ -11,7 +11,7 @@ import { ownsHome, STEP_LABELS } from "../../types";
 import type { HousingStatus, OnboardingValues, StepId } from "../../types";
 import type { FinishDestination, FinishSaveState } from "../../useFinishOnboarding";
 import type { StepOutcome } from "../../useOnboardingForm";
-import { LiveSummaryBar } from "../LiveSummaryBar";
+import { LiveSummaryBar } from "../LiveSummaryBar/LiveSummaryBar";
 import { finishSummaryRecipe } from "./FinishSummary.styles";
 
 export interface FinishSummaryProps {

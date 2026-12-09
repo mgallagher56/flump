@@ -4,11 +4,11 @@ import type { FC } from "react";
 import { useFetcher } from "react-router";
 import { HOUSEHOLD_INTENT } from "../../household";
 import type { HouseholdActionData, HouseholdSettingsData } from "../../household";
-import { InvitationLinkPanel } from "../InvitationLinkPanel";
-import { JointSummaryList } from "../JointSummaryList";
-import { LeaveHouseholdSection } from "../LeaveHouseholdSection";
-import { SharingHelpLine } from "../SharingHelpLine";
-import { WhatIShareSection } from "../WhatIShareSection";
+import { InvitationLinkPanel } from "../InvitationLinkPanel/InvitationLinkPanel";
+import { JointSummaryList } from "../JointSummaryList/JointSummaryList";
+import { LeaveHouseholdSection } from "../LeaveHouseholdSection/LeaveHouseholdSection";
+import { SharingHelpLine } from "../SharingHelpLine/SharingHelpLine";
+import { WhatIShareSection } from "../WhatIShareSection/WhatIShareSection";
 import { householdCard, householdStatus, householdTabStack } from "./HouseholdTab.styles";
 
 export interface HouseholdTabProps {

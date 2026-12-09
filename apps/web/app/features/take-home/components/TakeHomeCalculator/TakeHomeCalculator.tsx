@@ -21,13 +21,13 @@ import {
 import { useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useInRouterContext } from "react-router";
-import TaxEstimateNote from "~/components/tax/TaxEstimateNote";
+import { TaxEstimateNote } from "~/components/tax/TaxEstimateNote/TaxEstimateNote";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
-import { NextPoundExplorer, useNextPoundScenario } from "../NextPoundExplorer";
-import { PayRiseTool } from "../PayRiseTool";
-import { TakeHomeBreakdown } from "../TakeHomeBreakdown";
+import { NextPoundExplorer, useNextPoundScenario } from "../NextPoundExplorer/NextPoundExplorer";
+import { PayRiseTool } from "../PayRiseTool/PayRiseTool";
+import { TakeHomeBreakdown } from "../TakeHomeBreakdown/TakeHomeBreakdown";
 import {
   calculatorRoot,
   detailHint,

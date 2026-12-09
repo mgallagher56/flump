@@ -18,4 +18,4 @@ const MortgageEstimatesRoute = (): ReactElement => {
 
 export default MortgageEstimatesRoute;
 
-export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary";
+export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";

@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vite-plus/test";
-import { equityShareSubline } from "./components/HomeEquityLine";
+import { equityShareSubline } from "./components/HomeEquityLine/HomeEquityLine";
 import {
   OVERPAYMENT_ERC_NOTE,
   overpayEmptyPrompt,

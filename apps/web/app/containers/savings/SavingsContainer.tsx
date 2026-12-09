@@ -22,18 +22,21 @@ import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useLoaderData, useLocation, useNavigate } from "react-router";
 import type { Account } from "~/containers/accounts/types";
-import { AddSavingsAccountDialog } from "~/features/savings/components/AddSavingsAccountDialog";
-import { DepositTimeline, depositOutcomeText } from "~/features/savings/components/DepositTimeline";
-import type { DepositTimelineValues } from "~/features/savings/components/DepositTimeline";
-import { InvestmentReturns } from "~/features/savings/components/InvestmentReturns";
-import { PayRiseScenario } from "~/features/savings/components/PayRiseScenario";
-import { SavingsAccountsList } from "~/features/savings/components/SavingsAccountsList";
+import { AddSavingsAccountDialog } from "~/features/savings/components/AddSavingsAccountDialog/AddSavingsAccountDialog";
+import {
+  DepositTimeline,
+  depositOutcomeText,
+} from "~/features/savings/components/DepositTimeline/DepositTimeline";
+import type { DepositTimelineValues } from "~/features/savings/components/DepositTimeline/DepositTimeline";
+import { InvestmentReturns } from "~/features/savings/components/InvestmentReturns/InvestmentReturns";
+import { PayRiseScenario } from "~/features/savings/components/PayRiseScenario/PayRiseScenario";
+import { SavingsAccountsList } from "~/features/savings/components/SavingsAccountsList/SavingsAccountsList";
 import {
   forecastOutcomeText,
   SavingsForecast,
-} from "~/features/savings/components/SavingsForecast";
-import type { SavingsForecastValues } from "~/features/savings/components/SavingsForecast";
-import { SavingsSummaryCards } from "~/features/savings/components/SavingsSummaryCards";
+} from "~/features/savings/components/SavingsForecast/SavingsForecast";
+import type { SavingsForecastValues } from "~/features/savings/components/SavingsForecast/SavingsForecast";
+import { SavingsSummaryCards } from "~/features/savings/components/SavingsSummaryCards/SavingsSummaryCards";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { useUserProfile } from "~/hooks/useUserProfile";

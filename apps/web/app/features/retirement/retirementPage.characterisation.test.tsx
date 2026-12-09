@@ -3,8 +3,8 @@ import type { RetirementSavedPlanInput } from "@flump/finance-engine";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { RetirementPlanner } from "./components/RetirementPlanner";
-import type { RetirementPlannerProps } from "./components/RetirementPlanner";
+import { RetirementPlanner } from "./components/RetirementPlanner/RetirementPlanner";
+import type { RetirementPlannerProps } from "./components/RetirementPlanner/RetirementPlanner";
 import {
   isSelfEmployedFromLoader,
   retirementArgsFromLoader,

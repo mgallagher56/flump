@@ -35,7 +35,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ChartTooltip, chartCursorProps } from "~/features/charts";
+import { ChartTooltip } from "~/features/charts/components/ChartTooltip/ChartTooltip";
+import { chartCursorProps } from "~/features/charts/utils/chartProps";
 import { wholePoundsText } from "~/utils/roundEstimate";
 import { annotationChip, annotationText, chartWrap } from "./RetirementPotChart.styles";
 

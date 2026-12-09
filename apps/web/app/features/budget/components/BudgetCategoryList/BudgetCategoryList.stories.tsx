@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { sampleBudgetEntries } from "../../sampleBudgetEntries";
-import { AccountLinkNotice } from "../AccountLinkNotice";
+import { AccountLinkNotice } from "../AccountLinkNotice/AccountLinkNotice";
 import { BudgetCategoryList } from "./BudgetCategoryList";
 import type { BudgetCategoryListProps } from "./BudgetCategoryList";
 

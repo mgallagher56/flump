@@ -6,7 +6,7 @@ import { Link } from "react-router";
 import {
   McpConnectionCard,
   STAGE_SCOPE,
-} from "~/features/ai-connections/components/McpConnectionCard";
+} from "~/features/ai-connections/components/McpConnectionCard/McpConnectionCard";
 import { useMcpTokens } from "~/features/ai-connections/useMcpTokens";
 import {
   sectionCard,

@@ -36,7 +36,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ChartTooltip } from "~/features/charts/components/ChartTooltip";
+import { ChartTooltip } from "~/features/charts/components/ChartTooltip/ChartTooltip";
 import {
   chartCursorProps,
   chartGridProps,

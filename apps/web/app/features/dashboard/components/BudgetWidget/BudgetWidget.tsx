@@ -3,7 +3,7 @@ import { Money } from "@repo/ui";
 import type { FC } from "react";
 import { BREATHING_ROOM_LABEL, breathingRoomPhrase } from "~/utils/breathingRoom";
 import { WIDGET_ICONS } from "../../widgetIcons";
-import { WidgetCard } from "../WidgetCard";
+import { WidgetCard } from "../WidgetCard/WidgetCard";
 import { monthsOfCoverText } from "./BudgetWidget.styles";
 
 /** Figures from the loader's financial picture (E23): the card never recomputes them. */

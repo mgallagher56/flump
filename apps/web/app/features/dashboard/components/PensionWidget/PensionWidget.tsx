@@ -2,7 +2,7 @@ import type { FigureWorking, PensionRateShare } from "@flump/finance-engine";
 import { formatNumber, Money } from "@repo/ui";
 import type { FC } from "react";
 import { WIDGET_ICONS } from "../../widgetIcons";
-import { WidgetCard } from "../WidgetCard";
+import { WidgetCard } from "../WidgetCard/WidgetCard";
 
 export interface PensionWidgetProps {
   data: {

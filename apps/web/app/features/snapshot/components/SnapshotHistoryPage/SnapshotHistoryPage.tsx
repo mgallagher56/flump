@@ -28,7 +28,7 @@ import { Link } from "react-router";
 import {
   HOME_VALUE_MISSING_TEXT,
   leftOutSentence,
-} from "~/features/accounts/components/NetWorthBasisLine";
+} from "~/features/accounts/components/NetWorthBasisLine/NetWorthBasisLine";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { downloadCsv } from "~/utils/downloadCsv";
 import { CHECK_IN_ROUTE } from "../../checkInDue";
@@ -42,12 +42,15 @@ import {
 } from "../../snapshotModel";
 import type { AccountDetailInput, MonthKey } from "../../snapshotModel";
 import type { SaveSnapshot } from "../../useSaveSnapshot";
-import { CheckInSheet, firstShownElement } from "../CheckInSheet";
-import type { CheckInMode } from "../CheckInSheet";
-import { DebtsOverTimeSection } from "../DebtsOverTimeSection";
-import { HoldingsOverTimeSection } from "../HoldingsOverTimeSection";
-import { MonthlyChangeTable } from "../MonthlyChangeTable";
-import { MIN_CHART_MONTHS, NetWorthHistoryChart } from "../NetWorthHistoryChart";
+import { CheckInSheet, firstShownElement } from "../CheckInSheet/CheckInSheet";
+import type { CheckInMode } from "../CheckInSheet/CheckInSheet";
+import { DebtsOverTimeSection } from "../DebtsOverTimeSection/DebtsOverTimeSection";
+import { HoldingsOverTimeSection } from "../HoldingsOverTimeSection/HoldingsOverTimeSection";
+import { MonthlyChangeTable } from "../MonthlyChangeTable/MonthlyChangeTable";
+import {
+  MIN_CHART_MONTHS,
+  NetWorthHistoryChart,
+} from "../NetWorthHistoryChart/NetWorthHistoryChart";
 import {
   changesBody,
   overTimeBody,

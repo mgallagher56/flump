@@ -21,7 +21,7 @@ import {
 import { cx } from "@repo/ui/styled-system/css";
 import { useState } from "react";
 import type { FC, FormEvent } from "react";
-import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields";
+import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields/JointOwnershipFields";
 import { debtTypeToAccountType } from "~/features/debt/utils/debtAccountMapping";
 import { optionValue } from "~/utils/optionValue";
 import { debtForm, deleteAction, fieldRow, footerButton } from "./AddDebtDialog.styles";

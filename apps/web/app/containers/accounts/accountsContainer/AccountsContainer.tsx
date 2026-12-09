@@ -7,8 +7,11 @@ import type { FC, MouseEvent } from "react";
 import { useLoaderData, useSearchParams } from "react-router";
 import AddEditAccountsDialogBtn from "~/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog";
 import { buildAccountRows } from "~/features/accounts/accountRows";
-import { AccountsGroupList } from "~/features/accounts/components/AccountsGroupList";
-import { CheckInSheet, firstShownElement } from "~/features/snapshot/components/CheckInSheet";
+import { AccountsGroupList } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
+import {
+  CheckInSheet,
+  firstShownElement,
+} from "~/features/snapshot/components/CheckInSheet/CheckInSheet";
 import { londonMonth } from "~/features/snapshot/snapshotModel";
 import { useSaveSnapshot } from "~/features/snapshot/useSaveSnapshot";
 import { useSavedProfile } from "~/hooks/useUserProfile";

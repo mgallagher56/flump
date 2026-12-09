@@ -23,15 +23,15 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FC, FormEvent } from "react";
 import { Link } from "react-router";
-import type { HousingTenure } from "~/features/housing/components/HousingDetails";
+import type { HousingTenure } from "~/features/housing/components/HousingDetails/HousingDetails";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { getCategoryLabel } from "~/types/budget";
 import type { BudgetEntry } from "~/types/budget";
 import { optionValue } from "~/utils/optionValue";
 import { isNotSetEntry, linkedAccountFor, notSetActionFor } from "../../linkedEntries";
 import type { LinkableAccount } from "../../linkedEntries";
-import { rankCategories } from "../BudgetCategoryList";
-import { EntryOwnershipField } from "../EntryOwnershipField";
+import { rankCategories } from "../BudgetCategoryList/BudgetCategoryList";
+import { EntryOwnershipField } from "../EntryOwnershipField/EntryOwnershipField";
 import {
   addActions,
   addRow,

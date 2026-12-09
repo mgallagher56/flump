@@ -14,11 +14,11 @@ import customRender from "~/testUtils/customRender";
 import MortgageContainer, { HOME_VALUE_NOT_SAVED } from "./MortgageContainer";
 
 // Mock sub-components to keep container unit test focused
-vi.mock("~/features/mortgage/components/MortgageTracker", () => ({
+vi.mock("~/features/mortgage/components/MortgageTracker/MortgageTracker", () => ({
   MortgageTracker: () => <div id="mock-tracker">Mock Mortgage Tracker</div>,
 }));
 
-vi.mock("~/features/mortgage/components/OverpaymentSimulator", () => ({
+vi.mock("~/features/mortgage/components/OverpaymentSimulator/OverpaymentSimulator", () => ({
   OVERPAYMENT_ERC_NOTE: "Many fixed-rate deals allow overpayments (test note).",
   // The button stands in for the real overpayment slider, so the container's wiring is tested.
   OverpaymentSimulator: ({ onOverpaymentChange }: { onOverpaymentChange: (v: number) => void }) => (
@@ -31,7 +31,7 @@ vi.mock("~/features/mortgage/components/OverpaymentSimulator", () => ({
   ),
 }));
 
-vi.mock("~/features/mortgage/components/OverpayVsSaveCompare", () => ({
+vi.mock("~/features/mortgage/components/OverpayVsSaveCompare/OverpayVsSaveCompare", () => ({
   OverpayVsSaveCompare: ({ onOverpaymentChange }: { onOverpaymentChange: (v: number) => void }) => (
     <div id="mock-compare">
       Mock Overpay or save

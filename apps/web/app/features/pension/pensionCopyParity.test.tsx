@@ -9,8 +9,8 @@ import { REGION_ASSUMPTION_LABEL } from "~/utils/taxTrapCopy";
 import {
   PENSION_ZONE_SHOW_LABEL,
   PENSION_ZONE_TITLE,
-} from "./components/PensionContributionScenario";
-import { PENSION_TAKE_HOME_COPY } from "./components/PensionTakeHomeEffect";
+} from "./components/PensionContributionScenario/PensionContributionScenario";
+import { PENSION_TAKE_HOME_COPY } from "./components/PensionTakeHomeEffect/PensionTakeHomeEffect";
 import { NOT_SET } from "./contribution";
 
 /**

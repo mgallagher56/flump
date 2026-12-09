@@ -3,11 +3,11 @@ import { useCallback, useMemo, useState } from "react";
 import type { FC, ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
-import AvatarMenu from "~/components/navigation/AvatarMenu";
+import AvatarMenu from "~/components/navigation/AvatarMenu/AvatarMenu";
 import { buildNavManifest, findActiveNavKey } from "~/components/navigation/buildNavManifest";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import { createRenderNavLink } from "~/components/navigation/renderNavLink";
-import UserLogin from "~/components/navigation/UserLogin";
+import UserLogin from "~/components/navigation/UserLogin/UserLogin";
 import { useResponsive } from "~/context/ResponsiveContext";
 import { useRootUser } from "~/hooks/useRootUser";
 import { useUserProfile } from "~/hooks/useUserProfile";
@@ -16,8 +16,8 @@ import { areaFor, hasOrbs } from "~/utils/areaFor";
 import { isPageEnabled } from "~/utils/pageConfig";
 
 import { compactOnly, wideOnly } from "./Header.styles";
-import MobileNavDrawer from "./MobileNavDrawer";
-import PauseMotionButton from "./PauseMotionButton";
+import MobileNavDrawer from "./MobileNavDrawer/MobileNavDrawer";
+import PauseMotionButton from "./PauseMotionButton/PauseMotionButton";
 
 interface HeaderProps {
   /** Kept for callers and stories; the header lays itself out with the shared nav conditions. */

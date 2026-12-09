@@ -18,7 +18,7 @@ import { useMemo } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
 import type { ScenarioState } from "~/hooks/useScenarioState";
-import { PensionTakeHomeEffect } from "../PensionTakeHomeEffect";
+import { PensionTakeHomeEffect } from "../PensionTakeHomeEffect/PensionTakeHomeEffect";
 import { noSalaryLink, noSalaryNote } from "./PensionContributionScenario.styles";
 
 export const PENSION_SCENARIO_ZONE_ID = "pension-scenario-zone";

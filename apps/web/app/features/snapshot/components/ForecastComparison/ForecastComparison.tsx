@@ -41,15 +41,15 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { monthTicks, yTicks } from "~/components/charts/MonthLinePlot";
+import { monthTicks, yTicks } from "~/components/charts/MonthLinePlot/MonthLinePlot";
+import { ChartTooltip } from "~/features/charts/components/ChartTooltip/ChartTooltip";
 import {
-  ChartTooltip,
   chartCursorProps,
   chartGridProps,
   chartLineProps,
   chartXAxisProps,
   chartYAxisProps,
-} from "~/features/charts";
+} from "~/features/charts/utils/chartProps";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { formatMonth } from "../../snapshotModel";
 import type { MonthKey } from "../../snapshotModel";

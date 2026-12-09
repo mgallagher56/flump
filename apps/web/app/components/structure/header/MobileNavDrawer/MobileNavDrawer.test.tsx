@@ -31,7 +31,7 @@ vi.mock("react-router", async () => {
   };
 });
 
-vi.mock("~/components/navigation/UserLogin", () => ({
+vi.mock("~/components/navigation/UserLogin/UserLogin", () => ({
   default: () => <div>UserLogin</div>,
 }));
 

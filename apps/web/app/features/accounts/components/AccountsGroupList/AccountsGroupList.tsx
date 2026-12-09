@@ -30,7 +30,8 @@ import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
 import { AccountTypeEnum } from "~/containers/accounts/utils";
 import type { AccountRow } from "../../accountRows";
-import { basisLink, NetWorthBasisLine } from "../NetWorthBasisLine";
+import { NetWorthBasisLine } from "../NetWorthBasisLine/NetWorthBasisLine";
+import { basisLink } from "../NetWorthBasisLine/NetWorthBasisLine.styles";
 import {
   accountCell,
   accountLink,

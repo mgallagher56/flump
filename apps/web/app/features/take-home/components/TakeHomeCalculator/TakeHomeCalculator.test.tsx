@@ -18,8 +18,8 @@ vi.mock("@flump/finance-engine", async (importOriginal) => {
 });
 
 const scenarioSpy = vi.hoisted(() => vi.fn());
-vi.mock("../NextPoundExplorer", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../NextPoundExplorer")>();
+vi.mock("../NextPoundExplorer/NextPoundExplorer", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../NextPoundExplorer/NextPoundExplorer")>();
   return {
     ...actual,
     useNextPoundScenario: (args: Parameters<typeof actual.useNextPoundScenario>[0]) => {
