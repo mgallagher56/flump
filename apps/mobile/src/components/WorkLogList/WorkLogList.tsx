@@ -1,5 +1,6 @@
 import {
   filterWorkLogEntries,
+  formatWorkLogHours,
   invoicingMoneyFractionDigits,
   isWorkLogEntryLocked,
   splitWorkLogEntries,
@@ -84,7 +85,7 @@ export function WorkLogList<T extends InvoicingPageWorkLogEntry = InvoicingPageW
     rows.map((entry, index) => {
       const billed = isWorkLogEntryLocked(entry);
       const client = entry.clientName ?? WORK_LOG_LIST.notSet;
-      const hours = hoursText(entry.hoursWorked.toFixed(2));
+      const hours = hoursText(formatWorkLogHours(entry.hoursWorked));
       const rate = formatMoneyAmount(entry.hourlyRate);
       const amount = formatMoneyAmount(entry.amount);
       const date = formatEntryDate(entry.date);

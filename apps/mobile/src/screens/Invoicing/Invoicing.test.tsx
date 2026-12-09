@@ -519,6 +519,85 @@ describe("Invoicing screen (S23 PR B2)", () => {
     expect(screen.getByText("Schema audit")).toBeOnTheScreen();
   });
 
+  it("an unknown add outcome never claims nothing changed, and the sheet keeps one Idempotency-Key until a definite answer, even after a field changes", async () => {
+    jest
+      .spyOn(Crypto, "randomUUID")
+      .mockReturnValueOnce("00000000-0000-4000-8000-000000000811")
+      .mockReturnValueOnce("00000000-0000-4000-8000-000000000812");
+    let attempts = 0;
+    const post = jest.fn((body: unknown) => {
+      attempts += 1;
+      if (attempts === 1) {
+        fail("unavailable", 503);
+      }
+      if (attempts === 2) {
+        fail("client", 400, "bad_request");
+      }
+      const parsed = CreateWorkLogEntryRequest.parse(body);
+      return {
+        entry: {
+          ...ENTRY_UNBILLED_2,
+          id: "22222222-2222-4222-8222-222222222298",
+          description: parsed.description,
+        },
+      };
+    });
+    const api = fakeApi(routesFor({ overrides: { "POST /work-logs": post } }));
+
+    await renderInvoicing(api);
+    await screen.findByTestId("invoicing-strip");
+    await user().press(screen.getByTestId("invoicing-add-work-log"));
+    await user().type(screen.getByTestId("work-log-entry-form-description"), "Schema audit");
+
+    await user().press(screen.getByTestId("work-log-entry-form-submit"));
+    await settle();
+    expect(screen.getByText(WORK_LOG_FORM.addFailed)).toBeOnTheScreen();
+    expect(WORK_LOG_FORM.addFailed).not.toMatch(/Nothing has changed/);
+
+    // A field changes after the unknown outcome: the retry still carries the same key.
+    await user().type(screen.getByTestId("work-log-entry-form-description"), " v2");
+    await user().press(screen.getByTestId("work-log-entry-form-submit"));
+    await settle();
+    expect(screen.getByText(WORK_LOG_FORM.refused)).toBeOnTheScreen();
+
+    await user().press(screen.getByTestId("work-log-entry-form-submit"));
+    await settle();
+    expect(screen.getByText("Work entry added")).toBeOnTheScreen();
+    expect(api.calls.filter((c) => c.method === "POST").map((c) => c.idempotencyKey)).toEqual([
+      "00000000-0000-4000-8000-000000000811",
+      "00000000-0000-4000-8000-000000000811",
+      "00000000-0000-4000-8000-000000000811",
+    ]);
+
+    // A new sheet opening takes a new key.
+    await user().press(screen.getByTestId("invoicing-add-work-log"));
+    await user().type(screen.getByTestId("work-log-entry-form-description"), "Next job");
+    await user().press(screen.getByTestId("work-log-entry-form-submit"));
+    await settle();
+    expect(api.calls.filter((c) => c.method === "POST").at(-1)?.idempotencyKey).toBe(
+      "00000000-0000-4000-8000-000000000812",
+    );
+  });
+
+  it("a payload the contract refuses before sending shows a line that claims no reload, and sends nothing", async () => {
+    const api = fakeApi(routesFor());
+    jest
+      .spyOn(CreateWorkLogEntryRequest, "safeParse")
+      .mockReturnValueOnce(CreateWorkLogEntryRequest.safeParse({}));
+
+    await renderInvoicing(api);
+    await screen.findByTestId("invoicing-strip");
+    await user().press(screen.getByTestId("invoicing-add-work-log"));
+    await user().type(screen.getByTestId("work-log-entry-form-description"), "Schema audit");
+    const readsBefore = api.calls.length;
+    await user().press(screen.getByTestId("work-log-entry-form-submit"));
+    await settle();
+
+    expect(screen.getByText(WORK_LOG_FORM.invalid)).toBeOnTheScreen();
+    expect(WORK_LOG_FORM.invalid).not.toMatch(/loaded/);
+    expect(api.calls.slice(readsBefore)).toEqual([]);
+  });
+
   it("412 on edit reads lists again, keeps typed values, shows CONFLICT_MESSAGE, and sends fresh If-Match on retry", async () => {
     let currentEntry: WorkLogEntryDto = { ...ENTRY_UNBILLED_1 };
     let patchCount = 0;

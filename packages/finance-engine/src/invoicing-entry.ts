@@ -47,6 +47,7 @@ export {
   defaultWorkLogFormValues,
   FALLBACK_WORK_LOG_HOURLY_RATE_TEXT,
   filterWorkLogEntries,
+  formatWorkLogHours,
   type InvoiceActionKind,
   type InvoiceCardActions,
   type InvoiceMetaPart,

@@ -213,6 +213,14 @@ export function isWorkLogEntryLocked(entry: Pick<InvoicingPageWorkLogEntry, "inv
   return isWorkLogEntryBilled(entry);
 }
 
+/**
+ * A work log row's hours as both apps show them: always two decimal places (`2` reads `2.00`),
+ * without grouping, matching web's work log table.
+ */
+export function formatWorkLogHours(hoursWorked: number): string {
+  return hoursWorked.toFixed(2);
+}
+
 /** Computes the live line amount preview from typed hours and rate strings (null when incomplete or invalid). */
 export function previewWorkLogAmount(hoursText: string, hourlyRateText: string): number | null {
   const hours = parseNonNegativeDecimal(hoursText);

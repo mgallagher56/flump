@@ -21,6 +21,7 @@ import {
   buildWorkLogsCsvExport,
   defaultWorkLogFormValues,
   filterWorkLogEntries,
+  formatWorkLogHours,
   hasFieldErrors,
   invoicingMoneyFractionDigits,
   isWorkLogEntryLocked,
@@ -565,7 +566,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                       ) : null}
                     </div>
                   ) : (
-                    `${entry.hoursWorked.toFixed(2)} hrs`
+                    `${formatWorkLogHours(entry.hoursWorked)} hrs`
                   )}
                 </td>
                 <td className={tableCell()}>

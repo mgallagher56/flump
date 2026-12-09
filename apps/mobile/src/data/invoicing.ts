@@ -278,10 +278,11 @@ async function fetchAllEnvelopePages<Row, Out>(
     }
     rows.push(...pageData.items.map(mapRow));
     cursor = result.nextCursor;
+    // The header leads; a body cursor that disagrees with it (or stands alone) fails the read.
+    if (pageData.bodyNextCursor !== null && pageData.bodyNextCursor !== cursor) {
+      throw new BackendError("bad-response", path);
+    }
     if (!cursor) {
-      if (pageData.bodyNextCursor !== null) {
-        throw new BackendError("bad-response", path);
-      }
       return rows;
     }
   }
@@ -352,14 +353,19 @@ export function useInvoicesQuery({ enabled = true }: { enabled?: boolean } = {})
  * How an invoicing write ended:
  * - `saved`: persisted and affected queries invalidated
  * - `conflict`: 412 stale If-Match; affected queries reloaded
- * - `refused`: 409 state rule, 400 server refusal, or client schema refusal; affected queries reloaded
- * - `failed`: network or 5xx failure
+ * - `refused`: 409 state rule or 400 server refusal, or an edit or delete with no `updatedAt` to
+ *   send as If-Match (never sent); affected queries reloaded either way
+ * - `invalid`: the contract's strict request schema refused the payload; nothing sent or reloaded
+ * - `failed`: outcome unknown (network, timeout, 5xx, or a POST whose key is busy or reused); the
+ *   write may have landed
  */
-export type InvoicingWriteResult = "saved" | "conflict" | "refused" | "failed";
+export type InvoicingWriteResult = "saved" | "conflict" | "refused" | "invalid" | "failed";
 
 const isConflict = (error: unknown) => error instanceof BackendError && error.status === 412;
 const isRefusal = (error: unknown) =>
   error instanceof BackendError && (error.status === 409 || error.status === 400);
+/** A 409 on POST is the idempotency guard (same key still running), not a refusal. */
+const isBusyKey = (error: unknown) => error instanceof BackendError && error.status === 409;
 
 export interface WorkLogWrites {
   add(payload: CreateWorkLogPayload, idempotencyKey: string): Promise<InvoicingWriteResult>;
@@ -370,8 +376,8 @@ export interface WorkLogWrites {
 /**
  * Work log mutations for S23 PR B2. Every payload is parsed by the contract's strict request
  * schema before sending; `POST` carries a caller-provided idempotency key; `PATCH` and `DELETE`
- * carry `If-Match` from the cached entry's `updatedAt`. After any write (or conflict/refusal),
- * affected keys are read again.
+ * carry `If-Match` from the cached entry's `updatedAt` and are never sent without it. After any
+ * write (or conflict/refusal), affected keys are read again.
  */
 export function useWorkLogWrites(): WorkLogWrites {
   const api = useApi();
@@ -390,6 +396,18 @@ export function useWorkLogWrites(): WorkLogWrites {
       ])
         .then(() => undefined)
         .catch(() => undefined),
+    [queryClient],
+  );
+
+  // The read schema keeps `updatedAt` optional so an older backend still lists entries; a row
+  // without one cannot be edited or deleted, since PATCH and DELETE never go without If-Match.
+  const ifMatchOf = useCallback(
+    (id: string) =>
+      ifMatchFor(
+        queryClient
+          .getQueryData<Array<AppWorkLogEntry>>(queryKeys.workLogs())
+          ?.find((row) => row.id === id)?.updatedAt,
+      ),
     [queryClient],
   );
 
@@ -415,7 +433,7 @@ export function useWorkLogWrites(): WorkLogWrites {
     ): Promise<InvoicingWriteResult> => {
       const parsed = CreateWorkLogEntryRequest.safeParse(payload);
       if (!parsed.success) {
-        return "refused";
+        return "invalid";
       }
       try {
         await need(api).request("/work-logs", {
@@ -427,7 +445,7 @@ export function useWorkLogWrites(): WorkLogWrites {
         await refreshWorkLogs();
         return "saved";
       } catch (error) {
-        const result = await handleWriteError(error);
+        const result = isBusyKey(error) ? "failed" : await handleWriteError(error);
         if (result === "failed") {
           // A POST that timed out may still have landed on the server.
           void refreshWorkLogs();
@@ -442,18 +460,19 @@ export function useWorkLogWrites(): WorkLogWrites {
     async (id: string, payload: UpdateWorkLogPayload): Promise<InvoicingWriteResult> => {
       const parsed = UpdateWorkLogEntryRequest.safeParse(payload);
       if (!parsed.success) {
+        return "invalid";
+      }
+      const ifMatch = ifMatchOf(id);
+      if (!ifMatch) {
+        await refreshWorkLogsAndInvoices();
         return "refused";
       }
-      const current = queryClient
-        .getQueryData<Array<AppWorkLogEntry>>(queryKeys.workLogs())
-        ?.find((row) => row.id === id);
-      const ifMatch = ifMatchFor(current?.updatedAt);
       try {
         await need(api).request(`/work-logs/${encodeURIComponent(id)}`, {
           method: "PATCH",
           body: parsed.data,
           schema: AppWorkLogEntryEnvelope,
-          ...(ifMatch && { ifMatch }),
+          ifMatch,
         });
         await refreshWorkLogs();
         return "saved";
@@ -461,21 +480,22 @@ export function useWorkLogWrites(): WorkLogWrites {
         return handleWriteError(error);
       }
     },
-    [api, handleWriteError, queryClient, refreshWorkLogs],
+    [api, handleWriteError, ifMatchOf, refreshWorkLogs, refreshWorkLogsAndInvoices],
   );
 
   const remove = useCallback(
     async (id: string): Promise<InvoicingWriteResult> => {
-      const current = queryClient
-        .getQueryData<Array<AppWorkLogEntry>>(queryKeys.workLogs())
-        ?.find((row) => row.id === id);
-      const ifMatch = ifMatchFor(current?.updatedAt);
+      const ifMatch = ifMatchOf(id);
+      if (!ifMatch) {
+        await refreshWorkLogsAndInvoices();
+        return "refused";
+      }
       try {
         await need(api).request(`/work-logs/${encodeURIComponent(id)}`, {
           method: "DELETE",
           schema: DeleteWorkLogEntryResponse.loose(),
           allowEmpty: true,
-          ...(ifMatch && { ifMatch }),
+          ifMatch,
         });
         await refreshWorkLogs();
         return "saved";
@@ -483,7 +503,7 @@ export function useWorkLogWrites(): WorkLogWrites {
         return handleWriteError(error);
       }
     },
-    [api, handleWriteError, queryClient, refreshWorkLogs],
+    [api, handleWriteError, ifMatchOf, refreshWorkLogs, refreshWorkLogsAndInvoices],
   );
 
   return { add, update, remove };
