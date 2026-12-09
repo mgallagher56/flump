@@ -1,5 +1,6 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useShownOnline } from "../../../../src/features/offline/useShownOnline";
+import { useOpenTab } from "../../../../src/navigation/openTab";
 import { useShell } from "../../../../src/navigation/shell";
 import { AccountFormScreen } from "../../../../src/screens/AccountForm/AccountForm";
 import { Offline } from "../../../../src/screens/Offline/Offline";
@@ -10,6 +11,7 @@ import { Offline } from "../../../../src/screens/Offline/Offline";
  */
 export default function EditAccountRoute() {
   const shell = useShell();
+  const openTab = useOpenTab();
   const { id = "" } = useLocalSearchParams<{ id: string }>();
   // Opened offline it says so; already open when the connection drops, the form stays with what
   // was typed and its Save waits for the connection (E12 S7 follow-up).
@@ -22,9 +24,9 @@ export default function EditAccountRoute() {
       offline={shell.offline}
       open={{ kind: "edit", id }}
       onSaved={() => router.back()}
-      onDeleted={() => router.navigate("/accounts")}
+      onDeleted={() => openTab("/accounts")}
       onCancel={() => router.back()}
-      onBackToAccounts={() => router.navigate("/accounts")}
+      onBackToAccounts={() => openTab("/accounts")}
       header={(title) => <Stack.Screen options={{ title }} />}
     />
   );

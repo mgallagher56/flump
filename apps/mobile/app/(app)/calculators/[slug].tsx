@@ -1,5 +1,6 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
+import { useOpenTab } from "../../../src/navigation/openTab";
 import {
   clearPayRiseHandOver,
   PAY_RISE_SLUG,
@@ -19,6 +20,7 @@ import { PageNotFound } from "../../../src/screens/PageNotFound/PageNotFound";
  */
 export default function CalculatorRoute() {
   const shell = useShell();
+  const openTab = useOpenTab();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const tool = findTool(slug ?? "");
   const isPayRise = tool?.slug === PAY_RISE_SLUG;
@@ -33,7 +35,7 @@ export default function CalculatorRoute() {
     return (
       <>
         <Stack.Screen options={{ title: "" }} />
-        <PageNotFound way="more" onGo={() => router.navigate("/more")} />
+        <PageNotFound way="more" onGo={() => openTab("/more")} />
       </>
     );
   }
