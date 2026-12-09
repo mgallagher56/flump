@@ -48,7 +48,7 @@ import { pageFiles, pageLazyFiles } from "../apps/marketing/server/pageChunks";
 import type { BuildManifest } from "../apps/marketing/server/pageChunks";
 
 /** A page's module, the key Vite's build manifest gives its chunk (`pageSource` in `apps/marketing/src/pageSet.ts`). */
-export const pageKey = (page: string) => `src/pages/${page}/index.ts`;
+export const pageKey = (page: string) => `src/pages/${page}/${page}.tsx`;
 const MANIFEST = ".vite/manifest.json";
 
 /** The client build's Vite manifest. */

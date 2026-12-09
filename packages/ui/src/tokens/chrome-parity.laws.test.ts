@@ -235,7 +235,7 @@ describe("Shared chrome law (marketing and web)", () => {
       for (const suffix of [".tsx", ".styles.ts", ".stories.tsx", ".test.tsx"]) {
         expect(files, `${name}${suffix}`).toContain(`${name}${suffix}`);
       }
-      expect(files).toContain("index.ts");
+      expect(files, `${name} holds no barrel (AGENTS.md section 1)`).not.toContain("index.ts");
     }
   });
 });

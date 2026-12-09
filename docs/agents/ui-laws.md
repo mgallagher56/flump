@@ -8,18 +8,19 @@ Sections 1 to 4 and 10 of [`AGENTS.md`](../../AGENTS.md) in full, moved here wor
 
 Never create standalone, flat `.tsx` component files. Every component in `packages/ui`, `apps/web/app/features/*/components`, and new feature sections/pages in `apps/marketing/src/{components|pages}` MUST live in its own PascalCase directory with colocated files. The required set depends on where the component lives (E15 decision D3-C):
 
-- **`packages/ui` and shared components** (anything imported by more than one feature or app): all five files.
-- **Feature-internal components** (new components in `apps/web/app/features/<domain>/components/*` used only inside that feature): `ComponentName.tsx`, `ComponentName.styles.ts`, `ComponentName.test.tsx` and `index.ts`. A `ComponentName.stories.tsx` is required only if the component is interactive and not already covered by a story or test of its parent; promote it to the full five files when a second feature imports it. This relaxation takes effect as the E15 phase 3 web adoption lands; until then `architecture.laws.test.ts` still enforces all five files for every directory it lists (debt, sandbox, ai-connections, feedback, calculators, patterns, primitives, marketing), and that test is not loosened by this edit.
+- **`packages/ui` and shared components** (anything imported by more than one feature or app): all four files.
+- **Feature-internal components** (new components in `apps/web/app/features/<domain>/components/*` used only inside that feature): `ComponentName.tsx`, `ComponentName.styles.ts` and `ComponentName.test.tsx`. A `ComponentName.stories.tsx` is required only if the component is interactive and not already covered by a story or test of its parent; promote it to the full four files when a second feature imports it. This relaxation takes effect as the E15 phase 3 web adoption lands; until then `architecture.laws.test.ts` still enforces all four files for every directory it lists (debt, sandbox, ai-connections, feedback, calculators, patterns, primitives, marketing), and that test is not loosened by this edit.
 
-**`apps/mobile`**: every component lives in its own PascalCase directory with `ComponentName.tsx`, `ComponentName.styles.ts` (a StyleSheet factory that takes the theme), `ComponentName.test.tsx`, `ComponentName.states.ts` (named prop sets, shown by the dev gallery and used by the tests, in place of a Storybook file) and `index.ts` (E12 S1b; plan section 10.3).
+**`apps/mobile`**: every component lives in its own PascalCase directory with `ComponentName.tsx`, `ComponentName.styles.ts` (a StyleSheet factory that takes the theme), `ComponentName.test.tsx` and `ComponentName.states.ts` (named prop sets, shown by the dev gallery and used by the tests, in place of a Storybook file) (E12 S1b; plan section 10.3). No `index.ts` barrel.
 
-The five files:
+The four files:
 
 - `ComponentName/ComponentName.tsx` (Component implementation)
 - `ComponentName/ComponentName.styles.ts` (Panda CSS `cva` or `sva` recipes, no inline style soup)
 - `ComponentName/ComponentName.stories.tsx` (Storybook 8 visual states + `play()` interaction test)
 - `ComponentName/ComponentName.test.tsx` (Vitest unit test)
-- `ComponentName/index.ts` (Barrel export)
+
+**No barrel files** (owner, 9 December 2026): a component directory, in any app or package, holds no `index.ts` or `index.tsx`. Import each name from the file that defines it, for example `import { Button } from "../Button/Button"` and `import { buttonRecipe } from "../Button/Button.styles"`. The only `index` files left are package entry points named in a `package.json` `exports` map (the `@repo/ui` entry and its `./calculators`, `./tools` and `./testing` subpaths) and Expo Router route files. `architecture.laws.test.ts` and `scripts/no-barrels.test.ts` fail on a new one.
 
 Direction of travel (E15 phase 3 target, not yet enforced): web pages move from inline styles to `@repo/ui` primitives and patterns. The legacy `FLP*` layer (`apps/web/app/components/core`) has been removed and `architecture.laws.test.ts` forbids it returning.
 
