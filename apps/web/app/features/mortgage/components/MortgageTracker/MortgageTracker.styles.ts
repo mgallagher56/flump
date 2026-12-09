@@ -24,7 +24,7 @@ export const costRow = cva({
 });
 
 export const costLabel = cva({
-  base: { textStyle: "label.sm", color: "text.muted" },
+  base: { textStyle: "label.md", color: "text.muted" },
 });
 
 export const costValue = cva({

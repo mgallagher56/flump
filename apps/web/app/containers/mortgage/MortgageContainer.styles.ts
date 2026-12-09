@@ -74,7 +74,7 @@ export const plainFigure = cva({
 });
 
 export const plainFigureLabel = cva({
-  base: { textStyle: "label.sm", color: "text.muted" },
+  base: { textStyle: "label.md", color: "text.muted" },
 });
 
 export const plainFigureValue = cva({
