@@ -110,7 +110,7 @@ export const BreathingRoomPreview: FC<BreathingRoomPreviewProps> = ({
           />
         }
         onReset={handleReset}
-        title="Model a change"
+        title="Estimate a change"
       >
         <div className={scenarioControls()}>
           <SliderField

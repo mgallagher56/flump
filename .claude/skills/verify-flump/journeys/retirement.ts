@@ -51,7 +51,7 @@ await journey("retirement", async ({ page, step, save }) => {
   });
 
   await step("year by year: after tax is below before tax where tax is due", async () => {
-    await page.getByRole("button", { name: "Show what-if: try a change" }).click();
+    await page.getByRole("button", { name: "Show estimate: change your plan" }).click();
     await page.getByRole("button", { name: /^Assumptions, pots and year by year/ }).click();
     const table = page
       .getByRole("table")

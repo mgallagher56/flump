@@ -470,7 +470,7 @@ function WorkedOut({
 }
 
 /**
- * Web's "Model a change to your pay" with "A pay rise", closed under the saved figures. Its input
+ * Web's "Estimate a change" with "A pay rise", closed under the saved figures. Its input
  * lives here only: it never reaches the hero, the strip, storage or the network. "The next £1,000"
  * opens the app's pay rise calculator with this page's saved details (S14 device check).
  */

@@ -29,13 +29,13 @@ const web = (
 
 /**
  * Opens the page's what-if zone (ScenarioZone) by its show label, where a forecaster lives. Open,
- * the toggle reads "Hide what-if".
+ * the toggle reads "Hide estimate".
  */
 const openWhatIf =
   (showLabel: string): VisualRoute["prepare"] =>
   async (page) => {
     await page.getByRole("button", { name: showLabel }).click();
-    await expect(page.getByRole("button", { name: "Hide what-if" })).toHaveAttribute(
+    await expect(page.getByRole("button", { name: "Hide estimate" })).toHaveAttribute(
       "aria-expanded",
       "true",
     );
@@ -60,7 +60,7 @@ export const VISUAL_ROUTES: ReadonlyArray<VisualRoute> = [
   web("debt", "/app/debt"),
   // The Forecast page merged into Savings (E16 F21): /app/forecast only redirects there, so the
   // view is Savings with its what-if forecaster open, not a second copy of web-savings.
-  web("forecast", "/app/savings", true, openWhatIf("Show what-if: grow your savings")),
+  web("forecast", "/app/savings", true, openWhatIf("Show estimate: grow your savings")),
   web("mortgage", "/app/mortgage"),
   web("pension", "/app/pension"),
   // Setup is not here: the seeded user has finished it, so /app/onboarding sends them to the

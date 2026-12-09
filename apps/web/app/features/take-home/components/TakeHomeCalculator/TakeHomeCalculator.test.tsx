@@ -266,7 +266,7 @@ describe("<TakeHomeCalculator /> empty states", () => {
   });
 });
 
-const ZONE_SHOW = "Show what-if: change your pay";
+const ZONE_SHOW = "Show estimate: change your pay";
 /** The zone starts closed below the saved figures. */
 const openZone = (getByRole: (role: string, opts: { name: string }) => HTMLElement) =>
   fireEvent.click(getByRole("button", { name: ZONE_SHOW }));
@@ -291,7 +291,7 @@ describe("<TakeHomeCalculator /> the scenario zone", () => {
     fireEvent.change(getByLabelText("Pay rise a year, before tax"), {
       target: { value: "10000" },
     });
-    fireEvent.click(getByRole("button", { name: "Hide what-if" }));
+    fireEvent.click(getByRole("button", { name: "Hide estimate" }));
     expect(summary()?.textContent).toMatch(
       /^Your illustration: a £10,000 pay rise adds an estimated £[\d,]+ a month to your take-home pay\.$/,
     );
@@ -386,7 +386,7 @@ describe("<TakeHomeCalculator /> typed take-home", () => {
     expect(getByRole("link", { name: "Add salary" }).getAttribute("href")).toBe(
       "/app/profile#settings-age-and-pay",
     );
-    expect(queryByRole("button", { name: "Show what-if: change your pay" })).toBeNull();
+    expect(queryByRole("button", { name: "Show estimate: change your pay" })).toBeNull();
     expect(queryByText(/£0\b/)).toBeNull();
   });
 

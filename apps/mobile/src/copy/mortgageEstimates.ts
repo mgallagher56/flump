@@ -77,7 +77,7 @@ export const housingFactValue = (monthly: number, estimated: boolean) =>
 
 /** Web's `ScenarioZone` and its tools. */
 export const ZONE = {
-  title: "Model a mortgage",
+  title: "Estimate a mortgage",
   tools: "Mortgage estimate tools",
   fromPayment: "From a monthly payment",
   fromIncome: "From income",

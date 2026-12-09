@@ -99,8 +99,8 @@ export const taxEstimateNote = (taxYear: string) =>
 
 /** Web's what-if zone around "A pay rise". */
 export const ZONE = {
-  title: "Model a change to your pay",
-  show: "Show what-if: change your pay",
+  title: "Estimate a change",
+  show: "Show estimate: change your pay",
   /** Web's `DELTA_PANEL_COPY.unverifiedBanner`, first in the zone's notice. */
   unverifiedBanner:
     "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them.",

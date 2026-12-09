@@ -30,14 +30,14 @@ export const RETIREMENT_PAGE = {
 /** Web's what-if zone. */
 export const ZONE = {
   /** Web's `ScenarioZone` default title, which the Retirement plan page keeps. */
-  title: "Model a change",
-  show: "Show what-if: change your plan",
+  title: "Estimate a change",
+  show: "Show estimate: change your plan",
   /**
-   * Web's zone since the collapsible sections spec (choice E, 9 Dec 2026): "Try a change", below
+   * Web's zone since the collapsible sections spec (choice E, 9 Dec 2026): "Estimate a change", below
    * the plan details, with a link up to them. The app moves to these with its screen change.
    */
-  tryTitle: "Try a change",
-  tryShow: "Show what-if: try a change",
+  tryTitle: "Estimate a change",
+  tryShow: "Show estimate: change your plan",
   updateDetails: "Update your details",
   noticeLead: "Unverified estimate.",
   retirementAge: "Retirement age",

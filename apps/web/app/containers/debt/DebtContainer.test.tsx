@@ -117,7 +117,7 @@ const firstView = (container: HTMLElement): HTMLElement => {
 
 /** The what-if zone starts closed below the saved figures; open it from its named button. */
 const openZone = () =>
-  fireEvent.click(screen.getByRole("button", { name: "Show what-if: pay more each month" }));
+  fireEvent.click(screen.getByRole("button", { name: "Show estimate: pay more each month" }));
 
 /** Elements marked with data-testid (the test id query here reads the id attribute). */
 const byDataTestId = (id: string): HTMLElement => {
@@ -190,7 +190,7 @@ describe("DebtContainer", () => {
       expect(screen.getAllByRole("button", { name: "Add a debt" })).toHaveLength(1);
       expect(screen.queryAllByRole("tab")).toHaveLength(0);
       expect(screen.queryByText("Total you owe")).toBeNull();
-      expect(screen.queryByRole("region", { name: "Model a change to your debts" })).toBeNull();
+      expect(screen.queryByRole("region", { name: "Estimate a change" })).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Add a debt" }));
       expect(screen.getByRole("dialog", { name: "Add a debt" })).toBeDefined();
     });
@@ -574,7 +574,7 @@ describe("DebtContainer scenario zone", () => {
 
   it("starts closed with a one-line summary, and opens from its named button", () => {
     render(<DebtContainer />);
-    const toggle = screen.getByRole("button", { name: "Show what-if: pay more each month" });
+    const toggle = screen.getByRole("button", { name: "Show estimate: pay more each month" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(screen.getByText(/^Starts from your debts of/)).toBeDefined();
     expect(screen.queryByRole("slider")).toBeNull();
@@ -586,7 +586,7 @@ describe("DebtContainer scenario zone", () => {
   it("has one tool: one slider, one payoff-order Tabs, starting at £0, with no repeated saved figures", () => {
     render(<DebtContainer />);
     openZone();
-    const zone = screen.getByRole("region", { name: "Model a change to your debts" });
+    const zone = screen.getByRole("region", { name: "Estimate a change" });
     expect(zone.textContent).toContain("Illustration, not saved");
     expect(zone.textContent).not.toContain("Starting from your figures");
     expect(within(zone).getAllByRole("slider")).toHaveLength(1);
@@ -641,7 +641,7 @@ describe("DebtContainer scenario zone", () => {
   it("keeps fact inputs out of the zone: balances and APRs are edited in Your debts only", () => {
     render(<DebtContainer />);
     openZone();
-    const zone = screen.getByRole("region", { name: "Model a change to your debts" });
+    const zone = screen.getByRole("region", { name: "Estimate a change" });
     expect(within(zone).queryByRole("textbox", { name: /APR|balance|minimum/i })).toBeNull();
     expect(zone.textContent).not.toMatch(/sandbox|apply to my/i);
   });
@@ -802,7 +802,7 @@ describe("DebtContainer saved figures and loader data", () => {
   it("the chart table starts from what is owed", () => {
     render(<DebtContainer />);
     openZone();
-    const zone = screen.getByRole("region", { name: "Model a change to your debts" });
+    const zone = screen.getByRole("region", { name: "Estimate a change" });
     fireEvent.click(within(zone).getByRole("button", { name: /Show data/ }));
     const table = within(zone).getByRole("table", { name: /Debt remaining every 12 months/ });
     // Month 0 of the schedule is the whole £7,500 owed (3,000 + 4,500).
@@ -906,7 +906,7 @@ describe("DebtContainer saved figures and loader data", () => {
 
   it("the illustration follows the extra payment", () => {
     render(<DebtContainer />);
-    const toggle = screen.getByRole("button", { name: "Show what-if: pay more each month" });
+    const toggle = screen.getByRole("button", { name: "Show estimate: pay more each month" });
     fireEvent.click(toggle);
     const slider = screen.getByRole("slider", { name: /Extra payment each month/i });
     fireEvent.change(slider, { target: { value: "100" } });
@@ -950,7 +950,7 @@ describe("DebtContainer saved figures and loader data", () => {
       ],
       () => {
         render(<DebtContainer />);
-        const toggle = screen.getByRole("button", { name: "Show what-if: pay more each month" });
+        const toggle = screen.getByRole("button", { name: "Show estimate: pay more each month" });
         fireEvent.click(toggle);
         expect(
           screen.getByRole("tab", { name: "Highest rate first" }).getAttribute("aria-selected"),

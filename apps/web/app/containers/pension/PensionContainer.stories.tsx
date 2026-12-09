@@ -55,7 +55,7 @@ export const Filled: Story = {
     await expect((await canvas.findAllByText("Total in your pots")).length).toBeGreaterThan(0);
     // The what-if zone starts closed and its projection notice mounts on open, so open each theme's.
     for (const button of await canvas.findAllByRole("button", {
-      name: "Show what-if: change your contribution",
+      name: "Show estimate: change your contribution",
     })) {
       await userEvent.click(button);
     }
@@ -110,13 +110,11 @@ export const TaxBand: Story = {
 export const ScenarioZone: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const zone = (
-      await canvas.findAllByRole("region", { name: "Model a change to your contribution" })
-    )[0];
+    const zone = (await canvas.findAllByRole("region", { name: "Estimate a change" }))[0];
     await expect(within(zone).getByText("Illustration, not saved")).toBeDefined();
     // The zone starts closed below the saved figures.
     await userEvent.click(
-      within(zone).getByRole("button", { name: "Show what-if: change your contribution" }),
+      within(zone).getByRole("button", { name: "Show estimate: change your contribution" }),
     );
     const heroBefore = canvasElement.querySelector("[data-tone='hero']")?.textContent;
     fireEvent.change(within(zone).getAllByLabelText("Your contribution")[0], {

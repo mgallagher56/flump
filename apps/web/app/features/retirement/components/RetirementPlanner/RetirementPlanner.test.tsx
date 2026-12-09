@@ -74,7 +74,7 @@ const DETAILS = "Your plan details";
  * Renders the planner with "Your plan details" and the what-if opened: the details start closed to
  * their summary once the saved plan makes an estimate (choice E), and the what-if starts closed.
  */
-const ZONE_SHOW = "Show what-if: try a change";
+const ZONE_SHOW = "Show estimate: change your plan";
 
 const renderPlanner = (
   props: Partial<RetirementPlannerProps> = {},
@@ -112,8 +112,8 @@ describe("RetirementPlanner", () => {
       screen.getByText("Retirement age 60. Until age 80. Target £20,000 a year."),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Typed figure" })).toBeNull();
-    // The what-if, titled "Try a change", sits under the details, closed to its summary.
-    const zoneHeading = screen.getByRole("heading", { name: "Try a change" });
+    // The what-if, titled "Estimate a change", sits under the details, closed to its summary.
+    const zoneHeading = screen.getByRole("heading", { name: "Estimate a change" });
     expect(
       details.compareDocumentPosition(zoneHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();

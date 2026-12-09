@@ -54,7 +54,7 @@ describe("BreathingRoomPreview", () => {
       const expected = EXPECTED[household];
       render(<BreathingRoomPreview household={household} id="test-br" />);
 
-      expect(screen.getByRole("heading", { name: "Model a change" })).toBeDefined();
+      expect(screen.getByRole("heading", { name: "Estimate a change" })).toBeDefined();
       expect(screen.getByText("Breathing room")).toBeDefined();
       expect(screen.getByText(expected.value)).toBeDefined();
       expect(screen.getByText(BREATHING_ROOM_DESCRIPTION)).toBeDefined();

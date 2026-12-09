@@ -276,7 +276,7 @@ function differs<T extends object>(values: T, saved: T): boolean {
 }
 
 /**
- * Web's "Model a change to your savings" under the saved figures, closed. Its inputs live here
+ * Web's "Estimate a change" under the saved figures, closed. Its inputs live here
  * only: they never reach the hero, the strip, the list, storage or the network.
  */
 function WhatIf({

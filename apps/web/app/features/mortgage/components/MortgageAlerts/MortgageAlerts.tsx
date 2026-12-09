@@ -7,7 +7,7 @@ import { alertLine, alertText } from "./MortgageAlerts.styles";
 export interface MortgageAlertsProps {
   /** The stored fix-end fact, shown within six months of the end and once it has ended. */
   refinanceWarning: RefinanceWarning | null;
-  /** Opens the rate change tool in "Model a change to your mortgage". */
+  /** Opens the rate change tool in "Estimate a change". */
   onModelRateChange: () => void;
 }
 

@@ -161,7 +161,7 @@ describe("RunwayCalculator", () => {
       />,
     );
     const toggle = screen.getByRole("button", {
-      name: "Show what-if: redundancy pay, a spending cut",
+      name: "Show estimate: redundancy pay, a spending cut",
     });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByTestId("runway-result")).toBeNull();
@@ -170,7 +170,7 @@ describe("RunwayCalculator", () => {
     expect(toggle.textContent).not.toMatch(/\d/);
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByRole("region", { name: "Model a change to your budget" })).toBeDefined();
+    expect(screen.getByRole("region", { name: "Estimate a change" })).toBeDefined();
     expect(screen.getByTestId("runway-result")).toBeDefined();
   });
 
@@ -270,7 +270,7 @@ describe("RunwayCalculator", () => {
 
   it("labels the calculator as an illustration that is not saved", () => {
     render(<RunwayCalculator accountDetails={[]} accounts={mockAccounts} entries={mockEntries} />);
-    expect(screen.getByRole("region", { name: "Model a change to your budget" })).toBeDefined();
+    expect(screen.getByRole("region", { name: "Estimate a change" })).toBeDefined();
     expect(screen.getByText("Illustration, not saved")).toBeDefined();
     // The page's one notice sits in the zone footer, and no hero is drawn in the zone.
     expect(document.querySelectorAll('[data-notice="projection"]')).toHaveLength(1);

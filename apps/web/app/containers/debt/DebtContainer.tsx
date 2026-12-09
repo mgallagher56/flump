@@ -368,13 +368,13 @@ export const DebtContainer: FC = () => {
             }
             collapsible
             isModified={scenario.isModified}
-            showLabel="Show what-if: pay more each month"
+            showLabel="Show estimate: pay more each month"
             summary={
               debtHeadline
                 ? `Your illustration: ${formatCurrency(extraPayment)} extra a month, ${debtHeadline}.`
                 : `Starts from your debts of ${formatCurrency(totalDebt)} and minimum payments of ${formatCurrency(totalMin)} a month.`
             }
-            title="Model a change to your debts"
+            title="Estimate a change"
             onReset={scenario.reset}
           >
             <PayExtraTool

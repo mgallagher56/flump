@@ -75,10 +75,10 @@ export const Light: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Your retirement")).toBeInTheDocument();
-    // The plan details sit first, closed to their summary; "Try a change" starts closed below.
+    // The plan details sit first, closed to their summary; "Estimate a change" starts closed below.
     const details = canvas.getByRole("button", { name: "Your plan details" });
     await expect(details).toHaveAttribute("aria-expanded", "false");
-    await userEvent.click(canvas.getByRole("button", { name: "Show what-if: try a change" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Show estimate: change your plan" }));
     await expect(canvas.getByText("From State Pension age (67)")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Higher case (8%)" }));
     await expect(
@@ -130,7 +130,7 @@ export const WorkplacePension: Story = {
   args: workplaceArgs,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Show what-if: try a change" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Show estimate: change your plan" }));
     await expect(canvas.getByDisplayValue("6")).toBeInTheDocument();
     await expect(canvas.getByRole("figure", { name: "Pot each year" })).toBeInTheDocument();
     await userEvent.click(
@@ -166,7 +166,7 @@ export const WorkplacePensionRatesNotSet: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Show what-if: try a change" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Show estimate: change your plan" }));
     await userEvent.click(
       canvas.getByRole("button", { name: /Assumptions, pots and year by year/ }),
     );
@@ -187,7 +187,7 @@ export const WorkplaceSalaryNotSet: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Show what-if: try a change" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Show estimate: change your plan" }));
     await userEvent.click(
       canvas.getByRole("button", { name: /Assumptions, pots and year by year/ }),
     );
@@ -203,7 +203,7 @@ export const WorkplaceSalaryNotSet: Story = {
 /** The what-if takes tax-free cash as one lump sum at retirement (E33 S6), for a Scottish taxpayer. */
 const lumpSumPlay: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
-  await userEvent.click(canvas.getByRole("button", { name: "Show what-if: try a change" }));
+  await userEvent.click(canvas.getByRole("button", { name: "Show estimate: change your plan" }));
   const lump = canvas.getByRole("button", { name: "Lump sum at retirement" });
   await userEvent.click(lump);
   await expect(lump).toHaveAttribute("aria-pressed", "true");

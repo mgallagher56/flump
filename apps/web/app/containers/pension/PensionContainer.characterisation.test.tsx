@@ -321,7 +321,7 @@ describe("the first view", () => {
 function whatIf(household: Household, percent: number | null) {
   load(household);
   render(<PensionContainer />);
-  const show = screen.queryByRole("button", { name: "Show what-if: change your contribution" });
+  const show = screen.queryByRole("button", { name: "Show estimate: change your contribution" });
   if (show) {
     fireEvent.click(show);
   }

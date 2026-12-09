@@ -64,7 +64,7 @@ export const Default: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("region", { name: "Model a change" })).toBeInTheDocument();
+    await expect(canvas.getByRole("region", { name: "Estimate a change" })).toBeInTheDocument();
     await expect(canvas.getByText("Illustration, not saved")).toBeInTheDocument();
     // Nothing differs from the saved figures yet, so there is no Reset (E16 round 3).
     await expect(canvas.queryByRole("button", { name: SCENARIO_RESET_LABEL })).toBeNull();
@@ -95,9 +95,9 @@ export const HeadingLevelThree: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByRole("heading", { level: 3, name: "Model a change" }),
+      canvas.getByRole("heading", { level: 3, name: "Estimate a change" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("region", { name: "Model a change" })).toBeInTheDocument();
+    await expect(canvas.getByRole("region", { name: "Estimate a change" })).toBeInTheDocument();
   },
 };
 
@@ -227,7 +227,7 @@ export const WithToolTabsDark: Story = { ...WithToolTabs, globals: { theme: "dar
 export const LongContent: Story = {
   args: {
     isModified: true,
-    title: "Model a change with your remaining mortgage balance and a longer term",
+    title: "Estimate a change with your remaining mortgage balance and a longer term",
     basis:
       "Starting from your figures: £1,248,350.75 at 4.875% fixed until 31 March 2029, 27 years and 4 months left on the term",
     footer: <UpdateLink />,
@@ -322,7 +322,7 @@ const WithResultBlock = () => {
           row={{ label: "Money to draw on", value: "£4,200" }}
         />
       }
-      title="Model a change to your budget"
+      title="Estimate a change"
       onReset={() => setCut(0)}
     >
       <div className={fieldStack}>
@@ -372,7 +372,7 @@ export const Collapsible: Story = {
     collapsible: true,
     footer: <UpdateLink />,
     onReset: () => {},
-    showLabel: "Show what-if: change your overpayment",
+    showLabel: "Show estimate: change your overpayment",
     summary: "Starts from your balance of £182,400 at 4.5%, with no overpayment.",
   },
   render: (args) => (
@@ -382,7 +382,7 @@ export const Collapsible: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const show = canvas.getByRole("button", { name: "Show what-if: change your overpayment" });
+    const show = canvas.getByRole("button", { name: "Show estimate: change your overpayment" });
     await expect(show).toHaveAttribute("aria-expanded", "false");
     await expect(canvas.getByTestId("scenario-zone-summary")).toHaveTextContent(
       "Starts from your balance of £182,400",
@@ -396,7 +396,7 @@ export const Collapsible: Story = {
     await userEvent.click(hide);
     await expect(canvas.queryByRole("slider")).toBeNull();
     await expect(
-      canvas.getByRole("button", { name: "Show what-if: change your overpayment" }),
+      canvas.getByRole("button", { name: "Show estimate: change your overpayment" }),
     ).toHaveFocus();
   },
 };

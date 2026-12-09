@@ -14,11 +14,11 @@ import { scenarioZone } from "./ScenarioZone.styles";
 export const SCENARIO_BADGE_TEXT = "Illustration, not saved";
 export const SCENARIO_RESET_LABEL = "Reset to saved figures";
 export const SCENARIO_ANNOUNCEMENT_PREFIX = "Illustration:";
-export const SCENARIO_SHOW_LABEL = "Show what-if";
-export const SCENARIO_HIDE_LABEL = "Hide what-if";
+export const SCENARIO_SHOW_LABEL = "Show estimate";
+export const SCENARIO_HIDE_LABEL = "Hide estimate";
 
 export interface ScenarioZoneProps {
-  /** The zone heading. Defaults to "Model a change". */
+  /** The zone heading. Defaults to "Estimate a change". */
   title?: string;
   /** The heading level. Default "h2"; pass "h3" when the zone sits under its own section heading. */
   headingAs?: "h2" | "h3" | "h4";
@@ -91,11 +91,11 @@ export interface ScenarioZoneProps {
    */
   summary?: ReactNode;
   /**
-   * The disclosure button text while closed, naming what opens: "Show what-if: change your
-   * contribution". Never "More options". Defaults to "Show what-if".
+   * The disclosure button text while closed, naming what opens: "Show estimate: change your
+   * contribution". Never "More options". Defaults to "Show estimate".
    */
   showLabel?: string;
-  /** The disclosure button text while open. Defaults to "Hide what-if". */
+  /** The disclosure button text while open. Defaults to "Hide estimate". */
   hideLabel?: string;
   className?: string;
 }
@@ -105,7 +105,7 @@ export interface ScenarioZoneProps {
  * here, and scenario inputs never write to saved data: there is deliberately no "apply" action.
  */
 export const ScenarioZone: FC<ScenarioZoneProps> = ({
-  title = "Model a change",
+  title = "Estimate a change",
   headingAs = "h2",
   basis,
   isModified = false,

@@ -62,7 +62,7 @@ describe("<PensionContributionScenario />", () => {
     ).toBeTruthy();
     fireEvent.click(toggle);
     fireEvent.change(screen.getByLabelText("Your contribution"), { target: { value: "8" } });
-    fireEvent.click(screen.getByRole("button", { name: "Hide what-if" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hide estimate" }));
     expect(screen.getByText("Your illustration: a contribution of 8% instead of 5%.")).toBeTruthy();
   });
 

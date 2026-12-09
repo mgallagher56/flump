@@ -65,7 +65,7 @@ export const Collapsible: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const drawer = canvas.getAllByRole("button", {
-      name: "Show what-if: redundancy pay, a spending cut",
+      name: "Show estimate: redundancy pay, a spending cut",
     })[0];
     if (!drawer) {
       throw new Error("Drawer toggle missing");
@@ -74,7 +74,7 @@ export const Collapsible: Story = {
     await userEvent.click(drawer);
     await expect(drawer.getAttribute("aria-expanded")).toBe("true");
     await expect(
-      canvas.getAllByRole("region", { name: "Model a change to your budget" }).length,
+      canvas.getAllByRole("region", { name: "Estimate a change" }).length,
     ).toBeGreaterThan(0);
   },
 };

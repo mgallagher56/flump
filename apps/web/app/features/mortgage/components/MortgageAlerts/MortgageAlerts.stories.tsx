@@ -19,7 +19,9 @@ export const EndsSoon: Story = {
   play: async ({ canvasElement, args }) => {
     const text = canvasElement.textContent ?? "";
     await expect(text).not.toMatch(/worth comparing|usually raises|shock/i);
-    const button = within(canvasElement).getAllByRole("button", { name: "Model a rate change" })[0];
+    const button = within(canvasElement).getAllByRole("button", {
+      name: "Model a rate change",
+    })[0];
     if (!button) {
       throw new Error("Model a rate change button missing");
     }

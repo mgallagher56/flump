@@ -12,7 +12,7 @@ The Mortgage estimates page shows what is left each month before housing and let
 ## How to get to it (user POV)
 
 - Open `/app/mortgage-estimates`, choose button `Mortgage estimates` in the Mortgage page header (`/app/mortgage`), or link `See mortgage estimates` on Savings.
-- Inside the `Model a mortgage` region, choose a tab in `Mortgage estimate tools`, then open `Stamp duty estimate` below the tools.
+- Inside the `Estimate a mortgage` region, choose a tab in `Mortgage estimate tools`, then open `Stamp duty estimate` below the tools.
 
 ## Driving it with verify-flump
 

@@ -1097,18 +1097,18 @@ const MortgageContainer: FC = () => {
         isModified={scenario.isModified}
         notice={<ProjectionNotice />}
         open={scenarioOpen}
-        showLabel="Show what-if: overpay or a new rate"
+        showLabel="Show estimate: overpay or a new rate"
         summary={
           scenarioAnnouncement
             ? `Your illustration: ${scenarioAnnouncement}.`
             : `Starts from your mortgage of ${formatCurrency(loanAmount)} at ${YEARS_AND_RATE.format(interestRate)}% with ${formatYearsLeft(remainingTerm)} left.`
         }
-        title="Model a change to your mortgage"
+        title="Estimate a change"
         onOpenChange={setScenarioOpen}
         onReset={scenario.reset}
       >
         <Tabs
-          aria-label="Mortgage what-if tools"
+          aria-label="Mortgage change tools"
           items={[...SCENARIO_TOOLS]}
           panelClassName={tabPanel()}
           panels={{

@@ -23,7 +23,7 @@ const zone = (props: Partial<Parameters<typeof ScenarioZone>[0]> = {}) => (
   <ScenarioZone
     basis="Starting from your saved plan."
     collapsible
-    showLabel="Show what-if: change your plan"
+    showLabel="Show estimate: change your plan"
     summary="Starts from your pot of £50,000."
     {...props}
   >
@@ -32,11 +32,11 @@ const zone = (props: Partial<Parameters<typeof ScenarioZone>[0]> = {}) => (
 );
 
 describe("ScenarioZone", () => {
-  it("is a section labelled by its heading, defaulting to 'Model a change'", () => {
+  it("is a section labelled by its heading, defaulting to 'Estimate a change'", () => {
     render(<ScenarioZone>content</ScenarioZone>);
-    const region = screen.getByRole("region", { name: "Model a change" });
+    const region = screen.getByRole("region", { name: "Estimate a change" });
     expect(region.tagName).toBe("SECTION");
-    expect(screen.getByRole("heading", { name: "Model a change" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Estimate a change" })).toBeTruthy();
   });
 
   it("accepts a custom title and shows the badge, basis and projection notice", () => {
@@ -56,7 +56,7 @@ describe("ScenarioZone", () => {
 
   it("renders its heading at the level it is given", () => {
     render(<ScenarioZone headingAs="h3">content</ScenarioZone>);
-    expect(screen.getByRole("heading", { level: 3, name: "Model a change" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Estimate a change" })).toBeTruthy();
   });
 
   it("leaves the notice out when the page already shows it", () => {
@@ -80,7 +80,7 @@ describe("ScenarioZone", () => {
   it("resets, then moves focus to the zone heading as the button goes away", () => {
     const onReset = vi.fn();
     render(
-      <ScenarioZone isModified onReset={onReset} title="Model a change">
+      <ScenarioZone isModified onReset={onReset} title="Estimate a change">
         x
       </ScenarioZone>,
     );
@@ -228,7 +228,7 @@ describe("ScenarioZone", () => {
 
   it("exposes the title test id and an optional section id", () => {
     render(<ScenarioZone id="scenario">x</ScenarioZone>);
-    expect(screen.getByTestId("scenario-zone-title").textContent).toBe("Model a change");
+    expect(screen.getByTestId("scenario-zone-title").textContent).toBe("Estimate a change");
     expect(screen.getByTestId("scenario-zone").id).toBe("scenario");
   });
 
@@ -270,18 +270,18 @@ describe("ScenarioZone", () => {
     it("mounts its tools on first open, not before, and keeps them mounted after closing", () => {
       toolMounts = 0;
       render(
-        <ScenarioZone basis="Basis" collapsible showLabel="Show what-if">
+        <ScenarioZone basis="Basis" collapsible showLabel="Show estimate">
           <CountedTool />
         </ScenarioZone>,
       );
       // Closed: nothing mounted, so a closed zone runs no effects.
       expect(toolMounts).toBe(0);
       expect(screen.queryByLabelText("Extra each month")).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: "Show what-if" }));
+      fireEvent.click(screen.getByRole("button", { name: "Show estimate" }));
       const input = screen.getByLabelText<HTMLInputElement>("Extra each month");
       fireEvent.change(input, { target: { value: "200" } });
-      fireEvent.click(screen.getByRole("button", { name: "Hide what-if" }));
-      fireEvent.click(screen.getByRole("button", { name: "Show what-if" }));
+      fireEvent.click(screen.getByRole("button", { name: "Hide estimate" }));
+      fireEvent.click(screen.getByRole("button", { name: "Show estimate" }));
       // Still the same input, with what was typed.
       expect(screen.getByLabelText<HTMLInputElement>("Extra each month").value).toBe("200");
     });
@@ -294,7 +294,7 @@ describe("ScenarioZone", () => {
 
     it("starts closed with its title, badge, summary and a labelled disclosure button", () => {
       render(zone());
-      expect(screen.getByRole("heading", { name: "Model a change" })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "Estimate a change" })).toBeTruthy();
       expect(screen.getByText(SCENARIO_BADGE_TEXT)).toBeTruthy();
       expect(screen.getByTestId("scenario-zone-summary").textContent).toBe(
         "Starts from your pot of £50,000.",
@@ -302,7 +302,7 @@ describe("ScenarioZone", () => {
       expect(screen.queryByText("Starting from your saved plan.")).toBeNull();
       expect(screen.queryByText("Tool inputs")).toBeNull();
       expect(screen.queryByTestId("projection-notice")).toBeNull();
-      const button = screen.getByRole("button", { name: "Show what-if: change your plan" });
+      const button = screen.getByRole("button", { name: "Show estimate: change your plan" });
       expect(button.getAttribute("aria-expanded")).toBe("false");
       const panel = document.getElementById(button.getAttribute("aria-controls") ?? "");
       expect(panel).not.toBeNull();
@@ -311,7 +311,7 @@ describe("ScenarioZone", () => {
 
     it("opens and closes from the disclosure button", () => {
       render(zone());
-      fireEvent.click(screen.getByRole("button", { name: "Show what-if: change your plan" }));
+      fireEvent.click(screen.getByRole("button", { name: "Show estimate: change your plan" }));
       const hide = screen.getByRole("button", { name: SCENARIO_HIDE_LABEL });
       expect(hide.getAttribute("aria-expanded")).toBe("true");
       expect(screen.getByText("Tool inputs")).toBeTruthy();
@@ -324,7 +324,7 @@ describe("ScenarioZone", () => {
       fireEvent.click(hide);
       // Closed again, the tools stay mounted but hidden, so nothing typed is lost.
       expect(panel?.hidden).toBe(true);
-      expect(screen.getByRole("button", { name: "Show what-if: change your plan" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Show estimate: change your plan" })).toBeTruthy();
     });
 
     it("can start open, and falls back to the basis and default labels", () => {
@@ -344,7 +344,7 @@ describe("ScenarioZone", () => {
     it("follows a controlled open prop and reports presses", () => {
       const onOpenChange = vi.fn();
       const { rerender } = render(zone({ open: false, onOpenChange }));
-      fireEvent.click(screen.getByRole("button", { name: "Show what-if: change your plan" }));
+      fireEvent.click(screen.getByRole("button", { name: "Show estimate: change your plan" }));
       expect(onOpenChange).toHaveBeenCalledWith(true);
       // Still closed until the page passes open.
       expect(screen.queryByText("Tool inputs")).toBeNull();
@@ -379,11 +379,11 @@ describe("ScenarioZone footer and heading", () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
     try {
       render(
-        <ScenarioZone basis="Basis" collapsible showLabel="Show what-if">
+        <ScenarioZone basis="Basis" collapsible showLabel="Show estimate">
           <p>Inputs</p>
         </ScenarioZone>,
       );
-      fireEvent.click(screen.getByRole("button", { name: "Show what-if" }));
+      fireEvent.click(screen.getByRole("button", { name: "Show estimate" }));
       expect(screen.getByText("Inputs")).toBeDefined();
       expect(errors).toEqual([]);
       expect(consoleError).not.toHaveBeenCalled();

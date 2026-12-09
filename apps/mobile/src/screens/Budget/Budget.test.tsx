@@ -456,7 +456,7 @@ describe("Budget", () => {
       const sent = api.calls.length;
       const u = user();
       await u.press(
-        screen.getByRole("button", { name: "Show what-if: redundancy pay, a spending cut" }),
+        screen.getByRole("button", { name: "Show estimate: redundancy pay, a spending cut" }),
       );
       const before = screen.getByTestId("runway-outcome").props.children;
       // Nothing changed: no Reset.
@@ -485,7 +485,7 @@ describe("Budget", () => {
       await screen.findByLabelText(HERO);
       await user().press(
         screen.getByRole("button", {
-          name: "Show what-if: redundancy pay, a spending cut",
+          name: "Show estimate: redundancy pay, a spending cut",
         }),
       );
       const before = screen.getByTestId("runway-outcome").props.children;
@@ -511,7 +511,7 @@ describe("Budget", () => {
       await screen.findByLabelText(HERO);
       await user().press(
         screen.getByRole("button", {
-          name: "Show what-if: redundancy pay, a spending cut",
+          name: "Show estimate: redundancy pay, a spending cut",
         }),
       );
       const before = screen.getByTestId("runway-outcome").props.children;

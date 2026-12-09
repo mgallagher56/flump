@@ -206,7 +206,7 @@ export const FLOWS: Array<Flow> = [
       await expect(edit).toBeHidden();
 
       // The scenario zone starts closed below the saved figures.
-      await actor.press(page.getByRole("button", { name: "Show what-if: pay more each month" }));
+      await actor.press(page.getByRole("button", { name: "Show estimate: pay more each month" }));
       await actor.type(page.getByRole("textbox", { name: "Extra payment each month input" }), "50");
       await actor.key("Enter");
       await expect(page.getByRole("slider", { name: "Extra payment each month" })).toHaveValue(
@@ -277,7 +277,7 @@ export const FLOWS: Array<Flow> = [
 
       // The scenario zone starts closed below the saved figures.
       await actor.press(
-        page.getByRole("button", { name: "Show what-if: change your contribution" }),
+        page.getByRole("button", { name: "Show estimate: change your contribution" }),
       );
       await actor.type(page.getByRole("textbox", { name: "Your contribution input" }), "10");
       await actor.key("Enter");
@@ -285,7 +285,7 @@ export const FLOWS: Array<Flow> = [
 
       await openFromNav(actor, "Debt and borrowing", "Mortgage");
       await expect(page.getByRole("heading", { level: 1, name: "Your mortgage" })).toBeVisible();
-      await actor.press(page.getByRole("button", { name: "Show what-if: overpay or a new rate" }));
+      await actor.press(page.getByRole("button", { name: "Show estimate: overpay or a new rate" }));
       await actor.type(page.getByRole("textbox", { name: "Extra each month input" }), "200");
       await actor.key("Enter");
       await expect(page.getByRole("slider", { name: "Extra each month" })).toHaveValue("200");

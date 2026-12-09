@@ -229,9 +229,9 @@ export function equityShareSubline(
 
 /** Web's mortgage `ScenarioZone`. */
 export const ZONE = {
-  title: "Model a change to your mortgage",
-  show: "Show what-if: overpay or a new rate",
-  tools: "Mortgage what-if tools",
+  title: "Estimate a change",
+  show: "Show estimate: overpay or a new rate",
+  tools: "Mortgage change tools",
   overpay: "Overpay",
   rateChange: "Rate change",
   /** Web's third tool: the app's own "Mortgage overpayment or ISA" calculator since S14. */

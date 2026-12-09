@@ -257,14 +257,14 @@ describe("BudgetContainer", () => {
     // The zone starts closed below the saved Breathing room figure, with a one-line summary
     // (owner item 4, UX S11).
     const drawer = screen.getByRole("button", {
-      name: "Show what-if: redundancy pay, a spending cut",
+      name: "Show estimate: redundancy pay, a spending cut",
     });
     expect(drawer.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByTestId("runway-result")).toBeNull();
     expect(screen.getByText(/^Starts from your savings of/)).toBeDefined();
     fireEvent.click(drawer);
     expect(drawer.getAttribute("aria-expanded")).toBe("true");
-    const zone = screen.getByRole("region", { name: "Model a change to your budget" });
+    const zone = screen.getByRole("region", { name: "Estimate a change" });
     // Breathing room is a saved figure: one result card, outside the zone, which sits under it in
     // the same section (owner ruling 15 November 2026, UX-GUIDELINES S10, spec choice C).
     const room = screen.getByRole("region", { name: "How long your money lasts" });
@@ -277,7 +277,7 @@ describe("BudgetContainer", () => {
       within(room).getByRole("heading", { level: 2, name: "How long your money lasts" }),
     ).toBeDefined();
     expect(
-      within(room).getByRole("heading", { level: 3, name: "Model a change to your budget" }),
+      within(room).getByRole("heading", { level: 3, name: "Estimate a change" }),
     ).toBeDefined();
     expect(room.querySelector('[data-figure="monthsOfCover"]')).not.toBeNull();
     expect(zone.querySelector('[data-figure="monthsOfCover"]')).toBeNull();
@@ -558,7 +558,7 @@ describe("BudgetContainer", () => {
     const requestsBefore = vi.mocked(global.fetch).mock.calls.length;
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Show what-if: redundancy pay, a spending cut" }),
+      screen.getByRole("button", { name: "Show estimate: redundancy pay, a spending cut" }),
     );
     fireEvent.change(screen.getByLabelText("Redundancy pay or lump sum"), {
       target: { value: "9000" },
@@ -573,7 +573,7 @@ describe("BudgetContainer", () => {
     unmount();
     render(<BudgetContainer />);
     fireEvent.click(
-      screen.getByRole("button", { name: "Show what-if: redundancy pay, a spending cut" }),
+      screen.getByRole("button", { name: "Show estimate: redundancy pay, a spending cut" }),
     );
     expect((screen.getByLabelText("Redundancy pay or lump sum") as HTMLInputElement).value).toBe(
       "",
@@ -601,7 +601,7 @@ describe("BudgetContainer", () => {
     render(<BudgetContainer />);
     fireEvent.click(screen.getByRole("button", { name: "How long your money lasts" }));
     fireEvent.click(
-      screen.getByRole("button", { name: "Show what-if: redundancy pay, a spending cut" }),
+      screen.getByRole("button", { name: "Show estimate: redundancy pay, a spending cut" }),
     );
     fireEvent.click(
       screen.getByRole("button", { name: /Accounts and income in this illustration/ }),
@@ -1451,7 +1451,7 @@ describe("BudgetContainer behaviour around saved data", () => {
     render(<BudgetContainer />);
     fireEvent.click(screen.getByRole("button", { name: "How long your money lasts" }));
     fireEvent.click(
-      screen.getByRole("button", { name: "Show what-if: redundancy pay, a spending cut" }),
+      screen.getByRole("button", { name: "Show estimate: redundancy pay, a spending cut" }),
     );
     const before = outcome();
     const lump = screen.getByLabelText("Redundancy pay or lump sum") as HTMLInputElement;
@@ -1467,7 +1467,7 @@ describe("BudgetContainer behaviour around saved data", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Finish editing" })[0] as HTMLElement);
     const toggle = screen.queryByRole("button", {
-      name: "Show what-if: redundancy pay, a spending cut",
+      name: "Show estimate: redundancy pay, a spending cut",
     });
     if (toggle) {
       fireEvent.click(toggle);
@@ -1611,7 +1611,7 @@ describe("BudgetContainer behaviour around saved data", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
     expect(screen.queryByRole("region", { name: "How long your money lasts" })).toBeNull();
     expect(
-      screen.queryByRole("button", { name: "Show what-if: redundancy pay, a spending cut" }),
+      screen.queryByRole("button", { name: "Show estimate: redundancy pay, a spending cut" }),
     ).toBeNull();
   });
 

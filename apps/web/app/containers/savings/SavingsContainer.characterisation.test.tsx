@@ -284,7 +284,7 @@ describe("the first view", () => {
 });
 
 const openZone = () =>
-  fireEvent.click(screen.getByRole("button", { name: "Show what-if: grow your savings" }));
+  fireEvent.click(screen.getByRole("button", { name: "Show estimate: grow your savings" }));
 
 const slide = (name: RegExp, value: number) =>
   fireEvent.change(screen.getByRole("slider", { name }), { target: { value: String(value) } });
@@ -293,7 +293,7 @@ const slide = (name: RegExp, value: number) =>
 function forecast(accounts: Array<Row>, change?: () => void) {
   loader.accounts = accounts;
   render(<SavingsContainer />);
-  if (screen.queryByRole("button", { name: "Show what-if: grow your savings" })) {
+  if (screen.queryByRole("button", { name: "Show estimate: grow your savings" })) {
     openZone();
   }
   change?.();
@@ -320,7 +320,7 @@ function forecast(accounts: Array<Row>, change?: () => void) {
 
 /** The closed zone's one line, read after closing the zone. */
 function closedSummary(): string | null {
-  fireEvent.click(screen.getByRole("button", { name: "Hide what-if" }));
+  fireEvent.click(screen.getByRole("button", { name: "Hide estimate" }));
   return pageText().match(/Your illustration: [^.]*\./)?.[0] ?? null;
 }
 

@@ -80,7 +80,7 @@ describe("the mobile Retirement screen says what web's Retirement page says", ()
     const { ZONE: z } = await load();
     // The app's zone still says web's former words until its screen change (parity log, 9 Dec).
     expect(scenarioZone).toContain(`title = "${z.title}"`);
-    expect(planner).toContain(`TRY_A_CHANGE_TITLE = "${z.tryTitle}"`);
+    expect(planner).toContain(`ESTIMATE_A_CHANGE_TITLE = "${z.tryTitle}"`);
     expect(planner).toContain(`showLabel="${z.tryShow}"`);
     expect(planner).toContain(`UPDATE_DETAILS_LABEL = "${z.updateDetails}"`);
     expect(planner).toContain(`<ProjectionNotice lead="${z.noticeLead}" />`);
