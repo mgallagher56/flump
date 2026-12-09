@@ -42,13 +42,8 @@ export default defineConfig({
     env: cloudflare.env,
     // Templates for other places, which cannot be linted or type-checked where they sit
     // (coordinator signatures, 3 Dec 2026): the new-component skill's placeholders (`__Name__`),
-    // whose imports resolve only once copied into a package (R3), and the deep-modules skill's
-    // dependency-cruiser config, whose type import names a package this repo does not install.
-    ignorePatterns: [
-      ...cloudflare.ignorePatterns,
-      ".claude/skills/new-component/templates/**",
-      ".agents/skills/setup-ts-deep-modules/dependency-cruiser.config.cjs",
-    ],
+    // whose imports resolve only once copied into a package (R3).
+    ignorePatterns: [...cloudflare.ignorePatterns, ".claude/skills/new-component/templates/**"],
     ...lint,
     overrides: [
       ...lint.overrides,
