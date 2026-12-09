@@ -301,7 +301,6 @@
     "apps/marketing/src/pages/CookiesPage/CookiesPage.test.tsx": 1,
     "apps/marketing/src/pageSet.ts": 1,
     "apps/marketing/src/utils/featureIndex.ts": 1,
-    "apps/mobile/app/(app)/(tabs)/_layout.tsx": 1,
     "apps/mobile/e2e/fixture-server/account-writes.ts": 1,
     "apps/mobile/e2e/fixture-server/server.ts": 2,
     "apps/mobile/src/auth/authorizeUrl.ts": 2,

@@ -54,6 +54,8 @@ const propertySwitch = () =>
 
 const selfAssessmentSwitch = () => screen.getByRole("switch", { name: "Self Assessment" });
 const reminderSwitch = () => screen.getByRole("switch", { name: CHECK_IN_REMINDER.label });
+/** The second tab's field: its picker, and the switched-off note when it holds such a page. */
+const taxSlot = () => within(screen.getByTestId("settings-phone-tab-field-2"));
 
 describe("SettingsPreferences", () => {
   beforeEach(() => {
@@ -833,7 +835,6 @@ describe("SettingsPreferences", () => {
     await settle();
 
     // Tax is off by default, so its slot carries the note until Self Assessment is switched on.
-    const taxSlot = () => within(screen.getByTestId("settings-phone-tab-field-2"));
     expect(taxSlot().getByText(PHONE_TABS.switchedOffNote)).toBeOnTheScreen();
     await userEvent
       .setup({ advanceTimers: jest.advanceTimersByTime })
