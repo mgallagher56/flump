@@ -148,7 +148,9 @@ export function buildAccountsList(
   const totals = selectNetWorth(new PortfolioSnapshot([...accounts], [...details]), basis);
   const rows = buildAccountRows(accounts, details, currentMonth);
   const { own, owe, notCounted } = selectAccountGroups(rows, totals.leftOut);
-  // Grouped with no balance, the shared rule groups by kind only; each row is then its own again.
+  // Grouped with no balance, the shared rule groups by kind only (it reads the balance solely to
+  // decide whether a row is overdrawn, pinned in finance-engine's account-balance.test.ts); each
+  // row is then its own again. Hide amounts uses this (DECISIONS D8 addendum, 9 Dec 2026).
   const kindOnly = selectAccountGroups(
     rows.map((row) => ({ row, type: row.type, balance: undefined })),
     totals.leftOut,

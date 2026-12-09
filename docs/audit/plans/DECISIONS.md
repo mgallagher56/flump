@@ -672,6 +672,14 @@ Signed by `fable-decider` (an independent Fable decider subagent, not the owner)
 - **Unchanged.** Net worth, total assets and liabilities, `picture.debt.consumerDebt`, the Debt page total, DebtWidget, the debt-free date, the health score, the AI pack and MCP's `totalConsumerDebtGbp`.
 - **Pinned by.** `packages/finance-engine/src/home-strip.overdrawn.test.ts` and the flipped case in `portfolio-totals.consumer-debt.test.ts`.
 
+**Addendum (2026-12-09): Hide amounts on mobile.** Approved as a follow-up by the owner on 9 December 2026 ("complete the follow ups").
+
+- **Scope.** Mobile Accounts list only, and only while Hide amounts is on: accounts are grouped by kind alone, so a savings, investment, pension or property balance below zero stays under what you own, the below-zero note is not shown, and group totals read "Hidden".
+- **Reason.** Placing the account under "What you owe", or showing the note, would reveal the sign of a balance the person has chosen to hide.
+- **Unchanged.** With Hide amounts off, D8 applies in full. Web (which has no hide mode), `selectAccountGroups`, the engine and every total are unchanged.
+
+Signed: fable-decider, 9 Dec 2026
+
 ## D9 (2026-11-27): Breathing room's year form rounds down
 
 Raised by the E12 S10 device check (21,000 / 1,275 = 16.47 read "About 1 year 5 months": the figure is stored at one decimal place, 16.5, and the year form rounded half up again to 17 months). Signed by a fable decider (`fable-decider`), 27 November 2026, and approved by the owner the same day. Asked "Breathing room wording: round down to whole months, or keep your nearest-month rule?", the owner answered: "Round down".

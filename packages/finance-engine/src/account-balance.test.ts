@@ -783,6 +783,18 @@ describe("selectAccountGroups", () => {
     expect(groups.own.map((g) => g.id)).toEqual(["b", "a", "p", "u1"]);
   });
 
+  it("reads the balance only to decide overdrawn: with balances left out, rows group by type", () => {
+    // Mobile's Hide amounts groups this way (DECISIONS D8 addendum, 9 Dec 2026).
+    const rows = [r("v1", "Saving", -50), r("c1", "Current", -400), r("k1", "Credit Card", 10)];
+    const groups = selectAccountGroups(
+      rows.map((row) => ({ ...row, balance: undefined })),
+      [],
+    );
+    expect(groups.own.map((g) => g.id)).toEqual(["c1", "v1"]);
+    expect(groups.owe.map((g) => g.id)).toEqual(["k1"]);
+    expect(groups.owe[0]).not.toHaveProperty("belowZeroToCheck");
+  });
+
   it("never moves a debt row, whatever its balance's sign", () => {
     // Rows carry shown balances, so a debt is not overdrawn even if its figure is negative.
     const groups = selectAccountGroups([r("l1", "Loan", -5)], []);

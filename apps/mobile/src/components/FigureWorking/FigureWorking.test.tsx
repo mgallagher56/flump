@@ -34,6 +34,16 @@ describe("FigureWorking", () => {
     expect(screen.queryByText("How this is worked out")).toBeNull();
   });
 
+  it("withdrawn (offered off): no button or working, only the label", async () => {
+    await renderWorking({
+      ...figureWorkingStates.withdrawn,
+      children: <Text testID="label">Left over each month</Text>,
+    });
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByText("How this is worked out")).toBeNull();
+    expect(screen.getByTestId("label")).toHaveTextContent("Left over each month");
+  });
+
   it("opens the working with its title and real numbers, read with minus and equals", async () => {
     const announce = jest
       .spyOn(AccessibilityInfo, "announceForAccessibility")
