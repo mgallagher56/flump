@@ -10,6 +10,15 @@ One diagram per area. A solid arrow means the page or tool writes the value. A d
 flowchart LR
   s_onboarding["Onboarding"]
   s_dashboard["Dashboard"]
+  s_mobile_home["Mobile app Home"]
+  s_mobile_onboarding["Mobile app Onboarding"]
+  s_mobile_account_form["Mobile app Add or edit account"]
+  s_mobile_budget["Mobile app Budget"]
+  s_mobile_mortgage_estimates["Mobile app Mortgage estimates"]
+  s_mobile_pension["Mobile app Pension"]
+  s_mobile_retirement["Mobile app Retirement"]
+  s_mobile_pay["Mobile app Pay"]
+  s_mobile_self_assessment["Mobile app Self Assessment"]
   s_accounts["Accounts"]
   s_budget["Budget"]
   s_pension["Pension"]
@@ -26,6 +35,9 @@ flowchart LR
   s_settings --> f_salary
   s_pension --> f_salary
   s_self_assessment --> f_salary
+  s_mobile_onboarding --> f_salary
+  s_mobile_pay --> f_salary
+  s_mobile_pension --> f_salary
   f_salary -.-> s_picture
   f_salary -.-> s_take_home
   f_salary -.-> s_pension
@@ -34,41 +46,77 @@ flowchart LR
   f_salary -.-> s_dashboard
   f_salary -.-> s_mcp_read
   f_salary -.-> s_context_pack
+  f_salary -.-> s_mobile_pay
+  f_salary -.-> s_mobile_pension
+  f_salary -.-> s_mobile_retirement
+  f_salary -.-> s_mobile_self_assessment
+  f_salary -.-> s_mobile_home
+  f_salary -.-> s_mobile_budget
+  f_salary -.-> s_mobile_mortgage_estimates
+  f_salary -.-> s_mobile_onboarding
   f_typed_take_home(["Monthly take-home pay as typed in onboarding"])
   s_onboarding --> f_typed_take_home
+  s_mobile_onboarding --> f_typed_take_home
   f_typed_take_home -.-> s_picture
   f_typed_take_home -.-> s_context_pack
+  f_typed_take_home -.-> s_mobile_pay
+  f_typed_take_home -.-> s_mobile_home
+  f_typed_take_home -.-> s_mobile_budget
   f_employment_type(["Employment type"])
   s_onboarding --> f_employment_type
   s_settings --> f_employment_type
+  s_mobile_onboarding --> f_employment_type
+  s_mobile_pay --> f_employment_type
   f_employment_type -.-> s_picture
+  f_employment_type -.-> s_mobile_pay
+  f_employment_type -.-> s_mobile_self_assessment
   f_pension_rates(["Workplace pension rates and how the pension is paid"])
   s_onboarding --> f_pension_rates
   s_settings --> f_pension_rates
   s_pension --> f_pension_rates
   s_reset --> f_pension_rates
+  s_mobile_onboarding --> f_pension_rates
+  s_mobile_pay --> f_pension_rates
+  s_mobile_pension --> f_pension_rates
   f_pension_rates -.-> s_picture
   f_pension_rates -.-> s_pension
   f_pension_rates -.-> s_dashboard
   f_pension_rates -.-> s_retirement
   f_pension_rates -.-> s_context_pack
+  f_pension_rates -.-> s_mobile_pension
+  f_pension_rates -.-> s_mobile_pay
+  f_pension_rates -.-> s_mobile_retirement
+  f_pension_rates -.-> s_mobile_home
   f_birth_year(["Year of birth"])
   s_onboarding --> f_birth_year
   s_settings --> f_birth_year
+  s_mobile_onboarding --> f_birth_year
   f_birth_year -.-> s_retirement
   f_birth_year -.-> s_mcp_read
+  f_birth_year -.-> s_mobile_retirement
   f_tax_region(["Tax region"])
   s_onboarding --> f_tax_region
   s_settings --> f_tax_region
+  s_mobile_onboarding --> f_tax_region
+  s_mobile_pay --> f_tax_region
   f_tax_region -.-> s_picture
   f_tax_region -.-> s_pension
   f_tax_region -.-> s_mcp_read
   f_tax_region -.-> s_retirement
+  f_tax_region -.-> s_self_assessment
+  f_tax_region -.-> s_mobile_pay
+  f_tax_region -.-> s_mobile_pension
+  f_tax_region -.-> s_mobile_self_assessment
   f_student_loan_plan(["Student loan plan"])
   s_onboarding --> f_student_loan_plan
   s_settings --> f_student_loan_plan
   s_accounts --> f_student_loan_plan
+  s_mobile_onboarding --> f_student_loan_plan
+  s_mobile_pay --> f_student_loan_plan
+  s_mobile_account_form --> f_student_loan_plan
   f_student_loan_plan -.-> s_picture
+  f_student_loan_plan -.-> s_mobile_pay
+  f_student_loan_plan -.-> s_mobile_home
   f_second_and_rental_income(["Second income and rental income on the profile"])
   f_second_and_rental_income -.-> s_picture
   f_second_and_rental_income -.-> s_context_pack
@@ -84,6 +132,11 @@ flowchart LR
   g_take_home -.-> s_pension
   g_take_home -.-> s_onboarding
   g_take_home -.-> s_context_pack
+  g_take_home -.-> s_mobile_pay
+  g_take_home -.-> s_mobile_home
+  g_take_home -.-> s_mobile_budget
+  g_take_home -.-> s_mobile_pension
+  g_take_home -.-> s_mobile_onboarding
   g_pension_going_in{{"Paid into pensions each month"}}
   f_salary ==> g_pension_going_in
   f_pension_rates ==> g_pension_going_in
@@ -92,6 +145,43 @@ flowchart LR
   g_pension_going_in -.-> s_pension
   g_pension_going_in -.-> s_dashboard
   g_pension_going_in -.-> s_retirement
+  g_pension_going_in -.-> s_mobile_pension
+  g_pay_page{{"Pay page (take-home breakdown and pay rise what-if)"}}
+  f_salary ==> g_pay_page
+  f_typed_take_home ==> g_pay_page
+  f_employment_type ==> g_pay_page
+  f_tax_region ==> g_pay_page
+  f_student_loan_plan ==> g_pay_page
+  f_pension_rates ==> g_pay_page
+  g_pay_page -.-> s_take_home
+  g_pay_page -.-> s_mobile_pay
+  g_pension_page{{"Pension page (pots total, going in, contribution what-if, tax trap)"}}
+  f_salary ==> g_pension_page
+  f_pension_rates ==> g_pension_page
+  f_employment_type ==> g_pension_page
+  f_tax_region ==> g_pension_page
+  f_student_loan_plan ==> g_pension_page
+  f_account_balance(["Account balance today"])
+  f_account_balance ==> g_pension_page
+  f_account_monthly_amount ==> g_pension_page
+  f_account_type(["Account type and kind"])
+  f_account_type ==> g_pension_page
+  f_ownership_share(["Joint ownership and the user's share of an account"])
+  f_ownership_share ==> g_pension_page
+  g_pension_page -.-> s_pension
+  g_pension_page -.-> s_mobile_pension
+  g_onboarding_summary{{"Onboarding live summary (take-home, housing, left over before saving)"}}
+  f_salary ==> g_onboarding_summary
+  f_typed_take_home ==> g_onboarding_summary
+  f_tax_region ==> g_onboarding_summary
+  f_student_loan_plan ==> g_onboarding_summary
+  f_pension_rates ==> g_onboarding_summary
+  f_housing_cost(["Monthly housing cost (rent or mortgage payment)"])
+  f_housing_cost ==> g_onboarding_summary
+  f_other_outgoings(["Other monthly outgoings as typed in onboarding"])
+  f_other_outgoings ==> g_onboarding_summary
+  g_onboarding_summary -.-> s_onboarding
+  g_onboarding_summary -.-> s_mobile_onboarding
 ```
 
 ## accounts
@@ -101,6 +191,18 @@ flowchart LR
   s_onboarding["Onboarding"]
   s_dashboard["Dashboard"]
   s_mobile_home["Mobile app Home"]
+  s_mobile_onboarding["Mobile app Onboarding"]
+  s_mobile_accounts["Mobile app Accounts"]
+  s_mobile_account_detail["Mobile app Account page"]
+  s_mobile_account_form["Mobile app Add or edit account"]
+  s_mobile_history["Mobile app Net worth history"]
+  s_mobile_check_in["Mobile app Monthly check-in"]
+  s_mobile_budget["Mobile app Budget"]
+  s_mobile_debt["Mobile app Cards and loans"]
+  s_mobile_mortgage["Mobile app Mortgage"]
+  s_mobile_savings["Mobile app Savings"]
+  s_mobile_pension["Mobile app Pension"]
+  s_mobile_retirement["Mobile app Retirement"]
   s_accounts["Accounts"]
   s_account_detail["Account page"]
   s_history["History"]
@@ -116,6 +218,7 @@ flowchart LR
   s_imports["Staged import"]
   s_mcp_read["AI read tools"]
   s_mcp_simulate["AI simulate tools"]
+  s_mcp_write["AI write tools (stage an import)"]
   s_context_pack["AI context pack"]
   s_export["Data export and erasure"]
   f_account_balance(["Account balance today"])
@@ -128,6 +231,11 @@ flowchart LR
   s_check_in --> f_account_balance
   s_onboarding --> f_account_balance
   s_imports --> f_account_balance
+  s_mobile_account_form --> f_account_balance
+  s_mobile_account_detail --> f_account_balance
+  s_mobile_check_in --> f_account_balance
+  s_mobile_onboarding --> f_account_balance
+  s_mcp_write --> f_account_balance
   f_account_balance -.-> s_picture
   f_account_balance -.-> s_dashboard
   f_account_balance -.-> s_accounts
@@ -140,21 +248,38 @@ flowchart LR
   f_account_balance -.-> s_mcp_read
   f_account_balance -.-> s_context_pack
   f_account_balance -.-> s_export
+  f_account_balance -.-> s_mobile_home
+  f_account_balance -.-> s_mobile_accounts
+  f_account_balance -.-> s_mobile_account_detail
+  f_account_balance -.-> s_mobile_debt
+  f_account_balance -.-> s_mobile_savings
+  f_account_balance -.-> s_mobile_pension
+  f_account_balance -.-> s_mobile_mortgage
+  f_account_balance -.-> s_mobile_retirement
   f_balance_history(["Balance for each past month"])
   s_check_in --> f_balance_history
   s_account_service --> f_balance_history
   s_onboarding --> f_balance_history
   s_imports --> f_balance_history
+  s_mobile_check_in --> f_balance_history
+  s_mcp_write --> f_balance_history
   f_balance_history -.-> s_history
   f_balance_history -.-> s_dashboard
   f_balance_history -.-> s_account_detail
   f_balance_history -.-> s_retirement
   f_balance_history -.-> s_mcp_read
   f_balance_history -.-> s_context_pack
+  f_balance_history -.-> s_mobile_history
+  f_balance_history -.-> s_mobile_account_detail
+  f_balance_history -.-> s_mobile_home
+  f_balance_history -.-> s_mobile_mortgage
   f_check_in_done(["Whether a month's check-in was started or finished"])
   s_check_in --> f_check_in_done
+  s_mobile_check_in --> f_check_in_done
   f_check_in_done -.-> s_dashboard
   f_check_in_done -.-> s_export
+  f_check_in_done -.-> s_mobile_home
+  f_check_in_done -.-> s_mobile_check_in
   f_account_goal(["Optional user-set goal on an account"])
   s_account_detail --> f_account_goal
   f_account_goal -.-> s_account_detail
@@ -162,27 +287,39 @@ flowchart LR
   f_ownership_share(["Joint ownership and the user's share of an account"])
   s_accounts --> f_ownership_share
   s_account_service --> f_ownership_share
+  s_mobile_account_form --> f_ownership_share
   f_ownership_share -.-> s_picture
   f_ownership_share -.-> s_accounts
   f_ownership_share -.-> s_savings
   f_ownership_share -.-> s_mortgage
   f_ownership_share -.-> s_mcp_read
+  f_ownership_share -.-> s_mobile_accounts
+  f_ownership_share -.-> s_mobile_savings
+  f_ownership_share -.-> s_mobile_mortgage
   f_account_rate(["Interest rate on an account"])
   s_savings --> f_account_rate
   s_debt --> f_account_rate
   s_mortgage --> f_account_rate
   s_pension --> f_account_rate
+  s_accounts --> f_account_rate
+  s_mobile_account_form --> f_account_rate
   f_account_rate -.-> s_savings
   f_account_rate -.-> s_debt
   f_account_rate -.-> s_mortgage
   f_account_rate -.-> s_check_in
   f_account_rate -.-> s_history
   f_account_rate -.-> s_mcp_read
+  f_account_rate -.-> s_mobile_savings
+  f_account_rate -.-> s_mobile_debt
+  f_account_rate -.-> s_mobile_mortgage
+  f_account_rate -.-> s_mobile_check_in
   f_account_monthly_amount(["Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)"])
   s_savings --> f_account_monthly_amount
   s_debt --> f_account_monthly_amount
   s_pension --> f_account_monthly_amount
   s_mortgage --> f_account_monthly_amount
+  s_accounts --> f_account_monthly_amount
+  s_mobile_account_form --> f_account_monthly_amount
   f_account_monthly_amount -.-> s_savings
   f_account_monthly_amount -.-> s_debt
   f_account_monthly_amount -.-> s_pension
@@ -190,28 +327,46 @@ flowchart LR
   f_account_monthly_amount -.-> s_picture
   f_account_monthly_amount -.-> s_check_in
   f_account_monthly_amount -.-> s_history
+  f_account_monthly_amount -.-> s_mobile_savings
+  f_account_monthly_amount -.-> s_mobile_debt
+  f_account_monthly_amount -.-> s_mobile_pension
+  f_account_monthly_amount -.-> s_mobile_mortgage
+  f_account_monthly_amount -.-> s_mobile_retirement
+  f_account_monthly_amount -.-> s_mobile_budget
+  f_account_monthly_amount -.-> s_mobile_check_in
   f_card_limit_and_zero_percent_end(["Credit limit and 0% end date"])
   s_accounts --> f_card_limit_and_zero_percent_end
   s_debt --> f_card_limit_and_zero_percent_end
+  s_mobile_account_form --> f_card_limit_and_zero_percent_end
   f_card_limit_and_zero_percent_end -.-> s_debt
   f_card_limit_and_zero_percent_end -.-> s_context_pack
+  f_card_limit_and_zero_percent_end -.-> s_picture
+  f_card_limit_and_zero_percent_end -.-> s_mobile_debt
   f_account_type(["Account type and kind"])
   s_accounts --> f_account_type
   s_savings --> f_account_type
   s_debt --> f_account_type
   s_pension --> f_account_type
   s_imports --> f_account_type
+  s_mobile_account_form --> f_account_type
   f_account_type -.-> s_picture
   f_account_type -.-> s_account_service
   f_account_type -.-> s_mcp_read
+  f_account_type -.-> s_mobile_accounts
   f_investment_return(["Estimated yearly return on an investment account"])
   s_savings --> f_investment_return
+  s_accounts --> f_investment_return
+  s_mobile_account_form --> f_investment_return
   f_investment_return -.-> s_savings
+  f_investment_return -.-> s_mobile_savings
   f_account_name(["Account name"])
   s_accounts --> f_account_name
   s_imports --> f_account_name
+  s_mobile_account_form --> f_account_name
+  s_mcp_write --> f_account_name
   f_account_name -.-> s_accounts
   f_account_name -.-> s_mcp_read
+  f_account_name -.-> s_mobile_accounts
   f_transactions(["Account transactions"])
   g_net_worth{{"Net worth today"}}
   f_account_balance ==> g_net_worth
@@ -226,6 +381,7 @@ flowchart LR
   g_net_worth -.-> s_mcp_read
   g_net_worth -.-> s_context_pack
   g_net_worth -.-> s_mobile_home
+  g_net_worth -.-> s_mobile_accounts
   g_net_worth_over_time{{"Net worth over time"}}
   f_balance_history ==> g_net_worth_over_time
   f_account_balance ==> g_net_worth_over_time
@@ -235,6 +391,8 @@ flowchart LR
   g_net_worth_over_time -.-> s_dashboard
   g_net_worth_over_time -.-> s_mcp_read
   g_net_worth_over_time -.-> s_context_pack
+  g_net_worth_over_time -.-> s_mobile_history
+  g_net_worth_over_time -.-> s_mobile_home
   g_holdings_over_time{{"Where your money is held each month, by group and share"}}
   f_balance_history ==> g_holdings_over_time
   f_account_balance ==> g_holdings_over_time
@@ -272,6 +430,7 @@ flowchart LR
   f_budget_entries(["Budget lines"])
   f_budget_entries ==> g_debt_page
   g_debt_page -.-> s_debt
+  g_debt_page -.-> s_mobile_debt
   g_account_shown_balance{{"An account's balance as shown, and its change since last month"}}
   f_account_balance ==> g_account_shown_balance
   f_balance_history ==> g_account_shown_balance
@@ -279,21 +438,27 @@ flowchart LR
   f_account_type ==> g_account_shown_balance
   g_account_shown_balance -.-> s_accounts
   g_account_shown_balance -.-> s_account_detail
+  g_account_shown_balance -.-> s_mobile_accounts
+  g_account_shown_balance -.-> s_mobile_account_detail
   g_account_balance_series{{"An account's balance each month"}}
   f_account_balance ==> g_account_balance_series
   f_balance_history ==> g_account_balance_series
   f_account_type ==> g_account_balance_series
   g_account_balance_series -.-> s_account_detail
+  g_account_balance_series -.-> s_mobile_account_detail
   g_series_change{{"Change since the first month on a chart"}}
   f_balance_history ==> g_series_change
   f_account_balance ==> g_series_change
   g_series_change -.-> s_history
   g_series_change -.-> s_account_detail
+  g_series_change -.-> s_mobile_account_detail
+  g_series_change -.-> s_mobile_history
   g_account_groups{{"What you own, what you owe and what is not counted, by account"}}
   f_account_balance ==> g_account_groups
   f_account_type ==> g_account_groups
   f_net_worth_choices ==> g_account_groups
   g_account_groups -.-> s_accounts
+  g_account_groups -.-> s_mobile_accounts
   g_total_debts{{"Total debts"}}
   f_account_balance ==> g_total_debts
   f_ownership_share ==> g_total_debts
@@ -301,6 +466,7 @@ flowchart LR
   g_total_debts -.-> s_debt
   g_total_debts -.-> s_mcp_read
   g_total_debts -.-> s_context_pack
+  g_total_debts -.-> s_mobile_debt
   g_debt_free_date{{"Debt-free date and interest"}}
   f_account_balance ==> g_debt_free_date
   f_account_rate ==> g_debt_free_date
@@ -311,6 +477,7 @@ flowchart LR
   g_debt_free_date -.-> s_debt
   g_debt_free_date -.-> s_mcp_simulate
   g_debt_free_date -.-> s_context_pack
+  g_debt_free_date -.-> s_mobile_debt
   g_savings_total{{"Savings total and saved each month"}}
   f_account_balance ==> g_savings_total
   f_account_monthly_amount ==> g_savings_total
@@ -318,25 +485,36 @@ flowchart LR
   g_savings_total -.-> s_dashboard
   g_savings_total -.-> s_savings
   g_savings_total -.-> s_context_pack
+  g_savings_total -.-> s_mobile_savings
   g_savings_interest{{"Savings interest over the next 12 months"}}
   f_account_balance ==> g_savings_interest
   f_account_rate ==> g_savings_interest
   f_account_monthly_amount ==> g_savings_interest
   f_ownership_share ==> g_savings_interest
   g_savings_interest -.-> s_savings
+  g_savings_interest -.-> s_mobile_savings
   g_isa_allowance_used{{"ISA allowance used this tax year"}}
   f_account_monthly_amount ==> g_isa_allowance_used
   g_isa_allowance_used -.-> s_savings
   g_isa_allowance_used -.-> s_context_pack
+  g_isa_allowance_used -.-> s_mobile_savings
   g_check_in_calculated_balance{{"Calculated balance offered in the check-in"}}
   f_account_balance ==> g_check_in_calculated_balance
   f_account_rate ==> g_check_in_calculated_balance
   f_account_monthly_amount ==> g_check_in_calculated_balance
   g_check_in_calculated_balance -.-> s_check_in
+  g_check_in_calculated_balance -.-> s_mobile_check_in
   g_household_joint_summary{{"Household joint summary"}}
   f_account_balance ==> g_household_joint_summary
   f_ownership_share ==> g_household_joint_summary
   g_household_joint_summary -.-> s_settings
+  g_net_worth_trend{{"Net worth trend bars (recent months)"}}
+  f_balance_history ==> g_net_worth_trend
+  f_account_balance ==> g_net_worth_trend
+  f_ownership_share ==> g_net_worth_trend
+  f_net_worth_choices ==> g_net_worth_trend
+  g_net_worth_trend -.-> s_dashboard
+  g_net_worth_trend -.-> s_mobile_home
 ```
 
 ## home
@@ -345,6 +523,16 @@ flowchart LR
 flowchart LR
   s_onboarding["Onboarding"]
   s_dashboard["Dashboard"]
+  s_mobile_home["Mobile app Home"]
+  s_mobile_onboarding["Mobile app Onboarding"]
+  s_mobile_accounts["Mobile app Accounts"]
+  s_mobile_account_form["Mobile app Add or edit account"]
+  s_mobile_check_in["Mobile app Monthly check-in"]
+  s_mobile_budget["Mobile app Budget"]
+  s_mobile_mortgage["Mobile app Mortgage"]
+  s_mobile_mortgage_estimates["Mobile app Mortgage estimates"]
+  s_mobile_retirement["Mobile app Retirement"]
+  s_mobile_self_assessment["Mobile app Self Assessment"]
   s_accounts["Accounts"]
   s_check_in["Monthly check-in"]
   s_mortgage["Mortgage"]
@@ -356,61 +544,90 @@ flowchart LR
   s_mcp_read["AI read tools"]
   f_mortgage_term_and_fix_end(["Mortgage term left and fix end date"])
   s_mortgage --> f_mortgage_term_and_fix_end
+  s_accounts --> f_mortgage_term_and_fix_end
+  s_mobile_account_form --> f_mortgage_term_and_fix_end
   f_mortgage_term_and_fix_end -.-> s_mortgage
   f_mortgage_term_and_fix_end -.-> s_check_in
   f_mortgage_term_and_fix_end -.-> s_retirement
   f_mortgage_term_and_fix_end -.-> s_mcp_read
+  f_mortgage_term_and_fix_end -.-> s_mobile_mortgage
+  f_mortgage_term_and_fix_end -.-> s_mobile_retirement
   f_home_value(["Value of a property"])
   s_accounts --> f_home_value
   s_mortgage --> f_home_value
   s_onboarding --> f_home_value
   s_check_in --> f_home_value
+  s_mobile_account_form --> f_home_value
+  s_mobile_check_in --> f_home_value
+  s_mobile_onboarding --> f_home_value
   f_home_value -.-> s_picture
   f_home_value -.-> s_mortgage
   f_home_value -.-> s_dashboard
   f_home_value -.-> s_accounts
+  f_home_value -.-> s_mobile_mortgage
+  f_home_value -.-> s_mobile_home
+  f_home_value -.-> s_mobile_accounts
   f_property_kind(["Whether a property is the home or a rental"])
   s_accounts --> f_property_kind
   s_account_service --> f_property_kind
+  s_mobile_account_form --> f_property_kind
   f_property_kind -.-> s_picture
   f_property_kind -.-> s_mortgage
   f_property_kind -.-> s_account_service
+  f_property_kind -.-> s_mobile_mortgage
   f_mortgage_property_link(["Which property a mortgage is on"])
   s_accounts --> f_mortgage_property_link
   s_account_service --> f_mortgage_property_link
   s_mortgage --> f_mortgage_property_link
+  s_mobile_account_form --> f_mortgage_property_link
   f_mortgage_property_link -.-> s_picture
   f_mortgage_property_link -.-> s_mortgage
+  f_mortgage_property_link -.-> s_mobile_mortgage
   f_repayment_type(["How a mortgage is repaid"])
   s_accounts --> f_repayment_type
   s_mortgage --> f_repayment_type
+  s_mobile_account_form --> f_repayment_type
   f_repayment_type -.-> s_mortgage
+  f_repayment_type -.-> s_mobile_mortgage
   f_buy_to_let_mortgage(["Buy-to-let mortgage balance, rate and type"])
   s_accounts --> f_buy_to_let_mortgage
   s_mortgage --> f_buy_to_let_mortgage
+  s_mobile_account_form --> f_buy_to_let_mortgage
   f_buy_to_let_mortgage -.-> s_picture
   f_buy_to_let_mortgage -.-> s_dashboard
   f_buy_to_let_mortgage -.-> s_mortgage
   f_buy_to_let_mortgage -.-> s_self_assessment
+  f_buy_to_let_mortgage -.-> s_mobile_mortgage
   f_buy_to_let_rent(["Rent received on a rental property"])
   s_self_assessment --> f_buy_to_let_rent
+  s_mobile_self_assessment --> f_buy_to_let_rent
   f_buy_to_let_rent -.-> s_self_assessment
   f_buy_to_let_rent -.-> s_mortgage
+  f_buy_to_let_rent -.-> s_mobile_self_assessment
   f_housing_status(["Housing status, has a mortgage, and mortgage type"])
   s_onboarding --> f_housing_status
   s_budget --> f_housing_status
   s_mortgage --> f_housing_status
+  s_mobile_onboarding --> f_housing_status
   f_housing_status -.-> s_budget
   f_housing_status -.-> s_mortgage
   f_housing_status -.-> s_retirement
   f_housing_status -.-> s_picture
+  f_housing_status -.-> s_mobile_budget
+  f_housing_status -.-> s_mobile_retirement
+  f_housing_status -.-> s_mobile_mortgage_estimates
   f_housing_cost(["Monthly housing cost (rent or mortgage payment)"])
   s_onboarding --> f_housing_cost
   s_budget --> f_housing_cost
   s_mortgage --> f_housing_cost
+  s_mobile_onboarding --> f_housing_cost
   f_housing_cost -.-> s_budget
   f_housing_cost -.-> s_picture
   f_housing_cost -.-> s_retirement
+  f_housing_cost -.-> s_mobile_budget
+  f_housing_cost -.-> s_mobile_retirement
+  f_housing_cost -.-> s_mobile_home
+  f_housing_cost -.-> s_mobile_mortgage_estimates
   g_mortgage_page{{"The Mortgage page's saved figures, hero, missing details and rate change"}}
   f_account_balance(["Account balance today"])
   f_account_balance ==> g_mortgage_page
@@ -427,12 +644,14 @@ flowchart LR
   f_ownership_share ==> g_mortgage_page
   f_housing_status ==> g_mortgage_page
   g_mortgage_page -.-> s_mortgage
+  g_mortgage_page -.-> s_mobile_mortgage
   g_home_equity{{"Home equity"}}
   f_home_value ==> g_home_equity
   f_account_balance ==> g_home_equity
   f_ownership_share ==> g_home_equity
   f_property_kind ==> g_home_equity
   g_home_equity -.-> s_mortgage
+  g_home_equity -.-> s_mobile_mortgage
   g_mortgage_recorded_history{{"Recorded mortgage balance against its repayment schedule, equity and savings over time"}}
   f_balance_history(["Balance for each past month"])
   f_balance_history ==> g_mortgage_recorded_history
@@ -450,11 +669,13 @@ flowchart LR
   f_account_balance ==> g_loan_to_value
   f_property_kind ==> g_loan_to_value
   g_loan_to_value -.-> s_mortgage
+  g_loan_to_value -.-> s_mobile_mortgage
   g_mortgage_payment{{"Mortgage monthly payment (calculated)"}}
   f_account_balance ==> g_mortgage_payment
   f_account_rate ==> g_mortgage_payment
   f_mortgage_term_and_fix_end ==> g_mortgage_payment
   g_mortgage_payment -.-> s_mortgage
+  g_mortgage_payment -.-> s_mobile_mortgage
 ```
 
 ## preferences
@@ -463,6 +684,14 @@ flowchart LR
 flowchart LR
   s_onboarding["Onboarding"]
   s_dashboard["Dashboard"]
+  s_mobile_home["Mobile app Home"]
+  s_mobile_onboarding["Mobile app Onboarding"]
+  s_mobile_accounts["Mobile app Accounts"]
+  s_mobile_account_form["Mobile app Add or edit account"]
+  s_mobile_history["Mobile app Net worth history"]
+  s_mobile_budget["Mobile app Budget"]
+  s_mobile_self_assessment["Mobile app Self Assessment"]
+  s_mobile_settings["Mobile app Settings (Profile)"]
   s_accounts["Accounts"]
   s_history["History"]
   s_budget["Budget"]
@@ -473,35 +702,54 @@ flowchart LR
   s_picture["Engine picture (headline figures)"]
   s_account_service["Backend account service"]
   s_mcp_read["AI read tools"]
+  s_mcp_simulate["AI simulate tools"]
   f_name_and_avatar(["Name and profile picture"])
   s_settings --> f_name_and_avatar
+  s_mobile_settings --> f_name_and_avatar
   f_name_and_avatar -.-> s_settings
+  f_name_and_avatar -.-> s_mobile_settings
   f_partner_mode(["Partner mode toggle"])
   s_settings --> f_partner_mode
   f_partner_mode -.-> s_accounts
   f_partner_mode -.-> s_debt
   f_partner_mode -.-> s_savings
   f_partner_mode -.-> s_budget
+  f_partner_mode -.-> s_mobile_account_form
   f_net_worth_choices(["Net worth choices (count the home, count the student loan)"])
   s_settings --> f_net_worth_choices
+  s_mobile_settings --> f_net_worth_choices
   f_net_worth_choices -.-> s_picture
   f_net_worth_choices -.-> s_history
   f_net_worth_choices -.-> s_account_service
   f_net_worth_choices -.-> s_mcp_read
+  f_net_worth_choices -.-> s_mcp_simulate
+  f_net_worth_choices -.-> s_mobile_home
+  f_net_worth_choices -.-> s_mobile_accounts
+  f_net_worth_choices -.-> s_mobile_history
   f_check_in_day(["Check-in day of the month"])
   s_settings --> f_check_in_day
+  s_mobile_settings --> f_check_in_day
   f_check_in_day -.-> s_dashboard
   f_check_in_day -.-> s_history
+  f_check_in_day -.-> s_mobile_home
+  f_check_in_day -.-> s_mobile_accounts
   f_enabled_pages_and_widgets(["Enabled pages and dashboard widgets"])
   s_settings --> f_enabled_pages_and_widgets
   s_onboarding --> f_enabled_pages_and_widgets
   s_self_assessment --> f_enabled_pages_and_widgets
   s_dashboard --> f_enabled_pages_and_widgets
+  s_mobile_onboarding --> f_enabled_pages_and_widgets
+  s_mobile_settings --> f_enabled_pages_and_widgets
+  s_mobile_self_assessment --> f_enabled_pages_and_widgets
   f_enabled_pages_and_widgets -.-> s_dashboard
+  f_enabled_pages_and_widgets -.-> s_mobile_home
   f_setup_checklist(["Setup checklist progress"])
   s_dashboard --> f_setup_checklist
   s_budget --> f_setup_checklist
+  s_mobile_home --> f_setup_checklist
+  s_mobile_budget --> f_setup_checklist
   f_setup_checklist -.-> s_dashboard
+  f_setup_checklist -.-> s_mobile_home
   f_currency_and_country(["Currency and country"])
   f_sign_in_identity(["Who is signed in"])
   f_sign_in_email(["Sign-in email address"])
@@ -514,6 +762,11 @@ flowchart LR
   s_onboarding["Onboarding"]
   s_dashboard["Dashboard"]
   s_mobile_home["Mobile app Home"]
+  s_mobile_onboarding["Mobile app Onboarding"]
+  s_mobile_budget["Mobile app Budget"]
+  s_mobile_debt["Mobile app Cards and loans"]
+  s_mobile_mortgage_estimates["Mobile app Mortgage estimates"]
+  s_mobile_retirement["Mobile app Retirement"]
   s_budget["Budget"]
   s_debt["Debt"]
   s_picture["Engine picture (headline figures)"]
@@ -523,22 +776,32 @@ flowchart LR
   f_custom_budget_categories(["Budget categories the user added"])
   s_budget --> f_custom_budget_categories
   f_custom_budget_categories -.-> s_budget
+  f_custom_budget_categories -.-> s_mobile_budget
   f_budget_entries(["Budget lines"])
   s_budget --> f_budget_entries
   s_onboarding --> f_budget_entries
+  s_mobile_budget --> f_budget_entries
+  s_mobile_onboarding --> f_budget_entries
   f_budget_entries -.-> s_picture
   f_budget_entries -.-> s_budget
   f_budget_entries -.-> s_dashboard
   f_budget_entries -.-> s_debt
   f_budget_entries -.-> s_mcp_read
   f_budget_entries -.-> s_context_pack
+  f_budget_entries -.-> s_mobile_budget
+  f_budget_entries -.-> s_mobile_home
+  f_budget_entries -.-> s_mobile_debt
+  f_budget_entries -.-> s_mobile_retirement
+  f_budget_entries -.-> s_mobile_mortgage_estimates
   f_budget_entry_link_kind(["Which saved fact a budget line is linked to"])
   s_budget --> f_budget_entry_link_kind
+  s_mobile_budget --> f_budget_entry_link_kind
   f_budget_entry_link_kind -.-> s_picture
   f_budget_entry_link_kind -.-> s_budget
   f_budget_entry_link_kind -.-> s_mcp_read
   f_budget_entry_link_kind -.-> s_context_pack
   f_budget_entry_link_kind -.-> s_export
+  f_budget_entry_link_kind -.-> s_mobile_budget
   f_budget_entry_link_account(["Which account a savings or debt budget line reads"])
   s_budget --> f_budget_entry_link_account
   f_budget_entry_link_account -.-> s_picture
@@ -547,6 +810,7 @@ flowchart LR
   f_budget_entry_link_account -.-> s_export
   f_other_outgoings(["Other monthly outgoings as typed in onboarding"])
   s_onboarding --> f_other_outgoings
+  s_mobile_onboarding --> f_other_outgoings
   g_home_strip{{"Home's two-figure strip (left over each month, what you owe or pension pots)"}}
   f_budget_entries ==> g_home_strip
   f_salary(["Salary (yearly pay before tax)"])
@@ -581,6 +845,7 @@ flowchart LR
   f_account_monthly_amount ==> g_budget_page
   f_ownership_share ==> g_budget_page
   g_budget_page -.-> s_budget
+  g_budget_page -.-> s_mobile_budget
   g_left_over{{"Left over each month and budget totals"}}
   f_budget_entries ==> g_left_over
   g_left_over -.-> s_dashboard
@@ -588,6 +853,9 @@ flowchart LR
   g_left_over -.-> s_debt
   g_left_over -.-> s_mcp_read
   g_left_over -.-> s_context_pack
+  g_left_over -.-> s_mobile_budget
+  g_left_over -.-> s_mobile_home
+  g_left_over -.-> s_mobile_debt
   g_safe_to_spend{{"Safe to spend"}}
   f_salary ==> g_safe_to_spend
   f_pension_rates ==> g_safe_to_spend
@@ -596,14 +864,18 @@ flowchart LR
   g_safe_to_spend -.-> s_budget
   g_safe_to_spend -.-> s_dashboard
   g_safe_to_spend -.-> s_context_pack
+  g_safe_to_spend -.-> s_mobile_budget
   g_months_of_cover{{"Breathing room (months of cover)"}}
   f_budget_entries ==> g_months_of_cover
   f_account_balance ==> g_months_of_cover
+  f_account_type(["Account type and kind"])
+  f_account_type ==> g_months_of_cover
   f_account_monthly_amount ==> g_months_of_cover
   f_ownership_share ==> g_months_of_cover
   g_months_of_cover -.-> s_dashboard
   g_months_of_cover -.-> s_budget
   g_months_of_cover -.-> s_mcp_read
+  g_months_of_cover -.-> s_mobile_budget
 ```
 
 ## tax
@@ -611,8 +883,12 @@ flowchart LR
 ```mermaid
 flowchart LR
   s_dashboard["Dashboard"]
+  s_mobile_home["Mobile app Home"]
+  s_mobile_account_form["Mobile app Add or edit account"]
+  s_mobile_self_assessment["Mobile app Self Assessment"]
   s_accounts["Accounts"]
   s_self_assessment["Self Assessment"]
+  s_self_assessment_source["Self Assessment source page"]
   s_invoicing["Invoicing and work log"]
   s_picture["Engine picture (headline figures)"]
   s_mcp_read["AI read tools"]
@@ -621,18 +897,23 @@ flowchart LR
   s_export["Data export and erasure"]
   f_tax_records(["Self Assessment income and expense records"])
   s_self_assessment --> f_tax_records
+  s_mobile_self_assessment --> f_tax_records
   f_tax_records -.-> s_self_assessment
   f_tax_records -.-> s_picture
   f_tax_records -.-> s_dashboard
   f_tax_records -.-> s_mcp_read
   f_tax_records -.-> s_context_pack
   f_tax_records -.-> s_export
+  f_tax_records -.-> s_mobile_self_assessment
+  f_tax_records -.-> s_mobile_home
   f_rental_share_for_tax(["Share of a rental property, as used for tax"])
   s_accounts --> f_rental_share_for_tax
+  s_mobile_account_form --> f_rental_share_for_tax
   f_rental_share_for_tax -.-> s_self_assessment
   f_rental_share_for_tax -.-> s_picture
   f_rental_share_for_tax -.-> s_mcp_read
   f_rental_share_for_tax -.-> s_context_pack
+  f_rental_share_for_tax -.-> s_mobile_self_assessment
   f_invoicing_settings(["Self-employed invoicing settings (default hourly rate, business details, VAT number, invoice prefix and sequence)"])
   s_invoicing --> f_invoicing_settings
   f_invoicing_settings -.-> s_invoicing
@@ -659,6 +940,7 @@ flowchart LR
   g_estimated_tax -.-> s_mcp_read
   g_estimated_tax -.-> s_context_pack
   g_estimated_tax -.-> s_public_tools
+  g_estimated_tax -.-> s_mobile_self_assessment
   g_personal_allowance_allocation{{"Where the Personal Allowance is set (non-savings, savings, dividends)"}}
   f_tax_records ==> g_personal_allowance_allocation
   f_salary ==> g_personal_allowance_allocation
@@ -672,6 +954,7 @@ flowchart LR
   g_finance_costs_carried_forward -.-> s_self_assessment
   g_finance_costs_carried_forward -.-> s_mcp_read
   g_finance_costs_carried_forward -.-> s_public_tools
+  g_finance_costs_carried_forward -.-> s_mobile_self_assessment
   g_invoice_totals{{"Invoice subtotal, VAT amount and total"}}
   f_work_log_entries ==> g_invoice_totals
   f_invoices ==> g_invoice_totals
@@ -686,20 +969,43 @@ flowchart LR
   f_rental_share_for_tax ==> g_mtd_qualifying_income
   g_mtd_qualifying_income -.-> s_self_assessment
   g_mtd_qualifying_income -.-> s_invoicing
+  g_mtd_qualifying_income -.-> s_mobile_self_assessment
+  g_self_assessment_page{{"Self Assessment page (sources, estimate, payments on account, workings)"}}
+  f_tax_records ==> g_self_assessment_page
+  f_salary ==> g_self_assessment_page
+  f_employment_type ==> g_self_assessment_page
+  f_tax_region ==> g_self_assessment_page
+  f_rental_share_for_tax ==> g_self_assessment_page
+  f_account_balance(["Account balance today"])
+  f_account_balance ==> g_self_assessment_page
+  f_account_rate(["Interest rate on an account"])
+  f_account_rate ==> g_self_assessment_page
+  g_self_assessment_page -.-> s_self_assessment
+  g_self_assessment_page -.-> s_mobile_self_assessment
+  g_self_assessment_source{{"One Self Assessment source (records, totals and allowance comparison)"}}
+  f_tax_records ==> g_self_assessment_source
+  f_rental_share_for_tax ==> g_self_assessment_source
+  f_account_balance ==> g_self_assessment_source
+  f_account_rate ==> g_self_assessment_source
+  g_self_assessment_source -.-> s_self_assessment_source
+  g_self_assessment_source -.-> s_mobile_self_assessment
 ```
 
 ## retirement
 
 ```mermaid
 flowchart LR
+  s_mobile_retirement["Mobile app Retirement"]
   s_retirement["Retirement plan"]
   s_mcp_read["AI read tools"]
   s_mcp_simulate["AI simulate tools"]
   f_retirement_plan(["Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts)"])
   s_retirement --> f_retirement_plan
+  s_mobile_retirement --> f_retirement_plan
   f_retirement_plan -.-> s_retirement
   f_retirement_plan -.-> s_mcp_read
   f_retirement_plan -.-> s_mcp_simulate
+  f_retirement_plan -.-> s_mobile_retirement
   g_retirement_income{{"Estimated income in retirement"}}
   f_retirement_plan ==> g_retirement_income
   f_account_balance(["Account balance today"])
@@ -725,12 +1031,15 @@ flowchart LR
   g_retirement_income -.-> s_retirement
   g_retirement_income -.-> s_mcp_read
   g_retirement_income -.-> s_mcp_simulate
+  g_retirement_income -.-> s_mobile_retirement
 ```
 
 ## mortgage
 
 ```mermaid
 flowchart LR
+  s_mobile_mortgage["Mobile app Mortgage"]
+  s_mobile_mortgage_estimates["Mobile app Mortgage estimates"]
   s_mortgage["Mortgage"]
   s_mortgage_estimates["Mortgage estimates"]
   g_housing_room{{"Left each month before housing"}}
@@ -744,12 +1053,15 @@ flowchart LR
   f_account_monthly_amount ==> g_housing_room
   f_housing_cost(["Monthly housing cost (rent or mortgage payment)"])
   f_housing_cost ==> g_housing_room
-  g_housing_room -.-> s_mortgage
+  g_housing_room -.-> s_mortgage_estimates
+  g_housing_room -.-> s_mobile_mortgage_estimates
   g_mortgage_budget_loan_estimate{{"Estimated loan from monthly payment"}}
-  g_mortgage_budget_loan_estimate -.-> s_mortgage
+  g_mortgage_budget_loan_estimate -.-> s_mortgage_estimates
+  g_mortgage_budget_loan_estimate -.-> s_mobile_mortgage_estimates
   g_mortgage_income_multiple_range{{"Estimated borrowing range from income"}}
   f_salary ==> g_mortgage_income_multiple_range
-  g_mortgage_income_multiple_range -.-> s_mortgage
+  g_mortgage_income_multiple_range -.-> s_mortgage_estimates
+  g_mortgage_income_multiple_range -.-> s_mobile_mortgage_estimates
   g_mortgage_rate_comparison{{"Mortgage payment rate comparison"}}
   f_account_balance(["Account balance today"])
   f_account_balance ==> g_mortgage_rate_comparison
@@ -758,16 +1070,63 @@ flowchart LR
   f_mortgage_term_and_fix_end(["Mortgage term left and fix end date"])
   f_mortgage_term_and_fix_end ==> g_mortgage_rate_comparison
   g_mortgage_rate_comparison -.-> s_mortgage
+  g_mortgage_rate_comparison -.-> s_mobile_mortgage
+  g_mortgage_rate_comparison -.-> s_mortgage_estimates
+  g_mortgage_rate_comparison -.-> s_mobile_mortgage_estimates
   g_mortgage_fix_end_estimate{{"Mortgage balance and payment at fix end"}}
   f_account_balance ==> g_mortgage_fix_end_estimate
   f_account_rate ==> g_mortgage_fix_end_estimate
   f_mortgage_term_and_fix_end ==> g_mortgage_fix_end_estimate
   g_mortgage_fix_end_estimate -.-> s_mortgage
+  g_mortgage_fix_end_estimate -.-> s_mobile_mortgage
+  g_mortgage_fix_end_estimate -.-> s_mortgage_estimates
+  g_mortgage_fix_end_estimate -.-> s_mobile_mortgage_estimates
   g_mortgage_ltv_rate_band{{"Default mortgage rate band by LTV"}}
   g_mortgage_ltv_rate_band -.-> s_mortgage
   g_property_price_after_buying_costs{{"Property price after stamp duty and other buying costs"}}
   g_property_price_after_buying_costs -.-> s_mortgage_estimates
-  g_property_price_after_buying_costs -.-> s_mortgage
+  g_property_price_after_buying_costs -.-> s_mobile_mortgage_estimates
   g_property_transaction_tax{{"Estimated stamp duty (SDLT, LBTT, LTT)"}}
   g_property_transaction_tax -.-> s_mortgage_estimates
+  g_property_transaction_tax -.-> s_mobile_mortgage_estimates
+  g_mortgage_estimates_saved{{"Mortgage estimates starting figures (left before housing, saved salary, residential mortgage)"}}
+  f_salary ==> g_mortgage_estimates_saved
+  f_typed_take_home(["Monthly take-home pay as typed in onboarding"])
+  f_typed_take_home ==> g_mortgage_estimates_saved
+  f_budget_entries ==> g_mortgage_estimates_saved
+  f_housing_cost ==> g_mortgage_estimates_saved
+  f_housing_status(["Housing status, has a mortgage, and mortgage type"])
+  f_housing_status ==> g_mortgage_estimates_saved
+  f_account_balance ==> g_mortgage_estimates_saved
+  f_account_rate ==> g_mortgage_estimates_saved
+  f_mortgage_term_and_fix_end ==> g_mortgage_estimates_saved
+  f_home_value(["Value of a property"])
+  f_home_value ==> g_mortgage_estimates_saved
+  g_mortgage_estimates_saved -.-> s_mortgage_estimates
+  g_mortgage_estimates_saved -.-> s_mobile_mortgage_estimates
+```
+
+## savings
+
+```mermaid
+flowchart LR
+  s_mobile_savings["Mobile app Savings"]
+  s_savings["Savings"]
+  g_savings_page{{"Savings page (totals, interest, ISA allowance, recorded returns, forecast)"}}
+  f_account_balance(["Account balance today"])
+  f_account_balance ==> g_savings_page
+  f_balance_history(["Balance for each past month"])
+  f_balance_history ==> g_savings_page
+  f_account_rate(["Interest rate on an account"])
+  f_account_rate ==> g_savings_page
+  f_investment_return(["Estimated yearly return on an investment account"])
+  f_investment_return ==> g_savings_page
+  f_account_monthly_amount(["Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)"])
+  f_account_monthly_amount ==> g_savings_page
+  f_account_type(["Account type and kind"])
+  f_account_type ==> g_savings_page
+  f_ownership_share(["Joint ownership and the user's share of an account"])
+  f_ownership_share ==> g_savings_page
+  g_savings_page -.-> s_savings
+  g_savings_page -.-> s_mobile_savings
 ```

@@ -1,7 +1,7 @@
 id: account-deleted
 app: web
 route: /account-deleted
-title: Account deleted
+title: Your account has been deleted (or Finish deleting your account when deletion stopped halfway)
 auth: public
 purpose: Confirm that the user's account and data have been removed, or let them finish removing their login when deletion stopped halfway.
 route_file: apps/web/app/routes/account-deleted.tsx

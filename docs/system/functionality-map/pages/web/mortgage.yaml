@@ -3,7 +3,7 @@ app: web
 route: /app/mortgage
 title: Your mortgage
 auth: required
-purpose: View saved residential or buy-to-let mortgage details, loan-to-value, home equity, fix-end alerts, and model overpayments, rate changes, or overpaying versus saving.
+purpose: View saved residential or buy-to-let mortgage details, loan-to-value, home equity, fix-end alerts, and model overpayments, rate changes, or overpaying versus saving, with a link to mortgage estimates.
 route_file: apps/web/app/routes/app.mortgage.tsx
 
 sections:
@@ -32,11 +32,14 @@ sections:
     figures_shown:
       - mortgage-payment
       - loan-to-value
+      - mortgage-page
 
   - id: alerts
     component: apps/web/app/features/mortgage/components/MortgageAlerts/MortgageAlerts.tsx
     facts_read:
       - mortgage-term-and-fix-end
+    figures_shown:
+      - mortgage-page
 
   - id: btl-overview
     component: apps/web/app/features/mortgage/components/BtlOverview/BtlOverview.tsx
@@ -82,6 +85,7 @@ sections:
     figures_shown:
       - mortgage-payment
       - mortgage-rate-comparison
+      - mortgage-fix-end-estimate
 
   - id: cost-details-drawer
     component: apps/web/app/features/mortgage/components/MortgageTracker/MortgageTracker.tsx

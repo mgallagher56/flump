@@ -3,7 +3,7 @@ app: web
 route: /app/imports/:id
 title: Review import
 auth: required
-purpose: Map imported accounts to Flump accounts, review balance diffs, save staged balances, or undo a saved import.
+purpose: Map imported accounts to Flump accounts, review balance diffs, save staged balances, or undo a saved import (the heading becomes "Import saved" or "Import undone"); an import not confirmed within 7 days shows as expired.
 route_file: apps/web/app/routes/app.imports.$id.tsx
 
 sections:
@@ -13,12 +13,19 @@ sections:
   - id: summary-kpis
     component: apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.tsx
 
+  - id: expired-state
+    component: apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.tsx
+
   - id: account-mapping
     component: apps/web/app/features/imports/components/AccountMappingPanel/AccountMappingPanel.tsx
+    facts_read:
+      - account-name
+      - account-type
 
   - id: diff-table
     component: apps/web/app/features/imports/components/ImportDiffTable/ImportDiffTable.tsx
     facts_read:
+      - account-name
       - account-balance
       - balance-history
 

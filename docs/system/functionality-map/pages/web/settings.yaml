@@ -3,15 +3,20 @@ app: web
 route: /app/profile
 title: Settings
 auth: required
-purpose: Manage personal details, age and pay, tax basis, net worth choices, monthly check-in day, optional modules, sign-in security, AI connections, data export or deletion, and (only when the backend's household switch is on) a household with one other person.
+purpose: Across Profile, Security and Data tabs, manage reduce motion, personal details, age and pay, tax basis, net worth choices, monthly check-in day, optional modules (Self Assessment, partner mode), sign-in, beta invites (admins only), AI connections, imports, data export, privacy and browser storage choices, financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person.
 route_file: apps/web/app/routes/app.profile.tsx
 
 sections:
   - id: header
     component: apps/web/app/features/settings/components/SettingsPage/SettingsPage.tsx
 
+  - id: motion-setting
+    component: apps/web/app/features/settings/components/MotionSetting/MotionSetting.tsx
+
   - id: profile-details
     component: apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx
+    facts_read:
+      - name-and-avatar
 
   - id: age-and-pay
     component: apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx
@@ -41,9 +46,12 @@ sections:
     component: apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx
     facts_read:
       - partner-mode
+      - enabled-pages-and-widgets
 
   - id: security-sign-in
     component: apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx
+    facts_read:
+      - sign-in-email
 
   - id: security-invites
     component: apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx
@@ -56,6 +64,9 @@ sections:
 
   - id: data-export
     component: apps/web/app/features/settings/components/DataExportSection/DataExportSection.tsx
+
+  - id: privacy-choices
+    component: apps/web/app/features/settings/components/PrivacyChoicesSection/PrivacyChoicesSection.tsx
 
   - id: reset-financial-data
     component: apps/web/app/features/settings/components/DataTab/DataTab.tsx
@@ -74,6 +85,8 @@ sections:
 
   - id: household-joint-summary
     component: apps/web/app/features/household/components/JointSummaryList/JointSummaryList.tsx
+    figures_shown:
+      - household-joint-summary
 
   - id: household-leave
     component: apps/web/app/features/household/components/LeaveHouseholdSection/LeaveHouseholdSection.tsx

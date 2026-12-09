@@ -3,7 +3,7 @@ app: mobile
 route: /more
 title: More
 auth: required
-purpose: The More tab (E12 S4), also opened by each tab's header menu button. It lists what web's phone drawer lists below the bottom bar for the pages the person has switched on (E12 S9), in its groups and order (Self Assessment under Pay when on, Savings, Pension, Retirement, Cards and loans, Mortgage), then Settings, which opens the Settings list, Connect AI and Calculators, then Sign out, which asks first. It reads the switched-on pages from the profile; with none read, the default set.
+purpose: The More tab (E12 S4, S9), also opened by each tab's header menu button. It lists what web's phone drawer lists below the bottom bar for the pages the person has switched on, in web's groups and order on one card. The groups are Pay (Self Assessment, only when switched on), Savings and pension (Savings, Pension, Retirement) and Debt and borrowing (Cards and loans, Mortgage); a group left with one page becomes one row under the group's name or the page's. Then come Settings, Connect AI and Calculators as tiles, and Sign out, which asks first. Development builds add the device check, gallery and sign-in check links. It reads the switched-on pages from the profile; offline or with none read, the default set. Mortgage estimates has no row; it is reached from Mortgage and Savings.
 route_file: apps/mobile/app/(app)/(tabs)/more.tsx
 
 sections:

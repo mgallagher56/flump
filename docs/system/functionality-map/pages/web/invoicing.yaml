@@ -3,7 +3,7 @@ app: web
 route: /app/invoicing
 title: Work log and invoicing
 auth: required
-purpose: Log billable self-employed hours, build and issue numbered invoices, record payments, export CSVs, print invoices, and sync paid totals to Self Assessment.
+purpose: Log billable self-employed hours, build and issue numbered invoices, record payments, export CSVs, print invoices, and sync paid totals to Self Assessment. No navigation, menu or page links here, so it opens only by typing the URL.
 route_file: apps/web/app/routes/app.invoicing.tsx
 
 sections:
@@ -42,6 +42,14 @@ sections:
     facts_read:
       - invoices
       - work-log-entries
+      - invoicing-settings
+    figures_shown:
+      - invoice-totals
+
+  - id: print-sheet
+    component: apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.tsx
+    facts_read:
+      - invoices
       - invoicing-settings
     figures_shown:
       - invoice-totals

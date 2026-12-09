@@ -3,15 +3,15 @@ app: marketing
 route: /contact
 title: Contact | Flump
 auth: public
-purpose: Provide the Flump support email address for questions, feedback, privacy requests, and complaints, plus a link to security reporting.
+purpose: Give the Flump support email address for questions, feedback, privacy requests and complaints, say access is by invite link during testing and to leave out financial details, and link to the security page for reporting a security issue.
 route_file: apps/marketing/src/pages/ContactPage/ContactPage.tsx
 
 sections:
   - id: site-header
     component: apps/marketing/src/components/Header/Header.tsx
 
-  - id: header
-    component: apps/marketing/src/pages/ContactPage/ContactPage.tsx
+  - id: hero
+    component: apps/marketing/src/components/HeroBand/HeroBand.tsx
 
   - id: email-card
     component: apps/marketing/src/pages/ContactPage/ContactPage.tsx

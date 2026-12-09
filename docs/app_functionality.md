@@ -1,51 +1,64 @@
 # Flump App Functionality Overview
 
-Flump is a personal finance and tax planning app for UK users: you enter your own numbers and it shows net worth, take-home pay, debt, pension, mortgage and savings outcomes. This document is a short overview of the modules, how the code is organised and how the pieces connect.
+Flump is a personal finance and tax planning app for UK users: you type in your own figures (ballpark figures are enough to start) and it shows net worth, what is left over each month, take-home pay, savings, pension, retirement, debt and mortgage figures. This document is a short overview of the modules, how the code is organised and how the pieces connect.
 
-> **Source of truth for routes and features:** the **[Pages & Features Catalog](pages_and_features.md)**. This overview is deliberately thin and will be regenerated after the E16 product review cuts land (see `docs/audit/EPICS.md`), so do not rely on it for feature-level detail. Unknown values are shown as "Not set", never as a default or invented figure.
+> **Source of truth for routes and features:** the **[Pages & Features Catalog](pages_and_features.md)**, and for every route and section the [functionality map](system/functionality-map/README.md). This overview stays thin, so do not rely on it for feature-level detail. Unknown values are shown as "Not set", never as a default or invented figure.
 
 ---
 
 ## 1. Core Modules
 
-### 1.1 Net Worth Dashboard
+### 1.1 Home and net worth
 
-- **Aggregate balances**: latest balances across accounts give assets, liabilities and net worth. Student loan is shown as a separate income-contingent line, not in the headline debt.
-- **Trend**: historical net worth over 6 months, 12 months or all time.
-- **Allocation**: breakdown of capital by account type.
+- **Net worth**: latest balances across accounts give what you own, what you owe and net worth. Two choices in Settings decide whether property (less its mortgage) and the student loan count; the page says what the figure leaves out.
+- **Change and trend**: the change since the last check-in and trend bars on Home; the net worth history page shows every recorded month, holdings and debts over time, month-by-month changes, and recorded net worth beside an estimate from saved rates.
+- **Section summaries**: Home shows a summary for each switched-on area (accounts, budget, cards and loans, savings, pension, mortgage, Self Assessment), which the person can show, hide and order.
 
-### 1.2 Accounts
+### 1.2 Accounts and the monthly check-in
 
-- **Manual accounts**: Current, Savings, Credit Card, Investment, Loan, Mortgage (default currency GBP).
-- **Bank connections (owner-only, beta)**: connect Monzo, Starling and Trading 212 using personal access tokens. This is not Open Banking OAuth; OAuth is disabled. Tokens are encrypted and never returned by the API. Bank connection is being put behind a flag, and synced transactions are being removed (decision recorded in `docs/audit/plans/DECISIONS.md`).
-- **Account history**: balances over time, from check-ins.
+- **Typed-in accounts**: Current, Saving, Investment, Pension, Property, Mortgage, Loan, Credit Card, Overdraft, Student Loan and Owed, in GBP. Joint accounts keep the person's share (shown with Partner mode in Settings), and an account can have a goal.
+- **Monthly check-in**: a short walk-through that records each account's month-end balance, on the check-in day the person picks.
+- **Bank connections (not offered)**: code for connecting Monzo, Starling and Trading 212 by personal access token sits behind `BANK_CONNECTIONS_ENABLED` and an allowlist of user ids, off in production for everyone else. Connecting by OAuth is not available. No marketing page or feature list offers it, and the security page says Flump does not connect to your bank.
 
-### 1.3 Tax, Salary and Savings Tools
+### 1.3 Budget
 
-- **Take-home pay**: PAYE estimate from the UK tax-year rules (income tax bands, Personal Allowance, National Insurance, student loan, pension), by region (England/Wales/NI or Scotland). Needs a salary and region; otherwise it shows "Not set".
-- **Savings and compound interest forecasts**, with the former Forecast page merged into Savings (growth forecaster and take-home / pay-rise calculator tabs; `/app/forecast` redirects there).
-- **Pension** modelling and **Debt** payoff planning (strategy comparison), each with its own page.
-- **Tax-year rules** live in `packages/finance-engine`. Figures for each year are unverified until the owner signs off the test vectors; 2027/28 is not loaded yet and a fallback banner is planned.
+- A planned monthly budget (no live spending from a bank): income, regular spending and savings lines, what is left over or short each month, safe to spend, and breathing room (how long savings would cover essential spending) with a what-if.
+- Take-home pay, account contributions and housing details can be linked, so each figure is entered once.
 
-### 1.4 Mortgage
+### 1.4 Pay and tax
 
-- Remaining term, rate and balance tracking, an overpayment simulator, and an overpay-versus-save comparison.
+- **Take-home pay** (always on): an estimate under the UK tax-year rules (Income Tax bands, Personal Allowance, National Insurance, student loan plans, pension and salary sacrifice), for England, Wales and Northern Ireland or Scotland, with the next-pound explorer and a pay rise model. Without a salary and region it shows "Not set".
+- **Self Assessment** (opt-in): cash-basis income and expenses by source (self-employed, rental, savings, PAYE) for each tax year (6 April to 5 April), receipts (PDF or image, stored in Postgres and served through `/app/tax/receipts/:id`), payments on account, tax year comparison, and an estimated bill covering tapered Personal Allowance, Class 4 National Insurance, Section 24 finance cost relief and ownership shares. Flump files nothing with HMRC.
+- **Invoicing**: a self-employed work log and invoices at `/app/invoicing`, which can send paid totals to Self Assessment. Nothing in the app or on the marketing site links to it.
+- **Tax-year rules** live in `packages/finance-engine`. Each year carries a sign-off status from its test vectors; 2027/28 is loaded as provisional (announced, not yet law) and never reports as verified. When a year's rates are not published, pages show a notice instead of guessing.
 
-### 1.5 Self-Employed and Rental Tax Ledger
+### 1.5 Savings, pension and retirement
 
-- Cash-basis income and expenses for self-employment or rental property, with receipt upload (PDF or image). Receipts are stored in Postgres; validated serving through a download route is planned (E20).
-- Profit and loss by tax year (6 April to 5 April) and a Self Assessment estimator: tapered Personal Allowance, Class 4 NI, Section 24 (20% credit for rental finance costs) and ownership shares for joint owners. The ledger is planned to become an opt-in module (E16).
+- **Savings**: balances, average AER, ISA allowance used this tax year, a 12-month interest estimate, recorded investment returns, and what-ifs for how savings could grow and time to a target. The former Forecast page is part of Savings (`/app/forecast` redirects there).
+- **Pension**: pots, employee and employer contributions, UK pension rules, and a contribution and salary sacrifice what-if showing the change to take-home pay.
+- **Retirement plan**: a target the person sets, an estimate of yearly income in retirement in today's prices from saved pots and the State Pension, the accounts and budget lines that count, a year-by-year breakdown, and what-ifs.
 
-### 1.6 Budget and Onboarding
+### 1.6 Debt and mortgage
 
-- A plan-only monthly and annual budget (no live actuals yet).
-- A short onboarding wizard for the baseline (salary, region, accounts); every numeric field starts empty.
+- **Cards and loans**: debts with rates, an estimated debt-free date on minimum payments, and a pay extra model comparing highest rate first with smallest balance first, plus UK debt estimates (when a 0% deal ends, arranged overdraft cost, car finance final payment, student loan outlook).
+- **Mortgage**: residential and buy-to-let mortgages with balance, payment, rate, term, loan to value, home equity, fixed-rate alerts, a repayment schedule, and what-ifs for overpayments, a rate change, and overpaying versus saving.
+- **Mortgage estimates**: what is left each month before housing, a loan from a monthly payment, a 4 to 4.5 times income range and rate-change estimates. Facts only: nothing says what a person can afford.
 
-### 1.7 Sandbox, Marketing and Agent Access
+### 1.7 Onboarding, settings and households
 
-- **Sandbox**: a read-only demo for signed-out visitors with three personas.
-- **Marketing site** (`apps/marketing`): home, tools directory with client-side calculators, pricing, security and guides.
-- **MCP (preview)**: an authenticated MCP endpoint at `/mcp` on the backend and a `packages/mcp` server, with personal access tokens, read-anonymised and simulate scopes, and a context-pack export. Treat it as a preview; tax tools are marked unverified.
+- A four-step onboarding (Income, Housing, Savings, Review) with Save and exit. Fields start empty unless an onboarding seed carries a value.
+- Settings: profile, age and pay, tax region and student loan plans, net worth choices, check-in day, which sections are switched on, Partner mode, sign-in security, AI connections, data download, resetting financial data and deleting the account.
+- **Households** (behind a backend switch, off unless switched on): share joint accounts with one other person through an invitation link.
+
+### 1.8 Marketing, calculators and AI access
+
+- **Marketing site** (`apps/marketing`): home, a features index and five area pages, the AI connection page, an interactive preview over sample households, pricing, security, contact and the legal pages. Sign-up is by invite link.
+- **Calculators**: eight public UK calculators at `/tools` on the web app and in the mobile app, signed out or in. The marketing site embeds three of them in short form on its Pay and Debt and borrowing pages.
+- **AI connection (MCP, preview)**: an authenticated MCP endpoint at `/mcp` on the backend, built from `packages/mcp`, with personal access tokens and the scopes `mcp:read:anonymized`, `mcp:read:full`, `mcp:simulate` and opt-in `write:stage`. Staged imports are reviewed at `/app/imports`. It is switched on one account at a time during testing.
+
+### 1.9 Mobile app
+
+- `apps/mobile` is an Expo app for iOS and Android with the tabs Home, Accounts, Budget, Pay and More, covering the same pages as the web app (Self Assessment, Savings, Pension, Retirement, Cards and loans, Mortgage, Mortgage estimates, Connect AI, Calculators, onboarding, the check-in and Settings). It adds phone-only choices: Hide amounts and App lock, and it shows saved figures offline. See section 4 of the catalog.
 
 ---
 
@@ -53,25 +66,32 @@ Flump is a personal finance and tax planning app for UK users: you enter your ow
 
 ### 2.1 Monorepo Layout
 
-- `apps/web`: React Router 7 app styled with Panda CSS; signed-in app.
+- `apps/web`: React Router 7 app styled with Panda CSS; the signed-in web app and the public calculators.
 - `apps/backend`: NestJS REST API with TypeORM on PostgreSQL; WorkOS JWT verification; `/health` and `/health/ready`.
-- `apps/marketing`: public marketing and tools site.
-- `apps/mobile-companion`: early React Native companion app (not released).
-- `packages/ui`: design system (components and semantic tokens).
+- `apps/marketing`: public marketing site (Vite and React, server-rendered by Express).
+- `apps/mobile`: Expo Router mobile app.
+- `apps/e2e`: end-to-end and visual tests.
+- `packages/ui`: design system (components, semantic tokens and the calculators).
+- `packages/tokens`, `packages/icons`, `packages/format`: design tokens, icons and en-GB number formatting.
 - `packages/finance-engine`: UK tax and finance calculations with test vectors.
-- `packages/banking`: bank provider clients (Monzo, Starling, Trading 212).
+- `packages/api-contract`, `packages/api-client`: the API's shared schemas and client.
+- `packages/banking`: bank provider clients (behind the switch in 1.2).
 - `packages/mcp`: MCP server, auth, tools, resources and prompts.
-- `packages/common`: shared types and utilities.
+- `packages/business-details`: company details and the legal pages' paths.
+- `packages/observability`: safe error reporting settings and scrubbing of private data from error events.
 
 ### 2.2 Data Model
 
-- **Account / AccountDetail**: accounts and balance snapshots.
-- **Transaction**: synced transactions (being removed, see 1.2).
-- **BankConnection**: encrypted provider tokens.
+- **Account / AccountDetail / AccountGoal**: accounts, monthly balance snapshots and goals; **SnapshotCheckin** records a check-in.
 - **BudgetEntry**: planned budget lines.
-- **TaxRecord**: self-employed and rental ledger entries.
-- **UserProfile**: salary, region, employment type, ownership share and checklist state.
-- **MCP tokens**: scoped personal access tokens for agents.
+- **TaxRecord**: Self Assessment ledger entries.
+- **WorkLogEntry / Invoice / InvoicingSettings**: invoicing.
+- **RetirementPlan**: the retirement plan details.
+- **UserProfile**: salary, region, employment type, ownership share, switched-on sections and checklist state; **TermsAcceptance** records agreement to the terms, and **Consent** records AI and bank access being granted and withdrawn.
+- **Household / HouseholdMember / HouseholdInvitation**: households (behind their switch).
+- **McpToken / ImportBatch / AgentAuditEvent**: AI connection tokens, staged imports and their audit trail.
+- **BankConnection / Transaction / BankOauthState**: kept for the switched-off bank connection code.
+- **BetaInvite / BetaMember**: the invite-only beta.
 
 ---
 
@@ -81,12 +101,14 @@ Flump is a personal finance and tax planning app for UK users: you enter your ow
 graph TD
   User -->|Sign in| WorkOS[WorkOS AuthKit]
   User --> Web[apps/web]
+  User --> Mobile[apps/mobile]
   User --> Marketing[apps/marketing]
   Web -->|REST, bearer token| Backend[apps/backend]
+  Mobile -->|REST, bearer token| Backend
   Agent[AI client] -->|MCP, personal access token| Backend
   Backend -->|Verify JWT| WorkOS
   Backend -->|TypeORM| DB[(PostgreSQL)]
-  Backend -->|PAT clients| Banks[Monzo / Starling / Trading 212]
+  Backend -.->|Switched off for most accounts| Banks[Monzo / Starling / Trading 212]
 ```
 
-Hosting is Railway (three services from `main`, deployed through the release PR). Operations notes are in `docs/runbooks/`.
+Hosting is Railway (backend, web and marketing services from `main`, deployed through the release PR). Operations notes are in `docs/runbooks/`.

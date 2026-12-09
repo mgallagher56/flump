@@ -3,7 +3,7 @@ app: web
 route: /app/accounts
 title: Your accounts
 auth: required
-purpose: View net worth across all saved accounts, add new accounts, open individual account pages, and run the monthly check-in.
+purpose: View net worth across all saved accounts grouped into what you own, what you owe and what is not counted, add new accounts, open individual account pages or net worth history, and run the monthly check-in.
 route_file: apps/web/app/routes/app.accounts._index.tsx
 
 sections:
@@ -31,6 +31,8 @@ sections:
     figures_shown:
       - net-worth
       - total-debts
+      - account-groups
+      - account-shown-balance
 
   - id: empty-state
     component: apps/web/app/containers/accounts/accountsContainer/AccountsContainer.tsx

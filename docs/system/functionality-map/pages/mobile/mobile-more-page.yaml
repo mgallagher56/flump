@@ -3,7 +3,7 @@ app: mobile
 route: /page/:key
 title: A More page
 auth: required
-purpose: A page opened from the More list, also by flump://page/<key> (E12 S4). Cards and loans (debt) and Mortgage show web's Debt and Mortgage pages for the same rows (E12 S11), with their what-ifs (nothing in them is saved or sent) and edits through the account form. Self Assessment (tax) shows web's Self Assessment page for the same records (E12 S13), off until switched on, with the estimated bill, its workings and payment dates, the income sources, the Making Tax Digital notice and the records, added, edited and deleted in a sheet; offline it shows Offline. Calculators (tools) lists web's eight calculators in web's order, each opening in the app (E12 S14); it reads nothing. Retirement plan (retirement) shows web's Retirement plan page for the same rows (E12 S21), read only until its form comes, with the estimate, the strip, the what-if (nothing in it is saved or sent), the rule drawers, the MoneyHelper line and the saved plan details; offline without the sealed plan it shows Offline. Every other key, until its own slice, says the page is on the Flump website for now and opens the same web page in the system browser; that placeholder shows no figures and reads nothing. flump://page/settings opens the Settings list instead (E12 S9). An unknown key shows not found with one way back, to More.
+purpose: A page opened from the More list, also by flump://page/<key> (E12 S4); the header carries the page's own title. Cards and loans (debt, E12 S11) and Your mortgage (mortgage, S11, S22) show web's Debt and Mortgage pages for the same rows, with their what-ifs (nothing in them is saved or sent), the in-app overpay or save calculator, Mortgage estimates, buy to let properties with their yields, and edits through the account form; Cards and loans still links the UK debt calculators to the website's Debt page. Your savings (savings) and Your pension (pension, S12) show web's pages with add and edit through the account form, Pension's salary and contributions saved through the profile. Retirement plan (retirement, S21) shows web's page with the estimate, the strip, the what-if, the rule drawers, the MoneyHelper line and Your plan details, saved in the app (read only offline; without the sealed plan offline it shows Offline). Mortgage estimates (mortgage-estimates, S22) has no More row and opens from Mortgage and Savings. Self Assessment (tax, S13) shows web's page for the same records, off until switched on, with the estimated bill, its workings and payment dates, the income sources, the Making Tax Digital notice and the records, added, edited and deleted in a sheet; offline it shows Offline. Connect AI (connectAi, S16) lists, creates and revokes AI connection tokens, shows the setup steps, an Imports link to the website and copies a summary for any AI assistant; it is never kept offline. Calculators (tools, S14) lists web's eight calculators, each opening in the app, and reads nothing. Take-home pay (takeHome) has no More row, since the Pay tab is that page; its deep link still shows the placeholder that opens the same web page. flump://page/settings opens the Settings list (S9). An unknown key shows not found with one way back, to More. Pages that read figures show the saved figures with their age when restored offline.
 route_file: apps/mobile/app/(app)/page/[key].tsx
 
 sections:
@@ -39,8 +39,22 @@ sections:
       - debt-free-date
       - left-over
 
+  - id: debt-compare-and-calculators
+    component: apps/mobile/src/screens/Debt/Debt.tsx
+
+  - id: debt-help
+    component: apps/mobile/src/components/DebtHelpLink/DebtHelpLink.tsx
+
   - id: debt-empty-state
     component: apps/mobile/src/screens/Debt/Debt.tsx
+
+  - id: mortgage-header
+    component: apps/mobile/src/screens/Mortgage/Mortgage.tsx
+    facts_read:
+      - account-name
+      - account-balance
+      - account-type
+      - buy-to-let-mortgage
 
   - id: mortgage-empty-or-partial-state
     component: apps/mobile/src/screens/Mortgage/Mortgage.tsx
@@ -64,6 +78,14 @@ sections:
     figures_shown:
       - mortgage-payment
       - loan-to-value
+
+  - id: mortgage-btl-overview
+    component: apps/mobile/src/components/BtlOverview/BtlOverview.tsx
+    facts_read:
+      - buy-to-let-mortgage
+      - buy-to-let-rent
+      - home-value
+      - tax-records
 
   - id: mortgage-details
     component: apps/mobile/src/components/MortgageDetails/MortgageDetails.tsx
@@ -96,51 +118,93 @@ sections:
       - mortgage-term-and-fix-end
       - repayment-type
 
-  - id: self-assessment-opt-in-gate
-    component: apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx
-
-  - id: self-assessment-headline-or-empty
-    component: apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx
+  - id: savings-hero-and-kpis
+    component: apps/mobile/src/screens/Savings/Savings.tsx
     facts_read:
-      - tax-records
+      - account-balance
+      - account-monthly-amount
+      - account-rate
+      - account-type
+      - ownership-share
+    figures_shown:
+      - savings-total
+      - savings-interest
+      - isa-allowance-used
+
+  - id: savings-accounts-list
+    component: apps/mobile/src/components/SavingsList/SavingsList.tsx
+    facts_read:
+      - account-name
+      - account-balance
+      - account-type
+      - ownership-share
+
+  - id: savings-recorded-returns
+    component: apps/mobile/src/components/RecordedReturns/RecordedReturns.tsx
+    facts_read:
+      - balance-history
+      - investment-return
+      - account-monthly-amount
+
+  - id: savings-scenario-zone
+    component: apps/mobile/src/components/SavingsWhatIf/SavingsWhatIf.tsx
+    facts_read:
+      - account-balance
+      - account-monthly-amount
+      - account-rate
+    figures_shown:
+      - savings-total
+
+  - id: savings-empty-state
+    component: apps/mobile/src/screens/Savings/Savings.tsx
+
+  - id: pension-hero-and-kpis
+    component: apps/mobile/src/screens/Pension/Pension.tsx
+    facts_read:
+      - account-balance
       - salary
+      - pension-rates
+      - account-monthly-amount
+    figures_shown:
+      - pension-going-in
+
+  - id: pension-details
+    component: apps/mobile/src/components/PensionDetails/PensionDetails.tsx
+    facts_read:
+      - salary
+      - pension-rates
+      - account-name
+      - account-balance
+      - account-rate
+      - account-monthly-amount
+
+  - id: pension-rules
+    component: apps/mobile/src/components/PensionRules/PensionRules.tsx
+    facts_read:
+      - pension-rates
+    figures_shown:
+      - pension-going-in
+
+  - id: pension-scenario-zone
+    component: apps/mobile/src/components/ContributionWhatIf/ContributionWhatIf.tsx
+    facts_read:
+      - salary
+      - pension-rates
       - tax-region
-      - employment-type
-      - rental-share-for-tax
+      - student-loan-plan
     figures_shown:
-      - estimated-tax
-      - personal-allowance-allocation
-      - finance-costs-carried-forward
+      - pension-going-in
+      - take-home
 
-  - id: self-assessment-calculation-drawer
-    component: apps/mobile/src/components/TaxWorkings/TaxWorkings.tsx
+  - id: pension-tax-trap-note
+    component: apps/mobile/src/screens/Pension/Pension.tsx
     facts_read:
-      - tax-records
       - salary
-      - rental-share-for-tax
-    figures_shown:
-      - estimated-tax
-      - personal-allowance-allocation
-      - finance-costs-carried-forward
+      - pension-rates
+      - tax-region
 
-  - id: self-assessment-sources
-    component: apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx
-    facts_read:
-      - tax-records
-
-  - id: self-assessment-mtd-notice
-    component: apps/mobile/src/components/MtdNotice/MtdNotice.tsx
-    facts_read:
-      - tax-records
-      - employment-type
-      - rental-share-for-tax
-    figures_shown:
-      - mtd-qualifying-income
-
-  - id: self-assessment-records
-    component: apps/mobile/src/components/TaxRecordList/TaxRecordList.tsx
-    facts_read:
-      - tax-records
+  - id: pension-empty-state
+    component: apps/mobile/src/screens/Pension/Pension.tsx
 
   - id: retirement-hero-and-kpis
     component: apps/mobile/src/screens/Retirement/Retirement.tsx
@@ -179,11 +243,123 @@ sections:
     component: apps/mobile/src/components/MoneyHelperGuidance/MoneyHelperGuidance.tsx
 
   - id: retirement-plan-details
-    component: apps/mobile/src/screens/Retirement/Retirement.tsx
+    component: apps/mobile/src/components/RetirementPlanForm/RetirementPlanForm.tsx
     facts_read:
       - retirement-plan
       - budget-entries
       - account-balance
+      - account-name
+      - ownership-share
+
+  - id: mortgage-estimates-hero-and-kpis
+    component: apps/mobile/src/screens/MortgageEstimates/MortgageEstimates.tsx
+    facts_read:
+      - salary
+      - typed-take-home
+      - budget-entries
+      - housing-cost
+      - account-monthly-amount
+    figures_shown:
+      - housing-room
+      - take-home
+
+  - id: mortgage-estimates-housing-room-details
+    component: apps/mobile/src/components/HousingRoomDetails/HousingRoomDetails.tsx
+    facts_read:
+      - budget-entries
+      - other-outgoings
+      - housing-cost
+    figures_shown:
+      - housing-room
+
+  - id: mortgage-estimates-scenario-zone
+    component: apps/mobile/src/components/MortgageEstimateTools/MortgageEstimateTools.tsx
+    facts_read:
+      - mortgage-term-and-fix-end
+      - salary
+      - account-balance
+      - account-rate
+    figures_shown:
+      - mortgage-budget-loan-estimate
+      - mortgage-ltv-rate-band
+      - mortgage-income-multiple-range
+      - mortgage-rate-comparison
+      - property-price-after-buying-costs
+
+  - id: mortgage-estimates-stamp-duty
+    component: apps/mobile/src/components/StampDutyEstimate/StampDutyEstimate.tsx
+    figures_shown:
+      - property-transaction-tax
+      - property-price-after-buying-costs
+
+  - id: self-assessment-opt-in-gate
+    component: apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx
+    facts_read:
+      - enabled-pages-and-widgets
+
+  - id: self-assessment-headline-or-empty
+    component: apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx
+    facts_read:
+      - tax-records
+      - salary
+      - tax-region
+      - employment-type
+      - rental-share-for-tax
+    figures_shown:
+      - estimated-tax
+      - personal-allowance-allocation
+      - finance-costs-carried-forward
+
+  - id: self-assessment-calculation-drawer
+    component: apps/mobile/src/components/TaxWorkings/TaxWorkings.tsx
+    facts_read:
+      - tax-records
+      - salary
+      - rental-share-for-tax
+    figures_shown:
+      - estimated-tax
+      - personal-allowance-allocation
+      - finance-costs-carried-forward
+
+  - id: self-assessment-payment-dates
+    component: apps/mobile/src/components/PaymentDates/PaymentDates.tsx
+    facts_read:
+      - tax-records
+    figures_shown:
+      - estimated-tax
+
+  - id: self-assessment-sources
+    component: apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx
+    facts_read:
+      - tax-records
+
+  - id: self-assessment-mtd-notice
+    component: apps/mobile/src/components/MtdNotice/MtdNotice.tsx
+    facts_read:
+      - tax-records
+      - employment-type
+      - rental-share-for-tax
+    figures_shown:
+      - mtd-qualifying-income
+
+  - id: self-assessment-records
+    component: apps/mobile/src/components/TaxRecordList/TaxRecordList.tsx
+    facts_read:
+      - tax-records
+
+  - id: self-assessment-record-sheet
+    component: apps/mobile/src/components/TaxRecordForm/TaxRecordForm.tsx
+    facts_read:
+      - tax-records
+
+  - id: connect-ai-tokens
+    component: apps/mobile/src/screens/ConnectAi/ConnectAi.tsx
+
+  - id: connect-ai-setup-steps
+    component: apps/mobile/src/components/McpSetupSteps/McpSetupSteps.tsx
+
+  - id: connect-ai-summary
+    component: apps/mobile/src/screens/ConnectAi/ConnectAi.tsx
 
   - id: calculators-list
     component: apps/mobile/src/components/ToolList/ToolList.tsx

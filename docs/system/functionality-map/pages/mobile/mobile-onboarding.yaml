@@ -3,22 +3,43 @@ app: mobile
 route: /onboarding
 title: Set up Flump
 auth: required
-purpose: Web's onboarding on a phone (E12 S15). The four steps (income, housing and spending, savings and debt, review) with the running take-home estimate, Save and exit from any step, and Finish, which saves the profile, adds the starting accounts and budget lines once each and only then marks setup finished. Finish opens Home, or the Budget tab's setup wizard. Opened offline it says setup needs a connection; a finished setup goes to Home.
+purpose: Web's onboarding on a phone (E12 S15), opened from the not-set-up screen, Home's "Finish setting up" and after Delete your financial data. The line, Save and exit, the stepper and the rates banner, then the four steps (income; housing and spending; savings and debt; review) with the running take-home estimate under each step. Finish saves the profile, adds the starting accounts (savings, pension pot, debt, mortgage and home) and budget lines once each, then marks setup finished; it opens Home, or the Budget tab's setup wizard. Save and exit returns to Home. Opened offline it says setup needs a connection; a connection lost part way keeps the answers and waits. A finished setup goes to Home.
 route_file: apps/mobile/app/(app)/onboarding.tsx
 
 sections:
   - id: header
-    component: apps/mobile/src/screens/Onboarding/Onboarding.tsx
+    component: apps/mobile/src/components/OnboardingStepper/OnboardingStepper.tsx
 
   - id: step-income
     component: apps/mobile/src/screens/Onboarding/Onboarding.tsx
-    figures_shown:
-      - take-home
+    facts_read:
+      - salary
+      - typed-take-home
+      - employment-type
+      - birth-year
+      - tax-region
+      - student-loan-plan
 
   - id: step-housing
-    component: apps/mobile/src/components/HomeEquityLine/HomeEquityLine.tsx
+    component: apps/mobile/src/screens/Onboarding/Onboarding.tsx
+    facts_read:
+      - housing-status
+      - housing-cost
+      - home-value
+      - account-balance
+      - other-outgoings
     figures_shown:
       - home-equity
+
+  - id: step-savings-debt
+    component: apps/mobile/src/screens/Onboarding/Onboarding.tsx
+    facts_read:
+      - account-balance
+      - pension-rates
+
+  - id: live-summary
+    component: apps/mobile/src/components/OnboardingLiveSummary/OnboardingLiveSummary.tsx
+    figures_shown:
       - take-home
 
   - id: step-review
@@ -34,5 +55,8 @@ sections:
       - housing-cost
       - home-value
       - other-outgoings
+      - pension-rates
+      - account-balance
+      - enabled-pages-and-widgets
     figures_shown:
       - take-home

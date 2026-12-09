@@ -3,19 +3,29 @@ app: web
 route: /app/self-assessment
 title: Self Assessment
 auth: required
-purpose: Track income and expenses outside PAYE across tax years, view estimated Self Assessment tax bill, and manage records and receipts.
+purpose: Turn on the opt-in Self Assessment module, then track income and expenses outside PAYE for each tax year, view the estimated tax bill and how it is worked out (with payments on account), add calculated savings figures, copy records from last year, compare years, and manage records and receipts.
 route_file: apps/web/app/routes/app.self-assessment.tsx
 
 sections:
   - id: opt-in-gate
     component: apps/web/app/containers/tax/TaxContainer.tsx
+    facts_read:
+      - enabled-pages-and-widgets
 
   - id: header
     component: apps/web/app/containers/tax/TaxContainer.tsx
     facts_read:
       - tax-records
 
+  - id: tax-year-bar
+    component: apps/web/app/features/tax/components/TaxYearBar/TaxYearBar.tsx
+    facts_read:
+      - tax-records
+
   - id: tax-rates-banner
+    component: packages/ui/src/patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx
+
+  - id: empty-state
     component: apps/web/app/containers/tax/TaxContainer.tsx
 
   - id: headline-or-empty
@@ -29,8 +39,6 @@ sections:
       - student-loan-plan
     figures_shown:
       - estimated-tax
-      - personal-allowance-allocation
-      - finance-costs-carried-forward
 
   - id: calculation-drawer
     component: apps/web/app/features/tax/components/TaxReservePanel/TaxReservePanel.tsx
@@ -40,14 +48,22 @@ sections:
       - rental-share-for-tax
     figures_shown:
       - estimated-tax
-      - personal-allowance-allocation
       - finance-costs-carried-forward
+
+  - id: payments-on-account
+    component: apps/web/app/features/tax/components/PaymentsOnAccountCard/PaymentsOnAccountCard.tsx
+    facts_read:
+      - tax-records
+    figures_shown:
+      - estimated-tax
 
   - id: sources-panel
     component: apps/web/app/features/tax/components/TaxSourcesPanel/TaxSourcesPanel.tsx
     facts_read:
       - tax-records
       - account-balance
+      - account-type
+      - account-name
 
   - id: mtd-notice
     component: apps/web/app/features/tax/components/MtdNotice/MtdNotice.tsx
@@ -64,7 +80,25 @@ sections:
       - account-balance
       - account-rate
 
-  - id: records-and-years-drawers
+  - id: records-drawer
     component: apps/web/app/features/tax/components/TaxRecordsTable/TaxRecordsTable.tsx
+    facts_read:
+      - tax-records
+
+  - id: year-by-year-drawer
+    component: apps/web/app/features/tax/components/TaxYearComparison/TaxYearComparison.tsx
+    facts_read:
+      - tax-records
+      - salary
+    figures_shown:
+      - estimated-tax
+
+  - id: record-dialogs
+    component: apps/web/app/features/tax/components/TaxRecordDialog/TaxRecordDialog.tsx
+    facts_read:
+      - tax-records
+
+  - id: copy-tax-year-modal
+    component: apps/web/app/features/tax/components/CopyTaxYearModal/CopyTaxYearModal.tsx
     facts_read:
       - tax-records

@@ -1,11 +1,52 @@
 id: mobile-pay
 app: mobile
 route: /pay
-title: Pay
+title: Take-home pay
 auth: required
-purpose: The Pay tab (E12 S4). Until its own slice it is a plain placeholder that says Pay is on the Flump website for now and opens the same web page (/app/take-home) in the system browser. It shows no figures and reads nothing.
+purpose: The Pay tab (E12 S13), web's Take-home pay page for the same profile. The line under the title, Edit pay details, then the prompt (no salary, missing facts, a year with no published rates), the typed take-home shown as entered with a prompt to add the salary, or the estimate, which is the rates banner, the hero "Monthly take-home pay" marked Unverified estimate with its working, the strip of three (pay before tax, tax and National Insurance or Income Tax, then deductions or National Insurance) each with its working, Show details with the parts table, and the pay rise what-if closed under them (nothing in it is saved or sent). Its "The next £1,000" opens the app's pay rise calculator with the saved pay details handed over once in memory. Edit pay details opens a sheet that saves salary, employment type, tax region, student loan plans, pension percentage and salary sacrifice with PATCH /v1/user-profile and If-Match; age and the employer's pension contribution are website links. Restored offline it shows the saved figures with their age and no editing.
 route_file: apps/mobile/app/(app)/(tabs)/pay.tsx
 
 sections:
-  - id: placeholder
-    component: apps/mobile/src/screens/ComingSoon/ComingSoon.tsx
+  - id: header
+    component: apps/mobile/src/screens/Pay/Pay.tsx
+
+  - id: hero-and-kpis
+    component: apps/mobile/src/screens/Pay/Pay.tsx
+    facts_read:
+      - salary
+      - typed-take-home
+      - employment-type
+      - tax-region
+      - pension-rates
+      - student-loan-plan
+    figures_shown:
+      - take-home
+
+  - id: breakdown
+    component: apps/mobile/src/screens/Pay/Pay.tsx
+    facts_read:
+      - salary
+      - tax-region
+      - pension-rates
+      - student-loan-plan
+    figures_shown:
+      - take-home
+
+  - id: scenario-zone
+    component: apps/mobile/src/components/PayRiseTool/PayRiseTool.tsx
+    facts_read:
+      - salary
+      - tax-region
+      - pension-rates
+      - student-loan-plan
+    figures_shown:
+      - take-home
+
+  - id: pay-details-sheet
+    component: apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx
+    facts_read:
+      - salary
+      - employment-type
+      - tax-region
+      - student-loan-plan
+      - pension-rates

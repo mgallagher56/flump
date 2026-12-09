@@ -12,3 +12,6 @@ sections:
 
   - id: tools-grid
     component: apps/web/app/features/signed-out/components/ToolsGrid/ToolsGrid.tsx
+
+  - id: signed-out-footer
+    component: apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx
