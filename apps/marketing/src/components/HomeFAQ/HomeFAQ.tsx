@@ -5,7 +5,7 @@ import type { FC, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { unstackMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
-import { MarketingBand } from "../MarketingBand";
+import { MarketingBand } from "../MarketingBand/MarketingBand";
 import {
   faqAnswer,
   faqAnswerInner,

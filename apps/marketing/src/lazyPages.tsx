@@ -37,27 +37,41 @@ function ChunkPage<P extends object>({ chunk, props }: { chunk: PageChunk<P>; pr
 }
 
 const chunks = {
-  HomePage: pageChunk(() => import("./pages/HomePage").then((m) => m.HomePage)),
+  HomePage: pageChunk(() => import("./pages/HomePage/HomePage").then((m) => m.HomePage)),
   FeaturesIndexPage: pageChunk(() =>
-    import("./pages/FeaturesIndexPage").then((m) => m.FeaturesIndexPage),
+    import("./pages/FeaturesIndexPage/FeaturesIndexPage").then((m) => m.FeaturesIndexPage),
   ),
   AreaPage: pageChunk<{ feature: MoneyArea }>(() =>
-    import("./pages/AreaPage").then((m) => m.AreaPage),
+    import("./pages/AreaPage/AreaPage").then((m) => m.AreaPage),
   ),
   AiConnectionPage: pageChunk(() =>
-    import("./pages/AiConnectionPage").then((m) => m.AiConnectionPage),
+    import("./pages/AiConnectionPage/AiConnectionPage").then((m) => m.AiConnectionPage),
   ),
-  PreviewPage: pageChunk(() => import("./pages/PreviewPage").then((m) => m.PreviewPage)),
-  PricingPage: pageChunk(() => import("./pages/PricingPage").then((m) => m.PricingPage)),
-  SecurityPage: pageChunk(() => import("./pages/SecurityPage").then((m) => m.SecurityPage)),
-  ContactPage: pageChunk(() => import("./pages/ContactPage").then((m) => m.ContactPage)),
-  PrivacyPage: pageChunk(() => import("./pages/PrivacyPage").then((m) => m.PrivacyPage)),
-  TermsPage: pageChunk(() => import("./pages/TermsPage").then((m) => m.TermsPage)),
-  CookiesPage: pageChunk(() => import("./pages/CookiesPage").then((m) => m.CookiesPage)),
+  PreviewPage: pageChunk(() =>
+    import("./pages/PreviewPage/PreviewPage").then((m) => m.PreviewPage),
+  ),
+  PricingPage: pageChunk(() =>
+    import("./pages/PricingPage/PricingPage").then((m) => m.PricingPage),
+  ),
+  SecurityPage: pageChunk(() =>
+    import("./pages/SecurityPage/SecurityPage").then((m) => m.SecurityPage),
+  ),
+  ContactPage: pageChunk(() =>
+    import("./pages/ContactPage/ContactPage").then((m) => m.ContactPage),
+  ),
+  PrivacyPage: pageChunk(() =>
+    import("./pages/PrivacyPage/PrivacyPage").then((m) => m.PrivacyPage),
+  ),
+  TermsPage: pageChunk(() => import("./pages/TermsPage/TermsPage").then((m) => m.TermsPage)),
+  CookiesPage: pageChunk(() =>
+    import("./pages/CookiesPage/CookiesPage").then((m) => m.CookiesPage),
+  ),
   AccessibilityPage: pageChunk(() =>
-    import("./pages/AccessibilityPage").then((m) => m.AccessibilityPage),
+    import("./pages/AccessibilityPage/AccessibilityPage").then((m) => m.AccessibilityPage),
   ),
-  NotFoundPage: pageChunk(() => import("./pages/NotFoundPage").then((m) => m.NotFoundPage)),
+  NotFoundPage: pageChunk(() =>
+    import("./pages/NotFoundPage/NotFoundPage").then((m) => m.NotFoundPage),
+  ),
 };
 
 /** Every page as its own chunk, for the browser. */

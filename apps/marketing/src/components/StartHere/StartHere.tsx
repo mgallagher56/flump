@@ -3,10 +3,10 @@ import type { FC } from "react";
 import { arriveMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { ALL_FEATURE_LINES, START_HERE } from "../../utils/featureIndex";
-import { openFeatureLine } from "../FeatureIndex";
-import { MarketingBand } from "../MarketingBand";
-import { SoftCard } from "../SoftCard";
-import { TiltLight } from "../TiltLight";
+import { openFeatureLine } from "../FeatureIndex/FeatureIndex";
+import { MarketingBand } from "../MarketingBand/MarketingBand";
+import { SoftCard } from "../SoftCard/SoftCard";
+import { TiltLight } from "../TiltLight/TiltLight";
 import { band, goal, goalCard, goalItem, goalLink, goalLinks, goalList } from "./StartHere.styles";
 
 const nameOf = (id: string): string => {

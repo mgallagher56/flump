@@ -4,7 +4,7 @@ import type { FC } from "react";
 import { Link } from "react-router-dom";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { useGsapMoment } from "../../motion/useGsapMoment";
-import { MarketingBand } from "../MarketingBand";
+import { MarketingBand } from "../MarketingBand/MarketingBand";
 import {
   securityBody,
   securityCard,

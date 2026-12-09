@@ -1,6 +1,6 @@
 import type { FC } from "react";
-import { GlassOrb } from "../GlassOrb";
-import type { OrbTone } from "../GlassOrb";
+import { GlassOrb } from "../GlassOrb/GlassOrb";
+import type { OrbTone } from "../GlassOrb/GlassOrb";
 import { orbPlace, stillStage } from "./StillHeroOrbs.styles";
 
 /** The hero's four orb colours, biggest first (the approved prototypes' order). */

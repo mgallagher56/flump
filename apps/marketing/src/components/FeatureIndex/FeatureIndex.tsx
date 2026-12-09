@@ -6,8 +6,8 @@ import { useStillMotion } from "../../context/StillMotionContext";
 import { GROUP_TONES } from "../../utils/areaOrbTones";
 import { FEATURE_GROUPS, FEATURE_TAG_LABELS } from "../../utils/featureIndex";
 import type { FeatureGroup, FeatureLine } from "../../utils/featureIndex";
-import { GlassOrb } from "../GlassOrb";
-import { SoftCard } from "../SoftCard";
+import { GlassOrb } from "../GlassOrb/GlassOrb";
+import { SoftCard } from "../SoftCard/SoftCard";
 import {
   chevron,
   detailText,

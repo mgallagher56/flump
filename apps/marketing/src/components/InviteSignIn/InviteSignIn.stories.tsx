@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "storybook/test";
-import { MarketingSection } from "../MarketingSection";
+import { MarketingSection } from "../MarketingSection/MarketingSection";
 import { InviteSignIn } from "./InviteSignIn";
 
 const Demo = () => (

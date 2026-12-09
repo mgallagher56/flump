@@ -1,11 +1,11 @@
 import { ExampleTag, VisuallyHidden } from "@repo/ui";
 import type { FC } from "react";
-import { AccountTiles } from "../AccountTiles";
-import { CountUpFigure } from "../CountUpFigure";
-import { DrawnLineChart } from "../DrawnLineChart";
-import type { DrawnLineChartProps } from "../DrawnLineChart";
+import { AccountTiles } from "../AccountTiles/AccountTiles";
+import { CountUpFigure } from "../CountUpFigure/CountUpFigure";
+import { DrawnLineChart } from "../DrawnLineChart/DrawnLineChart";
+import type { DrawnLineChartProps } from "../DrawnLineChart/DrawnLineChart";
 import type { JourneyStopKey } from "../JourneyStop/journeyStops";
-import { Payslip } from "../Payslip";
+import { Payslip } from "../Payslip/Payslip";
 import * as s from "./JourneySample.styles";
 import {
   formatGbp,

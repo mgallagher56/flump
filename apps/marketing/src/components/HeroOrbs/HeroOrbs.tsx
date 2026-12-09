@@ -1,10 +1,10 @@
 import { useCallback } from "react";
 import type { FC, RefObject } from "react";
 import { loadHeroOrbScene } from "../../motion/heroOrbs/loadHeroOrbScene";
-import { SceneStage } from "../SceneStage";
-import type { SceneStartContext } from "../SceneStage";
-import { HeroOrbSet } from "../StillHeroOrbs";
-import type { HeroOrbTones } from "../StillHeroOrbs";
+import { SceneStage } from "../SceneStage/SceneStage";
+import type { SceneStartContext } from "../SceneStage/SceneStage";
+import { HeroOrbSet } from "../StillHeroOrbs/StillHeroOrbs";
+import type { HeroOrbTones } from "../StillHeroOrbs/StillHeroOrbs";
 import { canvasSwatch } from "./HeroOrbs.styles";
 
 export type { HeroOrbTones };

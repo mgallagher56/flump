@@ -1,8 +1,8 @@
 import { DebtSnowballCalculator, MortgageVsIsaCalculator } from "@repo/ui/calculators";
 import type { FC } from "react";
 import { TRY_IT } from "../../utils/featureAreas";
-import { MarketingSection } from "../MarketingSection";
-import { PayRiseTeaser } from "../PayRiseTeaser";
+import { MarketingSection } from "../MarketingSection/MarketingSection";
+import { PayRiseTeaser } from "../PayRiseTeaser/PayRiseTeaser";
 import { inAppLine, tool, toolLead, toolLine, tools, toolTitle } from "./TryItSection.styles";
 
 export interface TryItSectionProps {

@@ -1,5 +1,5 @@
 import { css } from "@repo/ui/styled-system/css";
-import type { BubbleSpot } from "../BubbleField";
+import type { BubbleSpot } from "../BubbleField/BubbleField";
 
 /*
  * The home hero's background bubbles (owner, 28 Nov 2026: "add some more background orbs in the
