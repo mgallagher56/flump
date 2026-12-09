@@ -18,6 +18,7 @@ export * from "./patterns/ChartLegend";
 export * from "./patterns/ChartTooltipContent";
 export * from "./patterns/CheckInPreview";
 export * from "./patterns/CoachCard";
+export * from "./patterns/CollapsibleSection";
 export * from "./patterns/ConfirmDialog";
 export * from "./patterns/DashboardPreview";
 export * from "./patterns/DebtBorrowingPreview";
