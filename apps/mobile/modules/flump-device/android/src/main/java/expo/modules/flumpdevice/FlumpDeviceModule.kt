@@ -42,8 +42,9 @@ class FlumpDeviceModule : Module() {
     }
     try {
       (reactContext.getNativeModule("DeviceInfo") as? LifecycleEventListener)?.onHostResume()
-    } catch (error: RuntimeException) {
-      // Never crash the app over a text size refresh; the next resume picks it up anyway.
+    } catch (error: Throwable) {
+      // Never crash the app over a text size refresh (Throwable also covers a NoSuchMethodError after
+      // an RN upgrade); the next resume picks it up anyway.
     }
   }
 
