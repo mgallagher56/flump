@@ -174,6 +174,18 @@ describe("SelectField", () => {
     expect(sheet()).toBeNull();
   });
 
+  it("busy is announced busy and disabled, does not open, and dims the row as not editable does", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <SelectField {...selectFieldStates.busy} testID="owner" />
+      </ThemeProvider>,
+    );
+    expect(row().props.accessibilityState).toMatchObject({ busy: true, disabled: true });
+    expect(viewStyle(row().props.style).backgroundColor).toBe(light.colors["surface.sunken"]);
+    await fireEvent.press(row());
+    expect(sheet()).toBeNull();
+  });
+
   it.each([
     ["light", light],
     ["dark", dark],

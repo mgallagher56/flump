@@ -796,6 +796,37 @@ describe("TabBar", () => {
     expect(rect?.props.height).toBe(56);
   });
 
+  it("a picked bar (custom) keeps all five labelled tabs at 200% text, its pick current", async () => {
+    phone(2, 320);
+    await render(
+      <ThemeProvider scheme="light" textScale={2}>
+        <TabBar {...tabBarStates.custom} />
+      </ThemeProvider>,
+    );
+    expect(screen.getAllByRole("tab").map((tab) => stringProp(tab, "testID"))).toEqual([
+      "tab-home",
+      "tab-retirement",
+      "tab-mortgage",
+      "tab-savings",
+      "tab-more",
+    ]);
+    expect(screen.getByRole("tab", { name: "Retirement", selected: true })).toBeOnTheScreen();
+    await expectHoldsAtDoubleText(<TabBar {...tabBarStates.custom} />);
+  });
+
+  it("noneSelected announces no tab as selected", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <TabBar {...tabBarStates.noneSelected} />
+      </ThemeProvider>,
+    );
+    expect(screen.getAllByRole("tab")).toHaveLength(5);
+    expect(screen.queryAllByRole("tab", { selected: true })).toHaveLength(0);
+    for (const tab of screen.getAllByRole("tab")) {
+      expect(tab.props.accessibilityState).toMatchObject({ selected: false });
+    }
+  });
+
   it.each(Object.entries(tabBarStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<TabBar {...props} />);
   });

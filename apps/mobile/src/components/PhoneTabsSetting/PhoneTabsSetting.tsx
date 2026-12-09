@@ -1,4 +1,4 @@
-import { DEFAULT_PHONE_TABS, PHONE_TAB_KEYS } from "@flump/api-contract";
+import { PHONE_TAB_KEYS } from "@flump/api-contract";
 import type { PhoneTabKey } from "@flump/api-contract";
 import { useMemo } from "react";
 import { View } from "react-native";
@@ -13,7 +13,6 @@ import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { FormField } from "../FormField/FormField";
 import { SelectField } from "../SelectField/SelectField";
-import { Text } from "../Text/Text";
 import { createStyles } from "./PhoneTabsSetting.styles";
 
 export interface PhoneTabsSettingProps {
@@ -32,8 +31,8 @@ export interface PhoneTabsSettingProps {
 /**
  * Three pickers choosing which pages sit between Home and More on the phone bar (owner decision,
  * 9 Dec 2026). Matches web's `PhoneTabsSetting`: picking a page already in another slot swaps the
- * two so no page repeats, switched-off pages stay selectable with a note, and "Use the default
- * tabs" saves null.
+ * two so no page repeats, switched-off pages stay selectable, a slot holding one carries the
+ * switched-off note as its hint, and "Use the default tabs" saves null.
  */
 export function PhoneTabsSetting({
   phoneTabs,
@@ -51,33 +50,36 @@ export function PhoneTabsSetting({
       ? phoneTabLabel(key)
       : `${phoneTabLabel(key)} ${PHONE_TABS.switchedOff}`,
   }));
-  const anySwitchedOff = pick.some((key) => !isPhoneTabEnabled(enabledPages, key));
   const isDefault = phoneTabs === null;
 
   return (
     <View style={styles.base} testID="settings-phone-tabs-fields">
-      {PHONE_TABS.slotLabels.map((slotLabel, slot) => (
-        <FormField
-          key={slotLabel}
-          label={slotLabel}
-          testID={`settings-phone-tab-field-${slot + 2}`}
-        >
-          <SelectField<PhoneTabKey>
+      {pick.map((key, slot) => {
+        const slotLabel = PHONE_TABS.slotLabels[slot];
+        if (slotLabel === undefined) {
+          return null;
+        }
+        return (
+          <FormField
+            key={slotLabel}
             label={slotLabel}
-            options={options}
-            value={pick[slot] ?? DEFAULT_PHONE_TABS[slot] ?? "accounts"}
-            editable={!disabled}
-            busy={busy}
-            testID={`settings-phone-tab-${slot + 2}`}
-            onChange={(key) => onChange(placePhoneTab(pick, slot, key))}
-          />
-        </FormField>
-      ))}
-      {anySwitchedOff ? (
-        <Text textStyle="body.sm" color="secondary" testID="settings-phone-tabs-switched-off">
-          {PHONE_TABS.switchedOffNote}
-        </Text>
-      ) : null}
+            // Web ties its note to each select (aria-describedby); here it sits under the slot
+            // holding the switched-off page.
+            hint={isPhoneTabEnabled(enabledPages, key) ? undefined : PHONE_TABS.switchedOffNote}
+            testID={`settings-phone-tab-field-${slot + 2}`}
+          >
+            <SelectField<PhoneTabKey>
+              label={slotLabel}
+              options={options}
+              value={key}
+              editable={!disabled}
+              busy={busy}
+              testID={`settings-phone-tab-${slot + 2}`}
+              onChange={(next) => onChange(placePhoneTab(pick, slot, next))}
+            />
+          </FormField>
+        );
+      })}
       <View style={styles.footer}>
         <Button
           label={PHONE_TABS.defaultButton}
