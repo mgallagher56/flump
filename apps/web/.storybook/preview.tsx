@@ -1,5 +1,5 @@
-import { emulateForcedColours } from "@repo/ui/testing";
 import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
+import { emulateForcedColours } from "@repo/ui/testing";
 import type { Preview } from "@storybook/react";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";

@@ -69,6 +69,13 @@ test.describe("Explained figures (G15 / W5)", () => {
     }) => {
       await page.goto(route);
       await waitForHydration(page);
+      // Open every collapsible section first (collapsible sections spec, 9 Dec 2026): a closed
+      // section keeps its content in the page, hidden, so its figures are checked open too.
+      for (const toggle of await page
+        .locator('[id$="-header-toggle"][aria-expanded="false"]')
+        .all()) {
+        await toggle.click();
+      }
 
       const triggers = page.locator("[data-figure-working-trigger]");
       const count = await triggers.count();
