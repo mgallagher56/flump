@@ -1,0 +1,160 @@
+# E12 S23: Work log and invoicing for the `self-employed` household (invoicing settings saved with
+# a £60 default rate, no work log and no invoices yet), opened from More. "Log billable work" adds
+# a one-hour entry at the saved rate (£60); the entry is selected and a draft invoice made for it
+# (INV-0001); the draft is issued, marked as paid (after the confirm dialog, which names today's
+# date) and added to Self Assessment. Then the strip: nothing outstanding, and £60 paid this tax
+# year. `scripts/assert-account-data.js` with INVOICING_WRITES fails the flow unless exactly the
+# five writes landed. The fixture server holds the writes until the next reset
+# (`fixture-server/invoicing.ts`). Jest covers the figures by hand, the settings form, both CSV
+# exports, the field lines, conflicts, refusals, offline and every state (Invoicing.test.tsx).
+# The runner runs it in light and in dark, stopping and settling the app first; no retries.
+appId: app.flump.mobile
+---
+- runScript:
+    file: ../scripts/fixture.js
+    env:
+      SCENARIO: '{"data": "self-employed"}'
+- runFlow: ../subflows/launch-signed-out.yaml
+- runFlow: ../subflows/sign-in-to-home.yaml
+- tapOn:
+    id: "tab-more"
+- scrollUntilVisible:
+    element:
+      id: "more-row-invoicing"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "more-row-invoicing"
+- extendedWaitUntil:
+    visible:
+      id: "invoicing-strip"
+    timeout: 30000
+# Add a work entry: today, one hour at the saved £60 rate; only the description is typed.
+- scrollUntilVisible:
+    element:
+      id: "invoicing-add-work-log"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "invoicing-add-work-log"
+- extendedWaitUntil:
+    visible:
+      id: "work-log-entry-form-description"
+    timeout: 10000
+- tapOn:
+    id: "work-log-entry-form-description"
+- inputText: "Logo refresh"
+- runFlow: ../subflows/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: "work-log-entry-form-submit"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: "work-log-entry-form-submit"
+- extendedWaitUntil:
+    visible:
+      id: "invoicing-toast"
+    timeout: 30000
+- runScript:
+    file: ../scripts/assert-account-data.js
+    env:
+      INVOICING_WRITES: "1"
+# Select the new entry and make a draft invoice for it.
+- scrollUntilVisible:
+    element:
+      id: "work-log-list-select-.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+- tapOn:
+    id: "work-log-list-select-.*"
+- scrollUntilVisible:
+    element:
+      id: "invoicing-open-draft"
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: invoicing-work-log-${THEME}
+- tapOn:
+    id: "invoicing-open-draft"
+- extendedWaitUntil:
+    visible:
+      id: "draft-invoice-form-client-name"
+    timeout: 10000
+- tapOn:
+    id: "draft-invoice-form-client-name"
+- inputText: "Harbour Books"
+- runFlow: ../subflows/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: "draft-invoice-form-submit"
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: invoicing-draft-${THEME}
+- tapOn:
+    id: "draft-invoice-form-submit"
+# After a save the Invoices section opens, as web, with the draft's actions.
+- extendedWaitUntil:
+    visible:
+      id: "invoice-card-.*-issue"
+    timeout: 30000
+- runScript:
+    file: ../scripts/assert-account-data.js
+    env:
+      INVOICING_WRITES: "2"
+- tapOn:
+    id: "invoice-card-.*-issue"
+- scrollUntilVisible:
+    element:
+      id: "invoice-card-.*-mark-paid"
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: "invoice-card-.*-mark-paid"
+- extendedWaitUntil:
+    visible: "It will be marked as paid on .*"
+    timeout: 10000
+# The platform alert's confirm button: its label is the card's button's too, so Android taps by
+# resource id and iOS taps the last match.
+- runFlow:
+    file: ../subflows/confirm-alert.yaml
+    env:
+      BUTTON: "positive"
+      LABEL: "Mark as paid"
+- scrollUntilVisible:
+    element:
+      id: "invoice-card-.*-sync"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: invoicing-paid-${THEME}
+- tapOn:
+    id: "invoice-card-.*-sync"
+- scrollUntilVisible:
+    element:
+      id: "invoice-card-.*-synced"
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: "invoice-card-.*-view-self-assessment"
+- runScript:
+    file: ../scripts/assert-account-data.js
+    env:
+      INVOICING_WRITES: "5"
+# The strip follows: nothing outstanding, and the £60 paid this tax year, before VAT the same.
+- scrollUntilVisible:
+    element:
+      id: "invoicing-strip-outstanding-invoices-group"
+    direction: UP
+    timeout: 15000
+- assertVisible:
+    id: "invoicing-strip-outstanding-invoices-group"
+    text: "Outstanding invoices, £0, 0 issued"
+- scrollUntilVisible:
+    element:
+      id: "invoicing-strip-paid-in-tax-year-group"
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: "invoicing-strip-paid-in-tax-year-group"
+    text: "Paid in \\d{4}/\\d{2}, £60, £60 before VAT across 1 paid"
+- takeScreenshot: invoicing-strip-${THEME}

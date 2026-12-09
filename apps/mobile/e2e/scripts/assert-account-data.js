@@ -3,7 +3,8 @@
 // of deletions that removed the login; ACCOUNT_WRITES the number of account writes saved and
 // PROFILE_WRITES the number of profile saves, so a what-if input that sent a request fails the
 // flow; TAX_WRITES the number of tax record writes saved (S13); RETIREMENT_PLAN_WRITES the
-// number of retirement plan saves applied (S21). Any may be left out.
+// number of retirement plan saves applied (S21); INVOICING_WRITES the number of work log, invoice
+// and invoicing settings writes applied (S23). Any may be left out.
 const res = http.get("http://127.0.0.1:8787/__fixture/stats");
 if (res.status !== 200) {
   throw new Error(`Fixture stats failed: ${res.status}`);
@@ -31,4 +32,7 @@ if (
   throw new Error(
     `Expected ${RETIREMENT_PLAN_WRITES} retirement plan writes, got ${stats.retirementPlanWrites}`,
   );
+}
+if (typeof INVOICING_WRITES !== "undefined" && String(stats.invoicingWrites) !== INVOICING_WRITES) {
+  throw new Error(`Expected ${INVOICING_WRITES} invoicing writes, got ${stats.invoicingWrites}`);
 }
