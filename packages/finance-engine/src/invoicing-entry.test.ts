@@ -22,9 +22,15 @@ function reach(file: string, seen = new Set<string>()): Set<string> {
 describe("the invoicing entry", () => {
   it("reaches invoicing/index, invoicing/page and uk-tax-year-calendar but no vector, tax tables, take-home, health score or picture builder", () => {
     const files = [...reach(resolve(__dirname, "invoicing-entry.ts"))];
-    expect(files.some((f) => f.endsWith("/invoicing/index.ts"))).toBe(true);
-    expect(files.some((f) => f.endsWith("/invoicing/page.ts"))).toBe(true);
-    expect(files.some((f) => f.endsWith("/uk-tax-year-calendar.ts"))).toBe(true);
+    // The exact set, so a new heavy import fails here even if it is not on the list below.
+    const relative = files.map((f) => f.slice(resolve(__dirname).length + 1)).sort();
+    expect(relative).toEqual([
+      "invoicing-entry.ts",
+      "invoicing/index.ts",
+      "invoicing/page.ts",
+      "types.ts",
+      "uk-tax-year-calendar.ts",
+    ]);
 
     expect(files.filter((f) => f.includes("test-vectors"))).toEqual([]);
     expect(files.some((f) => f.endsWith("tax-year-verification.ts"))).toBe(false);
