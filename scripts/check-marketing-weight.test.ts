@@ -102,14 +102,20 @@ describe("measureClientBuild", () => {
       "index.html": {
         file: "assets/index.js",
         isEntry: true,
-        dynamicImports: ["src/pages/HomePage/index.ts", "src/pages/PricingPage/index.ts"],
+        dynamicImports: [
+          "src/pages/HomePage/HomePage.tsx",
+          "src/pages/PricingPage/PricingPage.tsx",
+        ],
       },
-      "src/pages/HomePage/index.ts": {
+      "src/pages/HomePage/HomePage.tsx": {
         file: "assets/HomePage.js",
         imports: ["_Card.js", "index.html"],
         dynamicImports: ["src/motion/gsap.ts"],
       },
-      "src/pages/PricingPage/index.ts": { file: "assets/PricingPage.js", imports: ["_Card.js"] },
+      "src/pages/PricingPage/PricingPage.tsx": {
+        file: "assets/PricingPage.js",
+        imports: ["_Card.js"],
+      },
       "_Card.js": { file: "assets/Card.js" },
       "src/motion/gsap.ts": { file: "assets/gsap.js", imports: ["_Card.js"] },
     };
@@ -138,7 +144,7 @@ describe("measureClientBuild", () => {
       lazyJsGzip: 0,
     });
     expect(() => measureClientBuild(root, "AreaPage")).toThrow(
-      "has no src/pages/AreaPage/index.ts",
+      "has no src/pages/AreaPage/AreaPage.tsx",
     );
   });
 
@@ -166,9 +172,9 @@ describe("measureClientBuild", () => {
           file: `assets/${files.entry}`,
           name: "index",
           isEntry: true,
-          dynamicImports: ["src/pages/PricingPage/index.ts"],
+          dynamicImports: ["src/pages/PricingPage/PricingPage.tsx"],
         },
-        "src/pages/PricingPage/index.ts": {
+        "src/pages/PricingPage/PricingPage.tsx": {
           file: `assets/${files.page}`,
           name: "PricingPage",
           imports: ["_Card.js"],
@@ -296,10 +302,10 @@ describe("measureClientBuild", () => {
       "index.html": {
         file: "assets/index.js",
         isEntry: true,
-        dynamicImports: ["src/pages/HomePage/index.ts", "src/pages/AreaPage/index.ts"],
+        dynamicImports: ["src/pages/HomePage/HomePage.tsx", "src/pages/AreaPage/AreaPage.tsx"],
       },
-      "src/pages/HomePage/index.ts": { file: "assets/HomePage.js", imports: ["_Sample.js"] },
-      "src/pages/AreaPage/index.ts": { file: "assets/AreaPage.js", imports: ["_Sample.js"] },
+      "src/pages/HomePage/HomePage.tsx": { file: "assets/HomePage.js", imports: ["_Sample.js"] },
+      "src/pages/AreaPage/AreaPage.tsx": { file: "assets/AreaPage.js", imports: ["_Sample.js"] },
       "_Sample.js": { file: "assets/Sample.js" },
     };
     const files = {
@@ -334,10 +340,19 @@ describe("measureClientBuild", () => {
       "index.html": {
         file: "assets/index.js",
         isEntry: true,
-        dynamicImports: ["src/pages/HomePage/index.ts", "src/pages/PricingPage/index.ts"],
+        dynamicImports: [
+          "src/pages/HomePage/HomePage.tsx",
+          "src/pages/PricingPage/PricingPage.tsx",
+        ],
       },
-      "src/pages/HomePage/index.ts": { file: "assets/HomePage.js", dynamicImports: ["_scene.js"] },
-      "src/pages/PricingPage/index.ts": { file: "assets/PricingPage.js", imports: ["_Orbs.js"] },
+      "src/pages/HomePage/HomePage.tsx": {
+        file: "assets/HomePage.js",
+        dynamicImports: ["_scene.js"],
+      },
+      "src/pages/PricingPage/PricingPage.tsx": {
+        file: "assets/PricingPage.js",
+        imports: ["_Orbs.js"],
+      },
       "_Orbs.js": { file: "assets/Orbs.js" },
       "_scene.js": { file: "assets/scene.js" },
     };
@@ -372,13 +387,19 @@ describe("measureClientBuild", () => {
       "index.html": {
         file: "assets/index.js",
         isEntry: true,
-        dynamicImports: ["src/pages/PreviewPage/index.ts", "src/pages/PricingPage/index.ts"],
+        dynamicImports: [
+          "src/pages/PreviewPage/PreviewPage.tsx",
+          "src/pages/PricingPage/PricingPage.tsx",
+        ],
       },
-      "src/pages/PreviewPage/index.ts": {
+      "src/pages/PreviewPage/PreviewPage.tsx": {
         file: "assets/PreviewPage.js",
         imports: ["_Header.js", "_engine.js"],
       },
-      "src/pages/PricingPage/index.ts": { file: "assets/PricingPage.js", imports: ["_Header.js"] },
+      "src/pages/PricingPage/PricingPage.tsx": {
+        file: "assets/PricingPage.js",
+        imports: ["_Header.js"],
+      },
       "_Header.js": { file: "assets/Header.js" },
       "_engine.js": { file: "assets/engine.js" },
     };

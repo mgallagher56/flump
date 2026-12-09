@@ -46,7 +46,7 @@ const isPageName = (name: string): name is PageName => Object.hasOwn(EVERY_PAGE,
 export const PAGE_NAMES = Object.keys(EVERY_PAGE).filter(isPageName);
 
 /** Each page's module, relative to the app root: the key Vite's build manifest uses. */
-export const pageSource = (name: PageName) => `src/pages/${name}/index.ts`;
+export const pageSource = (name: PageName) => `src/pages/${name}/${name}.tsx`;
 
 const FIXED: Record<string, PageName> = {
   "/": "HomePage",

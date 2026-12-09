@@ -77,7 +77,13 @@ function verifyColocatedStructure(baseDir: string, componentName: string) {
     `${componentName}.test.tsx`,
   );
 
-  expect(files, `Component ${componentName} must contain index.ts`).toContain("index.ts");
+  // No barrels (owner, 9 December 2026): importers name the file that defines each export.
+  expect(files, `Component ${componentName} must not contain an index.ts barrel`).not.toContain(
+    "index.ts",
+  );
+  expect(files, `Component ${componentName} must not contain an index.tsx barrel`).not.toContain(
+    "index.tsx",
+  );
 }
 
 const scanStatusText = (pattern: RegExp) => {
@@ -137,7 +143,7 @@ describe("Architecture & Design System Laws", () => {
     });
 
     it("keeps hooks/, charts/ and testing/ as component-free utility directories", () => {
-      // These hold plain TS (hooks, framework-free helpers), so the 5-file component law does not
+      // These hold plain TS (hooks, framework-free helpers), so the colocated component law does not
       // apply. They must not grow components: any non-test .tsx or .styles.ts belongs in a
       // registered component directory instead.
       for (const dir of ["hooks", "charts", "testing"]) {
@@ -362,7 +368,7 @@ describe("Architecture & Design System Laws", () => {
       verifyColocatedStructure(MARKETING_PAGES_DIR, "PreviewPage");
     });
 
-    it("E16: HeroFigure, IconTile and PageRules take all five files wherever they land", () => {
+    it("E16: HeroFigure, IconTile and PageRules take all four files wherever they land", () => {
       // PR 2 of docs/design/e16-polish/PLAN.md adds these. Until then the check passes vacuously;
       // PR 2 moves them into the deliberately registered lists above once they exist.
       for (const name of ["HeroFigure", "IconTile", "PageRules"]) {

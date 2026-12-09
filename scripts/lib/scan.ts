@@ -12,7 +12,7 @@ export const MOBILE_SCAN_DIRS = ["apps/mobile/app", "apps/mobile/src"];
  */
 export const UI_SCAN_DIRS = [...SCAN_DIRS, ...MOBILE_SCAN_DIRS];
 // Files that legitimately define primitives/hex. The token source moved to packages/tokens
-// (outside SCAN_DIRS); packages/ui/src/tokens now only re-exports it.
+// (outside SCAN_DIRS); packages/ui imports it from `@flump/tokens`.
 const TOKEN_DEFINITION_FILES = new Set([
   "packages/tokens/src/index.ts",
   "packages/tokens/src/elevation.ts",

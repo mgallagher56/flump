@@ -39,6 +39,6 @@ describe("pageForPath", () => {
   });
 
   it("names each page's module as the build manifest keys it", () => {
-    expect(pageSource("HomePage")).toBe("src/pages/HomePage/index.ts");
+    expect(pageSource("HomePage")).toBe("src/pages/HomePage/HomePage.tsx");
   });
 });

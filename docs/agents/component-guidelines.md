@@ -4,20 +4,21 @@ Use this guide whenever creating, refactoring, or editing React UI components ac
 
 ---
 
-## 1. Colocated 5-File Directory Structure
+## 1. Colocated 4-File Directory Structure
 
-> Feature-internal web components (used only inside one `apps/web/app/features/<domain>`) need only `.tsx`, `.styles.ts`, `.test.tsx` and `index.ts`; a story is required only if interactive and not covered by a parent story. `packages/ui` and shared components always need all five (AGENTS.md Law 1, D3-C).
+> Feature-internal web components (used only inside one `apps/web/app/features/<domain>`) need only `.tsx`, `.styles.ts` and `.test.tsx`; a story is required only if interactive and not covered by a parent story. `packages/ui` and shared components always need all four (AGENTS.md Law 1, D3-C).
 
-Create every component inside its own `PascalCase` directory with all 5 colocated files:
+Create every component inside its own `PascalCase` directory with all 4 colocated files, and no `index.ts` barrel:
 
 ```text
 ComponentName/
 ├── ComponentName.tsx          # Pure React implementation (zero inline style={{}} props)
 ├── ComponentName.styles.ts    # Panda CSS cva / sva recipes using canonical semantic tokens
 ├── ComponentName.stories.tsx  # Storybook 8 visual states + play() interaction test
-├── ComponentName.test.tsx     # Vitest unit & interaction test
-└── index.ts                   # Barrel export: export * from "./ComponentName"; export * from "./ComponentName.styles";
+└── ComponentName.test.tsx     # Vitest unit & interaction test
 ```
+
+No barrel (owner, 9 December 2026): importers name the defining file, `import { ComponentName } from "../ComponentName/ComponentName"` and `import { componentNameRecipe } from "../ComponentName/ComponentName.styles"`. A new `index.ts` or `index.tsx` in a component directory fails `architecture.laws.test.ts` and `scripts/no-barrels.test.ts`.
 
 Where components belong:
 
@@ -25,7 +26,7 @@ Where components belong:
 - **Web feature components**: `apps/web/app/features/<feature-domain>/components/ComponentName/`
 - **Marketing components and pages**: `apps/marketing/src/{components|pages}/ComponentName/`
 
-Register new component directories in `packages/ui/src/tokens/architecture.laws.test.ts` so CI verifies the 5-file invariant and token boundaries on every run.
+Register new component directories in `packages/ui/src/tokens/architecture.laws.test.ts` so CI verifies the 4-file invariant and token boundaries on every run.
 
 ---
 
