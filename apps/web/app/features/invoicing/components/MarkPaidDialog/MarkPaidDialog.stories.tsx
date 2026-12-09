@@ -1,0 +1,52 @@
+import type { Meta, StoryObj } from "@storybook/react";
+import { expect, fn, userEvent, within } from "storybook/test";
+import { MarkPaidDialog } from "./MarkPaidDialog";
+
+const meta: Meta<typeof MarkPaidDialog> = {
+  title: "3. Patterns/Invoicing/MarkPaidDialog",
+  component: MarkPaidDialog,
+  args: {
+    open: true,
+    invoice: { invoiceNumber: "INV-0001", issueDate: "2026-11-06" },
+    todayIso: "2026-11-21",
+    onCancel: fn(),
+    onConfirm: fn(),
+  },
+};
+
+export default meta;
+type Story = StoryObj<typeof MarkPaidDialog>;
+
+const body = (canvasElement: HTMLElement) => within(canvasElement.ownerDocument.body);
+
+/** Opens on today, with the tax year it will count in. */
+export const Default: Story = {
+  play: async ({ args, canvasElement }) => {
+    const dialog = body(canvasElement).getByRole("dialog", { name: "Mark INV-0001 as paid?" });
+    await expect(
+      within(dialog).getByText("It will count as paid in the 2026/27 tax year."),
+    ).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
+    await expect(args.onConfirm).toHaveBeenCalledWith("2026-11-21");
+  },
+};
+
+export const Dark: Story = {
+  parameters: { themes: { themeOverride: "dark" } },
+};
+
+/** A date before the issue date shows the field line and sends nothing. */
+export const BeforeIssueDate: Story = {
+  play: async ({ args, canvasElement }) => {
+    const dialog = body(canvasElement).getByRole("dialog", { name: "Mark INV-0001 as paid?" });
+    const field = within(dialog).getByLabelText("Paid date");
+    await userEvent.clear(field);
+    await userEvent.type(field, "2026-11-05");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
+    await expect(
+      within(dialog).getByText("The paid date cannot be before the issue date, 6 Nov 2026."),
+    ).toBeInTheDocument();
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    await expect(args.onConfirm).not.toHaveBeenCalled();
+  },
+};

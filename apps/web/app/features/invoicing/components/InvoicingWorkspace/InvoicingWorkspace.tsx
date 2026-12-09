@@ -65,6 +65,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
 import { downloadCsv } from "~/utils/downloadCsv";
 import { oneOf } from "~/utils/optionValue";
+import { MarkPaidDialog } from "../MarkPaidDialog/MarkPaidDialog";
 import {
   actionRow,
   buttonGroup,
@@ -214,6 +215,9 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   const [newClientEmail, setNewClientEmail] = useState<string>("");
   const [newClientAddress, setNewClientAddress] = useState<string>("");
   const [newIssueDate, setNewIssueDate] = useState<string>(todayIso);
+  // The invoice the "Mark as paid" dialog asks about; kept while the dialog closes.
+  const [markPaidTarget, setMarkPaidTarget] = useState<InvoiceDto | null>(null);
+  const [markPaidOpen, setMarkPaidOpen] = useState(false);
   const [newVatRateText, setNewVatRateText] = useState<string>("");
   const [newNotes, setNewNotes] = useState<string>("");
   const [createInvoiceErrors, setCreateInvoiceErrors] = useState<InvoiceFieldErrors>({});
@@ -1340,9 +1344,10 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                         id={`mark-paid-${invoice.id}`}
                         data-testid={`mark-paid-${invoice.id}`}
                         className={primaryButton()}
-                        onClick={() =>
-                          onMarkInvoicePaid?.(invoice.id, { paidDate: todayIso }, invoiceIfMatch)
-                        }
+                        onClick={() => {
+                          setMarkPaidTarget(invoice);
+                          setMarkPaidOpen(true);
+                        }}
                       >
                         Mark as paid
                       </button>
@@ -1838,6 +1843,24 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             {actionError}
           </InlineAlert>
         ) : null}
+
+        <MarkPaidDialog
+          open={markPaidOpen}
+          invoice={markPaidTarget}
+          todayIso={todayIso}
+          isSubmitting={isSubmitting}
+          onCancel={() => setMarkPaidOpen(false)}
+          onConfirm={(paidDate) => {
+            if (markPaidTarget) {
+              onMarkInvoicePaid?.(
+                markPaidTarget.id,
+                { paidDate },
+                etagFor(markPaidTarget.updatedAt),
+              );
+            }
+            setMarkPaidOpen(false);
+          }}
+        />
 
         <Tabs
           aria-label="Invoicing sections"

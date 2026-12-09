@@ -212,3 +212,27 @@ export const NoDefaultRate: Story = {
     await expect(canvas.getByText("Default rate: Not set.")).toBeInTheDocument();
   },
 };
+
+/** "Mark as paid" asks for the paid date first, then sends the date picked (S23 follow-ups). */
+export const MarkAsPaid: Story = {
+  args: { ...baseArgs, initialTab: "invoices", onMarkInvoicePaid: fn() },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByTestId("mark-paid-33333333-3333-4333-8333-333333333301"));
+    await expect(args.onMarkInvoicePaid).not.toHaveBeenCalled();
+    // The dialog renders in a portal, outside the canvas.
+    const dialog = within(canvasElement.ownerDocument.body).getByRole("dialog", {
+      name: "Mark INV-0001 as paid?",
+    });
+    await expect(within(dialog).getByLabelText("Paid date")).toHaveValue("2026-11-21");
+    await expect(
+      within(dialog).getByText("It will count as paid in the 2026/27 tax year."),
+    ).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
+    await expect(args.onMarkInvoicePaid).toHaveBeenCalledWith(
+      "33333333-3333-4333-8333-333333333301",
+      { paidDate: "2026-11-21" },
+      '"2026-11-06T09:00:00.000Z"',
+    );
+  },
+};
