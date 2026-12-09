@@ -168,9 +168,32 @@ describe("Shared chrome law (marketing and web)", () => {
       const web = fs.readFileSync(path.join(REPO, "apps/web/public/favicon.svg"));
       const marketing = fs.readFileSync(path.join(REPO, "apps/marketing/public/favicon.svg"));
       expect(web.equals(marketing), "apps/web and apps/marketing favicon.svg differ").toBe(true);
-      expect(fs.existsSync(path.join(REPO, "apps/web/public/favicon.ico"))).toBe(false);
       expect(read("apps/web/app/root.tsx")).toContain('href: "/favicon.svg"');
       expect(read("apps/marketing/index.html")).toContain('href="/favicon.svg"');
+    });
+
+    // The fallback icon, home screen icons, manifest and share image, drawn once by
+    // `bun run generate:site-images` (apps/e2e) into both public folders and linked by both apps.
+    it("both apps serve and link the same icons, manifest and share image", () => {
+      const shared = [
+        ["favicon.ico", 'href: "/favicon.ico"', 'href="/favicon.ico"'],
+        ["apple-touch-icon.png", 'href: "/apple-touch-icon.png"', 'href="/apple-touch-icon.png"'],
+        ["site.webmanifest", 'href: "/site.webmanifest"', 'href="/site.webmanifest"'],
+        ["icon-192.png", null, null],
+        ["icon-512.png", null, null],
+        ["share-image.png", null, null],
+      ] as const;
+      for (const [file, webLink, marketingLink] of shared) {
+        const web = fs.readFileSync(path.join(REPO, "apps/web/public", file));
+        const marketing = fs.readFileSync(path.join(REPO, "apps/marketing/public", file));
+        expect(web.equals(marketing), `apps/web and apps/marketing ${file} differ`).toBe(true);
+        if (webLink && marketingLink) {
+          expect(read("apps/web/app/root.tsx")).toContain(webLink);
+          expect(read("apps/marketing/index.html")).toContain(marketingLink);
+        }
+      }
+      const iconPaths = [...read("apps/web/public/site.webmanifest").matchAll(/"src": "([^"]+)"/g)];
+      expect(iconPaths.map((match) => match[1])).toEqual(["/icon-192.png", "/icon-512.png"]);
     });
 
     // The small mark (owner, 27 Nov 2026: "C, all three flat"): the logo K2's three bubbles in flat

@@ -11,8 +11,8 @@ export interface PageMetaProps {
 
 /**
  * Title, description, Open Graph and Twitter card tags for a page, emitted through Helmet so SSR
- * output carries each exactly once. og:url is not emitted here: it needs SITE_URL and is added
- * server-side next to the canonical link (see server/headMeta.ts).
+ * output carries each exactly once. og:url and the share image are not emitted here: they need
+ * SITE_URL and are added server-side next to the canonical link (see server/headMeta.ts).
  */
 export const PageMeta: FC<PageMetaProps> = ({ title, description }) => (
   <Helmet>
@@ -23,7 +23,7 @@ export const PageMeta: FC<PageMetaProps> = ({ title, description }) => (
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={SOCIAL_SITE_NAME} />
     <meta property="og:locale" content={SOCIAL_LOCALE} />
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
   </Helmet>

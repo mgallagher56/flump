@@ -107,7 +107,7 @@ describe("root ErrorBoundary", () => {
     expect(screen.queryByText("Error 403")).toBeNull();
     const signOut = screen.getByRole("button", { name: "Sign out" });
     expect(signOut.closest("form")?.getAttribute("action")).toBe("/logout");
-    expect(document.title).toBe("This account has not been invited yet");
+    expect(document.title).toBe("This account has not been invited yet | Flump");
   });
 
   it("passes a page's not-invited error up to the root page, without the signed-in chrome", async () => {
@@ -145,7 +145,7 @@ describe("root ErrorBoundary", () => {
     expect(screen.getByRole("navigation", { name: "Primary" })).toBeDefined();
     expect(screen.getByRole("link", { name: "logIn" }).getAttribute("href")).toBe("/login");
     expect(document.documentElement.getAttribute("lang")).toBe("en-GB");
-    expect(document.title).toBe("This page did not load");
+    expect(document.title).toBe("This page did not load | Flump");
   });
 
   it("keeps the signed-in header when a page fails below the root loader", async () => {

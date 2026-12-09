@@ -58,9 +58,10 @@ describe("SSR social meta per page", () => {
         expect(count(out, key)).toBe(1);
       }
       expect(count(out, 'property="og:url"')).toBe(1);
+      expect(count(out, 'property="og:image"')).toBe(1);
       expect(count(out, 'rel="canonical"')).toBe(1);
       expect(out).toContain('content="en_GB"');
-      expect(out).toContain('name="twitter:card" content="summary"');
+      expect(out).toContain('name="twitter:card" content="summary_large_image"');
       expect(out).toContain('property="og:type" content="website"');
       const og = /property="og:url" content="([^"]+)"/.exec(out)?.[1];
       const canonical = /rel="canonical" href="([^"]+)"/.exec(out)?.[1];

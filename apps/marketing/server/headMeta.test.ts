@@ -42,6 +42,24 @@ describe("buildHeadMeta", () => {
     expect(buildHeadMeta({ ...base, status: 404, url: "/nope" })).not.toContain("og:url");
   });
 
+  it("emits the share image from SITE_URL once, on every page a 404 included", () => {
+    for (const out of [buildHeadMeta(base), buildHeadMeta({ ...base, status: 404, url: "/x" })]) {
+      expect(out.match(/property="og:image"/g)).toHaveLength(1);
+      expect(out.match(/name="twitter:image"/g)).toHaveLength(1);
+      expect(out).toContain(
+        '<meta property="og:image" content="https://flump.example/share-image.png" />',
+      );
+      // The generator draws 1200 by 630 (apps/e2e/scripts/generate-site-images.ts).
+      expect(out).toContain('<meta property="og:image:width" content="1200" />');
+      expect(out).toContain('<meta property="og:image:height" content="630" />');
+    }
+  });
+
+  it("omits the share image without an https SITE_URL", () => {
+    expect(buildHeadMeta({ ...base, siteUrl: undefined })).not.toContain("og:image");
+    expect(buildHeadMeta({ ...base, siteUrl: "http://flump.example" })).not.toContain("image");
+  });
+
   it("omits the canonical on 404 responses", () => {
     expect(buildHeadMeta({ ...base, status: 404, url: "/nope" })).not.toContain("canonical");
     expect(buildHeadMeta({ ...base, status: 404 })).not.toContain("canonical");
