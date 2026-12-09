@@ -13,6 +13,7 @@ import { HOME_TITLE } from "../src/copy/brand";
 import { ApiProvider } from "../src/data/ApiProvider";
 import { createQueryClient } from "../src/data/queryClient";
 import { startQuietPlanRead } from "../src/data/retirementPlan";
+import { hideLogBoxInFixtureBuild } from "../src/device/fixtureLogBox";
 import { deviceMotionPreferenceStore } from "../src/device/motionPreference";
 import { deviceThemePreferenceStore } from "../src/device/themePreference";
 import { useUpdateRequired } from "../src/features/app-update/useUpdateRequired";
@@ -70,6 +71,12 @@ function startApp(): StartResult {
     return { app: null, problem: { kind: "misconfigured" } };
   }
 }
+
+// No LogBox toasts in an e2e or device-check build: they catch Maestro's taps (`fixtureLogBox.ts`).
+hideLogBoxInFixtureBuild(
+  { EXPO_PUBLIC_WORKOS_API_URL: process.env.EXPO_PUBLIC_WORKOS_API_URL },
+  { devBuild: __DEV__ },
+);
 
 // The splash screen stays up until the root view has laid out (`SplashRoot`).
 holdSplashScreen();
