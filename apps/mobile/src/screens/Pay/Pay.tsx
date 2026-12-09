@@ -254,22 +254,29 @@ function Ready({
   // with what was typed, and Save waits for the connection.
   const offline = useContext(ShellContext)?.offline ?? false;
   const [sheetOpen, setSheetOpen] = useState(false);
-  const detailsOpened = useRef(false);
-  useEffect(() => {
-    if (!openDetails) {
-      detailsOpened.current = false;
-      return;
-    }
-    if (detailsOpened.current) {
-      return;
-    }
-    detailsOpened.current = true;
+  // Settings' "Edit pay details": the sheet opens once per param, decided during render (React's
+  // "adjusting state when a prop changes"), so no effect sets state.
+  const [detailsRequest, setDetailsRequest] = useState(false);
+  if (openDetails !== detailsRequest) {
+    setDetailsRequest(openDetails);
     // Offline nothing saves, so the request is dropped rather than opening the sheet later.
-    if (!offline) {
+    if (openDetails && !offline) {
       setSheetOpen(true);
     }
+  }
+  // Clearing the param updates the parent, so it runs after commit, once per request.
+  const detailsOpenedReported = useRef(false);
+  useEffect(() => {
+    if (!openDetails) {
+      detailsOpenedReported.current = false;
+      return;
+    }
+    if (detailsOpenedReported.current) {
+      return;
+    }
+    detailsOpenedReported.current = true;
     onDetailsOpened?.();
-  }, [openDetails, offline, onDetailsOpened]);
+  }, [openDetails, onDetailsOpened]);
   const [toast, setToast] = useState<ToastState | null>(null);
   useEffect(() => {
     if (toast) {

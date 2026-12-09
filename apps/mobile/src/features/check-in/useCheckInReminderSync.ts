@@ -12,7 +12,8 @@ import { CHECK_IN_REMINDER_ROUTE } from "../../device/checkInReminder";
  * - keeps days 29 to 31 topped up (and notices OS permission revocations) on launch and foreground
  *
  * A change of check-in day is not reacted to here: Settings, Preferences reschedules after the save,
- * so two schedules never race. The latest day is read from a ref when the app opens.
+ * so two schedules never race. The latest day is read from a ref when the app opens. A day changed
+ * on another device applies on the next open once the profile cache holds it.
  */
 export function useCheckInReminderSync(): void {
   const app = useSession();
@@ -22,7 +23,12 @@ export function useCheckInReminderSync(): void {
   const checkInDay = profile.data?.checkInDay ?? 1;
   const hasProfile = Boolean(profile.data);
   const dayRef = useRef(checkInDay);
-  dayRef.current = checkInDay;
+
+  // Declared before the open-sync effect so the ref holds this render's day when that effect runs.
+  // Only the ref changes here, so a day change alone never reschedules.
+  useEffect(() => {
+    dayRef.current = checkInDay;
+  }, [checkInDay]);
 
   useEffect(() => {
     if (!reminder) {
