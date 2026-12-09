@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
 import type * as AuthDeps from "../src/auth/authDeps";
 import { missingNativeModules } from "../src/auth/nativeModules";
 import { sessionHoldsData } from "../src/auth/sessionMachine";
@@ -18,6 +19,7 @@ import { useUpdateRequired } from "../src/features/app-update/useUpdateRequired"
 import { useStackScreenOptions } from "../src/navigation/stackOptions";
 import { UpdateRequired } from "../src/screens/UpdateRequired/UpdateRequired";
 import { MotionProvider } from "../src/theme/MotionProvider/MotionProvider";
+import { holdSplashScreen, useSplashHandoff } from "../src/theme/splashHandoff";
 import { ThemeProvider, useTheme } from "../src/theme/ThemeProvider/ThemeProvider";
 
 /**
@@ -65,6 +67,21 @@ function startApp(): StartResult {
   } catch {
     return { app: null, problem: { kind: "misconfigured" } };
   }
+}
+
+// The splash screen stays up until the root view has laid out (`SplashRoot`).
+holdSplashScreen();
+
+const styles = StyleSheet.create({ root: { flex: 1 } });
+
+/** Every route sits in this view: its first layout hides the splash screen (`splashHandoff.ts`). */
+function SplashRoot({ children }: { children: ReactNode }) {
+  const onLayout = useSplashHandoff();
+  return (
+    <View style={styles.root} onLayout={onLayout}>
+      {children}
+    </View>
+  );
 }
 
 function ThemedStack() {
@@ -150,16 +167,18 @@ export default function RootLayout() {
   const [motionStore] = useState(deviceMotionPreferenceStore);
   return (
     <ThemeProvider store={themeStore}>
-      <MotionProvider store={motionStore}>
-        {/* A null app makes the first route say why sign-in is off; dev screens still open. */}
-        <SessionProvider app={app} problem={problem}>
-          <DataLayer queryClient={queryClient}>
-            <UpdateGate>
-              <ThemedStack />
-            </UpdateGate>
-          </DataLayer>
-        </SessionProvider>
-      </MotionProvider>
+      <SplashRoot>
+        <MotionProvider store={motionStore}>
+          {/* A null app makes the first route say why sign-in is off; dev screens still open. */}
+          <SessionProvider app={app} problem={problem}>
+            <DataLayer queryClient={queryClient}>
+              <UpdateGate>
+                <ThemedStack />
+              </UpdateGate>
+            </DataLayer>
+          </SessionProvider>
+        </MotionProvider>
+      </SplashRoot>
     </ThemeProvider>
   );
 }
