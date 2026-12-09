@@ -13,7 +13,6 @@ import type { PayWebLinks } from "./Pay";
 /** The website's pages (placeholder addresses). */
 const LINKS: PayWebLinks = {
   ageAndPay: { url: "https://app.test.invalid/app/profile#settings-age-and-pay", exact: true },
-  pension: { url: "https://app.test.invalid/app/pension", exact: true },
 };
 
 type Api = ReturnType<typeof fakeApi>;
@@ -47,6 +46,7 @@ async function pay(
   }: { offline?: boolean; scheme?: "light" | "dark"; now?: () => Date } = {},
 ) {
   const onSignOut = jest.fn();
+  const onOpenPension = jest.fn();
   const onOpenNextThousand = jest.fn();
   const { ui, queryClient } = withApi(
     <ThemeProvider scheme={scheme}>
@@ -63,6 +63,7 @@ async function pay(
           onSignOut={onSignOut}
           marketingOrigin="https://m.test.invalid"
           links={LINKS}
+          onOpenPension={onOpenPension}
           onOpenNextThousand={onOpenNextThousand}
           now={now}
         />
@@ -71,7 +72,7 @@ async function pay(
     api.client,
   );
   await render(ui);
-  return { onSignOut, onOpenNextThousand, queryClient };
+  return { onSignOut, onOpenPension, onOpenNextThousand, queryClient };
 }
 
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -548,14 +549,113 @@ describe("Pay", () => {
       expect(screen.getByLabelText(HERO)).toBeOnTheScreen();
     });
 
-    it("year of birth and the other pension fields open the website", async () => {
-      await pay(fakeApi(routes(payHousehold())));
+    it("year of birth opens the website; employer pension details opens Your pension in the app", async () => {
+      const { onOpenPension } = await pay(fakeApi(routes(payHousehold())));
       await screen.findByLabelText(HERO);
       await user().press(screen.getByRole("button", { name: "Edit pay details" }));
       await user().press(screen.getByRole("link", { name: "Your age and pay on the website" }));
       expect(Linking.openURL).toHaveBeenCalledWith(LINKS.ageAndPay.url);
-      await user().press(screen.getByRole("link", { name: "Your pension on the website" }));
-      expect(Linking.openURL).toHaveBeenCalledWith(LINKS.pension.url);
+      await user().press(screen.getByRole("link", { name: "Open Your pension" }));
+      expect(onOpenPension).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId("pay-details-sheet")).toBeNull();
+    });
+
+    it("openDetails opens the pay details sheet once, and reopens on a new request", async () => {
+      const onDetailsOpened = jest.fn();
+      const api = fakeApi(routes(payHousehold()));
+      const tree = (openDetails: boolean) =>
+        withApi(
+          <ThemeProvider scheme="light">
+            <ShellContext.Provider
+              value={{
+                offline: false,
+                signOut: jest.fn(),
+                retry: jest.fn(),
+                marketingOrigin: "https://m.test.invalid",
+                webAppOrigin: "https://app.test.invalid",
+              }}
+            >
+              <Pay
+                onSignOut={jest.fn()}
+                marketingOrigin="https://m.test.invalid"
+                links={LINKS}
+                onOpenPension={jest.fn()}
+                onOpenNextThousand={jest.fn()}
+                openDetails={openDetails}
+                onDetailsOpened={onDetailsOpened}
+                now={NOW}
+              />
+            </ShellContext.Provider>
+          </ThemeProvider>,
+          api.client,
+        ).ui;
+      await render(tree(true));
+      expect(await screen.findByTestId("pay-details-sheet")).toBeOnTheScreen();
+      expect(onDetailsOpened).toHaveBeenCalledTimes(1);
+      await user().press(screen.getByRole("button", { name: "Cancel" }));
+      expect(screen.queryByTestId("pay-details-sheet")).toBeNull();
+      await render(tree(false));
+      await render(tree(true));
+      expect(await screen.findByTestId("pay-details-sheet")).toBeOnTheScreen();
+      expect(onDetailsOpened).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      ["offline, where nothing saves", true, payHousehold()],
+      [
+        "Pay not set up",
+        false,
+        { ...payHousehold(), profile: { ...payHousehold().profile, onboardingCompleted: false } },
+      ],
+    ])("openDetails is dropped when it cannot be acted on (%s)", async (_why, offline, h) => {
+      const onDetailsOpened = jest.fn();
+      await render(
+        withApi(
+          <ThemeProvider scheme="light">
+            <ShellContext.Provider
+              value={{
+                offline,
+                signOut: jest.fn(),
+                retry: jest.fn(),
+                marketingOrigin: "https://m.test.invalid",
+                webAppOrigin: "https://app.test.invalid",
+              }}
+            >
+              <Pay
+                onSignOut={jest.fn()}
+                marketingOrigin="https://m.test.invalid"
+                links={LINKS}
+                onOpenPension={jest.fn()}
+                onOpenNextThousand={jest.fn()}
+                openDetails
+                onDetailsOpened={onDetailsOpened}
+                now={NOW}
+              />
+            </ShellContext.Provider>
+          </ThemeProvider>,
+          fakeApi(routes(h)).client,
+        ).ui,
+      );
+      await settle();
+      await settle();
+      expect(onDetailsOpened).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId("pay-details-sheet")).toBeNull();
+    });
+
+    it("Open Your pension cannot be pressed while a save runs, so the sheet and its save stay", async () => {
+      const h = payHousehold();
+      const { api } = saving(h, () => new Promise(() => undefined));
+      const { onOpenPension } = await pay(api);
+      await screen.findByLabelText(HERO);
+      await user().press(screen.getByRole("button", { name: "Edit pay details" }));
+      await user().press(screen.getByRole("radio", { name: /^Wales/ }));
+      await user().press(screen.getByRole("button", { name: "Save details" }));
+      await settle();
+      const pension = screen.getByRole("link", { name: "Open Your pension" });
+      expect(pension).toBeDisabled();
+      await user().press(pension);
+      expect(onOpenPension).not.toHaveBeenCalled();
+      expect(screen.getByTestId("pay-details-sheet")).toBeOnTheScreen();
     });
   });
 

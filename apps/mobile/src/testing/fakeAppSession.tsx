@@ -15,6 +15,7 @@ import type { DeleteOutcome } from "../data/deleteAccount";
 import type { ExportOutcome } from "../data/exportData";
 import type { OfflineCache } from "../data/offlineCache";
 import type { ResetFinancialDataOutcome } from "../data/resetFinancialData";
+import type { CheckInReminder } from "../device/checkInReminder";
 import type { Connectivity } from "../device/connectivity";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
 
@@ -80,6 +81,7 @@ export function fakeApp(
     accountData?: boolean;
     offlineCache?: OfflineCache;
     connectivity?: Connectivity;
+    checkInReminder?: CheckInReminder;
   } = {},
 ): FakeApp {
   const fake = fakeSession(initial);
@@ -97,6 +99,7 @@ export function fakeApp(
       screenCaptureGuard: over.screenCaptureGuard,
       offlineCache: over.offlineCache,
       connectivity: over.connectivity,
+      checkInReminder: over.checkInReminder,
     },
   };
 }

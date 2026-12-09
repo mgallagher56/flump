@@ -48,8 +48,13 @@ export const OVERVIEW = {
    * which are on the website for now, so the link says so instead.
    */
   housingNotSet: "Your housing payment is not set, so what is left over is unknown.",
-  /** Web's "Add your salary" link, saying it opens the website. */
+  /**
+   * Unused since the link opened Pay's Edit pay details sheet; kept while web's `budgetCopyParity`
+   * test pins it.
+   */
   addSalary: "Add your salary on the website",
+  /** Opens Pay's Edit pay details sheet in the app. */
+  addSalaryInApp: "Add your salary",
   /** Web's link to the housing details, which are on the website for now (S11). */
   addHousing: "Add your housing payment on the website",
   addSalaryLine: "Add your salary to see what you have each month after essential spending.",

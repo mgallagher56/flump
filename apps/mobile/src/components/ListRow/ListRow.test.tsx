@@ -27,6 +27,16 @@ describe("ListRow", () => {
     expect(chevrons()).toHaveLength(1);
   });
 
+  it("an accessibilityLabel names the row in place of the label", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <ListRow label="Sam Taylor" accessibilityLabel="Profile, Sam Taylor" onPress={jest.fn()} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole("link", { name: "Profile, Sam Taylor" })).toBeOnTheScreen();
+    expect(screen.getByText("Sam Taylor")).toBeOnTheScreen();
+  });
+
   it("an action is a button with no chevron", async () => {
     await render(
       <ThemeProvider scheme="light">

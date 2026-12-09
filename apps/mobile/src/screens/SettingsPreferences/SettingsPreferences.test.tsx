@@ -1,0 +1,708 @@
+import { durations, light } from "@flump/tokens/native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import { AccessibilityInfo, Linking, ScrollView, StyleSheet } from "react-native";
+import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { CHECK_IN_REMINDER } from "../../copy/settings";
+import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import type { AppProfile } from "../../data/profile";
+import { CHECK_IN_REMINDER_IDENTIFIER, memoryCheckInReminder } from "../../device/checkInReminder";
+import { household, NOW, routes } from "../../features/check-in/checkInTestData";
+import { asElement, stringProp } from "../../testing/hostTree";
+import { Home } from "../Home/Home";
+import { SettingsPreferences } from "./SettingsPreferences";
+import type { SettingsPreferencesProps } from "./SettingsPreferences";
+
+/** A home owner: the property choice changes the figure, the student loan one does not. */
+const OWNER = [
+  { name: "Home", type: "Property", balance: 310_000, oct: 309_500 },
+  { name: "Mortgage", type: "Mortgage", balance: -186_000, oct: -186_550 },
+  { name: "Current account", type: "Current", balance: 3400, oct: 3360 },
+] as const;
+
+const props = (over: Partial<SettingsPreferencesProps> = {}): SettingsPreferencesProps => ({
+  offline: false,
+  onRetry: jest.fn(),
+  onSignOut: jest.fn(),
+  marketingOrigin: "https://m.test.invalid",
+  ...over,
+});
+
+async function preferencesPage(
+  api: ReturnType<typeof fakeApi>,
+  over: Partial<SettingsPreferencesProps> = {},
+) {
+  const { ui, queryClient } = withApi(<SettingsPreferences {...props(over)} />, api.client);
+  await render(ui);
+  return { queryClient };
+}
+
+const patchProfile = (profile: AppProfile, body: unknown, extra: Partial<AppProfile> = {}) =>
+  Object.assign({}, profile, body, extra);
+
+/** Lets every read answer and the screen hear of it, inside act. */
+const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
+const patches = (api: ReturnType<typeof fakeApi>) => api.calls.filter((c) => c.method === "PATCH");
+const gets = (api: ReturnType<typeof fakeApi>) => api.calls.filter((c) => c.method === "GET");
+
+beforeAll(async () => {
+  await preferencesPage(fakeApi(routes(household(OWNER))));
+  await screen.unmount();
+}, 30_000);
+
+const propertySwitch = () =>
+  screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" });
+
+const selfAssessmentSwitch = () => screen.getByRole("switch", { name: "Self Assessment" });
+const reminderSwitch = () => screen.getByRole("switch", { name: CHECK_IN_REMINDER.label });
+
+describe("SettingsPreferences", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("shows net worth choices, check-in day and Sections you use in order", async () => {
+    await preferencesPage(fakeApi(routes(household(OWNER))));
+    await settle();
+    expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
+      "What counts in your net worth",
+      "Monthly check-in",
+      "Sections you use",
+    ]);
+    expect(
+      screen.getByText(
+        "Other debts, including loans secured on your home, always count. Changes are saved straight away.",
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it("opened from Home's link, it scrolls to the net worth choices once", async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+    scrollTo.mockClear();
+    await preferencesPage(fakeApi(routes(household(OWNER))), { focus: "netWorth" });
+    await settle();
+    const group = screen.getByTestId("settings-net-worth");
+    await fireEvent(group, "layout", {
+      nativeEvent: { layout: { x: 0, y: 640, width: 1, height: 1 } },
+    });
+    await fireEvent(group, "layout", {
+      nativeEvent: { layout: { x: 0, y: 700, width: 1, height: 1 } },
+    });
+    expect(scrollTo.mock.calls).toEqual([[{ y: 640, animated: false }]]);
+  });
+
+  it("only offers the net worth switches that change the person's accounts; hides the group when neither does", async () => {
+    await preferencesPage(fakeApi(routes(household(OWNER))));
+    await settle();
+    expect(
+      screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole("switch", { name: "Count your student loan as a debt" })).toBeNull();
+
+    await preferencesPage(
+      fakeApi(routes(household([{ name: "Current account", type: "Current", balance: 500 }]))),
+    );
+    await settle();
+    expect(screen.queryByTestId("settings-net-worth")).toBeNull();
+    expect(screen.getByTestId("settings-check-in")).toBeOnTheScreen();
+  });
+
+  it("when the accounts cannot be read, both net worth switches stay offered (never hidden as no)", async () => {
+    const h = household(OWNER);
+    await preferencesPage(fakeApi(routes(h, { "GET /accounts": () => fail("unavailable", 503) })));
+    await act(async () => jest.advanceTimersByTimeAsync(60_000));
+    expect(
+      screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole("switch", { name: "Count your student loan as a debt" }),
+    ).toBeOnTheScreen();
+  });
+
+  it("turning off Count property you own sends PATCH with If-Match and updates Home with no second read", async () => {
+    const h = household(OWNER);
+    const api = fakeApi(
+      routes(h, {
+        "PATCH /user-profile": (body) =>
+          patchProfile(h.profile, body, { updatedAt: "2026-11-20T12:05:00.000Z" }),
+      }),
+    );
+    const { ui } = withApi(
+      <>
+        <Home
+          onSignOut={jest.fn()}
+          onOpenCheckIn={jest.fn()}
+          onOpenHistory={jest.fn()}
+          onChangeWhatCounts={jest.fn()}
+          onAddAccount={jest.fn()}
+          onAddEstimate={jest.fn()}
+          onAddBudget={jest.fn()}
+          onAddSpending={jest.fn()}
+          onOpenSetupStep={jest.fn()}
+          marketingOrigin="https://m.test.invalid"
+          now={NOW}
+        />
+        <SettingsPreferences {...props()} />
+      </>,
+      api.client,
+    );
+    await render(ui);
+    await settle();
+    expect(within(screen.getByTestId("home-hero")).getByText("£127,400")).toBeOnTheScreen();
+    const readsBefore = gets(api).length;
+
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(
+        screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" }),
+      );
+    await settle();
+
+    expect(patches(api)).toEqual([
+      {
+        method: "PATCH",
+        path: "/user-profile",
+        body: { netWorthCountsProperty: false },
+        ifMatch: `"${NOW().toISOString()}"`,
+      },
+    ]);
+    expect(within(screen.getByTestId("home-hero")).getByText("£3,400")).toBeOnTheScreen();
+    expect(screen.getByText("Not counting your property or mortgage.")).toBeOnTheScreen();
+    expect(gets(api)).toHaveLength(readsBefore);
+    expect(screen.getByTestId("settings-saved")).toHaveTextContent("Saved");
+    expect(
+      screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" }).props
+        .accessibilityState.checked,
+    ).toBe(false);
+  });
+
+  it("a net worth switch moves the hero but not the strip's What you owe, which is consumer debt only", async () => {
+    const h = household(
+      [...OWNER, { name: "Card", type: "Credit Card", balance: -1200, oct: -1200 }],
+      undefined,
+      [
+        { name: "Salary after tax", category: "income", amount: 2500, isIncome: true },
+        { name: "Bills", category: "bills", amount: 300, isEssential: true },
+      ],
+    );
+    const api = fakeApi(
+      routes(h, {
+        "PATCH /user-profile": (body) =>
+          patchProfile(h.profile, body, { updatedAt: "2026-11-20T12:05:00.000Z" }),
+      }),
+    );
+    const { ui } = withApi(
+      <>
+        <Home
+          onSignOut={jest.fn()}
+          onOpenCheckIn={jest.fn()}
+          onOpenHistory={jest.fn()}
+          onChangeWhatCounts={jest.fn()}
+          onAddAccount={jest.fn()}
+          onAddEstimate={jest.fn()}
+          onAddBudget={jest.fn()}
+          onAddSpending={jest.fn()}
+          onOpenSetupStep={jest.fn()}
+          marketingOrigin="https://m.test.invalid"
+          now={NOW}
+        />
+        <SettingsPreferences {...props()} />
+      </>,
+      api.client,
+    );
+    await render(ui);
+    await settle();
+    expect(within(screen.getByTestId("home-hero")).getByText("£126,200")).toBeOnTheScreen();
+    const owed = "What you owe, £1,200, Cards, loans and overdrafts";
+    expect(screen.getByLabelText(owed)).toBeOnTheScreen();
+
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(
+        screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" }),
+      );
+    await settle();
+
+    expect(within(screen.getByTestId("home-hero")).getByText("£2,200")).toBeOnTheScreen();
+    expect(screen.getByLabelText(owed)).toBeOnTheScreen();
+  });
+
+  it("while saving net worth choices, switches keep enabled colours and show the spinner only after 200 ms", async () => {
+    const h = household([
+      ...OWNER,
+      { name: "Student loan", type: "Student Loan", balance: -12_000 },
+    ]);
+    h.profile.netWorthCountsStudentLoan = true;
+    let resolvePatch: ((value: unknown) => void) | undefined;
+    const api = fakeApi(
+      routes(h, {
+        "PATCH /user-profile": () =>
+          new Promise((resolve) => {
+            resolvePatch = resolve;
+          }),
+      }),
+    );
+    await preferencesPage(api);
+    await settle();
+
+    const propertyName = "Count property you own, less the mortgage on it";
+    const loanName = "Count your student loan as a debt";
+    const loanSwitch = () => screen.getByRole("switch", { name: loanName });
+    await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(propertySwitch());
+
+    expect(propertySwitch()).toBeBusy();
+    expect(loanSwitch()).toBeBusy();
+    expect(
+      StyleSheet.flatten(within(propertySwitch()).getByText(propertyName).props.style).color,
+    ).toBe(light.colors["text.primary"]);
+    expect(StyleSheet.flatten(within(loanSwitch()).getByText(loanName).props.style).color).toBe(
+      light.colors["text.primary"],
+    );
+    expect(
+      StyleSheet.flatten(
+        within(propertySwitch()).getByTestId("switch-track", { includeHiddenElements: true }).props
+          .style,
+      ),
+    ).toMatchObject({
+      backgroundColor: light.colors["surface.sunken"],
+      borderColor: light.colors["border.input"],
+    });
+    expect(
+      StyleSheet.flatten(
+        within(loanSwitch()).getByTestId("switch-track", { includeHiddenElements: true }).props
+          .style,
+      ).backgroundColor,
+    ).toBe(light.colors["primary.solid"]);
+    expect(
+      within(propertySwitch()).queryByTestId("switch-busy", { includeHiddenElements: true }),
+    ).toBeNull();
+    expect(
+      within(loanSwitch()).queryByTestId("switch-busy", { includeHiddenElements: true }),
+    ).toBeNull();
+
+    await act(async () => jest.advanceTimersByTimeAsync(durations.pendingDelay));
+    expect(
+      within(propertySwitch()).queryByTestId("switch-busy", { includeHiddenElements: true }),
+    ).not.toBeNull();
+    expect(
+      within(loanSwitch()).queryByTestId("switch-busy", { includeHiddenElements: true }),
+    ).not.toBeNull();
+    expect(
+      within(selfAssessmentSwitch()).queryByTestId("switch-busy", { includeHiddenElements: true }),
+    ).toBeNull();
+
+    resolvePatch?.({
+      ...h.profile,
+      netWorthCountsProperty: false,
+      updatedAt: "2026-11-20T12:05:00.000Z",
+    });
+    await settle();
+    await act(async () => jest.advanceTimersByTimeAsync(durations.pendingMinimum));
+    expect(
+      within(propertySwitch()).queryByTestId("switch-busy", { includeHiddenElements: true }),
+    ).toBeNull();
+    expect(
+      within(loanSwitch()).queryByTestId("switch-busy", { includeHiddenElements: true }),
+    ).toBeNull();
+  });
+
+  it("a fast net worth save (< 200 ms) never shows the busy spinner", async () => {
+    const h = household(OWNER);
+    let resolvePatch: ((value: unknown) => void) | undefined;
+    const api = fakeApi(
+      routes(h, {
+        "PATCH /user-profile": () =>
+          new Promise((resolve) => {
+            resolvePatch = resolve;
+          }),
+      }),
+    );
+    await preferencesPage(api);
+    await settle();
+
+    await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(propertySwitch());
+    await act(async () => jest.advanceTimersByTimeAsync(durations.pendingDelay - 10));
+    expect(propertySwitch()).toBeBusy();
+    expect(
+      within(propertySwitch()).queryByTestId("switch-busy", { includeHiddenElements: true }),
+    ).toBeNull();
+
+    resolvePatch?.({
+      ...h.profile,
+      netWorthCountsProperty: false,
+      updatedAt: "2026-11-20T12:05:00.000Z",
+    });
+    await settle();
+    expect(propertySwitch()).not.toBeBusy();
+    await act(async () => jest.advanceTimersByTimeAsync(20));
+    expect(
+      within(propertySwitch()).queryByTestId("switch-busy", { includeHiddenElements: true }),
+    ).toBeNull();
+  });
+
+  it("a failed save puts the switch back, says so in web's words, and changes nothing", async () => {
+    const h = household(OWNER);
+    const api = fakeApi(routes(h, { "PATCH /user-profile": () => fail("server", 500) }));
+    await preferencesPage(api);
+    await settle();
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(
+        screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" }),
+      );
+    await settle();
+    expect(
+      screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" }).props
+        .accessibilityState.checked,
+    ).toBe(true);
+    expect(screen.getByTestId("settings-net-worth-error")).toHaveTextContent(
+      "We could not save that change. Nothing has changed. Try again.",
+    );
+    expect(screen.queryByTestId("settings-saved")).toBeNull();
+  });
+
+  it("a 412 says it changed somewhere else, reads the profile again and shows the saved value", async () => {
+    const h = household(OWNER);
+    let reads = 0;
+    const api = fakeApi(
+      routes(h, {
+        "GET /user-profile": () => {
+          reads += 1;
+          return { ...h.profile, netWorthCountsProperty: reads === 1 };
+        },
+        "PATCH /user-profile": () => fail("client", 412, "precondition_failed"),
+      }),
+    );
+    await preferencesPage(api);
+    await settle();
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(
+        screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" }),
+      );
+    await settle();
+    expect(reads).toBe(2);
+    expect(screen.getByTestId("settings-net-worth-error")).toHaveTextContent(
+      "We did not save this because it was changed somewhere else. The latest version is now loaded. Check it and save again.",
+    );
+    expect(
+      screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" }).props
+        .accessibilityState.checked,
+    ).toBe(false);
+  });
+
+  it("the check-in day lists the 1st to the 31st with web's hint, and saves the one chosen", async () => {
+    const h = household(OWNER);
+    const api = fakeApi(
+      routes(h, { "PATCH /user-profile": (body) => patchProfile(h.profile, body) }),
+    );
+    await preferencesPage(api);
+    await settle();
+    const radios = within(screen.getByTestId("settings-check-in-day")).getAllByRole("radio");
+    expect(radios).toHaveLength(31);
+    expect(
+      [radios[0], radios[1], radios[2], radios[10], radios[21], radios[30]].map((r) =>
+        stringProp(r, "accessibilityLabel"),
+      ),
+    ).toEqual(["1st", "2nd", "3rd", "11th", "22nd", "31st"]);
+    expect(radios[0]?.props.accessibilityState.checked).toBe(true);
+    expect(
+      screen.getByText(
+        "In months with fewer days, the check-in falls on the last day of the month.",
+      ),
+    ).toBeOnTheScreen();
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(screen.getByRole("radio", { name: "12th" }));
+    await settle();
+    expect(patches(api).map((c) => c.body)).toEqual([{ checkInDay: 12 }]);
+    expect(screen.getByRole("radio", { name: "12th" }).props.accessibilityState.checked).toBe(true);
+  });
+
+  it("Self Assessment writes the page and section lists, keeping the default pages on", async () => {
+    const h = household(OWNER);
+    const api = fakeApi(
+      routes(h, { "PATCH /user-profile": (body) => patchProfile(h.profile, body) }),
+    );
+    await preferencesPage(api);
+    await settle();
+    const sa = screen.getByRole("switch", { name: "Self Assessment" });
+    expect(sa.props.accessibilityState.checked).toBe(false);
+    await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(sa);
+    await settle();
+    const defaults = ["accounts", "budget", "debt", "savings", "pension", "mortgage", "tax"];
+    expect(patches(api).map((c) => c.body)).toEqual([
+      { enabledPages: defaults, dashboardWidgets: defaults },
+    ]);
+    expect(
+      screen.getByRole("switch", { name: "Self Assessment" }).props.accessibilityState.checked,
+    ).toBe(true);
+  });
+
+  it("restored offline: says so and sends no request", async () => {
+    const api = fakeApi(routes(household(OWNER)));
+    await preferencesPage(api, { offline: true });
+    await settle();
+    expect(screen.getByText("Try again")).toBeOnTheScreen();
+    expect(api.request).not.toHaveBeenCalled();
+  });
+
+  it("open when the connection drops: switches and check-in radios are off, nothing is sent", async () => {
+    const h = household(OWNER);
+    const patch = jest.fn((body: unknown) => patchProfile(h.profile, body));
+    const api = fakeApi(routes(h, { "PATCH /user-profile": patch }));
+    const { ui, queryClient } = withApi(<SettingsPreferences {...props()} />, api.client);
+    const { rerender } = await render(ui);
+    await settle();
+    const at = (offline: boolean) =>
+      withApi(<SettingsPreferences {...props({ offline })} />, api.client, queryClient).ui;
+    await act(async () => rerender(at(true)));
+    expect(screen.getByTestId("settings-preferences-offline")).toHaveTextContent(
+      SAVE_NEEDS_CONNECTION,
+    );
+    expect(
+      screen.getByRole("switch", { name: "Self Assessment" }).props.accessibilityState,
+    ).toMatchObject({ disabled: true });
+    const radios = within(screen.getByTestId("settings-check-in-day")).getAllByRole("radio");
+    const chosen = radios.filter((r) => r.props.accessibilityState.checked);
+    for (const radio of radios) {
+      expect(radio.props.accessibilityState).toMatchObject({ disabled: true });
+    }
+    const other = radios.find((r) => !r.props.accessibilityState.checked);
+    if (other) {
+      await fireEvent.press(other);
+    }
+    await settle();
+    expect(
+      within(screen.getByTestId("settings-check-in-day"))
+        .getAllByRole("radio")
+        .filter((r) => r.props.accessibilityState.checked),
+    ).toEqual(chosen);
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it("with no profile yet, the way to set up", async () => {
+    const h = household(OWNER);
+    await preferencesPage(fakeApi(routes(h, { "GET /user-profile": () => undefined })));
+    await settle();
+    expect(screen.getByTestId("not-set-up-open")).toBeOnTheScreen();
+  });
+
+  it("terms changed: the terms screen in the page", async () => {
+    const h = household(OWNER);
+    await preferencesPage(
+      fakeApi(
+        routes(h, { "GET /user-profile": () => fail("forbidden", 403, "terms_not_accepted") }),
+      ),
+    );
+    await settle();
+    expect(screen.getByTestId("terms-open-website")).toBeOnTheScreen();
+  });
+
+  it("a failed read says so with Try again, which reads again", async () => {
+    const h = household(OWNER);
+    let down = true;
+    const api = fakeApi(
+      routes(h, { "GET /user-profile": () => (down ? fail("server", 503) : h.profile) }),
+    );
+    await preferencesPage(api);
+    await act(async () => jest.advanceTimersByTimeAsync(60_000));
+    expect(screen.getByTestId("settings-preferences-error")).toBeOnTheScreen();
+    down = false;
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(screen.getByTestId("settings-preferences-retry"));
+    await settle();
+    expect(screen.getByTestId("settings-check-in")).toBeOnTheScreen();
+  });
+
+  it("an answer it cannot read is out of step, never the connection", async () => {
+    const h = household(OWNER);
+    await preferencesPage(
+      fakeApi(routes(h, { "GET /user-profile": () => ({ enabledPages: "tax" }) })),
+    );
+    await settle();
+    expect(screen.getByTestId("settings-preferences-error")).toBeOnTheScreen();
+    expect(screen.queryByText(/connection/i)).toBeNull();
+  });
+
+  it("loading: nothing for 200 ms, then a placeholder", async () => {
+    const h = household(OWNER);
+    await preferencesPage(fakeApi(routes(h, { "GET /user-profile": () => new Promise(() => {}) })));
+    await act(async () => jest.advanceTimersByTimeAsync(150));
+    expect(screen.queryByTestId("settings-preferences-loading")).toBeNull();
+    await act(async () => jest.advanceTimersByTimeAsync(100));
+    expect(screen.getByTestId("settings-preferences-loading")).toBeOnTheScreen();
+  });
+
+  it("an older backend (no updatedAt, no lists) still shows the page and sends no If-Match", async () => {
+    const api = fakeApi({
+      "GET /accounts": () => [],
+      "GET /user-profile": () => ({ onboardingCompleted: true }),
+      "PATCH /user-profile": () => ({}),
+    });
+    await preferencesPage(api);
+    await settle();
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(screen.getByRole("switch", { name: "Self Assessment" }));
+    await settle();
+    expect(patches(api)).toEqual([
+      {
+        method: "PATCH",
+        path: "/user-profile",
+        body: {
+          enabledPages: ["accounts", "budget", "debt", "savings", "pension", "mortgage", "tax"],
+        },
+      },
+    ]);
+  });
+
+  it("saving shows Saved in an absolute overlay outside the scroll view without shifting or scrolling content", async () => {
+    const h = household(OWNER);
+    const api = fakeApi(
+      routes(h, {
+        "PATCH /user-profile": (body) =>
+          patchProfile(h.profile, body, { updatedAt: "2026-11-20T12:05:00.000Z" }),
+      }),
+    );
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+    scrollTo.mockClear();
+    await preferencesPage(api);
+    await settle();
+
+    const root = screen.getByTestId("settings-preferences");
+    const scrollView = asElement(root.children[0]);
+    expect(scrollView?.type).toBe("RCTScrollView");
+    const contentChildCountBefore = (asElement(scrollView?.children[0])?.children ?? []).length;
+    expect(screen.queryByTestId("settings-preferences-overlay")).toBeNull();
+
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(
+        screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" }),
+      );
+    await settle();
+
+    const scrollViewAfter = asElement(screen.getByTestId("settings-preferences").children[0]);
+    const contentChildCountAfter = (asElement(scrollViewAfter?.children[0])?.children ?? []).length;
+    expect(contentChildCountAfter).toBe(contentChildCountBefore);
+    if (scrollViewAfter) {
+      expect(within(scrollViewAfter).queryByTestId("settings-saved")).toBeNull();
+    }
+
+    const overlay = screen.getByTestId("settings-preferences-overlay");
+    expect(StyleSheet.flatten(overlay.props.style)).toMatchObject({ position: "absolute" });
+    expect(within(overlay).getByTestId("settings-saved")).toHaveTextContent("Saved");
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("check-in reminder starts off, asks permission only when switched on, and handles grant or refusal", async () => {
+    const h = household(OWNER);
+    h.profile.checkInDay = 15;
+    const reminder = memoryCheckInReminder({ granted: false });
+    await preferencesPage(fakeApi(routes(h)), { reminder });
+    await settle();
+
+    expect(reminderSwitch().props.accessibilityState.checked).toBe(false);
+    expect(reminder.fakeNotifications.permissionRequests).toBe(0);
+    expect(screen.queryByTestId("settings-check-in-reminder-denied")).toBeNull();
+
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(reminderSwitch());
+    await settle();
+
+    expect(reminder.fakeNotifications.permissionRequests).toBe(1);
+    expect(reminderSwitch().props.accessibilityState.checked).toBe(false);
+    expect(screen.getByTestId("settings-check-in-reminder-denied")).toHaveTextContent(
+      CHECK_IN_REMINDER.permissionDenied,
+    );
+    expect(reminder.fakeNotifications.scheduled).toEqual([]);
+
+    reminder.fakeNotifications.setGranted(true);
+    await user.press(reminderSwitch());
+    await settle();
+
+    expect(reminderSwitch().props.accessibilityState.checked).toBe(true);
+    expect(screen.queryByTestId("settings-check-in-reminder-denied")).toBeNull();
+    expect(reminder.fakeNotifications.scheduled).toHaveLength(1);
+    expect(reminder.fakeNotifications.scheduled[0]?.request.trigger).toEqual({
+      type: "monthly",
+      day: 15,
+      hour: 9,
+      minute: 0,
+    });
+
+    await user.press(reminderSwitch());
+    await settle();
+    expect(reminderSwitch().props.accessibilityState.checked).toBe(false);
+    expect(reminder.fakeNotifications.pending.size).toBe(0);
+  });
+
+  it("changing the check-in day reschedules only when the reminder is on and the save succeeds", async () => {
+    const h = household(OWNER);
+    h.profile.checkInDay = 10;
+    let failPatch = false;
+    const api = fakeApi(
+      routes(h, {
+        "PATCH /user-profile": (body) =>
+          failPatch ? fail("server", 500) : patchProfile(h.profile, body),
+      }),
+    );
+    const reminder = memoryCheckInReminder({ granted: true });
+    await preferencesPage(api, { reminder });
+    await settle();
+
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(screen.getByRole("radio", { name: "12th" }));
+    await settle();
+    expect(reminder.fakeNotifications.scheduled).toEqual([]);
+
+    await user.press(screen.getByRole("switch", { name: CHECK_IN_REMINDER.label }));
+    await settle();
+    expect(reminder.fakeNotifications.scheduled).toHaveLength(1);
+    expect(reminder.fakeNotifications.scheduled[0]?.request.trigger).toMatchObject({ day: 12 });
+
+    failPatch = true;
+    await user.press(screen.getByRole("radio", { name: "20th" }));
+    await settle();
+    expect(reminder.fakeNotifications.scheduled).toHaveLength(1);
+
+    failPatch = false;
+    await user.press(screen.getByRole("radio", { name: "20th" }));
+    await settle();
+    expect(reminder.fakeNotifications.scheduled).toHaveLength(2);
+    expect(reminder.fakeNotifications.scheduled[1]?.request.trigger).toMatchObject({ day: 20 });
+    expect([...reminder.fakeNotifications.pending.keys()]).toEqual([CHECK_IN_REMINDER_IDENTIFIER]);
+  });
+
+  it("the notifications-off message offers a button that opens the phone's settings", async () => {
+    const openSettings = jest.spyOn(Linking, "openSettings").mockResolvedValue(undefined);
+    const h = household(OWNER);
+    const reminder = memoryCheckInReminder({ granted: false });
+    await preferencesPage(fakeApi(routes(h)), { reminder });
+    await settle();
+    expect(screen.queryByRole("button", { name: CHECK_IN_REMINDER.openPhoneSettings })).toBeNull();
+
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(reminderSwitch());
+    await settle();
+    await user.press(screen.getByRole("button", { name: CHECK_IN_REMINDER.openPhoneSettings }));
+    expect(openSettings).toHaveBeenCalledTimes(1);
+    openSettings.mockRestore();
+  });
+
+  it("a build without the notification modules shows no reminder switch and no notifications-off message", async () => {
+    const h = household(OWNER);
+    const reminder = memoryCheckInReminder({ available: false });
+    await preferencesPage(fakeApi(routes(h)), { reminder });
+    await settle();
+    expect(screen.getByRole("radio", { name: "1st" })).toBeTruthy();
+    expect(screen.queryByRole("switch", { name: CHECK_IN_REMINDER.label })).toBeNull();
+    expect(screen.queryByTestId("settings-check-in-reminder-denied")).toBeNull();
+  });
+});

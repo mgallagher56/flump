@@ -21,6 +21,7 @@ export default function CheckInRoute() {
     <CheckIn
       offline={status === "restoredOffline"}
       marketingOrigin={app.marketingOrigin}
+      onAddAccount={() => router.push("/accounts/new")}
       onClose={close}
     />
   );

@@ -9,12 +9,6 @@ import { ShellContext } from "../../navigation/shell";
 import { stringProp } from "../../testing/hostTree";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Debt } from "./Debt";
-import type { DebtWebLinks } from "./Debt";
-
-/** The website's pages (placeholder addresses). */
-const LINKS: DebtWebLinks = {
-  calculators: { url: "https://app.test.invalid/app/debt", exact: true },
-};
 
 type Api = ReturnType<typeof fakeApi>;
 
@@ -25,6 +19,7 @@ async function debt(
   const props = {
     onSignOut: jest.fn(),
     onOpenCompare: jest.fn(),
+    onOpenCalculators: jest.fn(),
     onAddDebt: jest.fn(),
     onEditDebt: jest.fn(),
     onOpenBudget: jest.fn(),
@@ -32,7 +27,7 @@ async function debt(
   const { ui } = withApi(
     <ThemeProvider scheme={scheme}>
       <ShellContext.Provider value={{ offline } as never}>
-        <Debt {...props} marketingOrigin="https://m.test.invalid" links={LINKS} now={NOW} />
+        <Debt {...props} marketingOrigin="https://m.test.invalid" now={NOW} />
       </ShellContext.Provider>
     </ThemeProvider>,
     api.client,
@@ -404,15 +399,15 @@ describe("Debt", () => {
       expect(props.onAddDebt).toHaveBeenCalledTimes(1);
     });
 
-    it("compare opens the app's calculator; the debt calculators say so and open the website", async () => {
+    it("compare opens the app's calculator; UK debt calculators opens the app's calculators list", async () => {
       const props = await debt(fakeApi(routes(ownerHousehold())));
       await screen.findByLabelText(OWNER_HERO);
       const u = user();
       await u.press(screen.getByRole("link", { name: "Compare paying off early with saving" }));
       expect(props.onOpenCompare).toHaveBeenCalledTimes(1);
+      await u.press(screen.getByRole("link", { name: "UK debt calculators" }));
+      expect(props.onOpenCalculators).toHaveBeenCalledTimes(1);
       expect(Linking.openURL).not.toHaveBeenCalled();
-      await u.press(screen.getByRole("link", { name: "UK debt calculators on the website" }));
-      expect(Linking.openURL).toHaveBeenCalledWith(LINKS.calculators.url);
     });
   });
 

@@ -568,10 +568,10 @@ async function budgetPage(status: "restoredOffline" | "signedIn") {
                 marketingOrigin="https://m.test.invalid"
                 links={{
                   budget: SITE,
-                  salary: SITE,
                 }}
                 onOpenAccounts={jest.fn()}
                 onOpenMortgage={jest.fn()}
+                onAddSalary={jest.fn()}
                 now={NOW}
               />
             </OfflineReading>
@@ -631,8 +631,8 @@ async function payPage(status: "restoredOffline" | "signedIn") {
                 marketingOrigin="https://m.test.invalid"
                 links={{
                   ageAndPay: SITE,
-                  pension: SITE,
                 }}
+                onOpenPension={jest.fn()}
                 onOpenNextThousand={jest.fn()}
                 now={NOW}
               />
@@ -741,10 +741,10 @@ describe("the connection drops mid-session (E12 S7 follow-up)", () => {
                   marketingOrigin="https://m.test.invalid"
                   links={{
                     budget: SITE,
-                    salary: SITE,
                   }}
                   onOpenAccounts={jest.fn()}
                   onOpenMortgage={jest.fn()}
+                  onAddSalary={jest.fn()}
                   now={NOW}
                 />
               </OfflineReading>

@@ -13,10 +13,8 @@ import {
 import { findMorePage } from "../../../src/navigation/navItems";
 import {
   AI_GUIDE_MARKETING_PATH,
-  DEBTS_WEB_ROUTE,
   IMPORTS_WEB_ROUTE,
   MORTGAGE_WEB_ROUTE,
-  PROFILE_SETTINGS_WEB_ROUTE,
   SALARY_WEB_ROUTE,
   useShell,
   webLink,
@@ -58,7 +56,7 @@ const MORTGAGE_ESTIMATES_KEY = "mortgage-estimates";
 const openMortgageEstimates = () =>
   router.push({ pathname: "/page/[key]", params: { key: MORTGAGE_ESTIMATES_KEY } });
 /** Another page of the More list, on top of this one so Back returns here. */
-const openPage = (key: "pension" | "retirement") =>
+const openPage = (key: "pension" | "retirement" | "tools") =>
   router.push({ pathname: "/page/[key]", params: { key } });
 
 /**
@@ -75,6 +73,9 @@ export default function MorePageRoute() {
   const shell = useShell();
   if (key === "settings") {
     return <Redirect href="/settings" />;
+  }
+  if (key === "takeHome") {
+    return <Redirect href="/pay" />;
   }
   if (key === MORTGAGE_ESTIMATES_KEY) {
     return (
@@ -95,7 +96,7 @@ export default function MorePageRoute() {
   const page = findMorePage(key ?? "");
   return (
     <>
-      {/* Page titles are web's own ("Your mortgage", "Your savings", "Retirement plan"). */}
+      {/* Page titles are web's own ("Your mortgage", "Your savings", "Your retirement"). */}
       <Stack.Screen
         options={{
           title:
@@ -108,7 +109,7 @@ export default function MorePageRoute() {
                   : page?.key === "tools"
                     ? CALCULATORS.title
                     : page?.key === "retirement"
-                      ? RETIREMENT_PAGE.title
+                      ? RETIREMENT_PAGE.heading
                       : (page?.label ?? ""),
         }}
       />
@@ -117,10 +118,8 @@ export default function MorePageRoute() {
           <Debt
             onSignOut={shell.signOut}
             marketingOrigin={shell.marketingOrigin}
-            links={{
-              calculators: webLink(shell, DEBTS_WEB_ROUTE),
-            }}
             onOpenCompare={openOverpayOrSave}
+            onOpenCalculators={() => openPage("tools")}
             onAddDebt={() => addAccount("Credit Card")}
             onEditDebt={editAccount}
             onOpenBudget={() => router.navigate("/budget")}
@@ -156,10 +155,7 @@ export default function MorePageRoute() {
           <Pension
             onSignOut={shell.signOut}
             marketingOrigin={shell.marketingOrigin}
-            links={{
-              profile: webLink(shell, SALARY_WEB_ROUTE),
-              region: webLink(shell, PROFILE_SETTINGS_WEB_ROUTE),
-            }}
+            onOpenPayDetails={() => router.navigate({ pathname: "/pay", params: { edit: "1" } })}
             onAddPot={() => addAccount("Pension")}
             onEditPot={editAccount}
             onOpenRetirement={() => openPage("retirement")}

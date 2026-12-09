@@ -154,11 +154,11 @@ export const PAY_DETAILS = {
   cancel: "Cancel",
   /** Web's percentage check (the account forms' rate). */
   pensionProblem: "Enter a percentage from 0 to 100.",
-  /** The rest of the profile, on the website for now (S12). Mobile only. */
+  /** The rest of the profile, split between Your pension and the website (S12). Mobile only. */
   elsewhere:
-    "Year of birth, your employer's contribution and whether your employer adds its National Insurance are on the Flump website for now.",
+    "Your employer's pension contribution is on Your pension. Your year of birth is on the Flump website for now.",
   ageAndPayOnWebsite: "Your age and pay on the website",
-  pensionOnWebsite: "Your pension on the website",
+  openPension: "Open Your pension",
 } as const;
 
 /** Web's `EMPLOYMENT_TYPE_OPTIONS`. */

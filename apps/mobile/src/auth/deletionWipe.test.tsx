@@ -13,7 +13,13 @@ import { sweepExports } from "../data/exportData";
 import type { ExportFiles } from "../data/exportData";
 import { testQueryClient } from "../data/fakeApi";
 import type { TokenResult } from "../data/workos";
-import { DEVICE_LOCK_KEY, THEME_KEY } from "../device/storageKeys";
+import { createCheckInReminder, fakeCheckInNotifications } from "../device/checkInReminder";
+import {
+  CHECK_IN_REMINDER_ID_KEY,
+  CHECK_IN_REMINDER_KEY,
+  DEVICE_LOCK_KEY,
+  THEME_KEY,
+} from "../device/storageKeys";
 import { readQuery } from "./authorizeUrl";
 import { createDeviceHousekeeping } from "./deviceHousekeeping";
 import { createAppLock } from "./deviceLock";
@@ -82,9 +88,16 @@ it("a deletion leaves no token, cached answer, lock flag or export file; the the
     isExempt: () => false,
     prompts: { unlock: "u", turnOn: "on", turnOff: "off" },
   });
+  const fakeNotifications = fakeCheckInNotifications(true);
+  const checkInReminder = createCheckInReminder({
+    store: secure,
+    accessible: 0,
+    notifications: fakeNotifications.adapter,
+  });
   const housekeeping = createDeviceHousekeeping({
     sweepExports: () => sweepExports(files),
     clearLock: () => lock.clear(),
+    clearCheckInReminder: () => checkInReminder.clear(),
   });
   const tokens = {
     accessToken: `${b64({ alg: "none" })}.${b64({ sub: "user_a", sid: "s1" })}.x`,
@@ -120,6 +133,8 @@ it("a deletion leaves no token, cached answer, lock flag or export file; the the
   await session.signIn();
   await lock.start();
   expect(await lock.turnOn()).toBe("on");
+  await checkInReminder.start();
+  expect(await checkInReminder.enable(14)).toBe(true);
   secure.values.set(THEME_KEY, "dark");
   files.files.add(`${CACHE}exports/flump-export-2026-11-27.json`);
   const queryClient = testQueryClient();
@@ -136,6 +151,11 @@ it("a deletion leaves no token, cached answer, lock flag or export file; the the
   expect(session.getAccessToken()).toBeNull();
   expect(secure.values.has(REFRESH_TOKEN_KEY)).toBe(false);
   expect(secure.values.has(DEVICE_LOCK_KEY)).toBe(false);
+  expect(secure.values.has(CHECK_IN_REMINDER_KEY)).toBe(false);
+  expect(secure.values.has(CHECK_IN_REMINDER_ID_KEY)).toBe(false);
+  expect(fakeNotifications.scheduled).toHaveLength(1);
+  expect(fakeNotifications.pending.size).toBe(0);
+  expect(checkInReminder.getState().enabled).toBe(false);
   expect(lock.getPhase()).toBe("off");
   // Screenshots and the recents card, blocked while the lock was on, are allowed again.
   expect(screenCapture.prevent).toHaveBeenCalledTimes(1);

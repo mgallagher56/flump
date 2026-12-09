@@ -137,7 +137,8 @@ export const TAKE_HOME = {
   noChange: "Move your contribution to see the estimated effect on take-home pay.",
   missing:
     "Add your employment type, salary and pension details in Profile to see the estimated effect on take-home pay.",
-  profileOnWebsite: "Open Profile on the website",
+  /** Opens Pay's Edit pay details sheet in the app. */
+  editPayDetails: "Edit pay details",
   methodTerm: "How the change is paid",
   methodSalarySacrifice: "Assumes the change is paid by salary sacrifice, like your contribution.",
   methodNetPay:

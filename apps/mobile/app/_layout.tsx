@@ -45,6 +45,7 @@ function startApp(): StartResult {
       screenCaptureGuard,
       offlineCache,
       connectivity,
+      checkInReminder,
     } = createAppSession(config);
     return {
       app: {
@@ -57,6 +58,7 @@ function startApp(): StartResult {
         screenCaptureGuard,
         offlineCache,
         connectivity,
+        checkInReminder,
         marketingOrigin: config.site.marketingOrigin,
         webAppOrigin: config.site.webAppOrigin,
         apiBaseUrl: config.api.apiBaseUrl,

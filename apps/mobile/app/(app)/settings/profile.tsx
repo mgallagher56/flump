@@ -1,23 +1,13 @@
-import { Stack, useLocalSearchParams } from "expo-router";
-import { SETTINGS } from "../../../src/copy/settings";
-import { PROFILE_SETTINGS_WEB_ROUTE, useShell, webLink } from "../../../src/navigation/shell";
-import { SettingsProfile } from "../../../src/screens/SettingsProfile/SettingsProfile";
+import { Redirect, useLocalSearchParams } from "expo-router";
 
-/** Settings, Profile (E12 S9). `?focus=net-worth` opens it at the net worth choices (Home's link). */
-export default function SettingsProfileRoute() {
-  const shell = useShell();
+/**
+ * Redirects `flump://settings/profile` (and `?focus=net-worth`) to the dedicated Profile page or
+ * Settings > Preferences so existing links keep working.
+ */
+export default function SettingsProfileRedirect() {
   const { focus } = useLocalSearchParams<{ focus?: string }>();
-  return (
-    <>
-      <Stack.Screen options={{ title: SETTINGS.profile }} />
-      <SettingsProfile
-        offline={shell.offline}
-        onRetry={shell.retry}
-        onSignOut={shell.signOut}
-        marketingOrigin={shell.marketingOrigin}
-        website={webLink(shell, PROFILE_SETTINGS_WEB_ROUTE)}
-        focus={focus === "net-worth" ? "netWorth" : undefined}
-      />
-    </>
-  );
+  if (focus === "net-worth") {
+    return <Redirect href="/settings/preferences?focus=net-worth" />;
+  }
+  return <Redirect href="/profile" />;
 }

@@ -1,6 +1,5 @@
 import type { ChecklistStepKey } from "@flump/finance-engine/onboarding";
 import { useContext } from "react";
-import { Linking } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
@@ -17,7 +16,6 @@ import { Text } from "../../components/Text/Text";
 import { ACCOUNTS } from "../../copy/accounts";
 import { CHECK_IN } from "../../copy/checkIn";
 import { changeLine, HOME, STRIP } from "../../copy/home";
-import { OPEN_FLUMP_WEBSITE } from "../../copy/navigation";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
@@ -28,7 +26,6 @@ import { useHomeData } from "../../features/home/useHomeData";
 import type { HomeDataState } from "../../features/home/useHomeData";
 import { useSetupChecklist } from "../../features/home/useSetupChecklist";
 import { ShellContext } from "../../navigation/shell";
-import type { WebLink } from "../../navigation/shell";
 import { HideAmountsContext, useHideAmountsHere } from "../../theme/hideAmounts";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
@@ -36,36 +33,29 @@ import { TermsRequired } from "../TermsRequired/TermsRequired";
 /** Home sits under the tab header and above the tab bar, which pad the top and bottom. */
 const TAB_EDGES = ["right", "left"] as const;
 
-/** The website pages Home links to until the app has them (S10). */
-export interface HomeWebLinks {
-  /** Web's budget page, where a budget is added (S10). */
-  addBudget: WebLink;
-  /** Web's budget page, where spending is added to a budget that holds income only (S10). */
-  addSpending: WebLink;
-}
-
 export interface HomeProps {
   /** Sign out, offered by the terms screen; otherwise it lives in the More list (S4). */
   onSignOut: () => void;
   /** The website, for the terms screen. */
   marketingOrigin: string;
-  links: HomeWebLinks;
   onOpenCheckIn: () => void;
   /** Net worth history (S6), opened from the trend bars and the link under them. */
   onOpenHistory: () => void;
-  /** Opens the app's net worth choices (Settings, Profile, E12 S9). */
+  /** Opens the app's net worth choices (Settings, E12 S9). */
   onChangeWhatCounts: () => void;
   /** Opens the add form (E12 S8). */
   onAddAccount: () => void;
   /** Opens the add form as web's "Add an estimate" does. */
   onAddEstimate: () => void;
+  /** Opens the Budget tab's setup wizard to add a budget. */
+  onAddBudget: () => void;
+  /** Opens the Budget tab's setup wizard to add spending. */
+  onAddSpending: () => void;
   /** Opens a setup checklist step's page in the app (E12 S15). */
   onOpenSetupStep: (key: ChecklistStepKey) => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
-
-const open = (link: WebLink) => () => void Linking.openURL(link.url);
 
 /**
  * The Home tab (E12 S5, plan 9.8; the strip since S5b, 9.8b): the net worth hero with its change
@@ -81,9 +71,10 @@ export function Home({
   onChangeWhatCounts,
   onAddAccount,
   onAddEstimate,
+  onAddBudget,
+  onAddSpending,
   onOpenSetupStep,
   marketingOrigin,
-  links,
   now = () => new Date(),
 }: HomeProps) {
   const { home, checkIn } = useHomeData(now);
@@ -108,13 +99,14 @@ export function Home({
       <HomeBody
         home={home}
         checkIn={checkIn}
-        links={links}
         onOpenCheckIn={onOpenCheckIn}
         onOpenHistory={onOpenHistory}
         onRefresh={onRefresh}
         onChangeWhatCounts={onChangeWhatCounts}
         onAddAccount={onAddAccount}
         onAddEstimate={onAddEstimate}
+        onAddBudget={onAddBudget}
+        onAddSpending={onAddSpending}
         onOpenSetupStep={onOpenSetupStep}
         now={now}
       />
@@ -125,19 +117,19 @@ export function Home({
 function HomeBody({
   home,
   checkIn,
-  links,
   onOpenCheckIn,
   onOpenHistory,
   onRefresh,
   onChangeWhatCounts,
   onAddAccount,
   onAddEstimate,
+  onAddBudget,
+  onAddSpending,
   onOpenSetupStep,
   now,
 }: {
   home: HomeDataState;
   checkIn: CheckInDataState;
-  links: HomeWebLinks;
   onOpenCheckIn: () => void;
   onOpenHistory: () => void;
   onRefresh: () => Promise<void>;
@@ -146,6 +138,8 @@ function HomeBody({
   onAddAccount: () => void;
   /** Opens the add form as web's "Add an estimate" does. */
   onAddEstimate: () => void;
+  onAddBudget: () => void;
+  onAddSpending: () => void;
   onOpenSetupStep: (key: ChecklistStepKey) => void;
   now: () => Date;
 }) {
@@ -165,14 +159,18 @@ function HomeBody({
       ) : null}
       <NetWorth
         home={home}
-        links={links}
         skeleton={skeleton}
         onOpenHistory={onOpenHistory}
         onChangeWhatCounts={onChangeWhatCounts}
         onAddAccount={onAddAccount}
         onAddEstimate={onAddEstimate}
       />
-      <Strip home={home} links={links} skeleton={skeleton} />
+      <Strip
+        home={home}
+        onAddBudget={onAddBudget}
+        onAddSpending={onAddSpending}
+        skeleton={skeleton}
+      />
       {/* Web's housekeeping group: the setup checklist, then the check-in row. */}
       {home.status === "ready" && checklist ? (
         <SetupChecklist
@@ -197,11 +195,13 @@ function HomeBody({
  */
 function Strip({
   home,
-  links,
+  onAddBudget,
+  onAddSpending,
   skeleton,
 }: {
   home: Exclude<HomeDataState, { status: "notSetUp" }>;
-  links: HomeWebLinks;
+  onAddBudget: () => void;
+  onAddSpending: () => void;
   skeleton: boolean;
 }) {
   if (home.status === "error") {
@@ -209,11 +209,7 @@ function Strip({
   }
   if (home.status === "loading" || skeleton) {
     return skeleton ? (
-      <KpiStrip
-        loading
-        onAddBudget={open(links.addBudget)}
-        onAddSpending={open(links.addSpending)}
-      />
+      <KpiStrip loading onAddBudget={onAddBudget} onAddSpending={onAddSpending} />
     ) : null;
   }
   if (home.strip.status === "outOfStep") {
@@ -229,14 +225,8 @@ function Strip({
       />
     );
   }
-  const exact = links.addBudget.exact && links.addSpending.exact;
   return (
-    <KpiStrip
-      strip={home.strip.value}
-      onAddBudget={open(links.addBudget)}
-      onAddSpending={open(links.addSpending)}
-      websiteLabel={exact ? undefined : OPEN_FLUMP_WEBSITE}
-    />
+    <KpiStrip strip={home.strip.value} onAddBudget={onAddBudget} onAddSpending={onAddSpending} />
   );
 }
 
@@ -250,7 +240,6 @@ function NetWorth({
   onAddEstimate,
 }: {
   home: Exclude<HomeDataState, { status: "notSetUp" }>;
-  links: HomeWebLinks;
   skeleton: boolean;
   onOpenHistory: () => void;
   onChangeWhatCounts: () => void;

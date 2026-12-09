@@ -21,6 +21,7 @@ describe("app.config (E12 S9)", () => {
       configureAndroidBackup: true,
       faceIDPermission: FACE_ID_PERMISSION,
     });
+    expect(options("expo-notifications")).toEqual({ enableRemoteNotifications: false });
   });
 
   it("the sentence says what Face ID does and claims nothing more", () => {

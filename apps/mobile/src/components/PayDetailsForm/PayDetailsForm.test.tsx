@@ -145,18 +145,18 @@ describe("PayDetailsForm", () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
-  it("the website links for year of birth and the other pension fields", async () => {
+  it("links for year of birth on the website and Your pension in the app", async () => {
     const onPress = jest.fn();
     await draw({
       ...payDetailsFormStates.saved,
-      elsewhere: [{ label: "Your pension on the website", onPress }],
+      elsewhere: [{ label: "Open Your pension", onPress }],
     });
     expect(
       screen.getByText(
-        "Year of birth, your employer's contribution and whether your employer adds its National Insurance are on the Flump website for now.",
+        "Your employer's pension contribution is on Your pension. Your year of birth is on the Flump website for now.",
       ),
     ).toBeOnTheScreen();
-    await user().press(screen.getByRole("link", { name: "Your pension on the website" }));
+    await user().press(screen.getByRole("link", { name: "Open Your pension" }));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 

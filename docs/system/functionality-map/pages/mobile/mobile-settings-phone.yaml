@@ -3,7 +3,7 @@ app: mobile
 route: /settings/phone
 title: This phone
 auth: required
-purpose: Choices kept on this phone only (E12 S9, S18, CROSS-PLATFORM X9). The colour theme as three radio rows, System, Light and Dark, writing the same stored choice as the header's button; Hide amounts, which masks every amount on Home and the Accounts list (on Android it also blocks screenshots and blanks the app switcher card); then app lock, which asks the phone first and covers the app on a cold start, after 60 seconds away and in the app switcher. It works offline and reads nothing from Flump.
+purpose: Choices kept on this phone only (E12 S9, S18, CROSS-PLATFORM X9). The colour theme as three radio rows, System, Light and Dark, writing the same stored choice as the header's button; Hide amounts, which masks every amount on Home and the Accounts list (on Android it also blocks screenshots and blanks the app switcher card); Motion with the lasting Reduce motion switch; then app lock, which asks the phone first and covers the app on a cold start, after 60 seconds away and in the app switcher. It works offline and reads nothing from Flump.
 route_file: apps/mobile/app/(app)/settings/phone.tsx
 
 sections:
@@ -11,5 +11,7 @@ sections:
     component: apps/mobile/src/screens/SettingsPhone/SettingsPhone.tsx
   - id: hide-amounts
     component: apps/mobile/src/components/HideAmountsSetting/HideAmountsSetting.tsx
+  - id: motion
+    component: apps/mobile/src/screens/SettingsPhone/SettingsPhone.tsx
   - id: app-lock
     component: apps/mobile/src/components/AppLockSetting/AppLockSetting.tsx

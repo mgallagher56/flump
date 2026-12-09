@@ -108,12 +108,10 @@ const homeUi = (
     onChangeWhatCounts={jest.fn()}
     onAddAccount={jest.fn()}
     onAddEstimate={jest.fn()}
+    onAddBudget={jest.fn()}
+    onAddSpending={jest.fn()}
     onOpenSetupStep={jest.fn()}
     marketingOrigin="https://m.test.invalid"
-    links={{
-      addBudget: { url: "https://app.test.invalid/app/budget", exact: true },
-      addSpending: { url: "https://app.test.invalid/app/budget", exact: true },
-    }}
     now={NOW}
   />
 );

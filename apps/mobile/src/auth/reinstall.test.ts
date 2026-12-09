@@ -1,4 +1,6 @@
 import {
+  CHECK_IN_REMINDER_ID_KEY,
+  CHECK_IN_REMINDER_KEY,
   DEVICE_LOCK_KEY,
   HIDE_AMOUNTS_KEY,
   MOTION_KEY,
@@ -117,6 +119,8 @@ describe("the device keys after a reinstall (E12 S9)", () => {
       [DEVICE_LOCK_KEY, { keychainAccessible: 7 }],
       [OFFLINE_CACHE_KEY, { keychainAccessible: 7 }],
       [HIDE_AMOUNTS_KEY, { keychainAccessible: 7 }],
+      [CHECK_IN_REMINDER_KEY, { keychainAccessible: 7 }],
+      [CHECK_IN_REMINDER_ID_KEY, { keychainAccessible: 7 }],
     ]);
     expect(prefs.values[INSTALL_MARKER_KEY]).toBe(INSTALL_MARKER_VALUE);
   });

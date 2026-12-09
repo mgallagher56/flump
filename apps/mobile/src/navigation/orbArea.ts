@@ -34,7 +34,7 @@ export function orbAreaFor(name: string, key?: string): OrbArea {
   if (name === "accounts" || name.startsWith("accounts/")) {
     return "accounts";
   }
-  if (name === "settings" || name.startsWith("settings/")) {
+  if (name === "profile" || name === "settings" || name.startsWith("settings/")) {
     return "settings";
   }
   if (name === "page/[key]") {
