@@ -354,13 +354,13 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
         id="scenario-zone"
         isModified={payRiseModified || nextPound.isModified}
         notice={<ProjectionNotice lead={DELTA_PANEL_COPY.unverifiedBanner} />}
-        showLabel="Show what-if: change your pay"
+        showLabel="Show estimate: change your pay"
         summary={
           payRiseModified && monthlyIncrease > 0
             ? `Your illustration: a ${formatCurrency(salaryIncrease)} pay rise adds an estimated ${formatCurrency(monthlyIncrease)} a month to your take-home pay.`
             : `Starts from your saved salary of ${formatCurrency(salary)} a year and your take-home pay above.`
         }
-        title="Model a change to your pay"
+        title="Estimate a change"
         onReset={resetScenario}
       >
         {/* Real tab panels; only the active one is mounted, so the explorer's curve is not worked out until opened. */}

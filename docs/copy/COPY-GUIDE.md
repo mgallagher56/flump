@@ -232,17 +232,17 @@ This is where finance copy most often misleads. Rules:
 
 **Saved and scenario zones** (unchanged from the scenario spec, `docs/design/e15/scenario-zone.md`):
 
-| Element               | Approved copy                                                                          | Never                                  |
-| --------------------- | -------------------------------------------------------------------------------------- | -------------------------------------- |
-| Saved zone heading    | "Your mortgage", "Your pension" (plain, domain named)                                  | "Settings", "Inputs"                   |
-| Saved zone state line | "Saved" plus the last-updated date, then an "Edit" button                              | "Synced", "Applied"                    |
-| Scenario zone heading | "Model a change to your mortgage" / "debts" / "pension" / "savings" / "budget" / "pay" | "Sandbox", "Simulator", "Playground"   |
-| Scenario badge        | "Illustration, not saved" (icon plus text)                                             | "Draft", "Preview"                     |
-| Basis line            | "Starting from your figures: £182,400 at 4.5%, 22 years left"                          | A basis built from scenario values     |
-| Reset button          | "Reset to saved figures"                                                               | "Reset", "Clear"                       |
-| Footer link           | "Update your details" (opens the edit form with the saved values)                      | "Apply to my details", "Save scenario" |
-| Cross-tool buttons    | "Model this in savings", "Model this in the pension forecaster"                        | "Apply", "Apply to ..."                |
-| Announcements         | Prefix "Illustration:" ("Illustration: interest saved £3,800")                         | Unprefixed outcome announcements       |
+| Element               | Approved copy                                                     | Never                                  |
+| --------------------- | ----------------------------------------------------------------- | -------------------------------------- |
+| Saved zone heading    | "Your mortgage", "Your pension" (plain, domain named)             | "Settings", "Inputs"                   |
+| Saved zone state line | "Saved" plus the last-updated date, then an "Edit" button         | "Synced", "Applied"                    |
+| Scenario zone heading | "Estimate a change" on every page (owner, 9 Dec 2026)             | "Sandbox", "Simulator", "Playground"   |
+| Scenario badge        | "Illustration, not saved" (icon plus text)                        | "Draft", "Preview"                     |
+| Basis line            | "Starting from your figures: £182,400 at 4.5%, 22 years left"     | A basis built from scenario values     |
+| Reset button          | "Reset to saved figures"                                          | "Reset", "Clear"                       |
+| Footer link           | "Update your details" (opens the edit form with the saved values) | "Apply to my details", "Save scenario" |
+| Cross-tool buttons    | "Model this in savings", "Model this in the pension forecaster"   | "Apply", "Apply to ..."                |
+| Announcements         | Prefix "Illustration:" ("Illustration: interest saved £3,800")    | Unprefixed outcome announcements       |
 
 ### 5.2 Page introductions
 
@@ -378,7 +378,7 @@ One approved word for each concept. Use it in headings, labels, hints, errors, M
 | Earnings used for auto-enrolment contributions  | pay that counts for your pension                                                                                                        | qualifying gross, qualifying earnings (allowed in a hint: "your scheme may call this qualifying earnings")              |
 | A computed future or tax figure                 | estimate                                                                                                                                | forecast (as a label), prediction, will                                                                                 |
 | A what-if result                                | illustration                                                                                                                            | simulation, draft, preview                                                                                              |
-| Trying different inputs                         | model (verb): "Model a change to your mortgage"                                                                                         | simulate, optimise, play with                                                                                           |
+| Trying different inputs                         | model (verb): "Model this contribution"                                                                                                 | simulate, optimise, play with                                                                                           |
 | Putting two options side by side                | compare                                                                                                                                 | choose between, which is better                                                                                         |
 | The person's stored details                     | your figures; your details; saved                                                                                                       | baseline, profile data, inputs                                                                                          |
 | The dashboard as a whole                        | your money (the page title); your picture; your figures                                                                                 | snapshot, overview engine                                                                                               |

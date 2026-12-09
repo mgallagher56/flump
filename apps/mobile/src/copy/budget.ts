@@ -207,15 +207,15 @@ export const SCENARIO = {
   badge: "Illustration, not saved",
   reset: "Reset to saved figures",
   announcementPrefix: "Illustration:",
-  hide: "Hide what-if",
+  hide: "Hide estimate",
   notice:
     "Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.",
 } as const;
 
 /** Web's `RunwayCalculator`. */
 export const RUNWAY = {
-  title: "Model a change to your budget",
-  show: "Show what-if: redundancy pay, a spending cut",
+  title: "Estimate a change",
+  show: "Show estimate: redundancy pay, a spending cut",
   basisSaved: "Starting from your saved budget and accounts.",
   basisUnsaved: "Starting from your budget. Breathing room shows once it has essential spending.",
   summaryUnsaved: "Starts from your budget. Breathing room shows once it has essential spending.",

@@ -147,10 +147,10 @@ const restore = () => {
 
 const openDetails = () =>
   fireEvent.click(screen.getByRole("button", { name: "Salary and contributions" }));
-const zone = () => screen.getByRole("region", { name: "Model a change to your contribution" });
+const zone = () => screen.getByRole("region", { name: "Estimate a change" });
 /** The zone starts closed below the saved figures. */
 const openZone = () =>
-  fireEvent.click(screen.getByRole("button", { name: "Show what-if: change your contribution" }));
+  fireEvent.click(screen.getByRole("button", { name: "Show estimate: change your contribution" }));
 const slider = (label: string) => within(zone()).getByLabelText(label) as HTMLInputElement;
 const savedText = () =>
   [
@@ -266,7 +266,7 @@ describe("PensionContainer", () => {
       expectPageRules(container, { maxFigures: 0, projectionNotices: 0 });
       expect(screen.getByRole("heading", { level: 2, name: "No pension pots yet" })).toBeDefined();
       expect(screen.getAllByRole("button", { name: "Add pension pot" })).toHaveLength(1);
-      expect(screen.queryByRole("region", { name: /Model a change/ })).toBeNull();
+      expect(screen.queryByRole("region", { name: /Estimate a change/ })).toBeNull();
       expect(container.querySelector("[data-density='compact']")).toBeNull();
     });
   });

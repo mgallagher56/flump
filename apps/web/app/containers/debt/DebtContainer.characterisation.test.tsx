@@ -292,7 +292,7 @@ function firstView(household: Household) {
 }
 
 const openZone = () =>
-  fireEvent.click(screen.getByRole("button", { name: "Show what-if: pay more each month" }));
+  fireEvent.click(screen.getByRole("button", { name: "Show estimate: pay more each month" }));
 
 /** The what-if after typing an extra payment and, optionally, choosing smallest balance first. */
 function whatIf(household: Household, extra: number, snowball = false) {

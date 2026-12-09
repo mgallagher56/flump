@@ -341,7 +341,7 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
       isModified={isScenarioModified}
       notice={<ProjectionNotice />}
       result={result}
-      showLabel="Show what-if: redundancy pay, a spending cut"
+      showLabel="Show estimate: redundancy pay, a spending cut"
       summary={
         <span className={zoneSummary()}>
           {isScenarioModified
@@ -351,7 +351,7 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
               : "Starts from your budget. Breathing room shows once it has essential spending."}
         </span>
       }
-      title="Model a change to your budget"
+      title="Estimate a change"
       onReset={handleResetScenario}
     >
       {controls}

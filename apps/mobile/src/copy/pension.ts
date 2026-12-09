@@ -113,8 +113,8 @@ export const RULES = {
 
 /** Web's `PensionContributionScenario`. */
 export const ZONE = {
-  title: "Model a change to your contribution",
-  show: "Show what-if: change your contribution",
+  title: "Estimate a change",
+  show: "Show estimate: change your contribution",
   input: "Your contribution",
   noSalary: "Add your salary in Profile to see the effect of a change on your take-home pay.",
   /** Mobile only: the typed input's prompt, in place of web's slider. */

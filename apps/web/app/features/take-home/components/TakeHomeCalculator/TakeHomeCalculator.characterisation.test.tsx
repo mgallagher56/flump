@@ -44,7 +44,7 @@ const strip = (container: HTMLElement) =>
   ]);
 
 const openZone = (getByRole: (role: string, opts: { name: string }) => HTMLElement) =>
-  fireEvent.click(getByRole("button", { name: "Show what-if: change your pay" }));
+  fireEvent.click(getByRole("button", { name: "Show estimate: change your pay" }));
 
 const outcome = (container: HTMLElement) =>
   container.querySelector("#pay-rise-outcome")?.textContent ??
@@ -248,7 +248,7 @@ describe("take-home characterisation: the pay rise", () => {
       target: { value: "10000" },
     });
     expect(outcome(container)).toContain("+£566");
-    fireEvent.click(getByRole("button", { name: "Hide what-if" }));
+    fireEvent.click(getByRole("button", { name: "Hide estimate" }));
     expect(container.querySelector('[data-testid="scenario-zone-summary"]')?.textContent).toBe(
       "Your illustration: a £10,000 pay rise adds an estimated £566 a month to your take-home pay.",
     );
@@ -259,7 +259,7 @@ describe("take-home characterisation: the pay rise", () => {
     openZone(getByRole);
     fireEvent.change(getByLabelText("Pay rise a year, before tax"), { target: { value: "0" } });
     expect(outcome(container)).toContain("£0");
-    fireEvent.click(getByRole("button", { name: "Hide what-if" }));
+    fireEvent.click(getByRole("button", { name: "Hide estimate" }));
     expect(container.querySelector('[data-testid="scenario-zone-summary"]')?.textContent).toBe(
       "Starts from your saved salary of £32,000 a year and your take-home pay above.",
     );

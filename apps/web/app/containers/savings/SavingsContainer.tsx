@@ -54,7 +54,7 @@ export const parsePayRise = (state: unknown): number => {
 type Tool = "forecast" | "deposit";
 
 /** The drawer and the zone share one name, so the drawer's button is named for what it opens. */
-const SCENARIO_TITLE = "Model a change to your savings";
+const SCENARIO_TITLE = "Estimate a change";
 
 interface SavingsLoaderWorkings {
   savingsBalanceWorking?: FigureWorking | null;
@@ -242,7 +242,7 @@ const SavingsContainer: FC = () => {
             // page land here.
             id="forecast"
             isModified={isModified}
-            showLabel="Show what-if: grow your savings"
+            showLabel="Show estimate: grow your savings"
             summary={
               <span className={zoneSummary()}>
                 {savingsZoneSummary(announcement, saved.total, saved.monthly, formatCurrency)}

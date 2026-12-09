@@ -37,7 +37,7 @@ export const Default: Story = {
     await expect(canvas.getAllByText("Monthly take-home pay")[0]).toBeDefined();
     await expect(canvas.getAllByRole("button", { name: "Show details" })[0]).toBeDefined();
     // The scenario zone starts closed below the saved figures.
-    const toggle = canvas.getAllByRole("button", { name: "Show what-if: change your pay" })[0];
+    const toggle = canvas.getAllByRole("button", { name: "Show estimate: change your pay" })[0];
     if (!toggle) {
       throw new Error("Zone toggle missing");
     }
@@ -72,7 +72,7 @@ export const TypedTakeHome: Story = {
     await expect(canvas.getAllByText("The take-home pay you entered")[0]).toBeDefined();
     await expect(canvas.getAllByRole("link", { name: "Add salary" })[0]).toBeDefined();
     await expect(
-      canvas.queryAllByRole("button", { name: "Show what-if: change your pay" }),
+      canvas.queryAllByRole("button", { name: "Show estimate: change your pay" }),
     ).toHaveLength(0);
   },
 };

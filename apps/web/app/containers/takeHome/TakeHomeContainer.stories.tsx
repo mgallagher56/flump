@@ -32,7 +32,7 @@ export const Overview: Story = {
     await expect(canvas.getAllByRole("button", { name: "Show details" })[0]).toBeDefined();
     // The what-if zone starts closed; opening it mounts the pay-change tabs.
     await userEvent.click(
-      canvas.getAllByRole("button", { name: "Show what-if: change your pay" })[0],
+      canvas.getAllByRole("button", { name: "Show estimate: change your pay" })[0],
     );
     await expect((await canvas.findAllByRole("tab", { name: "A pay rise" }))[0]).toBeDefined();
   },

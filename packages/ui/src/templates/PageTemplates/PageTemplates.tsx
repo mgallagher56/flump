@@ -711,7 +711,7 @@ export const SimulatorTemplate: FC = () => {
               value={tool}
             />
           }
-          controlsLabel="Your what-if inputs"
+          controlsLabel="Your inputs for this estimate"
         />
       </ScenarioZone>
       <CollapsibleDrawer title="How this is worked out" variant="quiet">

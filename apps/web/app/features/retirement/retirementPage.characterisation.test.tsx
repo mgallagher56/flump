@@ -321,7 +321,7 @@ function renderFixture(key: FixtureName, props: Partial<RetirementPlannerProps> 
   if (details?.getAttribute("aria-expanded") === "false") {
     fireEvent.click(details);
   }
-  tryClick(/^Show what-if: try a change$/);
+  tryClick(/^Show estimate: change your plan$/);
   tryClick(/^About Estimated yearly income/);
   tryClick(/Assumptions, pots and year by year/);
   tryClick(/What happens to unused pension savings/);
@@ -488,7 +488,7 @@ describe("the Retirement plan page as web shows it before the engine move", () =
 
 /**
  * Web's output for each fixture, captured from the page before the move (4 December 2026), and
- * captured again on 9 December 2026 when the plan details moved above "Try a change" (collapsible
+ * captured again on 9 December 2026 when the plan details moved above "Estimate a change" (collapsible
  * sections spec, choice E; the walker lists the disclosure button in place of its h2). The
  * figures are the engine's (`calculateRetirementPlan`); the words, rounding and choices are what
  * this slice moves.
@@ -570,10 +570,10 @@ const EXPECTED = {
     "CHECK Current true",
     "SPAN Current",
     "P Current Account, £2,000",
-    "H2 Try a change",
+    "H2 Estimate a change",
     "SPAN Illustration, not saved",
     "P Starting from your saved plan: retiring at 62, money lasting until age 90.",
-    "BUTTON Hide what-if",
+    "BUTTON Hide estimate",
     "LABEL Retirement age",
     "INPUT Retirement age input = 62",
     "RANGE Retirement age = 62 [45 to 80 by 1] Age 62",
@@ -770,10 +770,10 @@ const EXPECTED = {
     "CHECK Rainy day false",
     "SPAN Rainy day",
     "P Savings, £20,000",
-    "H2 Try a change",
+    "H2 Estimate a change",
     "SPAN Illustration, not saved",
     "P Starting from your saved plan: retiring at 66, money lasting until age 85.",
-    "BUTTON Hide what-if",
+    "BUTTON Hide estimate",
     "LABEL Retirement age",
     "INPUT Retirement age input = 66",
     "RANGE Retirement age = 66 [55 to 80 by 1] Age 66",
@@ -955,10 +955,10 @@ const EXPECTED = {
     "CHECK Old pension true",
     "SPAN Old pension",
     "P Pension, £400,000",
-    "H2 Try a change",
+    "H2 Estimate a change",
     "SPAN Illustration, not saved",
     "P Starting from your saved plan: retiring at 60, money lasting until age 80.",
-    "BUTTON Hide what-if",
+    "BUTTON Hide estimate",
     "LABEL Retirement age",
     "INPUT Retirement age input = 60",
     "RANGE Retirement age = 60 [60 to 80 by 1] Age 60",
@@ -1114,10 +1114,10 @@ const EXPECTED = {
     "CHECK Pension true",
     "SPAN Pension",
     "P Pension, £10,000",
-    "H2 Try a change",
+    "H2 Estimate a change",
     "SPAN Illustration, not saved",
     "P Starting from your saved plan: retiring at 65, money lasting until age 95.",
-    "BUTTON Hide what-if",
+    "BUTTON Hide estimate",
     "LABEL Retirement age",
     "INPUT Retirement age input = 65",
     "RANGE Retirement age = 65 [36 to 80 by 1] Age 65",

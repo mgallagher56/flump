@@ -35,7 +35,7 @@ const PAY_PARTS = ["Income Tax", "National Insurance", "Pension", "Student loan"
 
 /** The scenario zone starts closed below the saved figures. */
 const openZone = () =>
-  fireEvent.click(screen.getByRole("button", { name: "Show what-if: change your pay" }));
+  fireEvent.click(screen.getByRole("button", { name: "Show estimate: change your pay" }));
 
 describe("<TakeHomeContainer /> with saved figures", () => {
   beforeEach(() => {

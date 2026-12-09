@@ -20,21 +20,21 @@ describe("ScenarioZone", () => {
 
   it("is labelled an illustration, starts closed with its summary, and opens to its inputs", async () => {
     await draw(scenarioZoneStates.closed);
-    expect(screen.getByRole("header", { name: "Model a change to your budget" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Estimate a change" })).toBeOnTheScreen();
     expect(screen.getByText("Illustration, not saved")).toBeOnTheScreen();
     expect(
       screen.getByText("Starts from your savings of £8,200 and essentials of £1,615 a month."),
     ).toBeOnTheScreen();
     expect(screen.queryByText("The inputs go here.")).toBeNull();
     const toggle = screen.getByRole("button", {
-      name: "Show what-if: redundancy pay, a spending cut",
+      name: "Show estimate: redundancy pay, a spending cut",
     });
     expect(toggle.props.accessibilityState).toMatchObject({ expanded: false });
     await userEvent.setup().press(toggle);
     expect(screen.getByText("The inputs go here.")).toBeOnTheScreen();
     expect(screen.getByText("Starting from your saved budget and accounts.")).toBeOnTheScreen();
     expect(
-      screen.getByRole("button", { name: "Hide what-if" }).props.accessibilityState,
+      screen.getByRole("button", { name: "Hide estimate" }).props.accessibilityState,
     ).toMatchObject({ expanded: true });
     expect(screen.getByTestId("scenario-zone-notice")).toBeOnTheScreen();
   });

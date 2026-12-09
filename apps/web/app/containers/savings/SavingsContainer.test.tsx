@@ -94,10 +94,10 @@ import { withFullStop } from "@flump/finance-engine";
 import { INTEREST_LABEL } from "~/features/savings/components/SavingsSummaryCards/SavingsSummaryCards";
 import SavingsContainer, { parsePayRise } from "./SavingsContainer";
 
-const zone = () => screen.getByRole("region", { name: "Model a change to your savings" });
+const zone = () => screen.getByRole("region", { name: "Estimate a change" });
 
 /** The disclosure button: the zone sits closed below saved figures. */
-const modelToggle = () => screen.getByRole("button", { name: "Show what-if: grow your savings" });
+const modelToggle = () => screen.getByRole("button", { name: "Show estimate: grow your savings" });
 const openModel = () => fireEvent.click(modelToggle());
 
 /** The saved facts: hero plus KPI strip. */
@@ -139,9 +139,7 @@ describe("SavingsContainer", () => {
     // Closed, nothing is projected, so no notice is needed yet.
     expectPageRules(container, { maxFigures: 12, maxNotSet: 0, projectionNotices: 0 });
     openModel();
-    expect(screen.getAllByRole("region", { name: "Model a change to your savings" })).toHaveLength(
-      1,
-    );
+    expect(screen.getAllByRole("region", { name: "Estimate a change" })).toHaveLength(1);
     expectPageRules(container, { maxFigures: 12, maxNotSet: 0, projectionNotices: 1 });
   });
 
@@ -168,11 +166,11 @@ describe("SavingsContainer", () => {
   it("opens the model straight away when a pay rise is handed over", () => {
     mockLocation.current = { pathname: "/app/savings", hash: "", state: { payRise: 230 } };
     render(<SavingsContainer />);
-    // Open, the same button reads "Hide what-if".
-    expect(screen.queryByRole("button", { name: "Show what-if: grow your savings" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Hide what-if" }).getAttribute("aria-expanded")).toBe(
-      "true",
-    );
+    // Open, the same button reads "Hide estimate".
+    expect(screen.queryByRole("button", { name: "Show estimate: grow your savings" })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Hide estimate" }).getAttribute("aria-expanded"),
+    ).toBe("true");
     expect(screen.getAllByRole("slider").length).toBeGreaterThan(0);
   });
 
@@ -238,7 +236,7 @@ describe("SavingsContainer", () => {
     // place), and the empty state still draws none.
     expect(container.querySelectorAll("svg[data-scene]")).toHaveLength(0);
     expect(container.querySelector("[data-testid=page-header-illustration]")).toBeNull();
-    expect(screen.queryByRole("region", { name: "Model a change to your savings" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Estimate a change" })).toBeNull();
     expect(screen.queryByRole("tab")).toBeNull();
     expect(screen.queryByTestId("hero-figure")).toBeNull();
     expectPageRules(container, { maxFigures: 0, maxNotSet: 0, projectionNotices: 0 });
@@ -462,7 +460,7 @@ describe("SavingsContainer", () => {
       const { container } = render(<SavingsContainer />);
       const anchor = container.querySelector("#forecast");
       expect(anchor?.getAttribute("data-testid")).toBe("scenario-zone");
-      expect(anchor?.textContent).toContain("Show what-if: grow your savings");
+      expect(anchor?.textContent).toContain("Show estimate: grow your savings");
     });
 
     it("sums up the closed model with the saved total and the monthly amount going in", () => {
@@ -481,7 +479,7 @@ describe("SavingsContainer", () => {
     });
 
     it("sums up the outcome of the tool in view once closed, and switches tab when asked", () => {
-      const hide = () => fireEvent.click(screen.getByRole("button", { name: "Hide what-if" }));
+      const hide = () => fireEvent.click(screen.getByRole("button", { name: "Hide estimate" }));
       render(<SavingsContainer />);
       openModel();
       fireEvent.change(screen.getByLabelText("Monthly amount"), { target: { value: "800" } });

@@ -148,7 +148,7 @@ const EVERYTHING: Household = {
 };
 
 const openZone = () =>
-  fireEvent.click(screen.getByRole("button", { name: "Show what-if: overpay or a new rate" }));
+  fireEvent.click(screen.getByRole("button", { name: "Show estimate: overpay or a new rate" }));
 
 /** The rate change tool's result at the default 1 point either way. */
 function rateChange() {

@@ -90,9 +90,9 @@ export const Scenario: Story = {
     const canvas = within(canvasElement);
     // The zone starts closed below the saved figures (UX S11).
     await userEvent.click(
-      (await canvas.findAllByRole("button", { name: "Show what-if: pay more each month" }))[0],
+      (await canvas.findAllByRole("button", { name: "Show estimate: pay more each month" }))[0],
     );
-    const zones = await canvas.findAllByRole("region", { name: "Model a change to your debts" });
+    const zones = await canvas.findAllByRole("region", { name: "Estimate a change" });
     await expect(zones.length).toBeGreaterThan(0);
     await expect(canvas.getAllByText("Illustration, not saved").length).toBeGreaterThan(0);
     const hero = canvasElement.querySelector("[data-tone='hero']");
