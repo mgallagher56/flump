@@ -16,6 +16,9 @@ function renderSetting(over: Partial<PhoneTabsSettingProps> = {}) {
   return { onChange, ui };
 }
 
+/** The FormField around the nth tab's picker (2 to 4), label and hint included. */
+const slot = (n: number) => within(screen.getByTestId(`settings-phone-tab-field-${n}`));
+
 describe("PhoneTabsSetting", () => {
   it("shows Accounts, Budget and Pay by default with the reset button disabled", async () => {
     await render(renderSetting().ui);
@@ -83,7 +86,6 @@ describe("PhoneTabsSetting", () => {
         enabledPages: ["accounts", "budget"],
       }).ui,
     );
-    const slot = (n: number) => within(screen.getByTestId(`settings-phone-tab-field-${n}`));
     expect(slot(3).getByText(PHONE_TABS.switchedOffNote)).toBeOnTheScreen();
     expect(slot(2).queryByText(PHONE_TABS.switchedOffNote)).toBeNull();
     expect(slot(4).queryByText(PHONE_TABS.switchedOffNote)).toBeNull();
