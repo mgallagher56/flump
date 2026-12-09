@@ -3,7 +3,7 @@
 
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, relative, resolve } from "node:path";
+import { dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import pandacss from "@pandacss/dev/postcss";
 import { reactRouter } from "@react-router/dev/vite";
@@ -27,10 +27,15 @@ const setForcedColours = defineBrowserCommand<["active" | "none"]>(async ({ page
 });
 
 // Story screenshots (STORYBOOK_VISUAL=1, from scripts/visual-docker.sh): only stories tagged `visual`, compared with the
-// baselines in apps/e2e/visual/__stories__/<theme>/<story file>/<story>.png.
+// baselines in apps/e2e/visual/__stories__/<theme>/<area>--<story file>--<story>.png.
 const storyVisual = process.env.STORYBOOK_VISUAL === "1";
 const repoRoot = resolve(import.meta.dirname, "../..");
-/** `<dir>/<theme>/<story file's repo path>/<story file stem>/<arg>.png`, for baselines and diffs. */
+/**
+ * `<dir>/<theme>/<area>--<story file stem>--<story>.png`, for baselines and diffs, one flat folder
+ * per theme. `<area>` is the app or package that holds the story (web, marketing, ui), because two
+ * story files may share a name (Header). A story file named the same twice in one area would share
+ * its shots: give it a distinct name.
+ */
 function storyShotPath(
   dir: string,
   data: {
@@ -42,15 +47,14 @@ function storyShotPath(
     ext: string;
   },
 ): string {
+  const area = relative(repoRoot, resolve(data.root, data.testFileDirectory)).split(sep)[1] ?? "";
+  const stem = data.testFileName.replace(/\.stories\.tsx$/, "");
+  const shot = dir.endsWith("__stories__") ? data.testName : `${data.testName}-${data.arg}`;
   return resolve(
     repoRoot,
     dir,
     process.env.VITE_SB_THEME || "light",
-    relative(repoRoot, resolve(data.root, data.testFileDirectory)),
-    data.testFileName.replace(/\.stories\.tsx$/, ""),
-    dir.endsWith("__stories__")
-      ? `${data.testName}${data.ext}`
-      : `${data.testName}-${data.arg}${data.ext}`,
+    `${area}--${stem}--${shot}${data.ext}`,
   );
 }
 

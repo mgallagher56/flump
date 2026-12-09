@@ -124,12 +124,16 @@ Two layers (owner, 4 December 2026), both run by `bun run test:visual:docker`:
 
 - **Story screenshots** (Vitest browser mode, quick): every story tagged `visual` is shot after it
   renders and its play passes, once in light and once in dark (a story named "... Dark" only once),
-  against `visual/__stories__/<theme>/<story file>/<story>.png`. The tag is on every story in
+  against `visual/__stories__/<theme>/<area>--<story file>--<story>.png` (area: web, marketing or
+  ui). The tag is on every story in
   Foundations, Charts, Calculators and Pages (67 files, 274 stories). To cover another story, add
   `"visual"` to its meta's `tags`. Setup: `apps/web/.storybook/visual.setup.ts`; the comparison
   settings are in `apps/web/vite.config.mts` (the `storybook` project).
 - **Page screenshots** (Playwright, below): the full running app, for what only a whole page shows
   (spacing between sections, a band over another), on a short list of key pages.
+
+With `oxipng` installed (macOS: `brew install oxipng`), `test:visual:docker` shrinks new and changed
+baselines losslessly after each run.
 
 Both are taken without the grain layer (its noise tiles carry no layout and made every baseline
 several times larger).
