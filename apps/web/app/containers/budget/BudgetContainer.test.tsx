@@ -1,3 +1,4 @@
+import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
 import { countFigures, expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -180,6 +181,8 @@ const addInEditor = (slug: string, name: string, amount: string) => {
 
 describe("BudgetContainer", () => {
   beforeEach(() => {
+    // Each test starts from the sections' defaults, not one an earlier test opened.
+    localStorage.removeItem(SECTION_OPEN_STORAGE_KEY);
     vi.clearAllMocks();
     mockLoaderData = baseLoaderData;
     mockSearchParams = new URLSearchParams();
@@ -265,9 +268,17 @@ describe("BudgetContainer", () => {
     // Breathing room is a saved figure: one result card, outside the zone, which sits under it in
     // the same section (owner ruling 15 November 2026, UX-GUIDELINES S10, spec choice C).
     const room = screen.getByRole("region", { name: "How long your money lasts" });
-    expect(zone.contains(room)).toBe(false);
     expect(room.contains(zone)).toBe(true);
     expect(within(room).getAllByRole("group", { name: "Breathing room" })).toHaveLength(1);
+    // The saved card and the illustration's card, nothing more.
+    expect(within(room).getAllByRole("group")).toHaveLength(2);
+    // h2 section, h3 what-if under it.
+    expect(
+      within(room).getByRole("heading", { level: 2, name: "How long your money lasts" }),
+    ).toBeDefined();
+    expect(
+      within(room).getByRole("heading", { level: 3, name: "Model a change to your budget" }),
+    ).toBeDefined();
     expect(room.querySelector('[data-figure="monthsOfCover"]')).not.toBeNull();
     expect(zone.querySelector('[data-figure="monthsOfCover"]')).toBeNull();
     // The zone shows only the illustrated result, in its one result card, after the saved section.
@@ -1084,9 +1095,10 @@ describe("BudgetContainer", () => {
       );
     });
 
-    it("opens Edit budget from What Breathing room counts, where the Essential switch lives", () => {
+    it("opens Edit budget from What Breathing room counts, where the Essential switch lives", async () => {
       mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
       render(<BudgetContainer />);
+      fireEvent.click(screen.getByRole("button", { name: "How long your money lasts" }));
       fireEvent.click(screen.getByRole("button", { name: /What Breathing room counts/ }));
       // Shown, not changed, here (collapsible sections spec, choice D).
       expect(screen.queryByRole("switch", { name: /Eating out/ })).toBeNull();
@@ -1094,6 +1106,40 @@ describe("BudgetContainer", () => {
         screen.getByRole("button", { name: "Change what is essential in Edit budget" }),
       );
       expect(screen.getByTestId("budget-editor")).toBeDefined();
+      expect(screen.queryByRole("region", { name: "How long your money lasts" })).toBeNull();
+      await waitFor(() => expect(document.activeElement?.id).toBe("budget-editor-heading"));
+    });
+
+    it("an Essential switch flipped in Edit budget saves and changes breathing room", async () => {
+      vi.mocked(apiFetch).mockResolvedValueOnce(
+        row({
+          id: "b-3",
+          name: "Eating out",
+          category: "expenses",
+          amount: 300,
+          isEssential: true,
+        }),
+      );
+      mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
+      render(<BudgetContainer />);
+      fireEvent.click(screen.getByRole("button", { name: /What Breathing room counts/ }));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Change what is essential in Edit budget" }),
+      );
+      fireEvent.click(screen.getByTestId("budget-editor-essential-b-3"));
+      await waitFor(() =>
+        expect(apiFetch).toHaveBeenCalledWith(
+          "/budget-entries/b-3",
+          expect.objectContaining({ method: "PATCH", body: { isEssential: true } }),
+        ),
+      );
+      fireEvent.click(screen.getByTestId("finish-editing-btn"));
+      // £4,500 over £1,500 (1,200 + 300) = 3.0 months.
+      await waitFor(() =>
+        expect(screen.getByTestId("breathing-room-source").textContent).toContain(
+          "essentials of £1,500 a month",
+        ),
+      );
     });
   });
 
@@ -1175,6 +1221,8 @@ const editAmount = (id: string, value: string) => {
 
 describe("BudgetContainer behaviour around saved data", () => {
   beforeEach(() => {
+    // Each test starts from the sections' defaults, not one an earlier test opened.
+    localStorage.removeItem(SECTION_OPEN_STORAGE_KEY);
     vi.clearAllMocks();
     mockLoaderData = baseLoaderData;
     mockSearchParams = new URLSearchParams();

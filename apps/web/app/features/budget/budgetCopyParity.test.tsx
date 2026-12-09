@@ -184,6 +184,18 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
     expect(basis).toContain(`openLabel="${b.open}"`);
     expect(basis).toContain(`title="${b.title}"`);
     expect(basis.replaceAll(/\s+/g, " ")).toContain(b.introShown);
+    // The app says what its own basis does: the switch intro while it still has switches, web's
+    // read-only words once its basis loses them (parity log, 9 Dec 2026).
+    const mobileBreathing = readFileSync(
+      new URL("../../../../mobile/src/components/BreathingRoom/BreathingRoom.tsx", import.meta.url),
+      "utf8",
+    );
+    if (mobileBreathing.includes("<Switch")) {
+      expect(mobileBreathing).toContain("BASIS.intro}");
+    } else {
+      expect(mobileBreathing).toContain("BASIS.introShown");
+      expect(mobileBreathing).toContain("BASIS.editEssentials");
+    }
     for (const words of [
       b.editEssentials,
       b.essentialCounted,

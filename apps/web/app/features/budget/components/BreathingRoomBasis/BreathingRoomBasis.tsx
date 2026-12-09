@@ -104,6 +104,11 @@ export const BreathingRoomBasis: FC<BreathingRoomBasisProps> = ({
               {spending.map(({ entry, monthly, fixedReason }) => {
                 const reason = fixedReason ? FIXED_REASON[fixedReason] : null;
                 const isCounted = reason !== null || entry.isEssential;
+                // A line linked from an account is kept with that account, not in Edit budget.
+                const linkedNote =
+                  reason === null && entry.linked === "savings"
+                    ? ". Linked from your savings account"
+                    : null;
                 const rowId = `breathing-basis-entry-${entry.id.replaceAll(/[^a-z0-9-]/gi, "-")}`;
                 return (
                   <li className={slots.item} data-testid={rowId} id={rowId} key={entry.id}>
@@ -112,7 +117,7 @@ export const BreathingRoomBasis: FC<BreathingRoomBasisProps> = ({
                       <span className={slots.hint}>
                         {getCategoryLabel(entry.category)},{" "}
                         <Money size="sm" tone="muted" value={monthly} /> a month
-                        {reason ? `. ${reason}` : null}
+                        {reason ? `. ${reason}` : linkedNote}
                       </span>
                     </span>
                     <StatusBadge variant="neutral">
@@ -125,6 +130,7 @@ export const BreathingRoomBasis: FC<BreathingRoomBasisProps> = ({
           ) : (
             <p className={slots.empty}>No spending entries yet.</p>
           )}
+          {/* Changes the person's own entries; linked lines say where they are kept. */}
           <Button
             className={slots.editButton}
             data-testid="breathing-basis-edit-essentials"

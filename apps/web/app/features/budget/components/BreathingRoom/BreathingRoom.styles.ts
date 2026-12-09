@@ -66,3 +66,8 @@ export const breathingRoomWorkingItem = cva({
     color: "text.secondary",
   },
 });
+
+/** The closed section's summary: it holds the saved figure, so its digits line up. */
+export const breathingRoomSummary = cva({
+  base: { fontVariantNumeric: "tabular-nums" },
+});
