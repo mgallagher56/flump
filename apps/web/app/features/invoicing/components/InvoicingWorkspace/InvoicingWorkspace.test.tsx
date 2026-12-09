@@ -353,6 +353,75 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     );
   }, 30_000);
 
+  it("checks the paid date in the confirm dialog and sends the date picked", () => {
+    const onMarkInvoicePaid = vi.fn();
+    render(
+      <InvoicingWorkspace
+        settings={settingsFixture}
+        settingsEtag='"2026-11-15T10:00:00.000Z"'
+        workLogs={workLogsFixture}
+        invoices={invoicesFixture}
+        todayIso="2026-11-21"
+        initialTab="invoices"
+        onMarkInvoicePaid={onMarkInvoicePaid}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("mark-paid-33333333-3333-4333-8333-333333333301"));
+    const dialog = screen.getByRole("dialog", { name: "Mark INV-0001 as paid?" });
+    const field = within(dialog).getByLabelText("Paid date");
+    const confirm = within(dialog).getByRole("button", { name: "Mark as paid" });
+
+    // Before the issue date (6 Nov 2026): the field line names it and nothing is sent.
+    fireEvent.change(field, { target: { value: "2026-11-05" } });
+    expect(
+      within(dialog).getByText("The paid date cannot be before the issue date, 6 Nov 2026."),
+    ).toBeTruthy();
+    expect(screen.getByTestId("mark-paid-tax-year").textContent).toBe("");
+    fireEvent.click(confirm);
+    expect(onMarkInvoicePaid).not.toHaveBeenCalled();
+
+    // Tomorrow is refused too.
+    fireEvent.change(field, { target: { value: "2026-11-22" } });
+    expect(within(dialog).getByText("The paid date cannot be after today.")).toBeTruthy();
+
+    // Cleared: not a date.
+    fireEvent.change(field, { target: { value: "" } });
+    expect(within(dialog).getByText("Enter a valid paid date.")).toBeTruthy();
+
+    // The issue date itself is fine, and its tax year shows.
+    fireEvent.change(field, { target: { value: "2026-11-06" } });
+    expect(screen.getByTestId("mark-paid-tax-year").textContent).toBe(
+      "It will count as paid in the 2026/27 tax year.",
+    );
+    fireEvent.click(confirm);
+    expect(onMarkInvoicePaid).toHaveBeenCalledWith(
+      "33333333-3333-4333-8333-333333333301",
+      { paidDate: "2026-11-06" },
+      '"2026-11-06T09:00:00.000Z"',
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("cancels the paid date dialog without sending anything", () => {
+    const onMarkInvoicePaid = vi.fn();
+    render(
+      <InvoicingWorkspace
+        settings={settingsFixture}
+        settingsEtag='"2026-11-15T10:00:00.000Z"'
+        workLogs={workLogsFixture}
+        invoices={invoicesFixture}
+        todayIso="2026-11-21"
+        initialTab="invoices"
+        onMarkInvoicePaid={onMarkInvoicePaid}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("mark-paid-33333333-3333-4333-8333-333333333301"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(onMarkInvoicePaid).not.toHaveBeenCalled();
+  });
+
   it("issues, marks paid, and voids invoices and updates invoicing settings with If-Match", () => {
     const onIssueInvoice = vi.fn();
     const onMarkInvoicePaid = vi.fn();
@@ -392,6 +461,20 @@ describe("InvoicingWorkspace (E37 S2)", () => {
 
     // Mark issued invoice INV-0001 paid and void it
     fireEvent.click(screen.getByTestId("mark-paid-33333333-3333-4333-8333-333333333301"));
+    // The confirm dialog asks for the paid date first (S23 follow-ups ruling 2).
+    expect(onMarkInvoicePaid).not.toHaveBeenCalled();
+    const dialog = screen.getByRole("dialog", { name: "Mark INV-0001 as paid?" });
+    expect(
+      within(dialog).getByText(
+        "This cannot be undone, and the paid date cannot be changed afterwards.",
+      ),
+    ).toBeTruthy();
+    expect(within(dialog).getByLabelText("Paid date")).toHaveProperty("value", "2026-11-21");
+    expect(within(dialog).getByText("The date the money reached you.")).toBeTruthy();
+    expect(screen.getByTestId("mark-paid-tax-year").textContent).toBe(
+      "It will count as paid in the 2026/27 tax year.",
+    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
     expect(onMarkInvoicePaid).toHaveBeenCalledWith(
       "33333333-3333-4333-8333-333333333301",
       { paidDate: "2026-11-21" },
