@@ -89,7 +89,7 @@ describe("KpiStrip", () => {
     ["dark", dark, "#a9afb9"],
   ] as const)(
     "short: the label says so, the figure keeps the ordinary colour, no icon (%s)",
-    async (scheme, tokens, eyebrow) => {
+    async (scheme, tokens, labelColour) => {
       await strip(kpiStripStates.short, { scheme });
       expect(
         screen.getByText("Short each month", { includeHiddenElements: true }),
@@ -97,7 +97,7 @@ describe("KpiStrip", () => {
       expect(screen.queryByText("Left over each month")).toBeNull();
       expect(screen.getByText("-£240")).toBeOnTheScreen();
       expect(textOf("-£240").color).toBe(tokens.colors["text.primary"]);
-      expect(textOf("Short each month").color).toBe(eyebrow);
+      expect(textOf("Short each month").color).toBe(labelColour);
       expect(screen.getByLabelText("Short each month, minus £240, From your budget")).toBeTruthy();
       expect(screen.queryByTestId("icon")).toBeNull();
     },
@@ -589,13 +589,14 @@ describe("KpiStrip", () => {
       expect(await tileOf("kpi-strip-loading-first")).toBe("figure-light");
     });
 
-    it("in Midnight a card steps up to the overlay and its caption lifts", async () => {
+    it("in Midnight a card steps up to the overlay and its caption is text.muted", async () => {
       await strip(kpiStripStates.twoFigures, { scheme: "dark" });
       const card = viewStyle(
         screen.getByTestId("kpi-strip-first", { includeHiddenElements: true }).props.style,
       );
       expect(card.backgroundColor).toBe("#2a3039");
-      expect(textOf("From your budget").color).toBe("#dddedf");
+      // text.muted from native.generated.ts: 5.2:1 over the figure grain (hierarchy audit, 9 Dec 2026).
+      expect(textOf("From your budget").color).toBe("#a9afb9");
     });
   });
 });
