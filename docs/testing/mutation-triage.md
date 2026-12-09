@@ -3987,6 +3987,19 @@ Measured with the single-file command on `src/property-price-solver.ts` and `src
 | ---- | ------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | L302 | ConditionalExpression `false` on `price === null` guard | Equivalent | A null price then reads as 0 in `highLoan / price`, giving an infinite loan to value, above every band, so the band is skipped all the same. |
 
+## Invoicing page selectors (E12 S23 PR A, 9 December 2026)
+
+Measured with the single-file command on `src/invoicing/page.ts`: 339 faults, 335 killed, 4 equivalent.
+
+#### `src/invoicing/page.ts`
+
+| Line | Fault                                              | Class      | Reason                                                                                                              |
+| ---- | -------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| L100 | ConditionalExpression `true` on `vatRate !== null` | Equivalent | `null <= 100` is true and the ternary then returns `vatRate`, which is null; the check is there for type narrowing. |
+| L175 | ConditionalExpression `true` on `needle !== ""`    | Equivalent | `includes("")` is always true, so an empty search keeps every entry either way.                                     |
+| L175 | StringLiteral on `needle !== ""`                   | Equivalent | As above: with an empty needle every entry is kept whichever branch runs.                                           |
+| L578 | EqualityOperator `seq >= 1` to `seq > 1`           | Equivalent | The fallback is 1, so a sequence of 1 gives 1 on both branches.                                                     |
+
 ## Plan 5 repayments start in 2026/27 (tax vector backlog, 24 November 2026)
 
 Measured with `--mutate "src/uk-tax-year.ts:926-944,src/uk-take-home.ts:214-220,src/uk-tax-thresholds.ts:200-203"`. 42 faults, 38 killed, 4 equivalent.
