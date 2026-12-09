@@ -44,7 +44,7 @@ export const detailsList = cva({
   base: {
     display: "grid",
     gridTemplateColumns: { base: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" },
-    gap: "12px 24px",
+    gap: "16px 24px",
     margin: 0,
   },
 });
@@ -54,7 +54,7 @@ export const detailRow = cva({
 });
 
 export const detailLabel = cva({
-  base: { textStyle: "label.sm", color: "text.muted" },
+  base: { textStyle: "label.md", color: "text.muted" },
 });
 
 export const detailValue = cva({

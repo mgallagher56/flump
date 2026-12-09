@@ -189,7 +189,7 @@ export const heroFigure = sva({
           boxShadow: "card",
           color: "text.primary",
         },
-        label: { color: "text.secondary" },
+        label: { color: "text.muted" },
       },
     },
   },
