@@ -314,22 +314,28 @@ function Ready({
   );
   const missingCommon = missingWizardCommonItems(savedRows).length > 0;
   // Setup's "Finish and add common budget items" or Home's strip: once per param, never offline.
-  const wizardOpened = useRef(false);
-  useEffect(() => {
-    if (!openWizard) {
-      wizardOpened.current = false;
-      return;
-    }
-    if (wizardOpened.current) {
-      return;
-    }
-    wizardOpened.current = true;
+  // Decided during render (React's "adjusting state when a prop changes"), so no effect sets state.
+  const [wizardRequest, setWizardRequest] = useState(false);
+  if (openWizard !== wizardRequest) {
+    setWizardRequest(openWizard);
     // Offline nothing saves, so the request is dropped rather than opening the wizard later.
-    if (!offline) {
+    if (openWizard && !offline) {
       setView(page.isEmpty ? "wizardSetup" : "wizardAdd");
     }
+  }
+  // Clearing the param updates the parent, so it runs after commit, once per request.
+  const wizardOpenedReported = useRef(false);
+  useEffect(() => {
+    if (!openWizard) {
+      wizardOpenedReported.current = false;
+      return;
+    }
+    if (wizardOpenedReported.current) {
+      return;
+    }
+    wizardOpenedReported.current = true;
     onWizardOpened?.();
-  }, [openWizard, offline, page.isEmpty, onWizardOpened]);
+  }, [openWizard, onWizardOpened]);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
