@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   DEFAULT_INVOICE_PREFIX,
-  DEFAULT_NEXT_INVOICE_SEQUENCE,
-  DEFAULT_PAYMENT_TERMS_DAYS,
+  INVOICING_FIELD_MESSAGES,
   DEFAULT_PRINT_BUSINESS_NAME,
   DEFAULT_WORK_LOG_HOURS_TEXT,
   FALLBACK_WORK_LOG_HOURLY_RATE_TEXT,
@@ -29,7 +28,12 @@ import {
   isWorkLogEntryLocked,
   mapInvoicesToCsvRows,
   mapWorkLogsToCsvRows,
+  hasFieldErrors,
+  isValidOptionalEmailText,
+  parseHoursWorkedText,
+  parseMoneyText,
   parseNonNegativeDecimal,
+  parseWholeNumberText,
   parseVatRatePct,
   previewDraftInvoiceTotals,
   previewNextInvoiceNumber,
@@ -38,6 +42,9 @@ import {
   selectInvoicingPage,
   selectUnbilledWorkLogEntries,
   shouldShowDraftVatRow,
+  validateInvoiceFields,
+  validateInvoicingSettingsFields,
+  validateWorkLogFields,
   splitWorkLogEntries,
   workLogsCsvFileName,
 } from "./page.js";
@@ -131,6 +138,9 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
       expect(isValidOptionalVatRateText("100.01")).toBe(false);
       expect(isValidOptionalVatRateText("-0.01")).toBe(false);
       expect(isValidOptionalVatRateText("abc")).toBe(false);
+      expect(parseVatRatePct("20.5")).toBe(20.5);
+      expect(parseVatRatePct("20.555")).toBeNull();
+      expect(isValidOptionalVatRateText("17.505")).toBe(false);
     });
 
     it("uses 0 fraction digits for whole pounds and 2 for fractional pennies", () => {
@@ -146,8 +156,6 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
       expect(DEFAULT_WORK_LOG_HOURS_TEXT).toBe("1");
       expect(FALLBACK_WORK_LOG_HOURLY_RATE_TEXT).toBe("");
       expect(DEFAULT_INVOICE_PREFIX).toBe("INV-");
-      expect(DEFAULT_NEXT_INVOICE_SEQUENCE).toBe(1);
-      expect(DEFAULT_PAYMENT_TERMS_DAYS).toBe(30);
 
       expect(defaultWorkLogFormValues({ defaultHourlyRate: null })).toEqual({
         hoursText: "1",
@@ -692,17 +700,25 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
       });
     });
 
-    it("builds settings update request with exact fallbacks and boundary checks", () => {
+    const settingsInput = {
+      defaultHourlyRateText: "",
+      businessName: "",
+      businessAddress: "",
+      businessEmail: "",
+      vatNumber: "",
+      invoicePrefix: "INV-",
+      nextInvoiceSequenceText: "1",
+      defaultPaymentTermsDaysText: "30",
+    };
+
+    it("builds the settings update request; a blank prefix is saved as INV-", () => {
       expect(
         buildUpdateInvoicingSettingsRequest({
-          defaultHourlyRateText: "",
+          ...settingsInput,
           businessName: "   ",
-          businessAddress: "",
           businessEmail: "  a@b.uk ",
           vatNumber: "   ",
           invoicePrefix: "   ",
-          nextInvoiceSequenceText: "0",
-          defaultPaymentTermsDaysText: "-1",
         }),
       ).toEqual({
         defaultHourlyRate: null,
@@ -736,39 +752,211 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
         nextInvoiceSequence: 7,
         defaultPaymentTermsDays: 0,
       });
+    });
 
-      expect(
-        buildUpdateInvoicingSettingsRequest({
-          defaultHourlyRateText: "0",
-          businessName: "",
-          businessAddress: "",
-          businessEmail: "",
-          vatNumber: "",
-          invoicePrefix: "INV-",
-          nextInvoiceSequenceText: "1",
-          defaultPaymentTermsDaysText: "abc",
-        }),
-      ).toMatchObject({
-        defaultHourlyRate: 0,
-        nextInvoiceSequence: 1,
-        defaultPaymentTermsDays: 30,
-      });
+    it.each([
+      [
+        "sequence 0",
+        { nextInvoiceSequenceText: "0" },
+        "nextInvoiceSequence",
+        "nextInvoiceSequence",
+      ],
+      [
+        "sequence unreadable",
+        { nextInvoiceSequenceText: "abc" },
+        "nextInvoiceSequence",
+        "nextInvoiceSequence",
+      ],
+      [
+        "sequence blank",
+        { nextInvoiceSequenceText: " " },
+        "nextInvoiceSequence",
+        "nextInvoiceSequence",
+      ],
+      [
+        "sequence a decimal",
+        { nextInvoiceSequenceText: "2.5" },
+        "nextInvoiceSequence",
+        "nextInvoiceSequence",
+      ],
+      [
+        "sequence past the max",
+        { nextInvoiceSequenceText: "1000000000" },
+        "nextInvoiceSequence",
+        "nextInvoiceSequence",
+      ],
+      [
+        "terms -1",
+        { defaultPaymentTermsDaysText: "-1" },
+        "defaultPaymentTermsDays",
+        "defaultPaymentTermsDays",
+      ],
+      [
+        "terms unreadable",
+        { defaultPaymentTermsDaysText: "abc" },
+        "defaultPaymentTermsDays",
+        "defaultPaymentTermsDays",
+      ],
+      [
+        "terms 366",
+        { defaultPaymentTermsDaysText: "366" },
+        "defaultPaymentTermsDays",
+        "defaultPaymentTermsDays",
+      ],
+      [
+        "terms a decimal",
+        { defaultPaymentTermsDaysText: "14.5" },
+        "defaultPaymentTermsDays",
+        "defaultPaymentTermsDays",
+      ],
+      [
+        "rate with three decimals",
+        { defaultHourlyRateText: "95.505" },
+        "defaultHourlyRate",
+        "defaultHourlyRate",
+      ],
+      [
+        "rate of 10 billion",
+        { defaultHourlyRateText: "10000000000" },
+        "defaultHourlyRate",
+        "defaultHourlyRate",
+      ],
+      ["prefix of 21", { invoicePrefix: "A".repeat(21) }, "invoicePrefix", "invoicePrefixTooLong"],
+      ["business email", { businessEmail: "studio@" }, "businessEmail", "businessEmail"],
+      [
+        "business name of 201",
+        { businessName: "a".repeat(201) },
+        "businessName",
+        "businessNameTooLong",
+      ],
+      [
+        "business address of 501",
+        { businessAddress: "a".repeat(501) },
+        "businessAddress",
+        "businessAddressTooLong",
+      ],
+      ["VAT number of 33", { vatNumber: "G".repeat(33) }, "vatNumber", "vatNumberTooLong"],
+    ] as const)("refuses %s with a field line and builds nothing", (_label, change, field, key) => {
+      const input = { ...settingsInput, ...change };
+      const errors = validateInvoicingSettingsFields(input);
+      expect(Object.keys(errors)).toEqual([field]);
+      expect(errors[field]).toBe(INVOICING_FIELD_MESSAGES[key]);
+      expect(buildUpdateInvoicingSettingsRequest(input)).toBeNull();
+    });
 
-      expect(
-        buildUpdateInvoicingSettingsRequest({
-          defaultHourlyRateText: "0",
-          businessName: "",
-          businessAddress: "",
-          businessEmail: "",
-          vatNumber: "",
-          invoicePrefix: "INV-",
-          nextInvoiceSequenceText: "abc",
-          defaultPaymentTermsDaysText: "14",
-        }),
-      ).toMatchObject({
-        nextInvoiceSequence: 1,
-        defaultPaymentTermsDays: 14,
+    it("accepts the contract's edges for the settings", () => {
+      const input = {
+        ...settingsInput,
+        defaultHourlyRateText: "9999999999.99",
+        invoicePrefix: "A".repeat(20),
+        nextInvoiceSequenceText: "999999999",
+        defaultPaymentTermsDaysText: "365",
+      };
+      expect(validateInvoicingSettingsFields(input)).toEqual({});
+      expect(buildUpdateInvoicingSettingsRequest(input)).toMatchObject({
+        defaultHourlyRate: 9_999_999_999.99,
+        nextInvoiceSequence: 999_999_999,
+        defaultPaymentTermsDays: 365,
       });
+    });
+  });
+
+  describe("contract limits", () => {
+    it("reads hours from 0 to 10,000 with at most two decimals", () => {
+      expect(parseHoursWorkedText("10000")).toBe(10_000);
+      expect(parseHoursWorkedText("7.25")).toBe(7.25);
+      expect(parseHoursWorkedText("10000.01")).toBeNull();
+      expect(parseHoursWorkedText("1.255")).toBeNull();
+      expect(parseHoursWorkedText("-1")).toBeNull();
+    });
+
+    it("reads money below 10 billion with at most two decimals", () => {
+      expect(parseMoneyText("0")).toBe(0);
+      expect(parseMoneyText("9999999999.99")).toBe(9_999_999_999.99);
+      expect(parseMoneyText("10000000000")).toBeNull();
+      expect(parseMoneyText("12.345")).toBeNull();
+    });
+
+    it("reads whole numbers in a range, digits only", () => {
+      expect(parseWholeNumberText(" 14 ", 0, 365)).toBe(14);
+      expect(parseWholeNumberText("1e2", 0, 365)).toBeNull();
+      expect(parseWholeNumberText("+5", 0, 365)).toBeNull();
+      expect(parseWholeNumberText("", 0, 365)).toBeNull();
+    });
+
+    it("accepts a blank email or one the contract accepts", () => {
+      expect(isValidOptionalEmailText("  ")).toBe(true);
+      expect(isValidOptionalEmailText(" accounts@client.co.uk ")).toBe(true);
+      expect(isValidOptionalEmailText("accounts@client")).toBe(false);
+      expect(isValidOptionalEmailText("a@@b.uk")).toBe(false);
+      expect(isValidOptionalEmailText(`${"a".repeat(250)}@b.uk`)).toBe(false);
+    });
+
+    it("gives work log field lines for every bound, and builds nothing", () => {
+      const errors = validateWorkLogFields({
+        description: "d".repeat(501),
+        hoursText: "10000.5",
+        hourlyRateText: "50.123",
+        clientName: "c".repeat(201),
+      });
+      expect(errors).toEqual({
+        description: INVOICING_FIELD_MESSAGES.descriptionTooLong,
+        hours: INVOICING_FIELD_MESSAGES.hours,
+        rate: INVOICING_FIELD_MESSAGES.rate,
+        clientName: INVOICING_FIELD_MESSAGES.clientNameTooLong,
+      });
+      expect(
+        buildCreateWorkLogRequest({
+          date: "2026-11-18",
+          description: "Work",
+          hoursText: "1",
+          hourlyRateText: "50",
+          clientName: "c".repeat(201),
+        }),
+      ).toBeNull();
+      expect(
+        buildUpdateWorkLogRequest({
+          description: "Work",
+          hoursText: "1.255",
+          hourlyRateText: "50",
+        }),
+      ).toBeNull();
+      expect(hasFieldErrors({})).toBe(false);
+    });
+
+    it("gives invoice field lines for every bound, and builds nothing", () => {
+      const errors = validateInvoiceFields({
+        clientName: "c".repeat(201),
+        clientEmail: "nope",
+        clientAddress: "a".repeat(501),
+        vatRateText: "20.001",
+        notes: "n".repeat(2001),
+      });
+      expect(errors).toEqual({
+        clientName: INVOICING_FIELD_MESSAGES.clientNameTooLong,
+        clientEmail: INVOICING_FIELD_MESSAGES.clientEmail,
+        clientAddress: INVOICING_FIELD_MESSAGES.clientAddressTooLong,
+        vatRate: INVOICING_FIELD_MESSAGES.vatRate,
+        notes: INVOICING_FIELD_MESSAGES.notesTooLong,
+      });
+      expect(
+        buildCreateInvoiceRequest({
+          selectedEntryIds: ["e1"],
+          clientName: "Client",
+          clientEmail: "nope",
+          clientAddress: "",
+          issueDate: "2026-11-18",
+          vatRateText: "",
+          notes: "",
+        }),
+      ).toBeNull();
+      expect(
+        buildUpdateInvoiceRequest({
+          clientName: "Client",
+          vatRateText: "",
+          notes: "n".repeat(2001),
+        }),
+      ).toBeNull();
     });
   });
 

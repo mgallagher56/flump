@@ -103,10 +103,22 @@ interface PayloadSchema<T> {
   parse: (input: unknown) => T;
 }
 
+/** A payload the request schema refused (or that is not JSON): answered with the refusal line. */
+class PayloadRefusedError extends Error {
+  constructor(cause: unknown) {
+    super("Invoicing payload refused", { cause });
+    this.name = "PayloadRefusedError";
+  }
+}
+
 /** The form's JSON `payload` (an empty object when blank), parsed by the route's request schema. */
 function parsePayload<T>(formData: FormData, schema: PayloadSchema<T>): T {
   const raw = formData.get("payload");
-  return schema.parse(typeof raw === "string" && raw.trim() !== "" ? JSON.parse(raw) : {});
+  try {
+    return schema.parse(typeof raw === "string" && raw.trim() !== "" ? JSON.parse(raw) : {});
+  } catch (error) {
+    throw new PayloadRefusedError(error);
+  }
 }
 
 export const action = async (args: ActionFunctionArgs) => {
@@ -233,6 +245,10 @@ export const action = async (args: ActionFunctionArgs) => {
       }
     }
   } catch (error) {
+    // The page checks every field before sending, so this is a backstop: nothing is sent.
+    if (error instanceof PayloadRefusedError) {
+      return data({ success: false as const, error: INVOICING_REFUSAL_MESSAGE }, { status: 400 });
+    }
     if (error instanceof BackendError && (error.status === 409 || error.status === 400)) {
       return data(
         { success: false as const, error: INVOICING_REFUSAL_MESSAGE },

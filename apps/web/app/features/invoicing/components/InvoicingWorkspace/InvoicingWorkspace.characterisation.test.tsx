@@ -588,7 +588,11 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
     });
     fireEvent.submit(screen.getByTestId("create-draft-invoice-form"));
     expect(onCreateInvoice).not.toHaveBeenCalled();
-    expect(screen.getByText("Enter a VAT rate between 0 and 100, or leave it empty.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Enter a VAT rate between 0 and 100 with up to two decimal places, or leave it empty.",
+      ),
+    ).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("VAT rate (%)"), { target: { value: "" } });
     fireEvent.submit(screen.getByTestId("create-draft-invoice-form"));
@@ -621,7 +625,7 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
       '"2026-11-15T09:00:00.000Z"',
     );
 
-    // 5. Settings fallbacks: blank prefix -> "INV-", seq "0" -> 1, terms "-1" -> 30
+    // 5. Settings: blank prefix -> "INV-"; seq "0" and terms "-1" show field lines and send nothing
     const settingsTab = screen.getByRole("tab", { name: /Invoicing settings/i });
     fireEvent.pointerDown(settingsTab, { button: 0 });
     fireEvent.keyDown(settingsTab, { key: "Enter", code: "Enter" });
@@ -637,7 +641,19 @@ describe("InvoicingWorkspace characterisation (before engine move)", () => {
       target: { value: "-1" },
     });
     fireEvent.submit(screen.getByTestId("invoicing-settings-form"));
+    expect(onUpdateSettings).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("Enter the next invoice number as a whole number from 1 to 999,999,999."),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Enter payment terms as a whole number of days from 0 to 365."),
+    ).toBeTruthy();
 
+    fireEvent.change(screen.getByLabelText("Next invoice number"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Default payment terms (days)"), {
+      target: { value: "30" },
+    });
+    fireEvent.submit(screen.getByTestId("invoicing-settings-form"));
     expect(onUpdateSettings).toHaveBeenLastCalledWith(
       {
         defaultHourlyRate: null,

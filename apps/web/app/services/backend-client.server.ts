@@ -276,10 +276,22 @@ async function fetchAllPages<Page, T>(
     rows.push(...items(result.data));
     cursor = result.nextCursor;
     if (!cursor) {
+      // A body that says there is another page while the header does not is a broken answer:
+      // stopping here would show a short list as if it were the whole one.
+      if (bodyHasNextCursor(result.data)) {
+        throw new BackendError("bad-response", endpoint);
+      }
       return rows;
     }
   }
   throw new BackendError("bad-response", endpoint);
+}
+
+/** True when an envelope-shaped page body names a next cursor (a bare array never does). */
+function bodyHasNextCursor(body: unknown): boolean {
+  return (
+    typeof body === "object" && body !== null && "nextCursor" in body && body.nextCursor != null
+  );
 }
 
 /** One page of a list, with the GET retry; returns the next cursor too. */

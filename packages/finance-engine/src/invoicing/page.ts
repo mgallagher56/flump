@@ -94,13 +94,72 @@ export function parseNonNegativeDecimal(raw: string): number | null {
   return parsed;
 }
 
-/** Parses a typed VAT percentage bounded to 0..100 inclusive, or null when unset or out of range. */
-export function parseVatRatePct(raw: string): number | null {
-  const vatRate = parseNonNegativeDecimal(raw);
-  return vatRate !== null && vatRate <= MAX_VAT_RATE_PCT ? vatRate : null;
+// Contract limits: the bounds of the @flump/api-contract invoicing requests, checked before
+// sending so a typed value the server would refuse shows a field line instead.
+export const MAX_HOURS_WORKED = 10_000;
+/** Money must be below this (the contract's Money: below 10 billion). */
+export const MONEY_LIMIT = 10_000_000_000;
+export const MAX_WORK_DESCRIPTION_LENGTH = 500;
+export const MAX_CLIENT_NAME_LENGTH = 200;
+export const MAX_ADDRESS_LENGTH = 500;
+export const MAX_EMAIL_LENGTH = 254;
+export const MAX_VAT_NUMBER_LENGTH = 32;
+export const MAX_NOTES_LENGTH = 2000;
+export const MAX_INVOICE_PREFIX_LENGTH = 20;
+export const MAX_PAYMENT_TERMS_DAYS = 365;
+export const MAX_NEXT_INVOICE_SEQUENCE = 999_999_999;
+
+/** True when `v` has at most 2 decimal places (the contract's tolerance, scaled with magnitude). */
+export function hasAtMostTwoDecimals(v: number): boolean {
+  const scaled = v * 100;
+  return Math.abs(scaled - Math.round(scaled)) <= Math.max(1e-6, Math.abs(scaled) * 1e-12);
 }
 
-/** True when a typed VAT rate string is empty/whitespace or a valid number from 0 to 100. */
+/** Typed hours worked: 0 to 10,000 with at most 2 decimals, or null. */
+export function parseHoursWorkedText(raw: string): number | null {
+  const hours = parseNonNegativeDecimal(raw);
+  return hours !== null && hours <= MAX_HOURS_WORKED && hasAtMostTwoDecimals(hours) ? hours : null;
+}
+
+/** Typed money in pounds: 0 or more, below 10 billion, at most 2 decimals, or null. */
+export function parseMoneyText(raw: string): number | null {
+  const amount = parseNonNegativeDecimal(raw);
+  return amount !== null && amount < MONEY_LIMIT && hasAtMostTwoDecimals(amount) ? amount : null;
+}
+
+/** A typed whole number (digits only) from `min` to `max` inclusive, or null. */
+export function parseWholeNumberText(raw: string, min: number, max: number): number | null {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return null;
+  }
+  const value = Number(trimmed);
+  return value >= min && value <= max ? value : null;
+}
+
+/** The contract's email pattern (Zod's), so the page refuses what the server would. */
+const EMAIL_PATTERN =
+  /^(?:[A-Za-z0-9_'+-]+\.)*[A-Za-z0-9_'+-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/;
+
+/** True when a typed email is blank (not set) or one the contract accepts. */
+export function isValidOptionalEmailText(raw: string): boolean {
+  const trimmed = raw.trim();
+  return trimmed === "" || (trimmed.length <= MAX_EMAIL_LENGTH && EMAIL_PATTERN.test(trimmed));
+}
+
+function isTooLong(raw: string | undefined, max: number): boolean {
+  return raw !== undefined && raw.trim().length > max;
+}
+
+/** Parses a typed VAT percentage from 0 to 100 with at most 2 decimals, or null. */
+export function parseVatRatePct(raw: string): number | null {
+  const vatRate = parseNonNegativeDecimal(raw);
+  return vatRate !== null && vatRate <= MAX_VAT_RATE_PCT && hasAtMostTwoDecimals(vatRate)
+    ? vatRate
+    : null;
+}
+
+/** True when a typed VAT rate string is empty/whitespace or a valid rate (0 to 100, 2 decimals). */
 export function isValidOptionalVatRateText(raw: string): boolean {
   return raw.trim() === "" || parseVatRatePct(raw) !== null;
 }
@@ -117,9 +176,8 @@ export function invoicingMoneyFractionDigits(value: number): 0 | 2 {
 export const DEFAULT_WORK_LOG_HOURS_TEXT = "1";
 /** No default hourly rate is suggested when none is saved (advice boundary, ruling 8). */
 export const FALLBACK_WORK_LOG_HOURLY_RATE_TEXT = "";
+/** A blank invoice prefix is saved as this. */
 export const DEFAULT_INVOICE_PREFIX = "INV-";
-export const DEFAULT_NEXT_INVOICE_SEQUENCE = 1;
-export const DEFAULT_PAYMENT_TERMS_DAYS = 30;
 
 export interface WorkLogFormDefaults {
   hoursText: string;
@@ -409,8 +467,114 @@ export function buildInvoicingKpiItems(kpis: InvoicingKpiSummary): InvoicingKpiI
 }
 
 // ---------------------------------------------------------------------------
-// Request body builders (5 write forms)
+// Field checks (every contract bound) and request body builders (5 write forms)
 // ---------------------------------------------------------------------------
+
+export const INVOICING_FIELD_MESSAGES = {
+  descriptionMissing: "Enter a work description.",
+  descriptionTooLong: "Keep the work description to 500 characters or fewer.",
+  hours: "Enter hours worked as a number from 0 to 10,000, with up to two decimal places.",
+  rate: "Enter an hourly rate of 0 or more, below £10 billion, with up to two decimal places.",
+  clientNameMissing: "Enter a client name.",
+  clientNameTooLong: "Keep the client name to 200 characters or fewer.",
+  clientEmail: "Enter an email address like name@example.co.uk, or leave it empty.",
+  clientAddressTooLong: "Keep the client address to 500 characters or fewer.",
+  vatRate: "Enter a VAT rate between 0 and 100 with up to two decimal places, or leave it empty.",
+  notesTooLong: "Keep the payment notes to 2,000 characters or fewer.",
+  defaultHourlyRate:
+    "Enter a default hourly rate of 0 or more, below £10 billion, with up to two decimal places, or leave it empty.",
+  businessNameTooLong: "Keep the business name to 200 characters or fewer.",
+  businessAddressTooLong: "Keep the business address to 500 characters or fewer.",
+  businessEmail: "Enter an email address like name@example.co.uk, or leave it empty.",
+  vatNumberTooLong: "Keep the VAT number to 32 characters or fewer.",
+  invoicePrefixTooLong: "Keep the invoice prefix to 20 characters or fewer.",
+  nextInvoiceSequence: "Enter the next invoice number as a whole number from 1 to 999,999,999.",
+  defaultPaymentTermsDays: "Enter payment terms as a whole number of days from 0 to 365.",
+} as const;
+
+/** True when any field has a line to show. */
+export function hasFieldErrors(
+  errors: WorkLogFieldErrors | InvoiceFieldErrors | InvoicingSettingsFieldErrors,
+): boolean {
+  return Object.values(errors).some(Boolean);
+}
+
+export interface WorkLogFieldErrors {
+  description?: string;
+  hours?: string;
+  rate?: string;
+  clientName?: string;
+}
+
+export interface WorkLogFieldsInput {
+  description: string;
+  hoursText: string;
+  hourlyRateText: string;
+  /** Only the add form has a client name. */
+  clientName?: string;
+}
+
+/** One line per work log field the contract would refuse; empty when the form can be sent. */
+export function validateWorkLogFields(input: WorkLogFieldsInput): WorkLogFieldErrors {
+  const errors: WorkLogFieldErrors = {};
+  const description = input.description.trim();
+  if (!description) {
+    errors.description = INVOICING_FIELD_MESSAGES.descriptionMissing;
+  } else if (description.length > MAX_WORK_DESCRIPTION_LENGTH) {
+    errors.description = INVOICING_FIELD_MESSAGES.descriptionTooLong;
+  }
+  if (parseHoursWorkedText(input.hoursText) === null) {
+    errors.hours = INVOICING_FIELD_MESSAGES.hours;
+  }
+  if (parseMoneyText(input.hourlyRateText) === null) {
+    errors.rate = INVOICING_FIELD_MESSAGES.rate;
+  }
+  if (isTooLong(input.clientName, MAX_CLIENT_NAME_LENGTH)) {
+    errors.clientName = INVOICING_FIELD_MESSAGES.clientNameTooLong;
+  }
+  return errors;
+}
+
+export interface InvoiceFieldErrors {
+  clientName?: string;
+  clientEmail?: string;
+  clientAddress?: string;
+  vatRate?: string;
+  notes?: string;
+}
+
+export interface InvoiceFieldsInput {
+  clientName: string;
+  vatRateText: string;
+  notes: string;
+  /** Only the create form has an email and address. */
+  clientEmail?: string;
+  clientAddress?: string;
+}
+
+/** One line per invoice field the contract would refuse; empty when the form can be sent. */
+export function validateInvoiceFields(input: InvoiceFieldsInput): InvoiceFieldErrors {
+  const errors: InvoiceFieldErrors = {};
+  const clientName = input.clientName.trim();
+  if (!clientName) {
+    errors.clientName = INVOICING_FIELD_MESSAGES.clientNameMissing;
+  } else if (clientName.length > MAX_CLIENT_NAME_LENGTH) {
+    errors.clientName = INVOICING_FIELD_MESSAGES.clientNameTooLong;
+  }
+  if (input.clientEmail !== undefined && !isValidOptionalEmailText(input.clientEmail)) {
+    errors.clientEmail = INVOICING_FIELD_MESSAGES.clientEmail;
+  }
+  if (isTooLong(input.clientAddress, MAX_ADDRESS_LENGTH)) {
+    errors.clientAddress = INVOICING_FIELD_MESSAGES.clientAddressTooLong;
+  }
+  if (!isValidOptionalVatRateText(input.vatRateText)) {
+    errors.vatRate = INVOICING_FIELD_MESSAGES.vatRate;
+  }
+  if (isTooLong(input.notes, MAX_NOTES_LENGTH)) {
+    errors.notes = INVOICING_FIELD_MESSAGES.notesTooLong;
+  }
+  return errors;
+}
 
 export interface CreateWorkLogFormInput {
   date: string;
@@ -429,19 +593,18 @@ export interface CreateWorkLogPayload {
   incomeSource: "self-employed";
 }
 
-/** Validates and builds the create work log request body, or null if required fields are invalid. */
+/** Builds the create work log request body, or null when any field breaks a contract bound. */
 export function buildCreateWorkLogRequest(
   input: CreateWorkLogFormInput,
 ): CreateWorkLogPayload | null {
-  const hours = parseNonNegativeDecimal(input.hoursText);
-  const rate = parseNonNegativeDecimal(input.hourlyRateText);
-  const description = input.description.trim();
-  if (!description || hours === null || rate === null) {
+  const hours = parseHoursWorkedText(input.hoursText);
+  const rate = parseMoneyText(input.hourlyRateText);
+  if (hasFieldErrors(validateWorkLogFields(input)) || hours === null || rate === null) {
     return null;
   }
   return {
     date: input.date,
-    description,
+    description: input.description.trim(),
     hoursWorked: hours,
     hourlyRate: rate,
     clientName: input.clientName.trim() || null,
@@ -461,18 +624,17 @@ export interface UpdateWorkLogPayload {
   hourlyRate: number;
 }
 
-/** Validates and builds the update work log request body, or null if required fields are invalid. */
+/** Builds the update work log request body, or null when any field breaks a contract bound. */
 export function buildUpdateWorkLogRequest(
   input: UpdateWorkLogFormInput,
 ): UpdateWorkLogPayload | null {
-  const hours = parseNonNegativeDecimal(input.hoursText);
-  const rate = parseNonNegativeDecimal(input.hourlyRateText);
-  const description = input.description.trim();
-  if (!description || hours === null || rate === null) {
+  const hours = parseHoursWorkedText(input.hoursText);
+  const rate = parseMoneyText(input.hourlyRateText);
+  if (hasFieldErrors(validateWorkLogFields(input)) || hours === null || rate === null) {
     return null;
   }
   return {
-    description,
+    description: input.description.trim(),
     hoursWorked: hours,
     hourlyRate: rate,
   };
@@ -498,21 +660,16 @@ export interface CreateInvoicePayload {
   notes: string | null;
 }
 
-/** Validates and builds the create draft invoice request body, or null when incomplete or invalid. */
+/** Builds the create draft invoice request body, or null when incomplete or out of bounds. */
 export function buildCreateInvoiceRequest(
   input: CreateInvoiceFormInput,
 ): CreateInvoicePayload | null {
-  const clientName = input.clientName.trim();
-  if (
-    input.selectedEntryIds.length === 0 ||
-    !clientName ||
-    !isValidOptionalVatRateText(input.vatRateText)
-  ) {
+  if (input.selectedEntryIds.length === 0 || hasFieldErrors(validateInvoiceFields(input))) {
     return null;
   }
   return {
     workLogEntryIds: [...input.selectedEntryIds],
-    clientName,
+    clientName: input.clientName.trim(),
     clientEmail: input.clientEmail.trim() || null,
     clientAddress: input.clientAddress.trim() || null,
     issueDate: input.issueDate,
@@ -533,16 +690,15 @@ export interface UpdateInvoicePayload {
   notes: string | null;
 }
 
-/** Validates and builds the update draft invoice request body, or null when invalid. */
+/** Builds the update draft invoice request body, or null when out of bounds. */
 export function buildUpdateInvoiceRequest(
   input: UpdateInvoiceFormInput,
 ): UpdateInvoicePayload | null {
-  const clientName = input.clientName.trim();
-  if (!clientName || !isValidOptionalVatRateText(input.vatRateText)) {
+  if (hasFieldErrors(validateInvoiceFields(input))) {
     return null;
   }
   return {
-    clientName,
+    clientName: input.clientName.trim(),
     vatRatePct: parseVatRatePct(input.vatRateText),
     notes: input.notes.trim() || null,
   };
@@ -559,6 +715,53 @@ export interface UpdateInvoicingSettingsFormInput {
   defaultPaymentTermsDaysText: string;
 }
 
+export interface InvoicingSettingsFieldErrors {
+  defaultHourlyRate?: string;
+  businessName?: string;
+  businessAddress?: string;
+  businessEmail?: string;
+  vatNumber?: string;
+  invoicePrefix?: string;
+  nextInvoiceSequence?: string;
+  defaultPaymentTermsDays?: string;
+}
+
+/** One line per settings field the contract would refuse; empty when the form can be sent. */
+export function validateInvoicingSettingsFields(
+  input: UpdateInvoicingSettingsFormInput,
+): InvoicingSettingsFieldErrors {
+  const errors: InvoicingSettingsFieldErrors = {};
+  // Empty clears the default rate; anything typed must read as a rate.
+  if (
+    input.defaultHourlyRateText.trim() !== "" &&
+    parseMoneyText(input.defaultHourlyRateText) === null
+  ) {
+    errors.defaultHourlyRate = INVOICING_FIELD_MESSAGES.defaultHourlyRate;
+  }
+  if (isTooLong(input.businessName, MAX_CLIENT_NAME_LENGTH)) {
+    errors.businessName = INVOICING_FIELD_MESSAGES.businessNameTooLong;
+  }
+  if (isTooLong(input.businessAddress, MAX_ADDRESS_LENGTH)) {
+    errors.businessAddress = INVOICING_FIELD_MESSAGES.businessAddressTooLong;
+  }
+  if (!isValidOptionalEmailText(input.businessEmail)) {
+    errors.businessEmail = INVOICING_FIELD_MESSAGES.businessEmail;
+  }
+  if (isTooLong(input.vatNumber, MAX_VAT_NUMBER_LENGTH)) {
+    errors.vatNumber = INVOICING_FIELD_MESSAGES.vatNumberTooLong;
+  }
+  if (isTooLong(input.invoicePrefix, MAX_INVOICE_PREFIX_LENGTH)) {
+    errors.invoicePrefix = INVOICING_FIELD_MESSAGES.invoicePrefixTooLong;
+  }
+  if (parseWholeNumberText(input.nextInvoiceSequenceText, 1, MAX_NEXT_INVOICE_SEQUENCE) === null) {
+    errors.nextInvoiceSequence = INVOICING_FIELD_MESSAGES.nextInvoiceSequence;
+  }
+  if (parseWholeNumberText(input.defaultPaymentTermsDaysText, 0, MAX_PAYMENT_TERMS_DAYS) === null) {
+    errors.defaultPaymentTermsDays = INVOICING_FIELD_MESSAGES.defaultPaymentTermsDays;
+  }
+  return errors;
+}
+
 export interface UpdateInvoicingSettingsPayload {
   defaultHourlyRate: number | null;
   businessName: string | null;
@@ -570,23 +773,27 @@ export interface UpdateInvoicingSettingsPayload {
   defaultPaymentTermsDays: number;
 }
 
-/** Builds the invoicing settings PATCH body with fallbacks ("INV-", 1, 30) on invalid inputs. */
+/**
+ * Builds the invoicing settings PATCH body, or null when any field breaks a contract bound.
+ * A blank prefix is saved as "INV-"; unreadable numbering or terms are never guessed.
+ */
 export function buildUpdateInvoicingSettingsRequest(
   input: UpdateInvoicingSettingsFormInput,
-): UpdateInvoicingSettingsPayload {
-  const rate = parseNonNegativeDecimal(input.defaultHourlyRateText);
-  const seq = Number.parseInt(input.nextInvoiceSequenceText, 10);
-  const terms = Number.parseInt(input.defaultPaymentTermsDaysText, 10);
+): UpdateInvoicingSettingsPayload | null {
+  const seq = parseWholeNumberText(input.nextInvoiceSequenceText, 1, MAX_NEXT_INVOICE_SEQUENCE);
+  const terms = parseWholeNumberText(input.defaultPaymentTermsDaysText, 0, MAX_PAYMENT_TERMS_DAYS);
+  if (hasFieldErrors(validateInvoicingSettingsFields(input)) || seq === null || terms === null) {
+    return null;
+  }
   return {
-    defaultHourlyRate: rate,
+    defaultHourlyRate: parseMoneyText(input.defaultHourlyRateText),
     businessName: input.businessName.trim() || null,
     businessAddress: input.businessAddress.trim() || null,
     businessEmail: input.businessEmail.trim() || null,
     vatNumber: input.vatNumber.trim() || null,
     invoicePrefix: input.invoicePrefix.trim() || DEFAULT_INVOICE_PREFIX,
-    nextInvoiceSequence: Number.isInteger(seq) && seq >= 1 ? seq : DEFAULT_NEXT_INVOICE_SEQUENCE,
-    defaultPaymentTermsDays:
-      Number.isInteger(terms) && terms >= 0 ? terms : DEFAULT_PAYMENT_TERMS_DAYS,
+    nextInvoiceSequence: seq,
+    defaultPaymentTermsDays: terms,
   };
 }
 
