@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   isOptionalStorageOff,
   OPTIONAL_STORAGE_KEY,
+  optionalLocalStorage,
   optionalSessionStorage,
   setOptionalStorageOff,
   subscribeOptionalStorage,
@@ -25,6 +26,17 @@ describe("optionalStorage", () => {
     setOptionalStorageOff(true);
     expect(isOptionalStorageOff()).toBe(true);
     expect(optionalSessionStorage()).toBeNull();
+  });
+
+  it("hands out localStorage for optional keys until the person objects, then clears them", () => {
+    expect(optionalLocalStorage()).toBe(window.localStorage);
+    window.localStorage.setItem("flump.section-open", '{"budget.money-lasts":true}');
+    window.localStorage.setItem("flump-theme-kept", "dark");
+    setOptionalStorageOff(true);
+    expect(optionalLocalStorage()).toBeNull();
+    expect(window.localStorage.getItem("flump.section-open")).toBeNull();
+    // Keys that are not optional stay.
+    expect(window.localStorage.getItem("flump-theme-kept")).toBe("dark");
   });
 
   it("treats any other stored value as not objected", () => {

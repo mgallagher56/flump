@@ -1,10 +1,12 @@
 /**
- * Optional browser storage (E19 cookie and storage statement). Three sessionStorage keys only make
- * pages look or behave the same on a return view: the scroll position of each marketing page, which
- * illustrations have played, and the setup step count. PECR Schedule A1 paragraph 6 allows these
+ * Optional browser storage (E19 cookie and storage statement). Three sessionStorage keys and one
+ * localStorage key only make pages look or behave the same on a return view: the scroll position of
+ * each marketing page, which illustrations have played, the setup step count, and which page
+ * sections the person opened or closed. PECR Schedule A1 paragraph 6 allows these
  * without consent only when the person is told about them and has a simple, free way to object.
  * This module is that way: one localStorage key records the objection (itself a recorded choice,
- * paragraph 4), and every optional key is read and written through `optionalSessionStorage()`.
+ * paragraph 4), and every optional key is read and written through `optionalSessionStorage()` or
+ * `optionalLocalStorage()`.
  *
  * Storage is per origin, so the marketing site and the web app each hold their own choice.
  */
@@ -19,6 +21,12 @@ export const OPTIONAL_SESSION_KEY_PREFIXES: ReadonlyArray<string> = [
   "flump.setup-step-count",
   "flump-marketing-scroll",
 ];
+
+/**
+ * Every optional localStorage key. Kept on this device across visits, so a section someone closed
+ * stays closed. A new optional key is added here and to the storage statement.
+ */
+export const OPTIONAL_LOCAL_KEYS: ReadonlyArray<string> = ["flump.section-open"];
 
 const EVENT = "flump:optional-storage";
 
@@ -46,6 +54,13 @@ function clearOptionalKeys(): void {
     }
     for (const key of doomed) {
       storage.removeItem(key);
+    }
+  } catch {
+    // Storage blocked: there is nothing to clear.
+  }
+  try {
+    for (const key of OPTIONAL_LOCAL_KEYS) {
+      window.localStorage.removeItem(key);
     }
   } catch {
     // Storage blocked: there is nothing to clear.
@@ -127,6 +142,24 @@ export function optionalSessionStorage(): Storage | null {
   }
   try {
     return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * localStorage for an optional key, or null when the person objected or storage is unavailable.
+ * Only the keys in `OPTIONAL_LOCAL_KEYS` go through here.
+ */
+export function optionalLocalStorage(): Storage | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  if (isOptionalStorageOff()) {
+    return null;
+  }
+  try {
+    return window.localStorage ?? null;
   } catch {
     return null;
   }
