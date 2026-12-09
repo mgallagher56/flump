@@ -3,7 +3,7 @@
  * cases.
  *
  * 1. Same-version duplicates. The repo's Bun isolated linker installs a second copy of `expo`,
- *    `expo-constants`, `expo-linking` and `expo-status-bar` at the same version, because of the peer
+ *    `expo-constants`, `expo-file-system`, `expo-linking` and `expo-status-bar` at the same version, because of the peer
  *    cycle between `expo` and `@expo/cli`. Metro still bundles one copy of each package;
  *    scripts/check-mobile-bundle.ts asserts that from the export's source map on every run. The
  *    tolerance passes only when every duplicated package it lists has one version. Signed off by the
@@ -22,17 +22,12 @@
  *    recommendation, a table this script cannot read, or a publish date npm does not give still
  *    fail. Signed off by the coordinator on 26 November 2026 (Guard changes in its PR).
  *
- * 3. One package skipped by the React Native Directory check (guard change, signed by the
- *    coordinator, 27 November 2026). The directory marked
- *    `@react-native-masked-view/masked-view` unmaintained, an online lookup that turned the check red
- *    for every pull request with no change in the repo. The app does not use it: `expo-router`
- *    58.0.32 depends on it, and 58.0.33, which drops it, is under 7 days old until 3 December 2026.
- *    So apps/mobile/package.json lists that one package under
- *    `expo.doctor.reactNativeDirectoryCheck.exclude`, and `directoryExcludeProblems` below fails the
- *    run when the list holds anything else, or still holds it once `expo-router` is 58.0.33 or later.
- *    Revisit with the Expo 58.1 bump, on or after 3 December 2026. The check's "No metadata
- *    available" line (`expo-modules-core`) is not reported at all once masked-view is skipped: with
- *    `listUnknownPackages` unset, unknown packages alone pass the check, so it needs no exclusion.
+ * 3. One package the React Native Directory check may skip (guard change, signed by the
+ *    coordinator, 27 November 2026). The directory marked `@react-native-masked-view/masked-view`
+ *    unmaintained while `expo-router` 58.0.32 depended on it. Since `expo-router` 58.0.34 (Expo 58.1
+ *    bump, 9 December 2026) it is only an optional peer, so apps/mobile/package.json skips nothing.
+ *    `directoryExcludeProblems` below still fails the run when the list holds any other package, or
+ *    holds masked-view once `expo-router` is 58.0.33 or later.
  *
  * All three fail closed: any other failed check, or output this script cannot parse, fails.
  * The parser is written for expo-doctor 1.21.8, pinned exactly in apps/mobile/package.json.
