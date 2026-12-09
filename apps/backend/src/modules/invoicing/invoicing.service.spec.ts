@@ -1,6 +1,11 @@
 import { calculateUKTax } from "@flump/finance-engine";
-import { ConflictException, NotFoundException, PreconditionFailedException } from "@nestjs/common";
-import { describe, expect, it, vi } from "vite-plus/test";
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+  PreconditionFailedException,
+} from "@nestjs/common";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
@@ -711,4 +716,96 @@ describe("InvoicingService & InvoicingController (E37 S1)", () => {
       expect(h.invoiceRows[0]?.status).toBe("issued");
     });
   });
+
+  describe("markInvoicePaid checks the paid date (S23 follow-ups ruling 1)", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("accepts the issue date and today, and leaves the invoice issued on a refusal", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-11-20T12:00:00.000Z"));
+
+      const sameDay = await issuedOn("2026-11-18");
+      const paidSameDay = await sameDay.service.markInvoicePaid(OWNER_A, sameDay.id, {
+        paidDate: "2026-11-18",
+      });
+      expect(paidSameDay.invoice.paidDate).toBe("2026-11-18");
+
+      const today = await issuedOn("2026-11-18");
+      const paidToday = await today.service.markInvoicePaid(OWNER_A, today.id, {
+        paidDate: "2026-11-20",
+      });
+      expect(paidToday.invoice.status).toBe("paid");
+
+      const refused = await issuedOn("2026-11-18");
+      expect(
+        await refusal(
+          refused.service.markInvoicePaid(OWNER_A, refused.id, { paidDate: "2026-11-21" }),
+        ),
+      ).toEqual({ code: "validation_failed", message: "The paid date cannot be after today." });
+      expect(refused.invoiceRows[0]?.status).toBe("issued");
+      expect(refused.invoiceRows[0]?.paidDate ?? null).toBeNull();
+    });
+
+    it("refuses a date before the issue date, and a date that does not exist", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2028-03-01T12:00:00.000Z"));
+      const h = await issuedOn("2027-02-10");
+
+      expect(
+        await refusal(h.service.markInvoicePaid(OWNER_A, h.id, { paidDate: "2027-02-09" })),
+      ).toEqual({
+        code: "validation_failed",
+        message: "The paid date cannot be before the issue date.",
+      });
+      expect(
+        await refusal(h.service.markInvoicePaid(OWNER_A, h.id, { paidDate: "2027-02-29" })),
+      ).toEqual({ code: "validation_failed", message: "The paid date is not a valid date." });
+
+      const leap = await h.service.markInvoicePaid(OWNER_A, h.id, { paidDate: "2028-02-29" });
+      expect(leap.invoice.paidDate).toBe("2028-02-29");
+    });
+
+    it("works out today in London, not UTC", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      // 23:30 UTC on 30 June is 00:30 on 1 July in London (BST).
+      vi.setSystemTime(new Date("2026-06-30T23:30:00.000Z"));
+      const h = await issuedOn("2026-06-30");
+      const paid = await h.service.markInvoicePaid(OWNER_A, h.id, { paidDate: "2026-07-01" });
+      expect(paid.invoice.paidDate).toBe("2026-07-01");
+    });
+  });
 });
+
+/** An issued invoice in a fresh in-memory harness, issued on `issueDate`. */
+async function issuedOn(issueDate: string) {
+  const h = createInMemoryHarness();
+  const entry = await h.service.createWorkLog(OWNER_A, {
+    date: issueDate,
+    description: "System design",
+    hoursWorked: 2,
+    hourlyRate: 100,
+  });
+  const { invoice } = await h.service.createInvoice(OWNER_A, {
+    workLogEntryIds: [entry.entry.id],
+    clientName: "Acme Ltd",
+    issueDate,
+    vatRatePct: null,
+  });
+  await h.service.issueInvoice(OWNER_A, invoice.id);
+  return { ...h, id: invoice.id };
+}
+
+/** The body of the 400 a call was refused with; fails when it was not refused that way. */
+async function refusal(promise: Promise<unknown>) {
+  try {
+    await promise;
+  } catch (error) {
+    expect(error).toBeInstanceOf(BadRequestException);
+    if (error instanceof BadRequestException) {
+      return error.getResponse();
+    }
+  }
+  throw new Error("expected a 400 refusal");
+}
