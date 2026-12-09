@@ -95,6 +95,17 @@ describe("SettingsPreferences", () => {
     expect(scrollTo.mock.calls).toEqual([[{ y: 640, animated: false }]]);
   });
 
+  it("opened from Settings, it does not scroll", async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+    scrollTo.mockClear();
+    await preferencesPage(fakeApi(routes(household(OWNER))));
+    await settle();
+    await fireEvent(screen.getByTestId("settings-net-worth"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 640, width: 1, height: 1 } },
+    });
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
   it("only offers the net worth switches that change the person's accounts; hides the group when neither does", async () => {
     await preferencesPage(fakeApi(routes(household(OWNER))));
     await settle();
