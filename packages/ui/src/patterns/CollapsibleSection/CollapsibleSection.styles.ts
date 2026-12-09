@@ -2,7 +2,7 @@ import { sva } from "../../../styled-system/css";
 
 /** `PageSection`'s spacing (E17 5A): the header, then the content 12px below. */
 export const collapsibleSection = sva({
-  slots: ["root", "content"],
+  slots: ["root", "content", "toggle", "lastWord", "chevron"],
   base: {
     root: {
       display: "flex",
@@ -25,6 +25,39 @@ export const collapsibleSection = sva({
           animationTimingFunction: "enter",
         },
       },
+    },
+    /**
+     * The title as a disclosure button: it looks like the heading, with a chevron after the last
+     * word. Inline-block, so the title wraps as text at 200% and the chevron follows it; 44px tall.
+     */
+    toggle: {
+      display: "inline-block",
+      minHeight: "touch",
+      p: "0",
+      margin: "0",
+      border: "none",
+      borderRadius: "md",
+      backgroundColor: "transparent",
+      color: "inherit",
+      font: "inherit",
+      letterSpacing: "inherit",
+      textAlign: "left",
+      cursor: "pointer",
+      _hover: { textDecoration: "underline", textUnderlineOffset: "0.2em" },
+      _focusVisible: {
+        outline: "2px solid",
+        outlineColor: "border.focusRing",
+        outlineOffset: "2px",
+      },
+    },
+    lastWord: { whiteSpace: "nowrap" },
+    chevron: {
+      display: "inline-flex",
+      verticalAlign: "middle",
+      marginInlineStart: "2",
+      color: "text.secondary",
+      _motionSafe: { transition: "transform token(durations.base) token(easings.standard)" },
+      "[aria-expanded='true'] > &": { transform: "rotate(180deg)" },
     },
   },
 });
