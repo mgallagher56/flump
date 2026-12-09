@@ -200,4 +200,15 @@ describe("CookiesPage", () => {
       ),
     ).toBeDefined();
   });
+
+  it("lists the remembered sections as an optional local item, with the change dated", () => {
+    const sections = OPTIONAL_ITEMS.find((i) => i.name === "flump.section-open");
+    expect(sections?.kind).toMatch(/^Local storage/);
+    expect(sections?.lifetime).not.toContain("close the tab");
+    expect(sections?.lifetime).toContain("It stays when you sign out.");
+    renderPage();
+    expect(
+      screen.getByText(/^Version 0\.4, 9 December 2026: adds the optional item that remembers/),
+    ).toBeDefined();
+  });
 });

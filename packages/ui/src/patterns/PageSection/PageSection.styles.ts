@@ -21,14 +21,16 @@ export const pageSection = sva({
     collapsible: {
       true: {
         content: {
-          // A fade in on opening, only under motion-safe (STYLE-GUIDE 11).
-          _motionSafe: {
-            animationName: "fadeIn",
-            animationDuration: "base",
-            animationTimingFunction: "enter",
-          },
           // Closed hides the content on screen; printing shows every section.
-          _hidden: { display: "none", _print: { display: "flex" } },
+          "&[data-state='closed']": { display: "none", _print: { display: "flex" } },
+          // A fade when the reader opens a section, only under motion-safe (STYLE-GUIDE 11).
+          "&[data-animate][data-state='open']": {
+            _motionSafe: {
+              animationName: "fadeIn",
+              animationDuration: "base",
+              animationTimingFunction: "enter",
+            },
+          },
         },
       },
       false: {},
