@@ -463,7 +463,7 @@ Where it differs from the prototype: the violet and rose in the prototype (the p
 ## 9. Logo
 
 - The logo is K2 (owner, 27 Nov 2026): three glass bubbles climbing over one floor shadow, violet lit by rose, sky and teal lit by violet, drawn inline in the `logo.*` tokens so it follows the theme. In the apps it is one of the few gradients rule C6 lists (with the materials, the stamp and the orb images of the redesign); on the marketing site the orb and the material light in section 2.7 are the others (rule C6). Its geometry is one table, `FlumpLogo.art.ts`.
-- One component (`FlumpLogo`, wrapped by `HomeLogo` in the header) on marketing and web; `apps/mobile` draws the same table, and a test checks the two agree. The favicon is the three bubbles in flat fills, light and dark (candidate C). The mobile app icon is the dark K2 mark on the Midnight canvas (`#14171c`), drawn by `generate:app-icons` in `apps/e2e`; there is no splash screen yet.
+- One component (`FlumpLogo`, wrapped by `HomeLogo` in the header) on marketing and web; `apps/mobile` draws the same table, and a test checks the two agree. The favicon is the three bubbles in flat fills, light and dark (candidate C). The mobile app icon is the dark K2 mark on the Midnight canvas (`#14171c`), drawn by `generate:app-icons` in `apps/e2e`. The splash screen is the K2 mark on the light canvas, or the dark mark on Midnight when the phone is dark, from the same script.
 - Sizes `sm`, `md`, `lg`. Clear space around it is at least half its width. Do not recolour it, rotate it, add a wordmark in another typeface, or place it on `surface.hero` or a photograph.
 - In a header it links to home and takes its accessible name from the link.
 

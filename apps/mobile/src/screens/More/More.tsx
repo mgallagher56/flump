@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Linking, View } from "react-native";
+import { Alert, Linking, View } from "react-native";
 import { Card } from "../../components/Card";
 import { IconTile } from "../../components/IconTile";
 import { ListRow } from "../../components/ListRow";
@@ -7,8 +7,14 @@ import { Pressable } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
 import { Text } from "../../components/Text";
 import { SIGN_OUT } from "../../copy/auth";
-import { appVersionLine, MORE_SETTINGS_HEADING, SEND_FEEDBACK } from "../../copy/navigation";
-import { appVersion, feedbackMailto } from "../../features/support/feedback";
+import {
+  appVersionLine,
+  MORE_SETTINGS_HEADING,
+  noMailApp,
+  SEND_FEEDBACK,
+} from "../../copy/navigation";
+import { appVersion } from "../../device/appVersion";
+import { feedbackMailto, SUPPORT_EMAIL } from "../../features/support/feedback";
 import { MORE_FOOTER } from "../../navigation/navItems";
 import { moreEntries } from "../../navigation/pageSwitches";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -119,7 +125,12 @@ export function More({ onOpenPage, onSignOut, enabledPages }: MoreProps) {
               tile={{ name: "inbox", ...ROW_STAMP }}
               accessibilityRole="link"
               testID="more-send-feedback"
-              onPress={() => void Linking.openURL(feedbackMailto(version))}
+              onPress={() => {
+                // No mail app (some phones, simulators): say so, with the address to write to.
+                Linking.openURL(feedbackMailto(version)).catch(() =>
+                  Alert.alert(SEND_FEEDBACK, noMailApp(SUPPORT_EMAIL)),
+                );
+              }}
             />
             <ListRow
               label={SIGN_OUT}
