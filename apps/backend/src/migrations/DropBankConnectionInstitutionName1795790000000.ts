@@ -20,7 +20,7 @@ export const FROZEN_INSTITUTION_NAMES: ReadonlyArray<readonly [id: string, name:
 ];
 
 /** The connect-time rule in SQL over `c`, joined to the frozen list as `k`. */
-const EXPECTED_NAME = `COALESCE(k."name", CASE WHEN c."auth_type" = 'token' THEN 'External Bank' ELSE c."institution_id" END)`;
+const EXPECTED_NAME = `COALESCE(k."name", c."institution_id")`;
 
 const frozenValues = () => ({
   sql: FROZEN_INSTITUTION_NAMES.map((_, i) => `($${i * 2 + 1}, $${i * 2 + 2})`).join(", "),
@@ -52,8 +52,9 @@ const hasColumn = async (sql: SqlRunner): Promise<boolean> => {
  * nothing; the API and the export derive it.
  *
  * up() first compares every row's stored name with what connect would have written from the frozen
- * list (the known name of the lowercase id, else "External Bank" for a token connection, else the
- * id). If any row differs, the stored name carries something the lookup cannot give back, so it
+ * list (the known name of the lowercase id, else the id itself, which is what the API now shows).
+ * Connect once wrote "External Bank" for an unknown id connected by token; the API would show the
+ * id for such a row, so it counts as differing and the migration refuses. If any row differs, the stored name carries something the lookup cannot give back, so it
  * refuses with counts only (never a name) and changes nothing. down() re-adds the column and fills
  * it by the same rule, so up then down returns every row that up accepted. Both are idempotent.
  */
