@@ -3,10 +3,16 @@ import {
   CreateWorkLogEntryRequest,
   MarkInvoicePaidRequest,
   UpdateInvoiceRequest,
+  UpdateInvoicingSettingsRequest,
   UpdateWorkLogEntryRequest,
 } from "@flump/api-contract";
 import type { InvoiceDto, InvoicingSettingsDto, WorkLogEntryDto } from "@flump/api-contract";
-import { selectInvoicingPage } from "@flump/finance-engine/invoicing";
+import {
+  buildInvoicesCsvExport,
+  buildWorkLogsCsvExport,
+  INVOICING_FIELD_MESSAGES,
+  selectInvoicingPage,
+} from "@flump/finance-engine/invoicing";
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import * as Crypto from "expo-crypto";
@@ -14,15 +20,23 @@ import type { ReactNode } from "react";
 import { Alert, Linking } from "react-native";
 import { OFFLINE_HEADING } from "../../copy/auth";
 import { CHECK_IN } from "../../copy/checkIn";
-import { DRAFT_INVOICE_FORM, INVOICE_ACTIONS, WORK_LOG_FORM } from "../../copy/invoicing";
+import {
+  DRAFT_INVOICE_FORM,
+  INVOICE_ACTIONS,
+  INVOICING_EXPORT,
+  INVOICING_SETTINGS_FORM,
+  WORK_LOG_FORM,
+} from "../../copy/invoicing";
 import { SAVE_NEEDS_CONNECTION, SAVED_FIGURES } from "../../copy/offline";
 import { fail, fakeApi, fakePage, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
+import type { CsvShareDeps } from "../../data/invoicingExport";
 import { useTaxRecordWrites } from "../../data/taxRecords";
 import type { TaxRecordWrites } from "../../data/taxRecords";
 import { SELF_EMPLOYED, taxRecord } from "../../features/tax/selfAssessmentTestData";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
+import { memoryCsvShare } from "../../testing/memoryCsvShare";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Invoicing } from "./Invoicing";
 
@@ -217,7 +231,13 @@ async function renderInvoicing(
     offline = false,
     scheme = "light",
     extra = null,
-  }: { offline?: boolean; scheme?: "light" | "dark"; extra?: ReactNode } = {},
+    csvShare,
+  }: {
+    offline?: boolean;
+    scheme?: "light" | "dark";
+    extra?: ReactNode;
+    csvShare?: CsvShareDeps;
+  } = {},
 ) {
   const queryClient = testQueryClient();
   const onOpenSelfAssessment = jest.fn();
@@ -238,6 +258,7 @@ async function renderInvoicing(
             websiteLink={WEBSITE_LINK}
             onOpenSelfAssessment={onOpenSelfAssessment}
             now={FIXED_NOW}
+            csvShare={csvShare}
           />
           {extra}
         </ShellContext.Provider>
@@ -463,7 +484,7 @@ describe("Invoicing screen (S23 PR B2)", () => {
     expect(screen.queryByTestId("invoicing")).toBeNull();
   });
 
-  it("switches to Invoices and the Invoicing settings placeholder section, which opens the website", async () => {
+  it("switches to Invoices and to the Invoicing settings form", async () => {
     await renderInvoicing(fakeApi(routesFor()));
     await screen.findByTestId("invoicing-strip");
 
@@ -479,8 +500,8 @@ describe("Invoicing screen (S23 PR B2)", () => {
         "Set your default hourly rate, business details, VAT number, and invoice numbering.",
       ),
     ).toBeOnTheScreen();
-    await user().press(screen.getByTestId("invoicing-settings-website"));
-    expect(Linking.openURL).toHaveBeenCalledWith("https://app.test.invalid/app/invoicing");
+    expect(screen.getByTestId("invoicing-settings-form")).toBeOnTheScreen();
+    expect(screen.queryByTestId("invoicing-settings-website")).toBeNull();
   });
 
   it("starts add form with empty rate and Line amount: Not set when no default rate is saved, and reuses one Idempotency-Key across retry", async () => {
@@ -1545,4 +1566,330 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     await user().press(screen.getByTestId("invoice-edit-form-submit"));
     expect(api.calls.filter((c) => c.method !== "GET")).toEqual([]);
   });
+});
+
+const SETTINGS_ETAG = `"${SETTINGS.updatedAt}"`;
+const settingsField = (id: string) => screen.getByTestId(`invoicing-settings-form-${id}`);
+
+const openSettings = async () => {
+  await screen.findByTestId("invoicing-strip");
+  await user().press(screen.getByRole("radio", { name: "Invoicing settings" }));
+};
+
+describe("Invoicing screen: settings and CSV exports (S23 PR D)", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("saves the settings with If-Match and the strict body, then shows the saved next number", async () => {
+    let current: InvoicingSettingsDto = { ...SETTINGS };
+    const patch = jest.fn((body: unknown) => {
+      const parsed = UpdateInvoicingSettingsRequest.parse(body);
+      current = {
+        ...current,
+        ...parsed,
+        defaultHourlyRate: parsed.defaultHourlyRate ?? null,
+        businessName: parsed.businessName ?? null,
+        businessAddress: parsed.businessAddress ?? null,
+        businessEmail: parsed.businessEmail ?? null,
+        vatNumber: parsed.vatNumber ?? null,
+        updatedAt: "2026-11-21T12:00:00.000Z",
+      };
+      return { settings: current };
+    });
+    const api = fakeApi(
+      routesFor({
+        overrides: {
+          "GET /invoicing/settings": () => ({ settings: current }),
+          "PATCH /invoicing/settings": patch,
+        },
+      }),
+    );
+    await renderInvoicing(api);
+    await openSettings();
+
+    expect(screen.getByText("Next invoice will be formatted as INV-0005.")).toBeOnTheScreen();
+    expect(settingsField("default-rate").props.value).toBe("80");
+
+    await user().clear(settingsField("next-sequence"));
+    await user().type(settingsField("next-sequence"), "12");
+    await user().clear(settingsField("invoice-prefix"));
+    await user().type(settingsField("invoice-prefix"), "SN-");
+    await user().clear(settingsField("vat-number"));
+    await user().press(settingsField("submit"));
+    await settle();
+
+    const patches = api.calls.filter((c) => c.method === "PATCH");
+    expect(patches).toHaveLength(1);
+    expect(patches[0]?.path).toBe("/invoicing/settings");
+    expect(patches[0]?.ifMatch).toBe(SETTINGS_ETAG);
+    expect(patches[0]?.body).toEqual({
+      defaultHourlyRate: 80,
+      businessName: "Studio North Ltd",
+      businessAddress: "14 King Street, Manchester",
+      businessEmail: "billing@studionorth.example",
+      vatNumber: null,
+      invoicePrefix: "SN-",
+      nextInvoiceSequence: 12,
+      defaultPaymentTermsDays: 30,
+    });
+    expect(UpdateInvoicingSettingsRequest.safeParse(patches[0]?.body).success).toBe(true);
+    expect(screen.getByText(INVOICING_SETTINGS_FORM.savedToast)).toBeOnTheScreen();
+    // Read again: the line and the fields show the saved settings.
+    expect(screen.getByText("Next invoice will be formatted as SN-0012.")).toBeOnTheScreen();
+    expect(settingsField("vat-number").props.value).toBe("");
+    expect(api.calls.filter((c) => c.path === "/invoicing/settings")).toHaveLength(3);
+  });
+
+  it("an unreadable value shows its field line, read with its name, and sends nothing", async () => {
+    const api = fakeApi(routesFor());
+    await renderInvoicing(api);
+    await openSettings();
+    await user().clear(settingsField("payment-terms"));
+    await user().type(settingsField("payment-terms"), "400");
+    await user().clear(settingsField("business-email"));
+    await user().type(settingsField("business-email"), "billing at studio");
+    await user().press(settingsField("submit"));
+    await settle();
+
+    expect(
+      screen.getByLabelText(
+        `Default payment terms (days). ${INVOICING_FIELD_MESSAGES.defaultPaymentTermsDays}`,
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(`Business email. ${INVOICING_FIELD_MESSAGES.businessEmail}`),
+    ).toBeOnTheScreen();
+    expect(settingsField("payment-terms").props.value).toBe("400");
+    expect(api.calls.filter((c) => c.method !== "GET")).toEqual([]);
+  });
+
+  it("412 keeps the typed values, shows CONFLICT_MESSAGE, reads again and sends the fresh If-Match", async () => {
+    let current: InvoicingSettingsDto = { ...SETTINGS };
+    let patchCount = 0;
+    const patch = jest.fn((body: unknown) => {
+      patchCount += 1;
+      if (patchCount === 1) {
+        current = {
+          ...current,
+          nextInvoiceSequence: 7,
+          updatedAt: "2026-11-21T11:00:00.000Z",
+        };
+        fail("client", 412);
+      }
+      current = {
+        ...current,
+        ...UpdateInvoicingSettingsRequest.parse(body),
+        updatedAt: "2026-11-21T12:00:00.000Z",
+      };
+      return { settings: current };
+    });
+    const api = fakeApi(
+      routesFor({
+        overrides: {
+          "GET /invoicing/settings": () => ({ settings: current }),
+          "PATCH /invoicing/settings": patch,
+        },
+      }),
+    );
+    await renderInvoicing(api);
+    await openSettings();
+
+    await user().clear(settingsField("business-name"));
+    await user().type(settingsField("business-name"), "My typed name");
+    await user().press(settingsField("submit"));
+    await settle();
+
+    expect(screen.getByText(WORK_LOG_FORM.conflict)).toBeOnTheScreen();
+    expect(settingsField("business-name").props.value).toBe("My typed name");
+    // The saved number moved on elsewhere: the line follows the settings read again.
+    expect(screen.getByText("Next invoice will be formatted as INV-0007.")).toBeOnTheScreen();
+
+    await user().press(settingsField("submit"));
+    await settle();
+    const patches = api.calls.filter((c) => c.method === "PATCH");
+    expect(patches.map((c) => c.ifMatch)).toEqual([SETTINGS_ETAG, '"2026-11-21T11:00:00.000Z"']);
+    expect(screen.queryByText(WORK_LOG_FORM.conflict)).toBeNull();
+    expect(screen.getByText(INVOICING_SETTINGS_FORM.savedToast)).toBeOnTheScreen();
+  });
+
+  it.each([
+    [409, "client"],
+    [400, "client"],
+    [404, "not-found"],
+  ] as const)(
+    "a %s shows the plain refusal line and reads the settings again",
+    async (status, kind) => {
+      const api = fakeApi(
+        routesFor({ overrides: { "PATCH /invoicing/settings": () => fail(kind, status) } }),
+      );
+      await renderInvoicing(api);
+      await openSettings();
+      await user().press(settingsField("submit"));
+      await settle();
+      expect(screen.getByText(WORK_LOG_FORM.refused)).toBeOnTheScreen();
+      expect(api.calls.filter((c) => c.path === "/invoicing/settings")).toHaveLength(3);
+    },
+  );
+
+  it("an unknown outcome never claims nothing changed, and keeps what was typed", async () => {
+    const api = fakeApi(
+      routesFor({ overrides: { "PATCH /invoicing/settings": () => fail("unavailable") } }),
+    );
+    await renderInvoicing(api);
+    await openSettings();
+    await user().clear(settingsField("business-name"));
+    await user().type(settingsField("business-name"), "Typed before the timeout");
+    await user().press(settingsField("submit"));
+    await settle();
+    expect(screen.getByText(INVOICING_SETTINGS_FORM.saveFailed)).toBeOnTheScreen();
+    expect(settingsField("business-name").props.value).toBe("Typed before the timeout");
+  });
+
+  it("settings with no readable version are never sent without If-Match", async () => {
+    const api = fakeApi(
+      routesFor({
+        settings: { ...SETTINGS, updatedAt: null },
+      }),
+    );
+    await renderInvoicing(api);
+    await openSettings();
+    await user().press(settingsField("submit"));
+    await settle();
+    expect(api.calls.filter((c) => c.method === "PATCH")).toEqual([]);
+    expect(screen.getByText(WORK_LOG_FORM.refused)).toBeOnTheScreen();
+  });
+
+  it("settings never saved go without If-Match, since the server has no version yet", async () => {
+    const api = fakeApi(
+      routesFor({
+        settings: {
+          ...SETTINGS,
+          id: null,
+          defaultHourlyRate: null,
+          createdAt: null,
+          updatedAt: null,
+        },
+        overrides: { "PATCH /invoicing/settings": () => ({ settings: SETTINGS }) },
+      }),
+    );
+    await renderInvoicing(api);
+    await openSettings();
+    expect(settingsField("default-rate").props.value).toBe("");
+    await user().press(settingsField("submit"));
+    await settle();
+    const patches = api.calls.filter((c) => c.method === "PATCH");
+    expect(patches).toHaveLength(1);
+    expect(patches[0]?.ifMatch).toBeUndefined();
+    expect(patches[0]?.body).toMatchObject({ defaultHourlyRate: null });
+  });
+
+  it("offline hides the save and keeps the page and what was typed", async () => {
+    const api = fakeApi(routesFor());
+    const { setOffline } = await renderInvoicing(api);
+    await openSettings();
+    await user().clear(settingsField("business-name"));
+    await user().type(settingsField("business-name"), "Kept offline");
+
+    await setOffline(true);
+    await settle();
+
+    expect(screen.queryByText(OFFLINE_HEADING)).toBeNull();
+    expect(settingsField("business-name").props.value).toBe("Kept offline");
+    expect(screen.getByTestId("invoicing-settings-form-offline")).toHaveTextContent(
+      SAVE_NEEDS_CONNECTION,
+    );
+    expect(screen.queryByTestId("invoicing-settings-form-submit")).toBeNull();
+    expect(api.calls.filter((c) => c.method !== "GET")).toEqual([]);
+
+    // Back online, the save returns with the typed value still there.
+    await setOffline(false);
+    await settle();
+    expect(settingsField("submit")).toBeOnTheScreen();
+    expect(settingsField("business-name").props.value).toBe("Kept offline");
+  });
+
+  it("with nothing typed, going offline shows Offline as the other pages do", async () => {
+    const { setOffline } = await renderInvoicing(fakeApi(routesFor()));
+    await openSettings();
+    await setOffline(true);
+    await settle();
+    expect(screen.getByText(OFFLINE_HEADING)).toBeOnTheScreen();
+  });
+
+  it("the work log CSV holds the list as filtered, goes to the share sheet and is deleted after", async () => {
+    const csv = memoryCsvShare();
+    await renderInvoicing(fakeApi(routesFor()), { csvShare: csv.deps });
+    await screen.findByTestId("invoicing-strip");
+
+    await fireEvent.changeText(screen.getByTestId("work-log-list-search"), "Discovery");
+    await user().press(screen.getByTestId("invoicing-export-work-log"));
+    await settle();
+
+    // By hand: the search leaves one row, the billed Discovery workshop on INV-0002.
+    const expected = buildWorkLogsCsvExport(
+      [ENTRY_BILLED_3],
+      new Map([[ENTRY_BILLED_3.invoiceId ?? "", "INV-0002"]]),
+      TODAY_ISO,
+    );
+    expect(expected.content).toContain("INV-0002");
+    expect(expected.content).not.toContain("Frontend accessibility pass");
+    expect(csv.shared).toEqual([
+      {
+        uri: "file:///data/app/cache/exports/work-log-2026-11-21.csv",
+        text: `\uFEFF${expected.content}`,
+        options: { mimeType: "text/csv", UTI: "public.comma-separated-values-text" },
+      },
+    ]);
+    // Deleted as soon as the sheet closed.
+    expect(csv.files.size).toBe(0);
+    expect(screen.queryByTestId("invoicing-action-error")).toBeNull();
+  });
+
+  it("the invoices CSV holds every invoice, and a search with no rows disables the work log export", async () => {
+    const csv = memoryCsvShare();
+    await renderInvoicing(fakeApi(routesFor()), { csvShare: csv.deps });
+    await screen.findByTestId("invoicing-strip");
+
+    await fireEvent.changeText(screen.getByTestId("work-log-list-search"), "no such entry");
+    expect(screen.getByTestId("invoicing-export-work-log")).toBeDisabled();
+
+    await user().press(screen.getByRole("radio", { name: "Invoices (4)" }));
+    await user().press(screen.getByTestId("invoicing-export-invoices"));
+    await settle();
+    expect(csv.shared.map((f) => f.text)).toEqual([
+      `\uFEFF${buildInvoicesCsvExport(INVOICES, TODAY_ISO).content}`,
+    ]);
+    expect(csv.shared[0]?.uri).toBe("file:///data/app/cache/exports/invoices-2026-11-21.csv");
+    expect(csv.files.size).toBe(0);
+  });
+
+  it("a share sheet that cannot open shows a plain line and leaves no file", async () => {
+    const csv = memoryCsvShare({ available: false });
+    await renderInvoicing(fakeApi(routesFor()), { csvShare: csv.deps });
+    await openInvoices();
+    await user().press(screen.getByTestId("invoicing-export-invoices"));
+    await settle();
+    expect(screen.getByTestId("invoicing-action-error")).toHaveTextContent(INVOICING_EXPORT.failed);
+    expect(csv.files.size).toBe(0);
+  });
+
+  it.each(["light", "dark"] as const)(
+    "the settings section and the exports use no red token at rest in %s",
+    async (scheme) => {
+      await renderInvoicing(fakeApi(routesFor()), { scheme });
+      await openSettings();
+      const tokens = scheme === "light" ? light : dark;
+      const serialized = treeText();
+      expect(serialized).not.toContain(tokens.colors["status.danger.text"]);
+      expect(serialized).not.toContain(tokens.colors["status.danger.bg"]);
+      expect(serialized).not.toContain(tokens.colors["status.danger.border"]);
+      expect(serialized).not.toContain(tokens.colors["status.danger.solid"]);
+    },
+  );
 });

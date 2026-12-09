@@ -1,4 +1,7 @@
 import {
+  buildInvoicesCsvExport,
+  buildWorkLogsCsvExport,
+  filterWorkLogEntries,
   formatWorkLogHours,
   isWorkLogEntryLocked,
   isWorkLogSelectionFull,
@@ -12,6 +15,7 @@ import type {
   CreateWorkLogPayload,
   InvoicingKpiItem,
   UpdateInvoicePayload,
+  UpdateInvoicingSettingsPayload,
   UpdateWorkLogPayload,
   WorkLogBilledFilter,
 } from "@flump/finance-engine/invoicing";
@@ -28,6 +32,11 @@ import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { InvoiceCard } from "../../components/InvoiceCard/InvoiceCard";
 import { InvoiceEditForm } from "../../components/InvoiceEditForm/InvoiceEditForm";
+import {
+  InvoicingSettingsForm,
+  settingsFormValues,
+} from "../../components/InvoicingSettingsForm/InvoicingSettingsForm";
+import type { InvoicingSettingsFormValues } from "../../components/InvoicingSettingsForm/InvoicingSettingsForm";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { formatPounds } from "../../components/Money/Money";
 import { MtdNotice } from "../../components/MtdNotice/MtdNotice";
@@ -50,8 +59,10 @@ import {
   DRAFT_INVOICE_FORM,
   hoursText,
   INVOICE_ACTIONS,
+  INVOICING_EXPORT,
   INVOICING_PAGE,
   INVOICING_SECTIONS,
+  INVOICING_SETTINGS_FORM,
   INVOICING_STRIP,
   invoicesSectionLabel,
   issuedCountCaption,
@@ -65,11 +76,16 @@ import {
   voidInvoiceTitle,
   WORK_LOG_FORM,
 } from "../../copy/invoicing";
-import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { SAVED_FIGURES } from "../../copy/offline";
 import { mtdNoticeCopy } from "../../copy/selfAssessment";
-import { useInvoiceWrites, useWorkLogWrites } from "../../data/invoicing";
+import {
+  useInvoiceWrites,
+  useInvoicingSettingsWrites,
+  useWorkLogWrites,
+} from "../../data/invoicing";
 import type { AppInvoice, AppWorkLogEntry, InvoicingWriteResult } from "../../data/invoicing";
+import { useCsvShare } from "../../data/invoicingExport";
+import type { CsvShareDeps } from "../../data/invoicingExport";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useInvoicingData } from "../../features/invoicing/useInvoicingData";
 import type { InvoicingDataState } from "../../features/invoicing/useInvoicingData";
@@ -121,7 +137,11 @@ export interface InvoicingProps {
   onOpenSelfAssessment: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
+  /** The CSV exports' files and share sheet; the phone's own when left out (tests inject them). */
+  csvShare?: CsvShareDeps;
 }
+
+type CsvKind = "work-log" | "invoices";
 
 function useReduceMotion(): boolean {
   const [reduce, setReduce] = useState(false);
@@ -204,6 +224,10 @@ function formatKpiItem(item: InvoicingKpiItem) {
  *   sheet; after a save the Invoices section opens (ruling 12)
  * - Invoices: one card per invoice with the engine's actions for its status; void, delete draft and
  *   "Mark as paid" wait for ConfirmDialog (ruling 5); printing is done on the website (ruling 3)
+ * - Invoicing settings (PR D): web's eight fields, saved with If-Match; typed values are held here,
+ *   so they survive a lost connection, a conflict and a change of section
+ * - Both CSV exports through the system share sheet (PR D, ruling 4); the work log file holds the
+ *   list as filtered, as web
  */
 export function Invoicing({
   onSignOut,
@@ -211,6 +235,7 @@ export function Invoicing({
   websiteLink,
   onOpenSelfAssessment,
   now = () => new Date(),
+  csvShare,
 }: InvoicingProps) {
   const shell = useContext(ShellContext);
   const offline = shell?.offline ?? false;
@@ -225,6 +250,9 @@ export function Invoicing({
   const [confirm, setConfirm] = useState<InvoiceConfirm | null>(null);
   // Set when a dialog was confirmed offline: the page and its line stay until Flump answers again.
   const [heldOffline, setHeldOffline] = useState(false);
+  // What was typed in the settings form since its last save; null shows the saved settings. Held
+  // here, above the offline gate, so a lost connection keeps the form and what was typed in it.
+  const [settingsDraft, setSettingsDraft] = useState<InvoicingSettingsFormValues | null>(null);
   if (heldOffline && !offline) {
     setHeldOffline(false);
     setActionError((line) => (line === SAVED_FIGURES.changes ? null : line));
@@ -256,7 +284,14 @@ export function Invoicing({
   const screenRef = useRef<ScreenHandle>(null);
   const scrollTop = useCallback(() => screenRef.current?.scrollToTop(), []);
 
-  if (offline && sheet === null && confirm === null && deleteTarget === null && !heldOffline) {
+  if (
+    offline &&
+    sheet === null &&
+    confirm === null &&
+    deleteTarget === null &&
+    settingsDraft === null &&
+    !heldOffline
+  ) {
     return (
       <Offline
         onRetry={shell?.retry ?? (() => undefined)}
@@ -315,6 +350,9 @@ export function Invoicing({
           confirm={confirm}
           onConfirmChange={setConfirm}
           onConfirmedOffline={() => setHeldOffline(true)}
+          settingsDraft={settingsDraft}
+          onSettingsDraftChange={setSettingsDraft}
+          csvShare={csvShare}
           websiteLink={websiteLink}
           onOpenSelfAssessment={onOpenSelfAssessment}
           onScrollTop={scrollTop}
@@ -343,6 +381,9 @@ function Ready({
   confirm,
   onConfirmChange: setConfirm,
   onConfirmedOffline,
+  settingsDraft,
+  onSettingsDraftChange: setSettingsDraft,
+  csvShare,
   websiteLink,
   onOpenSelfAssessment,
   onScrollTop,
@@ -364,6 +405,9 @@ function Ready({
   onConfirmChange: (next: InvoiceConfirm | null) => void;
   /** A dialog was confirmed with no connection: the page stays up to show the line. */
   onConfirmedOffline: () => void;
+  settingsDraft: InvoicingSettingsFormValues | null;
+  onSettingsDraftChange: (next: InvoicingSettingsFormValues | null) => void;
+  csvShare: CsvShareDeps | undefined;
   websiteLink: WebLink;
   onOpenSelfAssessment: () => void;
   onScrollTop: () => void;
@@ -373,6 +417,8 @@ function Ready({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const writes = useWorkLogWrites();
   const invoiceWrites = useInvoiceWrites();
+  const settingsWrites = useInvoicingSettingsWrites();
+  const shareCsv = useCsvShare(csvShare);
   const reduceMotion = useReduceMotion();
 
   const { settings, workLogs, invoices, savedPage, today, mtdPosition } = data;
@@ -383,6 +429,8 @@ function Ready({
     null,
   );
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState<CsvKind | null>(null);
   const toasts = useRef(0);
   const sheetScroll = useRef<ScreenHandle>(null);
 
@@ -427,6 +475,12 @@ function Ready({
     [selectedEntries],
   );
   const selectionFull = isWorkLogSelectionFull(liveSelectedIds.length);
+
+  // The rows the list shows, through the engine: the work log CSV holds these, as web.
+  const filteredWorkLogs = useMemo(
+    () => filterWorkLogEntries(workLogs, billedFilter, searchText),
+    [workLogs, billedFilter, searchText],
+  );
 
   // A line above the sections is scrolled into view when it appears (no state is set here).
   useEffect(() => {
@@ -601,6 +655,42 @@ function Ready({
     );
   };
 
+  const handleSaveSettings = async (payload: UpdateInvoicingSettingsPayload) => {
+    if (saving || offline) {
+      return;
+    }
+    setSaving(true);
+    setSettingsError(null);
+    const result = await settingsWrites.save(payload);
+    setSaving(false);
+    if (result === "saved") {
+      // The form shows the settings as saved (and read again) from now on.
+      setSettingsDraft(null);
+      showToast(INVOICING_SETTINGS_FORM.savedToast);
+      return;
+    }
+    // A conflict keeps what was typed: the draft stays while the settings are read again.
+    setSettingsError(writeLine(result, INVOICING_SETTINGS_FORM.saveFailed));
+  };
+
+  /** Writes the engine's CSV to the cache, opens the share sheet, and deletes it when it closes. */
+  const handleExport = async (kind: CsvKind) => {
+    if (exporting !== null) {
+      return;
+    }
+    setActionError(null);
+    setExporting(kind);
+    const artifact =
+      kind === "work-log"
+        ? buildWorkLogsCsvExport(filteredWorkLogs, savedPage.invoiceNumberById, today)
+        : buildInvoicesCsvExport(invoices, today);
+    const outcome = await shareCsv(artifact);
+    setExporting(null);
+    if (outcome === "failed") {
+      setActionError(INVOICING_EXPORT.failed);
+    }
+  };
+
   const workLogSheetInitial =
     sheet?.mode === "add"
       ? {
@@ -672,6 +762,14 @@ function Ready({
               setSelectedIds(toggleWorkLogSelection(liveSelectedIds, entry.id))
             }
           />
+          <Button
+            label={INVOICING_EXPORT.workLogCsv}
+            variant="secondary"
+            pending={exporting === "work-log"}
+            disabled={filteredWorkLogs.length === 0 || exporting === "invoices"}
+            testID="invoicing-export-work-log"
+            onPress={() => void handleExport("work-log")}
+          />
           {offline ? null : (
             <Card variant="glass" style={styles.addCard} testID="invoicing-draft-card">
               <SectionHeader
@@ -704,6 +802,14 @@ function Ready({
           <SectionHeader
             title={INVOICING_SECTIONS.invoicesTitle}
             description={INVOICING_SECTIONS.invoicesSubtitle}
+          />
+          <Button
+            label={INVOICING_EXPORT.invoicesCsv}
+            variant="secondary"
+            pending={exporting === "invoices"}
+            disabled={invoices.length === 0 || exporting === "work-log"}
+            testID="invoicing-export-invoices"
+            onPress={() => void handleExport("invoices")}
           />
           {savedPage.invoiceCount === 0 ? (
             <Card variant="glass" testID="invoicing-invoices-empty">
@@ -749,20 +855,18 @@ function Ready({
             title={INVOICING_SECTIONS.settings}
             description={INVOICING_SECTIONS.settingsSubtitle}
           />
-          <Button
-            label={
-              websiteLink.exact ? INVOICING_SECTIONS.openSettingsOnWebsite : OPEN_FLUMP_WEBSITE
-            }
-            accessibilityLabel={websiteButtonName(
-              websiteLink,
-              INVOICING_SECTIONS.openSettingsOnWebsite,
-            )}
-            variant="link"
-            size="sm"
-            accessibilityRole="link"
-            testID="invoicing-settings-website"
-            onPress={() => void Linking.openURL(websiteLink.url)}
-          />
+          <Card variant="glass">
+            <InvoicingSettingsForm
+              values={settingsDraft ?? settingsFormValues(settings)}
+              onChange={setSettingsDraft}
+              nextInvoiceNumber={savedPage.nextInvoiceNumber}
+              saving={saving}
+              error={settingsError}
+              offline={offline}
+              onSave={(payload) => void handleSaveSettings(payload)}
+              onTry={() => setSettingsError(null)}
+            />
+          </Card>
         </View>
       )}
 

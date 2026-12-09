@@ -86,6 +86,8 @@ import type { InvoiceCardProps } from "../../components/InvoiceCard/InvoiceCard"
 import { invoiceCardStates } from "../../components/InvoiceCard/InvoiceCard.states";
 import { InvoiceEditForm } from "../../components/InvoiceEditForm/InvoiceEditForm";
 import { invoiceEditFormStates } from "../../components/InvoiceEditForm/InvoiceEditForm.states";
+import { InvoicingSettingsForm } from "../../components/InvoicingSettingsForm/InvoicingSettingsForm";
+import { invoicingSettingsFormStates } from "../../components/InvoicingSettingsForm/InvoicingSettingsForm.states";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { kpiStripStates } from "../../components/KpiStrip/KpiStrip.states";
 import { ListRow } from "../../components/ListRow/ListRow";
@@ -470,4 +472,5 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("DraftInvoiceForm", DraftInvoiceForm, draftInvoiceFormStates),
   entry("InvoiceCard", InvoiceCard as ComponentType<InvoiceCardProps>, invoiceCardStates),
   entry("InvoiceEditForm", InvoiceEditForm, invoiceEditFormStates),
+  entry("InvoicingSettingsForm", InvoicingSettingsForm, invoicingSettingsFormStates),
 ];
