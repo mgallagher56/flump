@@ -1,7 +1,7 @@
 import { isFigureKnown } from "@flump/finance-engine";
 import type { Figure, MonthsOfCover } from "@flump/finance-engine";
 import { LifeBuoy } from "@flump/icons/web";
-import { FigureWorking, InfoTip, Money, PageSection, ResultBlock } from "@repo/ui";
+import { CollapsibleSection, FigureWorking, InfoTip, Money, ResultBlock } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";
 import {
@@ -54,8 +54,7 @@ export const BreathingRoom: FC<BreathingRoomProps> = ({ figure, basis, whatIf })
   return (
     // One supplementary section, closed by default (collapsible sections spec, choices B and C):
     // closed, its summary still says the saved figure, so closing never hides it.
-    <PageSection
-      collapsible
+    <CollapsibleSection
       description={BREATHING_ROOM_DESCRIPTION}
       persistKey="budget.money-lasts"
       summary={
@@ -149,7 +148,7 @@ export const BreathingRoom: FC<BreathingRoomProps> = ({ figure, basis, whatIf })
         {basis}
       </div>
       {whatIf}
-    </PageSection>
+    </CollapsibleSection>
   );
 };
 
