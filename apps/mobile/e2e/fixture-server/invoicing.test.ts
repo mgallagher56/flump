@@ -392,6 +392,18 @@ describe("the work log and invoices", () => {
     ).toBe(404);
   });
 
+  it("refuses a paid date before the issue date, after today in London or not a real date, as the backend", async () => {
+    const api = await signedIn();
+    const entry = await addEntry(api);
+    const draft = await draftFor(api, [entry.id]);
+    const issued = InvoiceResponse.parse(await (await act(api, draft, "issue")).json()).invoice;
+    // Issued 25 Nov 2026, and the clock reads 25 Nov 2026.
+    for (const paidDate of ["2026-11-24", "2026-11-26", "2026-11-31"]) {
+      expect((await act(api, issued, "mark-paid", { paidDate })).status).toBe(400);
+    }
+    expect((await act(api, issued, "mark-paid", { paidDate: "2026-11-25" })).status).toBe(200);
+  });
+
   it("the transitions keep the backend's state rules, and voiding unlinks the entries", async () => {
     const api = await signedIn();
     const entry = await addEntry(api);

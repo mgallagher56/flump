@@ -28,9 +28,11 @@ import {
 import {
   calculateInvoiceTotals,
   calculateWorkLogAmount,
+  checkPaidDate,
   formatInvoiceNumber,
   getUkTaxYearForDate,
 } from "@flump/finance-engine/invoicing";
+import { getUkCalendarDate } from "@flump/finance-engine/self-assessment";
 
 /** Rows per page: small, so a list of two takes two pages and the app reads past the first. */
 const INVOICING_PAGE_SIZE = 1;
@@ -690,6 +692,10 @@ export function transitionInvoice(
         return { status: 409, message: "Only issued invoices can be marked as paid." };
       }
       const { paidDate } = MarkInvoicePaidRequest.parse(parsed.data);
+      // As the backend: a real date, not before the issue date, not after today in London.
+      if (checkPaidDate(paidDate, current.issueDate, getUkCalendarDate(at)) !== null) {
+        return { status: 400, issues: [], message: "The paid date is out of range." };
+      }
       return saved(store, { ...current, status: "paid", paidDate, updatedAt: version });
     }
     case "void": {

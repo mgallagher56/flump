@@ -2,6 +2,11 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import {
+  PAID_DATE_MESSAGES,
+  paidDateBeforeIssueMessage,
+  paidDateTaxYearLine,
+} from "@flump/finance-engine/invoicing";
 import { describe, expect, it } from "vite-plus/test";
 import { CONFLICT_MESSAGE } from "../../services/conflict";
 
@@ -26,7 +31,9 @@ interface MobileInvoicingCopy {
   INVOICE_ACTIONS: Record<string, string>;
   INVOICING_SETTINGS_FORM: Record<string, string>;
   INVOICING_EXPORT: Record<string, string>;
+  MARK_PAID_FORM: Record<string, string>;
   META_SEPARATOR: string;
+  markPaidTitle(invoiceNumber: string): string;
   nextInvoiceFormatLine(nextInvoiceNumber: string): string;
   selectEntryLabel(description: string): string;
   createDraftInvoiceTitle(nextInvoiceNumber: string): string;
@@ -62,7 +69,11 @@ const load = async (): Promise<MobileInvoicingCopy> => {
 
 const source = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-const WEB = ["./components/InvoicingWorkspace/InvoicingWorkspace.tsx", "../../services/conflict.ts"]
+const WEB = [
+  "./components/InvoicingWorkspace/InvoicingWorkspace.tsx",
+  "./components/MarkPaidDialog/MarkPaidDialog.tsx",
+  "../../services/conflict.ts",
+]
   .map(source)
   .join("\n")
   .replaceAll("&apos;", "'")
@@ -312,5 +323,50 @@ describe("the mobile Invoicing settings and CSV exports say what web's say (S23 
     expect(copy.nextInvoiceFormatLine("INV-0005")).toBe(
       "Next invoice will be formatted as INV-0005.",
     );
+  });
+});
+
+describe("the mobile Mark as paid sheet says what web's dialog says (S23 follow-ups ruling 2)", () => {
+  it("pins the ruled words on both platforms", async () => {
+    const copy = await load();
+    expect(copy.MARK_PAID_FORM).toEqual({
+      paidDateLabel: "Paid date",
+      paidDateHint: "The date the money reached you.",
+      message: "This cannot be undone, and the paid date cannot be changed afterwards.",
+      confirm: "Mark as paid",
+      cancel: "Cancel",
+    });
+    for (const words of Object.values(copy.MARK_PAID_FORM)) {
+      expect(webSays(words)).toBe(true);
+    }
+  });
+
+  it("fills web's dialog title the same way", async () => {
+    const copy = await load();
+    expect(copy.markPaidTitle("INV-0001")).toBe("Mark INV-0001 as paid?");
+    expect(copy.markPaidTitle("INV-0001")).toBe(
+      webTemplate("Mark ${invoice.invoiceNumber} as paid?", ["INV-0001"]),
+    );
+  });
+
+  it("both take the field lines and the tax year line from the engine, as ruled", () => {
+    expect(PAID_DATE_MESSAGES).toEqual({
+      invalid: "Enter a valid paid date.",
+      afterToday: "The paid date cannot be after today.",
+    });
+    expect(paidDateBeforeIssueMessage("15 Nov 2026")).toBe(
+      "The paid date cannot be before the issue date, 15 Nov 2026.",
+    );
+    expect(paidDateTaxYearLine("2026-12-09")).toBe(
+      "It will count as paid in the 2026/27 tax year.",
+    );
+    const mobileForm = readFileSync(
+      new URL("components/MarkPaidForm/MarkPaidForm.tsx", MOBILE_SRC),
+      "utf8",
+    );
+    for (const helper of ["validatePaidDate", "paidDateTaxYearLine"]) {
+      expect(WEB).toContain(helper);
+      expect(mobileForm).toContain(helper);
+    }
   });
 });

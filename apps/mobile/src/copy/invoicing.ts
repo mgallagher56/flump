@@ -264,15 +264,23 @@ export const INVOICE_ACTIONS = {
   deleteConfirmMessage:
     "The draft is removed, and its work entries become unbilled again. This cannot be undone.",
   deleteConfirmLabel: "Delete draft",
-  markPaidConfirmLabel: "Mark as paid",
 } as const;
 
 export const voidInvoiceTitle = (invoiceNumber: string) => `Void ${invoiceNumber}?`;
 export const deleteDraftTitle = (invoiceNumber: string) => `Delete ${invoiceNumber}?`;
 export const markPaidTitle = (invoiceNumber: string) => `Mark ${invoiceNumber} as paid?`;
-/** Names the date sent, today in London (ruling 5). */
-export const markPaidMessage = (formattedDate: string) =>
-  `It will be marked as paid on ${formattedDate}. The paid date cannot be changed or undone.`;
+
+/**
+ * The "Mark as paid" sheet (S23 follow-ups ruling 2, 9 December 2026): web's dialog, word for
+ * word. The field lines and the tax year line come from `@flump/finance-engine/invoicing`.
+ */
+export const MARK_PAID_FORM = {
+  paidDateLabel: "Paid date",
+  paidDateHint: "The date the money reached you.",
+  message: "This cannot be undone, and the paid date cannot be changed afterwards.",
+  confirm: "Mark as paid",
+  cancel: "Cancel",
+} as const;
 
 /** The Invoicing settings section's form (S23 PR D): web's eight fields and its save button. */
 export const INVOICING_SETTINGS_FORM = {
