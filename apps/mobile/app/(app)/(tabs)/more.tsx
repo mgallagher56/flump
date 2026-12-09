@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { profileEmploymentType } from "../../../src/data/profile";
 import { useOpenPage } from "../../../src/navigation/openPage";
 import { usePhoneTabs } from "../../../src/navigation/phoneTabs";
 import { useShell } from "../../../src/navigation/shell";
@@ -33,6 +34,7 @@ export default function MoreTab() {
       profileName={profileName}
       enabledPages={profile.data?.enabledPages}
       barPageKeys={activeKeys}
+      employmentType={profileEmploymentType(profile.data)}
     />
   );
 }

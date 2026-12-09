@@ -15,7 +15,7 @@ import {
   DRAWER_FOOTER_ROUTES,
   filterNavRoutes,
 } from "./navConfig";
-import type { NavRouteItem } from "./navConfig";
+import type { NavRouteFacts, NavRouteItem } from "./navConfig";
 
 /**
  * The mobile app's tab bar and More list mirror web's navigation (E12 S4, plan 9.7). The app keeps
@@ -45,7 +45,10 @@ type MobileEntry =
   | { kind: "group"; key: string; label: string; pages: ReadonlyArray<MobilePage> }
   | { kind: "row"; key: string; label: string; icon: string; webRoute: string; pageKey: string };
 interface MobileSwitches {
-  moreEntries(enabledPages: ReadonlyArray<string> | null | undefined): Array<MobileEntry>;
+  moreEntries(
+    enabledPages: ReadonlyArray<string> | null | undefined,
+    facts?: { selfEmployed?: boolean },
+  ): Array<MobileEntry>;
   isPageEnabled(enabledPages: ReadonlyArray<string> | null | undefined, key: string): boolean;
 }
 
@@ -112,7 +115,12 @@ const mobileFor = (entries: Array<MobileEntry>) =>
           kind: "group",
           key: entry.key,
           label: entry.label,
-          pages: entry.pages.map((p) => ({ ...p, icon: lucideIcon(p.icon) })),
+          pages: entry.pages.map((p) => ({
+            key: p.key,
+            label: p.label,
+            webRoute: p.webRoute,
+            icon: lucideIcon(p.icon),
+          })),
         }
       : {
           kind: "row",
@@ -156,8 +164,8 @@ const routesTheAppHas = AUTH_NAV_ROUTES.map((route) =>
 );
 
 /** Web's phone drawer for a stored page list, as `MobileNavDrawer` builds it when signed in. */
-const drawerFor = (enabled: Array<string>) =>
-  withoutBarPages(filterNavRoutes(routesTheAppHas, enabled, isPageEnabled)).map((route) =>
+const drawerFor = (enabled: Array<string>, facts: NavRouteFacts = {}) =>
+  withoutBarPages(filterNavRoutes(routesTheAppHas, enabled, isPageEnabled, facts)).map((route) =>
     route.children
       ? { kind: "group", key: route.key, label: EN[route.key], pages: route.children.map(pageOf) }
       : { kind: "row", ...pageOf(route) },
@@ -181,29 +189,49 @@ describe("the mobile More list mirrors the phone drawer", () => {
     expect(pageKeys(moreEntries(SWITCHABLE)).sort()).toEqual(
       ["debt", "mortgage", "pension", "retirement", "savings", "tax"].sort(),
     );
+    expect(pageKeys(moreEntries(SWITCHABLE, { selfEmployed: true })).sort()).toEqual(
+      ["debt", "invoicing", "mortgage", "pension", "retirement", "savings", "tax"].sort(),
+    );
     expect(SWITCHABLE.length).toBe(7);
     expect(ALL_LISTS).toHaveLength(128);
   });
 
-  it.each(ALL_LISTS.map((list) => [list.join(",") || "(empty)", list] as const))(
-    "has the drawer's groups and rows, without the tab bar's, for %s",
-    async (_name, list) => {
+  const FACT_CASES: ReadonlyArray<readonly [string, NavRouteFacts]> = [
+    ["not self-employed", { selfEmployed: false }],
+    ["self-employed", { selfEmployed: true }],
+  ];
+
+  it.each(
+    ALL_LISTS.flatMap((list) =>
+      FACT_CASES.map(
+        ([factLabel, facts]) => [list.join(",") || "(empty)", factLabel, list, facts] as const,
+      ),
+    ),
+  )(
+    "has the drawer's groups and rows, without the tab bar's, for %s (%s)",
+    async (_name, _factLabel, list, facts) => {
       const { moreEntries } = await loadMobile();
-      expect(mobileFor(moreEntries(list))).toEqual(drawerFor(list));
+      expect(mobileFor(moreEntries(list, facts))).toEqual(drawerFor(list, facts));
     },
   );
 
   it.each([
-    ["missing", undefined],
-    ["null", null],
-  ] as const)("a %s list reads as the default set, Self Assessment off", async (_name, list) => {
-    const { moreEntries } = await loadMobile();
-    // Web's drawer reads a missing list as [] (`profile.enabledPages || []`): the default set.
-    expect(mobileFor(moreEntries(list))).toEqual(drawerFor([]));
-    expect(
-      drawerFor([]).flatMap((e) => ("pages" in e ? e.pages.map((p) => p.key) : [])),
-    ).not.toContain("tax");
-  });
+    ["missing", undefined, false],
+    ["null", null, false],
+    ["missing", undefined, true],
+    ["null", null, true],
+  ] as const)(
+    "a %s list reads as the default set, Self Assessment off (selfEmployed=%s)",
+    async (_name, list, selfEmployed) => {
+      const { moreEntries } = await loadMobile();
+      const facts = { selfEmployed };
+      // Web's drawer reads a missing list as [] (`profile.enabledPages || []`): the default set.
+      expect(mobileFor(moreEntries(list, facts))).toEqual(drawerFor([], facts));
+      expect(
+        drawerFor([], facts).flatMap((e) => ("pages" in e ? e.pages.map((p) => p.key) : [])),
+      ).not.toContain("tax");
+    },
+  );
 
   it("ignores keys it does not know, as web's drawer does", async () => {
     const { moreEntries } = await loadMobile();

@@ -223,6 +223,11 @@ import { ToolOutcome } from "../../components/ToolOutcome/ToolOutcome";
 import { toolOutcomeStates } from "../../components/ToolOutcome/ToolOutcome.states";
 import { WholeNumberInput } from "../../components/WholeNumberInput/WholeNumberInput";
 import { wholeNumberInputStates } from "../../components/WholeNumberInput/WholeNumberInput.states";
+import { WorkLogEntryForm } from "../../components/WorkLogEntryForm/WorkLogEntryForm";
+import { workLogEntryFormStates } from "../../components/WorkLogEntryForm/WorkLogEntryForm.states";
+import { WorkLogList } from "../../components/WorkLogList/WorkLogList";
+import type { WorkLogListProps } from "../../components/WorkLogList/WorkLogList";
+import { workLogListStates } from "../../components/WorkLogList/WorkLogList.states";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 
 interface GalleryState {
@@ -453,4 +458,6 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("SetupChecklist", SetupChecklist, setupChecklistStates),
   entry("SheetModal", SheetModalPreview, sheetModalStates),
   entry("BudgetSetupWizard", BudgetSetupWizard, budgetSetupWizardStates),
+  entry("WorkLogEntryForm", WorkLogEntryForm, workLogEntryFormStates),
+  entry("WorkLogList", WorkLogList as ComponentType<WorkLogListProps>, workLogListStates),
 ];

@@ -44,6 +44,9 @@ export default function SelfAssessmentSourceRoute() {
         onOpenSource={openSelfAssessmentSource}
         onOpenPay={() => openTab("/pay")}
         onOpenAccounts={() => openTab("/accounts")}
+        onOpenInvoicing={() =>
+          router.push({ pathname: "/page/[key]", params: { key: "invoicing" } })
+        }
       />
     </>
   );

@@ -11,10 +11,12 @@ import {
   CreateMcpTokenRequest,
   CreateMortgageWithPropertyRequest,
   CreateTaxRecordRequest,
+  CreateWorkLogEntryRequest,
   UpdateAccountRequest,
   UpdateBudgetEntryRequest,
   UpdateTaxRecordRequest,
   UpdateProfileRequest,
+  UpdateWorkLogEntryRequest,
   UpsertRetirementPlanRequest,
   UpsertSnapshotRequest,
 } from "@flump/api-contract";
@@ -62,18 +64,20 @@ const REQUEST_SCHEMAS: Readonly<Record<string, { safeParse(u: unknown): { succes
   "PUT /snapshots/:id": UpsertSnapshotRequest,
   "POST /tax-records": CreateTaxRecordRequest,
   "PATCH /tax-records/:id": UpdateTaxRecordRequest,
+  "POST /work-logs": CreateWorkLogEntryRequest,
+  "PATCH /work-logs/:id": UpdateWorkLogEntryRequest,
   "POST /mcp-tokens": CreateMcpTokenRequest,
 };
 
 /** One page of a list, as a route answers it for `requestPage`: the rows and the next cursor. */
 interface FakePage {
   readonly fakePage: true;
-  readonly data: ReadonlyArray<unknown>;
+  readonly data: unknown;
   readonly nextCursor: string | null;
 }
 
 /** A route's answer for one page of a list (`requestPage`): a plain array is a last page. */
-export const fakePage = (data: ReadonlyArray<unknown>, nextCursor: string | null): FakePage => ({
+export const fakePage = (data: unknown, nextCursor: string | null): FakePage => ({
   fakePage: true,
   data,
   nextCursor,

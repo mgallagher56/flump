@@ -38,7 +38,7 @@ import { Text } from "../components/Text/Text";
 import { signOutConfirmMessage } from "../copy/auth";
 import type { ApiClient } from "../data/apiClient";
 import { ApiProvider } from "../data/ApiProvider";
-import { fail, fakeApi, testQueryClient } from "../data/fakeApi";
+import { fail, fakeApi, fakePage, testQueryClient } from "../data/fakeApi";
 import type { FakeRoute } from "../data/fakeApi";
 import { queryKeys } from "../data/queryKeys";
 import { household, routes } from "../features/check-in/checkInTestData";
@@ -111,6 +111,24 @@ async function openApp(
     routes(h, {
       "GET /retirement-plan": () => ({ plan: retirementPlanDto(h.profile.userId, OWNER_PLAN) }),
       "GET /mcp-tokens": () => [],
+      "GET /tax-records": () => [],
+      "GET /invoicing/settings": () => ({
+        settings: {
+          id: null,
+          defaultHourlyRate: null,
+          businessName: null,
+          businessAddress: null,
+          businessEmail: null,
+          vatNumber: null,
+          invoicePrefix: "INV-",
+          nextInvoiceSequence: 1,
+          defaultPaymentTermsDays: 30,
+          createdAt: null,
+          updatedAt: null,
+        },
+      }),
+      "GET /work-logs": () => fakePage({ entries: [], nextCursor: null }, null),
+      "GET /invoices": () => fakePage({ invoices: [], nextCursor: null }, null),
       ...overrides,
     }),
   );
@@ -482,6 +500,7 @@ describe("the signed-in routes", () => {
     ["/page/savings", "Your savings"],
     ["/page/retirement", "Your retirement"],
     ["/page/tax", "Self Assessment"],
+    ["/page/invoicing", "Work log and invoicing"],
     ["/self-assessment/rental?year=2026-27", "Rental property"],
   ])("%s carries web's page title in the header, said once", async (url, title) => {
     await openApp(url);
@@ -535,6 +554,40 @@ describe("the signed-in routes", () => {
     expect(router.getPathname()).toBe("/page/tax");
     expect(await screen.findByTestId("self-assessment")).toBeOnTheScreen();
     expect(screen.queryByText(/This page is not in the app yet/)).toBeNull();
+  });
+
+  it("flump://page/invoicing is the app's own Work log and invoicing, not a placeholder (S23)", async () => {
+    const { router } = await openApp("/page/invoicing");
+    expect(router.getPathname()).toBe("/page/invoicing");
+    expect(await screen.findByTestId("invoicing")).toBeOnTheScreen();
+    expect(screen.queryByText(/This page is not in the app yet/)).toBeNull();
+  });
+
+  it("More shows Work log and invoicing for self-employed profiles and opens it (S23)", async () => {
+    const se = household();
+    se.profile = { ...se.profile, employmentType: "self-employed" };
+    const { router } = await openApp("/more", { status: "signedIn" }, se);
+    await userEvent
+      .setup()
+      .press(await screen.findByRole("link", { name: "Work log and invoicing" }));
+    expect(router.getPathname()).toBe("/page/invoicing");
+    expect(await screen.findByTestId("invoicing")).toBeOnTheScreen();
+  });
+
+  it("Self Assessment self-employed source screen opens Work log and invoicing (S23)", async () => {
+    const se = household();
+    se.profile = {
+      ...se.profile,
+      employmentType: "self-employed",
+      enabledPages: ["accounts", "budget", "debt", "savings", "pension", "mortgage", "tax"],
+    };
+    const { router } = await openApp(
+      "/self-assessment/self-employed?year=2026-27",
+      { status: "signedIn" },
+      se,
+    );
+    await userEvent.setup().press(await screen.findByTestId("self-assessment-source-invoicing"));
+    expect(router.getPathname()).toBe("/page/invoicing");
   });
 
   it("an unknown Self Assessment source says so and offers one way back, to More", async () => {

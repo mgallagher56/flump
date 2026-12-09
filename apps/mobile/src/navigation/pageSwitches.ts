@@ -92,12 +92,14 @@ const DEFAULT_BAR_PAGE_KEYS: ReadonlySet<string> = new Set(["accounts", "budget"
 export function moreEntries(
   enabledPages: ReadonlyArray<string> | null | undefined,
   barPageKeys: ReadonlySet<string> = DEFAULT_BAR_PAGE_KEYS,
+  facts: MoreNavFacts = {},
 ): Array<MoreEntry> {
   const entries: Array<MoreEntry> = [];
   for (const group of MORE_GROUPS) {
-    const pages: Array<MorePage> = group.pages.filter(
-      (page: MorePage) =>
-        page.alwaysOn === true || (isPageKey(page.key) && isPageEnabled(enabledPages, page.key)),
+    const pages: Array<MorePage> = group.pages.filter((page: MorePage) =>
+      page.showWhen === "selfEmployed"
+        ? Boolean(facts.selfEmployed)
+        : page.alwaysOn === true || (isPageKey(page.key) && isPageEnabled(enabledPages, page.key)),
     );
     if (pages.length === 0) {
       continue;

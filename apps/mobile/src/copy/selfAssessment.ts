@@ -429,6 +429,7 @@ export const SOURCE_PAGE = {
   records: "Records",
   addIncome: "Add income",
   addExpense: "Add expense",
+  workLogAndInvoicing: "Work log and invoicing",
 } as const;
 
 /** Web's `FREQUENCY_OPTIONS`. */

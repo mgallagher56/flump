@@ -2,7 +2,7 @@
 import { act, render, screen } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { Money } from "../components/Money/Money";
-import { fail, fakeApi, withApi } from "../data/fakeApi";
+import { fail, fakeApi, fakePage, withApi } from "../data/fakeApi";
 import type { FakeRoute } from "../data/fakeApi";
 import { household, NOW, routes } from "../features/check-in/checkInTestData";
 import { ownerRetirementHousehold } from "../features/retirement/retirementTestData";
@@ -18,6 +18,7 @@ import { CheckIn } from "./CheckIn/CheckIn";
 import { ConnectAi } from "./ConnectAi/ConnectAi";
 import { Debt } from "./Debt/Debt";
 import { Home } from "./Home/Home";
+import { Invoicing } from "./Invoicing/Invoicing";
 import { Mortgage } from "./Mortgage/Mortgage";
 import { MortgageEstimates } from "./MortgageEstimates/MortgageEstimates";
 import { NetWorthHistory } from "./NetWorthHistory/NetWorthHistory";
@@ -355,8 +356,39 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         onOpenSource={noop}
         onOpenPay={noop}
         onOpenAccounts={noop}
+        onOpenInvoicing={noop}
         now={NOW}
       />
+    ),
+  },
+  {
+    name: "Invoicing",
+    reads: ["GET /invoicing/settings", "GET /work-logs", "GET /invoices"],
+    errorTestID: "invoicing-error",
+    baseRoutes: () => ({
+      "GET /invoicing/settings": () => ({
+        settings: {
+          id: null,
+          defaultHourlyRate: null,
+          businessName: null,
+          businessAddress: null,
+          businessEmail: null,
+          vatNumber: null,
+          invoicePrefix: "INV-",
+          nextInvoiceSequence: 1,
+          defaultPaymentTermsDays: 30,
+          createdAt: null,
+          updatedAt: null,
+        },
+      }),
+      "GET /work-logs": () => fakePage({ entries: [], nextCursor: null }, null),
+      "GET /invoices": () => fakePage({ invoices: [], nextCursor: null }, null),
+      "GET /user-profile": () => SELF_EMPLOYED,
+      "GET /tax-records": () => [],
+      "GET /accounts": () => [],
+    }),
+    element: () => (
+      <Invoicing onSignOut={noop} marketingOrigin={ORIGIN} websiteLink={LINK} now={NOW} />
     ),
   },
   {

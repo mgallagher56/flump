@@ -16,6 +16,8 @@ export interface TextFieldProps {
   onBlur?: () => void;
   onSubmitEditing?: () => void;
   autoComplete?: TextInputProps["autoComplete"];
+  keyboardType?: TextInputProps["keyboardType"];
+  inputMode?: TextInputProps["inputMode"];
   /** Defaults to true. */
   editable?: boolean;
   /** The input's test id; its box is `<testID>-box`. */
@@ -33,6 +35,8 @@ export function TextField({
   onBlur,
   onSubmitEditing,
   autoComplete,
+  keyboardType,
+  inputMode,
   editable = true,
   testID,
 }: TextFieldProps) {
@@ -62,6 +66,8 @@ export function TextField({
         }}
         onSubmitEditing={onSubmitEditing}
         autoComplete={autoComplete}
+        keyboardType={keyboardType}
+        inputMode={inputMode}
         autoCorrect={false}
         accessibilityLabel={spokenName}
         accessibilityState={{ disabled: !editable }}
