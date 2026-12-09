@@ -96,6 +96,30 @@ export function ogUrlTag(siteUrl: string | undefined, requestUrl: string): strin
   return `<meta property="og:url" content="${escapeAttr(origin + path)}" />`;
 }
 
+/** The share image's path in public/ (drawn by `bun run generate:site-images` in apps/e2e). */
+const SHARE_IMAGE = { path: "/share-image.png", width: 1200, height: 630 } as const;
+const SHARE_IMAGE_ALT = "Flump: finance without the fog";
+
+/**
+ * The image link previews show (og:image and twitter:image). Previews need an absolute URL, so
+ * these need SITE_URL, as og:url does; unlike og:url they go on every page, a 404 included.
+ */
+export function shareImageTags(siteUrl: string | undefined): string {
+  const origin = normaliseSiteUrl(siteUrl);
+  if (!origin) {
+    return "";
+  }
+  const url = escapeAttr(origin + SHARE_IMAGE.path);
+  return [
+    `<meta property="og:image" content="${url}" />`,
+    `<meta property="og:image:width" content="${SHARE_IMAGE.width}" />`,
+    `<meta property="og:image:height" content="${SHARE_IMAGE.height}" />`,
+    `<meta property="og:image:alt" content="${SHARE_IMAGE_ALT}" />`,
+    `<meta name="twitter:image" content="${url}" />`,
+    `<meta name="twitter:image:alt" content="${SHARE_IMAGE_ALT}" />`,
+  ].join("\n        ");
+}
+
 /** GET /sitemap.xml: real 404 unless indexing is allowed and SITE_URL is a valid https origin. */
 export function sitemapRouter(env: Env = process.env): Router {
   const router = express.Router();

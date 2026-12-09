@@ -124,4 +124,8 @@ describe("setStaticCacheHeaders", () => {
     expect(headersFor("/favicon.svg")).toEqual({});
     expect(headersFor("/.well-known/security.txt")).toEqual({});
   });
+
+  it("gives favicon.ico its type, which sirv does not know, and no long cache", () => {
+    expect(headersFor("/favicon.ico")).toEqual({ "Content-Type": "image/x-icon" });
+  });
 });

@@ -9,7 +9,7 @@ import {
 } from "@flump/api-contract";
 import { accountRequestFrom, netWorthBasisFromProfile } from "@flump/finance-engine";
 import type { ReactElement } from "react";
-import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
+import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data, redirect } from "react-router";
 import AccountDetailContainer from "~/containers/accounts/accountDetailContainer/AccountDetailContainer";
 import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
@@ -88,6 +88,9 @@ export const action = async (args: ActionFunctionArgs) => {
     return actionErrorResponse(error);
   }
 };
+
+/** Generic on purpose: an account name in the tab would also land in browser history. */
+export const meta: MetaFunction = () => [{ title: "Account details | Flump" }];
 
 export const loader = async (args: LoaderFunctionArgs) => {
   const { user, accessToken } = await getAuthSession(args, { ensureSignedIn: true });

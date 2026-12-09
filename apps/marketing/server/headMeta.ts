@@ -1,4 +1,4 @@
-import { canonicalLinkTag, ogUrlTag } from "./sitemap";
+import { canonicalLinkTag, ogUrlTag, shareImageTags } from "./sitemap";
 
 type HelmetPart = { toString(): string } | undefined;
 
@@ -47,6 +47,7 @@ export function buildHeadMeta({
         ${helmet?.link?.toString() || ""}
         ${canonical}
         ${ogUrl}
+        ${shareImageTags(siteUrl)}
         ${appUrlScript}
       `;
 }
