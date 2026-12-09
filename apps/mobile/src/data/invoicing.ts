@@ -1,0 +1,490 @@
+/**
+ * Work log and invoicing reads and work-log writes (E12 S23 PR B2):
+ * `GET /invoicing/settings`, `GET /work-logs`, `GET /invoices`, and
+ * `POST /work-logs`, `PATCH /work-logs/:id`, `DELETE /work-logs/:id`.
+ *
+ * List endpoints return `{ entries | invoices, nextCursor }` with `X-Next-Cursor`. Both reads
+ * follow every page to the end; any failed page or mismatched cursor fails the whole read (a
+ * partial list is never shown).
+ *
+ * Not added to the sealed offline cache (S23 ruling 6): client names, emails and addresses stay off
+ * the device.
+ */
+import { BackendError, MAX_PAGES } from "@flump/api-client";
+import type { ApiClient, ContractIssue, ContractParseResult } from "@flump/api-client";
+import {
+  CreateWorkLogEntryRequest,
+  DeleteWorkLogEntryResponse,
+  InvoiceDto,
+  InvoiceListResponse,
+  InvoicingSettingsDto,
+  InvoicingSettingsResponse,
+  UpdateWorkLogEntryRequest,
+  WorkLogEntryDto,
+  WorkLogEntryListResponse,
+  WorkLogEntryResponse,
+} from "@flump/api-contract";
+import type { CreateWorkLogPayload, UpdateWorkLogPayload } from "@flump/finance-engine/invoicing";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
+import { useApi } from "./ApiProvider";
+import { ifMatchFor } from "./profile";
+import { queryKeys } from "./queryKeys";
+
+// ---------------------------------------------------------------------------
+// Loose response schemas (forward/backward compatible across backend versions)
+// ---------------------------------------------------------------------------
+
+const AppInvoicingSettingsFields = InvoicingSettingsDto.pick({
+  id: true,
+  defaultHourlyRate: true,
+  businessName: true,
+  businessAddress: true,
+  businessEmail: true,
+  vatNumber: true,
+  invoicePrefix: true,
+  nextInvoiceSequence: true,
+  defaultPaymentTermsDays: true,
+  createdAt: true,
+  updatedAt: true,
+})
+  .partial()
+  .required({
+    invoicePrefix: true,
+    nextInvoiceSequence: true,
+    defaultPaymentTermsDays: true,
+  });
+const AppInvoicingSettingsRow = AppInvoicingSettingsFields.loose();
+const AppInvoicingSettingsEnvelope = InvoicingSettingsResponse.extend({
+  settings: AppInvoicingSettingsRow,
+}).loose();
+type AppInvoicingSettingsRow = ReturnType<typeof AppInvoicingSettingsFields.parse>;
+
+export type AppInvoicingSettings = Omit<
+  AppInvoicingSettingsRow,
+  | "id"
+  | "defaultHourlyRate"
+  | "businessName"
+  | "businessAddress"
+  | "businessEmail"
+  | "vatNumber"
+  | "createdAt"
+  | "updatedAt"
+> & {
+  id: string | null;
+  defaultHourlyRate: number | null;
+  businessName: string | null;
+  businessAddress: string | null;
+  businessEmail: string | null;
+  vatNumber: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+};
+
+const asSettings = (row: AppInvoicingSettingsRow): AppInvoicingSettings => ({
+  ...row,
+  id: row.id ?? null,
+  defaultHourlyRate: row.defaultHourlyRate ?? null,
+  businessName: row.businessName ?? null,
+  businessAddress: row.businessAddress ?? null,
+  businessEmail: row.businessEmail ?? null,
+  vatNumber: row.vatNumber ?? null,
+  createdAt: row.createdAt ?? null,
+  updatedAt: row.updatedAt ?? null,
+});
+
+const AppWorkLogEntryFields = WorkLogEntryDto.pick({
+  id: true,
+  date: true,
+  description: true,
+  hoursWorked: true,
+  hourlyRate: true,
+  amount: true,
+  clientName: true,
+  incomeSource: true,
+  invoiceId: true,
+  notes: true,
+  createdAt: true,
+  updatedAt: true,
+})
+  .partial()
+  .required({
+    id: true,
+    date: true,
+    description: true,
+    hoursWorked: true,
+    hourlyRate: true,
+    amount: true,
+  });
+const AppWorkLogEntryRow = AppWorkLogEntryFields.loose();
+const AppWorkLogEntryEnvelope = WorkLogEntryResponse.extend({
+  entry: AppWorkLogEntryRow,
+}).loose();
+type AppWorkLogEntryRow = ReturnType<typeof AppWorkLogEntryFields.parse>;
+
+export type AppWorkLogEntry = Omit<AppWorkLogEntryRow, "clientName" | "invoiceId" | "notes"> & {
+  clientName: string | null;
+  invoiceId: string | null;
+  notes: string | null;
+};
+
+const asWorkLogEntry = (row: AppWorkLogEntryRow): AppWorkLogEntry => ({
+  ...row,
+  clientName: row.clientName ?? null,
+  invoiceId: row.invoiceId ?? null,
+  notes: row.notes ?? null,
+});
+
+const AppInvoiceFields = InvoiceDto.pick({
+  id: true,
+  invoiceNumber: true,
+  status: true,
+  clientName: true,
+  clientEmail: true,
+  clientAddress: true,
+  issueDate: true,
+  dueDate: true,
+  paidDate: true,
+  taxYear: true,
+  lineCount: true,
+  totalHours: true,
+  subtotal: true,
+  vatRatePct: true,
+  vatAmount: true,
+  total: true,
+  notes: true,
+  taxRecordId: true,
+  createdAt: true,
+  updatedAt: true,
+})
+  .extend({
+    entries: AppWorkLogEntryRow.array(),
+  })
+  .partial()
+  .required({
+    id: true,
+    invoiceNumber: true,
+    status: true,
+    clientName: true,
+    issueDate: true,
+    dueDate: true,
+    taxYear: true,
+    lineCount: true,
+    totalHours: true,
+    subtotal: true,
+    vatAmount: true,
+    total: true,
+  });
+const AppInvoiceRow = AppInvoiceFields.loose();
+type AppInvoiceRow = ReturnType<typeof AppInvoiceFields.parse>;
+
+export type AppInvoice = Omit<
+  AppInvoiceRow,
+  "clientEmail" | "clientAddress" | "paidDate" | "vatRatePct" | "notes" | "taxRecordId" | "entries"
+> & {
+  clientEmail: string | null;
+  clientAddress: string | null;
+  paidDate: string | null;
+  vatRatePct: number | null;
+  notes: string | null;
+  taxRecordId: string | null;
+  entries: Array<AppWorkLogEntry>;
+};
+
+const asInvoice = (row: AppInvoiceRow): AppInvoice => ({
+  ...row,
+  clientEmail: row.clientEmail ?? null,
+  clientAddress: row.clientAddress ?? null,
+  paidDate: row.paidDate ?? null,
+  vatRatePct: row.vatRatePct ?? null,
+  notes: row.notes ?? null,
+  taxRecordId: row.taxRecordId ?? null,
+  entries: (row.entries ?? []).map(asWorkLogEntry),
+});
+
+// ---------------------------------------------------------------------------
+// Envelope pagination adapter for `api.requestPage`
+// ---------------------------------------------------------------------------
+
+interface AdaptedPage<Row> {
+  items: ReadonlyArray<Row>;
+  bodyNextCursor: string | null;
+}
+
+interface EnvelopeSchema<Env> {
+  parse(u: unknown): Env;
+  safeParse(
+    u: unknown,
+  ):
+    | { success: true; data: Env }
+    | { success: false; error: { issues: ReadonlyArray<ContractIssue> } };
+}
+
+function envelopePageAdapter<Row, Env extends { nextCursor?: string | null }>(
+  schema: EnvelopeSchema<Env>,
+  itemsOf: (env: Env) => ReadonlyArray<Row>,
+) {
+  const wrap = (env: Env): Array<AdaptedPage<Row>> => [
+    { items: itemsOf(env), bodyNextCursor: env.nextCursor ?? null },
+  ];
+  return {
+    parse: (u: unknown) => wrap(schema.parse(u)),
+    safeParse: (u: unknown): ContractParseResult<Array<AdaptedPage<Row>>> => {
+      const parsed = schema.safeParse(u);
+      return parsed.success ? { success: true, data: wrap(parsed.data) } : parsed;
+    },
+  };
+}
+
+const WorkLogPageSchema = WorkLogEntryListResponse.extend({
+  entries: AppWorkLogEntryRow.array(),
+  nextCursor: WorkLogEntryListResponse.shape.nextCursor.optional(),
+}).loose();
+const WorkLogPageAdapter = envelopePageAdapter(WorkLogPageSchema, (env) => env.entries);
+
+const InvoicePageSchema = InvoiceListResponse.extend({
+  invoices: AppInvoiceRow.array(),
+  nextCursor: InvoiceListResponse.shape.nextCursor.optional(),
+}).loose();
+const InvoicePageAdapter = envelopePageAdapter(InvoicePageSchema, (env) => env.invoices);
+
+function need(api: ApiClient | null): ApiClient {
+  if (!api) {
+    throw new Error("No API client");
+  }
+  return api;
+}
+
+async function fetchAllEnvelopePages<Row, Out>(
+  api: ApiClient | null,
+  path: string,
+  adapter: ReturnType<typeof envelopePageAdapter<Row, { nextCursor?: string | null }>>,
+  mapRow: (row: Row) => Out,
+  signal?: AbortSignal,
+): Promise<Array<Out>> {
+  const rows: Array<Out> = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const result: { data: Array<AdaptedPage<Row>>; nextCursor: string | null } = await need(
+      api,
+    ).requestPage<AdaptedPage<Row>>(path, {
+      schema: adapter,
+      signal,
+      ...(cursor && { query: { cursor } }),
+    });
+    const [pageData] = result.data;
+    if (!pageData) {
+      throw new BackendError("bad-response", path);
+    }
+    rows.push(...pageData.items.map(mapRow));
+    cursor = result.nextCursor;
+    if (!cursor) {
+      if (pageData.bodyNextCursor !== null) {
+        throw new BackendError("bad-response", path);
+      }
+      return rows;
+    }
+  }
+  throw new BackendError("bad-response", path);
+}
+
+// ---------------------------------------------------------------------------
+// Reads and queries
+// ---------------------------------------------------------------------------
+
+async function fetchInvoicingSettings(
+  api: ApiClient | null,
+  signal?: AbortSignal,
+): Promise<AppInvoicingSettings> {
+  const res = await need(api).request("/invoicing/settings", {
+    schema: AppInvoicingSettingsEnvelope,
+    signal,
+  });
+  return asSettings(res.settings);
+}
+
+async function fetchAllWorkLogs(
+  api: ApiClient | null,
+  signal?: AbortSignal,
+): Promise<Array<AppWorkLogEntry>> {
+  return fetchAllEnvelopePages(api, "/work-logs", WorkLogPageAdapter, asWorkLogEntry, signal);
+}
+
+async function fetchAllInvoices(
+  api: ApiClient | null,
+  signal?: AbortSignal,
+): Promise<Array<AppInvoice>> {
+  return fetchAllEnvelopePages(api, "/invoices", InvoicePageAdapter, asInvoice, signal);
+}
+
+export function useInvoicingSettingsQuery({ enabled = true }: { enabled?: boolean } = {}) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.invoicingSettings(),
+    queryFn: ({ signal }) => fetchInvoicingSettings(api, signal),
+    enabled,
+  });
+}
+
+export function useWorkLogsQuery({ enabled = true }: { enabled?: boolean } = {}) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.workLogs(),
+    queryFn: ({ signal }) => fetchAllWorkLogs(api, signal),
+    enabled,
+  });
+}
+
+export function useInvoicesQuery({ enabled = true }: { enabled?: boolean } = {}) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.invoices(),
+    queryFn: ({ signal }) => fetchAllInvoices(api, signal),
+    enabled,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Work log writes (POST, PATCH, DELETE)
+// ---------------------------------------------------------------------------
+
+/**
+ * How an invoicing write ended:
+ * - `saved`: persisted and affected queries invalidated
+ * - `conflict`: 412 stale If-Match; affected queries reloaded
+ * - `refused`: 409 state rule, 400 server refusal, or client schema refusal; affected queries reloaded
+ * - `failed`: network or 5xx failure
+ */
+export type InvoicingWriteResult = "saved" | "conflict" | "refused" | "failed";
+
+const isConflict = (error: unknown) => error instanceof BackendError && error.status === 412;
+const isRefusal = (error: unknown) =>
+  error instanceof BackendError && (error.status === 409 || error.status === 400);
+
+export interface WorkLogWrites {
+  add(payload: CreateWorkLogPayload, idempotencyKey: string): Promise<InvoicingWriteResult>;
+  update(id: string, payload: UpdateWorkLogPayload): Promise<InvoicingWriteResult>;
+  remove(id: string): Promise<InvoicingWriteResult>;
+}
+
+/**
+ * Work log mutations for S23 PR B2. Every payload is parsed by the contract's strict request
+ * schema before sending; `POST` carries a caller-provided idempotency key; `PATCH` and `DELETE`
+ * carry `If-Match` from the cached entry's `updatedAt`. After any write (or conflict/refusal),
+ * affected keys are read again.
+ */
+export function useWorkLogWrites(): WorkLogWrites {
+  const api = useApi();
+  const queryClient = useQueryClient();
+
+  const refreshWorkLogs = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: queryKeys.workLogs() }).catch(() => undefined),
+    [queryClient],
+  );
+
+  const refreshWorkLogsAndInvoices = useCallback(
+    () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.workLogs() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.invoices() }),
+      ])
+        .then(() => undefined)
+        .catch(() => undefined),
+    [queryClient],
+  );
+
+  const handleWriteError = useCallback(
+    async (error: unknown): Promise<InvoicingWriteResult> => {
+      if (isConflict(error)) {
+        await refreshWorkLogsAndInvoices();
+        return "conflict";
+      }
+      if (isRefusal(error)) {
+        await refreshWorkLogsAndInvoices();
+        return "refused";
+      }
+      return "failed";
+    },
+    [refreshWorkLogsAndInvoices],
+  );
+
+  const add = useCallback(
+    async (
+      payload: CreateWorkLogPayload,
+      idempotencyKey: string,
+    ): Promise<InvoicingWriteResult> => {
+      const parsed = CreateWorkLogEntryRequest.safeParse(payload);
+      if (!parsed.success) {
+        return "refused";
+      }
+      try {
+        await need(api).request("/work-logs", {
+          method: "POST",
+          body: parsed.data,
+          schema: AppWorkLogEntryEnvelope,
+          idempotencyKey,
+        });
+        await refreshWorkLogs();
+        return "saved";
+      } catch (error) {
+        const result = await handleWriteError(error);
+        if (result === "failed") {
+          // A POST that timed out may still have landed on the server.
+          void refreshWorkLogs();
+        }
+        return result;
+      }
+    },
+    [api, handleWriteError, refreshWorkLogs],
+  );
+
+  const update = useCallback(
+    async (id: string, payload: UpdateWorkLogPayload): Promise<InvoicingWriteResult> => {
+      const parsed = UpdateWorkLogEntryRequest.safeParse(payload);
+      if (!parsed.success) {
+        return "refused";
+      }
+      const current = queryClient
+        .getQueryData<Array<AppWorkLogEntry>>(queryKeys.workLogs())
+        ?.find((row) => row.id === id);
+      const ifMatch = ifMatchFor(current?.updatedAt);
+      try {
+        await need(api).request(`/work-logs/${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          body: parsed.data,
+          schema: AppWorkLogEntryEnvelope,
+          ...(ifMatch && { ifMatch }),
+        });
+        await refreshWorkLogs();
+        return "saved";
+      } catch (error) {
+        return handleWriteError(error);
+      }
+    },
+    [api, handleWriteError, queryClient, refreshWorkLogs],
+  );
+
+  const remove = useCallback(
+    async (id: string): Promise<InvoicingWriteResult> => {
+      const current = queryClient
+        .getQueryData<Array<AppWorkLogEntry>>(queryKeys.workLogs())
+        ?.find((row) => row.id === id);
+      const ifMatch = ifMatchFor(current?.updatedAt);
+      try {
+        await need(api).request(`/work-logs/${encodeURIComponent(id)}`, {
+          method: "DELETE",
+          schema: DeleteWorkLogEntryResponse.loose(),
+          allowEmpty: true,
+          ...(ifMatch && { ifMatch }),
+        });
+        await refreshWorkLogs();
+        return "saved";
+      } catch (error) {
+        return handleWriteError(error);
+      }
+    },
+    [api, handleWriteError, queryClient, refreshWorkLogs],
+  );
+
+  return { add, update, remove };
+}

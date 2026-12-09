@@ -21,4 +21,10 @@ export const queryKeys = {
    * Retirement page needs it, so a phone without it still restores the other reads.
    */
   retirementPlan: () => [...all, "retirement-plan"] as const,
+  /** Not in the offline cache (S23 ruling 6): client details stay off the device. */
+  invoicingSettings: () => [...all, "invoicing", "settings"] as const,
+  /** Not in the offline cache (S23 ruling 6): client details stay off the device. */
+  workLogs: () => [...all, "work-logs"] as const,
+  /** Not in the offline cache (S23 ruling 6): client details stay off the device. */
+  invoices: () => [...all, "invoices"] as const,
 };

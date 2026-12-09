@@ -12,8 +12,6 @@
 import {
   getUkCalendarDate,
   getUkTaxYearContext,
-  mtdIncomeTaxPosition,
-  rentalSharesFromAccounts,
   selectSelfAssessmentPage,
   selectSelfAssessmentSource,
 } from "@flump/finance-engine/self-assessment";
@@ -37,6 +35,7 @@ import { queryKeys } from "../../data/queryKeys";
 import { useTaxRecordsQuery } from "../../data/taxRecords";
 import type { AppTaxRecord } from "../../data/taxRecords";
 import { isPageEnabled } from "../../navigation/pageSwitches";
+import { useMtdNoticePositionFromRows } from "./useMtdNoticePosition";
 
 type Accounts = NonNullable<ReturnType<typeof useAccounts>["data"]>;
 
@@ -166,18 +165,12 @@ export function useSelfAssessmentData(
         : null,
     [records, accounts, facts, ratesYear, chosenYear],
   );
-  const mtdPosition = useMemo(
-    (): MtdIncomeTaxPosition =>
-      records && accounts && facts
-        ? mtdIncomeTaxPosition({
-            records,
-            employmentType: facts.employmentType ?? null,
-            asOf: today,
-            rentalShares: rentalSharesFromAccounts(accounts),
-          })
-        : { kind: "none" },
-    [records, accounts, facts, today],
-  );
+  const mtdPosition = useMtdNoticePositionFromRows({
+    records,
+    accounts,
+    employmentType: facts?.employmentType ?? null,
+    today,
+  });
   if (state.status !== "ready") {
     return state;
   }

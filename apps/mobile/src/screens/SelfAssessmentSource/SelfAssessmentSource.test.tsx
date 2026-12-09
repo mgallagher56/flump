@@ -58,7 +58,12 @@ async function sourcePage(
     offline = false,
   }: { source?: TaxSource; yearParam?: string; offline?: boolean } = {},
 ) {
-  const props = { onOpenSource: jest.fn(), onOpenPay: jest.fn(), onOpenAccounts: jest.fn() };
+  const props = {
+    onOpenSource: jest.fn(),
+    onOpenPay: jest.fn(),
+    onOpenAccounts: jest.fn(),
+    onOpenInvoicing: jest.fn(),
+  };
   const queryClient = testQueryClient();
   const build = (isOffline: boolean) =>
     withApi(
@@ -113,13 +118,15 @@ describe("SelfAssessmentSource", () => {
   });
 
   it("self-employed in 2026/27: income £24,000, No expenses recorded, the records open", async () => {
-    await sourcePage(fakeApi(routesFor()));
+    const { onOpenInvoicing } = await sourcePage(fakeApi(routesFor()));
     // By hand: £2,000 a month from 6 April 2026 for 12 months is £24,000; no expense recorded.
     expect(await screen.findByLabelText("Income, £24,000, This tax year")).toBeOnTheScreen();
     expect(screen.getByText("No expenses recorded")).toBeOnTheScreen();
     expect(
       screen.getByText("Income and expenses from working for yourself, for one tax year."),
     ).toBeOnTheScreen();
+    await user().press(screen.getByRole("link", { name: "Work log and invoicing" }));
+    expect(onOpenInvoicing).toHaveBeenCalledTimes(1);
     // One record: the drawer starts open (web opens up to eight).
     const list = screen.getByTestId("self-assessment-source-list");
     expect(within(list).getByText("Design work")).toBeOnTheScreen();
@@ -160,6 +167,7 @@ describe("SelfAssessmentSource", () => {
         /Your rental properties have different shares\. Link each rental record to its property so the right share is used\./,
       ),
     ).toBeOnTheScreen();
+    expect(screen.queryByRole("link", { name: "Work log and invoicing" })).toBeNull();
     await user().press(screen.getByTestId("self-assessment-source-share-link"));
     expect(Linking.openURL).toHaveBeenCalledWith(
       "https://app.test.invalid/app/self-assessment?year=2026-27",

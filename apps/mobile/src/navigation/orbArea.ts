@@ -4,6 +4,7 @@ import type { OrbArea } from "../components/OrbGroup/OrbGroup.styles";
 const PAGE_AREAS: Readonly<Record<string, OrbArea>> = {
   takeHome: "pay",
   tax: "pay",
+  invoicing: "pay",
   debt: "debt",
   mortgage: "mortgage",
   // Web's areaFor puts /app/mortgage-estimates under mortgage (S22: no More row, a deep link only).

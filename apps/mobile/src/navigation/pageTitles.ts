@@ -1,6 +1,7 @@
 import { ACCOUNTS } from "../copy/accounts";
 import { BUDGET } from "../copy/budget";
 import { CALCULATORS } from "../copy/calculators";
+import { INVOICING_PAGE } from "../copy/invoicing";
 import { MORTGAGE } from "../copy/mortgage";
 import { PAY } from "../copy/pay";
 import { PENSION } from "../copy/pension";
@@ -23,6 +24,7 @@ const OWN_TITLES = new Map<string, string>([
   ["retirement", RETIREMENT_PAGE.heading],
   ["mortgage", MORTGAGE.title],
   ["tools", CALCULATORS.title],
+  ["invoicing", INVOICING_PAGE.title],
 ]);
 
 /**

@@ -39,6 +39,8 @@ export interface MoreProps {
   enabledPages?: ReadonlyArray<string> | null;
   /** The pages currently shown on the bottom tab bar (dropped from More, as in web's drawer). */
   barPageKeys?: ReadonlySet<string>;
+  /** The profile's `employmentType`, gating self-employed items such as Work log and invoicing. */
+  employmentType?: string | null;
 }
 
 /** Web's drawer rows and tiles carry a 24 point stamp in the teal ink; Sign out's is neutral. */
@@ -61,13 +63,16 @@ export function More({
   profileName,
   enabledPages,
   barPageKeys,
+  employmentType,
 }: MoreProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const tileBasis = FOOTER_TILE_MIN * Math.max(useTextScale(), 1);
   const version = appVersion();
   const trimmedName = profileName?.trim();
-  const entries = moreEntries(enabledPages, barPageKeys);
+  const entries = moreEntries(enabledPages, barPageKeys, {
+    selfEmployed: employmentType === "self-employed",
+  });
   return (
     <Screen edges={["right", "left"]}>
       <View style={styles.page}>

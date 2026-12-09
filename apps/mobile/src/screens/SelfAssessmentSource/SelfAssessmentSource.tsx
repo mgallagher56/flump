@@ -63,6 +63,8 @@ export interface SelfAssessmentSourceProps {
   onOpenPay: () => void;
   /** Opens the app's own Accounts, where a rental property's share is set. */
   onOpenAccounts: () => void;
+  /** Opens the Work log and invoicing screen (E12 S23, on the self-employed source page). */
+  onOpenInvoicing: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
@@ -82,6 +84,7 @@ export function SelfAssessmentSource({
   onOpenSource,
   onOpenPay,
   onOpenAccounts,
+  onOpenInvoicing,
   now = () => new Date(),
 }: SelfAssessmentSourceProps) {
   const shell = useContext(ShellContext);
@@ -155,6 +158,7 @@ export function SelfAssessmentSource({
           onOpenSource={onOpenSource}
           onOpenPay={onOpenPay}
           onOpenAccounts={onOpenAccounts}
+          onOpenInvoicing={onOpenInvoicing}
           onMessage={showMessages}
         />
       )}
@@ -175,6 +179,7 @@ function Ready({
   onOpenSource,
   onOpenPay,
   onOpenAccounts,
+  onOpenInvoicing,
   onMessage,
 }: {
   source: TaxSource;
@@ -187,6 +192,7 @@ function Ready({
   onOpenSource: SelfAssessmentSourceProps["onOpenSource"];
   onOpenPay: () => void;
   onOpenAccounts: () => void;
+  onOpenInvoicing: () => void;
   onMessage: () => void;
 }) {
   const theme = useTheme();
@@ -243,6 +249,16 @@ function Ready({
         onChange={onChooseYear}
         testID="self-assessment-source-year"
       />
+      {source === "self-employed" ? (
+        <Button
+          label={SOURCE_PAGE.workLogAndInvoicing}
+          variant="outline"
+          size="sm"
+          accessibilityRole="link"
+          testID="self-assessment-source-invoicing"
+          onPress={onOpenInvoicing}
+        />
+      ) : null}
       {recordCount > 0 ? (
         <KpiStrip
           items={[

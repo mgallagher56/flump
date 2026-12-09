@@ -20,12 +20,14 @@ import {
 import {
   AI_GUIDE_MARKETING_PATH,
   IMPORTS_WEB_ROUTE,
+  INVOICING_WEB_ROUTE,
   useShell,
   webLink,
 } from "../../../src/navigation/shell";
 import { Calculators } from "../../../src/screens/Calculators/Calculators";
 import { ComingSoon } from "../../../src/screens/ComingSoon/ComingSoon";
 import { ConnectAi } from "../../../src/screens/ConnectAi/ConnectAi";
+import { Invoicing } from "../../../src/screens/Invoicing/Invoicing";
 import { MortgageEstimates } from "../../../src/screens/MortgageEstimates/MortgageEstimates";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
 import { PageNotFound } from "../../../src/screens/PageNotFound/PageNotFound";
@@ -100,6 +102,13 @@ export default function MorePageRoute() {
         <RetirementSectionPage />
       ) : page?.key === "tax" ? (
         <SelfAssessmentSectionPage />
+      ) : page?.key === "invoicing" ? (
+        // Work log and invoicing (E12 S23); client details stay off the phone (ruling 6).
+        <Invoicing
+          onSignOut={shell.signOut}
+          marketingOrigin={shell.marketingOrigin}
+          websiteLink={webLink(shell, INVOICING_WEB_ROUTE)}
+        />
       ) : page?.key === "tools" ? (
         <Calculators onOpenTool={openTool} />
       ) : page?.key === "connectAi" ? (

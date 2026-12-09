@@ -20,6 +20,7 @@ async function more(
   enabledPages?: ReadonlyArray<string> | null,
   profileName?: string | null,
   barPageKeys?: ReadonlySet<string>,
+  employmentType?: string | null,
 ) {
   const onOpenPage = jest.fn();
   const onOpenProfile = jest.fn();
@@ -33,6 +34,7 @@ async function more(
         profileName={profileName}
         enabledPages={enabledPages}
         barPageKeys={barPageKeys}
+        employmentType={employmentType}
       />
     </ThemeProvider>,
   );
@@ -115,6 +117,36 @@ describe("More", () => {
     expect(screen.queryByRole("header", { name: "Pay" })).toBeNull();
     await userEvent.setup().press(screen.getByRole("link", { name: "Self Assessment" }));
     expect(onOpenPage.mock.calls).toEqual([["tax"]]);
+  });
+
+  it("shows Work log and invoicing under Pay only when employmentType is self-employed", async () => {
+    // With Self Assessment on, Pay holds both rows under its heading.
+    const { onOpenPage } = await more(
+      ["savings", "pension", "debt", "mortgage", "tax"],
+      undefined,
+      undefined,
+      "self-employed",
+    );
+    expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
+      "Pay",
+      "Savings and pension",
+      "Debt and borrowing",
+      "Settings and tools",
+    ]);
+    await userEvent.setup().press(screen.getByRole("link", { name: "Work log and invoicing" }));
+    expect(onOpenPage.mock.calls).toEqual([["invoicing"]]);
+
+    // With Self Assessment off, it is the only row in Pay, so it stands alone with no heading.
+    await screen.unmount();
+    await more(undefined, undefined, undefined, "self-employed");
+    expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).not.toContain(
+      "Pay",
+    );
+    expect(screen.getByRole("link", { name: "Work log and invoicing" })).toBeTruthy();
+
+    await screen.unmount();
+    await more(undefined, undefined, undefined, "employed");
+    expect(screen.queryByRole("link", { name: "Work log and invoicing" })).toBeNull();
   });
 
   it("drops switched-off pages, and a group left with one page becomes its row", async () => {
