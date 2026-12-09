@@ -99,7 +99,8 @@ export const OPTIONAL_ITEMS: Array<StoredItem> = [
     kind: "Local storage, in the Flump app",
     purpose:
       "Remembers which page sections you opened or closed, so they stay that way when you come back. It holds section names only, never your figures. Set only when you open or close one.",
-    lifetime: "Until you clear your browser's site data or switch the optional items off.",
+    lifetime:
+      "Until you put the sections back as they were, switch the optional items off, or clear your browser's site data. It stays when you sign out.",
   },
 ];
 

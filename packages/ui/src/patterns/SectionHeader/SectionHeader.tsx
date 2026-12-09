@@ -45,8 +45,8 @@ export interface SectionDisclosure {
   controls: string;
   /**
    * One line shown under the title while closed, in place of the description: the figure or count
-   * the section holds ("4 months", "3 pots"), so closing never hides what matters. Read after the
-   * title as part of the button's name.
+   * the section holds ("4 months", "3 pots"), so closing never hides what matters. It is the
+   * button's description, never part of its name or the heading's.
    */
   summary?: ReactNode;
 }
@@ -73,6 +73,7 @@ export const SectionHeader: FC<SectionHeaderProps> = ({
   const slots = sectionHeader();
   const closed = disclosure !== undefined && !disclosure.open;
   const summary = closed ? disclosure.summary : undefined;
+  const summaryId = `${id}-summary`;
   return (
     <div className={cx(slots.root, className)} data-testid={id} id={id}>
       <IconTile domain={domain} icon={icon} tone={tone} />
@@ -81,24 +82,22 @@ export const SectionHeader: FC<SectionHeaderProps> = ({
           {/* Focusable from script only, so "Update your details" can land on the section. */}
           <Heading as={as} id={headingId} size="md" tabIndex={-1}>
             {disclosure ? (
+              // The name is the title alone, in both states (WAI disclosure); the summary below
+              // is its description while closed.
               <button
                 aria-controls={disclosure.controls}
+                aria-describedby={summary ? summaryId : undefined}
                 aria-expanded={disclosure.open}
                 className={slots.toggle}
                 data-testid={`${id}-toggle`}
+                id={`${id}-toggle`}
                 type="button"
                 onClick={disclosure.onToggle}
               >
-                <span>{title}</span>
+                {title}
                 <span aria-hidden="true" className={slots.chevron}>
                   <Icon icon={ChevronDown} size="sm" />
                 </span>
-                {summary ? (
-                  // Part of the button's name after the title, drawn as the line under it.
-                  <span className={slots.summary} data-testid={`${id}-summary`}>
-                    {summary}
-                  </span>
-                ) : null}
               </button>
             ) : (
               title
@@ -106,7 +105,13 @@ export const SectionHeader: FC<SectionHeaderProps> = ({
           </Heading>
           {titleAddon}
         </div>
-        {description && !summary ? <p className={slots.description}>{description}</p> : null}
+        {summary ? (
+          <p className={slots.description} data-testid={summaryId} id={summaryId}>
+            {summary}
+          </p>
+        ) : description ? (
+          <p className={slots.description}>{description}</p>
+        ) : null}
       </div>
       {action ? <div className={slots.action}>{action}</div> : null}
     </div>

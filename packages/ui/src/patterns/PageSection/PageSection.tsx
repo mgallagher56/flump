@@ -1,4 +1,4 @@
-import { useEffect, useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { useRememberedOpen } from "../../hooks/useRememberedOpen";
@@ -25,8 +25,16 @@ export interface PageSectionProps extends Pick<
    * state, an alert, or a guidance line a ruling keeps on every view.
    */
   collapsible?: boolean;
-  /** Start state of a collapsible section. Default false: closed. */
+  /** Start state of a collapsible section, read once on mount. Default false: closed. */
   defaultOpen?: boolean;
+  /**
+   * Controlled open state, for a page that opens the section itself: an in-app link to it (a
+   * router navigation changes the hash without a `hashchange` event, so the page passes
+   * `open` from its location), or a "Model this" hand-over. Pair with `onOpenChange`.
+   */
+  open?: boolean;
+  /** Called with the next state when the reader presses the title. */
+  onOpenChange?: (open: boolean) => void;
   /**
    * The line shown under the title while closed, in place of `description`: the figure or count
    * inside ("4 months", "3 pots"). Saved values only.
@@ -35,6 +43,8 @@ export interface PageSectionProps extends Pick<
   /**
    * Remembers the reader's open or closed choice on this device under this name (optional
    * storage, `flump.section-open`). Unique per section across the app: "budget.money-lasts".
+   * A fixed name written in the code. Never built from an id, an account name or anything the
+   * person typed: the cookies page promises section names only.
    */
   persistKey?: string;
   className?: string;
@@ -52,6 +62,8 @@ export const PageSection: FC<PageSectionProps> = ({
   headingId: headingIdProp,
   collapsible = false,
   defaultOpen = false,
+  open,
+  onOpenChange,
   summary,
   persistKey,
   className,
@@ -60,27 +72,47 @@ export const PageSection: FC<PageSectionProps> = ({
   const generatedId = useId();
   const contentId = useId();
   const headingId = headingIdProp ?? generatedId;
+  const [rememberedOpen, setRememberedOpen] = useRememberedOpen(persistKey, defaultOpen);
+  // Set by a press, so the fade plays when the reader opens a section, not on first paint.
+  const [pressed, setPressed] = useState(false);
+  const isOpen = !collapsible || (open ?? rememberedOpen);
   const slots = pageSection({ collapsible });
-  const [rememberedOpen, setOpen] = useRememberedOpen(persistKey, defaultOpen);
-  const isOpen = !collapsible || rememberedOpen;
+  // Read when the hash matches, so the effect runs per section rather than per render.
+  const onOpenChangeRef = useRef(onOpenChange);
+  useEffect(() => {
+    onOpenChangeRef.current = onOpenChange;
+  }, [onOpenChange]);
 
-  // A link to the section (`#breathing-room`) opens it, on arrival and on a later hash change, and
-  // moves focus to its heading. The open state from a link is not remembered.
+  // A link to the section (`#breathing-room`) opens it without remembering it. Focus moves to its
+  // heading on a hash change, and on arrival only while nothing else has focus, so a remount
+  // later (a view switch) never takes focus from the reader.
   useEffect(() => {
     if (!collapsible || typeof window === "undefined") {
       return;
     }
-    const openFromHash = () => {
-      if (window.location.hash === `#${id}`) {
-        setOpen(true, false);
+    const openFromHash = (moveFocus: boolean) => {
+      if (window.location.hash !== `#${id}`) {
+        return;
+      }
+      setRememberedOpen(true, false);
+      onOpenChangeRef.current?.(true);
+      if (moveFocus) {
         window.requestAnimationFrame(() => document.getElementById(headingId)?.focus());
       }
     };
-    openFromHash();
-    window.addEventListener("hashchange", openFromHash);
-    return () => window.removeEventListener("hashchange", openFromHash);
-    // setOpen changes only with the key; the hash check reads the live location.
-  }, [collapsible, id, headingId, setOpen]);
+    const active = document.activeElement;
+    openFromHash(active === null || active === document.body);
+    const onHashChange = () => openFromHash(true);
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, [collapsible, id, headingId, setRememberedOpen]);
+
+  const toggle = () => {
+    const next = !isOpen;
+    setPressed(true);
+    setRememberedOpen(next);
+    onOpenChange?.(next);
+  };
 
   return (
     <section
@@ -92,15 +124,19 @@ export const PageSection: FC<PageSectionProps> = ({
       <SectionHeader
         {...header}
         disclosure={
-          collapsible
-            ? { open: isOpen, onToggle: () => setOpen(!isOpen), controls: contentId, summary }
-            : undefined
+          collapsible ? { open: isOpen, onToggle: toggle, controls: contentId, summary } : undefined
         }
         headingId={headingId}
         id={`${id}-header`}
       />
-      {/* Hidden, not unmounted, while closed: what was typed inside survives closing it. */}
-      <div className={slots.content} hidden={!isOpen} id={contentId}>
+      {/* Closed content is kept (what was typed survives) and hidden on screen only: printing
+          shows every section. Not the hidden attribute, which the reset hides even in print. */}
+      <div
+        className={slots.content}
+        data-animate={collapsible && pressed ? "" : undefined}
+        data-state={collapsible ? (isOpen ? "open" : "closed") : undefined}
+        id={contentId}
+      >
         {children}
       </div>
     </section>

@@ -1,5 +1,6 @@
 import { PiggyBank } from "@flump/icons/web";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 import { domAs } from "../../testing";
 import { appLookRule } from "../../testing/appLookRules";
@@ -84,5 +85,34 @@ describe("SectionHeader title size (app redesign 2.14)", () => {
     const heading = screen.getByRole("heading", { level: 2, name: "Savings" });
     expect(heading.parentElement?.className).toContain("[&_h2]:fs_xl");
     expect(heading.parentElement?.className).toContain("[&_h2]:lg:fs_2xl");
+  });
+
+  it("with a disclosure, the title is a keyboard button inside the heading, named by the title", async () => {
+    const user = userEvent.setup();
+    let toggled = 0;
+    render(
+      <SectionHeader
+        description="What you can draw on."
+        disclosure={{
+          open: false,
+          onToggle: () => toggled++,
+          controls: "panel",
+          summary: "4 months",
+        }}
+        icon={PiggyBank}
+        id="room"
+        title="Breathing room"
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Breathing room" });
+    expect(button.id).toBe("room-toggle");
+    expect(button.getAttribute("aria-controls")).toBe("panel");
+    expect(screen.getByRole("heading", { level: 2, name: "Breathing room" })).toBeDefined();
+    expect(screen.getByText("4 months").id).toBe("room-summary");
+    expect(screen.queryByText("What you can draw on.")).toBeNull();
+    button.focus();
+    await user.keyboard("{Enter}");
+    await user.keyboard(" ");
+    expect(toggled).toBe(2);
   });
 });

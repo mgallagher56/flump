@@ -1,6 +1,6 @@
 # Legal pages: review record
 
-Status: version 0.1 of the terms and accessibility pages (25 November 2026), version 0.2 of the cookies page (28 November 2026, round 9), and the privacy notice at the version its latest round names.
+Status: version 0.1 of the terms and accessibility pages (25 November 2026), version 0.4 of the cookies page (9 December 2026, round 12), and the privacy notice at the version its latest round names.
 
 - **Written by:** Claude Fable (an AI model), from the code, the hosting settings and primary legal sources read that day.
 - **Approved by:** a separate Claude Fable reviewer that wrote none of the pages (owner decision, 25 November 2026: "use fable to write and approve the legal pages").
@@ -89,12 +89,16 @@ On 28 November 2026 the owner removed the two optional questions after a check-i
 
 The app redesign (W1) gives the web app's header a "Pause motion" button that stops the decorative orbs' drift. It stores the same key as the marketing site's button, `flump-motion` (`reduce`), in the app's own localStorage: written only when the person presses it, removed when they press it again, read before first paint, and never sent anywhere. The site and the app are on different origins, so each keeps its own. Cookies statement 0.3 says so in the motion row's kind and purpose and adds a version line. An independent Fable decider, signed `fable-decider`, checked the wording against the code on 2 December 2026 and approved it with one change, the purpose, applied verbatim. It is strictly necessary (recording a selection the person made, PECR Schedule A1 paragraph 4), so no consent or banner change is needed, and the privacy notice needs no change. Not legal advice; Fable is not a solicitor. The statement is dated 2 December 2026; if it deploys later, the date moves to the deploy day in the version line, the registry's `updated` and `effectiveFrom`, and the CookiesPage test.
 
+### Round 12: remembered open and closed sections (cookies 0.4)
+
+Collapsible page sections in the web app can remember whether the person opened or closed them (owner: remember per device, under the optional storage switch). The state is kept in `flump.section-open` in the app's localStorage: a map of fixed section names to open or closed, written only when the person presses a section's title, only for a change from the section's default, and never sent anywhere. It is removed when every section is back at its default and when optional storage is switched off, and it is not written while the switch is off. It stays after sign-out, as the theme does. Cookies statement 0.4 lists it as the fourth optional item, and the switch's label and hint name it. An independent Fable decider, signed `fable-decider`, checked the wording against the code on 9 December 2026 and approved it with changes: the registry version, the item's lifetime line, a rule that section names are fixed, and this record. It rests on PECR Schedule A1 paragraph 6 (appearance and functionality), with the existing switch as the simple, free way to object, so no consent or banner is needed, and the privacy notice needs no change. Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.
 - **Responsibility section (Consumer Rights Act 2015, Part 2):** fair and transparent in its reading; nothing found that is likely to be unenforceable. There is no cap, so a sole trader carries unlimited foreseeable loss.
 - **Acceptance of the terms:** recorded at sign-up since round 6, before onboarding and again when a version changes.
-- **No cookie banner:** correct. Sign-in, invite, theme, "Reduce motion", the opt-out record and the onboarding seed are strictly necessary (PECR Schedule A1 paragraph 4). The three optional sessionStorage keys rest on paragraph 6 and the switch is a sufficient simple, free means of objecting, on both sites.
+- **No cookie banner:** correct. Sign-in, invite, theme, "Reduce motion", the opt-out record and the onboarding seed are strictly necessary (PECR Schedule A1 paragraph 4). The four optional keys (three in sessionStorage, one in localStorage) rest on paragraph 6 and the switch is a sufficient simple, free means of objecting, on both sites.
 - **No regulatory-status sentence in the terms:** acceptable for the beta (that wording is the owner's, E7). A launch risk the owner must decide, because users may assume complaint and compensation schemes apply.
 
 ## What could not be verified

@@ -12,7 +12,7 @@ import { storagePreference, storagePreferenceStatus } from "./StoragePreference.
 export const STORAGE_PREFERENCE_LABEL =
   "Remember scroll position, animations already shown and sections you open or close";
 export const STORAGE_PREFERENCE_HINT =
-  "Kept in this browser only. Scroll position and animations are removed when you close the tab.";
+  "Kept in this browser only. Scroll position and animations are removed when you close the tab. Sections are kept until you switch this off.";
 export const STORAGE_PREFERENCE_ON = "On. This site can keep these notes in this browser.";
 export const STORAGE_PREFERENCE_OFF =
   "Off. This site keeps none of these notes, and the ones it had are removed.";

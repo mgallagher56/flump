@@ -126,6 +126,7 @@ export const LEGAL_PAGES: ReadonlyArray<LegalPage> = [
     label: "Cookies and storage",
     title: "Cookies and browser storage",
     history: [
+      { version: "0.4", updated: "9 December 2026", effectiveFrom: "2026-12-09" },
       { version: "0.3", updated: "2 December 2026", effectiveFrom: "2026-12-02" },
       { version: "0.2", updated: "28 November 2026", effectiveFrom: "2026-11-28" },
       { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },

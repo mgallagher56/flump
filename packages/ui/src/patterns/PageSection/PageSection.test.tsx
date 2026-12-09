@@ -1,8 +1,7 @@
 import { LifeBuoy } from "@flump/icons/web";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { setOptionalStorageOff } from "../../hooks/optionalStorage";
-import { SECTION_OPEN_STORAGE_KEY } from "../../hooks/useRememberedOpen";
+import { SECTION_OPEN_STORAGE_KEY, setOptionalStorageOff } from "../../hooks/optionalStorage";
 import { PageSection } from "./PageSection";
 
 describe("PageSection", () => {
@@ -84,13 +83,16 @@ describe("PageSection, collapsible", () => {
 
   it("starts closed, keeps its heading, and shows the summary in place of the description", () => {
     renderCollapsible();
-    const button = screen.getByRole("button", { name: /^How long your money lasts/ });
+    const button = screen.getByRole("button", { name: "How long your money lasts" });
     expect(button.getAttribute("aria-expanded")).toBe("false");
     expect(button.closest("h2")).not.toBeNull();
-    expect(button.textContent).toContain("4 months");
+    // The summary describes the button; the name and the heading stay the title alone.
+    expect(button.getAttribute("aria-describedby")).toBe("money-lasts-header-summary");
+    expect(screen.getByTestId("money-lasts-header-summary").textContent).toBe("4 months");
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("How long your money lasts");
     expect(screen.queryByText("How long your savings would cover the essentials.")).toBeNull();
     const content = document.getElementById(button.getAttribute("aria-controls") ?? "");
-    expect(content?.hidden).toBe(true);
+    expect(content?.dataset.state).toBe("closed");
   });
 
   it("opens and closes on press, keeping what was typed", () => {
@@ -98,6 +100,7 @@ describe("PageSection, collapsible", () => {
     const button = screen.getByRole("button", { name: /^How long your money lasts/ });
     fireEvent.click(button);
     expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(button.getAttribute("aria-describedby")).toBeNull();
     expect(screen.getByText("How long your savings would cover the essentials.")).toBeDefined();
     const input = screen.getByLabelText("Months");
     fireEvent.change(input, { target: { value: "6" } });
@@ -131,10 +134,13 @@ describe("PageSection, collapsible", () => {
 
   it("remembers nothing when optional storage is switched off", () => {
     setOptionalStorageOff(true);
-    renderCollapsible({ persistKey: "budget.money-lasts" });
-    fireEvent.click(screen.getByRole("button", { name: /^How long your money lasts/ }));
-    expect(window.localStorage.getItem(SECTION_OPEN_STORAGE_KEY)).toBeNull();
-    setOptionalStorageOff(false);
+    try {
+      renderCollapsible({ persistKey: "budget.money-lasts" });
+      fireEvent.click(screen.getByRole("button", { name: /^How long your money lasts/ }));
+      expect(window.localStorage.getItem(SECTION_OPEN_STORAGE_KEY)).toBeNull();
+    } finally {
+      setOptionalStorageOff(false);
+    }
   });
 
   it("opens when the page is linked to the section, without remembering it", () => {
@@ -146,6 +152,68 @@ describe("PageSection, collapsible", () => {
         .getAttribute("aria-expanded"),
     ).toBe("true");
     expect(window.localStorage.getItem(SECTION_OPEN_STORAGE_KEY)).toBeNull();
+  });
+
+  it("stores a close of a section that starts open, and a link still opens it", () => {
+    window.localStorage.setItem(SECTION_OPEN_STORAGE_KEY, '{"budget.money-lasts":false}');
+    window.location.hash = "#money-lasts";
+    renderCollapsible({ defaultOpen: true, persistKey: "budget.money-lasts" });
+    expect(
+      screen
+        .getByRole("button", { name: /^How long your money lasts/ })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
+    // The link's opening is not stored: the remembered close stays.
+    expect(window.localStorage.getItem(SECTION_OPEN_STORAGE_KEY)).toBe(
+      '{"budget.money-lasts":false}',
+    );
+  });
+
+  it("opens on a later hash change and moves focus to its heading", async () => {
+    renderCollapsible();
+    window.location.hash = "#money-lasts";
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    const button = screen.getByRole("button", { name: /^How long your money lasts/ });
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2 }));
+    });
+  });
+
+  it("takes a controlled open state and reports presses", () => {
+    const changes: Array<boolean> = [];
+    const { rerender } = render(
+      <PageSection
+        collapsible
+        icon={LifeBuoy}
+        open={false}
+        title="Recorded history"
+        onOpenChange={(next) => changes.push(next)}
+      >
+        x
+      </PageSection>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Recorded history" }));
+    expect(changes).toEqual([true]);
+    rerender(
+      <PageSection collapsible icon={LifeBuoy} open title="Recorded history">
+        x
+      </PageSection>,
+    );
+    expect(
+      screen.getByRole("button", { name: "Recorded history" }).getAttribute("aria-expanded"),
+    ).toBe("true");
+  });
+
+  it("keeps the content shown in print", () => {
+    renderCollapsible();
+    const content = document.getElementById(
+      screen
+        .getByRole("button", { name: /^How long your money lasts/ })
+        .getAttribute("aria-controls") ?? "",
+    );
+    // Hidden by a data-state rule with a print override, never the hidden attribute.
+    expect(content?.hasAttribute("hidden")).toBe(false);
   });
 
   it("is not a button when not collapsible", () => {
