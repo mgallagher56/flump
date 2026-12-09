@@ -205,11 +205,11 @@ function appStack(router: Awaited<ReturnType<typeof openApp>>["router"]): Array<
 
 /** A read that answers only when the test says so. */
 function held<T>(value: T) {
-  let release: () => void = () => undefined;
+  let answer: ((body: T) => void) | undefined;
   const answered = new Promise<T>((resolve) => {
-    release = () => resolve(value);
+    answer = resolve;
   });
-  return { route: () => answered, release };
+  return { route: () => answered, release: () => answer?.(value) };
 }
 
 const noRouterPage = () => {

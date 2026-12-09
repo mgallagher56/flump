@@ -13,17 +13,17 @@ import { findMorePage } from "./navItems";
  * Accounts, "Take-home pay" over Pay, and so on. Keyed by both the More page key and the tab key
  * (Pay's tab key is web's `taxAndPay`, its page key `takeHome`).
  */
-const OWN_TITLES: Readonly<Partial<Record<string, string>>> = {
-  accounts: ACCOUNTS.pageTitle,
-  budget: BUDGET.title,
-  takeHome: PAY.title,
-  taxAndPay: PAY.title,
-  savings: SAVINGS.title,
-  pension: PENSION.title,
-  retirement: RETIREMENT_PAGE.heading,
-  mortgage: MORTGAGE.title,
-  tools: CALCULATORS.title,
-};
+const OWN_TITLES = new Map<string, string>([
+  ["accounts", ACCOUNTS.pageTitle],
+  ["budget", BUDGET.title],
+  ["takeHome", PAY.title],
+  ["taxAndPay", PAY.title],
+  ["savings", SAVINGS.title],
+  ["pension", PENSION.title],
+  ["retirement", RETIREMENT_PAGE.heading],
+  ["mortgage", MORTGAGE.title],
+  ["tools", CALCULATORS.title],
+]);
 
 /**
  * The header title for a page, whether it shows as a tab or as `/page/<key>`: web's own title, else
@@ -31,5 +31,5 @@ const OWN_TITLES: Readonly<Partial<Record<string, string>>> = {
  * page.
  */
 export function pageTitleFor(key: string): string | undefined {
-  return OWN_TITLES[key] ?? findMorePage(key)?.label;
+  return OWN_TITLES.get(key) ?? findMorePage(key)?.label;
 }
