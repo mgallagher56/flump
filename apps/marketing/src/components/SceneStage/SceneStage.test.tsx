@@ -114,6 +114,30 @@ describe("SceneStage", () => {
     },
   );
 
+  it("asks for the scene from a screen and a half by default, and from further with reach", async () => {
+    const margins: Array<string | undefined> = [];
+    class RecordingObserver extends OnScreenObserver {
+      constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+        super(callback);
+        margins.push(options?.rootMargin);
+      }
+    }
+    vi.stubGlobal("IntersectionObserver", RecordingObserver);
+    power.current = live();
+    const { unmount } = render(tree());
+    await act(async () => {});
+    unmount();
+    render(
+      <div ref={watchRef}>
+        <SceneStage reach={3} start={scene.start} watchRef={watchRef}>
+          <span />
+        </SceneStage>
+      </div>,
+    );
+    await act(async () => {});
+    expect(margins).toEqual(["150% 0px 150% 0px", "300% 0px 300% 0px"]);
+  });
+
   it("starts the scene in the stage when live, and shows it once the first frame is drawn", async () => {
     power.current = live();
     render(tree());

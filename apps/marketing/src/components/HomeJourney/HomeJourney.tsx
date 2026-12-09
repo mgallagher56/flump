@@ -10,7 +10,7 @@ import { useGsapMoment } from "../../motion/useGsapMoment";
 import { GlassOrb } from "../GlassOrb/GlassOrb";
 import type { OrbTone } from "../GlassOrb/GlassOrb";
 import { JourneyStop } from "../JourneyStop/JourneyStop";
-import { JOURNEY_STOPS, stopsModeFrom } from "../JourneyStop/journeyStops";
+import { JOURNEY_REACH, JOURNEY_STOPS, stopsModeFrom } from "../JourneyStop/journeyStops";
 import type { StopsMode } from "../JourneyStop/journeyStops";
 import { SceneStage } from "../SceneStage/SceneStage";
 import type { SceneStartContext } from "../SceneStage/SceneStage";
@@ -154,6 +154,7 @@ export const HomeJourney: FC = () => {
       return;
     },
     [live],
+    { reach: JOURNEY_REACH },
   );
 
   const start = useCallback(async (context: SceneStartContext) => {
@@ -180,7 +181,12 @@ export const HomeJourney: FC = () => {
       id="journey"
       ref={journeyRef}
     >
-      <SceneStage data-testid="journey-stage" start={start} watchRef={journeyRef}>
+      <SceneStage
+        data-testid="journey-stage"
+        reach={JOURNEY_REACH}
+        start={start}
+        watchRef={journeyRef}
+      >
         {STILL_ORBS.map(({ place, tone }) => (
           <span className={s.stillOrb({ place })} data-still-orb={place} key={place}>
             <GlassOrb tone={tone} />

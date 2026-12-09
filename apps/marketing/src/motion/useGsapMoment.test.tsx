@@ -81,9 +81,19 @@ const makeKit = () => {
 
 type Setup = Parameters<typeof useGsapMoment>[1];
 
-function Band({ setup, deps, label }: { setup: Setup; deps?: Array<unknown>; label: string }) {
+function Band({
+  setup,
+  deps,
+  label,
+  reach,
+}: {
+  setup: Setup;
+  deps?: Array<unknown>;
+  label: string;
+  reach?: number;
+}) {
   const ref = useRef<HTMLElement>(null);
-  useGsapMoment(ref, setup, deps);
+  useGsapMoment(ref, setup, deps, reach === undefined ? {} : { reach });
   return <section aria-label={label} ref={ref} />;
 }
 
@@ -118,6 +128,13 @@ const renderBand = (setup: Setup, label = "Band") =>
 const holder = (): HTMLElement => main.appendChild(document.createElement("div"));
 
 describe("useGsapMoment", () => {
+  it("watches from further away when given a reach (the journey's three screens)", () => {
+    render(<Band label="Far" reach={3} setup={vi.fn<Setup>(() => undefined)} />, {
+      container: main,
+    });
+    expect(FakeIntersectionObserver.at(0).options).toEqual({ rootMargin: "300% 0px 300% 0px" });
+  });
+
   it("waits until the band is within one and a half screens before loading GSAP", async () => {
     const { kit, context, refresh } = makeKit();
     gsapKit.load.mockResolvedValue(kit);

@@ -12,7 +12,7 @@ import { STOP_ARRIVE_EVENT } from "../HomeStopControl/HomeStopControl";
 import { JourneySample } from "../JourneySample/JourneySample";
 import { LitCtas } from "../LitCtas/LitCtas";
 import * as s from "./JourneyStop.styles";
-import { journeyStopId } from "./journeyStops";
+import { JOURNEY_REACH, journeyStopId } from "./journeyStops";
 import type { JourneyStopCopy, StopsMode } from "./journeyStops";
 
 export interface JourneyStopProps {
@@ -315,6 +315,7 @@ export const JourneyStop: FC<JourneyStopProps> = ({
       };
     },
     [live, index, total, mode],
+    { reach: JOURNEY_REACH },
   );
 
   return (
