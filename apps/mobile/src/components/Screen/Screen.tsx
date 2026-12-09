@@ -52,7 +52,7 @@ export interface ScreenProps {
    * off only for a screen that manages its own scrolling (a list).
    */
   scroll?: boolean;
-  /** Centres short content vertically, as on the first screen. */
+  /** Centres short content vertically and horizontally, as on the first screen and the lock cover. */
   centred?: boolean;
   /**
    * Which safe-area edges to pad. Defaults to all four; a screen under a stack header leaves out

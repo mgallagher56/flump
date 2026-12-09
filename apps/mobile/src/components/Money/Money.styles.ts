@@ -2,6 +2,7 @@ import { StyleSheet } from "react-native";
 import { SHRINK_FLOOR, textStyle } from "../../theme/textStyle";
 import type { SizedTextStyle, TextStyleKey } from "../../theme/textStyle";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
+import { textDrawScale } from "../Text/Text.styles";
 
 /**
  * `kpi`: a supporting figure (web's KpiCard value). `hero`: the one headline figure on the hero
@@ -34,7 +35,7 @@ export function kpiStep(theme: Theme): SizedTextStyle {
   const token = textStyle("numeric.kpi");
   const base = token.fontSize;
   const size = theme.fontSizes["2xl"];
-  const scale = theme.textScale;
+  const scale = textDrawScale(theme);
   return {
     fontSize: size * scale,
     // Rounded to a hundredth: 38.4 x 24 / 32 is 28.799999... in floating point.

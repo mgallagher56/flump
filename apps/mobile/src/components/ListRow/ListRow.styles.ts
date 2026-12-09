@@ -12,8 +12,20 @@ export const createStyles = (theme: Theme) =>
       paddingVertical: theme.spacing["density.rowPadY"],
       borderRadius: theme.radii.card,
     },
+    // At large text the label stacks below the icon and chevron so it takes the full row width.
+    rowStacked: {
+      flexDirection: "column",
+      alignItems: "stretch",
+      gap: theme.spacing["2"],
+    },
+    headerRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing["3"],
+    },
     pressed: { backgroundColor: theme.colors["surface.subtle"] },
     // The label wraps at large text rather than clip.
     label: { flex: 1 },
+    labelStacked: { alignSelf: "stretch" },
     end: { marginLeft: "auto" },
   });

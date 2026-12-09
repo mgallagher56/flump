@@ -115,10 +115,13 @@ export function run(
     skipShot?: string;
     themes?: string;
     flowSet?: string;
+    androidSerial?: string;
+    devices?: Array<string>;
   } = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), "flows-"));
   const log = join(dir, "adb.log");
+  const maestroLog = join(dir, "maestro.log");
   const night = join(dir, "night");
   writeFileSync(night, "no");
   // The emulator's animation scales before the run: one never set (Android answers "null").
@@ -128,9 +131,15 @@ export function run(
   writeFileSync(join(scales, "animator_duration_scale"), "0.5");
   // The PATH holds the fakes and links to the named real tools only (isolatedPath), so a real adb
   // or maestro on the machine can never answer in place of a fake.
+  const devicesOutput = (opts.devices ?? [])
+    .map((line) => `printf '%s\\n' '${line.replaceAll("'", String.raw`'\''`)}'`)
+    .join("; ");
   const adb = `#!/usr/bin/env bash
 echo "$*" >> "${log}"
 case "$*" in
+  "devices")
+    echo "List of devices attached"
+    ${devicesOutput} ;;
   "shell dumpsys activity activities")
     ${opts.screensStay ? 'echo "  * ActivityRecord{abc u0 app.flump.mobile/.MainActivity t9}"' : 'echo "  (nothing)"'} ;;
   "shell cmd uimode night yes") ${opts.nightStuck ? "" : `echo yes > "${night}"`} ;;
@@ -148,6 +157,7 @@ esac
 for arg in "$@"; do [[ $arg == THEME=* ]] && theme=\${arg#THEME=}; done
 flow=\${@: -1}; flow=\${flow##*/}; flow=\${flow%.yaml}
 echo "maestro $flow $theme" >> "${log}"
+echo "$*" >> "${maestroLog}"
 for s in ${SHOTS.filter((s) => s !== opts.skipShot).join(" ")}; do : > "$s-$theme.png"; done
 ${opts.failFlow ? `[ "$flow" = "${opts.failFlow}" ] && exit 1` : ""}
 exit 0
@@ -156,11 +166,24 @@ exit 0
     fakes: { adb, maestro },
     tools: ["find", "sed"],
   });
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    PATH: bin,
+    SETTLE_TRIES: "2",
+  };
+  if (opts.androidSerial === undefined) {
+    delete env.ANDROID_SERIAL;
+  } else {
+    env.ANDROID_SERIAL = opts.androidSerial;
+  }
   const args = [join(dir, "app.apk"), join(dir, "out"), opts.themes ?? "light dark"];
   const result = spawnSync(join(bin, "bash"), [script, ...args, opts.flowSet ?? "full"], {
     encoding: "utf8",
-    env: { ...process.env, PATH: bin, SETTLE_TRIES: "2" },
+    env,
   });
   const calls = existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : [];
-  return { result, calls };
+  const maestroCalls = existsSync(maestroLog)
+    ? readFileSync(maestroLog, "utf8").trim().split("\n")
+    : [];
+  return { result, calls, maestroCalls };
 }

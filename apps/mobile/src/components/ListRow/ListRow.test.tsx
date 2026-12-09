@@ -95,6 +95,60 @@ describe("ListRow", () => {
         <ListRow {...listRowStates.tile} />
       </ThemeProvider>,
     );
+    await expectWholeWords(() => screen.getByText("Cards and loans"), 0.5);
+  });
+
+  it("at normal text size, keeps row layout and the 0.875 wholeWords floor", async () => {
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 390, height: 800, scale: 2, fontScale: 1 });
+    await render(
+      <ThemeProvider scheme="light">
+        <ListRow {...listRowStates.tile} testID="row" />
+      </ThemeProvider>,
+    );
+    expect(StyleSheet.flatten(screen.getByTestId("row").props.style)).toMatchObject({
+      flexDirection: "row",
+      alignItems: "center",
+    });
     await expectWholeWords(() => screen.getByText("Cards and loans"), 0.875);
   });
+
+  it.each([
+    ["Android 200%", 2],
+    ["iOS AX5", 3.1],
+  ] as const)(
+    "at %s on a 320dp phone, More row titles stack full width and shrink to 0.5 without mid-word breaks",
+    async (_name, fontScale) => {
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 320, height: 640, scale: 2, fontScale });
+      for (const [id, label] of [
+        ["retirement", "Retirement"],
+        ["tax", "Self Assessment"],
+      ] as const) {
+        await render(
+          <ThemeProvider scheme="light">
+            <ListRow
+              label={label}
+              tile={{ name: "coins", tone: "teal", size: 24 }}
+              testID={`more-row-${id}`}
+              onPress={() => {}}
+            />
+          </ThemeProvider>,
+        );
+        expect(StyleSheet.flatten(screen.getByTestId(`more-row-${id}`).props.style)).toMatchObject({
+          flexDirection: "column",
+          alignItems: "stretch",
+        });
+        expect(
+          StyleSheet.flatten(
+            screen.getByTestId(`more-row-${id}-tile`, { includeHiddenElements: true }).props.style,
+          ),
+        ).toMatchObject({ width: 24, height: 24 });
+        await expectWholeWords(() => screen.getByText(label), 0.5);
+        await screen.unmount();
+      }
+    },
+  );
 });

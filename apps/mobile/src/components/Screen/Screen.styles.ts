@@ -16,7 +16,7 @@ export const createStyles = (theme: Theme) =>
       paddingVertical: theme.spacing["page.top.sm"],
       gap: theme.spacing["density.gap"],
     },
-    centred: { justifyContent: "center" },
+    centred: { justifyContent: "center", alignItems: "center" },
     underHeader: { paddingTop: theme.spacing["density.gap"] },
     /** The same box pinned or not, so nothing below it moves when pinning flips. */
     stickyHeader: {

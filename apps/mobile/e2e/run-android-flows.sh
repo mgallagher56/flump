@@ -43,6 +43,17 @@ esac
 export MAESTRO_CLI_NO_ANALYTICS=1
 export MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
 
+# Target a specific Android emulator so a booted iOS simulator cannot steal the run: use
+# ANDROID_SERIAL when set, otherwise the first booted emulator from `adb devices`.
+maestro_device="${ANDROID_SERIAL:-}"
+if [ -z "$maestro_device" ]; then
+  maestro_device="$(adb devices | tr -d '\r' | awk '$1 ~ /^emulator-/ && $2 == "device" { print $1; exit }')"
+fi
+maestro_device_args=()
+if [ -n "$maestro_device" ]; then
+  maestro_device_args=(--device "$maestro_device")
+fi
+
 # Android's three animation scales at 0 for the run (Developer options, "Remove animations"), put
 # back as they were when it ends. React Native reads a transition scale of 0 as Reduce motion, so
 # the page titles' drifting orbs stand still. While they drifted the screen never settled, and
@@ -119,7 +130,8 @@ for theme in $themes; do
     name="${flow##*/}"; name="${name%.yaml}"
     stop_app_and_settle
     # takeScreenshot writes to the working directory.
-    if ! (cd "$out/$theme" && maestro test --format junit --output "$out/$theme/${name}.xml" \
+    if ! (cd "$out/$theme" && maestro ${maestro_device_args[@]+"${maestro_device_args[@]}"} test \
+      --format junit --output "$out/$theme/${name}.xml" \
       --test-output-dir "$out/$theme" -e THEME="$theme" "$flow"); then
       echo "Flow ${name} failed in ${theme}" >&2
       failed=1

@@ -7,6 +7,7 @@ import { useScrollFieldIntoView } from "../../device/keyboardInset";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useFieldName } from "../FormField/FormField";
 import { Text } from "../Text/Text";
+import { drawsOwnTextScale } from "../Text/Text.styles";
 import { createStyles } from "./PercentInput.styles";
 
 export interface PercentInputProps {
@@ -166,8 +167,8 @@ export function PercentInput({
     }
   };
 
-  // A gallery preview draws the scale itself, so the phone's setting must not multiply it again.
-  const preview = theme.textScale !== 1;
+  // A gallery preview or Android draws the scale itself, so the phone's setting must not multiply it again.
+  const ownScale = drawsOwnTextScale(theme);
   const whole = decimals <= 0;
 
   return (
@@ -204,7 +205,7 @@ export function PercentInput({
         accessibilityHint={accessibilityHint}
         accessibilityState={{ disabled: !editable }}
         editable={editable}
-        {...(preview ? { allowFontScaling: false } : {})}
+        {...(ownScale ? { allowFontScaling: false } : {})}
         style={styles.input}
         testID={testID}
       />
