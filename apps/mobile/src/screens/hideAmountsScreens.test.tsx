@@ -162,6 +162,7 @@ describe("hide amounts on Home and the Accounts list (E12 S18)", () => {
     await settle();
     expect(amountsIn(everyString(), HOME_FIGURES).length).toBeGreaterThan(5);
     expect(screen.getByTestId("home-hero-change")).toBeOnTheScreen();
+    expect(everyString().some((s) => s.includes("Left over each month"))).toBe(true);
   });
 
   it("on: Home shows no amount anywhere, reads Hidden, and draws no change line", async () => {
@@ -174,6 +175,8 @@ describe("hide amounts on Home and the Accounts list (E12 S18)", () => {
     expect(screen.getByLabelText("Net worth, Hidden")).toBeOnTheScreen();
     expect(screen.queryByTestId("home-hero-change")).toBeNull();
     expect(screen.queryByTestId("home-hero-working")).toBeNull();
+    // Nor a word that gives the sign away (owner decision 9 Dec 2026).
+    expect(everyString().filter((s) => /Left over|Short/.test(s))).toEqual([]);
   });
 
   it("on: the trend bars draw level and their summary says Hidden", async () => {

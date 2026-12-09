@@ -16,6 +16,10 @@ export const kpiStripStates = {
       ratesNotice: null,
     },
   },
+  /**
+   * £240 short: "Short each month" over "-£240". Where amounts are hidden (Home, E12 S18) this and
+   * `twoFigures` draw the same: "Balance each month" over the mask, so the sign is hidden too.
+   */
   short: {
     ...links,
     strip: {

@@ -5,6 +5,7 @@ import { asElement, stringProp } from "../../testing/hostTree";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
+import { HideAmountsContext } from "../../theme/hideAmounts";
 import { ThemeProvider } from "../../theme/ThemeProvider";
 import { KpiStrip } from "./KpiStrip";
 import type { KpiStripProps } from "./KpiStrip";
@@ -661,5 +662,62 @@ describe("KpiStrip workings (W5, G15)", () => {
     );
     expect(screen.queryByRole("button", { name: /worked out/ })).toBeNull();
     expect(screen.getByRole("button", { name: "About Money in each month" })).toBeOnTheScreen();
+  });
+});
+
+const hiddenStrip = (props: Partial<KpiStripProps>) =>
+  render(
+    <ThemeProvider scheme="light">
+      <HideAmountsContext.Provider value={{ hidden: true }}>
+        <KpiStrip {...props} />
+      </HideAmountsContext.Provider>
+    </ThemeProvider>,
+  );
+
+const all = { includeHiddenElements: true };
+
+describe("KpiStrip with amounts hidden (E12 S18, owner decision 9 Dec 2026)", () => {
+  beforeEach(() => {
+    windowSize(390, 1);
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it.each([
+    ["short", kpiStripStates.short],
+    ["left over", kpiStripStates.twoFigures],
+  ] as const)(
+    "%s: one neutral label, drawn and spoken, that does not give the sign away",
+    async (_name, props) => {
+      await hiddenStrip(props);
+      expect(screen.queryByText(/Short|Left over/, all)).toBeNull();
+      expect(screen.queryByLabelText(/Short|Left over/, all)).toBeNull();
+      expect(screen.getByText("Balance each month", all)).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText("Balance each month, Hidden, From your budget"),
+      ).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "About Balance each month" })).toBeOnTheScreen();
+      // No group test id names the sign either.
+      expect(screen.queryByTestId("kpi-strip-short", all)).toBeNull();
+      expect(screen.queryByTestId("kpi-strip-left-over", all)).toBeNull();
+      expect(screen.getByTestId("kpi-strip-balance-hidden")).toBeOnTheScreen();
+    },
+  );
+
+  it("short: the mask and the label keep the ordinary colours, with no icon (no negative tone)", async () => {
+    await hiddenStrip(kpiStripStates.short);
+    const masks = screen.getAllByText("£••••");
+    expect(textStyle(masks[0]?.props.style).color).toBe(light.colors["text.primary"]);
+    expect(textOf("Balance each month").color).toBe("#2f4a4a");
+    expect(screen.queryByTestId("icon")).toBeNull();
+  });
+
+  it("leaves the account kind labels alone: What you owe and Pension pots still show", async () => {
+    await hiddenStrip(kpiStripStates.short);
+    expect(screen.getByText("What you owe")).toBeOnTheScreen();
+    await screen.unmount();
+    await hiddenStrip(kpiStripStates.incomeOnly);
+    expect(screen.getByText("Pension pots")).toBeOnTheScreen();
   });
 });
