@@ -25,6 +25,7 @@ import { TermsAcceptance } from "../../entities/terms-acceptance.entity";
 import { Transaction } from "../../entities/transaction.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
+import { institutionDisplayName } from "../banking/institution-display-name";
 
 /**
  * What "reset all financial data" does to a table (BE-04, M-PRIV1).
@@ -40,8 +41,21 @@ type ResetHandling = {
 
 type Columns<E> = ReadonlyArray<keyof E & string>;
 
-/** One table that carries a user id. */
-export interface UserDataTable<E extends ObjectLiteral = ObjectLiteral> {
+/**
+ * An export field that is not stored but computed from a stored column of the same row, so the
+ * export document keeps a field the API contract promises after its column was dropped.
+ */
+interface DerivedExportColumn<E> {
+  /** The stored column it is computed from; read even when it is not itself exported. */
+  from: keyof E & string;
+  /** Turns the stored value into the exported one. */
+  compute: (stored: unknown) => string;
+  /** Why the field is derived rather than stored. */
+  reason: string;
+}
+
+/** One table that carries a user id. `D` names its derived export fields, if any. */
+export interface UserDataTable<E extends ObjectLiteral = ObjectLiteral, D extends string = string> {
   entity: new () => E;
   /** Key in the export document and in the audit counts (`removed`). */
   key: AccountExportKey;
@@ -53,8 +67,13 @@ export interface UserDataTable<E extends ObjectLiteral = ObjectLiteral> {
   export: {
     /** `object`: at most one row, exported as an object or null. `rows`: an array. */
     shape: "object" | "rows";
-    /** Allow-list of properties written to the export, in this order. */
-    columns: Columns<E>;
+    /**
+     * Allow-list of properties written to the export, in this order: stored columns, and the
+     * names in `derived`.
+     */
+    columns: ReadonlyArray<(keyof E & string) | NoInfer<D>>;
+    /** Export fields computed from a stored column instead of read from one of their own. */
+    derived?: Readonly<Record<D, DerivedExportColumn<E>>>;
     /** Properties deliberately left out, each with the reason. With `columns`, covers every column. */
     excluded: Partial<Record<keyof E & string, string>>;
     /** Stable order for paging. */
@@ -115,7 +134,9 @@ export interface UserLinkedTable<E extends ObjectLiteral = ObjectLiteral> {
  * Checks an entry against its own entity's columns, then widens it for the shared list. One name
  * for both kinds, so scripts/check-value-map.ts reads every `table({ entity, valueMap })` entry.
  */
-function table<E extends ObjectLiteral>(t: UserDataTable<E>): UserDataTable;
+function table<E extends ObjectLiteral, D extends string = never>(
+  t: UserDataTable<E, D>,
+): UserDataTable;
 function table<E extends ObjectLiteral>(t: UserLinkedTable<E>): UserLinkedTable;
 function table(t: unknown): unknown {
   return t;
@@ -377,6 +398,13 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "createdAt",
         "updatedAt",
       ],
+      derived: {
+        institutionName: {
+          from: "institutionId",
+          compute: (id) => institutionDisplayName(String(id)),
+          reason: "a fixed lookup from institutionId, so not stored (E36 decision D2)",
+        },
+      },
       excluded: {
         userId: USER_ID_IN_ENVELOPE,
         accessToken: "secret: a bank credential, never exported",
@@ -397,7 +425,6 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "id",
         "userId",
         "institutionId",
-        "institutionName",
         "status",
         "accessToken",
         "refreshToken",

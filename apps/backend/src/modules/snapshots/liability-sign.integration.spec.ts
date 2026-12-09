@@ -521,7 +521,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           ds.getRepository(BankConnection).create({
             userId: USER,
             institutionId: "test-bank",
-            institutionName: "Test Bank",
             status: "connected",
           } as Partial<BankConnection>),
         );

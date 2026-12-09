@@ -140,7 +140,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       m.create(BankConnection, {
         userId,
         institutionId: "monzo",
-        institutionName: `${label} Bank`,
         accessToken: `${SECRET_ACCESS}-${label}`,
         refreshToken: `${SECRET_REFRESH}-${label}`,
       }),
@@ -980,6 +979,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(doc.profile && "wellbeingQuestions" in doc.profile).toBe(false);
     expect(at(doc.taxRecords, 0).receiptData).toBe("data:image/png;base64,AAAA");
     expect(doc.mcpTokens[0]).toMatchObject({ name: "A Claude", tokenPrefix: "flp_abcd" });
+    // Not stored (E36 D2): derived from institutionId on a real read.
+    expect(doc.bankConnections[0]).toMatchObject({
+      institutionId: "monzo",
+      institutionName: "Monzo Bank",
+    });
     // Beta access is in the notes: joined, and the invite used with its label.
     expect(doc.notes).toContain("Beta access: you joined the beta on 2026-11-01.");
     expect(doc.notes).toContain(

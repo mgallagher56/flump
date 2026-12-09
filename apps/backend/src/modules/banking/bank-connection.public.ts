@@ -1,4 +1,5 @@
 import type { BankConnection } from "../../entities/bank-connection.entity";
+import { institutionDisplayName } from "./institution-display-name";
 
 /** The only shape of a bank connection that may be sent to a client. */
 export interface PublicBankConnection {
@@ -18,7 +19,8 @@ export function toPublicConnection(connection: BankConnection): PublicBankConnec
   return {
     id: connection.id,
     institutionId: connection.institutionId,
-    institutionName: connection.institutionName,
+    // Derived, not stored (E36 D2): the API contract still carries the name.
+    institutionName: institutionDisplayName(connection.institutionId),
     status: connection.status,
     authType: connection.authType,
     // A connection created by the token flow has never set expiresAt, so the saved entity has no

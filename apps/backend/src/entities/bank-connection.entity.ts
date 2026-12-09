@@ -22,8 +22,7 @@ export class BankConnection {
   @Column({ name: "institution_id" })
   institutionId: string;
 
-  @Column({ name: "institution_name" })
-  institutionName: string;
+  // No stored institution name (E36 D2): it is derived from this id by institutionDisplayName.
 
   /** `needs_reconnect`: the bank rejected the stored consent (audit M13); the user must reconnect. */
   @Column({ default: "connected" })
