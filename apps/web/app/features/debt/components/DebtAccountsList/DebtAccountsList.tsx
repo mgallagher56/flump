@@ -186,5 +186,3 @@ export const DebtAccountsList: FC<DebtAccountsListProps> = ({
     </PageSection>
   );
 };
-
-export default DebtAccountsList;

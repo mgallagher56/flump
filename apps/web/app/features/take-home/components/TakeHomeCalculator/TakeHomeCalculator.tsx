@@ -387,5 +387,3 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
     </div>
   );
 };
-
-export default TakeHomeCalculator;

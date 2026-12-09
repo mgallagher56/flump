@@ -326,5 +326,3 @@ export const ImportReviewPage: FC<ImportReviewPageProps> = ({
     </PageBody>
   );
 };
-
-export default ImportReviewPage;

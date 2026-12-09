@@ -182,5 +182,3 @@ export const SavingsAccountsList: FC<SavingsAccountsListProps> = ({
     </PageSection>
   );
 };
-
-export default SavingsAccountsList;

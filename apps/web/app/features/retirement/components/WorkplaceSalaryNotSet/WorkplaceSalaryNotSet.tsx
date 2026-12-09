@@ -22,5 +22,3 @@ export const WorkplaceSalaryNotSet: FC = () => (
     </Link>
   </p>
 );
-
-export default WorkplaceSalaryNotSet;

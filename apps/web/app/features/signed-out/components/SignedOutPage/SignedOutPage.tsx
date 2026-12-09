@@ -15,5 +15,3 @@ export const SignedOutPage: FC<SignedOutPageProps> = ({ children, width = "defau
     <SignedOutFooter />
   </div>
 );
-
-export default SignedOutPage;

@@ -5,7 +5,7 @@ import { BUBBLE_PLACES, bubble, field, spot } from "./BubbleField.styles";
 export type BubbleLayout = "a" | "b" | "c";
 
 /** Which orb colour sets the field uses: both (alternating, as on the home page) or one. */
-export type BubbleSets = "both" | "skyTeal" | "violetRose";
+type BubbleSets = "both" | "skyTeal" | "violetRose";
 
 /**
  * Where the field sits, which decides what a narrow screen keeps (prototype 11):

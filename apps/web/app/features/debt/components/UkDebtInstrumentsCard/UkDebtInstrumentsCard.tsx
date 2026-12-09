@@ -457,5 +457,3 @@ export const UkDebtInstrumentsCard: FC<UkDebtInstrumentsCardProps> = ({ classNam
     </div>
   );
 };
-
-export default UkDebtInstrumentsCard;

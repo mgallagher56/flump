@@ -48,5 +48,3 @@ export const NotSet: FC<NotSetProps> = ({
     </span>
   );
 };
-
-export default NotSet;

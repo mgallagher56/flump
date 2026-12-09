@@ -206,5 +206,3 @@ export const ImportDiffTable: FC<ImportDiffTableProps> = ({
     </section>
   );
 };
-
-export default ImportDiffTable;

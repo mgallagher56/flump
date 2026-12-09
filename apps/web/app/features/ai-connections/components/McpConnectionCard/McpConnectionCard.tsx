@@ -91,7 +91,7 @@ export interface CreatedTokenResult {
 }
 
 /** A context pack as exported: the pack is only serialised to JSON, so its shape is not read. */
-export interface ContextPackExport {
+interface ContextPackExport {
   pack: unknown;
   markdown: string;
 }
@@ -599,5 +599,3 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
     </div>
   );
 };
-
-export default McpConnectionCard;

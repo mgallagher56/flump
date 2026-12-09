@@ -161,5 +161,3 @@ export const PensionAccountsList: FC<PensionAccountsListProps> = ({ accounts }) 
     </section>
   );
 };
-
-export default PensionAccountsList;

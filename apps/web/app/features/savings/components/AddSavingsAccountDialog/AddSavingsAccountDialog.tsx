@@ -335,5 +335,3 @@ export const AddSavingsAccountDialog: FC<AddSavingsAccountDialogProps> = ({
     )}
   </Dialog>
 );
-
-export default AddSavingsAccountDialog;

@@ -27,5 +27,3 @@ export const ToolTile: FC<ToolTileProps> = ({ tool }) => (
     </Card>
   </RouterLink>
 );
-
-export default ToolTile;

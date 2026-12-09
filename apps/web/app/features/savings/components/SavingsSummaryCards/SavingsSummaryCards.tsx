@@ -123,5 +123,3 @@ export const SavingsSummaryCards: FC<SavingsSummaryCardsProps> = ({
     </>
   );
 };
-
-export default SavingsSummaryCards;

@@ -144,5 +144,3 @@ export const BreathingRoomBasis: FC<BreathingRoomBasisProps> = ({
     </CollapsibleDrawer>
   );
 };
-
-export default BreathingRoomBasis;

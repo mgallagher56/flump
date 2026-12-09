@@ -87,5 +87,3 @@ export const InviteList: FC<InviteListProps> = ({ invites, onCancel, pendingId =
     </ul>
   );
 };
-
-export default InviteList;

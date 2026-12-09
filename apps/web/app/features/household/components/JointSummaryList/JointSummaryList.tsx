@@ -79,5 +79,3 @@ export const JointSummaryList: FC<JointSummaryListProps> = ({ items, otherName }
     </Card>
   </PageSection>
 );
-
-export default JointSummaryList;

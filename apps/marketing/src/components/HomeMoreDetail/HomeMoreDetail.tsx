@@ -11,7 +11,7 @@ import { TiltLight } from "../TiltLight/TiltLight";
 import { detailItem, detailLink, detailList, detailText } from "./HomeMoreDetail.styles";
 
 /** "More detail when you want it": one deeper tool from four areas, each linked to its page. */
-export const HOME_DEPTH: ReadonlyArray<{ area: MoneyAreaKey; text: string }> = [
+const HOME_DEPTH: ReadonlyArray<{ area: MoneyAreaKey; text: string }> = [
   {
     area: "pay",
     text: "Self Assessment: income and costs for each tax year, with an estimate of your tax bill",

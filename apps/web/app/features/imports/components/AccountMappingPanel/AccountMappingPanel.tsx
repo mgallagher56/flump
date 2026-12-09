@@ -70,5 +70,3 @@ export const AccountMappingPanel: FC<AccountMappingPanelProps> = ({
     </Card>
   );
 };
-
-export default AccountMappingPanel;

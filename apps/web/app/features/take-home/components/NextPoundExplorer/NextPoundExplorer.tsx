@@ -49,5 +49,3 @@ export const NextPoundExplorer: FC<NextPoundExplorerProps> = ({
     />
   </div>
 );
-
-export default NextPoundExplorer;

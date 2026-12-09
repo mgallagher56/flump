@@ -35,7 +35,7 @@ import {
 } from "./CheckInSummary.styles";
 
 /** Changed accounts shown before "Show all". */
-export const SUMMARY_VISIBLE = 8;
+const SUMMARY_VISIBLE = 8;
 
 export interface CheckInSummaryProps {
   summary: CheckInSummaryModel;
@@ -167,5 +167,3 @@ export const CheckInSummary: FC<CheckInSummaryProps> = ({
     </div>
   );
 };
-
-export default CheckInSummary;

@@ -124,5 +124,3 @@ export const AnnualAllowancePill: FC<AnnualAllowancePillProps> = ({
     </div>
   );
 };
-
-export default AnnualAllowancePill;

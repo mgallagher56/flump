@@ -19,7 +19,7 @@ import { sectionCard, statusText } from "~/features/settings/settings.styles";
 import { slotGrid, slotsFooter } from "./PhoneTabsSetting.styles";
 
 /** The anchor a link to this setting points at (/app/settings?tab=general#settings-phone-tabs). */
-export const PHONE_TABS_SETTING_ID = "settings-phone-tabs";
+const PHONE_TABS_SETTING_ID = "settings-phone-tabs";
 
 export const PHONE_TABS_TITLE = "Phone tabs";
 export const PHONE_TABS_DESCRIPTION =
@@ -29,10 +29,10 @@ export const PHONE_TABS_DEFAULT_BUTTON = "Use the default tabs";
 export const PHONE_TABS_SWITCHED_OFF = "(switched off)";
 export const PHONE_TABS_SWITCHED_OFF_NOTE =
   "A page you have switched off is not shown on the bar. Another page takes its place until you switch it on.";
-export const PHONE_TABS_SAVED = "Saved";
+const PHONE_TABS_SAVED = "Saved";
 export const PHONE_TABS_ERROR = "We could not save that change. Nothing has changed. Try again.";
 
-export interface PhoneTabsUpdate {
+interface PhoneTabsUpdate {
   /** The three middle tabs, or null for the default tabs. */
   phoneTabs: Array<PhoneTabKey> | null;
 }
@@ -187,5 +187,3 @@ export const PhoneTabsSetting: FC<PhoneTabsSettingProps> = ({
     </PageSection>
   );
 };
-
-export default PhoneTabsSetting;

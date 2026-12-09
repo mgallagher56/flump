@@ -39,7 +39,7 @@ export interface MortgageRecordedHistoryProps {
 type Format = (value: number) => string;
 
 /** The section's fixed words. */
-export const MORTGAGE_HISTORY_COPY = {
+const MORTGAGE_HISTORY_COPY = {
   title: "Your recorded balances",
   description:
     "Your mortgage balance as recorded each month, beside the schedule, your equity and your savings.",
@@ -64,7 +64,7 @@ export const MORTGAGE_HISTORY_COPY = {
 } as const;
 
 /** "Recorded each month since January 2026." Inside the drawer, so the date is no closed figure. */
-export const historySince = (firstMonth: string): string =>
+const historySince = (firstMonth: string): string =>
   `Recorded each month since ${mortgageHistoryMonthName(firstMonth)}.`;
 
 /** What the schedule is, said plainly, or what it is missing. Never a guess. */
@@ -372,5 +372,3 @@ export const MortgageRecordedHistory: FC<MortgageRecordedHistoryProps> = ({ hist
     </CollapsibleSection>
   );
 };
-
-export default MortgageRecordedHistory;

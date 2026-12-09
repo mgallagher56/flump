@@ -45,11 +45,11 @@ import {
   pensionUnitRow,
 } from "./AgeAndPaySection.styles";
 
-export const AGE_AND_PAY_SECTION_ID = "settings-age-and-pay";
+const AGE_AND_PAY_SECTION_ID = "settings-age-and-pay";
 export const AGE_AND_PAY_SAVED_MESSAGE = "Saved";
 export const AGE_AND_PAY_SAVE_FAILED =
   "We could not save that change. Nothing has changed. Try again.";
-export const EARLIEST_BIRTH_YEAR = 1900;
+const EARLIEST_BIRTH_YEAR = 1900;
 const PENSION_HREF = "/app/pension";
 const PENSION_FIELD_IDS = new Set(["pension-percent-input", "pension-employer-percent-input"]);
 
@@ -62,7 +62,7 @@ const EMPLOYMENT_TYPE_OPTIONS = [
 ] as const;
 
 /** The year in the UK today, so a birth year is checked against the London calendar. */
-export const ukCalendarYear = (now: Date = new Date()): number =>
+const ukCalendarYear = (now: Date = new Date()): number =>
   Number(getUkCalendarDate(now).slice(0, 4));
 
 /** The year typed, or null for an empty field, or "invalid" for anything else. */

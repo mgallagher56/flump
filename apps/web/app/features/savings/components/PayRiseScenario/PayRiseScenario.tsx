@@ -27,5 +27,3 @@ export const PayRiseScenario: FC<PayRiseScenarioProps> = ({ monthlyIncrease, onR
     </Button>
   </div>
 );
-
-export default PayRiseScenario;

@@ -52,5 +52,3 @@ export const JointOwnershipFields: FC<JointOwnershipFieldsProps> = ({
     ) : null}
   </div>
 );
-
-export default JointOwnershipFields;

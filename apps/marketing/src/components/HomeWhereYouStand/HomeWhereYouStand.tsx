@@ -34,7 +34,7 @@ import {
 import { EXAMPLE_TOTALS, whereYouStand } from "./whereYouStand";
 import type { RoughTotals } from "./whereYouStand";
 
-export const WHERE_YOU_STAND_TITLE = "Try it with ballpark figures";
+const WHERE_YOU_STAND_TITLE = "Try it with ballpark figures";
 
 const WHERE_YOU_STAND_SUBTITLE =
   "Change the example figures to your own ballpark figures and see the three figures your Home page starts with. Nothing is saved or sent.";
@@ -83,7 +83,7 @@ const MONTH_FIELDS: ReadonlyArray<{ key: Field; label: string; hint?: string }> 
 ];
 
 /** The card arrives once, by time, when it nears the viewport (MK2). The figures do not move. */
-export function whereYouStandMoment({ gsap }: GsapKit, root: HTMLElement): undefined {
+function whereYouStandMoment({ gsap }: GsapKit, root: HTMLElement): undefined {
   gsap.from(root, {
     y: 24,
     opacity: 0,

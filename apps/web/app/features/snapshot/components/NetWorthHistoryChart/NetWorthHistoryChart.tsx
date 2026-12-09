@@ -149,5 +149,3 @@ export const NetWorthHistoryChart: FC<NetWorthHistoryChartProps> = ({
     </div>
   );
 };
-
-export default NetWorthHistoryChart;

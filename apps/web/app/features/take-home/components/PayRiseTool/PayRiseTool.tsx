@@ -67,5 +67,3 @@ export const PayRiseTool: FC<PayRiseToolProps> = ({
     controlsLabel="Illustration inputs"
   />
 );
-
-export default PayRiseTool;

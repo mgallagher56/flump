@@ -5,9 +5,9 @@ import { Link } from "react-router";
 import { basisLine, basisLink } from "./NetWorthBasisLine.styles";
 
 /** The net worth choices on the Settings General tab. */
-export const NET_WORTH_SETTINGS_HREF = "/app/settings?tab=general#net-worth";
+const NET_WORTH_SETTINGS_HREF = "/app/settings?tab=general#net-worth";
 /** Where a Property account (the home's value) is added. */
-export const ADD_HOME_VALUE_HREF = "/app/accounts?add=property";
+const ADD_HOME_VALUE_HREF = "/app/accounts?add=property";
 
 export const CHANGE_WHAT_COUNTS = "Change what counts";
 export const HOME_VALUE_MISSING_TEXT =
@@ -71,5 +71,3 @@ export const NetWorthBasisLine: FC<NetWorthBasisLineProps> = ({
     </p>
   );
 };
-
-export default NetWorthBasisLine;

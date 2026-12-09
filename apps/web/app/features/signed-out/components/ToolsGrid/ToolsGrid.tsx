@@ -18,5 +18,3 @@ export const ToolsGrid: FC<ToolsGridProps> = ({ tools = TOOL_CATALOGUE }) => (
     ))}
   </ul>
 );
-
-export default ToolsGrid;

@@ -35,5 +35,3 @@ export const SharingHelpLine: FC = () => (
     )}
   </div>
 );
-
-export default SharingHelpLine;

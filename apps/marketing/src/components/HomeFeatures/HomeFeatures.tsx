@@ -52,7 +52,7 @@ export const FEATURES_LIST_ID = "home-features-list";
 const LIST_LABEL = "Flump features";
 
 /** Where the row is scrolled to: whether it overflows, and the first and last tiles fully in view. */
-export interface CarouselPosition {
+interface CarouselPosition {
   overflow: boolean;
   first: number;
   last: number;
@@ -66,7 +66,7 @@ const EDGE_SLACK = 8;
 const SCROLL_SETTLE_MS = 150;
 
 /** Reads the row's position from layout. Pure apart from measuring, so it can be tested with stub boxes. */
-export function measureCarousel(list: HTMLElement): CarouselPosition {
+function measureCarousel(list: HTMLElement): CarouselPosition {
   const box = list.getBoundingClientRect();
   const shown = Array.from(list.children)
     .map((tile, index) => ({ rect: tile.getBoundingClientRect(), index }))

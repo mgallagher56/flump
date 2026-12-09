@@ -76,5 +76,3 @@ export const PensionWidget: FC<PensionWidgetProps> = ({ data, potInStrip = false
     />
   );
 };
-
-export default PensionWidget;

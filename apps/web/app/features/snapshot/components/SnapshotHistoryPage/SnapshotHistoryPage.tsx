@@ -521,5 +521,3 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
     </PageBody>
   );
 };
-
-export default SnapshotHistoryPage;

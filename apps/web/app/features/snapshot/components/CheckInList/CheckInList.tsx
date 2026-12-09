@@ -84,5 +84,3 @@ export const CheckInList: FC<CheckInListProps> = ({ checkIn }) => {
     </div>
   );
 };
-
-export default CheckInList;

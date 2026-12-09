@@ -119,5 +119,3 @@ export const UnusedPensionSavings: FC<UnusedPensionSavingsProps> = ({
     </CollapsibleDrawer>
   );
 };
-
-export default UnusedPensionSavings;

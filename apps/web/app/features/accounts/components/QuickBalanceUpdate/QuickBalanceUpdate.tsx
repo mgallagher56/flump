@@ -197,5 +197,3 @@ export const QuickBalanceUpdate: FC<QuickBalanceUpdateProps> = ({
     </div>
   );
 };
-
-export default QuickBalanceUpdate;

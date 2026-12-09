@@ -99,5 +99,3 @@ export const MemberList: FC<MemberListProps> = ({
     </>
   );
 };
-
-export default MemberList;

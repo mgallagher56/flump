@@ -52,5 +52,3 @@ export const NewInviteLink: FC<NewInviteLinkProps> = ({ link, expiresAt, label }
     </section>
   );
 };
-
-export default NewInviteLink;

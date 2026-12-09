@@ -42,7 +42,7 @@ import type { MonthKey } from "../../snapshotModel";
 import { barsWrap, endLabel, shareText } from "./MonthStackedBars.styles";
 
 /** A carried month's bar: a lighter fill with a dashed edge, so it never reads as recorded. */
-export const CARRIED_BAR = { fillOpacity: 0.3, strokeDasharray: "4 3", strokeWidth: 1.5 } as const;
+const CARRIED_BAR = { fillOpacity: 0.3, strokeDasharray: "4 3", strokeWidth: 1.5 } as const;
 const RECORDED_FILL_OPACITY = 0.85;
 
 /** The tallest stack, so the axis can start at zero and reach above it (UX C6). */
@@ -363,5 +363,3 @@ export const MonthStackedTable: FC<MonthStackedTableProps> = ({
     </>
   );
 };
-
-export default MonthStackedBars;

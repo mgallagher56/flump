@@ -27,9 +27,9 @@ import {
   unsavedNote,
 } from "./MortgageEditDialog.styles";
 
-export type MortgageKind = "repayment" | "interest-only";
+type MortgageKind = "repayment" | "interest-only";
 
-export interface MortgageAccountOption {
+interface MortgageAccountOption {
   id: string;
   name?: string;
   balance?: number;
@@ -393,5 +393,3 @@ export const MortgageEditDialog: FC<MortgageEditDialogProps> = ({
     </Dialog>
   );
 };
-
-export default MortgageEditDialog;

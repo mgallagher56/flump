@@ -52,7 +52,7 @@ export interface WidgetVisibilityPanelProps {
 }
 
 /** The panel's one rule, said once. */
-export const SECTION_RULE = (max?: number) =>
+const SECTION_RULE = (max?: number) =>
   max !== undefined
     ? `Up to ${max} sections show on your dashboard, in this order.`
     : "Choose which sections show on your dashboard. They appear in this order.";
@@ -73,12 +73,12 @@ export const SECTION_COPY: Record<DashboardWidgetKey, { label: string; descripti
 export const ORDER_RULE =
   "Choose which sections show on your dashboard. Move a section up or down to change where it appears.";
 
-export const RESET_ORDER_LABEL = "Reset to default order";
+const RESET_ORDER_LABEL = "Reset to default order";
 
 const moveLabel = (label: string, offset: -1 | 1) => `Move ${label} ${offset < 0 ? "up" : "down"}`;
 
-export const SHOWING_LABEL = "Showing";
-export const NOT_SHOWING_LABEL = "Not showing";
+const SHOWING_LABEL = "Showing";
+const NOT_SHOWING_LABEL = "Not showing";
 
 /**
  * "Choose what shows here": which sections appear and, when `onMove` is given, their order. Move

@@ -57,5 +57,3 @@ export const DebtWidget: FC<DebtWidgetProps> = ({ data = null }) => {
     />
   );
 };
-
-export default DebtWidget;

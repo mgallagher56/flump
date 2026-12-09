@@ -6,7 +6,7 @@ import { sectionCard, statusText } from "~/features/settings/settings.styles";
 import { choiceList, choicesAnchor } from "./NetWorthChoices.styles";
 
 /** The anchor the "Change what counts" links point at (/app/settings?tab=general#net-worth). */
-export const NET_WORTH_CHOICES_ID = "net-worth";
+const NET_WORTH_CHOICES_ID = "net-worth";
 
 export const NET_WORTH_CHOICES_TITLE = "What counts in your net worth";
 export const PROPERTY_CHOICE_LABEL = "Count property you own, less the mortgage on it";
@@ -18,7 +18,7 @@ const HELPER_ID = "net-worth-choices-helper";
 export const NET_WORTH_CHOICES_ERROR =
   "We could not save that change. Nothing has changed. Try again.";
 
-export interface NetWorthChoicesUpdate {
+interface NetWorthChoicesUpdate {
   netWorthCountsProperty?: boolean;
   netWorthCountsStudentLoan?: boolean;
 }
@@ -145,5 +145,3 @@ export const NetWorthChoices: FC<NetWorthChoicesProps> = ({
     </PageSection>
   );
 };
-
-export default NetWorthChoices;

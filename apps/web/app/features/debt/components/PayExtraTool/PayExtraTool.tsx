@@ -471,5 +471,3 @@ export const PayExtraTool: FC<PayExtraToolProps> = ({
     />
   );
 };
-
-export default PayExtraTool;

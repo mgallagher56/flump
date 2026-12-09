@@ -2,7 +2,7 @@ import type { FC } from "react";
 import { WIDGET_ICONS } from "../../widgetIcons";
 import { WidgetCard } from "../WidgetCard/WidgetCard";
 
-export interface AccountsWidgetData {
+interface AccountsWidgetData {
   accountsCount: number;
 }
 
@@ -36,5 +36,3 @@ export const AccountsWidget: FC<AccountsWidgetProps> = ({ data }) => {
     />
   );
 };
-
-export default AccountsWidget;

@@ -32,9 +32,9 @@ import {
 
 /** Illustrative starting salary (E31): a typical full-time UK salary, not the £100k band. */
 export const DEFAULT_SALARY_GBP = 39_000;
-export const DEFAULT_RISE_GBP = 2000;
+const DEFAULT_RISE_GBP = 2000;
 
-export const PAY_RISE_TITLE = "What you keep from a pay rise";
+const PAY_RISE_TITLE = "What you keep from a pay rise";
 const PAY_RISE_SUBTITLE =
   "Move the sliders to see an estimate of how much of a rise reaches your pay after Income Tax and National Insurance.";
 
@@ -163,5 +163,3 @@ export const PayRiseTeaser: FC<PayRiseTeaserProps> = ({ link = "area", embedded 
     </MarketingSection>
   );
 };
-
-export default PayRiseTeaser;

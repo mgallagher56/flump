@@ -5,7 +5,6 @@ import {
   RETIREMENT_POT_CHART_COPY,
 } from "@flump/finance-engine/retirement";
 import type {
-  PotChartRow,
   RetirementAccumulationPoint,
   RetirementGrowthCase,
 } from "@flump/finance-engine/retirement";
@@ -62,8 +61,7 @@ const ANNOTATION_LABEL = "Retirement";
 const NUMERIC_AXIS = "number" as const;
 
 /** The chart's words, its rows (growth never below £0) and its figures live in the engine (E12 S21). */
-export { potChartRows, RETIREMENT_POT_CHART_COPY };
-export type { PotChartRow };
+export { potChartRows };
 
 /**
  * Evenly spaced ticks (every 1, 2, 5, 10 or more) that end on the last value (the retirement age),
@@ -325,5 +323,3 @@ export const RetirementPotChart: FC<RetirementPotChartProps> = ({ points, growth
     </ChartFigure>
   );
 };
-
-export default RetirementPotChart;

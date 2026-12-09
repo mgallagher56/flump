@@ -526,5 +526,3 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
     </Dialog>
   );
 };
-
-export default CopyTaxYearModal;
