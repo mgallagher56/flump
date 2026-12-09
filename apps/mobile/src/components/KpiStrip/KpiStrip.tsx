@@ -231,7 +231,7 @@ function FirstCell({
     // The refusal's notice in place of the figure: never £0, never the budget prompt.
     return (
       <KpiCard
-        label={STRIP.leftOver}
+        label={hidden ? STRIP.hiddenLabel : STRIP.leftOver}
         caption={cell.notice}
         testID={id}
         groupTestID={`${testID}-refused`}

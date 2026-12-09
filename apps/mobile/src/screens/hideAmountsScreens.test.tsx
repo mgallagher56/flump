@@ -177,6 +177,7 @@ describe("hide amounts on Home and the Accounts list (E12 S18)", () => {
     expect(screen.queryByTestId("home-hero-working")).toBeNull();
     // Nor a word that gives the sign away (owner decision 9 Dec 2026).
     expect(everyString().filter((s) => /Left over|Short/.test(s))).toEqual([]);
+    expect(everyString().some((s) => s.includes("Balance each month"))).toBe(true);
   });
 
   it("on: the trend bars draw level and their summary says Hidden", async () => {
