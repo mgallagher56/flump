@@ -28,6 +28,7 @@ interface MobileInvoicingCopy {
   selectEntryLabel(description: string): string;
   createDraftInvoiceTitle(nextInvoiceNumber: string): string;
   selectedEntriesLabel(count: number, formattedHours: string): string;
+  selectionFullLine(max: number): string;
   vatRateLabel(vatRatePct: number): string;
   paymentTermsLabel(days: number): string;
   invoiceTitle(invoiceNumber: string, clientName: string): string;
@@ -220,6 +221,10 @@ describe("the mobile Invoices section and draft invoice say what web's say (S23 
     expect(copy.vatRateLabel(17.5)).toBe("VAT (17.5%)");
     webJsx(/>\s*Payment terms: \{settings\.defaultPaymentTermsDays\} days\s*</);
     expect(copy.paymentTermsLabel(30)).toBe("Payment terms: 30 days");
+    expect(copy.selectionFullLine(200)).toBe(webTemplate("A draft invoice takes up to ", ["200"]));
+    expect(copy.selectionFullLine(1200)).toBe(
+      webTemplate("A draft invoice takes up to ", ["1,200"]),
+    );
     expect(copy.selectEntryLabel("Design review")).toBe(
       webTemplate("Select ${entry.description} for draft invoice", ["Design review"]),
     );

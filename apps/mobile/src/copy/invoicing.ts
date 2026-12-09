@@ -180,7 +180,7 @@ export const selectedEntriesLabel = (count: number, formattedHours: string) =>
   `${count} selected (${formattedHours} hrs)`;
 export const vatRateLabel = (vatRatePct: number) => `VAT (${vatRatePct}%)`;
 export const paymentTermsLabel = (days: number) => `Payment terms: ${days} days`;
-/** Mobile only: the selection stopped at the contract's limit (the number comes from the engine). */
+/** The selection stopped at the contract's limit (the number comes from the engine). */
 export const selectionFullLine = (max: number) =>
   `A draft invoice takes up to ${countFormat.format(max)} entries. Clear one to select another.`;
 
