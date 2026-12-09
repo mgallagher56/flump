@@ -100,6 +100,11 @@ export function parseVatRatePct(raw: string): number | null {
   return vatRate !== null && vatRate <= MAX_VAT_RATE_PCT ? vatRate : null;
 }
 
+/** True when a typed VAT rate string is empty/whitespace or a valid number from 0 to 100. */
+export function isValidOptionalVatRateText(raw: string): boolean {
+  return raw.trim() === "" || parseVatRatePct(raw) !== null;
+}
+
 /** Whole pounds are shown without decimals; any fractional penny shows 2 decimals. */
 export function invoicingMoneyFractionDigits(value: number): 0 | 2 {
   return Number.isInteger(value) ? 0 : 2;
@@ -110,8 +115,8 @@ export function invoicingMoneyFractionDigits(value: number): 0 | 2 {
 // ---------------------------------------------------------------------------
 
 export const DEFAULT_WORK_LOG_HOURS_TEXT = "1";
-/** Preserved fallback rate when no default hourly rate is saved; changed in a later S23 PR. */
-export const FALLBACK_WORK_LOG_HOURLY_RATE_TEXT = "65";
+/** No default hourly rate is suggested when none is saved (advice boundary, ruling 8). */
+export const FALLBACK_WORK_LOG_HOURLY_RATE_TEXT = "";
 export const DEFAULT_INVOICE_PREFIX = "INV-";
 export const DEFAULT_NEXT_INVOICE_SEQUENCE = 1;
 export const DEFAULT_PAYMENT_TERMS_DAYS = 30;
@@ -150,12 +155,12 @@ export function isWorkLogEntryLocked(entry: Pick<InvoicingPageWorkLogEntry, "inv
   return isWorkLogEntryBilled(entry);
 }
 
-/** Computes the live line amount preview from typed hours and rate strings (0 when invalid). */
-export function previewWorkLogAmount(hoursText: string, hourlyRateText: string): number {
+/** Computes the live line amount preview from typed hours and rate strings (null when incomplete or invalid). */
+export function previewWorkLogAmount(hoursText: string, hourlyRateText: string): number | null {
   const hours = parseNonNegativeDecimal(hoursText);
   const rate = parseNonNegativeDecimal(hourlyRateText);
   if (hours === null || rate === null) {
-    return 0;
+    return null;
   }
   return calculateWorkLogAmount(hours, rate);
 }
@@ -493,12 +498,16 @@ export interface CreateInvoicePayload {
   notes: string | null;
 }
 
-/** Validates and builds the create draft invoice request body, or null when incomplete. */
+/** Validates and builds the create draft invoice request body, or null when incomplete or invalid. */
 export function buildCreateInvoiceRequest(
   input: CreateInvoiceFormInput,
 ): CreateInvoicePayload | null {
   const clientName = input.clientName.trim();
-  if (input.selectedEntryIds.length === 0 || !clientName) {
+  if (
+    input.selectedEntryIds.length === 0 ||
+    !clientName ||
+    !isValidOptionalVatRateText(input.vatRateText)
+  ) {
     return null;
   }
   return {
@@ -524,12 +533,12 @@ export interface UpdateInvoicePayload {
   notes: string | null;
 }
 
-/** Validates and builds the update draft invoice request body, or null when client name is blank. */
+/** Validates and builds the update draft invoice request body, or null when invalid. */
 export function buildUpdateInvoiceRequest(
   input: UpdateInvoiceFormInput,
 ): UpdateInvoicePayload | null {
   const clientName = input.clientName.trim();
-  if (!clientName) {
+  if (!clientName || !isValidOptionalVatRateText(input.vatRateText)) {
     return null;
   }
   return {

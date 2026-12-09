@@ -67,6 +67,7 @@ export {
   invoiceMetaParts,
   invoicesCsvFileName,
   invoicingMoneyFractionDigits,
+  isValidOptionalVatRateText,
   isWorkLogEntryBilled,
   isWorkLogEntryLocked,
   MAX_VAT_RATE_PCT,
