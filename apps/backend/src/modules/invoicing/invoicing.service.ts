@@ -11,12 +11,18 @@ import type {
   WorkLogEntryDto,
   WorkLogListQuery,
 } from "@flump/api-contract";
-import { getUkTaxYearForDate, SELF_EMPLOYED_INCOME_CATEGORY } from "@flump/finance-engine";
+import {
+  getUkCalendarDate,
+  getUkTaxYearForDate,
+  SELF_EMPLOYED_INCOME_CATEGORY,
+} from "@flump/finance-engine";
 import {
   calculateInvoiceTotals,
   calculateWorkLogAmount,
+  checkPaidDate,
   formatInvoiceNumber,
 } from "@flump/finance-engine/invoicing";
+import type { PaidDateProblem } from "@flump/finance-engine/invoicing";
 import {
   BadRequestException,
   ConflictException,
@@ -70,6 +76,12 @@ const workLogLockedConflict = (message: string) =>
     code: "conflict",
     message,
   });
+
+const PAID_DATE_REFUSALS: Record<PaidDateProblem, string> = {
+  invalid: "The paid date is not a valid date.",
+  beforeIssue: "The paid date cannot be before the issue date.",
+  afterToday: "The paid date cannot be after today.",
+};
 
 const invoiceStateConflict = (message: string) =>
   new ConflictException({
@@ -945,6 +957,20 @@ export class InvoicingService {
 
       if (invoice.status !== "issued") {
         throw invoiceStateConflict("Only issued invoices can be marked as paid.");
+      }
+
+      // S23 follow-ups ruling 1: a real date, not before the issue date, not after today in the
+      // UK. Clients show their own lines, so this message is for logs and API callers only.
+      const problem = checkPaidDate(
+        input.paidDate,
+        invoice.issueDate,
+        getUkCalendarDate(new Date()),
+      );
+      if (problem) {
+        throw new BadRequestException({
+          code: "validation_failed",
+          message: PAID_DATE_REFUSALS[problem],
+        });
       }
 
       invoice.status = "paid";
