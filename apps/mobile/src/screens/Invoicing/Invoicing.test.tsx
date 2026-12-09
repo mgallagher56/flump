@@ -947,7 +947,7 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     expect(draft.getByText("INV-0001: Draft Client Co")).toBeOnTheScreen();
     expect(draft.getByText("Issued 15 Nov 2026 · Due 15 Dec 2026 · Tax year 2026/27")).toBeTruthy();
     expect(draft.getByText("Draft")).toBeOnTheScreen();
-    expect(draft.getByLabelText("Hours (1 items), 3.33 hrs")).toBeOnTheScreen();
+    expect(draft.getByLabelText("Hours (1 item), 3.33 hrs")).toBeOnTheScreen();
     expect(draft.getByLabelText("Subtotal, £333.33")).toBeOnTheScreen();
     expect(draft.getByLabelText("Total, £333.33")).toBeOnTheScreen();
     expect(draft.getByText("No payment notes added.")).toBeOnTheScreen();
@@ -958,7 +958,7 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     const issued = within(screen.getByTestId(card(ISSUED)));
     expect(issued.getByText("INV-0002: Albion Retail")).toBeOnTheScreen();
     expect(issued.getByText("Issued")).toBeOnTheScreen();
-    expect(issued.getByLabelText("Hours (1 items), 5.00 hrs")).toBeOnTheScreen();
+    expect(issued.getByLabelText("Hours (1 item), 5.00 hrs")).toBeOnTheScreen();
     expect(issued.getByLabelText("Subtotal, £400")).toBeOnTheScreen();
     expect(issued.getByLabelText("VAT (20%) · GB123456789, £80")).toBeOnTheScreen();
     expect(issued.getByLabelText("Total with VAT, £480")).toBeOnTheScreen();
@@ -971,7 +971,7 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     expect(
       paid.getByText("Issued 10 Oct 2026 · Due 9 Nov 2026 · Tax year 2026/27 · Paid 20 Nov 2026"),
     ).toBeOnTheScreen();
-    expect(paid.getByLabelText("Hours (1 items), 12.50 hrs")).toBeOnTheScreen();
+    expect(paid.getByLabelText("Hours (1 item), 12.50 hrs")).toBeOnTheScreen();
     expect(paid.getByLabelText("Subtotal, £1,000")).toBeOnTheScreen();
     expect(paid.getByLabelText("VAT (20%) · GB123456789, £200")).toBeOnTheScreen();
     expect(paid.getByLabelText("Total with VAT, £1,200")).toBeOnTheScreen();

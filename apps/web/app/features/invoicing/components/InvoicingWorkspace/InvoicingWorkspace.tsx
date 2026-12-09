@@ -1180,7 +1180,9 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
                 <div className={totalsGrid()}>
                   <div>
-                    <div className={fieldHelper()}>Hours ({invoice.lineCount} items)</div>
+                    <div className={fieldHelper()}>
+                      Hours ({invoice.lineCount} {invoice.lineCount === 1 ? "item" : "items"})
+                    </div>
                     <div className={numericValue()}>{invoice.totalHours.toFixed(2)} hrs</div>
                   </div>
                   <div>
