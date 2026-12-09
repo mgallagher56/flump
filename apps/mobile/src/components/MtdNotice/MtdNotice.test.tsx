@@ -1,6 +1,6 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { MtdNotice } from "./MtdNotice";
 import type { MtdNoticeProps } from "./MtdNotice";
 import { mtdNoticeStates } from "./MtdNotice.states";

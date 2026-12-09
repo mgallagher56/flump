@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** The neutral info surface: a toast reports, it never alarms, so it is never red. */
 export const createStyles = (theme: Theme) =>

@@ -2,11 +2,11 @@ import { useId, useMemo } from "react";
 import { View } from "react-native";
 import Svg, { Circle, Defs, G } from "react-native-svg";
 import type { IconName } from "../../navigation/navItems";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
 import { IconArt } from "../Icon/Icon";
 import { MAX_ICON_SCALE, svgId } from "../Icon/Icon.styles";
-import { GradientDef } from "../TokenGradient";
+import { GradientDef } from "../TokenGradient/TokenGradient";
 import {
   createStyles,
   RING_OPACITY,

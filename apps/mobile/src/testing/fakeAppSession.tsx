@@ -16,7 +16,7 @@ import type { ExportOutcome } from "../data/exportData";
 import type { OfflineCache } from "../data/offlineCache";
 import type { ResetFinancialDataOutcome } from "../data/resetFinancialData";
 import type { Connectivity } from "../device/connectivity";
-import { ThemeProvider } from "../theme/ThemeProvider";
+import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
 
 function fakeSession(initial: SessionState = { status: "signedIn" }) {
   let state = initial;

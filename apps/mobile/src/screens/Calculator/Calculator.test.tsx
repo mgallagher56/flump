@@ -3,13 +3,13 @@ import { act, fireEvent, render, screen, userEvent, within } from "@testing-libr
 import { NavigationRouteContext } from "expo-router/react-navigation";
 import { useEffect } from "react";
 import { AccessibilityInfo, Dimensions, Linking } from "react-native";
-import { Text } from "../../components/Text";
+import { Text } from "../../components/Text/Text";
 import { SETTLE_MS } from "../../components/ToolOutcome/ToolOutcome";
 import { setScrollingTitle } from "../../navigation/scrollingTitle";
 import { TOOL_ITEMS } from "../../navigation/toolItems";
 import type { ToolSlug } from "../../navigation/toolItems";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Calculator } from "./Calculator";
 
 /** The clock web's characterisation run uses (calculators.characterisation.test.tsx). */

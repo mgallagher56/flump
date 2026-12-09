@@ -7,7 +7,7 @@ import type { ComponentType } from "react";
  * scripts/check-mobile-bundle.ts proves it on every PR.
  */
 const SignInCheckRoute: ComponentType = __DEV__
-  ? require("../../src/screens/SignInCheck").SignInCheck
+  ? require("../../src/screens/SignInCheck/SignInCheck").SignInCheck
   : () => <Redirect href="/" />;
 
 export default SignInCheckRoute;

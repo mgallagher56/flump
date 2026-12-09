@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Image, View } from "react-native";
 import type { LayoutChangeEvent } from "react-native";
 import { usePlainSurfaces } from "../../theme/plainSurfaces";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles, GRAIN_TILE_PT, GRAIN_TILES, tileGrid } from "./GrainLayer.styles";
 import type { GrainStrength } from "./GrainLayer.styles";
 

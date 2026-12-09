@@ -12,12 +12,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import { WIZARD } from "../../copy/onboarding";
 import type { IconName } from "../../navigation/navItems";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { Card } from "../Card";
-import { Icon } from "../Icon";
-import { InlineAlert } from "../InlineAlert";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { Card } from "../Card/Card";
+import { Icon } from "../Icon/Icon";
+import { InlineAlert } from "../InlineAlert/InlineAlert";
+import { Text } from "../Text/Text";
 import { createStyles } from "./BudgetSetupWizard.styles";
 
 /** What the wizard reads of a saved row: enough to match a common item and a linked housing row. */

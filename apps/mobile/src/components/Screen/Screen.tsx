@@ -36,8 +36,8 @@ import {
   useKeyboardInset,
 } from "../../device/keyboardInset";
 import { useScrollingTitle } from "../../navigation/scrollingTitle";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Text } from "../Text/Text";
 import { createStyles, stickySlotStyle } from "./Screen.styles";
 
 export interface ScreenHandle {

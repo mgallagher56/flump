@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import { View } from "react-native";
 import { DETAILS, editPot } from "../../copy/pension";
-import { useTheme } from "../../theme/ThemeProvider";
-import { AccountRow } from "../AccountRow";
-import { CollapsibleDrawer } from "../CollapsibleDrawer";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { AccountRow } from "../AccountRow/AccountRow";
+import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
+import { Text } from "../Text/Text";
 import { createStyles, VISIBLE_ROWS } from "./PotList.styles";
 
 /** One pot as the list shows it: the engine's balance at the person's share and its status. */

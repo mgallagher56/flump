@@ -2,9 +2,9 @@ import { estimateHomeEquity } from "@flump/finance-engine/onboarding";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { HOME_EQUITY } from "../../copy/onboarding";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Money } from "../Money";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Money } from "../Money/Money";
+import { Text } from "../Text/Text";
 import { createStyles } from "./HomeEquityLine.styles";
 
 export interface HomeEquityLineProps {

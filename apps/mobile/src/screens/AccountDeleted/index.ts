@@ -1,1 +1,0 @@
-export { AccountDeleted } from "./AccountDeleted";

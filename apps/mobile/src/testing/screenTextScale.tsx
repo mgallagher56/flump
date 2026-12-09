@@ -10,7 +10,7 @@ import { Dimensions } from "react-native";
 import { ApiProvider } from "../data/ApiProvider";
 import { testQueryClient } from "../data/fakeApi";
 import type { fakeApi } from "../data/fakeApi";
-import { ThemeProvider } from "../theme/ThemeProvider";
+import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
 import { expectHoldsAtDoubleText } from "./textScale";
 
 export interface ScreenTextScaleOptions {

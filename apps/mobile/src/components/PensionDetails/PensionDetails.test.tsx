@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { PensionDetails } from "./PensionDetails";
 import type { PensionDetailsProps } from "./PensionDetails";
 import { pensionDetailsStates } from "./PensionDetails.states";

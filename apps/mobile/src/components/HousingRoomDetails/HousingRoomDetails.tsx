@@ -7,11 +7,11 @@ import type {
 import { useMemo } from "react";
 import { View } from "react-native";
 import { aMonth, DETAILS, housingFactValue } from "../../copy/mortgageEstimates";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { Card } from "../Card";
-import { Switch } from "../Switch";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { Card } from "../Card/Card";
+import { Switch } from "../Switch/Switch";
+import { Text } from "../Text/Text";
 import { createStyles } from "./HousingRoomDetails.styles";
 
 export interface HousingRoomDetailsProps {

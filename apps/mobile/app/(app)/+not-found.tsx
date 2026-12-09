@@ -1,5 +1,5 @@
 import { router, Stack } from "expo-router";
-import { PageNotFound } from "../../src/screens/PageNotFound";
+import { PageNotFound } from "../../src/screens/PageNotFound/PageNotFound";
 
 /**
  * Any path the app does not know (`flump://nope`), cold or warm. It sits inside the signed-in group,

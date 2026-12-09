@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { View } from "react-native";
 import { STEPPER } from "../../copy/onboarding";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Text } from "../Text/Text";
 import { createStyles } from "./OnboardingStepper.styles";
 
 export interface OnboardingStepperProps {

@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Platform } from "react-native";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { InlineAlert } from "./InlineAlert";
 import { inlineAlertStates } from "./InlineAlert.states";
 

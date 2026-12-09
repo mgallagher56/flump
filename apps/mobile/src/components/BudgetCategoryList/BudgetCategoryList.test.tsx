@@ -2,7 +2,7 @@ import { render, screen, userEvent } from "@testing-library/react-native";
 import { stringProp } from "../../testing/hostTree";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { BudgetCategoryList, categoryIcon } from "./BudgetCategoryList";
 import type { BudgetCategoryListProps } from "./BudgetCategoryList";
 import { budgetCategoryListStates } from "./BudgetCategoryList.states";

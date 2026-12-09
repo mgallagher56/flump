@@ -1,12 +1,12 @@
 import type { CheckInMonth, CheckInSummary } from "@flump/finance-engine/check-in";
 import { useEffect, useMemo } from "react";
 import { AccessibilityInfo, View } from "react-native";
-import { Button } from "../../components/Button";
+import { Button } from "../../components/Button/Button";
 import { Money, spokenPounds } from "../../components/Money/Money";
-import { PictureScene } from "../../components/PictureScene";
-import { Screen } from "../../components/Screen";
-import { StatusBadge } from "../../components/StatusBadge";
-import { Text } from "../../components/Text";
+import { PictureScene } from "../../components/PictureScene/PictureScene";
+import { Screen } from "../../components/Screen/Screen";
+import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
+import { Text } from "../../components/Text/Text";
 import {
   CHECK_IN,
   changeText,
@@ -14,7 +14,7 @@ import {
   monthInBrief,
   netWorthChangeText,
 } from "../../copy/checkIn";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./CheckInDone.styles";
 
 export interface CheckInDoneProps {

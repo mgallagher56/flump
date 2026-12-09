@@ -2,8 +2,8 @@ import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { memoryMotionPreferenceStore } from "../../device/motionPreference";
 import { stringProp } from "../../testing/hostTree";
-import { MotionProvider } from "../../theme/MotionProvider";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { MotionProvider } from "../../theme/MotionProvider/MotionProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Settings } from "./Settings";
 
 async function settings(store = memoryMotionPreferenceStore()) {

@@ -1,7 +1,7 @@
 import { router } from "expo-router";
-import { SignedOutAccountPrompt } from "../../../src/components/SignedOutAccountPrompt";
+import { SignedOutAccountPrompt } from "../../../src/components/SignedOutAccountPrompt/SignedOutAccountPrompt";
 import { useReturnToSignIn } from "../../../src/navigation/signedOutReturn";
-import { Calculators } from "../../../src/screens/Calculators";
+import { Calculators } from "../../../src/screens/Calculators/Calculators";
 
 /**
  * Public calculators list when signed out (E12 S17), matching web's `/tools`. Reuses S14's

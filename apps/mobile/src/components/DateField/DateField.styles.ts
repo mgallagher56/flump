@@ -1,7 +1,7 @@
 import { StyleSheet } from "react-native";
 import { CONTROL_BORDER_WIDTH } from "../../theme/borders";
 import { textStyle } from "../../theme/textStyle";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 import { inputTextStyle } from "../Text/Text.styles";
 
 const BORDER = CONTROL_BORDER_WIDTH;

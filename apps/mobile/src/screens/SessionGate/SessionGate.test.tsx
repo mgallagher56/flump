@@ -3,12 +3,12 @@ import { Alert, Platform } from "react-native";
 import type { Session } from "../../auth/session";
 import type { SessionState } from "../../auth/sessionMachine";
 import { SessionProvider } from "../../auth/SessionProvider";
-import { Button } from "../../components/Button";
-import { Text } from "../../components/Text";
+import { Button } from "../../components/Button/Button";
+import { Text } from "../../components/Text/Text";
 import { ApiProvider } from "../../data/ApiProvider";
 import { testQueryClient } from "../../data/fakeApi";
 import { useShell } from "../../navigation/shell";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SessionGate } from "./SessionGate";
 
 const mockPush = jest.fn((_href: unknown) => undefined);

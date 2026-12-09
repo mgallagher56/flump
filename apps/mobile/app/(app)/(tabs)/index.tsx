@@ -6,8 +6,8 @@ import {
   useShell,
   webLink,
 } from "../../../src/navigation/shell";
-import { Home } from "../../../src/screens/Home";
-import { OfflineReading } from "../../../src/screens/OfflineReading";
+import { Home } from "../../../src/screens/Home/Home";
+import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
 
 /**
  * Home: net worth, the two-figure strip and the check-in row (S5, S5b). Restored without reaching Flump, Home shows the saved figures with

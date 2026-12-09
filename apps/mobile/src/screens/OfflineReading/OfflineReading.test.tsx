@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { useState } from "react";
-import { Text } from "../../components/Text";
-import { TextField } from "../../components/TextField";
+import { Text } from "../../components/Text/Text";
+import { TextField } from "../../components/TextField/TextField";
 import { OFFLINE_HEADING } from "../../copy/auth";
 import { SAVED_FIGURES } from "../../copy/offline";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { OfflineReading } from "./OfflineReading";
 
 const NOW = Date.UTC(2026, 10, 27, 12);

@@ -2,7 +2,7 @@ import type { NativeGradient } from "@flump/tokens/native";
 import { useId, useMemo } from "react";
 import { View } from "react-native";
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { svgId } from "../Icon/Icon.styles";
 import { createStyles, linearPoints, stopPaint } from "./TokenGradient.styles";
 import type { TokenGradientName } from "./TokenGradient.styles";

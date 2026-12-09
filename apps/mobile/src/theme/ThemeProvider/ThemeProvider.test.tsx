@@ -3,7 +3,7 @@ import { act, render, screen } from "@testing-library/react-native";
 import { useEffect } from "react";
 import { Appearance, AppState } from "react-native";
 import type { AppStateStatus } from "react-native";
-import { Text } from "../../components/Text";
+import { Text } from "../../components/Text/Text";
 import { memoryThemePreferenceStore } from "../../device/themePreference";
 import type { ThemePreference, ThemePreferenceStore } from "../../device/themePreference";
 import { stringProp } from "../../testing/hostTree";

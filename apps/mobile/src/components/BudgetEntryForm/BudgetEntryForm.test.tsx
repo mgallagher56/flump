@@ -2,7 +2,7 @@ import { render, screen, userEvent } from "@testing-library/react-native";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { BudgetEntryForm } from "./BudgetEntryForm";
 import type { BudgetEntryFormProps } from "./BudgetEntryForm";
 import { budgetEntryFormStates } from "./BudgetEntryForm.states";

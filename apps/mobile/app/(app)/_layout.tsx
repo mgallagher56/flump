@@ -5,8 +5,8 @@ import { HOME_TITLE } from "../../src/copy/brand";
 import { CHECK_IN } from "../../src/copy/checkIn";
 import { HEADER } from "../../src/copy/onboarding";
 import { useSignedInStackOptions } from "../../src/navigation/stackOptions";
-import { HideAmountsProvider } from "../../src/screens/HideAmountsProvider";
-import { SessionGate } from "../../src/screens/SessionGate";
+import { HideAmountsProvider } from "../../src/screens/HideAmountsProvider/HideAmountsProvider";
+import { SessionGate } from "../../src/screens/SessionGate/SessionGate";
 
 /**
  * The tabs sit under every page, so a page opened cold by a `flump://` link still has Back to them

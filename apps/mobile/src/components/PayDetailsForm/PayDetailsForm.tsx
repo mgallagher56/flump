@@ -11,14 +11,14 @@ import {
   TAX_REGION_OPTIONS,
 } from "../../copy/pay";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { CurrencyInput } from "../CurrencyInput";
-import { FormField } from "../FormField";
-import { InlineAlert } from "../InlineAlert";
-import { OptionList } from "../OptionList";
-import { PercentInput } from "../PercentInput";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
+import { FormField } from "../FormField/FormField";
+import { InlineAlert } from "../InlineAlert/InlineAlert";
+import { OptionList } from "../OptionList/OptionList";
+import { PercentInput } from "../PercentInput/PercentInput";
+import { Text } from "../Text/Text";
 import { createStyles } from "./PayDetailsForm.styles";
 
 type EmploymentType = (typeof EMPLOYMENT_TYPE_OPTIONS)[number]["value"];

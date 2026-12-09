@@ -12,7 +12,7 @@ import { processColor } from "react-native";
 import { hostElements, stringProp } from "../../testing/hostTree";
 import type { HostElement } from "../../testing/hostTree";
 import { viewStyle } from "../../testing/styles";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { DocumentPicture } from "./DocumentPicture";
 import { documentPictureStates } from "./DocumentPicture.states";
 import { SHADOW_BLEED, SHADOW_FILTER_REGION } from "./DocumentPicture.styles";

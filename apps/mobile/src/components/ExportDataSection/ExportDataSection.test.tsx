@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { EXPORT, WEB_EXPORT } from "../../copy/accountData";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ExportDataSection } from "./ExportDataSection";
 import type { ExportDataSectionProps } from "./ExportDataSection";
 import { exportDataSectionStates } from "./ExportDataSection.states";

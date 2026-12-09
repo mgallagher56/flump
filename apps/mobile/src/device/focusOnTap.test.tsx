@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Keyboard } from "react-native";
-import { WholeNumberInput } from "../components/WholeNumberInput";
-import { ThemeProvider } from "../theme/ThemeProvider";
+import { WholeNumberInput } from "../components/WholeNumberInput/WholeNumberInput";
+import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
 
 // The raw input is for src/components; here it is only spied on, as the field's own tests do.
 const { TextInput } = jest.requireActual<typeof import("react-native")>("react-native");

@@ -1,6 +1,6 @@
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { BreathingRoom } from "./BreathingRoom";
 import type { BreathingRoomProps } from "./BreathingRoom";
 import { breathingRoomStates } from "./BreathingRoom.states";

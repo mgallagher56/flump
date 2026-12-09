@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SetupChecklist } from "./SetupChecklist";
 import type { SetupChecklistProps } from "./SetupChecklist";
 import { setupChecklistStates as states } from "./SetupChecklist.states";

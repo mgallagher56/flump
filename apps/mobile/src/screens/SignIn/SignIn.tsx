@@ -2,12 +2,12 @@ import { legalPage } from "@flump/business-details";
 import { useMemo } from "react";
 import { Linking, View } from "react-native";
 import type { SignInNotice } from "../../auth/sessionMachine";
-import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
-import { FlumpLogo } from "../../components/FlumpLogo";
-import { InlineAlert } from "../../components/InlineAlert";
-import { Screen } from "../../components/Screen";
-import { Text } from "../../components/Text";
+import { Button } from "../../components/Button/Button";
+import { Card } from "../../components/Card/Card";
+import { FlumpLogo } from "../../components/FlumpLogo/FlumpLogo";
+import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
+import { Screen } from "../../components/Screen/Screen";
+import { Text } from "../../components/Text/Text";
 import {
   CREATE_ACCOUNT,
   SIGN_IN,
@@ -16,8 +16,8 @@ import {
   USE_CALCULATORS,
 } from "../../copy/auth";
 import { APP_NAME, TAGLINE } from "../../copy/brand";
-import { useTheme } from "../../theme/ThemeProvider";
-import { DevLinks } from "../DevLinks";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { DevLinks } from "../DevLinks/DevLinks";
 import { createStyles } from "./SignIn.styles";
 
 export interface SignInProps {

@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { PaymentDates } from "./PaymentDates";
 import type { PaymentDatesProps } from "./PaymentDates";
 import { paymentDatesStates } from "./PaymentDates.states";

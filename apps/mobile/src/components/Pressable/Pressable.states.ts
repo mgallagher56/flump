@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { Text } from "../Text";
+import { Text } from "../Text/Text";
 import type { PressableProps } from "./Pressable";
 
 // A .ts file (the native file set), so the element is made without JSX.

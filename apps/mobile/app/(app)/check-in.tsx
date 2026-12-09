@@ -1,7 +1,7 @@
 import { Redirect, router } from "expo-router";
 import { useSession } from "../../src/auth/SessionProvider";
 import { useRefreshCheckInOnLeave } from "../../src/data/checkIn";
-import { CheckIn } from "../../src/screens/CheckIn";
+import { CheckIn } from "../../src/screens/CheckIn/CheckIn";
 
 const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
 

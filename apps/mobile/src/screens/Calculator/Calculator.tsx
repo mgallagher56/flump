@@ -50,22 +50,22 @@ import { formatDuration, formatPercent } from "@flump/format";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Linking, useWindowDimensions, View } from "react-native";
-import { Button } from "../../components/Button";
-import { CollapsibleDrawer } from "../../components/CollapsibleDrawer";
-import { DataList } from "../../components/DataList";
-import { DebtRowsEditor } from "../../components/DebtRowsEditor";
-import { FormField } from "../../components/FormField";
+import { Button } from "../../components/Button/Button";
+import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
+import { DataList } from "../../components/DataList/DataList";
+import { DebtRowsEditor } from "../../components/DebtRowsEditor/DebtRowsEditor";
+import { FormField } from "../../components/FormField/FormField";
 import { formatPounds, formatWholePounds } from "../../components/Money/Money";
-import { ProjectionNotice } from "../../components/ProjectionNotice";
-import { Screen } from "../../components/Screen";
-import { SelectField } from "../../components/SelectField";
-import { StatusBadge } from "../../components/StatusBadge";
-import { Switch } from "../../components/Switch";
-import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner";
-import { Text } from "../../components/Text";
-import { ToolInputs } from "../../components/ToolInputs";
+import { ProjectionNotice } from "../../components/ProjectionNotice/ProjectionNotice";
+import { Screen } from "../../components/Screen/Screen";
+import { SelectField } from "../../components/SelectField/SelectField";
+import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
+import { Switch } from "../../components/Switch/Switch";
+import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
+import { Text } from "../../components/Text/Text";
+import { ToolInputs } from "../../components/ToolInputs/ToolInputs";
 import type { ToolField } from "../../components/ToolInputs/ToolInputs";
-import { ToolOutcome, useSettledAnnouncement } from "../../components/ToolOutcome";
+import { ToolOutcome, useSettledAnnouncement } from "../../components/ToolOutcome/ToolOutcome";
 import type { ToolFigure } from "../../components/ToolOutcome/ToolOutcome";
 import {
   CALCULATORS,
@@ -119,7 +119,7 @@ import { useScrollingTitle } from "../../navigation/scrollingTitle";
 import { findTool } from "../../navigation/toolItems";
 import type { ToolSlug } from "../../navigation/toolItems";
 import type { WebLink } from "../../navigation/webLink";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./Calculator.styles";
 
 export interface CalculatorProps {

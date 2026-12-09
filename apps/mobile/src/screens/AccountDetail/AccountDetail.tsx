@@ -9,18 +9,18 @@ import {
 } from "@flump/finance-engine/accounts";
 import { useContext, useMemo } from "react";
 import type { ReactNode } from "react";
-import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
-import { ChartFigure, SAID_BY_CHART } from "../../components/ChartFigure";
-import { CollapsibleDrawer } from "../../components/CollapsibleDrawer";
-import { DataList } from "../../components/DataList";
-import { EmptyState } from "../../components/EmptyState";
-import { ErrorState } from "../../components/ErrorState";
-import { HeroFigure } from "../../components/HeroFigure";
-import { QuickBalanceUpdate } from "../../components/QuickBalanceUpdate";
-import { Screen } from "../../components/Screen";
-import { SectionHeader } from "../../components/SectionHeader";
-import { Text } from "../../components/Text";
+import { Button } from "../../components/Button/Button";
+import { Card } from "../../components/Card/Card";
+import { ChartFigure, SAID_BY_CHART } from "../../components/ChartFigure/ChartFigure";
+import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
+import { DataList } from "../../components/DataList/DataList";
+import { EmptyState } from "../../components/EmptyState/EmptyState";
+import { ErrorState } from "../../components/ErrorState/ErrorState";
+import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
+import { QuickBalanceUpdate } from "../../components/QuickBalanceUpdate/QuickBalanceUpdate";
+import { Screen } from "../../components/Screen/Screen";
+import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
+import { Text } from "../../components/Text/Text";
 import { ACCOUNT_FORM, saveFailedMessage } from "../../copy/accountForms";
 import {
   ACCOUNT,
@@ -44,9 +44,9 @@ import { HISTORY_TILE } from "../../features/accounts/accountTiles";
 import { useAccountDetail } from "../../features/accounts/useAccountsData";
 import type { AccountDetailState } from "../../features/accounts/useAccountsData";
 import { ShellContext } from "../../navigation/shell";
-import { useTheme } from "../../theme/ThemeProvider";
-import { NotSetUp } from "../NotSetUp";
-import { TermsRequired } from "../TermsRequired";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { NotSetUp } from "../NotSetUp/NotSetUp";
+import { TermsRequired } from "../TermsRequired/TermsRequired";
 import { createStyles } from "./AccountDetail.styles";
 
 /** Under the stack header, which pads the top. */

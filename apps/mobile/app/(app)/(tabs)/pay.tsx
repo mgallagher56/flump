@@ -6,8 +6,8 @@ import {
   useShell,
   webLink,
 } from "../../../src/navigation/shell";
-import { OfflineReading } from "../../../src/screens/OfflineReading";
-import { Pay } from "../../../src/screens/Pay";
+import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
+import { Pay } from "../../../src/screens/Pay/Pay";
 
 /**
  * Pay (E12 S13): web's Take-home pay page for the same profile, with the pay details sheet.

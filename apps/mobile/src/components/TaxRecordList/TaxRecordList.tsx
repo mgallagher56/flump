@@ -4,12 +4,12 @@ import { formatDate } from "@flump/format";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { categoryShortLabel, PER, untilDate } from "../../copy/selfAssessment";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Card } from "../Card";
-import { Icon } from "../Icon";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Card } from "../Card/Card";
+import { Icon } from "../Icon/Icon";
 import { formatPounds } from "../Money/Money";
-import { Pressable } from "../Pressable";
-import { Text } from "../Text";
+import { Pressable } from "../Pressable/Pressable";
+import { Text } from "../Text/Text";
 import { createStyles } from "./TaxRecordList.styles";
 
 /** The fields a row shows. */

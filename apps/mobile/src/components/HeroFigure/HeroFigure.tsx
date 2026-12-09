@@ -4,16 +4,16 @@ import type { ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { HIDE_AMOUNTS } from "../../copy/settings";
 import { useAmountsHidden } from "../../theme/hideAmounts";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { Card } from "../Card";
-import { FigureWorking } from "../FigureWorking";
-import { GrainLayer } from "../GrainLayer";
-import { Icon } from "../Icon";
-import { InfoTip } from "../InfoTip";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { Card } from "../Card/Card";
+import { FigureWorking } from "../FigureWorking/FigureWorking";
+import { GrainLayer } from "../GrainLayer/GrainLayer";
+import { Icon } from "../Icon/Icon";
+import { InfoTip } from "../InfoTip/InfoTip";
 import { Money, spokenPounds } from "../Money/Money";
 import { fitScale } from "../Money/Money.styles";
-import { Text } from "../Text";
+import { Text } from "../Text/Text";
 import { CHANGE_ICON, createStyles, skeletonHeights } from "./HeroFigure.styles";
 
 /** One change under the figure, already in words (web's `KpiDelta`). */

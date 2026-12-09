@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { ConfirmDialog } from "../../components/ConfirmDialog";
-import { PhraseConfirm } from "../../components/PhraseConfirm";
-import { Screen } from "../../components/Screen";
-import { Text } from "../../components/Text";
+import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
+import { PhraseConfirm } from "../../components/PhraseConfirm/PhraseConfirm";
+import { Screen } from "../../components/Screen/Screen";
+import { Text } from "../../components/Text/Text";
 import { DATA_PAGE, RESET_PHRASE, typePhraseLabel, WEB_RESET } from "../../copy/accountData";
 import { useResetFinancialDataFlow } from "../../features/account-data/useAccountData";
 

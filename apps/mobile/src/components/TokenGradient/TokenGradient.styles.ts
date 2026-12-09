@@ -1,6 +1,6 @@
 import type { GradientKey } from "@flump/tokens/native";
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** The material gradients a component can lay over its face (packages/tokens native theme). */
 export type TokenGradientName = GradientKey;

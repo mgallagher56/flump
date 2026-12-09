@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { DocumentPicture } from "../DocumentPicture";
+import { DocumentPicture } from "../DocumentPicture/DocumentPicture";
 import type { EmptyStateProps } from "./EmptyState";
 
 const noop = () => {};

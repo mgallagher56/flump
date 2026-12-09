@@ -1,1 +1,0 @@
-export { SavingsList } from "./SavingsList";

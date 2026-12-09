@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** The still orb in the card's corner (web's `errorStateOrb`): 44 points, 24 in from the corner. */
 const STILL_ORB = { size: 44, inset: 24 } as const;

@@ -1,7 +1,7 @@
 import { router, Stack } from "expo-router";
 import { SETTINGS } from "../../../src/copy/settings";
 import { SECURITY_SETTINGS_WEB_ROUTE, useShell, webLink } from "../../../src/navigation/shell";
-import { SettingsSecurity } from "../../../src/screens/SettingsSecurity";
+import { SettingsSecurity } from "../../../src/screens/SettingsSecurity/SettingsSecurity";
 
 /** Settings, Security (E12 S9, S16): account email, Change password on website, and Connect AI. */
 export default function SettingsSecurityRoute() {

@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { CurrencyInput } from "../CurrencyInput";
+import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
 import type { FormFieldProps } from "./FormField";
 
 // A .ts file (the native file set), so the element is made without JSX.

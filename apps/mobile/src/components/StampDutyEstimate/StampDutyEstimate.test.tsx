@@ -3,7 +3,7 @@ import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { useState } from "react";
 import { AccessibilityInfo } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { StampDutyEstimate } from "./StampDutyEstimate";
 import type { StampDutyEstimateProps } from "./StampDutyEstimate";
 import { stampDutyEstimateStates } from "./StampDutyEstimate.states";

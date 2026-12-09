@@ -4,7 +4,7 @@ import { Linking } from "react-native";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "./NotSetUp";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));

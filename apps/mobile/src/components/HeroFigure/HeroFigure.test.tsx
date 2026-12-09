@@ -4,7 +4,7 @@ import { AccessibilityInfo, Dimensions, processColor, StyleSheet } from "react-n
 import { asElement } from "../../testing/hostTree";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { HeroFigure } from "./HeroFigure";
 import { heroFigureStates } from "./HeroFigure.states";
 
@@ -274,7 +274,7 @@ describe("HeroFigure", () => {
   );
 
   it("draws what it is given under the figure, outside the spoken group", async () => {
-    const { Text } = require("../Text");
+    const { Text } = require("../Text/Text");
     await render(
       <ThemeProvider scheme="light">
         <HeroFigure label="Net worth" value={52_100} testID="h">

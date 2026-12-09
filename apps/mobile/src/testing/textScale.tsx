@@ -3,7 +3,7 @@ import type { ReactElement } from "react";
 import { StyleSheet } from "react-native";
 import type { TextStyle } from "react-native";
 import { SHRINK_FLOOR } from "../theme/textStyle";
-import { ThemeProvider } from "../theme/ThemeProvider";
+import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
 
 /** A host node as `screen.toJSON()` returns it. */
 interface HostNode {

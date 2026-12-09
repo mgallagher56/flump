@@ -4,8 +4,8 @@ import { SAVED_FIGURES } from "../../copy/offline";
 import { stringProp } from "../../testing/hostTree";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
-import { Text } from "../Text";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { Text } from "../Text/Text";
 import { SavedFiguresFrame } from "./SavedFiguresFrame";
 import { FRAME_NOW, savedFiguresFrameStates } from "./SavedFiguresFrame.states";
 

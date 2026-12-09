@@ -1,1 +1,0 @@
-export { MtdNotice } from "./MtdNotice";

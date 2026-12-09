@@ -2,7 +2,7 @@ import { act, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { asElement, hostElements, stringProp } from "../../testing/hostTree";
 import { viewStyle } from "../../testing/styles";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { PictureScene } from "./PictureScene";
 import { pictureSceneStates } from "./PictureScene.states";
 

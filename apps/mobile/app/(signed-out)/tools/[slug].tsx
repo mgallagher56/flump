@@ -1,11 +1,11 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { SignedOutAccountPrompt } from "../../../src/components/SignedOutAccountPrompt";
+import { SignedOutAccountPrompt } from "../../../src/components/SignedOutAccountPrompt/SignedOutAccountPrompt";
 import { loadSiteConfig } from "../../../src/config";
 import { useReturnToSignIn } from "../../../src/navigation/signedOutReturn";
 import { findTool, toolWebRoute } from "../../../src/navigation/toolItems";
 import { webLink } from "../../../src/navigation/webLink";
-import { Calculator } from "../../../src/screens/Calculator";
-import { PageNotFound } from "../../../src/screens/PageNotFound";
+import { Calculator } from "../../../src/screens/Calculator/Calculator";
+import { PageNotFound } from "../../../src/screens/PageNotFound/PageNotFound";
 
 /**
  * One public calculator when signed out (E12 S17), matching web's `/tools/<slug>`. Never reads

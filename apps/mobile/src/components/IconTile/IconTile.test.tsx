@@ -3,7 +3,7 @@ import { Dimensions } from "react-native";
 import { hostElements, inkedPaths } from "../../testing/hostTree";
 import type { HostElement } from "../../testing/hostTree";
 import { viewStyle } from "../../testing/styles";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { IconTile } from "./IconTile";
 import { iconTileStates } from "./IconTile.states";
 

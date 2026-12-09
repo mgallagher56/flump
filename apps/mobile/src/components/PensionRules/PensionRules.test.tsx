@@ -2,7 +2,7 @@ import { pensionRulesLines } from "@flump/finance-engine/pension";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { PensionRules } from "./PensionRules";
 import type { PensionRulesProps } from "./PensionRules";
 import { pensionRulesStates } from "./PensionRules.states";

@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { Alert, Linking, View } from "react-native";
-import { Card } from "../../components/Card";
-import { IconTile } from "../../components/IconTile";
-import { ListRow } from "../../components/ListRow";
-import { Pressable } from "../../components/Pressable";
-import { Screen } from "../../components/Screen";
-import { Text } from "../../components/Text";
+import { Card } from "../../components/Card/Card";
+import { IconTile } from "../../components/IconTile/IconTile";
+import { ListRow } from "../../components/ListRow/ListRow";
+import { Pressable } from "../../components/Pressable/Pressable";
+import { Screen } from "../../components/Screen/Screen";
+import { Text } from "../../components/Text/Text";
 import { SIGN_OUT } from "../../copy/auth";
 import {
   appVersionLine,
@@ -17,9 +17,9 @@ import { appVersion } from "../../device/appVersion";
 import { feedbackMailto, SUPPORT_EMAIL } from "../../features/support/feedback";
 import { MORE_FOOTER } from "../../navigation/navItems";
 import { moreEntries } from "../../navigation/pageSwitches";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
-import { DevLinks } from "../DevLinks";
+import { DevLinks } from "../DevLinks/DevLinks";
 import { createStyles, FOOTER_TILE_MIN } from "./More.styles";
 
 export interface MoreProps {

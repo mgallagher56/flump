@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { Text } from "../Text";
+import { Text } from "../Text/Text";
 import type { CardProps } from "./Card";
 
 // A .ts file (the native file set), so the element is made without JSX.

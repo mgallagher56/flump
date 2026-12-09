@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /**
  * Web's check-in scenes (`checkInScene`, `summaryScene`): the picture centred in a band at most

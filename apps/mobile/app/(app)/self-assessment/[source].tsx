@@ -7,8 +7,8 @@ import {
   selfAssessmentLinks,
 } from "../../../src/features/tax/selfAssessmentLinks";
 import { useShell } from "../../../src/navigation/shell";
-import { PageNotFound } from "../../../src/screens/PageNotFound";
-import { SelfAssessmentSource } from "../../../src/screens/SelfAssessmentSource";
+import { PageNotFound } from "../../../src/screens/PageNotFound/PageNotFound";
+import { SelfAssessmentSource } from "../../../src/screens/SelfAssessmentSource/SelfAssessmentSource";
 
 /** Web's `isSourcePageSource`: an income source with its own page. */
 const isSource = (value: string | undefined): value is TaxSource =>

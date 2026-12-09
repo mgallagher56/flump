@@ -6,7 +6,7 @@ import Svg, { Circle, Line, Rect } from "react-native-svg";
 import { barLine, missedLine, todayLine, trendIntro } from "../../copy/home";
 import { HIDE_AMOUNTS } from "../../copy/settings";
 import { useAmountsHidden } from "../../theme/hideAmounts";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import {
   createStyles,
   MARK_OPACITY,

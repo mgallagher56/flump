@@ -1,10 +1,10 @@
 import { formatPercent } from "@flump/format";
 import { useEffect, useMemo, useRef } from "react";
 import { AccessibilityInfo, View } from "react-native";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Card } from "../Card";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Card } from "../Card/Card";
 import { formatPounds } from "../Money/Money";
-import { Text } from "../Text";
+import { Text } from "../Text/Text";
 import { createStyles } from "./ToolOutcome.styles";
 
 /**

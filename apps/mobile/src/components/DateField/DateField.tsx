@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 // Raw React Native inputs are allowed in src/components (no-restricted-imports, .oxlintrc.json).
 import { TextInput, View } from "react-native";
 import { useScrollFieldIntoView } from "../../device/keyboardInset";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
-import { Button } from "../Button";
+import { Button } from "../Button/Button";
 import { useFieldName } from "../FormField/FormField";
-import { Text } from "../Text";
+import { Text } from "../Text/Text";
 import { boxWidth, createStyles } from "./DateField.styles";
 
 const DAY = "Day";

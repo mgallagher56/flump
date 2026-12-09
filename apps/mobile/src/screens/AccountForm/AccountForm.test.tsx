@@ -1,12 +1,12 @@
 import { ACCOUNT_FORM_TYPES, accountFieldSet } from "@flump/finance-engine/account-form";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Alert } from "react-native";
-import { Text } from "../../components/Text";
+import { Text } from "../../components/Text/Text";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { ApiProvider } from "../../data/ApiProvider";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { AccountFormScreen } from "./AccountForm";
 import type { AccountFormScreenProps } from "./AccountForm";
 

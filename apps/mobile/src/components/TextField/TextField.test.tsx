@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { ScrollFieldIntoView } from "../../device/keyboardInset";
 import { viewStyle } from "../../testing/styles";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { TextField } from "./TextField";
 import { textFieldStates } from "./TextField.states";
 

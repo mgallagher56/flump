@@ -1,12 +1,12 @@
 import { useMemo } from "react";
 import { View } from "react-native";
 import type { IconName } from "../../navigation/navItems";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Icon } from "../Icon";
-import { IconTile } from "../IconTile";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Icon } from "../Icon/Icon";
+import { IconTile } from "../IconTile/IconTile";
 import type { IconTileSize, IconTileTone } from "../IconTile/IconTile.styles";
-import { Pressable } from "../Pressable";
-import { Text } from "../Text";
+import { Pressable } from "../Pressable/Pressable";
+import { Text } from "../Text/Text";
 import { createStyles } from "./ListRow.styles";
 
 export interface ListRowProps {

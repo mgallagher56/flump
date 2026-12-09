@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Dimensions, Keyboard, TextInput } from "react-native";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { parseWholeNumberInput, WholeNumberInput } from "./WholeNumberInput";
 import type { WholeNumberInputProps } from "./WholeNumberInput";
 import { wholeNumberInputStates } from "./WholeNumberInput.states";

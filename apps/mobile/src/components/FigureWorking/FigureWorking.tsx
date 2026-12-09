@@ -12,9 +12,9 @@ import type {
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import { useTheme } from "../../theme/ThemeProvider";
-import { InfoTip } from "../InfoTip";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { InfoTip } from "../InfoTip/InfoTip";
+import { Text } from "../Text/Text";
 import { createStyles } from "./FigureWorking.styles";
 
 export interface FigureWorkingProps {

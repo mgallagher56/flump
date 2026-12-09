@@ -1,6 +1,6 @@
 import { useMemo } from "react";
-import { AppHeader } from "../components/AppHeader";
-import { useTheme } from "../theme/ThemeProvider";
+import { AppHeader } from "../components/AppHeader/AppHeader";
+import { useTheme } from "../theme/ThemeProvider/ThemeProvider";
 import { orbAreaFor } from "./orbArea";
 
 /** The stack header and page colours from the theme, for the root stack and the signed-in one. */

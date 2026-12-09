@@ -1,1 +1,0 @@
-export { SettingsProfile } from "./SettingsProfile";

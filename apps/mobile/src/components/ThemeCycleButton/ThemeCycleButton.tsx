@@ -3,9 +3,9 @@ import { themeCycleLabel } from "../../copy/settings";
 import { nextThemePreference } from "../../device/themePreference";
 import type { ThemePreference } from "../../device/themePreference";
 import type { IconName } from "../../navigation/navItems";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Icon } from "../Icon";
-import { Pressable } from "../Pressable";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Icon } from "../Icon/Icon";
+import { Pressable } from "../Pressable/Pressable";
 import { createStyles } from "./ThemeCycleButton.styles";
 
 export interface ThemeCycleButtonProps {

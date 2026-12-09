@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** The drawing's height in points: about web's chart on a phone, without its axes. */
 export const CHART_HEIGHT = 120;

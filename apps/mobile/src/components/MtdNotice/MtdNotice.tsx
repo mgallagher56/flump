@@ -2,10 +2,10 @@ import { useMemo } from "react";
 import { View } from "react-native";
 import { MTD_NOTICE_DETAILS_LABEL } from "../../copy/selfAssessment";
 import type { MtdNoticeCopy, MtdNoticeLink } from "../../copy/selfAssessment";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { CollapsibleDrawer } from "../CollapsibleDrawer";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
+import { Text } from "../Text/Text";
 import { createStyles } from "./MtdNotice.styles";
 
 export interface MtdNoticeProps {

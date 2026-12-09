@@ -11,11 +11,11 @@ import {
   unreliableSentence,
   yearLabel,
 } from "../../copy/savings";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Card } from "../Card";
-import { DataList } from "../DataList";
-import { SectionHeader } from "../SectionHeader";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Card } from "../Card/Card";
+import { DataList } from "../DataList/DataList";
+import { SectionHeader } from "../SectionHeader/SectionHeader";
+import { Text } from "../Text/Text";
 import { createStyles } from "./RecordedReturns.styles";
 
 export interface RecordedReturnsProps {

@@ -2,7 +2,7 @@ import { compareAvalancheAndSnowball } from "@flump/finance-engine/debt";
 import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { useState } from "react";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { PayExtraTool } from "./PayExtraTool";
 import type { PayExtraToolProps } from "./PayExtraTool";
 import { OWNER_DEBTS, payExtraToolStates } from "./PayExtraTool.states";

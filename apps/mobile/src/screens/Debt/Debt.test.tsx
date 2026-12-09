@@ -7,7 +7,7 @@ import { household, NOW, routes } from "../../features/check-in/checkInTestData"
 import { ownerHousehold } from "../../features/mortgage/mortgageTestData";
 import { ShellContext } from "../../navigation/shell";
 import { stringProp } from "../../testing/hostTree";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Debt } from "./Debt";
 import type { DebtWebLinks } from "./Debt";
 

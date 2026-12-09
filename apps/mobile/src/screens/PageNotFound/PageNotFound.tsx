@@ -1,5 +1,5 @@
-import { Button } from "../../components/Button";
-import { DocumentPicture } from "../../components/DocumentPicture";
+import { Button } from "../../components/Button/Button";
+import { DocumentPicture } from "../../components/DocumentPicture/DocumentPicture";
 import {
   CALCULATOR_NOT_FOUND_BODY,
   GO_TO_CALCULATORS,
@@ -9,7 +9,7 @@ import {
   PAGE_NOT_FOUND_BODY,
   PAGE_NOT_FOUND_HEADING,
 } from "../../copy/navigation";
-import { StatusMessage } from "../StatusMessage";
+import { StatusMessage } from "../StatusMessage/StatusMessage";
 
 const WAYS = {
   more: { body: PAGE_NOT_FOUND_BODY, label: GO_TO_MORE },

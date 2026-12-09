@@ -4,7 +4,7 @@ import { StyleSheet } from "react-native";
 import { stringProp } from "../../testing/hostTree";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { OptionList } from "./OptionList";
 import { optionListStates } from "./OptionList.states";
 

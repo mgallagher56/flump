@@ -10,14 +10,14 @@ import { useWindowDimensions, View } from "react-native";
 import { STRIP, spokenPounds } from "../../copy/home";
 import { HIDE_AMOUNTS } from "../../copy/settings";
 import { useAmountsHidden } from "../../theme/hideAmounts";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { Card } from "../Card";
-import { FigureWorking } from "../FigureWorking";
-import { InfoTip } from "../InfoTip";
-import { Money } from "../Money";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { Card } from "../Card/Card";
+import { FigureWorking } from "../FigureWorking/FigureWorking";
+import { InfoTip } from "../InfoTip/InfoTip";
+import { Money } from "../Money/Money";
 import { formatWholePounds } from "../Money/Money";
-import { Text } from "../Text";
+import { Text } from "../Text/Text";
 import { createStyles, skeletonHeights, stacks } from "./KpiStrip.styles";
 
 /** One action under a card or the strip's prompt (a link or a button). */

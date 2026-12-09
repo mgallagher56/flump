@@ -2,8 +2,8 @@ import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import type { StyleProp, ViewProps, ViewStyle } from "react-native";
-import { useTheme } from "../../theme/ThemeProvider";
-import { GrainLayer } from "../GrainLayer";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { GrainLayer } from "../GrainLayer/GrainLayer";
 import { createStyles, defaultGrain, PADDING_STYLE } from "./Card.styles";
 import type {
   CardElevation,

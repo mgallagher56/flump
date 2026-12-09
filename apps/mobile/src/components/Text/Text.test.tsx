@@ -3,7 +3,7 @@ import { act, render, screen } from "@testing-library/react-native";
 import { callProp } from "../../testing/hostTree";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Text } from "./Text";
 import type { TextProps } from "./Text";
 import { textStates } from "./Text.states";

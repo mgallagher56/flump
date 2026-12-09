@@ -1,7 +1,7 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
-import { ThemeProvider } from "../../theme/ThemeProvider";
-import { Text } from "../Text";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { Text } from "../Text/Text";
 import { FigureWorking, formattedOrNull } from "./FigureWorking";
 import { figureWorkingStates } from "./FigureWorking.states";
 

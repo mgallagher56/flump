@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** Web's ring: a 40 point box with a 16 point radius, as `ProgressRing.styles` draws it. */
 export const RING_SIZE = 40;

@@ -2,7 +2,7 @@ import { render, screen, userEvent } from "@testing-library/react-native";
 import { Platform } from "react-native";
 import { HIDE_AMOUNTS } from "../../copy/settings";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { HideAmountsSetting } from "./HideAmountsSetting";
 import type { HideAmountsSettingProps } from "./HideAmountsSetting";
 import { hideAmountsSettingStates } from "./HideAmountsSetting.states";

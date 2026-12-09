@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** Each tab's stamp (spec 2.12): web's 32px seal, `IconTile`'s bottom bar size. */
 export const SEAL_SIZE = 32 as const;

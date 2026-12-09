@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { Text } from "../Text";
+import { Text } from "../Text/Text";
 import type { CollapsibleDrawerProps } from "./CollapsibleDrawer";
 
 const body = (words: string) => createElement(Text, null, words);

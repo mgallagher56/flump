@@ -16,9 +16,9 @@ import { deviceMotionPreferenceStore } from "../src/device/motionPreference";
 import { deviceThemePreferenceStore } from "../src/device/themePreference";
 import { useUpdateRequired } from "../src/features/app-update/useUpdateRequired";
 import { useStackScreenOptions } from "../src/navigation/stackOptions";
-import { UpdateRequired } from "../src/screens/UpdateRequired";
-import { MotionProvider } from "../src/theme/MotionProvider";
-import { ThemeProvider, useTheme } from "../src/theme/ThemeProvider";
+import { UpdateRequired } from "../src/screens/UpdateRequired/UpdateRequired";
+import { MotionProvider } from "../src/theme/MotionProvider/MotionProvider";
+import { ThemeProvider, useTheme } from "../src/theme/ThemeProvider/ThemeProvider";
 
 /**
  * Reads the config once. A bad value stops sign-in before any network call (plan section 5.3).

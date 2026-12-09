@@ -3,7 +3,7 @@ import { useState } from "react";
 import { AccessibilityInfo, Platform } from "react-native";
 import { toolLimitError } from "../../copy/calculators";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ToolInputs } from "./ToolInputs";
 import type { ToolInputsProps } from "./ToolInputs";
 import { toolInputsStates } from "./ToolInputs.states";

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Animated, Easing, Image, View } from "react-native";
-import { useAmbientMotion } from "../../theme/MotionProvider";
-import type { AmbientMotionState } from "../../theme/MotionProvider";
+import { useAmbientMotion } from "../../theme/MotionProvider/MotionProvider";
+import type { AmbientMotionState } from "../../theme/MotionProvider/MotionProvider";
 import { usePlainSurfaces } from "../../theme/plainSurfaces";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import {
   createStyles,
   DRIFT_DURATION,

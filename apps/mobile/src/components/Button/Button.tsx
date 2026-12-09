@@ -1,12 +1,12 @@
 import { useMemo } from "react";
 import { ActivityIndicator, Platform } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
-import { useTheme } from "../../theme/ThemeProvider";
-import { PlainIcons } from "../Icon";
-import { Pressable } from "../Pressable";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { PlainIcons } from "../Icon/Icon";
+import { Pressable } from "../Pressable/Pressable";
 import type { PressableProps } from "../Pressable/Pressable";
-import { Text } from "../Text";
-import { TokenGradient } from "../TokenGradient";
+import { Text } from "../Text/Text";
+import { TokenGradient } from "../TokenGradient/TokenGradient";
 import {
   createStyles,
   DASHED_WHEN_DISABLED,

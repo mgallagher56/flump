@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { View } from "react-native";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
-import { Card } from "../Card";
-import { Text } from "../Text";
+import { Card } from "../Card/Card";
+import { Text } from "../Text/Text";
 import { createStyles } from "./DataList.styles";
 
 /** One line of the list: what it is, its figure already formatted, and a note. */

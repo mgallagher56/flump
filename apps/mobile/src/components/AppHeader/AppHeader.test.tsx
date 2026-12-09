@@ -8,10 +8,10 @@ import { stringProp } from "../../testing/hostTree";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
-import { MotionProvider } from "../../theme/MotionProvider";
-import { ThemeProvider } from "../../theme/ThemeProvider";
-import { Screen } from "../Screen";
-import { Text } from "../Text";
+import { MotionProvider } from "../../theme/MotionProvider/MotionProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { Screen } from "../Screen/Screen";
+import { Text } from "../Text/Text";
 import { AppHeader } from "./AppHeader";
 import { appHeaderStates } from "./AppHeader.states";
 

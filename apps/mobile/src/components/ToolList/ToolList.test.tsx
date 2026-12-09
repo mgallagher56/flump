@@ -3,7 +3,7 @@ import { Dimensions, StyleSheet } from "react-native";
 import { stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ToolList } from "./ToolList";
 import type { ToolListProps } from "./ToolList";
 import { toolListStates } from "./ToolList.states";

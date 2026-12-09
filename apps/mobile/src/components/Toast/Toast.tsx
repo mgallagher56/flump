@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { AccessibilityInfo, View } from "react-native";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Text } from "../Text/Text";
 import { createStyles } from "./Toast.styles";
 
 export interface ToastProps {

@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /**
  * The data actions' spacing (A6, A9; web's `dataGrid` at 390 and the terms screen's `dataStack`):

@@ -1,7 +1,7 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { BudgetEditor } from "./BudgetEditor";
 import type { BudgetEditorProps } from "./BudgetEditor";
 import { budgetEditorStates } from "./BudgetEditor.states";

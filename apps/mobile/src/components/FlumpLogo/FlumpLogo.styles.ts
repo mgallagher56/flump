@@ -1,6 +1,6 @@
 import type { ColorKey } from "@flump/tokens/native";
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 export type FlumpLogoSize = "sm" | "md" | "lg";
 

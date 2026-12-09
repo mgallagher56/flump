@@ -2,12 +2,12 @@ import { router } from "expo-router";
 import { useContext } from "react";
 import type { ReactNode } from "react";
 import type { Edge } from "react-native-safe-area-context";
-import { Button } from "../../components/Button";
-import { Text } from "../../components/Text";
+import { Button } from "../../components/Button/Button";
+import { Text } from "../../components/Text/Text";
 import { CHECK_IN } from "../../copy/checkIn";
 import { ONBOARDING_APP } from "../../copy/onboarding";
 import { ShellContext } from "../../navigation/shell";
-import { StatusMessage } from "../StatusMessage";
+import { StatusMessage } from "../StatusMessage/StatusMessage";
 
 export interface NotSetUpProps {
   edges?: ReadonlyArray<Edge>;

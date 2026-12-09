@@ -7,7 +7,7 @@ import type { TextStyle, ViewStyle } from "react-native";
 import { TABS } from "../../navigation/navItems";
 import { stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { TabBar } from "./TabBar";
 import { tabBarStates } from "./TabBar.states";
 import { LABEL_FIT_EPSILON, overflowCues, scrollTargetForTab, tabLayout } from "./TabBar.styles";

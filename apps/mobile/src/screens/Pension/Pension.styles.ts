@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** Actions sit at their own width, as web's; the retirement and £100,000 lines keep a small gap. */
 export const createStyles = (theme: Theme) =>

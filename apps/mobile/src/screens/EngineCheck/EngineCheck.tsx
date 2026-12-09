@@ -1,7 +1,7 @@
 import { useMemo } from "react";
-import { Card } from "../../components/Card";
-import { Screen } from "../../components/Screen";
-import { Text } from "../../components/Text";
+import { Card } from "../../components/Card/Card";
+import { Screen } from "../../components/Screen/Screen";
+import { Text } from "../../components/Text/Text";
 import { runChecks } from "./runChecks";
 import type { CheckReport } from "./runChecks";
 

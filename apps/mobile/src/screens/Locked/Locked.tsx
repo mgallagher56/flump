@@ -1,9 +1,9 @@
-import { Button } from "../../components/Button";
-import { FlumpLogo } from "../../components/FlumpLogo";
-import { Screen } from "../../components/Screen";
+import { Button } from "../../components/Button/Button";
+import { FlumpLogo } from "../../components/FlumpLogo/FlumpLogo";
+import { Screen } from "../../components/Screen/Screen";
 import { LOCKED } from "../../copy/accountData";
 import { SIGN_OUT } from "../../copy/auth";
-import { StatusMessage } from "../StatusMessage";
+import { StatusMessage } from "../StatusMessage/StatusMessage";
 
 export interface LockedProps {
   /** `checking`: the flag is still being read on a cold start, so the cover shows with no words. */

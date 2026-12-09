@@ -6,7 +6,7 @@ import { DIRECTION_SHAPES } from "../../navigation/directionShapes";
 import { STAMP_GLYPHS } from "../../navigation/stampGlyphs";
 import { asElement, hostElements, numberProp, stringProp } from "../../testing/hostTree";
 import type { HostElement } from "../../testing/hostTree";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Icon, PlainIcons } from "./Icon";
 import { iconStates } from "./Icon.states";
 import { DIRECTION_GLYPHS, stampFor } from "./Icon.styles";

@@ -2,7 +2,7 @@ import { dark, light, textStyles } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
 import { Dimensions } from "react-native";
 import { viewStyle } from "../../testing/styles";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Skeleton } from "./Skeleton";
 import { skeletonStates } from "./Skeleton.states";
 
