@@ -4,6 +4,7 @@ import type { Href } from "expo-router";
 import { useCallback } from "react";
 import { ESTIMATES } from "../../../src/copy/mortgageEstimates";
 import { findMorePage } from "../../../src/navigation/navItems";
+import { useOpenTab } from "../../../src/navigation/openTab";
 import { pageTitleFor } from "../../../src/navigation/pageTitles";
 import { isAlwaysTabRoute, tabPathFor, usePhoneTabs } from "../../../src/navigation/phoneTabs";
 import {
@@ -53,6 +54,7 @@ export default function MorePageRoute() {
   const { key } = useLocalSearchParams<{ key: string }>();
   const shell = useShell();
   const { activeKeys, waiting } = usePhoneTabs();
+  const openTab = useOpenTab();
 
   if (key === "settings") {
     return <Redirect href="/settings" />;
@@ -74,8 +76,8 @@ export default function MorePageRoute() {
           <MortgageEstimates
             onSignOut={shell.signOut}
             marketingOrigin={shell.marketingOrigin}
-            onOpenPay={() => router.navigate("/pay")}
-            onOpenBudget={() => router.navigate("/budget")}
+            onOpenPay={() => openTab("/pay")}
+            onOpenBudget={() => openTab("/budget")}
           />
         </OfflineReading>
       </>
@@ -114,7 +116,7 @@ export default function MorePageRoute() {
       ) : page ? (
         <ComingSoon pageKey={page.key} label={page.label} webRoute={page.webRoute} />
       ) : (
-        <PageNotFound way="more" onGo={() => router.navigate("/more")} />
+        <PageNotFound way="more" onGo={() => openTab("/more")} />
       )}
     </>
   );

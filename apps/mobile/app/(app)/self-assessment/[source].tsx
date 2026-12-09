@@ -6,6 +6,7 @@ import {
   openSelfAssessmentSource,
   selfAssessmentLinks,
 } from "../../../src/features/tax/selfAssessmentLinks";
+import { useOpenTab } from "../../../src/navigation/openTab";
 import { useShell } from "../../../src/navigation/shell";
 import { PageNotFound } from "../../../src/screens/PageNotFound/PageNotFound";
 import { SelfAssessmentSource } from "../../../src/screens/SelfAssessmentSource/SelfAssessmentSource";
@@ -21,12 +22,13 @@ const isSource = (value: string | undefined): value is TaxSource =>
  */
 export default function SelfAssessmentSourceRoute() {
   const shell = useShell();
+  const openTab = useOpenTab();
   const { source, year } = useLocalSearchParams<{ source: string; year?: string }>();
   if (!isSource(source)) {
     return (
       <>
         <Stack.Screen options={{ title: "" }} />
-        <PageNotFound way="more" onGo={() => router.navigate("/more")} />
+        <PageNotFound way="more" onGo={() => openTab("/more")} />
       </>
     );
   }
@@ -40,8 +42,8 @@ export default function SelfAssessmentSourceRoute() {
         marketingOrigin={shell.marketingOrigin}
         links={selfAssessmentLinks(shell)}
         onOpenSource={openSelfAssessmentSource}
-        onOpenPay={() => router.navigate("/pay")}
-        onOpenAccounts={() => router.navigate("/accounts")}
+        onOpenPay={() => openTab("/pay")}
+        onOpenAccounts={() => openTab("/accounts")}
       />
     </>
   );

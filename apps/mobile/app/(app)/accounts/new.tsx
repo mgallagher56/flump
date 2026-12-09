@@ -1,6 +1,7 @@
 import { ACCOUNT_FORM_TYPES } from "@flump/finance-engine/account-form";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useShownOnline } from "../../../src/features/offline/useShownOnline";
+import { useOpenTab } from "../../../src/navigation/openTab";
 import { useShell } from "../../../src/navigation/shell";
 import { AccountFormScreen } from "../../../src/screens/AccountForm/AccountForm";
 import { Offline } from "../../../src/screens/Offline/Offline";
@@ -12,6 +13,7 @@ import { Offline } from "../../../src/screens/Offline/Offline";
  */
 export default function NewAccountRoute() {
   const shell = useShell();
+  const openTab = useOpenTab();
   const { estimate, type } = useLocalSearchParams<{ estimate?: string; type?: string }>();
   const startType = ACCOUNT_FORM_TYPES.find((t) => t === type);
   // Opened offline it says so; already open when the connection drops, the form stays with what
@@ -26,12 +28,12 @@ export default function NewAccountRoute() {
       open={{ kind: "add", estimate: estimate === "1", type: startType }}
       onSaved={(notice) =>
         notice
-          ? router.navigate({ pathname: "/accounts", params: { notice: "mortgage-not-linked" } })
+          ? openTab({ pathname: "/accounts", params: { notice: "mortgage-not-linked" } })
           : router.back()
       }
-      onDeleted={() => router.navigate("/accounts")}
+      onDeleted={() => openTab("/accounts")}
       onCancel={() => router.back()}
-      onBackToAccounts={() => router.navigate("/accounts")}
+      onBackToAccounts={() => openTab("/accounts")}
       header={(title) => <Stack.Screen options={{ title }} />}
     />
   );

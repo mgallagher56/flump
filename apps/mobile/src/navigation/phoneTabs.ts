@@ -134,8 +134,10 @@ export function placePhoneTab(
 /**
  * The signed-in phone bar's resolved middle tabs, tab bar items, active key set and profile query.
  * Offline, `useProfile({ enabled: false })` reads the sealed profile restored into the query cache.
- * `waiting` is true until the tabs are known: online while the profile is loading (a failed read
- * falls back to the defaults), offline while the sealed cache is being restored. Until then the
+ * `waiting` is true until the tabs are known: online while the profile's first attempt is loading
+ * (a failed attempt falls back to the defaults at once, not after its retries, which can take about
+ * 48 s; a retry that then succeeds swaps in the saved tabs), offline while the sealed cache is
+ * being restored. Until then the
  * bar is not drawn and no route decides between a tab and `/page/<key>`, so nothing flashes.
  */
 export function usePhoneTabs() {
@@ -143,7 +145,9 @@ export function usePhoneTabs() {
   const profile = useProfile({ enabled: !shell.offline });
   const waiting =
     profile.data === undefined &&
-    (shell.offline ? shell.restoringSaved === true : !profile.isError);
+    (shell.offline
+      ? shell.restoringSaved === true
+      : !profile.isError && profile.failureCount === 0);
   const [first, second, third] = resolveMobilePhoneTabs(profile.data);
   const middleKeys = useMemo<ReadonlyArray<PhoneTabKey>>(
     () => (first && second && third ? [first, second, third] : DEFAULT_PHONE_TABS),
