@@ -85,9 +85,20 @@ function enqueue(job: Job): () => void {
   };
 }
 
+/** Options for a moment. */
+export interface MomentOptions {
+  /**
+   * How near, in screens, the band must come before its moment is set up: 1.5 by default. The
+   * journey asks from further, so its first stop is ready before a visitor reaches it, whatever
+   * sits above it (9 Dec 2026).
+   */
+  readonly reach?: number;
+}
+
 /**
  * Runs one band's motion `setup` inside a `gsap.context` scoped to `root`, once GSAP has loaded
- * after first paint and the band is within about one and a half screens of the viewport. Set-ups
+ * after first paint and the band is within `options.reach` screens of the viewport (one and a half
+ * unless set). Set-ups
  * run one task apart and end with one `ScrollTrigger.refresh`, so the load never becomes one long
  * main-thread task (ROLLOUT-PLAN M1 notes). Everything is reverted on unmount.
  *
@@ -106,7 +117,9 @@ export function useGsapMoment(
   root: RefObject<HTMLElement | null>,
   setup: (kit: GsapKit, root: HTMLElement) => (() => void) | undefined,
   deps: ReadonlyArray<unknown> = [],
+  options: MomentOptions = {},
 ): void {
+  const reach = options.reach ?? 1.5;
   // A still page (reduced motion, or a story showing the rest state) never sets up a moment.
   const prefersReduced = usePrefersReducedMotion();
   const still = useStillMotion();
@@ -163,7 +176,7 @@ export function useGsapMoment(
           start();
         }
       },
-      { rootMargin: "150% 0px 150% 0px" },
+      { rootMargin: `${reach * 100}% 0px ${reach * 100}% 0px` },
     );
     observer.observe(element);
 
@@ -173,5 +186,5 @@ export function useGsapMoment(
       dequeue?.();
       revert?.();
     };
-  }, [reduced, key, root]);
+  }, [reduced, key, root, reach]);
 }
