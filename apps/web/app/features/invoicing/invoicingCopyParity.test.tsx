@@ -6,7 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { CONFLICT_MESSAGE } from "../../services/conflict";
 
 /**
- * The mobile Work log and invoicing screen says what web's says (E12 S23 PRs B2 and C). The app keeps
+ * The mobile Work log and invoicing screen says what web's says (E12 S23 PRs B2, C and D). The app keeps
  * its words in `apps/mobile/src/copy/invoicing.ts`; this test runs in web's suite so any drift
  * fails at once.
  */
@@ -24,7 +24,10 @@ interface MobileInvoicingCopy {
   INVOICE_CARD: Record<string, string>;
   INVOICE_EDIT_FORM: Record<string, string>;
   INVOICE_ACTIONS: Record<string, string>;
+  INVOICING_SETTINGS_FORM: Record<string, string>;
+  INVOICING_EXPORT: Record<string, string>;
   META_SEPARATOR: string;
+  nextInvoiceFormatLine(nextInvoiceNumber: string): string;
   selectEntryLabel(description: string): string;
   createDraftInvoiceTitle(nextInvoiceNumber: string): string;
   selectedEntriesLabel(count: number, formattedHours: string): string;
@@ -69,7 +72,6 @@ const WEB = ["./components/InvoicingWorkspace/InvoicingWorkspace.tsx", "../../se
 const MOBILE_ONLY = new Set([
   "INVOICING_PAGE.loading",
   "INVOICING_PAGE.loadErrorHeading",
-  "INVOICING_SECTIONS.openSettingsOnWebsite",
   "WORK_LOG_FORM.editTitle",
   "WORK_LOG_FORM.dateInvalid",
   "WORK_LOG_FORM.refused",
@@ -90,6 +92,9 @@ const MOBILE_ONLY = new Set([
   "DRAFT_INVOICE_FORM.createdToast",
   "DRAFT_INVOICE_FORM.createFailed",
   "INVOICE_CARD.printOnWebsite",
+  "INVOICING_SETTINGS_FORM.savedToast",
+  "INVOICING_SETTINGS_FORM.saveFailed",
+  "INVOICING_EXPORT.failed",
 ]);
 
 /**
@@ -273,5 +278,37 @@ describe("the mobile Invoices section and draft invoice say what web's say (S23 
     expect(webSays("in the Work log tab")).toBe(false);
     expect(WEB).toContain("in the Work log tab");
     expect(copy.INVOICE_ACTIONS.empty).not.toContain("tab");
+  });
+});
+
+describe("the mobile Invoicing settings and CSV exports say what web's say (S23 PR D)", () => {
+  it("names web's eight settings fields, its save button and both export buttons", async () => {
+    const copy = await load();
+    expect(copy.INVOICING_SETTINGS_FORM).toMatchObject({
+      defaultHourlyRateLabel: "Default hourly rate (£)",
+      businessNameLabel: "Business name",
+      businessEmailLabel: "Business email",
+      businessAddressLabel: "Business address",
+      vatNumberLabel: "VAT number (optional)",
+      invoicePrefixLabel: "Invoice prefix",
+      nextInvoiceSequenceLabel: "Next invoice number",
+      defaultPaymentTermsDaysLabel: "Default payment terms (days)",
+      save: "Save invoicing settings",
+    });
+    for (const [key, words] of Object.entries(copy.INVOICING_SETTINGS_FORM)) {
+      if (!MOBILE_ONLY.has(`INVOICING_SETTINGS_FORM.${key}`)) {
+        expect(webSays(words)).toBe(true);
+      }
+    }
+    expect(webSays(copy.INVOICING_EXPORT.workLogCsv)).toBe(true);
+    expect(webSays(copy.INVOICING_EXPORT.invoicesCsv)).toBe(true);
+  });
+
+  it("fills web's next invoice line the same way", async () => {
+    const copy = await load();
+    webJsx(/>\s*Next invoice will be formatted as \{nextInvoiceNumberPreview\}\.\s*</);
+    expect(copy.nextInvoiceFormatLine("INV-0005")).toBe(
+      "Next invoice will be formatted as INV-0005.",
+    );
   });
 });

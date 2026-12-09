@@ -1,10 +1,11 @@
 /**
- * Work log and invoicing copy (E12 S23 PRs B2 and C), mirrored word for word from web's
+ * Work log and invoicing copy (E12 S23 PRs B2, C and D), mirrored word for word from web's
  * `InvoicingWorkspace.tsx` and `CONFLICT_MESSAGE` (`apps/web/app/services/conflict.ts`).
  *
  * Pinned by `apps/web/app/features/invoicing/invoicingCopyParity.test.tsx`. Mobile-only strings
  * (loading, error heading, website link labels, edit titles, confirm dialogs, refusal, invalid and
- * unconfirmed lines, the selection limit line, the empty Invoices line, and toasts) follow `docs/copy/COPY-GUIDE.md`: plain en-GB, sentence case, no em dashes or
+ * unconfirmed lines, the selection limit line, the empty Invoices line, the share sheet line, and
+ * toasts) follow `docs/copy/COPY-GUIDE.md`: plain en-GB, sentence case, no em dashes or
  * exclamation marks.
  */
 
@@ -28,8 +29,6 @@ export const INVOICING_SECTIONS = {
   settings: "Invoicing settings",
   settingsSubtitle:
     "Set your default hourly rate, business details, VAT number, and invoice numbering.",
-  /** Mobile only: plain website link label until PR D builds this section natively. */
-  openSettingsOnWebsite: "Open invoicing settings on the website",
 } as const;
 
 export const invoicesSectionLabel = (count: number) => `Invoices (${countFormat.format(count)})`;
@@ -273,3 +272,33 @@ export const markPaidTitle = (invoiceNumber: string) => `Mark ${invoiceNumber} a
 /** Names the date sent, today in London (ruling 5). */
 export const markPaidMessage = (formattedDate: string) =>
   `It will be marked as paid on ${formattedDate}. The paid date cannot be changed or undone.`;
+
+/** The Invoicing settings section's form (S23 PR D): web's eight fields and its save button. */
+export const INVOICING_SETTINGS_FORM = {
+  defaultHourlyRateLabel: "Default hourly rate (£)",
+  businessNameLabel: "Business name",
+  businessEmailLabel: "Business email",
+  businessAddressLabel: "Business address",
+  vatNumberLabel: "VAT number (optional)",
+  invoicePrefixLabel: "Invoice prefix",
+  nextInvoiceSequenceLabel: "Next invoice number",
+  defaultPaymentTermsDaysLabel: "Default payment terms (days)",
+  save: "Save invoicing settings",
+  /** Mobile only: toast after the settings save. */
+  savedToast: "Invoicing settings saved",
+  /** Mobile only: the save's outcome is unknown, so it may have landed. */
+  saveFailed:
+    "We could not confirm your invoicing settings were saved. Check them before trying again.",
+} as const;
+
+/** Web's line under the settings form, with the saved next invoice number. */
+export const nextInvoiceFormatLine = (nextInvoiceNumber: string) =>
+  `Next invoice will be formatted as ${nextInvoiceNumber}.`;
+
+/** Both CSV exports (S23 PR D, ruling 4), handed to the share sheet. */
+export const INVOICING_EXPORT = {
+  workLogCsv: "Export work log CSV",
+  invoicesCsv: "Export invoices CSV",
+  /** Mobile only: the file could not be written or the share sheet could not open. */
+  failed: "We could not open the share sheet for that file. Try again.",
+} as const;

@@ -1,9 +1,10 @@
 /**
- * The real files and share sheet behind the export (E12 S9): expo-file-system's legacy calls (its
- * download answers with the status and headers, which the export needs to tell a 401 or a 429
- * from a file) and expo-sharing. Only `src/data` may import either module (no-restricted-imports
+ * The real files and share sheet behind the export (E12 S9) and the invoicing CSV exports (E12 S23
+ * PR D): expo-file-system's legacy calls (its download answers with the status and headers, which
+ * the export needs to tell a 401 or a 429 from a file) and expo-sharing. Only `src/data` may import either module (no-restricted-imports
  * in .oxlintrc.json), so no screen can write a file or open a share sheet behind the export's back.
- * Not unit tested: the export's tests drive `exportData.ts` with in-memory stand-ins.
+ * Not unit tested: the exports' tests drive `exportData.ts` and `invoicingExport.ts` with in-memory
+ * stand-ins.
  */
 
 import { requireOptionalNativeModule } from "expo";
@@ -16,10 +17,12 @@ import {
   moveAsync,
   readAsStringAsync,
   readDirectoryAsync,
+  writeAsStringAsync,
 } from "expo-file-system/legacy";
 import type * as Sharing from "expo-sharing";
 import type { ExportFiles, ShareSheet } from "./exportData";
 import type { SweepFiles } from "./httpCacheSweep";
+import type { CsvFiles } from "./invoicingExport";
 
 /** The cache folder for the HTTP cache sweep (`httpCacheSweep.ts`, E12 S7). */
 export function createSweepFiles(): SweepFiles {
@@ -30,7 +33,7 @@ export function createSweepFiles(): SweepFiles {
   };
 }
 
-export function createDeviceFiles(): ExportFiles {
+export function createDeviceFiles(): ExportFiles & CsvFiles {
   return {
     cacheDirectory,
     makeDirectory: (uri) => makeDirectoryAsync(uri, { intermediates: true }),
@@ -43,6 +46,8 @@ export function createDeviceFiles(): ExportFiles {
       return { status: result.status, headers: result.headers };
     },
     readText: (uri) => readAsStringAsync(uri),
+    // The invoicing CSV exports (E12 S23 PR D): text made on the phone, written as UTF-8.
+    writeText: (uri, text) => writeAsStringAsync(uri, text),
     move: (from, to) => moveAsync({ from, to }),
     remove: (uri) => deleteAsync(uri, { idempotent: true }),
   };
