@@ -84,6 +84,12 @@ export const Open: Story = {
 export const EssentialsNotSet: Story = {
   args: { figure: figureUnknown(["budgetEssentials"], "not-set") },
   play: async ({ canvasElement }) => {
+    // Closed, the summary says what to add.
+    await expect(
+      within(canvasElement).getAllByText(
+        "Add your essential spending to see your Breathing room.",
+      )[0],
+    ).toBeVisible();
     await expect(
       within(canvasElement).getAllByText("Add your essential spending to see this.")[0],
     ).toBeDefined();

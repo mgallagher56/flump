@@ -1,7 +1,8 @@
 import { figureKnown, figureUnknown } from "@flump/finance-engine";
 import type { EssentialCommitments, MonthsOfCover } from "@flump/finance-engine";
+import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vite-plus/test";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { BreathingRoom } from "./BreathingRoom";
 
 /** Essential spending of £2,800 a month, with no debt or essential savings. */
@@ -43,6 +44,15 @@ const known = (months: number, liquidCash: number) =>
   });
 
 describe("BreathingRoom", () => {
+  beforeEach(() => localStorage.removeItem(SECTION_OPEN_STORAGE_KEY));
+
+  it("closed with no figure yet, its summary says what to add", () => {
+    render(<BreathingRoom figure={figureUnknown(["budgetEssentials"], "not-set")} />);
+    expect(screen.getByTestId("breathing-room-summary").textContent).toBe(
+      "Add your essential spending to see your Breathing room.",
+    );
+  });
+
   it("is one section with its what-if, closed to a summary that keeps the saved figure", () => {
     render(<BreathingRoom figure={known(1.5, 4200)} whatIf={<p>What-if</p>} />);
     const section = screen.getByRole("region", { name: "How long your money lasts" });

@@ -18,6 +18,7 @@ import {
   breathingRoomSide,
   breathingRoomSource,
   breathingRoomSourceLink,
+  breathingRoomSummary,
   breathingRoomWorkingItem,
   breathingRoomWorkingsRow,
 } from "./BreathingRoom.styles";
@@ -26,8 +27,8 @@ export interface BreathingRoomProps {
   /** The engine's months of cover from the page's financial picture. Never worked out here. */
   figure: Figure<MonthsOfCover>;
   /**
-   * Beside the result card: what the figure counts, as a collapsible section (owner item 32b).
-   * Built by the page, since it changes saved entries.
+   * Beside the result card: what the figure counts, in its own drawer (owner item 32b). Built by
+   * the page, since its button opens Edit budget.
    */
   basis?: ReactNode;
   /**
@@ -41,8 +42,9 @@ export interface BreathingRoomProps {
 export const MONEY_LASTS_TITLE = "How long your money lasts";
 
 /**
- * "Breathing room" (owner ruling 15 November 2026): the saved figure in a section of its own, in
- * one result card, outside the modelling zone (STYLE-GUIDE 12.5, UX-GUIDELINES S10). It shows the
+ * "Breathing room" (owner ruling 15 November 2026): the saved figure, in
+ * one result card, above the modelling zone and never inside it (STYLE-GUIDE 12.5, UX-GUIDELINES
+ * S10), in one collapsible section with it (collapsible sections spec, choice C). It shows the
  * figure, the owner's one-line description, and where the figure comes from in plain words, with
  * a link to the savings accounts it draws on (owner item 31). Facts only: no target, no colour
  * that says a number is good or bad. No scene of its own: the budget page's illustration is its
@@ -58,10 +60,14 @@ export const BreathingRoom: FC<BreathingRoomProps> = ({ figure, basis, whatIf })
       description={BREATHING_ROOM_DESCRIPTION}
       persistKey="budget.money-lasts"
       summary={
-        <span data-testid="breathing-room-summary" id="breathing-room-summary">
+        <span
+          className={breathingRoomSummary()}
+          data-testid="breathing-room-summary"
+          id="breathing-room-summary"
+        >
           {saved
             ? `${BREATHING_ROOM_LABEL}: ${breathingRoomPhrase(saved.months)}.`
-            : "Add your essential spending to see your breathing room."}
+            : `Add your essential spending to see your ${BREATHING_ROOM_LABEL}.`}
         </span>
       }
       // The budget tile: the figure is about the budget, and the accent stays off money figures (C8).
