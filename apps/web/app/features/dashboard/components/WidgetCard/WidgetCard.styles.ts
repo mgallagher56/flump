@@ -11,9 +11,13 @@ export const widgetCard = cva({
     p: { base: "16px", md: "20px" },
     display: "flex",
     flexDirection: "column",
-    gap: "8px",
+    // No shared gap: each layer sets its own space, so the label sits with its figure (4px) and
+    // apart from the header (20px), and the figure, line and link read as separate steps.
+    gap: "0",
     minWidth: 0,
     height: "100%",
+    // The figure's size steps read the card's width (as KpiCard's value box does).
+    containerType: "inline-size",
     _motionSafe: {
       transitionProperty: "border-color, box-shadow",
       transitionDuration: "fast",
@@ -110,14 +114,19 @@ export const widgetHeader = cva({
     alignItems: "center",
     gap: "12px",
     minWidth: 0,
-    marginBottom: "4px",
+    marginBottom: "20px",
   },
 });
 
+/**
+ * The section's name, a quiet header: the colour edge and the icon tile already say which section
+ * this is, so the name stays below the figure in rank (hierarchy audit, 9 December 2026).
+ */
 export const widgetTitle = cva({
   base: {
     textStyle: "heading.sm",
-    color: "text.primary",
+    fontSize: "sm",
+    color: "text.secondary",
     margin: 0,
     minWidth: 0,
     overflowWrap: "anywhere",
@@ -125,38 +134,66 @@ export const widgetTitle = cva({
 });
 
 export const widgetLabelRow = cva({
-  base: { display: "flex", alignItems: "center", gap: "1", minHeight: "6", minWidth: 0 },
+  base: {
+    display: "flex",
+    alignItems: "center",
+    gap: "1",
+    minHeight: "6",
+    minWidth: 0,
+    marginBottom: "4px",
+  },
 });
 
 export const widgetLabel = cva({
-  base: { textStyle: "label.sm", color: "text.secondary", margin: 0 },
+  // The same label as a KPI card's, one step larger: it names the figure, so it must be readable.
+  base: { textStyle: "label.md", color: "text.muted", margin: 0 },
 });
 
 export const widgetWorkingWrap = cva({
   base: { position: "relative", zIndex: "1", display: "inline-flex" },
 });
 
+/**
+ * The card's one figure, in the KPI value style so Home shows one figure size: 32px, stepping to
+ * 2xl in a narrow card and on a phone, as KpiCard does. Words wrap at spaces; a long word breaks
+ * only as a last resort.
+ */
 export const widgetFigure = cva({
   base: {
-    textStyle: "numeric.lg",
+    textStyle: "numeric.kpi",
+    "@container (max-width: 14rem)": { fontSize: "2xl" },
+    "@media screen and (max-width: 39.99em)": { fontSize: "2xl" },
+    // A 320px phone at 200% text leaves a card under 9rem wide: a seven-figure amount (never
+    // split) still fits at lg.
+    "@container (max-width: 9rem)": { fontSize: "lg" },
     color: "text.primary",
     fontVariantNumeric: "tabular-nums",
     margin: 0,
-    overflowWrap: "anywhere",
+    overflowWrap: "break-word",
+    // A figure passed as a node (`Money size="lg"`) takes the slot's type, so every card matches.
+    // A badge beside the figure (`data-figure-aside`, the tax card's "Unverified estimate") keeps
+    // its own size.
+    "&& *:not([data-figure-aside], [data-figure-aside] *)": {
+      fontFamily: "inherit",
+      fontSize: "inherit",
+      fontWeight: "inherit",
+      lineHeight: "inherit",
+      letterSpacing: "inherit",
+    },
   },
 });
 
 /** "Not set": body size, muted, never larger or heavier than a real value (E16 P3.1). */
 export const widgetUnset = cva({
-  base: { textStyle: "body.md", color: "text.secondary", margin: 0 },
+  base: { textStyle: "body.md", color: "text.muted", margin: 0 },
 });
 
 export const widgetLine = cva({
-  base: { textStyle: "body.sm", color: "text.secondary", margin: 0, flex: 1 },
+  base: { textStyle: "body.sm", color: "text.muted", margin: 0, marginTop: "8px", flex: 1 },
 });
 
 export const widgetFooter = cva({
-  base: { display: "flex", alignItems: "center", marginTop: "4px", marginLeft: "-8px" },
+  base: { display: "flex", alignItems: "center", marginTop: "16px", marginLeft: "-8px" },
 });
 
 export const widgetLink = cva({

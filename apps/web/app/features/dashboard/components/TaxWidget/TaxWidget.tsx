@@ -59,6 +59,7 @@ export const TaxWidget: FC<TaxWidgetProps> = ({ data }) => {
               <Money fractionDigits={0} size="lg" value={data.estimatedTaxDue} />
             </span>
             <StatusBadge
+              data-figure-aside=""
               data-testid="tax-unverified-badge"
               id="tax-unverified-badge"
               size="sm"
