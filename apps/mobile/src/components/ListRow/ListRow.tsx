@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { View } from "react-native";
 import type { IconName } from "../../navigation/navItems";
-import { SHRINK_FLOOR } from "../../theme/textStyle";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
 import { Icon } from "../Icon/Icon";
@@ -32,8 +31,8 @@ export interface ListRowProps {
  * A row in a list of places, as a row of web's phone drawer: icon or the 40 point stamp tile, then
  * the label 12 points on, 16 points in from the edge, at least 48 high.
  * A row that opens a page ends in a chevron; an action does not.
- * At large text (150%+) the label stacks below the icon and chevron at the full row width and may
- * shrink down to `SHRINK_FLOOR`, so long labels never split mid-word on narrow screens.
+ * At large text (150%+) the label stacks below the icon and chevron at the full row width, so long
+ * labels have the room to wrap only between words on narrow screens.
  */
 export function ListRow({
   label,
@@ -84,7 +83,7 @@ export function ListRow({
               {trailing}
             </View>
           ) : null}
-          <Text style={styles.labelStacked} wholeWords wholeWordsMinScale={SHRINK_FLOOR}>
+          <Text style={styles.labelStacked} wholeWords>
             {label}
           </Text>
         </>

@@ -1,5 +1,7 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { Dimensions, StyleSheet } from "react-native";
+import { callProp } from "../../testing/hostTree";
+import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -9,6 +11,28 @@ import { listRowStates } from "./ListRow.states";
 const chevrons = () => screen.queryAllByTestId("row-chevron", { includeHiddenElements: true });
 
 afterEach(() => jest.restoreAllMocks());
+
+/** The size the stacked tile row's label is drawn at after it has shrunk as far as it may. */
+async function drawnAt(fontScale: number): Promise<number> {
+  jest.spyOn(Dimensions, "get").mockReturnValue({ width: 320, height: 640, scale: 2, fontScale });
+  await render(
+    <ThemeProvider scheme="light">
+      <ListRow {...listRowStates.smallTile} />
+    </ThemeProvider>,
+  );
+  for (let i = 0; i < 30; i += 1) {
+    await act(() => {
+      callProp(screen.getByText("Pension"), "onTextLayout", {
+        nativeEvent: { lines: [{ text: "Pens" }, { text: "ion" }] },
+      });
+    });
+  }
+  // The style's size is before the system's text size, which multiplies it.
+  const size = textStyle(screen.getByText("Pension").props.style).fontSize ?? 0;
+  await screen.unmount();
+  jest.restoreAllMocks();
+  return size * fontScale;
+}
 
 describe("ListRow", () => {
   it("is a link named by its label, at least 48 high, that calls onPress", async () => {
@@ -95,7 +119,7 @@ describe("ListRow", () => {
         <ListRow {...listRowStates.tile} />
       </ThemeProvider>,
     );
-    await expectWholeWords(() => screen.getByText("Cards and loans"), 0.5);
+    await expectWholeWords(() => screen.getByText("Cards and loans"), 0.875);
   });
 
   it("at normal text size, keeps row layout and the 0.875 wholeWords floor", async () => {
@@ -118,7 +142,7 @@ describe("ListRow", () => {
     ["Android 200%", 2],
     ["iOS AX5", 3.1],
   ] as const)(
-    "at %s on a 320dp phone, More row titles stack full width and shrink to 0.5 without mid-word breaks",
+    "at %s on a 320dp phone, More row titles stack full width and break only between words",
     async (_name, fontScale) => {
       jest
         .spyOn(Dimensions, "get")
@@ -146,9 +170,35 @@ describe("ListRow", () => {
             screen.getByTestId(`more-row-${id}-tile`, { includeHiddenElements: true }).props.style,
           ),
         ).toMatchObject({ width: 24, height: 24 });
-        await expectWholeWords(() => screen.getByText(label), 0.5);
+        await expectWholeWords(() => screen.getByText(label), 0.875);
         await screen.unmount();
       }
     },
   );
+
+  it("stacked at 150% text, the label is never drawn smaller than at 100%", async () => {
+    const atDefault = await drawnAt(1);
+    expect(await drawnAt(1.5)).toBeGreaterThanOrEqual(atDefault);
+  });
+
+  it.each([
+    ["an action row (no chevron)", listRowStates.action, "button", 0],
+    ["a row with no leading icon", listRowStates.noIcon, "link", 1],
+  ] as const)("stacked at large text, %s keeps its label whole", async (_name, props, role, n) => {
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 320, height: 640, scale: 2, fontScale: 2 });
+    await render(
+      <ThemeProvider scheme="light">
+        <ListRow {...props} testID="row" />
+      </ThemeProvider>,
+    );
+    expect(StyleSheet.flatten(screen.getByTestId("row").props.style)).toMatchObject({
+      flexDirection: "column",
+      alignItems: "stretch",
+    });
+    expect(screen.getByRole(role, { name: props.label })).toBeOnTheScreen();
+    expect(chevrons()).toHaveLength(n);
+    await expectWholeWords(() => screen.getByText(props.label), 0.875);
+  });
 });

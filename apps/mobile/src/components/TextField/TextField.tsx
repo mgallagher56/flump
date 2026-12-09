@@ -5,7 +5,6 @@ import type { TextInputProps } from "react-native";
 import { useScrollFieldIntoView } from "../../device/keyboardInset";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useFieldName } from "../FormField/FormField";
-import { drawsOwnTextScale } from "../Text/Text.styles";
 import { createStyles } from "./TextField.styles";
 
 export interface TextFieldProps {
@@ -43,8 +42,8 @@ export function TextField({
   const showField = useScrollFieldIntoView();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [focused, setFocused] = useState(false);
-  // A gallery preview or Android draws the scale itself, so the phone's setting must not multiply it again.
-  const ownScale = drawsOwnTextScale(theme);
+  // A gallery preview draws the scale itself, so the phone's setting must not multiply it again.
+  const preview = theme.textScale !== 1;
   return (
     <View
       style={[styles.box, focused ? styles.focused : null, editable ? null : styles.disabled]}
@@ -67,7 +66,7 @@ export function TextField({
         accessibilityLabel={spokenName}
         accessibilityState={{ disabled: !editable }}
         editable={editable}
-        {...(ownScale ? { allowFontScaling: false } : {})}
+        {...(preview ? { allowFontScaling: false } : {})}
         style={styles.input}
         testID={testID}
       />

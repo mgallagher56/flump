@@ -314,7 +314,6 @@ function NetWorth({
           <Pressable
             accessible={false}
             importantForAccessibility="no"
-            accessibilityLabel={HOME.trendOpenHistory}
             testID="home-trend-open-history"
             onPress={onOpenHistory}
           >
