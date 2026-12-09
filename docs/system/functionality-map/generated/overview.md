@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 64 | Sections: 442 | Excluded routes: 23
+Mapped pages: 65 | Sections: 451 | Excluded routes: 23
 
 ## web
 
@@ -435,10 +435,10 @@ Mapped pages: 64 | Sections: 442 | Excluded routes: 23
 | `related-pages` | `apps/marketing/src/components/LegalPage/LegalPage.tsx`            | -          | -       |
 | `site-footer`   | `apps/marketing/src/components/Footer/Footer.tsx`                  | -          | -       |
 
-### ai-connection: AI connection | Flump
+### ai-connection: Connect AI | Flump
 
 - Route: `/features/ai-connection` (auth: `public`, file: `apps/marketing/src/pages/AiConnectionPage/AiConnectionPage.tsx`)
-- Purpose: Explain the Flump MCP AI connection, show example questions, explain how testers request access, and list the available MCP tools.
+- Purpose: Explain Connect AI (Flump MCP), show example questions, explain how testers request access, and list the available MCP tools.
 
 | Section        | Component                                                        | Facts read | Figures |
 | -------------- | ---------------------------------------------------------------- | ---------- | ------- |
@@ -485,7 +485,7 @@ Mapped pages: 64 | Sections: 442 | Excluded routes: 23
 ### feature-detail: The area's own title, such as Accounts and net worth | Flump
 
 - Route: `/features/:area` (auth: `public`, file: `apps/marketing/src/pages/AreaPage/AreaPage.tsx`)
-- Purpose: One template for the five money area pages, each a fixed route from MONEY_AREAS in apps/marketing/src/utils/featureAreas.ts (/features/accounts, /features/budget, /features/pay, /features/savings-and-pension and /features/debt-and-borrowing). The hero with Interactive preview, What you see (three facts beside the area's journey sample, plus the debt help line on Debt and borrowing), a sample-figures frame on every area but Pay, the Retirement plan section with the MoneyHelper line on Savings and pension, More detail, the five area pills, short-form calculators on Pay (pay rise) and Debt and borrowing (debt payoff order, mortgage overpayment or ISA) where nothing is saved, and the close.
+- Purpose: One template for the five money area pages, each a fixed route from MONEY_AREAS in apps/marketing/src/utils/featureAreas.ts (/features/accounts, /features/budget, /features/pay, /features/savings-and-pension and /features/debt-and-borrowing). The hero with Interactive preview (to the matching /preview section, or on Pay to the page's own pay rise tool), What you see (three facts beside the area's journey sample, plus the debt help line on Debt and borrowing), a sample-figures frame on every area but Pay, the Retirement plan section with the MoneyHelper line on Savings and pension, More detail, the five area pills, short-form calculators on Pay (pay rise) and Debt and borrowing (debt payoff order, mortgage overpayment or ISA) where nothing is saved, and the close.
 
 | Section        | Component                                                     | Facts read | Figures |
 | -------------- | ------------------------------------------------------------- | ---------- | ------- |
@@ -503,7 +503,7 @@ Mapped pages: 64 | Sections: 442 | Excluded routes: 23
 ### features: Flump features | Flump
 
 - Route: `/features` (auth: `public`, file: `apps/marketing/src/pages/FeaturesIndexPage/FeaturesIndexPage.tsx`)
-- Purpose: List every feature of Flump as one line, grouped as Home and setup, the five areas in the app's navigation order, AI connection, and Settings and your data, after a Start here strip of four goals; each line opens in place to two or three sentences and, where there is one, a link to the matching section of an area page or the security page.
+- Purpose: List every feature of Flump as one line, grouped as Home and setup, the five areas in the app's navigation order, Connect AI, and Settings and your data, after a Start here strip of four goals; each line opens in place to two or three sentences and, where there is one, a link to the matching section of an area page or the security page.
 
 | Section         | Component                                                     | Facts read | Figures |
 | --------------- | ------------------------------------------------------------- | ---------- | ------- |
@@ -516,7 +516,7 @@ Mapped pages: 64 | Sections: 442 | Excluded routes: 23
 ### home: Flump: finance without the fog
 
 - Route: `/` (auth: `public`, file: `apps/marketing/src/pages/HomePage/HomePage.tsx`)
-- Purpose: Introduce Flump's five money areas and the AI connection, walk through them in the scroll journey, show the four Start in minutes steps, let visitors try their own ballpark figures (net worth, left over each month and breathing room, nothing saved or sent), read the FAQ, and open the interactive preview or sign in with an invite link.
+- Purpose: Show the Flump name and tagline first, introduce Flump's five money areas and Connect AI, walk through them in the scroll journey (in the order money moves, Pay, Budget, Debt and borrowing, Savings and pension, Accounts, then the picture), show the four Start in minutes steps, let visitors try their own ballpark figures (net worth, left over each month and breathing room, nothing saved or sent), show the mobile app coming to Android and iOS, read the FAQ, and open the interactive preview or sign in with an invite link.
 
 | Section            | Component                                                               | Facts read | Figures |
 | ------------------ | ----------------------------------------------------------------------- | ---------- | ------- |
@@ -527,11 +527,26 @@ Mapped pages: 64 | Sections: 442 | Excluded routes: 23
 | `start-in-minutes` | `apps/marketing/src/components/HomeRoughFigures/HomeRoughFigures.tsx`   | -          | -       |
 | `where-you-stand`  | `apps/marketing/src/components/HomeWhereYouStand/HomeWhereYouStand.tsx` | -          | -       |
 | `security`         | `apps/marketing/src/components/HomeSecurity/HomeSecurity.tsx`           | -          | -       |
+| `mobile-app`       | `apps/marketing/src/components/HomeMobileApp/HomeMobileApp.tsx`         | -          | -       |
 | `more-detail`      | `apps/marketing/src/components/HomeMoreDetail/HomeMoreDetail.tsx`       | -          | -       |
 | `faq`              | `apps/marketing/src/components/HomeFAQ/HomeFAQ.tsx`                     | -          | -       |
 | `get-started`      | `apps/marketing/src/components/HomeClose/HomeClose.tsx`                 | -          | -       |
 | `section-control`  | `apps/marketing/src/components/HomeStopControl/HomeStopControl.tsx`     | -          | -       |
 | `site-footer`      | `apps/marketing/src/components/Footer/Footer.tsx`                       | -          | -       |
+
+### mobile-app: Flump mobile app for Android and iOS | Flump
+
+- Route: `/mobile-app` (auth: `public`, file: `apps/marketing/src/pages/MobileAppPage/MobileAppPage.tsx`)
+- Purpose: Show that the Flump app is coming to Android and iOS, with greyed App Store and Google Play badges marked coming soon and Join the waitlist (to the web app's sign-in page, which has the waitlist), list six things the app does today (same account and figures as the website, the five areas, Hide amounts, App lock, saved figures readable offline, the calculators without an account) beside the Home sample in a phone outline, and close by saying the website works in a phone's browser until then, with a link to the interactive preview.
+
+| Section        | Component                                                   | Facts read | Figures |
+| -------------- | ----------------------------------------------------------- | ---------- | ------- |
+| `site-header`  | `apps/marketing/src/components/Header/Header.tsx`           | -          | -       |
+| `hero`         | `apps/marketing/src/components/HeroBand/HeroBand.tsx`       | -          | -       |
+| `store-badges` | `apps/marketing/src/components/StoreBadges/StoreBadges.tsx` | -          | -       |
+| `what-it-does` | `apps/marketing/src/pages/MobileAppPage/MobileAppPage.tsx`  | -          | -       |
+| `until-then`   | `apps/marketing/src/pages/MobileAppPage/MobileAppPage.tsx`  | -          | -       |
+| `site-footer`  | `apps/marketing/src/components/Footer/Footer.tsx`           | -          | -       |
 
 ### not-found: We cannot find that page | Flump
 
@@ -547,17 +562,19 @@ Mapped pages: 64 | Sections: 442 | Excluded routes: 23
 ### preview: Interactive preview | Flump
 
 - Route: `/preview` (auth: `public`, file: `apps/marketing/src/pages/PreviewPage/PreviewPage.tsx`)
-- Purpose: Let visitors explore three interactive sample previews (the Dashboard picture, the Monthly check-in and Breathing room) worked out by the finance engine over static renter and homeowner sample households, with one household switch for all three, a link from each to its area page, and a close that offers sign-in for people with an invite link.
+- Purpose: Let visitors explore five interactive sample previews (the Dashboard picture, the Monthly check-in, Breathing room, Savings and pension, and Debt and borrowing) worked out by the finance engine over static renter and homeowner sample households, with one household switch for all of them, a link from each to its area page, and a close that offers sign-in for people with an invite link.
 
-| Section                  | Component                                                   | Facts read | Figures |
-| ------------------------ | ----------------------------------------------------------- | ---------- | ------- |
-| `site-header`            | `apps/marketing/src/components/Header/Header.tsx`           | -          | -       |
-| `hero`                   | `apps/marketing/src/components/HeroBand/HeroBand.tsx`       | -          | -       |
-| `dashboard-preview`      | `apps/marketing/src/pages/PreviewPage/PreviewPage.tsx`      | -          | -       |
-| `checkin-preview`        | `apps/marketing/src/pages/PreviewPage/PreviewPage.tsx`      | -          | -       |
-| `breathing-room-preview` | `apps/marketing/src/pages/PreviewPage/PreviewPage.tsx`      | -          | -       |
-| `final-cta`              | `apps/marketing/src/components/TicketClose/TicketClose.tsx` | -          | -       |
-| `site-footer`            | `apps/marketing/src/components/Footer/Footer.tsx`           | -          | -       |
+| Section                   | Component                                                   | Facts read | Figures |
+| ------------------------- | ----------------------------------------------------------- | ---------- | ------- |
+| `site-header`             | `apps/marketing/src/components/Header/Header.tsx`           | -          | -       |
+| `hero`                    | `apps/marketing/src/components/HeroBand/HeroBand.tsx`       | -          | -       |
+| `dashboard-preview`       | `apps/marketing/src/pages/PreviewPage/PreviewPage.tsx`      | -          | -       |
+| `checkin-preview`         | `apps/marketing/src/pages/PreviewPage/PreviewPage.tsx`      | -          | -       |
+| `breathing-room-preview`  | `apps/marketing/src/pages/PreviewPage/PreviewPage.tsx`      | -          | -       |
+| `savings-pension-preview` | `apps/marketing/src/pages/PreviewPage/PreviewPage.tsx`      | -          | -       |
+| `debt-borrowing-preview`  | `apps/marketing/src/pages/PreviewPage/PreviewPage.tsx`      | -          | -       |
+| `final-cta`               | `apps/marketing/src/components/TicketClose/TicketClose.tsx` | -          | -       |
+| `site-footer`             | `apps/marketing/src/components/Footer/Footer.tsx`           | -          | -       |
 
 ### pricing: Pricing | Flump
 
@@ -597,7 +614,7 @@ Mapped pages: 64 | Sections: 442 | Excluded routes: 23
 ### security: Security and privacy | Flump
 
 - Route: `/security` (auth: `public`, file: `apps/marketing/src/pages/SecurityPage/SecurityPage.tsx`)
-- Purpose: State six facts about what Flump can and cannot do today (typed-in figures with no bank connection, no payments or money movement, the AI connection, download and deletion from Settings, never asking for logins by email), then the vulnerability disclosure policy for reporting a security issue.
+- Purpose: State six facts about what Flump can and cannot do today (typed-in figures with no bank connection, no payments or money movement, Connect AI, download and deletion from Settings, never asking for logins by email), then the vulnerability disclosure policy for reporting a security issue.
 
 | Section             | Component                                                                           | Facts read | Figures |
 | ------------------- | ----------------------------------------------------------------------------------- | ---------- | ------- |
