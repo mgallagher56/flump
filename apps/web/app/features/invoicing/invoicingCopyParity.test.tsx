@@ -250,8 +250,10 @@ describe("the mobile Invoices section and draft invoice say what web's say (S23 
       webTemplate("Paid ${formatDisplayDate(part.date)}", ["20 Nov 2026"]),
     );
     expect(webSays(copy.META_SEPARATOR)).toBe(true);
-    webJsx(/>\s*Hours \(\{invoice\.lineCount\} items\)\s*</);
+    webJsx(/Hours \(\{invoice\.lineCount\} \{invoice\.lineCount === 1 \? "item" : "items"\}\)/);
     expect(copy.invoiceHoursLabel(0)).toBe("Hours (0 items)");
+    expect(copy.invoiceHoursLabel(1)).toBe("Hours (1 item)");
+    expect(copy.invoiceHoursLabel(2)).toBe("Hours (2 items)");
     webJsx(
       /VAT \(\{invoice\.vatRatePct\}%\)\s*\{settings\.vatNumber \? ` · \$\{settings\.vatNumber\}` : ""\}/,
     );

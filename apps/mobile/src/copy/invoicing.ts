@@ -216,7 +216,8 @@ export const taxYearOf = (taxYear: string) => `Tax year ${taxYear}`;
 export const paidOn = (formattedDate: string) => `Paid ${formattedDate}`;
 /** Web joins the meta line's parts with a middle dot. */
 export const META_SEPARATOR = " · ";
-export const invoiceHoursLabel = (lineCount: number) => `Hours (${lineCount} items)`;
+export const invoiceHoursLabel = (lineCount: number) =>
+  `Hours (${lineCount} ${lineCount === 1 ? "item" : "items"})`;
 export const invoiceVatLabel = (vatRatePct: number | null, vatNumber: string | null) =>
   `VAT (${vatRatePct}%)${vatNumber ? ` · ${vatNumber}` : ""}`;
 export const invoiceNotesText = (notes: string) => `Notes: ${notes}`;
