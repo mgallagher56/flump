@@ -1,18 +1,33 @@
-import { isWorkLogEntryLocked } from "@flump/finance-engine/invoicing";
+import {
+  formatWorkLogHours,
+  isWorkLogEntryLocked,
+  isWorkLogSelectionFull,
+  MAX_INVOICE_ENTRIES,
+  previewDraftInvoiceTotals,
+  selectUnbilledWorkLogEntries,
+  toggleWorkLogSelection,
+} from "@flump/finance-engine/invoicing";
 import type {
+  CreateInvoicePayload,
   CreateWorkLogPayload,
   InvoicingKpiItem,
+  UpdateInvoicePayload,
   UpdateWorkLogPayload,
   WorkLogBilledFilter,
 } from "@flump/finance-engine/invoicing";
+import { getUkCalendarDate } from "@flump/finance-engine/self-assessment";
+import { formatDate } from "@flump/format";
 import * as Crypto from "expo-crypto";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Linking, View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
+import { DraftInvoiceForm } from "../../components/DraftInvoiceForm/DraftInvoiceForm";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
+import { InvoiceCard } from "../../components/InvoiceCard/InvoiceCard";
+import { InvoiceEditForm } from "../../components/InvoiceEditForm/InvoiceEditForm";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { formatPounds } from "../../components/Money/Money";
 import { MtdNotice } from "../../components/MtdNotice/MtdNotice";
@@ -22,28 +37,38 @@ import type { ScreenHandle } from "../../components/Screen/Screen";
 import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
 import { SheetModal } from "../../components/SheetModal/SheetModal";
 import { Skeleton } from "../../components/Skeleton/Skeleton";
+import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { WorkLogEntryForm } from "../../components/WorkLogEntryForm/WorkLogEntryForm";
 import { WorkLogList } from "../../components/WorkLogList/WorkLogList";
 import { CHECK_IN } from "../../copy/checkIn";
 import {
+  createDraftInvoiceTitle,
+  deleteDraftTitle,
   deleteWorkLogTitle,
+  DRAFT_INVOICE_FORM,
   hoursText,
+  INVOICE_ACTIONS,
   INVOICING_PAGE,
   INVOICING_SECTIONS,
   INVOICING_STRIP,
   invoicesSectionLabel,
   issuedCountCaption,
+  markPaidMessage,
+  markPaidTitle,
   paidInTaxYearCaption,
   paidInTaxYearLabel,
+  selectedEntriesLabel,
+  selectionFullLine,
   unbilledEntriesCaption,
+  voidInvoiceTitle,
   WORK_LOG_FORM,
 } from "../../copy/invoicing";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { mtdNoticeCopy } from "../../copy/selfAssessment";
-import { useWorkLogWrites } from "../../data/invoicing";
-import type { AppWorkLogEntry, InvoicingWriteResult } from "../../data/invoicing";
+import { useInvoiceWrites, useWorkLogWrites } from "../../data/invoicing";
+import type { AppInvoice, AppWorkLogEntry, InvoicingWriteResult } from "../../data/invoicing";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useInvoicingData } from "../../features/invoicing/useInvoicingData";
 import type { InvoicingDataState } from "../../features/invoicing/useInvoicingData";
@@ -58,10 +83,29 @@ const EDGES = ["right", "bottom", "left"] as const;
 
 type InvoicingSection = "work-log" | "invoices" | "settings";
 
-export type WorkLogSheetState =
+/** The one open sheet: add or edit a work entry, create a draft invoice, or edit a draft. */
+export type InvoicingSheetState =
   | { mode: "add"; requestKey: string }
   | { mode: "edit"; id: string }
+  | { mode: "draft-invoice"; requestKey: string }
+  | { mode: "edit-invoice"; id: string }
   | null;
+
+/** An invoice action waiting for `ConfirmDialog` (ruling 5); "Mark as paid" holds the date sent. */
+type InvoiceConfirm =
+  | { kind: "void"; invoice: AppInvoice }
+  | { kind: "delete-draft"; invoice: AppInvoice }
+  | { kind: "mark-paid"; invoice: AppInvoice; paidDate: string };
+
+type InvoiceAction = "issue" | "mark-paid" | "void" | "delete-draft" | "sync-to-tax";
+
+const INVOICE_ACTION_LINES: Record<InvoiceAction, { toast: string; failed: string }> = {
+  issue: { toast: INVOICE_ACTIONS.issuedToast, failed: INVOICE_ACTIONS.issueFailed },
+  "mark-paid": { toast: INVOICE_ACTIONS.paidToast, failed: INVOICE_ACTIONS.markPaidFailed },
+  void: { toast: INVOICE_ACTIONS.voidedToast, failed: INVOICE_ACTIONS.voidFailed },
+  "delete-draft": { toast: INVOICE_ACTIONS.deletedToast, failed: INVOICE_ACTIONS.deleteFailed },
+  "sync-to-tax": { toast: INVOICE_ACTIONS.syncedToast, failed: INVOICE_ACTIONS.syncFailed },
+};
 
 interface ToastState {
   message: string;
@@ -72,6 +116,8 @@ export interface InvoicingProps {
   onSignOut: () => void;
   marketingOrigin: string;
   websiteLink: WebLink;
+  /** "View in Self Assessment": the app's own Self Assessment page (`flump://page/tax`). */
+  onOpenSelfAssessment: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
@@ -147,34 +193,51 @@ function formatKpiItem(item: InvoicingKpiItem) {
 }
 
 /**
- * Work log and invoicing screen (E12 S23 PR B2):
+ * Work log and invoicing screen (E12 S23 PRs B2 and C):
  * - No HeroFigure (ruling 2)
  * - Four-card KPI strip from `buildInvoicingKpiItems`
  * - Soft-failing Making Tax Digital notice
  * - Three-section OptionList (Work log, Invoices (n), Invoicing settings)
  * - Work log add/edit in a native sheet, delete through ConfirmDialog, filter and search
+ * - Selecting unbilled entries (stopping at the engine's limit) and creating a draft invoice in a
+ *   sheet; after a save the Invoices section opens (ruling 12)
+ * - Invoices: one card per invoice with the engine's actions for its status; void, delete draft and
+ *   "Mark as paid" wait for ConfirmDialog (ruling 5); printing is done on the website (ruling 3)
  */
 export function Invoicing({
   onSignOut,
   marketingOrigin,
   websiteLink,
+  onOpenSelfAssessment,
   now = () => new Date(),
 }: InvoicingProps) {
   const shell = useContext(ShellContext);
   const offline = shell?.offline ?? false;
   // Held above the offline gate so an open sheet keeps what was typed if the connection drops.
-  const [sheet, setSheet] = useState<WorkLogSheetState>(null);
+  const [sheet, setSheet] = useState<InvoicingSheetState>(null);
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<ReadonlyArray<string>>([]);
   const data = useInvoicingData({ online: !offline, now });
-  // A fresh read that removes or bills the entry open in the edit sheet closes it with a line,
-  // adjusted during render (React's pattern for state that follows new data), never mid-save.
+  // A fresh read that removes, bills or moves on the row open in an edit sheet closes it with a
+  // line, adjusted during render (React's pattern for state that follows new data), never mid-save.
   if (sheet?.mode === "edit" && data.status === "ready" && !saving) {
     const editing = data.workLogs.find((entry) => entry.id === sheet.id);
     if (editing === undefined || isWorkLogEntryLocked(editing)) {
       setSheet(null);
       setActionError(
         editing === undefined ? WORK_LOG_FORM.deletedElsewhere : WORK_LOG_FORM.lockedElsewhere,
+      );
+    }
+  }
+  if (sheet?.mode === "edit-invoice" && data.status === "ready" && !saving) {
+    const editing = data.invoices.find((invoice) => invoice.id === sheet.id);
+    if (editing?.status !== "draft") {
+      setSheet(null);
+      setActionError(
+        editing === undefined
+          ? INVOICE_ACTIONS.deletedElsewhere
+          : INVOICE_ACTIONS.notDraftElsewhere,
       );
     }
   }
@@ -234,8 +297,12 @@ export function Invoicing({
           onSavingChange={setSaving}
           actionError={actionError}
           onActionErrorChange={setActionError}
+          selectedIds={selectedIds}
+          onSelectedIdsChange={setSelectedIds}
           websiteLink={websiteLink}
+          onOpenSelfAssessment={onOpenSelfAssessment}
           onScrollTop={scrollTop}
+          now={now}
         />
       )}
     </Screen>
@@ -253,26 +320,35 @@ function Ready({
   onSavingChange: setSaving,
   actionError,
   onActionErrorChange: setActionError,
+  selectedIds,
+  onSelectedIdsChange: setSelectedIds,
   websiteLink,
+  onOpenSelfAssessment,
   onScrollTop,
+  now,
 }: {
   data: ReadyData;
   offline: boolean;
-  sheet: WorkLogSheetState;
-  onSheetChange: (next: WorkLogSheetState) => void;
+  sheet: InvoicingSheetState;
+  onSheetChange: (next: InvoicingSheetState) => void;
   saving: boolean;
   onSavingChange: (next: boolean) => void;
   actionError: string | null;
   onActionErrorChange: (next: string | null) => void;
+  selectedIds: ReadonlyArray<string>;
+  onSelectedIdsChange: (next: ReadonlyArray<string>) => void;
   websiteLink: WebLink;
+  onOpenSelfAssessment: () => void;
   onScrollTop: () => void;
+  now: () => Date;
 }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const writes = useWorkLogWrites();
+  const invoiceWrites = useInvoiceWrites();
   const reduceMotion = useReduceMotion();
 
-  const { settings, workLogs, savedPage, today, mtdPosition } = data;
+  const { settings, workLogs, invoices, savedPage, today, mtdPosition } = data;
   const [section, setSection] = useState<InvoicingSection>("work-log");
   const [billedFilter, setBilledFilter] = useState<WorkLogBilledFilter>("all");
   const [searchText, setSearchText] = useState("");
@@ -280,6 +356,7 @@ function Ready({
     null,
   );
   const [deleteTarget, setDeleteTarget] = useState<AppWorkLogEntry | null>(null);
+  const [confirm, setConfirm] = useState<InvoiceConfirm | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toasts = useRef(0);
   const sheetScroll = useRef<ScreenHandle>(null);
@@ -296,15 +373,35 @@ function Ready({
   // Key excludes `updatedAt` so a 412 refresh keeps all typed values inside the open sheet.
   const sheetKey = !sheet
     ? ""
-    : sheet.mode === "add"
-      ? `add-${sheet.requestKey}`
-      : `edit-${sheet.id}`;
+    : sheet.mode === "add" || sheet.mode === "draft-invoice"
+      ? `${sheet.mode}-${sheet.requestKey}`
+      : `${sheet.mode}-${sheet.id}`;
   const sheetError = sheetErrorFor?.sheet === sheetKey ? sheetErrorFor.message : null;
   const setSheetError = (message: string | null) =>
     setSheetErrorFor(message === null ? null : { sheet: sheetKey, message });
 
   const editingEntry =
     sheet?.mode === "edit" ? workLogs.find((entry) => entry.id === sheet.id) : undefined;
+  const editingInvoice =
+    sheet?.mode === "edit-invoice"
+      ? invoices.find((invoice) => invoice.id === sheet.id)
+      : undefined;
+
+  // The selection, read through the engine: only entries still unbilled count.
+  const selectedEntries = useMemo(
+    () => selectUnbilledWorkLogEntries(workLogs, selectedIds),
+    [workLogs, selectedIds],
+  );
+  const selectedHours = useMemo(
+    () => formatWorkLogHours(previewDraftInvoiceTotals(selectedEntries, "").totalHours),
+    [selectedEntries],
+  );
+  // Ids billed or deleted elsewhere drop out, so they never count towards the limit.
+  const liveSelectedIds = useMemo(
+    () => selectedEntries.map((entry) => entry.id),
+    [selectedEntries],
+  );
+  const selectionFull = isWorkLogSelectionFull(liveSelectedIds.length);
 
   // A line above the sections is scrolled into view when it appears (no state is set here).
   useEffect(() => {
@@ -389,7 +486,79 @@ function Ready({
     onScrollTop();
   };
 
-  const sheetInitial =
+  const handleCreateInvoice = async (payload: CreateInvoicePayload) => {
+    if (sheet?.mode !== "draft-invoice" || saving || offline) {
+      return;
+    }
+    setSaving(true);
+    setSheetError(null);
+    // One idempotency key per draft sheet opening, as the work entry add: a create whose outcome
+    // is unknown is retried with the same key, so a timed-out create is never stored twice.
+    const result = await invoiceWrites.create(payload, sheet.requestKey);
+    if (result === "saved") {
+      setSelectedIds([]);
+      setSection("invoices");
+    }
+    finishSheetWrite(result, DRAFT_INVOICE_FORM.createFailed, DRAFT_INVOICE_FORM.createdToast);
+  };
+
+  const handleEditInvoice = async (payload: UpdateInvoicePayload) => {
+    if (sheet?.mode !== "edit-invoice" || saving || offline) {
+      return;
+    }
+    setSaving(true);
+    setSheetError(null);
+    finishSheetWrite(
+      await invoiceWrites.update(sheet.id, payload),
+      INVOICE_ACTIONS.saveFailed,
+      INVOICE_ACTIONS.savedToast,
+    );
+  };
+
+  const runInvoiceAction = async (
+    action: InvoiceAction,
+    invoice: AppInvoice,
+    paidDate?: string,
+  ) => {
+    if (saving || offline) {
+      return;
+    }
+    setSaving(true);
+    setActionError(null);
+    const result =
+      action === "issue"
+        ? await invoiceWrites.issue(invoice.id)
+        : action === "mark-paid"
+          ? await invoiceWrites.markPaid(invoice.id, paidDate ?? today)
+          : action === "void"
+            ? await invoiceWrites.voidInvoice(invoice.id)
+            : action === "delete-draft"
+              ? await invoiceWrites.remove(invoice.id)
+              : await invoiceWrites.syncToTax(invoice.id);
+    setSaving(false);
+    const lines = INVOICE_ACTION_LINES[action];
+    if (result === "saved") {
+      showToast(lines.toast);
+      return;
+    }
+    setActionError(writeLine(result, lines.failed));
+    onScrollTop();
+  };
+
+  const handleConfirmInvoice = () => {
+    const target = confirm;
+    setConfirm(null);
+    if (!target) {
+      return;
+    }
+    void runInvoiceAction(
+      target.kind,
+      target.invoice,
+      target.kind === "mark-paid" ? target.paidDate : undefined,
+    );
+  };
+
+  const workLogSheetInitial =
     sheet?.mode === "add"
       ? {
           date: today,
@@ -454,7 +623,38 @@ function Ready({
               setActionError(null);
               setDeleteTarget(entry);
             }}
+            selectedIds={liveSelectedIds}
+            selectionFull={selectionFull}
+            onToggleSelect={(entry) =>
+              setSelectedIds(toggleWorkLogSelection(liveSelectedIds, entry.id))
+            }
           />
+          {offline ? null : (
+            <Card variant="glass" style={styles.addCard} testID="invoicing-draft-card">
+              <SectionHeader
+                title={createDraftInvoiceTitle(savedPage.nextInvoiceNumber)}
+                description={DRAFT_INVOICE_FORM.subtitle}
+              />
+              <StatusBadge
+                label={selectedEntriesLabel(selectedEntries.length, selectedHours)}
+                testID="invoicing-draft-selected"
+              />
+              {selectionFull ? (
+                <Text color="secondary" testID="invoicing-selection-full">
+                  {selectionFullLine(MAX_INVOICE_ENTRIES)}
+                </Text>
+              ) : null}
+              <Button
+                label={DRAFT_INVOICE_FORM.open}
+                disabled={selectedEntries.length === 0}
+                testID="invoicing-open-draft"
+                onPress={() => {
+                  setActionError(null);
+                  setSheet({ mode: "draft-invoice", requestKey: Crypto.randomUUID() });
+                }}
+              />
+            </Card>
+          )}
         </View>
       ) : section === "invoices" ? (
         <View style={styles.section} testID="invoicing-invoices-section">
@@ -462,20 +662,43 @@ function Ready({
             title={INVOICING_SECTIONS.invoicesTitle}
             description={INVOICING_SECTIONS.invoicesSubtitle}
           />
-          <Button
-            label={
-              websiteLink.exact ? INVOICING_SECTIONS.openInvoicesOnWebsite : OPEN_FLUMP_WEBSITE
-            }
-            accessibilityLabel={websiteButtonName(
-              websiteLink,
-              INVOICING_SECTIONS.openInvoicesOnWebsite,
-            )}
-            variant="link"
-            size="sm"
-            accessibilityRole="link"
-            testID="invoicing-invoices-website"
-            onPress={() => void Linking.openURL(websiteLink.url)}
-          />
+          {savedPage.invoiceCount === 0 ? (
+            <Card variant="glass" testID="invoicing-invoices-empty">
+              <Text color="secondary">{INVOICE_ACTIONS.empty}</Text>
+            </Card>
+          ) : (
+            savedPage.invoices.map((card) => (
+              <InvoiceCard
+                key={card.invoice.id}
+                card={card}
+                vatNumber={settings.vatNumber}
+                websiteExact={websiteLink.exact}
+                offline={offline}
+                busy={saving}
+                onEditDraft={(invoice) => {
+                  setActionError(null);
+                  setSheet({ mode: "edit-invoice", id: invoice.id });
+                }}
+                onIssue={(invoice) => void runInvoiceAction("issue", invoice)}
+                onMarkPaid={(invoice) => {
+                  setActionError(null);
+                  // The date sent is the one the dialog names: today in London, read at the tap.
+                  setConfirm({ kind: "mark-paid", invoice, paidDate: getUkCalendarDate(now()) });
+                }}
+                onVoid={(invoice) => {
+                  setActionError(null);
+                  setConfirm({ kind: "void", invoice });
+                }}
+                onDeleteDraft={(invoice) => {
+                  setActionError(null);
+                  setConfirm({ kind: "delete-draft", invoice });
+                }}
+                onSyncToTax={(invoice) => void runInvoiceAction("sync-to-tax", invoice)}
+                onViewSelfAssessment={onOpenSelfAssessment}
+                onOpenWebsite={() => void Linking.openURL(websiteLink.url)}
+              />
+            ))
+          )}
         </View>
       ) : (
         <View style={styles.section} testID="invoicing-settings-section">
@@ -501,17 +724,54 @@ function Ready({
       )}
 
       <SheetModal
-        visible={sheet !== null && sheetInitial !== null}
+        visible={
+          sheet?.mode === "draft-invoice" ||
+          (sheet?.mode === "edit-invoice" && editingInvoice !== undefined) ||
+          ((sheet?.mode === "add" || sheet?.mode === "edit") && workLogSheetInitial !== null)
+        }
         animationType={reduceMotion ? "none" : "slide"}
         presentationStyle="pageSheet"
         onRequestClose={saving ? undefined : () => setSheet(null)}
       >
-        {sheet && sheetInitial ? (
+        {sheet?.mode === "draft-invoice" ? (
+          <Screen testID="draft-invoice-sheet" keyboardAware sheet ref={sheetScroll}>
+            <DraftInvoiceForm
+              key={sheetKey}
+              nextInvoiceNumber={savedPage.nextInvoiceNumber}
+              selectedEntries={selectedEntries}
+              vatNumber={settings.vatNumber}
+              paymentTermsDays={settings.defaultPaymentTermsDays}
+              initialIssueDate={today}
+              saving={saving}
+              error={sheetError}
+              offline={offline}
+              onSave={(payload) => void handleCreateInvoice(payload)}
+              onTry={() => setSheetError(null)}
+              onInvalid={() => sheetScroll.current?.scrollToTop()}
+              onCancel={() => setSheet(null)}
+            />
+          </Screen>
+        ) : sheet?.mode === "edit-invoice" && editingInvoice ? (
+          <Screen testID="invoice-edit-sheet" keyboardAware sheet ref={sheetScroll}>
+            <InvoiceEditForm
+              key={sheetKey}
+              invoiceNumber={editingInvoice.invoiceNumber}
+              initial={editingInvoice}
+              saving={saving}
+              error={sheetError}
+              offline={offline}
+              onSave={(payload) => void handleEditInvoice(payload)}
+              onTry={() => setSheetError(null)}
+              onInvalid={() => sheetScroll.current?.scrollToTop()}
+              onCancel={() => setSheet(null)}
+            />
+          </Screen>
+        ) : (sheet?.mode === "add" || sheet?.mode === "edit") && workLogSheetInitial ? (
           <Screen testID="work-log-sheet" keyboardAware sheet ref={sheetScroll}>
             <WorkLogEntryForm
               key={sheetKey}
               mode={sheet.mode}
-              initial={sheetInitial}
+              initial={workLogSheetInitial}
               defaultHourlyRate={settings.defaultHourlyRate}
               saving={saving}
               error={sheetError}
@@ -534,6 +794,36 @@ function Ready({
           confirmLabel={WORK_LOG_FORM.deleteConfirmLabel}
           onConfirm={() => void handleConfirmDelete()}
           onCancel={() => setDeleteTarget(null)}
+        />
+      ) : null}
+
+      {confirm ? (
+        <ConfirmDialog
+          visible
+          title={
+            confirm.kind === "void"
+              ? voidInvoiceTitle(confirm.invoice.invoiceNumber)
+              : confirm.kind === "delete-draft"
+                ? deleteDraftTitle(confirm.invoice.invoiceNumber)
+                : markPaidTitle(confirm.invoice.invoiceNumber)
+          }
+          message={
+            confirm.kind === "void"
+              ? INVOICE_ACTIONS.voidConfirmMessage
+              : confirm.kind === "delete-draft"
+                ? INVOICE_ACTIONS.deleteConfirmMessage
+                : markPaidMessage(formatDate(confirm.paidDate, { placeholder: confirm.paidDate }))
+          }
+          confirmLabel={
+            confirm.kind === "void"
+              ? INVOICE_ACTIONS.voidConfirmLabel
+              : confirm.kind === "delete-draft"
+                ? INVOICE_ACTIONS.deleteConfirmLabel
+                : INVOICE_ACTIONS.markPaidConfirmLabel
+          }
+          tone={confirm.kind === "mark-paid" ? "default" : "destructive"}
+          onConfirm={handleConfirmInvoice}
+          onCancel={() => setConfirm(null)}
         />
       ) : null}
     </>

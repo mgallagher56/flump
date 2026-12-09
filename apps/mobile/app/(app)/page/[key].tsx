@@ -108,6 +108,9 @@ export default function MorePageRoute() {
           onSignOut={shell.signOut}
           marketingOrigin={shell.marketingOrigin}
           websiteLink={webLink(shell, INVOICING_WEB_ROUTE)}
+          onOpenSelfAssessment={() =>
+            router.push({ pathname: "/page/[key]", params: { key: "tax" } })
+          }
         />
       ) : page?.key === "tools" ? (
         <Calculators onOpenTool={openTool} />

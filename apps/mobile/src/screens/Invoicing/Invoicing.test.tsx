@@ -1,13 +1,19 @@
-import { CreateWorkLogEntryRequest, UpdateWorkLogEntryRequest } from "@flump/api-contract";
+import {
+  CreateInvoiceRequest,
+  CreateWorkLogEntryRequest,
+  MarkInvoicePaidRequest,
+  UpdateInvoiceRequest,
+  UpdateWorkLogEntryRequest,
+} from "@flump/api-contract";
 import type { InvoiceDto, InvoicingSettingsDto, WorkLogEntryDto } from "@flump/api-contract";
 import { selectInvoicingPage } from "@flump/finance-engine/invoicing";
 import { dark, light } from "@flump/tokens/native";
-import { act, render, screen, userEvent, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import * as Crypto from "expo-crypto";
 import { Alert, Linking } from "react-native";
 import { OFFLINE_HEADING } from "../../copy/auth";
 import { CHECK_IN } from "../../copy/checkIn";
-import { WORK_LOG_FORM } from "../../copy/invoicing";
+import { DRAFT_INVOICE_FORM, INVOICE_ACTIONS, WORK_LOG_FORM } from "../../copy/invoicing";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { fail, fakeApi, fakePage, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
@@ -207,6 +213,7 @@ async function renderInvoicing(
   { offline = false, scheme = "light" }: { offline?: boolean; scheme?: "light" | "dark" } = {},
 ) {
   const queryClient = testQueryClient();
+  const onOpenSelfAssessment = jest.fn();
   const build = (isOffline: boolean) => {
     const shell: Shell = {
       offline: isOffline,
@@ -222,6 +229,7 @@ async function renderInvoicing(
             onSignOut={shell.signOut}
             marketingOrigin="https://m.test.invalid"
             websiteLink={WEBSITE_LINK}
+            onOpenSelfAssessment={onOpenSelfAssessment}
             now={FIXED_NOW}
           />
         </ShellContext.Provider>
@@ -233,6 +241,7 @@ async function renderInvoicing(
   const view = await render(build(offline));
   return {
     queryClient,
+    onOpenSelfAssessment,
     setOffline: (next: boolean) => view.rerender(build(next)),
   };
 }
@@ -426,7 +435,7 @@ describe("Invoicing screen (S23 PR B2)", () => {
     expect(screen.queryByTestId("invoicing")).toBeNull();
   });
 
-  it("switches to Invoices and Invoicing settings placeholder sections and opens the website", async () => {
+  it("switches to Invoices and the Invoicing settings placeholder section, which opens the website", async () => {
     await renderInvoicing(fakeApi(routesFor()));
     await screen.findByTestId("invoicing-strip");
 
@@ -434,8 +443,7 @@ describe("Invoicing screen (S23 PR B2)", () => {
     expect(
       screen.getByText("Manage draft invoices, issue finalised bills, and record client payments."),
     ).toBeOnTheScreen();
-    await user().press(screen.getByTestId("invoicing-invoices-website"));
-    expect(Linking.openURL).toHaveBeenCalledWith("https://app.test.invalid/app/invoicing");
+    expect(screen.queryByTestId("invoicing-invoices-website")).toBeNull();
 
     await user().press(screen.getByRole("radio", { name: "Invoicing settings" }));
     expect(
@@ -444,7 +452,7 @@ describe("Invoicing screen (S23 PR B2)", () => {
       ),
     ).toBeOnTheScreen();
     await user().press(screen.getByTestId("invoicing-settings-website"));
-    expect(Linking.openURL).toHaveBeenCalledTimes(2);
+    expect(Linking.openURL).toHaveBeenCalledWith("https://app.test.invalid/app/invoicing");
   });
 
   it("starts add form with empty rate and Line amount: Not set when no default rate is saved, and reuses one Idempotency-Key across retry", async () => {
@@ -801,5 +809,564 @@ describe("Invoicing screen (S23 PR B2)", () => {
     expect(screen.queryByTestId(`work-log-list-edit-${ENTRY_UNBILLED_1.id}`)).toBeNull();
     await user().press(screen.getByTestId("work-log-entry-form-submit"));
     expect(api.calls.filter((c) => c.method === "POST")).toHaveLength(0);
+  });
+});
+
+function rowAt<T>(rows: ReadonlyArray<T>, index: number): T {
+  const row = rows[index];
+  if (row === undefined) {
+    throw new Error(`No row ${index}`);
+  }
+  return row;
+}
+
+const DRAFT = rowAt(INVOICES, 0);
+const ISSUED = rowAt(INVOICES, 1);
+const PAID = rowAt(INVOICES, 2);
+const VOID = rowAt(INVOICES, 3);
+const card = (invoice: InvoiceDto) => `invoice-card-${invoice.id}`;
+
+/** A fake invoices list that a write can change, read again on every GET. */
+function liveInvoices(initial: ReadonlyArray<InvoiceDto> = INVOICES) {
+  let rows = [...initial];
+  return {
+    get: () => fakePage({ invoices: rows, nextCursor: null }, null),
+    set: (id: string, change: Partial<InvoiceDto>) => {
+      rows = rows.map((row) => (row.id === id ? { ...row, ...change } : row));
+      const row = rows.find((r) => r.id === id);
+      return { invoice: row };
+    },
+    remove: (id: string) => {
+      rows = rows.filter((row) => row.id !== id);
+      return { id };
+    },
+  };
+}
+
+const openInvoices = async (count = 4) => {
+  await screen.findByTestId("invoicing-strip");
+  await user().press(screen.getByRole("radio", { name: `Invoices (${count})` }));
+};
+
+const answerAlert = (alertSpy: jest.SpiedFunction<typeof Alert.alert>, index: 0 | 1) =>
+  alertSpy.mockImplementationOnce((_t, _m, buttons) => {
+    buttons?.[index]?.onPress?.();
+  });
+
+/** Finds one work entry by its own search, so only its row draws, and ticks it. */
+async function selectBySearch(entry: WorkLogEntryDto) {
+  await fireEvent.changeText(screen.getByTestId("work-log-list-search"), entry.description);
+  await fireEvent.press(screen.getByTestId(`work-log-list-select-${entry.id}`));
+}
+
+describe("Invoicing screen: invoices (S23 PR C)", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("phone equals web: draft, issued, paid and void cards, with and without VAT, by hand", async () => {
+    /**
+     * By hand, from the stored figures (no sum is made on the phone):
+     * - INV-0001 draft, no VAT: 1 item, 3.33 hrs, subtotal £333.33, total £333.33
+     * - INV-0002 issued, VAT 20%: 1 item, 5.00 hrs, subtotal £400, VAT £80 (beside GB123456789),
+     *   total with VAT £480
+     * - INV-0003 paid, VAT 20%: 1 item, 12.50 hrs, subtotal £1,000, VAT £200, total with VAT £1,200;
+     *   paid 20 Nov 2026
+     * - INV-0004 void: voiding unlinks the entries, so 0 items and 0.00 hrs, with the stored
+     *   subtotal £500 and total £500
+     * Actions (web's InvoicingWorkspace): draft Edit draft, Issue invoice, Void invoice, Delete
+     * draft; issued Mark as paid, Void invoice; paid Add to Self Assessment; void none; each card
+     * also links to printing on the website.
+     */
+    const page = selectInvoicingPage(SETTINGS, WORK_LOGS, INVOICES, TODAY_ISO);
+    expect(page.invoices.map((c) => c.actions.actions)).toEqual([
+      ["edit-draft", "issue", "void", "delete-draft", "print"],
+      ["mark-paid", "void", "print"],
+      ["sync-to-tax", "print"],
+      ["print"],
+    ]);
+
+    await renderInvoicing(fakeApi(routesFor()));
+    await openInvoices();
+
+    const draft = within(screen.getByTestId(card(DRAFT)));
+    expect(draft.getByText("INV-0001: Draft Client Co")).toBeOnTheScreen();
+    expect(draft.getByText("Issued 15 Nov 2026 · Due 15 Dec 2026 · Tax year 2026/27")).toBeTruthy();
+    expect(draft.getByText("Draft")).toBeOnTheScreen();
+    expect(draft.getByLabelText("Hours (1 items), 3.33 hrs")).toBeOnTheScreen();
+    expect(draft.getByLabelText("Subtotal, £333.33")).toBeOnTheScreen();
+    expect(draft.getByLabelText("Total, £333.33")).toBeOnTheScreen();
+    expect(draft.getByText("No payment notes added.")).toBeOnTheScreen();
+    for (const label of ["Edit draft", "Issue invoice", "Void invoice", "Delete draft"]) {
+      expect(draft.getByText(label)).toBeOnTheScreen();
+    }
+
+    const issued = within(screen.getByTestId(card(ISSUED)));
+    expect(issued.getByText("INV-0002: Albion Retail")).toBeOnTheScreen();
+    expect(issued.getByText("Issued")).toBeOnTheScreen();
+    expect(issued.getByLabelText("Hours (1 items), 5.00 hrs")).toBeOnTheScreen();
+    expect(issued.getByLabelText("Subtotal, £400")).toBeOnTheScreen();
+    expect(issued.getByLabelText("VAT (20%) · GB123456789, £80")).toBeOnTheScreen();
+    expect(issued.getByLabelText("Total with VAT, £480")).toBeOnTheScreen();
+    expect(issued.getByText("Mark as paid")).toBeOnTheScreen();
+    expect(issued.getByText("Void invoice")).toBeOnTheScreen();
+    expect(issued.queryByText("Issue invoice")).toBeNull();
+
+    const paid = within(screen.getByTestId(card(PAID)));
+    expect(paid.getByText("INV-0003: Northumbrian Co")).toBeOnTheScreen();
+    expect(
+      paid.getByText("Issued 10 Oct 2026 · Due 9 Nov 2026 · Tax year 2026/27 · Paid 20 Nov 2026"),
+    ).toBeOnTheScreen();
+    expect(paid.getByLabelText("Hours (1 items), 12.50 hrs")).toBeOnTheScreen();
+    expect(paid.getByLabelText("Subtotal, £1,000")).toBeOnTheScreen();
+    expect(paid.getByLabelText("VAT (20%) · GB123456789, £200")).toBeOnTheScreen();
+    expect(paid.getByLabelText("Total with VAT, £1,200")).toBeOnTheScreen();
+    expect(paid.getByText("Add to Self Assessment")).toBeOnTheScreen();
+    expect(
+      paid.getByText(
+        "Adds the subtotal before VAT to Self Assessment as one-off self-employed income.",
+      ),
+    ).toBeOnTheScreen();
+    expect(paid.queryByText("Void invoice")).toBeNull();
+
+    const voided = within(screen.getByTestId(card(VOID)));
+    expect(voided.getByText("INV-0004: Cancelled Client")).toBeOnTheScreen();
+    expect(voided.getByText("Void")).toBeOnTheScreen();
+    expect(voided.getByLabelText("Hours (0 items), 0.00 hrs")).toBeOnTheScreen();
+    expect(voided.getByLabelText("Subtotal, £500")).toBeOnTheScreen();
+    expect(voided.getByLabelText("Total, £500")).toBeOnTheScreen();
+    expect(voided.queryAllByRole("button")).toHaveLength(0);
+
+    // Printing is done on the website (ruling 3).
+    await user().press(within(screen.getByTestId(card(VOID))).getByRole("link"));
+    expect(Linking.openURL).toHaveBeenCalledWith("https://app.test.invalid/app/invoicing");
+  });
+
+  it("an empty list shows the mobile empty line, and a failed invoices read never shows it", async () => {
+    await renderInvoicing(fakeApi(routesFor({ invoices: [] })));
+    await openInvoices(0);
+    expect(screen.getByText(INVOICE_ACTIONS.empty)).toBeOnTheScreen();
+    expect(INVOICE_ACTIONS.empty).not.toMatch(/tab/);
+    await screen.unmount();
+
+    await renderInvoicing(
+      fakeApi(routesFor({ overrides: { "GET /invoices": () => fail("unavailable", 503) } })),
+    );
+    await act(async () => jest.advanceTimersByTimeAsync(10_000));
+    expect(screen.getByTestId("invoicing-error")).toBeOnTheScreen();
+    expect(screen.queryByText(INVOICE_ACTIONS.empty)).toBeNull();
+    expect(screen.queryByText("£0")).toBeNull();
+  });
+
+  it("selects unbilled entries, creates a draft with live engine totals and one Idempotency-Key, then opens Invoices", async () => {
+    jest
+      .spyOn(Crypto, "randomUUID")
+      .mockReturnValueOnce("00000000-0000-4000-8000-000000000a01")
+      .mockReturnValueOnce("00000000-0000-4000-8000-000000000a02");
+    let invoices: Array<InvoiceDto> = [...INVOICES];
+    let logs: Array<WorkLogEntryDto> = [...WORK_LOGS];
+    let attempts = 0;
+    const post = jest.fn((body: unknown) => {
+      attempts += 1;
+      if (attempts === 1) {
+        fail("unavailable", 503);
+      }
+      const parsed = CreateInvoiceRequest.parse(body);
+      const created: InvoiceDto = {
+        ...DRAFT,
+        id: "33333333-3333-4333-8333-333333333305",
+        invoiceNumber: "INV-0005",
+        clientName: parsed.clientName,
+        vatRatePct: parsed.vatRatePct ?? null,
+        lineCount: 2,
+        totalHours: 15.5,
+        subtotal: 1065,
+        vatAmount: 213,
+        total: 1278,
+        updatedAt: "2026-11-21T12:00:00.000Z",
+      };
+      invoices = [created, ...invoices];
+      logs = logs.map((l) =>
+        parsed.workLogEntryIds.includes(l.id) ? { ...l, invoiceId: created.id } : l,
+      );
+      return { invoice: created };
+    });
+    const api = fakeApi(
+      routesFor({
+        overrides: {
+          "GET /work-logs": () => fakePage({ entries: logs, nextCursor: null }, null),
+          "GET /invoices": () => fakePage({ invoices, nextCursor: null }, null),
+          "POST /invoices": post,
+        },
+      }),
+    );
+    await renderInvoicing(api);
+    await screen.findByTestId("invoicing-strip");
+
+    // Nothing selected: the draft card says so and cannot open.
+    expect(screen.getByText("Create draft invoice (INV-0005)")).toBeOnTheScreen();
+    expect(screen.getByText("0 selected (0.00 hrs)")).toBeOnTheScreen();
+    expect(screen.getByTestId("invoicing-open-draft")).toBeDisabled();
+    // A billed row has no checkbox.
+    expect(screen.queryByTestId(`work-log-list-select-${ENTRY_BILLED_3.id}`)).toBeNull();
+
+    await user().press(
+      screen.getByRole("checkbox", {
+        name: "Select Frontend accessibility pass for draft invoice",
+      }),
+    );
+    await user().press(
+      screen.getByRole("checkbox", { name: "Select Backend contract wiring for draft invoice" }),
+    );
+    // By hand: 10 + 5.5 = 15.50 hrs.
+    expect(screen.getByText("2 selected (15.50 hrs)")).toBeOnTheScreen();
+
+    await user().press(screen.getByTestId("invoicing-open-draft"));
+    expect(await screen.findByTestId("draft-invoice-sheet")).toBeOnTheScreen();
+    expect(screen.getByTestId("draft-invoice-form-vat-rate").props.value).toBe("");
+    expect(screen.getByText("Payment terms: 30 days")).toBeOnTheScreen();
+    // By hand: £625 + £440 = £1,065, no VAT.
+    expect(screen.getByTestId("draft-invoice-form-total")).toHaveTextContent("£1,065");
+
+    await user().type(screen.getByTestId("draft-invoice-form-client-name"), "Britannia Media Ltd");
+    await user().type(screen.getByTestId("draft-invoice-form-vat-rate"), "20");
+    // By hand: £1,065 x 20% = £213; £1,065 + £213 = £1,278.
+    expect(screen.getByLabelText("VAT (20%), £213")).toBeOnTheScreen();
+    expect(screen.getByLabelText("VAT number, GB123456789")).toBeOnTheScreen();
+    expect(screen.getByTestId("draft-invoice-form-total")).toHaveTextContent("£1,278");
+
+    // An unknown outcome keeps the sheet and never claims nothing changed.
+    await user().press(screen.getByTestId("draft-invoice-form-submit"));
+    await settle();
+    expect(screen.getByText(DRAFT_INVOICE_FORM.createFailed)).toBeOnTheScreen();
+    expect(screen.getByTestId("draft-invoice-form-client-name").props.value).toBe(
+      "Britannia Media Ltd",
+    );
+
+    const settingsReads = api.calls.filter((c) => c.path === "/invoicing/settings").length;
+    await user().press(screen.getByTestId("draft-invoice-form-submit"));
+    await settle();
+
+    const posts = api.calls.filter((c) => c.method === "POST" && c.path === "/invoices");
+    expect(posts.map((c) => c.idempotencyKey)).toEqual([
+      "00000000-0000-4000-8000-000000000a01",
+      "00000000-0000-4000-8000-000000000a01",
+    ]);
+    expect(posts[1]?.body).toEqual({
+      workLogEntryIds: [ENTRY_UNBILLED_1.id, ENTRY_UNBILLED_2.id],
+      clientName: "Britannia Media Ltd",
+      clientEmail: null,
+      clientAddress: null,
+      issueDate: TODAY_ISO,
+      vatRatePct: 20,
+      notes: null,
+    });
+    expect(posts[1]?.ifMatch).toBeUndefined();
+    // Ruling 12: the Invoices section opens after the save, with the new draft on it.
+    expect(screen.queryByTestId("draft-invoice-sheet")).toBeNull();
+    expect(screen.getByText("Draft invoice created")).toBeOnTheScreen();
+    expect(screen.getByRole("radio", { name: "Invoices (5)" })).toBeChecked();
+    expect(screen.getByText("INV-0005: Britannia Media Ltd")).toBeOnTheScreen();
+    // Entries and settings are read again (the next number moves on).
+    expect(api.calls.filter((c) => c.path === "/invoicing/settings").length).toBeGreaterThan(
+      settingsReads,
+    );
+  });
+
+  it("stops the selection at the engine's 200 entries", async () => {
+    const many: Array<WorkLogEntryDto> = Array.from({ length: 201 }, (_, i) => ({
+      ...ENTRY_UNBILLED_2,
+      id: `22222222-2222-4222-8222-${String(300_000_000_000 + i)}`,
+      description: `job-${String(i + 1).padStart(3, "0")}`,
+    }));
+    await renderInvoicing(fakeApi(routesFor({ workLogs: many })));
+    await screen.findByTestId("invoicing-strip");
+    // Each entry is found by its own search (the selection outlives the filter).
+    for (const entry of many.slice(0, 200)) {
+      await selectBySearch(entry);
+    }
+    // By hand: 200 x 5.5 hrs = 1100.00 hrs.
+    expect(screen.getByText("200 selected (1100.00 hrs)")).toBeOnTheScreen();
+    expect(screen.getByTestId("invoicing-selection-full")).toHaveTextContent(
+      "A draft invoice takes up to 200 entries. Clear one to select another.",
+    );
+    const last = rowAt(many, 200);
+    await selectBySearch(last);
+    expect(screen.getByTestId(`work-log-list-select-${last.id}`)).toBeDisabled();
+    expect(screen.getByText("200 selected (1100.00 hrs)")).toBeOnTheScreen();
+  }, 60_000);
+
+  it("Void, Delete draft and Mark as paid wait for ConfirmDialog; each sends If-Match only when confirmed", async () => {
+    const live = liveInvoices();
+    const api = fakeApi(
+      routesFor({
+        overrides: {
+          "GET /invoices": live.get,
+          [`POST /invoices/${ISSUED.id}/mark-paid`]: (body) =>
+            live.set(ISSUED.id, {
+              status: "paid",
+              paidDate: MarkInvoicePaidRequest.parse(body).paidDate,
+              updatedAt: "2026-11-21T12:00:00.000Z",
+            }),
+          [`POST /invoices/${DRAFT.id}/void`]: () =>
+            live.set(DRAFT.id, { status: "void", updatedAt: "2026-11-21T12:00:00.000Z" }),
+          [`DELETE /invoices/${DRAFT.id}`]: () => live.remove(DRAFT.id),
+        },
+      }),
+    );
+    const alertSpy = jest.spyOn(Alert, "alert");
+    await renderInvoicing(api);
+    await openInvoices();
+    const writes = () => api.calls.filter((c) => c.method !== "GET");
+
+    // Mark as paid: the dialog names the invoice and today's London date; Cancel sends nothing.
+    answerAlert(alertSpy, 0);
+    await user().press(screen.getByTestId(`${card(ISSUED)}-mark-paid`));
+    await settle();
+    expect(alertSpy).toHaveBeenLastCalledWith(
+      "Mark INV-0002 as paid?",
+      "It will be marked as paid on 21 Nov 2026. The paid date cannot be changed or undone.",
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(writes()).toEqual([]);
+
+    answerAlert(alertSpy, 1);
+    await user().press(screen.getByTestId(`${card(ISSUED)}-mark-paid`));
+    await settle();
+    expect(writes()).toEqual([
+      {
+        method: "POST",
+        path: `/invoices/${ISSUED.id}/mark-paid`,
+        body: { paidDate: TODAY_ISO },
+        ifMatch: `"${ISSUED.updatedAt}"`,
+      },
+    ]);
+    expect(screen.getByText("Invoice marked as paid")).toBeOnTheScreen();
+
+    // Void: Cancel sends nothing; confirm sends If-Match.
+    answerAlert(alertSpy, 0);
+    await user().press(screen.getByTestId(`${card(DRAFT)}-void`));
+    await settle();
+    expect(alertSpy).toHaveBeenLastCalledWith(
+      "Void INV-0001?",
+      INVOICE_ACTIONS.voidConfirmMessage,
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(writes()).toHaveLength(1);
+
+    // Delete draft: Cancel sends nothing; confirm sends DELETE with If-Match.
+    answerAlert(alertSpy, 0);
+    await user().press(screen.getByTestId(`${card(DRAFT)}-delete`));
+    await settle();
+    expect(alertSpy).toHaveBeenLastCalledWith(
+      "Delete INV-0001?",
+      INVOICE_ACTIONS.deleteConfirmMessage,
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(writes()).toHaveLength(1);
+    answerAlert(alertSpy, 1);
+    await user().press(screen.getByTestId(`${card(DRAFT)}-delete`));
+    await settle();
+    expect(writes().at(-1)).toMatchObject({
+      method: "DELETE",
+      path: `/invoices/${DRAFT.id}`,
+      ifMatch: `"${DRAFT.updatedAt}"`,
+    });
+    expect(screen.getByText("Draft invoice deleted")).toBeOnTheScreen();
+    expect(screen.queryByTestId(card(DRAFT))).toBeNull();
+  });
+
+  it("void confirmed sends If-Match and reads entries, invoices and settings again", async () => {
+    const live = liveInvoices();
+    const api = fakeApi(
+      routesFor({
+        overrides: {
+          "GET /invoices": live.get,
+          [`POST /invoices/${ISSUED.id}/void`]: () =>
+            live.set(ISSUED.id, { status: "void", updatedAt: "2026-11-21T12:00:00.000Z" }),
+        },
+      }),
+    );
+    const alertSpy = jest.spyOn(Alert, "alert");
+    await renderInvoicing(api);
+    await openInvoices();
+    const reads = (path: string) => api.calls.filter((c) => c.path === path).length;
+    const before = { logs: reads("/work-logs"), settings: reads("/invoicing/settings") };
+
+    answerAlert(alertSpy, 1);
+    await user().press(screen.getByTestId(`${card(ISSUED)}-void`));
+    await settle();
+    expect(api.calls.filter((c) => c.method === "POST").at(-1)).toMatchObject({
+      path: `/invoices/${ISSUED.id}/void`,
+      body: {},
+      ifMatch: `"${ISSUED.updatedAt}"`,
+    });
+    expect(screen.getByText("Invoice voided")).toBeOnTheScreen();
+    expect(reads("/work-logs")).toBeGreaterThan(before.logs);
+    expect(reads("/invoicing/settings")).toBeGreaterThan(before.settings);
+  });
+
+  it("Issue invoice sends at once with If-Match, and a 409 shows the plain refusal line and reads again", async () => {
+    let refuse = true;
+    const live = liveInvoices();
+    const api = fakeApi(
+      routesFor({
+        overrides: {
+          "GET /invoices": live.get,
+          [`POST /invoices/${DRAFT.id}/issue`]: () => {
+            if (refuse) {
+              refuse = false;
+              return fail("client", 409, "conflict");
+            }
+            return live.set(DRAFT.id, { status: "issued", updatedAt: "2026-11-21T12:00:00.000Z" });
+          },
+        },
+      }),
+    );
+    const alertSpy = jest.spyOn(Alert, "alert");
+    await renderInvoicing(api);
+    await openInvoices();
+    const invoiceReads = api.calls.filter((c) => c.path === "/invoices").length;
+
+    await user().press(screen.getByTestId(`${card(DRAFT)}-issue`));
+    await settle();
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(screen.getByTestId("invoicing-action-error")).toHaveTextContent(WORK_LOG_FORM.refused);
+    expect(screen.queryByText(/conflict/)).toBeNull();
+    expect(api.calls.filter((c) => c.path === "/invoices").length).toBeGreaterThan(invoiceReads);
+
+    await user().press(screen.getByTestId(`${card(DRAFT)}-issue`));
+    await settle();
+    const issues = api.calls.filter((c) => c.path === `/invoices/${DRAFT.id}/issue`);
+    expect(issues.map((c) => c.ifMatch)).toEqual([`"${DRAFT.updatedAt}"`, `"${DRAFT.updatedAt}"`]);
+    expect(screen.getByText("Invoice issued")).toBeOnTheScreen();
+    expect(within(screen.getByTestId(card(DRAFT))).getByText("Mark as paid")).toBeOnTheScreen();
+  });
+
+  it("Add to Self Assessment sends nothing until tapped, then syncs with If-Match and reads tax records again", async () => {
+    const live = liveInvoices();
+    const api = fakeApi(
+      routesFor({
+        overrides: {
+          "GET /invoices": live.get,
+          [`POST /invoices/${PAID.id}/sync-to-tax`]: () =>
+            live.set(PAID.id, {
+              taxRecordId: "44444444-4444-4444-8444-444444444401",
+              updatedAt: "2026-11-21T12:00:00.000Z",
+            }),
+        },
+      }),
+    );
+    const alertSpy = jest.spyOn(Alert, "alert");
+    const { onOpenSelfAssessment } = await renderInvoicing(api);
+    await openInvoices();
+    await settle();
+    expect(api.calls.filter((c) => c.path.endsWith("/sync-to-tax"))).toEqual([]);
+    const taxReads = api.calls.filter((c) => c.path === "/tax-records").length;
+
+    await user().press(screen.getByTestId(`${card(PAID)}-sync`));
+    await settle();
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(api.calls.filter((c) => c.path.endsWith("/sync-to-tax"))).toEqual([
+      expect.objectContaining({ method: "POST", body: {}, ifMatch: `"${PAID.updatedAt}"` }),
+    ]);
+    expect(api.calls.filter((c) => c.path === "/tax-records").length).toBeGreaterThan(taxReads);
+
+    const paid = within(screen.getByTestId(card(PAID)));
+    expect(paid.getByText("Added to Self Assessment")).toBeOnTheScreen();
+    expect(paid.queryByText("Add to Self Assessment")).toBeNull();
+    await user().press(paid.getByText("View in Self Assessment"));
+    expect(onOpenSelfAssessment).toHaveBeenCalledTimes(1);
+  });
+
+  it("Edit draft: a 412 keeps typed values, shows CONFLICT_MESSAGE, and the retry sends the fresh If-Match", async () => {
+    let current: InvoiceDto = { ...DRAFT };
+    let patches = 0;
+    const api = fakeApi(
+      routesFor({
+        overrides: {
+          "GET /invoices": () =>
+            fakePage({ invoices: [current, ISSUED, PAID, VOID], nextCursor: null }, null),
+          [`PATCH /invoices/${DRAFT.id}`]: (body) => {
+            patches += 1;
+            if (patches === 1) {
+              current = {
+                ...current,
+                notes: "Changed elsewhere",
+                updatedAt: "2026-11-21T11:00:00.000Z",
+              };
+              return fail("client", 412);
+            }
+            const parsed = UpdateInvoiceRequest.parse(body);
+            current = {
+              ...current,
+              clientName: parsed.clientName ?? current.clientName,
+              vatRatePct: parsed.vatRatePct ?? null,
+              updatedAt: "2026-11-21T12:00:00.000Z",
+            };
+            return { invoice: current };
+          },
+        },
+      }),
+    );
+    await renderInvoicing(api);
+    await openInvoices();
+
+    await user().press(screen.getByTestId(`${card(DRAFT)}-edit`));
+    expect(await screen.findByTestId("invoice-edit-sheet")).toBeOnTheScreen();
+    expect(screen.getByTestId("invoice-edit-form-vat-rate").props.value).toBe("");
+    await user().clear(screen.getByTestId("invoice-edit-form-client-name"));
+    await user().type(screen.getByTestId("invoice-edit-form-client-name"), "Renamed Client");
+    await user().type(screen.getByTestId("invoice-edit-form-vat-rate"), "20");
+    await user().press(screen.getByTestId("invoice-edit-form-submit"));
+    await settle();
+
+    expect(screen.getByText(WORK_LOG_FORM.conflict)).toBeOnTheScreen();
+    expect(screen.getByTestId("invoice-edit-form-client-name").props.value).toBe("Renamed Client");
+    expect(screen.getByTestId("invoice-edit-form-vat-rate").props.value).toBe("20");
+
+    await user().press(screen.getByTestId("invoice-edit-form-submit"));
+    await settle();
+    const sent = api.calls.filter((c) => c.method === "PATCH");
+    expect(sent.map((c) => c.ifMatch)).toEqual([
+      `"${DRAFT.updatedAt}"`,
+      '"2026-11-21T11:00:00.000Z"',
+    ]);
+    // What was typed is sent as typed: the notes field was empty when the conflict came.
+    expect(sent[1]?.body).toEqual({ clientName: "Renamed Client", vatRatePct: 20, notes: null });
+    expect(screen.queryByTestId("invoice-edit-sheet")).toBeNull();
+    expect(screen.getByText("INV-0001: Renamed Client")).toBeOnTheScreen();
+  });
+
+  it("offline hides every invoice write while an open sheet keeps its values", async () => {
+    const api = fakeApi(routesFor());
+    const { setOffline } = await renderInvoicing(api);
+    await openInvoices();
+    await user().press(screen.getByTestId(`${card(DRAFT)}-edit`));
+    await user().type(screen.getByTestId("invoice-edit-form-notes"), "Kept offline");
+
+    await setOffline(true);
+    await settle();
+
+    expect(screen.queryByText(OFFLINE_HEADING)).toBeNull();
+    expect(screen.getByTestId("invoice-edit-form-notes").props.value).toBe("Kept offline");
+    expect(screen.getByTestId("invoice-edit-form-offline")).toHaveTextContent(
+      SAVE_NEEDS_CONNECTION,
+    );
+    for (const suffix of ["edit", "issue", "void", "delete"]) {
+      expect(screen.queryByTestId(`${card(DRAFT)}-${suffix}`)).toBeNull();
+    }
+    expect(screen.queryByTestId(`${card(ISSUED)}-mark-paid`)).toBeNull();
+    expect(screen.queryByTestId(`${card(PAID)}-sync`)).toBeNull();
+    await user().press(screen.getByTestId("invoice-edit-form-submit"));
+    expect(api.calls.filter((c) => c.method !== "GET")).toEqual([]);
   });
 });

@@ -388,7 +388,13 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
       "GET /accounts": () => [],
     }),
     element: () => (
-      <Invoicing onSignOut={noop} marketingOrigin={ORIGIN} websiteLink={LINK} now={NOW} />
+      <Invoicing
+        onSignOut={noop}
+        marketingOrigin={ORIGIN}
+        websiteLink={LINK}
+        onOpenSelfAssessment={noop}
+        now={NOW}
+      />
     ),
   },
   {
