@@ -77,17 +77,16 @@ describe("KpiStrip", () => {
     // Web's KPI value on a phone: numeric.kpi stepped to 2xl, 24 on a 28.8 line, weight 600
     // (device check, M1 step 5: the figure drew at 18).
     expect(textOf("£125")).toMatchObject({ fontSize: 24, lineHeight: 28.8, fontWeight: "600" });
-    // The label at web's KPI label size, label.sm: 12 on 16.8 (device check, M1 step 5: labels
-    // wrapped beside their i on Cards and loans).
-    expect(textOf("What you owe")).toMatchObject({ fontSize: 12, lineHeight: 16.8 });
+    // The label at web's KPI label size, label.md: 14 on 19.6 (hierarchy audit, 9 Dec 2026).
+    expect(textOf("What you owe")).toMatchObject({ fontSize: 14, lineHeight: 19.6 });
     expect(textOf("£125").fontVariant).toEqual(["tabular-nums"]);
     expect(screen.queryByTestId("kpi-strip-prompt")).toBeNull();
   });
 
   it.each([
-    // The eyebrow's text.onCard.secondary, copied from native.generated.ts: lifted in Midnight.
-    ["light", light, "#2f4a4a"],
-    ["dark", dark, "#dddedf"],
+    // The label's text.muted, copied from native.generated.ts.
+    ["light", light, "#476060"],
+    ["dark", dark, "#a9afb9"],
   ] as const)(
     "short: the label says so, the figure keeps the ordinary colour, no icon (%s)",
     async (scheme, tokens, eyebrow) => {
@@ -711,7 +710,7 @@ describe("KpiStrip with amounts hidden (E12 S18, owner decision 9 Dec 2026)", ()
     await hiddenStrip(kpiStripStates.short);
     const masks = screen.getAllByText("£••••");
     expect(textStyle(masks[0]?.props.style).color).toBe(light.colors["text.primary"]);
-    expect(textOf("Balance each month").color).toBe(light.colors["text.onCard.secondary"]);
+    expect(textOf("Balance each month").color).toBe(light.colors["text.muted"]);
   });
 
   it("short and left over look and sound identical while hidden", async () => {
