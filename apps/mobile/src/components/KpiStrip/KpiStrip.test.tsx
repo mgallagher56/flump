@@ -498,9 +498,10 @@ describe("KpiStrip", () => {
         const card = screen.getByTestId("kpi-strip-first");
         const childIds = card.children.map((child) => stringProp(asElement(child), "testID"));
         // The card's grain clip comes first, under the content (Card).
+        // The label area (with its i) is wrapped so the row can level the figures.
         expect(childIds).toEqual([
           "kpi-strip-first-grain-clip",
-          "kpi-strip-first-explain",
+          "kpi-strip-first-label-level",
           groupTestID,
         ]);
 
@@ -733,5 +734,49 @@ describe("KpiStrip with amounts hidden (E12 S18, owner decision 9 Dec 2026)", ()
     await screen.unmount();
     await hiddenStrip(kpiStripStates.incomeOnly);
     expect(screen.getByText("Pension pots")).toBeOnTheScreen();
+  });
+});
+
+describe("KpiStrip figures stay level side by side (hierarchy audit, 9 Dec 2026)", () => {
+  // Pixel 8 check: "Paying each month" wrapped beside its i and "Debt-free date" did not, so one
+  // figure sat about 50px lower than the other. The label areas now share the taller height.
+  beforeEach(() => {
+    windowSize(390, 1);
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+  const labelArea = (id: string) =>
+    screen.getByTestId(`kpi-strip-${id}-label-level`, { includeHiddenElements: true });
+  const layOut = async (id: string, height: number) => {
+    const inner = screen.getByTestId(`kpi-strip-${id}-label-measure`, {
+      includeHiddenElements: true,
+    });
+    await act(async () => {
+      fireEvent(inner, "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 120, height } } });
+    });
+  };
+
+  it("gives both label areas the taller label's height", async () => {
+    await strip(kpiStripStates.twoFigures);
+    await layOut("first", 20);
+    await layOut("second", 40);
+    expect(viewStyle(labelArea("first").props.style).minHeight).toBe(40);
+    expect(viewStyle(labelArea("second").props.style).minHeight).toBe(40);
+  });
+
+  it("lets the row shrink back when the tall label gets shorter", async () => {
+    await strip(kpiStripStates.twoFigures);
+    await layOut("first", 20);
+    await layOut("second", 40);
+    await layOut("second", 20);
+    expect(viewStyle(labelArea("first").props.style).minHeight).toBe(20);
+  });
+
+  it("leaves stacked cards alone", async () => {
+    await strip(kpiStripStates.twoFigures, { textScale: 2 });
+    expect(
+      screen.queryByTestId("kpi-strip-first-label-level", { includeHiddenElements: true }),
+    ).toBeNull();
   });
 });

@@ -4,8 +4,9 @@ import type {
   HomeStripFirstCell,
   HomeStripSecondCell,
 } from "@flump/finance-engine/home-strip";
-import { useMemo } from "react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import type { StyleProp, ViewStyle } from "react-native";
 import { useWindowDimensions, View } from "react-native";
 import { STRIP, spokenPounds } from "../../copy/home";
 import { HIDE_AMOUNTS } from "../../copy/settings";
@@ -114,6 +115,42 @@ interface KpiCardProps {
  * £125, From your budget"). A link stays its own control under the group; when an `InfoTip` is
  * present it sits beside the label as web's `KpiCard` does.
  */
+/**
+ * Side by side, the two cards' label areas share the taller one's height, so when one label wraps
+ * and the other does not the figures still sit level (web's KpiStrip subgrid rows). Each card
+ * reports its label area's own height; the row hands back the tallest.
+ */
+interface LabelLevel {
+  minHeight: number | undefined;
+  report: (key: string, height: number) => void;
+}
+const LabelLevelContext = createContext<LabelLevel | null>(null);
+
+function LevelRow({
+  style,
+  testID,
+  children,
+}: {
+  style: StyleProp<ViewStyle>;
+  testID: string;
+  children: ReactNode;
+}) {
+  const [heights, setHeights] = useState<Readonly<Record<string, number>>>({});
+  const report = useCallback((key: string, height: number) => {
+    setHeights((prev) => (prev[key] === height ? prev : { ...prev, [key]: height }));
+  }, []);
+  const measured = Object.values(heights);
+  const minHeight = measured.length > 1 ? Math.max(...measured) : undefined;
+  const level = useMemo(() => ({ minHeight, report }), [minHeight, report]);
+  return (
+    <LabelLevelContext.Provider value={level}>
+      <View style={style} testID={testID}>
+        {children}
+      </View>
+    </LabelLevelContext.Provider>
+  );
+}
+
 function KpiCard({
   label,
   value,
@@ -147,6 +184,21 @@ function KpiCard({
             ? HIDE_AMOUNTS.spoken
             : spokenPounds(value);
   const spoken = [label, figure, caption, note].filter(Boolean).join(", ");
+  const level = useContext(LabelLevelContext);
+  // The outer view takes the row's tallest label height; the inner one measures this label's own.
+  const levelled = (node: ReactNode) =>
+    level && !stacked ? (
+      <View style={{ minHeight: level.minHeight }} testID={`${testID}-label-level`}>
+        <View
+          onLayout={(event) => level.report(testID, event.nativeEvent.layout.height)}
+          testID={`${testID}-label-measure`}
+        >
+          {node}
+        </View>
+      </View>
+    ) : (
+      node
+    );
   const labelNode = (
     <Text
       // Web's KPI label (KpiCard.styles kpiLabel): label.md in text.muted, so the figure leads and
@@ -167,17 +219,21 @@ function KpiCard({
   );
   return (
     <Card testID={testID} grain="figure" style={stacked ? styles.cellStacked : styles.cellInRow}>
-      {shownWorking ? (
-        <FigureWorking working={shownWorking} testID={`${testID}-working`}>
-          {labelNode}
-        </FigureWorking>
-      ) : explain ? (
-        <InfoTip term={label} body={explain} testID={`${testID}-explain`}>
-          {labelNode}
-        </InfoTip>
-      ) : null}
+      {shownWorking
+        ? levelled(
+            <FigureWorking working={shownWorking} testID={`${testID}-working`}>
+              {labelNode}
+            </FigureWorking>,
+          )
+        : explain
+          ? levelled(
+              <InfoTip term={label} body={explain} testID={`${testID}-explain`}>
+                {labelNode}
+              </InfoTip>,
+            )
+          : null}
       <View accessible accessibilityLabel={spoken} style={styles.group} testID={groupTestID}>
-        {besideLabel ? null : labelNode}
+        {besideLabel ? null : levelled(labelNode)}
         {text !== undefined ? (
           <Text
             textStyle="numeric.kpi"
@@ -391,18 +447,18 @@ export function KpiStrip({
     }
     if (items.length === 2) {
       return (
-        <View style={layout} testID={testID}>
+        <LevelRow style={layout} testID={testID}>
           {items.map((item) => card(item, true))}
-        </View>
+        </LevelRow>
       );
     }
     const [first, second, ...rest] = items;
     return (
       <View style={styles.column} testID={testID}>
-        <View style={layout} testID={`${testID}-row`}>
+        <LevelRow style={layout} testID={`${testID}-row`}>
           {first ? card(first, true) : null}
           {second ? card(second, true) : null}
-        </View>
+        </LevelRow>
         {rest.map((item) => card(item, false))}
       </View>
     );
@@ -459,7 +515,7 @@ export function KpiStrip({
   }
 
   return (
-    <View style={layout} testID={testID}>
+    <LevelRow style={layout} testID={testID}>
       <FirstCell
         cell={strip.first}
         onAddSpending={onAddSpending}
@@ -468,6 +524,6 @@ export function KpiStrip({
         styles={styles}
       />
       <SecondCell cell={strip.second} testID={testID} stacked={stacked} styles={styles} />
-    </View>
+    </LevelRow>
   );
 }
