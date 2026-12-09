@@ -1,0 +1,25 @@
+import { ACCOUNTS } from "../copy/accounts";
+import { CALCULATORS } from "../copy/calculators";
+import { MORTGAGE } from "../copy/mortgage";
+import { PAY } from "../copy/pay";
+import { pageTitleFor } from "./pageTitles";
+
+describe("pageTitleFor", () => {
+  it("gives web's own title where it differs from the short name", () => {
+    expect(pageTitleFor("accounts")).toBe(ACCOUNTS.pageTitle);
+    expect(pageTitleFor("mortgage")).toBe(MORTGAGE.title);
+    expect(pageTitleFor("tools")).toBe(CALCULATORS.title);
+  });
+
+  it("names Pay the same by its page key and by its tab key", () => {
+    expect(pageTitleFor("takeHome")).toBe(PAY.title);
+    expect(pageTitleFor("taxAndPay")).toBe(PAY.title);
+  });
+
+  it("falls back to the More list's label, and to undefined for a key that is no page", () => {
+    expect(pageTitleFor("debt")).toBe("Cards and loans");
+    expect(pageTitleFor("tax")).toBe("Self Assessment");
+    expect(pageTitleFor("connectAi")).toBe("Connect AI");
+    expect(pageTitleFor("home")).toBeUndefined();
+  });
+});

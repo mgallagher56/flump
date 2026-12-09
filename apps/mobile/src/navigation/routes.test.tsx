@@ -1,7 +1,7 @@
 import { selectPayPage } from "@flump/finance-engine/pay";
 import { userEvent } from "@testing-library/react-native";
 import { router as appRouter, Stack } from "expo-router";
-import { act, renderRouter, screen, testRouter } from "expo-router/testing-library";
+import { act, renderRouter, screen, testRouter, waitFor } from "expo-router/testing-library";
 import { Linking } from "react-native";
 import TabsLayout from "../../app/(app)/(tabs)/_layout";
 import AccountsTab from "../../app/(app)/(tabs)/accounts";
@@ -37,7 +37,8 @@ import { Text } from "../components/Text/Text";
 import { signOutConfirmMessage } from "../copy/auth";
 import type { ApiClient } from "../data/apiClient";
 import { ApiProvider } from "../data/ApiProvider";
-import { fakeApi, testQueryClient } from "../data/fakeApi";
+import { fail, fakeApi, testQueryClient } from "../data/fakeApi";
+import type { FakeRoute } from "../data/fakeApi";
 import { queryKeys } from "../data/queryKeys";
 import { household, routes } from "../features/check-in/checkInTestData";
 import { OWNER_PLAN, retirementPlanDto } from "../features/retirement/retirementTestData";
@@ -102,12 +103,14 @@ async function openApp(
   initial: SessionState = { status: "signedIn" },
   h = data,
   seed?: (queryClient: ReturnType<typeof testQueryClient>) => void,
+  overrides: Record<string, FakeRoute> = {},
 ) {
   const app = fakeSession(initial);
   const api = fakeApi(
     routes(h, {
       "GET /retirement-plan": () => ({ plan: retirementPlanDto(h.profile.userId, OWNER_PLAN) }),
       "GET /mcp-tokens": () => [],
+      ...overrides,
     }),
   );
   const queryClient = testQueryClient();
@@ -156,10 +159,58 @@ async function openApp(
     },
     { initialUrl },
   );
+  // Online, the tab bar waits for the profile before it draws, so let the fake read answer first.
+  if (initial.status === "signedIn" && !("GET /user-profile" in overrides)) {
+    await waitFor(() =>
+      expect(queryClient.getQueryState(queryKeys.userProfile())?.status).toBe("success"),
+    );
+    // renderRouter runs on fake timers, and the query tells its readers on the next tick.
+    await act(async () => {
+      jest.advanceTimersByTime(0);
+    });
+  }
   return { app, router };
 }
 
 const tab = (name: string) => screen.getByRole("tab", { name });
+
+/**
+ * The signed-in stack's route names, bottom first. One `(tabs)` at the bottom means Back never
+ * lands on a second copy of the tabs. (`canGoBack` cannot say this: on any tab but Home the tabs'
+ * own Back to Home makes it true.)
+ */
+function appStack(router: Awaited<ReturnType<typeof openApp>>["router"]): Array<string> {
+  interface Node {
+    readonly name?: string;
+    readonly state?: { readonly routes: ReadonlyArray<Node> };
+  }
+  const find = (node: Node | undefined): Node | undefined => {
+    if (!node) {
+      return undefined;
+    }
+    if (node.name === "(app)") {
+      return node;
+    }
+    for (const child of node.state?.routes ?? []) {
+      const found = find(child);
+      if (found) {
+        return found;
+      }
+    }
+    return undefined;
+  };
+  const root = router.getRouterState() as Node["state"] | undefined;
+  return find({ state: root })?.state?.routes.map((r) => r.name ?? "") ?? [];
+}
+
+/** A read that answers only when the test says so. */
+function held<T>(value: T) {
+  let release: () => void = () => undefined;
+  const answered = new Promise<T>((resolve) => {
+    release = () => resolve(value);
+  });
+  return { route: () => answered, release };
+}
 
 const noRouterPage = () => {
   expect(screen.queryByText(/Unmatched Route/)).toBeNull();
@@ -805,6 +856,141 @@ describe("the signed-in routes", () => {
       expect(stacked.router.getPathname()).toBe("/page/debt");
       expect(await screen.findAllByRole("header", { name: "Cards and loans" })).toHaveLength(1);
       expect(screen.queryByRole("tab")).toBeNull();
+    });
+
+    it("flump://page/debt with Debt on the bar goes to the one set of tabs, not a second copy", async () => {
+      const custom = household();
+      custom.profile.phoneTabs = ["debt", "pension", "mortgage"];
+      const { router } = await openApp("/page/debt", { status: "signedIn" }, custom);
+      await screen.findByTestId("tab-debt");
+      expect(router.getPathname()).toBe("/debt");
+      expect(appStack(router)).toEqual(["(tabs)"]);
+      expect(tab("Debt").props.accessibilityState).toMatchObject({ selected: true });
+    });
+
+    it("opened warm, /page/debt with Debt on the bar selects the tab beneath, not a second copy", async () => {
+      const custom = household();
+      custom.profile.phoneTabs = ["debt", "pension", "mortgage"];
+      const { router } = await openApp("/", { status: "signedIn" }, custom);
+      await screen.findByTestId("tab-debt");
+      await act(async () => appRouter.push("/page/debt"));
+      expect(router.getPathname()).toBe("/debt");
+      expect(appStack(router)).toEqual(["(tabs)"]);
+    });
+
+    it("the old flump://page/takeHome and /page/accounts open their tab in the one set of tabs", async () => {
+      const takeHome = await openApp("/page/takeHome");
+      await screen.findByTestId("tab-home");
+      expect(takeHome.router.getPathname()).toBe("/pay");
+      expect(appStack(takeHome.router)).toEqual(["(tabs)"]);
+
+      const accounts = await openApp("/page/accounts");
+      await screen.findByTestId("tab-home");
+      expect(accounts.router.getPathname()).toBe("/accounts");
+      expect(appStack(accounts.router)).toEqual(["(tabs)"]);
+    });
+
+    it("a link to a page on the bar selects its tab: Pension's retirement plan link with Retirement a tab", async () => {
+      const h = household();
+      h.profile.phoneTabs = ["pension", "retirement", "debt"];
+      const { router } = await openApp("/pension", { status: "signedIn" }, h);
+      const user = userEvent.setup();
+      await user.press(await screen.findByRole("link", { name: "Open your retirement plan" }));
+      expect(router.getPathname()).toBe("/retirement");
+      expect(appStack(router)).toEqual(["(tabs)"]);
+      expect(tab("Retirement").props.accessibilityState).toMatchObject({ selected: true });
+    });
+
+    it("a link to a page off the bar still stacks it with Back: Pension's link with the default tabs", async () => {
+      const { router } = await openApp("/page/pension");
+      const user = userEvent.setup();
+      await user.press(await screen.findByRole("link", { name: "Open your retirement plan" }));
+      expect(router.getPathname()).toBe("/page/retirement");
+      expect(appStack(router)).toEqual(["(tabs)", "page/[key]", "page/[key]"]);
+    });
+
+    it("online, the bar waits for the profile instead of drawing the defaults first", async () => {
+      const h = household();
+      h.profile.phoneTabs = ["debt", "pension", "mortgage"];
+      const profile = held(h.profile);
+      await openApp("/", { status: "signedIn" }, h, undefined, {
+        "GET /user-profile": profile.route,
+      });
+      expect(screen.queryByRole("tab")).toBeNull();
+      await act(async () => profile.release());
+      await screen.findByTestId("tab-debt");
+      expect(screen.getAllByRole("tab").map((t) => stringProp(t, "testID"))).toEqual([
+        "tab-home",
+        "tab-debt",
+        "tab-pension",
+        "tab-mortgage",
+        "tab-more",
+      ]);
+    });
+
+    it("online, a profile that cannot be read draws the default tabs", async () => {
+      await openApp("/", { status: "signedIn" }, data, undefined, {
+        "GET /user-profile": () => fail("client", 403),
+      });
+      await screen.findByTestId("tab-accounts");
+      expect(screen.getAllByRole("tab").map((t) => stringProp(t, "testID"))).toEqual([
+        "tab-home",
+        "tab-accounts",
+        "tab-budget",
+        "tab-taxAndPay",
+        "tab-more",
+      ]);
+    });
+
+    it("/page/debt shows nothing until the profile says whether Debt is a tab", async () => {
+      const h = household();
+      h.profile.phoneTabs = ["debt", "pension", "mortgage"];
+      const profile = held(h.profile);
+      const { router } = await openApp("/page/debt", { status: "signedIn" }, h, undefined, {
+        "GET /user-profile": profile.route,
+      });
+      expect(router.getPathname()).toBe("/page/debt");
+      expect(screen.queryByTestId("debt")).toBeNull();
+      expect(screen.queryByRole("header", { name: "Cards and loans" })).toBeNull();
+      await act(async () => profile.release());
+      await screen.findByTestId("tab-debt");
+      expect(router.getPathname()).toBe("/debt");
+      expect(appStack(router)).toEqual(["(tabs)"]);
+    });
+
+    it("flump://debt with Debt off the bar opens /page/debt over Home, with Back to Home", async () => {
+      const { router } = await openApp("/debt");
+      expect(await screen.findAllByRole("header", { name: "Cards and loans" })).toHaveLength(1);
+      expect(router.getPathname()).toBe("/page/debt");
+      // It stays there: /page/debt sends a key to its tab only while it is on the bar.
+      expect(appStack(router)).toEqual(["(tabs)", "page/[key]"]);
+      await act(async () => appRouter.back());
+      expect(router.getPathname()).toBe("/");
+      expect(tab("Home").props.accessibilityState).toMatchObject({ selected: true });
+    });
+
+    it("flump://tax with Self Assessment switched off opens /page/tax, as /page/tax does", async () => {
+      const h = household();
+      h.profile.enabledPages = [];
+      const { router } = await openApp("/tax", { status: "signedIn" }, h);
+      expect(await screen.findAllByRole("header", { name: "Self Assessment" })).toHaveLength(1);
+      expect(router.getPathname()).toBe("/page/tax");
+      expect(appStack(router)).toEqual(["(tabs)", "page/[key]"]);
+    });
+
+    it("a tab taken off the bar while open moves to /page/<key> when it is next seen", async () => {
+      const h = household();
+      h.profile.phoneTabs = ["debt", "pension", "mortgage"];
+      const { router } = await openApp("/debt", { status: "signedIn" }, h);
+      await screen.findByTestId("tab-debt");
+      await act(async () => {
+        current.queryClient.setQueryData(queryKeys.userProfile(), {
+          ...h.profile,
+          phoneTabs: null,
+        });
+      });
+      await waitFor(() => expect(router.getPathname()).toBe("/page/debt"));
+      expect(appStack(router)).toEqual(["(tabs)", "page/[key]"]);
     });
 
     it("deep links to /budget?setup=common, /pay?edit=1, /accounts and /page/accounts keep working when not tabs", async () => {

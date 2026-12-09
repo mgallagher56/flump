@@ -8,6 +8,7 @@ import { Pension } from "../screens/Pension/Pension";
 import { Retirement } from "../screens/Retirement/Retirement";
 import { Savings } from "../screens/Savings/Savings";
 import { SelfAssessment } from "../screens/SelfAssessment/SelfAssessment";
+import { useOpenPage } from "./openPage";
 import { MORTGAGE_WEB_ROUTE, SALARY_WEB_ROUTE, useShell, webLink } from "./shell";
 
 /**
@@ -38,13 +39,10 @@ const editAccount = (id: string) =>
 const openMortgageEstimates = () =>
   router.push({ pathname: "/page/[key]", params: { key: MORTGAGE_ESTIMATES_KEY } });
 
-/** Another page of the More list, on top of this one so Back returns here. */
-const openPage = (key: "pension" | "retirement" | "tools") =>
-  router.push({ pathname: "/page/[key]", params: { key } });
-
 /** Shared Debt screen wrapper used by both `/(tabs)/debt` and `/page/debt`. */
 export function DebtSectionPage() {
   const shell = useShell();
+  const openPage = useOpenPage();
   return (
     <OfflineReading>
       <Debt
@@ -100,6 +98,7 @@ export function SavingsSectionPage() {
 /** Shared Pension screen wrapper used by both `/(tabs)/pension` and `/page/pension`. */
 export function PensionSectionPage() {
   const shell = useShell();
+  const openPage = useOpenPage();
   return (
     <OfflineReading>
       <Pension
@@ -121,6 +120,7 @@ export function PensionSectionPage() {
  */
 export function RetirementSectionPage() {
   const shell = useShell();
+  const openPage = useOpenPage();
   const plan = usePlanReading();
   return (
     <OfflineReading

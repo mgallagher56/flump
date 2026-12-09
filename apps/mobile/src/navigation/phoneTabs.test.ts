@@ -1,12 +1,14 @@
 import { DEFAULT_PHONE_TABS } from "@flump/api-contract";
 import { TABS } from "./navItems";
 import {
+  isAlwaysTabRoute,
   isPhoneTabEnabled,
   phoneTabLabel,
   pickOf,
   placePhoneTab,
   resolveMobilePhoneTabs,
   tabItemsFor,
+  tabPathFor,
 } from "./phoneTabs";
 
 describe("phoneTabs", () => {
@@ -102,5 +104,17 @@ describe("phoneTabs", () => {
       "budget",
       "takeHome",
     ]);
+  });
+
+  it("tabPathFor: Accounts, Budget and Pay always open as their tab, the others only on the bar", () => {
+    const bar = new Set(["debt", "pension", "mortgage"] as const);
+    expect(tabPathFor("accounts", bar)).toBe("/accounts");
+    expect(tabPathFor("takeHome", bar)).toBe("/pay");
+    expect(tabPathFor("debt", bar)).toBe("/debt");
+    expect(tabPathFor("savings", bar)).toBeUndefined();
+    expect(tabPathFor("tools", bar)).toBeUndefined();
+    expect(isAlwaysTabRoute("budget")).toBe(true);
+    expect(isAlwaysTabRoute("debt")).toBe(false);
+    expect(isAlwaysTabRoute("settings")).toBe(false);
   });
 });
