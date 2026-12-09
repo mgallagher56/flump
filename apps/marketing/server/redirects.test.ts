@@ -11,9 +11,6 @@ const APP = "https://app.example.test";
 
 const servers: Array<{ close: () => void }> = [];
 
-/** The app address the server resolves at boot (`resolveAppUrl`); a test stand-in. */
-const APP = "https://app.example.test";
-
 /** The middleware in front of a stand-in SSR handler, as server.ts mounts it. */
 async function start() {
   const app = express();
@@ -155,9 +152,7 @@ describe("server.ts", () => {
     };
     const headers = at('res.setHeader("Strict-Transport-Security"');
     const ops = at("registerOps(app);");
-    const redirects = at("app.use(redirectMiddleware(resolvedAppUrl));");
-    // The app address comes from resolveAppUrl at boot, never from the request.
-    expect(at("const resolvedAppUrl = resolveAppUrl();")).toBeLessThan(redirects);
+    const redirects = at("app.use(redirectMiddleware());");
     const analytics = at("app.use(analyticsMiddleware());");
     const ssr = at("app.use(async (req, res) => {");
     expect(headers).toBeLessThan(ops);
