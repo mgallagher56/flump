@@ -38,7 +38,7 @@ export interface CopyHit {
 /** HMRC by any of its names, for the E28 claims rule. */
 const HMRC = String.raw`(?:HMRC|HM Revenue (?:and|&) Customs|His Majesty's Revenue and Customs)`;
 const SUBMIT_TO_HMRC = new RegExp(
-  String.raw`\bsubmit(?:s|ted|ting)? (?:[\w'’]+ ){0,4}(?:to|with) ${HMRC}`,
+  String.raw`\b(?:submit(?:s|ted|ting)?|submissions?) (?:[\w'’,]+ ){0,12}(?:to|with) ${HMRC}`,
   "i",
 );
 const word = (source: string, flags = "i") => new RegExp(`\\b(?:${source})\\b`, flags);
