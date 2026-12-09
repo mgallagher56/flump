@@ -120,4 +120,24 @@ describe("pageSwitches", () => {
       },
     ]);
   });
+
+  it("shows Work log and invoicing under Pay only when selfEmployed is true", () => {
+    expect(moreEntries(undefined, undefined, { selfEmployed: true })[0]).toEqual({
+      kind: "group",
+      key: "taxAndPay",
+      label: "Pay",
+      pages: [
+        {
+          key: "invoicing",
+          label: "Work log and invoicing",
+          icon: "clipboard-list",
+          webRoute: "/app/invoicing",
+          showWhen: "selfEmployed",
+        },
+      ],
+    });
+    expect(
+      moreEntries(undefined, undefined, { selfEmployed: false }).some((e) => e.key === "taxAndPay"),
+    ).toBe(false);
+  });
 });

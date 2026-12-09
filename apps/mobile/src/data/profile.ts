@@ -47,6 +47,18 @@ export const AppProfile = UserProfileResponse.pick({
   .loose();
 export type AppProfile = ReturnType<typeof AppProfile.parse>;
 
+/** The one fact the More list and the Making Tax Digital notice gate on (E12 S23 ruling 1). */
+const EmploymentFact = UserProfileResponse.pick({ employmentType: true }).partial().loose();
+
+/**
+ * The profile's `employmentType` from the cached answer, or null when the profile is missing, the
+ * value is null, or it is one this version cannot read (a newer backend's), so the item hides.
+ */
+export function profileEmploymentType(profile: unknown): string | null {
+  const parsed = EmploymentFact.safeParse(profile ?? {});
+  return parsed.success ? (parsed.data.employmentType ?? null) : null;
+}
+
 /**
  * The Onboarding screen's facts (E12 S15): the saved profile fields onboarding hydrates from
  * when a person returns with "Save and exit" or opens setup again before finishing, each optional,
