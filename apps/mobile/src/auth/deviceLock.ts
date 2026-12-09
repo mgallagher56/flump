@@ -12,6 +12,9 @@
  * - A failed or cancelled unlock stays locked. A phone whose screen lock was removed while the
  *   lock was on cannot unlock at all: only signing out (which clears the flag) leaves it.
  * - Time in the sign-in browser or in the phone's own prompt never counts as time away.
+ * - Time away is measured on the wall clock and, when the app binary has the FlumpDevice module,
+ *   on the phone's monotonic clock too (it cannot be set back and counts while the phone sleeps).
+ *   Either clock reading 60 seconds or more, or running backwards, locks.
  * - While it is on (locked or not), it holds `"appLock"` in the shared screen capture guard
  *   (`screenCaptureGuard.ts`, Android only via `authDeps.ts`) before anyone hears of the phase,
  *   so from a cold start too, and releases it when turned off or cleared.
@@ -55,6 +58,11 @@ export interface AppLockDeps {
   /** expo-secure-store's WHEN_UNLOCKED_THIS_DEVICE_ONLY, as for the refresh token. */
   accessible: number;
   now(): number;
+  /**
+   * The phone's monotonic clock in milliseconds (`nativeClock.ts`), or null when it cannot be
+   * read. Absent or null: the wall clock alone decides, as before.
+   */
+  monotonicNow?(): number | null;
   /** True while the sign-in browser is open: leaving for it is not time away. */
   isExempt(): boolean;
   /** What the phone's prompt says for each action. */
@@ -100,14 +108,29 @@ function toCaptureGuard(
     : { guard: createScreenCaptureGuard(capture), owned: true };
 }
 
+/** Backwards (the clock was set back) or 60 seconds or more. */
+function isTimeAway(elapsed: number): boolean {
+  return elapsed < 0 || elapsed >= LOCK_AFTER_MS;
+}
+
 export function createAppLock(deps: AppLockDeps): AppLock {
   let phase: AppLockPhase = "checking";
-  let leftAt: number | null = null;
+  // In memory only: a reboot (which also restarts the monotonic clock) ends the process, and a
+  // cold start with the lock on is locked anyway, so no boot id is needed.
+  let leftAt: { wall: number; mono: number | null } | null = null;
   let prompting = 0;
   const capture = toCaptureGuard(deps.screenCapture);
   const captureGuard = capture?.guard;
   const listeners = new Set<(phase: AppLockPhase) => void>();
   const options = { keychainAccessible: deps.accessible };
+
+  function readMonotonic(): number | null {
+    try {
+      return deps.monotonicNow?.() ?? null;
+    } catch {
+      return null;
+    }
+  }
 
   function set(next: AppLockPhase) {
     if (next === phase) {
@@ -180,7 +203,7 @@ export function createAppLock(deps: AppLockDeps): AppLock {
   function appStateChanged(next: AppStateLike) {
     if (next === "background") {
       if (phase === "unlocked" && !deps.isExempt() && prompting === 0) {
-        leftAt = deps.now();
+        leftAt = { wall: deps.now(), mono: readMonotonic() };
       }
       return;
     }
@@ -193,9 +216,13 @@ export function createAppLock(deps: AppLockDeps): AppLock {
     const awayFrom = leftAt;
     leftAt = null;
     if (phase === "unlocked" && awayFrom !== null) {
-      const elapsed = deps.now() - awayFrom;
-      // Fail closed if the clock moved backwards while away, as well as after 60 seconds.
-      if (elapsed < 0 || elapsed >= LOCK_AFTER_MS) {
+      const wallElapsed = deps.now() - awayFrom.wall;
+      const monoNow = awayFrom.mono === null ? null : readMonotonic();
+      const monoElapsed =
+        awayFrom.mono === null || monoNow === null ? null : monoNow - awayFrom.mono;
+      // Fail closed if either clock moved backwards while away, as well as after 60 seconds on
+      // either: a wall clock set back by less than the time away is caught by the monotonic one.
+      if (isTimeAway(wallElapsed) || (monoElapsed !== null && isTimeAway(monoElapsed))) {
         set("locked");
       }
     }

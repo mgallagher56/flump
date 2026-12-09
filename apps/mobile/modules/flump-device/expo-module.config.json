@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["FlumpDeviceModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.flumpdevice.FlumpDeviceModule"]
+  }
+}

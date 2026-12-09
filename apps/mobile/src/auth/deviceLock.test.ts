@@ -24,8 +24,12 @@ function memoryStore(initial: Record<string, string> = {}) {
   return store;
 }
 
-function harness(over: { flag?: string; level?: number; succeed?: boolean } = {}) {
+function harness(
+  over: { flag?: string; level?: number; succeed?: boolean; monotonic?: boolean } = {},
+) {
   let clock = 1_000_000;
+  // The phone's monotonic clock (FlumpDevice); null when a reading fails.
+  let mono: number | null = 5000;
   let level = over.level ?? BIOMETRIC_STRONG;
   let succeed = over.succeed ?? true;
   let exempt = false;
@@ -47,6 +51,9 @@ function harness(over: { flag?: string; level?: number; succeed?: boolean } = {}
     isExempt: () => exempt,
     prompts: { unlock: "Unlock Flump", turnOn: "Turn on", turnOff: "Turn off" },
   };
+  if (over.monotonic) {
+    deps.monotonicNow = () => mono;
+  }
   const lock = createAppLock(deps);
   return {
     lock,
@@ -58,6 +65,12 @@ function harness(over: { flag?: string; level?: number; succeed?: boolean } = {}
     },
     setNow: (ms: number) => {
       clock = ms;
+    },
+    advanceMono: (ms: number) => {
+      mono = mono === null ? null : mono + ms;
+    },
+    setMono: (ms: number | null) => {
+      mono = ms;
     },
     setLevel: (next: number) => {
       level = next;
@@ -112,6 +125,77 @@ describe("app lock on a cold start", () => {
     const h = harness({ flag: "on", level: NONE });
     await h.lock.start();
     expect(h.lock.getPhase()).toBe("noScreenLock");
+  });
+});
+
+async function unlockedMono() {
+  const h = harness({ flag: "on", monotonic: true });
+  await h.lock.start();
+  await h.lock.unlock();
+  expect(h.lock.getPhase()).toBe("unlocked");
+  return h;
+}
+
+/** Away with the wall clock moving `wall` and the monotonic clock `mono`. */
+function away(h: ReturnType<typeof harness>, wall: number, mono: number) {
+  h.lock.appStateChanged("background");
+  h.advance(wall);
+  h.advanceMono(mono);
+  h.lock.appStateChanged("active");
+}
+
+describe("the 60 second timer with the phone's monotonic clock", () => {
+  it("locks when the wall clock was set back by less than the time away", async () => {
+    const h = await unlockedMono();
+    away(h, 10_000, 90_000);
+    expect(h.lock.getPhase()).toBe("locked");
+  });
+
+  it("locks when the monotonic clock reads lower than when the app left", async () => {
+    const h = await unlockedMono();
+    away(h, 10_000, -1);
+    expect(h.lock.getPhase()).toBe("locked");
+  });
+
+  it("stays unlocked after 30 seconds on both clocks", async () => {
+    const h = await unlockedMono();
+    away(h, 30_000, 30_000);
+    expect(h.lock.getPhase()).toBe("unlocked");
+  });
+
+  it("locks after 61 seconds on both clocks", async () => {
+    const h = await unlockedMono();
+    away(h, 61_000, 61_000);
+    expect(h.lock.getPhase()).toBe("locked");
+  });
+
+  it("still locks on the wall clock alone when the monotonic clock is short", async () => {
+    const h = await unlockedMono();
+    away(h, 61_000, 10_000);
+    expect(h.lock.getPhase()).toBe("locked");
+  });
+
+  it("falls back to the wall clock when a monotonic reading fails", async () => {
+    const h = await unlockedMono();
+    h.lock.appStateChanged("background");
+    h.setMono(null);
+    h.advance(30_000);
+    h.lock.appStateChanged("active");
+    expect(h.lock.getPhase()).toBe("unlocked");
+
+    h.setMono(null);
+    h.lock.appStateChanged("background");
+    h.setMono(1_000_000);
+    h.advance(10_000);
+    h.lock.appStateChanged("active");
+    expect(h.lock.getPhase()).toBe("unlocked");
+  });
+
+  it("keeps the sign-in browser exemption", async () => {
+    const h = await unlockedMono();
+    h.setExempt(true);
+    away(h, 10_000, 600_000);
+    expect(h.lock.getPhase()).toBe("unlocked");
   });
 });
 
