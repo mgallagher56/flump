@@ -49,6 +49,12 @@ export interface SceneStageProps {
   className?: string;
   /** `screen`: the journey's sticky full-screen layer. `band`: fills its positioned band (a hero). */
   fit?: "screen" | "band";
+  /**
+   * How near, in screens, the watched range must come before the scene loads: 1.5 by default. The
+   * journey asks from further, so its glass shaders are built before the first stop rather than
+   * stalling the stop's arrival on a slow machine, whatever sits above it (9 Dec 2026).
+   */
+  reach?: number;
   "data-testid"?: string;
 }
 
@@ -59,7 +65,7 @@ export interface SceneStageProps {
  * The server render, a page without JavaScript and a reduced-motion page show the still layer.
  * The scene loads after first paint, by the caller's dynamic import, only when `useScenePower()`
  * says `live` (not under reduced motion, data saver, under 4 GB or 4 cores, without WebGL or
- * under 28 fps) and the range is within a screen and a half. It stops its frames the moment
+ * under 28 fps) and the range is within `reach` screens (a screen and a half unless set). It stops its frames the moment
  * reduced motion applies (the header's "Reduce motion" too), re-reads its colours on a theme
  * change, and if it gives up (context lost, too slow, download failed) the still stays for this
  * visit.
@@ -71,6 +77,7 @@ export const SceneStage: FC<SceneStageProps> = ({
   onSceneChange,
   className,
   fit = "screen",
+  reach = 1.5,
   "data-testid": testId = "scene-stage",
 }) => {
   const power = useScenePower();
@@ -144,7 +151,7 @@ export const SceneStage: FC<SceneStageProps> = ({
             begin();
           }
         },
-        { rootMargin: "150% 0px 150% 0px" },
+        { rootMargin: `${reach * 100}% 0px ${reach * 100}% 0px` },
       );
       observer.observe(watched);
     }
@@ -156,7 +163,7 @@ export const SceneStage: FC<SceneStageProps> = ({
       handleRef.current = null;
       setDrawn(false);
     };
-  }, [live, watchRef, reportFps]);
+  }, [live, watchRef, reportFps, reach]);
 
   useEffect(() => {
     handleRef.current?.setRunning(running);
