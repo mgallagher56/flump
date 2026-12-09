@@ -54,6 +54,23 @@ export const widgetCard = cva({
         _before: { opacity: "1", transition: "none" },
       },
     },
+    cursor: "pointer",
+    // The top edge keeps its section colour on hover.
+    _hover: {
+      borderLeftColor: "border.strong",
+      borderRightColor: "border.strong",
+      borderBottomColor: "border.strong",
+      "@media screen and (forced-colors: none)": {
+        boxShadow: "depthHover",
+      },
+    },
+    // One ring, on the card, and only for keyboard focus on its stretched link.
+    "&:has(a:focus-visible)": {
+      outlineWidth: "2px",
+      outlineStyle: "solid",
+      outlineColor: "border.focusRing",
+      outlineOffset: "2px",
+    },
     _highContrast: {
       "&[data-card]": {
         backgroundImage: "none",
@@ -81,32 +98,9 @@ export const widgetCard = cva({
       rose: { borderTopColor: "chart.series5" },
       damson: { borderTopColor: "accent" },
     },
-    interactive: {
-      true: {
-        cursor: "pointer",
-        // The top edge keeps its section colour on hover.
-        _hover: {
-          borderLeftColor: "border.strong",
-          borderRightColor: "border.strong",
-          borderBottomColor: "border.strong",
-          "@media screen and (forced-colors: none)": {
-            boxShadow: "depthHover",
-          },
-        },
-        // One ring, on the card, and only for keyboard focus on its stretched link.
-        "&:has(a:focus-visible)": {
-          outlineWidth: "2px",
-          outlineStyle: "solid",
-          outlineColor: "border.focusRing",
-          outlineOffset: "2px",
-        },
-      },
-      false: {},
-    },
   },
   defaultVariants: {
     colour: "teal",
-    interactive: false,
   },
 });
 
@@ -187,15 +181,5 @@ export const widgetLink = cva({
     },
     // The card draws the focus ring (see widgetCard), so the link draws none of its own.
     _focusVisible: { outline: "none" },
-  },
-});
-
-export const widgetLock = cva({
-  base: {
-    display: "inline-flex",
-    alignItems: "center",
-    paddingX: "8px",
-    minHeight: "32px",
-    color: "text.secondary",
   },
 });

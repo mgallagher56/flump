@@ -20,13 +20,10 @@ const W = "apps/web/app/";
 const M = "apps/marketing/src/";
 
 const OWNERS: Array<[RegExp, CopyOwner]> = [
-  // PR 4: dashboard and sandbox
+  // PR 4: dashboard
   [new RegExp(`^${W}features/dashboard/`), "PR 4"],
   [new RegExp(`^${W}components/dashboard/`), "PR 4"],
-  [new RegExp(`^${W}features/snapshot/components/MonthlyCheckInCard/`), "PR 4"],
-  [new RegExp(`^${W}routes/(_index|app\\._index|sandbox|app\\.sandbox)\\.tsx$`), "PR 4"],
-  [new RegExp(`^${W}features/sandbox/`), "PR 4"],
-  [new RegExp(`^${W}features/signed-out/components/(SandboxBar|SampleDataNote)/`), "PR 4"],
+  [new RegExp(`^${W}routes/(_index|app\\._index)\\.tsx$`), "PR 4"],
   // PR 5: accounts, history, budget
   [new RegExp(`^${W}features/accounts/`), "PR 5"],
   [new RegExp(`^${W}components/accounts/`), "PR 5"],

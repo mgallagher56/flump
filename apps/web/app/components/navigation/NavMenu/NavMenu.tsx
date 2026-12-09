@@ -6,7 +6,6 @@ import type { FC, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink as RouterNavLink, useLocation } from "react-router";
 import { navLabel } from "../buildNavManifest";
-import { DisabledNavItem } from "../DisabledNavItem";
 import type { NavRouteItem } from "../navConfig";
 import { navPillLink } from "../navPill.styles";
 import {
@@ -35,8 +34,6 @@ interface NavMenuProps {
   isMobile?: boolean;
   variant?: "desktop" | "mobile";
   onNavigate?: () => void;
-  /** Mobile only: routes this returns true for render as disabled "Sign up to open" items (sandbox). */
-  isRouteDisabled?: (item: NavRouteItem) => boolean;
   /**
    * Mobile variant: groups the top bar already shows inline from the nav breakpoint (tablets), so
    * the drawer drops its copy there instead of listing the group twice.
@@ -199,23 +196,11 @@ const NavMenuLink: FC<{
   </RouterNavLink>
 );
 
-const DisabledMobileItem: FC<{ item: NavRouteItem }> = ({ item }) => {
-  const { t } = useTranslation();
-  return (
-    <DisabledNavItem
-      icon={item.icon && <IconTile icon={item.icon} size={24} tone="teal" />}
-      id={`nav-disabled-${item.key}`}
-      label={navLabel(t, item.label ?? item.key)}
-    />
-  );
-};
-
 const NavMenu: FC<NavMenuProps> = ({
   routes,
   isMobile,
   variant = "desktop",
   onNavigate,
-  isRouteDisabled,
   isGroupInlineFromNavInline,
 }) => {
   const { t } = useTranslation();
@@ -241,9 +226,7 @@ const NavMenu: FC<NavMenuProps> = ({
                   {navLabel(t, route.label ?? route.key)}
                 </div>
                 {route.children.map((child) =>
-                  child.route && isRouteDisabled?.(child) ? (
-                    <DisabledMobileItem key={child.key} item={child} />
-                  ) : child.route ? (
+                  child.route ? (
                     <NavMenuLink
                       icon={child.icon && <IconTile icon={child.icon} size={24} tone="teal" />}
                       key={child.key}
@@ -260,10 +243,6 @@ const NavMenu: FC<NavMenuProps> = ({
 
           if (!route.route) {
             return null;
-          }
-
-          if (isRouteDisabled?.(route)) {
-            return <DisabledMobileItem key={route.key} item={route} />;
           }
 
           return (

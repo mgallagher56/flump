@@ -26,7 +26,6 @@ import {
   londonMonth,
 } from "~/features/snapshot/snapshotModel";
 import { loadWorkspacePicture } from "~/services/backend-client.server";
-import { isDemoMode } from "~/utils/demoData";
 import { knownOrNull } from "~/utils/financialPicture";
 import { getMarketingUrl } from "~/utils/marketingUrl";
 
@@ -74,10 +73,6 @@ export const loader = async (args: LoaderFunctionArgs) => {
   } = await loadWorkspacePicture(args, { ensureSignedIn: false, includeCheckIns: true });
 
   if (!user || !picture) {
-    // Demo is a single experience at /sandbox; signed-in users never see demo data.
-    if (isDemoMode(args.request.url)) {
-      return redirect("/sandbox");
-    }
     // The signed-out home lives on the marketing site; the app has no public landing page.
     return redirect(getMarketingUrl(args.request.url));
   }

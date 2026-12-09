@@ -1,12 +1,7 @@
-import { Lock } from "@flump/icons/web";
-import { Icon } from "@repo/ui";
 import type { AppNavRenderLink } from "@repo/ui";
 import { Link } from "react-router";
 
 export interface RenderNavLinkOptions {
-  /** Keys rendered as disabled "Sign up to open" buttons (signed-out sandbox). */
-  disabledKeys?: ReadonlySet<string>;
-  disabledLabel?: string;
   /** Key of the entry that renders as a button, not a link (the bottom bar "More"). */
   buttonKey?: string;
   onButtonClick?: () => void;
@@ -21,8 +16,6 @@ export interface RenderNavLinkOptions {
 /** `renderLink` for the @repo/ui nav patterns: react-router `Link`, forwarding `aria-current`. */
 export const createRenderNavLink =
   ({
-    disabledKeys,
-    disabledLabel = "Sign up to open",
     buttonKey,
     onButtonClick,
     buttonLabel,
@@ -45,24 +38,6 @@ export const createRenderNavLink =
           onClick={onButtonClick}
         >
           {children}
-        </button>
-      );
-    }
-    if (disabledKeys?.has(item.key)) {
-      return (
-        <button
-          aria-disabled="true"
-          aria-label={`${item.label}: ${disabledLabel}`}
-          className={className}
-          data-sample-disabled="true"
-          data-testid={`nav-${item.key}-disabled`}
-          id={`nav-${item.key}-disabled`}
-          title={disabledLabel}
-          type="button"
-          onClick={(event) => event.preventDefault()}
-        >
-          {children}
-          <Icon icon={Lock} size="sm" />
         </button>
       );
     }

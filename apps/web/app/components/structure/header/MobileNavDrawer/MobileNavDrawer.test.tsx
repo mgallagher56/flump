@@ -4,8 +4,6 @@ import customRender from "~/testUtils/customRender";
 import MobileNavDrawer, { currentFooterRow } from "./MobileNavDrawer";
 
 const mockLocation = { pathname: "/", search: "" };
-const beta = vi.hoisted(() => ({ inviteOnly: false }));
-vi.mock("~/hooks/useInviteOnly", () => ({ useInviteOnly: () => beta.inviteOnly }));
 
 vi.mock("react-router", async () => {
   const actual: Record<string, unknown> = await vi.importActual("react-router");
@@ -227,50 +225,11 @@ describe("<MobileNavDrawer /> modal behaviour", () => {
   });
 });
 
-describe("<MobileNavDrawer /> sandbox", () => {
-  test("lists only what the bottom bar does not, all disabled for a signed-out visitor", () => {
-    customRender(<MobileNavDrawer sandbox isOpen={true} user={null} onClose={vi.fn()} />);
-    // Home, Accounts, Budget and Pay are in the bottom bar, so not repeated here.
-    for (const key of ["budget", "accounts", "takeHome"]) {
-      expect(screen.queryByTestId(`nav-disabled-${key}`)).toBeNull();
-    }
-    expect(screen.queryByRole("link", { name: /home/i })).toBeNull();
-    for (const key of ["debt", "savings", "pension", "mortgage", "tax"]) {
-      const item = screen.getByTestId(`nav-disabled-${key}`) as HTMLButtonElement;
-      expect(item.getAttribute("aria-disabled")).toBe("true");
-      expect(item.disabled).toBe(false);
-      expect(item.textContent).toMatch(/signUpToOpen/);
-    }
-  });
-
-  test("puts a Sign up link first and keeps disabled items inside the focus trap", () => {
-    customRender(<MobileNavDrawer sandbox isOpen={true} user={null} onClose={vi.fn()} />);
-    const signUp = screen.getByRole("link", { name: /signUp/ });
-    expect(signUp.getAttribute("href")).toBe("/signup");
-    const dialog = screen.getByTestId("mobile-nav-drawer");
-    const focusable = Array.from(
-      dialog.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"),
-    );
-    expect(focusable).toContain(screen.getByTestId("nav-disabled-debt"));
-    // Wrapping Tab from the last focusable element returns to the first (the close button).
-    const last = focusable[focusable.length - 1];
-    last.focus();
-    fireEvent.keyDown(document, { key: "Tab" });
-    expect(document.activeElement).toBe(focusable[0]);
-  });
-
-  test("offers no Sign up link in the sandbox while the beta is invite-only", () => {
-    beta.inviteOnly = true;
-    try {
-      customRender(<MobileNavDrawer sandbox isOpen={true} user={null} onClose={vi.fn()} />);
-      expect(screen.queryByRole("link", { name: /signUp/ })).toBeNull();
-    } finally {
-      beta.inviteOnly = false;
-    }
-  });
-
-  test("shows only Home when signed out outside the sandbox", () => {
+describe("<MobileNavDrawer /> signed out", () => {
+  test("lists Home and no app pages, none of them disabled", () => {
     customRender(<MobileNavDrawer isOpen={true} user={null} onClose={vi.fn()} />);
+    expect(screen.getByRole("link", { name: /home/i }).getAttribute("href")).toBe("/");
+    expect(screen.queryByRole("link", { name: /debt/i })).toBeNull();
     expect(screen.queryByTestId("nav-disabled-debt")).toBeNull();
   });
 });

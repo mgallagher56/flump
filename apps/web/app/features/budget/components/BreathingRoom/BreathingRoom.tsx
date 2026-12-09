@@ -3,7 +3,7 @@ import type { Figure, MonthsOfCover } from "@flump/finance-engine";
 import { LifeBuoy } from "@flump/icons/web";
 import { CollapsibleSection, FigureWorking, InfoTip, Money, ResultBlock } from "@repo/ui";
 import type { FC, ReactNode } from "react";
-import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";
+import { Link } from "react-router";
 import {
   BREATHING_ROOM_DESCRIPTION,
   BREATHING_ROOM_DETAIL,
@@ -115,16 +115,14 @@ export const BreathingRoom: FC<BreathingRoomProps> = ({ figure, basis, whatIf })
                   <Money size="sm" value={saved.monthlyEssentials} />
                 </span>{" "}
                 a month.{" "}
-                <SampleAwareLink
+                <Link
                   className={breathingRoomSourceLink()}
                   data-testid="breathing-room-savings-link"
                   id="breathing-room-savings-link"
-                  sampleAriaLabel="Sign up to view your savings accounts"
-                  sampleLabel="View your savings accounts"
                   to="/app/savings"
                 >
                   View your savings accounts
-                </SampleAwareLink>
+                </Link>
               </p>
               {saved.workings?.liquidCash || saved.workings?.monthlyEssentials ? (
                 <div className={breathingRoomWorkingsRow()}>

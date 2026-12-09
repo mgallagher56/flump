@@ -3,7 +3,7 @@ import type { FinancialPicture } from "@flump/finance-engine";
 import { FigureWorking, HeroFigure, KpiCard, KpiStrip } from "@repo/ui";
 import { useMemo } from "react";
 import type { FC } from "react";
-import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";
+import { Link } from "react-router";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import type { BudgetEntry } from "~/types/budget";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
@@ -48,9 +48,9 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
     ) : facts.prompt?.kind === "takeHomeNotSet" ? (
       <>
         Your take-home pay is not set, so what is left over is unknown.{" "}
-        <SampleAwareLink className={inlineLink()} to="/app/profile#settings-age-and-pay">
+        <Link className={inlineLink()} to="/app/profile#settings-age-and-pay">
           Add your salary
-        </SampleAwareLink>
+        </Link>
       </>
     ) : facts.prompt?.kind === "housingNotSet" ? (
       "Your housing payment is not set, so what is left over is unknown. Add it in your housing details below."
@@ -80,9 +80,9 @@ export const BudgetOverview: FC<BudgetOverviewProps> = ({ entries, picture: pict
       </>
     ) : facts.subline === "addSalary" ? (
       <>
-        <SampleAwareLink className={inlineLink()} to="/app/profile#settings-age-and-pay">
+        <Link className={inlineLink()} to="/app/profile#settings-age-and-pay">
           Add your salary
-        </SampleAwareLink>{" "}
+        </Link>{" "}
         to see what you have each month after essential spending.
       </>
     ) : (

@@ -2,7 +2,6 @@ import { buildFinancialPicture, financialPictureInputFromRows } from "@flump/fin
 import { render } from "@testing-library/react";
 import { MemoryRouter, RouterContextProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { SampleModeProvider } from "~/context/SampleModeContext";
 import { loader } from "~/routes/_index";
 import { loadWorkspacePicture } from "~/services/backend-client.server";
 import { HomeDashboard } from "./components/HomeDashboard";
@@ -132,19 +131,17 @@ async function homeStrip({
   }
   const { container } = render(
     <MemoryRouter>
-      <SampleModeProvider value={false}>
-        <HomeDashboard
-          accountsData={data.accountsData}
-          budgetData={data.budgetData}
-          checklistProps={{ hasAccounts: true, completedSteps: [] } as never}
-          debtData={data.debtData}
-          consumerDebtTotal={data.consumerDebtTotal}
-          mortgageData={data.mortgageData}
-          pensionData={data.pensionData}
-          savingsData={data.savingsData}
-          taxData={data.taxData}
-        />
-      </SampleModeProvider>
+      <HomeDashboard
+        accountsData={data.accountsData}
+        budgetData={data.budgetData}
+        checklistProps={{ hasAccounts: true, completedSteps: [] } as never}
+        debtData={data.debtData}
+        consumerDebtTotal={data.consumerDebtTotal}
+        mortgageData={data.mortgageData}
+        pensionData={data.pensionData}
+        savingsData={data.savingsData}
+        taxData={data.taxData}
+      />
     </MemoryRouter>,
   );
   // The strip's grid of cards (absent when the prompt stands in for it); section cards below the

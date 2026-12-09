@@ -51,15 +51,7 @@ describe("<AppBottomBar />", () => {
     expect(onMoreClick).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the sandbox bar to a signed-out visitor on /sandbox", () => {
-    renderBar(null, "/sandbox");
-    expect(screen.getByRole("navigation", BAR)).not.toBeNull();
-    const disabled = screen.getByTestId("nav-accounts-disabled");
-    expect(disabled.getAttribute("aria-disabled")).toBe("true");
-    expect(screen.getByRole("link", { name: /home/i }).getAttribute("href")).toBe("/sandbox");
-  });
-
-  it("shows nothing to a signed-out visitor elsewhere", () => {
+  it("shows nothing to a signed-out visitor", () => {
     renderBar(null, "/");
     expect(screen.queryByRole("navigation", BAR)).toBeNull();
   });

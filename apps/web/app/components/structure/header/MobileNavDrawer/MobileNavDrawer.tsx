@@ -15,7 +15,6 @@ import type { NavRouteItem } from "~/components/navigation/navConfig";
 import NavMenu from "~/components/navigation/NavMenu";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import UserLogin from "~/components/navigation/UserLogin";
-import { useInviteOnly } from "~/hooks/useInviteOnly";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { isPageEnabled } from "~/utils/pageConfig";
 import {
@@ -25,21 +24,13 @@ import {
   footerRow,
   signOutButton,
   signOutForm,
-  signUpLink,
 } from "./MobileNavDrawer.styles";
 
 interface MobileNavDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   user?: unknown;
-  /** Signed-out sandbox: list the same tabs, with everything but Home disabled ("Sign up to open"). */
-  sandbox?: boolean;
 }
-
-// Every destination in the signed-in nav needs an account, so the sandbox disables exactly these.
-const SANDBOX_DISABLED_KEYS = new Set(
-  AUTH_NAV_ROUTES.flatMap((route) => (route.children ? route.children : [route]).map((r) => r.key)),
-);
 
 type FooterRowKey = (typeof DRAWER_FOOTER_ROUTES)[number]["key"];
 
@@ -79,9 +70,8 @@ export function withoutBarPages(routes: Array<NavRouteItem>): Array<NavRouteItem
 }
 
 /** App content for the shared `NavDrawer` (modal behaviour lives in `@repo/ui`). */
-const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user, sandbox }) => {
+const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user }) => {
   const { t } = useTranslation();
-  const inviteOnly = useInviteOnly();
   const { profile } = useUserProfile();
   const { pathname, search } = useLocation();
   const currentRow = currentFooterRow(pathname, search);
@@ -91,11 +81,7 @@ const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user, sand
   });
 
   const enabled = profile.enabledPages || [];
-  const authRoutes = user
-    ? filterNavRoutes(AUTH_NAV_ROUTES, enabled, isPageEnabled)
-    : sandbox
-      ? AUTH_NAV_ROUTES
-      : [];
+  const authRoutes = user ? filterNavRoutes(AUTH_NAV_ROUTES, enabled, isPageEnabled) : [];
 
   return (
     <NavDrawer
@@ -136,24 +122,15 @@ const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user, sand
         </>
       }
     >
-      {sandbox && !user && !inviteOnly ? (
-        <Link className={signUpLink()} to="/signup" onClick={onClose}>
-          {t("signUp", "Sign up")}
-          <span>{t("signUpToOpen", "Sign up to open")}</span>
-        </Link>
-      ) : null}
       <NavMenu
         isMobile
         routes={
-          // The bottom bar shows signed in and in the sandbox; elsewhere the drawer is the only nav.
-          user || sandbox ? withoutBarPages(authRoutes) : [HOME_NAV_ROUTE, ...authRoutes]
+          // The bottom bar shows only when signed in; signed out the drawer is the only nav.
+          user ? withoutBarPages(authRoutes) : [HOME_NAV_ROUTE, ...authRoutes]
         }
         // Signed in, "Pay" with its pages is inline in the tablet top bar, so the drawer drops it
-        // there. The signed-out bar shows only Home, so the sandbox drawer keeps every group.
+        // there.
         isGroupInlineFromNavInline={user ? (item) => BAR_KEYS.has(item.key) : undefined}
-        isRouteDisabled={
-          sandbox && !user ? (item) => SANDBOX_DISABLED_KEYS.has(item.key) : undefined
-        }
         variant="mobile"
         onNavigate={onClose}
       />

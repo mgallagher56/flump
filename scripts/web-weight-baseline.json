@@ -127,12 +127,6 @@
         "cssGzip": 41406
       }
     },
-    "routes/app.sandbox": {
-      "baseline": {
-        "firstLoadJsGzip": 265939,
-        "cssGzip": 41406
-      }
-    },
     "routes/app.savings": {
       "baseline": {
         "firstLoadJsGzip": 533625,
@@ -202,12 +196,6 @@
     "routes/ping": {
       "baseline": {
         "firstLoadJsGzip": 266235,
-        "cssGzip": 41406
-      }
-    },
-    "routes/sandbox": {
-      "baseline": {
-        "firstLoadJsGzip": 265939,
         "cssGzip": 41406
       }
     },

@@ -3,12 +3,12 @@ import { Button, Icon, usePointerLight, VisuallyHidden } from "@repo/ui";
 import { useId } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
-import { CHECK_IN_ROUTE, isCheckInDue } from "~/features/snapshot/components/MonthlyCheckInCard";
-import type { MonthlyCheckInCardProps } from "~/features/snapshot/components/MonthlyCheckInCard";
+import { CHECK_IN_ROUTE, isCheckInDue } from "~/features/snapshot/checkInDue";
+import type { CheckInDueInput } from "~/features/snapshot/checkInDue";
 import { formatMonth } from "~/features/snapshot/snapshotModel";
 import { row, rowIcon, rowText } from "./CheckInRow.styles";
 
-export type CheckInRowProps = MonthlyCheckInCardProps;
+export type CheckInRowProps = CheckInDueInput;
 
 const MONTH_KEY = /^(\d{4})-(0[1-9]|1[0-2])$/;
 

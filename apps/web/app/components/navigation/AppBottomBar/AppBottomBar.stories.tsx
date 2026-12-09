@@ -24,18 +24,8 @@ export const SignedIn: Story = {
   },
 };
 
-export const SandboxSignedOut: Story = {
-  args: { user: null },
-  parameters: at("/sandbox"),
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByRole("navigation", { name: "Main navigation" }),
-    ).toBeInTheDocument();
-  },
-};
-
-export const SandboxSignedOutDark: Story = {
+export const SignedInDark: Story = {
   globals: { theme: "dark" },
-  args: { user: null },
-  parameters: at("/sandbox"),
+  args: { user: { id: "1" } },
+  parameters: at("/app/budget"),
 };
