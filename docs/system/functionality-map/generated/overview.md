@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 66 | Sections: 454 | Excluded routes: 23
+Mapped pages: 68 | Sections: 456 | Excluded routes: 23
 
 ## web
 
@@ -748,11 +748,11 @@ Mapped pages: 66 | Sections: 454 | Excluded routes: 23
 ### mobile-more: More
 
 - Route: `/more` (auth: `required`, file: `apps/mobile/app/(app)/(tabs)/more.tsx`)
-- Purpose: The More tab (E12 S4, S9), also opened by each tab's header menu button. It lists what web's phone drawer lists below the bottom bar for the pages the person has switched on, in web's groups and order on one card. The groups are Pay (Self Assessment, only when switched on), Savings and pension (Savings, Pension, Retirement) and Debt and borrowing (Cards and loans, Mortgage); a group left with one page becomes one row under the group's name or the page's. Then come Settings, Connect AI and Calculators as tiles, and Sign out, which asks first. Development builds add the device check, gallery and sign-in check links. It reads the switched-on pages from the profile; offline or with none read, the default set. Mortgage estimates has no row; it is reached from Mortgage and Savings.
+- Purpose: The More tab (E12 S4, S9), also opened by each tab's header menu button. Starts with a Profile row showing the person's name (falling back to Profile). Below that, lists what web's phone drawer lists below the bottom bar for the pages the person has switched on, in web's groups and order on one card. Self Assessment (when switched on) is shown as its own row with no Pay heading; Savings and pension holds Savings, Pension and Retirement; Debt and borrowing holds Cards and loans and Mortgage; a group left with one page becomes one row under the group's name or the page's. Then come Settings, Connect AI and Calculators as tiles, and Sign out, which asks first. Development builds add the device check, gallery and sign-in check links. It reads the name and switched-on pages from the profile; offline or with none read, the default set. Mortgage estimates has no row; it is reached from Mortgage and Savings.
 
-| Section | Component                               | Facts read                  | Figures |
-| ------- | --------------------------------------- | --------------------------- | ------- |
-| `list`  | `apps/mobile/src/screens/More/More.tsx` | `enabled-pages-and-widgets` | -       |
+| Section | Component                               | Facts read                                     | Figures |
+| ------- | --------------------------------------- | ---------------------------------------------- | ------- |
+| `list`  | `apps/mobile/src/screens/More/More.tsx` | `name-and-avatar`, `enabled-pages-and-widgets` | -       |
 
 ### mobile-more-page: A More page
 
@@ -857,6 +857,16 @@ Mapped pages: 66 | Sections: 454 | Excluded routes: 23
 | `scenario-zone`     | `apps/mobile/src/components/PayRiseTool/PayRiseTool.tsx`       | `salary`, `tax-region`, `pension-rates`, `student-loan-plan`                                       | `take-home` |
 | `pay-details-sheet` | `apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx` | `salary`, `employment-type`, `tax-region`, `student-loan-plan`, `pension-rates`                    | -           |
 
+### mobile-profile: Profile
+
+- Route: `/profile` (auth: `required`, file: `apps/mobile/app/(app)/profile.tsx`)
+- Purpose: Standalone Profile page reached from the top row of More and flump://settings/profile. Holds who you are (editable first and last name saved on leaving the field) and your money basics (pay, tax region, year of birth and partner mode). Pay and tax region open Pay's Edit pay details sheet; picture, year of birth and partner mode link to the website; ends with a link to Settings.
+
+| Section        | Component                                                     | Facts read                                                              | Figures |
+| -------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------- | ------- |
+| `details`      | `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx` | `name-and-avatar`                                                       | -       |
+| `money-basics` | `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx` | `salary`, `typed-take-home`, `tax-region`, `birth-year`, `partner-mode` | -       |
+
 ### mobile-self-assessment-source: Income source
 
 - Route: `/self-assessment/:source` (auth: `required`, file: `apps/mobile/app/(app)/self-assessment/[source].tsx`)
@@ -873,12 +883,11 @@ Mapped pages: 66 | Sections: 454 | Excluded routes: 23
 ### mobile-settings: Settings
 
 - Route: `/settings` (auth: `required`, file: `apps/mobile/app/(app)/settings/index.tsx`)
-- Purpose: Settings on a phone (E12 S9), opened by More's Settings tile and flump://page/settings. Web's settings tabs as a list of pushed pages, Profile, This phone, Security and Data, since the app has no tabs component, then the Motion card with the lasting Reduce motion switch, kept on this phone and written alike by the header's Pause motion. It reads nothing from Flump.
+- Purpose: Settings on a phone (E12 S9), opened by More's Settings tile, Profile's Settings link and flump://page/settings. Lists Preferences, This phone, Connect AI, Security and Data. Motion lives in This phone. It reads nothing from Flump.
 
-| Section  | Component                                       | Facts read | Figures |
-| -------- | ----------------------------------------------- | ---------- | ------- |
-| `list`   | `apps/mobile/src/screens/Settings/Settings.tsx` | -          | -       |
-| `motion` | `apps/mobile/src/screens/Settings/Settings.tsx` | -          | -       |
+| Section | Component                                       | Facts read | Figures |
+| ------- | ----------------------------------------------- | ---------- | ------- |
+| `list`  | `apps/mobile/src/screens/Settings/Settings.tsx` | -          | -       |
 
 ### mobile-settings-data: Data
 
@@ -903,25 +912,34 @@ Mapped pages: 66 | Sections: 454 | Excluded routes: 23
 ### mobile-settings-phone: This phone
 
 - Route: `/settings/phone` (auth: `required`, file: `apps/mobile/app/(app)/settings/phone.tsx`)
-- Purpose: Choices kept on this phone only (E12 S9, S18, CROSS-PLATFORM X9). The colour theme as three radio rows, System, Light and Dark, writing the same stored choice as the header's button; Hide amounts, which masks every amount on Home and the Accounts list (on Android it also blocks screenshots and blanks the app switcher card); then app lock, which asks the phone first and covers the app on a cold start, after 60 seconds away and in the app switcher. It works offline and reads nothing from Flump.
+- Purpose: Choices kept on this phone only (E12 S9, S18, CROSS-PLATFORM X9). The colour theme as three radio rows, System, Light and Dark, writing the same stored choice as the header's button; Hide amounts, which masks every amount on Home and the Accounts list (on Android it also blocks screenshots and blanks the app switcher card); Motion with the lasting Reduce motion switch; then app lock, which asks the phone first and covers the app on a cold start, after 60 seconds away and in the app switcher. It works offline and reads nothing from Flump.
 
 | Section        | Component                                                              | Facts read | Figures |
 | -------------- | ---------------------------------------------------------------------- | ---------- | ------- |
 | `theme`        | `apps/mobile/src/screens/SettingsPhone/SettingsPhone.tsx`              | -          | -       |
 | `hide-amounts` | `apps/mobile/src/components/HideAmountsSetting/HideAmountsSetting.tsx` | -          | -       |
+| `motion`       | `apps/mobile/src/screens/SettingsPhone/SettingsPhone.tsx`              | -          | -       |
 | `app-lock`     | `apps/mobile/src/components/AppLockSetting/AppLockSetting.tsx`         | -          | -       |
+
+### mobile-settings-preferences: Preferences
+
+- Route: `/settings/preferences` (auth: `required`, file: `apps/mobile/app/(app)/settings/preferences.tsx`)
+- Purpose: Settings, Preferences. Holds how Flump behaves across your account, moved from Profile. Includes what counts in your net worth (shown only for accounts they change, opened directly from Home's and Accounts' Change what counts via ?focus=net-worth), check-in day (1st to 31st) with a device-only monthly reminder switch (local notifications via expo-notifications, no push tokens), and Self Assessment under Sections you use. Each profile change saves at once with PATCH /v1/user-profile and If-Match.
+
+| Section             | Component                                                             | Facts read                          | Figures |
+| ------------------- | --------------------------------------------------------------------- | ----------------------------------- | ------- |
+| `net-worth-choices` | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `net-worth-choices`, `account-type` | -       |
+| `check-in-day`      | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `check-in-day`                      | -       |
+| `sections`          | `apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx` | `enabled-pages-and-widgets`         | -       |
 
 ### mobile-settings-profile: Profile
 
 - Route: `/settings/profile` (auth: `required`, file: `apps/mobile/app/(app)/settings/profile.tsx`)
-- Purpose: What web's Profile tab lets a person change that the app honours today (E12 S9). First and last name, saved on leaving the field when changed; the two net worth switches, shown only for the accounts they change (both when the accounts cannot be read), which write the profile query so Home follows; the check-in day, 1st to 31st; and Self Assessment under Sections you use, which adds Self Assessment to More's Pay group. Each change saves at once with PATCH /v1/user-profile and If-Match. The rest of web's tab is one line and one link to the website; that line still lists deleting your financial data, which the app's Data page now does. Home's and Accounts' Change what counts open it at the net worth group (?focus=net-worth).
+- Purpose: Redirects existing /settings/profile links to the standalone /profile page, or to /settings/preferences?focus=net-worth when ?focus=net-worth is given.
 
-| Section             | Component                                                     | Facts read                          | Figures |
-| ------------------- | ------------------------------------------------------------- | ----------------------------------- | ------- |
-| `details`           | `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx` | `name-and-avatar`                   | -       |
-| `net-worth-choices` | `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx` | `net-worth-choices`, `account-type` | -       |
-| `check-in-day`      | `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx` | `check-in-day`                      | -       |
-| `sections`          | `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx` | `enabled-pages-and-widgets`         | -       |
+| Section    | Component                                    | Facts read | Figures |
+| ---------- | -------------------------------------------- | ---------- | ------- |
+| `redirect` | `apps/mobile/app/(app)/settings/profile.tsx` | -          | -       |
 
 ### mobile-settings-reset-data: Delete your financial data
 

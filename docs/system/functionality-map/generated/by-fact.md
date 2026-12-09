@@ -197,7 +197,7 @@
 | `account-type`                    | `mobile.mobile-more-page.mortgage-header`                         | mobile/mobile-more-page              | `/page/:key`                   |
 | `account-type`                    | `mobile.mobile-more-page.savings-accounts-list`                   | mobile/mobile-more-page              | `/page/:key`                   |
 | `account-type`                    | `mobile.mobile-more-page.savings-hero-and-kpis`                   | mobile/mobile-more-page              | `/page/:key`                   |
-| `account-type`                    | `mobile.mobile-settings-profile.net-worth-choices`                | mobile/mobile-settings-profile       | `/settings/profile`            |
+| `account-type`                    | `mobile.mobile-settings-preferences.net-worth-choices`            | mobile/mobile-settings-preferences   | `/settings/preferences`        |
 | `account-type`                    | `mobile.sign-in.net-worth-basis`                                  | mobile/sign-in                       | `/`                            |
 | `account-type`                    | `mobile.sign-in.setup-checklist`                                  | mobile/sign-in                       | `/`                            |
 | `account-type`                    | `web.account-detail.edit-account-dialog`                          | web/account-detail                   | `/app/accounts/:account`       |
@@ -254,6 +254,7 @@
 | `birth-year`                      | `mobile.mobile-more-page.retirement-hero-and-kpis`                | mobile/mobile-more-page              | `/page/:key`                   |
 | `birth-year`                      | `mobile.mobile-onboarding.step-income`                            | mobile/mobile-onboarding             | `/onboarding`                  |
 | `birth-year`                      | `mobile.mobile-onboarding.step-review`                            | mobile/mobile-onboarding             | `/onboarding`                  |
+| `birth-year`                      | `mobile.mobile-profile.money-basics`                              | mobile/mobile-profile                | `/profile`                     |
 | `birth-year`                      | `web.onboarding.step-review`                                      | web/onboarding                       | `/app/onboarding`              |
 | `birth-year`                      | `web.profile.age-and-pay`                                         | web/profile                          | `/app/profile`                 |
 | `birth-year`                      | `web.retirement.hero`                                             | web/retirement                       | `/app/retirement`              |
@@ -308,7 +309,7 @@
 | `card-limit-and-zero-percent-end` | `web.debt.debt-dialog`                                            | web/debt                             | `/app/debt`                    |
 | `card-limit-and-zero-percent-end` | `web.debt.debts-list`                                             | web/debt                             | `/app/debt`                    |
 | `card-limit-and-zero-percent-end` | `web.debt.hero-and-kpis`                                          | web/debt                             | `/app/debt`                    |
-| `check-in-day`                    | `mobile.mobile-settings-profile.check-in-day`                     | mobile/mobile-settings-profile       | `/settings/profile`            |
+| `check-in-day`                    | `mobile.mobile-settings-preferences.check-in-day`                 | mobile/mobile-settings-preferences   | `/settings/preferences`        |
 | `check-in-day`                    | `mobile.sign-in.check-in-row`                                     | mobile/sign-in                       | `/`                            |
 | `check-in-day`                    | `web.dashboard.check-in-row`                                      | web/dashboard                        | `/`                            |
 | `check-in-day`                    | `web.history.history-chart`                                       | web/history                          | `/app/accounts/history`        |
@@ -344,7 +345,7 @@
 | `enabled-pages-and-widgets`       | `mobile.mobile-more-page.self-assessment-opt-in-gate`             | mobile/mobile-more-page              | `/page/:key`                   |
 | `enabled-pages-and-widgets`       | `mobile.mobile-more.list`                                         | mobile/mobile-more                   | `/more`                        |
 | `enabled-pages-and-widgets`       | `mobile.mobile-onboarding.step-review`                            | mobile/mobile-onboarding             | `/onboarding`                  |
-| `enabled-pages-and-widgets`       | `mobile.mobile-settings-profile.sections`                         | mobile/mobile-settings-profile       | `/settings/profile`            |
+| `enabled-pages-and-widgets`       | `mobile.mobile-settings-preferences.sections`                     | mobile/mobile-settings-preferences   | `/settings/preferences`        |
 | `enabled-pages-and-widgets`       | `mobile.sign-in.setup-checklist`                                  | mobile/sign-in                       | `/`                            |
 | `enabled-pages-and-widgets`       | `web.dashboard.housekeeping`                                      | web/dashboard                        | `/`                            |
 | `enabled-pages-and-widgets`       | `web.dashboard.sections-grid`                                     | web/dashboard                        | `/`                            |
@@ -430,7 +431,8 @@
 | `mortgage-term-and-fix-end`       | `web.mortgage.hero-and-kpis`                                      | web/mortgage                         | `/app/mortgage`                |
 | `mortgage-term-and-fix-end`       | `web.mortgage.scenario-zone`                                      | web/mortgage                         | `/app/mortgage`                |
 | `mortgage-term-and-fix-end`       | `web.retirement.hero`                                             | web/retirement                       | `/app/retirement`              |
-| `name-and-avatar`                 | `mobile.mobile-settings-profile.details`                          | mobile/mobile-settings-profile       | `/settings/profile`            |
+| `name-and-avatar`                 | `mobile.mobile-more.list`                                         | mobile/mobile-more                   | `/more`                        |
+| `name-and-avatar`                 | `mobile.mobile-profile.details`                                   | mobile/mobile-profile                | `/profile`                     |
 | `name-and-avatar`                 | `web.profile.profile-details`                                     | web/profile                          | `/app/profile`                 |
 | `net-worth-choices`               | `mobile.check-in.cards`                                           | mobile/check-in                      | `/check-in`                    |
 | `net-worth-choices`               | `mobile.check-in.summary`                                         | mobile/check-in                      | `/check-in`                    |
@@ -439,7 +441,7 @@
 | `net-worth-choices`               | `mobile.mobile-accounts.net-worth-basis`                          | mobile/mobile-accounts               | `/accounts`                    |
 | `net-worth-choices`               | `mobile.mobile-accounts.net-worth-summary`                        | mobile/mobile-accounts               | `/accounts`                    |
 | `net-worth-choices`               | `mobile.mobile-net-worth-history.hero`                            | mobile/mobile-net-worth-history      | `/accounts/history`            |
-| `net-worth-choices`               | `mobile.mobile-settings-profile.net-worth-choices`                | mobile/mobile-settings-profile       | `/settings/profile`            |
+| `net-worth-choices`               | `mobile.mobile-settings-preferences.net-worth-choices`            | mobile/mobile-settings-preferences   | `/settings/preferences`        |
 | `net-worth-choices`               | `mobile.sign-in.hero`                                             | mobile/sign-in                       | `/`                            |
 | `net-worth-choices`               | `mobile.sign-in.net-worth-basis`                                  | mobile/sign-in                       | `/`                            |
 | `net-worth-choices`               | `web.account-detail.hero`                                         | web/account-detail                   | `/app/accounts/:account`       |
@@ -495,6 +497,7 @@
 | `ownership-share`                 | `web.savings.hero-and-kpis`                                       | web/savings                          | `/app/savings`                 |
 | `partner-mode`                    | `mobile.mobile-account-add.add-account-form`                      | mobile/mobile-account-add            | `/accounts/new`                |
 | `partner-mode`                    | `mobile.mobile-account-edit.edit-account-form`                    | mobile/mobile-account-edit           | `/accounts/:id/edit`           |
+| `partner-mode`                    | `mobile.mobile-profile.money-basics`                              | mobile/mobile-profile                | `/profile`                     |
 | `partner-mode`                    | `web.profile.partner-mode`                                        | web/profile                          | `/app/profile`                 |
 | `pension-rates`                   | `mobile.mobile-calculator.inputs`                                 | mobile/mobile-calculator             | `/calculators/:slug`           |
 | `pension-rates`                   | `mobile.mobile-more-page.pension-details`                         | mobile/mobile-more-page              | `/page/:key`                   |
@@ -578,6 +581,7 @@
 | `salary`                          | `mobile.mobile-pay.hero-and-kpis`                                 | mobile/mobile-pay                    | `/pay`                         |
 | `salary`                          | `mobile.mobile-pay.pay-details-sheet`                             | mobile/mobile-pay                    | `/pay`                         |
 | `salary`                          | `mobile.mobile-pay.scenario-zone`                                 | mobile/mobile-pay                    | `/pay`                         |
+| `salary`                          | `mobile.mobile-profile.money-basics`                              | mobile/mobile-profile                | `/profile`                     |
 | `salary`                          | `mobile.mobile-self-assessment-source.estimate-notice`            | mobile/mobile-self-assessment-source | `/self-assessment/:source`     |
 | `salary`                          | `mobile.sign-in.kpis`                                             | mobile/sign-in                       | `/`                            |
 | `salary`                          | `web.budget.link-notice`                                          | web/budget                           | `/app/budget`                  |
@@ -668,6 +672,7 @@
 | `tax-region`                      | `mobile.mobile-pay.hero-and-kpis`                                 | mobile/mobile-pay                    | `/pay`                         |
 | `tax-region`                      | `mobile.mobile-pay.pay-details-sheet`                             | mobile/mobile-pay                    | `/pay`                         |
 | `tax-region`                      | `mobile.mobile-pay.scenario-zone`                                 | mobile/mobile-pay                    | `/pay`                         |
+| `tax-region`                      | `mobile.mobile-profile.money-basics`                              | mobile/mobile-profile                | `/profile`                     |
 | `tax-region`                      | `mobile.mobile-self-assessment-source.estimate-notice`            | mobile/mobile-self-assessment-source | `/self-assessment/:source`     |
 | `tax-region`                      | `mobile.sign-in.kpis`                                             | mobile/sign-in                       | `/`                            |
 | `tax-region`                      | `web.dashboard.kpis`                                              | web/dashboard                        | `/`                            |
@@ -687,6 +692,7 @@
 | `typed-take-home`                 | `mobile.mobile-onboarding.step-income`                            | mobile/mobile-onboarding             | `/onboarding`                  |
 | `typed-take-home`                 | `mobile.mobile-onboarding.step-review`                            | mobile/mobile-onboarding             | `/onboarding`                  |
 | `typed-take-home`                 | `mobile.mobile-pay.hero-and-kpis`                                 | mobile/mobile-pay                    | `/pay`                         |
+| `typed-take-home`                 | `mobile.mobile-profile.money-basics`                              | mobile/mobile-profile                | `/profile`                     |
 | `typed-take-home`                 | `mobile.sign-in.kpis`                                             | mobile/sign-in                       | `/`                            |
 | `typed-take-home`                 | `web.budget.link-notice`                                          | web/budget                           | `/app/budget`                  |
 | `typed-take-home`                 | `web.budget.overview`                                             | web/budget                           | `/app/budget`                  |

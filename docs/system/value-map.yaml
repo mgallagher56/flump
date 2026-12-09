@@ -4397,7 +4397,7 @@ browser_storage:
       storage: secureStore,
       user_data: false,
       path: apps/mobile/src/device/storageKeys.ts,
-      note: "mobile app: scheduled notification identifier for the device check-in reminder, kept so disabling or clearing only cancels Flump's own reminder; cleared on disable, sign-out, session end, account deletion, financial data reset and a reinstall",
+      note: "mobile app: legacy scheduled notification identifier from an earlier build of the device check-in reminder; read once to cancel that reminder, then removed (the reminder now uses fixed identifiers); also cleared on sign-out, session end, account deletion, financial data reset and a reinstall",
     }
   - {
       key: flump.auth.cache-owner,
