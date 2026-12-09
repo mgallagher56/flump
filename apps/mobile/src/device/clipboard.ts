@@ -21,7 +21,8 @@ export const SENSITIVE_CLIPBOARD_TTL_MS = 120_000;
 
 interface ClipboardCopyOptions {
   /**
-   * Protects sensitive text on the clipboard: hides Android previews (`isSensitive`), keeps the
+   * Protects sensitive text on the clipboard: hides Android 13+ previews and clipboard history
+   * (`isSensitive`; older Android ignores it), keeps the
    * value off iOS Universal Clipboard (`localOnly`), and expires it on iOS after two minutes.
    */
   sensitive?: boolean;
