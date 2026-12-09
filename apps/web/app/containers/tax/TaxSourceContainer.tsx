@@ -5,9 +5,10 @@ import {
   taxYearToParam,
 } from "@flump/finance-engine";
 import type { TaxSource } from "@flump/finance-engine";
-import { List, Plus } from "@flump/icons/web";
+import { ClipboardList, List, Plus } from "@flump/icons/web";
 import {
   Button,
+  ButtonLink,
   CollapsibleDrawer,
   EmptyState,
   Icon,
@@ -39,7 +40,13 @@ import {
 import type { loader } from "~/routes/app.self-assessment_.$source";
 import { salaryProfileFirst } from "~/utils/profileFirst";
 import { EstimateNoticeLead } from "./TaxContainer";
-import { addActions, backLink, errorText, pageRoot } from "./TaxSourceContainer.styles";
+import {
+  addActions,
+  backLink,
+  errorText,
+  headerActions,
+  pageRoot,
+} from "./TaxSourceContainer.styles";
 
 /** What each page says under its title: one sentence, no figures. */
 const DESCRIPTION: Record<TaxSource, string> = {
@@ -145,7 +152,21 @@ const TaxSourceContainer: FC = () => {
       </Link>
 
       <PageHeader
-        actions={<TaxYearBar years={years} selectedYear={taxYear} onSelectYear={selectYear} />}
+        actions={
+          source === "self-employed" ? (
+            <div className={headerActions()}>
+              <TaxYearBar years={years} selectedYear={taxYear} onSelectYear={selectYear} />
+              <ButtonLink asChild size="sm" variant="outline">
+                <Link to="/app/invoicing">
+                  <Icon icon={ClipboardList} size="sm" stamp="small" />
+                  Work log and invoicing
+                </Link>
+              </ButtonLink>
+            </div>
+          ) : (
+            <TaxYearBar years={years} selectedYear={taxYear} onSelectYear={selectYear} />
+          )
+        }
         description={DESCRIPTION[source]}
         illustration="empty-accounts"
         title={label}

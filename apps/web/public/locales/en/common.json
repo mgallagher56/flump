@@ -45,6 +45,7 @@
   "phoneTabDebt": "Debt",
   "takeHome": "Take-home pay",
   "selfAssessment": "Self Assessment",
+  "invoicing": "Work log and invoicing",
   "savingsAndPension": "Savings and pension",
   "borrowing": "Debt and borrowing",
   "settings": "Settings",
@@ -61,5 +62,6 @@
   "mortgageEstimates": "Mortgage estimates",
   "navMortgageEstimatesDesc": "Loan size and monthly payment estimates from your figures",
   "navForecastDesc": "Net worth and budget estimates over several years",
-  "navTaxDesc": "Self-employed and rental income, with a tax bill estimate"
+  "navTaxDesc": "Self-employed and rental income, with a tax bill estimate",
+  "navInvoicingDesc": "Log self-employed hours, build invoices and track payments"
 }
