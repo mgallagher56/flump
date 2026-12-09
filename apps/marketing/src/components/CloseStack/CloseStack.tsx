@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import type { PieceKey } from "../HomeHero/heroData";
-import { MoneyPiece } from "../MoneyPieces";
+import { MoneyPiece } from "../MoneyPieces/MoneyPieces";
 import { stack, stackLayer, stackPiece } from "./CloseStack.styles";
 
 /** Prototype 10's pile, back to front: the savings card last, so it sits in front. */

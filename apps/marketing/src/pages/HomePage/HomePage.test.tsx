@@ -4,7 +4,7 @@ import { renderToString } from "react-dom/server";
 import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vite-plus/test";
-import { HOME_FAQS } from "../../components/HomeFAQ";
+import { HOME_FAQS } from "../../components/HomeFAQ/HomeFAQ";
 import { HomePage } from "./HomePage";
 
 const page = (

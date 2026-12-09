@@ -1,16 +1,16 @@
-import { AccessibilityPage } from "./pages/AccessibilityPage";
-import { AiConnectionPage } from "./pages/AiConnectionPage";
-import { AreaPage } from "./pages/AreaPage";
-import { ContactPage } from "./pages/ContactPage";
-import { CookiesPage } from "./pages/CookiesPage";
-import { FeaturesIndexPage } from "./pages/FeaturesIndexPage";
-import { HomePage } from "./pages/HomePage";
-import { NotFoundPage } from "./pages/NotFoundPage";
-import { PreviewPage } from "./pages/PreviewPage";
-import { PricingPage } from "./pages/PricingPage";
-import { PrivacyPage } from "./pages/PrivacyPage";
-import { SecurityPage } from "./pages/SecurityPage";
-import { TermsPage } from "./pages/TermsPage";
+import { AccessibilityPage } from "./pages/AccessibilityPage/AccessibilityPage";
+import { AiConnectionPage } from "./pages/AiConnectionPage/AiConnectionPage";
+import { AreaPage } from "./pages/AreaPage/AreaPage";
+import { ContactPage } from "./pages/ContactPage/ContactPage";
+import { CookiesPage } from "./pages/CookiesPage/CookiesPage";
+import { FeaturesIndexPage } from "./pages/FeaturesIndexPage/FeaturesIndexPage";
+import { HomePage } from "./pages/HomePage/HomePage";
+import { NotFoundPage } from "./pages/NotFoundPage/NotFoundPage";
+import { PreviewPage } from "./pages/PreviewPage/PreviewPage";
+import { PricingPage } from "./pages/PricingPage/PricingPage";
+import { PrivacyPage } from "./pages/PrivacyPage/PrivacyPage";
+import { SecurityPage } from "./pages/SecurityPage/SecurityPage";
+import { TermsPage } from "./pages/TermsPage/TermsPage";
 import type { PageSet } from "./pageSet";
 
 /** Every page, imported up front: the server render and the tests. The browser uses `lazyPages`. */

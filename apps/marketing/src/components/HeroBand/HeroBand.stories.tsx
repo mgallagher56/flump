@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "storybook/test";
-import { StillHeroOrbs } from "../StillHeroOrbs";
+import { StillHeroOrbs } from "../StillHeroOrbs/StillHeroOrbs";
 import { HeroBand } from "./HeroBand";
 
 const meta: Meta<typeof HeroBand> = {

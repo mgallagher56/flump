@@ -1,7 +1,12 @@
 import { BUSINESS_DETAILS } from "@flump/business-details";
 import { PROJECTION_NOTICE } from "@flump/finance-engine/disclaimers";
 import type { FC } from "react";
-import { ContactEmail, LegalLink, LegalPage, LegalSection } from "../../components/LegalPage";
+import {
+  ContactEmail,
+  LegalLink,
+  LegalPage,
+  LegalSection,
+} from "../../components/LegalPage/LegalPage";
 import { versionHistory } from "./TermsPage.styles";
 
 const SUBJECT = "Flump terms";

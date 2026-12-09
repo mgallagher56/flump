@@ -1,4 +1,4 @@
-import type { OrbTone } from "../components/GlassOrb";
+import type { OrbTone } from "../components/GlassOrb/GlassOrb";
 import type { FeatureGroup } from "./featureIndex";
 
 /*

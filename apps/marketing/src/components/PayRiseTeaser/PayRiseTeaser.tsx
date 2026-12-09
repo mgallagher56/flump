@@ -10,7 +10,7 @@ import { useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router-dom";
 import { signupCta } from "../../utils/site";
-import { MarketingSection } from "../MarketingSection";
+import { MarketingSection } from "../MarketingSection/MarketingSection";
 import { payRiseResult, seedSalaryForOnboarding, taxYearInWords } from "./payRise";
 import {
   breakdownList,

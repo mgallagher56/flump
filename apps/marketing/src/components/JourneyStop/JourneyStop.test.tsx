@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import type { useGsapMoment } from "../../motion/useGsapMoment";
-import { STOP_ARRIVE_EVENT } from "../HomeStopControl";
+import { STOP_ARRIVE_EVENT } from "../HomeStopControl/HomeStopControl";
 import { JourneyStop } from "./JourneyStop";
 import { JOURNEY_STOPS } from "./journeyStops";
 import type { JourneyStopCopy } from "./journeyStops";

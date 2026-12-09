@@ -3,12 +3,12 @@ import { useRef } from "react";
 import type { FC } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
-import { Footer } from "../../components/Footer";
-import { GlassOrb } from "../../components/GlassOrb";
-import { Header } from "../../components/Header";
-import { MarketingBand } from "../../components/MarketingBand";
-import { MarketingPageShell } from "../../components/MarketingPageShell";
-import { SoftCard } from "../../components/SoftCard";
+import { Footer } from "../../components/Footer/Footer";
+import { GlassOrb } from "../../components/GlassOrb/GlassOrb";
+import { Header } from "../../components/Header/Header";
+import { MarketingBand } from "../../components/MarketingBand/MarketingBand";
+import { MarketingPageShell } from "../../components/MarketingPageShell/MarketingPageShell";
+import { SoftCard } from "../../components/SoftCard/SoftCard";
 import { arriveMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import {

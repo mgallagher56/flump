@@ -1,5 +1,10 @@
 import type { FC } from "react";
-import { ContactEmail, ExternalLink, LegalPage, LegalSection } from "../../components/LegalPage";
+import {
+  ContactEmail,
+  ExternalLink,
+  LegalPage,
+  LegalSection,
+} from "../../components/LegalPage/LegalPage";
 import { versionHistory } from "./AccessibilityPage.styles";
 
 const SUBJECT = "Accessibility";

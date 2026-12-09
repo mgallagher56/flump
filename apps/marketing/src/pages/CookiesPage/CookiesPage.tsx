@@ -5,7 +5,7 @@ import {
   THEME_STORAGE_KEY,
 } from "@repo/ui";
 import type { FC } from "react";
-import { LegalLink, LegalPage, LegalSection } from "../../components/LegalPage";
+import { LegalLink, LegalPage, LegalSection } from "../../components/LegalPage/LegalPage";
 import { item, itemList, versionHistory } from "./CookiesPage.styles";
 
 interface StoredItem {

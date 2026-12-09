@@ -3,12 +3,12 @@ import { useRef } from "react";
 import type { FC, ReactNode } from "react";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { signInHref } from "../../utils/site";
-import { CloseStack } from "../CloseStack";
-import { closeMoment } from "../HomeClose";
-import { InviteSignIn } from "../InviteSignIn";
-import { MarketingBand } from "../MarketingBand";
-import type { MarketingSectionTone } from "../MarketingSection";
-import { SoftCard } from "../SoftCard";
+import { CloseStack } from "../CloseStack/CloseStack";
+import { closeMoment } from "../HomeClose/HomeClose";
+import { InviteSignIn } from "../InviteSignIn/InviteSignIn";
+import { MarketingBand } from "../MarketingBand/MarketingBand";
+import type { MarketingSectionTone } from "../MarketingSection/MarketingSection";
+import { SoftCard } from "../SoftCard/SoftCard";
 import { closeCard, closePicture, closeText, closeTitle } from "./TicketClose.styles";
 
 export interface TicketCloseProps {

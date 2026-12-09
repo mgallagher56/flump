@@ -7,10 +7,10 @@ import { leaveSeconds, pairArrive, pairLeave, sampleArrive } from "../../motion/
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { settleCounts } from "../CountUpFigure/countUpMoment";
 import { settleDrawnCharts } from "../DrawnLineChart/drawChartMoment";
-import { OrbDot } from "../GlassOrb";
-import { STOP_ARRIVE_EVENT } from "../HomeStopControl";
-import { JourneySample } from "../JourneySample";
-import { LitCtas } from "../LitCtas";
+import { OrbDot } from "../GlassOrb/GlassOrb";
+import { STOP_ARRIVE_EVENT } from "../HomeStopControl/HomeStopControl";
+import { JourneySample } from "../JourneySample/JourneySample";
+import { LitCtas } from "../LitCtas/LitCtas";
 import * as s from "./JourneyStop.styles";
 import { journeyStopId } from "./journeyStops";
 import type { JourneyStopCopy, StopsMode } from "./journeyStops";
