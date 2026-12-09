@@ -78,6 +78,7 @@ describe("the invoicing entry", () => {
       "parseVatRatePct",
       "invoicingMoneyFractionDigits",
       "defaultWorkLogFormValues",
+      "isValidOptionalVatRateText",
       "isWorkLogEntryBilled",
       "isWorkLogEntryLocked",
       "previewWorkLogAmount",
@@ -110,7 +111,7 @@ describe("the invoicing entry", () => {
 
     expect(entry.MAX_VAT_RATE_PCT).toBe(100);
     expect(entry.DEFAULT_WORK_LOG_HOURS_TEXT).toBe("1");
-    expect(entry.FALLBACK_WORK_LOG_HOURLY_RATE_TEXT).toBe("65");
+    expect(entry.FALLBACK_WORK_LOG_HOURLY_RATE_TEXT).toBe("");
     expect(entry.DEFAULT_INVOICE_PREFIX).toBe("INV-");
     expect(entry.DEFAULT_NEXT_INVOICE_SEQUENCE).toBe(1);
     expect(entry.DEFAULT_PAYMENT_TERMS_DAYS).toBe(30);

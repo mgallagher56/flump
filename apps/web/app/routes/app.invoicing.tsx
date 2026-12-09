@@ -14,42 +14,71 @@ import {
   WorkLogEntryResponse,
 } from "@flump/api-contract";
 import type { ReactElement } from "react";
-import { useFetcher, useLoaderData } from "react-router";
-import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
+import { data, useFetcher, useLoaderData } from "react-router";
+import type {
+  ActionFunctionArgs,
+  LoaderFunctionArgs,
+  MetaFunction,
+  ShouldRevalidateFunction,
+} from "react-router";
 import { InvoicingWorkspace } from "~/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace";
 import { londonDate } from "~/features/snapshot/snapshotModel";
 import { MtdNotice } from "~/features/tax/components/MtdNotice/MtdNotice";
 import { mtdNoticeCopy } from "~/features/tax/mtdNotice";
 import { loadMtdNoticePosition } from "~/features/tax/mtdNotice.server";
-import { backendFetch } from "~/services/backend-client.server";
+import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
+import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm, revalidateOnConflict } from "~/services/conflict";
 import { actionErrorResponse, throwRouteError } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
 
 export const meta: MetaFunction = () => [{ title: "Work log and invoicing | Flump" }];
 
-export const shouldRevalidate = revalidateOnConflict;
+/** Plain en-GB message shown when the server refuses an invoicing write (409 or 400). */
+export const INVOICING_REFUSAL_MESSAGE =
+  "That change could not be saved. The page has been refreshed with the latest details.";
+
+export const shouldRevalidate: ShouldRevalidateFunction = (args) =>
+  revalidateOnConflict(args) || args.actionStatus === 409 || args.actionStatus === 400;
+
+/** Reads the settled error message from a fetcher, or null while pending or after success. */
+export function actionErrorFromFetcher(
+  state: "idle" | "loading" | "submitting",
+  fetcherData: unknown,
+): string | null {
+  if (state !== "idle" || typeof fetcherData !== "object" || fetcherData === null) {
+    return null;
+  }
+  const candidate = fetcherData as { success?: unknown; error?: unknown };
+  if (candidate.success === false && typeof candidate.error === "string") {
+    return candidate.error;
+  }
+  return null;
+}
 
 export const loader = async (args: LoaderFunctionArgs) => {
   const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
   const token = requireAccessToken({ accessToken });
 
   const today = londonDate();
-  const [settingsRes, workLogsRes, invoicesRes, mtdPosition] = await Promise.all([
+  const [settingsRes, workLogs, invoices, mtdPosition] = await Promise.all([
     backendFetch("/invoicing/settings", {
       schema: InvoicingSettingsResponse,
       accessToken: token,
+      signal: args.request.signal,
       method: "GET",
     }).catch(throwRouteError),
-    backendFetch("/work-logs", {
+    backendFetchAll("/work-logs", {
       schema: WorkLogEntryListResponse,
       accessToken: token,
-      method: "GET",
+      signal: args.request.signal,
+      items: (page) => page.entries,
     }).catch(throwRouteError),
-    backendFetch("/invoices", {
+    backendFetchAll("/invoices", {
       schema: InvoiceListResponse,
       accessToken: token,
-      method: "GET",
+      signal: args.request.signal,
+      items: (page) => page.invoices,
     }).catch(throwRouteError),
     // The Making Tax Digital line (E28). Never fails the page: no line on any error.
     loadMtdNoticePosition(token, args.request.signal, today),
@@ -61,8 +90,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
   return {
     settings,
     settingsEtag,
-    workLogs: workLogsRes.entries,
-    invoices: invoicesRes.invoices,
+    workLogs,
+    invoices,
     // New work, issue and paid dates default to today on the Europe/London clock.
     today,
     mtdPosition,
@@ -204,6 +233,12 @@ export const action = async (args: ActionFunctionArgs) => {
       }
     }
   } catch (error) {
+    if (error instanceof BackendError && (error.status === 409 || error.status === 400)) {
+      return data(
+        { success: false as const, error: INVOICING_REFUSAL_MESSAGE },
+        { status: error.status },
+      );
+    }
     return actionErrorResponse(error);
   }
 };
@@ -211,6 +246,7 @@ export const action = async (args: ActionFunctionArgs) => {
 export default function InvoicingRoute(): ReactElement {
   const loaderData = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
+  const actionError = actionErrorFromFetcher(fetcher.state, fetcher.data);
 
   const submitAction = (
     intent: string,
@@ -238,6 +274,7 @@ export default function InvoicingRoute(): ReactElement {
       workLogs={loaderData.workLogs}
       invoices={loaderData.invoices}
       todayIso={loaderData.today}
+      actionError={actionError}
       notice={<MtdNotice copy={mtdNoticeCopy(loaderData.mtdPosition)} />}
       isSubmitting={fetcher.state !== "idle"}
       onCreateWorkLog={(payload) => submitAction("create-work-log", { payload })}

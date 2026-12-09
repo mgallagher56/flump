@@ -22,7 +22,9 @@ import {
   defaultWorkLogFormValues,
   filterWorkLogEntries,
   invoicingMoneyFractionDigits,
+  isValidOptionalVatRateText,
   isWorkLogEntryLocked,
+  parseNonNegativeDecimal,
   previewDraftInvoiceTotals,
   previewWorkLogAmount,
   selectInvoicingPage,
@@ -35,7 +37,10 @@ import type { InvoiceMetaPart, WorkLogBilledFilter } from "@flump/finance-engine
 import {
   Checkbox,
   CollapsibleDrawer,
+  formatDate,
   formatMoney,
+  FormField,
+  InlineAlert,
   KpiCard,
   KpiStrip,
   PageBody,
@@ -54,6 +59,7 @@ import {
   dataTable,
   dataTableWrapper,
   emptyBox,
+  fieldError,
   fieldGroup,
   fieldHelper,
   fieldLabel,
@@ -101,8 +107,54 @@ export interface InvoicingWorkspaceProps {
   onVoidInvoice?: (id: string, ifMatch: string) => void;
   onSyncInvoiceToTax?: (id: string, ifMatch: string) => void;
   onUpdateSettings?: (payload: UpdateInvoicingSettingsRequest, ifMatch: string | null) => void;
+  /** Plain en-GB action error (412 conflict or 409/400 refusal) shown above the tabs. */
+  actionError?: string | null;
   /** One quiet notice under the figures, such as the Making Tax Digital notice (E28). */
   notice?: ReactNode;
+}
+
+interface WorkLogFieldErrors {
+  description?: string;
+  hours?: string;
+  rate?: string;
+}
+
+interface InvoiceFieldErrors {
+  clientName?: string;
+  vatRate?: string;
+}
+
+function validateWorkLogFields(
+  description: string,
+  hoursText: string,
+  rateText: string,
+): WorkLogFieldErrors {
+  const errors: WorkLogFieldErrors = {};
+  if (!description.trim()) {
+    errors.description = "Enter a work description.";
+  }
+  if (parseNonNegativeDecimal(hoursText) === null) {
+    errors.hours = "Enter hours worked as a number of 0 or more.";
+  }
+  if (parseNonNegativeDecimal(rateText) === null) {
+    errors.rate = "Enter an hourly rate of 0 or more.";
+  }
+  return errors;
+}
+
+function validateInvoiceFields(clientName: string, vatRateText: string): InvoiceFieldErrors {
+  const errors: InvoiceFieldErrors = {};
+  if (!clientName.trim()) {
+    errors.clientName = "Enter a client name.";
+  }
+  if (!isValidOptionalVatRateText(vatRateText)) {
+    errors.vatRate = "Enter a VAT rate between 0 and 100, or leave it empty.";
+  }
+  return errors;
+}
+
+function hasErrors(errors: WorkLogFieldErrors | InvoiceFieldErrors): boolean {
+  return Object.values(errors).some(Boolean);
 }
 
 const STATUS_LABELS: Record<InvoiceDto["status"], string> = {
@@ -112,16 +164,20 @@ const STATUS_LABELS: Record<InvoiceDto["status"], string> = {
   void: "Void",
 };
 
+function formatDisplayDate(iso: string): string {
+  return formatDate(iso, { placeholder: iso });
+}
+
 function formatMetaPart(part: InvoiceMetaPart): string {
   switch (part.kind) {
     case "issued":
-      return `Issued ${part.date}`;
+      return `Issued ${formatDisplayDate(part.date)}`;
     case "due":
-      return `Due ${part.date}`;
+      return `Due ${formatDisplayDate(part.date)}`;
     case "tax-year":
       return `Tax year ${part.taxYear}`;
     case "paid":
-      return `Paid ${part.date}`;
+      return `Paid ${formatDisplayDate(part.date)}`;
   }
 }
 
@@ -148,6 +204,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   onVoidInvoice,
   onSyncInvoiceToTax,
   onUpdateSettings,
+  actionError,
   notice,
 }) => {
   const savedPage = useMemo(
@@ -164,12 +221,14 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   const [entryHours, setEntryHours] = useState<string>(initialWorkLogDefaults.hoursText);
   const [entryRate, setEntryRate] = useState<string>(initialWorkLogDefaults.hourlyRateText);
   const [entryClientName, setEntryClientName] = useState<string>("");
+  const [addWorkLogErrors, setAddWorkLogErrors] = useState<WorkLogFieldErrors>({});
 
   // Work log edit state
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
   const [editDescription, setEditDescription] = useState<string>("");
   const [editHours, setEditHours] = useState<string>("");
   const [editRate, setEditRate] = useState<string>("");
+  const [editWorkLogErrors, setEditWorkLogErrors] = useState<WorkLogFieldErrors>({});
 
   // Work log filters & multi-select
   const [billedFilter, setBilledFilter] = useState<WorkLogBilledFilter>("all");
@@ -183,14 +242,17 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   const [newIssueDate, setNewIssueDate] = useState<string>(todayIso);
   const [newVatRateText, setNewVatRateText] = useState<string>("");
   const [newNotes, setNewNotes] = useState<string>("");
+  const [createInvoiceErrors, setCreateInvoiceErrors] = useState<InvoiceFieldErrors>({});
 
   // Draft invoice edit state
   const [editingInvoiceId, setEditingInvoiceId] = useState<string | null>(null);
   const [editInvoiceClientName, setEditInvoiceClientName] = useState<string>("");
   const [editInvoiceVatRateText, setEditInvoiceVatRateText] = useState<string>("");
   const [editInvoiceNotes, setEditInvoiceNotes] = useState<string>("");
+  const [editInvoiceErrors, setEditInvoiceErrors] = useState<InvoiceFieldErrors>({});
 
   // Settings form state
+  const [settingsRateError, setSettingsRateError] = useState<string | undefined>(undefined);
   const [settingsRateText, setSettingsRateText] = useState<string>(
     settings.defaultHourlyRate !== null ? String(settings.defaultHourlyRate) : "",
   );
@@ -275,6 +337,11 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
   const handleAddWorkLogSubmit = (event: FormEvent) => {
     event.preventDefault();
+    const errors = validateWorkLogFields(entryDescription, entryHours, entryRate);
+    if (hasErrors(errors)) {
+      setAddWorkLogErrors(errors);
+      return;
+    }
     const payload = buildCreateWorkLogRequest({
       date: entryDate,
       description: entryDescription,
@@ -285,6 +352,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     if (!payload) {
       return;
     }
+    setAddWorkLogErrors({});
     onCreateWorkLog?.(payload);
     setEntryDescription("");
   };
@@ -294,9 +362,15 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     setEditDescription(entry.description);
     setEditHours(String(entry.hoursWorked));
     setEditRate(String(entry.hourlyRate));
+    setEditWorkLogErrors({});
   };
 
   const handleSaveEditWorkLog = (entry: WorkLogEntryDto) => {
+    const errors = validateWorkLogFields(editDescription, editHours, editRate);
+    if (hasErrors(errors)) {
+      setEditWorkLogErrors(errors);
+      return;
+    }
     const payload = buildUpdateWorkLogRequest({
       description: editDescription,
       hoursText: editHours,
@@ -305,12 +379,18 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     if (!payload) {
       return;
     }
+    setEditWorkLogErrors({});
     onUpdateWorkLog?.(entry.id, payload, etagFor(entry.updatedAt));
     setEditingEntryId(null);
   };
 
   const handleCreateInvoiceSubmit = (event: FormEvent) => {
     event.preventDefault();
+    const errors = validateInvoiceFields(newClientName, newVatRateText);
+    if (hasErrors(errors)) {
+      setCreateInvoiceErrors(errors);
+      return;
+    }
     const payload = buildCreateInvoiceRequest({
       selectedEntryIds: selectedUnbilledEntries.map((entry) => entry.id),
       clientName: newClientName,
@@ -323,6 +403,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     if (!payload) {
       return;
     }
+    setCreateInvoiceErrors({});
     onCreateInvoice?.(payload);
     setSelectedEntryIds([]);
     setNewClientName("");
@@ -338,9 +419,15 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     setEditInvoiceClientName(invoice.clientName);
     setEditInvoiceVatRateText(invoice.vatRatePct !== null ? String(invoice.vatRatePct) : "");
     setEditInvoiceNotes(invoice.notes ?? "");
+    setEditInvoiceErrors({});
   };
 
   const handleSaveEditInvoice = (invoice: InvoiceDto) => {
+    const errors = validateInvoiceFields(editInvoiceClientName, editInvoiceVatRateText);
+    if (hasErrors(errors)) {
+      setEditInvoiceErrors(errors);
+      return;
+    }
     const payload = buildUpdateInvoiceRequest({
       clientName: editInvoiceClientName,
       vatRateText: editInvoiceVatRateText,
@@ -349,12 +436,19 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     if (!payload) {
       return;
     }
+    setEditInvoiceErrors({});
     onUpdateInvoice?.(invoice.id, payload, etagFor(invoice.updatedAt));
     setEditingInvoiceId(null);
   };
 
   const handleSettingsSubmit = (event: FormEvent) => {
     event.preventDefault();
+    // Empty clears the default rate; anything typed must read as a rate, or nothing is sent.
+    if (settingsRateText.trim() !== "" && parseNonNegativeDecimal(settingsRateText) === null) {
+      setSettingsRateError("Enter a default hourly rate of 0 or more, or leave it empty.");
+      return;
+    }
+    setSettingsRateError(undefined);
     onUpdateSettings?.(
       buildUpdateInvoicingSettingsRequest({
         defaultHourlyRateText: settingsRateText,
@@ -430,16 +524,38 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                     />
                   )}
                 </td>
-                <td className={tableCell()}>{entry.date}</td>
+                <td className={tableCell()}>{formatDisplayDate(entry.date)}</td>
                 <td className={tableCell()}>
                   {isEditing ? (
-                    <input
-                      type="text"
-                      aria-label="Edit work description"
-                      className={textInputStyle()}
-                      value={editDescription}
-                      onChange={(e) => setEditDescription(e.target.value)}
-                    />
+                    <div className={fieldGroup()}>
+                      <input
+                        type="text"
+                        aria-label="Edit work description"
+                        aria-invalid={editWorkLogErrors.description ? true : undefined}
+                        aria-describedby={
+                          editWorkLogErrors.description
+                            ? `edit-work-log-description-error-${entry.id}`
+                            : undefined
+                        }
+                        className={textInputStyle()}
+                        value={editDescription}
+                        onChange={(e) => {
+                          setEditDescription(e.target.value);
+                          if (editWorkLogErrors.description) {
+                            setEditWorkLogErrors((prev) => ({ ...prev, description: undefined }));
+                          }
+                        }}
+                      />
+                      {editWorkLogErrors.description ? (
+                        <span
+                          id={`edit-work-log-description-error-${entry.id}`}
+                          role="alert"
+                          className={fieldError()}
+                        >
+                          {editWorkLogErrors.description}
+                        </span>
+                      ) : null}
+                    </div>
                   ) : (
                     entry.description
                   )}
@@ -447,28 +563,72 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                 <td className={tableCell()}>{entry.clientName ?? "Not set"}</td>
                 <td className={tableCell()}>
                   {isEditing ? (
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      aria-label="Edit hours worked"
-                      className={textInputStyle()}
-                      value={editHours}
-                      onChange={(e) => setEditHours(e.target.value)}
-                    />
+                    <div className={fieldGroup()}>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        aria-label="Edit hours worked"
+                        aria-invalid={editWorkLogErrors.hours ? true : undefined}
+                        aria-describedby={
+                          editWorkLogErrors.hours
+                            ? `edit-work-log-hours-error-${entry.id}`
+                            : undefined
+                        }
+                        className={textInputStyle()}
+                        value={editHours}
+                        onChange={(e) => {
+                          setEditHours(e.target.value);
+                          if (editWorkLogErrors.hours) {
+                            setEditWorkLogErrors((prev) => ({ ...prev, hours: undefined }));
+                          }
+                        }}
+                      />
+                      {editWorkLogErrors.hours ? (
+                        <span
+                          id={`edit-work-log-hours-error-${entry.id}`}
+                          role="alert"
+                          className={fieldError()}
+                        >
+                          {editWorkLogErrors.hours}
+                        </span>
+                      ) : null}
+                    </div>
                   ) : (
                     `${entry.hoursWorked.toFixed(2)} hrs`
                   )}
                 </td>
                 <td className={tableCell()}>
                   {isEditing ? (
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      aria-label="Edit hourly rate"
-                      className={textInputStyle()}
-                      value={editRate}
-                      onChange={(e) => setEditRate(e.target.value)}
-                    />
+                    <div className={fieldGroup()}>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        aria-label="Edit hourly rate"
+                        aria-invalid={editWorkLogErrors.rate ? true : undefined}
+                        aria-describedby={
+                          editWorkLogErrors.rate
+                            ? `edit-work-log-rate-error-${entry.id}`
+                            : undefined
+                        }
+                        className={textInputStyle()}
+                        value={editRate}
+                        onChange={(e) => {
+                          setEditRate(e.target.value);
+                          if (editWorkLogErrors.rate) {
+                            setEditWorkLogErrors((prev) => ({ ...prev, rate: undefined }));
+                          }
+                        }}
+                      />
+                      {editWorkLogErrors.rate ? (
+                        <span
+                          id={`edit-work-log-rate-error-${entry.id}`}
+                          role="alert"
+                          className={fieldError()}
+                        >
+                          {editWorkLogErrors.rate}
+                        </span>
+                      ) : null}
+                    </div>
                   ) : (
                     money(entry.hourlyRate)
                   )}
@@ -496,7 +656,10 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                       <button
                         type="button"
                         className={secondaryButton()}
-                        onClick={() => setEditingEntryId(null)}
+                        onClick={() => {
+                          setEditingEntryId(null);
+                          setEditWorkLogErrors({});
+                        }}
                       >
                         Cancel
                       </button>
@@ -534,6 +697,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         className={sectionCard()}
         id="add-work-log-form"
         data-testid="add-work-log-form"
+        noValidate
         onSubmit={handleAddWorkLogSubmit}
       >
         <div className={sectionHeaderRow()}>
@@ -544,7 +708,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             </p>
           </div>
           <div className={numericValue()} id="live-entry-amount" data-testid="live-entry-amount">
-            Line amount: {money(liveEntryAmount)}
+            Line amount: {liveEntryAmount !== null ? money(liveEntryAmount) : "Not set"}
           </div>
         </div>
 
@@ -564,21 +728,32 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             />
           </div>
 
-          <div className={fieldGroup()}>
-            <label className={fieldLabel()} htmlFor="work-log-description">
-              Work description
-            </label>
-            <input
-              id="work-log-description"
-              data-testid="work-log-description"
-              type="text"
-              className={textInputStyle()}
-              placeholder="Design review or development sprint"
-              value={entryDescription}
-              onChange={(e) => setEntryDescription(e.target.value)}
-              required
-            />
-          </div>
+          <FormField
+            id="work-log-description"
+            label="Work description"
+            error={addWorkLogErrors.description}
+            required
+          >
+            {(field) => (
+              <input
+                id={field.id}
+                data-testid="work-log-description"
+                type="text"
+                aria-invalid={field.invalid || undefined}
+                aria-describedby={field.describedBy}
+                className={textInputStyle()}
+                placeholder="Design review or development sprint"
+                value={entryDescription}
+                onChange={(e) => {
+                  setEntryDescription(e.target.value);
+                  if (addWorkLogErrors.description) {
+                    setAddWorkLogErrors((prev) => ({ ...prev, description: undefined }));
+                  }
+                }}
+                required={field.required}
+              />
+            )}
+          </FormField>
 
           <div className={fieldGroup()}>
             <label className={fieldLabel()} htmlFor="work-log-client">
@@ -595,42 +770,64 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             />
           </div>
 
-          <div className={fieldGroup()}>
-            <label className={fieldLabel()} htmlFor="work-log-hours">
-              Hours worked
-            </label>
-            <input
-              id="work-log-hours"
-              data-testid="work-log-hours"
-              type="text"
-              inputMode="decimal"
-              className={textInputStyle()}
-              value={entryHours}
-              onChange={(e) => setEntryHours(e.target.value)}
-              required
-            />
-          </div>
+          <FormField
+            id="work-log-hours"
+            label="Hours worked"
+            error={addWorkLogErrors.hours}
+            required
+          >
+            {(field) => (
+              <input
+                id={field.id}
+                data-testid="work-log-hours"
+                type="text"
+                inputMode="decimal"
+                aria-invalid={field.invalid || undefined}
+                aria-describedby={field.describedBy}
+                className={textInputStyle()}
+                value={entryHours}
+                onChange={(e) => {
+                  setEntryHours(e.target.value);
+                  if (addWorkLogErrors.hours) {
+                    setAddWorkLogErrors((prev) => ({ ...prev, hours: undefined }));
+                  }
+                }}
+                required={field.required}
+              />
+            )}
+          </FormField>
 
-          <div className={fieldGroup()}>
-            <label className={fieldLabel()} htmlFor="work-log-rate">
-              Hourly rate (£)
-            </label>
-            <input
-              id="work-log-rate"
-              data-testid="work-log-rate"
-              type="text"
-              inputMode="decimal"
-              className={textInputStyle()}
-              value={entryRate}
-              onChange={(e) => setEntryRate(e.target.value)}
-              required
-            />
-            <span className={fieldHelper()}>
-              {settings.defaultHourlyRate !== null
+          <FormField
+            id="work-log-rate"
+            label="Hourly rate (£)"
+            hint={
+              settings.defaultHourlyRate !== null
                 ? `Default rate: ${money(settings.defaultHourlyRate)} per hour.`
-                : "Default rate: Not set."}
-            </span>
-          </div>
+                : "Default rate: Not set."
+            }
+            error={addWorkLogErrors.rate}
+            required
+          >
+            {(field) => (
+              <input
+                id={field.id}
+                data-testid="work-log-rate"
+                type="text"
+                inputMode="decimal"
+                aria-invalid={field.invalid || undefined}
+                aria-describedby={field.describedBy}
+                className={textInputStyle()}
+                value={entryRate}
+                onChange={(e) => {
+                  setEntryRate(e.target.value);
+                  if (addWorkLogErrors.rate) {
+                    setAddWorkLogErrors((prev) => ({ ...prev, rate: undefined }));
+                  }
+                }}
+                required={field.required}
+              />
+            )}
+          </FormField>
         </div>
 
         <div className={actionRow()}>
@@ -722,6 +919,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         className={sectionCard()}
         id="create-draft-invoice-form"
         data-testid="create-draft-invoice-form"
+        noValidate
         onSubmit={handleCreateInvoiceSubmit}
       >
         <div className={sectionHeaderRow()}>
@@ -738,21 +936,32 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         </div>
 
         <div className={formGrid()}>
-          <div className={fieldGroup()}>
-            <label className={fieldLabel()} htmlFor="invoice-client-name">
-              Client name
-            </label>
-            <input
-              id="invoice-client-name"
-              data-testid="invoice-client-name"
-              type="text"
-              className={textInputStyle()}
-              placeholder="Client company name"
-              value={newClientName}
-              onChange={(e) => setNewClientName(e.target.value)}
-              required
-            />
-          </div>
+          <FormField
+            id="invoice-client-name"
+            label="Client name"
+            error={createInvoiceErrors.clientName}
+            required
+          >
+            {(field) => (
+              <input
+                id={field.id}
+                data-testid="invoice-client-name"
+                type="text"
+                aria-invalid={field.invalid || undefined}
+                aria-describedby={field.describedBy}
+                className={textInputStyle()}
+                placeholder="Client company name"
+                value={newClientName}
+                onChange={(e) => {
+                  setNewClientName(e.target.value);
+                  if (createInvoiceErrors.clientName) {
+                    setCreateInvoiceErrors((prev) => ({ ...prev, clientName: undefined }));
+                  }
+                }}
+                required={field.required}
+              />
+            )}
+          </FormField>
 
           <div className={fieldGroup()}>
             <label className={fieldLabel()} htmlFor="invoice-client-email">
@@ -799,21 +1008,31 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             />
           </div>
 
-          <div className={fieldGroup()}>
-            <label className={fieldLabel()} htmlFor="invoice-vat-rate">
-              VAT rate (%)
-            </label>
-            <input
-              id="invoice-vat-rate"
-              data-testid="invoice-vat-rate"
-              type="text"
-              inputMode="decimal"
-              className={textInputStyle()}
-              value={newVatRateText}
-              onChange={(e) => setNewVatRateText(e.target.value)}
-            />
-            <span className={fieldHelper()}>Leave empty for no VAT.</span>
-          </div>
+          <FormField
+            id="invoice-vat-rate"
+            label="VAT rate (%)"
+            hint="Leave empty for no VAT."
+            error={createInvoiceErrors.vatRate}
+          >
+            {(field) => (
+              <input
+                id={field.id}
+                data-testid="invoice-vat-rate"
+                type="text"
+                inputMode="decimal"
+                aria-invalid={field.invalid || undefined}
+                aria-describedby={field.describedBy}
+                className={textInputStyle()}
+                value={newVatRateText}
+                onChange={(e) => {
+                  setNewVatRateText(e.target.value);
+                  if (createInvoiceErrors.vatRate) {
+                    setCreateInvoiceErrors((prev) => ({ ...prev, vatRate: undefined }));
+                  }
+                }}
+              />
+            )}
+          </FormField>
 
           <div className={fieldGroup()}>
             <label className={fieldLabel()} htmlFor="invoice-notes">
@@ -878,7 +1097,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         <div>
           <h2 className={sectionTitle()}>Invoices</h2>
           <p className={sectionSubtitle()}>
-            Manage draft invoices, issue finalized bills, and record client payments.
+            Manage draft invoices, issue finalised bills, and record client payments.
           </p>
         </div>
         <button
@@ -955,34 +1174,54 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
                 {isEditing && actions.canEditDraft ? (
                   <div className={formGrid()}>
-                    <div className={fieldGroup()}>
-                      <label className={fieldLabel()} htmlFor={`edit-invoice-client-${invoice.id}`}>
-                        Client name
-                      </label>
-                      <input
-                        id={`edit-invoice-client-${invoice.id}`}
-                        data-testid={`edit-invoice-client-${invoice.id}`}
-                        type="text"
-                        className={textInputStyle()}
-                        value={editInvoiceClientName}
-                        onChange={(e) => setEditInvoiceClientName(e.target.value)}
-                      />
-                    </div>
-                    <div className={fieldGroup()}>
-                      <label className={fieldLabel()} htmlFor={`edit-invoice-vat-${invoice.id}`}>
-                        VAT rate (%)
-                      </label>
-                      <input
-                        id={`edit-invoice-vat-${invoice.id}`}
-                        data-testid={`edit-invoice-vat-${invoice.id}`}
-                        type="text"
-                        inputMode="decimal"
-                        className={textInputStyle()}
-                        value={editInvoiceVatRateText}
-                        onChange={(e) => setEditInvoiceVatRateText(e.target.value)}
-                      />
-                      <span className={fieldHelper()}>Leave empty for no VAT.</span>
-                    </div>
+                    <FormField
+                      id={`edit-invoice-client-${invoice.id}`}
+                      label="Client name"
+                      error={editInvoiceErrors.clientName}
+                    >
+                      {(field) => (
+                        <input
+                          id={field.id}
+                          data-testid={`edit-invoice-client-${invoice.id}`}
+                          type="text"
+                          aria-invalid={field.invalid || undefined}
+                          aria-describedby={field.describedBy}
+                          className={textInputStyle()}
+                          value={editInvoiceClientName}
+                          onChange={(e) => {
+                            setEditInvoiceClientName(e.target.value);
+                            if (editInvoiceErrors.clientName) {
+                              setEditInvoiceErrors((prev) => ({ ...prev, clientName: undefined }));
+                            }
+                          }}
+                        />
+                      )}
+                    </FormField>
+                    <FormField
+                      id={`edit-invoice-vat-${invoice.id}`}
+                      label="VAT rate (%)"
+                      hint="Leave empty for no VAT."
+                      error={editInvoiceErrors.vatRate}
+                    >
+                      {(field) => (
+                        <input
+                          id={field.id}
+                          data-testid={`edit-invoice-vat-${invoice.id}`}
+                          type="text"
+                          inputMode="decimal"
+                          aria-invalid={field.invalid || undefined}
+                          aria-describedby={field.describedBy}
+                          className={textInputStyle()}
+                          value={editInvoiceVatRateText}
+                          onChange={(e) => {
+                            setEditInvoiceVatRateText(e.target.value);
+                            if (editInvoiceErrors.vatRate) {
+                              setEditInvoiceErrors((prev) => ({ ...prev, vatRate: undefined }));
+                            }
+                          }}
+                        />
+                      )}
+                    </FormField>
                     <div className={fieldGroup()}>
                       <label className={fieldLabel()} htmlFor={`edit-invoice-notes-${invoice.id}`}>
                         Notes
@@ -1017,7 +1256,10 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                           <button
                             type="button"
                             className={secondaryButton()}
-                            onClick={() => setEditingInvoiceId(null)}
+                            onClick={() => {
+                              setEditingInvoiceId(null);
+                              setEditInvoiceErrors({});
+                            }}
                           >
                             Cancel
                           </button>
@@ -1154,20 +1396,28 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
       </div>
 
       <div className={formGrid()}>
-        <div className={fieldGroup()}>
-          <label className={fieldLabel()} htmlFor="settings-default-rate">
-            Default hourly rate (£)
-          </label>
-          <input
-            id="settings-default-rate"
-            data-testid="settings-default-rate"
-            type="text"
-            inputMode="decimal"
-            className={textInputStyle()}
-            value={settingsRateText}
-            onChange={(e) => setSettingsRateText(e.target.value)}
-          />
-        </div>
+        <FormField
+          id="settings-default-rate"
+          label="Default hourly rate (£)"
+          error={settingsRateError}
+        >
+          {(field) => (
+            <input
+              id={field.id}
+              data-testid="settings-default-rate"
+              type="text"
+              inputMode="decimal"
+              aria-invalid={field.invalid || undefined}
+              aria-describedby={field.describedBy}
+              className={textInputStyle()}
+              value={settingsRateText}
+              onChange={(e) => {
+                setSettingsRateText(e.target.value);
+                setSettingsRateError(undefined);
+              }}
+            />
+          )}
+        </FormField>
 
         <div className={fieldGroup()}>
           <label className={fieldLabel()} htmlFor="settings-business-name">
@@ -1341,10 +1591,16 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
               <div className={fieldHelper()}>
                 Status: {STATUS_LABELS[printingInvoiceModel.status]}
               </div>
-              <div className={fieldHelper()}>Issue date: {printingInvoiceModel.issueDate}</div>
-              <div className={fieldHelper()}>Due date: {printingInvoiceModel.dueDate}</div>
+              <div className={fieldHelper()}>
+                Issue date: {formatDisplayDate(printingInvoiceModel.issueDate)}
+              </div>
+              <div className={fieldHelper()}>
+                Due date: {formatDisplayDate(printingInvoiceModel.dueDate)}
+              </div>
               {printingInvoiceModel.paidDate ? (
-                <div className={fieldHelper()}>Paid date: {printingInvoiceModel.paidDate}</div>
+                <div className={fieldHelper()}>
+                  Paid date: {formatDisplayDate(printingInvoiceModel.paidDate)}
+                </div>
               ) : null}
             </div>
           </div>
@@ -1374,7 +1630,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
               <tbody>
                 {printingInvoiceModel.lines.map((line) => (
                   <tr key={line.id}>
-                    <td className={tableCell()}>{line.date}</td>
+                    <td className={tableCell()}>{formatDisplayDate(line.date)}</td>
                     <td className={tableCell()}>{line.description}</td>
                     <td className={tableCell()}>{line.hoursFormatted}</td>
                     <td className={tableCell()}>{money(line.hourlyRate)}</td>
@@ -1466,6 +1722,16 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         </KpiStrip>
 
         {notice}
+
+        {actionError ? (
+          <InlineAlert
+            id="invoicing-action-error"
+            data-testid="invoicing-action-error"
+            tone="danger"
+          >
+            {actionError}
+          </InlineAlert>
+        ) : null}
 
         <Tabs
           aria-label="Invoicing sections"

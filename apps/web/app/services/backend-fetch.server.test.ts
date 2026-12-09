@@ -1,6 +1,10 @@
 // @vitest-environment node
 import type { ContractSchema } from "@flump/api-client";
-import { DeleteBudgetEntryResponse } from "@flump/api-contract";
+import {
+  DeleteBudgetEntryResponse,
+  InvoiceListResponse,
+  WorkLogEntryListResponse,
+} from "@flump/api-contract";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Mock } from "vite-plus/test";
 import { apiConfig } from "~/config.server";
@@ -456,8 +460,8 @@ describe("backendFetch retries and shared reads", () => {
   });
 });
 
-const page = (rows: Array<unknown>, next?: string) =>
-  new Response(JSON.stringify(rows), {
+const page = (body: unknown, next?: string) =>
+  new Response(JSON.stringify(body), {
     status: 200,
     headers: next ? { "X-Next-Cursor": next } : {},
   });
@@ -492,6 +496,82 @@ describe("backendFetchAll", () => {
     expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([
       `${apiConfig.apiBaseUrl}/v1/accounts?limit=50`,
       `${apiConfig.apiBaseUrl}/v1/accounts?limit=50&cursor=p2`,
+    ]);
+  });
+
+  it("joins two envelope-shaped pages using X-Next-Cursor and items()", async () => {
+    const workLog1 = {
+      id: "22222222-2222-4222-8222-222222222201",
+      date: "2026-11-18",
+      description: "Page one work",
+      hoursWorked: 2,
+      hourlyRate: 75,
+      amount: 150,
+      clientName: null,
+      incomeSource: "self-employed" as const,
+      invoiceId: null,
+      notes: null,
+      createdAt: "2026-11-18T17:00:00.000Z",
+      updatedAt: "2026-11-18T17:00:00.000Z",
+    };
+    const workLog2 = {
+      ...workLog1,
+      id: "22222222-2222-4222-8222-222222222202",
+      description: "Page two work",
+    };
+    const invoice1 = {
+      id: "33333333-3333-4333-8333-333333333301",
+      invoiceNumber: "INV-0001",
+      status: "draft" as const,
+      clientName: "Acme Ltd",
+      clientEmail: null,
+      clientAddress: null,
+      issueDate: "2026-11-18",
+      dueDate: "2026-12-18",
+      paidDate: null,
+      taxYear: "2026/27",
+      lineCount: 1,
+      totalHours: 2,
+      subtotal: 150,
+      vatRatePct: null,
+      vatAmount: 0,
+      total: 150,
+      notes: null,
+      taxRecordId: null,
+      entries: [],
+      createdAt: "2026-11-18T17:00:00.000Z",
+      updatedAt: "2026-11-18T17:00:00.000Z",
+    };
+    const invoice2 = {
+      ...invoice1,
+      id: "33333333-3333-4333-8333-333333333302",
+      invoiceNumber: "INV-0002",
+    };
+
+    fetchMock
+      .mockResolvedValueOnce(page({ entries: [workLog1], nextCursor: "wl-c2" }, "wl-c2"))
+      .mockResolvedValueOnce(page({ entries: [workLog2], nextCursor: null }))
+      .mockResolvedValueOnce(page({ invoices: [invoice1], nextCursor: "inv-c2" }, "inv-c2"))
+      .mockResolvedValueOnce(page({ invoices: [invoice2], nextCursor: null }));
+
+    const entries = await backendFetchAll("/work-logs", {
+      accessToken: "t",
+      schema: WorkLogEntryListResponse,
+      items: (body) => body.entries,
+    });
+    const invoices = await backendFetchAll("/invoices", {
+      accessToken: "t",
+      schema: InvoiceListResponse,
+      items: (body) => body.invoices,
+    });
+
+    expect(entries).toEqual([workLog1, workLog2]);
+    expect(invoices).toEqual([invoice1, invoice2]);
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([
+      `${apiConfig.apiBaseUrl}/v1/work-logs`,
+      `${apiConfig.apiBaseUrl}/v1/work-logs?cursor=wl-c2`,
+      `${apiConfig.apiBaseUrl}/v1/invoices`,
+      `${apiConfig.apiBaseUrl}/v1/invoices?cursor=inv-c2`,
     ]);
   });
 

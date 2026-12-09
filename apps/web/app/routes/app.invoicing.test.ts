@@ -5,7 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
-type FetchOptions = { accessToken?: string; method?: string; body?: object; ifMatch?: string };
+type FetchOptions = {
+  accessToken?: string;
+  method?: string;
+  body?: object;
+  ifMatch?: string;
+  items?: (page: unknown) => Array<object>;
+};
 const backendFetch = vi.fn<(endpoint: string, opts?: FetchOptions) => Promise<object>>();
 const backendFetchAll = vi.fn<(endpoint: string, opts?: FetchOptions) => Promise<Array<object>>>();
 vi.mock("~/services/backend-client.server", () => ({
@@ -20,7 +26,42 @@ vi.mock("~/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace",
   InvoicingWorkspace: () => null,
 }));
 
-import { action, loader } from "./app.invoicing";
+import { BackendError } from "~/services/backend-error";
+import { CONFLICT_MESSAGE } from "~/services/conflict";
+import {
+  action,
+  actionErrorFromFetcher,
+  INVOICING_REFUSAL_MESSAGE,
+  loader,
+  shouldRevalidate,
+} from "./app.invoicing";
+
+/** The status and body of an action's `data()` answer. */
+function settled(res: unknown) {
+  if (typeof res !== "object" || res === null || !("init" in res) || !("data" in res)) {
+    throw new Error("expected a data() answer");
+  }
+  const init = res.init;
+  const status =
+    typeof init === "object" && init !== null && "status" in init && typeof init.status === "number"
+      ? init.status
+      : undefined;
+  return { status, data: res.data };
+}
+
+/** React Router's argument after a fetcher write on this page that answered `actionStatus`. */
+function revalidateArgs(actionStatus: number): Parameters<typeof shouldRevalidate>[0] {
+  const url = new URL("http://localhost/app/invoicing");
+  return {
+    currentUrl: url,
+    currentParams: {},
+    nextUrl: url,
+    nextParams: {},
+    formMethod: "POST",
+    actionStatus,
+    defaultShouldRevalidate: false,
+  };
+}
 
 const settingsFixture = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -66,9 +107,20 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
   });
 
   let profile: { employmentType: string | null } = { employmentType: null };
-  const workspace = (taxRecords: Array<object> = [], employmentType: string | null = null) => {
+  const workspace = (
+    taxRecords: Array<object> = [],
+    employmentType: string | null = null,
+    workLogs: Array<object> = [],
+    invoices: Array<object> = [],
+  ) => {
     profile = { employmentType };
     backendFetchAll.mockImplementation(async (endpoint: string) => {
+      if (endpoint === "/work-logs") {
+        return workLogs;
+      }
+      if (endpoint === "/invoices") {
+        return invoices;
+      }
       if (endpoint === "/tax-records") {
         return taxRecords;
       }
@@ -85,12 +137,6 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
       if (endpoint === "/invoicing/settings") {
         return { settings: settingsFixture };
       }
-      if (endpoint === "/work-logs") {
-        return { entries: [], nextCursor: null };
-      }
-      if (endpoint === "/invoices") {
-        return { invoices: [], nextCursor: null };
-      }
       if (endpoint === "/user-profile") {
         return profile;
       }
@@ -98,7 +144,7 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
     });
   };
 
-  it("loader fetches invoicing settings, work logs, and invoices and derives settingsEtag", async () => {
+  it("loader fetches invoicing settings, work logs, and invoices via backendFetchAll and derives settingsEtag", async () => {
     vi.setSystemTime(new Date("2026-11-25T12:00:00Z"));
     backendReturnsEmptyLists();
 
@@ -111,14 +157,31 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
       today: "2026-11-25",
       mtdPosition: { kind: "none" },
     });
-    // No rental records, so accounts are not read.
-    expect(backendFetchAll.mock.calls.map(([endpoint]) => endpoint)).toEqual(["/tax-records"]);
+    // Work logs, invoices, and tax records are read; no rental records, so accounts are not read.
+    expect(backendFetchAll.mock.calls.map(([endpoint]) => endpoint)).toEqual([
+      "/work-logs",
+      "/invoices",
+      "/tax-records",
+    ]);
+    const workLogsCall = backendFetchAll.mock.calls.find(([endpoint]) => endpoint === "/work-logs");
+    const invoicesCall = backendFetchAll.mock.calls.find(([endpoint]) => endpoint === "/invoices");
+    expect(workLogsCall?.[1]?.items?.({ entries: [{ id: "w1" }], nextCursor: null })).toEqual([
+      { id: "w1" },
+    ]);
+    expect(invoicesCall?.[1]?.items?.({ invoices: [{ id: "i1" }], nextCursor: null })).toEqual([
+      { id: "i1" },
+    ]);
   });
 
   it("loader still loads with no Making Tax Digital line when the tax records fail", async () => {
     vi.setSystemTime(new Date("2026-11-25T12:00:00Z"));
     backendReturnsEmptyLists();
-    backendFetchAll.mockRejectedValue(new Error("tax records down"));
+    backendFetchAll.mockImplementation(async (endpoint: string) => {
+      if (endpoint === "/work-logs" || endpoint === "/invoices") {
+        return [];
+      }
+      throw new Error("tax records down");
+    });
     const data = await loader(loaderArgs());
     expect(data.mtdPosition).toEqual({ kind: "none" });
     expect(data.settings).toEqual(settingsFixture);
@@ -166,6 +229,8 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
     ]);
     const data = await loader(loaderArgs());
     expect(backendFetchAll.mock.calls.map(([endpoint]) => endpoint)).toEqual([
+      "/work-logs",
+      "/invoices",
       "/tax-records",
       "/accounts",
     ]);
@@ -259,5 +324,66 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
         ifMatch: '"2026-11-06T09:00:00.000Z"',
       }),
     );
+  });
+
+  it("answers 412 with CONFLICT_MESSAGE and 409/400 with INVOICING_REFUSAL_MESSAGE, never server text", async () => {
+    const entryId = "22222222-2222-4222-8222-222222222201";
+    const invoiceId = "33333333-3333-4333-8333-333333333301";
+
+    backendFetch.mockRejectedValueOnce(
+      new BackendError("client", `/work-logs/${entryId}`, 412, { cause: "stale version secret" }),
+    );
+    const conflictRes = await action(
+      actionArgs("update-work-log", {
+        id: entryId,
+        payload: JSON.stringify({ hoursWorked: 5 }),
+        version: "2026-11-18T17:00:00.000Z",
+      }),
+    ).then(settled);
+    expect(conflictRes.status).toBe(412);
+    expect(conflictRes.data).toEqual({
+      success: false,
+      conflict: true,
+      error: CONFLICT_MESSAGE,
+    });
+    expect(JSON.stringify(conflictRes.data)).not.toContain("stale version secret");
+
+    for (const status of [409, 400] as const) {
+      backendFetch.mockRejectedValueOnce(
+        new BackendError("client", `/invoices/${invoiceId}/issue`, status, {
+          cause: "raw backend constraint message",
+        }),
+      );
+      const refusalRes = await action(
+        actionArgs("issue-invoice", {
+          id: invoiceId,
+          version: "2026-11-06T09:00:00.000Z",
+        }),
+      ).then(settled);
+      expect(refusalRes.status).toBe(status);
+      expect(refusalRes.data).toEqual({
+        success: false,
+        error: INVOICING_REFUSAL_MESSAGE,
+      });
+      expect(JSON.stringify(refusalRes.data)).not.toContain("raw backend constraint message");
+    }
+  });
+
+  it("shouldRevalidate reloads on 412, 409 and 400", () => {
+    expect(shouldRevalidate(revalidateArgs(412))).toBe(true);
+    expect(shouldRevalidate(revalidateArgs(409))).toBe(true);
+    expect(shouldRevalidate(revalidateArgs(400))).toBe(true);
+    expect(shouldRevalidate(revalidateArgs(500))).toBe(false);
+  });
+
+  it("actionErrorFromFetcher reads settled failure messages only", () => {
+    expect(
+      actionErrorFromFetcher("idle", { success: false, error: INVOICING_REFUSAL_MESSAGE }),
+    ).toBe(INVOICING_REFUSAL_MESSAGE);
+    expect(
+      actionErrorFromFetcher("submitting", { success: false, error: INVOICING_REFUSAL_MESSAGE }),
+    ).toBeNull();
+    expect(actionErrorFromFetcher("idle", { ok: true })).toBeNull();
+    expect(actionErrorFromFetcher("idle", undefined)).toBeNull();
   });
 });

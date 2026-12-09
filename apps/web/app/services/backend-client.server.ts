@@ -222,6 +222,13 @@ export type BackendFetchAllOptions<T> = Omit<
   "method" | "body" | "idempotencyKey" | "ifMatch"
 >;
 
+export type BackendFetchAllEnvelopeOptions<Page, T> = Omit<
+  BackendFetchSchemaOptions<Page>,
+  "method" | "body" | "idempotencyKey" | "ifMatch"
+> & {
+  items: (page: Page) => ReadonlyArray<T>;
+};
+
 /** At most this many pages per list; more is a `bad-response` (a cursor that never ends). */
 const MAX_LIST_PAGES = 100;
 
@@ -229,17 +236,44 @@ const MAX_LIST_PAGES = 100;
  * GETs every page of a list route: follows `X-Next-Cursor` (sent back as `cursor=`) until it is
  * absent, each page through `backendFetch`'s retry. The rows are joined in order.
  */
-export async function backendFetchAll<T>(
+export function backendFetchAll<T>(
   endpoint: string,
   opts: BackendFetchAllOptions<T>,
+): Promise<Array<T>>;
+export function backendFetchAll<Page, T>(
+  endpoint: string,
+  opts: BackendFetchAllEnvelopeOptions<Page, T>,
+): Promise<Array<T>>;
+export function backendFetchAll<Page, T>(
+  endpoint: string,
+  opts: BackendFetchAllOptions<T> | BackendFetchAllEnvelopeOptions<Page, T>,
+): Promise<Array<T>> {
+  // A list route answers a bare array, or an object carrying it (`{ entries, nextCursor }`).
+  if ("items" in opts) {
+    const { items, ...pageOpts } = opts;
+    return fetchAllPages(endpoint, pageOpts, items);
+  }
+  return fetchAllPages(endpoint, opts, (rows: Array<T>) => rows);
+}
+
+type PageOptions<Page> = Omit<
+  BackendFetchSchemaOptions<Page>,
+  "method" | "body" | "idempotencyKey" | "ifMatch"
+>;
+
+async function fetchAllPages<Page, T>(
+  endpoint: string,
+  opts: PageOptions<Page>,
+  items: (page: Page) => ReadonlyArray<T>,
 ): Promise<Array<T>> {
   const rows: Array<T> = [];
   let cursor: string | null = null;
-  const cfgFetch = (query: Record<string, QueryValue>) =>
-    pageWithRetries<T>(endpoint, { ...opts, query });
   for (let page = 0; page < MAX_LIST_PAGES; page++) {
-    const result = await cfgFetch(cursor ? { ...opts.query, cursor } : { ...opts.query });
-    rows.push(...result.data);
+    const query: Record<string, QueryValue> = cursor
+      ? { ...opts.query, cursor }
+      : { ...opts.query };
+    const result = await pageWithRetries<Page>(endpoint, { ...opts, query });
+    rows.push(...items(result.data));
     cursor = result.nextCursor;
     if (!cursor) {
       return rows;
@@ -249,17 +283,17 @@ export async function backendFetchAll<T>(
 }
 
 /** One page of a list, with the GET retry; returns the next cursor too. */
-async function pageWithRetries<T>(
+async function pageWithRetries<Page>(
   endpoint: string,
-  opts: BackendFetchAllOptions<T>,
-): Promise<{ data: Array<T>; nextCursor: string | null }> {
+  opts: PageOptions<Page>,
+): Promise<{ data: Page; nextCursor: string | null }> {
   const { accessToken, retries = 1, timeoutMs = DEFAULT_TIMEOUT_MS, ...rest } = opts;
   const cfg = transport(accessToken);
   let attempt = 0;
   while (true) {
     let failure: BackendError;
     try {
-      return await callBackend<Array<T>>(cfg, endpoint, { ...rest, method: "GET", timeoutMs });
+      return await callBackend<Page>(cfg, endpoint, { ...rest, method: "GET", timeoutMs });
     } catch (error) {
       if (!(error instanceof BackendError)) {
         throw error;
