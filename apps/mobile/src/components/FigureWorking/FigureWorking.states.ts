@@ -51,4 +51,18 @@ export const figureWorkingStates = {
       layoutNotes: ["Lump sums, transfers and Junior ISAs are not counted."],
     },
   },
+  /** Withdrawn (Hide amounts, E12 S18): no button, so the working cannot be opened. */
+  withdrawn: {
+    working: {
+      kind: "sum",
+      figureLabel: "left over each month",
+      parts: [
+        { labelKey: "moneyIn", label: "money in", sign: "+", amount: 3200 },
+        { labelKey: "goingOut", label: "going out", sign: "-", amount: 2750 },
+      ],
+      total: 450,
+      resultLabel: "left over each month",
+    },
+    offered: false,
+  },
 } satisfies Record<string, FigureWorkingProps>;

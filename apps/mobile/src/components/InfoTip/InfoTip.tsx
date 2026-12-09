@@ -66,6 +66,10 @@ export function InfoTip({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [open, setOpen] = useState(initiallyOpen);
+  // Withdrawn (Hide amounts, E12 S18), the tip closes, so offering it again shows it closed.
+  if (!offered && open) {
+    setOpen(false);
+  }
   const textScale = useTextScale();
 
   const spoken = [title, spokenBody ?? body].filter(Boolean).join(". ");
@@ -109,7 +113,7 @@ export function InfoTip({
       ) : offered ? (
         trigger
       ) : null}
-      {open && offered ? (
+      {open ? (
         <View
           accessible
           accessibilityLabel={title || spokenBody ? spoken : undefined}
