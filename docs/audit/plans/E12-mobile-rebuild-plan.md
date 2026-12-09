@@ -1867,6 +1867,19 @@ Nothing is sent to a client, and the AI connection tools still do not read invoi
 
 **Follow-ups for the owner** (not blockers): printing or PDF on the phone (ruling 3); choosing the paid date on web and mobile; a "Mark as paid" confirmation on web.
 
+#### Follow-ups (9 December 2026)
+
+Ruled by an independent fable decider on 9 December 2026; they settle the three follow-ups above.
+
+1. **Paid date.** **Taken; the tax point is signed.** One engine check, `validatePaidDate` in `invoicing/page.ts` (with `checkPaidDate` and `paidDateTaxYearLine`, on the invoicing subpath), used by web, mobile and the backend. `markInvoicePaid` works out today in Europe/London itself and refuses (400) a date that is not a real date, is before the issue date or is after today; the contract is unchanged and clients show their own lines (ruling 7). Lines: "Enter a valid paid date.", "The paid date cannot be before the issue date, {date}." and "The paid date cannot be after today."; under a valid date, "It will count as paid in the {tax year} tax year."
+2. **Confirm on both platforms.** **Taken.** Web opens a dialog with a date input; mobile opens a sheet holding `DateField`, since `ConfirmDialog` (a native alert) cannot hold a field. No new dependency. The same words on both, pinned in `invoicingCopyParity.test.tsx`: "Mark {number} as paid?", "Paid date", "The date the money reached you.", "This cannot be undone, and the paid date cannot be changed afterwards.", "Mark as paid" and "Cancel". Void and delete keep their dialogs.
+3. **PDF on the phone.** **Taken with `expo-print`; the guard change is signed.** The PDF holds exactly web's print sheet from `buildInvoicePrintModel`, every typed value escaped, no scripts or remote resources, money and dates through `@flump/format`, the file name built by the engine and pattern-checked, and the file deleted when the share sheet closes and covered by the launch, sign-out and deletion sweep. Only `src/data` may import `expo-print`. The website print link goes; the button reads "Share as PDF".
+4. **Privacy.** **Signed, on condition** that the PDF ships in the same PR with tests proving the removal, the sweep and that invoicing query keys are never persisted. `/privacy` ("Details about your clients") gains one item saying client details are shown on the phone but not kept, and that a shared PDF or CSV is deleted from the app when the share menu closes; `docs/legal/data-map.md` gains "Phone app storage" with the invoicing reads and the CSV and PDF files.
+
+Arguments against, weighed: a deposit paid before the issue date is refused (rare, and the bound stops typos); a new native module and a dev build for one button. Replacing the app on the shared devices needs the owner's yes.
+
+Signed: fable decider, 9 December 2026.
+
 ### 9.11 Later slices
 
 Each is specified in full when the slice before it merges, from the web page as it then is and the parity log. Fixed now:
