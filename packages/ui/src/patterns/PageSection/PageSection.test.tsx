@@ -216,6 +216,22 @@ describe("PageSection, collapsible", () => {
     expect(content?.hasAttribute("hidden")).toBe(false);
   });
 
+  it("does not reopen on a remount of the same history entry once the reader closed it", () => {
+    window.history.replaceState({ key: "entry-1" }, "", "#money-lasts");
+    const first = renderCollapsible();
+    const button = screen.getByRole("button", { name: /^How long your money lasts/ });
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(button);
+    first.unmount();
+    renderCollapsible();
+    expect(
+      screen
+        .getByRole("button", { name: /^How long your money lasts/ })
+        .getAttribute("aria-expanded"),
+    ).toBe("false");
+    window.history.replaceState(null, "", window.location.pathname);
+  });
+
   it("is not a button when not collapsible", () => {
     render(<PageSection icon={LifeBuoy} summary="4 months" title="Breathing room" />);
     expect(screen.queryByRole("button")).toBeNull();
