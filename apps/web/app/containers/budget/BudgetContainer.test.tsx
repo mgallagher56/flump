@@ -552,6 +552,7 @@ describe("BudgetContainer", () => {
     mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
     localStorage.clear();
     const { unmount } = render(<BudgetContainer />);
+    fireEvent.click(screen.getByRole("button", { name: "How long your money lasts" }));
     const savedHero = saved();
     const savedStrip = strip();
     const requestsBefore = vi.mocked(global.fetch).mock.calls.length;
@@ -598,6 +599,7 @@ describe("BudgetContainer", () => {
       budgetEntries: withBudget,
     };
     render(<BudgetContainer />);
+    fireEvent.click(screen.getByRole("button", { name: "How long your money lasts" }));
     fireEvent.click(
       screen.getByRole("button", { name: "Show what-if: redundancy pay, a spending cut" }),
     );
@@ -1122,6 +1124,7 @@ describe("BudgetContainer", () => {
       );
       mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
       render(<BudgetContainer />);
+      fireEvent.click(screen.getByRole("button", { name: "How long your money lasts" }));
       fireEvent.click(screen.getByRole("button", { name: /What Breathing room counts/ }));
       fireEvent.click(
         screen.getByRole("button", { name: "Change what is essential in Edit budget" }),
@@ -1446,6 +1449,7 @@ describe("BudgetContainer behaviour around saved data", () => {
   it("marks the months-of-cover step once, however many what-if changes follow", () => {
     mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
     render(<BudgetContainer />);
+    fireEvent.click(screen.getByRole("button", { name: "How long your money lasts" }));
     fireEvent.click(
       screen.getByRole("button", { name: "Show what-if: redundancy pay, a spending cut" }),
     );

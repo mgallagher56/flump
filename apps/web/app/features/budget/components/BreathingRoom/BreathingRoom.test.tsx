@@ -72,6 +72,7 @@ describe("BreathingRoom", () => {
 
   it("shows the engine's figure in one result card", () => {
     const { container } = render(<BreathingRoom figure={known(1.5, 4200)} />);
+    fireEvent.click(screen.getByRole("button", { name: "How long your money lasts" }));
     const cards = screen.getAllByRole("group", { name: "Breathing room" });
     expect(cards).toHaveLength(1);
     expect(cards[0].textContent).toContain("About 1.5 months");
@@ -106,6 +107,7 @@ describe("BreathingRoom", () => {
 
   it("says more than ten years rather than a large month count", () => {
     render(<BreathingRoom figure={known(130, 364_000)} />);
+    fireEvent.click(screen.getByRole("button", { name: "How long your money lasts" }));
     expect(screen.getByRole("group").textContent).toContain("More than 10 years");
   });
 
@@ -151,6 +153,7 @@ describe("BreathingRoom", () => {
       },
     });
     render(<BreathingRoom figure={figureWithWorkings} />);
+    fireEvent.click(screen.getByRole("button", { name: "How long your money lasts" }));
     expect(screen.getByRole("button", { name: "How breathing room is worked out" })).toBeDefined();
     expect(
       screen.getByRole("button", { name: "How money to draw on is worked out" }),
