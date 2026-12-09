@@ -1,3 +1,4 @@
+import { useWindowDimensions } from "react-native";
 import { useTheme } from "./ThemeProvider/ThemeProvider";
 
 /**
@@ -6,7 +7,8 @@ import { useTheme } from "./ThemeProvider/ThemeProvider";
  */
 export function useTextScale(): number {
   const theme = useTheme();
-  return theme.textScale !== 1 ? theme.textScale : theme.fontScale;
+  const { fontScale } = useWindowDimensions();
+  return theme.textScale !== 1 ? theme.textScale : fontScale;
 }
 
 /**

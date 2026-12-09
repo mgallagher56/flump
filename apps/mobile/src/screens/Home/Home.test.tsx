@@ -9,6 +9,7 @@ import { taxRecord } from "../../features/tax/selfAssessmentTestData";
 import { ShellContext } from "../../navigation/shell";
 import { bodyField } from "../../testing/bodies";
 import { stringProp } from "../../testing/hostTree";
+import type { HostElement } from "../../testing/hostTree";
 import { refreshControl } from "../../testing/refresh";
 import { expectScreenHoldsAtDoubleText } from "../../testing/screenTextScale";
 import { textStyle } from "../../testing/styles";
@@ -440,35 +441,43 @@ describe("Home", () => {
     expect(onOpenHistory).toHaveBeenCalledTimes(2);
   });
 
-  it("accessibility names on Home are unique and the bars touch wrapper adds no role or duplicate label", async () => {
+  it("the names a screen reader reaches on Home are unique, and the bars' touch adds none", async () => {
     await home(fakeApi(routes(household(RISING))));
     await screen.findByTestId("home-hero");
     const labels: Array<string> = [];
-    const walk = (node: unknown) => {
-      if (!node || typeof node !== "object") {
+    const walk = (node: HostElement | string) => {
+      if (typeof node === "string") {
         return;
       }
-      if (Array.isArray(node)) {
-        node.forEach(walk);
+      const { props } = node;
+      // A hidden subtree is never reached; a node that is not accessible itself still has children.
+      if (
+        props.accessibilityElementsHidden === true ||
+        props["aria-hidden"] === true ||
+        props.importantForAccessibility === "no-hide-descendants"
+      ) {
         return;
       }
-      const { props, children } = node as {
-        props?: { accessibilityLabel?: string };
-        children?: unknown;
-      };
-      if (typeof props?.accessibilityLabel === "string" && props.accessibilityLabel.trim()) {
-        labels.push(props.accessibilityLabel);
+      const reached = props.accessible !== false && props.importantForAccessibility !== "no";
+      const label = stringProp(node, "accessibilityLabel") ?? stringProp(node, "aria-label");
+      if (reached && label?.trim()) {
+        labels.push(label);
       }
-      walk(children);
+      for (const child of node.children) {
+        walk(child);
+      }
     };
-    walk(screen.toJSON());
+    const root = screen.toJSON();
+    for (const node of Array.isArray(root) ? root : root ? [root] : []) {
+      walk(node);
+    }
     expect(labels.length).toBeGreaterThan(0);
-    expect(new Set(labels).size).toBe(labels.length);
-    const barsWrapper = screen.getByTestId("home-trend-open-history");
-    expect(barsWrapper.props.accessible).toBe(false);
-    expect(barsWrapper.props.importantForAccessibility).toBe("no");
-    expect(barsWrapper.props.accessibilityRole).toBeUndefined();
-    expect(barsWrapper.props.accessibilityLabel).toBe("Net worth trend, open history");
+    expect(labels.filter((label, i) => labels.indexOf(label) !== i)).toEqual([]);
+    const barsTouch = screen.getByTestId("home-trend-open-history");
+    expect(barsTouch.props.accessible).toBe(false);
+    expect(barsTouch.props.accessibilityRole).toBeUndefined();
+    // Never announced, so it has no name to give.
+    expect(barsTouch.props.accessibilityLabel).toBeUndefined();
   });
 
   it("no bars below three months, and no history link beside nothing", async () => {

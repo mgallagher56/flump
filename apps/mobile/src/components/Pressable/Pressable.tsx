@@ -65,7 +65,8 @@ const RESTING: PressableStateCallbackType = { pressed: false, hovered: false };
 /**
  * Every tappable thing in the app. It is at least 48 by 48 points (`sizes["control.lg"]`) whatever
  * style it is given, always has a role, and in a development build throws when it has neither a
- * label nor text of its own, so an unnamed control cannot reach a screen reader unnoticed.
+ * label nor text of its own, so an unnamed control cannot reach a screen reader unnoticed. A touch
+ * with `accessible={false}` is no stop for a screen reader, so it has no name to give.
  */
 export function Pressable({
   accessibilityRole = "button",
@@ -86,7 +87,7 @@ export function Pressable({
   const visible = typeof children === "function" ? children(RESTING) : children;
 
   if (__DEV__) {
-    if (!label?.trim() && !hasTextChild(visible)) {
+    if (props.accessible !== false && !label?.trim() && !hasTextChild(visible)) {
       throw new Error(
         "Pressable needs an accessibilityLabel when it has no text of its own (plan section 2, platform rules).",
       );

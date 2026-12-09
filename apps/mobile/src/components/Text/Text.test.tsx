@@ -1,8 +1,6 @@
 import { dark, light, textStyles } from "@flump/tokens/native";
 import { act, render, screen } from "@testing-library/react-native";
-import { useEffect } from "react";
-import { AppState, Dimensions, Platform } from "react-native";
-import type { AppStateStatus } from "react-native";
+import { Dimensions, Platform } from "react-native";
 import { callProp } from "../../testing/hostTree";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -17,13 +15,6 @@ const styleOf = (testID: string) => textStyle(screen.getByTestId(testID).props.s
 const title = () => screen.getByTestId("title");
 
 const frame = (fontScale: number) => ({ width: 390, height: 800, scale: 2, fontScale });
-
-function MountProbe({ onMount }: { onMount: () => void }) {
-  useEffect(() => {
-    onMount();
-  }, [onMount]);
-  return null;
-}
 
 describe("Text", () => {
   it("defaults to body.md in the primary text colour", async () => {
@@ -154,6 +145,46 @@ describe("Text", () => {
     expect(screen.getByRole("header", { name: "Title" })).toBeOnTheScreen();
   });
 
+  describe("a text size change with the page open (E12 S18)", () => {
+    it.each(["ios", "android"] as const)(
+      "%s: mounted text gets a fresh native text to measure at the new size, still scaled by the system",
+      async (os) => {
+        const window = Dimensions.get("window");
+        const screenSize = Dimensions.get("screen");
+        jest.replaceProperty(Platform, "OS", os);
+        const instances: Array<unknown> = [];
+        try {
+          Dimensions.set({ window: frame(1), screen: frame(1) });
+          await render(
+            <ThemeProvider scheme="light">
+              <Text
+                testID="t"
+                ref={(node) => {
+                  if (node) {
+                    instances.push(node);
+                  }
+                }}
+              >
+                Hello
+              </Text>
+            </ThemeProvider>,
+          );
+          expect(instances.length).toBe(1);
+          await act(async () => {
+            Dimensions.set({ window: frame(2), screen: frame(2) });
+          });
+          expect(instances.length).toBe(2);
+          expect(instances[1]).not.toBe(instances[0]);
+          // The system draws the size (Android's non-linear sp scale), so the token size is unchanged.
+          expect(screen.getByTestId("t").props.allowFontScaling).not.toBe(false);
+          expect(styleOf("t")).toMatchObject({ fontSize: textStyles["body.md"].fontSize });
+        } finally {
+          Dimensions.set({ window, screen: screenSize });
+        }
+      },
+    );
+  });
+
   it.each(Object.entries(textStates) as Array<[string, TextProps]>)(
     "%s holds at 200%% text",
     async (_name, props) => {
@@ -162,55 +193,4 @@ describe("Text", () => {
       });
     },
   );
-
-  describe("live fontScale updates on Android (E12 S18)", () => {
-    it("updates computed text size when mocked fontScale changes without remounting", async () => {
-      const originalWindow = Dimensions.get("window");
-      const originalScreen = Dimensions.get("screen");
-      const appStateListeners: Array<(state: AppStateStatus) => void> = [];
-      let mounts = 0;
-      const onMount = () => {
-        mounts += 1;
-      };
-      try {
-        jest.replaceProperty(Platform, "OS", "android");
-        Dimensions.set({ window: frame(1), screen: frame(1) });
-        jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {
-          appStateListeners.push(listener);
-          return { remove: jest.fn() };
-        });
-
-        await render(
-          <ThemeProvider scheme="light">
-            <MountProbe onMount={onMount} />
-            <Text testID="t">Hello</Text>
-          </ThemeProvider>,
-        );
-
-        expect(styleOf("t")).toMatchObject({ fontSize: 16, lineHeight: 24 });
-        expect(mounts).toBe(1);
-
-        await act(async () => {
-          Dimensions.set({ window: frame(2), screen: frame(2) });
-        });
-
-        expect(styleOf("t")).toMatchObject({ fontSize: 32, lineHeight: 48 });
-        expect(screen.getByTestId("t").props.allowFontScaling).toBe(false);
-        expect(mounts).toBe(1);
-
-        jest.spyOn(Dimensions, "get").mockReturnValue(frame(1.5));
-        await act(async () => {
-          for (const listener of appStateListeners) {
-            listener("active");
-          }
-        });
-
-        expect(styleOf("t")).toMatchObject({ fontSize: 24, lineHeight: 36 });
-        expect(mounts).toBe(1);
-      } finally {
-        jest.restoreAllMocks();
-        Dimensions.set({ window: originalWindow, screen: originalScreen });
-      }
-    });
-  });
 });

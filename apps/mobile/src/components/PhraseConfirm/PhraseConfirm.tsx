@@ -6,7 +6,6 @@ import { Button } from "../Button/Button";
 import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import type { InlineAlertTone } from "../InlineAlert/InlineAlert.styles";
-import { drawsOwnTextScale } from "../Text/Text.styles";
 import { createStyles } from "./PhraseConfirm.styles";
 
 export interface PhraseConfirmProps {
@@ -55,7 +54,6 @@ export function PhraseConfirm({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [typed, setTyped] = useState("");
   const matches = phraseMatches(typed, phrase);
-  const ownScale = drawsOwnTextScale(theme);
   return (
     <View style={styles.base} testID={testID}>
       <FormField label={label}>
@@ -69,7 +67,6 @@ export function PhraseConfirm({
           spellCheck={false}
           editable={!pending}
           accessibilityState={{ disabled: pending }}
-          {...(ownScale ? { allowFontScaling: false } : {})}
           style={[styles.input, pending ? styles.inputLocked : null]}
           testID={testID ? `${testID}-field` : undefined}
         />
