@@ -17,4 +17,22 @@ export const pageSection = sva({
       minWidth: "0",
     },
   },
+  variants: {
+    collapsible: {
+      true: {
+        content: {
+          // A fade in on opening, only under motion-safe (STYLE-GUIDE 11).
+          _motionSafe: {
+            animationName: "fadeIn",
+            animationDuration: "base",
+            animationTimingFunction: "enter",
+          },
+          // Closed hides the content on screen; printing shows every section.
+          _hidden: { display: "none", _print: { display: "flex" } },
+        },
+      },
+      false: {},
+    },
+  },
+  defaultVariants: { collapsible: false },
 });

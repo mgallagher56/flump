@@ -1,8 +1,10 @@
 import type { IconComponent } from "@flump/icons/web";
+import { ChevronDown } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { Heading } from "../../primitives/Heading/Heading";
 import type { HeadingElement } from "../../primitives/Heading/Heading";
+import { Icon } from "../../primitives/Icon";
 import { IconTile } from "../../primitives/IconTile";
 import type { IconTileDomain, IconTileTone } from "../../primitives/IconTile";
 import { sectionHeader } from "./SectionHeader.styles";
@@ -26,9 +28,27 @@ export interface SectionHeaderProps {
   titleAddon?: ReactNode;
   /** At most one quiet action at the end of the row (an outline "Edit" button, a link). */
   action?: ReactNode;
+  /**
+   * Makes the title a disclosure button (the WAI disclosure pattern inside the heading): pressing
+   * it opens or closes the section's content. Set by `PageSection` when it is collapsible.
+   */
+  disclosure?: SectionDisclosure;
   /** Id for the root element (also data-testid). */
   id?: string;
   className?: string;
+}
+
+export interface SectionDisclosure {
+  open: boolean;
+  onToggle: () => void;
+  /** Id of the content the button opens and closes. */
+  controls: string;
+  /**
+   * One line shown under the title while closed, in place of the description: the figure or count
+   * the section holds ("4 months", "3 pots"), so closing never hides what matters. Read after the
+   * title as part of the button's name.
+   */
+  summary?: ReactNode;
 }
 
 /**
@@ -46,10 +66,13 @@ export const SectionHeader: FC<SectionHeaderProps> = ({
   headingId,
   titleAddon,
   action,
+  disclosure,
   id = "section-header",
   className,
 }) => {
   const slots = sectionHeader();
+  const closed = disclosure !== undefined && !disclosure.open;
+  const summary = closed ? disclosure.summary : undefined;
   return (
     <div className={cx(slots.root, className)} data-testid={id} id={id}>
       <IconTile domain={domain} icon={icon} tone={tone} />
@@ -57,11 +80,33 @@ export const SectionHeader: FC<SectionHeaderProps> = ({
         <div className={slots.titleRow}>
           {/* Focusable from script only, so "Update your details" can land on the section. */}
           <Heading as={as} id={headingId} size="md" tabIndex={-1}>
-            {title}
+            {disclosure ? (
+              <button
+                aria-controls={disclosure.controls}
+                aria-expanded={disclosure.open}
+                className={slots.toggle}
+                data-testid={`${id}-toggle`}
+                type="button"
+                onClick={disclosure.onToggle}
+              >
+                <span>{title}</span>
+                <span aria-hidden="true" className={slots.chevron}>
+                  <Icon icon={ChevronDown} size="sm" />
+                </span>
+                {summary ? (
+                  // Part of the button's name after the title, drawn as the line under it.
+                  <span className={slots.summary} data-testid={`${id}-summary`}>
+                    {summary}
+                  </span>
+                ) : null}
+              </button>
+            ) : (
+              title
+            )}
           </Heading>
           {titleAddon}
         </div>
-        {description ? <p className={slots.description}>{description}</p> : null}
+        {description && !summary ? <p className={slots.description}>{description}</p> : null}
       </div>
       {action ? <div className={slots.action}>{action}</div> : null}
     </div>

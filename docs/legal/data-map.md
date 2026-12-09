@@ -155,11 +155,12 @@ including employment type, tax region, birth year, student loan plans, housing s
 | `flump-marketing-scroll`                                                                                         | sessionStorage, marketing              | Scroll position of each page in history            | Tab lifetime. **Optional**: not written once switched off                                                                                                   |
 | `flump.scene-settled.*`                                                                                          | sessionStorage, each origin            | Which illustrations have played                    | Tab lifetime. **Optional**                                                                                                                                  |
 | `flump.setup-step-count`                                                                                         | sessionStorage, web app                | Setup steps done when the ring last filled         | Tab lifetime. **Optional**                                                                                                                                  |
+| `flump.section-open`                                                                                             | localStorage, web app                  | Names of sections opened or closed                 | Kept until site data is cleared. **Optional**: not written once switched off, and removed when switched off                                                 |
 | `flump_financial_baseline_v2` (and `_v1`), `flump_runway_calculator_settings`, `flump_setup_checklist_dismissed` | localStorage                           | Keys older versions wrote                          | No longer written; only removed on `/logout` form submit and on a financial reset                                                                           |
 
 PECR position (regulation 6 and Schedule A1 as substituted on 5 February 2026): the first seven rows
 are strictly necessary (paragraph 4: authentication, and recording a selection or information the
-person entered). The three optional rows rest on paragraph 6 (appearance and functionality), which
+person entered). The four optional rows rest on paragraph 6 (appearance and functionality), which
 needs clear information and a simple, free way to object: the `StoragePreference` switch
 (`packages/ui/src/hooks/optionalStorage.ts`). Nothing needs consent, so there is no banner.
 
