@@ -93,10 +93,12 @@ appId: app.flump.mobile
 - takeScreenshot: invoicing-draft-${THEME}
 - tapOn:
     id: "draft-invoice-form-submit"
-# After a save the Invoices section opens, as web, with the draft's actions.
-- extendedWaitUntil:
-    visible:
+# After a save the Invoices section opens, as web, with the draft's actions. The page goes back to
+# the top for the "Draft invoice created" line, so the card is below the strip.
+- scrollUntilVisible:
+    element:
       id: "invoice-card-.*-issue"
+    direction: DOWN
     timeout: 30000
 - runScript:
     file: ../scripts/assert-account-data.js
