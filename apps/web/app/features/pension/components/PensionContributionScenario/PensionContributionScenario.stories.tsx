@@ -44,7 +44,7 @@ export const WithSalary: Story = {
     // The zone starts closed: the summary names the saved starting figures.
     await expect(
       canvas.getAllByText(
-        "Starts from your contribution of 5% of your £60,000 salary, about £250 a month.",
+        "Starting from your contribution of 5% of your £60,000 salary, about £250 a month.",
       )[0],
     ).toBeDefined();
     const toggle = canvas.getAllByRole("button", {

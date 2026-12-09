@@ -576,7 +576,7 @@ describe("DebtContainer scenario zone", () => {
     render(<DebtContainer />);
     const toggle = screen.getByRole("button", { name: "Show estimate: pay more each month" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByText(/^Starts from your debts of/)).toBeDefined();
+    expect(screen.getByText(/^Starting from your debts of/)).toBeDefined();
     expect(screen.queryByRole("slider")).toBeNull();
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
@@ -795,7 +795,7 @@ describe("DebtContainer saved figures and loader data", () => {
     render(<DebtContainer />);
     // £90 + £150 = £240 a month; 3,000 + 4,500 = £7,500 owed.
     expect(byDataTestId("scenario-zone-summary").textContent).toBe(
-      "Starts from your debts of £7,500 and minimum payments of £240 a month.",
+      "Starting from your debts of £7,500 and minimum payments of £240 a month.",
     );
   });
 

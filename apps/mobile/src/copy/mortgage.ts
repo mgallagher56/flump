@@ -251,7 +251,7 @@ export function zoneAnnouncement(withOverpayment: number, overpayment: number): 
 export const zoneSummaryModified = (announcement: string) => `Your illustration: ${announcement}.`;
 
 export const zoneSummarySaved = (loan: number, rate: number, termYears: number) =>
-  `Starts from your mortgage of ${pounds(loan)} at ${rateNumber(rate)}% with ${formatYearsLeft(termYears)} left.`;
+  `Starting from your mortgage of ${pounds(loan)} at ${rateNumber(rate)}% with ${formatYearsLeft(termYears)} left.`;
 
 /** Web's `MortgageScenarioInputs`, typed in place of sliders. */
 export const STARTING = {

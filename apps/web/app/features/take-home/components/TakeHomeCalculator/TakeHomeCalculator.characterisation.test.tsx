@@ -261,7 +261,7 @@ describe("take-home characterisation: the pay rise", () => {
     expect(outcome(container)).toContain("£0");
     fireEvent.click(getByRole("button", { name: "Hide estimate" }));
     expect(container.querySelector('[data-testid="scenario-zone-summary"]')?.textContent).toBe(
-      "Starts from your saved salary of £32,000 a year and your take-home pay above.",
+      "Starting from your saved salary of £32,000 a year and your take-home pay above.",
     );
   });
 

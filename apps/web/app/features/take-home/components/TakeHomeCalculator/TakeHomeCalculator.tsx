@@ -358,7 +358,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
         summary={
           payRiseModified && monthlyIncrease > 0
             ? `Your illustration: a ${formatCurrency(salaryIncrease)} pay rise adds an estimated ${formatCurrency(monthlyIncrease)} a month to your take-home pay.`
-            : `Starts from your saved salary of ${formatCurrency(salary)} a year and your take-home pay above.`
+            : `Starting from your saved salary of ${formatCurrency(salary)} a year and your take-home pay above.`
         }
         title="Estimate a change"
         onReset={resetScenario}

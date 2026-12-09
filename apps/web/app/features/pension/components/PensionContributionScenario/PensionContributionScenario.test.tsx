@@ -57,7 +57,7 @@ describe("<PensionContributionScenario />", () => {
     // Saved: 5% of £60,000, which is 3,000 a year ÷ 12 = £250 a month.
     expect(
       screen.getByText(
-        "Starts from your contribution of 5% of your £60,000 salary, about £250 a month.",
+        "Starting from your contribution of 5% of your £60,000 salary, about £250 a month.",
       ),
     ).toBeTruthy();
     fireEvent.click(toggle);
@@ -70,7 +70,7 @@ describe("<PensionContributionScenario />", () => {
     // 5.5% of £42,500: one decimal kept, whole pounds with a thousands comma. The pounds:
     // 42,500 × 0.055 = 2,337.50 a year; ÷ 12 = £194.79, about £195 a month.
     expect(pensionZoneSummary(42_500, 5.5, 5.5, false)).toBe(
-      "Starts from your contribution of 5.5% of your £42,500 salary, about £195 a month.",
+      "Starting from your contribution of 5.5% of your £42,500 salary, about £195 a month.",
     );
     expect(pensionZoneSummary(42_500, 5.5, 7, true)).toBe(
       "Your illustration: a contribution of 7% instead of 5.5%.",

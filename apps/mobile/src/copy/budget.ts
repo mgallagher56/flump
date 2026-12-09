@@ -223,7 +223,7 @@ export const RUNWAY = {
   show: "Show estimate: redundancy pay, a spending cut",
   basisSaved: "Starting from your saved budget and accounts.",
   basisUnsaved: "Starting from your budget. Breathing room shows once it has essential spending.",
-  summaryUnsaved: "Starts from your budget. Breathing room shows once it has essential spending.",
+  summaryUnsaved: "Starting from your budget. Breathing room shows once it has essential spending.",
   lump: "Redundancy pay or lump sum",
   lumpHint: "Added to what you can draw on.",
   cut: "Spending you would cut each month",
@@ -237,7 +237,7 @@ export const RUNWAY = {
 
 /** Web's closed summary with a saved figure and nothing changed. */
 export function runwaySummarySaved(liquidCash: number, monthlyEssentials: number): string {
-  return `Starts from your savings of ${pounds(liquidCash)} and essentials of ${pounds(monthlyEssentials)} a month.`;
+  return `Starting from your savings of ${pounds(liquidCash)} and essentials of ${pounds(monthlyEssentials)} a month.`;
 }
 
 /** Web's closed summary once an input changed: "Your illustration: Breathing room, about 2 months." */

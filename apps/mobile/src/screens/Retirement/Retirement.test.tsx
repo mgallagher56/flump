@@ -228,7 +228,7 @@ describe("Retirement", () => {
         screen.getByLabelText("Housing in retirement, £0, Mortgage ends before retirement"),
       ).toBeOnTheScreen();
       expect(screen.getByTestId("retirement-what-if-zone-summary")).toHaveTextContent(
-        "Starts from your saved plan: retiring at 65, money lasting until age 90.",
+        "Starting from your saved plan: retiring at 65, money lasting until age 90.",
       );
     });
 

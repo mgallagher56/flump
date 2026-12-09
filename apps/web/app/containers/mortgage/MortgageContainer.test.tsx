@@ -435,7 +435,7 @@ describe("<MortgageContainer />", () => {
     test("starts closed with a one-line summary and opens from the named button", () => {
       loaderData = loaded();
       customRender(<MortgageContainer />);
-      expect(screen.getByText(/^Starts from your mortgage of/)).toBeDefined();
+      expect(screen.getByText(/^Starting from your mortgage of/)).toBeDefined();
       expect(screen.queryByRole("tablist", { name: "Mortgage change tools" })).toBeNull();
       const button = screen.getByRole("button", { name: "Show estimate: overpay or a new rate" });
       expect(button.getAttribute("aria-expanded")).toBe("false");
@@ -2308,7 +2308,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       loaderData = loaded({ interestRate: 4.125 });
       const { container } = customRender(<MortgageContainer />);
       expect(summaryLine(container)).toBe(
-        "Starts from your mortgage of £135,400 at 4.13% with 20 years left.",
+        "Starting from your mortgage of £135,400 at 4.13% with 20 years left.",
       );
     });
 
@@ -2342,7 +2342,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       openZone();
       fireEvent.change(getByLabelText("Balance to try"), { target: { value: "0" } });
       hideZone();
-      expect(summaryLine(container)).toMatch(/^Starts from your mortgage of £135,400/);
+      expect(summaryLine(container)).toMatch(/^Starting from your mortgage of £135,400/);
     });
 
     test("the rate change tool shows comparisons around the saved rate", () => {
@@ -2468,7 +2468,7 @@ describe("<MortgageContainer /> saved figures, saves and the what-if zone in det
       );
       // The buy-to-let mortgage keeps no term, so the summary does not carry the home's 20 years.
       hideZone();
-      expect(summaryLine(container)).toMatch(/^Starts from your mortgage of £150,000/);
+      expect(summaryLine(container)).toMatch(/^Starting from your mortgage of £150,000/);
       expect(summaryLine(container)).not.toContain("20 years");
       selectTab("Residential");
       expect(container.querySelector("[data-tone='hero']")?.textContent).toContain("£135,400");

@@ -333,7 +333,9 @@ describe("Debt", () => {
       await screen.findByLabelText(OWNER_HERO);
       // Closed, with web's summary from the saved figures.
       expect(
-        screen.getByText("Starts from your debts of £9,600 and minimum payments of £305 a month."),
+        screen.getByText(
+          "Starting from your debts of £9,600 and minimum payments of £305 a month.",
+        ),
       ).toBeOnTheScreen();
       expect(screen.queryByTestId("pay-extra-extra")).toBeNull();
       const sent = api.calls.length;

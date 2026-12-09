@@ -169,7 +169,7 @@ export const zoneSummaryModified = (extra: number, headline: string) =>
   `Your illustration: ${pounds(extra)} extra a month, ${headline}.`;
 
 export const zoneSummarySaved = (total: number, minimums: number) =>
-  `Starts from your debts of ${pounds(total)} and minimum payments of ${pounds(minimums)} a month.`;
+  `Starting from your debts of ${pounds(total)} and minimum payments of ${pounds(minimums)} a month.`;
 
 /** Web's `PayExtraTool`, with a typed amount in place of the slider. */
 export const PAY_EXTRA = {

@@ -373,7 +373,7 @@ export const Collapsible: Story = {
     footer: <UpdateLink />,
     onReset: () => {},
     showLabel: "Show estimate: change your overpayment",
-    summary: "Starts from your balance of £182,400 at 4.5%, with no overpayment.",
+    summary: "Starting from your balance of £182,400 at 4.5%, with no overpayment.",
   },
   render: (args) => (
     <ScenarioZone {...args}>
@@ -385,7 +385,7 @@ export const Collapsible: Story = {
     const show = canvas.getByRole("button", { name: "Show estimate: change your overpayment" });
     await expect(show).toHaveAttribute("aria-expanded", "false");
     await expect(canvas.getByTestId("scenario-zone-summary")).toHaveTextContent(
-      "Starts from your balance of £182,400",
+      "Starting from your balance of £182,400",
     );
     await expect(canvas.queryByRole("slider")).toBeNull();
     await userEvent.click(show);

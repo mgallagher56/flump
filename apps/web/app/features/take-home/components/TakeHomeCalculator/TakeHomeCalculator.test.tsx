@@ -285,7 +285,7 @@ describe("<TakeHomeCalculator /> the scenario zone", () => {
     // The take-home figure stays in the hero alone (one headline figure), so the summary names
     // the salary and points at it.
     expect(summary()?.textContent).toBe(
-      "Starts from your saved salary of £45,000 a year and your take-home pay above.",
+      "Starting from your saved salary of £45,000 a year and your take-home pay above.",
     );
     fireEvent.click(toggle);
     fireEvent.change(getByLabelText("Pay rise a year, before tax"), {

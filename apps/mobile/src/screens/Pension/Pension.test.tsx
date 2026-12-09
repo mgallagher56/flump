@@ -150,7 +150,7 @@ describe("Pension", () => {
       // The zone starts closed with web's line from the saved figures.
       expect(
         screen.getByText(
-          "Starts from your contribution of 8% of your £58,000 salary, about £387 a month.",
+          "Starting from your contribution of 8% of your £58,000 salary, about £387 a month.",
         ),
       ).toBeOnTheScreen();
       // 58,000 is far below the alert band: no £100,000 line.
@@ -172,7 +172,7 @@ describe("Pension", () => {
       ).toBeOnTheScreen();
       expect(
         screen.getByText(
-          "Starts from your contribution of 5% of your £32,000 salary, about £133 a month.",
+          "Starting from your contribution of 5% of your £32,000 salary, about £133 a month.",
         ),
       ).toBeOnTheScreen();
     });
@@ -217,7 +217,7 @@ describe("Pension", () => {
       // The zone line is web's own for an unset rate (0%), word for word.
       expect(
         screen.getByText(
-          "Starts from your contribution of 0% of your £40,000 salary, about £0 a month.",
+          "Starting from your contribution of 0% of your £40,000 salary, about £0 a month.",
         ),
       ).toBeOnTheScreen();
     });

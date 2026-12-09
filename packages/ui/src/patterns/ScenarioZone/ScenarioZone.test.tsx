@@ -24,7 +24,7 @@ const zone = (props: Partial<Parameters<typeof ScenarioZone>[0]> = {}) => (
     basis="Starting from your saved plan."
     collapsible
     showLabel="Show estimate: change your plan"
-    summary="Starts from your pot of £50,000."
+    summary="Starting from your pot of £50,000."
     {...props}
   >
     <p>Tool inputs</p>
@@ -297,7 +297,7 @@ describe("ScenarioZone", () => {
       expect(screen.getByRole("heading", { name: "Estimate a change" })).toBeTruthy();
       expect(screen.getByText(SCENARIO_BADGE_TEXT)).toBeTruthy();
       expect(screen.getByTestId("scenario-zone-summary").textContent).toBe(
-        "Starts from your pot of £50,000.",
+        "Starting from your pot of £50,000.",
       );
       expect(screen.queryByText("Starting from your saved plan.")).toBeNull();
       expect(screen.queryByText("Tool inputs")).toBeNull();

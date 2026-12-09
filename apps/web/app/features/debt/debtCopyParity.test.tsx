@@ -174,10 +174,10 @@ describe("the mobile Debt screen says what web's Debt page says", () => {
     );
     expect(m.zoneSummaryModified(100, "x")).toBe("Your illustration: £100 extra a month, x.");
     expect(container).toContain(
-      "`Starts from your debts of ${formatCurrency(totalDebt)} and minimum payments of ${formatCurrency(totalMin)} a month.`",
+      "`Starting from your debts of ${formatCurrency(totalDebt)} and minimum payments of ${formatCurrency(totalMin)} a month.`",
     );
     expect(m.zoneSummarySaved(9600, 305)).toBe(
-      "Starts from your debts of £9,600 and minimum payments of £305 a month.",
+      "Starting from your debts of £9,600 and minimum payments of £305 a month.",
     );
   });
 

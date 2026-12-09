@@ -413,7 +413,7 @@ describe("Pay", () => {
       await pay(api);
       await screen.findByLabelText(HERO);
       expect(screen.getByTestId("pay-what-if-summary")).toHaveTextContent(
-        "Starts from your saved salary of £32,000 a year and your take-home pay above.",
+        "Starting from your saved salary of £32,000 a year and your take-home pay above.",
       );
       expect(screen.queryByTestId("pay-rise")).toBeNull();
       const before = api.calls.length;

@@ -118,7 +118,9 @@ describe("RetirementPlanner", () => {
       details.compareDocumentPosition(zoneHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      screen.getByText("Starts from your saved plan: retiring at 60, money lasting until age 80."),
+      screen.getByText(
+        "Starting from your saved plan: retiring at 60, money lasting until age 80.",
+      ),
     ).toBeTruthy();
     expect(screen.queryByRole("slider", { name: "Retirement age" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: ZONE_SHOW }));

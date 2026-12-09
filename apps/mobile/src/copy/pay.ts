@@ -110,7 +110,7 @@ export const ZONE = {
 
 /** Web's summary while the zone is closed and nothing has changed. */
 export const zoneSummarySaved = (salary: number) =>
-  `Starts from your saved salary of ${pounds(salary)} a year and your take-home pay above.`;
+  `Starting from your saved salary of ${pounds(salary)} a year and your take-home pay above.`;
 
 /** Web's summary once a pay rise is tried that adds something. */
 export const zoneSummaryModified = (salaryIncrease: number, monthlyIncrease: number) =>

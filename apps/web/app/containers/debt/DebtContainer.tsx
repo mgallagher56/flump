@@ -372,7 +372,7 @@ export const DebtContainer: FC = () => {
             summary={
               debtHeadline
                 ? `Your illustration: ${formatCurrency(extraPayment)} extra a month, ${debtHeadline}.`
-                : `Starts from your debts of ${formatCurrency(totalDebt)} and minimum payments of ${formatCurrency(totalMin)} a month.`
+                : `Starting from your debts of ${formatCurrency(totalDebt)} and minimum payments of ${formatCurrency(totalMin)} a month.`
             }
             title="Estimate a change"
             onReset={scenario.reset}
