@@ -203,7 +203,7 @@ An Expo Router app for iOS and Android, rebuilt from late November to early Dece
 
 ### 4.4 App-wide behaviour on the phone
 
-- **Hide amounts**: a switch on this phone, off by default, that draws a mask in place of every amount on Home and the Accounts list. Other pages still show their figures.
+- **Hide amounts**: a switch on this phone, off by default, that draws a mask in place of every amount on Home and the Accounts list, and with them whether a figure is below zero (the labels, colours and test ids that would say so are neutral too). Other pages still show their figures.
 - **App lock**: locks the app with the phone's own unlock on a cold start and after 60 seconds away, and covers it in the app switcher. On iOS the switcher snapshot is always covered. On Android, screenshots and the recents card are blocked while app lock or Hide amounts is on, or while a new AI connection token is on screen.
 - **Offline reading**: restored without a connection, most pages show the saved figures with their age and no editing. Self Assessment, Connect AI and onboarding need a connection.
 - **Not on the phone yet**: account goals, linked and joint budget entries, imports review, invoicing, households and the AI connection's setup page open the website or are not offered.

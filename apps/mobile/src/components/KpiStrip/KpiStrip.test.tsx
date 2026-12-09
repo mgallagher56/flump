@@ -676,6 +676,19 @@ const hiddenStrip = (props: Partial<KpiStripProps>) =>
 
 const all = { includeHiddenElements: true };
 
+const hiddenLook = async (props: Partial<KpiStripProps>) => {
+  await hiddenStrip(props);
+  const result = {
+    label: screen.getByText("Balance each month", all).props.children,
+    spoken: screen.getByLabelText("Balance each month, Hidden, From your budget").props
+      .accessibilityLabel,
+    colour: textStyle(screen.getAllByText("£••••")[0]?.props.style).color,
+    group: screen.getByTestId("kpi-strip-balance-hidden").props.testID,
+  };
+  await screen.unmount();
+  return result;
+};
+
 describe("KpiStrip with amounts hidden (E12 S18, owner decision 9 Dec 2026)", () => {
   beforeEach(() => {
     windowSize(390, 1);
@@ -709,8 +722,20 @@ describe("KpiStrip with amounts hidden (E12 S18, owner decision 9 Dec 2026)", ()
     await hiddenStrip(kpiStripStates.short);
     const masks = screen.getAllByText("£••••");
     expect(textStyle(masks[0]?.props.style).color).toBe(light.colors["text.primary"]);
-    expect(textOf("Balance each month").color).toBe("#2f4a4a");
-    expect(screen.queryByTestId("icon")).toBeNull();
+    expect(textOf("Balance each month").color).toBe(light.colors["text.onCard.secondary"]);
+  });
+
+  it("short and left over look and sound identical while hidden", async () => {
+    const short = await hiddenLook(kpiStripStates.short);
+    const leftOver = await hiddenLook(kpiStripStates.twoFigures);
+    expect(short).toEqual(leftOver);
+    expect(short.label).toBe("Balance each month");
+  });
+
+  it("refused: the cell reads Balance each month too, not Left over each month", async () => {
+    await hiddenStrip(kpiStripStates.refused);
+    expect(screen.queryByText(/Left over|Short/, all)).toBeNull();
+    expect(screen.getByText("Balance each month", all)).toBeOnTheScreen();
   });
 
   it("leaves the account kind labels alone: What you owe and Pension pots still show", async () => {
