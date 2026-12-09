@@ -4,7 +4,7 @@ import { MemoryRouter, RouterContextProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { loader } from "~/routes/_index";
 import { loadWorkspacePicture } from "~/services/backend-client.server";
-import { HomeDashboard } from "./components/HomeDashboard";
+import { HomeDashboard } from "./components/HomeDashboard/HomeDashboard";
 
 /**
  * Home's two-figure strip end to end, as web builds it: the loader's budget rules (spending only

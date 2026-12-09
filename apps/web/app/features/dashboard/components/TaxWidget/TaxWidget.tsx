@@ -8,7 +8,7 @@ import {
   SALARY_SETTINGS_PATH,
 } from "~/features/tax/tax-labels";
 import { WIDGET_ICONS } from "../../widgetIcons";
-import { WidgetCard } from "../WidgetCard";
+import { WidgetCard } from "../WidgetCard/WidgetCard";
 import { taxFigure } from "./TaxWidget.styles";
 
 export interface TaxWidgetProps {

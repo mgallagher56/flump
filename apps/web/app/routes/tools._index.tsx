@@ -2,8 +2,8 @@ import { PageHeader } from "@repo/ui";
 import { TOOLS_INDEX_DESCRIPTION, TOOLS_INDEX_TITLE } from "@repo/ui/tools";
 import type { FC } from "react";
 import type { MetaFunction } from "react-router";
-import { SignedOutPage } from "~/features/signed-out/components/SignedOutPage";
-import { ToolsGrid } from "~/features/signed-out/components/ToolsGrid";
+import { SignedOutPage } from "~/features/signed-out/components/SignedOutPage/SignedOutPage";
+import { ToolsGrid } from "~/features/signed-out/components/ToolsGrid/ToolsGrid";
 
 export const meta: MetaFunction = () => [
   { title: `${TOOLS_INDEX_TITLE} | Flump` },

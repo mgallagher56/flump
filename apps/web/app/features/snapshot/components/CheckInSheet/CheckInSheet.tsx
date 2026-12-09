@@ -36,10 +36,10 @@ import type { AccountDetailInput, MonthKey } from "../../snapshotModel";
 import { useBelowMd } from "../../useBelowMd";
 import { useCheckIn } from "../../useCheckIn";
 import type { SaveSnapshot } from "../../useSaveSnapshot";
-import { CheckInCard } from "../CheckInCard";
-import { CheckInList } from "../CheckInList";
-import { focusCheckInStep } from "../CheckInStep";
-import { CheckInSummary } from "../CheckInSummary";
+import { CheckInCard } from "../CheckInCard/CheckInCard";
+import { CheckInList } from "../CheckInList/CheckInList";
+import { focusCheckInStep } from "../CheckInStep/CheckInStep";
+import { CheckInSummary } from "../CheckInSummary/CheckInSummary";
 import {
   accountList,
   accountName,

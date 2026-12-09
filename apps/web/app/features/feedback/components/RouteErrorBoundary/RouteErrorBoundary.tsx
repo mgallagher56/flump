@@ -1,11 +1,11 @@
 import { PageBody } from "@repo/ui";
 import type { ReactElement } from "react";
 import { isRouteErrorResponse, useLocation, useRevalidator, useRouteError } from "react-router";
-import { NotInvitedDataActions } from "~/features/settings/components/NotInvitedDataActions";
+import { NotInvitedDataActions } from "~/features/settings/components/NotInvitedDataActions/NotInvitedDataActions";
 import { forgetRootUserOnAuthError, useRootUser } from "../../../../hooks/useRootUser";
 import { BACKEND_ERROR_KINDS } from "../../../../services/backend-error";
-import { RouteErrorState } from "../RouteErrorState";
-import type { RouteErrorStateProps } from "../RouteErrorState";
+import { RouteErrorState } from "../RouteErrorState/RouteErrorState";
+import type { RouteErrorStateProps } from "../RouteErrorState/RouteErrorState";
 import { boundaryRoot } from "./RouteErrorBoundary.styles";
 
 const ACCOUNT_DETAIL = /^\/app\/accounts\/[^/]+/;

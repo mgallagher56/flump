@@ -19,4 +19,4 @@ const BudgetRoute = (): ReactElement => {
 
 export default BudgetRoute;
 
-export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary";
+export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";

@@ -3,10 +3,10 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { BudgetEntry } from "~/types/budget";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
-import { BreathingRoomBasis } from "./components/BreathingRoomBasis";
-import { rankCategories } from "./components/BudgetCategoryList";
-import { BudgetOverview } from "./components/BudgetOverview";
-import { RunwayCalculator } from "./components/RunwayCalculator";
+import { BreathingRoomBasis } from "./components/BreathingRoomBasis/BreathingRoomBasis";
+import { rankCategories } from "./components/BudgetCategoryList/BudgetCategoryList";
+import { BudgetOverview } from "./components/BudgetOverview/BudgetOverview";
+import { RunwayCalculator } from "./components/RunwayCalculator/RunwayCalculator";
 import { linkedAccountFor, linkedSourceText, pageBudgetEntries } from "./linkedEntries";
 
 /**

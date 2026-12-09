@@ -32,11 +32,11 @@ import {
 import { useMemo, useState } from "react";
 import type { FC } from "react";
 import { useLoaderData, useNavigate } from "react-router";
-import { HousingRoomSummary } from "~/features/mortgage/components/HousingRoomSummary";
-import { IncomeMultipleTool } from "~/features/mortgage/components/IncomeMultipleTool";
-import { LoanFromPaymentTool } from "~/features/mortgage/components/LoanFromPaymentTool";
-import { RateChangeTool } from "~/features/mortgage/components/RateChangeTool";
-import { StampDutyEstimate } from "~/features/mortgage/components/StampDutyEstimate";
+import { HousingRoomSummary } from "~/features/mortgage/components/HousingRoomSummary/HousingRoomSummary";
+import { IncomeMultipleTool } from "~/features/mortgage/components/IncomeMultipleTool/IncomeMultipleTool";
+import { LoanFromPaymentTool } from "~/features/mortgage/components/LoanFromPaymentTool/LoanFromPaymentTool";
+import { RateChangeTool } from "~/features/mortgage/components/RateChangeTool/RateChangeTool";
+import { StampDutyEstimate } from "~/features/mortgage/components/StampDutyEstimate/StampDutyEstimate";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
 import { optionValue } from "~/utils/optionValue";

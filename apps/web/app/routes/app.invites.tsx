@@ -10,9 +10,9 @@ import { Button, FormField, PageBody, PageHeader, PageSection, TextInput } from 
 import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data, useFetcher, useLoaderData } from "react-router";
-import { InviteList } from "~/features/invites/components/InviteList";
-import { MemberList } from "~/features/invites/components/MemberList";
-import { NewInviteLink } from "~/features/invites/components/NewInviteLink";
+import { InviteList } from "~/features/invites/components/InviteList/InviteList";
+import { MemberList } from "~/features/invites/components/MemberList/MemberList";
+import { NewInviteLink } from "~/features/invites/components/NewInviteLink/NewInviteLink";
 import { expectedOrigin } from "~/security/csrf.server";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";

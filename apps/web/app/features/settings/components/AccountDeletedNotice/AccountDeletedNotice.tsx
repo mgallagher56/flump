@@ -1,7 +1,7 @@
 import { Button, ButtonLink, Card, PageBody } from "@repo/ui";
 import { useEffect } from "react";
 import type { FC } from "react";
-import { FinishDeletionPanel } from "~/features/settings/components/FinishDeletionPanel";
+import { FinishDeletionPanel } from "~/features/settings/components/FinishDeletionPanel/FinishDeletionPanel";
 import { useDeleteAccount } from "~/features/settings/hooks/useDeleteAccount";
 import { clearUserStorage } from "~/utils/userStorage";
 import { noticeCard, noticeCopy, noticeHeading, noticeWrap } from "./AccountDeletedNotice.styles";

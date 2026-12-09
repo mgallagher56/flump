@@ -217,4 +217,4 @@ const Accounts = (): ReactElement<ReactElement> => {
 };
 export default Accounts;
 
-export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary";
+export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";

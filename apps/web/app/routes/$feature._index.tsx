@@ -28,7 +28,7 @@ export const meta: MetaFunction = () => [{ title: "We cannot find that page | Fl
 
 // The thrown 404 renders inside the root layout, so the page keeps the normal header for the
 // user's state (signed in or out) and the error state's one way back, and still answers 404.
-export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary";
+export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";
 
 export default function FeatureRedirectRoute() {
   return null;

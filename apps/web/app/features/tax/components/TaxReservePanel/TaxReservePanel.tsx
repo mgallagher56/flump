@@ -14,8 +14,8 @@ import {
   section24CarriedForward,
 } from "@repo/ui";
 import type { FC, ReactNode } from "react";
-import { NotSet } from "~/features/feedback/components/NotSet";
-import { PaymentsOnAccountCard } from "../PaymentsOnAccountCard";
+import { NotSet } from "~/features/feedback/components/NotSet/NotSet";
+import { PaymentsOnAccountCard } from "../PaymentsOnAccountCard/PaymentsOnAccountCard";
 import {
   cardBody,
   cardIntro,

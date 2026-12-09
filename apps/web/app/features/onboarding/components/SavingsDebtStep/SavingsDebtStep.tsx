@@ -1,7 +1,7 @@
 import { CurrencyInput, controlProps, FormField, PercentInput } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import type { OnboardingValues } from "../../types";
-import { StepFrame } from "../StepFrame";
+import { StepFrame } from "../StepFrame/StepFrame";
 import { savingsDebtStepRecipe } from "./SavingsDebtStep.styles";
 
 /** A blank contribution is never saved or presumed, so 0 is how to say there is none. */

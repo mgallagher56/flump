@@ -1,1 +1,0 @@
-export { AppBottomBar } from "./AppBottomBar";

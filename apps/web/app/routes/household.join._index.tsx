@@ -14,7 +14,7 @@ import {
   useLoaderData,
   useNavigation,
 } from "react-router";
-import { SharingHelpLine } from "~/features/household/components/SharingHelpLine";
+import { SharingHelpLine } from "~/features/household/components/SharingHelpLine/SharingHelpLine";
 import {
   ALREADY_IN_HOUSEHOLD_MESSAGE,
   INVITE_UNUSABLE_MESSAGE,
@@ -220,4 +220,4 @@ export default function HouseholdJoinRoute() {
   );
 }
 
-export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary";
+export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";

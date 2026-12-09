@@ -2,7 +2,7 @@ import { PageBody, PageHeader } from "@repo/ui";
 import { useMemo } from "react";
 import type { FC } from "react";
 import { useLoaderData, useNavigate } from "react-router";
-import { TakeHomeCalculator } from "~/features/take-home/components/TakeHomeCalculator";
+import { TakeHomeCalculator } from "~/features/take-home/components/TakeHomeCalculator/TakeHomeCalculator";
 import { normalizeProfile, useUserProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.take-home";
 import { salaryProfileFirst } from "~/utils/profileFirst";

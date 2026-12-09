@@ -3,7 +3,7 @@ import type { FC, KeyboardEvent } from "react";
 import type { CheckInAnswer, CheckInStep as CheckInStepModel } from "../../checkInModel";
 import { formatMonth } from "../../snapshotModel";
 import type { CheckInController } from "../../useCheckIn";
-import { CheckInStep, focusCheckInStep } from "../CheckInStep";
+import { CheckInStep, focusCheckInStep } from "../CheckInStep/CheckInStep";
 import { listItem, listRoot, rowList } from "./CheckInList.styles";
 
 export interface CheckInListProps {

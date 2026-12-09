@@ -5,7 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { SECTION_PRIORITY } from "../../sectionOrder";
 import { WIDGET_ICONS } from "../../widgetIcons";
-import { SECTION_COPY } from "../WidgetVisibilityPanel";
+import { SECTION_COPY } from "../WidgetVisibilityPanel/WidgetVisibilityPanel";
 import { WidgetCard } from "./WidgetCard";
 
 const meta: Meta<typeof WidgetCard> = {

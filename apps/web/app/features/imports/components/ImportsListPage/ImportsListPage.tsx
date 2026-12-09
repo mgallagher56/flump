@@ -29,7 +29,7 @@ import {
   STATUS_TONE,
 } from "../../importCopy";
 import type { ImportBatch } from "../../importModel";
-import { MAX_OPEN_ROWS } from "../ImportDiffTable";
+import { MAX_OPEN_ROWS } from "../ImportDiffTable/ImportDiffTable";
 import { tableCard } from "./ImportsListPage.styles";
 
 export interface ImportsListPageProps {

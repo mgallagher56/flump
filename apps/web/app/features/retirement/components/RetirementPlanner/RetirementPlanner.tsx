@@ -54,10 +54,10 @@ import { Link } from "react-router";
 import { londonDate } from "~/features/snapshot/snapshotModel";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { wholePoundsText } from "~/utils/roundEstimate";
-import { RetirementPotChart } from "../RetirementPotChart";
-import { SelfEmployedPensions } from "../SelfEmployedPensions";
-import { UnusedPensionSavings } from "../UnusedPensionSavings";
-import { WorkplaceSalaryNotSet } from "../WorkplaceSalaryNotSet";
+import { RetirementPotChart } from "../RetirementPotChart/RetirementPotChart";
+import { SelfEmployedPensions } from "../SelfEmployedPensions/SelfEmployedPensions";
+import { UnusedPensionSavings } from "../UnusedPensionSavings/UnusedPensionSavings";
+import { WorkplaceSalaryNotSet } from "../WorkplaceSalaryNotSet/WorkplaceSalaryNotSet";
 import {
   budgetLineAmount,
   budgetLineItem,

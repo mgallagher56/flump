@@ -2,7 +2,7 @@ import type { HouseholdJointSummaryItem } from "@flump/api-contract";
 import { ListChecks } from "@flump/icons/web";
 import { Card, Money, PageSection } from "@repo/ui";
 import type { FC } from "react";
-import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList";
+import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
 import {
   summaryBalance,
   summaryItem,

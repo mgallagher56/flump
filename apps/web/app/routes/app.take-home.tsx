@@ -17,4 +17,4 @@ const TakeHomeRoute = (): ReactElement => {
 
 export default TakeHomeRoute;
 
-export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary";
+export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";

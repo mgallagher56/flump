@@ -2,7 +2,7 @@ import { netWorthBasisFromProfile } from "@flump/finance-engine";
 import type { ReactElement } from "react";
 import { data, useLoaderData, useSearchParams } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
-import { SnapshotHistoryPage } from "~/features/snapshot/components/SnapshotHistoryPage";
+import { SnapshotHistoryPage } from "~/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage";
 import { londonDate, londonMonth } from "~/features/snapshot/snapshotModel";
 import { useSaveSnapshot } from "~/features/snapshot/useSaveSnapshot";
 import { loadWorkspaceSnapshot } from "~/services/backend-client.server";
@@ -58,4 +58,4 @@ const AccountsHistory = (): ReactElement => {
 };
 export default AccountsHistory;
 
-export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary";
+export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";

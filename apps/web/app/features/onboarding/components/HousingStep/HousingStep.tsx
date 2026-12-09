@@ -1,10 +1,10 @@
 import { CurrencyInput, controlProps, FormField, RadioCardGroup } from "@repo/ui";
 import type { FC, ReactNode } from "react";
-import { HomeEquityLine } from "~/features/mortgage/components/HomeEquityLine";
+import { HomeEquityLine } from "~/features/mortgage/components/HomeEquityLine/HomeEquityLine";
 import { optionValue } from "~/utils/optionValue";
 import { ownsHome, STEP_LABELS } from "../../types";
 import type { HousingStatus, OnboardingValues } from "../../types";
-import { StepFrame } from "../StepFrame";
+import { StepFrame } from "../StepFrame/StepFrame";
 import { housingStepRecipe } from "./HousingStep.styles";
 
 /** Four answers with equal weight, in a fixed order. None is picked until the person picks one. */

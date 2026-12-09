@@ -19,7 +19,7 @@ export const action = () => {
 
 export const meta: MetaFunction = () => [{ title: "We cannot find that page | Flump" }];
 
-export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary";
+export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";
 
 export default function NotFoundRoute() {
   return null;

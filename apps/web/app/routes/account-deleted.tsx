@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data, useLoaderData } from "react-router";
 import { FOCUSED_SHELL_HANDLE } from "~/features/onboarding/focusedShell";
-import { AccountDeletedNotice } from "~/features/settings/components/AccountDeletedNotice";
+import { AccountDeletedNotice } from "~/features/settings/components/AccountDeletedNotice/AccountDeletedNotice";
 import { getAuthSession } from "~/utils/auth.server";
 import { getMarketingUrl } from "~/utils/marketingUrl";
 

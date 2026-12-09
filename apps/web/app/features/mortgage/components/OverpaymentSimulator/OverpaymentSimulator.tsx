@@ -18,7 +18,7 @@ import {
 import { useId, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ChartTooltip } from "~/features/charts/components/ChartTooltip";
+import { ChartTooltip } from "~/features/charts/components/ChartTooltip/ChartTooltip";
 import { chartCursorProps } from "~/features/charts/utils/chartProps";
 import { evenYearTicks, maxYearTicks } from "~/features/mortgage/chartAxis";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";

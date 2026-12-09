@@ -5,7 +5,7 @@ import type { FC } from "react";
 import { useFetcher, useNavigate } from "react-router";
 import type { Account } from "~/containers/accounts/types";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
-import { AddPensionAccountDialog } from "../AddPensionAccountDialog";
+import { AddPensionAccountDialog } from "../AddPensionAccountDialog/AddPensionAccountDialog";
 import {
   drawerWrap,
   editLabel,

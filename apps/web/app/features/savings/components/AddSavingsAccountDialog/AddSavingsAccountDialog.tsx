@@ -25,7 +25,7 @@ import { useState } from "react";
 import type { FC, FormEvent } from "react";
 import { useFetcher } from "react-router";
 import type { Account } from "~/containers/accounts/types";
-import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields";
+import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields/JointOwnershipFields";
 import {
   SAVINGS_KIND_GROUPS,
   savingsKindFromValue,

@@ -1,7 +1,7 @@
 import { TOOL_CATALOGUE } from "@repo/ui/tools";
 import type { ToolCatalogueEntry } from "@repo/ui/tools";
 import type { FC } from "react";
-import { ToolTile } from "../ToolTile";
+import { ToolTile } from "../ToolTile/ToolTile";
 import { toolsGrid } from "./ToolsGrid.styles";
 
 export interface ToolsGridProps {

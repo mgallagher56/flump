@@ -15,7 +15,7 @@ import {
 } from "@repo/ui";
 import type { FormFieldControlState } from "@repo/ui";
 import type { FC } from "react";
-import { HomeEquityLine } from "~/features/mortgage/components/HomeEquityLine";
+import { HomeEquityLine } from "~/features/mortgage/components/HomeEquityLine/HomeEquityLine";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { optionValue } from "~/utils/optionValue";
 import {

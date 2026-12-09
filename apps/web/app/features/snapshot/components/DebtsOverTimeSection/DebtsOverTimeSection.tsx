@@ -2,7 +2,7 @@ import type { DebtsOverTime } from "@flump/finance-engine";
 import { CreditCard } from "@flump/icons/web";
 import { ChartFigure, ChartLegend, FigureWorking, PageSection } from "@repo/ui";
 import type { FC } from "react";
-import { ChartDataRow } from "~/components/charts/ChartDataRow";
+import { ChartDataRow } from "~/components/charts/ChartDataRow/ChartDataRow";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import {
   DEBTS_COPY,
@@ -14,8 +14,8 @@ import {
   OWED_GROUP_LABELS,
 } from "../../holdingsModel";
 import type { MonthKey } from "../../snapshotModel";
-import { MonthStackedBars, MonthStackedTable } from "../MonthStackedBars";
-import type { MonthTableRow } from "../MonthStackedBars";
+import { MonthStackedBars, MonthStackedTable } from "../MonthStackedBars/MonthStackedBars";
+import type { MonthTableRow } from "../MonthStackedBars/MonthStackedBars";
 import { sectionStack, totalFigure, totalLine } from "./DebtsOverTimeSection.styles";
 
 export interface DebtsOverTimeSectionProps {

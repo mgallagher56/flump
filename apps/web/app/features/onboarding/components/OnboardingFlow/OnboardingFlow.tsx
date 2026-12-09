@@ -22,13 +22,13 @@ import { useFinishOnboarding } from "../../useFinishOnboarding";
 import { stepperStates, useOnboardingForm } from "../../useOnboardingForm";
 import { useSaveAndExit } from "../../useSaveAndExit";
 import { useSeedHydration } from "../../useSeedHydration";
-import { FinishSummary } from "../FinishSummary";
-import { HousingStep } from "../HousingStep";
-import { IncomeStep } from "../IncomeStep";
-import { LiveSummaryBar } from "../LiveSummaryBar";
-import { OnboardingHeader } from "../OnboardingHeader";
-import { SavingsDebtStep } from "../SavingsDebtStep";
-import { SeedBanner } from "../SeedBanner";
+import { FinishSummary } from "../FinishSummary/FinishSummary";
+import { HousingStep } from "../HousingStep/HousingStep";
+import { IncomeStep } from "../IncomeStep/IncomeStep";
+import { LiveSummaryBar } from "../LiveSummaryBar/LiveSummaryBar";
+import { OnboardingHeader } from "../OnboardingHeader/OnboardingHeader";
+import { SavingsDebtStep } from "../SavingsDebtStep/SavingsDebtStep";
+import { SeedBanner } from "../SeedBanner/SeedBanner";
 import { onboardingFlowRecipe } from "./OnboardingFlow.styles";
 
 export interface OnboardingFlowProps {

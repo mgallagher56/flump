@@ -15,7 +15,7 @@ import type { FC } from "react";
 import { Link, useFetcher } from "react-router";
 import type { Account } from "~/containers/accounts/types";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
-import { AddSavingsAccountDialog } from "../AddSavingsAccountDialog";
+import { AddSavingsAccountDialog } from "../AddSavingsAccountDialog/AddSavingsAccountDialog";
 import {
   accountLink,
   accountMeta,

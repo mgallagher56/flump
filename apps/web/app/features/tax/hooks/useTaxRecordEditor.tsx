@@ -5,9 +5,9 @@ import type { ReactElement } from "react";
 import { useFetcher } from "react-router";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { versionField } from "~/services/conflict";
-import { TaxReceiptDialog } from "../components/TaxReceiptDialog";
-import { TaxRecordDialog } from "../components/TaxRecordDialog";
-import type { TaxRecordDraft } from "../components/TaxRecordDialog";
+import { TaxReceiptDialog } from "../components/TaxReceiptDialog/TaxReceiptDialog";
+import { TaxRecordDialog } from "../components/TaxRecordDialog/TaxRecordDialog";
+import type { TaxRecordDraft } from "../components/TaxRecordDialog/TaxRecordDialog";
 import type { CalculatedInterestOffer, TaxAccount } from "../linkedAccounts";
 import { recordAmount, selectableCategories } from "../tax-labels";
 

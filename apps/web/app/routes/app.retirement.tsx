@@ -10,7 +10,7 @@ import { useMemo } from "react";
 import type { ReactElement } from "react";
 import { useFetcher, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
-import { RetirementPlanner } from "~/features/retirement/components/RetirementPlanner";
+import { RetirementPlanner } from "~/features/retirement/components/RetirementPlanner/RetirementPlanner";
 import { backendFetch, loadWorkspaceSnapshot } from "~/services/backend-client.server";
 import { ifMatchFromForm, revalidateOnConflict, VERSION_FIELD } from "~/services/conflict";
 import { actionErrorResponse, throwRouteError } from "~/services/route-error.server";

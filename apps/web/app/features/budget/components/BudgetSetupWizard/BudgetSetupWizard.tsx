@@ -33,7 +33,7 @@ import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import type { BudgetEntry } from "~/types/budget";
 import { linkedSourceText } from "../../linkedEntries";
 import type { LinkableAccount } from "../../linkedEntries";
-import { WizardEntryRow } from "../WizardEntryRow";
+import { WizardEntryRow } from "../WizardEntryRow/WizardEntryRow";
 import {
   addActions,
   addPanel,

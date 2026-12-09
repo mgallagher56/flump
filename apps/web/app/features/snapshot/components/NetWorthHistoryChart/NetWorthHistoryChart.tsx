@@ -11,8 +11,8 @@ import {
   useTableSort,
 } from "@repo/ui";
 import type { FC, ReactNode } from "react";
-import { ChartDataRow } from "~/components/charts/ChartDataRow";
-import { MonthLinePlot } from "~/components/charts/MonthLinePlot";
+import { ChartDataRow } from "~/components/charts/ChartDataRow/ChartDataRow";
+import { MonthLinePlot } from "~/components/charts/MonthLinePlot/MonthLinePlot";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { formatMonth } from "../../snapshotModel";
 import type { HistoryChartPoint } from "../../snapshotModel";

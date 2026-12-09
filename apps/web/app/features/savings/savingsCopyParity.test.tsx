@@ -17,7 +17,7 @@ import {
   overallLabel,
   RECORDED_RETURN_HEADING,
   yearLabel,
-} from "~/components/accounts/RecordedReturn";
+} from "~/components/accounts/RecordedReturn/RecordedReturn";
 import {
   DEPOSIT_EMPTY_TEXT,
   DEPOSIT_OUTCOME_LABEL,

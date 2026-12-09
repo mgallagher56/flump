@@ -14,7 +14,7 @@ import { optionValue } from "~/utils/optionValue";
 import { AGE_ERROR, AGE_MAX, AGE_MIN, isInvalidAge } from "../../age";
 import { STEP_LABELS } from "../../types";
 import type { EmploymentType, IncomeMode, OnboardingValues } from "../../types";
-import { StepFrame } from "../StepFrame";
+import { StepFrame } from "../StepFrame/StepFrame";
 import { incomeStepRecipe } from "./IncomeStep.styles";
 
 /** Example yearly salaries, offered as shortcuts. Not a recommendation or a comparison. */
