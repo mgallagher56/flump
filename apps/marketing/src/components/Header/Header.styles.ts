@@ -97,13 +97,12 @@ export const drawerLinkCurrent = cva({
 
 /**
  * The name beside the logo (owner, 9 Dec 2026: the name should be seen, not only the bubbles).
- * Under 360px the bar has no room for it beside the controls, so only the logo shows there.
+ * One size smaller on phones, so it fits beside the controls down to 320px with the 16px gutter.
  */
 export const logoName = cva({
   base: {
-    "@media (max-width: 22.49rem)": { display: "none" },
     ml: "2",
-    textStyle: "heading.md",
+    textStyle: { base: "heading.sm", sm: "heading.md" },
     fontWeight: "bold",
     lineHeight: "tight",
     color: "text.primary",
