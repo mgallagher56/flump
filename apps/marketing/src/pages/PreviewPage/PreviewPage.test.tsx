@@ -28,7 +28,7 @@ describe("PreviewPage", () => {
     expect(screen.getAllByText(PREVIEW_PAGE_DESCRIPTION).length).toBeGreaterThanOrEqual(1);
   });
 
-  it("puts the hero, the three moments and the close in that order, each a band of its own (the approved prototype)", () => {
+  it("puts the hero, the moments and the close in that order, each a band of its own (the approved prototype)", () => {
     renderPage();
     const bands = Array.from(screen.getByRole("main").children);
     expect(bands.map((band) => band.getAttribute("data-testid") ?? band.id)).toEqual([
@@ -36,6 +36,8 @@ describe("PreviewPage", () => {
       "preview-moment-dashboard",
       "preview-moment-checkin",
       "preview-moment-breathing-room",
+      "preview-moment-savings-pension",
+      "preview-moment-debt-borrowing",
       "get-started",
     ]);
     expect(
@@ -43,17 +45,30 @@ describe("PreviewPage", () => {
     ).toBeDefined();
   });
 
-  it("renders all three preview moments", () => {
+  it("renders every preview moment, so each area page's preview link lands on its sample", () => {
     renderPage();
-    expect(screen.getByTestId("preview-moment-dashboard")).toBeDefined();
-    expect(screen.getByTestId("preview-moment-checkin")).toBeDefined();
-    expect(screen.getByTestId("preview-moment-breathing-room")).toBeDefined();
+    for (const id of [
+      "dashboard",
+      "checkin",
+      "breathing-room",
+      "savings-pension",
+      "debt-borrowing",
+    ]) {
+      expect(screen.getByTestId(`preview-moment-${id}`).id).toBe(`preview-section-${id}`);
+    }
+    // The area pages link to these headings (utils/featureAreas.ts previewHref).
+    expect(document.getElementById("preview-section-savings-pension-title")?.textContent).toBe(
+      "Savings and pension",
+    );
+    expect(document.getElementById("preview-section-debt-borrowing-title")?.textContent).toBe(
+      "Debt and borrowing",
+    );
   });
 
   it("renders example household frames with sample figures caption", () => {
     renderPage();
     const captions = screen.getAllByText("Example household. These are sample figures.");
-    expect(captions.length).toBe(3);
+    expect(captions.length).toBe(5);
   });
 
   it("closes with Sign in for people with an invite link, and no invite request", () => {
@@ -75,6 +90,8 @@ describe("PreviewPage", () => {
       ["preview-moment-dashboard", "Dashboard picture"],
       ["preview-moment-checkin", "Monthly check-in"],
       ["preview-moment-breathing-room", "What a change would do"],
+      ["preview-moment-savings-pension", "Savings and pension"],
+      ["preview-moment-debt-borrowing", "Debt and borrowing"],
     ] as const;
     for (const [testId, heading] of sections) {
       const section = screen.getByTestId(testId);

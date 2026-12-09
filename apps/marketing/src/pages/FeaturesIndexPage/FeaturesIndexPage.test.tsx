@@ -47,7 +47,7 @@ describe("FeaturesIndexPage", () => {
       ["Pay", "/features/pay"],
       ["Savings and pension", "/features/savings-and-pension"],
       ["Debt and borrowing", "/features/debt-and-borrowing"],
-      ["AI connection", "/features/ai-connection"],
+      ["Connect AI", "/features/ai-connection"],
       ["Settings and your data", null],
     ]);
     expect(document.querySelectorAll("main details")).toHaveLength(ALL_FEATURE_LINES.length);

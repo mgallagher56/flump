@@ -6,7 +6,8 @@ import type { BubbleSpot } from "../BubbleField/BubbleField";
  * homepage hero as it looks a bit bare"; prototype 11 had two). Still glass bubbles in the orb
  * sets, in the hero's empty space and never behind or touching the heading, the lead, the calls to
  * action, the scroll cue or the "Monthly picture" and its floating pieces (an e2e check measures
- * the clearance at 2000, 1440, 1000 and 390px).
+ * the clearance at 2000, 1440, 1000 and 390px). The stacked and phone places sit 5.25rem lower
+ * since the name and tagline went above the heading (owner, 9 Dec 2026).
  *
  * Each place sets the bubble's centre (`--spot-x`, `--spot-y`), diameter (`--spot-size`) and
  * drift, as CSS lengths in the bubble field, which spans the window's width and the hero column's
@@ -105,7 +106,7 @@ const LIGHT: ReadonlyArray<BubbleSpot> = [
     show: "phone",
     place: css({
       "--spot-x": "calc(50cqw - 9.75rem)",
-      "--spot-y": "12.375rem",
+      "--spot-y": "17.625rem",
       "--spot-size": "36px",
     }),
   },
@@ -138,19 +139,27 @@ const MEDIUM: ReadonlyArray<BubbleSpot> = [
   {
     set: "skyTeal",
     show: "stacked",
-    place: css({ "--spot-x": "calc(50cqw - 20rem)", "--spot-y": "11rem", "--spot-size": "64px" }),
+    place: css({
+      "--spot-x": "calc(50cqw - 20rem)",
+      "--spot-y": "16.25rem",
+      "--spot-size": "64px",
+    }),
   },
   {
     set: "violetRose",
     show: "stacked",
-    place: css({ "--spot-x": "calc(50cqw + 17rem)", "--spot-y": "15rem", "--spot-size": "44px" }),
+    place: css({
+      "--spot-x": "calc(50cqw + 17rem)",
+      "--spot-y": "20.25rem",
+      "--spot-size": "44px",
+    }),
   },
   {
     set: "violetRose",
     show: "phone",
     place: css({
       "--spot-x": "calc(50cqw + 9rem)",
-      "--spot-y": "16.625rem",
+      "--spot-y": "21.875rem",
       "--spot-size": "26px",
     }),
   },

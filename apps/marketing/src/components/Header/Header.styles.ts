@@ -94,3 +94,18 @@ export const drawerGroupHeading = cva({
 export const drawerLinkCurrent = cva({
   base: { borderColor: "primary", color: "primary", fontWeight: "semibold" },
 });
+
+/**
+ * The name beside the logo (owner, 9 Dec 2026: the name should be seen, not only the bubbles).
+ * Under 360px the bar has no room for it beside the controls, so only the logo shows there.
+ */
+export const logoName = cva({
+  base: {
+    "@media (max-width: 22.49rem)": { display: "none" },
+    ml: "2",
+    textStyle: "heading.md",
+    fontWeight: "bold",
+    lineHeight: "tight",
+    color: "text.primary",
+  },
+});

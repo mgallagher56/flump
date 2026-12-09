@@ -54,11 +54,11 @@ export const HOME_FAQS: Array<HomeFaqEntry> = [
     q: "Can I ask an AI assistant about my figures?",
     a: (
       <>
-        Yes. The AI connection lets an AI assistant such as Claude Desktop answer questions from the
+        Yes. Connect AI lets an AI assistant such as Claude Desktop answer questions from the
         figures you have saved. During testing it is switched on one account at a time, so ask us to
         switch it on for yours.{" "}
         <Link className={faqLink} to="/features/ai-connection">
-          About the AI connection
+          About Connect AI
         </Link>
       </>
     ),

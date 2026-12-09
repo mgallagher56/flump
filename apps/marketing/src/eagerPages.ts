@@ -5,6 +5,7 @@ import { ContactPage } from "./pages/ContactPage/ContactPage";
 import { CookiesPage } from "./pages/CookiesPage/CookiesPage";
 import { FeaturesIndexPage } from "./pages/FeaturesIndexPage/FeaturesIndexPage";
 import { HomePage } from "./pages/HomePage/HomePage";
+import { MobileAppPage } from "./pages/MobileAppPage/MobileAppPage";
 import { NotFoundPage } from "./pages/NotFoundPage/NotFoundPage";
 import { PreviewPage } from "./pages/PreviewPage/PreviewPage";
 import { PricingPage } from "./pages/PricingPage/PricingPage";
@@ -22,6 +23,7 @@ export const eagerPages: PageSet = {
   PreviewPage,
   PricingPage,
   SecurityPage,
+  MobileAppPage,
   ContactPage,
   PrivacyPage,
   TermsPage,

@@ -200,8 +200,8 @@ export const HomeJourney: FC = () => {
             From ballpark figures to one picture
           </h2>
           <p className={s.lead}>
-            Five areas, one at a time: what you have, what comes in and goes out, your pay, what you
-            put by and what you owe. Then the picture they make.
+            Five areas, one at a time, in the order money moves: your pay, what goes out each month,
+            what you owe, what you put by and everything you have. Then the picture they make.
           </p>
         </div>
       </div>

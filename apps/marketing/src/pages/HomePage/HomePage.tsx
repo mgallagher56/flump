@@ -6,6 +6,7 @@ import { HomeFAQ } from "../../components/HomeFAQ/HomeFAQ";
 import { HomeFeatures } from "../../components/HomeFeatures/HomeFeatures";
 import { HomeHero } from "../../components/HomeHero/HomeHero";
 import { HomeJourney } from "../../components/HomeJourney/HomeJourney";
+import { HomeMobileApp } from "../../components/HomeMobileApp/HomeMobileApp";
 import { HomeMoreDetail } from "../../components/HomeMoreDetail/HomeMoreDetail";
 import { HomeRoughFigures } from "../../components/HomeRoughFigures/HomeRoughFigures";
 import { HomeSecurity } from "../../components/HomeSecurity/HomeSecurity";
@@ -22,12 +23,13 @@ import { mainContent, pairBands } from "./HomePage.styles";
  * figures steps ("Start in minutes") with the calendar page; "Try it with ballpark figures", where the
  * visitor's own ballpark figures become net worth, left over and breathing room (it replaced the pay
  * rise tool on 4 Dec 2026, owner: the Pay page keeps that tool); security as a card like its neighbours;
+ * the mobile app, coming soon to Android and iOS (feature review, owner, 9 Dec 2026);
  * More detail beside the questions; the calm close. Bands alternate `card` and `canvas` with no
  * solid band (UX-GUIDELINES 12.2). The server render is the finished, still page (MK1): every
  * motion is an enhancement loaded after first paint, and none plays with reduced motion.
  * No invite request (owner, 28 Nov 2026): the hero, the last stop and the close offer the preview.
  *
- * Fourteen bands and stops are marked `data-home-section` (the hero, the features, the journey's six
+ * Fifteen bands and stops are marked `data-home-section` (the hero, the features, the journey's six
  * stops, then each band below), and the section control at the bottom left steps through them. The
  * header's "Reduce motion" stops the ambient motion (MK14).
  */
@@ -47,6 +49,7 @@ export const HomePage: FC = () => (
       <HomeRoughFigures />
       <HomeWhereYouStand />
       <HomeSecurity />
+      <HomeMobileApp />
       {/* Side by side on wide screens: two short lists that deal in, in order. */}
       <div className={pairBands()}>
         <HomeMoreDetail />

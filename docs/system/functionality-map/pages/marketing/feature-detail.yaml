@@ -3,7 +3,7 @@ app: marketing
 route: /features/:area
 title: The area's own title, such as Accounts and net worth | Flump
 auth: public
-purpose: One template for the five money area pages, each a fixed route from MONEY_AREAS in apps/marketing/src/utils/featureAreas.ts (/features/accounts, /features/budget, /features/pay, /features/savings-and-pension and /features/debt-and-borrowing). The hero with Interactive preview, What you see (three facts beside the area's journey sample, plus the debt help line on Debt and borrowing), a sample-figures frame on every area but Pay, the Retirement plan section with the MoneyHelper line on Savings and pension, More detail, the five area pills, short-form calculators on Pay (pay rise) and Debt and borrowing (debt payoff order, mortgage overpayment or ISA) where nothing is saved, and the close.
+purpose: One template for the five money area pages, each a fixed route from MONEY_AREAS in apps/marketing/src/utils/featureAreas.ts (/features/accounts, /features/budget, /features/pay, /features/savings-and-pension and /features/debt-and-borrowing). The hero with Interactive preview (to the matching /preview section, or on Pay to the page's own pay rise tool), What you see (three facts beside the area's journey sample, plus the debt help line on Debt and borrowing), a sample-figures frame on every area but Pay, the Retirement plan section with the MoneyHelper line on Savings and pension, More detail, the five area pills, short-form calculators on Pay (pay rise) and Debt and borrowing (debt payoff order, mortgage overpayment or ISA) where nothing is saved, and the close.
 route_file: apps/marketing/src/pages/AreaPage/AreaPage.tsx
 
 sections:

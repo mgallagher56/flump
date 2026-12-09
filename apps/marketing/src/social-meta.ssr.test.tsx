@@ -9,6 +9,7 @@ const PAGES = [
   "/preview",
   "/pricing",
   "/security",
+  "/mobile-app",
   "/features",
   "/features/accounts",
   "/features/budget",

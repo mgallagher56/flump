@@ -42,30 +42,53 @@ const SHORT: Record<JourneyStopKey, string> = {
 };
 
 /**
- * Each stop's orb colours, mixing both sets along the way (prototype 11). Debt keeps sky, the
- * neutral colour the journey opens with, and teal, never violet or rose (STYLE-GUIDE MC2: no orb
- * colour is paired with a debt; MK6).
+ * The order the journey takes (feature review, 9 Dec 2026): it follows a pound from the payslip,
+ * through the month's budget, to what you owe and what you put by, then every account and the
+ * net worth they add up to, then the picture. The Features menu keeps the app's own order.
+ */
+const JOURNEY_ORDER: ReadonlyArray<MoneyAreaKey> = [
+  "pay",
+  "budget",
+  "debt-and-borrowing",
+  "savings-and-pension",
+  "accounts",
+];
+
+/**
+ * Each stop's orb colours, a chain where each stop arrives in the colour the one before turned to,
+ * mixing both sets along the way (prototype 11). The journey opens with sky, the neutral colour.
+ * Debt keeps sky and teal, never violet or rose (STYLE-GUIDE MC2: no orb colour is paired with a
+ * debt; MK6).
  */
 const ORB_TONES: Record<JourneyStopKey, readonly [OrbTone, OrbTone]> = {
-  accounts: ["sky", "violet"],
-  budget: ["violet", "teal"],
-  pay: ["teal", "rose"],
-  "savings-and-pension": ["rose", "sky"],
+  pay: ["sky", "violet"],
+  budget: ["violet", "sky"],
   "debt-and-borrowing": ["sky", "teal"],
-  picture: ["teal", "rose"],
+  "savings-and-pension": ["teal", "rose"],
+  accounts: ["rose", "violet"],
+  picture: ["violet", "teal"],
 };
 
 /**
- * The kicker dot: violet and rose alternating, debt violet, as prototype 11's accent. Never rose on
- * debt. Only the travelling orb at debt stays sky (owner-side ruling B, `ORB_TONES` above).
+ * The kicker dot: violet and rose alternating along the journey, as prototype 11's accent. Debt,
+ * third, is violet: never rose on debt. Only the travelling orb at debt stays sky and teal
+ * (owner-side ruling B, `ORB_TONES` above).
  */
 const DOT: Record<JourneyStopKey, OrbTone> = {
-  accounts: "violet",
-  budget: "rose",
   pay: "violet",
-  "savings-and-pension": "rose",
+  budget: "rose",
   "debt-and-borrowing": "violet",
+  "savings-and-pension": "rose",
+  accounts: "violet",
   picture: "rose",
+};
+
+const areaFor = (key: MoneyAreaKey) => {
+  const area = MONEY_AREAS.find((candidate) => candidate.key === key);
+  if (!area) {
+    throw new Error(`No money area ${key}`);
+  }
+  return area;
 };
 
 /**
@@ -73,7 +96,7 @@ const DOT: Record<JourneyStopKey, OrbTone> = {
  * pages cannot drift apart. The last stop ends on the page's call to action, the interactive preview.
  */
 export const JOURNEY_STOPS: ReadonlyArray<JourneyStopCopy> = [
-  ...MONEY_AREAS.map((area) => ({
+  ...JOURNEY_ORDER.map(areaFor).map((area) => ({
     key: area.key,
     short: SHORT[area.key],
     title: area.h1,

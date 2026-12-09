@@ -17,6 +17,7 @@ describe("pageForPath", () => {
       ["/preview", "PreviewPage"],
       ["/pricing", "PricingPage"],
       ["/security", "SecurityPage"],
+      ["/mobile-app", "MobileAppPage"],
       ["/contact", "ContactPage"],
       ["/privacy", "PrivacyPage"],
       ["/terms", "TermsPage"],

@@ -16,7 +16,7 @@ import { cva } from "@repo/ui/styled-system/css";
  * padded band arrive 96 to 128px shorter than reserved, and the page shrank as it was read). The journey reserves its still height (the plain list: reduced motion,
  * no JavaScript, paused); live, it pins each stop for a screen and a half and runs about 8,500px,
  * so its real size replaces the reserve as it nears the screen, below the viewport. The order
- * follows `HomePage.tsx`: features, journey, rough figures, try it, security, the pair, the close. `useGsapMoment` refreshes ScrollTrigger when
+ * follows `HomePage.tsx`: features, journey, rough figures, try it, security, the mobile app, the pair, the close. `useGsapMoment` refreshes ScrollTrigger when
  * a band's real size arrives.
  */
 export const mainContent = cva({
@@ -74,7 +74,16 @@ export const mainContent = cva({
       "@media (min-width: 48rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 262px" },
       "@media (min-width: 90rem)": { containIntrinsicSize: "auto 286px" },
     },
+    // The mobile app (9 Dec 2026): stacked below 48rem, the phone beside the words from there.
+    // Measured on the production build in CI's Chromium (the visual runner image): 1011.0px at 390,
+    // 550 to 562 from 768 to 1000, 563.4 to 591.9 from 1024 to 1439 (590 between), 591.9 at 1440.
     "& > :nth-child(7)": {
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1011px" },
+      "@media (min-width: 48rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 556px" },
+      "@media (min-width: 64rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 590px" },
+      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 592px" },
+    },
+    "& > :nth-child(8)": {
       "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1412px" },
       "@media (min-width: 48rem) and (max-width: 59.99rem)": {
         containIntrinsicSize: "auto 1191px",
@@ -88,7 +97,7 @@ export const mainContent = cva({
       "@media (min-width: 75rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 764px" },
       "@media (min-width: 90rem)": { containIntrinsicSize: "auto 821px" },
     },
-    "& > :nth-child(8)": {
+    "& > :nth-child(9)": {
       "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 449px" },
       "@media (min-width: 48rem) and (max-width: 59.99rem)": { containIntrinsicSize: "auto 462px" },
       "@media (min-width: 60rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 474px" },

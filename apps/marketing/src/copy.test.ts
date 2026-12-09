@@ -56,6 +56,11 @@ const PR12_SOURCES = [
   "components/DisclosurePolicySection/DisclosurePolicySection.tsx",
   "components/Header/Header.tsx",
   "components/Footer/Footer.tsx",
+  // The mobile app page and band (feature review, 9 Dec 2026).
+  "pages/MobileAppPage/MobileAppPage.tsx",
+  "components/HomeMobileApp/HomeMobileApp.tsx",
+  "components/StoreBadges/StoreBadges.tsx",
+  "utils/mobileApp.ts",
 ];
 
 /** String literals and JSX text only, so identifiers such as `BaselineSnapshotPreview` pass. */

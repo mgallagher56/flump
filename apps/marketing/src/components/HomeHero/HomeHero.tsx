@@ -1,4 +1,5 @@
 import {
+  FlumpLogo,
   BREATHING_ROOM_DESCRIPTION,
   BREATHING_ROOM_LABEL,
   ExampleTag,
@@ -12,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import { useStillMotion } from "../../context/StillMotionContext";
 import { useGsapMoment } from "../../motion/useGsapMoment";
+import { TAGLINE } from "../../utils/site";
 import { BubbleField } from "../BubbleField/BubbleField";
 import { LitCtas } from "../LitCtas/LitCtas";
 import { MoneyPiece } from "../MoneyPieces/MoneyPieces";
@@ -32,6 +34,10 @@ import {
   glyph,
   hero,
   heroAside,
+  heroBrand,
+  heroBrandName,
+  heroBrandTagline,
+  heroBrandText,
   heroCopy,
   heroHeading,
   heroInner,
@@ -251,6 +257,15 @@ export const HomeHero: FC = () => {
         {/* Inside the column the pin holds, so no bubble moves when the pin is added. */}
         <BubbleField fit="hero" spots={HERO_BUBBLES[HERO_BUBBLE_DENSITY]} />
         <div className={heroCopy}>
+          {/* The name, loud and clear, with the tagline (owner, 9 Dec 2026). The logo is decoration:
+              the name beside it is the text. Never the h1 (copy guide 2.1). */}
+          <p className={heroBrand} data-testid="home-hero-brand">
+            <FlumpLogo size="md" />
+            <span className={heroBrandText}>
+              <span className={heroBrandName}>Flump</span>
+              <span className={heroBrandTagline}>{TAGLINE}</span>
+            </span>
+          </p>
           <h1 className={heroHeading} id="home-title">
             All your money. One clear picture.
           </h1>
