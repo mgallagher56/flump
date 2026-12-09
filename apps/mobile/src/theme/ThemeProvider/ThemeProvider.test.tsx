@@ -1,7 +1,7 @@
 import { dark, light } from "@flump/tokens/native";
 import { act, render, screen } from "@testing-library/react-native";
 import { useEffect } from "react";
-import { Appearance, AppState } from "react-native";
+import { Appearance, AppState, Dimensions } from "react-native";
 import type { AppStateStatus } from "react-native";
 import { Text } from "../../components/Text/Text";
 import { memoryThemePreferenceStore } from "../../device/themePreference";
@@ -61,6 +61,14 @@ function ScaleProbe() {
   return <Text testID="scale">{String(useTheme().textScale)}</Text>;
 }
 
+function FontScaleProbe({ onMount }: { onMount: () => void }) {
+  const theme = useTheme();
+  useEffect(() => {
+    onMount();
+  }, [onMount]);
+  return <Text testID="font-scale">{String(theme.fontScale)}</Text>;
+}
+
 /** A store that records reads and writes. */
 function recordingStore(
   initial: ThemePreference,
@@ -79,6 +87,8 @@ function recordingStore(
 
 const canvasOf = (scheme: "light" | "dark") =>
   `${scheme} ${(scheme === "dark" ? dark : light).colors["surface.canvas"]}`;
+
+const frame = (fontScale: number) => ({ width: 390, height: 800, scale: 2, fontScale });
 
 describe("ThemeProvider", () => {
   it.each([
@@ -268,5 +278,44 @@ describe("ThemeProvider", () => {
   it("useTheme outside the provider throws a clear error", async () => {
     jest.spyOn(console, "error").mockImplementation(() => {});
     await expect(render(<Probe />)).rejects.toThrow("useTheme must be used inside ThemeProvider");
+  });
+
+  describe("system fontScale (E12 S18)", () => {
+    it("updates theme.fontScale on Dimensions change and AppState active without remounting", async () => {
+      const originalWindow = Dimensions.get("window");
+      const originalScreen = Dimensions.get("screen");
+      let mounts = 0;
+      const onMount = () => {
+        mounts += 1;
+      };
+      try {
+        Dimensions.set({ window: frame(1), screen: frame(1) });
+        await render(
+          <ThemeProvider scheme="light">
+            <FontScaleProbe onMount={onMount} />
+          </ThemeProvider>,
+        );
+        expect(screen.getByTestId("font-scale")).toHaveTextContent("1");
+        expect(mounts).toBe(1);
+
+        await act(async () => {
+          Dimensions.set({ window: frame(2), screen: frame(2) });
+        });
+        expect(screen.getByTestId("font-scale")).toHaveTextContent("2");
+        expect(mounts).toBe(1);
+
+        jest.spyOn(Dimensions, "get").mockReturnValue(frame(1.5));
+        await act(async () => {
+          for (const listener of appStateListeners) {
+            listener("active");
+          }
+        });
+        expect(screen.getByTestId("font-scale")).toHaveTextContent("1.5");
+        expect(mounts).toBe(1);
+      } finally {
+        jest.restoreAllMocks();
+        Dimensions.set({ window: originalWindow, screen: originalScreen });
+      }
+    });
   });
 });

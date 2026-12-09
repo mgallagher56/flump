@@ -120,7 +120,7 @@ export function Pressable({
   return (
     <NativePressable
       {...props}
-      accessibilityRole={accessibilityRole}
+      accessibilityRole={props.accessible === false ? undefined : accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       // Busy is also disabled, as the web Button's pending state sets aria-disabled: no press
       // feedback, no press events, and it is announced. Callers that want busy without disabled

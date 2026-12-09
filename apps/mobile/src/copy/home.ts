@@ -31,6 +31,8 @@ export const HOME = {
   homeValueMissing: "Your home's value is not counted until you add an estimate.",
   /** Web's `ADD_AN_ESTIMATE`, opening the app's add form as a home estimate (E12 S8). */
   addEstimate: "Add an estimate",
+  /** Distinct label for tapping the trend bars (not duplicating "See how it has changed"). */
+  trendOpenHistory: "Net worth trend, open history",
   loading: "Loading your net worth",
 } as const;
 

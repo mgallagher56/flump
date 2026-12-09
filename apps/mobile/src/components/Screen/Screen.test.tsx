@@ -229,6 +229,34 @@ describe("Screen", () => {
     });
   });
 
+  it("centred aligns content both vertically and horizontally when scrolling or still (S18)", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Screen testID="still" scroll={false} centred>
+          <Text>Still</Text>
+        </Screen>
+      </ThemeProvider>,
+    );
+    const [still] = rootChildren();
+    expect(flat(still?.props.style)).toMatchObject({
+      justifyContent: "center",
+      alignItems: "center",
+    });
+
+    await render(
+      <ThemeProvider scheme="light">
+        <Screen testID="scrolling" centred>
+          <Text>Scrolling</Text>
+        </Screen>
+      </ThemeProvider>,
+    );
+    const [scrolling] = rootChildren();
+    expect(flat(scrolling?.props.contentContainerStyle)).toMatchObject({
+      justifyContent: "center",
+      alignItems: "center",
+    });
+  });
+
   it("a form scrolls clear of the keyboard: its height is added below the content (S8 device check)", async () => {
     const listeners = new Map<string, (e: unknown) => void>();
     jest.spyOn(Keyboard, "addListener").mockImplementation((name, fn) => {

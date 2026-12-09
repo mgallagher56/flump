@@ -7,6 +7,7 @@ import { useTextScale } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
 import { useFieldName } from "../FormField/FormField";
 import { Text } from "../Text/Text";
+import { drawsOwnTextScale } from "../Text/Text.styles";
 import { boxWidth, createStyles } from "./DateField.styles";
 
 const DAY = "Day";
@@ -138,8 +139,8 @@ export function DateField({
     onValueChange({ iso, blank });
   };
 
-  // A gallery preview draws the scale itself, so the phone's setting must not multiply it again.
-  const preview = theme.textScale !== 1;
+  // A gallery preview or Android draws the scale itself, so the phone's setting must not multiply it again.
+  const ownScale = drawsOwnTextScale(theme);
 
   return (
     <View style={styles.base}>
@@ -177,7 +178,7 @@ export function DateField({
                 accessibilityLabel={`${label}, ${name.toLowerCase()}${withError}`}
                 accessibilityState={{ disabled: !editable }}
                 editable={editable}
-                {...(preview ? { allowFontScaling: false } : {})}
+                {...(ownScale ? { allowFontScaling: false } : {})}
                 style={styles.input}
                 testID={testID ? `${testID}-${key}` : undefined}
               />

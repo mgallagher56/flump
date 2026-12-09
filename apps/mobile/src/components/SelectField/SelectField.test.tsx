@@ -151,15 +151,19 @@ describe("SelectField", () => {
     ["ios", { presentationStyle: "pageSheet", transparent: undefined }],
     ["android", { presentationStyle: undefined, transparent: true }],
   ] as const)("%s: presents the sheet the platform's way", async (os, expected) => {
-    jest.replaceProperty(Platform, "OS", os);
-    const { ui } = renderSelect();
-    await render(ui);
-    // A press through userEvent draws Android's ripple, which the test renderer cannot.
-    await fireEvent.press(row());
-    expect({
-      presentationStyle: sheet()?.props.presentationStyle,
-      transparent: sheet()?.props.transparent,
-    }).toEqual(expected);
+    const platformOs = jest.replaceProperty(Platform, "OS", os);
+    try {
+      const { ui } = renderSelect();
+      await render(ui);
+      // A press through userEvent draws Android's ripple, which the test renderer cannot.
+      await fireEvent.press(row());
+      expect({
+        presentationStyle: sheet()?.props.presentationStyle,
+        transparent: sheet()?.props.transparent,
+      }).toEqual(expected);
+    } finally {
+      platformOs.restore();
+    }
   });
 
   it("does not open when not editable", async () => {
