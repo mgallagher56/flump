@@ -57,7 +57,7 @@ Mobile app (apps/mobile, Expo Router; see section 4)
 ├── Signed out: /, /tools, /tools/:slug    # Sign in or create account, and the eight calculators with no account
 ├── Tabs: Home, Accounts, Budget, Pay, More
 ├── /accounts/:id, /accounts/:id/edit, /accounts/new, /accounts/history, /check-in
-├── /page/:key                      # Pages from More: Self Assessment, Savings, Pension, Retirement, Cards and loans, Mortgage, Mortgage estimates, Connect AI, Calculators
+├── /page/:key                      # Pages under /page/:key: Self Assessment, Savings, Pension, Retirement, Cards and loans, Mortgage, Connect AI, Calculators from More; Mortgage estimates from Mortgage and Savings
 ├── /self-assessment/:source, /calculators/:slug, /onboarding
 └── /settings, /settings/profile, /settings/phone, /settings/security, /settings/data, /settings/reset-data, /settings/delete-account
 ```

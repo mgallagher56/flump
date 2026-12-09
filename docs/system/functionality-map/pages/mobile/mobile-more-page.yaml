@@ -307,7 +307,6 @@ sections:
       - rental-share-for-tax
     figures_shown:
       - estimated-tax
-      - personal-allowance-allocation
       - finance-costs-carried-forward
 
   - id: self-assessment-calculation-drawer
@@ -318,7 +317,6 @@ sections:
       - rental-share-for-tax
     figures_shown:
       - estimated-tax
-      - personal-allowance-allocation
       - finance-costs-carried-forward
 
   - id: self-assessment-payment-dates

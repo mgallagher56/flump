@@ -816,8 +816,6 @@
 | `pension-going-in`                  | `web.pension.hero-and-kpis`                                       | web/pension                     | `/app/pension`                 |
 | `pension-going-in`                  | `web.pension.pension-rules`                                       | web/pension                     | `/app/pension`                 |
 | `pension-going-in`                  | `web.pension.scenario-zone`                                       | web/pension                     | `/app/pension`                 |
-| `personal-allowance-allocation`     | `mobile.mobile-more-page.self-assessment-calculation-drawer`      | mobile/mobile-more-page         | `/page/:key`                   |
-| `personal-allowance-allocation`     | `mobile.mobile-more-page.self-assessment-headline-or-empty`       | mobile/mobile-more-page         | `/page/:key`                   |
 | `property-price-after-buying-costs` | `mobile.mobile-more-page.mortgage-estimates-scenario-zone`        | mobile/mobile-more-page         | `/page/:key`                   |
 | `property-price-after-buying-costs` | `mobile.mobile-more-page.mortgage-estimates-stamp-duty`           | mobile/mobile-more-page         | `/page/:key`                   |
 | `property-price-after-buying-costs` | `web.mortgage-estimates.scenario-zone`                            | web/mortgage-estimates          | `/app/mortgage-estimates`      |
