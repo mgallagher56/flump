@@ -82,15 +82,10 @@ describe("Pressable", () => {
     expect(screen.getByRole("button", { name: "Open menu" })).toBeOnTheScreen();
   });
 
-  it("omits accessibilityRole when accessible is false so a touch wrapper adds no role over its child", async () => {
+  it("omits accessibilityRole when accessible is false so a touch wrapper adds no role over its child, and needs no name as no screen reader reaches it", async () => {
     await render(
       inTheme(
-        <Pressable
-          testID="wrapper"
-          accessible={false}
-          accessibilityLabel="Wrapper"
-          onPress={jest.fn()}
-        >
+        <Pressable testID="wrapper" accessible={false} onPress={jest.fn()}>
           <View />
         </Pressable>,
       ),

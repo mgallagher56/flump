@@ -11,8 +11,8 @@ import {
 import type { NativeTheme } from "@flump/tokens/native";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { Appearance, AppState, Dimensions } from "react-native";
-import type { ColorSchemeName, ScaledSize } from "react-native";
+import { Appearance, AppState } from "react-native";
+import type { ColorSchemeName } from "react-native";
 import { memoryThemePreferenceStore } from "../../device/themePreference";
 import type { ThemePreference, ThemePreferenceStore } from "../../device/themePreference";
 
@@ -36,13 +36,11 @@ export interface Theme {
    * it, to preview a component at 200% text whatever the phone is set to.
    */
   readonly textScale: number;
-  /** The phone's current font scale from `Dimensions` (`window.fontScale`), updated live. */
-  readonly fontScale: number;
 }
 
 const SETS: Record<ColorScheme, NativeTheme> = { light, dark };
 
-function buildTheme(scheme: ColorScheme, textScale: number, fontScale: number): Theme {
+function buildTheme(scheme: ColorScheme, textScale: number): Theme {
   return {
     scheme,
     colors: SETS[scheme].colors,
@@ -55,7 +53,6 @@ function buildTheme(scheme: ColorScheme, textScale: number, fontScale: number): 
     textStyles,
     durations,
     textScale,
-    fontScale,
   };
 }
 
@@ -121,32 +118,6 @@ function applyToPlatform(preference: ThemePreference) {
 }
 
 /**
- * The phone's font scale, live: React Native's `Dimensions` change listener while open, and a fresh
- * read when returning to the front.
- */
-function useSystemFontScale(): number {
-  const [fontScale, setFontScale] = useState<number>(() => Dimensions.get("window").fontScale);
-  useEffect(() => {
-    const dimensions = Dimensions.addEventListener(
-      "change",
-      ({ window }: { window: ScaledSize }) => {
-        setFontScale(window.fontScale);
-      },
-    );
-    const appState = AppState.addEventListener("change", (state) => {
-      if (state === "active") {
-        setFontScale(Dimensions.get("window").fontScale);
-      }
-    });
-    return () => {
-      dimensions.remove();
-      appState.remove();
-    };
-  }, []);
-  return fontScale;
-}
-
-/**
  * Follows the person's colour theme choice (E12 S9): Light, Dark, or System, which follows the
  * phone's setting live. The stored choice is read synchronously and React Native reads the phone's
  * setting before the first render, so the first frame already has the right colours.
@@ -155,7 +126,6 @@ export function ThemeProvider({ children, scheme, textScale = 1, store }: ThemeP
   const [choices] = useState(() => store ?? memoryThemePreferenceStore());
   const [preference, setStored] = useState<ThemePreference>(() => choices.read());
   const [system, rereadSystem] = useSystemScheme();
-  const fontScale = useSystemFontScale();
   const followed: ColorScheme =
     preference === "system" ? (system === "dark" ? "dark" : "light") : preference;
   const resolved: ColorScheme = scheme ?? followed;
@@ -180,7 +150,7 @@ export function ThemeProvider({ children, scheme, textScale = 1, store }: ThemeP
   const choice = useMemo(() => ({ preference, setPreference }), [preference, setPreference]);
   // A release build ignores the preview scale, so no screen can stop following the phone's text size.
   const scale = __DEV__ ? textScale : 1;
-  const theme = useMemo(() => buildTheme(resolved, scale, fontScale), [resolved, scale, fontScale]);
+  const theme = useMemo(() => buildTheme(resolved, scale), [resolved, scale]);
   return (
     <ThemeChoiceContext.Provider value={choice}>
       <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>
