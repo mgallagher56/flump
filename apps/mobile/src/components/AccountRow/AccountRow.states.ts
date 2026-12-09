@@ -13,6 +13,10 @@ export const accountRowStates = {
     onPress: noop,
   },
   overdrawn: { name: "Current account", typeLine: null, balance: 350, onPress: noop },
+  /**
+   * Web's note on a savings account below zero. The Accounts list leaves the note out while
+   * amounts are hidden (E12 S18, owner decision 9 Dec 2026), as it would give the sign away.
+   */
   belowZeroToCheck: {
     name: "Rainy day",
     typeLine: "Savings",
