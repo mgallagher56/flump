@@ -1,9 +1,6 @@
 import { useCallback, useState } from "react";
-import { optionalLocalStorage } from "./optionalStorage";
+import { optionalLocalStorage, SECTION_OPEN_STORAGE_KEY } from "./optionalStorage";
 import { useIsomorphicLayoutEffect } from "./useIsomorphicLayoutEffect";
-
-/** The one optional localStorage key: a map of section names to open (true) or closed (false). */
-export const SECTION_OPEN_STORAGE_KEY = "flump.section-open";
 
 /** Section name to open (true) or closed (false). Anything stored that is not a boolean is dropped. */
 function readMap(storage: Storage): Map<string, boolean> {
@@ -32,7 +29,7 @@ export function getRememberedOpen(key: string): boolean | undefined {
 
 /**
  * Remembers `open` for `key` on this device. A state equal to the section's default is removed
- * rather than stored, so the key holds only the sections someone changed.
+ * rather than stored, so the key holds only the sections someone changed, and goes once none are.
  */
 export function storeRememberedOpen(key: string, open: boolean, defaultOpen: boolean): void {
   const storage = optionalLocalStorage();
@@ -59,34 +56,35 @@ export function storeRememberedOpen(key: string, open: boolean, defaultOpen: boo
 /**
  * Open state for a collapsible section, remembered on this device under `key` (optional storage:
  * nothing is kept when the person switched optional storage off). Without a key it is plain state.
- * Pass `remember: false` for an opening the reader did not choose (a link to the section).
- * The first render uses `defaultOpen` so server and client markup match; the remembered state is
- * applied before the browser paints on later navigations.
+ *
+ * `defaultOpen` is read once, on mount: a section's default is fixed in the code, and what is stored
+ * is only ever a change from it. Pass `remember: false` to the setter for an opening the reader did
+ * not choose (a link to the section). The first render uses `defaultOpen` so server and client
+ * markup match; a remembered state is applied in a layout effect, so on a full page load the
+ * server's markup shows the default until the page hydrates.
  */
 export function useRememberedOpen(
   key: string | undefined,
   defaultOpen: boolean,
 ): [boolean, (open: boolean, remember?: boolean) => void] {
-  const [open, setOpenState] = useState(defaultOpen);
+  const [initialDefault] = useState(defaultOpen);
+  const [open, setOpenState] = useState(initialDefault);
 
   useIsomorphicLayoutEffect(() => {
     if (key === undefined) {
       return;
     }
-    const remembered = getRememberedOpen(key);
-    if (remembered !== undefined) {
-      setOpenState(remembered);
-    }
-  }, [key]);
+    setOpenState(getRememberedOpen(key) ?? initialDefault);
+  }, [key, initialDefault]);
 
   const setOpen = useCallback(
     (next: boolean, remember = true) => {
       setOpenState(next);
       if (key !== undefined && remember) {
-        storeRememberedOpen(key, next, defaultOpen);
+        storeRememberedOpen(key, next, initialDefault);
       }
     },
-    [key, defaultOpen],
+    [key, initialDefault],
   );
 
   return [open, setOpen];

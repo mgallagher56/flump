@@ -23,10 +23,13 @@ export const OPTIONAL_SESSION_KEY_PREFIXES: ReadonlyArray<string> = [
 ];
 
 /**
- * Every optional localStorage key. Kept on this device across visits, so a section someone closed
- * stays closed. A new optional key is added here and to the storage statement.
+ * The optional localStorage key that maps section names to open (true) or closed (false), written
+ * by `useRememberedOpen`. Kept on this device across visits, so a section someone closed stays
+ * closed. Every optional localStorage key is in `OPTIONAL_LOCAL_KEYS`; a new one is added there and
+ * to the storage statement.
  */
-export const OPTIONAL_LOCAL_KEYS: ReadonlyArray<string> = ["flump.section-open"];
+export const SECTION_OPEN_STORAGE_KEY = "flump.section-open";
+export const OPTIONAL_LOCAL_KEYS: ReadonlyArray<string> = [SECTION_OPEN_STORAGE_KEY];
 
 const EVENT = "flump:optional-storage";
 
