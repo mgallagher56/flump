@@ -197,6 +197,38 @@ describe("the 60 second timer with the phone's monotonic clock", () => {
     away(h, 10_000, 600_000);
     expect(h.lock.getPhase()).toBe("unlocked");
   });
+
+  it("with no monotonic reading on leaving but one on return, the wall clock alone decides", async () => {
+    const h = await unlockedMono();
+    h.setMono(null);
+    h.lock.appStateChanged("background");
+    h.setMono(1_000_000);
+    h.advance(LOCK_AFTER_MS);
+    h.lock.appStateChanged("active");
+    expect(h.lock.getPhase()).toBe("locked");
+
+    await h.lock.unlock();
+    h.setMono(null);
+    h.lock.appStateChanged("background");
+    // A reading on return that would be backwards against any earlier one is ignored too.
+    h.setMono(0);
+    h.advance(LOCK_AFTER_MS - 1);
+    h.lock.appStateChanged("active");
+    expect(h.lock.getPhase()).toBe("unlocked");
+  });
+
+  it("keeps the phone-prompt exemption: a cancelled prompt away for long stays unlocked", async () => {
+    const h = await unlockedMono();
+    h.auth.authenticateAsync.mockImplementationOnce(async () => {
+      away(h, 10_000, 600_000);
+      return { success: false };
+    });
+    expect(await h.lock.turnOff()).toBe("cancelled");
+    expect(h.lock.getPhase()).toBe("unlocked");
+    // The next trip away is timed on its own, on both clocks.
+    away(h, 10_000, LOCK_AFTER_MS);
+    expect(h.lock.getPhase()).toBe("locked");
+  });
 });
 
 describe("unlock", () => {

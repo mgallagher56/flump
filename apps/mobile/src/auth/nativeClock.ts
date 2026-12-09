@@ -7,7 +7,7 @@ interface FlumpDeviceModule {
 
 /**
  * Milliseconds on a clock the user cannot set and that keeps counting while the phone sleeps:
- * Android's `SystemClock.elapsedRealtime()`, Darwin's `CLOCK_MONOTONIC`. Both start again from
+ * Android's `SystemClock.elapsedRealtime()`, Darwin's `CLOCK_MONOTONIC_RAW`. Both start again from
  * zero on a reboot. Null in a build without the module or when the reading fails, so the caller
  * falls back to the wall clock. Looked up with `requireOptionalNativeModule`, never a dynamic
  * `import()`, as in `nativeScreenCapture.ts`.
