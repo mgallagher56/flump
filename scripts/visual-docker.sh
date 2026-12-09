@@ -273,6 +273,17 @@ if [[ "$UPDATE" == 1 ]]; then
   docker cp "$RUN_NAME:/work/apps/e2e/visual/__screenshots__/." "$E2E/visual/__screenshots__/" >/dev/null
   echo "visual-docker: baselines written to apps/e2e/visual/__screenshots__ and __stories__. Look at the changed images (git status) before committing."
 fi
+# Shrink new and changed baselines without changing a pixel (lossless), so each refresh adds less.
+# Skipped when oxipng is not installed (macOS: brew install oxipng).
+if command -v oxipng >/dev/null 2>&1; then
+  CHANGED_SHOTS=()
+  while IFS= read -r -d '' shot; do CHANGED_SHOTS+=("$ROOT/$shot"); done < <(
+    git -C "$ROOT" ls-files -z --modified --others --exclude-standard -- 'apps/e2e/visual/*.png'
+  )
+  if [[ ${#CHANGED_SHOTS[@]} -gt 0 ]]; then
+    oxipng --quiet --opt 4 --strip safe -- "${CHANGED_SHOTS[@]}" || true
+  fi
+fi
 if [[ "$STATUS" != 0 ]]; then
   echo "visual-docker: the run failed. Diffs: apps/e2e/test-results-stories and apps/e2e/test-results-visual. Page report: bunx playwright show-report apps/e2e/playwright-report-visual"
 fi
