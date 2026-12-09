@@ -192,7 +192,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
       repo.create({
         userId,
         institutionId: "monzo",
-        institutionName: "Monzo Bank",
         status: "connected",
         authType: "oauth",
         ...rest,

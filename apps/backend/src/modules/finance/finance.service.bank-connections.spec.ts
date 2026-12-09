@@ -46,7 +46,6 @@ const connectionRow = (over: Record<string, unknown> = {}) => ({
   id: CONN_A,
   userId: USER_A,
   institutionId: "monzo",
-  institutionName: "Monzo Bank",
   status: "error",
   authType: "oauth",
   accessToken: null,
@@ -74,16 +73,14 @@ const setup = (
     if (!sql.includes("bank_connections")) {
       return [];
     }
-    const [userId, institutionId, institutionName] = params as Array<string>;
+    const [userId, institutionId] = params as Array<string>;
     const existing = bankRepo.rows.find(
       (r) => r.userId === userId && r.institutionId === institutionId,
     );
     if (existing) {
       return [{ id: existing.id }];
     }
-    bankRepo.rows.push(
-      connectionRow({ id: CONN_A, userId, institutionId, institutionName, status: "connected" }),
-    );
+    bankRepo.rows.push(connectionRow({ id: CONN_A, userId, institutionId, status: "connected" }));
     return [{ id: CONN_A }];
   });
   const em = {
@@ -175,7 +172,7 @@ describe("FinanceService bank connections", () => {
   });
 
   describe("connectBank with a personal access token", () => {
-    it("stores the bank's display name, the token auth type, the audit row and the consent", async () => {
+    it("stores the token auth type, the audit row and the consent, and returns the derived name", async () => {
       // An earlier OAuth attempt left a row for this bank: the token connect reuses it.
       const { service, bankRepo, auditInsert, consentInsert, query } = setup({
         rows: [connectionRow({ authType: "oauth" })],
@@ -183,7 +180,9 @@ describe("FinanceService bank connections", () => {
 
       const result = await service.connectBank(USER_A, { institutionId: "monzo", token: "t" });
 
-      expect(query.mock.calls[0]?.[1]).toEqual([USER_A, "monzo", "Monzo Bank"]);
+      // No name is stored (E36 D2): the insert carries only the user and the institution id.
+      expect(query.mock.calls[0]?.[1]).toEqual([USER_A, "monzo"]);
+      expect(String(query.mock.calls[0]?.[0])).not.toContain("institution_name");
       expect(bankRepo.rows[0]).toMatchObject({ authType: "token", status: "connected" });
       expect(auditInsert).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -202,6 +201,7 @@ describe("FinanceService bank connections", () => {
         message: expect.stringMatching(/\b1 account\b(?!s)/),
       });
       expect(result).toHaveProperty("connection.id", CONN_A);
+      expect(result).toHaveProperty("connection.institutionName", "Monzo Bank");
     });
 
     it("is a 409 when a sync of the connection is already running", async () => {

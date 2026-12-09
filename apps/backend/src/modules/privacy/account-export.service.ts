@@ -261,9 +261,9 @@ export class AccountExportService {
     userId: string,
     onRow: (row: Record<string, unknown>) => Promise<void>,
   ): Promise<void> {
-    const { columns, orderBy, batchSize, shape } = table.export;
+    const { orderBy, batchSize, shape } = table.export;
     const repo = manager.getRepository(table.entity);
-    const select = Object.fromEntries(columns.map((c) => [c, true]));
+    const select = Object.fromEntries(storedExportColumns(table).map((c) => [c, true]));
     const order = Object.fromEntries(orderBy.map((c) => [c, "ASC"])) as FindOptionsOrder<never>;
 
     if (shape === "object") {
@@ -377,14 +377,32 @@ async function betaAccessNotes(manager: EntityManager, userId: string): Promise<
 }
 
 /**
- * One export row: the table's allow-listed columns in order, missing values as null, and a tax
+ * The stored columns an export reads: the exported ones that are not derived, plus each column a
+ * derived field is computed from. A derived name is never selected, since it has no column.
+ */
+function storedExportColumns(table: UserDataTable): Array<string> {
+  const derived = table.export.derived ?? {};
+  const stored = table.export.columns.filter((c) => !Object.hasOwn(derived, c));
+  const sources = Object.values(derived).map((d) => d.from);
+  return [...new Set([...stored, ...sources])];
+}
+
+/**
+ * One export row: the table's allow-listed columns in order, derived fields computed, missing
+ * values as null, and a tax
  * record's encrypted receipt decrypted (SEC-D, L4) so neither the JSON nor the CSV ever carries
  * the ciphertext envelope.
  */
 function exportRow(table: UserDataTable, row: Record<string, unknown>): Record<string, unknown> {
+  const derived = table.export.derived ?? {};
   return Object.fromEntries(
     table.export.columns.map((c) => {
       const val = row[c];
+      // A field with no column of its own (E36 D2): computed from the stored one it names.
+      const rule = Object.hasOwn(derived, c) ? derived[c] : undefined;
+      if (rule) {
+        return [c, rule.compute(row[rule.from])];
+      }
       if (
         table.key === "taxRecords" &&
         c === "receiptData" &&

@@ -153,7 +153,9 @@ export async function buildSyntheticDatabase(client: PgClient): Promise<void> {
     [OWNER, SENTINEL_NAME],
   );
 
-  // Bank connections with (fake) tokens, user profiles and MCP tokens.
+  // Bank connections with (fake) tokens, user profiles and MCP tokens. institution_name stays:
+  // the Baseline schema requires it (NOT NULL), and only DropBankConnectionInstitutionName1795790000000
+  // (E36 D2) drops it, long after this fixture's era. seed-cleanup-preview.test.ts counts it.
   await client.query(
     `INSERT INTO bank_connections (user_id, institution_id, institution_name, access_token, refresh_token, status) VALUES
        ($1, 'inst', $2, $3, $3, 'connected'),

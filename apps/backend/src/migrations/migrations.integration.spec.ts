@@ -70,6 +70,7 @@ import {
 } from "./ClearTakeHomeSalaries1795530100000";
 import { ClearUnchosenSectionOrder1795500000000 } from "./ClearUnchosenSectionOrder1795500000000";
 import { DeleteSyncedTransactions1794355500000 } from "./DeleteSyncedTransactions1794355500000";
+import { DropBankConnectionInstitutionName1795790000000 } from "./DropBankConnectionInstitutionName1795790000000";
 import { DropWellbeingAnswers1795760000000 } from "./DropWellbeingAnswers1795760000000";
 import {
   INVOICE_TAX_RECORD_KEY,
@@ -253,11 +254,40 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     }
   };
 
-  const insertConnections = (rows: Array<[string, string, string | null]>): Promise<unknown> =>
-    ds.query(
-      `INSERT INTO bank_connections (user_id, institution_id, institution_name, access_token, refresh_token, status)
-       VALUES ${rows.map((_, i) => `($${i * 3 + 1}, 'i', 'Bank', $${i * 3 + 2}, $${i * 3 + 2}, $${i * 3 + 3})`).join(", ")}`,
+  // institution_name exists only before DropBankConnectionInstitutionName1795790000000.
+  const hasInstitutionName = async (): Promise<boolean> =>
+    (
+      await ds.query(
+        "SELECT 1 FROM information_schema.columns WHERE table_name = 'bank_connections' AND column_name = 'institution_name'",
+      )
+    ).length > 0;
+
+  const insertConnections = async (
+    rows: Array<[string, string, string | null]>,
+  ): Promise<unknown> => {
+    const [nameColumn, nameValue] = (await hasInstitutionName())
+      ? [", institution_name", ", 'i'"]
+      : ["", ""];
+    return ds.query(
+      `INSERT INTO bank_connections (user_id, institution_id${nameColumn}, access_token, refresh_token, status)
+       VALUES ${rows.map((_, i) => `($${i * 3 + 1}, 'i'${nameValue}, $${i * 3 + 2}, $${i * 3 + 2}, $${i * 3 + 3})`).join(", ")}`,
       rows.flat(),
+    );
+  };
+
+  // DropBankConnectionInstitutionName1795790000000 (E36 D2): rows and the column before the drop.
+  const insertNamed = (user: string, id: string, name: string, authType = "oauth") =>
+    ds.query(
+      "INSERT INTO bank_connections (user_id, institution_id, institution_name, auth_type) VALUES ($1, $2, $3, $4)",
+      [user, id, name, authType],
+    );
+  const nameColumn = (): Promise<Array<unknown>> =>
+    ds.query(
+      "SELECT is_nullable, data_type FROM information_schema.columns WHERE table_name = 'bank_connections' AND column_name = 'institution_name'",
+    );
+  const names = (): Promise<Array<unknown>> =>
+    ds.query(
+      "SELECT user_id, institution_id, institution_name FROM bank_connections ORDER BY user_id",
     );
 
   // Runs a migration body the way TypeORM does: inside its own transaction.
@@ -501,7 +531,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         balance: 2450.76,
       });
       const connections: Array<{ id: string }> = await ds.query(
-        `INSERT INTO bank_connections (user_id, institution_id, institution_name) VALUES ('u3', 'i', 'Bank') RETURNING id`,
+        `INSERT INTO bank_connections (user_id, institution_id) VALUES ('u3', 'i') RETURNING id`,
       );
       const connected = await insertAccount("u3", at(SEEDED_ACCOUNTS, 0), {
         connectionId: at(connections, 0).id,
@@ -812,8 +842,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       await ds.runMigrations();
       await ds.query(`DELETE FROM migrations WHERE name = '${MIGRATION}'`);
       const conn: Array<{ id: string }> = await ds.query(
-        `INSERT INTO bank_connections (user_id, institution_id, institution_name, status)
-         VALUES ('u1', 'monzo', 'Monzo', 'connected') RETURNING id`,
+        `INSERT INTO bank_connections (user_id, institution_id, status)
+         VALUES ('u1', 'monzo', 'connected') RETURNING id`,
       );
       return at(conn, 0).id;
     };
@@ -2402,6 +2432,63 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       await runMigrationDown(new DropWellbeingAnswers1795760000000());
       expect(await tables()).toContain("wellbeing_answers");
       expect(await switchColumn()).toEqual([{ column_name: "wellbeing_questions" }]);
+    });
+  });
+
+  describe("DropBankConnectionInstitutionName1795790000000 (E36 decision D2)", () => {
+    const NAME = "DropBankConnectionInstitutionName1795790000000";
+
+    it("drops the column when every stored name is what the lookup gives back", async () => {
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      // Each follows the connect-time rule: the known name of the lowercase id, "External Bank" for an
+      // unknown id connected by token, and the id itself otherwise.
+      await insertNamed("u1", "monzo", "Monzo Bank");
+      await insertNamed("u2", "Starling", "Starling Bank", "token");
+      await insertNamed("u3", "acme", "External Bank", "token");
+      await insertNamed("u4", "acme", "acme");
+      await ds.runMigrations();
+      expect(await applied()).toContain(NAME);
+      expect(await nameColumn()).toEqual([]);
+      expect(await ds.query("SELECT count(*)::int AS n FROM bank_connections")).toEqual([{ n: 4 }]);
+    });
+
+    it("refuses, with counts and no names, when a stored name differs, and changes nothing", async () => {
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      await insertNamed("u1", "monzo", "Monzo Bank");
+      await insertNamed("u2", "starling", "My joint account");
+      // "External Bank" is only what connect wrote for a token connection.
+      await insertNamed("u3", "acme", "External Bank", "oauth");
+      const up = runUpInTransaction(new DropBankConnectionInstitutionName1795790000000());
+      await expect(up).rejects.toThrow("refused: 2 of 3 bank_connections rows");
+      await expect(up).rejects.not.toThrow("My joint account");
+      expect(await nameColumn()).toEqual([{ is_nullable: "NO", data_type: "character varying" }]);
+      expect(await names()).toEqual([
+        { user_id: "u1", institution_id: "monzo", institution_name: "Monzo Bank" },
+        { user_id: "u2", institution_id: "starling", institution_name: "My joint account" },
+        { user_id: "u3", institution_id: "acme", institution_name: "External Bank" },
+      ]);
+    });
+
+    it("down re-adds the column NOT NULL and fills it from the frozen lookup; both are idempotent", async () => {
+      await ds.runMigrations();
+      await ds.query(
+        `INSERT INTO bank_connections (user_id, institution_id, auth_type) VALUES
+         ('u1', 'MONZO', 'oauth'), ('u2', 'acme', 'token'), ('u3', 'acme', 'oauth')`,
+      );
+      await runUpInTransaction(new DropBankConnectionInstitutionName1795790000000());
+      await undoThrough(NAME);
+      await runMigrationDown(new DropBankConnectionInstitutionName1795790000000());
+      expect(await nameColumn()).toEqual([{ is_nullable: "NO", data_type: "character varying" }]);
+      expect(await names()).toEqual([
+        { user_id: "u1", institution_id: "MONZO", institution_name: "Monzo Bank" },
+        { user_id: "u2", institution_id: "acme", institution_name: "External Bank" },
+        { user_id: "u3", institution_id: "acme", institution_name: "acme" },
+      ]);
+      // What down restored passes up's check, so the round trip loses nothing.
+      await ds.runMigrations();
+      expect(await nameColumn()).toEqual([]);
     });
   });
 

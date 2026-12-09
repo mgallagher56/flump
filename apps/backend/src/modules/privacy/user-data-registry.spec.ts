@@ -101,7 +101,9 @@ describe("user-data registry coverage", () => {
       const all = columnsOf(t.entity)
         .map((c) => c.propertyName)
         .sort();
-      const exported = [...t.export.columns];
+      const derived = t.export.derived ?? {};
+      const derivedNames = Object.keys(derived);
+      const exported = t.export.columns.filter((c) => !derivedNames.includes(c));
       const excluded = Object.keys(t.export.excluded);
       expect([...exported, ...excluded].sort()).toEqual(all);
       expect(exported.filter((c) => excluded.includes(c))).toEqual([]);
@@ -112,8 +114,24 @@ describe("user-data registry coverage", () => {
         expect(exported).toContain(c);
       }
       expect(t.export.batchSize).toBeGreaterThan(0);
+      // A derived field has no column of its own, is exported, and is computed from a real column.
+      for (const [name, rule] of Object.entries(derived)) {
+        expect(all, `${name} is a stored column, so it cannot be derived`).not.toContain(name);
+        expect(t.export.columns).toContain(name);
+        expect(all).toContain(rule.from);
+        expect(rule.reason.length).toBeGreaterThan(20);
+      }
     },
   );
+
+  it("bankConnections exports institutionName derived from the stored institutionId (E36 D2)", () => {
+    const t = USER_DATA_REGISTRY.find((x) => x.key === "bankConnections");
+    const rule = t?.export.derived?.institutionName;
+    expect(rule?.from).toBe("institutionId");
+    expect(rule?.compute("monzo")).toBe("Monzo Bank");
+    expect(rule?.compute("STARLING")).toBe("Starling Bank");
+    expect(rule?.compute("acme")).toBe("acme");
+  });
 
   it.each(USER_DATA_REGISTRY.map((t) => [t.key, t] as const))(
     "%s: the projection matches the export document schema field for field",

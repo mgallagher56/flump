@@ -93,7 +93,6 @@ describe.skipIf(dbMode === "skip")("authz: finance controller (real Postgres)", 
       connections().create({
         userId: USER_A,
         institutionId: "monzo",
-        institutionName: "A Bank",
         status: "connected",
         authType: "token",
         accessToken: null,
@@ -127,7 +126,7 @@ describe.skipIf(dbMode === "skip")("authz: finance controller (real Postgres)", 
   const expectConnectionUntouched = async () => {
     const row = await connections().findOneBy({ id: connectionId });
     expect(row?.userId).toBe(USER_A);
-    expect(row?.institutionName).toBe("A Bank");
+    expect(row?.institutionId).toBe("monzo");
     expect(row?.status).toBe("connected");
   };
 
