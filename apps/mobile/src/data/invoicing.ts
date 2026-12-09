@@ -1,6 +1,7 @@
 /**
- * Work log and invoicing reads and writes (E12 S23 PRs B2 and C):
- * `GET /invoicing/settings`, `GET /work-logs`, `GET /invoices`; work log writes
+ * Work log and invoicing reads and writes (E12 S23 PRs B2, C and D):
+ * `GET /invoicing/settings`, `GET /work-logs`, `GET /invoices`; the settings write
+ * `PATCH /invoicing/settings`; work log writes
  * `POST /work-logs`, `PATCH /work-logs/:id`, `DELETE /work-logs/:id`; and invoice writes
  * `POST /invoices`, `PATCH /invoices/:id`, `DELETE /invoices/:id` and
  * `POST /invoices/:id/issue`, `/mark-paid`, `/void`, `/sync-to-tax`.
@@ -29,6 +30,7 @@ import {
   VoidInvoiceRequest,
   InvoicingSettingsDto,
   InvoicingSettingsResponse,
+  UpdateInvoicingSettingsRequest,
   UpdateWorkLogEntryRequest,
   WorkLogEntryDto,
   WorkLogEntryListResponse,
@@ -38,6 +40,7 @@ import type {
   CreateInvoicePayload,
   CreateWorkLogPayload,
   UpdateInvoicePayload,
+  UpdateInvoicingSettingsPayload,
   UpdateWorkLogPayload,
 } from "@flump/finance-engine/invoicing";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -773,4 +776,76 @@ export function useInvoiceWrites(): InvoiceWrites {
   );
 
   return { create, update, remove, issue, markPaid, voidInvoice, syncToTax };
+}
+
+// ---------------------------------------------------------------------------
+// Invoicing settings write (PATCH)
+// ---------------------------------------------------------------------------
+
+export interface InvoicingSettingsWrites {
+  save(payload: UpdateInvoicingSettingsPayload): Promise<InvoicingWriteResult>;
+}
+
+/**
+ * The Invoicing settings save for S23 PR D: `PATCH /invoicing/settings`, the body parsed by the
+ * contract's strict request schema first, with `If-Match` from the cached settings' `updatedAt`.
+ * Settings that were saved before are never sent without it: a row with no readable version is
+ * held back and read again. The one exception is settings never saved (the server answers its
+ * defaults with no `id` and no `updatedAt`, and sends no ETag): there is no version to match, and
+ * the backend creates the row on that first PATCH, as web sends it. After a save, a conflict or a
+ * refusal the settings are read again (the next invoice number and the default rate follow them);
+ * an unknown outcome reads them again in the background.
+ */
+export function useInvoicingSettingsWrites(): InvoicingSettingsWrites {
+  const api = useApi();
+  const queryClient = useQueryClient();
+
+  const refreshSettings = useCallback(
+    () =>
+      queryClient
+        .invalidateQueries({ queryKey: queryKeys.invoicingSettings() })
+        .catch(() => undefined),
+    [queryClient],
+  );
+
+  const save = useCallback(
+    async (payload: UpdateInvoicingSettingsPayload): Promise<InvoicingWriteResult> => {
+      const parsed = UpdateInvoicingSettingsRequest.safeParse(payload);
+      if (!parsed.success) {
+        return "invalid";
+      }
+      const cached = queryClient.getQueryData<AppInvoicingSettings>(queryKeys.invoicingSettings());
+      const neverSaved = cached?.id === null && cached.updatedAt === null;
+      const ifMatch = ifMatchFor(cached?.updatedAt);
+      if (!ifMatch && !neverSaved) {
+        await refreshSettings();
+        return "refused";
+      }
+      try {
+        await need(api).request("/invoicing/settings", {
+          method: "PATCH",
+          body: parsed.data,
+          schema: AppInvoicingSettingsEnvelope,
+          ...(ifMatch && { ifMatch }),
+        });
+        await refreshSettings();
+        return "saved";
+      } catch (error) {
+        if (isConflict(error)) {
+          await refreshSettings();
+          return "conflict";
+        }
+        if (isRefusal(error)) {
+          await refreshSettings();
+          return "refused";
+        }
+        // A save that timed out may still have landed on the server.
+        void refreshSettings();
+        return "failed";
+      }
+    },
+    [api, queryClient, refreshSettings],
+  );
+
+  return { save };
 }
