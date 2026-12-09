@@ -28,6 +28,7 @@ import { Calculators } from "../../../src/screens/Calculators/Calculators";
 import { ComingSoon } from "../../../src/screens/ComingSoon/ComingSoon";
 import { ConnectAi } from "../../../src/screens/ConnectAi/ConnectAi";
 import { Invoicing } from "../../../src/screens/Invoicing/Invoicing";
+import { Loading } from "../../../src/screens/Loading/Loading";
 import { MortgageEstimates } from "../../../src/screens/MortgageEstimates/MortgageEstimates";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
 import { PageNotFound } from "../../../src/screens/PageNotFound/PageNotFound";
@@ -50,25 +51,35 @@ function DismissToTab({ href }: { href: Href }) {
  * A page from the More list, also opened by `flump://page/<key>` (E12 S4). Accounts, Budget and Pay
  * always open as their tab, and the other pages while they are on the bar, so the bar stays visible
  * with that tab selected; the rest open here stacked over the tabs with Back. Until the profile
- * says which tabs are on the bar, nothing is decided and nothing is drawn.
+ * says which tabs are on the bar, nothing is decided, but the page itself is drawn: off the bar it
+ * is already the right page, and on the bar it fills the screen until the switch to its tab ends,
+ * so the stacked screen is never a bare header.
  */
 export default function MorePageRoute() {
   const { key } = useLocalSearchParams<{ key: string }>();
-  const shell = useShell();
   const { activeKeys, waiting } = usePhoneTabs();
-  const openTab = useOpenTab();
 
   if (key === "settings") {
     return <Redirect href="/settings" />;
   }
   // Accounts, Budget and Pay are tabs whatever the profile says; the other bar pages wait for it.
-  if (waiting && isPhoneTabKey(key) && !isAlwaysTabRoute(key)) {
-    return null;
-  }
-  const tabPath = tabPathFor(key ?? "", activeKeys);
-  if (tabPath) {
-    return <DismissToTab href={tabPath} />;
-  }
+  const undecided = waiting && isPhoneTabKey(key) && !isAlwaysTabRoute(key);
+  const tabPath = undecided ? undefined : tabPathFor(key ?? "", activeKeys);
+  // One shape either way, so the page drawn while undecided stays mounted through the switch.
+  return (
+    <>
+      {tabPath ? <DismissToTab href={tabPath} /> : null}
+      {/* Accounts, Budget and Pay have no page of their own here, so a named progress indicator. */}
+      {tabPath && isAlwaysTabRoute(key ?? "") ? <Loading /> : <MorePageBody pageKey={key ?? ""} />}
+    </>
+  );
+}
+
+/** The page for `pageKey` as it shows stacked over the tabs, with its header title. */
+function MorePageBody({ pageKey: key }: { pageKey: string }) {
+  const shell = useShell();
+  const openTab = useOpenTab();
+
   if (key === MORTGAGE_ESTIMATES_KEY) {
     return (
       <>
@@ -85,7 +96,7 @@ export default function MorePageRoute() {
       </>
     );
   }
-  const page = findMorePage(key ?? "");
+  const page = findMorePage(key);
   return (
     <>
       {/* Page titles are web's own ("Your mortgage", "Your savings", "Your retirement"). */}
