@@ -21,19 +21,27 @@ import {
   buildWorkLogsCsvExport,
   defaultWorkLogFormValues,
   filterWorkLogEntries,
+  hasFieldErrors,
   invoicingMoneyFractionDigits,
-  isValidOptionalVatRateText,
   isWorkLogEntryLocked,
-  parseNonNegativeDecimal,
   previewDraftInvoiceTotals,
   previewWorkLogAmount,
   selectInvoicingPage,
   selectUnbilledWorkLogEntries,
   shouldShowDraftVatRow,
   splitWorkLogEntries,
+  validateInvoiceFields,
+  validateInvoicingSettingsFields,
+  validateWorkLogFields,
   WORK_LOG_BILLED_FILTERS,
 } from "@flump/finance-engine/invoicing";
-import type { InvoiceMetaPart, WorkLogBilledFilter } from "@flump/finance-engine/invoicing";
+import type {
+  InvoiceFieldErrors,
+  InvoiceMetaPart,
+  InvoicingSettingsFieldErrors,
+  WorkLogBilledFilter,
+  WorkLogFieldErrors,
+} from "@flump/finance-engine/invoicing";
 import {
   Checkbox,
   CollapsibleDrawer,
@@ -111,50 +119,6 @@ export interface InvoicingWorkspaceProps {
   actionError?: string | null;
   /** One quiet notice under the figures, such as the Making Tax Digital notice (E28). */
   notice?: ReactNode;
-}
-
-interface WorkLogFieldErrors {
-  description?: string;
-  hours?: string;
-  rate?: string;
-}
-
-interface InvoiceFieldErrors {
-  clientName?: string;
-  vatRate?: string;
-}
-
-function validateWorkLogFields(
-  description: string,
-  hoursText: string,
-  rateText: string,
-): WorkLogFieldErrors {
-  const errors: WorkLogFieldErrors = {};
-  if (!description.trim()) {
-    errors.description = "Enter a work description.";
-  }
-  if (parseNonNegativeDecimal(hoursText) === null) {
-    errors.hours = "Enter hours worked as a number of 0 or more.";
-  }
-  if (parseNonNegativeDecimal(rateText) === null) {
-    errors.rate = "Enter an hourly rate of 0 or more.";
-  }
-  return errors;
-}
-
-function validateInvoiceFields(clientName: string, vatRateText: string): InvoiceFieldErrors {
-  const errors: InvoiceFieldErrors = {};
-  if (!clientName.trim()) {
-    errors.clientName = "Enter a client name.";
-  }
-  if (!isValidOptionalVatRateText(vatRateText)) {
-    errors.vatRate = "Enter a VAT rate between 0 and 100, or leave it empty.";
-  }
-  return errors;
-}
-
-function hasErrors(errors: WorkLogFieldErrors | InvoiceFieldErrors): boolean {
-  return Object.values(errors).some(Boolean);
 }
 
 const STATUS_LABELS: Record<InvoiceDto["status"], string> = {
@@ -252,7 +216,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   const [editInvoiceErrors, setEditInvoiceErrors] = useState<InvoiceFieldErrors>({});
 
   // Settings form state
-  const [settingsRateError, setSettingsRateError] = useState<string | undefined>(undefined);
+  const [settingsErrors, setSettingsErrors] = useState<InvoicingSettingsFieldErrors>({});
   const [settingsRateText, setSettingsRateText] = useState<string>(
     settings.defaultHourlyRate !== null ? String(settings.defaultHourlyRate) : "",
   );
@@ -337,18 +301,19 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
   const handleAddWorkLogSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const errors = validateWorkLogFields(entryDescription, entryHours, entryRate);
-    if (hasErrors(errors)) {
-      setAddWorkLogErrors(errors);
-      return;
-    }
-    const payload = buildCreateWorkLogRequest({
+    const form = {
       date: entryDate,
       description: entryDescription,
       hoursText: entryHours,
       hourlyRateText: entryRate,
       clientName: entryClientName,
-    });
+    };
+    const errors = validateWorkLogFields(form);
+    if (hasFieldErrors(errors)) {
+      setAddWorkLogErrors(errors);
+      return;
+    }
+    const payload = buildCreateWorkLogRequest(form);
     if (!payload) {
       return;
     }
@@ -366,16 +331,13 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   };
 
   const handleSaveEditWorkLog = (entry: WorkLogEntryDto) => {
-    const errors = validateWorkLogFields(editDescription, editHours, editRate);
-    if (hasErrors(errors)) {
+    const form = { description: editDescription, hoursText: editHours, hourlyRateText: editRate };
+    const errors = validateWorkLogFields(form);
+    if (hasFieldErrors(errors)) {
       setEditWorkLogErrors(errors);
       return;
     }
-    const payload = buildUpdateWorkLogRequest({
-      description: editDescription,
-      hoursText: editHours,
-      hourlyRateText: editRate,
-    });
+    const payload = buildUpdateWorkLogRequest(form);
     if (!payload) {
       return;
     }
@@ -386,12 +348,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
   const handleCreateInvoiceSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const errors = validateInvoiceFields(newClientName, newVatRateText);
-    if (hasErrors(errors)) {
-      setCreateInvoiceErrors(errors);
-      return;
-    }
-    const payload = buildCreateInvoiceRequest({
+    const form = {
       selectedEntryIds: selectedUnbilledEntries.map((entry) => entry.id),
       clientName: newClientName,
       clientEmail: newClientEmail,
@@ -399,7 +356,13 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
       issueDate: newIssueDate,
       vatRateText: newVatRateText,
       notes: newNotes,
-    });
+    };
+    const errors = validateInvoiceFields(form);
+    if (hasFieldErrors(errors)) {
+      setCreateInvoiceErrors(errors);
+      return;
+    }
+    const payload = buildCreateInvoiceRequest(form);
     if (!payload) {
       return;
     }
@@ -423,16 +386,17 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   };
 
   const handleSaveEditInvoice = (invoice: InvoiceDto) => {
-    const errors = validateInvoiceFields(editInvoiceClientName, editInvoiceVatRateText);
-    if (hasErrors(errors)) {
-      setEditInvoiceErrors(errors);
-      return;
-    }
-    const payload = buildUpdateInvoiceRequest({
+    const form = {
       clientName: editInvoiceClientName,
       vatRateText: editInvoiceVatRateText,
       notes: editInvoiceNotes,
-    });
+    };
+    const errors = validateInvoiceFields(form);
+    if (hasFieldErrors(errors)) {
+      setEditInvoiceErrors(errors);
+      return;
+    }
+    const payload = buildUpdateInvoiceRequest(form);
     if (!payload) {
       return;
     }
@@ -443,25 +407,32 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
   const handleSettingsSubmit = (event: FormEvent) => {
     event.preventDefault();
-    // Empty clears the default rate; anything typed must read as a rate, or nothing is sent.
-    if (settingsRateText.trim() !== "" && parseNonNegativeDecimal(settingsRateText) === null) {
-      setSettingsRateError("Enter a default hourly rate of 0 or more, or leave it empty.");
+    const form = {
+      defaultHourlyRateText: settingsRateText,
+      businessName: settingsBusinessName,
+      businessAddress: settingsBusinessAddress,
+      businessEmail: settingsBusinessEmail,
+      vatNumber: settingsVatNumber,
+      invoicePrefix: settingsPrefix,
+      nextInvoiceSequenceText: settingsSequenceText,
+      defaultPaymentTermsDaysText: settingsTermsText,
+    };
+    // Every field is checked first: anything the server would refuse shows a line, nothing is sent.
+    const errors = validateInvoicingSettingsFields(form);
+    const payload = hasFieldErrors(errors) ? null : buildUpdateInvoicingSettingsRequest(form);
+    if (!payload) {
+      setSettingsErrors(errors);
       return;
     }
-    setSettingsRateError(undefined);
-    onUpdateSettings?.(
-      buildUpdateInvoicingSettingsRequest({
-        defaultHourlyRateText: settingsRateText,
-        businessName: settingsBusinessName,
-        businessAddress: settingsBusinessAddress,
-        businessEmail: settingsBusinessEmail,
-        vatNumber: settingsVatNumber,
-        invoicePrefix: settingsPrefix,
-        nextInvoiceSequenceText: settingsSequenceText,
-        defaultPaymentTermsDaysText: settingsTermsText,
-      }),
-      settingsEtag,
-    );
+    setSettingsErrors({});
+    onUpdateSettings?.(payload, settingsEtag);
+  };
+
+  /** Clears one settings field's line as soon as it is edited. */
+  const clearSettingsError = (field: keyof InvoicingSettingsFieldErrors) => {
+    if (settingsErrors[field]) {
+      setSettingsErrors((prev) => ({ ...prev, [field]: undefined }));
+    }
   };
 
   const renderWorkLogRows = (entries: ReadonlyArray<WorkLogEntryDto>) => (
@@ -755,20 +726,30 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             )}
           </FormField>
 
-          <div className={fieldGroup()}>
-            <label className={fieldLabel()} htmlFor="work-log-client">
-              Client name (optional)
-            </label>
-            <input
-              id="work-log-client"
-              data-testid="work-log-client"
-              type="text"
-              className={textInputStyle()}
-              placeholder="Client company name"
-              value={entryClientName}
-              onChange={(e) => setEntryClientName(e.target.value)}
-            />
-          </div>
+          <FormField
+            id="work-log-client"
+            label="Client name (optional)"
+            error={addWorkLogErrors.clientName}
+          >
+            {(field) => (
+              <input
+                id={field.id}
+                data-testid="work-log-client"
+                type="text"
+                aria-invalid={field.invalid || undefined}
+                aria-describedby={field.describedBy}
+                className={textInputStyle()}
+                placeholder="Client company name"
+                value={entryClientName}
+                onChange={(e) => {
+                  setEntryClientName(e.target.value);
+                  if (addWorkLogErrors.clientName) {
+                    setAddWorkLogErrors((prev) => ({ ...prev, clientName: undefined }));
+                  }
+                }}
+              />
+            )}
+          </FormField>
 
           <FormField
             id="work-log-hours"
@@ -963,20 +944,30 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             )}
           </FormField>
 
-          <div className={fieldGroup()}>
-            <label className={fieldLabel()} htmlFor="invoice-client-email">
-              Client email (optional)
-            </label>
-            <input
-              id="invoice-client-email"
-              data-testid="invoice-client-email"
-              type="email"
-              className={textInputStyle()}
-              placeholder="accounts@client.example"
-              value={newClientEmail}
-              onChange={(e) => setNewClientEmail(e.target.value)}
-            />
-          </div>
+          <FormField
+            id="invoice-client-email"
+            label="Client email (optional)"
+            error={createInvoiceErrors.clientEmail}
+          >
+            {(field) => (
+              <input
+                id={field.id}
+                data-testid="invoice-client-email"
+                type="email"
+                aria-invalid={field.invalid || undefined}
+                aria-describedby={field.describedBy}
+                className={textInputStyle()}
+                placeholder="accounts@client.example"
+                value={newClientEmail}
+                onChange={(e) => {
+                  setNewClientEmail(e.target.value);
+                  if (createInvoiceErrors.clientEmail) {
+                    setCreateInvoiceErrors((prev) => ({ ...prev, clientEmail: undefined }));
+                  }
+                }}
+              />
+            )}
+          </FormField>
 
           <div className={fieldGroup()}>
             <label className={fieldLabel()} htmlFor="invoice-issue-date">
@@ -993,20 +984,30 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             />
           </div>
 
-          <div className={fieldGroup()}>
-            <label className={fieldLabel()} htmlFor="invoice-client-address">
-              Client address (optional)
-            </label>
-            <input
-              id="invoice-client-address"
-              data-testid="invoice-client-address"
-              type="text"
-              className={textInputStyle()}
-              placeholder="Client street address and postcode"
-              value={newClientAddress}
-              onChange={(e) => setNewClientAddress(e.target.value)}
-            />
-          </div>
+          <FormField
+            id="invoice-client-address"
+            label="Client address (optional)"
+            error={createInvoiceErrors.clientAddress}
+          >
+            {(field) => (
+              <input
+                id={field.id}
+                data-testid="invoice-client-address"
+                type="text"
+                aria-invalid={field.invalid || undefined}
+                aria-describedby={field.describedBy}
+                className={textInputStyle()}
+                placeholder="Client street address and postcode"
+                value={newClientAddress}
+                onChange={(e) => {
+                  setNewClientAddress(e.target.value);
+                  if (createInvoiceErrors.clientAddress) {
+                    setCreateInvoiceErrors((prev) => ({ ...prev, clientAddress: undefined }));
+                  }
+                }}
+              />
+            )}
+          </FormField>
 
           <FormField
             id="invoice-vat-rate"
@@ -1034,20 +1035,30 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             )}
           </FormField>
 
-          <div className={fieldGroup()}>
-            <label className={fieldLabel()} htmlFor="invoice-notes">
-              Payment notes (optional)
-            </label>
-            <input
-              id="invoice-notes"
-              data-testid="invoice-notes"
-              type="text"
-              className={textInputStyle()}
-              placeholder="Payment terms and bank reference"
-              value={newNotes}
-              onChange={(e) => setNewNotes(e.target.value)}
-            />
-          </div>
+          <FormField
+            id="invoice-notes"
+            label="Payment notes (optional)"
+            error={createInvoiceErrors.notes}
+          >
+            {(field) => (
+              <input
+                id={field.id}
+                data-testid="invoice-notes"
+                type="text"
+                aria-invalid={field.invalid || undefined}
+                aria-describedby={field.describedBy}
+                className={textInputStyle()}
+                placeholder="Payment terms and bank reference"
+                value={newNotes}
+                onChange={(e) => {
+                  setNewNotes(e.target.value);
+                  if (createInvoiceErrors.notes) {
+                    setCreateInvoiceErrors((prev) => ({ ...prev, notes: undefined }));
+                  }
+                }}
+              />
+            )}
+          </FormField>
         </div>
 
         <div className={totalsGrid()} id="draft-invoice-totals" data-testid="draft-invoice-totals">
@@ -1222,19 +1233,29 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                         />
                       )}
                     </FormField>
-                    <div className={fieldGroup()}>
-                      <label className={fieldLabel()} htmlFor={`edit-invoice-notes-${invoice.id}`}>
-                        Notes
-                      </label>
-                      <input
-                        id={`edit-invoice-notes-${invoice.id}`}
-                        data-testid={`edit-invoice-notes-${invoice.id}`}
-                        type="text"
-                        className={textInputStyle()}
-                        value={editInvoiceNotes}
-                        onChange={(e) => setEditInvoiceNotes(e.target.value)}
-                      />
-                    </div>
+                    <FormField
+                      id={`edit-invoice-notes-${invoice.id}`}
+                      label="Notes"
+                      error={editInvoiceErrors.notes}
+                    >
+                      {(field) => (
+                        <input
+                          id={field.id}
+                          data-testid={`edit-invoice-notes-${invoice.id}`}
+                          type="text"
+                          aria-invalid={field.invalid || undefined}
+                          aria-describedby={field.describedBy}
+                          className={textInputStyle()}
+                          value={editInvoiceNotes}
+                          onChange={(e) => {
+                            setEditInvoiceNotes(e.target.value);
+                            if (editInvoiceErrors.notes) {
+                              setEditInvoiceErrors((prev) => ({ ...prev, notes: undefined }));
+                            }
+                          }}
+                        />
+                      )}
+                    </FormField>
                   </div>
                 ) : null}
 
@@ -1384,6 +1405,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
       className={sectionCard()}
       id="invoicing-settings-form"
       data-testid="invoicing-settings-form"
+      noValidate
       onSubmit={handleSettingsSubmit}
     >
       <div className={sectionHeaderRow()}>
@@ -1399,7 +1421,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         <FormField
           id="settings-default-rate"
           label="Default hourly rate (£)"
-          error={settingsRateError}
+          error={settingsErrors.defaultHourlyRate}
         >
           {(field) => (
             <input
@@ -1413,111 +1435,167 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
               value={settingsRateText}
               onChange={(e) => {
                 setSettingsRateText(e.target.value);
-                setSettingsRateError(undefined);
+                clearSettingsError("defaultHourlyRate");
               }}
             />
           )}
         </FormField>
 
-        <div className={fieldGroup()}>
-          <label className={fieldLabel()} htmlFor="settings-business-name">
-            Business name
-          </label>
-          <input
-            id="settings-business-name"
-            data-testid="settings-business-name"
-            type="text"
-            className={textInputStyle()}
-            value={settingsBusinessName}
-            onChange={(e) => setSettingsBusinessName(e.target.value)}
-          />
-        </div>
+        <FormField
+          id="settings-business-name"
+          label="Business name"
+          error={settingsErrors.businessName}
+        >
+          {(field) => (
+            <input
+              id={field.id}
+              data-testid="settings-business-name"
+              type="text"
+              aria-invalid={field.invalid || undefined}
+              aria-describedby={field.describedBy}
+              className={textInputStyle()}
+              value={settingsBusinessName}
+              onChange={(e) => {
+                setSettingsBusinessName(e.target.value);
+                clearSettingsError("businessName");
+              }}
+            />
+          )}
+        </FormField>
 
-        <div className={fieldGroup()}>
-          <label className={fieldLabel()} htmlFor="settings-business-email">
-            Business email
-          </label>
-          <input
-            id="settings-business-email"
-            data-testid="settings-business-email"
-            type="email"
-            className={textInputStyle()}
-            value={settingsBusinessEmail}
-            onChange={(e) => setSettingsBusinessEmail(e.target.value)}
-          />
-        </div>
+        <FormField
+          id="settings-business-email"
+          label="Business email"
+          error={settingsErrors.businessEmail}
+        >
+          {(field) => (
+            <input
+              id={field.id}
+              data-testid="settings-business-email"
+              type="email"
+              aria-invalid={field.invalid || undefined}
+              aria-describedby={field.describedBy}
+              className={textInputStyle()}
+              value={settingsBusinessEmail}
+              onChange={(e) => {
+                setSettingsBusinessEmail(e.target.value);
+                clearSettingsError("businessEmail");
+              }}
+            />
+          )}
+        </FormField>
 
-        <div className={fieldGroup()}>
-          <label className={fieldLabel()} htmlFor="settings-business-address">
-            Business address
-          </label>
-          <input
-            id="settings-business-address"
-            data-testid="settings-business-address"
-            type="text"
-            className={textInputStyle()}
-            value={settingsBusinessAddress}
-            onChange={(e) => setSettingsBusinessAddress(e.target.value)}
-          />
-        </div>
+        <FormField
+          id="settings-business-address"
+          label="Business address"
+          error={settingsErrors.businessAddress}
+        >
+          {(field) => (
+            <input
+              id={field.id}
+              data-testid="settings-business-address"
+              type="text"
+              aria-invalid={field.invalid || undefined}
+              aria-describedby={field.describedBy}
+              className={textInputStyle()}
+              value={settingsBusinessAddress}
+              onChange={(e) => {
+                setSettingsBusinessAddress(e.target.value);
+                clearSettingsError("businessAddress");
+              }}
+            />
+          )}
+        </FormField>
 
-        <div className={fieldGroup()}>
-          <label className={fieldLabel()} htmlFor="settings-vat-number">
-            VAT number (optional)
-          </label>
-          <input
-            id="settings-vat-number"
-            data-testid="settings-vat-number"
-            type="text"
-            className={textInputStyle()}
-            value={settingsVatNumber}
-            onChange={(e) => setSettingsVatNumber(e.target.value)}
-          />
-        </div>
+        <FormField
+          id="settings-vat-number"
+          label="VAT number (optional)"
+          error={settingsErrors.vatNumber}
+        >
+          {(field) => (
+            <input
+              id={field.id}
+              data-testid="settings-vat-number"
+              type="text"
+              aria-invalid={field.invalid || undefined}
+              aria-describedby={field.describedBy}
+              className={textInputStyle()}
+              value={settingsVatNumber}
+              onChange={(e) => {
+                setSettingsVatNumber(e.target.value);
+                clearSettingsError("vatNumber");
+              }}
+            />
+          )}
+        </FormField>
 
-        <div className={fieldGroup()}>
-          <label className={fieldLabel()} htmlFor="settings-invoice-prefix">
-            Invoice prefix
-          </label>
-          <input
-            id="settings-invoice-prefix"
-            data-testid="settings-invoice-prefix"
-            type="text"
-            className={textInputStyle()}
-            value={settingsPrefix}
-            onChange={(e) => setSettingsPrefix(e.target.value)}
-          />
-        </div>
+        <FormField
+          id="settings-invoice-prefix"
+          label="Invoice prefix"
+          error={settingsErrors.invoicePrefix}
+        >
+          {(field) => (
+            <input
+              id={field.id}
+              data-testid="settings-invoice-prefix"
+              type="text"
+              aria-invalid={field.invalid || undefined}
+              aria-describedby={field.describedBy}
+              className={textInputStyle()}
+              value={settingsPrefix}
+              onChange={(e) => {
+                setSettingsPrefix(e.target.value);
+                clearSettingsError("invoicePrefix");
+              }}
+            />
+          )}
+        </FormField>
 
-        <div className={fieldGroup()}>
-          <label className={fieldLabel()} htmlFor="settings-next-sequence">
-            Next invoice number
-          </label>
-          <input
-            id="settings-next-sequence"
-            data-testid="settings-next-sequence"
-            type="text"
-            inputMode="numeric"
-            className={textInputStyle()}
-            value={settingsSequenceText}
-            onChange={(e) => setSettingsSequenceText(e.target.value)}
-          />
-        </div>
+        <FormField
+          id="settings-next-sequence"
+          label="Next invoice number"
+          error={settingsErrors.nextInvoiceSequence}
+        >
+          {(field) => (
+            <input
+              id={field.id}
+              data-testid="settings-next-sequence"
+              type="text"
+              inputMode="numeric"
+              aria-invalid={field.invalid || undefined}
+              aria-describedby={field.describedBy}
+              className={textInputStyle()}
+              value={settingsSequenceText}
+              onChange={(e) => {
+                setSettingsSequenceText(e.target.value);
+                clearSettingsError("nextInvoiceSequence");
+              }}
+            />
+          )}
+        </FormField>
 
-        <div className={fieldGroup()}>
-          <label className={fieldLabel()} htmlFor="settings-payment-terms">
-            Default payment terms (days)
-          </label>
-          <input
-            id="settings-payment-terms"
-            data-testid="settings-payment-terms"
-            type="text"
-            inputMode="numeric"
-            className={textInputStyle()}
-            value={settingsTermsText}
-            onChange={(e) => setSettingsTermsText(e.target.value)}
-          />
-        </div>
+        <FormField
+          id="settings-payment-terms"
+          label="Default payment terms (days)"
+          error={settingsErrors.defaultPaymentTermsDays}
+        >
+          {(field) => (
+            <input
+              id={field.id}
+              data-testid="settings-payment-terms"
+              type="text"
+              inputMode="numeric"
+              aria-invalid={field.invalid || undefined}
+              aria-describedby={field.describedBy}
+              className={textInputStyle()}
+              value={settingsTermsText}
+              onChange={(e) => {
+                setSettingsTermsText(e.target.value);
+                clearSettingsError("defaultPaymentTermsDays");
+              }}
+            />
+          )}
+        </FormField>
       </div>
 
       <div className={actionRow()}>
