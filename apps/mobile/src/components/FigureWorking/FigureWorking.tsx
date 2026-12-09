@@ -26,6 +26,8 @@ export interface FigureWorkingProps {
   fill?: boolean;
   /** Whether the button's target reaches back over the label, as `InfoTip`'s. Defaults to on. */
   reachBack?: boolean;
+  /** Off, the button is left out and the label stays mounted where it was, as `InfoTip`'s. */
+  offered?: boolean;
   testID?: string;
 }
 
@@ -119,7 +121,14 @@ function WorkingLines({ formatted }: { formatted: FormattedFigureWorking }) {
  * a screen reader hears "minus" and "equals" for the signs. Built on `InfoTip`, so it keeps the
  * 48 point target and announces the working when opened.
  */
-export function FigureWorking({ working, children, fill, reachBack, testID }: FigureWorkingProps) {
+export function FigureWorking({
+  working,
+  children,
+  fill,
+  reachBack,
+  offered,
+  testID,
+}: FigureWorkingProps) {
   const formatted = formattedOrNull(working);
   if (!formatted) {
     return children ?? null;
@@ -135,6 +144,7 @@ export function FigureWorking({ working, children, fill, reachBack, testID }: Fi
       stamp
       fill={fill}
       reachBack={reachBack}
+      offered={offered}
       testID={testID}
     >
       {children}

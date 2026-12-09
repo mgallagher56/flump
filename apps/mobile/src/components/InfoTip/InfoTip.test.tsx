@@ -9,6 +9,15 @@ import { Text } from "../Text/Text";
 import { InfoTip } from "./InfoTip";
 import { infoTipStates } from "./InfoTip.states";
 
+/** An open tip beside a label, offered or withdrawn. */
+const withdrawable = (offered: boolean) => (
+  <ThemeProvider scheme="light">
+    <InfoTip {...infoTipStates.closed} initiallyOpen offered={offered} testID="tip">
+      <Text testID="tip-label">Left over each month</Text>
+    </InfoTip>
+  </ThemeProvider>
+);
+
 describe("InfoTip", () => {
   afterEach(() => jest.restoreAllMocks());
 
@@ -252,5 +261,15 @@ describe("InfoTip", () => {
     const slot = StyleSheet.flatten(asElement(row.children[0])?.props.style);
     expect(slot?.flex).toBeUndefined();
     expect(slot?.flexShrink).toBe(1);
+  });
+
+  it("withdrawn (offered off): no button or panel, the label kept mounted in the same place", async () => {
+    await render(withdrawable(true));
+    const label = screen.getByTestId("tip-label");
+    expect(screen.getByTestId("tip-body")).toBeOnTheScreen();
+    await screen.rerender(withdrawable(false));
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByTestId("tip-body")).toBeNull();
+    expect(screen.getByTestId("tip-label")).toBe(label);
   });
 });
