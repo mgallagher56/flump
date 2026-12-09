@@ -114,7 +114,7 @@ function rateHelper(view: LoanFromPaymentView): string {
 }
 
 /**
- * "Model a mortgage"'s tools (E12 S22), web's `LoanFromPaymentTool`, `IncomeMultipleTool` and
+ * "Estimate a mortgage"'s tools (E12 S22), web's `LoanFromPaymentTool`, `IncomeMultipleTool` and
  * `RateChangeTool` (its new-loan mode, the shared `RateChangeTool`) with
  * typed fields in place of sliders, one column with the outcome above the inputs. Every figure,
  * prompt, band, limit and row is the engine's (`loanFromPaymentView`, `incomeMultipleView`); this

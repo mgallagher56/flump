@@ -13,7 +13,7 @@ import { Text } from "../Text/Text";
 import { createStyles } from "./ScenarioZone.styles";
 
 export interface ScenarioZoneProps {
-  /** The zone's heading ("Model a change to your budget"). */
+  /** The zone's heading ("Estimate a change"). */
   title: string;
   /**
    * While open: the saved figures it starts from, from saved values only. Left out where web's
@@ -52,7 +52,7 @@ export interface ScenarioZoneProps {
   noticeLead?: string;
   /** The control's words while closed. */
   showLabel?: string;
-  /** Its words while open. Defaults to "Hide what-if". */
+  /** Its words while open. Defaults to "Hide estimate". */
   hideLabel?: string;
   /** Defaults to "scenario-zone". */
   testID?: string;

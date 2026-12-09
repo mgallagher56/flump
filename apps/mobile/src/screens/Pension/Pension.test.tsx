@@ -253,7 +253,7 @@ describe("Pension", () => {
       expect(screen.queryByTestId("pension-what-if-input")).toBeNull();
       const sent = api.calls.length;
       await user().press(
-        screen.getByRole("button", { name: "Show what-if: change your contribution" }),
+        screen.getByRole("button", { name: "Show estimate: change your contribution" }),
       );
       // At the saved rate: No change, in words.
       expect(screen.getByTestId("pension-what-if-result-no-change")).toHaveTextContent("No change");

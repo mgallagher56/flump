@@ -37,7 +37,7 @@ await journey("mortgage-estimates", async ({ page, step, save }) => {
   await step("open Mortgage estimates", async () => {
     await open(page, "/app/mortgage-estimates");
     await expect(page.getByRole("heading", { level: 1, name: "Mortgage estimates" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Model a mortgage" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Estimate a mortgage" })).toBeVisible();
   });
 
   await step("choose the From income tool", async () => {

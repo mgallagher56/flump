@@ -348,7 +348,7 @@ describe("Savings", () => {
       expect(screen.queryByTestId("savings-tools-grow-monthly")).toBeNull();
       const sent = api.calls.length;
       const u = user();
-      await u.press(screen.getByRole("button", { name: "Show what-if: grow your savings" }));
+      await u.press(screen.getByRole("button", { name: "Show estimate: grow your savings" }));
       // Seeded from the saved figures: £300 a month and the balance-weighted rate to one place,
       // (7,600 x 4 + 10,000 x 4.2) / 17,600 = 4.11, so 4.1.
       expect(screen.getByTestId("savings-tools-grow-monthly").props.value).toBe("300");
@@ -376,7 +376,7 @@ describe("Savings", () => {
       await savings(fakeApi(routes(savingsOwnerHousehold())));
       await screen.findByLabelText(OWNER_HERO);
       const u = user();
-      await u.press(screen.getByRole("button", { name: "Show what-if: grow your savings" }));
+      await u.press(screen.getByRole("button", { name: "Show estimate: grow your savings" }));
       await u.clear(screen.getByTestId("savings-tools-grow-rate"));
       await u.type(screen.getByTestId("savings-tools-grow-rate"), "0");
       await fireEvent.changeText(screen.getByTestId("savings-tools-grow-monthly"), "abc");
@@ -393,7 +393,7 @@ describe("Savings", () => {
       await savings(fakeApi(routes(savingsOwnerHousehold())));
       await screen.findByLabelText(OWNER_HERO);
       const u = user();
-      await u.press(screen.getByRole("button", { name: "Show what-if: grow your savings" }));
+      await u.press(screen.getByRole("button", { name: "Show estimate: grow your savings" }));
       await u.clear(screen.getByTestId("savings-tools-grow-rate"));
       await u.type(screen.getByTestId("savings-tools-grow-rate"), "0");
       await u.press(screen.getByTestId("savings-what-if-toggle"));
@@ -405,7 +405,7 @@ describe("Savings", () => {
       const props = await savings(fakeApi(routes(savingsOwnerHousehold())));
       await screen.findByLabelText(OWNER_HERO);
       const u = user();
-      await u.press(screen.getByRole("button", { name: "Show what-if: grow your savings" }));
+      await u.press(screen.getByRole("button", { name: "Show estimate: grow your savings" }));
       await u.press(screen.getByRole("radio", { name: "Time to a target" }));
       // By hand: the target opens on 20,000; 2,400 to go at £300 a month is 8 months, so from
       // November 2026 it is reached by July 2027.

@@ -118,7 +118,7 @@ const okFetch = () => vi.spyOn(globalThis, "fetch").mockImplementation(contractF
 const selectTab = (name: string | RegExp) => fireEvent.mouseDown(screen.getByRole("tab", { name }));
 /** The what-if zone starts closed below the saved figures; open it from its named button. */
 const openZone = () =>
-  fireEvent.click(screen.getByRole("button", { name: "Show what-if: overpay or a new rate" }));
+  fireEvent.click(screen.getByRole("button", { name: "Show estimate: overpay or a new rate" }));
 /** A field in the edit dialog. */
 const field = (label: RegExp) =>
   within(screen.getByRole("dialog")).getByLabelText(label) as HTMLInputElement;
@@ -202,7 +202,7 @@ describe("<MortgageContainer />", () => {
       expect(prompt.textContent).not.toContain("4.50%");
       expect(countFigures(container)).toBe(2);
       expect(countNotSet(container)).toBe(0);
-      expect(queryByRole("region", { name: "Model a change to your mortgage" })).toBeNull();
+      expect(queryByRole("region", { name: "Estimate a change" })).toBeNull();
       expect(container.querySelector("#mock-tracker")).toBeNull();
       expect(container.querySelector("[data-tone='hero']")).toBeNull();
       expectPageRules(container, { maxFigures: 2, maxNotSet: 0, projectionNotices: 0 });
@@ -436,23 +436,23 @@ describe("<MortgageContainer />", () => {
       loaderData = loaded();
       customRender(<MortgageContainer />);
       expect(screen.getByText(/^Starts from your mortgage of/)).toBeDefined();
-      expect(screen.queryByRole("tablist", { name: "Mortgage what-if tools" })).toBeNull();
-      const button = screen.getByRole("button", { name: "Show what-if: overpay or a new rate" });
+      expect(screen.queryByRole("tablist", { name: "Mortgage change tools" })).toBeNull();
+      const button = screen.getByRole("button", { name: "Show estimate: overpay or a new rate" });
       expect(button.getAttribute("aria-expanded")).toBe("false");
       fireEvent.click(button);
       expect(
-        screen.getByRole("button", { name: "Hide what-if" }).getAttribute("aria-expanded"),
+        screen.getByRole("button", { name: "Hide estimate" }).getAttribute("aria-expanded"),
       ).toBe("true");
-      expect(screen.getByRole("tablist", { name: "Mortgage what-if tools" })).toBeDefined();
+      expect(screen.getByRole("tablist", { name: "Mortgage change tools" })).toBeDefined();
     });
 
     test("three tools in one Tabs control, the first selected", () => {
       loaderData = loaded();
       const { container, getByRole } = customRender(<MortgageContainer />);
       openZone();
-      expect(getByRole("region", { name: "Model a change to your mortgage" })).toBeDefined();
+      expect(getByRole("region", { name: "Estimate a change" })).toBeDefined();
       expect(screen.getByText("Illustration, not saved")).toBeDefined();
-      expect(getByRole("tablist", { name: "Mortgage what-if tools" })).toBeDefined();
+      expect(getByRole("tablist", { name: "Mortgage change tools" })).toBeDefined();
       expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
         "Overpay",
         "Rate change",
@@ -474,7 +474,7 @@ describe("<MortgageContainer />", () => {
       customRender(<MortgageContainer />);
       // The zone opens by itself for a ?tool= link.
       expect(
-        screen.getByRole("button", { name: "Hide what-if" }).getAttribute("aria-expanded"),
+        screen.getByRole("button", { name: "Hide estimate" }).getAttribute("aria-expanded"),
       ).toBe("true");
       expect(
         screen.getByRole("tab", { name: "Overpay or save" }).getAttribute("aria-selected"),
@@ -1860,7 +1860,7 @@ const estimate = () =>
   within(screen.getByRole("dialog")).getByText("Monthly payment (estimate)").parentElement
     ?.textContent ?? "";
 
-const hideZone = () => fireEvent.click(screen.getByRole("button", { name: "Hide what-if" }));
+const hideZone = () => fireEvent.click(screen.getByRole("button", { name: "Hide estimate" }));
 
 const summaryLine = (container: HTMLElement) =>
   container.querySelector("[data-testid='scenario-zone-summary']")?.textContent ?? "";

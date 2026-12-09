@@ -144,8 +144,8 @@ export const editDebt = (name: string) => `Edit ${name}`;
 
 /** Web's `ScenarioZone` on the Debt page. */
 export const ZONE = {
-  title: "Model a change to your debts",
-  show: "Show what-if: pay more each month",
+  title: "Estimate a change",
+  show: "Show estimate: pay more each month",
   noBudgetLead:
     "We do not know what you have left over each month, so these results assume you can afford the extra payment you choose.",
   aprLead:

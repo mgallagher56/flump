@@ -71,7 +71,7 @@ describe("PageTemplates", () => {
   it("simulator splits the zone: inputs in the left column, outcome and chart on the right", () => {
     render(<SimulatorTemplate />);
     const zone = screen.getByTestId("scenario-zone");
-    const controls = within(zone).getByRole("region", { name: "Your what-if inputs" });
+    const controls = within(zone).getByRole("region", { name: "Your inputs for this estimate" });
     const results = within(zone).getByRole("region", { name: "Your result" });
     expect(within(controls).getAllByRole("tab")).toHaveLength(2);
     expect(within(results).getByTestId("scenario-outcome")).toBeDefined();

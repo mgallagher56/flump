@@ -245,7 +245,7 @@ const MortgageEstimatesContainer: FC = () => {
             />
           </div>
         }
-        title="Model a mortgage"
+        title="Estimate a mortgage"
         onReset={scenario.reset}
       >
         <Tabs

@@ -428,7 +428,7 @@ describe("Mortgage", () => {
       ).toBeOnTheScreen();
       const sent = api.calls.length;
       const u = user();
-      await u.press(screen.getByRole("button", { name: "Show what-if: overpay or a new rate" }));
+      await u.press(screen.getByRole("button", { name: "Show estimate: overpay or a new rate" }));
       await u.type(screen.getByTestId("mortgage-what-if-overpay-extra"), "200");
       await settle();
       expect(screen.getByTestId("mortgage-what-if-overpay-row").props.children).toBe(
@@ -462,7 +462,7 @@ describe("Mortgage", () => {
     it("Overpay or save opens the app's own calculator, not the website (S14)", async () => {
       const props = await mortgage(fakeApi(routes(ownerHousehold())));
       await screen.findByLabelText(OWNER_HERO);
-      await user().press(screen.getByRole("button", { name: /Show what-if/ }));
+      await user().press(screen.getByRole("button", { name: /Show estimate/ }));
       jest.mocked(Linking.openURL).mockClear();
       await user().press(screen.getByRole("link", { name: "Overpay or save" }));
       expect(props.onOpenOverpayOrSave).toHaveBeenCalledTimes(1);

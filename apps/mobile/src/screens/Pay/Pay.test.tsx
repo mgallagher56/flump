@@ -416,7 +416,7 @@ describe("Pay", () => {
       );
       expect(screen.queryByTestId("pay-rise")).toBeNull();
       const before = api.calls.length;
-      await user().press(screen.getByRole("button", { name: "Show what-if: change your pay" }));
+      await user().press(screen.getByRole("button", { name: "Show estimate: change your pay" }));
       // Web's £5,000 starting rise. By hand: £37,000 less a £1,850 pension and £12,570 is
       // £22,580 taxed at 20% = £4,516; NI (£37,000 - £12,570) x 8% = £1,954.40. Take-home
       // (£37,000 - £1,850 - £4,516 - £1,954.40) / 12 = £2,389.97, so £2,390: £2,390 - £2,107 =
@@ -438,11 +438,11 @@ describe("Pay", () => {
       expect(api.calls.length).toBe(before);
       expect(screen.getByLabelText(HERO)).toBeOnTheScreen();
       expect(screen.getByLabelText("Tax and National Insurance, £427")).toBeOnTheScreen();
-      await user().press(screen.getByRole("button", { name: "Hide what-if" }));
+      await user().press(screen.getByRole("button", { name: "Hide estimate" }));
       expect(screen.getByTestId("pay-what-if-summary")).toHaveTextContent(
         "Your illustration: a £10,000 pay rise adds an estimated £566 a month to your take-home pay.",
       );
-      await user().press(screen.getByRole("button", { name: "Show what-if: change your pay" }));
+      await user().press(screen.getByRole("button", { name: "Show estimate: change your pay" }));
       await user().press(screen.getByTestId("pay-what-if-reset"));
       expect(screen.getByLabelText("Pay rise a year, before tax")).toHaveDisplayValue("5,000");
       expect(api.calls.length).toBe(before);
@@ -451,7 +451,7 @@ describe("Pay", () => {
     it("The next £1,000 opens the app's pay rise calculator with this page's details", async () => {
       const { onOpenNextThousand } = await pay(fakeApi(routes(payHousehold())));
       await screen.findByLabelText(HERO);
-      await user().press(screen.getByRole("button", { name: "Show what-if: change your pay" }));
+      await user().press(screen.getByRole("button", { name: "Show estimate: change your pay" }));
       await user().press(screen.getByRole("link", { name: "The next £1,000" }));
       expect(onOpenNextThousand).toHaveBeenCalledTimes(1);
       expect(onOpenNextThousand.mock.calls[0][0]).toMatchObject({ savedSalary: 32_000 });

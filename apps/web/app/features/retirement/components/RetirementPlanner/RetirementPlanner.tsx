@@ -112,7 +112,7 @@ export const STATE_PENSION_AGE_CHECKER_URL = "https://www.gov.uk/state-pension-a
 export const PENSION_DETAILS_PATH = "/app/pension#pension-details";
 export const PLAN_DETAILS_DESCRIPTION =
   "These saved details make the estimate. Nothing changes until you select Save plan.";
-export const TRY_A_CHANGE_TITLE = "Try a change";
+export const ESTIMATE_A_CHANGE_TITLE = "Estimate a change";
 export const UPDATE_DETAILS_LABEL = "Update your details";
 /** Remembered open or closed per device (optional storage): a fixed section name only. */
 const PLAN_DETAILS_KEY = "retirement.plan-details";
@@ -686,10 +686,10 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
 
         {savedResult && (
           <ScenarioZone
-            title={TRY_A_CHANGE_TITLE}
+            title={ESTIMATE_A_CHANGE_TITLE}
             basis={view.basis}
             collapsible
-            showLabel="Show what-if: try a change"
+            showLabel="Show estimate: change your plan"
             footer={
               <Button size="sm" type="button" variant="ghost" onClick={openDetails}>
                 {UPDATE_DETAILS_LABEL}

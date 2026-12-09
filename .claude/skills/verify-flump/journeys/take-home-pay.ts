@@ -59,7 +59,7 @@ await journey("take-home-pay", async ({ page, step, save }) => {
   });
 
   await step("open the pay what-if", async () => {
-    await page.getByRole("button", { name: "Show what-if: change your pay" }).click();
+    await page.getByRole("button", { name: "Show estimate: change your pay" }).click();
     await expect(page.getByRole("tab", { name: "A pay rise" })).toBeVisible();
   });
 

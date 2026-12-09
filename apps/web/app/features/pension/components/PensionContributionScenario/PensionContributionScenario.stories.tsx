@@ -48,7 +48,7 @@ export const WithSalary: Story = {
       )[0],
     ).toBeDefined();
     const toggle = canvas.getAllByRole("button", {
-      name: "Show what-if: change your contribution",
+      name: "Show estimate: change your contribution",
     })[0];
     await userEvent.click(toggle);
     const slider = canvas.getAllByLabelText("Your contribution")[0];

@@ -22,7 +22,7 @@ import { PensionTakeHomeEffect } from "../PensionTakeHomeEffect/PensionTakeHomeE
 import { noSalaryLink, noSalaryNote } from "./PensionContributionScenario.styles";
 
 export const PENSION_SCENARIO_ZONE_ID = "pension-scenario-zone";
-export const PENSION_ZONE_TITLE = "Model a change to your contribution";
+export const PENSION_ZONE_TITLE = "Estimate a change";
 
 /** The zone's one what-if input, in memory only (`useScenarioState`), seeded from saved data. */
 export type PensionContributionScenarioValues = {
@@ -55,7 +55,7 @@ export interface PensionContributionScenarioProps {
   onOpenChange?: (open: boolean) => void;
 }
 
-export const PENSION_ZONE_SHOW_LABEL = "Show what-if: change your contribution";
+export const PENSION_ZONE_SHOW_LABEL = "Show estimate: change your contribution";
 
 // Formats the pounds in the slider's helper text. The zone summary (from the engine) sits in
 // ScenarioZone's summary line, which sets tabular-nums. SliderField's helper text does not set
@@ -152,7 +152,7 @@ export const PensionContributionScenario: FC<PensionContributionScenarioProps> =
             onChange={(v) => scenario.set("contributionPercent", v)}
           />
         }
-        controlsLabel="Your what-if input"
+        controlsLabel="Your input for this estimate"
         controlsSpan={4}
       />
     </ScenarioZone>

@@ -313,7 +313,7 @@ describe("MortgageEstimates", () => {
     it("web's title, its standing notice, then the one projection notice", async () => {
       await estimates(fakeApi(routes(owner())));
       await screen.findByLabelText("Take-home pay, £3,538");
-      expect(screen.getByRole("header", { name: "Model a mortgage" })).toBeOnTheScreen();
+      expect(screen.getByRole("header", { name: "Estimate a mortgage" })).toBeOnTheScreen();
       expect(
         screen.getByText(
           "This is an estimate from your figures and the assumptions shown. It is not a lender's decision or a mortgage offer.",

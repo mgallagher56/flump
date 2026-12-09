@@ -343,7 +343,7 @@ describe("Debt", () => {
       expect(screen.queryByTestId("pay-extra-extra")).toBeNull();
       const sent = api.calls.length;
       const u = user();
-      await u.press(screen.getByRole("button", { name: "Show what-if: pay more each month" }));
+      await u.press(screen.getByRole("button", { name: "Show estimate: pay more each month" }));
       expect(screen.getByText("Type an amount to see what changes")).toBeOnTheScreen();
       await u.type(screen.getByTestId("pay-extra-extra"), "100");
       await settle();
@@ -365,7 +365,7 @@ describe("Debt", () => {
       await debt(fakeApi(routes(ownerHousehold())));
       await screen.findByLabelText(OWNER_HERO);
       const u = user();
-      await u.press(screen.getByRole("button", { name: "Show what-if: pay more each month" }));
+      await u.press(screen.getByRole("button", { name: "Show estimate: pay more each month" }));
       // By hand (personas.ts HOMEOWNER budget): in 3,450; essentials 1,250 + 190 + 140 + 45 + 55 +
       // 30 + 265 + 520 + 180 = 2,675, other 120 + 40 + 180 = 340, savings 100 + 200 = 300; left
       // over 3,450 - 3,315 = 135.
@@ -379,7 +379,7 @@ describe("Debt", () => {
       const props = await debt(fakeApi(routes({ ...h, budgetEntries: [] })));
       await screen.findByLabelText(OWNER_HERO);
       const u = user();
-      await u.press(screen.getByRole("button", { name: "Show what-if: pay more each month" }));
+      await u.press(screen.getByRole("button", { name: "Show estimate: pay more each month" }));
       expect(screen.getByTestId("debt-what-if-notice")).toHaveTextContent(
         /^We do not know what you have left over each month, so these results assume you can afford the extra payment you choose\. Guidance, not advice\./,
       );
