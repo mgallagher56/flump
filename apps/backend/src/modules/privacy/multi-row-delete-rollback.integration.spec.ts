@@ -90,7 +90,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         m.create(BankConnection, {
           userId,
           institutionId: "monzo",
-          institutionName: "Test Bank",
           status: "connected",
           authType: "oauth",
         }),

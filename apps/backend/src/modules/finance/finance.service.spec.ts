@@ -48,7 +48,6 @@ const makeConn = (over: Record<string, unknown> = {}) => ({
   id: "c1",
   userId: "userA",
   institutionId: "monzo",
-  institutionName: "Monzo Bank",
   status: "connected",
   authType: "token",
   accessToken: BankSyncOrchestrator.encryptToken("tok"),

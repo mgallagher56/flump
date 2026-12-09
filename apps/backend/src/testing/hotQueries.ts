@@ -58,8 +58,8 @@ export async function seedHotQueryData(ds: DataSource, scale: SeedScale): Promis
      FROM (${users}) us, generate_series(1, ${scale.budgetEntriesPerUser}) b`,
   );
   await ds.query(
-    `INSERT INTO bank_connections (user_id, institution_id, institution_name)
-     SELECT us.user_id, 'inst-' || c, 'Bank'
+    `INSERT INTO bank_connections (user_id, institution_id)
+     SELECT us.user_id, 'inst-' || c
      FROM (${users}) us, generate_series(1, ${scale.connectionsPerUser}) c`,
   );
   await ds.query(

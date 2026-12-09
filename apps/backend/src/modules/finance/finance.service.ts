@@ -27,6 +27,7 @@ import {
 } from "../banking/bank-connection-sync";
 import type { JudgedToken, SyncOutcome } from "../banking/bank-connection-sync";
 import { toPublicConnection } from "../banking/bank-connection.public";
+import { institutionDisplayName } from "../banking/institution-display-name";
 import type { BankProvider } from "../banking/providers/provider.interface";
 import { BankProviderRegistry } from "../banking/providers/provider.registry";
 import { AccountGoalService } from "./account-goal.service";
@@ -155,9 +156,6 @@ export class FinanceService {
         `Financial institution "${institutionId}" is not currently supported for direct bank connections. Supported providers: Monzo Bank and Starling Bank.`,
       );
     }
-    const institutionName =
-      INSTITUTION_NAMES[institutionId.toLowerCase()] ?? (token ? "External Bank" : institutionId);
-
     // 1. Token-based auth: store the token (encrypted, bound to the connection id), then sync.
     if (token) {
       // One transaction (BE-06): the connection, its stored token, the audit row (H12) and the
@@ -165,11 +163,11 @@ export class FinanceService {
       const id = await this.bankConnectionRepository.manager.transaction(async (m) => {
         // One connection per user and bank (unique index): a double-clicked connect reuses it.
         const [row] = await m.query<Array<{ id: string }>>(
-          `INSERT INTO "bank_connections" ("user_id", "institution_id", "institution_name", "status", "auth_type")
-           VALUES ($1, $2, $3, 'connected', 'token')
+          `INSERT INTO "bank_connections" ("user_id", "institution_id", "status", "auth_type")
+           VALUES ($1, $2, 'connected', 'token')
            ON CONFLICT ("user_id", "institution_id") DO UPDATE SET "updated_at" = now()
            RETURNING "id"`,
-          [userId, institutionId, institutionName],
+          [userId, institutionId],
         );
         const connectionId = (row as { id: string }).id;
         // The token is bound to the row id (AAD), so it is written once the id is known.
@@ -233,7 +231,7 @@ export class FinanceService {
 
     // 3. Unconfigured.
     throw new BadRequestException(
-      `OAuth credentials are not configured on the server for ${institutionName}. Please connect using a Personal Access Token or configure ${institutionId.toUpperCase()}_CLIENT_ID and ${institutionId.toUpperCase()}_CLIENT_SECRET.`,
+      `OAuth credentials are not configured on the server for ${institutionDisplayName(institutionId)}. Please connect using a Personal Access Token or configure ${institutionId.toUpperCase()}_CLIENT_ID and ${institutionId.toUpperCase()}_CLIENT_SECRET.`,
     );
   }
 
@@ -404,19 +402,6 @@ export class FinanceService {
 }
 
 const SYNC_BUSY_MESSAGE = "A sync for this bank connection is already running. Try again shortly.";
-
-const INSTITUTION_NAMES: Record<string, string> = {
-  starling: "Starling Bank",
-  monzo: "Monzo Bank",
-  trading212: "Trading 212",
-  hsbc: "HSBC Bank",
-  barclays: "Barclays",
-  revolut: "Revolut",
-  santander: "Santander",
-  natwest: "NatWest",
-  lloyds: "Lloyds Bank",
-  chase: "Chase",
-};
 
 type SyncResult =
   | { kind: "busy" }

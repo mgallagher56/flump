@@ -9,7 +9,6 @@ describe("toPublicConnection", () => {
       id: "c1",
       userId: "u1",
       institutionId: "monzo",
-      institutionName: "Monzo Bank",
       status: "connected",
       accessToken: "enc-access",
       refreshToken: "enc-refresh",
@@ -42,7 +41,6 @@ describe("toPublicConnection", () => {
     const result = toPublicConnection({
       id: "c1",
       institutionId: "monzo",
-      institutionName: "Monzo Bank",
       status: "connected",
       authType: "token",
       lastSyncedAt: now,
@@ -50,5 +48,26 @@ describe("toPublicConnection", () => {
       updatedAt: now,
     } as BankConnection);
     expect(result).toHaveProperty("expiresAt", null);
+  });
+
+  it("derives institutionName from institutionId, since the name is not stored (E36 D2)", () => {
+    const now = new Date("2026-01-01T00:00:00Z");
+    const row: Omit<BankConnection, "institutionId"> = {
+      id: "c1",
+      userId: "u1",
+      status: "connected",
+      accessToken: null,
+      refreshToken: null,
+      expiresAt: null,
+      authType: "token",
+      lastSyncedAt: now,
+      syncStartedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    expect(toPublicConnection({ ...row, institutionId: "Starling" }).institutionName).toBe(
+      "Starling Bank",
+    );
+    expect(toPublicConnection({ ...row, institutionId: "acme" }).institutionName).toBe("acme");
   });
 });

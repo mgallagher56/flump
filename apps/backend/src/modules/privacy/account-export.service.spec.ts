@@ -56,6 +56,10 @@ function createMockDataSource(options: {
   return { dataSource, events, auditInsert };
 }
 
+/** The service over a mock data source: the one cast, since the mock is not a full DataSource. */
+const exportService = (dataSource: ReturnType<typeof createMockDataSource>["dataSource"]) =>
+  new AccountExportService(dataSource as never);
+
 describe("AccountExportService CSV export (E19 portability)", () => {
   it("formats CSV filenames and validates section keys", () => {
     const now = new Date("2026-11-16T09:00:00.000Z");
@@ -80,7 +84,7 @@ describe("AccountExportService CSV export (E19 portability)", () => {
         ],
       },
     });
-    const service = new AccountExportService(dataSource as never);
+    const service = exportService(dataSource);
     const chunks: Array<string> = [];
 
     await service.writeCsvExport(
@@ -104,7 +108,7 @@ describe("AccountExportService CSV export (E19 portability)", () => {
     const { dataSource } = createMockDataSource({
       auditInsertImpl: () => Promise.reject(new Error("audit insert failed")),
     });
-    const service = new AccountExportService(dataSource as never);
+    const service = exportService(dataSource);
     const write = vi.fn(async () => undefined);
 
     await expect(service.writeCsvExport("user-1", write, { section: "accounts" })).rejects.toThrow(
@@ -129,7 +133,7 @@ describe("AccountExportService CSV export (E19 portability)", () => {
         ],
       },
     });
-    const service = new AccountExportService(dataSource as never);
+    const service = exportService(dataSource);
     const chunks: Array<string> = [];
 
     await service.writeCsvExport("user-1", async (chunk) => {
@@ -151,7 +155,7 @@ describe("AccountExportService CSV export (E19 portability)", () => {
     vi.useFakeTimers({ now: new Date("2026-11-20T09:00:00.000Z"), toFake: ["Date"] });
     try {
       const { dataSource } = createMockDataSource({});
-      const service = new AccountExportService(dataSource as never);
+      const service = exportService(dataSource);
       const write = vi.fn(async () => undefined);
       await expect(
         service.writeCsvExport("user-1", write, { section: "accounts", deadlineMs: 0 }),
@@ -164,7 +168,7 @@ describe("AccountExportService CSV export (E19 portability)", () => {
 
   it("aborts with ExportDeadlineError when the client writer stalls", async () => {
     const { dataSource } = createMockDataSource({});
-    const service = new AccountExportService(dataSource as never);
+    const service = exportService(dataSource);
 
     await expect(
       service.writeCsvExport("user-1", () => new Promise(() => {}), {
@@ -189,7 +193,7 @@ describe("AccountExportService receipts (SEC-D, L4)", () => {
 
   it("writes the decrypted receipt into the CSV, never the ciphertext envelope", async () => {
     const { dataSource } = createMockDataSource({ rowsByEntity: { TaxRecord: [taxRow()] } });
-    const service = new AccountExportService(dataSource as never);
+    const service = exportService(dataSource);
     const chunks: Array<string> = [];
 
     await service.writeCsvExport(
@@ -208,7 +212,7 @@ describe("AccountExportService receipts (SEC-D, L4)", () => {
 
   it("shapes JSON and CSV rows the same way", async () => {
     const { dataSource } = createMockDataSource({ rowsByEntity: { TaxRecord: [taxRow()] } });
-    const service = new AccountExportService(dataSource as never);
+    const service = exportService(dataSource);
     const json: Array<string> = [];
     await service.writeExport("user-1", async (chunk) => {
       json.push(chunk);
@@ -222,7 +226,7 @@ describe("AccountExportService receipts (SEC-D, L4)", () => {
 describe("AccountExportService JSON envelope", () => {
   it("opens with the schema version, the time, the user and plain-English notes", async () => {
     const { dataSource } = createMockDataSource({});
-    const service = new AccountExportService(dataSource as never);
+    const service = exportService(dataSource);
     const json: Array<string> = [];
     const now = new Date("2026-11-20T09:30:00.000Z");
     await service.writeExport(
@@ -263,7 +267,7 @@ describe("AccountExportService JSON envelope", () => {
       }
       return [];
     }) as never);
-    const service = new AccountExportService(dataSource as never);
+    const service = exportService(dataSource);
     const json: Array<string> = [];
     await service.writeExport(
       "user-1",
@@ -307,7 +311,7 @@ describe("AccountExportService linked budget lines", () => {
         ],
       },
     });
-    const service = new AccountExportService(dataSource as never);
+    const service = exportService(dataSource);
     const json: Array<string> = [];
     await service.writeExport("user-1", async (chunk) => {
       json.push(chunk);
@@ -329,5 +333,61 @@ describe("AccountExportService linked budget lines", () => {
     const amountAt = cells(header).indexOf("amount");
     expect(cells(linked)[amountAt]).toBe("");
     expect(cells(linked)[cells(header).indexOf("linkKind")]).toBe("take_home");
+  });
+});
+
+describe("AccountExportService bank connections (E36 D2)", () => {
+  it("exports institutionName derived from institutionId and never selects a dropped column", async () => {
+    const { dataSource } = createMockDataSource({
+      rowsByEntity: {
+        BankConnection: [
+          {
+            id: "00000000-0000-4000-8000-0000000000c1",
+            institutionId: "monzo",
+            status: "connected",
+          },
+          { id: "00000000-0000-4000-8000-0000000000c2", institutionId: "acme", status: "error" },
+        ],
+      },
+    });
+    const finds: Array<{ select?: Record<string, boolean> }> = [];
+    const getRepository = dataSource.manager.getRepository;
+    dataSource.manager.getRepository = (entity: { name: string }) => {
+      const repo = getRepository(entity);
+      if (entity.name !== "BankConnection") {
+        return repo;
+      }
+      return {
+        ...repo,
+        find: vi.fn(
+          async (opts: { select?: Record<string, boolean>; skip?: number; take?: number } = {}) => {
+            finds.push(opts);
+            return repo.find(opts);
+          },
+        ),
+      };
+    };
+    const service = exportService(dataSource);
+    const json: Array<string> = [];
+    await service.writeExport("user-1", async (chunk) => {
+      json.push(chunk);
+    });
+    const rows = arrayField(JSON.parse(json.join("")), "bankConnections");
+    expect(rows[0]).toMatchObject({ institutionId: "monzo", institutionName: "Monzo Bank" });
+    expect(rows[1]).toMatchObject({ institutionId: "acme", institutionName: "acme" });
+    // The column is gone: selecting it would make TypeORM fail on a real database.
+    expect(Object.keys(finds[0]?.select ?? {})).not.toContain("institutionName");
+    expect(finds[0]?.select).toMatchObject({ institutionId: true });
+
+    const csv: Array<string> = [];
+    await service.writeCsvExport(
+      "user-1",
+      async (chunk) => {
+        csv.push(chunk);
+      },
+      { section: "bankConnections" },
+    );
+    const [header, first] = csv.join("").split(/\r?\n/);
+    expect(cells(first)[cells(header).indexOf("institutionName")]).toBe("Monzo Bank");
   });
 });
