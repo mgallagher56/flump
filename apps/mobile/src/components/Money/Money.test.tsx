@@ -12,6 +12,15 @@ import { moneyStates } from "./Money.states";
 
 const styleOf = (testID: string) => textStyle(screen.getByTestId(testID).props.style);
 
+/** A £1,800 owed figure with Hide amounts on or off. */
+const owedFigure = (hidden: boolean) => (
+  <ThemeProvider scheme="light">
+    <HideAmountsContext.Provider value={{ hidden }}>
+      <Money value={-1800} testID="owed" />
+    </HideAmountsContext.Provider>
+  </ThemeProvider>
+);
+
 describe("Money", () => {
   it("shows whole pounds, rounding pence to the nearest pound", async () => {
     await render(
@@ -172,16 +181,9 @@ describe("Money", () => {
   });
 
   it("shown again after hiding, it is labelled with its figure, not left reading Hidden", async () => {
-    const tree = (hidden: boolean) => (
-      <ThemeProvider scheme="light">
-        <HideAmountsContext.Provider value={{ hidden }}>
-          <Money value={-1800} testID="owed" />
-        </HideAmountsContext.Provider>
-      </ThemeProvider>
-    );
-    await render(tree(true));
+    await render(owedFigure(true));
     expect(screen.getByTestId("owed").props.accessibilityLabel).toBe(HIDE_AMOUNTS.spoken);
-    await screen.rerender(tree(false));
+    await screen.rerender(owedFigure(false));
     expect(screen.getByTestId("owed")).toHaveTextContent("-£1,800");
     expect(screen.getByTestId("owed").props.accessibilityLabel).toBe("-£1,800");
   });
