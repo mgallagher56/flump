@@ -108,8 +108,8 @@ interface KpiCardProps {
 }
 
 /**
- * One KPI card (W1 spec 2.2): the figure card with the fainter figure grain, its eyebrow and foot
- * in `text.onCard.secondary` (lifted in Midnight, ruling 5). The label, the figure and its caption
+ * One KPI card (W1 spec 2.2): the figure card with the fainter figure grain, its label in `text.muted`
+ * and its foot in `text.onCard.secondary` (lifted in Midnight, ruling 5). The label, the figure and its caption
  * are read out as one item ("Left over each month,
  * £125, From your budget"). A link stays its own control under the group; when an `InfoTip` is
  * present it sits beside the label as web's `KpiCard` does.
@@ -149,10 +149,10 @@ function KpiCard({
   const spoken = [label, figure, caption, note].filter(Boolean).join(", ");
   const labelNode = (
     <Text
-      // Web's KPI label size (KpiCard.styles kpiLabel), so "Paying each month" and its "i" share
-      // one line in a half-width card.
-      textStyle="label.sm"
-      color="onCardSecondary"
+      // Web's KPI label (KpiCard.styles kpiLabel): label.md in text.muted, so the figure leads and
+      // the label recedes (hierarchy audit, 9 Dec 2026).
+      textStyle="label.md"
+      color="muted"
       {...(besideLabel
         ? {
             accessibilityElementsHidden: true,
