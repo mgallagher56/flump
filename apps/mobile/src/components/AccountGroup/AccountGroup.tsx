@@ -69,19 +69,16 @@ export function AccountGroup({
       />
       <Card variant="glass" padding="none" testID={testID ? `${testID}-card` : undefined}>
         <View style={styles.rows} testID={testID ? `${testID}-rows` : undefined}>
-          {Children.toArray(children).map((row, index) =>
-            index === 0 ? (
-              row
-            ) : (
-              // Keyed by the row's own key, so a row keeps its place in the tree (E12 S18).
-              <View
-                key={isValidElement(row) && row.key !== null ? row.key : index}
-                style={styles.divided}
-              >
-                {row}
-              </View>
-            ),
-          )}
+          {Children.toArray(children).map((row, index) => (
+            // Every row in the same wrapper, keyed by the row's own key: a row that becomes first
+            // (Hide amounts regrouping, E12 S18) keeps its place in the tree and is not remounted.
+            <View
+              key={isValidElement(row) && row.key !== null ? row.key : index}
+              style={index === 0 ? null : styles.divided}
+            >
+              {row}
+            </View>
+          ))}
           {total ? (
             total.working ? (
               // One tree hidden or shown (E12 S18): the line stays mounted, so focus stays on it.
