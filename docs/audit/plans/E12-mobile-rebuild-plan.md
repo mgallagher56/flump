@@ -398,7 +398,7 @@ Each slice is one PR. Sizes are rough agent-days. "Depends on" names slices, bac
 | S19 | Release: profiles, store assets, privacy labels, reviewer account, TestFlight and Play | S18, OS2 to OS8, OS12 to OS16 | 6 |
 | S21 | Retirement (9.10f) | S12 | 5 (6.5 as specified) |
 | S22 | Mortgage estimates (affordability) | S11 | 4 |
-| S23 | Invoicing, if self-employed users want it on a phone (decide at P4) | S9 | 6 |
+| S23 | Invoicing (9.10m): web's work log and invoicing page, and the web nav item it never had (owner, 8 December 2026) | S9 | 6.5 |
 
 Totals: about 67 agent-days to the first store release (S1a to S9 with D1, B-A and P5, then S18 and S19) and about 125 for everything listed.
 
@@ -1732,6 +1732,140 @@ Specified 7 December 2026 from the code on `origin/main` and from what S5, S9, S
 **Acceptance.** Each ruling has a test seen to fail first. Lint, types, `check:laws`, knip, mobile tests, `expo export` and `check:bundle` pass. Each PR lists Guard changes ("None" except PR 4's two flow counts).
 
 **Built (S18, 7 December 2026).** PR 1113: figures are never £0 when a read fails, and the record sheet survives going offline. PR 1112: large text fixes, the pinned calculator outcome no longer remounts, and `fontScale` is in MainActivity `configChanges`. PR 1118: the shared screen capture guard, and the iOS switcher cover whenever signed in. PR 1119: hide amounts on Home and Accounts (`flump.hide-amounts`). PR 1115: iOS-portable Maestro subflows. The security PR: `SheetModal` draws the iOS switcher cover inside every sheet (a test bans any other `Modal` import); the guard applies FLAG_SECURE again on each return to the front and blocks again after a late `allow`; `check:bundle` fails on secret-shaped strings; the no-console scan covers all of `src` and `app`; Connect AI holds its token in a layout effect; ruling 9 is pinned in `offlineCache.test.ts`. Ruling 9 confirmed by `security-reviewer` (free-text records, paged read). The sign is now hidden too (owner, 9 December 2026): while amounts are hidden the strip's "Left over" or "Short" is one neutral "Balance each month", drawn and spoken, and the Accounts list leaves out the below-zero note; no colour, arrow or icon on Home or Accounts follows the sign. Accepted: account kind labels ("What you owe", "Pension pots") stay readable while amounts are hidden, and Android shows figures in recents when app lock and hide amounts are both off. Open: the clipboard sensitive flag (owner), and the device check, not yet run (VoiceOver and TalkBack, sheets under the iOS cover, FLAG_SECURE after a display size change, the route kept on a `fontScale` change, both Maestro sets).
+
+### 9.10m S23. Invoicing
+
+Specified 8 December 2026 by a Fable planning agent. Decisions: settled the same day by an independent fable decider (rulings under "Open questions"). The Self Assessment amount, the VAT sum, the tax year grouping, the empty rate field and every legal sentence below are signed by an independent fable decider before their PR merges.
+
+**Goal.** A "Work log and invoicing" row in More opens a native screen that shows web's `/app/invoicing` (`apps/web/app/routes/app.invoicing.tsx`, `apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.tsx`) for the same rows: the same figures, order, words and states. Web gains the matching nav item in the same slice, since no page links to `/app/invoicing` today (owner, 8 December 2026). Facts only: nothing says whether to register for VAT, which rate applies or what to charge (see question 8).
+
+**Fixed**
+
+- Every figure comes from the engine or the server: line amount, totals, VAT, the next invoice number, the four strip figures, the tax year. No money arithmetic in `apps/mobile/src`.
+- A VAT rate is typed by the person and never prefilled or suggested (E37 section 10). Empty means no VAT. An hourly rate is never suggested either: with none saved the field starts empty and the live line amount shows "Not set", not £0 (question 8).
+- Adding a paid invoice to Self Assessment is always the person's own tap. It sends the subtotal before VAT (`invoicing.service.ts:1046-1065`).
+- No tax figure, rate or rounding is new or changed.
+- Writes go online only, with no queued writes (S7). Offline hides every write.
+- A billed entry is locked: it shows "Billed" and "Locked on invoice" with no edit or delete control, as web (`InvoicingWorkspace.tsx:477-479, 543-544`).
+- A refused or failed read never shows as "no invoices yet" or £0.
+- No typed value is dropped silently. A VAT rate over 100 or not a number, an empty description, or unreadable hours or rate show a field line and send nothing (question 7). Fields validate against the contract: a draft takes at most 200 entries (`CreateInvoiceRequest`), hours at most 10,000 with two decimals, payment terms 0 to 365 and a prefix up to 20 characters. The selection stops at 200.
+- No red and no warning icon on an unpaid invoice. "Outstanding invoices" is a plain figure.
+- A stale `If-Match` answers 412 (`apps/web/app/services/conflict.ts`, `CONFLICT_STATUS`); 409 is a state rule (a billed entry, a wrong invoice status, entries already on an invoice).
+- Tabs, `navItems.ts` and `pageSwitches.ts` change only as the nav item needs. `shell.ts` gains constants at its end only.
+
+**Scope**
+
+| In S23 | Linked "on the website" | Out |
+| --- | --- | --- |
+| Strip of four, the Making Tax Digital notice, the three sections (Work log, Invoices, Invoicing settings) | "Print / Save as PDF": `expo-print` is not a dependency (`apps/mobile/package.json`) and web has no address for one invoice's print view, so the invoice card links to `/app/invoicing` with a label that says the printing is done on the website (question 3) | Sending an invoice to a client: web does not do it |
+| Work log: add, edit, delete, filter, search, select entries | | Reading invoices offline (question 6) |
+| Create a draft invoice from selected entries, with the live totals | | Queued writes (S7) |
+| Invoices: edit draft, issue, mark as paid, void, delete draft, "Add to Self Assessment", "View in Self Assessment" | | Web's table layout and its "first 8, then a drawer" as pixels: the rule moves to the engine, the phone draws rows |
+| Invoicing settings form | | The fields web's page does not edit: entry notes, due date, client email on a saved draft, and an entry's date and client after it is saved |
+| Both CSV exports, through the system share sheet (question 4) | | Printing or PDF on the phone (a follow-up for the owner) |
+| The nav item on web and the More row on mobile (question 1) | | |
+
+**Engine moves first (S5 method).** Characterisation tests pin web's results before and after with no expected value edited. Web's copies are deleted and web calls the moved code with no figure, word or pixel change. Stryker runs on the new file. New `packages/finance-engine/src/invoicing/page.ts` takes, from `InvoicingWorkspace.tsx`:
+
+- **Typing:** `parseNonNegativeDecimal` (104-114); the VAT bound of 0 to 100 (241-242, 368-375, 398-403); the whole-pounds rule behind `money` (116-118) as a flag for `@flump/format`.
+- **Defaults:** hours "1" and the rate prefill, including the 65 used when no default rate is saved (148-151). PR A moves it unchanged; the first commit of PR B makes the engine default empty (question 8). The settings fallbacks "INV-", 1 and 30 (423-425).
+- **Work log:** `liveEntryAmount` (206-213); the billed filter and search (215-232); the selected unbilled entries (234-238); the "first 8, then show all" split (764-776); billed means locked.
+- **Draft invoice:** the preview totals (240-250); the next invoice number (252-255); whether the VAT number row shows (897-908).
+- **Invoices:** which actions each status has (1068-1189); the meta line's parts (976-978); the notes fallback (1065); the strip's four labels, values and captions (1489-1509).
+- **Request bodies:** the five builders (327-334, 351-358, 369-377, 398-406, 416-427). The `If-Match` value comes from the contract's `etagFor`, replacing the hand-built `"${updatedAt}"`.
+- **CSV:** the row mapping and the two file names (268-302).
+- **Print:** the print sheet's model and its "Self-employed invoice" fallback (1397). Web uses it now; the phone uses it if question 3 is ever reopened.
+
+One call, `selectInvoicingPage`, builds the screen's saved half from settings, entries, invoices and today's Europe/London date.
+
+Narrow entry `@flump/finance-engine/invoicing` (`invoicing-entry.ts`, added to the `exports` map in `packages/finance-engine/package.json`) with a reach test as `budget-entry.test.ts`. It may reach `invoicing/index.ts`, `invoicing/page.ts` and `uk-tax-year-calendar.ts`. It may not reach `test-vectors`, `tax-year-verification.ts`, `uk-tax-year.ts`, `tax-rules.ts`, `uk-take-home.ts`, `health-score.ts` or `picture/build.ts`. Today `invoicing/index.ts:8` imports `getUkTaxYearForDate` from `../uk-tax-year.js`, which pulls in the tax tables in `tax-rules.ts`; the function lives in `uk-tax-year-calendar.ts:47`, so PR A changes that import to the calendar file.
+
+The root line, `export * from "./invoicing/index.js"` at `packages/finance-engine/src/index.ts:26`, is removed in PR A so each name has one home. It saves no weight: `snapshot-csv.ts:4` imports `sanitizeCsvCell` from `./invoicing/index.js` and keeps that relative import. The only importers of the invoicing names from the root are `InvoicingWorkspace.tsx:12-20` and `apps/backend/src/modules/invoicing/invoicing.service.ts:14-20`; both move to the subpath. `getUkTaxYearForDate` and `SELF_EMPLOYED_INCOME_CATEGORY` stay on the root through other files. The backend subpath is unproven: no production backend file imports an engine subpath, and the `exports` map has types, import and default with no require. The removal is its own commit in PR A, and the backend build and integration suite run on it. If the subpath does not resolve in the compiled backend, the root line stays and the backend stays on the root; only the new `page.ts` must stay off the root.
+
+Existing calls reused, from the invoicing entry: `calculateWorkLogAmount`, `calculateInvoiceTotals`, `formatInvoiceNumber`, `summarizeInvoicingKpis`, `formatWorkLogsCsv`, `formatInvoicesCsv`, `getUkTaxYearForDate`. From `@flump/finance-engine/self-assessment`, not the invoicing entry: `getUkCalendarDate` and `mtdIncomeTaxPosition`.
+
+**Navigation (web and mobile together).** `AUTH_NAV_ROUTES` (`apps/web/app/components/navigation/navConfig.ts`) gains a third child of `taxAndPay`: key `invoicing`, label "Work log and invoicing", route `/app/invoicing`, icon `clipboard-list` (question 13), with new label and description locale keys whose wording the lane drafts. Invoicing is not a switchable page (`AppPageKey`), so `NavRouteItem` gains a `showWhen: "selfEmployed"` field and `filterNavRoutes` takes that fact beside the enabled pages. `filterNavRoutes` is called from `buildNavManifest.tsx:82` and `MobileNavDrawer.tsx:95`; `Header.tsx` (`components/structure/header/Header.tsx:47`) reaches it through `buildNavManifest`, so `NavManifestOptions` takes the fact too. Both already hold the profile, so no new read is needed. The sandbox branch passes `AUTH_NAV_ROUTES` unfiltered (`MobileNavDrawer.tsx:96-97`) and must drop `showWhen` items, so the signed-out drawer never shows it. For a self-employed person without Self Assessment, "Pay" stops being a direct link on web and becomes a group. Mobile mirrors it: a `MORE_GROUPS` page in `src/navigation/navItems.ts`, the same condition in `moreEntries` (`pageSwitches.ts`), `employmentType` passed from `app/(app)/(tabs)/more.tsx`, and in that case More gains a "Pay" group with the one row. `mobileNavParity.test.tsx` runs every page combination with the fact on and off. The fact is question 1's.
+
+**Screens**
+
+- **Work log and invoicing** (`flump://page/invoicing`, one branch in `app/(app)/page/[key].tsx`): title and web's description once. No `HeroFigure`: web's page has none (question 2). Header area: `areaFor` returns `other` for `/app/invoicing` today. PR B adds it to `pay` on web, which changes the page's orbs (expect changed web shots in PR B), and adds `invoicing: "pay"` to `PAGE_AREAS` in `apps/mobile/src/navigation/orbArea.ts`.
+- **Strip of four:** "Unbilled hours", "Unbilled amount", "Outstanding invoices", "Paid in 2026/27", each with web's caption, stacked at 390.
+- **Notice:** the existing `MtdNotice` under the strip, from the same position web works out. Web builds it in its server loader (`mtdNotice.server.ts`); mobile builds it in `src/features/tax/useSelfAssessmentData.ts:172`, which is lifted into a shared hook rather than copied. If its reads fail there is no line and the screen still loads, as web.
+- **Section choice:** an `OptionList` of three, "Work log", "Invoices (n)", "Invoicing settings", as S22's tool choice. The choice is not stored.
+- **Work log:** "Log billable work" opens `WorkLogEntryForm` in a native sheet (date, description, client, hours, rate with the default rate line, the live "Line amount", "Income source: Self-employed"). "Recorded work log entries" has the filter, the search, and rows showing date, description, client or "Not set", hours, rate, amount and "Billed" or "Unbilled". An unbilled row has a select control, Edit (description, hours and rate in a sheet of three fields, as web, `InvoicingWorkspace.tsx:338-358`) and Delete. "Create draft invoice (INV-0001)" shows the count selected with hours, the six fields, the totals and "Payment terms: 30 days"; after a save the Invoices section opens, as web.
+- **Invoices:** one card per invoice with web's title, meta line, status and totals, then the status's actions. The meta line shows "Issued" on a draft too, and the card's tax year is `invoice.taxYear`: the tax year of the paid date, or of the issue date until paid (`invoicing.service.ts:184, 197`). Draft: "Edit draft" (client name, VAT rate, notes, in a sheet), "Issue invoice", "Void invoice", "Delete draft". Issued: "Mark as paid" (today's Europe/London date, as web), "Void invoice". Paid: "Add to Self Assessment" with its helper sentence, or "Added to Self Assessment" and "View in Self Assessment", which opens `flump://page/tax`.
+- **Dates:** rows, cards and the meta line show dates through `formatDate` from `@flump/format`, as mobile's Self Assessment rows (`TaxRecordList.tsx:45`), and web does the same in PR B (question 11). Form values, CSV cells and request bodies stay ISO.
+- **Invoicing settings:** web's eight fields, the "Next invoice will be formatted as" line and "Save invoicing settings".
+- **States:** skeleton after 200ms, error with Try again (never the empty state), terms, out of step, each empty line in web's words. Offline: `Offline`, as Self Assessment, and an open sheet keeps what was typed when the connection drops (question 6). 48 by 48 targets, AA in both themes, 200% text, 320 points.
+- **Confirming:** delete an entry, delete a draft, void and "Mark as paid" go through `ConfirmDialog` (section 2). "Mark as paid" cannot be undone (`invoicing.service.ts:948, 984`) and stamps today's date, so its dialog names the invoice and the date. "Issue invoice" and "Add to Self Assessment" have no dialog. Web has no confirmation, so the words are mobile-only (question 5).
+- **Conflicts:** a 412 reads the lists again, keeps what was typed and shows web's `CONFLICT_MESSAGE`. Web's page renders no message today, and `key={loaderData.settingsEtag}` (`app.invoicing.tsx:235`) remounts the workspace and discards typed text after a settings change, so keeping typed values is a mobile difference. A 409 or 400 shows one plain line in mobile's own words, never the server's text, and reads again (question 7).
+
+**Data.** No new endpoint and no contract change. Reads: `GET /invoicing/settings`, `GET /work-logs`, `GET /invoices`, every page following `X-Next-Cursor` as `src/data/taxRecords.ts` does (a partial list is an error). Both lists return `{ entries | invoices, nextCursor }` plus the header, not a bare array, so the page reader needs an adapter; the lane confirms the shape before estimating. `/tax-records`, `/user-profile` and `/accounts` are read for the notice only. Writes: `PATCH /invoicing/settings`, `POST /work-logs`, `PATCH` and `DELETE /work-logs/:id`, `POST /invoices`, `PATCH` and `DELETE /invoices/:id`, and `POST /invoices/:id/issue`, `/mark-paid`, `/void` and `/sync-to-tax`. Each `PATCH` and transition sends `If-Match`; each create sends an idempotency key; each body is parsed by the contract's strict request schema. After a write the affected keys are read again: creating, voiding or deleting an invoice refreshes entries and settings; a sync refreshes `taxRecords`. New `src/data/invoicing.ts`, `src/features/invoicing/useInvoicingData.ts`, and keys `invoicingSettings`, `workLogs` and `invoices` in `queryKeys.ts`. The invoicing reads do not join the sealed offline cache: they hold other people's names, emails and addresses, and `/tax-records` is not sealed either (S13 decision 5, S18).
+
+**CSV.** New `src/data/invoicingExport.ts`: the engine's CSV text is written to the `exports` folder in the app's cache, handed to the share sheet and deleted when the sheet closes, as `exportData.ts`. The work log file holds the filtered list, as web (`InvoicingWorkspace.tsx:268-281`). `deviceFiles.ts` gains one `writeText` call. Only `src/data` may import the file and sharing modules. The existing sweep on launch, sign-out and deletion covers the folder. The file holds nothing the existing data download does not already hold, so it is no new kind of storage.
+
+**Components.** New, each with the colocated set and a gallery entry: `WorkLogEntryForm`, `WorkLogList`, `DraftInvoiceForm`, `InvoiceCard`, `InvoiceEditForm`, `InvoicingSettingsForm`, and the screen `src/screens/Invoicing/`. Reused: `KpiStrip`, `MtdNotice`, `OptionList`, `SheetModal`, `TextField`, `CurrencyInput`, `PercentInput`, `WholeNumberInput`, `DateField`, `SelectField`, `StatusBadge`, `DataList`, `ListRow`, `CollapsibleDrawer`, `ConfirmDialog`, `InlineAlert`, `EmptyState`, `ErrorState`, `Skeleton`, `Money`, `Button`.
+
+**Copy.** `src/copy/invoicing.ts`, word for word from `InvoicingWorkspace.tsx` after PR B's web commits ("finalised", question 9), pinned by a new `apps/web/app/features/invoicing/invoicingCopyParity.test.tsx` beside `selfAssessmentCopyParity.test.tsx`. What Flump works out is an "estimate"; any mobile-only hint about typed figures says "ballpark figures", never "rough". Mobile-only words: the confirm dialogs, the refusal line, the field lines, the share and website link labels, the loading and error lines, and the empty Invoices line, since web's says "in the Work log tab" and the phone has sections.
+
+**Tests**
+
+1. Engine: characterisation before and after with no expected value edited; by-hand values for each default, fallback and bound on its edge; reach test; Stryker survivors triaged.
+2. Phone equals web: a self-employed fixture with a draft, an issued, a paid and a void invoice, with and without VAT, through both paths, with by-hand figures in `Invoicing.test.tsx`. Voiding unlinks the entries, so the void card shows 0 items and the stored figures; the test states this by hand.
+3. Jest: each state; a failed read never shows the empty line or £0; the VAT and rate fields start empty, and the line amount shows "Not set" with no rate; a billed row has no edit or delete; each destructive action and "Mark as paid" waits for `ConfirmDialog`; an out-of-bounds or unreadable value shows a field line and sends nothing; the selection stops at 200; 412 keeps the typed values and reads again; 409 shows the line; `If-Match` on every conditional write; one idempotency key per add; offline shows no write and an open sheet keeps its values; the sync sends nothing until tapped; the CSV file is removed after the sheet closes; no red token.
+4. Maestro, local only (`bun run test:e2e:android`): one flow, `invoicing.yaml`: open from More, add an entry, select it, create a draft, issue it, mark it paid, add it to Self Assessment, check the strip. The fixture server gains the invoicing routes on the `self-employed` household, and they hold state across the flow's writes, which S22's did not need. Measure the Android leg first, as S22, and fold the steps into `self-assessment.yaml` if it goes over S22's limit.
+5. Lint, types, `check:laws`, knip, the mobile bundle check, `mobileNavParity`, and web's visual run. PR A expects no changed shot; PR B expects changed shots for the page's orbs and the nav.
+
+**Parity log.** New rows: the engine move; the nav item on web and mobile; each screens PR; no hero on this screen, an exception to section 2 (question 2); printing on the website; CSV through the share sheet; the confirm dialogs, including "Mark as paid"; a section choice in place of tabs; the empty Invoices line's wording; the refusal and field lines, on both from PR B (question 7); keeping typed values after a conflict, which web does not do; every page of the lists read (question 10).
+
+**Tax sign-off.** No figure is new or changed. A fable decider confirms:
+
+- the sync sends the subtotal before VAT as one-off self-employed income, dated the paid date (the issue date if none), and the helper sentence says so; E37 section 10's note that this is not verified for every VAT scheme still stands and nothing on the phone claims otherwise;
+- VAT is subtotal times the typed rate, rounded to the nearest penny with half a penny up, never prefilled; "Leave empty for no VAT." is the only VAT guidance;
+- "Paid in 2026/27" groups by paid date on the UK tax year from `getUkTaxYearForDate`, and "today" is the Europe/London date;
+- the "Paid in 2026/27" headline includes VAT, while the before-VAT sum is only in the caption (`InvoicingWorkspace.tsx:1505-1508`) and Self Assessment receives the subtotal; the signer confirms the label does not read as taxable income;
+- the paid date is always today: "Mark as paid" sends today's London date with no choice and no undo, so an invoice paid on 3 April and marked on 7 April lands in the next tax year. S23 matches web and shows the date in the dialog; choosing the date is a follow-up on both;
+- dating income by paid date is cash basis; it is not verified for every accounting basis and nothing on the phone claims otherwise;
+- the card and CSV tax year follow the paid date, or the issue date until paid;
+- "Added to Self Assessment" reads `taxRecordId`; the sync returns the existing record instead of adding twice (`invoicing.service.ts:1034-1044`), and deleting the record clears the link (`ON DELETE SET NULL`), so the button returns;
+- the Making Tax Digital notice is S13's, unchanged.
+
+**Advice boundary.** Under ruling 8, a fable decider signs the first commit of PR B, which makes the hourly rate field empty on web and in the engine default, since a suggested rate is "what to charge".
+
+**Legal wording.** `docs/compliance/drafts/invoicing-client-data-privacy-wording.md` is the superseded draft; the published wording is in `/privacy` ("Details about your clients"), `/terms` ("Client details you add for invoicing") and `docs/legal/ropa.md`, and `docs/legal/data-map.md` is checked too. The phone changes two facts: client details are shown on a phone but not kept on it (not sealed), and a CSV holding client names sits in the app's cache until the share sheet closes, then goes wherever the person sends it. A fable decider confirms the published wording covers both or writes the added line, and also confirms:
+
+- `data-map.md`'s idempotency row (line 46) says the stored create response can hold "account names and amounts"; for invoice creates it also holds client details for 24 hours. This gap exists today and is not opened by S23;
+- after a sync the tax record's name contains the client's name (`Invoice <number> - <client>`), and the phone reads tax records without keeping them;
+- client names are on screen, so the app switcher cover applies to this screen;
+- where "shown on a phone, not kept on it" belongs in the privacy notice.
+
+Nothing is sent to a client, and the AI connection tools still do not read invoices.
+
+**PR split and estimate.** About 6.5 agent-days. One PR at a time, each on main after the last merges.
+
+- **PR A, engine (1.5 days):** `invoicing/page.ts`, the entry, the reach test, the calendar import in `invoicing/index.ts`, web and backend on the subpath, the root line removed as its own commit with the backend build and integration suite, this section. No mobile file.
+- **PR B (about 2.5 days):** opens with web commits in this order: the empty rate field (signed), "finalised", the refusal and conflict lines with field validation, every page read, dates through `formatDate`, the nav item and the `pay` area. Then the nav item on mobile with the parity test, the Self Assessment source page link on web and mobile, `src/data/invoicing.ts`, the shared notice hook, the screen, the strip, the notice, the Work log section with add, edit and delete.
+- **PR C (1.5 days):** `DraftInvoiceForm`, the Invoices section with every action, the Self Assessment sync.
+- **PR D (1 day):** Invoicing settings, both CSV exports, the Maestro flow.
+
+**Open questions and rulings (fable decider, 8 December 2026)**
+
+1. **What "has self-employed income" reads.** **Amended:** (a), `employmentType === "self-employed"`, the same fact the Making Tax Digital notice already reads (`mtdNotice.server.ts:32`). A missing profile or a null value hides the item, and the signed-out sandbox drawer never shows it. PR B also adds a "Work log and invoicing" link on the Self Assessment self-employed source page on web and mobile, so an employed person with side income still reaches it.
+2. **No hero.** **Taken:** web's page has no headline figure, so the phone has none. One parity log row records the exception to section 2.
+3. **Printing.** **Amended:** website link now, with no `expo-print`. Web has no address that opens an invoice's print view, so the link opens `/app/invoicing` and its label says the printing is done on the website. Printing on the phone is recorded as the first follow-up for the owner.
+4. **CSV.** **Taken:** share sheet through the existing export path. The file is written locally to the `exports` cache folder, removed when the sheet closes, and swept on launch, sign-out and deletion. It holds nothing the existing data download does not already hold, so it is no new kind of storage. The work log file holds the filtered list, as web (`InvoicingWorkspace.tsx:268-281`).
+5. **Confirm dialogs.** **Amended:** `ConfirmDialog` on delete entry, delete draft, void and "Mark as paid". "Mark as paid" is included because it cannot be undone (`invoicing.service.ts:948, 984`) and stamps today's date; its dialog names the invoice and the date. No dialog on "Issue invoice" or "Add to Self Assessment": the first can be voided and the second is undone by deleting the record in Self Assessment, which brings the button back. Raise the "Mark as paid" dialog for web as a follow-up.
+6. **Offline.** **Taken:** not sealed; the screen shows `Offline`, as Self Assessment, and an open sheet keeps what was typed when the connection drops. Revisited in S18 with `/tax-records`.
+7. **Refused writes on web.** **Amended:** mobile shows one plain line in its own words, never the server's text, and reads again. Web gains the same line and its `CONFLICT_MESSAGE` in PR B as its own commit; today it shows neither (`app.invoicing.tsx:211-262` never reads `fetcher.data`). Mobile also never drops a typed value silently: a VAT rate over 100 or not a number, an empty description, or unreadable hours or rate show a field line and send nothing. Web does this silently today (`InvoicingWorkspace.tsx:242, 324, 375, 403`) and follows in the same commit.
+8. **The £65 prefill.** **Amended:** PR A moves it unchanged. The first commit of PR B makes the field empty on web and in the engine default, signed by a fable decider as an advice-boundary point (a suggested rate is "what to charge"), so the phone never ships it. With no rate the live line amount shows "Not set", not £0 (section 2).
+9. **"finalized"** **Taken:** "finalised" on web in PR B, and the phone copies that.
+10. **Lists over 500 rows.** **Taken:** mobile reads every page and treats a partial list as an error; web follows in PR B as its own commit. Both lists return `{ entries | invoices, nextCursor }` plus the header, not a bare array, so the page readers need an adapter. The lane confirms the shape before estimating.
+11. **Dates.** **Amended:** rows, cards and the meta line show dates through `formatDate` from `@flump/format` on web and mobile, in PR B as its own web commit. Mobile's Self Assessment rows already do this (`TaxRecordList.tsx:45`). Form values, CSV cells and request bodies stay ISO.
+12. **Section choice.** **Taken:** an `OptionList` of three, as S22; the choice is not stored, and saving a draft opens Invoices, as web.
+13. **Nav icon.** **Taken:** `clipboard-list`. It is in web's set (`packages/icons/src/web.generated.ts:212`) and in mobile's `StampIconName`, and no other nav row uses it.
+14. **Maestro.** **Taken:** one new flow, measured first, folded into `self-assessment.yaml` if the Android leg goes over S22's limit. The fixture server's invoicing routes must hold state across the flow's writes, which S22's did not need.
+
+**Follow-ups for the owner** (not blockers): printing or PDF on the phone (ruling 3); choosing the paid date on web and mobile; a "Mark as paid" confirmation on web.
 
 ### 9.11 Later slices
 
