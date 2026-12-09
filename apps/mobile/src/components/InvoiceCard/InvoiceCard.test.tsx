@@ -25,7 +25,7 @@ describe("InvoiceCard", () => {
       "Issued 15 Nov 2026 · Due 15 Dec 2026 · Tax year 2026/27",
     );
     expect(screen.getByText("Draft")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Hours (1 items), 3.33 hrs")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Hours (1 item), 3.33 hrs")).toBeOnTheScreen();
     expect(screen.getByLabelText("Subtotal, £333.33")).toBeOnTheScreen();
     expect(screen.getByLabelText("Total, £333.33")).toBeOnTheScreen();
     expect(screen.queryByText("Total with VAT")).toBeNull();
