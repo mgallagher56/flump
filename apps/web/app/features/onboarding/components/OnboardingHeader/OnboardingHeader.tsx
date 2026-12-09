@@ -1,6 +1,6 @@
 import { Button, Heading, HomeLogo, Text } from "@repo/ui";
 import type { FC } from "react";
-import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
+import { renderHomeLogoMarkLink } from "~/components/navigation/renderHomeLogoLink";
 import { onboardingHeaderRecipe } from "./OnboardingHeader.styles";
 
 export interface OnboardingHeaderProps {
@@ -21,7 +21,7 @@ export const OnboardingHeader: FC<OnboardingHeaderProps> = ({
   const classes = onboardingHeaderRecipe({ size });
   return (
     <header className={classes.root}>
-      <HomeLogo renderLink={renderHomeLogoLink} />
+      <HomeLogo renderLink={renderHomeLogoMarkLink} />
       <div className={classes.text}>
         <Heading as="h1" className={classes.title} size="md">
           Set up Flump

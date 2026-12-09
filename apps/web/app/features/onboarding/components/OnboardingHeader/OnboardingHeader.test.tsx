@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { OnboardingHeader } from "./OnboardingHeader";
 
 vi.mock("~/components/navigation/renderHomeLogoLink", () => ({
-  renderHomeLogoLink: () => <a href="/">Flump home</a>,
+  renderHomeLogoMarkLink: () => <a href="/">Flump home</a>,
 }));
 
 describe("<OnboardingHeader />", () => {
