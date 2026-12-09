@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { PHONE_TABS } from "../../copy/settings";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -25,7 +25,7 @@ describe("PhoneTabsSetting", () => {
     expect(
       screen.getByRole("button", { name: PHONE_TABS.defaultButton }).props.accessibilityState,
     ).toMatchObject({ disabled: true });
-    expect(screen.queryByTestId("settings-phone-tabs-switched-off")).toBeNull();
+    expect(screen.queryByText(PHONE_TABS.switchedOffNote)).toBeNull();
   });
 
   it("offers all nine pages with web's short labels and marks switched-off pages", async () => {
@@ -76,16 +76,18 @@ describe("PhoneTabsSetting", () => {
     expect(onChange).toHaveBeenCalledWith(null);
   });
 
-  it("shows the switched-off note when a picked tab is switched off", async () => {
+  it("gives the switched-off note as the hint of the slot holding a switched-off page, and only that slot", async () => {
     await render(
       renderSetting({
-        phoneTabs: ["tax", "accounts", "budget"],
+        phoneTabs: ["accounts", "tax", "budget"],
         enabledPages: ["accounts", "budget"],
       }).ui,
     );
-    expect(screen.getByTestId("settings-phone-tabs-switched-off")).toHaveTextContent(
-      PHONE_TABS.switchedOffNote,
-    );
+    const slot = (n: number) => within(screen.getByTestId(`settings-phone-tab-field-${n}`));
+    expect(slot(3).getByText(PHONE_TABS.switchedOffNote)).toBeOnTheScreen();
+    expect(slot(2).queryByText(PHONE_TABS.switchedOffNote)).toBeNull();
+    expect(slot(4).queryByText(PHONE_TABS.switchedOffNote)).toBeNull();
+    expect(screen.getAllByText(PHONE_TABS.switchedOffNote)).toHaveLength(1);
   });
 
   it("disables all controls when disabled or busy", async () => {
