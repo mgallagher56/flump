@@ -75,7 +75,9 @@ export const Open: Story = {
     await expect(canvas.getAllByText("Breathing room: about 1.5 months.")[0]).toBeVisible();
     await userEvent.click(toggle);
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await expect(canvas.getAllByText("The runway what-if sits here.")[0]).toBeVisible();
+    await waitFor(() =>
+      expect(canvas.getAllByText("The runway what-if sits here.")[0]).toBeVisible(),
+    );
   },
 };
 
