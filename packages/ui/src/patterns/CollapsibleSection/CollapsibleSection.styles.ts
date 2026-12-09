@@ -57,7 +57,8 @@ export const collapsibleSection = sva({
       marginInlineStart: "2",
       color: "text.secondary",
       _motionSafe: { transition: "transform token(durations.base) token(easings.standard)" },
-      "[aria-expanded='true'] > &": { transform: "rotate(180deg)" },
+      // The chevron sits in the last-word span, so any descendant of the open button.
+      "[aria-expanded='true'] &": { transform: "rotate(180deg)" },
     },
   },
 });
