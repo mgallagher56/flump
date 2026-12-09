@@ -1,42 +1,37 @@
-import { CHECK_IN_DAYS } from "@flump/finance-engine/check-in";
-import {
-  netWorthBasisFromProfile,
-  netWorthChoicesAvailable,
-} from "@flump/finance-engine/net-worth";
-import type { NetWorthChoicesAvailable } from "@flump/finance-engine/net-worth";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Linking, View } from "react-native";
-import type { ScrollViewInstance } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
+import { DataList } from "../../components/DataList/DataList";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { FormField } from "../../components/FormField/FormField";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
-import { OptionList } from "../../components/OptionList/OptionList";
+import { ListRow } from "../../components/ListRow/ListRow";
+import { formatWholePounds } from "../../components/Money/Money";
 import { Screen } from "../../components/Screen/Screen";
 import { Skeleton } from "../../components/Skeleton/Skeleton";
-import { Switch } from "../../components/Switch/Switch";
 import { Text } from "../../components/Text/Text";
 import { TextField } from "../../components/TextField/TextField";
 import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
-import { checkInDayLabel, PROFILE, SAVE } from "../../copy/settings";
-import { useAccounts } from "../../data/checkIn";
+import { TAX_REGION_OPTIONS } from "../../copy/pay";
+import { PROFILE, PROFILE_BASICS, SETTINGS } from "../../copy/settings";
 import { classifyApiError } from "../../data/problems";
-import { useProfile } from "../../data/profile";
+import { parseProfileSummary, useProfile } from "../../data/profile";
 import type { AppProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useShownOnline } from "../../features/offline/useShownOnline";
 import { useProfileSaves } from "../../features/settings/useProfileSaves";
 import type { ProfileSaves } from "../../features/settings/useProfileSaves";
-import { isPageEnabled, withSelfAssessment } from "../../navigation/pageSwitches";
 import type { WebLink } from "../../navigation/shell";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { Offline } from "../Offline/Offline";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
+import { createStyles } from "./SettingsProfile.styles";
 
 const EDGES = ["right", "bottom", "left"] as const;
 
@@ -47,21 +42,18 @@ export interface SettingsProfileProps {
   onSignOut: () => void;
   /** The website, for the terms screen. */
   marketingOrigin: string;
-  /** Web's settings, where the rest of the profile is changed. */
+  /** Web's settings, where the rest of the profile (picture, birth year, partner mode) is changed. */
   website: WebLink;
-  /** Opens at the net worth choices (Home's "Change what counts"). */
-  focus?: "netWorth";
+  /** Opens Pay's Edit pay details sheet for salary and tax region. */
+  onEditPayDetails: () => void;
+  /** Opens the Settings list. */
+  onOpenSettings: () => void;
 }
 
-const DAY_OPTIONS = CHECK_IN_DAYS.map((day) => ({
-  value: String(day),
-  label: checkInDayLabel(day),
-}));
-
 /**
- * Settings, Profile (E12 S9, plan 9.10): what web's Profile tab lets a person change that the app
- * honours today, each change saved at once. The net worth switches write the profile query, so
- * Home's figure follows with no second request. The rest of web's tab is one link to the website.
+ * Profile: who you are and your money basics (name, pay, tax region, year of birth and partner
+ * mode). Name saves on leaving the field; pay and tax region open Pay's Edit pay details sheet;
+ * what the app cannot edit yet opens the website; ends with a link to Settings.
  */
 export function SettingsProfile({
   offline,
@@ -69,10 +61,10 @@ export function SettingsProfile({
   onSignOut,
   marketingOrigin,
   website,
-  focus,
+  onEditPayDetails,
+  onOpenSettings,
 }: SettingsProfileProps) {
   const profile = useProfile({ enabled: !offline });
-  const accounts = useAccounts({ enabled: !offline });
   const loading = !offline && profile.data === undefined && !profile.isError;
   // Nothing for 200 ms, then a placeholder for at least 400 ms, as Home (S5).
   const skeleton = useDelayedLoading(loading);
@@ -119,44 +111,39 @@ export function SettingsProfile({
   if (profile.data === null || profile.data.onboardingCompleted === false) {
     return <NotSetUp edges={EDGES} />;
   }
-  // Unknown is not "no": with the accounts unread, both choices are offered (web's rule).
-  const choices = accounts.data ? netWorthChoicesAvailable(accounts.data) : null;
   return (
     <ProfileForm
       profile={profile.data}
-      choices={choices}
       website={website}
-      focus={focus}
       offline={offline}
+      onEditPayDetails={onEditPayDetails}
+      onOpenSettings={onOpenSettings}
     />
   );
 }
 
 function ProfileForm({
   profile,
-  choices,
   website,
-  focus,
   offline,
+  onEditPayDetails,
+  onOpenSettings,
 }: {
   profile: AppProfile;
-  choices: NetWorthChoicesAvailable | null;
   website: WebLink;
-  focus?: "netWorth";
   /** The connection dropped while the page was open: nothing is sent, typed names stay. */
   offline: boolean;
+  onEditPayDetails: () => void;
+  onOpenSettings: () => void;
 }) {
   const online = useProfileSaves();
-  // Offline every save is held back unsent: a name stays as typed, the switches are off.
+  // Offline every save is held back unsent: a name stays as typed.
   const saves: ProfileSaves = offline
     ? { ...online, offline: true, save: async () => false }
     : online;
-  const scroll = useRef<ScrollViewInstance>(null);
-  const scrolled = useRef(false);
   return (
     <Screen
       edges={EDGES}
-      scrollRef={scroll}
       testID="settings-profile"
       overlay={
         saves.toast ? (
@@ -177,20 +164,7 @@ function ProfileForm({
         />
       ) : null}
       <Details profile={profile} saves={saves} />
-      <NetWorthChoices
-        profile={profile}
-        choices={choices}
-        saves={saves}
-        onLayoutY={(y) => {
-          if (focus !== "netWorth" || scrolled.current) {
-            return;
-          }
-          scrolled.current = true;
-          scroll.current?.scrollTo({ y, animated: false });
-        }}
-      />
-      <CheckInDay profile={profile} saves={saves} />
-      <Sections profile={profile} saves={saves} />
+      <MoneyBasics profile={profile} offline={offline} onEditPayDetails={onEditPayDetails} />
       <View>
         <Text textStyle="body.sm" color="secondary" testID="settings-profile-on-website">
           {PROFILE.moreOnWebsite}
@@ -205,6 +179,14 @@ function ProfileForm({
           onPress={() => void Linking.openURL(website.url)}
         />
       </View>
+      <Card variant="glass" padding="sm">
+        <ListRow
+          label={SETTINGS.title}
+          tile={{ name: "settings", tone: "teal", size: 24 }}
+          testID="profile-open-settings"
+          onPress={onOpenSettings}
+        />
+      </Card>
     </Screen>
   );
 }
@@ -212,29 +194,20 @@ function ProfileForm({
 /** A titled card with its group's error line. */
 function Group({
   title,
-  description,
   error,
   testID,
-  onLayoutY,
   children,
 }: {
   title: string;
-  description?: string;
   error?: string;
   testID: string;
-  onLayoutY?: (y: number) => void;
   children: ReactNode;
 }) {
   return (
-    <Card testID={testID} onLayout={(e) => onLayoutY?.(e.nativeEvent.layout.y)}>
+    <Card testID={testID}>
       <Text accessibilityRole="header" textStyle="heading.sm">
         {title}
       </Text>
-      {description ? (
-        <Text textStyle="body.sm" color="secondary">
-          {description}
-        </Text>
-      ) : null}
       {children}
       {error ? (
         <Text
@@ -332,113 +305,73 @@ function Details({ profile, saves }: { profile: AppProfile; saves: ProfileSaves 
   );
 }
 
-/**
- * Web's two net worth choices, shown only for the accounts they change (both when unknown). Hiding
- * a switch never changes the saved choice.
- */
-function NetWorthChoices({
+function paySummaryText(summary: ReturnType<typeof parseProfileSummary>): string {
+  if (summary?.annualSalary != null && summary.annualSalary > 0) {
+    return PROFILE_BASICS.salaryYearly(formatWholePounds(summary.annualSalary));
+  }
+  if (summary?.monthlyTakeHome != null && summary.monthlyTakeHome > 0) {
+    return PROFILE_BASICS.takeHomeMonthly(formatWholePounds(summary.monthlyTakeHome));
+  }
+  return PROFILE_BASICS.notSet;
+}
+
+function taxRegionText(summary: ReturnType<typeof parseProfileSummary>): string {
+  const code = summary?.taxRegion;
+  if (!code) {
+    return PROFILE_BASICS.notSet;
+  }
+  return TAX_REGION_OPTIONS.find((opt) => opt.value === code)?.label ?? PROFILE_BASICS.notSet;
+}
+
+function MoneyBasics({
   profile,
-  choices,
-  saves,
-  onLayoutY,
+  offline,
+  onEditPayDetails,
 }: {
   profile: AppProfile;
-  choices: NetWorthChoicesAvailable | null;
-  saves: ProfileSaves;
-  onLayoutY: (y: number) => void;
+  offline: boolean;
+  onEditPayDetails: () => void;
 }) {
-  const basis = useMemo(() => netWorthBasisFromProfile(profile), [profile]);
-  const showProperty = choices?.property ?? true;
-  const showStudentLoan = choices?.studentLoan ?? true;
-  if (!showProperty && !showStudentLoan) {
-    return null;
-  }
-  const busy = saves.busy.has("netWorth");
-  const property = saves.pending.netWorthCountsProperty ?? basis.countProperty;
-  const studentLoan = saves.pending.netWorthCountsStudentLoan ?? basis.countStudentLoan;
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const summary = parseProfileSummary(profile);
+  const rows = [
+    { id: "pay", label: PROFILE_BASICS.pay, figure: paySummaryText(summary) },
+    { id: "tax-region", label: PROFILE_BASICS.taxRegion, figure: taxRegionText(summary) },
+    {
+      id: "birth-year",
+      label: PROFILE_BASICS.birthYear,
+      figure: summary?.birthYear != null ? String(summary.birthYear) : PROFILE_BASICS.notSet,
+    },
+    {
+      id: "partner",
+      label: PROFILE_BASICS.partner,
+      // Unknown (an older backend leaves it out) reads Not set, never Off.
+      figure:
+        typeof summary?.partnerMode === "boolean"
+          ? summary.partnerMode
+            ? PROFILE_BASICS.on
+            : PROFILE_BASICS.off
+          : PROFILE_BASICS.notSet,
+    },
+  ];
   return (
-    <Group
-      title={PROFILE.netWorthTitle}
-      description={PROFILE.netWorthHelper}
-      error={saves.errors.netWorth}
-      testID="settings-net-worth"
-      onLayoutY={onLayoutY}
-    >
-      {showProperty ? (
-        <Switch
-          label={PROFILE.countProperty}
-          value={property}
-          busy={busy}
-          disabled={saves.offline}
-          testID="settings-counts-property"
-          onValueChange={(on) => void saves.save("netWorth", { netWorthCountsProperty: on })}
+    <View style={styles.basics} testID="profile-money-basics">
+      <Text accessibilityRole="header" textStyle="heading.sm">
+        {PROFILE_BASICS.title}
+      </Text>
+      <DataList rows={rows} testID="profile-money-basics-list" />
+      {offline ? null : (
+        <Button
+          label={PROFILE_BASICS.editPay}
+          accessibilityHint={PROFILE_BASICS.editPayHint}
+          accessibilityRole="link"
+          variant="secondary"
+          size="sm"
+          testID="profile-edit-pay"
+          onPress={onEditPayDetails}
         />
-      ) : null}
-      {showStudentLoan ? (
-        <Switch
-          label={PROFILE.countStudentLoan}
-          value={studentLoan}
-          busy={busy}
-          disabled={saves.offline}
-          testID="settings-counts-student-loan"
-          onValueChange={(on) => void saves.save("netWorth", { netWorthCountsStudentLoan: on })}
-        />
-      ) : null}
-    </Group>
-  );
-}
-
-function CheckInDay({ profile, saves }: { profile: AppProfile; saves: ProfileSaves }) {
-  // No day chosen reads as the 1st, as web's.
-  const day = saves.pending.checkInDay ?? profile.checkInDay ?? 1;
-  return (
-    <Group title={PROFILE.checkInTitle} error={saves.errors.checkIn} testID="settings-check-in">
-      <OptionList
-        label={PROFILE.checkInDay}
-        hint={PROFILE.checkInDayHint}
-        options={DAY_OPTIONS}
-        value={String(day)}
-        busy={saves.busy.has("checkIn")}
-        disabled={saves.offline}
-        testID="settings-check-in-day"
-        onChange={(value) => void saves.save("checkIn", { checkInDay: Number(value) })}
-      />
-    </Group>
-  );
-}
-
-/** Web's "Sections you use": the Self Assessment switch, which also decides More's Pay group. */
-function Sections({ profile, saves }: { profile: AppProfile; saves: ProfileSaves }) {
-  const pages = saves.pending.enabledPages ?? profile.enabledPages;
-  const on = isPageEnabled(pages, "tax");
-  const toggle = (next: boolean) => {
-    const widgets = profile.dashboardWidgets;
-    void saves.save(
-      "sections",
-      {
-        enabledPages: withSelfAssessment(profile.enabledPages, next),
-        // Written only when the profile carries the list, so an older backend's is not invented.
-        ...(Array.isArray(widgets) && { dashboardWidgets: withSelfAssessment(widgets, next) }),
-      },
-      SAVE.selfAssessmentFailed,
-    );
-  };
-  return (
-    <Group
-      title={PROFILE.sectionsTitle}
-      description={PROFILE.sectionsDescription}
-      error={saves.errors.sections}
-      testID="settings-sections"
-    >
-      <Switch
-        label={PROFILE.selfAssessment}
-        hint={PROFILE.selfAssessmentHint}
-        value={on}
-        busy={saves.busy.has("sections")}
-        disabled={saves.offline}
-        testID="settings-self-assessment"
-        onValueChange={toggle}
-      />
-    </Group>
+      )}
+    </View>
   );
 }

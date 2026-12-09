@@ -3,24 +3,9 @@ app: mobile
 route: /settings/profile
 title: Profile
 auth: required
-purpose: What web's Profile tab lets a person change that the app honours today (E12 S9). First and last name, saved on leaving the field when changed; the two net worth switches, shown only for the accounts they change (both when the accounts cannot be read), which write the profile query so Home follows; the check-in day, 1st to 31st; and Self Assessment under Sections you use, which adds Self Assessment to More's Pay group. Each change saves at once with PATCH /v1/user-profile and If-Match. The rest of web's tab is one line and one link to the website; that line still lists deleting your financial data, which the app's Data page now does. Home's and Accounts' Change what counts open it at the net worth group (?focus=net-worth).
+purpose: Redirects existing /settings/profile links to the standalone /profile page, or to /settings/preferences?focus=net-worth when ?focus=net-worth is given.
 route_file: apps/mobile/app/(app)/settings/profile.tsx
 
 sections:
-  - id: details
-    component: apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx
-    facts_read:
-      - name-and-avatar
-  - id: net-worth-choices
-    component: apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx
-    facts_read:
-      - net-worth-choices
-      - account-type
-  - id: check-in-day
-    component: apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx
-    facts_read:
-      - check-in-day
-  - id: sections
-    component: apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx
-    facts_read:
-      - enabled-pages-and-widgets
+  - id: redirect
+    component: apps/mobile/app/(app)/settings/profile.tsx

@@ -1,0 +1,425 @@
+import { CHECK_IN_DAYS } from "@flump/finance-engine/check-in";
+import {
+  netWorthBasisFromProfile,
+  netWorthChoicesAvailable,
+} from "@flump/finance-engine/net-worth";
+import type { NetWorthChoicesAvailable } from "@flump/finance-engine/net-worth";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
+import { Linking } from "react-native";
+import type { ScrollViewInstance } from "react-native";
+import { useCheckInReminder } from "../../auth/SessionProvider";
+import { Button } from "../../components/Button/Button";
+import { Card } from "../../components/Card/Card";
+import { ErrorState } from "../../components/ErrorState/ErrorState";
+import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
+import { OptionList } from "../../components/OptionList/OptionList";
+import { Screen } from "../../components/Screen/Screen";
+import { Skeleton } from "../../components/Skeleton/Skeleton";
+import { Switch } from "../../components/Switch/Switch";
+import { Text } from "../../components/Text/Text";
+import { Toast } from "../../components/Toast/Toast";
+import { CHECK_IN } from "../../copy/checkIn";
+import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { CHECK_IN_REMINDER, checkInDayLabel, PROFILE, SAVE } from "../../copy/settings";
+import { useAccounts } from "../../data/checkIn";
+import { classifyApiError } from "../../data/problems";
+import { useProfile } from "../../data/profile";
+import type { AppProfile } from "../../data/profile";
+import { useDelayedLoading } from "../../data/useDelayedLoading";
+import type { CheckInReminder, CheckInReminderState } from "../../device/checkInReminder";
+import { useShownOnline } from "../../features/offline/useShownOnline";
+import { useProfileSaves } from "../../features/settings/useProfileSaves";
+import type { ProfileSaves } from "../../features/settings/useProfileSaves";
+import { isPageEnabled, withSelfAssessment } from "../../navigation/pageSwitches";
+import { NotSetUp } from "../NotSetUp/NotSetUp";
+import { Offline } from "../Offline/Offline";
+import { TermsRequired } from "../TermsRequired/TermsRequired";
+
+const EDGES = ["right", "bottom", "left"] as const;
+
+export interface SettingsPreferencesProps {
+  /** Restored without reaching Flump: the page says so and sends nothing. */
+  offline: boolean;
+  onRetry: () => void;
+  onSignOut: () => void;
+  /** The website, for the terms screen. */
+  marketingOrigin: string;
+  /** Opens at the net worth choices (Home's and Accounts' "Change what counts"). */
+  focus?: "netWorth";
+  /** Device check-in reminder controller; defaults to the session's reminder. */
+  reminder?: CheckInReminder;
+}
+
+const noReminderSubscribe = () => () => undefined;
+const INITIAL_REMINDER_STATE: CheckInReminderState = {
+  ready: false,
+  enabled: false,
+  permissionDenied: false,
+};
+const defaultReminderState = () => INITIAL_REMINDER_STATE;
+
+const DAY_OPTIONS = CHECK_IN_DAYS.map((day) => ({
+  value: String(day),
+  label: checkInDayLabel(day),
+}));
+
+/**
+ * Settings, Preferences: how Flump behaves (what counts in your net worth, check-in day and
+ * sections you use, saved to your account; the check-in reminder, kept on this phone only). Moved from Profile so Profile holds who you are and
+ * Settings holds how Flump behaves.
+ */
+export function SettingsPreferences({
+  offline,
+  onRetry,
+  onSignOut,
+  marketingOrigin,
+  focus,
+  reminder,
+}: SettingsPreferencesProps) {
+  const profile = useProfile({ enabled: !offline });
+  const accounts = useAccounts({ enabled: !offline });
+  const loading = !offline && profile.data === undefined && !profile.isError;
+  const skeleton = useDelayedLoading(loading);
+
+  const shownOnline = useShownOnline(offline);
+  if (offline && !shownOnline) {
+    return <Offline onRetry={onRetry} onSignOut={onSignOut} />;
+  }
+  if (profile.isError && profile.data === undefined) {
+    const problem = classifyApiError(profile.error);
+    const retry = () => void profile.refetch();
+    if (problem === "termsNotAccepted") {
+      return (
+        <TermsRequired
+          marketingOrigin={marketingOrigin}
+          onRetry={retry}
+          onSignOut={onSignOut}
+          edges={EDGES}
+        />
+      );
+    }
+    return (
+      <Screen edges={EDGES}>
+        <ErrorState
+          heading={CHECK_IN.loadErrorHeading}
+          body={problem === "outOfStep" ? CHECK_IN.loadErrorOutOfStepBody : CHECK_IN.loadErrorBody}
+          retryLabel={CHECK_IN.tryAgain}
+          testID="settings-preferences-error"
+          retryTestID="settings-preferences-retry"
+          onRetry={retry}
+        />
+      </Screen>
+    );
+  }
+  if (loading || skeleton || profile.data === undefined) {
+    return (
+      <Screen edges={EDGES}>
+        {skeleton ? (
+          <Skeleton label={PROFILE.loading} testID="settings-preferences-loading" />
+        ) : null}
+      </Screen>
+    );
+  }
+  if (profile.data === null || profile.data.onboardingCompleted === false) {
+    return <NotSetUp edges={EDGES} />;
+  }
+  // Unknown is not "no": with the accounts unread, both choices are offered (web's rule).
+  const choices = accounts.data ? netWorthChoicesAvailable(accounts.data) : null;
+  return (
+    <PreferencesForm
+      profile={profile.data}
+      choices={choices}
+      focus={focus}
+      offline={offline}
+      reminder={reminder}
+    />
+  );
+}
+
+function PreferencesForm({
+  profile,
+  choices,
+  focus,
+  offline,
+  reminder,
+}: {
+  profile: AppProfile;
+  choices: NetWorthChoicesAvailable | null;
+  focus?: "netWorth";
+  offline: boolean;
+  reminder?: CheckInReminder;
+}) {
+  const online = useProfileSaves();
+  const saves: ProfileSaves = offline
+    ? { ...online, offline: true, save: async () => false }
+    : online;
+  const scroll = useRef<ScrollViewInstance>(null);
+  const scrolled = useRef(false);
+  return (
+    <Screen
+      edges={EDGES}
+      scrollRef={scroll}
+      testID="settings-preferences"
+      overlay={
+        saves.toast ? (
+          <Toast
+            key={saves.toast.count}
+            message={saves.toast.message}
+            placement="overlay"
+            testID="settings-saved"
+          />
+        ) : null
+      }
+    >
+      {offline ? (
+        <InlineAlert
+          tone="info"
+          message={SAVE_NEEDS_CONNECTION}
+          testID="settings-preferences-offline"
+        />
+      ) : null}
+      <NetWorthChoices
+        profile={profile}
+        choices={choices}
+        saves={saves}
+        onLayoutY={(y) => {
+          if (focus !== "netWorth" || scrolled.current) {
+            return;
+          }
+          scrolled.current = true;
+          scroll.current?.scrollTo({ y, animated: false });
+        }}
+      />
+      <CheckInDay profile={profile} saves={saves} reminder={reminder} />
+      <Sections profile={profile} saves={saves} />
+    </Screen>
+  );
+}
+
+function Group({
+  title,
+  description,
+  error,
+  testID,
+  onLayoutY,
+  children,
+}: {
+  title: string;
+  description?: string;
+  error?: string;
+  testID: string;
+  onLayoutY?: (y: number) => void;
+  children: ReactNode;
+}) {
+  return (
+    <Card testID={testID} onLayout={(e) => onLayoutY?.(e.nativeEvent.layout.y)}>
+      <Text accessibilityRole="header" textStyle="heading.sm">
+        {title}
+      </Text>
+      {description ? (
+        <Text textStyle="body.sm" color="secondary">
+          {description}
+        </Text>
+      ) : null}
+      {children}
+      {error ? (
+        <Text
+          textStyle="body.sm"
+          color="danger"
+          accessibilityLiveRegion="polite"
+          testID={`${testID}-error`}
+        >
+          {error}
+        </Text>
+      ) : null}
+    </Card>
+  );
+}
+
+/**
+ * Web's two net worth choices, shown only for the accounts they change (both when unknown). Hiding
+ * a switch never changes the saved choice.
+ */
+function NetWorthChoices({
+  profile,
+  choices,
+  saves,
+  onLayoutY,
+}: {
+  profile: AppProfile;
+  choices: NetWorthChoicesAvailable | null;
+  saves: ProfileSaves;
+  onLayoutY: (y: number) => void;
+}) {
+  const basis = useMemo(() => netWorthBasisFromProfile(profile), [profile]);
+  const showProperty = choices?.property ?? true;
+  const showStudentLoan = choices?.studentLoan ?? true;
+  if (!showProperty && !showStudentLoan) {
+    return null;
+  }
+  const busy = saves.busy.has("netWorth");
+  const property = saves.pending.netWorthCountsProperty ?? basis.countProperty;
+  const studentLoan = saves.pending.netWorthCountsStudentLoan ?? basis.countStudentLoan;
+  return (
+    <Group
+      title={PROFILE.netWorthTitle}
+      description={PROFILE.netWorthHelper}
+      error={saves.errors.netWorth}
+      testID="settings-net-worth"
+      onLayoutY={onLayoutY}
+    >
+      {showProperty ? (
+        <Switch
+          label={PROFILE.countProperty}
+          value={property}
+          busy={busy}
+          disabled={saves.offline}
+          testID="settings-counts-property"
+          onValueChange={(on) => void saves.save("netWorth", { netWorthCountsProperty: on })}
+        />
+      ) : null}
+      {showStudentLoan ? (
+        <Switch
+          label={PROFILE.countStudentLoan}
+          value={studentLoan}
+          busy={busy}
+          disabled={saves.offline}
+          testID="settings-counts-student-loan"
+          onValueChange={(on) => void saves.save("netWorth", { netWorthCountsStudentLoan: on })}
+        />
+      ) : null}
+    </Group>
+  );
+}
+
+function CheckInDay({
+  profile,
+  saves,
+  reminder,
+}: {
+  profile: AppProfile;
+  saves: ProfileSaves;
+  reminder?: CheckInReminder;
+}) {
+  // No day chosen reads as the 1st, as web's.
+  const day = saves.pending.checkInDay ?? profile.checkInDay ?? 1;
+  const fallbackReminder = useCheckInReminder();
+  const activeReminder = reminder ?? fallbackReminder;
+  const [reminderBusy, setReminderBusy] = useState(false);
+  const reminderState = useSyncExternalStore(
+    activeReminder ? activeReminder.subscribe : noReminderSubscribe,
+    activeReminder ? activeReminder.getState : defaultReminderState,
+  );
+  useEffect(() => {
+    if (activeReminder && !reminderState.ready) {
+      void activeReminder.start();
+    }
+  }, [activeReminder, reminderState.ready]);
+
+  const changeDay = async (value: string) => {
+    const nextDay = Number(value);
+    const saved = await saves.save("checkIn", { checkInDay: nextDay });
+    if (saved && activeReminder?.getState().enabled) {
+      await activeReminder.reschedule(nextDay);
+    }
+  };
+
+  const toggleReminder = async (next: boolean) => {
+    if (!activeReminder || reminderBusy) {
+      return;
+    }
+    setReminderBusy(true);
+    try {
+      if (next) {
+        await activeReminder.enable(day);
+      } else {
+        await activeReminder.disable();
+      }
+    } finally {
+      setReminderBusy(false);
+    }
+  };
+
+  return (
+    <Group title={PROFILE.checkInTitle} error={saves.errors.checkIn} testID="settings-check-in">
+      <OptionList
+        label={PROFILE.checkInDay}
+        hint={PROFILE.checkInDayHint}
+        options={DAY_OPTIONS}
+        value={String(day)}
+        busy={saves.busy.has("checkIn")}
+        disabled={saves.offline}
+        testID="settings-check-in-day"
+        onChange={(value) => void changeDay(value)}
+      />
+      {/* An older build without the notification modules cannot remind, so offers no switch. */}
+      {activeReminder?.available ? (
+        <>
+          <Switch
+            label={CHECK_IN_REMINDER.label}
+            hint={CHECK_IN_REMINDER.hint}
+            value={reminderState.enabled}
+            busy={reminderBusy}
+            testID="settings-check-in-reminder"
+            onValueChange={(next) => void toggleReminder(next)}
+          />
+          {reminderState.permissionDenied ? (
+            <Text
+              textStyle="body.sm"
+              color="secondary"
+              accessibilityLiveRegion="polite"
+              testID="settings-check-in-reminder-denied"
+            >
+              {CHECK_IN_REMINDER.permissionDenied}
+            </Text>
+          ) : null}
+          {reminderState.permissionDenied ? (
+            <Button
+              label={CHECK_IN_REMINDER.openPhoneSettings}
+              variant="outline"
+              testID="settings-check-in-reminder-open-settings"
+              onPress={() => void Linking.openSettings().catch(() => undefined)}
+            />
+          ) : null}
+        </>
+      ) : null}
+    </Group>
+  );
+}
+
+/** Web's "Sections you use": the Self Assessment switch, which also decides More's Pay group. */
+function Sections({ profile, saves }: { profile: AppProfile; saves: ProfileSaves }) {
+  const pages = saves.pending.enabledPages ?? profile.enabledPages;
+  const on = isPageEnabled(pages, "tax");
+  const toggle = (next: boolean) => {
+    const widgets = profile.dashboardWidgets;
+    void saves.save(
+      "sections",
+      {
+        enabledPages: withSelfAssessment(profile.enabledPages, next),
+        // Written only when the profile carries the list, so an older backend's is not invented.
+        ...(Array.isArray(widgets) && { dashboardWidgets: withSelfAssessment(widgets, next) }),
+      },
+      SAVE.selfAssessmentFailed,
+    );
+  };
+  return (
+    <Group
+      title={PROFILE.sectionsTitle}
+      description={PROFILE.sectionsDescription}
+      error={saves.errors.sections}
+      testID="settings-sections"
+    >
+      <Switch
+        label={PROFILE.selfAssessment}
+        hint={PROFILE.selfAssessmentHint}
+        value={on}
+        busy={saves.busy.has("sections")}
+        disabled={saves.offline}
+        testID="settings-self-assessment"
+        onValueChange={toggle}
+      />
+    </Group>
+  );
+}

@@ -69,15 +69,10 @@ export interface KpiStripProps {
   emptyAction?: KpiAction;
   /** Waiting for the figures: two cells of still blocks, the size of the cells that replace them. */
   loading?: boolean;
-  /** Opens where the budget is added (the website until S10). Home's strip only. */
+  /** Opens the Budget tab's setup wizard to add a budget. Home's strip only. */
   onAddBudget?: () => void;
-  /** Opens where spending is added to the budget (the website until S10). Home's strip only. */
+  /** Opens the Budget tab's setup wizard to add spending. Home's strip only. */
   onAddSpending?: () => void;
-  /**
-   * The links' words when they do not open the page itself (no web app address in this build: the
-   * website's home page). Defaults to the page's own words.
-   */
-  websiteLabel?: string;
   /**
    * With `items`: every figure on its own line at any text size, as web's strip of four stacks on a
    * phone (the Retirement screen, S21). Off by default: two sit side by side.
@@ -213,14 +208,12 @@ function KpiCard({
 function FirstCell({
   cell,
   onAddSpending,
-  websiteLabel,
   testID,
   stacked,
   styles,
 }: {
   cell: Exclude<HomeStripFirstCell, { kind: "unset" }>;
   onAddSpending?: () => void;
-  websiteLabel?: string;
   testID: string;
   stacked: boolean;
   styles: Styles;
@@ -250,7 +243,7 @@ function FirstCell({
         caption={cell.leavesOut}
         action={
           <Button
-            label={websiteLabel ?? STRIP.addSpending}
+            label={STRIP.addSpendingInApp}
             variant="link"
             size="sm"
             accessibilityRole="link"
@@ -328,7 +321,6 @@ export function KpiStrip({
   loading = false,
   onAddBudget,
   onAddSpending,
-  websiteLabel,
   stackAll = false,
   testID = "kpi-strip",
 }: KpiStripProps) {
@@ -453,7 +445,7 @@ export function KpiStrip({
       <Card testID={`${testID}-prompt`} style={styles.prompt}>
         <Text>{STRIP.prompt}</Text>
         <Button
-          label={websiteLabel ?? STRIP.addBudget}
+          label={STRIP.addBudgetInApp}
           variant="link"
           size="sm"
           accessibilityRole="link"
@@ -469,7 +461,6 @@ export function KpiStrip({
       <FirstCell
         cell={strip.first}
         onAddSpending={onAddSpending}
-        websiteLabel={websiteLabel}
         testID={testID}
         stacked={stacked}
         styles={styles}

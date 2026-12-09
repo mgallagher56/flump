@@ -64,7 +64,7 @@ export const CHECK_IN = {
   notSetUpBody: "Your accounts and monthly check-in appear here once setup is done.",
   notSetUpAction: "Finish setting up",
   empty: "Add an account first, then its balance appears here.",
-  addAccount: "Add an account on the website",
+  addAccount: "Add an account",
   offline: "Saving needs a connection. Your answers will save once you are back online.",
   loading: "Loading your accounts",
 } as const;

@@ -89,7 +89,7 @@ export const SHOTS = [
   "account-delete-done",
   "history-owner",
   "history-two-months",
-  "settings-profile",
+  "settings-net-worth-saved",
   "home-not-counting-property",
   "settings-theme-dark",
   "settings-theme-system",

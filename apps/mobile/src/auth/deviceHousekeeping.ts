@@ -16,6 +16,8 @@ export interface HousekeepingDeps {
   clearLock: () => Promise<void>;
   /** The hide amounts flag (E12 S18), cleared with the app lock flag. */
   clearHideAmounts?: () => Promise<void>;
+  /** Local monthly check-in reminder: cancels its own scheduled ID and clears device keys. */
+  clearCheckInReminder?: () => Promise<void>;
   /** iOS only: the Keychain wipe after a reinstall (`reinstall.ts`). */
   reinstallWipe?: () => Promise<void>;
 }
@@ -38,6 +40,7 @@ export function createDeviceHousekeeping(deps: HousekeepingDeps) {
     async wipe() {
       await quietly(deps.clearLock);
       await quietly(deps.clearHideAmounts);
+      await quietly(deps.clearCheckInReminder);
       await quietly(deps.sweepExports);
       await quietly(deps.sweepHttpCache);
     },

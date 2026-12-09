@@ -5,7 +5,7 @@ import {
 } from "@flump/finance-engine/check-in";
 import type { CheckInStep } from "@flump/finance-engine/check-in";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Linking, View } from "react-native";
+import { AccessibilityInfo, View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { CurrencyInput } from "../../components/CurrencyInput/CurrencyInput";
@@ -50,8 +50,10 @@ const EDGES = ["bottom", "left", "right"] as const;
 export interface CheckInProps {
   /** Signed in but offline: the cards show, saving is off and says why. */
   offline?: boolean;
-  /** For the empty state's link to the website, until accounts can be added here (S8). */
+  /** For the terms screen. */
   marketingOrigin: string;
+  /** Opens the app's add account form (S8) from the empty state. */
+  onAddAccount: () => void;
   onClose: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
@@ -61,7 +63,13 @@ export interface CheckInProps {
  * The monthly check-in (E12 S3, plan 9.6): loading, a failed load (never shown as "no accounts"),
  * the empty state, the walk-through and the summary.
  */
-export function CheckIn({ offline = false, marketingOrigin, onClose, now }: CheckInProps) {
+export function CheckIn({
+  offline = false,
+  marketingOrigin,
+  onAddAccount,
+  onClose,
+  now,
+}: CheckInProps) {
   const data = useCheckInData(now);
   // The walk-through runs on one copy of the data: taken once every read has settled (never from a
   // cache that is being fetched again after the last check-in), and kept while it is open, so a
@@ -78,12 +86,7 @@ export function CheckIn({ offline = false, marketingOrigin, onClose, now }: Chec
 
   if (held) {
     return (
-      <Walkthrough
-        inputs={held}
-        offline={offline}
-        marketingOrigin={marketingOrigin}
-        onClose={onClose}
-      />
+      <Walkthrough inputs={held} offline={offline} onAddAccount={onAddAccount} onClose={onClose} />
     );
   }
   if (data.status === "error" && data.problem === "termsNotAccepted") {
@@ -118,12 +121,12 @@ export function CheckIn({ offline = false, marketingOrigin, onClose, now }: Chec
 function Walkthrough({
   inputs,
   offline,
-  marketingOrigin,
+  onAddAccount,
   onClose,
 }: {
   inputs: CheckInInputs;
   offline: boolean;
-  marketingOrigin: string;
+  onAddAccount: () => void;
   onClose: () => void;
 }) {
   const saver = useSaveCheckIn(inputs.month);
@@ -135,9 +138,11 @@ function Walkthrough({
         <Text>{CHECK_IN.empty}</Text>
         <Button
           label={CHECK_IN.addAccount}
-          accessibilityRole="link"
           variant="secondary"
-          onPress={() => void Linking.openURL(marketingOrigin)}
+          accessibilityRole="link"
+          disabled={offline}
+          testID="check-in-empty-add-account"
+          onPress={onAddAccount}
         />
       </Screen>
     );

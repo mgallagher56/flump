@@ -15,6 +15,7 @@ import {
 } from "../../copy/navigation";
 import { appVersion } from "../../device/appVersion";
 import { feedbackMailto, SUPPORT_EMAIL } from "../../features/support/feedback";
+import { SETTINGS } from "../../copy/settings";
 import { MORE_FOOTER } from "../../navigation/navItems";
 import { moreEntries } from "../../navigation/pageSwitches";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -25,8 +26,12 @@ import { createStyles, FOOTER_TILE_MIN } from "./More.styles";
 export interface MoreProps {
   /** Opens a page from the list, by its key (`flump://page/<key>`). */
   onOpenPage: (key: string) => void;
+  /** Opens the Profile page from the row at the top of More. */
+  onOpenProfile: () => void;
   /** Asks first (SessionGate's confirmation). */
   onSignOut: () => void;
+  /** The person's full name for the Profile row, or null/empty to show "Profile". */
+  profileName?: string | null;
   /**
    * The pages the person has switched on (the profile's `enabledPages`). Missing until the profile
    * has been read, or when it cannot be: the default set, Self Assessment off.
@@ -39,25 +44,56 @@ const ROW_STAMP = { tone: "teal", size: 24 } as const;
 
 /**
  * The More tab (E12 S4, plan 9.7) in the slide-out menu's grouping (app redesign A8, web's
- * `MobileNavDrawer` at 390): the pages the person has switched on (`pageSwitches.ts`, E12 S9) as
- * labelled sections on one card, in web's groups and order; Settings, Connect AI and Calculators as
+ * `MobileNavDrawer` at 390): the person's Profile row at the top, the pages the person has switched
+ * on (`pageSwitches.ts`, E12 S9) as labelled sections on one card, in web's groups and order (with
+ * a single-page group shown as its own row with no heading); Settings, Connect AI and Calculators as
  * a compact set of tiles, two columns while two fit; Send feedback (web's avatar menu and footer
  * have it) and Sign out apart at the foot, then the build's version. Every row icon is
  * a stamp. In a development build the device check, gallery and sign-in check links sit at the foot
  * (moved from Home in S5); `DevLinks` is stripped from a production export.
  */
-export function More({ onOpenPage, onSignOut, enabledPages }: MoreProps) {
+export function More({
+  onOpenPage,
+  onOpenProfile,
+  onSignOut,
+  profileName,
+  enabledPages,
+}: MoreProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const tileBasis = FOOTER_TILE_MIN * Math.max(useTextScale(), 1);
   const version = appVersion();
+  const trimmedName = profileName?.trim();
   return (
     <Screen edges={["right", "left"]}>
       <View style={styles.page}>
+        <Card variant="glass" padding="sm" testID="more-profile">
+          <ListRow
+            label={trimmedName || SETTINGS.profile}
+            // Read as "Profile, Sam Taylor", so a name alone never hides where the row goes.
+            accessibilityLabel={trimmedName ? `${SETTINGS.profile}, ${trimmedName}` : undefined}
+            tile={{ name: "user-round", ...ROW_STAMP }}
+            testID="more-row-profile"
+            onPress={onOpenProfile}
+          />
+        </Card>
         <Card variant="glass" padding="sm" testID="more-groups">
           <View style={styles.sections}>
-            {moreEntries(enabledPages).map((entry) =>
-              entry.kind === "group" ? (
+            {moreEntries(enabledPages).map((entry) => {
+              if (entry.kind === "group" && entry.pages.length === 1 && entry.pages[0]) {
+                const only = entry.pages[0];
+                // When Self Assessment is the only row in Pay, show it as its own row with no heading.
+                return (
+                  <ListRow
+                    key={only.key}
+                    label={only.label}
+                    tile={{ name: only.icon, ...ROW_STAMP }}
+                    testID={`more-row-${only.key}`}
+                    onPress={() => onOpenPage(only.key)}
+                  />
+                );
+              }
+              return entry.kind === "group" ? (
                 <View key={entry.key} style={styles.section}>
                   <Text
                     accessibilityRole="header"
@@ -86,8 +122,8 @@ export function More({ onOpenPage, onSignOut, enabledPages }: MoreProps) {
                   testID={`more-row-${entry.pageKey}`}
                   onPress={() => onOpenPage(entry.pageKey)}
                 />
-              ),
-            )}
+              );
+            })}
           </View>
         </Card>
         <View style={styles.footer}>

@@ -15,9 +15,11 @@ import type { ThemePreference } from "../device/themePreference";
 export const SETTINGS = {
   /** Web's drawer row and page title (`settings` in common.json). */
   title: "Settings",
-  /** Web's tab names, in web's order, with the app's own group for this phone. */
+  /** Web's tab names, in web's order, with the app's own groups. */
   profile: "Profile",
+  preferences: "Preferences",
   phone: "This phone",
+  connectAi: "Connect AI",
   security: "Security",
   data: "Data",
 } as const;
@@ -73,14 +75,31 @@ export const PROFILE = {
   selfAssessmentHint:
     "Income and expense records by tax year, for self-employed or rental income. Adds a tax page to your menu and dashboard.",
   /**
-   * The rest of web's Profile tab, which the app does not have yet. Shown whatever the build's
+   * The rest of web's Profile tab that the app does not edit yet. Shown whatever the build's
    * configuration, so the page says it even when the link can only say "Open the Flump website".
    */
   moreOnWebsite:
-    "Your picture, age and pay, tax details, partner mode, check-in questions and deleting your financial data are on the Flump website for now.",
-  /** The website link's words when it opens web's settings. */
-  openOnWebsite: "Open Settings on the website",
+    "You can change your picture, year of birth and partner mode on the Flump website for now.",
+  /** The website link's words: it opens web's Profile page. */
+  openOnWebsite: "Open Profile on the website",
   loading: "Loading your profile",
+} as const;
+
+/** Profile's money basics card: what the person has saved for pay, tax region, birth year and partner mode. */
+export const PROFILE_BASICS = {
+  title: "Your money basics",
+  pay: "Pay",
+  taxRegion: "Tax region",
+  birthYear: "Year of birth",
+  partner: "Partner mode",
+  notSet: "Not set",
+  on: "On",
+  off: "Off",
+  editPay: "Edit pay details",
+  /** Read after the name: it moves to the Pay tab, whose sheet also holds the tax region. */
+  editPayHint: "Opens Pay, where you can change your pay and tax region.",
+  salaryYearly: (formatted: string) => `${formatted} a year`,
+  takeHomeMonthly: (formatted: string) => `${formatted} take-home a month`,
 } as const;
 
 /** "1st" to "31st", as web's check-in day list (`ordinalDay` from `@flump/format`). */
@@ -130,3 +149,15 @@ export const HIDE_AMOUNTS = {
 /** Web's cycle button label: "Colour theme: system. Change to light". */
 export const themeCycleLabel = (current: ThemePreference, next: ThemePreference): string =>
   `Colour theme: ${current}. Change to ${next}`;
+
+/** Local monthly check-in day reminder on Preferences (device-only, mobile only). */
+export const CHECK_IN_REMINDER = {
+  label: "Remind me on check-in day",
+  hint: "Sends a reminder on this phone at 9am on your check-in day.",
+  permissionDenied:
+    "Notifications are off for Flump. Allow them in your phone's settings to turn on reminders.",
+  openPhoneSettings: "Open phone settings",
+  notificationTitle: "Time for your monthly check-in",
+  notificationBody: "Update your balances to see how your net worth has changed.",
+  channelName: "Monthly check-in",
+} as const;

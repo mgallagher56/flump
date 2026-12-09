@@ -4,6 +4,7 @@ import { ACCOUNT, HISTORY } from "../../src/copy/accounts";
 import { HOME_TITLE } from "../../src/copy/brand";
 import { CHECK_IN } from "../../src/copy/checkIn";
 import { HEADER } from "../../src/copy/onboarding";
+import { useCheckInReminderSync } from "../../src/features/check-in/useCheckInReminderSync";
 import { useSignedInStackOptions } from "../../src/navigation/stackOptions";
 import { HideAmountsProvider } from "../../src/screens/HideAmountsProvider/HideAmountsProvider";
 import { SessionGate } from "../../src/screens/SessionGate/SessionGate";
@@ -15,6 +16,11 @@ import { SessionGate } from "../../src/screens/SessionGate/SessionGate";
  */
 export const unstable_settings = { anchor: "(tabs)" };
 
+function CheckInReminderBridge() {
+  useCheckInReminderSync();
+  return null;
+}
+
 /**
  * Everything signed in (E12 S4, plan 9.7): the gate shows the screen for the session's state, and
  * while someone is signed in, the tabs with the pages they open on top. Hide amounts' choice
@@ -24,6 +30,7 @@ export default function SignedInLayout() {
   const screenOptions = useSignedInStackOptions();
   return (
     <SessionGate>
+      <CheckInReminderBridge />
       <HideAmountsProvider>
         <Stack screenOptions={screenOptions}>
           {/* The title is what iOS's back button on the next screen reads. */}

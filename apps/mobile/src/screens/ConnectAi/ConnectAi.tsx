@@ -264,7 +264,7 @@ export function ConnectAi({
     >
       <View style={styles.section} testID="ai-connections-card">
         <SectionHeader
-          title={AI_CONNECTIONS.title}
+          title={AI_CONNECTIONS.heading}
           description={AI_CONNECTIONS.description}
           tile={{ name: "bot", tone: "neutral" }}
           testID="ai-connections-header"

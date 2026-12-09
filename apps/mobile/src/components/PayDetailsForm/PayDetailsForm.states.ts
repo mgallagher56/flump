@@ -13,7 +13,7 @@ const SAVED = {
 
 const ELSEWHERE = [
   { label: "Your age and pay on the website", onPress: noop },
-  { label: "Your pension on the website", onPress: noop },
+  { label: "Open Your pension", onPress: noop },
 ];
 
 /** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */

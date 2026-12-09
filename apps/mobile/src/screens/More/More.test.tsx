@@ -16,15 +16,22 @@ const HIDDEN = { includeHiddenElements: true } as const;
 const atTextScale = (fontScale: number) =>
   jest.spyOn(Dimensions, "get").mockReturnValue({ width: 390, height: 800, scale: 2, fontScale });
 
-async function more(enabledPages?: ReadonlyArray<string> | null) {
+async function more(enabledPages?: ReadonlyArray<string> | null, profileName?: string | null) {
   const onOpenPage = jest.fn();
+  const onOpenProfile = jest.fn();
   const onSignOut = jest.fn();
   await render(
     <ThemeProvider scheme="light">
-      <More onOpenPage={onOpenPage} onSignOut={onSignOut} enabledPages={enabledPages} />
+      <More
+        onOpenPage={onOpenPage}
+        onOpenProfile={onOpenProfile}
+        onSignOut={onSignOut}
+        profileName={profileName}
+        enabledPages={enabledPages}
+      />
     </ThemeProvider>,
   );
-  return { onOpenPage, onSignOut };
+  return { onOpenPage, onOpenProfile, onSignOut };
 }
 
 describe("More", () => {
@@ -64,6 +71,7 @@ describe("More", () => {
       "Settings and tools",
     ]);
     expect(screen.getAllByRole("link").map((row) => stringProp(row, "testID"))).toEqual([
+      "more-row-profile",
       "more-row-savings",
       "more-row-pension",
       "more-row-retirement",
@@ -79,20 +87,27 @@ describe("More", () => {
       "dev-link-gallery",
       "dev-link-sign-in-check",
     ]);
+    expect(screen.getByRole("link", { name: "Profile" })).toBeOnTheScreen();
     expect(screen.getByRole("link", { name: "Cards and loans" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeOnTheScreen();
     // Opt-in per person: off with nothing stored (pageSwitches.ts).
     expect(screen.queryByText("Self Assessment")).toBeNull();
   });
 
-  it("with Self Assessment switched on, lists it first under Pay, as web's drawer", async () => {
+  it("shows the person's name on the top Profile row and opens Profile when pressed", async () => {
+    const { onOpenProfile } = await more(undefined, "Sam Taylor");
+    await userEvent.setup().press(screen.getByRole("link", { name: "Profile, Sam Taylor" }));
+    expect(onOpenProfile).toHaveBeenCalledTimes(1);
+  });
+
+  it("with Self Assessment switched on, shows it as its own row with no Pay heading", async () => {
     const { onOpenPage } = await more(["savings", "pension", "debt", "mortgage", "tax"]);
     expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
-      "Pay",
       "Savings and pension",
       "Debt and borrowing",
       "Settings and tools",
     ]);
+    expect(screen.queryByRole("header", { name: "Pay" })).toBeNull();
     await userEvent.setup().press(screen.getByRole("link", { name: "Self Assessment" }));
     expect(onOpenPage.mock.calls).toEqual([["tax"]]);
   });

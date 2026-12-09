@@ -68,6 +68,7 @@ const baseConfig: ExpoConfig = {
     ["expo-secure-store", { configureAndroidBackup: true, faceIDPermission: FACE_ID_PERMISSION }],
     ["expo-local-authentication", { faceIDPermission: FACE_ID_PERMISSION }],
     ["expo-splash-screen", SPLASH],
+    ["expo-notifications", { enableRemoteNotifications: false }],
   ],
   experiments: {
     typedRoutes: true,

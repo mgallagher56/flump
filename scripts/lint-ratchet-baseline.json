@@ -1714,7 +1714,7 @@
     "apps/mobile/src/screens/Mortgage/Mortgage.test.tsx": 3,
     "apps/mobile/src/screens/SessionGate/SessionGate.offline.test.tsx": 3,
     "apps/mobile/src/screens/SessionGate/SessionGate.test.tsx": 1,
-    "apps/mobile/src/screens/SettingsProfile/SettingsProfile.test.tsx": 11,
+    "apps/mobile/src/screens/SettingsProfile/SettingsProfile.test.tsx": 7,
     "apps/mobile/src/testing/fakeAppSession.tsx": 1,
     "apps/mobile/src/testing/refresh.ts": 2,
     "apps/mobile/src/testing/textScale.tsx": 4,

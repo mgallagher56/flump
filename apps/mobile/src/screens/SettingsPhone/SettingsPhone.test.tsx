@@ -1,11 +1,13 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
-import { Appearance } from "react-native";
+import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { AccessibilityInfo, Appearance } from "react-native";
 import { AppHeader } from "../../components/AppHeader/AppHeader";
 import { HIDE_AMOUNTS } from "../../copy/settings";
+import { memoryMotionPreferenceStore } from "../../device/motionPreference";
 import { memoryThemePreferenceStore } from "../../device/themePreference";
 import type { ThemePreferenceStore } from "../../device/themePreference";
 import { stringProp } from "../../testing/hostTree";
 import { HideAmountsChoiceContext } from "../../theme/hideAmounts";
+import { MotionProvider } from "../../theme/MotionProvider/MotionProvider";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SettingsPhone } from "./SettingsPhone";
 
@@ -14,6 +16,18 @@ const checked = () =>
     .getAllByRole("radio")
     .filter((r) => r.props.accessibilityState.checked)
     .map((r) => stringProp(r, "accessibilityLabel"));
+
+async function phoneWithMotion(store = memoryMotionPreferenceStore()) {
+  await render(
+    <ThemeProvider store={memoryThemePreferenceStore("system")}>
+      <MotionProvider store={store}>
+        <SettingsPhone />
+      </MotionProvider>
+    </ThemeProvider>,
+  );
+  await act(async () => {});
+  return store;
+}
 
 describe("SettingsPhone", () => {
   beforeEach(() => {
@@ -94,5 +108,45 @@ describe("SettingsPhone", () => {
       </ThemeProvider>,
     );
     expect(screen.queryByRole("switch", { name: HIDE_AMOUNTS.label })).toBeNull();
+  });
+
+  describe("the Motion card (A9)", () => {
+    let systemReduced = false;
+    beforeEach(() => {
+      systemReduced = false;
+      jest
+        .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
+        .mockImplementation(() => Promise.resolve(systemReduced));
+    });
+
+    it("is off by default, following the phone, and keeps the choice on this phone", async () => {
+      const store = await phoneWithMotion();
+      expect(screen.getByRole("header", { name: "Motion" })).toBeOnTheScreen();
+      const toggle = screen.getByRole("switch", { name: "Reduce motion" });
+      expect(toggle.props.accessibilityState).toMatchObject({ checked: false });
+      expect(toggle.props.accessibilityHint).toBe(
+        "Stops the slow movement of the decorative orbs in page headers. Your figures never move either way.",
+      );
+      await userEvent.setup().press(toggle);
+      expect(store.read()).toBe(true);
+      expect(
+        screen.getByRole("switch", { name: "Reduce motion" }).props.accessibilityState,
+      ).toMatchObject({ checked: true });
+    });
+
+    it("shows a stored choice as on", async () => {
+      await phoneWithMotion(memoryMotionPreferenceStore(true));
+      expect(
+        screen.getByRole("switch", { name: "Reduce motion" }).props.accessibilityState,
+      ).toMatchObject({ checked: true });
+    });
+
+    it("says so when the phone already asks for reduced motion", async () => {
+      systemReduced = true;
+      await phoneWithMotion();
+      expect(screen.getByRole("switch", { name: "Reduce motion" }).props.accessibilityHint).toBe(
+        "Your device already asks for reduced motion.",
+      );
+    });
   });
 });

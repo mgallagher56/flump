@@ -15,7 +15,7 @@ import type {
   PensionPagePot,
 } from "@flump/finance-engine/pension";
 import { useContext, useMemo, useState } from "react";
-import { Linking, View } from "react-native";
+import { View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { ContributionWhatIf } from "../../components/ContributionWhatIf/ContributionWhatIf";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
@@ -31,7 +31,6 @@ import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import { CHECK_IN } from "../../copy/checkIn";
-import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import {
   contributionInputError,
   inPots,
@@ -50,7 +49,6 @@ import { amountProblem, amountProblemMessage } from "../../features/accounts/acc
 import { usePensionData } from "../../features/pension/usePensionData";
 import type { PensionDataState } from "../../features/pension/usePensionData";
 import { ShellContext } from "../../navigation/shell";
-import type { WebLink } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
@@ -59,18 +57,11 @@ import { createStyles } from "./Pension.styles";
 /** Under the stack header, which pads the top. */
 const EDGES = ["right", "bottom", "left"] as const;
 
-/** The website pages the Pension screen links to: what the app does not have yet. */
-export interface PensionWebLinks {
-  /** Web's Profile, where the employment type and the rest of the pay facts are added. */
-  profile: WebLink;
-  /** Web's Profile settings, where the tax region is set. */
-  region: WebLink;
-}
-
 export interface PensionProps {
   onSignOut: () => void;
   marketingOrigin: string;
-  links: PensionWebLinks;
+  /** Opens Pay's Edit pay details sheet in the app. */
+  onOpenPayDetails: () => void;
   /** Opens S8's account form to add a pension pot. */
   onAddPot: () => void;
   /** Opens S8's account form for this pot ("Current pot" or "Past pot"); delete sits inside it. */
@@ -80,11 +71,6 @@ export interface PensionProps {
   /** Injected clock for tests. */
   now?: () => Date;
 }
-
-const open = (link: WebLink) => () => void Linking.openURL(link.url);
-
-/** A website link's words: the page's own when the link opens it, else the website's. */
-const linkLabel = (link: WebLink, words: string) => (link.exact ? words : OPEN_FLUMP_WEBSITE);
 
 /**
  * Your pension (E12 S12, plan 9.10e): web's Pension page for the same rows, in its order: the line
@@ -98,7 +84,7 @@ const linkLabel = (link: WebLink, words: string) => (link.exact ? words : OPEN_F
 export function Pension({
   onSignOut,
   marketingOrigin,
-  links,
+  onOpenPayDetails,
   onAddPot,
   onEditPot,
   onOpenRetirement,
@@ -145,7 +131,7 @@ export function Pension({
       <Body
         data={data}
         skeleton={skeleton}
-        links={links}
+        onOpenPayDetails={onOpenPayDetails}
         onAddPot={onAddPot}
         onEditPot={onEditPot}
         onOpenRetirement={onOpenRetirement}
@@ -155,7 +141,7 @@ export function Pension({
 }
 
 interface ReadyProps {
-  links: PensionWebLinks;
+  onOpenPayDetails: () => void;
   onAddPot: () => void;
   onEditPot: (id: string) => void;
   onOpenRetirement: () => void;
@@ -213,7 +199,7 @@ const checkSalary = (value: number | null, text: string): string | null => {
 function Ready({
   page,
   today,
-  links,
+  onOpenPayDetails,
   onAddPot,
   onEditPot,
   onOpenRetirement,
@@ -396,9 +382,8 @@ function Ready({
             change={change}
             ratesContext={page.ratesContext}
             profileLink={{
-              label: linkLabel(links.profile, TAKE_HOME.profileOnWebsite),
-              accessibilityLabel: websiteButtonName(links.profile, TAKE_HOME.profileOnWebsite),
-              onPress: open(links.profile),
+              label: TAKE_HOME.editPayDetails,
+              onPress: onOpenPayDetails,
             }}
             testID="pension-what-if"
           />
@@ -436,14 +421,13 @@ function Ready({
                 <View style={styles.trap}>
                   <Text textStyle="body.sm">{TRAP.regionAssumption}</Text>
                   <Button
-                    label={linkLabel(links.region, TRAP.setRegionOnWebsite)}
-                    accessibilityLabel={websiteButtonName(links.region, TRAP.setRegionOnWebsite)}
+                    label={TRAP.setRegion}
                     variant="link"
-                    size="sm"
                     accessibilityRole="link"
+                    size="sm"
                     style={styles.action}
                     testID="pension-trap-region"
-                    onPress={open(links.region)}
+                    onPress={onOpenPayDetails}
                   />
                 </View>
               }

@@ -54,10 +54,12 @@ export const STRIP = {
   /** Web's `INCOME_ONLY_LABEL`. */
   incomeOnly: "Income in your budget",
   /**
-   * Web's `ADD_SPENDING_PROMPT` link, saying it opens the website (the budget arrives in S10). The
-   * words stay web's around the "on the website".
+   * Unused since the strip opened the app's budget wizard; kept while web's `homeCopyParity` test
+   * pins it.
    */
   addSpending: "Add your spending on the website to see what is left over each month",
+  /** Opens the Budget tab's setup wizard in the app. */
+  addSpendingInApp: "Add your spending to see what is left over each month",
   owed: "What you owe",
   /** Web's `OWED_CAPTION`. */
   owedCaption: "Cards, loans and overdrafts",
@@ -66,8 +68,13 @@ export const STRIP = {
   pensionCaption: "From your accounts",
   /** Web's strip prompt when the budget is not set (`KpiStrip` `emptyPrompt.title`). */
   prompt: "Add your budget to see what is left over each month",
-  /** Web's "Add your budget", saying it opens the website (the budget arrives in S10). */
+  /**
+   * Unused since the strip opened the app's budget wizard; kept while web's `homeCopyParity` test
+   * pins it.
+   */
   addBudget: "Add your budget on the website",
+  /** Opens the Budget tab's setup wizard in the app. */
+  addBudgetInApp: "Add your budget",
   /** When only the strip's facts cannot be read (the app and Flump out of step). Mobile only. */
   loadErrorHeading: "We could not show what is left over each month",
 } as const;

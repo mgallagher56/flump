@@ -13,13 +13,6 @@ import { refreshControl } from "../../testing/refresh";
 import { expectScreenHoldsAtDoubleText } from "../../testing/screenTextScale";
 import { textStyle } from "../../testing/styles";
 import { Home } from "./Home";
-import type { HomeWebLinks } from "./Home";
-
-/** The website's pages (placeholder addresses). */
-const LINKS: HomeWebLinks = {
-  addBudget: { url: "https://app.test.invalid/app/budget", exact: true },
-  addSpending: { url: "https://app.test.invalid/app/budget", exact: true },
-};
 
 /** Today 2026-11 (NOW): two accounts recorded in September, October and November. */
 const RISING = [
@@ -34,17 +27,15 @@ const RISING = [
   },
 ] as const;
 
-async function home(
-  api: ReturnType<typeof fakeApi>,
-  links: HomeWebLinks = LINKS,
-  now: () => Date = NOW,
-) {
+async function home(api: ReturnType<typeof fakeApi>, now: () => Date = NOW) {
   const onSignOut = jest.fn();
   const onOpenCheckIn = jest.fn();
   const onOpenHistory = jest.fn();
   const onChangeWhatCounts = jest.fn();
   const onAddAccount = jest.fn();
   const onAddEstimate = jest.fn();
+  const onAddBudget = jest.fn();
+  const onAddSpending = jest.fn();
   const onOpenSetupStep = jest.fn();
   const { ui } = withApi(
     <Home
@@ -54,9 +45,10 @@ async function home(
       onChangeWhatCounts={onChangeWhatCounts}
       onAddAccount={onAddAccount}
       onAddEstimate={onAddEstimate}
+      onAddBudget={onAddBudget}
+      onAddSpending={onAddSpending}
       onOpenSetupStep={onOpenSetupStep}
       marketingOrigin="https://m.test.invalid"
-      links={links}
       now={now}
     />,
     api.client,
@@ -69,6 +61,8 @@ async function home(
     onChangeWhatCounts,
     onAddAccount,
     onAddEstimate,
+    onAddBudget,
+    onAddSpending,
     onOpenSetupStep,
   };
 }
@@ -258,16 +252,11 @@ describe("Home", () => {
     expect(screen.getByTestId("check-in-row")).toBeOnTheScreen();
   });
 
-  it("with no web app address, the hero's add link still opens the app's form (S8)", async () => {
-    const site = { url: "https://m.test.invalid", exact: false };
-    const { onAddAccount } = await home(fakeApi(routes(household([]))), {
-      addBudget: site,
-      addSpending: site,
-    });
-    // Only the strip's prompt goes to the website (S5b); the hero's link adds in the app.
+  it("empty accounts still offer Add an account in the app, never the website (S8)", async () => {
+    const { onAddAccount } = await home(fakeApi(routes(household([]))));
     await userEvent.setup().press(await screen.findByRole("link", { name: "Add an account" }));
     expect(onAddAccount).toHaveBeenCalledTimes(1);
-    expect(screen.getAllByRole("link", { name: "Open the Flump website" })).toHaveLength(1);
+    expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
   it("loading: nothing for 200 ms, then blocks that stay 400 ms, then the hero", async () => {
@@ -641,30 +630,30 @@ describe("Home's two-figure strip (S5b)", () => {
     expect(screen.queryByText("Left over each month")).toBeNull();
   });
 
-  it("income only: the income and a link to add spending on the website", async () => {
-    await home(fakeApi(routes(household(NO_DEBT, undefined, [SALARY]))));
+  it("income only: the income and a link to add spending in the app", async () => {
+    const { onAddSpending } = await home(fakeApi(routes(household(NO_DEBT, undefined, [SALARY]))));
     expect(await screen.findByLabelText("Income in your budget, £2,085")).toBeOnTheScreen();
     await userEvent.setup().press(
       screen.getByRole("link", {
-        name: "Add your spending on the website to see what is left over each month",
+        name: "Add your spending to see what is left over each month",
       }),
     );
-    expect(Linking.openURL).toHaveBeenCalledWith(LINKS.addSpending.url);
+    expect(onAddSpending).toHaveBeenCalledTimes(1);
+    expect(Linking.openURL).not.toHaveBeenCalled();
     // No debt: 9,000 in the one pension.
     expect(screen.getByLabelText("Pension pots, £9,000, From your accounts")).toBeOnTheScreen();
   });
 
   it("no budget: one prompt in place of the strip, which hides what is owed too", async () => {
-    await home(fakeApi(routes(household(RENTER))));
+    const { onAddBudget } = await home(fakeApi(routes(household(RENTER))));
     expect(
       await screen.findByText("Add your budget to see what is left over each month"),
     ).toBeOnTheScreen();
     expect(screen.queryByText("What you owe", { includeHiddenElements: true })).toBeNull();
     expect(screen.queryByText("£0")).toBeNull();
-    await userEvent
-      .setup()
-      .press(screen.getByRole("link", { name: "Add your budget on the website" }));
-    expect(Linking.openURL).toHaveBeenCalledWith(LINKS.addBudget.url);
+    await userEvent.setup().press(screen.getByRole("link", { name: "Add your budget" }));
+    expect(onAddBudget).toHaveBeenCalledTimes(1);
+    expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
   it("spending and no income row: the prompt, never minus the spending as left over", async () => {
@@ -703,7 +692,7 @@ describe("Home's two-figure strip (S5b)", () => {
 
   it("provisional rates: the notice above the strip when the budget counts a worked-out take-home", async () => {
     const h = household(RENTER, undefined, LINKED_BUDGET);
-    await home(fakeApi(withFacts(h, RENTER_FACTS)), LINKS, MAY_2027);
+    await home(fakeApi(withFacts(h, RENTER_FACTS)), MAY_2027);
     expect(
       await screen.findByText(
         "2027/28 rates are provisional: announced but not yet confirmed. Figures may change.",
@@ -716,7 +705,7 @@ describe("Home's two-figure strip (S5b)", () => {
 
   it("after the latest year in Flump: the year whose rates are used", async () => {
     const h = household(RENTER, undefined, LINKED_BUDGET);
-    await home(fakeApi(withFacts(h, RENTER_FACTS)), LINKS, JUNE_2028);
+    await home(fakeApi(withFacts(h, RENTER_FACTS)), JUNE_2028);
     expect(
       await screen.findByText(
         "Using 2027/28 rates. The 2028/29 rates are not in Flump yet, so figures may be out of date.",
@@ -727,7 +716,6 @@ describe("Home's two-figure strip (S5b)", () => {
   it("a typed income in a provisional year: no rates notice, since no rates are used", async () => {
     await home(
       fakeApi(withFacts(household(RENTER, undefined, RENTER_BUDGET), RENTER_FACTS)),
-      LINKS,
       MAY_2027,
     );
     expect(await screen.findByLabelText(LEFT_OVER_EXPLAINED)).toBeOnTheScreen();
@@ -736,7 +724,7 @@ describe("Home's two-figure strip (S5b)", () => {
 
   it("refused: no Scottish rates for the year, so the notice in place of the figure", async () => {
     const h = household(RENTER, undefined, LINKED_BUDGET);
-    await home(fakeApi(withFacts(h, { ...RENTER_FACTS, taxRegion: "SCOTLAND" })), LINKS, MAY_2027);
+    await home(fakeApi(withFacts(h, { ...RENTER_FACTS, taxRegion: "SCOTLAND" })), MAY_2027);
     const notice =
       "Scottish Income Tax rates for 2027/28 are not published yet, so there is no estimate for this year.";
     expect(await screen.findByText(notice)).toBeOnTheScreen();
@@ -752,11 +740,7 @@ describe("Home's two-figure strip (S5b)", () => {
 
   it("a student loan plan with no threshold for the year: the figure stands and says what it leaves out", async () => {
     const h = household(RENTER, undefined, LINKED_BUDGET);
-    await home(
-      fakeApi(withFacts(h, { ...RENTER_FACTS, studentLoanPlans: ["PLAN_1"] })),
-      LINKS,
-      MAY_2027,
-    );
+    await home(fakeApi(withFacts(h, { ...RENTER_FACTS, studentLoanPlans: ["PLAN_1"] })), MAY_2027);
     // 2027/28, Plan 1 left out: pension 1,600; tax 3,566; NI 1,554.40 (the 2027/28 allowance and
     // rates are 2026/27's). Take-home 32,000 - 1,600 - 3,566 - 1,554.40 = 25,279.60 a year,
     // 2,107 a month. Left over 2,107 - 1,960 = 147.
@@ -869,19 +853,6 @@ describe("Home's two-figure strip (S5b)", () => {
     expect(screen.getByTestId("home-hero")).toBeOnTheScreen();
   });
 
-  it("with no web app address, the strip's link says it opens the Flump website", async () => {
-    const site = { url: "https://m.test.invalid", exact: false };
-    await home(fakeApi(routes(household(RENTER))), {
-      ...LINKS,
-      addBudget: site,
-      addSpending: site,
-    });
-    await userEvent
-      .setup()
-      .press(await screen.findByRole("link", { name: "Open the Flump website" }));
-    expect(Linking.openURL).toHaveBeenCalledWith("https://m.test.invalid");
-  });
-
   it("a budget row with no frequency is out of step, never read as monthly", async () => {
     const h = household(RENTER, undefined, RENTER_BUDGET);
     const [first, ...rest] = h.budgetEntries;
@@ -977,9 +948,10 @@ describe("Home with saved figures offline (E12 S7 with S8)", () => {
           onChangeWhatCounts={jest.fn()}
           onAddAccount={jest.fn()}
           onAddEstimate={jest.fn()}
+          onAddBudget={jest.fn()}
+          onAddSpending={jest.fn()}
           onOpenSetupStep={jest.fn()}
           marketingOrigin="https://m.test.invalid"
-          links={LINKS}
           now={NOW}
         />
       </ShellContext.Provider>,
@@ -1156,9 +1128,10 @@ describe("Home's setup checklist (S15)", () => {
           onChangeWhatCounts={jest.fn()}
           onAddAccount={jest.fn()}
           onAddEstimate={jest.fn()}
+          onAddBudget={jest.fn()}
+          onAddSpending={jest.fn()}
           onOpenSetupStep={jest.fn()}
           marketingOrigin="https://m.test.invalid"
-          links={LINKS}
           now={NOW}
         />,
         { narrow, readyTestID: "setup-checklist" },

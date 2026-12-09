@@ -5,6 +5,8 @@
  * does not use this.
  */
 import {
+  CHECK_IN_REMINDER_ID_KEY,
+  CHECK_IN_REMINDER_KEY,
   DEVICE_LOCK_KEY,
   HIDE_AMOUNTS_KEY,
   MOTION_KEY,
@@ -25,6 +27,8 @@ export function deviceKeys(store: SecureStoreLike, accessible: number): Clearabl
         DEVICE_LOCK_KEY,
         OFFLINE_CACHE_KEY,
         HIDE_AMOUNTS_KEY,
+        CHECK_IN_REMINDER_KEY,
+        CHECK_IN_REMINDER_ID_KEY,
       ]) {
         try {
           await store.deleteItemAsync(key, options);

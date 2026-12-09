@@ -21,7 +21,6 @@ import type { BudgetProps, BudgetWebLinks } from "./Budget";
 /** The website's pages (placeholder addresses). */
 const LINKS: BudgetWebLinks = {
   budget: { url: "https://app.test.invalid/app/budget", exact: true },
-  salary: { url: "https://app.test.invalid/app/profile#settings-age-and-pay", exact: true },
 };
 
 type Api = ReturnType<typeof fakeApi>;
@@ -34,11 +33,13 @@ async function budget(
   const onSignOut = jest.fn();
   const onOpenAccounts = jest.fn();
   const onOpenMortgage = jest.fn();
+  const onAddSalary = jest.fn();
   const { ui, queryClient } = withApi(
     <Budget
       onSignOut={onSignOut}
       onOpenAccounts={onOpenAccounts}
       onOpenMortgage={onOpenMortgage}
+      onAddSalary={onAddSalary}
       marketingOrigin="https://m.test.invalid"
       links={LINKS}
       now={now}
@@ -46,8 +47,15 @@ async function budget(
     />,
     api.client,
   );
-  await render(ui);
-  return { onSignOut, onOpenAccounts, onOpenMortgage, queryClient };
+  const view = await render(ui);
+  return {
+    onSignOut,
+    onOpenAccounts,
+    onOpenMortgage,
+    onAddSalary,
+    queryClient,
+    unmount: () => view.unmount(),
+  };
 }
 
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -322,7 +330,7 @@ describe("Budget", () => {
       expect(screen.queryByText("No budget yet")).toBeNull();
     });
 
-    it("take-home not set: Not set with web's prompt and the salary link, never £0", async () => {
+    it("take-home not set: Not set with web's prompt and Add your salary in the app, never £0", async () => {
       const h = renterHousehold([
         {
           name: "Take-home pay",
@@ -333,7 +341,7 @@ describe("Budget", () => {
         },
         { name: "Rent", category: "housing", amount: 950, isEssential: true },
       ]);
-      await budget(
+      const { onAddSalary } = await budget(
         fakeApi(
           routes(h, {
             "GET /user-profile": () => ({
@@ -349,10 +357,48 @@ describe("Budget", () => {
       ).toBeOnTheScreen();
       expect(screen.getAllByText("Not set").length).toBeGreaterThan(0);
       expect(screen.queryByText("£0")).toBeNull();
-      await user().press(screen.getByRole("link", { name: "Add your salary on the website" }));
-      expect(Linking.openURL).toHaveBeenCalledWith(
-        "https://app.test.invalid/app/profile#settings-age-and-pay",
-      );
+      await user().press(screen.getByRole("link", { name: "Add your salary" }));
+      expect(onAddSalary).toHaveBeenCalledTimes(1);
+      expect(Linking.openURL).not.toHaveBeenCalled();
+    });
+
+    it("housing payment not set: web's link to the housing details on the website, for renters and mortgage holders alike", async () => {
+      for (const housingStatus of ["renting", "mortgage"] as const) {
+        jest.mocked(Linking.openURL).mockClear();
+        const h = renterHousehold([
+          { name: "Salary", category: "income", amount: 3000, isIncome: true },
+          {
+            name: "Housing",
+            category: "housing",
+            amount: 0,
+            isEssential: true,
+            linkKind: "housing",
+          },
+        ]);
+        const { onOpenMortgage, unmount } = await budget(
+          fakeApi(
+            routes(h, {
+              "GET /user-profile": () => ({
+                ...h.profile,
+                housingStatus,
+                monthlyHousingCost: null,
+              }),
+            }),
+          ),
+        );
+        expect(
+          await screen.findByText(
+            "Your housing payment is not set, so what is left over is unknown.",
+          ),
+        ).toBeOnTheScreen();
+        await user().press(
+          screen.getByRole("link", { name: "Add your housing payment on the website" }),
+        );
+        expect(Linking.openURL).toHaveBeenCalledWith("https://app.test.invalid/app/budget");
+        expect(onOpenMortgage).not.toHaveBeenCalled();
+        expect(screen.queryByTestId("budget-entry-sheet")).toBeNull();
+        await unmount();
+      }
     });
 
     it("refused: no Scottish rates for the year, so the notice in place of the figure", async () => {
@@ -1203,6 +1249,7 @@ describe("Budget setup wizard (S15)", () => {
         onSignOut={jest.fn()}
         onOpenAccounts={jest.fn()}
         onOpenMortgage={jest.fn()}
+        onAddSalary={jest.fn()}
         marketingOrigin="https://m.test.invalid"
         links={LINKS}
         now={NOW}
@@ -1217,16 +1264,19 @@ describe("Budget setup wizard (S15)", () => {
     ["the empty state", renterHousehold([])],
     ["the page", renterHousehold()],
   ])("offline: no wizard from %s, where nothing saves", async (_where, h) => {
+    const onWizardOpened = jest.fn();
     const { ui } = withApi(
       <ShellContext.Provider value={OFFLINE_SHELL}>
         <Budget
           onSignOut={jest.fn()}
           onOpenAccounts={jest.fn()}
           onOpenMortgage={jest.fn()}
+          onAddSalary={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           links={LINKS}
           now={NOW}
           openWizard
+          onWizardOpened={onWizardOpened}
         />
       </ShellContext.Provider>,
       fakeApi(wizardRoutes(h)).client,
@@ -1235,18 +1285,80 @@ describe("Budget setup wizard (S15)", () => {
     await settle();
     expect(screen.queryByText(/^Add common budget items$/)).toBeNull();
     expect(screen.queryByTestId("budget-wizard")).toBeNull();
+    // The request is dropped, so the wizard never opens unexpectedly once back online.
+    expect(onWizardOpened).toHaveBeenCalledTimes(1);
   });
 
-  it("from setup's Finish and add common budget items: the wizard opens once", async () => {
+  it("not set up: the wizard request is dropped", async () => {
     const onWizardOpened = jest.fn();
-    await budget(fakeApi(wizardRoutes(renterHousehold([]))), NOW, {
-      openWizard: true,
-      onWizardOpened,
-    });
+    const h = renterHousehold([]);
+    await budget(
+      fakeApi(wizardRoutes({ ...h, profile: { ...h.profile, onboardingCompleted: false } })),
+      NOW,
+      { openWizard: true, onWizardOpened },
+    );
+    await settle();
+    await settle();
+    expect(onWizardOpened).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("budget-wizard")).toBeNull();
+  });
+
+  it("from setup's Finish and add common budget items: the wizard opens once, and reopens on a new request", async () => {
+    const onWizardOpened = jest.fn();
+    const api = fakeApi(wizardRoutes(renterHousehold([])));
+    const { ui } = withApi(
+      <Budget
+        onSignOut={jest.fn()}
+        onOpenAccounts={jest.fn()}
+        onOpenMortgage={jest.fn()}
+        onAddSalary={jest.fn()}
+        marketingOrigin="https://m.test.invalid"
+        links={LINKS}
+        now={NOW}
+        openWizard
+        onWizardOpened={onWizardOpened}
+      />,
+      api.client,
+    );
+    await render(ui);
     expect(await screen.findByRole("header", { name: "Set up your budget" })).toBeOnTheScreen();
     await settle();
     expect(onWizardOpened).toHaveBeenCalledTimes(1);
     await user().press(screen.getByRole("button", { name: "Cancel" }));
     expect(await screen.findByText("No budget yet")).toBeOnTheScreen();
+    await render(
+      withApi(
+        <Budget
+          onSignOut={jest.fn()}
+          onOpenAccounts={jest.fn()}
+          onOpenMortgage={jest.fn()}
+          onAddSalary={jest.fn()}
+          marketingOrigin="https://m.test.invalid"
+          links={LINKS}
+          now={NOW}
+          openWizard={false}
+          onWizardOpened={onWizardOpened}
+        />,
+        api.client,
+      ).ui,
+    );
+    await render(
+      withApi(
+        <Budget
+          onSignOut={jest.fn()}
+          onOpenAccounts={jest.fn()}
+          onOpenMortgage={jest.fn()}
+          onAddSalary={jest.fn()}
+          marketingOrigin="https://m.test.invalid"
+          links={LINKS}
+          now={NOW}
+          openWizard
+          onWizardOpened={onWizardOpened}
+        />,
+        api.client,
+      ).ui,
+    );
+    expect(await screen.findByRole("header", { name: "Set up your budget" })).toBeOnTheScreen();
+    expect(onWizardOpened).toHaveBeenCalledTimes(2);
   });
 });

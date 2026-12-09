@@ -62,8 +62,6 @@ const TAB_EDGES = ["right", "left"] as const;
 export interface PayWebLinks {
   /** Web's "Your age and pay", where the year of birth is changed (S12). */
   ageAndPay: WebLink;
-  /** Web's Pension page: the employer's contribution and its National Insurance (S12). */
-  pension: WebLink;
 }
 
 export interface PayProps {
@@ -72,8 +70,17 @@ export interface PayProps {
   /** The website, for the terms screen. */
   marketingOrigin: string;
   links: PayWebLinks;
+  /** Opens the app's own Pension page for employer contributions. */
+  onOpenPension: () => void;
   /** "The next £1,000": the app's pay rise calculator, handed this page's saved details (S14). */
   onOpenNextThousand: (page: PayPage) => void;
+  /** Opens the pay details sheet once (for example from Budget's "Add your salary"). */
+  openDetails?: boolean;
+  /**
+   * Called once `openDetails` opened the sheet, or was dropped (offline, or Pay not set up), so the
+   * route forgets the request and a later visit never opens the sheet unexpectedly.
+   */
+  onDetailsOpened?: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
@@ -93,7 +100,10 @@ export function Pay({
   onSignOut,
   marketingOrigin,
   links,
+  onOpenPension,
   onOpenNextThousand,
+  openDetails = false,
+  onDetailsOpened,
   now = () => new Date(),
 }: PayProps) {
   const data = usePayData(now);
@@ -103,6 +113,13 @@ export function Pay({
   // "Saved" and a save's error sit in the flow at the top of the page: scroll back to them.
   const screenRef = useRef<ScreenHandle>(null);
   const showMessages = useCallback(() => screenRef.current?.scrollToTop(), []);
+  // Not set up: there is no sheet to open, so the request is dropped, never kept for later.
+  const notSetUp = data.status === "notSetUp";
+  useEffect(() => {
+    if (openDetails && notSetUp) {
+      onDetailsOpened?.();
+    }
+  }, [openDetails, notSetUp, onDetailsOpened]);
   if (data.status === "error" && data.problem === "termsNotAccepted") {
     return (
       <TermsRequired
@@ -124,7 +141,10 @@ export function Pay({
         data={data}
         skeleton={skeleton}
         links={links}
+        onOpenPension={onOpenPension}
         onOpenNextThousand={onOpenNextThousand}
+        openDetails={openDetails}
+        onDetailsOpened={onDetailsOpened}
         onMessage={showMessages}
       />
     </Screen>
@@ -135,13 +155,19 @@ function Body({
   data,
   skeleton,
   links,
+  onOpenPension,
   onOpenNextThousand,
+  openDetails,
+  onDetailsOpened,
   onMessage,
 }: {
   data: Exclude<PayDataState, { status: "notSetUp" }>;
   skeleton: boolean;
   links: PayWebLinks;
+  onOpenPension: () => void;
   onOpenNextThousand: (page: PayPage) => void;
+  openDetails: boolean;
+  onDetailsOpened?: () => void;
   onMessage: () => void;
 }) {
   if (data.status === "error") {
@@ -174,7 +200,10 @@ function Body({
     <Ready
       data={data}
       links={links}
+      onOpenPension={onOpenPension}
       onOpenNextThousand={onOpenNextThousand}
+      openDetails={openDetails}
+      onDetailsOpened={onDetailsOpened}
       onMessage={onMessage}
     />
   );
@@ -203,12 +232,18 @@ function detailsFrom(facts: PayProfile): PayDetailsValues {
 function Ready({
   data,
   links,
+  onOpenPension,
   onOpenNextThousand,
+  openDetails,
+  onDetailsOpened,
   onMessage,
 }: {
   data: ReadyData;
   links: PayWebLinks;
+  onOpenPension: () => void;
   onOpenNextThousand: (page: PayPage) => void;
+  openDetails: boolean;
+  onDetailsOpened?: () => void;
   onMessage: () => void;
 }) {
   const { page, rates, facts } = data;
@@ -219,6 +254,22 @@ function Ready({
   // with what was typed, and Save waits for the connection.
   const offline = useContext(ShellContext)?.offline ?? false;
   const [sheetOpen, setSheetOpen] = useState(false);
+  const detailsOpened = useRef(false);
+  useEffect(() => {
+    if (!openDetails) {
+      detailsOpened.current = false;
+      return;
+    }
+    if (detailsOpened.current) {
+      return;
+    }
+    detailsOpened.current = true;
+    // Offline nothing saves, so the request is dropped rather than opening the sheet later.
+    if (!offline) {
+      setSheetOpen(true);
+    }
+    onDetailsOpened?.();
+  }, [openDetails, offline, onDetailsOpened]);
   const [toast, setToast] = useState<ToastState | null>(null);
   useEffect(() => {
     if (toast) {
@@ -323,6 +374,7 @@ function Ready({
         version={facts.updatedAt ?? null}
         offline={offline}
         links={links}
+        onOpenPension={onOpenPension}
         onClose={() => setSheetOpen(false)}
         onSaved={() => {
           setSheetOpen(false);
@@ -564,6 +616,7 @@ function DetailsSheet({
   version: string | null;
   offline: boolean;
   links: PayWebLinks;
+  onOpenPension: () => void;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -589,6 +642,7 @@ function SheetContent({
   version,
   offline,
   links,
+  onOpenPension,
   onClose,
   onSaved,
   onSaving,
@@ -598,6 +652,7 @@ function SheetContent({
   version: string | null;
   offline: boolean;
   links: PayWebLinks;
+  onOpenPension: () => void;
   onClose: () => void;
   onSaved: () => void;
   onSaving: (saving: boolean) => void;
@@ -639,7 +694,16 @@ function SheetContent({
         onCancel={onClose}
         elsewhere={[
           website(links.ageAndPay, PAY_DETAILS.ageAndPayOnWebsite, "pay-details-age-and-pay"),
-          website(links.pension, PAY_DETAILS.pensionOnWebsite, "pay-details-pension-link"),
+          {
+            label: PAY_DETAILS.openPension,
+            // Leaving closes the sheet: never while a save runs, which would drop its result.
+            disabled: saving,
+            onPress: () => {
+              onClose();
+              onOpenPension();
+            },
+            testID: "pay-details-pension-link",
+          },
         ]}
       />
     </Screen>

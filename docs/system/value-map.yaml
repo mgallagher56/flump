@@ -4386,6 +4386,20 @@ browser_storage:
       note: 'mobile app (E12 S18): "on" while Hide amounts is switched on, absent otherwise; Home and the Accounts list draw a mask in place of every amount on this phone only; an unreadable flag hides for that run and writes nothing; cleared on sign-out, session end, deletion and a reinstall, as flump.device-lock',
     }
   - {
+      key: flump.check-in-reminder,
+      storage: secureStore,
+      user_data: false,
+      path: apps/mobile/src/device/storageKeys.ts,
+      note: 'mobile app: "on" while the monthly check-in day reminder is switched on on this phone, absent otherwise; cleared on sign-out, session end, account deletion, financial data reset and a reinstall',
+    }
+  - {
+      key: flump.check-in-reminder-id,
+      storage: secureStore,
+      user_data: false,
+      path: apps/mobile/src/device/storageKeys.ts,
+      note: "mobile app: scheduled notification identifier for the device check-in reminder, kept so disabling or clearing only cancels Flump's own reminder; cleared on disable, sign-out, session end, account deletion, financial data reset and a reinstall",
+    }
+  - {
       key: flump.auth.cache-owner,
       storage: secureStore,
       user_data: true,

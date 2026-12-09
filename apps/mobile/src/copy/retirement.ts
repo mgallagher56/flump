@@ -16,7 +16,9 @@ import { PLAN_TO_AGE_LABEL, UNTIL_AGE_PREFIX } from "@flump/finance-engine/retir
 
 /** Web's page header and hero words that the engine does not build. */
 export const RETIREMENT_PAGE = {
+  /** Kept while web's `retirementCopyParity` test pins it; mobile's page heading is `heading`. */
   title: "Retirement plan",
+  heading: "Your retirement",
   estimateLabel: "Unverified estimate",
   addBirthYear: "Add your year of birth",
   addBirthYearOnWebsite: "Add your year of birth on the website",
