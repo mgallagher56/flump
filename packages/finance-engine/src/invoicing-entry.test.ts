@@ -105,6 +105,15 @@ describe("the invoicing entry", () => {
       "buildInvoicesCsvExport",
       "buildInvoicePrintModel",
       "selectInvoicingPage",
+      "hasAtMostTwoDecimals",
+      "hasFieldErrors",
+      "isValidOptionalEmailText",
+      "parseHoursWorkedText",
+      "parseMoneyText",
+      "parseWholeNumberText",
+      "validateWorkLogFields",
+      "validateInvoiceFields",
+      "validateInvoicingSettingsFields",
     ]) {
       expect(typeof exported.get(name)).toBe("function");
     }
@@ -113,8 +122,10 @@ describe("the invoicing entry", () => {
     expect(entry.DEFAULT_WORK_LOG_HOURS_TEXT).toBe("1");
     expect(entry.FALLBACK_WORK_LOG_HOURLY_RATE_TEXT).toBe("");
     expect(entry.DEFAULT_INVOICE_PREFIX).toBe("INV-");
-    expect(entry.DEFAULT_NEXT_INVOICE_SEQUENCE).toBe(1);
-    expect(entry.DEFAULT_PAYMENT_TERMS_DAYS).toBe(30);
+    expect(entry.MAX_HOURS_WORKED).toBe(10_000);
+    expect(entry.MAX_INVOICE_PREFIX_LENGTH).toBe(20);
+    expect(entry.MAX_PAYMENT_TERMS_DAYS).toBe(365);
+    expect(entry.MAX_NEXT_INVOICE_SEQUENCE).toBe(999_999_999);
     expect(entry.WORK_LOG_BILLED_FILTERS).toEqual(["all", "unbilled", "billed"]);
     expect(entry.WORK_LOG_INITIAL_VISIBLE_COUNT).toBe(8);
     expect(entry.DEFAULT_PRINT_BUSINESS_NAME).toBe("Self-employed invoice");

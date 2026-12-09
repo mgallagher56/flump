@@ -162,3 +162,53 @@ export const Dark: Story = {
     themes: { themeOverride: "dark" },
   },
 };
+
+/** A write the server refused: the plain refusal line above the tabs. */
+export const RefusalLine: Story = {
+  args: {
+    ...baseArgs,
+    actionError:
+      "That change could not be saved. The page has been refreshed with the latest details.",
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const alert = canvas.getByTestId("invoicing-action-error");
+    await expect(alert).toHaveAttribute("role", "alert");
+    await expect(alert).toHaveTextContent("That change could not be saved.");
+  },
+};
+
+/** Values the server would refuse show a line on each field, and nothing is sent. */
+export const FieldErrors: Story = {
+  args: { ...baseArgs, onCreateWorkLog: fn() },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const hours = canvas.getByLabelText("Hours worked");
+    const rate = canvas.getByLabelText("Hourly rate (£)");
+    await userEvent.clear(hours);
+    await userEvent.type(hours, "10000.01");
+    await userEvent.clear(rate);
+    await userEvent.type(rate, "75.125");
+    await userEvent.click(canvas.getByRole("button", { name: "Add work entry" }));
+
+    await expect(args.onCreateWorkLog).not.toHaveBeenCalled();
+    await expect(canvas.getByText("Enter a work description.")).toBeInTheDocument();
+    await expect(
+      canvas.getByText(
+        "Enter hours worked as a number from 0 to 10,000, with up to two decimal places.",
+      ),
+    ).toBeInTheDocument();
+    await expect(hours).toHaveAttribute("aria-invalid", "true");
+    await expect(rate).toHaveAttribute("aria-invalid", "true");
+  },
+};
+
+/** No default hourly rate saved: the rate starts empty and the line amount says Not set. */
+export const NoDefaultRate: Story = {
+  args: { ...baseArgs, settings: { ...settingsFixture, defaultHourlyRate: null } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByTestId("live-entry-amount")).toHaveTextContent("Line amount: Not set");
+    await expect(canvas.getByText("Default rate: Not set.")).toBeInTheDocument();
+  },
+};

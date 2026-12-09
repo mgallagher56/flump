@@ -95,6 +95,8 @@ export const SelfEmployed: Story = {
     await expect(
       (await canvas.findAllByRole("heading", { level: 1, name: "Self-employed" })).length,
     ).toBeGreaterThan(0);
+    const [invoicing] = await canvas.findAllByRole("link", { name: "Work log and invoicing" });
+    await expect(invoicing).toHaveAttribute("href", "/app/invoicing");
     const [add] = await canvas.findAllByRole("button", { name: "Add expense" });
     await userEvent.click(add);
   },

@@ -575,6 +575,18 @@ describe("backendFetchAll", () => {
     ]);
   });
 
+  it("is a bad response when a page body names a next cursor but the header has none", async () => {
+    fetchMock.mockResolvedValueOnce(page({ entries: [], nextCursor: "body-only" }));
+    await expect(
+      backendFetchAll("/work-logs", {
+        accessToken: "t",
+        schema: WorkLogEntryListResponse,
+        items: (body) => body.entries,
+      }),
+    ).rejects.toMatchObject({ kind: "bad-response", endpoint: "/work-logs" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("gives up as a bad response after 100 pages of a cursor that never ends", async () => {
     fetchMock.mockImplementation(async () => page([], "again"));
     await expect(

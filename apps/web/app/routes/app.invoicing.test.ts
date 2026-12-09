@@ -369,6 +369,41 @@ describe("app.invoicing route loader and action (E37 S2)", () => {
     }
   });
 
+  it.each([
+    [
+      "hours above the contract limit",
+      "create-work-log",
+      { date: "2026-11-18", description: "Work", hoursWorked: 10_001, hourlyRate: 50 },
+    ],
+    ["a description too long", "update-work-log", { description: "x".repeat(501) }],
+    [
+      "a bad client email",
+      "create-invoice",
+      {
+        workLogEntryIds: ["22222222-2222-4222-8222-222222222201"],
+        clientName: "Acme Ltd",
+        clientEmail: "not-an-email",
+        issueDate: "2026-11-18",
+      },
+    ],
+    ["payment terms above 365 days", "update-settings", { defaultPaymentTermsDays: 366 }],
+    ["a payload that is not JSON", "update-settings", "{not json"],
+  ])(
+    "answers %s with the refusal line and status 400, sending nothing",
+    async (_label, intent, payload) => {
+      const res = await action(
+        actionArgs(intent, {
+          id: "22222222-2222-4222-8222-222222222201",
+          payload: typeof payload === "string" ? payload : JSON.stringify(payload),
+          version: "2026-11-18T17:00:00.000Z",
+        }),
+      ).then(settled);
+      expect(res.status).toBe(400);
+      expect(res.data).toEqual({ success: false, error: INVOICING_REFUSAL_MESSAGE });
+      expect(backendFetch).not.toHaveBeenCalled();
+    },
+  );
+
   it("shouldRevalidate reloads on 412, 409 and 400", () => {
     expect(shouldRevalidate(revalidateArgs(412))).toBe(true);
     expect(shouldRevalidate(revalidateArgs(409))).toBe(true);

@@ -1,8 +1,12 @@
 import type { InvoiceDto, InvoicingSettingsDto, WorkLogEntryDto } from "@flump/api-contract";
+import { INVOICING_FIELD_MESSAGES as LINES } from "@flump/finance-engine/invoicing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { InvoicingWorkspace } from "./InvoicingWorkspace";
+
+const HOURS_LINE = LINES.hours;
+const RATE_LINE = LINES.rate;
 
 const settingsFixture: InvoicingSettingsDto = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -131,6 +135,30 @@ const renderForValidation = () => {
     />,
   );
   return handlers;
+};
+
+/** The control is marked invalid and its aria-describedby names the element carrying `message`. */
+function expectFieldLine(control: HTMLElement, message: string) {
+  expect(control.getAttribute("aria-invalid")).toBe("true");
+  const ids = control.getAttribute("aria-describedby")?.split(" ") ?? [];
+  const described = ids.map((id) => document.getElementById(id)?.textContent ?? "");
+  expect(described.some((text) => text.includes(message))).toBe(true);
+}
+
+const renderForSettings = () => {
+  const onUpdateSettings = vi.fn();
+  render(
+    <InvoicingWorkspace
+      settings={settingsFixture}
+      settingsEtag='"2026-11-15T10:00:00.000Z"'
+      workLogs={workLogsFixture}
+      invoices={invoicesFixture}
+      todayIso="2026-11-21"
+      initialTab="settings"
+      onUpdateSettings={onUpdateSettings}
+    />,
+  );
+  return onUpdateSettings;
 };
 
 describe("InvoicingWorkspace (E37 S2)", () => {
@@ -329,14 +357,18 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save invoicing settings" }));
     expect(onUpdateSettings).not.toHaveBeenCalled();
     expect(
-      screen.getByText("Enter a default hourly rate of 0 or more, or leave it empty."),
+      screen.getByText(
+        "Enter a default hourly rate of 0 or more, below £10 billion, with up to two decimal places, or leave it empty.",
+      ),
     ).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("Default hourly rate (£)"), {
       target: { value: "95" },
     });
     expect(
-      screen.queryByText("Enter a default hourly rate of 0 or more, or leave it empty."),
+      screen.queryByText(
+        "Enter a default hourly rate of 0 or more, below £10 billion, with up to two decimal places, or leave it empty.",
+      ),
     ).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save invoicing settings" }));
     expect(onUpdateSettings).toHaveBeenCalledWith(
@@ -532,9 +564,9 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       fireEvent.change(screen.getByLabelText("Hours worked"), { target: { value: "abc" } });
       fireEvent.click(screen.getByRole("button", { name: "Add work entry" }));
       expect(onCreateWorkLog).not.toHaveBeenCalled();
-      expect(screen.getByText("Enter a work description.")).toBeTruthy();
-      expect(screen.getByText("Enter hours worked as a number of 0 or more.")).toBeTruthy();
-      expect(screen.getByText("Enter an hourly rate of 0 or more.")).toBeTruthy();
+      expectFieldLine(screen.getByLabelText("Work description"), "Enter a work description.");
+      expectFieldLine(screen.getByLabelText("Hours worked"), HOURS_LINE);
+      expectFieldLine(screen.getByLabelText("Hourly rate (£)"), RATE_LINE);
     });
 
     it("editing work: blank description, negative hours and a rate that is not a number", () => {
@@ -550,10 +582,9 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       expect(onUpdateWorkLog).not.toHaveBeenCalled();
       const editingRow = screen.getByTestId(`work-log-row-${workLogsFixture[0].id}`);
       expect(within(editingRow).getByText("Enter a work description.")).toBeTruthy();
-      expect(
-        within(editingRow).getByText("Enter hours worked as a number of 0 or more."),
-      ).toBeTruthy();
-      expect(within(editingRow).getByText("Enter an hourly rate of 0 or more.")).toBeTruthy();
+      expectFieldLine(screen.getByLabelText("Edit work description"), "Enter a work description.");
+      expectFieldLine(screen.getByLabelText("Edit hours worked"), HOURS_LINE);
+      expectFieldLine(screen.getByLabelText("Edit hourly rate"), RATE_LINE);
     });
 
     it("creating a draft: empty client name and a VAT rate over 100, negative or not a number", () => {
@@ -566,10 +597,8 @@ describe("InvoicingWorkspace (E37 S2)", () => {
         fireEvent.change(screen.getByLabelText("VAT rate (%)"), { target: { value: badVat } });
         fireEvent.click(screen.getByRole("button", { name: "Create draft invoice from selected" }));
         expect(onCreateInvoice).not.toHaveBeenCalled();
-        expect(screen.getByText("Enter a client name.")).toBeTruthy();
-        expect(
-          screen.getByText("Enter a VAT rate between 0 and 100, or leave it empty."),
-        ).toBeTruthy();
+        expectFieldLine(screen.getByLabelText("Client name"), LINES.clientNameMissing);
+        expectFieldLine(screen.getByLabelText("VAT rate (%)"), LINES.vatRate);
       }
     });
 
@@ -590,9 +619,120 @@ describe("InvoicingWorkspace (E37 S2)", () => {
       expect(onUpdateInvoice).not.toHaveBeenCalled();
       const editedCard = screen.getByTestId(`invoice-card-${invoicesFixture[1].id}`);
       expect(within(editedCard).getByText("Enter a client name.")).toBeTruthy();
-      expect(
-        within(editedCard).getByText("Enter a VAT rate between 0 and 100, or leave it empty."),
-      ).toBeTruthy();
+      expectFieldLine(
+        screen.getByTestId(`edit-invoice-client-${invoicesFixture[1].id}`),
+        LINES.clientNameMissing,
+      );
+      expectFieldLine(
+        screen.getByTestId(`edit-invoice-vat-${invoicesFixture[1].id}`),
+        LINES.vatRate,
+      );
+    });
+  });
+
+  describe("contract limits: a value the server would refuse shows a line and sends nothing", () => {
+    it("adding work: hours over 10,000, a rate with three decimals, a long description and client", () => {
+      const { onCreateWorkLog } = renderForValidation();
+      fireEvent.change(screen.getByLabelText("Work description"), {
+        target: { value: "d".repeat(501) },
+      });
+      fireEvent.change(screen.getByLabelText("Client name (optional)"), {
+        target: { value: "c".repeat(201) },
+      });
+      fireEvent.change(screen.getByLabelText("Hours worked"), { target: { value: "10000.01" } });
+      fireEvent.change(screen.getByLabelText("Hourly rate (£)"), { target: { value: "50.125" } });
+      fireEvent.click(screen.getByRole("button", { name: "Add work entry" }));
+      expect(onCreateWorkLog).not.toHaveBeenCalled();
+      expectFieldLine(screen.getByLabelText("Work description"), LINES.descriptionTooLong);
+      expectFieldLine(screen.getByLabelText("Client name (optional)"), LINES.clientNameTooLong);
+      expectFieldLine(screen.getByLabelText("Hours worked"), HOURS_LINE);
+      expectFieldLine(screen.getByLabelText("Hourly rate (£)"), RATE_LINE);
+    });
+
+    it("editing work: hours with three decimals and a description over 500 characters", () => {
+      const { onUpdateWorkLog } = renderForValidation();
+      const row = screen.getByTestId(`work-log-row-${workLogsFixture[0].id}`);
+      fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
+      fireEvent.change(screen.getByLabelText("Edit work description"), {
+        target: { value: "d".repeat(501) },
+      });
+      fireEvent.change(screen.getByLabelText("Edit hours worked"), { target: { value: "1.255" } });
+      fireEvent.change(screen.getByLabelText("Edit hourly rate"), {
+        target: { value: "10000000000" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
+      expect(onUpdateWorkLog).not.toHaveBeenCalled();
+      expectFieldLine(screen.getByLabelText("Edit work description"), LINES.descriptionTooLong);
+      expectFieldLine(screen.getByLabelText("Edit hours worked"), HOURS_LINE);
+      expectFieldLine(screen.getByLabelText("Edit hourly rate"), RATE_LINE);
+    });
+
+    it("creating a draft: a bad email, long name, address and notes, and VAT with three decimals", () => {
+      const { onCreateInvoice } = renderForValidation();
+      fireEvent.click(
+        screen.getByLabelText("Select Frontend accessibility pass for draft invoice"),
+      );
+      fireEvent.change(screen.getByLabelText("Client name"), {
+        target: { value: "c".repeat(201) },
+      });
+      fireEvent.change(screen.getByLabelText("Client email (optional)"), {
+        target: { value: "accounts@client" },
+      });
+      fireEvent.change(screen.getByLabelText("Client address (optional)"), {
+        target: { value: "a".repeat(501) },
+      });
+      fireEvent.change(screen.getByLabelText("VAT rate (%)"), { target: { value: "17.505" } });
+      fireEvent.change(screen.getByLabelText("Payment notes (optional)"), {
+        target: { value: "n".repeat(2001) },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Create draft invoice from selected" }));
+      expect(onCreateInvoice).not.toHaveBeenCalled();
+      expectFieldLine(screen.getByLabelText("Client name"), LINES.clientNameTooLong);
+      expectFieldLine(screen.getByLabelText("Client email (optional)"), LINES.clientEmail);
+      expectFieldLine(
+        screen.getByLabelText("Client address (optional)"),
+        LINES.clientAddressTooLong,
+      );
+      expectFieldLine(screen.getByLabelText("VAT rate (%)"), LINES.vatRate);
+      expectFieldLine(screen.getByLabelText("Payment notes (optional)"), LINES.notesTooLong);
+    });
+
+    it("editing a draft: notes over 2,000 characters", () => {
+      const { onUpdateInvoice } = renderForValidation();
+      const invoicesTab = screen.getByRole("tab", { name: /Invoices/i });
+      fireEvent.pointerDown(invoicesTab, { button: 0 });
+      fireEvent.keyDown(invoicesTab, { key: "Enter", code: "Enter" });
+      const draftCard = screen.getByTestId(`invoice-card-${invoicesFixture[1].id}`);
+      fireEvent.click(within(draftCard).getByRole("button", { name: "Edit draft" }));
+      const notes = screen.getByTestId(`edit-invoice-notes-${invoicesFixture[1].id}`);
+      fireEvent.change(notes, { target: { value: "n".repeat(2001) } });
+      fireEvent.click(screen.getByRole("button", { name: "Save draft changes" }));
+      expect(onUpdateInvoice).not.toHaveBeenCalled();
+      expectFieldLine(notes, LINES.notesTooLong);
+    });
+
+    it.each([
+      ["Default hourly rate (£)", "95.555", LINES.defaultHourlyRate],
+      ["Business name", "b".repeat(201), LINES.businessNameTooLong],
+      ["Business email", "billing@", LINES.businessEmail],
+      ["Business address", "a".repeat(501), LINES.businessAddressTooLong],
+      ["VAT number (optional)", "G".repeat(33), LINES.vatNumberTooLong],
+      ["Invoice prefix", "P".repeat(21), LINES.invoicePrefixTooLong],
+      ["Next invoice number", "abc", LINES.nextInvoiceSequence],
+      ["Next invoice number", "0", LINES.nextInvoiceSequence],
+      ["Default payment terms (days)", "", LINES.defaultPaymentTermsDays],
+      ["Default payment terms (days)", "366", LINES.defaultPaymentTermsDays],
+      ["Default payment terms (days)", "14.5", LINES.defaultPaymentTermsDays],
+    ])("settings: %s set to %j shows its line and sends nothing", (label, value, line) => {
+      const onUpdateSettings = renderForSettings();
+      const control = screen.getByLabelText(label);
+      fireEvent.change(control, { target: { value } });
+      fireEvent.click(screen.getByRole("button", { name: "Save invoicing settings" }));
+      expect(onUpdateSettings).not.toHaveBeenCalled();
+      expectFieldLine(control, line);
+      // Editing the field clears its line.
+      fireEvent.change(control, { target: { value: `${value}1` } });
+      expect(control.getAttribute("aria-invalid")).toBeNull();
     });
   });
 });
