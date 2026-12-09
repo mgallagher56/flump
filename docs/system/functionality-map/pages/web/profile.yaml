@@ -1,0 +1,35 @@
+id: profile
+app: web
+route: /app/profile
+title: Profile
+auth: required
+purpose: Facts about you that the figures use, saved as they change (your name and picture, your age and pay, how we work out your tax, and Partner mode), with a link to Settings. Old settings links (/app/profile?tab=security, data, household, ai_connections, profile_security) answer 301 to the matching Settings tab.
+route_file: apps/web/app/routes/app.profile.tsx
+
+sections:
+  - id: header
+    component: apps/web/app/features/settings/components/ProfilePage/ProfilePage.tsx
+
+  - id: profile-details
+    component: apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx
+    facts_read:
+      - name-and-avatar
+
+  - id: age-and-pay
+    component: apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx
+    facts_read:
+      - birth-year
+      - employment-type
+      - salary
+      - pension-rates
+
+  - id: tax-basis
+    component: apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx
+    facts_read:
+      - tax-region
+      - student-loan-plan
+
+  - id: partner-mode
+    component: apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx
+    facts_read:
+      - partner-mode

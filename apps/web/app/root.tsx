@@ -34,6 +34,7 @@ import { useIsFocusedShell } from "./features/onboarding/focusedShell";
 import { forgetRootUserOnAuthError, useRootUser } from "./hooks/useRootUser";
 import { useRouteFocus } from "./hooks/useRouteFocus";
 import { useScrollRestoreAfterGrowth } from "./hooks/useScrollRestoreAfterGrowth";
+import { useSavedProfile } from "./hooks/useUserProfile";
 import type { UserProfile } from "./hooks/useUserProfile";
 import i18n from "./i18n";
 import { registerSavedDataReload, revalidateRootData } from "./services/conflict";
@@ -233,6 +234,8 @@ interface AppShellProps {
  */
 function AppShell({ user, focused = false, children }: AppShellProps) {
   const hasBottomBarOffset = Boolean(user) && !focused;
+  // The phone bar's three middle tabs come from the saved profile (Settings, General).
+  const profile = useSavedProfile();
   // The hydration signal, set here so pages and the error boundary both raise it: chrome controls
   // read it to stop looking pressable before script runs, and end-to-end tests wait on
   // `html[data-hydrated]` instead of a timeout.
@@ -290,7 +293,7 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
               >
                 {children}
               </main>
-              {!focused && <AppBottomBar user={user} />}
+              {!focused && <AppBottomBar profile={profile} user={user} />}
             </div>
             {hasBottomBarOffset && <AppFooter />}
           </OrbAreaProvider>

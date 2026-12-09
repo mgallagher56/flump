@@ -1,7 +1,7 @@
 id: retirement
 app: web
 route: /app/retirement
-title: Retirement plan
+title: Your retirement
 auth: required
 purpose: See an estimate of yearly retirement income from saved pots and State Pension, test what-if changes with a pot chart and a year-by-year schedule, read UK rules on unused pension allowance (and pensions for the self-employed), and save retirement plan details, which sit above the what-if.
 route_file: apps/web/app/routes/app.retirement.tsx

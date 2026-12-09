@@ -42,6 +42,27 @@ export const OpenFlyout: Story = {
   },
 };
 
+/** Debt and borrowing always opens to Mortgage estimates, even with the Mortgage page off. */
+export const BorrowingFlyout: Story = {
+  args: { routes: [HOME, ...AUTH_NAV_ROUTES] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByTestId("nav-dropdown-trigger-borrowing");
+    trigger.focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const links = within(canvas.getByTestId(trigger.getAttribute("aria-controls") ?? ""))
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
+    await expect(links).toEqual(["/app/debt", "/app/mortgage", "/app/mortgage-estimates"]);
+  },
+};
+
+export const BorrowingFlyoutDark: Story = {
+  ...BorrowingFlyout,
+  globals: { theme: "dark" },
+};
+
 export const Dark: Story = {
   globals: { theme: "dark" },
   args: { routes: [HOME, ...AUTH_NAV_ROUTES] },

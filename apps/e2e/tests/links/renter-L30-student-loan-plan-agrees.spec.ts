@@ -63,8 +63,8 @@ test("L30 the student loan plan agrees on the account and the profile, and take-
     }
     expect(loan.studentLoanPlan).toBe("PLAN_2");
 
-    // The profile's plan: Settings, Profile tab.
-    await page.goto("/app/profile?tab=profile");
+    // The profile's plan: the Profile page.
+    await page.goto("/app/profile");
     const plan = page.getByTestId("student-loan-select");
     await expect(plan).toHaveValue("PLAN_2");
     await expect(plan.locator("option:checked")).toHaveText("Plan 2");

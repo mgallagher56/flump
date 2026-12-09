@@ -1,36 +1,25 @@
 id: settings
 app: web
-route: /app/profile
+route: /app/settings
 title: Settings
 auth: required
-purpose: Across Profile, Security and Data tabs, manage reduce motion, personal details, age and pay, tax basis, net worth choices, monthly check-in day, optional modules (Self Assessment, partner mode), sign-in, beta invites (admins only), AI connections, imports, data export, privacy and browser storage choices, financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person.
-route_file: apps/web/app/routes/app.profile.tsx
+purpose: How the app behaves for you, with a link back to Profile. Across General, Security, Connect AI and Data tabs, choose the phone bar's three middle tabs, manage the optional sections (Self Assessment), net worth choices, monthly check-in day, reduce motion, sign-in, beta invites (admins only), Connect AI tokens and the summary export, imports, data export, privacy and browser storage choices, financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person.
+route_file: apps/web/app/routes/app.settings.tsx
 
 sections:
   - id: header
     component: apps/web/app/features/settings/components/SettingsPage/SettingsPage.tsx
 
-  - id: motion-setting
-    component: apps/web/app/features/settings/components/MotionSetting/MotionSetting.tsx
-
-  - id: profile-details
-    component: apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx
+  - id: phone-tabs
+    component: apps/web/app/features/settings/components/PhoneTabsSetting/PhoneTabsSetting.tsx
     facts_read:
-      - name-and-avatar
+      - phone-tabs
+      - enabled-pages-and-widgets
 
-  - id: age-and-pay
-    component: apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx
+  - id: sections-you-use
+    component: apps/web/app/features/settings/components/SectionsYouUse/SectionsYouUse.tsx
     facts_read:
-      - birth-year
-      - employment-type
-      - salary
-      - pension-rates
-
-  - id: tax-basis
-    component: apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx
-    facts_read:
-      - tax-region
-      - student-loan-plan
+      - enabled-pages-and-widgets
 
   - id: net-worth-choices
     component: apps/web/app/features/settings/components/NetWorthChoices/NetWorthChoices.tsx
@@ -42,11 +31,8 @@ sections:
     facts_read:
       - check-in-day
 
-  - id: sections-you-use
-    component: apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx
-    facts_read:
-      - partner-mode
-      - enabled-pages-and-widgets
+  - id: motion-setting
+    component: apps/web/app/features/settings/components/MotionSetting/MotionSetting.tsx
 
   - id: security-sign-in
     component: apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx
@@ -60,7 +46,7 @@ sections:
     component: apps/web/app/features/ai-connections/components/McpConnectionCard/McpConnectionCard.tsx
 
   - id: security-imports
-    component: apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx
+    component: apps/web/app/features/settings/components/ConnectAiTab/ConnectAiTab.tsx
 
   - id: data-export
     component: apps/web/app/features/settings/components/DataExportSection/DataExportSection.tsx

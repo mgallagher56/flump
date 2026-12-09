@@ -228,7 +228,8 @@ test.describe("the Debt and borrowing nav label fits", () => {
       "/app/pension",
       "/app/debt",
       "/app/mortgage",
-      "/app/profile",
+      "/app/mortgage-estimates",
+      "/app/settings",
       "/tools",
     ]) {
       expect(paths.has(path), `${path} reachable at 768`).toBe(true);

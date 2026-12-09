@@ -18,7 +18,7 @@ const withRouter = (args: { offerDownload?: boolean }): React.ReactElement => {
   offerDownload = args.offerDownload;
   const Stub = createRoutesStub([
     { path: "/", Component: Sections },
-    { path: "/app/profile", action: deleteAction },
+    { path: "/app/settings", action: deleteAction },
   ]);
   return <Stub initialEntries={["/"]} />;
 };

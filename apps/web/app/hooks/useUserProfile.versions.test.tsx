@@ -62,6 +62,7 @@ describe("normalizeProfile", () => {
       enabledPages: SIX_PAGES,
       dashboardWidgets: SIX_PAGES,
       dashboardWidgetOrder: [],
+      phoneTabs: null,
       customBudgetCategories: [],
       partnerMode: false,
       hasResetFinancialData: false,

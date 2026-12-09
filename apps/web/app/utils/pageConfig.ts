@@ -87,7 +87,7 @@ export const APP_PAGES: Record<AppPageKey, AppPageConfig> = {
   },
   retirement: {
     key: "retirement",
-    label: "Retirement plan",
+    label: "Retirement",
     route: "/app/retirement",
     description: "Your retirement target, estimated yearly income in today's prices and housing",
     category: "planning",
@@ -114,7 +114,7 @@ export const APP_PAGES: Record<AppPageKey, AppPageConfig> = {
 export const ALL_DASHBOARD_WIDGET_KEYS: Array<DashboardWidgetKey> = [...ALL_PAGE_KEYS];
 
 /**
- * Opt-in modules are off by default and switched on in Profile (or by onboarding when the user is
+ * Opt-in modules are off by default and switched on in Settings (or by onboarding when the user is
  * self-employed). Self Assessment is the only one today (E16 D3-B).
  */
 export const OPT_IN_PAGE_KEYS: Array<AppPageKey> = ["tax"];

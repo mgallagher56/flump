@@ -72,6 +72,7 @@ export const VISUAL_ROUTES: ReadonlyArray<VisualRoute> = [
   web("retirement", "/app/retirement"),
   web("savings", "/app/savings"),
   web("self-assessment", "/app/self-assessment"),
+  web("settings", "/app/settings"),
   web("take-home", "/app/take-home"),
   web("tools", "/tools", false),
   web("tools-100k-trap", "/tools/uk-100k-tax-trap-calculator", false),

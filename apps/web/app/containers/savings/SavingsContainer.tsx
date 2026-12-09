@@ -238,7 +238,9 @@ const SavingsContainer: FC = () => {
                 <Link to="/app/mortgage-estimates">See mortgage estimates</Link>
               ) : undefined
             }
-            id="savings-scenario"
+            // The anchor of /app/savings#forecast: Take-home pay's pay rise and the old Forecast
+            // page land here.
+            id="forecast"
             isModified={isModified}
             showLabel="Show what-if: grow your savings"
             summary={

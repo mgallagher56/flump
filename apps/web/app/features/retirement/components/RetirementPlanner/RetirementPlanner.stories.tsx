@@ -74,7 +74,7 @@ export const Light: Story = {
   args: baseArgs,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Retirement plan")).toBeInTheDocument();
+    await expect(canvas.getByText("Your retirement")).toBeInTheDocument();
     // The plan details sit first, closed to their summary; "Try a change" starts closed below.
     const details = canvas.getByRole("button", { name: "Your plan details" });
     await expect(details).toHaveAttribute("aria-expanded", "false");

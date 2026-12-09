@@ -38,7 +38,7 @@ describe("McpConnectionCard", () => {
   it("is two settings sections, each with one h2 and no version or SDK jargon", () => {
     const { container } = render(<McpConnectionCard />);
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(headings).toEqual(["AI connections (preview)", "Export a summary for an AI assistant"]);
+    expect(headings).toEqual(["Connect AI (preview)", "Export a summary for an AI assistant"]);
     const text = container.textContent ?? "";
     expect(text).not.toMatch(/SDK|v1\.0|baseline|sample data/i);
   });
@@ -67,7 +67,7 @@ describe("McpConnectionCard", () => {
     fireEvent.click(toggle);
     const panel = screen.getByTestId("set-up-panel");
     expect(within(panel).getAllByRole("listitem")).toHaveLength(HOW_TO_CONNECT_STEPS.length);
-    const link = within(panel).getByRole("link", { name: /AI connections on the Flump website/ });
+    const link = within(panel).getByRole("link", { name: /Connect AI on the Flump website/ });
     expect(link.getAttribute("href")).toBe("https://example.test/features/ai-connection#setup");
     expect(screen.queryByText(/no setup guide/)).toBeNull();
     expect(screen.queryByText(/npx/)).toBeNull();

@@ -2,16 +2,22 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { ResponsiveProvider } from "~/context/ResponsiveContext";
+import type { PhoneBarProfile } from "../navConfig";
 import { AppBottomBar } from "./AppBottomBar";
 
 // The global test setup stubs router pieces; this test needs the real location and Link.
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
-const renderBar = (user: unknown, path: string, onMoreClick?: () => void) =>
+const renderBar = (
+  user: unknown,
+  path: string,
+  onMoreClick?: () => void,
+  profile?: PhoneBarProfile,
+) =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <ResponsiveProvider initialIsMobile={true}>
-        <AppBottomBar user={user} onMoreClick={onMoreClick} />
+        <AppBottomBar profile={profile} user={user} onMoreClick={onMoreClick} />
       </ResponsiveProvider>
     </MemoryRouter>,
   );
@@ -49,6 +55,20 @@ describe("<AppBottomBar />", () => {
     renderBar({ id: "1" }, "/app/budget", onMoreClick);
     fireEvent.click(screen.getByTestId("nav-more"));
     expect(onMoreClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the three tabs the person picked, and marks the current one", () => {
+    const profile = { phoneTabs: ["savings", "debt", "takeHome"], enabledPages: [] };
+    renderBar({ id: "1" }, "/app/debt", undefined, profile);
+    const links = screen.getAllByRole("link");
+    // The test i18n shows label keys: Debt's is its short one ("Debt", not "Cards and loans").
+    expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
+      ["home", "/"],
+      ["savings", "/app/savings"],
+      ["phoneTabDebt", "/app/debt"],
+      ["taxAndPay", "/app/take-home"],
+    ]);
+    expect(screen.getByRole("link", { current: "page" }).getAttribute("href")).toBe("/app/debt");
   });
 
   it("shows nothing to a signed-out visitor", () => {

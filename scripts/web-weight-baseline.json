@@ -121,6 +121,12 @@
         "cssGzip": 41406
       }
     },
+    "routes/app.settings": {
+      "baseline": {
+        "firstLoadJsGzip": 399720,
+        "cssGzip": 41406
+      }
+    },
     "routes/app.retirement": {
       "baseline": {
         "firstLoadJsGzip": 520588,

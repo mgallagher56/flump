@@ -23,12 +23,12 @@ vi.mock("~/utils/auth.server", () => ({
 }));
 
 import { BackendError } from "~/services/backend-error";
-import { loader } from "./app.profile";
+import { loader } from "./app.settings";
 
 const PROFILE = { id: "u1", email: null };
 
 const runLoader = async () => {
-  const request = new Request("https://app.example/app/profile");
+  const request = new Request("https://app.example/app/settings");
   const result = await loader({
     request,
     url: new URL(request.url),

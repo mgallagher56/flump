@@ -3,7 +3,6 @@ import { Button, Card, ConfirmDialog, PageSection } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
-import { useNavigate } from "react-router";
 import { RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
 import { DataExportSection } from "~/features/settings/components/DataExportSection/DataExportSection";
 import { DeleteAccountSection } from "~/features/settings/components/DeleteAccountSection/DeleteAccountSection";
@@ -16,6 +15,7 @@ import {
   sectionCard,
   statusText,
 } from "~/features/settings/settings.styles";
+import { useNavigateOrLoad } from "~/hooks/useNavigateOrLoad";
 import {
   RESET_FINANCIAL_DATA_CONFIRMATION,
   RecentLoginRequiredError,
@@ -39,20 +39,7 @@ export const DataTab: FC = () => {
   const { resetFinancialData } = useUserProfile();
   const { status: deleteStatus, submit: handleDeleteAccount } = useDeleteAccount();
 
-  let navigate: (to: string) => void;
-  try {
-    // oxlint-disable-next-line react-hooks/rules-of-hooks -- fallback when rendered outside Router in unit tests
-    const routerNavigate = useNavigate();
-    navigate = (to: string) => {
-      void routerNavigate(to);
-    };
-  } catch {
-    navigate = (to: string) => {
-      if (typeof window !== "undefined") {
-        window.location.href = to;
-      }
-    };
-  }
+  const navigate = useNavigateOrLoad();
 
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [resettingData, setResettingData] = useState(false);

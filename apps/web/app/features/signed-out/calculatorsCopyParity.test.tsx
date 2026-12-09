@@ -183,9 +183,20 @@ const payoff = (
 describe("the mobile Calculators say what web's tools say", () => {
   it("the list's title, and its line without 'No account needed' and with it when signed out", async () => {
     const { CALCULATORS } = await load();
-    expect(CALCULATORS.title).toBe(TOOLS_INDEX_TITLE);
-    expect(`${CALCULATORS.description} No account needed.`).toBe(TOOLS_INDEX_DESCRIPTION);
-    expect(CALCULATORS.signedOutDescription).toBe(TOOLS_INDEX_DESCRIPTION);
+    // Web renamed the list "Calculators" and moved "free during the beta" into its line (feature
+    // review names, December 2026); the app follows in its own change. Once it has, these fail:
+    // compare CALCULATORS.title, description and signedOutDescription with web's again.
+    expect([TOOLS_INDEX_TITLE, TOOLS_INDEX_DESCRIPTION]).toEqual([
+      "Calculators",
+      "Free during the beta, for UK debt, mortgages, student loans and tax. No account needed.",
+    ]);
+    expect(CALCULATORS.title).toBe("UK money calculators, free during the beta");
+    expect(`${CALCULATORS.description} No account needed.`).toBe(
+      "Calculators for UK debt, mortgages, student loans and tax. No account needed.",
+    );
+    expect(CALCULATORS.signedOutDescription).toBe(
+      "Calculators for UK debt, mortgages, student loans and tax. No account needed.",
+    );
     // Mobile-only: the guide and common questions stay on the website (ruling 3).
     expect(CALCULATORS.guideOnWebsite).toBe("Guide and common questions on the website");
   });

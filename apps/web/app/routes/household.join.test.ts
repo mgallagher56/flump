@@ -311,7 +311,7 @@ describe("/household/join", () => {
     });
     const response = responseOf(await joinAction(args("POST", COOKIE)));
     expect(response.status).toBe(302);
-    expect(response.headers.get("Location")).toBe("/app/profile?tab=household");
+    expect(response.headers.get("Location")).toBe("/app/settings?tab=household");
     expect(response.headers.get("Set-Cookie")).toContain("Max-Age=0");
     expect(bodyOf(2)).toEqual({ method: "POST", body: { token: TOKEN } });
   });

@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, within } from "storybook/test";
 import { DEFAULT_PROFILE } from "~/hooks/useUserProfile";
-import { ProfileTab } from "./ProfileTab";
+import { ProfileSections } from "./ProfileSections";
 
-const meta: Meta<typeof ProfileTab> = {
-  title: "3. Patterns/Settings/ProfileTab",
-  component: ProfileTab,
+const meta: Meta<typeof ProfileSections> = {
+  title: "3. Patterns/Settings/ProfileSections",
+  component: ProfileSections,
   parameters: { layout: "padded" },
   args: {
     profile: { ...DEFAULT_PROFILE, firstName: "Jane", lastName: "Doe", taxRegion: "ENGLAND" },
@@ -13,7 +13,7 @@ const meta: Meta<typeof ProfileTab> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof ProfileTab>;
+type Story = StoryObj<typeof ProfileSections>;
 
 export const Default: Story = {
   play: async ({ canvasElement }) => {
@@ -34,3 +34,5 @@ export const NoPicture: Story = {
     await expect(canvas.queryByRole("button", { name: "Delete picture" })).toBeNull();
   },
 };
+
+export const Dark: Story = { globals: { theme: "dark" } };

@@ -1,4 +1,4 @@
-import { Bot, Calculator, LogOut, MessageSquare, Settings } from "@flump/icons/web";
+import { Bot, Calculator, LogOut, MessageSquare, Settings, UserRound } from "@flump/icons/web";
 import { focusWithoutJump, Icon } from "@repo/ui";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Form, Link } from "react-router";
 import { useHydrated } from "~/hooks/useHydrated";
 import { APP_VERSION, feedbackMailto } from "~/utils/support";
-import { CONNECT_AI_ROUTE } from "../navConfig";
+import { CONNECT_AI_ROUTE, PROFILE_ROUTE, SETTINGS_ROUTE } from "../navConfig";
 import UserAvatar from "../UserAvatar";
 import { container, divider, item, panel, srOnly, trigger } from "./AvatarMenu.styles";
 
@@ -16,7 +16,8 @@ interface AvatarMenuProps {
 }
 
 /**
- * Account menu (IA review T-IA-6): Settings, Connect AI, Free calculators, Send feedback, Sign out.
+ * Account menu (IA review T-IA-6): Profile, Settings, Connect AI, Calculators, Send feedback and
+ * Sign out.
  * It replaces the bare avatar link so these destinations share one home, and it is where help and
  * contact live in the app (UX-GUIDELINES N8), since the app footer is a single line.
  */
@@ -101,7 +102,11 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
       {open && (
         // oxlint-disable-next-line jsx-a11y/interactive-supports-focus -- key handling for the roving menu focus; focus sits on the menu items
         <div className={panel()} id={menuId} role="menu" onKeyDown={onMenuKeyDown}>
-          <Link className={item()} role="menuitem" to="/app/profile" onClick={() => close(false)}>
+          <Link className={item()} role="menuitem" to={PROFILE_ROUTE} onClick={() => close(false)}>
+            <Icon icon={UserRound} size="sm" />
+            {t("profile", "Profile")}
+          </Link>
+          <Link className={item()} role="menuitem" to={SETTINGS_ROUTE} onClick={() => close(false)}>
             <Icon icon={Settings} size="sm" />
             {t("settings", "Settings")}
           </Link>
@@ -116,7 +121,7 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
           </Link>
           <Link className={item()} role="menuitem" to="/tools" onClick={() => close(false)}>
             <Icon icon={Calculator} size="sm" />
-            {t("freeCalculators", "Free calculators")}
+            {t("calculators", "Calculators")}
           </Link>
           <a
             className={item()}

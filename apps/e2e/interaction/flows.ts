@@ -67,8 +67,9 @@ async function openFromNav(actor: Actor, group: string, link: string): Promise<v
   }
   const nav = page.getByRole("navigation", { name: "Primary" });
   await actor.press(nav.getByRole("button", { name: group }));
-  // The group menu's links carry a description after the page name.
-  await actor.press(nav.getByRole("link", { name: new RegExp(`^${link}\\b`) }));
+  // The group menu's links carry a description after the page name, and one page name can begin
+  // another ("Mortgage", "Mortgage estimates"), so match the link holding the exact name.
+  await actor.press(nav.getByRole("link").filter({ has: page.getByText(link, { exact: true }) }));
 }
 
 export const FLOWS: Array<Flow> = [

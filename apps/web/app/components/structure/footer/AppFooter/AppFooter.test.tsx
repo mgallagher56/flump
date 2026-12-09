@@ -25,9 +25,9 @@ describe("AppFooter", () => {
       .getAllByRole("link")
       .map((link) => link.getAttribute("href")?.split("?subject")[0]);
     expect(hrefs).toEqual([
-      "/app/profile",
-      "/app/profile?tab=security",
-      "/app/profile?tab=data",
+      "/app/settings",
+      "/app/settings?tab=security",
+      "/app/settings?tab=data",
       "/tools",
       "/tools",
       `mailto:${SUPPORT_EMAIL}`,

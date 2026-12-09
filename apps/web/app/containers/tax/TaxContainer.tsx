@@ -78,7 +78,7 @@ export const TAX_UNVERIFIED_LEAD = DELTA_PANEL_COPY.unverifiedBanner;
 const PAGE_TITLE = "Self Assessment";
 
 /**
- * Adds "tax" to a stored list exactly as the settings toggle does (ProfileTab): the list is kept
+ * Adds "tax" to a stored list exactly as the settings toggle does (SectionsYouUse): the list is kept
  * as it is, an empty list included, since that is the user's choice. Only an absent list uses the
  * default the toggle sees, the normalised profile default.
  */

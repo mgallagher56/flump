@@ -1,4 +1,4 @@
-import { DASHBOARD_SECTION_KEYS } from "@flump/api-contract";
+import { DASHBOARD_SECTION_KEYS, isPhoneTabKey, PHONE_TAB_COUNT } from "@flump/api-contract";
 import type { UpdateChecklistRequest, UpdateProfileRequest } from "@flump/api-contract";
 import { BadRequestException } from "@nestjs/common";
 import { STUDENT_LOAN_PLANS, UserProfile } from "../../entities/user-profile.entity";
@@ -73,6 +73,27 @@ export function checkInDayOrNull(value: unknown): number | null {
   throw new BadRequestException("checkInDay must be a whole day from 1 to 31 or null");
 }
 
+/**
+ * The phone bar's three middle tabs: known page keys, each once, exactly three. Null clears the
+ * pick back to the default three. Anything else is a 400, never a CHECK-violation 500.
+ */
+export function phoneTabsOrNull(value: unknown): Array<string> | null {
+  if (value === null) {
+    return null;
+  }
+  if (
+    Array.isArray(value) &&
+    value.length === PHONE_TAB_COUNT &&
+    value.every(isPhoneTabKey) &&
+    new Set(value).size === value.length
+  ) {
+    return [...value];
+  }
+  throw new BadRequestException(
+    `phoneTabs must be ${PHONE_TAB_COUNT} different known page keys or null`,
+  );
+}
+
 export function studentLoanPlansOrNull(value: unknown): Array<StudentLoanPlan> | null {
   if (value === null) {
     return null;
@@ -117,6 +138,7 @@ export function formatProfileRow(profile: UserProfile) {
     taxRegion: profile.taxRegion ?? null,
     birthYear: profile.birthYear ?? null,
     checkInDay: profile.checkInDay ?? null,
+    phoneTabs: Array.isArray(profile.phoneTabs) ? profile.phoneTabs : null,
     studentLoanPlans: profile.studentLoanPlans ?? null,
     housingStatus: profile.housingStatus ?? null,
     monthlyHousingCost: profile.monthlyHousingCost ?? null,

@@ -78,10 +78,10 @@ describe("logout action", () => {
 
   it("sends a 'Sign in again' sign-out to /login with the settings Data tab return path", async () => {
     vi.stubEnv("WORKOS_REDIRECT_URI", "https://web.example.test/callback");
-    const body = new URLSearchParams({ next: "/app/profile?tab=data" });
+    const body = new URLSearchParams({ next: "/app/settings?tab=data" });
     await action(argsFor(new Request("https://web.example.test/logout", { method: "POST", body })));
     expect(mocks.signOut.mock.calls[0][1]).toEqual({
-      returnTo: "https://web.example.test/login?returnTo=%2Fapp%2Fprofile%3Ftab%3Ddata",
+      returnTo: "https://web.example.test/login?returnTo=%2Fapp%2Fsettings%3Ftab%3Ddata",
     });
   });
 
@@ -96,7 +96,7 @@ describe("logout action", () => {
 
   it("builds the return URL from configuration, never from forwarded host headers", async () => {
     vi.stubEnv("WORKOS_REDIRECT_URI", "https://web.example.test/callback");
-    const body = new URLSearchParams({ next: "/app/profile?tab=data" });
+    const body = new URLSearchParams({ next: "/app/settings?tab=data" });
     await action(
       argsFor(
         new Request("https://web.example.test/logout", {
@@ -107,20 +107,20 @@ describe("logout action", () => {
       ),
     );
     expect(mocks.signOut.mock.calls[0][1].returnTo).toBe(
-      "https://web.example.test/login?returnTo=%2Fapp%2Fprofile%3Ftab%3Ddata",
+      "https://web.example.test/login?returnTo=%2Fapp%2Fsettings%3Ftab%3Ddata",
     );
   });
 
   it("falls back to a relative return path when no app origin is configured", async () => {
     vi.stubEnv("WORKOS_REDIRECT_URI", "");
     mocks.hasSealedSession.mockResolvedValue(false);
-    const body = new URLSearchParams({ next: "/app/profile?tab=data" });
+    const body = new URLSearchParams({ next: "/app/settings?tab=data" });
     const res = responseOf(
       await action(
         argsFor(new Request("https://web.example.test/logout", { method: "POST", body })),
       ),
     );
-    expect(res.headers.get("Location")).toBe("/login?returnTo=%2Fapp%2Fprofile%3Ftab%3Ddata");
+    expect(res.headers.get("Location")).toBe("/login?returnTo=%2Fapp%2Fsettings%3Ftab%3Ddata");
   });
 
   it("ignores any other return path (no open redirect)", async () => {

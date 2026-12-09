@@ -19,7 +19,7 @@ const play: Story["play"] = async ({ canvasElement }) => {
   await expect(canvas.getByRole("navigation", { name: "Footer" })).toBeInTheDocument();
   await expect(canvas.getByRole("link", { name: "Settings" })).toHaveAttribute(
     "href",
-    "/app/profile",
+    "/app/settings",
   );
 };
 

@@ -1,9 +1,10 @@
-const SETTINGS_TABS = ["profile", "security", "data", "household"] as const;
+const SETTINGS_TABS = ["general", "security", "connect-ai", "data", "household"] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 const BASE_TAB_ITEMS: ReadonlyArray<{ value: SettingsTab; label: string }> = [
-  { value: "profile", label: "Profile" },
+  { value: "general", label: "General" },
   { value: "security", label: "Security" },
+  { value: "connect-ai", label: "Connect AI" },
   { value: "data", label: "Data" },
 ];
 
@@ -19,27 +20,53 @@ export const settingsTabItems = (
     : BASE_TAB_ITEMS;
 
 /**
- * The settings tab named by `?tab=`, or null for anything unknown. The old names
- * (`profile_security`, `ai_connections`) still work so existing links and bookmarks keep landing
- * in the right place. `household` is known only when the tab is available; otherwise it is treated
- * like any unknown name.
+ * Every `?tab=` name that opens a Settings tab, old names included, so existing links and
+ * bookmarks keep landing in the right place: `ai_connections` (the AI tab before it was named
+ * Connect AI) and `profile_security` (the old "Profile and security" tab, whose sign-in part is
+ * Security). `profile` is not here: it names the Profile page.
+ */
+const TAB_NAMES = {
+  general: "general",
+  security: "security",
+  profile_security: "security",
+  "connect-ai": "connect-ai",
+  ai_connections: "connect-ai",
+  data: "data",
+  household: "household",
+} as const satisfies Readonly<Record<string, SettingsTab>>;
+
+const isTabName = (name: string): name is keyof typeof TAB_NAMES => Object.hasOwn(TAB_NAMES, name);
+
+/** The Settings tab a `?tab=` name means, whether or not that tab is shown; null for any other. */
+const settingsTabFromName = (name: string | null): SettingsTab | null =>
+  name !== null && isTabName(name) ? TAB_NAMES[name] : null;
+
+/**
+ * The settings tab named by `?tab=`, or null for anything unknown. `household` is known only when
+ * the tab is available; otherwise it is treated like any unknown name.
  */
 export const parseSettingsTab = (
   search: string,
   options: { householdAvailable?: boolean } = {},
 ): SettingsTab | null => {
-  const tab = new URLSearchParams(search).get("tab");
-  if (tab === "profile" || tab === "profile_security") {
-    return "profile";
+  const tab = settingsTabFromName(new URLSearchParams(search).get("tab"));
+  if (tab === "household" && options.householdAvailable !== true) {
+    return null;
   }
-  if (tab === "security" || tab === "ai_connections") {
-    return "security";
+  return tab;
+};
+
+/**
+ * Where an old `/app/profile?tab=...` link now lives (the Profile and Settings split, December
+ * 2026): `/app/settings` with the tab's new name and every other query parameter kept. Null when
+ * the link is the Profile page's own (no tab, `tab=profile` or an unknown name).
+ */
+export const settingsRedirectForProfileUrl = (url: URL): string | null => {
+  const tab = settingsTabFromName(url.searchParams.get("tab"));
+  if (tab === null) {
+    return null;
   }
-  if (tab === "data") {
-    return "data";
-  }
-  if (tab === "household" && options.householdAvailable === true) {
-    return "household";
-  }
-  return null;
+  const params = new URLSearchParams(url.searchParams);
+  params.set("tab", tab);
+  return `/app/settings?${params.toString()}`;
 };

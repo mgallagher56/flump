@@ -15,13 +15,13 @@ vi.mock("~/utils/auth.server", () => ({
 }));
 
 import { BackendError } from "~/services/backend-error";
-import { action, loader } from "./app.profile";
+import { action, loader } from "./app.settings";
 
 /** Route arguments for a request; the settings loader and action read only `request`. */
 const argsFor = (request: Request): ActionFunctionArgs => ({
   request,
   url: new URL(request.url),
-  pattern: "/app/profile",
+  pattern: "/app/settings",
   params: {},
   context: new RouterContextProvider(),
 });
@@ -56,7 +56,7 @@ const answer = (byEndpoint: Record<string, object>) =>
 const calledEndpoints = () => backendFetch.mock.calls.map((c) => c[0]);
 
 const runLoader = async () => {
-  const result = await loader(argsFor(new Request("https://app.example/app/profile")));
+  const result = await loader(argsFor(new Request("https://app.example/app/settings")));
   return result.data.household;
 };
 
@@ -101,7 +101,7 @@ describe("settings loader: the household probe (fail closed)", () => {
 });
 
 const startingTab = async (search: string) => {
-  const result = await loader(argsFor(new Request(`https://app.example/app/profile${search}`)));
+  const result = await loader(argsFor(new Request(`https://app.example/app/settings${search}`)));
   return result.data.initialTab;
 };
 
@@ -112,27 +112,30 @@ describe("settings loader: the starting tab is chosen on the server", () => {
 
   it.each([
     ["?tab=household", "household"],
+    ["?tab=general", "general"],
     ["?tab=security", "security"],
+    ["?tab=connect-ai", "connect-ai"],
     ["?tab=data", "data"],
-    ["?tab=profile_security", "profile"],
-    ["?tab=ai_connections", "security"],
-    ["?tab=nope", "profile"],
-    ["", "profile"],
+    ["?tab=profile_security", "security"],
+    ["?tab=ai_connections", "connect-ai"],
+    ["?tab=profile", "general"],
+    ["?tab=nope", "general"],
+    ["", "general"],
   ])("with households on, %s opens %s", async (search, expected) => {
     answer({ "/household": NOT_IN_ONE });
     expect(await startingTab(search)).toBe(expected);
   });
 
-  it("with households off, ?tab=household opens Profile like an unknown tab", async () => {
+  it("with households off, ?tab=household opens General like an unknown tab", async () => {
     answer({ "/household": new BackendError("not-found", "/household", 404) });
-    expect(await startingTab("?tab=household")).toBe("profile");
+    expect(await startingTab("?tab=household")).toBe("general");
   });
 });
 
 const runAction = async (fields: Record<string, string>) => {
   const body = new URLSearchParams(fields);
   const result = await action(
-    argsFor(new Request("https://app.example/app/profile", { method: "POST", body })),
+    argsFor(new Request("https://app.example/app/settings", { method: "POST", body })),
   );
   if (result instanceof Response) {
     throw new Error("expected the action to answer with data, not a Response");

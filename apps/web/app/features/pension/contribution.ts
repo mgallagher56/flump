@@ -15,7 +15,7 @@ export const NOT_SET = "Not set";
  */
 export type ContributionUnit = "percent" | "monthly";
 
-/** The one switch between the two forms (the shared Tabs), on the Profile tab. */
+/** The one switch between the two forms (the shared Tabs), on the Profile page. */
 export const CONTRIBUTION_UNIT_LABEL = "Enter pension contributions as";
 export const CONTRIBUTION_UNIT_ITEMS: Array<{ value: ContributionUnit; label: string }> = [
   { value: "percent", label: "% of salary" },

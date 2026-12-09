@@ -27,7 +27,7 @@ vi.mock("~/services/backend-client.server", () => ({
 }));
 
 import { apiConfig } from "~/config.server";
-import { action, shouldRevalidate } from "~/routes/app.profile";
+import { action, shouldRevalidate } from "~/routes/app.settings";
 import { runWithRequestId } from "~/security/request-id.server";
 import {
   CLIENT_IP_HEADER,
@@ -45,7 +45,7 @@ const argsFor = (request: Request): ActionFunctionArgs => ({
   context: new RouterContextProvider(),
 });
 
-const deleteRequest = (fields: Record<string, string>, url = "http://localhost/app/profile") =>
+const deleteRequest = (fields: Record<string, string>, url = "http://localhost/app/settings") =>
   action(argsFor(new Request(url, { method: "POST", body: new URLSearchParams(fields) })));
 
 /** The action's answer when it is data; throws when it is a Response (a redirect). */
@@ -89,7 +89,7 @@ describe("settings route action: delete account", () => {
   it("on deleted, clears the session cookies and reloads the signed-out page", async () => {
     backendFetch.mockResolvedValue({ status: "deleted" });
     const res = responseAnswer(
-      await deleteRequest(confirmFields, "https://app.example/app/profile"),
+      await deleteRequest(confirmFields, "https://app.example/app/settings"),
     );
     expect(res).toBeInstanceOf(Response);
     expect(res.status).toBe(302);

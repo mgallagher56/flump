@@ -5,10 +5,17 @@ import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import { useResponsive } from "~/context/ResponsiveContext";
 import { buildBottomBarItems, findActiveBottomBarKey, MORE_NAV_KEY } from "../buildNavManifest";
+import { bottomBarTabs, DEFAULT_BOTTOM_BAR_TABS } from "../navConfig";
+import type { PhoneBarProfile } from "../navConfig";
 import { createRenderNavLink } from "../renderNavLink";
 
 export interface AppBottomBarProps {
   user?: unknown;
+  /**
+   * The signed-in profile: its `phoneTabs` pick the three tabs between Home and More (Settings,
+   * General), and its switched-off pages are skipped. Without it the bar shows the default tabs.
+   */
+  profile?: PhoneBarProfile | null;
   /** Overrides the More button action (defaults to toggling the mobile drawer). */
   onMoreClick?: () => void;
 }
@@ -19,12 +26,17 @@ export interface AppBottomBarProps {
  * the only navigation control (the header drops its menu button): "More" opens the navigation
  * drawer (Debt lives there).
  */
-export const AppBottomBar: FC<AppBottomBarProps> = ({ user, onMoreClick }) => {
+export const AppBottomBar: FC<AppBottomBarProps> = ({ user, profile, onMoreClick }) => {
   const { pathname } = useLocation();
   const { t } = useTranslation();
   const { toggleMobileDrawer, isMobileDrawerOpen } = useResponsive();
 
-  const items = useMemo(() => buildBottomBarItems(t), [t]);
+  // A missing profile keeps the default bar, like the mobile app's.
+  const tabs = useMemo(
+    () => (user && profile ? bottomBarTabs(profile) : DEFAULT_BOTTOM_BAR_TABS),
+    [user, profile],
+  );
+  const items = useMemo(() => buildBottomBarItems(t, tabs), [t, tabs]);
   const renderLink = useMemo(
     () =>
       createRenderNavLink({
@@ -43,7 +55,7 @@ export const AppBottomBar: FC<AppBottomBarProps> = ({ user, onMoreClick }) => {
 
   return (
     <MobileBottomBar
-      activeKey={findActiveBottomBarKey(pathname)}
+      activeKey={findActiveBottomBarKey(pathname, tabs)}
       items={items}
       label="Main navigation"
       renderLink={renderLink}

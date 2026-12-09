@@ -63,6 +63,11 @@ export interface UserProfile {
   enabledPages: Array<string>;
   dashboardWidgets: Array<string>;
   dashboardWidgetOrder: Array<string>;
+  /**
+   * The phone bar's three middle tabs (phone tab keys from @flump/api-contract); null = the
+   * default tabs (Accounts, Budget, Pay).
+   */
+  phoneTabs?: Array<string> | null;
   customBudgetCategories?: Array<string>;
   /** Net worth choices: property with its mortgage (default on), student loan (default off). */
   netWorthCountsProperty?: boolean;
@@ -107,6 +112,7 @@ export const DEFAULT_PROFILE: UserProfile = {
   dashboardWidgets: ["accounts", "budget", "debt", "savings", "pension", "mortgage"],
   // Empty: the dashboard's default section order until the user moves a section.
   dashboardWidgetOrder: [],
+  phoneTabs: null,
   customBudgetCategories: [],
   partnerMode: false,
   hasResetFinancialData: false,
@@ -201,6 +207,7 @@ export const normalizeProfile = (p: Partial<UserProfile>): UserProfile => ({
   dashboardWidgetOrder: Array.isArray(p.dashboardWidgetOrder)
     ? stripRetiredKeys(p.dashboardWidgetOrder)
     : DEFAULT_PROFILE.dashboardWidgetOrder,
+  phoneTabs: Array.isArray(p.phoneTabs) ? p.phoneTabs : null,
 });
 
 function messageFrom(err: unknown, fallback: string): Error {

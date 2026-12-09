@@ -33,7 +33,8 @@ const CASES: Array<Case> = [
   { path: "/app/debt", bar: null, drawer: "Cards and loans" },
   { path: "/app/mortgage", bar: null, drawer: "Mortgage" },
   { path: "/app/profile", bar: null, drawer: "Settings" },
-  { path: "/app/profile?tab=ai_connections", bar: null, drawer: "Connect AI" },
+  { path: "/app/settings", bar: null, drawer: "Settings" },
+  { path: "/app/settings?tab=connect-ai", bar: null, drawer: "Connect AI" },
   { path: "/app/imports", bar: null, drawer: null },
   { path: "/tools", bar: null, drawer: "Calculators" },
 ];

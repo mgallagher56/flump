@@ -225,11 +225,25 @@ surfaces:
       path: apps/web/app/routes/app.invoicing.tsx,
     }
   - {
+      id: profile,
+      name: Profile,
+      kind: page,
+      route: /app/profile,
+      path: apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx,
+    }
+  - {
       id: settings,
       name: Settings,
       kind: page,
-      route: /app/profile,
-      path: apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx,
+      route: /app/settings,
+      path: apps/web/app/features/settings/components/SettingsPage/SettingsPage.tsx,
+    }
+  - {
+      id: navigation,
+      name: App navigation (header,
+      phone bar and drawer),
+      kind: flow,
+      path: apps/web/app/components/navigation/navConfig.ts,
     }
   - {
       id: picture,
@@ -926,7 +940,7 @@ facts:
           note: "salary mode only; take-home mode leaves the salary empty (decision 2)",
         }
       - {
-          surface: settings,
+          surface: profile,
           path: apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx,
         }
       - { surface: pension, path: apps/web/app/containers/pension/PensionContainer.tsx }
@@ -1042,7 +1056,7 @@ facts:
     writers:
       - { surface: onboarding, path: apps/web/app/features/onboarding/useFinishOnboarding.ts }
       - {
-          surface: settings,
+          surface: profile,
           path: apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx,
         }
       - { surface: mobile-onboarding, path: apps/mobile/src/data/onboarding.ts }
@@ -1082,7 +1096,7 @@ facts:
     writers:
       - { surface: onboarding, path: apps/web/app/features/onboarding/useFinishOnboarding.ts }
       - {
-          surface: settings,
+          surface: profile,
           path: apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx,
         }
       - { surface: pension, path: apps/web/app/containers/pension/PensionContainer.tsx }
@@ -1145,7 +1159,7 @@ facts:
     writers:
       - { surface: onboarding, path: apps/web/app/features/onboarding/useFinishOnboarding.ts }
       - {
-          surface: settings,
+          surface: profile,
           path: apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx,
         }
       - { surface: mobile-onboarding, path: apps/mobile/src/data/onboarding.ts }
@@ -1167,8 +1181,8 @@ facts:
     writers:
       - { surface: onboarding, path: apps/web/app/features/onboarding/useFinishOnboarding.ts }
       - {
-          surface: settings,
-          path: apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx,
+          surface: profile,
+          path: apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx,
         }
       - { surface: mobile-onboarding, path: apps/mobile/src/data/onboarding.ts }
       - { surface: mobile-pay, path: apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx }
@@ -1216,8 +1230,8 @@ facts:
     writers:
       - { surface: onboarding, path: apps/web/app/features/onboarding/useFinishOnboarding.ts }
       - {
-          surface: settings,
-          path: apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx,
+          surface: profile,
+          path: apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx,
         }
       - {
           surface: accounts,
@@ -2060,8 +2074,8 @@ facts:
         }
     writers:
       - {
-          surface: settings,
-          path: apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx,
+          surface: profile,
+          path: apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx,
         }
       - {
           surface: mobile-settings,
@@ -2070,8 +2084,8 @@ facts:
         }
     readers:
       - {
-          surface: settings,
-          path: apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx,
+          surface: profile,
+          path: apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx,
         }
       - {
           surface: mobile-settings,
@@ -2447,8 +2461,8 @@ facts:
       { ref: user_profiles.partner_mode, path: apps/backend/src/entities/user-profile.entity.ts }
     writers:
       - {
-          surface: settings,
-          path: apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx,
+          surface: profile,
+          path: apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx,
         }
     readers:
       - {
@@ -2524,6 +2538,32 @@ facts:
     links: [L53]
     verdict: holds
 
+  - id: phone-tabs
+    name: Phone bottom bar middle tabs
+    area: preferences
+    source_of_truth:
+      { ref: user_profiles.phone_tabs, path: apps/backend/src/entities/user-profile.entity.ts }
+    writers:
+      - {
+          surface: settings,
+          path: apps/web/app/features/settings/components/PhoneTabsSetting/PhoneTabsSetting.tsx,
+          note: "Settings, General: three pickers (a repeat swaps) and Use the default tabs (null)",
+        }
+    readers:
+      - {
+          surface: settings,
+          path: packages/api-contract/src/domains/phone-tabs.ts,
+          note: "resolvePhoneTabs: the three tabs the web phone bar and the mobile app show",
+        }
+      - {
+          surface: navigation,
+          path: apps/web/app/components/navigation/navConfig.ts,
+          note: "bottomBarTabs: the web phone bar and its drawer, from the saved profile",
+        }
+      - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
+    verdict: holds
+    note: Owner decision 9 Dec 2026. Null shows DEFAULT_PHONE_TABS. The mobile reader is added by the pull request that builds it; until then the app shows the default tabs.
+
   - id: enabled-pages-and-widgets
     name: Enabled pages and dashboard widgets
     area: preferences
@@ -2535,7 +2575,7 @@ facts:
     writers:
       - {
           surface: settings,
-          path: apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx,
+          path: apps/web/app/features/settings/components/SectionsYouUse/SectionsYouUse.tsx,
         }
       - { surface: onboarding, path: apps/web/app/routes/app.onboarding.tsx }
       - { surface: self-assessment, path: apps/web/app/containers/tax/TaxContainer.tsx }

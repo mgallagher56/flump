@@ -107,7 +107,7 @@ export interface McpConnectionCardProps {
   ) => Promise<CreatedTokenResult>;
   onRevokeToken?: (tokenId: string) => Promise<void>;
   onFetchContextPack?: (anonymize: boolean) => Promise<ContextPackExport>;
-  /** The marketing page that explains AI connections in full; the steps link to it. */
+  /** The marketing page that explains Connect AI in full; the steps link to it. */
   guideUrl?: string;
   /** The address an AI assistant connects to, shown with a Copy button in the steps. */
   serverUrl?: string;
@@ -139,7 +139,7 @@ const downloadFile = (contents: string, type: string, extension: string) => {
 };
 
 /**
- * Two Security-tab sections: AI connections (facts, tokens and their setup) and the summary
+ * Two Connect AI tab sections: Connect AI (facts, tokens and their setup) and the summary
  * export. Every completed action shows on the card and also raises a toast.
  */
 export const McpConnectionCard: FC<McpConnectionCardProps> = ({
@@ -360,7 +360,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
         headingId="ai-connections-heading"
         icon={Bot}
         id="ai-connections-card"
-        title="AI connections (preview)"
+        title="Connect AI (preview)"
         tone="neutral"
       >
         <Card grain="standard" className={sectionCard()}>
@@ -514,7 +514,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
               {guideUrl ? (
                 // oxlint-disable-next-line react/jsx-no-target-blank -- a link to our own marketing site: noopener blocks window.opener, and the origin referrer stays for its analytics.
                 <a className={setupLink()} href={guideUrl} rel="noopener" target="_blank">
-                  AI connections on the Flump website
+                  Connect AI on the Flump website
                   <VisuallyHidden> (opens in a new tab)</VisuallyHidden>
                 </a>
               ) : null}

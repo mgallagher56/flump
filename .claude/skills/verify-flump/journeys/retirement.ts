@@ -26,7 +26,7 @@ await journey("retirement", async ({ page, step, save }) => {
 
   await step("open Retirement: no saved plan yet", async () => {
     await open(page, "/app/retirement");
-    await expect(page.getByRole("heading", { level: 1, name: "Retirement plan" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Your retirement" })).toBeVisible();
     await expect(page.getByText("Estimates in today's prices, after income tax.")).toBeVisible();
     await expect(
       page.getByRole("group", { name: "Estimated yearly income in retirement" }),

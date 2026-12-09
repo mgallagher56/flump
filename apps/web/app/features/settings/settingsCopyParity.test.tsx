@@ -24,7 +24,7 @@ import {
 import {
   PROFILE_SAVE_FAILED,
   PROFILE_SAVED_MESSAGE,
-} from "~/features/settings/components/ProfileTab/ProfileTab";
+} from "~/features/settings/components/ProfileSections/ProfileSections";
 import { settingsTabItems } from "~/features/settings/settings-tabs";
 import { CONFLICT_MESSAGE } from "~/services/conflict";
 import enCommon from "../../../public/locales/en/common.json";
@@ -55,12 +55,18 @@ const source = (path: string) => readFileSync(new URL(path, import.meta.url), "u
 const EN: Record<string, string> = enCommon;
 
 describe("the mobile Settings say what web's Settings say", () => {
-  it("the list's title and pages are web's drawer row and tabs, in web's order", async () => {
+  it("the list's title and pages are web's drawer row, Profile page and tabs, in web's order", async () => {
     const { SETTINGS } = await load();
     expect(SETTINGS.title).toBe(EN.settings);
     const web = settingsTabItems(false).map((tab) => tab.label);
-    // This phone is the app's own group, after Profile.
-    expect([SETTINGS.profile, SETTINGS.security, SETTINGS.data]).toEqual(web);
+    // Web split Profile out into its own page and gave Settings General and Connect AI tabs
+    // (December 2026); the app keeps Profile, Security and Data in one list, and has Connect AI
+    // and its phone settings as its own pages. Its Profile row is web's Profile page.
+    expect(web).toEqual(["General", "Security", "Connect AI", "Data"]);
+    expect(source("./components/ProfilePage/ProfilePage.tsx")).toContain(
+      `title="${SETTINGS.profile}"`,
+    );
+    expect([SETTINGS.security, SETTINGS.data]).toEqual([web[1], web[3]]);
   });
 
   it("a save's words: Saved, the failure and the change made somewhere else", async () => {
@@ -71,7 +77,7 @@ describe("the mobile Settings say what web's Settings say", () => {
     expect(SAVE.failed).toBe(NET_WORTH_CHOICES_ERROR);
     expect(SAVE.failed).toBe(CHECK_IN_DAY_ERROR);
     expect(SAVE.conflict).toBe(CONFLICT_MESSAGE);
-    expect(source("./components/ProfileTab/ProfileTab.tsx")).toContain(
+    expect(source("./components/SectionsYouUse/SectionsYouUse.tsx")).toContain(
       `"${SAVE.selfAssessmentFailed}"`,
     );
   });
@@ -93,13 +99,18 @@ describe("the mobile Settings say what web's Settings say", () => {
     expect(days.map(checkInDayLabel)).toEqual(days.map(ordinalDay));
   });
 
-  it("the details and Sections you use, as ProfileTab writes them", async () => {
+  it("the details and Sections you use, as ProfileSections and SectionsYouUse write them", async () => {
     const { PROFILE } = await load();
-    const tab = source("./components/ProfileTab/ProfileTab.tsx");
+    const details = source("./components/ProfileSections/ProfileSections.tsx");
     for (const words of [
       `title="${PROFILE.detailsTitle}"`,
       `label="${PROFILE.firstName}"`,
       `label="${PROFILE.lastName}"`,
+    ]) {
+      expect(details).toContain(words);
+    }
+    const tab = source("./components/SectionsYouUse/SectionsYouUse.tsx");
+    for (const words of [
       `title="${PROFILE.sectionsTitle}"`,
       `description="${PROFILE.sectionsDescription}"`,
       `label="${PROFILE.selfAssessment}"`,

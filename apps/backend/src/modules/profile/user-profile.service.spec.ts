@@ -592,6 +592,55 @@ describe("UserProfileService (Deep Module)", () => {
     });
   });
 
+  describe("phone tabs", () => {
+    it("saves three tabs in the order sent, null clears them, and absent leaves them", async () => {
+      const row = { id: "profile-1", userId: "user-123" };
+      mockUserProfileRepo.findOne.mockResolvedValue(row);
+
+      const saved = await service.updateProfile("user-123", {
+        phoneTabs: ["tax", "accounts", "mortgage"],
+      });
+      expect(at(mockUserProfileRepo.save.mock.calls, -1)[0]).toMatchObject({
+        phoneTabs: ["tax", "accounts", "mortgage"],
+      });
+      expect(saved.phoneTabs).toEqual(["tax", "accounts", "mortgage"]);
+
+      const untouched = await service.updateProfile("user-123", { currency: "EUR" });
+      expect(untouched.phoneTabs).toEqual(["tax", "accounts", "mortgage"]);
+
+      const cleared = await service.updateProfile("user-123", { phoneTabs: null });
+      expect(at(mockUserProfileRepo.save.mock.calls, -1)[0]).toMatchObject({ phoneTabs: null });
+      expect(cleared.phoneTabs).toBeNull();
+    });
+
+    it("reads a profile that never chose tabs as null", async () => {
+      mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
+
+      expect((await service.getProfile("user-123")).phoneTabs).toBeNull();
+    });
+
+    it("rejects a wrong count, a repeat, an unknown key or a non-array with a 400, saving nothing", async () => {
+      mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
+      mockUserProfileRepo.save.mockClear();
+
+      // Bodies as they arrive over the wire: untyped JSON, so bad shapes reach the service.
+      for (const body of [
+        '{"phoneTabs":[]}',
+        '{"phoneTabs":["accounts","budget"]}',
+        '{"phoneTabs":["accounts","budget","takeHome","tax"]}',
+        '{"phoneTabs":["accounts","accounts","budget"]}',
+        '{"phoneTabs":["accounts","budget","home"]}',
+        '{"phoneTabs":["accounts","budget",3]}',
+        '{"phoneTabs":"accounts,budget,tax"}',
+      ]) {
+        await expect(service.updateProfile("user-123", JSON.parse(body))).rejects.toThrow(
+          /phoneTabs must be 3 different known page keys or null/,
+        );
+      }
+      expect(mockUserProfileRepo.save).not.toHaveBeenCalled();
+    });
+  });
+
   it("the profile does not carry the removed wellbeing questions switch (28 Nov 2026)", async () => {
     mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
     expect("wellbeingQuestions" in (await service.getProfile("user-123"))).toBe(false);

@@ -11,6 +11,7 @@ const LEGACY_REDIRECTS: Record<string, string> = {
   pension: "/app/pension",
   profile: "/app/profile",
   savings: "/app/savings",
+  settings: "/app/settings",
   tax: "/app/self-assessment",
 };
 

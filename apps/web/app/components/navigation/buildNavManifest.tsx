@@ -1,15 +1,27 @@
+import type { PhoneTabKey } from "@flump/api-contract";
 import { Ellipsis } from "@flump/icons/web";
 import { Icon } from "@repo/ui";
 import type { AppNavChild, AppNavItem } from "@repo/ui";
 import type { TFunction } from "i18next";
 import enCommon from "../../../public/locales/en/common.json";
-import { AUTH_NAV_ROUTES, BOTTOM_BAR_TABS, filterNavRoutes, HOME_NAV_ROUTE } from "./navConfig";
-import type { NavRouteItem } from "./navConfig";
+import {
+  AUTH_NAV_ROUTES,
+  DEFAULT_BOTTOM_BAR_TABS,
+  filterNavRoutes,
+  HOME_NAV_ROUTE,
+  PHONE_TABS,
+} from "./navConfig";
+import type { BottomBarTab, NavRouteItem } from "./navConfig";
 
 export const MORE_NAV_KEY = "more";
 
-/** Top-level pages inline on tablets: the bottom bar's tabs. The rest wait for navWide. */
-const TABLET_INLINE_KEYS: ReadonlySet<string> = new Set(BOTTOM_BAR_TABS.map((tab) => tab.key));
+/**
+ * Top-level pages inline on tablets: the default bottom bar's (Home, Accounts, Budget, Pay). The
+ * rest wait for navWide. The person's own phone tabs do not change the tablet top bar.
+ */
+export const TABLET_INLINE_KEYS: ReadonlySet<string> = new Set(
+  DEFAULT_BOTTOM_BAR_TABS.map((tab) => tab.key),
+);
 
 type Translate = TFunction | ((key: string, fallback?: string) => string);
 
@@ -22,6 +34,9 @@ const EN_LABELS: Readonly<Record<string, string>> = enCommon;
 
 const label = (t: Translate, key: string, fallback?: string): string =>
   (t as (k: string, f?: string) => string)(key, fallback ?? EN_LABELS[key] ?? key);
+
+/** A phone tab's short English label, as the bar shows it ("Pay", "Tax", "Debt"). */
+export const phoneTabLabel = (key: PhoneTabKey): string => EN_LABELS[PHONE_TABS[key].labelKey];
 
 /** A nav label or description key, translated, with the English locale string as the fallback. */
 export const navLabel = (t: Translate, key: string): string => label(t, key);
@@ -99,16 +114,19 @@ export function findActiveNavKey(items: Array<AppNavItem>, pathname: string): st
   return items.find((item) => !item.children && matches(pathname, item.href))?.key;
 }
 
-/** Bottom bar tabs (Home, Accounts, Budget, Pay) plus the More button that opens the drawer. */
-export function buildBottomBarItems(t: Translate): Array<AppNavItem> {
-  const tabs = BOTTOM_BAR_TABS.map<AppNavItem>((tab) => ({
+/** Bottom bar tabs (Home and the three phone tabs) plus the More button that opens the drawer. */
+export function buildBottomBarItems(
+  t: Translate,
+  tabs: ReadonlyArray<BottomBarTab> = DEFAULT_BOTTOM_BAR_TABS,
+): Array<AppNavItem> {
+  const items = tabs.map<AppNavItem>((tab) => ({
     key: tab.key,
-    label: label(t, tab.key, tab.label),
+    label: label(t, tab.labelKey),
     href: tab.to,
     icon: <Icon icon={tab.icon} />,
   }));
   return [
-    ...tabs,
+    ...items,
     {
       key: MORE_NAV_KEY,
       label: label(t, "more", "More"),
@@ -118,13 +136,23 @@ export function buildBottomBarItems(t: Translate): Array<AppNavItem> {
   ];
 }
 
-/** Active bottom bar tab. Pay also owns Self Assessment. */
-export function findActiveBottomBarKey(pathname: string): string | undefined {
+/**
+ * Active bottom bar tab for `pathname`, among `tabs`. Pay also owns Self Assessment, unless Self
+ * Assessment ("Tax") is a tab of its own. A page with no tab marks nothing (it lives under More).
+ */
+export function findActiveBottomBarKey(
+  pathname: string,
+  tabs: ReadonlyArray<BottomBarTab> = DEFAULT_BOTTOM_BAR_TABS,
+): string | undefined {
   if (pathname === "/") {
     return "home";
   }
-  if (matches(pathname, "/app/self-assessment")) {
-    return "taxAndPay";
+  const own = tabs.find((tab) => tab.to !== "/" && matches(pathname, tab.to));
+  if (own) {
+    return own.key;
   }
-  return BOTTOM_BAR_TABS.find((tab) => tab.to !== "/" && matches(pathname, tab.to))?.key;
+  if (matches(pathname, "/app/self-assessment")) {
+    return tabs.find((tab) => tab.to === "/app/take-home")?.key;
+  }
+  return undefined;
 }

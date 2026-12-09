@@ -26,6 +26,7 @@ describe("$feature._index redirect route", () => {
       { feature: "onboarding", expected: "/app/onboarding" },
       { feature: "pension", expected: "/app/pension" },
       { feature: "profile", expected: "/app/profile" },
+      { feature: "settings", expected: "/app/settings" },
       { feature: "tax", expected: "/app/self-assessment" },
     ];
 
