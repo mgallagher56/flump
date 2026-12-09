@@ -1,8 +1,8 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
-import { Text } from "../../components/Text";
+import { Text } from "../../components/Text/Text";
 import { stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Calculators } from "./Calculators";
 
 async function show(onOpenTool = jest.fn()) {

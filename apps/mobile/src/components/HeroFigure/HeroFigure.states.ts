@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { NetWorthTrendBars } from "../NetWorthTrendBars";
+import { NetWorthTrendBars } from "../NetWorthTrendBars/NetWorthTrendBars";
 import { netWorthTrendBarsStates } from "../NetWorthTrendBars/NetWorthTrendBars.states";
 import type { HeroFigureProps } from "./HeroFigure";
 

@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { Text } from "../Text";
+import { Text } from "../Text/Text";
 import type { InfoTipProps } from "./InfoTip";
 
 /** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */

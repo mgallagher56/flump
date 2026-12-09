@@ -1,1 +1,0 @@
-export { TermsRequired } from "./TermsRequired";

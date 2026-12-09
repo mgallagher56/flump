@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Toast } from "./Toast";
 import { toastStates } from "./Toast.states";
 

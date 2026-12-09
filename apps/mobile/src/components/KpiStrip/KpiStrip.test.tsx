@@ -6,7 +6,7 @@ import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
 import { HideAmountsContext } from "../../theme/hideAmounts";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { KpiStrip } from "./KpiStrip";
 import type { KpiStripProps } from "./KpiStrip";
 import { kpiStripStates } from "./KpiStrip.states";

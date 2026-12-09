@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /**
  * The Data page's spacing (A9, web's Data tab at 390): its sections a section apart, the legal

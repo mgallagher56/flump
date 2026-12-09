@@ -13,12 +13,12 @@ import type { Session } from "../auth/session";
 import type { SessionState } from "../auth/sessionMachine";
 import { SessionProvider } from "../auth/SessionProvider";
 import type { AppSession } from "../auth/SessionProvider";
-import { Text } from "../components/Text";
+import { Text } from "../components/Text/Text";
 import type { MotionPreferenceStore } from "../device/motionPreference";
 import type { ThemePreference, ThemePreferenceStore } from "../device/themePreference";
 import { stringProp } from "../testing/hostTree";
-import { MotionProvider } from "../theme/MotionProvider";
-import { ThemeProvider } from "../theme/ThemeProvider";
+import { MotionProvider } from "../theme/MotionProvider/MotionProvider";
+import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
 import { clearPayRiseHandOver, openPayRiseFromPay } from "./payRiseHandOver";
 import { TOOL_ITEMS } from "./toolItems";
 

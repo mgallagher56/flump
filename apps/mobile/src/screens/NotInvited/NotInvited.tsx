@@ -1,7 +1,7 @@
-import { Button } from "../../components/Button";
+import { Button } from "../../components/Button/Button";
 import { NOT_INVITED_BODY, NOT_INVITED_HEADING, SIGN_OUT } from "../../copy/auth";
-import { AccountDataActions } from "../AccountDataActions";
-import { StatusMessage } from "../StatusMessage";
+import { AccountDataActions } from "../AccountDataActions/AccountDataActions";
+import { StatusMessage } from "../StatusMessage/StatusMessage";
 
 export interface NotInvitedProps {
   onSignOut: () => void;

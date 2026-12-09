@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { Platform, View } from "react-native";
 import { HIDE_AMOUNTS } from "../../copy/settings";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Switch } from "../Switch";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Switch } from "../Switch/Switch";
+import { Text } from "../Text/Text";
 import { createStyles } from "./HideAmountsSetting.styles";
 
 export interface HideAmountsSettingProps {

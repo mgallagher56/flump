@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
-import { ThemeProvider } from "../theme/ThemeProvider";
+import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
 import { useSignedInStackOptions } from "./stackOptions";
 
 const wrapper = ({ children }: { children: ReactNode }) => (

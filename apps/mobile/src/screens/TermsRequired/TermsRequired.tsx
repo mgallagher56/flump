@@ -1,9 +1,9 @@
 import { Linking } from "react-native";
 import type { Edge } from "react-native-safe-area-context";
-import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
-import { DocumentPicture } from "../../components/DocumentPicture";
-import { Text } from "../../components/Text";
+import { Button } from "../../components/Button/Button";
+import { Card } from "../../components/Card/Card";
+import { DocumentPicture } from "../../components/DocumentPicture/DocumentPicture";
+import { Text } from "../../components/Text/Text";
 import {
   OPEN_WEBSITE,
   SIGN_OUT,
@@ -12,8 +12,8 @@ import {
   TERMS_REQUIRED_NOTE,
   TRY_AGAIN,
 } from "../../copy/auth";
-import { AccountDataActions } from "../AccountDataActions";
-import { StatusMessage } from "../StatusMessage";
+import { AccountDataActions } from "../AccountDataActions/AccountDataActions";
+import { StatusMessage } from "../StatusMessage/StatusMessage";
 import { styles } from "./TermsRequired.styles";
 
 export interface TermsRequiredProps {

@@ -2,7 +2,7 @@ import { light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { processColor } from "react-native";
 import { textStyle } from "../../testing/styles";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ChartFigure } from "./ChartFigure";
 import { chartFigureStates } from "./ChartFigure.states";
 

@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** Settings' spacing (app redesign A9): the cards a section apart, the Motion card compact. */
 export const createStyles = (theme: Theme) =>

@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
 import { pressedStyle } from "../Button/Button.styles";
-import { Icon } from "../Icon";
-import { Pressable } from "../Pressable";
-import { Text } from "../Text";
+import { Icon } from "../Icon/Icon";
+import { Pressable } from "../Pressable/Pressable";
+import { Text } from "../Text/Text";
 import { createStyles, rowTriggerBeside, rowTriggerOverlap } from "./InfoTip.styles";
 
 export interface InfoTipProps {

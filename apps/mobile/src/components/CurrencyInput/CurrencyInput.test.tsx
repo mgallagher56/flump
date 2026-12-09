@@ -4,7 +4,7 @@ import { Keyboard, TextInput } from "react-native";
 import { ScrollFieldIntoView } from "../../device/keyboardInset";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { CurrencyInput, parseMoneyInput } from "./CurrencyInput";
 import type { CurrencyInputProps } from "./CurrencyInput";
 import { currencyInputStates } from "./CurrencyInput.states";

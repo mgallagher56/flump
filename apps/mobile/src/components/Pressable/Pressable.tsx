@@ -8,8 +8,8 @@ import type {
   StyleProp,
   ViewStyle,
 } from "react-native";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Text } from "../Text/Text";
 import { createStyles } from "./Pressable.styles";
 
 /** The roles a pressable may take. Every pressable has one; `button` is the default. */

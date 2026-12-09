@@ -15,19 +15,19 @@ import type {
 import { useContext, useMemo, useRef, useState } from "react";
 import { Linking, View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
-import { Button } from "../../components/Button";
-import { DataList } from "../../components/DataList";
-import { ErrorState } from "../../components/ErrorState";
-import { HeroFigure } from "../../components/HeroFigure";
-import { KpiStrip } from "../../components/KpiStrip";
-import { MoneyHelperGuidance } from "../../components/MoneyHelperGuidance";
-import { RetirementPlanForm } from "../../components/RetirementPlanForm";
-import { RetirementWhatIf } from "../../components/RetirementWhatIf";
+import { Button } from "../../components/Button/Button";
+import { DataList } from "../../components/DataList/DataList";
+import { ErrorState } from "../../components/ErrorState/ErrorState";
+import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
+import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
+import { MoneyHelperGuidance } from "../../components/MoneyHelperGuidance/MoneyHelperGuidance";
+import { RetirementPlanForm } from "../../components/RetirementPlanForm/RetirementPlanForm";
+import { RetirementWhatIf } from "../../components/RetirementWhatIf/RetirementWhatIf";
 import type { RetirementInputKey } from "../../components/RetirementWhatIf/RetirementWhatIf";
-import { RulesDrawer } from "../../components/RulesDrawer";
-import { ScenarioZone } from "../../components/ScenarioZone";
-import { Screen } from "../../components/Screen";
-import { Text } from "../../components/Text";
+import { RulesDrawer } from "../../components/RulesDrawer/RulesDrawer";
+import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
+import { Screen } from "../../components/Screen/Screen";
+import { Text } from "../../components/Text/Text";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE } from "../../copy/navigation";
 import { NOT_SET, contributionInputError } from "../../copy/pension";
@@ -53,10 +53,10 @@ import type {
 } from "../../features/retirement/useRetirementData";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
-import { useTheme } from "../../theme/ThemeProvider";
-import { NotSetUp } from "../NotSetUp";
-import { Offline } from "../Offline";
-import { TermsRequired } from "../TermsRequired";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { NotSetUp } from "../NotSetUp/NotSetUp";
+import { Offline } from "../Offline/Offline";
+import { TermsRequired } from "../TermsRequired/TermsRequired";
 import { createStyles } from "./Retirement.styles";
 
 /** Under the stack header, which pads the top. */

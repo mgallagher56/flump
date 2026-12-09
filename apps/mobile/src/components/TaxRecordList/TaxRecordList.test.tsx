@@ -1,7 +1,7 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { TaxRecordList } from "./TaxRecordList";
 import type { TaxRecordListProps } from "./TaxRecordList";
 import { taxRecordListStates } from "./TaxRecordList.states";

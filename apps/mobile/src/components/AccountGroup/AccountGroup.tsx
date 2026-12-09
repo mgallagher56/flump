@@ -5,13 +5,13 @@ import { View } from "react-native";
 import { HIDE_AMOUNTS } from "../../copy/settings";
 import type { IconName } from "../../navigation/navItems";
 import { useAmountsHidden } from "../../theme/hideAmounts";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Card } from "../Card";
-import { FigureWorking } from "../FigureWorking";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Card } from "../Card/Card";
+import { FigureWorking } from "../FigureWorking/FigureWorking";
 import type { IconTileTone } from "../IconTile/IconTile.styles";
 import { formatWholePounds, Money } from "../Money/Money";
-import { SectionHeader } from "../SectionHeader";
-import { Text } from "../Text";
+import { SectionHeader } from "../SectionHeader/SectionHeader";
+import { Text } from "../Text/Text";
 import { createStyles } from "./AccountGroup.styles";
 
 /** A group's total: its words and the engine's figure. */

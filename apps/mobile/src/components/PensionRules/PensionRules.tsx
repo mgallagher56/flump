@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { View } from "react-native";
 import { RULES } from "../../copy/pension";
-import { useTheme } from "../../theme/ThemeProvider";
-import { CollapsibleDrawer } from "../CollapsibleDrawer";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
+import { Text } from "../Text/Text";
 import { createStyles } from "./PensionRules.styles";
 
 export interface PensionRulesProps {

@@ -1,6 +1,6 @@
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { Linking } from "react-native";
-import { Text } from "../../components/Text";
+import { Text } from "../../components/Text/Text";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { HOMEOWNER, personaHousehold } from "../../features/accounts/accountsTestData";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";

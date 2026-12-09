@@ -1,6 +1,6 @@
-import { Button } from "../../components/Button";
+import { Button } from "../../components/Button/Button";
 import { CHECK_AGAIN, UPDATE_REQUIRED_BODY, UPDATE_REQUIRED_HEADING } from "../../copy/auth";
-import { StatusMessage } from "../StatusMessage";
+import { StatusMessage } from "../StatusMessage/StatusMessage";
 
 /**
  * This version is below the server's minimum (plan section 4.9). No store link yet: the app has no

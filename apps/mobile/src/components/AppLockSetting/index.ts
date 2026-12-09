@@ -1,1 +1,0 @@
-export { AppLockSetting } from "./AppLockSetting";

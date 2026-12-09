@@ -5,7 +5,7 @@ import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
 import { stringProp } from "../../testing/hostTree";
-import { Home } from "../Home";
+import { Home } from "../Home/Home";
 import { SettingsProfile } from "./SettingsProfile";
 import type { SettingsProfileProps } from "./SettingsProfile";
 

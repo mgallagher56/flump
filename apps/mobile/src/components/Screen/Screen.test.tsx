@@ -11,9 +11,9 @@ import { asElement, callProp, hostElements, rootChildren } from "../../testing/h
 import { refreshControl } from "../../testing/refresh";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
-import { FormField } from "../FormField";
-import { Text } from "../Text";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { FormField } from "../FormField/FormField";
+import { Text } from "../Text/Text";
 import { Screen } from "./Screen";
 import type { ScreenHandle } from "./Screen";
 import { screenStates } from "./Screen.states";

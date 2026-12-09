@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** The header's round button, as the theme button beside it; pressed in (paused) on the mint fill. */
 export const createStyles = (theme: Theme) =>

@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { NET_WORTH_HISTORY_WEB_ROUTE, useShell, webLink } from "../../../src/navigation/shell";
-import { NetWorthHistory } from "../../../src/screens/NetWorthHistory";
-import { OfflineReading } from "../../../src/screens/OfflineReading";
+import { NetWorthHistory } from "../../../src/screens/NetWorthHistory/NetWorthHistory";
+import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
 
 /**
  * Net worth history (S6), also opened by `flump://accounts/history`, from the Accounts list and

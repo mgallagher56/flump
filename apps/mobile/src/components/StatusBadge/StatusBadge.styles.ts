@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** `neutral` for a plain fact ("Left out of net worth"); `info` for a note ("Calculated"). */
 export type StatusBadgeTone = "neutral" | "info";

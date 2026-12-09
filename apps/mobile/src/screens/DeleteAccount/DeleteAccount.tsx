@@ -1,7 +1,7 @@
-import { Button } from "../../components/Button";
-import { PhraseConfirm } from "../../components/PhraseConfirm";
-import { Screen } from "../../components/Screen";
-import { Text } from "../../components/Text";
+import { Button } from "../../components/Button/Button";
+import { PhraseConfirm } from "../../components/PhraseConfirm/PhraseConfirm";
+import { Screen } from "../../components/Screen/Screen";
+import { Text } from "../../components/Text/Text";
 import {
   CANCEL,
   DATA_PAGE,

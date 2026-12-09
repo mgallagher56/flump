@@ -1,6 +1,6 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { TaxRecordForm } from "./TaxRecordForm";
 import type { TaxRecordFormProps } from "./TaxRecordForm";
 import { taxRecordFormStates } from "./TaxRecordForm.states";

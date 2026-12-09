@@ -7,7 +7,7 @@ import { NOW, routes } from "../../features/check-in/checkInTestData";
 import { ownerHousehold } from "../../features/mortgage/mortgageTestData";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { MortgageEstimates } from "./MortgageEstimates";
 
 type Api = ReturnType<typeof fakeApi>;

@@ -1,1 +1,0 @@
-export { MortgageDetails } from "./MortgageDetails";

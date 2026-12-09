@@ -3,14 +3,14 @@ import { View } from "react-native";
 import { HIDE_AMOUNTS } from "../../copy/settings";
 import type { IconName } from "../../navigation/navItems";
 import { useAmountsHidden } from "../../theme/hideAmounts";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
-import { Icon } from "../Icon";
-import { IconTile } from "../IconTile";
+import { Icon } from "../Icon/Icon";
+import { IconTile } from "../IconTile/IconTile";
 import type { IconTileTone } from "../IconTile/IconTile.styles";
 import { formatWholePounds, Money } from "../Money/Money";
-import { Pressable } from "../Pressable";
-import { Text } from "../Text";
+import { Pressable } from "../Pressable/Pressable";
+import { Text } from "../Text/Text";
 import { createStyles } from "./AccountRow.styles";
 
 export interface AccountRowProps {

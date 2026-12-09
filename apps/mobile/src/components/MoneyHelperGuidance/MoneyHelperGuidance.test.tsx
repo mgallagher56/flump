@@ -1,6 +1,6 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { Linking } from "react-native";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { MoneyHelperGuidance } from "./MoneyHelperGuidance";
 import { moneyHelperGuidanceStates } from "./MoneyHelperGuidance.states";
 

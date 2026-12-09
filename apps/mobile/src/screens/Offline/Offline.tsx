@@ -1,6 +1,6 @@
-import { Button } from "../../components/Button";
+import { Button } from "../../components/Button/Button";
 import { OFFLINE_BODY, OFFLINE_HEADING, SIGN_OUT, TRY_AGAIN } from "../../copy/auth";
-import { StatusMessage } from "../StatusMessage";
+import { StatusMessage } from "../StatusMessage/StatusMessage";
 
 /**
  * Signed in, but Flump could not be reached and no saved figures are on this phone (S7). Nothing

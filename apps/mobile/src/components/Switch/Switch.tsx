@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Platform, View } from "react-native";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
 import { pressedStyle } from "../Button/Button.styles";
-import { Pressable } from "../Pressable";
-import { Text } from "../Text";
+import { Pressable } from "../Pressable/Pressable";
+import { Text } from "../Text/Text";
 import { controlHeight, createStyles, labelCap } from "./Switch.styles";
 
 export interface SwitchProps {

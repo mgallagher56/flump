@@ -7,7 +7,7 @@ import type { ComponentType } from "react";
  * scripts/check-mobile-bundle.ts proves it on every PR.
  */
 const EngineCheckRoute: ComponentType = __DEV__
-  ? require("../../src/screens/EngineCheck").EngineCheck
+  ? require("../../src/screens/EngineCheck/EngineCheck").EngineCheck
   : () => <Redirect href="/" />;
 
 export default EngineCheckRoute;

@@ -4,8 +4,8 @@ import { AccessibilityInfo, Dimensions, StyleSheet } from "react-native";
 import { asElement, stringProp } from "../../testing/hostTree";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
-import { Text } from "../Text";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { Text } from "../Text/Text";
 import { InfoTip } from "./InfoTip";
 import { infoTipStates } from "./InfoTip.states";
 

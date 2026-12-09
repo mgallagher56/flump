@@ -2,7 +2,7 @@ import { dark, light } from "@flump/tokens/native";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { AccessibilityInfo, StyleSheet } from "react-native";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { QuickBalanceUpdate } from "./QuickBalanceUpdate";
 import { quickBalanceUpdateStates } from "./QuickBalanceUpdate.states";
 

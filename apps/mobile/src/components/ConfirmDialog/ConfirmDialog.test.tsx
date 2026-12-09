@@ -2,7 +2,7 @@ import { render, renderHook } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { Alert } from "react-native";
 import type { AlertButton, AlertOptions } from "react-native";
-import { ThemeProvider, useTheme } from "../../theme/ThemeProvider";
+import { ThemeProvider, useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { ConfirmDialog } from "./ConfirmDialog";
 import type { ConfirmDialogProps } from "./ConfirmDialog";
 import { confirmDialogStates } from "./ConfirmDialog.states";

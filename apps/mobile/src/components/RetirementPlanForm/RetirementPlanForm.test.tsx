@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, userEvent, within } from "@testing-libr
 import { Linking, StyleSheet } from "react-native";
 import { PLAN_DETAILS } from "../../copy/retirement";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { RetirementPlanForm } from "./RetirementPlanForm";
 import type { RetirementPlanFormProps } from "./RetirementPlanForm";
 import { retirementPlanFormStates } from "./RetirementPlanForm.states";

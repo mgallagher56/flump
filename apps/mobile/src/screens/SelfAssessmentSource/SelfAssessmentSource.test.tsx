@@ -19,8 +19,8 @@ import {
   TRADING,
 } from "../../features/tax/selfAssessmentTestData";
 import { ShellContext } from "../../navigation/shell";
-import { ThemeProvider } from "../../theme/ThemeProvider";
-import type { SelfAssessmentLinks } from "../SelfAssessment";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import type { SelfAssessmentLinks } from "../SelfAssessment/SelfAssessment";
 import { SelfAssessmentSource } from "./SelfAssessmentSource";
 
 const LINKS: SelfAssessmentLinks = {

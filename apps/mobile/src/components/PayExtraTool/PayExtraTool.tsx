@@ -13,16 +13,16 @@ import {
   payExtraFigure,
   payExtraSummary,
 } from "../../copy/debt";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { CollapsibleDrawer } from "../CollapsibleDrawer";
-import { CurrencyInput } from "../CurrencyInput";
-import { DataList } from "../DataList";
-import { FormField } from "../FormField";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
+import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
+import { DataList } from "../DataList/DataList";
+import { FormField } from "../FormField/FormField";
 import { formatWholePounds } from "../Money/Money";
-import { OptionList } from "../OptionList";
-import { Text } from "../Text";
-import { unreadableError, useUnreadable } from "../ToolInputs";
+import { OptionList } from "../OptionList/OptionList";
+import { Text } from "../Text/Text";
+import { unreadableError, useUnreadable } from "../ToolInputs/ToolInputs";
 import { createStyles } from "./PayExtraTool.styles";
 
 export interface PayExtraToolProps {

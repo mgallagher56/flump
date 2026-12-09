@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useShell } from "../../../src/navigation/shell";
-import { AccountDetail } from "../../../src/screens/AccountDetail";
-import { OfflineReading } from "../../../src/screens/OfflineReading";
+import { AccountDetail } from "../../../src/screens/AccountDetail/AccountDetail";
+import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
 
 /**
  * One account's page (S6), also opened by `flump://accounts/<id>`. The header carries the

@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
-import { Text } from "../Text";
+import { Text } from "../Text/Text";
 import { createStyles, RING_SIZE, RING_STROKE } from "./ProgressRing.styles";
 
 export interface ProgressRingProps {

@@ -4,7 +4,7 @@ import { StyleSheet } from "react-native";
 import { numberProp, stringProp } from "../../testing/hostTree";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { DateField, isoFromParts } from "./DateField";
 import type { DateFieldProps } from "./DateField";
 import { dateFieldStates } from "./DateField.states";

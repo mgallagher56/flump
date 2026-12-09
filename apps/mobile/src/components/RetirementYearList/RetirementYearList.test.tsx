@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react-native";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { RetirementYearList } from "./RetirementYearList";
 import type { RetirementYearListProps } from "./RetirementYearList";
 import { retirementYearListStates } from "./RetirementYearList.states";

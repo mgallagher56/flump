@@ -23,20 +23,20 @@ import {
   stillToSave,
   ZONE,
 } from "../../copy/savings";
-import { useTheme } from "../../theme/ThemeProvider";
-import { ChartFigure } from "../ChartFigure";
-import { CollapsibleDrawer } from "../CollapsibleDrawer";
-import { CurrencyInput } from "../CurrencyInput";
-import { DataList } from "../DataList";
-import { FormField } from "../FormField";
-import { InfoTip } from "../InfoTip";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { ChartFigure } from "../ChartFigure/ChartFigure";
+import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
+import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
+import { DataList } from "../DataList/DataList";
+import { FormField } from "../FormField/FormField";
+import { InfoTip } from "../InfoTip/InfoTip";
 import { formatWholePounds } from "../Money/Money";
-import { OptionList } from "../OptionList";
-import { PercentInput } from "../PercentInput";
-import { Switch } from "../Switch";
-import { Text } from "../Text";
-import { unreadableError, useUnreadable } from "../ToolInputs";
-import { WholeNumberInput } from "../WholeNumberInput";
+import { OptionList } from "../OptionList/OptionList";
+import { PercentInput } from "../PercentInput/PercentInput";
+import { Switch } from "../Switch/Switch";
+import { Text } from "../Text/Text";
+import { unreadableError, useUnreadable } from "../ToolInputs/ToolInputs";
+import { WholeNumberInput } from "../WholeNumberInput/WholeNumberInput";
 import { createStyles, MAX_YEARS, MIN_YEARS } from "./SavingsWhatIf.styles";
 
 export type SavingsTool = "forecast" | "deposit";

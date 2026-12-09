@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** Outlined border width for an off track (enabled or disabled) and the disabled on thumb edge. */
 const DISABLED_TRACK_BORDER = 1.5;

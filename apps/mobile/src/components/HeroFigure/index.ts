@@ -1,1 +1,0 @@
-export { HeroFigure } from "./HeroFigure";

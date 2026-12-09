@@ -2,7 +2,7 @@ import type { DebtMethodsRow } from "@flump/finance-engine/calculators";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { useState } from "react";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { DebtRowsEditor } from "./DebtRowsEditor";
 import { debtRowsEditorStates } from "./DebtRowsEditor.states";
 

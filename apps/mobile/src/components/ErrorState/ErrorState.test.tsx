@@ -2,7 +2,7 @@ import { light } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ErrorState } from "./ErrorState";
 import { errorStateStates } from "./ErrorState.states";
 

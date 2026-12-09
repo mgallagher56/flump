@@ -1,1 +1,0 @@
-export { HideAmountsProvider } from "./HideAmountsProvider";

@@ -7,9 +7,9 @@ import Svg, { Circle, Defs, G, Mask, Path, Rect } from "react-native-svg";
 import { DIRECTION_SHAPES } from "../../navigation/directionShapes";
 import type { DirectionIconName, IconName } from "../../navigation/navItems";
 import { STAMP_GLYPHS } from "../../navigation/stampGlyphs";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
-import { GradientDef } from "../TokenGradient";
+import { GradientDef } from "../TokenGradient/TokenGradient";
 import {
   createStyles,
   ICON_SIZES,

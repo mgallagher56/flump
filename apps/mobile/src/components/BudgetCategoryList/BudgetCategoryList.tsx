@@ -2,14 +2,14 @@ import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { CATEGORIES, categoryLabel, MORTGAGE_PAGE, openPage } from "../../copy/budget";
 import type { IconName } from "../../navigation/navItems";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { Card } from "../Card";
-import { Icon } from "../Icon";
-import { IconTile } from "../IconTile";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { Card } from "../Card/Card";
+import { Icon } from "../Icon/Icon";
+import { IconTile } from "../IconTile/IconTile";
 import { formatWholePounds, Money } from "../Money/Money";
-import { Pressable } from "../Pressable";
-import { Text } from "../Text";
+import { Pressable } from "../Pressable/Pressable";
+import { Text } from "../Text/Text";
 import { createStyles } from "./BudgetCategoryList.styles";
 
 /** How an opened category shows one entry, as the engine's `budgetCategoryEntries` says. */

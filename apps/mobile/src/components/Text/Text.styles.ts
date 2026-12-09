@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 import type { TextStyle } from "react-native";
 import { SHRINK_FLOOR, textStyle } from "../../theme/textStyle";
 import type { TextStyleKey } from "../../theme/textStyle";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** The same colour names as the web `Text` (packages/ui Text.styles.ts), each a token. */
 const TEXT_COLORS = {

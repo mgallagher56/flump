@@ -12,20 +12,20 @@ import type {
   SavingsStripCard,
 } from "@flump/finance-engine/savings";
 import { useContext, useMemo, useState } from "react";
-import { Button } from "../../components/Button";
-import { DocumentPicture } from "../../components/DocumentPicture";
-import { EmptyState } from "../../components/EmptyState";
-import { ErrorState } from "../../components/ErrorState";
-import { HeroFigure } from "../../components/HeroFigure";
-import { KpiStrip } from "../../components/KpiStrip";
-import { RecordedReturns } from "../../components/RecordedReturns";
-import { SavingsList } from "../../components/SavingsList";
-import { SavingsWhatIf } from "../../components/SavingsWhatIf";
+import { Button } from "../../components/Button/Button";
+import { DocumentPicture } from "../../components/DocumentPicture/DocumentPicture";
+import { EmptyState } from "../../components/EmptyState/EmptyState";
+import { ErrorState } from "../../components/ErrorState/ErrorState";
+import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
+import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
+import { RecordedReturns } from "../../components/RecordedReturns/RecordedReturns";
+import { SavingsList } from "../../components/SavingsList/SavingsList";
+import { SavingsWhatIf } from "../../components/SavingsWhatIf/SavingsWhatIf";
 import type { SavingsTool } from "../../components/SavingsWhatIf/SavingsWhatIf";
-import { ScenarioZone } from "../../components/ScenarioZone";
-import { Screen } from "../../components/Screen";
-import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner";
-import { Text } from "../../components/Text";
+import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
+import { Screen } from "../../components/Screen/Screen";
+import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
+import { Text } from "../../components/Text/Text";
 import { CHECK_IN } from "../../copy/checkIn";
 import {
   acrossAccounts,
@@ -44,9 +44,9 @@ import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useSavingsData } from "../../features/savings/useSavingsData";
 import type { SavingsDataState, SavingsPageState } from "../../features/savings/useSavingsData";
 import { ShellContext } from "../../navigation/shell";
-import { useTheme } from "../../theme/ThemeProvider";
-import { NotSetUp } from "../NotSetUp";
-import { TermsRequired } from "../TermsRequired";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { NotSetUp } from "../NotSetUp/NotSetUp";
+import { TermsRequired } from "../TermsRequired/TermsRequired";
 import { createStyles } from "./Savings.styles";
 
 /** Under the stack header, which pads the top. */

@@ -16,20 +16,20 @@ import type {
 } from "@flump/finance-engine/pension";
 import { useContext, useMemo, useState } from "react";
 import { Linking, View } from "react-native";
-import { Button } from "../../components/Button";
-import { ContributionWhatIf } from "../../components/ContributionWhatIf";
-import { EmptyState } from "../../components/EmptyState";
-import { ErrorState } from "../../components/ErrorState";
-import { HeroFigure } from "../../components/HeroFigure";
-import { InfoTip } from "../../components/InfoTip";
-import { KpiStrip } from "../../components/KpiStrip";
+import { Button } from "../../components/Button/Button";
+import { ContributionWhatIf } from "../../components/ContributionWhatIf/ContributionWhatIf";
+import { EmptyState } from "../../components/EmptyState/EmptyState";
+import { ErrorState } from "../../components/ErrorState/ErrorState";
+import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
+import { InfoTip } from "../../components/InfoTip/InfoTip";
+import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { formatWholePounds } from "../../components/Money/Money";
-import { PensionDetails } from "../../components/PensionDetails";
-import { PensionRules } from "../../components/PensionRules";
-import { PotList } from "../../components/PotList";
-import { ScenarioZone } from "../../components/ScenarioZone";
-import { Screen } from "../../components/Screen";
-import { Text } from "../../components/Text";
+import { PensionDetails } from "../../components/PensionDetails/PensionDetails";
+import { PensionRules } from "../../components/PensionRules/PensionRules";
+import { PotList } from "../../components/PotList/PotList";
+import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
+import { Screen } from "../../components/Screen/Screen";
+import { Text } from "../../components/Text/Text";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import {
@@ -51,9 +51,9 @@ import { usePensionData } from "../../features/pension/usePensionData";
 import type { PensionDataState } from "../../features/pension/usePensionData";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
-import { useTheme } from "../../theme/ThemeProvider";
-import { NotSetUp } from "../NotSetUp";
-import { TermsRequired } from "../TermsRequired";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { NotSetUp } from "../NotSetUp/NotSetUp";
+import { TermsRequired } from "../TermsRequired/TermsRequired";
 import { createStyles } from "./Pension.styles";
 
 /** Under the stack header, which pads the top. */

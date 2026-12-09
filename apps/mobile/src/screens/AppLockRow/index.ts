@@ -1,1 +1,0 @@
-export { AppLockRow } from "./AppLockRow";

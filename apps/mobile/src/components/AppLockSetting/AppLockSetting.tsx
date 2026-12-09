@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import { Platform, View } from "react-native";
 import { APP_LOCK } from "../../copy/accountData";
-import { useTheme } from "../../theme/ThemeProvider";
-import { InlineAlert } from "../InlineAlert";
-import { Switch } from "../Switch";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { InlineAlert } from "../InlineAlert/InlineAlert";
+import { Switch } from "../Switch/Switch";
+import { Text } from "../Text/Text";
 import { createStyles } from "./AppLockSetting.styles";
 
 export interface AppLockSettingProps {

@@ -1,6 +1,6 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ThemeCycleButton } from "./ThemeCycleButton";
 import { themeCycleButtonStates } from "./ThemeCycleButton.states";
 

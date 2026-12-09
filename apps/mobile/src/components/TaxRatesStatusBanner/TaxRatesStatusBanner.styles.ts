@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** Web's two banner looks: rates carried over from another year, or announced and not confirmed. */
 export type TaxRatesStatusBannerKind = "fallback" | "provisional";

@@ -4,8 +4,8 @@ import type { AppStateStatus } from "react-native";
 import { memoryMotionPreferenceStore } from "../../device/motionPreference";
 import { asElement, stringProp } from "../../testing/hostTree";
 import { viewStyle } from "../../testing/styles";
-import { MotionProvider } from "../../theme/MotionProvider";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { MotionProvider } from "../../theme/MotionProvider/MotionProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { OrbGroup } from "./OrbGroup";
 import { orbGroupStates } from "./OrbGroup.states";
 import {

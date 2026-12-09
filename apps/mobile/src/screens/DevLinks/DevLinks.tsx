@@ -1,5 +1,5 @@
 import { Link } from "expo-router";
-import { Button } from "../../components/Button";
+import { Button } from "../../components/Button/Button";
 
 /** The development-only screens. Expo strips `__DEV__` branches from a production export. */
 export function DevLinks() {

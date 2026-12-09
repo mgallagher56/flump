@@ -1,1 +1,0 @@
-export { FigureWorking } from "./FigureWorking";

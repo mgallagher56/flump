@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** Web's stack: groups a little apart, lines in a group closer; links at their own width. */
 export const createStyles = (theme: Theme) =>

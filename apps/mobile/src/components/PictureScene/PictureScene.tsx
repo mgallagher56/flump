@@ -2,8 +2,8 @@ import type { DocumentScene } from "@repo/ui/illustration-data";
 import { useMemo } from "react";
 import { Image, View } from "react-native";
 import { usePlainSurfaces } from "../../theme/plainSurfaces";
-import { useTheme } from "../../theme/ThemeProvider";
-import { DocumentPicture } from "../DocumentPicture";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { DocumentPicture } from "../DocumentPicture/DocumentPicture";
 import { ORB_IMAGES } from "../OrbGroup/OrbGroup.styles";
 import { createStyles, SCENE_ORBS } from "./PictureScene.styles";
 

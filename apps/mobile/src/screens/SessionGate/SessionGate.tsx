@@ -4,23 +4,23 @@ import type { ReactElement, ReactNode } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { useSession, useStartProblem } from "../../auth/SessionProvider";
 import { lockHidesShell, useAppLock } from "../../auth/useAppLock";
-import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import { SIGN_OUT, SIGN_OUT_CONFIRM_TITLE, signOutConfirmMessage } from "../../copy/auth";
 import { useSavedFigures } from "../../features/offline/useSavedFigures";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
 import { SwitcherCoverContext } from "../../navigation/switcherCover";
-import { AccountDeleted } from "../AccountDeleted";
-import { DeleteAccount } from "../DeleteAccount";
-import { FinishDeletion } from "../FinishDeletion";
-import { Loading } from "../Loading";
-import { Locked } from "../Locked";
-import { Misconfigured } from "../Misconfigured";
-import { NotInvited } from "../NotInvited";
-import { SessionEnded } from "../SessionEnded";
-import { SignIn } from "../SignIn";
-import { SignInUnavailable } from "../SignInUnavailable";
-import { TermsRequired } from "../TermsRequired";
+import { AccountDeleted } from "../AccountDeleted/AccountDeleted";
+import { DeleteAccount } from "../DeleteAccount/DeleteAccount";
+import { FinishDeletion } from "../FinishDeletion/FinishDeletion";
+import { Loading } from "../Loading/Loading";
+import { Locked } from "../Locked/Locked";
+import { Misconfigured } from "../Misconfigured/Misconfigured";
+import { NotInvited } from "../NotInvited/NotInvited";
+import { SessionEnded } from "../SessionEnded/SessionEnded";
+import { SignIn } from "../SignIn/SignIn";
+import { SignInUnavailable } from "../SignInUnavailable/SignInUnavailable";
+import { TermsRequired } from "../TermsRequired/TermsRequired";
 
 /**
  * Around every signed-in route (`app/(app)/_layout.tsx`): shows the screen for the session's state

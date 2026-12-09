@@ -2,11 +2,11 @@ import { useMemo, useState } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import { QUICK_BALANCE } from "../../copy/accountForms";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { CurrencyInput } from "../CurrencyInput";
-import { FormField } from "../FormField";
-import { InlineAlert } from "../InlineAlert";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
+import { FormField } from "../FormField/FormField";
+import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { createStyles } from "./QuickBalanceUpdate.styles";
 
 export interface QuickBalanceUpdateProps {

@@ -1,8 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { ACCOUNT_FORM } from "../../../src/copy/accountForms";
 import { NET_WORTH_SETTINGS_ROUTE, useShell } from "../../../src/navigation/shell";
-import { Accounts } from "../../../src/screens/Accounts";
-import { OfflineReading } from "../../../src/screens/OfflineReading";
+import { Accounts } from "../../../src/screens/Accounts/Accounts";
+import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
 
 /**
  * Accounts: the list of what you own and owe (S6). Restored without reaching Flump, it shows the

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { HomeEquityLine } from "./HomeEquityLine";
 import type { HomeEquityLineProps } from "./HomeEquityLine";
 import { homeEquityLineStates } from "./HomeEquityLine.states";

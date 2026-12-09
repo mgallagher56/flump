@@ -7,7 +7,7 @@ import type { ComponentType } from "react";
  * scripts/check-mobile-bundle.ts proves it on every PR.
  */
 const GalleryRoute: ComponentType = __DEV__
-  ? require("../../src/screens/Gallery").Gallery
+  ? require("../../src/screens/Gallery/Gallery").Gallery
   : () => <Redirect href="/" />;
 
 export default GalleryRoute;

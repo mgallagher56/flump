@@ -4,7 +4,7 @@ import type { ComponentRef, Ref } from "react";
 import { Text as NativeText, StyleSheet } from "react-native";
 import type { TextProps as NativeTextProps, TextStyle } from "react-native";
 import type { TextStyleKey } from "../../theme/textStyle";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import {
   breaksInsideWord,
   createStyles,

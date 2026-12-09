@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 // Raw React Native inputs are allowed in src/components (no-restricted-imports, .oxlintrc.json).
 import { TextInput, View } from "react-native";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { FormField } from "../FormField";
-import { InlineAlert } from "../InlineAlert";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { FormField } from "../FormField/FormField";
+import { InlineAlert } from "../InlineAlert/InlineAlert";
 import type { InlineAlertTone } from "../InlineAlert/InlineAlert.styles";
 import { createStyles } from "./PhraseConfirm.styles";
 

@@ -1,5 +1,5 @@
 import { useWindowDimensions } from "react-native";
-import { useTheme } from "./ThemeProvider";
+import { useTheme } from "./ThemeProvider/ThemeProvider";
 
 /**
  * The text size multiple in force: the phone's own setting, or the dev gallery's or a test's

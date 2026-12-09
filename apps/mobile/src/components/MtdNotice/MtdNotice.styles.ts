@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** Quiet: the page's own surface, no fill, no border, no status colour (web's `MtdNotice`). */
 export const createStyles = (theme: Theme) =>

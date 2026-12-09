@@ -2,7 +2,7 @@ import { router, Stack } from "expo-router";
 import { useCallback } from "react";
 import { HEADER } from "../../src/copy/onboarding";
 import { useShell } from "../../src/navigation/shell";
-import { Onboarding } from "../../src/screens/Onboarding";
+import { Onboarding } from "../../src/screens/Onboarding/Onboarding";
 
 /**
  * Setting up Flump (E12 S15): Finish opens Home, or the Budget tab's setup wizard; "Save and exit"

@@ -15,12 +15,12 @@ import {
   WORKINGS,
   workingsTitle,
 } from "../../copy/selfAssessment";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { Card } from "../Card";
-import { DataList } from "../DataList";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { Card } from "../Card/Card";
+import { DataList } from "../DataList/DataList";
 import { formatWholePounds, spokenPounds } from "../Money/Money";
-import { Text } from "../Text";
+import { Text } from "../Text/Text";
 import { createStyles } from "./TaxWorkings.styles";
 
 export interface TaxWorkingsProps {

@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { Linking, View } from "react-native";
 import { DEBT_HELP } from "../../copy/budget";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { Text } from "../Text/Text";
 import { createStyles } from "./DebtHelpLink.styles";
 
 export interface DebtHelpLinkProps {

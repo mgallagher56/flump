@@ -1,1 +1,0 @@
-export { AccountDetail } from "./AccountDetail";

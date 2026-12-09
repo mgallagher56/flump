@@ -3,27 +3,27 @@ import type { MonthlyPayParts, PayPage } from "@flump/finance-engine/pay";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { AccessibilityInfo, Linking } from "react-native";
-import { Button } from "../../components/Button";
-import { CollapsibleDrawer } from "../../components/CollapsibleDrawer";
-import { DataList } from "../../components/DataList";
-import { EmptyState } from "../../components/EmptyState";
-import { ErrorState } from "../../components/ErrorState";
-import { HeroFigure } from "../../components/HeroFigure";
-import { KpiStrip } from "../../components/KpiStrip";
+import { Button } from "../../components/Button/Button";
+import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
+import { DataList } from "../../components/DataList/DataList";
+import { EmptyState } from "../../components/EmptyState/EmptyState";
+import { ErrorState } from "../../components/ErrorState/ErrorState";
+import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
+import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { formatWholePounds } from "../../components/Money/Money";
-import { PayDetailsForm } from "../../components/PayDetailsForm";
+import { PayDetailsForm } from "../../components/PayDetailsForm/PayDetailsForm";
 import type {
   PayDetailsUpdate,
   PayDetailsValues,
 } from "../../components/PayDetailsForm/PayDetailsForm";
-import { PayRiseTool } from "../../components/PayRiseTool";
-import { ScenarioZone } from "../../components/ScenarioZone";
-import { Screen } from "../../components/Screen";
-import type { ScreenHandle } from "../../components/Screen";
-import { SheetModal } from "../../components/SheetModal";
-import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner";
-import { Text } from "../../components/Text";
-import { Toast } from "../../components/Toast";
+import { PayRiseTool } from "../../components/PayRiseTool/PayRiseTool";
+import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
+import { Screen } from "../../components/Screen/Screen";
+import type { ScreenHandle } from "../../components/Screen/Screen";
+import { SheetModal } from "../../components/SheetModal/SheetModal";
+import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
+import { Text } from "../../components/Text/Text";
+import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import {
@@ -50,9 +50,9 @@ import { usePayData } from "../../features/pay/usePayData";
 import type { PayDataState } from "../../features/pay/usePayData";
 import { ShellContext } from "../../navigation/shell";
 import type { WebLink } from "../../navigation/shell";
-import { useTheme } from "../../theme/ThemeProvider";
-import { NotSetUp } from "../NotSetUp";
-import { TermsRequired } from "../TermsRequired";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { NotSetUp } from "../NotSetUp/NotSetUp";
+import { TermsRequired } from "../TermsRequired/TermsRequired";
 import { createStyles } from "./Pay.styles";
 
 /** The Pay tab sits under the tab header and above the tab bar, which pad the top and bottom. */

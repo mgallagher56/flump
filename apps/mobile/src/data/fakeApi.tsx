@@ -21,7 +21,7 @@ import {
 import type { QueryClient } from "@tanstack/react-query";
 import { cleanup } from "@testing-library/react-native";
 import type { ReactElement } from "react";
-import { ThemeProvider } from "../theme/ThemeProvider";
+import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
 import { ApiProvider } from "./ApiProvider";
 import { createQueryClient } from "./queryClient";
 

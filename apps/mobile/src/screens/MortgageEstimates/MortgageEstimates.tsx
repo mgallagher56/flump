@@ -15,19 +15,19 @@ import {
 } from "@flump/finance-engine/mortgage-estimates";
 import type { MortgageEstimatesScenario } from "@flump/finance-engine/mortgage-estimates";
 import { useMemo, useState } from "react";
-import { ErrorState } from "../../components/ErrorState";
-import { HeroFigure } from "../../components/HeroFigure";
-import { HousingRoomDetails } from "../../components/HousingRoomDetails";
-import { KpiStrip } from "../../components/KpiStrip";
-import { MortgageEstimateTools } from "../../components/MortgageEstimateTools";
+import { ErrorState } from "../../components/ErrorState/ErrorState";
+import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
+import { HousingRoomDetails } from "../../components/HousingRoomDetails/HousingRoomDetails";
+import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
+import { MortgageEstimateTools } from "../../components/MortgageEstimateTools/MortgageEstimateTools";
 import type {
   EstimateTool,
   EstimateToolValues,
 } from "../../components/MortgageEstimateTools/MortgageEstimateTools";
-import { ScenarioZone } from "../../components/ScenarioZone";
-import { Screen } from "../../components/Screen";
-import { StampDutyEstimate } from "../../components/StampDutyEstimate";
-import { Text } from "../../components/Text";
+import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
+import { Screen } from "../../components/Screen/Screen";
+import { StampDutyEstimate } from "../../components/StampDutyEstimate/StampDutyEstimate";
+import { Text } from "../../components/Text/Text";
 import { CHECK_IN } from "../../copy/checkIn";
 import { ESTIMATES, SAVED, ZONE } from "../../copy/mortgageEstimates";
 import { useCheckInQueries } from "../../data/checkIn";
@@ -37,9 +37,9 @@ import type {
   MortgageEstimatesDataState,
   MortgageEstimatesPage,
 } from "../../features/mortgage/useMortgageEstimatesData";
-import { useTheme } from "../../theme/ThemeProvider";
-import { NotSetUp } from "../NotSetUp";
-import { TermsRequired } from "../TermsRequired";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { NotSetUp } from "../NotSetUp/NotSetUp";
+import { TermsRequired } from "../TermsRequired/TermsRequired";
 import { createStyles } from "./MortgageEstimates.styles";
 
 /** Under the stack header, which pads the top. */

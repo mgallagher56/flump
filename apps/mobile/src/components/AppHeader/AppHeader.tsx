@@ -4,18 +4,18 @@ import type { LayoutChangeEvent } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BACK, OPEN_MENU } from "../../copy/navigation";
 import { setScrollingTitle } from "../../navigation/scrollingTitle";
-import { useMotionPreference } from "../../theme/MotionProvider";
+import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { usePlainSurfaces } from "../../theme/plainSurfaces";
-import { useTheme, useThemeChoice } from "../../theme/ThemeProvider";
+import { useTheme, useThemeChoice } from "../../theme/ThemeProvider/ThemeProvider";
 import { LARGE_TEXT_SCALE, useTextScale } from "../../theme/useTextScale";
-import { Icon } from "../Icon";
-import { OrbGroup } from "../OrbGroup";
+import { Icon } from "../Icon/Icon";
+import { OrbGroup } from "../OrbGroup/OrbGroup";
 import { orbsFit, showsOrbs } from "../OrbGroup/OrbGroup.styles";
 import type { OrbArea } from "../OrbGroup/OrbGroup.styles";
-import { PauseMotionButton } from "../PauseMotionButton";
-import { Pressable } from "../Pressable";
-import { Text } from "../Text";
-import { ThemeCycleButton } from "../ThemeCycleButton";
+import { PauseMotionButton } from "../PauseMotionButton/PauseMotionButton";
+import { Pressable } from "../Pressable/Pressable";
+import { Text } from "../Text/Text";
+import { ThemeCycleButton } from "../ThemeCycleButton/ThemeCycleButton";
 import { createStyles, HEADER_MAX_SHARE } from "./AppHeader.styles";
 
 export interface AppHeaderProps {

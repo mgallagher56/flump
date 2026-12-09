@@ -2,7 +2,7 @@ import { light } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { RecordedReturns } from "./RecordedReturns";
 import type { RecordedReturnsProps } from "./RecordedReturns";
 import { recordedReturnsStates } from "./RecordedReturns.states";

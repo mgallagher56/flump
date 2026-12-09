@@ -2,7 +2,7 @@ import { fireEvent, render, screen, userEvent } from "@testing-library/react-nat
 import { useState } from "react";
 import { StyleSheet } from "react-native";
 import { asElement } from "../../testing/hostTree";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { RetirementWhatIf } from "./RetirementWhatIf";
 import type { RetirementWhatIfProps } from "./RetirementWhatIf";
 import { retirementWhatIfStates } from "./RetirementWhatIf.states";

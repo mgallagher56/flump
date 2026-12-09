@@ -25,7 +25,7 @@ import type { Session } from "../auth/session";
 import type { SessionState } from "../auth/sessionMachine";
 import { SessionProvider } from "../auth/SessionProvider";
 import type { AppSession } from "../auth/SessionProvider";
-import { Text } from "../components/Text";
+import { Text } from "../components/Text/Text";
 import { signOutConfirmMessage } from "../copy/auth";
 import type { ApiClient } from "../data/apiClient";
 import { ApiProvider } from "../data/ApiProvider";
@@ -33,7 +33,7 @@ import { fakeApi, testQueryClient } from "../data/fakeApi";
 import { household, routes } from "../features/check-in/checkInTestData";
 import { OWNER_PLAN, retirementPlanDto } from "../features/retirement/retirementTestData";
 import { stringProp } from "../testing/hostTree";
-import { ThemeProvider } from "../theme/ThemeProvider";
+import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
 import { clearPayRiseHandOver, openPayRiseFromPay } from "./payRiseHandOver";
 
 /**

@@ -3,7 +3,7 @@ import { AccessibilityInfo, StyleSheet } from "react-native";
 import type { HostElement } from "../../testing/hostTree";
 import { hostElements } from "../../testing/hostTree";
 import { viewStyle } from "../../testing/styles";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { GrainLayer } from "./GrainLayer";
 import { grainLayerStates } from "./GrainLayer.states";
 

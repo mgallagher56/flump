@@ -1,7 +1,7 @@
 import { ActivityIndicator } from "react-native";
-import { Screen } from "../../components/Screen";
+import { Screen } from "../../components/Screen/Screen";
 import { LOADING_LABEL } from "../../copy/auth";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** While the stored session is checked on launch, or sign-out finishes. */
 export function Loading() {

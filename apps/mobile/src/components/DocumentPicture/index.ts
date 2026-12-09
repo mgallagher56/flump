@@ -1,1 +1,0 @@
-export { DocumentPicture } from "./DocumentPicture";

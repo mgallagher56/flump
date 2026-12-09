@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, userEvent, within } from "@testing-libr
 import { AccessibilityInfo, Platform, StyleSheet } from "react-native";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SelectField } from "./SelectField";
 import type { SelectFieldProps } from "./SelectField";
 import { selectFieldStates } from "./SelectField.states";

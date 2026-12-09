@@ -31,8 +31,8 @@ import {
 import type { RetirementHousehold } from "../../features/retirement/retirementTestData";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
-import { ThemeProvider } from "../../theme/ThemeProvider";
-import { OfflineReading } from "../OfflineReading";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { OfflineReading } from "../OfflineReading/OfflineReading";
 import { Retirement } from "./Retirement";
 import type { RetirementWebLinks } from "./Retirement";
 

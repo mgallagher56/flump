@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /**
  * The dashed illustration card (web's `scenarioZone`, E16 4.4 and E17 5A): no fill, so the canvas

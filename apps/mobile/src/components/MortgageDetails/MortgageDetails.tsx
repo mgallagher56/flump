@@ -2,13 +2,13 @@ import { estimateHomeEquity, formatYearsLeft } from "@flump/finance-engine/mortg
 import { useMemo } from "react";
 import { View } from "react-native";
 import { DETAILS, equityShareSubline, MORTGAGE } from "../../copy/mortgage";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { Card } from "../Card";
-import { IconTile } from "../IconTile";
-import { Money } from "../Money";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { Card } from "../Card/Card";
+import { IconTile } from "../IconTile/IconTile";
+import { Money } from "../Money/Money";
 import { formatWholePounds } from "../Money/Money";
-import { Text } from "../Text";
+import { Text } from "../Text/Text";
 import { createStyles } from "./MortgageDetails.styles";
 
 export interface MortgageDetailsProps {

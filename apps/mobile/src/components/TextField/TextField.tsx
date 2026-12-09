@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { TextInput, View } from "react-native";
 import type { TextInputProps } from "react-native";
 import { useScrollFieldIntoView } from "../../device/keyboardInset";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useFieldName } from "../FormField/FormField";
 import { createStyles } from "./TextField.styles";
 

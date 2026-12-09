@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** "Your plan details" keeps its lists a little apart; links sit at their own width, as web's. */
 export const createStyles = (theme: Theme) =>

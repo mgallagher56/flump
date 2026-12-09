@@ -2,9 +2,9 @@ import { dark, light } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
-import { CurrencyInput } from "../CurrencyInput";
-import { Text } from "../Text";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
+import { Text } from "../Text/Text";
 import { FormField } from "./FormField";
 import { formFieldStates } from "./FormField.states";
 

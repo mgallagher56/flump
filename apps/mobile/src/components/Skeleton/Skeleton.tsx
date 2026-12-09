@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useWindowDimensions, View } from "react-native";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./Skeleton.styles";
 
 export interface SkeletonProps {

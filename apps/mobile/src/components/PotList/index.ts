@@ -1,1 +1,0 @@
-export { PotList } from "./PotList";

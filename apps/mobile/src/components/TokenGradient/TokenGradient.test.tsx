@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { hostElements } from "../../testing/hostTree";
 import type { HostElement } from "../../testing/hostTree";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { TokenGradient } from "./TokenGradient";
 import { tokenGradientStates } from "./TokenGradient.states";
 import { linearPoints, stopPaint } from "./TokenGradient.styles";

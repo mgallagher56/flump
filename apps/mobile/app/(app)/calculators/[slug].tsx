@@ -7,8 +7,8 @@ import {
 } from "../../../src/navigation/payRiseHandOver";
 import { useShell, webLink } from "../../../src/navigation/shell";
 import { findTool, toolWebRoute } from "../../../src/navigation/toolItems";
-import { Calculator } from "../../../src/screens/Calculator";
-import { PageNotFound } from "../../../src/screens/PageNotFound";
+import { Calculator } from "../../../src/screens/Calculator/Calculator";
+import { PageNotFound } from "../../../src/screens/PageNotFound/PageNotFound";
 
 /**
  * One calculator (E12 S14), also opened by `flump://calculators/<slug>`, as web's `/tools/<slug>`.

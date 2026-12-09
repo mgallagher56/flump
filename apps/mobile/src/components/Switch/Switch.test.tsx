@@ -6,7 +6,7 @@ import type { ViewStyle } from "react-native";
 import { callProp } from "../../testing/hostTree";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Switch } from "./Switch";
 import { switchStates } from "./Switch.states";
 

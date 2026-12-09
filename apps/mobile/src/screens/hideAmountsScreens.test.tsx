@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { Linking } from "react-native";
-import { Text } from "../components/Text";
+import { Text } from "../components/Text/Text";
 import { HIDE_AMOUNTS } from "../copy/settings";
 import { fakeApi, withApi } from "../data/fakeApi";
 import { HOMEOWNER, personaHousehold } from "../features/accounts/accountsTestData";
@@ -9,9 +9,9 @@ import { household, NOW, routes } from "../features/check-in/checkInTestData";
 import type { BudgetSeed } from "../features/check-in/checkInTestData";
 import { numberProp } from "../testing/hostTree";
 import { HideAmountsChoiceContext } from "../theme/hideAmounts";
-import { AccountDetail } from "./AccountDetail";
-import { Accounts } from "./Accounts";
-import { Home } from "./Home";
+import { AccountDetail } from "./AccountDetail/AccountDetail";
+import { Accounts } from "./Accounts/Accounts";
+import { Home } from "./Home/Home";
 
 /**
  * E12 S18 ruling 1: with Hide amounts on, Home and the Accounts list draw one fixed mask in place

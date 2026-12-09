@@ -1,6 +1,6 @@
 import { zIndex } from "@flump/tokens/native";
 import { StyleSheet } from "react-native";
-import type { Theme } from "../../theme/ThemeProvider";
+import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 export const stickySlotStyle = { zIndex: zIndex.sticky } as const;
 

@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import { View } from "react-native";
 import { EXPORT, WEB_EXPORT } from "../../copy/accountData";
-import { useTheme } from "../../theme/ThemeProvider";
-import { Button } from "../Button";
-import { InlineAlert } from "../InlineAlert";
-import { Text } from "../Text";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
+import { InlineAlert } from "../InlineAlert/InlineAlert";
+import { Text } from "../Text/Text";
 import { createStyles } from "./ExportDataSection.styles";
 
 /** Where the last download got to: web's states, with the share sheet in place of a download. */

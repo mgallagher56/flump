@@ -4,9 +4,9 @@ import { Platform, TextInput, View } from "react-native";
 import type { TextInputInstance } from "react-native";
 import { useFocusOnTap } from "../../device/focusOnTap";
 import { useScrollFieldIntoView } from "../../device/keyboardInset";
-import { useTheme } from "../../theme/ThemeProvider";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useFieldName } from "../FormField/FormField";
-import { Text } from "../Text";
+import { Text } from "../Text/Text";
 import { createStyles } from "./PercentInput.styles";
 
 export interface PercentInputProps {

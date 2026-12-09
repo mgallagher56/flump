@@ -3,8 +3,8 @@ import { render, screen, userEvent } from "@testing-library/react-native";
 import { View } from "react-native";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
-import { Text } from "../Text";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { Text } from "../Text/Text";
 import { hasTextChild, Pressable } from "./Pressable";
 import { pressableStates } from "./Pressable.states";
 

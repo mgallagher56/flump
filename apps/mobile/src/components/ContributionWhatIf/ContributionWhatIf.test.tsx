@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { useState } from "react";
 import { textStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
-import { ThemeProvider } from "../../theme/ThemeProvider";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ContributionWhatIf } from "./ContributionWhatIf";
 import type { ContributionWhatIfProps } from "./ContributionWhatIf";
 import { contributionWhatIfStates } from "./ContributionWhatIf.states";

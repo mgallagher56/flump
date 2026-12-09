@@ -6,19 +6,19 @@ import {
 import type { CheckInStep } from "@flump/finance-engine/check-in";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Linking, View } from "react-native";
-import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
-import { CurrencyInput } from "../../components/CurrencyInput";
-import { ErrorState } from "../../components/ErrorState";
-import { FormField } from "../../components/FormField";
-import { InlineAlert } from "../../components/InlineAlert";
-import { Money } from "../../components/Money";
-import { PictureScene } from "../../components/PictureScene";
-import { Screen } from "../../components/Screen";
-import { Skeleton } from "../../components/Skeleton";
-import { StatusBadge } from "../../components/StatusBadge";
-import { Text } from "../../components/Text";
-import { Toast } from "../../components/Toast";
+import { Button } from "../../components/Button/Button";
+import { Card } from "../../components/Card/Card";
+import { CurrencyInput } from "../../components/CurrencyInput/CurrencyInput";
+import { ErrorState } from "../../components/ErrorState/ErrorState";
+import { FormField } from "../../components/FormField/FormField";
+import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
+import { Money } from "../../components/Money/Money";
+import { PictureScene } from "../../components/PictureScene/PictureScene";
+import { Screen } from "../../components/Screen/Screen";
+import { Skeleton } from "../../components/Skeleton/Skeleton";
+import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
+import { Text } from "../../components/Text/Text";
+import { Toast } from "../../components/Toast/Toast";
 import {
   CHECK_IN,
   calculatedExplain,
@@ -38,10 +38,10 @@ import type { CheckInFlow } from "../../features/check-in/checkInFlow";
 import { useCheckInData } from "../../features/check-in/useCheckInData";
 import type { CheckInInputs } from "../../features/check-in/useCheckInData";
 import { useSaveCheckIn } from "../../features/check-in/useSaveCheckIn";
-import { useTheme } from "../../theme/ThemeProvider";
-import { CheckInDone } from "../CheckInDone";
-import { NotSetUp } from "../NotSetUp";
-import { TermsRequired } from "../TermsRequired";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { CheckInDone } from "../CheckInDone/CheckInDone";
+import { NotSetUp } from "../NotSetUp/NotSetUp";
+import { TermsRequired } from "../TermsRequired/TermsRequired";
 import { createStyles } from "./CheckIn.styles";
 
 /** Under the stack header, which already clears the top edge. */
