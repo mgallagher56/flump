@@ -1,14 +1,8 @@
 import { BUSINESS_DETAILS } from "@flump/business-details";
-import Constants from "expo-constants";
 import { Platform } from "react-native";
 
-/**
- * This build's version, as the version gate sends it (`createAppSession`). "0.0.0" until the app
- * config carries a real one.
- */
-export function appVersion(): string {
-  return Constants.expoConfig?.version ?? "0.0.0";
-}
+/** The support address from the business details (a placeholder until the owner sets it). */
+export const SUPPORT_EMAIL: string = BUSINESS_DETAILS.supportEmail.value;
 
 /**
  * The same mailto as web's "Send feedback" (`apps/web/app/utils/support.ts`): the support address
@@ -18,5 +12,5 @@ export function appVersion(): string {
  */
 export function feedbackMailto(version: string, platform: string = Platform.OS): string {
   const subject = `Flump feedback [app-${platform}] [${version}]`;
-  return `mailto:${BUSINESS_DETAILS.supportEmail.value}?subject=${encodeURIComponent(subject)}`;
+  return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}`;
 }

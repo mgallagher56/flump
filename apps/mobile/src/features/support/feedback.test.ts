@@ -1,5 +1,5 @@
 import { BUSINESS_DETAILS } from "@flump/business-details";
-import { appVersion, feedbackMailto } from "./feedback";
+import { feedbackMailto } from "./feedback";
 
 describe("feedbackMailto", () => {
   it("writes to the support address with web's subject shape, the platform and the version", () => {
@@ -11,12 +11,5 @@ describe("feedbackMailto", () => {
 
   it("names Android when sent from Android", () => {
     expect(feedbackMailto("0.0.0", "android")).toContain("%5Bapp-android%5D");
-  });
-});
-
-describe("appVersion", () => {
-  it("reads the version from the app config", () => {
-    // app.config.ts sets version "0.0.0" until the store release.
-    expect(appVersion()).toBe("0.0.0");
   });
 });
