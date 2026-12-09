@@ -7,7 +7,10 @@
 // - apps/mobile/assets/adaptive-icon.png: 1024 square, transparent, the same drawing kept inside
 //   Android's safe zone (the middle 66 of 108 dp, a circle), over a Midnight background layer.
 // - apps/mobile/assets/splash-icon.png and splash-icon-dark.png: 1024 square, transparent, the
-//   light and the dark drawing, for the splash screen on each theme's canvas (app.config.ts).
+//   light and the dark drawing with the name "Flump" under it (owner, 9 Dec 2026), for the splash
+//   screen on each theme's canvas (app.config.ts).
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { chromium } from "@playwright/test";
 import { dark, light } from "../../../packages/tokens/src/native.generated";
@@ -86,6 +89,38 @@ function icon(scale: number, background: string | null, theme: Theme = "dark"): 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${SIDE}" height="${SIDE}" viewBox="0 0 ${SIDE} ${SIDE}">${ground}<g transform="translate(${x} ${y}) scale(${scale})">${logo(theme)}</g></svg>`;
 }
 
+// The heading font the apps set the name in, resolved from @repo/ui, which depends on it.
+const headingFont = readFileSync(
+  createRequire(resolve(import.meta.dirname, "../../../packages/ui/package.json")).resolve(
+    "@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2",
+  ),
+).toString("base64");
+
+/**
+ * The splash image: the drawing with "Flump" under it in the heading font and the theme's text
+ * colour. The page scales the pair so its corners sit inside Android's safe circle, as the
+ * adaptive icon's do (Android 12 and later crop the splash image to that circle).
+ */
+function splash(theme: Theme): string {
+  const w = box.right - box.left;
+  const h = box.bottom - box.top;
+  const logoWidth = 400;
+  const logoHeight = (logoWidth * h) / w;
+  const diameter = (SIDE * 66) / 108;
+  return `<style>
+    @font-face { font-family: Heading; src: url(data:font/woff2;base64,${headingFont}); font-weight: 200 800; }
+    html, body { margin: 0; background: transparent; }
+    #stage { width: ${SIDE}px; height: ${SIDE}px; display: grid; place-items: center; }
+    #pair { display: flex; flex-direction: column; align-items: center; gap: ${logoHeight * 0.06}px; }
+    #name { font: 800 ${logoHeight * 0.42}px/1 Heading; letter-spacing: -0.03em;
+      color: ${COLOURS[theme]["text.primary"]}; }
+  </style>
+  <div id="stage"><div id="pair" data-diameter="${diameter}">
+    <svg width="${logoWidth}" height="${logoHeight}" viewBox="${box.left} ${box.top} ${w} ${h}">${logo(theme)}</svg>
+    <div id="name">Flump</div>
+  </div></div>`;
+}
+
 const w = box.right - box.left;
 const h = box.bottom - box.top;
 // iOS: the drawing two thirds of the icon's height. Android: its corners inside the safe circle.
@@ -99,11 +134,23 @@ const page = await browser.newPage({ viewport: { width: SIDE, height: SIDE } });
 for (const [file, svg, transparent] of [
   ["icon.png", icon(iosScale, dark.colors["surface.canvas"]), false],
   ["adaptive-icon.png", icon(androidScale, null), true],
-  // Android 12 and later crop the splash image to a circle, so it keeps the adaptive icon's size.
-  ["splash-icon.png", icon(androidScale, null, "light"), true],
-  ["splash-icon-dark.png", icon(androidScale, null, "dark"), true],
+  ["splash-icon.png", splash("light"), true],
+  ["splash-icon-dark.png", splash("dark"), true],
 ] as const) {
-  await page.setContent(`<style>html,body{margin:0;background:transparent}</style>${svg}`);
+  await page.setContent(
+    svg.startsWith("<style")
+      ? svg
+      : `<style>html,body{margin:0;background:transparent}</style>${svg}`,
+  );
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    const pair = document.querySelector<HTMLElement>("#pair");
+    if (pair) {
+      const { width, height } = pair.getBoundingClientRect();
+      const scale = Number(pair.dataset.diameter) / Math.hypot(width, height);
+      pair.style.transform = `scale(${scale})`;
+    }
+  });
   await page.screenshot({
     path: resolve(OUT, file),
     omitBackground: transparent,
