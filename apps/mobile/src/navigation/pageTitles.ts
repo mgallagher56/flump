@@ -1,0 +1,35 @@
+import { ACCOUNTS } from "../copy/accounts";
+import { BUDGET } from "../copy/budget";
+import { CALCULATORS } from "../copy/calculators";
+import { MORTGAGE } from "../copy/mortgage";
+import { PAY } from "../copy/pay";
+import { PENSION } from "../copy/pension";
+import { RETIREMENT_PAGE } from "../copy/retirement";
+import { SAVINGS } from "../copy/savings";
+import { findMorePage } from "./navItems";
+
+/**
+ * Web's own page titles where they differ from the page's short name: "Your accounts" over
+ * Accounts, "Take-home pay" over Pay, and so on. Keyed by both the More page key and the tab key
+ * (Pay's tab key is web's `taxAndPay`, its page key `takeHome`).
+ */
+const OWN_TITLES: Readonly<Partial<Record<string, string>>> = {
+  accounts: ACCOUNTS.pageTitle,
+  budget: BUDGET.title,
+  takeHome: PAY.title,
+  taxAndPay: PAY.title,
+  savings: SAVINGS.title,
+  pension: PENSION.title,
+  retirement: RETIREMENT_PAGE.heading,
+  mortgage: MORTGAGE.title,
+  tools: CALCULATORS.title,
+};
+
+/**
+ * The header title for a page, whether it shows as a tab or as `/page/<key>`: web's own title, else
+ * the More list's label ("Cards and loans", "Self Assessment"), else undefined for a key that is no
+ * page.
+ */
+export function pageTitleFor(key: string): string | undefined {
+  return OWN_TITLES[key] ?? findMorePage(key)?.label;
+}

@@ -1,4 +1,9 @@
-import { DEFAULT_PHONE_TABS, PHONE_TAB_KEYS, resolvePhoneTabs } from "@flump/api-contract";
+import {
+  DEFAULT_PHONE_TABS,
+  isPhoneTabKey,
+  PHONE_TAB_KEYS,
+  resolvePhoneTabs,
+} from "@flump/api-contract";
 import type { PhoneTabKey } from "@flump/api-contract";
 import type { Href } from "expo-router";
 import { useMemo } from "react";
@@ -18,7 +23,7 @@ export const ALL_TAB_ROUTES: ReadonlyArray<TabItem> = [
 ];
 
 /** The Expo Router path for each middle phone tab key. */
-export const TAB_PATH_FOR_KEY: Readonly<Record<PhoneTabKey, Href>> = {
+const TAB_PATH_FOR_KEY: Readonly<Record<PhoneTabKey, Href>> = {
   accounts: "/accounts",
   budget: "/budget",
   takeHome: "/pay",
@@ -29,6 +34,32 @@ export const TAB_PATH_FOR_KEY: Readonly<Record<PhoneTabKey, Href>> = {
   debt: "/debt",
   mortgage: "/mortgage",
 };
+
+/**
+ * Pages whose tab route is their only home, on the bar or not: `/accounts`, `/budget?setup=common`
+ * and `/pay?edit=1` are linked to directly, so these never open as `/page/<key>`.
+ */
+const ALWAYS_TAB_ROUTE_KEYS: ReadonlySet<PhoneTabKey> = new Set<PhoneTabKey>([
+  "accounts",
+  "budget",
+  "takeHome",
+]);
+
+/** Whether a page's tab route is its only home, so it needs no profile to decide where it opens. */
+export function isAlwaysTabRoute(key: string): boolean {
+  return isPhoneTabKey(key) && ALWAYS_TAB_ROUTE_KEYS.has(key);
+}
+
+/**
+ * The tab route a page opens on, or undefined when it opens as `/page/<key>` stacked over the
+ * tabs: Accounts, Budget and Pay always, the others only while they are on the bar.
+ */
+export function tabPathFor(key: string, activeKeys: ReadonlySet<PhoneTabKey>): Href | undefined {
+  if (!isPhoneTabKey(key)) {
+    return undefined;
+  }
+  return isAlwaysTabRoute(key) || activeKeys.has(key) ? TAB_PATH_FOR_KEY[key] : undefined;
+}
 
 /** Whether a phone tab's page is switched on. Take-home pay is always on. */
 export function isPhoneTabEnabled(
@@ -103,10 +134,16 @@ export function placePhoneTab(
 /**
  * The signed-in phone bar's resolved middle tabs, tab bar items, active key set and profile query.
  * Offline, `useProfile({ enabled: false })` reads the sealed profile restored into the query cache.
+ * `waiting` is true until the tabs are known: online while the profile is loading (a failed read
+ * falls back to the defaults), offline while the sealed cache is being restored. Until then the
+ * bar is not drawn and no route decides between a tab and `/page/<key>`, so nothing flashes.
  */
 export function usePhoneTabs() {
   const shell = useShell();
   const profile = useProfile({ enabled: !shell.offline });
+  const waiting =
+    profile.data === undefined &&
+    (shell.offline ? shell.restoringSaved === true : !profile.isError);
   const [first, second, third] = resolveMobilePhoneTabs(profile.data);
   const middleKeys = useMemo<ReadonlyArray<PhoneTabKey>>(
     () => (first && second && third ? [first, second, third] : DEFAULT_PHONE_TABS),
@@ -114,5 +151,5 @@ export function usePhoneTabs() {
   );
   const items = useMemo(() => tabItemsFor(middleKeys), [middleKeys]);
   const activeKeys = useMemo<ReadonlySet<PhoneTabKey>>(() => new Set(middleKeys), [middleKeys]);
-  return { middleKeys, items, activeKeys, profile };
+  return { middleKeys, items, activeKeys, profile, waiting };
 }

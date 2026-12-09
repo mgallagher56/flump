@@ -1,20 +1,8 @@
 import { router } from "expo-router";
-import type { Href } from "expo-router";
+import { useOpenPage } from "../../../src/navigation/openPage";
 import { usePhoneTabs } from "../../../src/navigation/phoneTabs";
 import { useShell } from "../../../src/navigation/shell";
 import { More } from "../../../src/screens/More/More";
-
-/** Settings has its own list (E12 S9); tab-only defaults open their hidden tab; the rest push `/page/[key]`. */
-const pathFor = (key: string): Href =>
-  key === "settings"
-    ? "/settings"
-    : key === "accounts"
-      ? "/accounts"
-      : key === "budget"
-        ? "/budget"
-        : key === "takeHome"
-          ? "/pay"
-          : { pathname: "/page/[key]", params: { key } };
 
 function formatProfileName(
   firstName: string | null | undefined,
@@ -33,16 +21,13 @@ function formatProfileName(
 export default function MoreTab() {
   const shell = useShell();
   const { activeKeys, profile } = usePhoneTabs();
+  // Settings has its own list (E12 S9); a page with a tab route opens that tab; the rest push
+  // `/page/[key]`.
+  const openPage = useOpenPage();
   const profileName = formatProfileName(profile.data?.firstName, profile.data?.lastName);
   return (
     <More
-      onOpenPage={(key) => {
-        if (key === "accounts" || key === "budget" || key === "takeHome") {
-          router.navigate(pathFor(key));
-        } else {
-          router.push(pathFor(key));
-        }
-      }}
+      onOpenPage={openPage}
       onOpenProfile={() => router.push("/profile")}
       onSignOut={shell.signOut}
       profileName={profileName}

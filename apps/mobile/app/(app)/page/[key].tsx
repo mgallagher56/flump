@@ -1,13 +1,11 @@
 import { isPhoneTabKey } from "@flump/api-contract";
-import { Redirect, router, Stack, useLocalSearchParams } from "expo-router";
-import { CALCULATORS } from "../../../src/copy/calculators";
-import { MORTGAGE } from "../../../src/copy/mortgage";
+import { Redirect, router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import type { Href } from "expo-router";
+import { useCallback } from "react";
 import { ESTIMATES } from "../../../src/copy/mortgageEstimates";
-import { PENSION } from "../../../src/copy/pension";
-import { RETIREMENT_PAGE } from "../../../src/copy/retirement";
-import { SAVINGS } from "../../../src/copy/savings";
 import { findMorePage } from "../../../src/navigation/navItems";
-import { TAB_PATH_FOR_KEY, usePhoneTabs } from "../../../src/navigation/phoneTabs";
+import { pageTitleFor } from "../../../src/navigation/pageTitles";
+import { isAlwaysTabRoute, tabPathFor, usePhoneTabs } from "../../../src/navigation/phoneTabs";
 import {
   DebtSectionPage,
   MORTGAGE_ESTIMATES_KEY,
@@ -32,29 +30,40 @@ import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReadi
 import { PageNotFound } from "../../../src/screens/PageNotFound/PageNotFound";
 
 /**
- * A page from the More list, also opened by `flump://page/<key>` (E12 S4). Pages currently in
- * the active tab bar redirect to their tab route so the bar stays visible with that tab selected;
- * pages not currently on the bar open here stacked over the tabs with Back.
+ * Goes back to the one set of tabs beneath and selects `href`'s tab. `<Redirect>` replaces, which
+ * on the signed-in stack leaves a second copy of the tabs on top of the first (Back would land on
+ * it, every tab mounted twice); `dismissTo` pops to the tabs already there.
+ */
+function DismissToTab({ href }: { href: Href }) {
+  useFocusEffect(
+    useCallback(() => {
+      router.dismissTo(href);
+    }, [href]),
+  );
+  return null;
+}
+
+/**
+ * A page from the More list, also opened by `flump://page/<key>` (E12 S4). Accounts, Budget and Pay
+ * always open as their tab, and the other pages while they are on the bar, so the bar stays visible
+ * with that tab selected; the rest open here stacked over the tabs with Back. Until the profile
+ * says which tabs are on the bar, nothing is decided and nothing is drawn.
  */
 export default function MorePageRoute() {
   const { key } = useLocalSearchParams<{ key: string }>();
   const shell = useShell();
-  const { activeKeys } = usePhoneTabs();
+  const { activeKeys, waiting } = usePhoneTabs();
 
   if (key === "settings") {
     return <Redirect href="/settings" />;
   }
-  if (key === "accounts") {
-    return <Redirect href="/accounts" />;
+  // Accounts, Budget and Pay are tabs whatever the profile says; the other bar pages wait for it.
+  if (waiting && isPhoneTabKey(key) && !isAlwaysTabRoute(key)) {
+    return null;
   }
-  if (key === "budget") {
-    return <Redirect href="/budget" />;
-  }
-  if (key === "takeHome") {
-    return <Redirect href="/pay" />;
-  }
-  if (isPhoneTabKey(key) && activeKeys.has(key)) {
-    return <Redirect href={TAB_PATH_FOR_KEY[key]} />;
+  const tabPath = tabPathFor(key ?? "", activeKeys);
+  if (tabPath) {
+    return <DismissToTab href={tabPath} />;
   }
   if (key === MORTGAGE_ESTIMATES_KEY) {
     return (
@@ -76,22 +85,7 @@ export default function MorePageRoute() {
   return (
     <>
       {/* Page titles are web's own ("Your mortgage", "Your savings", "Your retirement"). */}
-      <Stack.Screen
-        options={{
-          title:
-            page?.key === "mortgage"
-              ? MORTGAGE.title
-              : page?.key === "savings"
-                ? SAVINGS.title
-                : page?.key === "pension"
-                  ? PENSION.title
-                  : page?.key === "tools"
-                    ? CALCULATORS.title
-                    : page?.key === "retirement"
-                      ? RETIREMENT_PAGE.heading
-                      : (page?.label ?? ""),
-        }}
-      />
+      <Stack.Screen options={{ title: pageTitleFor(page?.key ?? "") ?? "" }} />
       {page?.key === "debt" ? (
         <DebtSectionPage />
       ) : page?.key === "mortgage" ? (
