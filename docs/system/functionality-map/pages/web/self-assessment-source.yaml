@@ -1,14 +1,19 @@
 id: self-assessment-source
 app: web
 route: /app/self-assessment/:source
-title: Income source | Self Assessment
+title: The income source's name (Employment (PAYE), Rental property, Self-employed or Savings and dividends)
 auth: required
-purpose: Inspect and manage income, expenses, allowance comparisons, and receipts for a single Self Assessment income source (self-employed, rental, savings, or PAYE) in one tax year.
+purpose: Inspect and manage income, expenses, the trading or property allowance comparison, calculated savings figures and receipts for a single Self Assessment income source (self-employed, rental, savings, or PAYE) in one tax year, switch tax year, and go back to Self Assessment.
 route_file: apps/web/app/routes/app.self-assessment_.$source.tsx
 
 sections:
   - id: header
     component: apps/web/app/containers/tax/TaxSourceContainer.tsx
+
+  - id: tax-year-bar
+    component: apps/web/app/features/tax/components/TaxYearBar/TaxYearBar.tsx
+    facts_read:
+      - tax-records
 
   - id: kpi-strip
     component: apps/web/app/containers/tax/TaxSourceContainer.tsx
@@ -32,5 +37,10 @@ sections:
 
   - id: records-section
     component: apps/web/app/containers/tax/TaxSourceContainer.tsx
+    facts_read:
+      - tax-records
+
+  - id: record-dialogs
+    component: apps/web/app/features/tax/components/TaxRecordDialog/TaxRecordDialog.tsx
     facts_read:
       - tax-records

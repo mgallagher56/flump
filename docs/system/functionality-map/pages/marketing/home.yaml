@@ -1,9 +1,9 @@
 id: home
 app: marketing
 route: /
-title: All your money. One clear picture. | Flump
+title: "Flump: finance without the fog"
 auth: public
-purpose: Introduce Flump's five money areas, let visitors try their own ballpark figures, read the FAQ, and open the interactive preview or sign in with an invite link.
+purpose: Introduce Flump's five money areas and the AI connection, walk through them in the scroll journey, show the four Start in minutes steps, let visitors try their own ballpark figures (net worth, left over each month and breathing room, nothing saved or sent), read the FAQ, and open the interactive preview or sign in with an invite link.
 route_file: apps/marketing/src/pages/HomePage/HomePage.tsx
 
 sections:
@@ -16,7 +16,10 @@ sections:
   - id: features
     component: apps/marketing/src/components/HomeFeatures/HomeFeatures.tsx
 
-  - id: rough-figures
+  - id: journey
+    component: apps/marketing/src/components/HomeJourney/HomeJourney.tsx
+
+  - id: start-in-minutes
     component: apps/marketing/src/components/HomeRoughFigures/HomeRoughFigures.tsx
 
   - id: where-you-stand
@@ -33,6 +36,9 @@ sections:
 
   - id: get-started
     component: apps/marketing/src/components/HomeClose/HomeClose.tsx
+
+  - id: section-control
+    component: apps/marketing/src/components/HomeStopControl/HomeStopControl.tsx
 
   - id: site-footer
     component: apps/marketing/src/components/Footer/Footer.tsx

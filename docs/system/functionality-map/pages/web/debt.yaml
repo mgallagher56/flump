@@ -3,7 +3,7 @@ app: web
 route: /app/debt
 title: Cards and loans
 auth: required
-purpose: Track saved credit cards, loans, and overdrafts, see estimated minimum-payment debt-free date, and model extra monthly payments with avalanche or snowball payoff order.
+purpose: Track saved credit cards, loans, and overdrafts, see estimated minimum-payment debt-free date, and model extra monthly payments with avalanche or snowball payoff order, open the UK debt calculators drawer, and follow a link to the overpay or save calculator.
 route_file: apps/web/app/routes/app.debt.tsx
 
 sections:
@@ -21,6 +21,7 @@ sections:
     figures_shown:
       - total-debts
       - debt-free-date
+      - debt-page
 
   - id: debts-list
     component: apps/web/app/features/debt/components/DebtAccountsList/DebtAccountsList.tsx
@@ -29,6 +30,7 @@ sections:
       - account-balance
       - account-type
       - card-limit-and-zero-percent-end
+      - account-rate
 
   - id: scenario-zone
     component: apps/web/app/features/debt/components/PayExtraTool/PayExtraTool.tsx
@@ -41,15 +43,20 @@ sections:
       - total-debts
       - debt-free-date
       - left-over
+      - debt-page
 
   - id: uk-debt-calculators
     component: apps/web/app/features/debt/components/UkDebtInstrumentsCard/UkDebtInstrumentsCard.tsx
 
   - id: debt-help
-    component: apps/web/app/containers/debt/DebtContainer.tsx
+    component: packages/ui/src/patterns/DebtHelpLink/DebtHelpLink.tsx
 
   - id: empty-state
     component: apps/web/app/containers/debt/DebtContainer.tsx
+    facts_read:
+      # The overdrawn current account note under the empty state.
+      - account-type
+      - account-balance
 
   - id: debt-dialog
     component: apps/web/app/features/debt/components/AddDebtDialog/AddDebtDialog.tsx

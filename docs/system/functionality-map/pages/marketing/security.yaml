@@ -3,15 +3,15 @@ app: marketing
 route: /security
 title: Security and privacy | Flump
 auth: public
-purpose: Explain what Flump can and cannot do with user money and saved figures today, and how to report a security issue.
+purpose: State six facts about what Flump can and cannot do today (typed-in figures with no bank connection, no payments or money movement, the AI connection, download and deletion from Settings, never asking for logins by email), then the vulnerability disclosure policy for reporting a security issue.
 route_file: apps/marketing/src/pages/SecurityPage/SecurityPage.tsx
 
 sections:
   - id: site-header
     component: apps/marketing/src/components/Header/Header.tsx
 
-  - id: header
-    component: apps/marketing/src/pages/SecurityPage/SecurityPage.tsx
+  - id: hero
+    component: apps/marketing/src/components/HeroBand/HeroBand.tsx
 
   - id: security-facts
     component: apps/marketing/src/pages/SecurityPage/SecurityPage.tsx

@@ -1,9 +1,9 @@
 id: mobile-account-add
 app: mobile
 route: /accounts/new
-title: Add an account
+title: Add account
 auth: required
-purpose: Add an account (E12 S8), also opened by flump://accounts/new, with web's fields for each type, web's words and web's rules from the engine's shared form logic. Opened with ?estimate=1 it starts as web's "Add an estimate" does. A mortgage with no property to link can add the home's value, and both are added together.
+purpose: Add an account (E12 S8), also opened by flump://accounts/new, with web's fields for each type, web's words and web's rules from the engine's shared form logic; joint ownership shows with partner mode on or for an account already joint. Opened with ?estimate=1 it starts as web's "Add an estimate" does, and ?type=<type> starts on that type (the Debt, Mortgage, Savings and Pension pages' add buttons). A mortgage with no property to link can add the property's value (as the home, or as a rental for a buy to let mortgage), and both are added together; if the link fails the Accounts list says so. Opened offline it says so; already open when the connection drops, Save waits.
 route_file: apps/mobile/app/(app)/accounts/new.tsx
 
 sections:
@@ -20,3 +20,6 @@ sections:
       - mortgage-term-and-fix-end
       - mortgage-property-link
       - card-limit-and-zero-percent-end
+      - home-value
+      - property-kind
+      - partner-mode

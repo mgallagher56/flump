@@ -31,6 +31,102 @@ surfaces:
       path: apps/mobile/src/features/home/useHomeData.ts,
     }
   - {
+      id: mobile-onboarding,
+      name: Mobile app Onboarding,
+      kind: flow,
+      path: apps/mobile/src/data/onboarding.ts,
+    }
+  - {
+      id: mobile-accounts,
+      name: Mobile app Accounts,
+      kind: page,
+      path: apps/mobile/src/features/accounts/useAccountsData.ts,
+    }
+  - {
+      id: mobile-account-detail,
+      name: Mobile app Account page,
+      kind: page,
+      path: apps/mobile/src/screens/AccountDetail/AccountDetail.tsx,
+    }
+  - {
+      id: mobile-account-form,
+      name: Mobile app Add or edit account,
+      kind: flow,
+      path: apps/mobile/src/features/accounts/useAccountForm.ts,
+    }
+  - {
+      id: mobile-history,
+      name: Mobile app Net worth history,
+      kind: page,
+      path: apps/mobile/src/screens/NetWorthHistory/NetWorthHistory.tsx,
+    }
+  - {
+      id: mobile-check-in,
+      name: Mobile app Monthly check-in,
+      kind: flow,
+      path: apps/mobile/src/features/check-in/useSaveCheckIn.ts,
+    }
+  - {
+      id: mobile-budget,
+      name: Mobile app Budget,
+      kind: page,
+      path: apps/mobile/src/features/budget/useBudgetData.ts,
+    }
+  - {
+      id: mobile-debt,
+      name: Mobile app Cards and loans,
+      kind: page,
+      path: apps/mobile/src/features/debt/useDebtData.ts,
+    }
+  - {
+      id: mobile-mortgage,
+      name: Mobile app Mortgage,
+      kind: page,
+      path: apps/mobile/src/features/mortgage/useMortgageData.ts,
+    }
+  - {
+      id: mobile-mortgage-estimates,
+      name: Mobile app Mortgage estimates,
+      kind: page,
+      path: apps/mobile/src/features/mortgage/useMortgageEstimatesData.ts,
+    }
+  - {
+      id: mobile-savings,
+      name: Mobile app Savings,
+      kind: page,
+      path: apps/mobile/src/features/savings/useSavingsData.ts,
+    }
+  - {
+      id: mobile-pension,
+      name: Mobile app Pension,
+      kind: page,
+      path: apps/mobile/src/features/pension/usePensionData.ts,
+    }
+  - {
+      id: mobile-retirement,
+      name: Mobile app Retirement,
+      kind: page,
+      path: apps/mobile/src/features/retirement/useRetirementData.ts,
+    }
+  - {
+      id: mobile-pay,
+      name: Mobile app Pay,
+      kind: page,
+      path: apps/mobile/src/features/pay/usePayData.ts,
+    }
+  - {
+      id: mobile-self-assessment,
+      name: Mobile app Self Assessment,
+      kind: page,
+      path: apps/mobile/src/features/tax/useSelfAssessmentData.ts,
+    }
+  - {
+      id: mobile-settings,
+      name: Mobile app Settings (Profile),
+      kind: page,
+      path: apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx,
+    }
+  - {
       id: accounts,
       name: Accounts,
       kind: page,
@@ -115,6 +211,13 @@ surfaces:
       path: apps/web/app/containers/tax/TaxContainer.tsx,
     }
   - {
+      id: self-assessment-source,
+      name: Self Assessment source page,
+      kind: page,
+      route: "/app/self-assessment/:source",
+      path: apps/web/app/containers/tax/TaxSourceContainer.tsx,
+    }
+  - {
       id: invoicing,
       name: Invoicing and work log,
       kind: page,
@@ -159,6 +262,12 @@ surfaces:
       name: AI simulate tools,
       kind: tool,
       path: packages/mcp/src/tools/simulate/index.ts,
+    }
+  - {
+      id: mcp-write,
+      name: AI write tools (stage an import),
+      kind: tool,
+      path: packages/mcp/src/tools/write/index.ts,
     }
   - {
       id: context-pack,
@@ -445,7 +554,7 @@ links:
   - {
       id: L29,
       group: "D. Profile, pay and pension",
-      verdict: broken,
+      verdict: holds,
       checked: browser,
       findings: [SA-3, PP-8],
       statement: "Tax region saved on Profile is used by Take-home, Self Assessment, the pension tax-trap notice and AI output.",
@@ -578,7 +687,7 @@ links:
   - {
       id: L44,
       group: G. Cards and loans,
-      verdict: manual,
+      verdict: holds,
       checked: code,
       findings: [SD-8],
       statement: "A card or loan added in Accounts appears on Debt with the same balance, rate, limit, 0% end date and payment, and the reverse.",
@@ -602,7 +711,7 @@ links:
   - {
       id: L72,
       group: G. Cards and loans,
-      verdict: broken,
+      verdict: holds,
       checked: code,
       findings: [SD-4],
       statement: "A 0% end date saved on a card changes the interest estimate from that date.",
@@ -643,7 +752,7 @@ links:
   - {
       id: L51,
       group: "I. Check-in, history and net worth",
-      verdict: manual,
+      verdict: holds,
       checked: code,
       findings: [CH-1, CH-5],
       statement: "Net worth today is the same on the Dashboard, Accounts, the latest point in History and in AI output.",
@@ -651,7 +760,7 @@ links:
   - {
       id: L52,
       group: "I. Check-in, history and net worth",
-      verdict: broken,
+      verdict: holds,
       checked: code,
       findings: [AI-8],
       statement: "The net worth choices apply to every net worth figure, including History and AI output.",
@@ -822,6 +931,21 @@ facts:
         }
       - { surface: pension, path: apps/web/app/containers/pension/PensionContainer.tsx }
       - { surface: self-assessment, path: apps/web/app/features/tax/taxActions.server.ts }
+      - {
+          surface: mobile-onboarding,
+          path: apps/mobile/src/data/onboarding.ts,
+          note: "salary mode only, as web (onboardingProfileUpdate in the engine)",
+        }
+      - {
+          surface: mobile-pay,
+          path: apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx,
+          note: "Edit pay details sends only the changed fields",
+        }
+      - {
+          surface: mobile-pension,
+          path: apps/mobile/src/components/PensionDetails/PensionDetails.tsx,
+          note: "pensionDetailsSaveBody sends the salary first when one is typed",
+        }
     readers:
       - { surface: picture, path: packages/finance-engine/src/picture/input.ts }
       - { surface: take-home, path: apps/web/app/containers/takeHome/TakeHomeContainer.tsx }
@@ -835,6 +959,31 @@ facts:
           surface: self-assessment,
           path: packages/finance-engine/src/paye-salary-for-tax.ts,
           note: "payeSalaryForTax, the one rule for the salary passed as PAYE pay",
+        }
+      - { surface: mobile-pay, path: apps/mobile/src/features/pay/usePayData.ts }
+      - { surface: mobile-pension, path: apps/mobile/src/features/pension/usePensionData.ts }
+      - {
+          surface: mobile-retirement,
+          path: apps/mobile/src/features/retirement/useRetirementData.ts,
+        }
+      - {
+          surface: mobile-self-assessment,
+          path: apps/mobile/src/features/tax/useSelfAssessmentData.ts,
+        }
+      - {
+          surface: mobile-home,
+          path: apps/mobile/src/features/home/useHomeData.ts,
+          note: "through the Home strip",
+        }
+      - { surface: mobile-budget, path: apps/mobile/src/features/budget/useBudgetData.ts }
+      - {
+          surface: mobile-mortgage-estimates,
+          path: apps/mobile/src/features/mortgage/useMortgageEstimatesData.ts,
+        }
+      - {
+          surface: mobile-onboarding,
+          path: apps/mobile/src/data/onboarding.ts,
+          note: "resuming an unfinished setup",
         }
     links: [L24, L25, L26, L33, L47, L69]
     verdict: duplicated
@@ -854,6 +1003,11 @@ facts:
           path: apps/web/app/features/onboarding/useFinishOnboarding.ts,
           note: "take-home mode only, as net pay; salary mode saves null (decision 2)",
         }
+      - {
+          surface: mobile-onboarding,
+          path: apps/mobile/src/data/onboarding.ts,
+          note: "take-home mode only, as web",
+        }
     readers:
       - {
           surface: picture,
@@ -870,6 +1024,9 @@ facts:
           path: packages/finance-engine/src/profile.ts,
           note: "passed through the baseline as monthlyTakeHomeOverride",
         }
+      - { surface: mobile-pay, path: apps/mobile/src/features/pay/usePayData.ts }
+      - { surface: mobile-home, path: apps/mobile/src/features/home/useHomeData.ts }
+      - { surface: mobile-budget, path: apps/mobile/src/features/budget/useBudgetData.ts }
     links: [L31, L32]
     verdict: holds
     note: >-
@@ -888,11 +1045,18 @@ facts:
           surface: settings,
           path: apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx,
         }
+      - { surface: mobile-onboarding, path: apps/mobile/src/data/onboarding.ts }
+      - { surface: mobile-pay, path: apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx }
     readers:
       - {
           surface: picture,
           path: packages/finance-engine/src/picture/selectors/estimated-tax-due.ts,
           note: "a self-employed person's salary is not treated as PAYE pay, by the one rule in payeSalaryForTax",
+        }
+      - { surface: mobile-pay, path: apps/mobile/src/features/pay/usePayData.ts }
+      - {
+          surface: mobile-self-assessment,
+          path: apps/mobile/src/features/tax/useSelfAssessmentData.ts,
         }
     links: [L48]
     verdict: holds
@@ -927,6 +1091,21 @@ facts:
           path: apps/backend/src/modules/profile/profile-view.ts,
           note: "reset stores not set (null) for the three answers (AI-12)",
         }
+      - {
+          surface: mobile-onboarding,
+          path: apps/mobile/src/data/onboarding.ts,
+          note: "pension_percent and is_salary_sacrifice",
+        }
+      - {
+          surface: mobile-pay,
+          path: apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx,
+          note: "pension_percent and how the pension is paid",
+        }
+      - {
+          surface: mobile-pension,
+          path: apps/mobile/src/components/PensionDetails/PensionDetails.tsx,
+          note: "both rates and how the pension is paid (pensionDetailsSaveBody)",
+        }
     readers:
       - { surface: picture, path: packages/finance-engine/src/picture/input.ts }
       - { surface: pension, path: apps/web/app/features/pension/contribution.ts }
@@ -937,6 +1116,13 @@ facts:
           note: "an unset rate is listed in notSet and left out of the projection, and the page says so",
         }
       - { surface: context-pack, path: packages/finance-engine/src/profile.ts }
+      - { surface: mobile-pension, path: apps/mobile/src/features/pension/usePensionData.ts }
+      - { surface: mobile-pay, path: apps/mobile/src/features/pay/usePayData.ts }
+      - {
+          surface: mobile-retirement,
+          path: apps/mobile/src/features/retirement/useRetirementData.ts,
+        }
+      - { surface: mobile-home, path: apps/mobile/src/features/home/useHomeData.ts }
     links: [L27, L31, L37]
     verdict: duplicated
     findings: [PP-11]
@@ -962,9 +1148,14 @@ facts:
           surface: settings,
           path: apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx,
         }
+      - { surface: mobile-onboarding, path: apps/mobile/src/data/onboarding.ts }
     readers:
       - { surface: retirement, path: packages/finance-engine/src/retirement-input.ts }
       - { surface: mcp-read, path: apps/backend/src/modules/agent/agent-data.service.ts }
+      - {
+          surface: mobile-retirement,
+          path: apps/mobile/src/features/retirement/useRetirementData.ts,
+        }
     links: [L28]
     verdict: holds
 
@@ -979,18 +1170,33 @@ facts:
           surface: settings,
           path: apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx,
         }
+      - { surface: mobile-onboarding, path: apps/mobile/src/data/onboarding.ts }
+      - { surface: mobile-pay, path: apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx }
     readers:
       - { surface: picture, path: packages/finance-engine/src/picture/selectors/take-home.ts }
       - { surface: pension, path: apps/web/app/containers/pension/PensionContainer.tsx }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/getTaxYearPosition.ts }
       - { surface: retirement, path: packages/finance-engine/src/retirement-input.ts }
+      - {
+          surface: self-assessment,
+          path: packages/finance-engine/src/tax-estimate-inputs.ts,
+          note: "estimateOptionsFor: Scottish bands for a Scottish taxpayer (decision 7)",
+        }
+      - { surface: mobile-pay, path: apps/mobile/src/features/pay/usePayData.ts }
+      - { surface: mobile-pension, path: apps/mobile/src/features/pension/usePensionData.ts }
+      - {
+          surface: mobile-self-assessment,
+          path: apps/mobile/src/features/tax/useSelfAssessmentData.ts,
+        }
     links: [L29]
-    verdict: broken
+    verdict: holds
     findings: [SA-3, PP-8]
     note: >-
-      The Self Assessment calculation takes no region and always uses England, Wales and Northern
-      Ireland bands (slice 7). Slice 6: the Pension page's £100,000 notice reads the saved region
-      from the profile, no longer the browser baseline (PP-9, CS-7).
+      SA-3 and PP-8 fixed: the Self Assessment estimate (web, mobile and the Dashboard) takes the
+      saved region through estimateOptionsFor and uses Scottish bands for a Scottish taxpayer
+      (decision 7), and says so when a tax year has no Scottish rules. Slice 6: the Pension page's
+      £100,000 notice reads the saved region from the profile, no longer the browser baseline
+      (PP-9, CS-7).
 
   - id: student-loan-plan
     name: Student loan plan
@@ -1023,8 +1229,17 @@ facts:
           path: apps/backend/src/modules/finance/student-loan-plan-profile.ts,
           note: "on saving a Student Loan account with a plan, in the same transaction, only when the profile has none (null or no loan); a saved profile plan is never overwritten",
         }
+      - { surface: mobile-onboarding, path: apps/mobile/src/data/onboarding.ts }
+      - { surface: mobile-pay, path: apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx }
+      - {
+          surface: mobile-account-form,
+          path: apps/mobile/src/features/accounts/useAccountForm.ts,
+          note: "writes the account copy, as the web dialog",
+        }
     readers:
       - { surface: picture, path: packages/finance-engine/src/picture/selectors/take-home.ts }
+      - { surface: mobile-pay, path: apps/mobile/src/features/pay/usePayData.ts }
+      - { surface: mobile-home, path: apps/mobile/src/features/home/useHomeData.ts }
     links: [L30]
     verdict: duplicated
     findings: [PP-7, SD-9, DB-7]
@@ -1074,7 +1289,7 @@ facts:
           path: apps/web/app/routes/app.savings.tsx,
           note: "the edit form sends the whole balance for a joint account",
         }
-      - { surface: debt, path: apps/web/app/routes/app.debt.tsx, note: "on create only" }
+      - { surface: debt, path: apps/web/app/routes/app.debt.tsx, note: "on create and edit" }
       - { surface: pension, path: apps/web/app/routes/app.pension.tsx }
       - { surface: mortgage, path: apps/web/app/containers/mortgage/MortgageContainer.tsx }
       - { surface: check-in, path: apps/web/app/features/snapshot/useSaveSnapshot.ts }
@@ -1083,6 +1298,23 @@ facts:
           surface: imports,
           path: apps/backend/src/modules/imports/imports.service.ts,
           note: "inserts account rows directly, not through the account service",
+        }
+      - { surface: mobile-account-form, path: apps/mobile/src/features/accounts/useAccountForm.ts }
+      - {
+          surface: mobile-account-detail,
+          path: apps/mobile/src/screens/AccountDetail/AccountDetail.tsx,
+          note: "Update balance",
+        }
+      - { surface: mobile-check-in, path: apps/mobile/src/features/check-in/useSaveCheckIn.ts }
+      - {
+          surface: mobile-onboarding,
+          path: apps/mobile/src/data/onboarding.ts,
+          note: "cash, pension pot, cards and the mortgage, as web (buildOnboardingSeedJobs)",
+        }
+      - {
+          surface: mcp-write,
+          path: packages/mcp/src/tools/write/stageImport.ts,
+          note: "stages balances only; nothing changes until the person commits the import on /app/imports",
         }
     readers:
       - { surface: picture, path: packages/finance-engine/src/portfolio.ts }
@@ -1097,6 +1329,17 @@ facts:
       - { surface: mcp-read, path: packages/mcp/src/tools/read/getFinancialSnapshot.ts }
       - { surface: context-pack, path: packages/finance-engine/src/ai-context-pack.ts }
       - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
+      - { surface: mobile-home, path: apps/mobile/src/features/home/useHomeData.ts }
+      - { surface: mobile-accounts, path: apps/mobile/src/features/accounts/accountsModel.ts }
+      - { surface: mobile-account-detail, path: apps/mobile/src/features/accounts/accountsModel.ts }
+      - { surface: mobile-debt, path: apps/mobile/src/features/debt/useDebtData.ts }
+      - { surface: mobile-savings, path: apps/mobile/src/features/savings/useSavingsData.ts }
+      - { surface: mobile-pension, path: apps/mobile/src/features/pension/usePensionData.ts }
+      - { surface: mobile-mortgage, path: apps/mobile/src/features/mortgage/useMortgageData.ts }
+      - {
+          surface: mobile-retirement,
+          path: apps/mobile/src/features/retirement/useRetirementData.ts,
+        }
     links: [L01, L02, L03, L04, L06, L51, L67, L68]
     verdict: holds
     findings: [CH-2, DB-13]
@@ -1125,6 +1368,16 @@ facts:
         }
       - { surface: onboarding, path: apps/backend/src/modules/snapshots/first-snapshot.ts }
       - { surface: imports, path: apps/backend/src/modules/imports/imports.service.ts }
+      - {
+          surface: mobile-check-in,
+          path: apps/mobile/src/features/check-in/useSaveCheckIn.ts,
+          note: "PUT /snapshots/:month, the same backend writer as web",
+        }
+      - {
+          surface: mcp-write,
+          path: packages/mcp/src/tools/write/stageImport.ts,
+          note: "stages month-end balances in import_batches.payload; committed only on /app/imports",
+        }
     readers:
       - { surface: history, path: apps/web/app/features/snapshot/snapshotModel.ts }
       - { surface: dashboard, path: apps/web/app/routes/_index.tsx }
@@ -1132,10 +1385,18 @@ facts:
       - { surface: retirement, path: packages/finance-engine/src/retirement.ts }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/getBalanceHistory.ts }
       - { surface: context-pack, path: packages/finance-engine/src/ai-context-pack.ts }
+      - { surface: mobile-history, path: apps/mobile/src/features/accounts/accountsModel.ts }
+      - { surface: mobile-account-detail, path: apps/mobile/src/features/accounts/accountsModel.ts }
+      - {
+          surface: mobile-home,
+          path: apps/mobile/src/features/home/useHomeData.ts,
+          note: "the net worth trend bars",
+        }
+      - { surface: mobile-mortgage, path: apps/mobile/src/features/mortgage/useMortgageData.ts }
     links: [L04, L05, L68, L70]
     verdict: broken
     findings: [CH-5]
-    note: CH-1 and CH-2 were fixed by audit slice 4; CH-5 (the history elsewhere) is slice 3.
+    note: CH-1 and CH-2 were fixed by audit slice 4. CH-5 in part, the AI context pack's monthly history now uses selectSavedNetWorthSeries; the retirement counted series (selectRetirementCountedSeries, on Retirement and in get_retirement_picture) still runs on recorded rows only, so a pot never recorded is left out.
 
   - id: check-in-done
     name: Whether a month's check-in was started or finished
@@ -1148,6 +1409,7 @@ facts:
           path: apps/backend/src/modules/snapshots/snapshots.service.ts,
           note: "the check-in's first saved balance writes the row with completed_at empty (started); its last step sets completed_at; account edits, sync and agent writes never write it",
         }
+      - { surface: mobile-check-in, path: apps/mobile/src/features/check-in/useSaveCheckIn.ts }
     readers:
       - {
           surface: dashboard,
@@ -1155,6 +1417,12 @@ facts:
           note: "GET /snapshots/check-ins, read by the reminder on the Dashboard and History, and by selectCheckInPartDone for Continue check-in",
         }
       - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
+      - {
+          surface: mobile-home,
+          path: apps/mobile/src/data/checkIn.ts,
+          note: "GET /snapshots/check-ins, for the check-in card and Continue check-in",
+        }
+      - { surface: mobile-check-in, path: apps/mobile/src/features/check-in/useCheckInData.ts }
     links: [L70]
     verdict: holds
     findings: [CH-3, CH-7, DB-10]
@@ -1195,11 +1463,16 @@ facts:
           note: "a second share, used only for rental tax",
         }
     writers:
-      - { surface: accounts, path: apps/web/app/features/accounts/accountFormBody.ts }
+      - { surface: accounts, path: apps/web/app/routes/app.accounts._index.tsx }
       - {
           surface: account-service,
           path: apps/backend/src/modules/finance/account-intake.service.ts,
           note: "copies a new mortgage's share to its new property once, when POST /accounts/mortgage-with-property creates the pair (decision 14 B); later edits never move the other account",
+        }
+      - {
+          surface: mobile-account-form,
+          path: apps/mobile/src/features/accounts/useAccountForm.ts,
+          note: "shown on a joint account, or on every account in partner mode, as web",
         }
     readers:
       - { surface: picture, path: packages/finance-engine/src/joint-share.ts }
@@ -1216,6 +1489,9 @@ facts:
           path: packages/mcp/src/tools/read/listAccounts.ts,
           note: "sharePercent beside a balance already at the share (E34 C1)",
         }
+      - { surface: mobile-accounts, path: apps/mobile/src/features/accounts/accountsModel.ts }
+      - { surface: mobile-savings, path: apps/mobile/src/features/savings/useSavingsData.ts }
+      - { surface: mobile-mortgage, path: apps/mobile/src/features/mortgage/useMortgageData.ts }
     links: [L18, L23, L55, L67]
     verdict: broken
     findings: [JO-5, JO-6, JO-9, JO-10, SA-5]
@@ -1231,6 +1507,12 @@ facts:
       - { surface: debt, path: apps/web/app/routes/app.debt.tsx }
       - { surface: mortgage, path: apps/web/app/containers/mortgage/MortgageContainer.tsx }
       - { surface: pension, path: apps/web/app/routes/app.pension.tsx }
+      - {
+          surface: accounts,
+          path: apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx,
+          note: "the field set the engine gives the type (accountFieldSet)",
+        }
+      - { surface: mobile-account-form, path: apps/mobile/src/features/accounts/useAccountForm.ts }
     readers:
       - { surface: savings, path: packages/finance-engine/src/savings-interest.ts }
       - { surface: debt, path: packages/finance-engine/src/debt-payoff.ts }
@@ -1238,10 +1520,14 @@ facts:
       - { surface: check-in, path: packages/finance-engine/src/check-in.ts }
       - { surface: history, path: packages/finance-engine/src/snapshot-forecast.ts }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/listAccounts.ts }
+      - { surface: mobile-savings, path: apps/mobile/src/features/savings/useSavingsData.ts }
+      - { surface: mobile-debt, path: apps/mobile/src/features/debt/useDebtData.ts }
+      - { surface: mobile-mortgage, path: apps/mobile/src/features/mortgage/useMortgageData.ts }
+      - { surface: mobile-check-in, path: apps/mobile/src/features/check-in/useCheckInData.ts }
     links: [L08, L40, L44]
-    verdict: manual
+    verdict: holds
     findings: [SD-8]
-    note: The Accounts form has no rate field, so a rate is always entered on a second page.
+    note: SD-8 fixed. The Accounts form (web and mobile) shows a rate field for every type the engine's accountFieldSet gives one, so a rate no longer needs a second page.
 
   - id: account-monthly-amount
     name: Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)
@@ -1276,6 +1562,11 @@ facts:
       - { surface: debt, path: apps/web/app/routes/app.debt.tsx }
       - { surface: pension, path: apps/web/app/routes/app.pension.tsx }
       - { surface: mortgage, path: apps/web/app/containers/mortgage/MortgageContainer.tsx }
+      - {
+          surface: accounts,
+          path: apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx,
+        }
+      - { surface: mobile-account-form, path: apps/mobile/src/features/accounts/useAccountForm.ts }
     readers:
       - { surface: savings, path: packages/finance-engine/src/savings-interest.ts }
       - { surface: debt, path: packages/finance-engine/src/portfolio.ts }
@@ -1289,6 +1580,20 @@ facts:
         }
       - { surface: check-in, path: packages/finance-engine/src/check-in.ts }
       - { surface: history, path: packages/finance-engine/src/snapshot-forecast.ts }
+      - { surface: mobile-savings, path: apps/mobile/src/features/savings/useSavingsData.ts }
+      - { surface: mobile-debt, path: apps/mobile/src/features/debt/useDebtData.ts }
+      - { surface: mobile-pension, path: apps/mobile/src/features/pension/usePensionData.ts }
+      - { surface: mobile-mortgage, path: apps/mobile/src/features/mortgage/useMortgageData.ts }
+      - {
+          surface: mobile-retirement,
+          path: apps/mobile/src/features/retirement/useRetirementData.ts,
+        }
+      - {
+          surface: mobile-budget,
+          path: apps/mobile/src/features/budget/useBudgetData.ts,
+          note: "linked savings and debt lines",
+        }
+      - { surface: mobile-check-in, path: apps/mobile/src/features/check-in/useCheckInData.ts }
     links: [L13, L35, L36, L37]
     verdict: duplicated
     findings: [HM-1, BU-5, BU-6, BU-7, SD-10, PP-11, DB-6]
@@ -1302,8 +1607,9 @@ facts:
         path: apps/backend/src/entities/account.entity.ts,
       }
     writers:
-      - { surface: accounts, path: apps/web/app/features/accounts/accountFormBody.ts }
+      - { surface: accounts, path: apps/web/app/routes/app.accounts._index.tsx }
       - { surface: debt, path: apps/web/app/routes/app.debt.tsx }
+      - { surface: mobile-account-form, path: apps/mobile/src/features/accounts/useAccountForm.ts }
     readers:
       - {
           surface: debt,
@@ -1311,9 +1617,16 @@ facts:
           note: "display only",
         }
       - { surface: context-pack, path: packages/finance-engine/src/ai-context-pack.ts }
+      - {
+          surface: picture,
+          path: packages/finance-engine/src/portfolio.ts,
+          note: "getDebts passes the 0% end as promoAprExpiryDate; the payoff schedule charges the after-deal rate from that month (debt-payoff.ts)",
+        }
+      - { surface: mobile-debt, path: apps/mobile/src/features/debt/useDebtData.ts }
     links: [L44, L72]
-    verdict: broken
+    verdict: holds
     findings: [SD-4, SD-5]
+    note: "SD-4 fixed: the payoff schedule charges the rate after the deal (the saved one, or an assumed 24.9% that is labelled) from the 0% end date, on Debt, the Dashboard, the AI tools and the mobile app. SD-5: the credit limit is shown and passed to the AI tools only, which is not a defect."
 
   - id: mortgage-term-and-fix-end
     name: Mortgage term left and fix end date
@@ -1325,14 +1638,26 @@ facts:
       }
     writers:
       - { surface: mortgage, path: apps/web/app/containers/mortgage/MortgageContainer.tsx }
+      - {
+          surface: accounts,
+          path: apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx,
+          note: "term in years and months, and the fix end date",
+        }
+      - { surface: mobile-account-form, path: apps/mobile/src/features/accounts/useAccountForm.ts }
     readers:
       - { surface: mortgage, path: packages/finance-engine/src/picture/selectors/housing-cost.ts }
       - { surface: check-in, path: packages/finance-engine/src/check-in.ts }
       - { surface: retirement, path: packages/finance-engine/src/retirement-input.ts }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/listAccounts.ts }
+      - { surface: mobile-mortgage, path: apps/mobile/src/features/mortgage/useMortgageData.ts }
+      - {
+          surface: mobile-retirement,
+          path: apps/mobile/src/features/retirement/useRetirementData.ts,
+        }
     links: [L08, L15]
-    verdict: manual
-    note: Holds once entered. The Accounts form cannot enter them.
+    verdict: holds
+    findings: [SD-8]
+    note: The Accounts form (web and mobile) now enters the term in years and months and the fix end date, so a mortgage no longer needs the Mortgage page to be complete.
 
   # ---------- home ----------
   - id: home-value
@@ -1352,6 +1677,13 @@ facts:
       - { surface: mortgage, path: apps/web/app/containers/mortgage/MortgageContainer.tsx }
       - { surface: onboarding, path: apps/web/app/services/onboarding-seed.ts }
       - { surface: check-in, path: apps/web/app/features/snapshot/useSaveSnapshot.ts }
+      - {
+          surface: mobile-account-form,
+          path: apps/mobile/src/features/accounts/useAccountForm.ts,
+          note: "a mortgage added with its home value (POST /accounts/mortgage-with-property), or a Property account",
+        }
+      - { surface: mobile-check-in, path: apps/mobile/src/features/check-in/useSaveCheckIn.ts }
+      - { surface: mobile-onboarding, path: apps/mobile/src/data/onboarding.ts }
     readers:
       - { surface: picture, path: packages/finance-engine/src/picture/selectors/loan-to-value.ts }
       - {
@@ -1361,6 +1693,9 @@ facts:
         }
       - { surface: dashboard, path: apps/web/app/routes/_index.tsx }
       - { surface: accounts, path: apps/web/app/features/accounts/accountRows.ts }
+      - { surface: mobile-mortgage, path: apps/mobile/src/features/mortgage/useMortgageData.ts }
+      - { surface: mobile-home, path: apps/mobile/src/features/home/useHomeData.ts }
+      - { surface: mobile-accounts, path: apps/mobile/src/features/accounts/accountsModel.ts }
     links: [L10, L11, L20, L71]
     verdict: holds
     findings: [HM-3, HM-4, DB-1]
@@ -1375,12 +1710,13 @@ facts:
         note: "home or rental; the name test is only the back-fill rule (BackfillPropertyKindAndMortgageLink1795470100000) and the fallback for a row with no kind saved",
       }
     writers:
-      - { surface: accounts, path: apps/web/app/features/accounts/accountFormBody.ts }
+      - { surface: accounts, path: apps/web/app/routes/app.accounts._index.tsx }
       - {
           surface: account-service,
           path: apps/backend/src/modules/finance/account-intake.service.ts,
           note: "a property created with its mortgage takes the mortgage's kind",
         }
+      - { surface: mobile-account-form, path: apps/mobile/src/features/accounts/useAccountForm.ts }
     readers:
       - { surface: picture, path: packages/finance-engine/src/picture/selectors/loan-to-value.ts }
       - { surface: mortgage, path: apps/web/app/containers/mortgage/MortgageContainer.tsx }
@@ -1388,6 +1724,7 @@ facts:
           surface: account-service,
           path: apps/backend/src/modules/finance/account-intake.service.ts,
         }
+      - { surface: mobile-mortgage, path: apps/mobile/src/features/mortgage/useMortgageData.ts }
     links: [L71, L18]
     verdict: holds
     findings: [HM-3, DB-6]
@@ -1402,16 +1739,18 @@ facts:
         note: "on the mortgage; a foreign key to the Property account, ON DELETE SET NULL",
       }
     writers:
-      - { surface: accounts, path: apps/web/app/features/accounts/accountFormBody.ts }
+      - { surface: accounts, path: apps/web/app/routes/app.accounts._index.tsx }
       - {
           surface: account-service,
           path: apps/backend/src/modules/finance/account-intake.service.ts,
           note: "POST /accounts/mortgage-with-property links the pair it creates",
         }
       - { surface: mortgage, path: apps/web/app/containers/mortgage/MortgageContainer.tsx }
+      - { surface: mobile-account-form, path: apps/mobile/src/features/accounts/useAccountForm.ts }
     readers:
       - { surface: picture, path: packages/finance-engine/src/picture/selectors/loan-to-value.ts }
       - { surface: mortgage, path: apps/web/app/containers/mortgage/MortgageContainer.tsx }
+      - { surface: mobile-mortgage, path: apps/mobile/src/features/mortgage/useMortgageData.ts }
     links: [L10, L18]
     verdict: holds
 
@@ -1432,10 +1771,12 @@ facts:
           note: "copied to the residential mortgage by BackfillPropertyKindAndMortgageLink1795470100000; shown only when the account has none; dropped in slice 9",
         }
     writers:
-      - { surface: accounts, path: apps/web/app/features/accounts/accountFormBody.ts }
+      - { surface: accounts, path: apps/web/app/routes/app.accounts._index.tsx }
       - { surface: mortgage, path: apps/web/app/containers/mortgage/MortgageContainer.tsx }
+      - { surface: mobile-account-form, path: apps/mobile/src/features/accounts/useAccountForm.ts }
     readers:
       - { surface: mortgage, path: apps/web/app/containers/mortgage/MortgageContainer.tsx }
+      - { surface: mobile-mortgage, path: apps/mobile/src/features/mortgage/useMortgageData.ts }
     links: [L17]
     verdict: holds
 
@@ -1454,6 +1795,7 @@ facts:
           path: apps/web/app/containers/mortgage/MortgageContainer.tsx,
           note: "the buy-to-let tab writes the account",
         }
+      - { surface: mobile-account-form, path: apps/mobile/src/features/accounts/useAccountForm.ts }
     readers:
       - { surface: picture, path: packages/finance-engine/src/portfolio.ts }
       - { surface: dashboard, path: apps/web/app/routes/_index.tsx }
@@ -1467,6 +1809,7 @@ facts:
           path: apps/web/app/features/tax/components/TaxSourcesPanel/TaxSourcesPanel.tsx,
           note: "shows the account's name only",
         }
+      - { surface: mobile-mortgage, path: apps/mobile/src/features/mortgage/useMortgageData.ts }
     links: [L19, L21]
     verdict: broken
     findings: [SA-4]
@@ -1493,12 +1836,21 @@ facts:
         }
     writers:
       - { surface: self-assessment, path: apps/web/app/features/tax/taxActions.server.ts }
+      - {
+          surface: mobile-self-assessment,
+          path: apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx,
+          note: "adds and edits rental records; never changes the linked account",
+        }
     readers:
       - { surface: self-assessment, path: packages/finance-engine/src/tax-calculator.ts }
       - {
           surface: mortgage,
           path: apps/web/app/containers/mortgage/MortgageContainer.tsx,
           note: "reads the profile copy",
+        }
+      - {
+          surface: mobile-self-assessment,
+          path: apps/mobile/src/features/tax/useSelfAssessmentData.ts,
         }
     links: [L22]
     verdict: duplicated
@@ -1523,6 +1875,7 @@ facts:
       - { surface: onboarding, path: apps/web/app/features/onboarding/useFinishOnboarding.ts }
       - { surface: budget, path: apps/web/app/containers/budget/BudgetContainer.tsx }
       - { surface: mortgage, path: apps/web/app/containers/mortgage/MortgageContainer.tsx }
+      - { surface: mobile-onboarding, path: apps/mobile/src/data/onboarding.ts }
     readers:
       - {
           surface: budget,
@@ -1531,6 +1884,15 @@ facts:
       - { surface: mortgage, path: apps/web/app/containers/mortgage/MortgageContainer.tsx }
       - { surface: retirement, path: packages/finance-engine/src/retirement.ts }
       - { surface: picture, path: packages/finance-engine/src/picture/input.ts }
+      - { surface: mobile-budget, path: apps/mobile/src/features/budget/useBudgetData.ts }
+      - {
+          surface: mobile-retirement,
+          path: apps/mobile/src/features/retirement/useRetirementData.ts,
+        }
+      - {
+          surface: mobile-mortgage-estimates,
+          path: apps/mobile/src/features/mortgage/useMortgageEstimatesData.ts,
+        }
     links: [L16, L17]
     verdict: broken
     findings: [HM-6]
@@ -1567,6 +1929,11 @@ facts:
           path: apps/web/app/containers/mortgage/MortgageContainer.tsx,
           note: "writes the mortgage account's payment, which the linked line reads",
         }
+      - {
+          surface: mobile-onboarding,
+          path: apps/mobile/src/data/onboarding.ts,
+          note: "writes the profile and a linked housing line (no amount), as web",
+        }
     readers:
       - {
           surface: budget,
@@ -1587,6 +1954,16 @@ facts:
           path: packages/finance-engine/src/retirement-input.ts,
           note: "the rent at the linked rent line's share (rentAtShare); the mortgage from the account",
         }
+      - { surface: mobile-budget, path: apps/mobile/src/features/budget/useBudgetData.ts }
+      - {
+          surface: mobile-retirement,
+          path: apps/mobile/src/features/retirement/useRetirementData.ts,
+        }
+      - { surface: mobile-home, path: apps/mobile/src/features/home/useHomeData.ts }
+      - {
+          surface: mobile-mortgage-estimates,
+          path: apps/mobile/src/features/mortgage/useMortgageEstimatesData.ts,
+        }
     links: [L13, L14, L57]
     verdict: holds
     findings: [HM-1, HM-2, BU-4, BU-5, JO-8, DB-3]
@@ -1602,7 +1979,7 @@ facts:
         note: "type sets the sign, the category and every figure the account counts in; no database check limits its values",
       }
     writers:
-      - { surface: accounts, path: apps/web/app/features/accounts/accountFormBody.ts }
+      - { surface: accounts, path: apps/web/app/routes/app.accounts._index.tsx }
       - { surface: savings, path: apps/web/app/routes/app.savings.tsx }
       - {
           surface: debt,
@@ -1619,6 +1996,7 @@ facts:
           path: apps/backend/src/modules/imports/imports.service.ts,
           note: "never sets a subtype",
         }
+      - { surface: mobile-account-form, path: apps/mobile/src/features/accounts/useAccountForm.ts }
     readers:
       - { surface: picture, path: packages/finance-engine/src/portfolio.ts }
       - {
@@ -1627,6 +2005,7 @@ facts:
           note: "a change from a debt to an asset does not re-sign past months",
         }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/listAccounts.ts }
+      - { surface: mobile-accounts, path: apps/mobile/src/features/accounts/accountsModel.ts }
     links: [L01, L44, L71]
     verdict: broken
     findings: [SD-12, DB-6, JO-11]
@@ -1652,8 +2031,14 @@ facts:
           surface: savings,
           path: apps/web/app/features/savings/components/AddSavingsAccountDialog/AddSavingsAccountDialog.tsx,
         }
+      - {
+          surface: accounts,
+          path: apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx,
+        }
+      - { surface: mobile-account-form, path: apps/mobile/src/features/accounts/useAccountForm.ts }
     readers:
       - { surface: savings, path: packages/finance-engine/src/savings-interest.ts }
+      - { surface: mobile-savings, path: apps/mobile/src/features/savings/useSavingsData.ts }
     links: [L73]
     verdict: broken
     findings: [LD-4]
@@ -1678,10 +2063,19 @@ facts:
           surface: settings,
           path: apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx,
         }
+      - {
+          surface: mobile-settings,
+          path: apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx,
+          note: "first and last name only",
+        }
     readers:
       - {
           surface: settings,
           path: apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx,
+        }
+      - {
+          surface: mobile-settings,
+          path: apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx,
         }
     verdict: not-checked
     findings: [DB-11]
@@ -1699,6 +2093,7 @@ facts:
       - { surface: budget, path: apps/web/app/containers/budget/BudgetContainer.tsx }
     readers:
       - { surface: budget, path: apps/web/app/containers/budget/BudgetContainer.tsx }
+      - { surface: mobile-budget, path: apps/mobile/src/features/budget/useBudgetData.ts }
     verdict: not-checked
     note: One store. A budget line's category is free text, so a line can name a category this list no longer holds.
 
@@ -1714,6 +2109,16 @@ facts:
           path: apps/web/app/services/onboarding-seed.ts,
           note: "copies take-home, housing and other outgoings into rows once",
         }
+      - {
+          surface: mobile-budget,
+          path: apps/mobile/src/screens/Budget/Budget.tsx,
+          note: "add, edit, delete and the setup wizard",
+        }
+      - {
+          surface: mobile-onboarding,
+          path: apps/mobile/src/data/onboarding.ts,
+          note: "the same seed rows as web (buildOnboardingSeedJobs)",
+        }
     readers:
       - { surface: picture, path: packages/finance-engine/src/picture/selectors/budget-totals.ts }
       - {
@@ -1725,6 +2130,17 @@ facts:
       - { surface: debt, path: apps/web/app/features/debt/utils/debtInputs.ts }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/common.ts, note: "its own sums" }
       - { surface: context-pack, path: packages/finance-engine/src/ai-context-pack.ts }
+      - { surface: mobile-budget, path: apps/mobile/src/features/budget/useBudgetData.ts }
+      - { surface: mobile-home, path: apps/mobile/src/features/home/useHomeData.ts }
+      - { surface: mobile-debt, path: apps/mobile/src/features/debt/useDebtData.ts }
+      - {
+          surface: mobile-retirement,
+          path: apps/mobile/src/features/retirement/useRetirementData.ts,
+        }
+      - {
+          surface: mobile-mortgage-estimates,
+          path: apps/mobile/src/features/mortgage/useMortgageEstimatesData.ts,
+        }
     links: [L33, L34, L35, L36, L39, L56, L58]
     verdict: broken
     findings: [BU-1, BU-3, BU-7, BU-10]
@@ -1755,6 +2171,11 @@ facts:
           path: apps/web/app/features/budget/components/BudgetSetupWizard/BudgetSetupWizard.tsx,
           note: "adds a savings or debt line linked to an account",
         }
+      - {
+          surface: mobile-budget,
+          path: apps/mobile/src/components/BudgetSetupWizard/BudgetSetupWizard.tsx,
+          note: "the wizard adds take-home and housing lines linked",
+        }
     readers:
       - {
           surface: picture,
@@ -1779,6 +2200,7 @@ facts:
           path: apps/backend/src/modules/privacy/account-export.service.ts,
           note: "a linked line exports with amount null and its link kind",
         }
+      - { surface: mobile-budget, path: apps/mobile/src/features/budget/useBudgetData.ts }
     links: [L33, L34, L39]
     verdict: holds
     findings: [BU-1, BU-2]
@@ -1847,6 +2269,7 @@ facts:
         }
     writers:
       - { surface: onboarding, path: apps/web/app/features/onboarding/useFinishOnboarding.ts }
+      - { surface: mobile-onboarding, path: apps/mobile/src/data/onboarding.ts }
     links: [L38]
     verdict: duplicated
     findings: [BU-10, DB-3]
@@ -1859,6 +2282,11 @@ facts:
     source_of_truth: { ref: tax_records, path: apps/backend/src/entities/tax-record.entity.ts }
     writers:
       - { surface: self-assessment, path: apps/web/app/features/tax/taxActions.server.ts }
+      - {
+          surface: mobile-self-assessment,
+          path: apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx,
+          note: "add, edit and delete; never sets or clears the linked account (decision 6)",
+        }
     readers:
       - { surface: self-assessment, path: packages/finance-engine/src/tax-calculator.ts }
       - {
@@ -1869,6 +2297,15 @@ facts:
       - { surface: mcp-read, path: packages/mcp/src/tools/read/getTaxYearPosition.ts }
       - { surface: context-pack, path: packages/finance-engine/src/ai-context-pack.ts }
       - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
+      - {
+          surface: mobile-self-assessment,
+          path: apps/mobile/src/features/tax/useSelfAssessmentData.ts,
+        }
+      - {
+          surface: mobile-home,
+          path: apps/mobile/src/features/home/useSetupChecklist.ts,
+          note: "the Self Assessment setup step",
+        }
     links: [L47, L48, L49, L50]
     verdict: holds
     findings: [SA-4, SA-6, SA-7, SA-9, DB-16]
@@ -1891,7 +2328,8 @@ facts:
           note: "no longer read or written for tax since slice 7; RentalShareOntoPropertyAccounts1795550100000 copied a value below 100 onto sole rental Property accounts; slice 9 drops the column",
         }
     writers:
-      - { surface: accounts, path: apps/web/app/features/accounts/accountFormBody.ts }
+      - { surface: accounts, path: apps/web/app/routes/app.accounts._index.tsx }
+      - { surface: mobile-account-form, path: apps/mobile/src/features/accounts/useAccountForm.ts }
     readers:
       - { surface: self-assessment, path: apps/web/app/containers/tax/TaxContainer.tsx }
       - {
@@ -1900,6 +2338,10 @@ facts:
         }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/getTaxYearPosition.ts }
       - { surface: context-pack, path: packages/finance-engine/src/ai-context-pack.ts }
+      - {
+          surface: mobile-self-assessment,
+          path: apps/mobile/src/features/tax/useSelfAssessmentData.ts,
+        }
     links: [L23]
     verdict: holds
     note: rentalSharesFromAccounts in packages/finance-engine/src/tax-calculator.ts reads each rental property's and buy-to-let mortgage's share. A rental record with no linked account uses the rental properties' share when there is one, or counts in full and the page says so.
@@ -1980,10 +2422,19 @@ facts:
       { ref: retirement_plans, path: apps/backend/src/entities/retirement-plan.entity.ts }
     writers:
       - { surface: retirement, path: apps/web/app/routes/app.retirement.tsx }
+      - {
+          surface: mobile-retirement,
+          path: apps/mobile/src/data/retirementPlan.ts,
+          note: "PUT /retirement-plan",
+        }
     readers:
       - { surface: retirement, path: packages/finance-engine/src/retirement-input.ts }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/getRetirementPicture.ts }
       - { surface: mcp-simulate, path: packages/mcp/src/tools/simulate/simulateRetirement.ts }
+      - {
+          surface: mobile-retirement,
+          path: apps/mobile/src/features/retirement/useRetirementData.ts,
+        }
     links: [L58, L59, L60]
     verdict: holds
     note: The plan itself has one store. What it reads from elsewhere is where the gaps are (see retirement-income).
@@ -2016,6 +2467,7 @@ facts:
           surface: budget,
           path: apps/web/app/features/budget/components/BudgetEditor/BudgetEditor.tsx,
         }
+      - { surface: mobile-account-form, path: apps/mobile/src/screens/AccountForm/AccountForm.tsx }
     verdict: holds
 
   - id: net-worth-choices
@@ -2028,6 +2480,10 @@ facts:
       }
     writers:
       - { surface: settings, path: apps/web/app/features/settings/components/NetWorthChoices }
+      - {
+          surface: mobile-settings,
+          path: apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx,
+        }
     readers:
       - { surface: picture, path: packages/finance-engine/src/net-worth-basis.ts }
       - { surface: history, path: apps/web/app/routes/app.accounts.history.tsx }
@@ -2036,10 +2492,18 @@ facts:
           path: apps/backend/src/modules/finance/account-intake.service.ts,
         }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/common.ts }
+      - {
+          surface: mcp-simulate,
+          path: packages/mcp/src/tools/simulate/projectNetWorth.ts,
+          note: "starts from the picture net worth under the saved choices (AI-8 fixed)",
+        }
+      - { surface: mobile-home, path: apps/mobile/src/features/home/useHomeData.ts }
+      - { surface: mobile-accounts, path: apps/mobile/src/features/accounts/accountsModel.ts }
+      - { surface: mobile-history, path: apps/mobile/src/features/accounts/accountsModel.ts }
     links: [L52]
-    verdict: broken
+    verdict: holds
     findings: [AI-8]
-    note: Every page honours the choices. The AI net worth projection does not.
+    note: Every page, the mobile app and the AI tools honour the choices. AI-8 fixed, project_net_worth starts from the picture's net worth under the saved choices.
 
   - id: check-in-day
     name: Check-in day of the month
@@ -2048,9 +2512,15 @@ facts:
       { ref: user_profiles.check_in_day, path: apps/backend/src/entities/user-profile.entity.ts }
     writers:
       - { surface: settings, path: apps/web/app/features/settings/components/CheckInDaySetting }
+      - {
+          surface: mobile-settings,
+          path: apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx,
+        }
     readers:
       - { surface: dashboard, path: packages/finance-engine/src/check-in-day.ts }
       - { surface: history, path: apps/web/app/routes/app.accounts.history.tsx }
+      - { surface: mobile-home, path: apps/mobile/src/features/check-in/useCheckInData.ts }
+      - { surface: mobile-accounts, path: apps/mobile/src/features/accounts/accountsModel.ts }
     links: [L53]
     verdict: holds
 
@@ -2073,11 +2543,27 @@ facts:
           surface: dashboard,
           path: apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx,
         }
+      - {
+          surface: mobile-onboarding,
+          path: apps/mobile/src/data/onboarding.ts,
+          note: "the pages chosen, as enabled pages and widgets",
+        }
+      - {
+          surface: mobile-settings,
+          path: apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx,
+          note: "the Self Assessment switch",
+        }
+      - {
+          surface: mobile-self-assessment,
+          path: apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx,
+          note: "Turn on Self Assessment",
+        }
     readers:
       - {
           surface: dashboard,
           path: apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx,
         }
+      - { surface: mobile-home, path: apps/mobile/src/features/home/useSetupChecklist.ts }
     links: [L64, L66]
     verdict: holds
     findings: [CS-4]
@@ -2113,11 +2599,18 @@ facts:
           path: apps/web/app/containers/budget/BudgetContainer.tsx,
           note: "marked by the action (finishing the budget, trying a months-of-cover what-if), never by a visit; a step already done sends nothing",
         }
+      - { surface: mobile-home, path: apps/mobile/src/features/home/useSetupChecklist.ts }
+      - {
+          surface: mobile-budget,
+          path: apps/mobile/src/screens/Budget/Budget.tsx,
+          note: "marks the budget step when the wizard finishes",
+        }
     readers:
       - {
           surface: dashboard,
           path: apps/web/app/features/dashboard/components/SetupChecklist/SetupChecklist.tsx,
         }
+      - { surface: mobile-home, path: apps/mobile/src/features/home/useSetupChecklist.ts }
     links: [L64, L65, L66]
     verdict: holds
     findings: [CS-2, CS-6]
@@ -2128,11 +2621,18 @@ facts:
     area: accounts
     source_of_truth: { ref: accounts.name, path: apps/backend/src/entities/account.entity.ts }
     writers:
-      - { surface: accounts, path: apps/web/app/features/accounts/accountFormBody.ts }
+      - { surface: accounts, path: apps/web/app/routes/app.accounts._index.tsx }
       - { surface: imports, path: apps/backend/src/modules/imports/imports.service.ts }
+      - { surface: mobile-account-form, path: apps/mobile/src/features/accounts/useAccountForm.ts }
+      - {
+          surface: mcp-write,
+          path: packages/mcp/src/tools/write/stageImport.ts,
+          note: "staged names; a new account is created only when the person commits",
+        }
     readers:
       - { surface: accounts, path: apps/web/app/routes/app.accounts._index.tsx }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/listAccounts.ts }
+      - { surface: mobile-accounts, path: apps/mobile/src/features/accounts/accountsModel.ts }
     verdict: not-checked
     note: "Added by slice 1 so every accounts column has an entry. The audit did not check it."
 
@@ -2219,6 +2719,11 @@ figures:
       - { surface: mcp-read, path: packages/mcp/src/tools/read/getFinancialSnapshot.ts }
       - { surface: context-pack, path: packages/finance-engine/src/ai-context-pack.ts }
       - { surface: mobile-home, path: apps/mobile/src/features/home/useHomeData.ts }
+      - {
+          surface: mobile-accounts,
+          path: apps/mobile/src/features/accounts/accountsModel.ts,
+          note: "selectNetWorth over the saved accounts",
+        }
     links: [L51, L52]
     verdict: holds
 
@@ -2226,16 +2731,33 @@ figures:
     name: Net worth over time
     area: accounts
     computed_by: { function: selectNetWorthSeries, path: packages/finance-engine/src/snapshots.ts }
-    other_paths: []
+    other_paths:
+      - {
+          function: selectSavedNetWorthSeries,
+          status: wrapper,
+          path: packages/finance-engine/src/check-in.ts,
+          note: "fills each account from its saved balance through the given month; web History, the AI context pack and the mobile app call it",
+        }
     inputs: [balance-history, account-balance, ownership-share, net-worth-choices]
     shown_on:
       - { surface: history, path: apps/web/app/features/snapshot/snapshotModel.ts }
       - { surface: dashboard, path: apps/web/app/routes/_index.tsx }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/getBalanceHistory.ts }
       - { surface: context-pack, path: packages/finance-engine/src/ai-context-pack.ts }
+      - {
+          surface: mobile-history,
+          path: apps/mobile/src/features/accounts/accountsModel.ts,
+          note: "buildNetWorthHistory",
+        }
+      - {
+          surface: mobile-home,
+          path: apps/mobile/src/features/home/useHomeData.ts,
+          note: "the net worth hero",
+        }
     links: [L05, L51, L68, L74]
-    verdict: broken
+    verdict: holds
     findings: [CH-1, CH-2, CH-5]
+    note: "CH-1 and CH-2 fixed by audit slice 4. CH-5 fixed for this figure: the AI context pack's monthly history is selectSavedNetWorthSeries, so its last point is net worth today, as History, the Dashboard and the mobile app."
 
   - id: holdings-over-time
     name: Where your money is held each month, by group and share
@@ -2383,6 +2905,11 @@ figures:
           path: apps/web/app/containers/budget/BudgetContainer.tsx,
           note: "BudgetOverview, BudgetCategoryList, BreathingRoomBasis and RunwayCalculator call the same module's functions (E12 S10)",
         }
+      - {
+          surface: mobile-budget,
+          path: apps/mobile/src/features/budget/useBudgetData.ts,
+          note: "selectBudgetPageFromRows",
+        }
     links: []
     verdict: holds
     note: >-
@@ -2421,6 +2948,11 @@ figures:
           surface: debt,
           path: apps/web/app/containers/debt/DebtContainer.tsx,
           note: "DebtContainer and PayExtraTool call the same module's functions (E12 S11)",
+        }
+      - {
+          surface: mobile-debt,
+          path: apps/mobile/src/features/debt/useDebtData.ts,
+          note: "selectDebtPageFromRows",
         }
     links: []
     verdict: holds
@@ -2466,6 +2998,11 @@ figures:
           path: apps/web/app/containers/mortgage/MortgageContainer.tsx,
           note: "MortgageContainer, MortgageAlerts and RateChangeTool call the same module's functions (E12 S11)",
         }
+      - {
+          surface: mobile-mortgage,
+          path: apps/mobile/src/features/mortgage/useMortgageData.ts,
+          note: "selectMortgagePageFromRows",
+        }
     links: []
     verdict: holds
     note: >-
@@ -2491,6 +3028,8 @@ figures:
           path: apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx,
           note: "the hero, its date line's month and the goal section's earliest month (E12 S6)",
         }
+      - { surface: mobile-accounts, path: apps/mobile/src/features/accounts/accountsModel.ts }
+      - { surface: mobile-account-detail, path: apps/mobile/src/features/accounts/accountsModel.ts }
     links: []
     verdict: holds
 
@@ -2507,6 +3046,7 @@ figures:
           path: apps/web/app/components/accounts/AccountDetails/AccountDetails.tsx,
           note: "the balance history chart; whole balances, no joint share (E12 S6)",
         }
+      - { surface: mobile-account-detail, path: apps/mobile/src/features/accounts/accountsModel.ts }
     links: []
     verdict: holds
 
@@ -2528,6 +3068,8 @@ figures:
           path: apps/web/app/components/charts/AccountDetailChart/AccountDetailChart.tsx,
           note: "the chart summary, through changeSinceSentence",
         }
+      - { surface: mobile-account-detail, path: apps/mobile/src/features/accounts/accountsModel.ts }
+      - { surface: mobile-history, path: apps/mobile/src/features/accounts/accountsModel.ts }
     links: []
     verdict: holds
 
@@ -2544,6 +3086,7 @@ figures:
           path: apps/web/app/features/accounts/components/AccountsGroupList/AccountsGroupList.tsx,
           note: "an overdrawn account sits under what you owe as the amount owed (E12 S6)",
         }
+      - { surface: mobile-accounts, path: apps/mobile/src/features/accounts/accountsModel.ts }
     links: []
     verdict: holds
 
@@ -2568,6 +3111,11 @@ figures:
       - { surface: debt, path: apps/web/app/features/debt/utils/debtInputs.ts }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/getDebtOverview.ts }
       - { surface: context-pack, path: packages/finance-engine/src/ai-context-pack.ts }
+      - {
+          surface: mobile-debt,
+          path: apps/mobile/src/features/debt/useDebtData.ts,
+          note: "through selectDebtPageFromRows",
+        }
     links: [L45]
     verdict: duplicated
     findings: [SD-6]
@@ -2603,6 +3151,11 @@ figures:
       - { surface: debt, path: apps/web/app/containers/debt/DebtContainer.tsx }
       - { surface: mcp-simulate, path: packages/mcp/src/tools/simulate/simulateDebtPayoff.ts }
       - { surface: context-pack, path: packages/finance-engine/src/ai-context-pack.ts }
+      - {
+          surface: mobile-debt,
+          path: apps/mobile/src/features/debt/useDebtData.ts,
+          note: "through selectDebtPageFromRows",
+        }
     links: [L46, L72]
     verdict: duplicated
     findings: [SD-4, SD-6, SD-10]
@@ -2628,6 +3181,10 @@ figures:
       - {
           surface: mortgage,
           path: apps/web/app/features/mortgage/components/MortgageSummary/MortgageSummary.tsx,
+        }
+      - {
+          surface: mobile-mortgage,
+          path: apps/mobile/src/components/HomeEquityLine/HomeEquityLine.tsx,
         }
     links: [L12]
     verdict: holds
@@ -2682,6 +3239,11 @@ figures:
     inputs: [home-value, account-balance, property-kind]
     shown_on:
       - { surface: mortgage, path: apps/web/app/containers/mortgage/MortgageContainer.tsx }
+      - {
+          surface: mobile-mortgage,
+          path: apps/mobile/src/features/mortgage/useMortgageData.ts,
+          note: "through selectMortgagePageFromRows",
+        }
     links: [L10, L71]
     verdict: broken
     findings: [HM-3]
@@ -2712,6 +3274,11 @@ figures:
     inputs: [account-balance, account-rate, mortgage-term-and-fix-end]
     shown_on:
       - { surface: mortgage, path: apps/web/app/containers/mortgage/MortgageContainer.tsx }
+      - {
+          surface: mobile-mortgage,
+          path: apps/mobile/src/features/mortgage/useMortgageData.ts,
+          note: "through selectMortgagePageFromRows",
+        }
     links: [L08, L09]
     verdict: holds
     note: All paths sit in the engine. The saved payment is a separate fact (account-monthly-amount).
@@ -2754,6 +3321,23 @@ figures:
       - { surface: pension, path: apps/web/app/containers/pension/PensionContainer.tsx }
       - { surface: onboarding, path: apps/web/app/features/onboarding/deriveOnboardingSummary.ts }
       - { surface: context-pack, path: packages/finance-engine/src/ai-context-pack.ts }
+      - {
+          surface: mobile-pay,
+          path: apps/mobile/src/features/pay/usePayData.ts,
+          note: "through selectPayPage",
+        }
+      - {
+          surface: mobile-home,
+          path: apps/mobile/src/features/home/useHomeData.ts,
+          note: "the Home strip",
+        }
+      - { surface: mobile-budget, path: apps/mobile/src/features/budget/useBudgetData.ts }
+      - { surface: mobile-pension, path: apps/mobile/src/features/pension/usePensionData.ts }
+      - {
+          surface: mobile-onboarding,
+          path: apps/mobile/src/components/OnboardingLiveSummary/OnboardingLiveSummary.tsx,
+          note: "deriveOnboardingSummary, as web onboarding",
+        }
     links: [L31]
     verdict: duplicated
     findings: [BU-1, PP-5]
@@ -2798,6 +3382,13 @@ figures:
       - { surface: debt, path: apps/web/app/features/debt/utils/debtInputs.ts }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/getBudgetSummary.ts }
       - { surface: context-pack, path: packages/finance-engine/src/ai-context-pack.ts }
+      - { surface: mobile-budget, path: apps/mobile/src/features/budget/useBudgetData.ts }
+      - {
+          surface: mobile-home,
+          path: apps/mobile/src/features/home/useHomeData.ts,
+          note: "the Home strip",
+        }
+      - { surface: mobile-debt, path: apps/mobile/src/features/debt/useDebtData.ts }
     links: [L33, L34, L39]
     verdict: broken
     findings: [BU-1, BU-3, BU-6, AI-4]
@@ -2819,6 +3410,7 @@ figures:
         }
       - { surface: dashboard, path: apps/web/app/routes/_index.tsx }
       - { surface: context-pack, path: packages/finance-engine/src/ai-context-pack.ts }
+      - { surface: mobile-budget, path: apps/mobile/src/features/budget/useBudgetData.ts }
     links: [L34, L35, L36]
     verdict: holds
     note: "One code path. Since audit slice 5 it starts from the budget's income, the figure left over starts from: the linked take-home line, or the income lines the person typed."
@@ -2838,14 +3430,16 @@ figures:
           path: packages/finance-engine/src/budget-page.ts,
           note: "the what-if illustration (E12 S10, moved from RunwayCalculator.tsx with no figure change): starts from the saved figure's money to draw on and essentials and applies only the inputs changed, then monthsOfCoverFor",
         }
-    inputs: [budget-entries, account-balance, account-monthly-amount, ownership-share]
+    inputs: [budget-entries, account-balance, account-type, account-monthly-amount, ownership-share]
     shown_on:
       - { surface: dashboard, path: apps/web/app/routes/_index.tsx }
       - { surface: budget, path: apps/web/app/containers/budget/BudgetContainer.tsx }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/getFinancialSnapshot.ts }
+      - { surface: mobile-budget, path: apps/mobile/src/features/budget/useBudgetData.ts }
     links: [L34, L55]
     verdict: broken
     findings: [BU-3, BU-7, AI-4]
+    note: "The money to draw on is current, savings and investment balances at the person's share, each at no less than 0 (countsTowardBreathingRoom; pensions only behind BREATHING_ROOM_COUNTS_PENSIONS); overdrawn accounts are debt and left out."
 
   - id: savings-total
     name: Savings total and saved each month
@@ -2870,6 +3464,11 @@ figures:
         }
       - { surface: savings, path: apps/web/app/containers/savings/SavingsContainer.tsx }
       - { surface: context-pack, path: packages/finance-engine/src/ai-context-pack.ts }
+      - {
+          surface: mobile-savings,
+          path: apps/mobile/src/features/savings/useSavingsData.ts,
+          note: "through selectSavingsPageFromRows",
+        }
     links: [L42, L55]
     verdict: duplicated
     findings: []
@@ -2893,6 +3492,11 @@ figures:
     inputs: [account-balance, account-rate, account-monthly-amount, ownership-share]
     shown_on:
       - { surface: savings, path: apps/web/app/containers/savings/SavingsContainer.tsx }
+      - {
+          surface: mobile-savings,
+          path: apps/mobile/src/features/savings/useSavingsData.ts,
+          note: "through selectSavingsPageFromRows",
+        }
     links: [L40]
     verdict: holds
     findings: [SD-11]
@@ -2924,6 +3528,11 @@ figures:
           path: apps/web/app/features/savings/components/SavingsSummaryCards/SavingsSummaryCards.tsx,
         }
       - { surface: context-pack, path: packages/finance-engine/src/ai-context-pack.ts }
+      - {
+          surface: mobile-savings,
+          path: apps/mobile/src/features/savings/useSavingsData.ts,
+          note: "selectIsaAllowanceDetails in the savings page",
+        }
     links: [L41]
     verdict: holds
     findings: [SD-3]
@@ -2980,6 +3589,11 @@ figures:
           path: packages/ui/src/calculators/Section24Calculator/Section24Calculator.tsx,
           note: "tax on rental income, entered figures only",
         }
+      - {
+          surface: mobile-self-assessment,
+          path: apps/mobile/src/features/tax/useSelfAssessmentData.ts,
+          note: "through selectSelfAssessmentPage, as web",
+        }
     links: [L29, L48, L69]
     verdict: holds
     findings: [SA-3, SA-9]
@@ -3029,6 +3643,10 @@ figures:
           surface: public-tools,
           path: packages/ui/src/calculators/Section24Calculator/Section24Calculator.tsx,
         }
+      - {
+          surface: mobile-self-assessment,
+          path: apps/mobile/src/features/tax/useSelfAssessmentData.ts,
+        }
     verdict: holds
     note: Finance costs not relieved this year (ITTOIA 2005 s.274AA(4)). An amount brought forward is a tax record in the rental category finance_costs_brought_forward, counted only in the tax year it is filed in and not shared by ownership.
 
@@ -3065,6 +3683,11 @@ figures:
           path: apps/web/app/features/dashboard/components/PensionWidget/PensionWidget.tsx,
         }
       - { surface: retirement, path: packages/finance-engine/src/retirement.ts }
+      - {
+          surface: mobile-pension,
+          path: apps/mobile/src/features/pension/usePensionData.ts,
+          note: "selectPensionMonthlyGoingIn through the pension page",
+        }
     links: [L27, L37]
     verdict: duplicated
     findings: [PP-2, PP-11]
@@ -3074,6 +3697,13 @@ figures:
     area: retirement
     computed_by:
       { function: calculateRetirementPlan, path: packages/finance-engine/src/retirement.ts }
+    other_paths:
+      - {
+          function: selectRetirementPage,
+          status: wrapper,
+          path: packages/finance-engine/src/retirement-page.ts,
+          note: "the page builder web and the mobile app both call; it runs calculateRetirementPlan",
+        }
     inputs:
       [
         retirement-plan,
@@ -3095,6 +3725,11 @@ figures:
         }
       - { surface: mcp-read, path: packages/mcp/src/tools/read/getRetirementPicture.ts }
       - { surface: mcp-simulate, path: packages/mcp/src/tools/simulate/simulateRetirement.ts }
+      - {
+          surface: mobile-retirement,
+          path: apps/mobile/src/features/retirement/useRetirementData.ts,
+          note: "through selectRetirementPage",
+        }
     links: [L58, L59]
     verdict: broken
     findings: [HM-6]
@@ -3108,6 +3743,7 @@ figures:
     inputs: [account-balance, account-rate, account-monthly-amount]
     shown_on:
       - { surface: check-in, path: packages/finance-engine/src/check-in.ts }
+      - { surface: mobile-check-in, path: apps/mobile/src/features/check-in/checkInFlow.ts }
     links: [L54]
     verdict: holds
 
@@ -3142,6 +3778,10 @@ figures:
     shown_on:
       - { surface: self-assessment, path: apps/web/app/routes/app.self-assessment.tsx }
       - { surface: invoicing, path: apps/web/app/routes/app.invoicing.tsx }
+      - {
+          surface: mobile-self-assessment,
+          path: apps/mobile/src/features/tax/useSelfAssessmentData.ts,
+        }
     verdict: holds
     note: "E28 A1 and A3: gross self-employed and property income (the person's share), before expenses, for each measured tax year against the SI 2026/336 regulation 27 threshold. The notice states the date, figure and year, never that the user is mandated."
 
@@ -3155,7 +3795,15 @@ figures:
       }
     inputs: [salary, pension-rates, budget-entries, account-monthly-amount, housing-cost]
     shown_on:
-      - { surface: mortgage, path: packages/finance-engine/src/picture/selectors/housing-room.ts }
+      - {
+          surface: mortgage-estimates,
+          path: apps/web/app/containers/mortgage/MortgageEstimatesContainer.tsx,
+          note: "mortgageEstimatesHousingRoom, with the savings and other spending switches",
+        }
+      - {
+          surface: mobile-mortgage-estimates,
+          path: apps/mobile/src/screens/MortgageEstimates/MortgageEstimates.tsx,
+        }
     verdict: holds
     note: "E39 S1: take-home less non-housing essentials and debt commitments, with optional savings and other spending switches."
 
@@ -3169,7 +3817,14 @@ figures:
       }
     inputs: []
     shown_on:
-      - { surface: mortgage, path: packages/finance-engine/src/mortgage-affordability.ts }
+      - {
+          surface: mortgage-estimates,
+          path: apps/web/app/features/mortgage/components/LoanFromPaymentTool/LoanFromPaymentTool.tsx,
+        }
+      - {
+          surface: mobile-mortgage-estimates,
+          path: apps/mobile/src/components/MortgageEstimateTools/MortgageEstimateTools.tsx,
+        }
     verdict: holds
     note: "E39 S1: inverse of repaymentPerMonth with optional deposit, buying costs, and LTV default rate band."
 
@@ -3183,7 +3838,14 @@ figures:
       }
     inputs: [salary]
     shown_on:
-      - { surface: mortgage, path: packages/finance-engine/src/mortgage-affordability.ts }
+      - {
+          surface: mortgage-estimates,
+          path: apps/web/app/features/mortgage/components/IncomeMultipleTool/IncomeMultipleTool.tsx,
+        }
+      - {
+          surface: mobile-mortgage-estimates,
+          path: apps/mobile/src/components/MortgageEstimateTools/MortgageEstimateTools.tsx,
+        }
     verdict: holds
     note: "E39 S1 (MA2): 4 to 4.5 times combined yearly income before tax, with optional deposit and buying costs."
 
@@ -3193,7 +3855,23 @@ figures:
     computed_by: { function: compareMortgageRates, path: packages/finance-engine/src/mortgage.ts }
     inputs: [account-balance, account-rate, mortgage-term-and-fix-end]
     shown_on:
-      - { surface: mortgage, path: packages/finance-engine/src/mortgage.ts }
+      - {
+          surface: mortgage,
+          path: packages/finance-engine/src/mortgage-page.ts,
+          note: "selectRateChange in the page builder",
+        }
+      - {
+          surface: mobile-mortgage,
+          path: apps/mobile/src/components/MortgageWhatIf/MortgageWhatIf.tsx,
+        }
+      - {
+          surface: mortgage-estimates,
+          path: apps/web/app/features/mortgage/components/RateChangeTool/RateChangeTool.tsx,
+        }
+      - {
+          surface: mobile-mortgage-estimates,
+          path: apps/mobile/src/components/RateChangeTool/RateChangeTool.tsx,
+        }
     verdict: holds
     note: "E39 S1: monthly payments at base rate, base + delta, and max(0, base - delta)."
 
@@ -3204,7 +3882,23 @@ figures:
       { function: estimateMortgageAtFixEnd, path: packages/finance-engine/src/mortgage.ts }
     inputs: [account-balance, account-rate, mortgage-term-and-fix-end]
     shown_on:
-      - { surface: mortgage, path: packages/finance-engine/src/mortgage.ts }
+      - {
+          surface: mortgage,
+          path: packages/finance-engine/src/mortgage-page.ts,
+          note: "selectRateChange in the page builder",
+        }
+      - {
+          surface: mobile-mortgage,
+          path: apps/mobile/src/components/MortgageWhatIf/MortgageWhatIf.tsx,
+        }
+      - {
+          surface: mortgage-estimates,
+          path: apps/web/app/features/mortgage/components/RateChangeTool/RateChangeTool.tsx,
+        }
+      - {
+          surface: mobile-mortgage-estimates,
+          path: apps/mobile/src/components/RateChangeTool/RateChangeTool.tsx,
+        }
     verdict: holds
     note: "E39 S1: projects balance at fix end via projectAmortisedBalance and compares payments over remaining term."
 
@@ -3220,7 +3914,7 @@ figures:
     shown_on:
       - { surface: mortgage, path: packages/finance-engine/src/mortgage-rate-assumptions.ts }
     verdict: holds
-    note: "E39 S1 (MA5): single home for LTV default rate assumptions (asOf 2026-11) and 6-month staleness check."
+    note: "E39 S1 (MA5): single home for LTV default rate assumptions (asOf 2026-11) and 6-month staleness check. No page or tool calls it today (only its tests); calculateBudgetLoanEstimate takes a rate band from its caller."
 
   - id: property-price-after-buying-costs
     name: Property price after stamp duty and other buying costs
@@ -3233,7 +3927,15 @@ figures:
           surface: mortgage-estimates,
           path: apps/web/app/features/mortgage/components/StampDutyEstimate/StampDutyEstimate.tsx,
         }
-      - { surface: mortgage, path: packages/finance-engine/src/mortgage-affordability.ts }
+      - {
+          surface: mortgage-estimates,
+          path: apps/web/app/features/mortgage/components/LoanFromPaymentTool/LoanFromPaymentTool.tsx,
+          note: "through calculateBudgetLoanEstimate and calculateIncomeMultipleRange",
+        }
+      - {
+          surface: mobile-mortgage-estimates,
+          path: apps/mobile/src/components/MortgageEstimateTools/MortgageEstimateTools.tsx,
+        }
     verdict: holds
     note: "E39 S1c: the largest whole-pence price with price + calculatePropertyTransactionTax(price) + other buying costs <= loan + deposit, found by bisection. calculateBudgetLoanEstimate and calculateIncomeMultipleRange call it when given tax answers; the page passes the place and first-time buyer answers from the stamp duty section, nothing stored."
 
@@ -3250,6 +3952,10 @@ figures:
       - {
           surface: mortgage-estimates,
           path: apps/web/app/features/mortgage/components/StampDutyEstimate/StampDutyEstimate.tsx,
+        }
+      - {
+          surface: mobile-mortgage-estimates,
+          path: apps/mobile/src/components/StampDutyEstimate/StampDutyEstimate.tsx,
         }
     verdict: holds
     note: "E39 S1b (MA7): main-home SDLT (England & NI), LBTT (Scotland), and LTT (Wales) with first-time buyer relief where applicable. The engine takes an explicit jurisdiction and what-if price; only the prefill helper defaultPropertyTaxJurisdictionForTaxRegion reads tax-region. E39 S2 shows it as a scenario on /app/mortgage-estimates with the place always chosen by the user (no prefill) and nothing stored."
@@ -3272,6 +3978,220 @@ figures:
         }
     verdict: holds
     note: "E34 C3: the joint accounts of each household member who chose to share them, the viewer included; the whole stored balance with no share applied; no total until slice C2 pairs two people's copies of one account. Who may be read is decided by jointSummarySourceUserIds (apps/backend/src/modules/household/household-visibility.ts). Household membership, the sharing choice and open invitation links are tables with no fact about the person's money (user-data-registry.ts, noUserFacts). Not shown to AI connections."
+
+  - id: net-worth-trend
+    name: Net worth trend bars (recent months)
+    area: accounts
+    computed_by:
+      { function: selectNetWorthTrend, path: packages/finance-engine/src/net-worth-trend.ts }
+    other_paths: []
+    inputs: [balance-history, account-balance, ownership-share, net-worth-choices]
+    shown_on:
+      - {
+          surface: dashboard,
+          path: apps/web/app/features/dashboard/components/NetWorthTrendBars/NetWorthTrendBars.tsx,
+        }
+      - {
+          surface: mobile-home,
+          path: apps/mobile/src/components/NetWorthTrendBars/NetWorthTrendBars.tsx,
+        }
+    links: [L74]
+    verdict: not-checked
+    note: "Over the saved net worth series (selectSavedNetWorthSeries), so the latest bar is net worth today. Added after the audit; not checked by it."
+
+  - id: pay-page
+    name: Pay page (take-home breakdown and pay rise what-if)
+    area: pay
+    computed_by: { function: selectPayPage, path: packages/finance-engine/src/pay-page.ts }
+    other_paths: []
+    inputs: [salary, typed-take-home, employment-type, tax-region, student-loan-plan, pension-rates]
+    shown_on:
+      - {
+          surface: take-home,
+          path: apps/web/app/features/take-home/components/TakeHomeCalculator/TakeHomeCalculator.tsx,
+        }
+      - { surface: mobile-pay, path: apps/mobile/src/features/pay/usePayData.ts }
+    links: [L24, L31]
+    verdict: not-checked
+    note: "Built on selectTakeHome (take-home) and selectPayRise; web and the mobile app call the same builder. Added after the audit; not checked by it."
+
+  - id: pension-page
+    name: Pension page (pots total, going in, contribution what-if, tax trap)
+    area: pay
+    computed_by: { function: selectPensionPage, path: packages/finance-engine/src/pension-page.ts }
+    other_paths:
+      - {
+          function: selectPensionPageFromRows,
+          status: wrapper,
+          path: packages/finance-engine/src/pension-page.ts,
+          note: "the mobile app's entry: builds the same page from the saved rows",
+        }
+    inputs:
+      [
+        salary,
+        pension-rates,
+        employment-type,
+        tax-region,
+        student-loan-plan,
+        account-balance,
+        account-monthly-amount,
+        account-type,
+        ownership-share,
+      ]
+    shown_on:
+      - { surface: pension, path: apps/web/app/containers/pension/PensionContainer.tsx }
+      - { surface: mobile-pension, path: apps/mobile/src/features/pension/usePensionData.ts }
+    links: [L27, L37]
+    verdict: not-checked
+    note: "Going in each month is pension-going-in (selectPensionMonthlyGoingIn). Added after the audit; not checked by it."
+
+  - id: savings-page
+    name: Savings page (totals, interest, ISA allowance, recorded returns, forecast)
+    area: savings
+    computed_by: { function: selectSavingsPage, path: packages/finance-engine/src/savings-page.ts }
+    other_paths:
+      - {
+          function: selectSavingsPageFromRows,
+          status: wrapper,
+          path: packages/finance-engine/src/savings-page.ts,
+          note: "the mobile app's entry: builds the same page from the saved rows",
+        }
+    inputs:
+      [
+        account-balance,
+        balance-history,
+        account-rate,
+        investment-return,
+        account-monthly-amount,
+        account-type,
+        ownership-share,
+      ]
+    shown_on:
+      - { surface: savings, path: apps/web/app/containers/savings/SavingsContainer.tsx }
+      - { surface: mobile-savings, path: apps/mobile/src/features/savings/useSavingsData.ts }
+    links: [L40, L41, L42]
+    verdict: not-checked
+    note: "Reads savings-total, savings-interest and isa-allowance-used from their own functions. Added after the audit; not checked by it."
+
+  - id: mortgage-estimates-saved
+    name: Mortgage estimates starting figures (left before housing, saved salary, residential mortgage)
+    area: mortgage
+    computed_by:
+      {
+        function: selectMortgageEstimatesSaved,
+        path: packages/finance-engine/src/mortgage-estimates-page.ts,
+      }
+    other_paths:
+      - {
+          function: selectMortgageEstimatesFromRows,
+          status: wrapper,
+          path: packages/finance-engine/src/mortgage-estimates-page.ts,
+          note: "the mobile app's entry: builds the picture's figures from the saved rows, then the same selection",
+        }
+    inputs:
+      [
+        salary,
+        typed-take-home,
+        budget-entries,
+        housing-cost,
+        housing-status,
+        account-balance,
+        account-rate,
+        mortgage-term-and-fix-end,
+        home-value,
+      ]
+    shown_on:
+      - {
+          surface: mortgage-estimates,
+          path: apps/web/app/containers/mortgage/MortgageEstimatesContainer.tsx,
+        }
+      - {
+          surface: mobile-mortgage-estimates,
+          path: apps/mobile/src/features/mortgage/useMortgageEstimatesData.ts,
+        }
+    verdict: not-checked
+    note: "The starting values the estimate tools prefill; every tool answer is what-if and nothing is stored. Added after the audit; not checked by it."
+
+  - id: self-assessment-page
+    name: Self Assessment page (sources, estimate, payments on account, workings)
+    area: tax
+    computed_by:
+      {
+        function: selectSelfAssessmentPage,
+        path: packages/finance-engine/src/self-assessment-page.ts,
+      }
+    other_paths: []
+    inputs:
+      [
+        tax-records,
+        salary,
+        employment-type,
+        tax-region,
+        rental-share-for-tax,
+        account-balance,
+        account-rate,
+      ]
+    shown_on:
+      - { surface: self-assessment, path: apps/web/app/containers/tax/TaxContainer.tsx }
+      - {
+          surface: mobile-self-assessment,
+          path: apps/mobile/src/features/tax/useSelfAssessmentData.ts,
+        }
+    links: [L47, L48, L49, L50]
+    verdict: not-checked
+    note: "Runs calculateUKTax (estimated-tax) on estimateInputsFor and estimateOptionsFor; web and the mobile app call the same builder. Added after the audit; not checked by it."
+
+  - id: self-assessment-source
+    name: One Self Assessment source (records, totals and allowance comparison)
+    area: tax
+    computed_by:
+      {
+        function: selectSelfAssessmentSource,
+        path: packages/finance-engine/src/self-assessment-page.ts,
+      }
+    other_paths: []
+    inputs: [tax-records, rental-share-for-tax, account-balance, account-rate]
+    shown_on:
+      - {
+          surface: self-assessment-source,
+          path: apps/web/app/containers/tax/TaxSourceContainer.tsx,
+        }
+      - {
+          surface: mobile-self-assessment,
+          path: apps/mobile/src/features/tax/useSelfAssessmentData.ts,
+          note: "the source screen",
+        }
+    links: [L49]
+    verdict: not-checked
+    note: "Added after the audit; not checked by it."
+
+  - id: onboarding-summary
+    name: Onboarding live summary (take-home, housing, left over before saving)
+    area: pay
+    computed_by:
+      { function: deriveOnboardingSummary, path: packages/finance-engine/src/onboarding.ts }
+    other_paths: []
+    inputs:
+      [
+        salary,
+        typed-take-home,
+        tax-region,
+        student-loan-plan,
+        pension-rates,
+        housing-cost,
+        other-outgoings,
+      ]
+    shown_on:
+      - {
+          surface: onboarding,
+          path: apps/web/app/features/onboarding/components/LiveSummaryBar/LiveSummaryBar.tsx,
+        }
+      - {
+          surface: mobile-onboarding,
+          path: apps/mobile/src/components/OnboardingLiveSummary/OnboardingLiveSummary.tsx,
+        }
+    verdict: not-checked
+    note: "Worked out from the answers as typed, before anything is saved; Finish saves the answers and seeds rows from it (buildOnboardingSeedJobs). Added after the audit; not checked by it."
 
 # Every browser storage and cookie key the code writes, user data or not. A key that holds a copy of
 # a fact names it under fact:. A trailing * means every key with that prefix.
@@ -3396,14 +4316,14 @@ browser_storage:
       storage: secureStore,
       user_data: false,
       path: apps/mobile/src/auth/tokenStore.ts,
-      note: "mobile app (E12 S2a): the WorkOS refresh token, the only value the app stores; iOS Keychain when unlocked, this device only, Android Keystore-encrypted and left out of Auto Backup; deleted on sign-out, a rejected refresh and a refused fresh token; kept by hand, as the scanner does not read apps/mobile until S7",
+      note: "mobile app (E12 S2a): the WorkOS refresh token; iOS Keychain when unlocked, this device only, Android Keystore-encrypted and left out of Auto Backup; deleted on sign-out, a rejected refresh and a refused fresh token; kept by hand, as the scanner does not read apps/mobile",
     }
   - {
       key: flump.theme,
       storage: secureStore,
       user_data: false,
       path: apps/mobile/src/device/themePreference.ts,
-      note: "mobile app (E12 S9): light or dark, absent for System, as web's flump-theme; the secure store only because it is the app's one store; kept through sign-out; kept by hand, as the scanner does not read apps/mobile until S7",
+      note: "mobile app (E12 S9): light or dark, absent for System, as web's flump-theme; kept through sign-out, cleared by the reinstall wipe; kept by hand, as the scanner does not read apps/mobile",
     }
   - {
       key: flump.motion,
@@ -3453,7 +4373,8 @@ browser_storage:
   # (out of iOS and Android backups), sealed with AES-256-GCM under flump.offline-cache-key, bound to
   # flump.auth.cache-owner, and holding the latest time the phone's clock has shown. It copies
   # the last good answers of GET /accounts, /account-details, /user-profile, /snapshots/check-ins and
-  # /budget-entries, kept at most 7 days, read back through the same contract parsing as a live
+  # /budget-entries, and (optional, only the Retirement page reads it) /retirement-plan without the
+  # person's id, kept at most 7 days, read back through the same contract parsing as a live
   # answer, and only while restored offline with the app lock open. Wiped with its key at the moments
   # listed above. The server stays the one home of every value in it (O5).
   # Not a storage key, so not an entry (the scanner finds keys only): the mobile app's data export
@@ -3461,3 +4382,7 @@ browser_storage:
   # the app's cache folder (out of backups, never shared storage), holds every figure the person
   # has, lives only while the share sheet is open, is deleted when it closes, and the folder is
   # swept on launch, sign-out and deletion.
+  # Not an entry, as it is neither secure store nor browser storage: flump.installed, a marker in the
+  # app's preferences (NSUserDefaults through React Native's Settings, iOS only,
+  # apps/mobile/src/auth/reinstall.ts). It holds no user data; its absence on launch means a
+  # reinstall, and the app then wipes the Keychain items above that survived the uninstall.

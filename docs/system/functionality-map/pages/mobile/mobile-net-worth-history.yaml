@@ -3,7 +3,7 @@ app: mobile
 route: /accounts/history
 title: Net worth history
 auth: required
-purpose: Net worth history (E12 S6), also opened by flump://accounts/history, from the Accounts list and Home's trend bars, as web's. The change between the last two recorded months, the chart from three recorded months with its summary, every month, each account's change behind one control and the next check-in date. Read only; earlier months are added on the website until S8.
+purpose: Net worth history (E12 S6), also opened by flump://accounts/history, from the Accounts list and Home's trend bars, as web's. The change between the last two recorded months, the chart from three recorded months with its summary, every month, each account's change behind one control and the next check-in date. Read only. With no recorded months it offers the monthly check-in and Add earlier months, which opens the website, or Add account (in the app) when there are no accounts; the page says adding earlier months is on the website for now. Restored offline it shows the saved figures with their age.
 route_file: apps/mobile/app/(app)/accounts/history.tsx
 
 sections:
@@ -23,8 +23,13 @@ sections:
       - balance-history
     figures_shown:
       - net-worth-over-time
+      - series-change
 
   - id: changes-by-account
     component: apps/mobile/src/components/DataList/DataList.tsx
     facts_read:
       - balance-history
+      - account-name
+
+  - id: empty-state
+    component: apps/mobile/src/screens/NetWorthHistory/NetWorthHistory.tsx

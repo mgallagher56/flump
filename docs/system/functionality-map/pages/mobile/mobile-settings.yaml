@@ -3,9 +3,11 @@ app: mobile
 route: /settings
 title: Settings
 auth: required
-purpose: Settings on a phone (E12 S9), opened by More's Settings row and flump://page/settings. Web's settings tabs as a list of pushed pages, Profile, This phone, Security and Data, since the app has no tabs component. It reads nothing.
+purpose: Settings on a phone (E12 S9), opened by More's Settings tile and flump://page/settings. Web's settings tabs as a list of pushed pages, Profile, This phone, Security and Data, since the app has no tabs component, then the Motion card with the lasting Reduce motion switch, kept on this phone and written alike by the header's Pause motion. It reads nothing from Flump.
 route_file: apps/mobile/app/(app)/settings/index.tsx
 
 sections:
   - id: list
+    component: apps/mobile/src/screens/Settings/Settings.tsx
+  - id: motion
     component: apps/mobile/src/screens/Settings/Settings.tsx

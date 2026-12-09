@@ -54,7 +54,7 @@ figures:
 browser_storage:
   - {
       key: flump_onboarding_seed, # as the code spells it; a trailing * means a prefix
-      storage: cookie, # localStorage | sessionStorage | cookie
+      storage: cookie, # localStorage | sessionStorage | cookie | secureStore
       user_data: true, # does it hold a fact about the user, even as a copy?
       fact: salary, # required when user_data is true
       path: packages/finance-engine/src/persistence.ts,
@@ -93,6 +93,8 @@ The check reads `apps/web/app`, `packages/ui/src`, `apps/marketing/src` and `pac
 
 - the first argument of every `getItem`, `setItem` and `removeItem` call: a literal, a template that starts with a literal (`` `draft-${id}` `` is the prefix `draft-*`), or a constant defined in the same file or exported from another file in those folders (`PREFIX + id` is the prefix `PREFIX*`);
 - any whole string named as Flump names its keys and cookies: `flump` or `wos`, then `-`, `_` or `.`, optionally behind `__Host-` or `__Secure-`. This is how cookie names are found.
+
+It does not read `apps/mobile`. The mobile app's expo-secure-store keys are listed by hand with `storage: secureStore` (the app keeps them all in `apps/mobile/src/device/storageKeys.ts` and `apps/mobile/src/auth/tokenStore.ts`); its sealed offline cache file, data export file and iOS install marker are not keys, so comments under `browser_storage:` describe them.
 
 It cannot follow a key passed in as a parameter (`setItem(key, ...)`); the caller's literal or constant is what it finds. A cookie whose name does not start with `flump` or `wos` is found only when it goes through a storage call. Name new keys and cookies `flump...` so the check sees them.
 

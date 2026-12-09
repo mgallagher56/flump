@@ -3,12 +3,15 @@ app: web
 route: /
 title: Your money
 auth: required
-purpose: See your net worth, monthly budget summary, setup and check-in prompts, and summaries of each enabled money area.
+purpose: See your net worth with its change since last month and recent trend, the left-over and what-you-owe strip, setup and monthly check-in prompts, and summary cards for each enabled money area, which can be shown, hidden and reordered.
 route_file: apps/web/app/routes/_index.tsx
 
 sections:
   - id: header
     component: apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx
+
+  - id: tax-rates-banner
+    component: packages/ui/src/patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx
 
   - id: hero
     component: apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx
@@ -20,7 +23,13 @@ sections:
       - home-value
     figures_shown:
       - net-worth
+      - net-worth-change
       - net-worth-over-time
+
+  - id: net-worth-basis
+    component: apps/web/app/features/accounts/components/NetWorthBasisLine/NetWorthBasisLine.tsx
+    facts_read:
+      - net-worth-choices
 
   - id: kpis
     component: apps/web/app/features/dashboard/components/DashboardKpiStrip/DashboardKpiStrip.tsx
@@ -43,6 +52,10 @@ sections:
     facts_read:
       - setup-checklist
       - enabled-pages-and-widgets
+
+  - id: check-in-row
+    component: apps/web/app/features/dashboard/components/CheckInRow/CheckInRow.tsx
+    facts_read:
       - check-in-done
       - check-in-day
       # "Continue check-in" (CH-3): which accounts the check-in has a figure for this month.

@@ -1,9 +1,9 @@
 id: sign-in
 app: mobile
 route: /
-title: Flump
+title: Home
 auth: public
-purpose: First screen of the Expo app (E12 S2a). Signed out, it shows the name, the tagline, Sign in and Create account (WorkOS AuthKit in the system browser sheet, PKCE), a third quieter action to open the signed-out calculators (/tools, E12 S17), and the privacy and terms links. After sign-in it checks the account with GET /v1/user-profile and shows the Home tab inside the tab bar (E12 S4) with the monthly check-in row when one is due (E12 S3); restored without reaching Flump, Home shows the offline screen while the tabs stay, Not invited, the terms screen (403 terms_not_accepted sends the person to the website to agree) or the session-ended screen.
+purpose: First route of the Expo app. Signed out, the session gate shows the sign-in screen (E12 S2a) with the name, the tagline, Sign in and Create account (WorkOS AuthKit in the system browser sheet, PKCE), a quieter way to the signed-out calculators (/tools, E12 S17) and the privacy and terms links. Signed in, it is the Home tab inside the tab bar (E12 S5, S5b, S15, S18), as web's Home, with the rates banner, the net worth hero with its change, trend bars opening net worth history and the line saying what the figure leaves out (Change what counts opens Settings, Profile), the two-figure strip, the setup checklist and the monthly check-in row when one is due. With Hide amounts on, every amount on Home is the mask. A person not set up sees the way into setup. The gate also shows, in place of the shell, the app lock cover, Not invited, the terms screen (403 terms_not_accepted sends the person to the website to agree), the session-ended screen, sign-in unavailable or misconfigured, and the last step or confirmation of an account deletion; restored without reaching Flump, Home shows the saved figures with their age or the offline screen while the tabs stay.
 route_file: apps/mobile/app/(app)/(tabs)/index.tsx
 
 sections:
@@ -11,14 +11,57 @@ sections:
     component: apps/mobile/src/screens/SessionGate/SessionGate.tsx
   - id: sign-in
     component: apps/mobile/src/screens/SignIn/SignIn.tsx
-  - id: signed-in
+  - id: app-lock
+    component: apps/mobile/src/screens/Locked/Locked.tsx
+  - id: tax-rates-banner
+    component: apps/mobile/src/components/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx
+  - id: hero
     component: apps/mobile/src/screens/Home/Home.tsx
+    facts_read:
+      - account-balance
+      - ownership-share
+      - balance-history
+      - net-worth-choices
+      - home-value
+    figures_shown:
+      - net-worth
+      - net-worth-change
+      - net-worth-over-time
+  - id: net-worth-basis
+    component: apps/mobile/src/components/NetWorthBasisLine/NetWorthBasisLine.tsx
+    facts_read:
+      - net-worth-choices
+      - account-type
+  - id: kpis
+    component: apps/mobile/src/components/KpiStrip/KpiStrip.tsx
+    facts_read:
+      - budget-entries
+      - salary
+      - typed-take-home
+      - pension-rates
+      - tax-region
+      - student-loan-plan
+      - account-balance
+      - ownership-share
+    figures_shown:
+      - home-strip
+      - left-over
+  - id: setup-checklist
+    component: apps/mobile/src/components/SetupChecklist/SetupChecklist.tsx
+    facts_read:
+      - setup-checklist
+      - enabled-pages-and-widgets
+      - account-type
+      - budget-entries
+      - tax-records
   - id: check-in-row
     component: apps/mobile/src/screens/Home/Home.tsx
     facts_read:
       - balance-history
       - check-in-done
       - check-in-day
+  - id: not-set-up
+    component: apps/mobile/src/screens/NotSetUp/NotSetUp.tsx
   - id: not-invited
     component: apps/mobile/src/screens/NotInvited/NotInvited.tsx
   - id: terms-required
@@ -26,6 +69,12 @@ sections:
   - id: session-ended
     component: apps/mobile/src/screens/SessionEnded/SessionEnded.tsx
   - id: offline
-    component: apps/mobile/src/screens/Offline/Offline.tsx
+    component: apps/mobile/src/screens/OfflineReading/OfflineReading.tsx
   - id: sign-in-unavailable
     component: apps/mobile/src/screens/SignInUnavailable/SignInUnavailable.tsx
+  - id: misconfigured
+    component: apps/mobile/src/screens/Misconfigured/Misconfigured.tsx
+  - id: account-deletion
+    component: apps/mobile/src/screens/FinishDeletion/FinishDeletion.tsx
+  - id: account-deleted
+    component: apps/mobile/src/screens/AccountDeleted/AccountDeleted.tsx
