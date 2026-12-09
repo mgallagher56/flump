@@ -105,7 +105,7 @@ test.describe("Pause motion in the app header", () => {
   });
 
   test("Settings has no orbs and no Pause motion", async ({ page }) => {
-    await page.goto("/app/profile");
+    await page.goto("/app/settings");
     await waitForHydration(page);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.locator("[data-orb-group]")).toHaveCount(0);

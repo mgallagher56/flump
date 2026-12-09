@@ -295,6 +295,42 @@ describe("HomeDashboard", () => {
     expect(within(hero).getByText("Today: £50,000")).toBeDefined();
   });
 
+  it("links to Net worth history below the hero, after the check-in row, with or without a trend", () => {
+    const trend = selectNetWorthTrend([
+      { month: "2026-10", netWorth: 49_680, allCarried: false },
+      { month: "2026-11", netWorth: 50_000, allCarried: false },
+    ]);
+    const { unmount } = renderDashboard({ ...noDebt, netWorthTrend: trend });
+    const link = screen.getByRole("link", { name: "Net worth history" });
+    expect(link.getAttribute("href")).toBe("/app/accounts/history");
+    // Not a Tab stop inside the hero: a keyboard user reaches the check-in row first.
+    expect(
+      within(screen.getByTestId("hero-figure")).queryByRole("link", { name: "Net worth history" }),
+    ).toBeNull();
+    expect(
+      screen.getByTestId("hero-figure").compareDocumentPosition(link) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(
+      screen.getByTestId("monthly-check-in-card").compareDocumentPosition(link) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    unmount();
+    renderDashboard({ ...noDebt, netWorthTrend: null });
+    expect(screen.getByRole("link", { name: "Net worth history" }).getAttribute("href")).toBe(
+      "/app/accounts/history",
+    );
+  });
+
+  it("has no history link when net worth is unknown", () => {
+    renderDashboard({
+      ...noDebt,
+      checklistProps: { ...noDebt.checklistProps, hasAccounts: false },
+      accountsData: { netWorth: null, accountsCount: 0 },
+    });
+    expect(screen.queryByRole("link", { name: "Net worth history" })).toBeNull();
+  });
+
   it("drops the trend bars when net worth is unknown", () => {
     const trend = selectNetWorthTrend([
       { month: "2026-09", netWorth: 1, allCarried: false },

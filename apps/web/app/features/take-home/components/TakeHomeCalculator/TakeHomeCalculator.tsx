@@ -44,7 +44,7 @@ const TOOLS = [
   { value: "next-pound", label: EXPLORER_COPY.tabNextThousand },
 ];
 const PROFILE_HREF = "/app/profile";
-/** Salary lives in the age and pay section of the Profile tab. */
+/** Salary lives in the age and pay section of the Profile page. */
 const SALARY_HREF = "/app/profile#settings-age-and-pay";
 
 /** The strip's third card, by the deductions it holds (the engine's choice). */

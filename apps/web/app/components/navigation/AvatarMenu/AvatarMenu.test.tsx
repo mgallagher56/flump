@@ -31,17 +31,19 @@ describe("<AvatarMenu />", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("lists Settings, Connect AI, Free calculators, Send feedback and Sign out", () => {
+  it("lists Profile, Settings, Connect AI, Calculators, Send feedback and Sign out", () => {
     customRender(<AvatarMenu user={{ id: "1" }} />);
     open();
     const links = screen.getAllByRole("menuitem").filter((el) => el.tagName === "A");
-    expect(links.map((l) => l.getAttribute("href")?.split("?")[0])).toEqual([
-      "/app/profile",
-      "/app/profile",
-      "/tools",
-      `mailto:${SUPPORT_EMAIL}`,
+    expect(links.map((l) => [l.textContent, l.getAttribute("href")?.split("?")[0]])).toEqual([
+      // The test i18n shows the locale keys.
+      ["profile", "/app/profile"],
+      ["settings", "/app/settings"],
+      ["connectAi", "/app/settings"],
+      ["calculators", "/tools"],
+      ["sendFeedback", `mailto:${SUPPORT_EMAIL}`],
     ]);
-    expect(links[1]?.getAttribute("href")).toBe("/app/profile?tab=ai_connections");
+    expect(links[2]?.getAttribute("href")).toBe("/app/settings?tab=connect-ai");
     const logout = screen.getAllByRole("menuitem").find((el) => el.tagName === "BUTTON");
     expect(logout?.closest("form")?.getAttribute("action")).toBe("/logout");
     expect(screen.getByTestId("avatar-menu-trigger").getAttribute("aria-expanded")).toBe("true");

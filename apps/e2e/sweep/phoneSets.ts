@@ -77,7 +77,8 @@ const RETIREMENT = p("/app/retirement", { main: true });
 const SAVINGS = p("/app/savings", { tabs: true, main: true });
 const TAKE_HOME = p("/app/take-home", { tabs: true });
 const SELF_ASSESSMENT = p("/app/self-assessment", { tabs: true, main: true });
-const PROFILE = p("/app/profile", { tabs: true });
+const PROFILE = p("/app/profile");
+const SETTINGS = p("/app/settings", { tabs: true });
 const IMPORTS = p("/app/imports");
 
 const firstAccount = (match: RegExp) => async (page: Page) => {
@@ -241,17 +242,17 @@ const EVERYTHING_OVERLAYS: Array<PhoneOverlay> = [
   },
   {
     name: "settings-disconnect-ai",
-    url: "/app/profile",
-    open: tabThen(/^Security/, /^Disconnect /),
+    url: "/app/settings",
+    open: tabThen(/^Connect AI/, /^Disconnect /),
   },
   {
     name: "settings-delete-data",
-    url: "/app/profile",
+    url: "/app/settings",
     open: tabThen(/^Data/, /^Delete all data$/),
   },
   {
     name: "settings-delete-account",
-    url: "/app/profile",
+    url: "/app/settings",
     open: tabThen(/^Data/, /^Delete (my )?account$/),
   },
 ];
@@ -383,16 +384,22 @@ export const PHONE_SETS: Array<PhoneSet> = [
     id: "J8",
     name: "settings",
     persona: "retiree",
-    pages: [PROFILE, IMPORTS, p("/app/imports/does-not-exist"), p("/app/accounts/does-not-exist")],
+    pages: [
+      PROFILE,
+      SETTINGS,
+      IMPORTS,
+      p("/app/imports/does-not-exist"),
+      p("/app/accounts/does-not-exist"),
+    ],
     overlays: [
       {
         name: "settings-delete-data",
-        url: "/app/profile",
+        url: "/app/settings",
         open: tabThen(/^Data/, /^Delete all data$/),
       },
       {
         name: "settings-delete-account",
-        url: "/app/profile",
+        url: "/app/settings",
         open: tabThen(/^Data/, /^Delete (my )?account$/),
       },
     ],

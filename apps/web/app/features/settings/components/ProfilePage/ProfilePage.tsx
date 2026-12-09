@@ -1,0 +1,56 @@
+import { ButtonLink, PageBody, PageHeader } from "@repo/ui";
+import type { FC, MouseEvent } from "react";
+import { SETTINGS_ROUTE } from "~/components/navigation/navConfig";
+import { ProfileSections } from "~/features/settings/components/ProfileSections/ProfileSections";
+import { useNavigateOrLoad } from "~/hooks/useNavigateOrLoad";
+import { useUserProfile } from "~/hooks/useUserProfile";
+import type { UserProfile } from "~/hooks/useUserProfile";
+import { profilePageRoot } from "./ProfilePage.styles";
+
+export interface ProfilePageProps {
+  /** The profile from the route loader. */
+  initialProfile: UserProfile;
+  /** The signed-in auth user, used for name and avatar fallbacks. */
+  user?: { firstName?: string; lastName?: string; user_metadata?: Record<string, string> } | null;
+}
+
+/**
+ * Profile (`/app/profile`): facts about you that Flump's figures use. Your details, your age and
+ * pay, how we work out your tax and Partner mode, in the standard page width with no hero. How
+ * the app behaves is in Settings, linked beside the heading. Every change saves straight away.
+ */
+export const ProfilePage: FC<ProfilePageProps> = ({ initialProfile, user }) => {
+  const { profile } = useUserProfile();
+  const effectiveProfile = profile.id ? profile : initialProfile;
+
+  const navigate = useNavigateOrLoad();
+
+  return (
+    <PageBody className={profilePageRoot()} id="profile-page" data-testid="profile-page">
+      <PageHeader
+        title="Profile"
+        description="Your details and the facts Flump uses to work out your figures."
+        actions={
+          <ButtonLink
+            data-testid="profile-settings-link"
+            href={SETTINGS_ROUTE}
+            id="profile-settings-link"
+            size="sm"
+            variant="link"
+            onClick={(e: MouseEvent<HTMLAnchorElement>) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) {
+                return;
+              }
+              e.preventDefault();
+              navigate(SETTINGS_ROUTE);
+            }}
+          >
+            Settings
+          </ButtonLink>
+        }
+      />
+      {/* Keyed on the profile id, so the form seeds again once the saved profile arrives. */}
+      <ProfileSections key={effectiveProfile.id} profile={effectiveProfile} user={user} />
+    </PageBody>
+  );
+};

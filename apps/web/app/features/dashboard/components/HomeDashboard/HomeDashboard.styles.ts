@@ -71,3 +71,19 @@ export const housekeepingGroup = cva({
 export const noticeLeadLine = cva({
   base: { display: "block", marginBottom: "1" },
 });
+
+/** A small text link to Net worth history, under the check-in row. */
+export const historyLink = cva({
+  base: {
+    alignSelf: "flex-start",
+    textStyle: "label.sm",
+    color: "primary",
+    textDecoration: "underline",
+    textUnderlineOffset: "2px",
+    borderRadius: "sm",
+    display: "inline-flex",
+    alignItems: "center",
+    "@media (pointer: coarse)": { minHeight: "touch" },
+    _focusVisible: { outline: "2px solid", outlineColor: "border.focusRing", outlineOffset: "2px" },
+  },
+});

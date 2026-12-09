@@ -153,7 +153,7 @@ export const action = async (args: ActionFunctionArgs) => {
     const headers = outcome === "busy" ? { "Cache-Control": "no-store" } : cleared;
     return data({ outcome: outcome as JoinOutcome }, { headers });
   }
-  return redirect("/app/profile?tab=household", { headers: cleared });
+  return redirect("/app/settings?tab=household", { headers: cleared });
 };
 
 const PROBLEM_COPY: Record<

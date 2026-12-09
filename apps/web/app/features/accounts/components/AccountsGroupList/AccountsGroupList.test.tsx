@@ -216,7 +216,7 @@ describe("<AccountsGroupList />", () => {
     const line = getByTestId("accounts-net-worth-basis");
     expect(line.textContent).toBe("Change what counts");
     expect(line.querySelector("a")?.getAttribute("href")).toBe(
-      "/app/profile?tab=profile#net-worth",
+      "/app/settings?tab=general#net-worth",
     );
   });
 

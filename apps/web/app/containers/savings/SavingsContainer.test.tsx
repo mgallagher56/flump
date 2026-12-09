@@ -458,6 +458,13 @@ describe("SavingsContainer", () => {
       );
     });
 
+    it("is the #forecast anchor that Take-home pay's pay rise and the old Forecast page link to", () => {
+      const { container } = render(<SavingsContainer />);
+      const anchor = container.querySelector("#forecast");
+      expect(anchor?.getAttribute("data-testid")).toBe("scenario-zone");
+      expect(anchor?.textContent).toContain("Show what-if: grow your savings");
+    });
+
     it("sums up the closed model with the saved total and the monthly amount going in", () => {
       render(<SavingsContainer />);
       const summary = summaryText();

@@ -2,7 +2,7 @@ import { isCheckInDue as isCheckInDueOn } from "@flump/finance-engine";
 import { londonDateIn } from "./snapshotModel";
 import type { MonthKey } from "./snapshotModel";
 
-const HISTORY_ROUTE = "/app/accounts/history";
+export const HISTORY_ROUTE = "/app/accounts/history";
 /** Opens the check-in sheet on arrival. Carries no figures (no money in URLs). */
 export const CHECK_IN_ROUTE = `${HISTORY_ROUTE}?checkIn=1`;
 

@@ -15,7 +15,7 @@ import type { ChangeEvent, FC } from "react";
 import { sectionCard, statusText } from "~/features/settings/settings.styles";
 import { dayField } from "./CheckInDaySetting.styles";
 
-/** The anchor a link to this setting points at (/app/profile?tab=profile#settings-check-in). */
+/** The anchor a link to this setting points at (/app/settings?tab=general#settings-check-in). */
 export const CHECK_IN_SETTING_ID = "settings-check-in";
 
 export const CHECK_IN_SETTING_TITLE = "Monthly check-in";

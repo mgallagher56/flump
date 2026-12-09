@@ -1,0 +1,68 @@
+import { Inbox } from "@flump/icons/web";
+import { Button, Card, PageSection } from "@repo/ui";
+import type { FC } from "react";
+import {
+  McpConnectionCard,
+  STAGE_SCOPE,
+} from "~/features/ai-connections/components/McpConnectionCard/McpConnectionCard";
+import { useMcpTokens } from "~/features/ai-connections/useMcpTokens";
+import { sectionCard, tabStack } from "~/features/settings/settings.styles";
+import { importsAction } from "./ConnectAiTab.styles";
+
+export interface ConnectAiTabProps {
+  /** The public Connect AI page, linked from the card's "How to connect" steps. */
+  guideUrl?: string;
+  /** The MCP server address shown in the card's steps. */
+  serverUrl?: string;
+}
+
+/**
+ * Connect AI (Settings): the tokens an AI assistant connects with, the summary export, and the
+ * Imports a connection has prepared for review.
+ */
+export const ConnectAiTab: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
+  const mcp = useMcpTokens();
+  // Imports are reached from here once a connection may stage them (owner-only rollout: a user who
+  // cannot mint such a token never sees the link).
+  const canStage = (mcp.tokens ?? []).some((t) => t.scopes.includes(STAGE_SCOPE));
+
+  return (
+    <div className={tabStack()} id="settings-connect-ai-tab" data-testid="settings-connect-ai-tab">
+      <McpConnectionCard
+        initialTokens={mcp.tokens ?? []}
+        // Remount once the saved tokens arrive, so the card starts from them.
+        key={mcp.tokens ? "loaded" : "loading"}
+        onFetchContextPack={mcp.contextPack}
+        onGenerateToken={mcp.create}
+        onRevokeToken={mcp.revoke}
+        guideUrl={guideUrl}
+        serverUrl={serverUrl}
+      />
+
+      {canStage ? (
+        <PageSection
+          description="Balances added through a connection wait in Imports until you review and confirm them."
+          headingId="settings-imports-heading"
+          icon={Inbox}
+          id="settings-imports"
+          title="Imports"
+          tone="neutral"
+        >
+          <Card grain="standard" className={sectionCard()}>
+            <div className={importsAction()}>
+              <Button asChild size="sm" variant="outline">
+                <a
+                  data-testid="settings-imports-link"
+                  href="/app/imports"
+                  id="settings-imports-link"
+                >
+                  Review imports
+                </a>
+              </Button>
+            </div>
+          </Card>
+        </PageSection>
+      ) : null}
+    </div>
+  );
+};

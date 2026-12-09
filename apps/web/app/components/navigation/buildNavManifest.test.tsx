@@ -7,6 +7,7 @@ import {
   findActiveNavKey,
   MORE_NAV_KEY,
 } from "./buildNavManifest";
+import { bottomBarTabs } from "./navConfig";
 
 const t = (key: string, fallback?: string) => fallback ?? key;
 const base = { enabledPages: [] as Array<string>, isPageEnabled, t };
@@ -66,6 +67,20 @@ describe("active keys", () => {
   it("matches a child by path prefix", () => {
     expect(findActiveNavKey(items, "/app/pension/projection")).toBe("pension");
   });
+  it("marks Mortgage estimates, not Mortgage, on /app/mortgage-estimates", () => {
+    const withMortgage = buildNavManifest({
+      ...base,
+      signedIn: true,
+      enabledPages: ["mortgage"],
+    });
+    expect(findActiveNavKey(withMortgage, "/app/mortgage-estimates")).toBe("mortgageEstimates");
+    expect(findActiveNavKey(withMortgage, "/app/mortgage")).toBe("mortgage");
+    const borrowing = withMortgage.find((i) => i.key === "borrowing");
+    expect(borrowing?.children?.map((c) => [c.label, c.href])).toEqual([
+      ["Mortgage", "/app/mortgage"],
+      ["Mortgage estimates", "/app/mortgage-estimates"],
+    ]);
+  });
   it("matches Home only on exactly /", () => {
     expect(findActiveNavKey(items, "/")).toBe("home");
     expect(findActiveNavKey(items, "/app/budget")).toBe("budget");
@@ -105,5 +120,52 @@ describe("buildBottomBarItems", () => {
       "taxAndPay",
       MORE_NAV_KEY,
     ]);
+  });
+});
+
+describe("a bar with the person's own tabs", () => {
+  const tabs = bottomBarTabs({
+    phoneTabs: ["tax", "pension", "debt"],
+    enabledPages: ["tax", "pension", "debt"],
+  });
+
+  it("lists Home, the three picks with short labels, then More", () => {
+    const items = buildBottomBarItems(t, tabs);
+    expect(items.map((i) => [i.label, i.href])).toEqual([
+      ["Home", "/"],
+      ["Tax", "/app/self-assessment"],
+      ["Pension", "/app/pension"],
+      ["Debt", "/app/debt"],
+      ["More", "#"],
+    ]);
+  });
+
+  it.each([
+    ["/", "home"],
+    ["/app/self-assessment", "tax"],
+    ["/app/pension", "pension"],
+    ["/app/pension/projection", "pension"],
+    ["/app/debt", "debt"],
+    // Not in this bar: they live under More, so no tab is marked.
+    ["/app/accounts", undefined],
+    ["/app/take-home", undefined],
+    ["/app/retirement", undefined],
+  ])("marks %s as %s", (pathname, key) => {
+    expect(findActiveBottomBarKey(pathname, tabs)).toBe(key);
+  });
+
+  it("Self Assessment marks nothing when neither Tax nor Pay is a tab", () => {
+    const noPay = bottomBarTabs({ phoneTabs: ["savings", "pension", "debt"], enabledPages: [] });
+    expect(findActiveBottomBarKey("/app/self-assessment", noPay)).toBeUndefined();
+    expect(findActiveBottomBarKey("/app/savings", noPay)).toBe("savings");
+  });
+
+  it("Mortgage estimates does not mark the Mortgage tab", () => {
+    const withMortgage = bottomBarTabs({
+      phoneTabs: ["mortgage", "budget", "accounts"],
+      enabledPages: [],
+    });
+    expect(findActiveBottomBarKey("/app/mortgage", withMortgage)).toBe("mortgage");
+    expect(findActiveBottomBarKey("/app/mortgage-estimates", withMortgage)).toBeUndefined();
   });
 });

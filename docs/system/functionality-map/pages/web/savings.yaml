@@ -3,7 +3,7 @@ app: web
 route: /app/savings
 title: Your savings
 auth: required
-purpose: View saved savings and investment balances, estimated 12-month interest, ISA allowance used, recorded investment returns, and test what-if growth (including a pay rise handed over from Take-home pay) or time-to-target deposit timelines, with a link to mortgage estimates.
+purpose: View saved savings and investment balances, estimated 12-month interest, ISA allowance used, recorded investment returns, and test what-if growth (at the #forecast anchor, including a pay rise handed over from Take-home pay) or time-to-target deposit timelines, with a link to mortgage estimates.
 route_file: apps/web/app/routes/app.savings.tsx
 
 sections:

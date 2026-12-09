@@ -11,7 +11,7 @@ import { ALL_PAGE_KEYS, FOLLOWING_PAGE_KEYS, isPageEnabled } from "~/utils/pageC
 import enCommon from "../../../public/locales/en/common.json";
 import {
   AUTH_NAV_ROUTES,
-  BOTTOM_BAR_TABS,
+  DEFAULT_BOTTOM_BAR_TABS,
   DRAWER_FOOTER_ROUTES,
   filterNavRoutes,
 } from "./navConfig";
@@ -80,14 +80,18 @@ const pascalOf = (name: string) =>
 /** "piggy-bank" -> the PiggyBank stamp glyph (@flump/icons, named as the lucide glyph). */
 const lucideIcon = (name: string) => (webGlyphs as Record<string, unknown>)[pascalOf(name)];
 
-describe("the mobile tab bar mirrors BOTTOM_BAR_TABS plus More", () => {
-  it("has web's tabs in order, with the same key, label, route and icon, then More", async () => {
+/**
+ * The app does not read `phoneTabs` yet (it follows in its own change), so its tab bar is web's
+ * default bar: the one web shows with nothing saved, signed out and in the sandbox.
+ */
+describe("the mobile tab bar mirrors DEFAULT_BOTTOM_BAR_TABS plus More", () => {
+  it("has web's default tabs in order, with the same key, label, route and icon, then More", async () => {
     const { TABS } = await loadMobile();
-    expect(TABS.map((t) => t.key)).toEqual([...BOTTOM_BAR_TABS.map((t) => t.key), "more"]);
-    BOTTOM_BAR_TABS.forEach((tab, i) => {
+    expect(TABS.map((t) => t.key)).toEqual([...DEFAULT_BOTTOM_BAR_TABS.map((t) => t.key), "more"]);
+    DEFAULT_BOTTOM_BAR_TABS.forEach((tab, i) => {
       const mobile = TABS[i];
-      // The bar shows the locale string for the key (buildBottomBarItems), not the fallback label.
-      expect(mobile.label).toBe(EN[tab.key]);
+      // The bar shows the locale string for the tab's label key (buildBottomBarItems).
+      expect(mobile.label).toBe(EN[tab.labelKey]);
       expect(mobile.webRoute).toBe(tab.to);
       const exception = ICON_EXCEPTIONS[tab.key];
       expect(exception ?? lucideIcon(mobile.icon)).toBe(exception ? mobile.icon : tab.icon);
@@ -126,9 +130,34 @@ const pageOf = (route: NavRouteItem) => ({
   icon: route.icon,
 });
 
+/**
+ * Web's navigation that the app has not taken yet (feature review names, December 2026): the
+ * Mortgage estimates page in Debt and borrowing, and the Settings page's own route. Web's old routes
+ * still land in the right place (`app.profile.tsx` redirects `?tab=ai_connections`). The app
+ * follows in its own change; the last test below fails once it has, so these are then removed.
+ */
+const APP_CATCHING_UP_PAGES: ReadonlySet<string> = new Set(["mortgageEstimates"]);
+const APP_CATCHING_UP_ROUTES = {
+  "/app/settings": "/app/profile",
+  "/app/settings?tab=connect-ai": "/app/profile?tab=ai_connections",
+} as const;
+const isCatchingUpRoute = (route: string): route is keyof typeof APP_CATCHING_UP_ROUTES =>
+  Object.hasOwn(APP_CATCHING_UP_ROUTES, route);
+const appRouteFor = (webRoute: string | undefined): string | undefined =>
+  webRoute !== undefined && isCatchingUpRoute(webRoute)
+    ? APP_CATCHING_UP_ROUTES[webRoute]
+    : webRoute;
+
+/** `AUTH_NAV_ROUTES` without the pages the app has not taken yet. */
+const routesTheAppHas = AUTH_NAV_ROUTES.map((route) =>
+  route.children
+    ? { ...route, children: route.children.filter((c) => !APP_CATCHING_UP_PAGES.has(c.key)) }
+    : route,
+);
+
 /** Web's phone drawer for a stored page list, as `MobileNavDrawer` builds it when signed in. */
 const drawerFor = (enabled: Array<string>) =>
-  withoutBarPages(filterNavRoutes(AUTH_NAV_ROUTES, enabled, isPageEnabled)).map((route) =>
+  withoutBarPages(filterNavRoutes(routesTheAppHas, enabled, isPageEnabled)).map((route) =>
     route.children
       ? { kind: "group", key: route.key, label: EN[route.key], pages: route.children.map(pageOf) }
       : { kind: "row", ...pageOf(route) },
@@ -201,8 +230,23 @@ describe("the mobile More list mirrors the phone drawer", () => {
   it("ends with the drawer's footer rows: Settings, Connect AI and Calculators", async () => {
     const { MORE_FOOTER } = await loadMobile();
     expect(MORE_FOOTER.map((p) => ({ ...p, icon: lucideIcon(p.icon) }))).toEqual(
-      DRAWER_FOOTER_ROUTES.map(pageOf),
+      DRAWER_FOOTER_ROUTES.map((route) => {
+        const page = pageOf(route);
+        return { ...page, webRoute: appRouteFor(page.webRoute) };
+      }),
     );
+  });
+
+  it("still lacks what web changed ahead of it (remove each entry once the app has it)", async () => {
+    const { MORE_FOOTER, moreEntries } = await loadMobile();
+    const appRoutes = new Set(MORE_FOOTER.map((p) => p.webRoute));
+    for (const [webRoute, appRoute] of Object.entries(APP_CATCHING_UP_ROUTES)) {
+      expect([webRoute, appRoutes.has(appRoute)]).toEqual([webRoute, true]);
+    }
+    const appPages = new Set(pageKeys(moreEntries(SWITCHABLE)));
+    for (const key of APP_CATCHING_UP_PAGES) {
+      expect([key, appPages.has(key)]).toEqual([key, false]);
+    }
   });
 });
 

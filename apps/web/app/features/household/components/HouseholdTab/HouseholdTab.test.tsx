@@ -27,7 +27,7 @@ const renderTab = (data: HouseholdSettingsData, reply: (form: FormData) => House
   const router = createMemoryRouter(
     [
       {
-        path: "/app/profile",
+        path: "/app/settings",
         element: <HouseholdTab data={data} />,
         action: async ({ request }) => {
           const form = await request.formData();
@@ -36,7 +36,7 @@ const renderTab = (data: HouseholdSettingsData, reply: (form: FormData) => House
         },
       },
     ],
-    { initialEntries: ["/app/profile"] },
+    { initialEntries: ["/app/settings"] },
   );
   render(<RouterProvider router={router} />);
   return { submitted };

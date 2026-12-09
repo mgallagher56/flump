@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 65 | Sections: 451 | Excluded routes: 23
+Mapped pages: 66 | Sections: 454 | Excluded routes: 23
 
 ## web
 
@@ -70,7 +70,7 @@ Mapped pages: 65 | Sections: 451 | Excluded routes: 23
 ### dashboard: Your money
 
 - Route: `/` (auth: `required`, file: `apps/web/app/routes/_index.tsx`)
-- Purpose: See your net worth with its change since last month and recent trend, the left-over and what-you-owe strip, setup and monthly check-in prompts, and summary cards for each enabled money area, which can be shown, hidden and reordered.
+- Purpose: See your net worth with its change since last month, recent trend and a link to net worth history, the left-over and what-you-owe strip, setup and monthly check-in prompts, and summary cards for each enabled money area, which can be shown, hidden and reordered.
 
 | Section            | Component                                                                                    | Facts read                                                                                                                              | Figures                                                                                                                                                                 |
 | ------------------ | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -265,7 +265,20 @@ Mapped pages: 65 | Sections: 451 | Excluded routes: 23
 | `tax-trap-note`   | `apps/web/app/containers/pension/PensionContainer.tsx`                                                 | `salary`, `pension-rates`, `tax-region`                                                                | -                               |
 | `pot-dialog`      | `apps/web/app/features/pension/components/AddPensionAccountDialog/AddPensionAccountDialog.tsx`         | `account-name`, `account-balance`, `account-rate`, `account-monthly-amount`                            | -                               |
 
-### retirement: Retirement plan
+### profile: Profile
+
+- Route: `/app/profile` (auth: `required`, file: `apps/web/app/routes/app.profile.tsx`)
+- Purpose: Facts about you that the figures use, saved as they change (your name and picture, your age and pay, how we work out your tax, and Partner mode), with a link to Settings. Old settings links (/app/profile?tab=security, data, household, ai_connections, profile_security) answer 301 to the matching Settings tab.
+
+| Section           | Component                                                                         | Facts read                                                 | Figures |
+| ----------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------- |
+| `header`          | `apps/web/app/features/settings/components/ProfilePage/ProfilePage.tsx`           | -                                                          | -       |
+| `profile-details` | `apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx`   | `name-and-avatar`                                          | -       |
+| `age-and-pay`     | `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx` | `birth-year`, `employment-type`, `salary`, `pension-rates` | -       |
+| `tax-basis`       | `apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx`   | `tax-region`, `student-loan-plan`                          | -       |
+| `partner-mode`    | `apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx`   | `partner-mode`                                             | -       |
+
+### retirement: Your retirement
 
 - Route: `/app/retirement` (auth: `required`, file: `apps/web/app/routes/app.retirement.tsx`)
 - Purpose: See an estimate of yearly retirement income from saved pots and State Pension, test what-if changes with a pot chart and a year-by-year schedule, read UK rules on unused pension allowance (and pensions for the self-employed), and save retirement plan details, which sit above the what-if.
@@ -287,7 +300,7 @@ Mapped pages: 65 | Sections: 451 | Excluded routes: 23
 ### savings: Your savings
 
 - Route: `/app/savings` (auth: `required`, file: `apps/web/app/routes/app.savings.tsx`)
-- Purpose: View saved savings and investment balances, estimated 12-month interest, ISA allowance used, recorded investment returns, and test what-if growth (including a pay rise handed over from Take-home pay) or time-to-target deposit timelines, with a link to mortgage estimates.
+- Purpose: View saved savings and investment balances, estimated 12-month interest, ISA allowance used, recorded investment returns, and test what-if growth (at the
 
 | Section              | Component                                                                                      | Facts read                                                                                                     | Figures                                                   |
 | -------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
@@ -340,33 +353,31 @@ Mapped pages: 65 | Sections: 451 | Excluded routes: 23
 
 ### settings: Settings
 
-- Route: `/app/profile` (auth: `required`, file: `apps/web/app/routes/app.profile.tsx`)
-- Purpose: Across Profile, Security and Data tabs, manage reduce motion, personal details, age and pay, tax basis, net worth choices, monthly check-in day, optional modules (Self Assessment, partner mode), sign-in, beta invites (admins only), AI connections, imports, data export, privacy and browser storage choices, financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person.
+- Route: `/app/settings` (auth: `required`, file: `apps/web/app/routes/app.settings.tsx`)
+- Purpose: How the app behaves for you, with a link back to Profile. Across General, Security, Connect AI and Data tabs, choose the phone bar's three middle tabs, manage the optional sections (Self Assessment), net worth choices, monthly check-in day, reduce motion, sign-in, beta invites (admins only), Connect AI tokens and the summary export, imports, data export, privacy and browser storage choices, financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person.
 
-| Section                   | Component                                                                                    | Facts read                                                 | Figures                   |
-| ------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------- |
-| `header`                  | `apps/web/app/features/settings/components/SettingsPage/SettingsPage.tsx`                    | -                                                          | -                         |
-| `motion-setting`          | `apps/web/app/features/settings/components/MotionSetting/MotionSetting.tsx`                  | -                                                          | -                         |
-| `profile-details`         | `apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx`                        | `name-and-avatar`                                          | -                         |
-| `age-and-pay`             | `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx`            | `birth-year`, `employment-type`, `salary`, `pension-rates` | -                         |
-| `tax-basis`               | `apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx`                        | `tax-region`, `student-loan-plan`                          | -                         |
-| `net-worth-choices`       | `apps/web/app/features/settings/components/NetWorthChoices/NetWorthChoices.tsx`              | `net-worth-choices`                                        | -                         |
-| `check-in-day`            | `apps/web/app/features/settings/components/CheckInDaySetting/CheckInDaySetting.tsx`          | `check-in-day`                                             | -                         |
-| `sections-you-use`        | `apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx`                        | `partner-mode`, `enabled-pages-and-widgets`                | -                         |
-| `security-sign-in`        | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx`                      | `sign-in-email`                                            | -                         |
-| `security-invites`        | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx`                      | -                                                          | -                         |
-| `ai-connections`          | `apps/web/app/features/ai-connections/components/McpConnectionCard/McpConnectionCard.tsx`    | -                                                          | -                         |
-| `security-imports`        | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx`                      | -                                                          | -                         |
-| `data-export`             | `apps/web/app/features/settings/components/DataExportSection/DataExportSection.tsx`          | -                                                          | -                         |
-| `privacy-choices`         | `apps/web/app/features/settings/components/PrivacyChoicesSection/PrivacyChoicesSection.tsx`  | -                                                          | -                         |
-| `reset-financial-data`    | `apps/web/app/features/settings/components/DataTab/DataTab.tsx`                              | -                                                          | -                         |
-| `delete-account`          | `apps/web/app/features/settings/components/DeleteAccountSection/DeleteAccountSection.tsx`    | -                                                          | -                         |
-| `household-membership`    | `apps/web/app/features/household/components/HouseholdTab/HouseholdTab.tsx`                   | -                                                          | -                         |
-| `household-invitation`    | `apps/web/app/features/household/components/InvitationLinkPanel/InvitationLinkPanel.tsx`     | -                                                          | -                         |
-| `household-what-i-share`  | `apps/web/app/features/household/components/WhatIShareSection/WhatIShareSection.tsx`         | -                                                          | -                         |
-| `household-joint-summary` | `apps/web/app/features/household/components/JointSummaryList/JointSummaryList.tsx`           | -                                                          | `household-joint-summary` |
-| `household-leave`         | `apps/web/app/features/household/components/LeaveHouseholdSection/LeaveHouseholdSection.tsx` | -                                                          | -                         |
-| `household-help-line`     | `apps/web/app/features/household/components/SharingHelpLine/SharingHelpLine.tsx`             | -                                                          | -                         |
+| Section                   | Component                                                                                    | Facts read                                | Figures                   |
+| ------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------- |
+| `header`                  | `apps/web/app/features/settings/components/SettingsPage/SettingsPage.tsx`                    | -                                         | -                         |
+| `phone-tabs`              | `apps/web/app/features/settings/components/PhoneTabsSetting/PhoneTabsSetting.tsx`            | `phone-tabs`, `enabled-pages-and-widgets` | -                         |
+| `sections-you-use`        | `apps/web/app/features/settings/components/SectionsYouUse/SectionsYouUse.tsx`                | `enabled-pages-and-widgets`               | -                         |
+| `net-worth-choices`       | `apps/web/app/features/settings/components/NetWorthChoices/NetWorthChoices.tsx`              | `net-worth-choices`                       | -                         |
+| `check-in-day`            | `apps/web/app/features/settings/components/CheckInDaySetting/CheckInDaySetting.tsx`          | `check-in-day`                            | -                         |
+| `motion-setting`          | `apps/web/app/features/settings/components/MotionSetting/MotionSetting.tsx`                  | -                                         | -                         |
+| `security-sign-in`        | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx`                      | `sign-in-email`                           | -                         |
+| `security-invites`        | `apps/web/app/features/settings/components/SecurityTab/SecurityTab.tsx`                      | -                                         | -                         |
+| `ai-connections`          | `apps/web/app/features/ai-connections/components/McpConnectionCard/McpConnectionCard.tsx`    | -                                         | -                         |
+| `security-imports`        | `apps/web/app/features/settings/components/ConnectAiTab/ConnectAiTab.tsx`                    | -                                         | -                         |
+| `data-export`             | `apps/web/app/features/settings/components/DataExportSection/DataExportSection.tsx`          | -                                         | -                         |
+| `privacy-choices`         | `apps/web/app/features/settings/components/PrivacyChoicesSection/PrivacyChoicesSection.tsx`  | -                                         | -                         |
+| `reset-financial-data`    | `apps/web/app/features/settings/components/DataTab/DataTab.tsx`                              | -                                         | -                         |
+| `delete-account`          | `apps/web/app/features/settings/components/DeleteAccountSection/DeleteAccountSection.tsx`    | -                                         | -                         |
+| `household-membership`    | `apps/web/app/features/household/components/HouseholdTab/HouseholdTab.tsx`                   | -                                         | -                         |
+| `household-invitation`    | `apps/web/app/features/household/components/InvitationLinkPanel/InvitationLinkPanel.tsx`     | -                                         | -                         |
+| `household-what-i-share`  | `apps/web/app/features/household/components/WhatIShareSection/WhatIShareSection.tsx`         | -                                         | -                         |
+| `household-joint-summary` | `apps/web/app/features/household/components/JointSummaryList/JointSummaryList.tsx`           | -                                         | `household-joint-summary` |
+| `household-leave`         | `apps/web/app/features/household/components/LeaveHouseholdSection/LeaveHouseholdSection.tsx` | -                                         | -                         |
+| `household-help-line`     | `apps/web/app/features/household/components/SharingHelpLine/SharingHelpLine.tsx`             | -                                         | -                         |
 
 ### take-home: Take-home pay
 
@@ -405,10 +416,10 @@ Mapped pages: 65 | Sections: 451 | Excluded routes: 23
 | `guide`             | `packages/ui/src/tools/ToolGuide/ToolGuide.tsx`                                   | -          | -       |
 | `signed-out-footer` | `apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx` | -          | -       |
 
-### tools: UK money calculators, free during the beta
+### tools: Calculators
 
 - Route: `/tools` (auth: `public`, file: `apps/web/app/routes/tools._index.tsx`)
-- Purpose: Browse all eight public UK money calculators and open any calculator.
+- Purpose: Browse all eight public calculators, free during the beta, and open any calculator. Old marketing /tools addresses answer 301 here.
 
 | Section             | Component                                                                         | Facts read | Figures |
 | ------------------- | --------------------------------------------------------------------------------- | ---------- | ------- |

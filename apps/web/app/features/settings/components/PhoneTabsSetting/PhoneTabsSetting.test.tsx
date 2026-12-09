@@ -1,0 +1,146 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
+import {
+  PHONE_TABS_DESCRIPTION,
+  PHONE_TABS_ERROR,
+  PhoneTabsSetting,
+  placePhoneTab,
+} from "./PhoneTabsSetting";
+import type { PhoneTabsSettingProps } from "./PhoneTabsSetting";
+
+const toast = vi.fn();
+vi.mock("@repo/ui", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@repo/ui")>()),
+  useOptionalToast: () => ({ toast }),
+}));
+
+const setup = (props: Partial<PhoneTabsSettingProps> = {}) => {
+  const onSave = props.onSave ?? vi.fn().mockResolvedValue(undefined);
+  const utils = render(
+    <PhoneTabsSetting enabledPages={[]} phoneTabs={null} onSave={onSave} {...props} />,
+  );
+  return { onSave, ...utils };
+};
+
+const slot = (name: string) => screen.getByRole<HTMLSelectElement>("combobox", { name });
+const values = () => ["Second tab", "Third tab", "Fourth tab"].map((name) => slot(name).value);
+
+describe("<PhoneTabsSetting />", () => {
+  beforeEach(() => toast.mockClear());
+
+  test("a Phone tabs section anchored at #settings-phone-tabs with its description", () => {
+    setup();
+    const section = screen.getByRole("region", { name: "Phone tabs" });
+    expect(section.id).toBe("settings-phone-tabs");
+    expect(section.textContent).toContain(PHONE_TABS_DESCRIPTION);
+  });
+
+  test("nothing saved: Accounts, Budget and Pay, and the default button is off", () => {
+    setup();
+    expect(values()).toEqual(["accounts", "budget", "takeHome"]);
+    expect(screen.getByRole("button", { name: "Use the default tabs" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+  });
+
+  test("offers every page with the bar's labels, marking switched-off pages", () => {
+    // [] is the default set: everything but Self Assessment, which is opt-in.
+    setup();
+    expect(Array.from(slot("Second tab").options).map((o) => o.textContent)).toEqual([
+      "Accounts",
+      "Budget",
+      "Pay",
+      "Tax (switched off)",
+      "Savings",
+      "Pension",
+      "Retirement",
+      "Debt",
+      "Mortgage",
+    ]);
+  });
+
+  test("shows the saved pick", () => {
+    setup({ phoneTabs: ["debt", "pension", "mortgage"] });
+    expect(values()).toEqual(["debt", "pension", "mortgage"]);
+    expect(screen.queryByTestId("phone-tabs-switched-off")).toBeNull();
+  });
+
+  test("saves a new page straight away and says Saved", async () => {
+    const { onSave } = setup();
+    await userEvent.selectOptions(slot("Third tab"), "savings");
+    expect(onSave).toHaveBeenCalledWith({ phoneTabs: ["accounts", "savings", "takeHome"] });
+    await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: "Saved", tone: "positive" }));
+    expect(values()).toEqual(["accounts", "savings", "takeHome"]);
+  });
+
+  test("picking a page another tab has swaps the two, so no page shows twice", async () => {
+    const { onSave } = setup({ phoneTabs: ["accounts", "budget", "takeHome"] });
+    await userEvent.selectOptions(slot("Second tab"), "takeHome");
+    expect(onSave).toHaveBeenCalledWith({ phoneTabs: ["takeHome", "budget", "accounts"] });
+    expect(values()).toEqual(["takeHome", "budget", "accounts"]);
+  });
+
+  test("Use the default tabs saves null", async () => {
+    const { onSave } = setup({ phoneTabs: ["debt", "pension", "mortgage"] });
+    await userEvent.click(screen.getByRole("button", { name: "Use the default tabs" }));
+    expect(onSave).toHaveBeenCalledWith({ phoneTabs: null });
+    expect(values()).toEqual(["accounts", "budget", "takeHome"]);
+  });
+
+  test("says when a picked page is switched off", () => {
+    setup({ phoneTabs: ["tax", "accounts", "budget"], enabledPages: ["accounts", "budget"] });
+    expect(values()).toEqual(["tax", "accounts", "budget"]);
+    expect(screen.getByTestId("phone-tabs-switched-off").textContent).toMatch(/switched off/);
+  });
+
+  test("goes back and says so when the save fails", async () => {
+    setup({
+      phoneTabs: ["debt", "pension", "mortgage"],
+      onSave: vi.fn().mockRejectedValue(new Error("failed")),
+    });
+    await userEvent.selectOptions(slot("Fourth tab"), "budget");
+    expect((await screen.findByRole("alert")).textContent).toBe(PHONE_TABS_ERROR);
+    expect(values()).toEqual(["debt", "pension", "mortgage"]);
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  test("follows a new saved pick from the profile", () => {
+    const { rerender, onSave } = setup({ phoneTabs: null });
+    rerender(
+      <PhoneTabsSetting
+        enabledPages={[]}
+        phoneTabs={["savings", "debt", "budget"]}
+        onSave={onSave}
+      />,
+    );
+    expect(values()).toEqual(["savings", "debt", "budget"]);
+  });
+});
+
+describe("placePhoneTab", () => {
+  test("puts a new page in the slot", () => {
+    expect(placePhoneTab(["accounts", "budget", "takeHome"], 2, "debt")).toEqual([
+      "accounts",
+      "budget",
+      "debt",
+    ]);
+  });
+
+  test("swaps with the slot that already has the page", () => {
+    expect(placePhoneTab(["accounts", "budget", "takeHome"], 0, "budget")).toEqual([
+      "budget",
+      "accounts",
+      "takeHome",
+    ]);
+  });
+
+  test("picking the page a slot already has changes nothing", () => {
+    expect(placePhoneTab(["accounts", "budget", "takeHome"], 1, "budget")).toEqual([
+      "accounts",
+      "budget",
+      "takeHome",
+    ]);
+  });
+});

@@ -28,8 +28,3 @@ export const avatarActions = cva({
 export const linkRow = cva({
   base: { display: "flex", flexWrap: "wrap", gap: "3" },
 });
-
-/** Sits Motion 24px above the two-column profile grid, matching the prototype rhythm. */
-export const profileStack = cva({
-  base: { display: "flex", flexDirection: "column", gap: "6", minWidth: 0 },
-});

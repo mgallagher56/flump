@@ -56,7 +56,8 @@ const APP_PAGES: Array<SweepPage> = [
   page("/app/savings", { tabs: true }),
   page("/app/take-home", { tabs: true }),
   page("/app/self-assessment", { tabs: true }),
-  page("/app/profile", { tabs: true }),
+  page("/app/profile"),
+  page("/app/settings", { tabs: true }),
 ];
 
 const button = (name: string | RegExp) => async (p: Page) => {
@@ -93,7 +94,7 @@ const DIALOGS: Array<SweepDialog> = [
   // profile, so they are left out for a PAYE household (and the receipt dialog needs a saved record).
   {
     name: "settings-delete-account",
-    url: "/app/profile",
+    url: "/app/settings",
     open: async (p) => {
       await p.getByRole("tab", { name: /^Data/ }).click();
       await p

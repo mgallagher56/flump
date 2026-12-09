@@ -73,6 +73,7 @@ export const profileFixture = {
   enabledPages: ["accounts", "budget", "savings", "pension", "mortgage"],
   dashboardWidgets: ["accounts", "budget"],
   dashboardWidgetOrder: [],
+  phoneTabs: null,
   hasResetFinancialData: false,
   onboardingCompleted: true,
   taxRegion: "SCOTLAND",

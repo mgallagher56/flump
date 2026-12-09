@@ -129,10 +129,11 @@ export const HoldingsAndDebts: Story = {
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(toggle);
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    // The sections load when the drawer first opens.
     await expect(
-      canvas.getByRole("region", { name: "Where your money is held over time" }),
+      await canvas.findByRole("region", { name: "Where your money is held over time" }),
     ).toBeDefined();
-    const debts = canvas.getByRole("region", { name: "Debts over time" });
+    const debts = await canvas.findByRole("region", { name: "Debts over time" });
     await expect(within(debts).getAllByText(/^What you owe changed by £/)[0]).toBeDefined();
   },
 };

@@ -21,7 +21,7 @@ function setup(offer = true) {
   const Stub = createRoutesStub([
     { path: "/", Component: Sections },
     {
-      path: "/app/profile",
+      path: "/app/settings",
       action: async ({ request }) => {
         received.push(Object.fromEntries(await request.formData()));
         return { outcome: "recent_login_required" };

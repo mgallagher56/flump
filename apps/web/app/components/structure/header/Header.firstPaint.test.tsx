@@ -44,10 +44,11 @@ describe("navigation on the first paint (L64, CS-4)", () => {
     const container = document.createElement("div");
     container.innerHTML = html;
     const items = navItems(container);
-    // Savings, pension, debt and mortgage are not chosen, so neither of their groups shows.
+    // Savings and pension are not chosen, so their group does not show. Debt and borrowing does:
+    // its Mortgage estimates page is always on.
     expect(items).toContain("accounts");
     expect(items).not.toContain("savingsAndPension");
-    expect(items.some((label) => /borrow/i.test(label))).toBe(false);
+    expect(items.filter((label) => /borrow/i.test(label))).toHaveLength(1);
   });
 
   it("hydrates to exactly the server's links, with no mismatch", async () => {

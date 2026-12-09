@@ -14,7 +14,7 @@ import {
 import type { RetirementLoaderData } from "./retirementInput";
 
 /**
- * The Retirement plan page as web shows it today, pinned before its sums, rounding, choices and
+ * The Retirement page as web shows it today, pinned before its sums, rounding, choices and
  * sentences move into the engine (E12 S21 PR A, the S5 method). Written and run against web's own
  * code first; after the move only the import lines may change, never an expected value. Each
  * fixture goes through web's loader mapping (`retirementArgsFromLoader`), so what is pinned is
@@ -495,7 +495,7 @@ describe("the Retirement plan page as web shows it before the engine move", () =
  */
 const EXPECTED = {
   "owner.page": [
-    "H1 Retirement plan",
+    "H1 Your retirement",
     "P Estimates in today's prices, after income tax.",
     "P Estimated yearly income from age 62",
     "P Unverified estimate",
@@ -707,7 +707,7 @@ const EXPECTED = {
     "P Built from the accounts that count towards retirement, your State Pension details and your housing in retirement, after income tax, in today's prices, middle growth case.",
   ],
   "renterRefused.page": [
-    "H1 Retirement plan",
+    "H1 Your retirement",
     "P Estimates in today's prices, before tax.",
     "P Estimated yearly income before tax from age 66",
     "P Unverified estimate",
@@ -896,7 +896,7 @@ const EXPECTED = {
     "P Built from the accounts that count towards retirement, your State Pension details and your housing in retirement, before tax, in today's prices, middle growth case.",
   ],
   "pensionOnly.page": [
-    "H1 Retirement plan",
+    "H1 Your retirement",
     "P Estimates in today's prices, after income tax.",
     "P Estimated yearly income from age 60",
     "P Unverified estimate",
@@ -1055,7 +1055,7 @@ const EXPECTED = {
     "P Built from the accounts that count towards retirement, your State Pension details and your housing in retirement, after income tax, in today's prices, middle growth case.",
   ],
   "salaryNotSet.page": [
-    "H1 Retirement plan",
+    "H1 Your retirement",
     "P Estimates in today's prices, after income tax.",
     "P Estimated yearly income from age 65",
     "P Unverified estimate",
@@ -1260,7 +1260,7 @@ const EXPECTED = {
     "P Built from the accounts that count towards retirement, your State Pension details and your housing in retirement, after income tax, in today's prices, middle growth case.",
   ],
   "noBirthYear.page": [
-    "H1 Retirement plan",
+    "H1 Your retirement",
     "P Estimates in today's prices, after income tax.",
     "P Estimated yearly income in retirement",
     "P Not set",
@@ -1336,7 +1336,7 @@ const EXPECTED = {
     "SPAN (opens in a new tab)",
   ],
   "noAges.page": [
-    "H1 Retirement plan",
+    "H1 Your retirement",
     "P Estimates in today's prices, after income tax.",
     "P Estimated yearly income in retirement",
     "P Not set",
@@ -1412,7 +1412,7 @@ const EXPECTED = {
     "SPAN (opens in a new tab)",
   ],
   "fractionalBirthYear.page": [
-    "H1 Retirement plan",
+    "H1 Your retirement",
     "P Estimates in today's prices, after income tax.",
     "P Estimated yearly income in retirement",
     "P Not set",
@@ -1488,7 +1488,7 @@ const EXPECTED = {
     "SPAN (opens in a new tab)",
   ],
   "failed.page": [
-    "H1 Retirement plan",
+    "H1 Your retirement",
     "P Estimates in today's prices, after income tax.",
     "P Estimated yearly income in retirement",
     "P Not set",

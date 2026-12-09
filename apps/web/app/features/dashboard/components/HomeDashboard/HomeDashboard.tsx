@@ -23,7 +23,7 @@ import { useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { NetWorthBasisLine } from "~/features/accounts/components/NetWorthBasisLine/NetWorthBasisLine";
-import { isCheckInDue } from "~/features/snapshot/checkInDue";
+import { HISTORY_ROUTE, isCheckInDue } from "~/features/snapshot/checkInDue";
 import type { CheckInDueInput } from "~/features/snapshot/checkInDue";
 import { londonMonth } from "~/features/snapshot/snapshotModel";
 import { normalizeProfile, useUserProfile } from "~/hooks/useUserProfile";
@@ -60,6 +60,7 @@ import { TaxWidget, taxCardShowsEstimate } from "../TaxWidget/TaxWidget";
 import { WidgetVisibilityPanel } from "../WidgetVisibilityPanel/WidgetVisibilityPanel";
 import {
   dashboardHeader,
+  historyLink,
   housekeepingGroup,
   noticeLeadLine,
   sectionsRegion,
@@ -506,6 +507,18 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
           skipError={checklistError}
         />
         {checkInShows && checkIn ? <CheckInRow {...checkIn} /> : null}
+        {/* The month-by-month record. After the check-in row, so a keyboard user reaches the
+            check-in first, as before this link was added. */}
+        {hasAccounts ? (
+          <Link
+            className={historyLink()}
+            data-testid="home-net-worth-history-link"
+            id="home-net-worth-history-link"
+            to={HISTORY_ROUTE}
+          >
+            Net worth history
+          </Link>
+        ) : null}
       </div>
 
       <PageSection

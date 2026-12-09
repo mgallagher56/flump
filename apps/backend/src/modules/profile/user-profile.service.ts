@@ -47,6 +47,7 @@ import {
   isUniqueViolation,
   moneyOrNull,
   oneOfOrNull,
+  phoneTabsOrNull,
   PROFILE_UPDATE_DEFAULTS,
   ProfileLifecycle,
   ProfileView,
@@ -409,6 +410,9 @@ export class UserProfileService implements ProfileLifecycle {
     }
     if (body.checkInDay !== undefined) {
       profile.checkInDay = checkInDayOrNull(body.checkInDay);
+    }
+    if (body.phoneTabs !== undefined) {
+      profile.phoneTabs = phoneTabsOrNull(body.phoneTabs);
     }
     if (body.studentLoanPlans !== undefined) {
       profile.studentLoanPlans = studentLoanPlansOrNull(body.studentLoanPlans);

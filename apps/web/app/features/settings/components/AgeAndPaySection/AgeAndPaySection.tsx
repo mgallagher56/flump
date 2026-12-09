@@ -107,7 +107,7 @@ export interface AgeAndPaySectionProps {
 
 /**
  * Your age and pay (UX Batch E): year of birth, salary and pension rates, the figures other pages
- * ask for. Same save model as the rest of the Profile tab: a field saves when it is left or on
+ * ask for. Same save model as the rest of the Profile page: a field saves when it is left or on
  * Enter, only if it changed, with a "Saved" toast; a failed save puts the saved value back and
  * says so on the card. Year of birth only, never a full date (E23 D-3-B), and no State Pension age
  * is worked out here (RD10: the user types their own on Retirement).

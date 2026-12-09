@@ -44,8 +44,6 @@ import type { AccountDetailInput, MonthKey } from "../../snapshotModel";
 import type { SaveSnapshot } from "../../useSaveSnapshot";
 import { CheckInSheet, firstShownElement } from "../CheckInSheet/CheckInSheet";
 import type { CheckInMode } from "../CheckInSheet/CheckInSheet";
-import { DebtsOverTimeSection } from "../DebtsOverTimeSection/DebtsOverTimeSection";
-import { HoldingsOverTimeSection } from "../HoldingsOverTimeSection/HoldingsOverTimeSection";
 import { MonthlyChangeTable } from "../MonthlyChangeTable/MonthlyChangeTable";
 import {
   MIN_CHART_MONTHS,
@@ -92,6 +90,17 @@ export interface SnapshotHistoryPageProps {
    */
   lastCheckInMonth?: MonthKey | null;
 }
+
+/* The over-time sections too: their drawer starts closed, so their tables load when it is first
+   opened, keeping the page's first load inside its weight budget (W1 G11). */
+const HoldingsOverTimeSection = lazy(async () => {
+  const module = await import("../HoldingsOverTimeSection/HoldingsOverTimeSection");
+  return { default: module.HoldingsOverTimeSection };
+});
+const DebtsOverTimeSection = lazy(async () => {
+  const module = await import("../DebtsOverTimeSection/DebtsOverTimeSection");
+  return { default: module.DebtsOverTimeSection };
+});
 
 /* Loaded when its drawer is first opened, so the page's first load stays inside its weight
    budget (W1 G11): the comparison and its engine code are not needed until then. */
@@ -455,14 +464,16 @@ export const SnapshotHistoryPage: FC<SnapshotHistoryPageProps> = ({
               title={HISTORY_COPY.showOverTime}
               variant="quiet"
             >
-              <div className={overTimeStack()}>
-                {showHoldings ? (
-                  <HoldingsOverTimeSection currentMonth={currentMonth} holdings={holdings} />
-                ) : null}
-                {showDebts ? (
-                  <DebtsOverTimeSection currentMonth={currentMonth} debts={debts} />
-                ) : null}
-              </div>
+              <Suspense fallback={null}>
+                <div className={overTimeStack()}>
+                  {showHoldings ? (
+                    <HoldingsOverTimeSection currentMonth={currentMonth} holdings={holdings} />
+                  ) : null}
+                  {showDebts ? (
+                    <DebtsOverTimeSection currentMonth={currentMonth} debts={debts} />
+                  ) : null}
+                </div>
+              </Suspense>
             </CollapsibleDrawer>
           ) : null}
 

@@ -1,13 +1,8 @@
-import { Inbox, KeyRound, Mail, UserPlus } from "@flump/icons/web";
+import { KeyRound, Mail, UserPlus } from "@flump/icons/web";
 import { Button, Card, Icon, PageSection, useOptionalToast } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
-import {
-  McpConnectionCard,
-  STAGE_SCOPE,
-} from "~/features/ai-connections/components/McpConnectionCard/McpConnectionCard";
-import { useMcpTokens } from "~/features/ai-connections/useMcpTokens";
 import {
   sectionCard,
   sectionLead,
@@ -26,28 +21,15 @@ import {
 export interface SecurityTabProps {
   /** The sign-in email shown to the person. */
   email?: string | null;
-  /** The public AI connections page, linked from the card's "How to connect" steps. */
-  guideUrl?: string;
-  /** The MCP server address shown in the card's steps. */
-  serverUrl?: string;
   /** True for a beta admin: a section links to the invites page. */
   isBetaAdmin?: boolean;
 }
 
-/** Sign-in security and AI access: password reset by email and the MCP connection card. */
-export const SecurityTab: FC<SecurityTabProps> = ({
-  email,
-  guideUrl,
-  serverUrl,
-  isBetaAdmin = false,
-}) => {
+/** How you sign in (password reset by email) and, for a beta admin, the invites page. */
+export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false }) => {
   const { sendPasswordResetEmail } = useUserProfile();
   // A toast as well as the status line; a no-op when rendered without a ToastProvider.
   const toast = useOptionalToast()?.toast;
-  const mcp = useMcpTokens();
-  // Imports are reached from here once a connection may stage them (owner-only rollout: a user who
-  // cannot mint such a token never sees the link).
-  const canStage = (mcp.tokens ?? []).some((t) => t.scopes.includes(STAGE_SCOPE));
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
   const [sendingResetEmail, setSendingResetEmail] = useState(false);
@@ -147,42 +129,6 @@ export const SecurityTab: FC<SecurityTabProps> = ({
             <Button asChild variant="outline">
               <Link to="/app/invites">Manage invites</Link>
             </Button>
-          </Card>
-        </PageSection>
-      ) : null}
-
-      <McpConnectionCard
-        initialTokens={mcp.tokens ?? []}
-        // Remount once the saved tokens arrive, so the card starts from them.
-        key={mcp.tokens ? "loaded" : "loading"}
-        onFetchContextPack={mcp.contextPack}
-        onGenerateToken={mcp.create}
-        onRevokeToken={mcp.revoke}
-        guideUrl={guideUrl}
-        serverUrl={serverUrl}
-      />
-
-      {canStage ? (
-        <PageSection
-          description="Balances added through a connection wait in Imports until you review and confirm them."
-          headingId="settings-imports-heading"
-          icon={Inbox}
-          id="settings-imports"
-          title="Imports"
-          tone="neutral"
-        >
-          <Card grain="standard" className={sectionCard()}>
-            <div>
-              <Button asChild size="sm" variant="outline">
-                <a
-                  data-testid="settings-imports-link"
-                  href="/app/imports"
-                  id="settings-imports-link"
-                >
-                  Review imports
-                </a>
-              </Button>
-            </div>
           </Card>
         </PageSection>
       ) : null}

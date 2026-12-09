@@ -91,7 +91,7 @@ describe("<DataTab />", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete my account" }));
     expect(fetcher.submit).toHaveBeenCalledWith(
       { intent: "delete-account", confirmation: "DELETE" },
-      { method: "post", action: "/app/profile" },
+      { method: "post", action: "/app/settings" },
     );
   });
 
@@ -215,7 +215,7 @@ describe("<DataTab />", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Sign in again" }));
     expect(fetcher.submit).toHaveBeenCalledWith(
-      { next: "/app/profile?tab=data" },
+      { next: "/app/settings?tab=data" },
       { method: "post", action: "/logout" },
     );
   });
