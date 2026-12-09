@@ -3,8 +3,8 @@
  * `InvoicingWorkspace.tsx` and `CONFLICT_MESSAGE` (`apps/web/app/services/conflict.ts`).
  *
  * Pinned by `apps/web/app/features/invoicing/invoicingCopyParity.test.tsx`. Mobile-only strings
- * (loading, error heading, website link labels, edit title, confirm dialog, refusal/failed lines
- * and toasts) follow `docs/copy/COPY-GUIDE.md`: plain en-GB, sentence case, no em dashes or
+ * (loading, error heading, website link labels, edit title, confirm dialog, refusal, invalid and
+ * unconfirmed lines, and toasts) follow `docs/copy/COPY-GUIDE.md`: plain en-GB, sentence case, no em dashes or
  * exclamation marks.
  */
 
@@ -72,12 +72,22 @@ export const WORK_LOG_FORM = {
   editTitle: "Edit work entry",
   /** Mobile only: invalid date line. */
   dateInvalid: "Enter a valid date worked.",
-  /** Mobile only: 409/400 server refusal line (never surfaces raw server text). */
-  refused: "That change could not be saved. The latest details are now loaded.",
-  /** Mobile only: write failure lines. */
-  addFailed: "We could not add that work entry. Nothing has changed. Try again.",
-  saveFailed: "We could not save your changes. Nothing has changed. Try again.",
-  deleteFailed: "We could not delete that work entry. Nothing has changed. Try again.",
+  /**
+   * Mobile only: the server definitely refused (409/400, never raw server text), or an edit or
+   * delete was held back for want of If-Match; either way the lists were read again.
+   */
+  refused:
+    "That change could not be saved. Nothing has changed. The latest details are now loaded.",
+  /** Mobile only: the contract's request schema refused the payload; nothing sent or reloaded. */
+  invalid: "That change could not be saved. Check the details and try again.",
+  /**
+   * Mobile only: the outcome is unknown (network, timeout, 5xx), so the write may have landed.
+   * These never claim that nothing has changed.
+   */
+  addFailed: "We could not confirm that entry was added. Check the list before trying again.",
+  saveFailed: "We could not confirm your changes were saved. Check the entry before trying again.",
+  deleteFailed:
+    "We could not confirm that work entry was deleted. Check the list before trying again.",
   /** Mobile only: confirmation toasts and concurrent-change notices. */
   addedToast: "Work entry added",
   savedToast: "Saved",

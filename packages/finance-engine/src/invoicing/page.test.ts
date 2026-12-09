@@ -19,6 +19,7 @@ import {
   buildWorkLogsCsvExport,
   defaultWorkLogFormValues,
   filterWorkLogEntries,
+  formatWorkLogHours,
   invoiceCardActions,
   invoiceMetaParts,
   invoicesCsvFileName,
@@ -190,6 +191,17 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
       expect(previewWorkLogAmount("", "80")).toBeNull();
       expect(previewWorkLogAmount("2", "-1")).toBeNull();
       expect(previewWorkLogAmount("abc", "80")).toBeNull();
+    });
+
+    it("formats work log hours to two decimal places with no grouping, as web's table does", () => {
+      expect(formatWorkLogHours(2)).toBe("2.00");
+      expect(formatWorkLogHours(5.5)).toBe("5.50");
+      expect(formatWorkLogHours(0.25)).toBe("0.25");
+      expect(formatWorkLogHours(0)).toBe("0.00");
+      expect(formatWorkLogHours(10_000)).toBe("10000.00");
+      for (const hours of [0.01, 1.005, 3.33, 7.75, 9999.99]) {
+        expect(formatWorkLogHours(hours)).toBe(hours.toFixed(2));
+      }
     });
 
     it("identifies billed and locked work log entries", () => {

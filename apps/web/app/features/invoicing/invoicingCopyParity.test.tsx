@@ -54,6 +54,7 @@ const MOBILE_ONLY = new Set([
   "WORK_LOG_FORM.editTitle",
   "WORK_LOG_FORM.dateInvalid",
   "WORK_LOG_FORM.refused",
+  "WORK_LOG_FORM.invalid",
   "WORK_LOG_FORM.addFailed",
   "WORK_LOG_FORM.saveFailed",
   "WORK_LOG_FORM.deleteFailed",
@@ -65,6 +66,43 @@ const MOBILE_ONLY = new Set([
   "WORK_LOG_FORM.deleteConfirmMessage",
   "WORK_LOG_FORM.deleteConfirmLabel",
 ]);
+
+const escapeRegExp = (text: string) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+
+/**
+ * Whether web says `words` as a whole piece of copy: an exact quoted string ("...", '...' or a
+ * template with no placeholders) or an exact JSX text node (`>words<`, also beside a `{...}`
+ * expression). A bare substring is not enough, so a short word like "Edit" cannot pass on
+ * "Edited" or on an identifier.
+ */
+function webSays(words: string): boolean {
+  const w = escapeRegExp(words);
+  return [
+    new RegExp(`"${w}"`),
+    new RegExp(`'${w}'`),
+    new RegExp(`\`${w}\``),
+    new RegExp(String.raw`>\s*${w}\s*[<{]`),
+    new RegExp(String.raw`}\s*${w}\s*<`),
+  ].some((pattern) => pattern.test(WEB));
+}
+
+/**
+ * Web's own template literal that starts with `prefix`, filled with `values` in place of its
+ * `${...}` placeholders in order. Throws when web has no such template or the placeholder count
+ * differs, so a reworded web template fails here.
+ */
+function webTemplate(prefix: string, values: ReadonlyArray<string>): string {
+  const match = new RegExp(`\`(${escapeRegExp(prefix)}[^\`]*)\``).exec(WEB);
+  const template = match?.[1];
+  if (template === undefined) {
+    throw new Error(`web has no template starting "${prefix}"`);
+  }
+  const parts = template.split(/\$\{[^}]*\}/);
+  if (parts.length !== values.length + 1) {
+    throw new Error(`web's "${prefix}" template has ${parts.length - 1} placeholders`);
+  }
+  return parts.map((part, i) => part + (values[i] ?? "")).join("");
+}
 
 function strings(value: unknown, path: string, out: Array<[string, string]>) {
   if (typeof value === "string") {
@@ -91,7 +129,7 @@ describe("the mobile Work log and invoicing screen says what web's says", () => 
     ).filter(([path, words]) => words !== "" && !MOBILE_ONLY.has(path));
 
     expect(all.length).toBeGreaterThan(30);
-    const missing = all.filter(([, words]) => !WEB.includes(words)).map(([path]) => path);
+    const missing = all.filter(([, words]) => !webSays(words)).map(([path]) => path);
     expect(missing).toEqual([]);
   });
 
@@ -100,18 +138,33 @@ describe("the mobile Work log and invoicing screen says what web's says", () => 
     expect(copy.WORK_LOG_FORM.conflict).toBe(CONFLICT_MESSAGE);
   });
 
-  it("matches web's formatted strings and captions", async () => {
+  it("fills web's own templates the same way, read from web's source", async () => {
     const copy = await load();
-    expect(copy.invoicesSectionLabel(3)).toBe("Invoices (3)");
-    expect(copy.hoursText("20.00")).toBe("20.00 hrs");
-    expect(copy.unbilledEntriesCaption(2)).toBe("2 unbilled entries");
-    expect(copy.issuedCountCaption(1)).toBe("1 issued");
-    expect(copy.paidInTaxYearLabel("2026/27")).toBe("Paid in 2026/27");
-    expect(copy.paidInTaxYearCaption("£1,250", 1)).toBe("£1,250 before VAT across 1 paid");
+    expect(copy.invoicesSectionLabel(3)).toBe(webTemplate("Invoices (", ["3"]));
+    expect(copy.hoursText("20.00")).toBe(webTemplate("${item.hoursFormatted} hrs", ["20.00"]));
+    expect(copy.hoursText("5.50")).toBe(
+      webTemplate("${formatWorkLogHours(entry.hoursWorked)} hrs", ["5.50"]),
+    );
+    expect(copy.unbilledEntriesCaption(2)).toBe(
+      webTemplate("${item.entryCount} unbilled entries", ["2"]),
+    );
+    expect(copy.issuedCountCaption(1)).toBe(webTemplate("${item.issuedCount} issued", ["1"]));
+    expect(copy.paidInTaxYearLabel("2026/27")).toBe(webTemplate("Paid in ", ["2026/27"]));
+    expect(copy.paidInTaxYearCaption("£1,250", 1)).toBe(
+      webTemplate("${money(item.subtotal)} before VAT across ", ["£1,250", "1"]),
+    );
+    expect(copy.defaultRateHint("£80")).toBe(webTemplate("Default rate: ", ["£80"]));
+    expect(webSays(copy.defaultRateHint(null))).toBe(true);
+    expect(copy.showAllWorkLogEntries(12)).toBe(webTemplate("Show all ", ["12"]));
+  });
+
+  it("builds the line amount the way web's JSX does", async () => {
+    const copy = await load();
+    const jsx =
+      /Line amount: \{liveEntryAmount !== null \? money\(liveEntryAmount\) : "([^"]+)"\}/.exec(WEB);
+    const notSet = jsx?.[1];
+    expect(notSet).toBe("Not set");
+    expect(copy.lineAmountLabel(null)).toBe(`Line amount: ${notSet}`);
     expect(copy.lineAmountLabel("£280")).toBe("Line amount: £280");
-    expect(copy.lineAmountLabel(null)).toBe("Line amount: Not set");
-    expect(copy.defaultRateHint("£80")).toBe("Default rate: £80 per hour.");
-    expect(copy.defaultRateHint(null)).toBe("Default rate: Not set.");
-    expect(copy.showAllWorkLogEntries(12)).toBe("Show all 12 work log entries");
   });
 });
