@@ -81,6 +81,11 @@
       "import": "./dist/home-strip-entry.js",
       "default": "./src/home-strip-entry.ts"
     },
+    "./invoicing": {
+      "types": "./dist/invoicing-entry.d.ts",
+      "import": "./dist/invoicing-entry.js",
+      "default": "./src/invoicing-entry.ts"
+    },
     "./self-assessment": {
       "types": "./dist/self-assessment-entry.d.ts",
       "import": "./dist/self-assessment-entry.js",

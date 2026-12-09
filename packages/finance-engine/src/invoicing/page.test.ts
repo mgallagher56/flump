@@ -1,0 +1,971 @@
+import { describe, expect, it } from "vite-plus/test";
+import {
+  DEFAULT_INVOICE_PREFIX,
+  DEFAULT_NEXT_INVOICE_SEQUENCE,
+  DEFAULT_PAYMENT_TERMS_DAYS,
+  DEFAULT_PRINT_BUSINESS_NAME,
+  DEFAULT_WORK_LOG_HOURS_TEXT,
+  FALLBACK_WORK_LOG_HOURLY_RATE_TEXT,
+  MAX_VAT_RATE_PCT,
+  WORK_LOG_BILLED_FILTERS,
+  WORK_LOG_INITIAL_VISIBLE_COUNT,
+  buildCreateInvoiceRequest,
+  buildCreateWorkLogRequest,
+  buildInvoicePrintModel,
+  buildInvoicesCsvExport,
+  buildInvoicingKpiItems,
+  buildUpdateInvoiceRequest,
+  buildUpdateInvoicingSettingsRequest,
+  buildUpdateWorkLogRequest,
+  buildWorkLogsCsvExport,
+  defaultWorkLogFormValues,
+  filterWorkLogEntries,
+  invoiceCardActions,
+  invoiceMetaParts,
+  invoicesCsvFileName,
+  invoicingMoneyFractionDigits,
+  isWorkLogEntryBilled,
+  isWorkLogEntryLocked,
+  mapInvoicesToCsvRows,
+  mapWorkLogsToCsvRows,
+  parseNonNegativeDecimal,
+  parseVatRatePct,
+  previewDraftInvoiceTotals,
+  previewNextInvoiceNumber,
+  previewWorkLogAmount,
+  resolveInvoiceNotes,
+  selectInvoicingPage,
+  selectUnbilledWorkLogEntries,
+  shouldShowDraftVatRow,
+  splitWorkLogEntries,
+  workLogsCsvFileName,
+} from "./page.js";
+import type {
+  InvoicingPageInvoice,
+  InvoicingPageSettings,
+  InvoicingPageWorkLogEntry,
+} from "./page.js";
+
+const baseSettings: InvoicingPageSettings = {
+  defaultHourlyRate: 80,
+  businessName: "Studio North Ltd",
+  businessAddress: "14 King Street, Manchester",
+  businessEmail: "billing@studionorth.example",
+  vatNumber: "GB123456789",
+  invoicePrefix: "INV-",
+  nextInvoiceSequence: 3,
+  defaultPaymentTermsDays: 30,
+};
+
+const makeWorkLog = (
+  overrides: Partial<InvoicingPageWorkLogEntry> & { id: string },
+): InvoicingPageWorkLogEntry => ({
+  date: "2026-11-18",
+  description: "Design review",
+  hoursWorked: 2,
+  hourlyRate: 80,
+  amount: 160,
+  clientName: "Britannia Media Ltd",
+  invoiceId: null,
+  ...overrides,
+});
+
+const makeInvoice = (
+  overrides: Partial<InvoicingPageInvoice> & { id: string },
+): InvoicingPageInvoice => ({
+  invoiceNumber: "INV-0001",
+  status: "issued",
+  clientName: "Albion Retail",
+  clientEmail: "finance@albion.example",
+  clientAddress: "10 High Street, Leeds",
+  issueDate: "2026-11-06",
+  dueDate: "2026-12-06",
+  paidDate: null,
+  taxYear: "2026/27",
+  lineCount: 1,
+  totalHours: 10,
+  subtotal: 800,
+  vatRatePct: 20,
+  vatAmount: 160,
+  total: 960,
+  notes: "Pay within 30 days",
+  taxRecordId: null,
+  entries: [],
+  ...overrides,
+});
+
+const makeItems = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+
+describe("invoicing page engine (E12 S23 PR A)", () => {
+  describe("typing and money display helpers", () => {
+    it("parses non-negative decimals and rejects blank, negative, and non-finite inputs", () => {
+      expect(parseNonNegativeDecimal("")).toBeNull();
+      expect(parseNonNegativeDecimal("   ")).toBeNull();
+      expect(parseNonNegativeDecimal("-0.01")).toBeNull();
+      expect(parseNonNegativeDecimal("-1")).toBeNull();
+      expect(parseNonNegativeDecimal("abc")).toBeNull();
+      expect(parseNonNegativeDecimal("Infinity")).toBeNull();
+      expect(parseNonNegativeDecimal("NaN")).toBeNull();
+      expect(parseNonNegativeDecimal("0")).toBe(0);
+      expect(parseNonNegativeDecimal(" 2.5 ")).toBe(2.5);
+      expect(parseNonNegativeDecimal("62.5")).toBe(62.5);
+    });
+
+    it("bounds VAT rate to 0..100 inclusive", () => {
+      expect(MAX_VAT_RATE_PCT).toBe(100);
+      expect(parseVatRatePct("")).toBeNull();
+      expect(parseVatRatePct("-0.01")).toBeNull();
+      expect(parseVatRatePct("-5")).toBeNull();
+      expect(parseVatRatePct("abc")).toBeNull();
+      expect(parseVatRatePct("0")).toBe(0);
+      expect(parseVatRatePct("20")).toBe(20);
+      expect(parseVatRatePct("100")).toBe(100);
+      expect(parseVatRatePct("100.01")).toBeNull();
+    });
+
+    it("uses 0 fraction digits for whole pounds and 2 for fractional pennies", () => {
+      expect(invoicingMoneyFractionDigits(0)).toBe(0);
+      expect(invoicingMoneyFractionDigits(200)).toBe(0);
+      expect(invoicingMoneyFractionDigits(156.25)).toBe(2);
+      expect(invoicingMoneyFractionDigits(580.6)).toBe(2);
+    });
+  });
+
+  describe("defaults", () => {
+    it("prefills hours '1' and saved hourly rate or '65' when null", () => {
+      expect(DEFAULT_WORK_LOG_HOURS_TEXT).toBe("1");
+      expect(FALLBACK_WORK_LOG_HOURLY_RATE_TEXT).toBe("65");
+      expect(DEFAULT_INVOICE_PREFIX).toBe("INV-");
+      expect(DEFAULT_NEXT_INVOICE_SEQUENCE).toBe(1);
+      expect(DEFAULT_PAYMENT_TERMS_DAYS).toBe(30);
+
+      expect(defaultWorkLogFormValues({ defaultHourlyRate: null })).toEqual({
+        hoursText: "1",
+        hourlyRateText: "65",
+      });
+      expect(defaultWorkLogFormValues({ defaultHourlyRate: undefined })).toEqual({
+        hoursText: "1",
+        hourlyRateText: "65",
+      });
+      expect(defaultWorkLogFormValues({ defaultHourlyRate: 0 })).toEqual({
+        hoursText: "1",
+        hourlyRateText: "0",
+      });
+      expect(defaultWorkLogFormValues({ defaultHourlyRate: 92.5 })).toEqual({
+        hoursText: "1",
+        hourlyRateText: "92.5",
+      });
+    });
+  });
+
+  describe("work log filtering, locking, preview, selection, and split", () => {
+    it("computes live entry amount from hours and rate strings", () => {
+      // Working: 1 x 80 = £80
+      expect(previewWorkLogAmount("1", "80")).toBe(80);
+      // Working: 2.5 x 62.5 = £156.25
+      expect(previewWorkLogAmount(" 2.5 ", "62.5")).toBe(156.25);
+      // Working: 4 x 50 = £200
+      expect(previewWorkLogAmount("4", "50")).toBe(200);
+      expect(previewWorkLogAmount("0", "50")).toBe(0);
+      expect(previewWorkLogAmount("", "80")).toBe(0);
+      expect(previewWorkLogAmount("2", "-1")).toBe(0);
+      expect(previewWorkLogAmount("abc", "80")).toBe(0);
+    });
+
+    it("identifies billed and locked work log entries", () => {
+      const unbilled = makeWorkLog({ id: "w1", invoiceId: null });
+      const unbilledUndefined = makeWorkLog({ id: "w3", invoiceId: undefined });
+      const billed = makeWorkLog({ id: "w2", invoiceId: "inv-1" });
+      expect(isWorkLogEntryBilled(unbilled)).toBe(false);
+      expect(isWorkLogEntryLocked(unbilled)).toBe(false);
+      expect(isWorkLogEntryBilled(unbilledUndefined)).toBe(false);
+      expect(isWorkLogEntryLocked(unbilledUndefined)).toBe(false);
+      expect(isWorkLogEntryBilled(billed)).toBe(true);
+      expect(isWorkLogEntryLocked(billed)).toBe(true);
+    });
+
+    it("filters by billed status and case-insensitive trimmed search across description and client", () => {
+      expect(WORK_LOG_BILLED_FILTERS).toEqual(["all", "unbilled", "billed"]);
+
+      const entries: Array<InvoicingPageWorkLogEntry> = [
+        makeWorkLog({
+          id: "w1",
+          description: "Frontend audit",
+          clientName: null,
+          invoiceId: null,
+        }),
+        makeWorkLog({
+          id: "w2",
+          description: "API wiring",
+          clientName: "Birch Ltd",
+          invoiceId: null,
+        }),
+        makeWorkLog({
+          id: "w3",
+          description: "Design sprint",
+          clientName: "Cedar Co",
+          invoiceId: null,
+        }),
+        makeWorkLog({
+          id: "w4",
+          description: "Locked task",
+          clientName: "Birch Ltd",
+          invoiceId: "inv-1",
+        }),
+      ];
+
+      expect(filterWorkLogEntries(entries, "all", "").map((e) => e.id)).toEqual([
+        "w1",
+        "w2",
+        "w3",
+        "w4",
+      ]);
+      expect(filterWorkLogEntries(entries, "unbilled", "").map((e) => e.id)).toEqual([
+        "w1",
+        "w2",
+        "w3",
+      ]);
+      expect(filterWorkLogEntries(entries, "billed", "").map((e) => e.id)).toEqual(["w4"]);
+      expect(filterWorkLogEntries(entries, "all", "  birch ").map((e) => e.id)).toEqual([
+        "w2",
+        "w4",
+      ]);
+      expect(filterWorkLogEntries(entries, "unbilled", "  birch ").map((e) => e.id)).toEqual([
+        "w2",
+      ]);
+      expect(filterWorkLogEntries(entries, "all", "AUDIT").map((e) => e.id)).toEqual(["w1"]);
+      expect(filterWorkLogEntries(entries, "all", "   ").map((e) => e.id)).toEqual([
+        "w1",
+        "w2",
+        "w3",
+        "w4",
+      ]);
+      expect(filterWorkLogEntries(entries, "all", "nonexistent")).toEqual([]);
+      expect(filterWorkLogEntries(entries, "all", "stryker")).toEqual([]);
+    });
+
+    it("selects only unbilled entries matching selectedIds", () => {
+      const entries = [
+        makeWorkLog({ id: "w1", invoiceId: null }),
+        makeWorkLog({ id: "w2", invoiceId: "inv-1" }),
+        makeWorkLog({ id: "w3", invoiceId: null }),
+      ];
+      expect(selectUnbilledWorkLogEntries(entries, ["w1", "w2"]).map((e) => e.id)).toEqual(["w1"]);
+      expect(selectUnbilledWorkLogEntries(entries, []).map((e) => e.id)).toEqual([]);
+    });
+
+    it("splits at 8 visible entries and puts 9+ into overflow", () => {
+      expect(WORK_LOG_INITIAL_VISIBLE_COUNT).toBe(8);
+
+      const zero = splitWorkLogEntries(makeItems(0));
+      expect(zero).toEqual({ visible: [], overflow: [], hasOverflow: false, totalCount: 0 });
+
+      const exactEight = splitWorkLogEntries(makeItems(8));
+      expect(exactEight).toEqual({
+        visible: [1, 2, 3, 4, 5, 6, 7, 8],
+        overflow: [],
+        hasOverflow: false,
+        totalCount: 8,
+      });
+
+      const nine = splitWorkLogEntries(makeItems(9));
+      expect(nine).toEqual({
+        visible: [1, 2, 3, 4, 5, 6, 7, 8],
+        overflow: [9],
+        hasOverflow: true,
+        totalCount: 9,
+      });
+    });
+  });
+
+  describe("draft invoice preview", () => {
+    it("computes draft totals, VAT row flag, and next invoice number preview", () => {
+      expect(previewNextInvoiceNumber(baseSettings)).toBe("INV-0003");
+
+      const lines = [
+        { hoursWorked: 10, amount: 625 },
+        { hoursWorked: 10, amount: 625 },
+      ];
+
+      // Empty or out-of-range VAT -> vatRatePct null, no VAT row
+      const noVat = previewDraftInvoiceTotals(lines, "");
+      expect(noVat).toEqual({
+        lineCount: 2,
+        totalHours: 20,
+        subtotal: 1250,
+        vatRatePct: null,
+        vatAmount: 0,
+        total: 1250,
+      });
+      expect(shouldShowDraftVatRow(noVat)).toBe(false);
+      expect(shouldShowDraftVatRow(previewDraftInvoiceTotals(lines, "100.01"))).toBe(false);
+      expect(shouldShowDraftVatRow(previewDraftInvoiceTotals(lines, "-5"))).toBe(false);
+
+      // 0% VAT -> vatRatePct 0, VAT row shown
+      const zeroVat = previewDraftInvoiceTotals(lines, "0");
+      expect(zeroVat).toEqual({
+        lineCount: 2,
+        totalHours: 20,
+        subtotal: 1250,
+        vatRatePct: 0,
+        vatAmount: 0,
+        total: 1250,
+      });
+      expect(shouldShowDraftVatRow(zeroVat)).toBe(true);
+
+      // Working: subtotal £1,250, 20% VAT = £250, total = £1,500
+      const twentyVat = previewDraftInvoiceTotals(lines, "20");
+      expect(twentyVat).toEqual({
+        lineCount: 2,
+        totalHours: 20,
+        subtotal: 1250,
+        vatRatePct: 20,
+        vatAmount: 250,
+        total: 1500,
+      });
+      expect(shouldShowDraftVatRow(twentyVat)).toBe(true);
+
+      // Working: subtotal £1,250, 100% VAT = £1,250, total = £2,500
+      expect(previewDraftInvoiceTotals(lines, "100")).toEqual({
+        lineCount: 2,
+        totalHours: 20,
+        subtotal: 1250,
+        vatRatePct: 100,
+        vatAmount: 1250,
+        total: 2500,
+      });
+    });
+  });
+
+  describe("invoices: actions, meta line, notes, KPI items", () => {
+    it("resolves actions for draft, issued, paid (unsynced/synced), and void statuses", () => {
+      expect(invoiceCardActions({ status: "draft", taxRecordId: null })).toEqual({
+        actions: ["edit-draft", "issue", "void", "delete-draft", "print"],
+        canEditDraft: true,
+        canIssue: true,
+        canMarkPaid: false,
+        canVoid: true,
+        canDeleteDraft: true,
+        canSyncToTax: false,
+        isSyncedToTax: false,
+        canPrint: true,
+      });
+
+      expect(invoiceCardActions({ status: "issued", taxRecordId: null })).toEqual({
+        actions: ["mark-paid", "void", "print"],
+        canEditDraft: false,
+        canIssue: false,
+        canMarkPaid: true,
+        canVoid: true,
+        canDeleteDraft: false,
+        canSyncToTax: false,
+        isSyncedToTax: false,
+        canPrint: true,
+      });
+
+      expect(invoiceCardActions({ status: "paid", taxRecordId: null })).toEqual({
+        actions: ["sync-to-tax", "print"],
+        canEditDraft: false,
+        canIssue: false,
+        canMarkPaid: false,
+        canVoid: false,
+        canDeleteDraft: false,
+        canSyncToTax: true,
+        isSyncedToTax: false,
+        canPrint: true,
+      });
+
+      expect(invoiceCardActions({ status: "paid", taxRecordId: "tax-1" })).toEqual({
+        actions: ["view-self-assessment", "print"],
+        canEditDraft: false,
+        canIssue: false,
+        canMarkPaid: false,
+        canVoid: false,
+        canDeleteDraft: false,
+        canSyncToTax: false,
+        isSyncedToTax: true,
+        canPrint: true,
+      });
+
+      expect(invoiceCardActions({ status: "void", taxRecordId: null })).toEqual({
+        actions: ["print"],
+        canEditDraft: false,
+        canIssue: false,
+        canMarkPaid: false,
+        canVoid: false,
+        canDeleteDraft: false,
+        canSyncToTax: false,
+        isSyncedToTax: false,
+        canPrint: true,
+      });
+    });
+
+    it("builds invoice meta line parts with and without paidDate and resolves notes", () => {
+      expect(
+        invoiceMetaParts({
+          issueDate: "2026-11-06",
+          dueDate: "2026-12-06",
+          taxYear: "2026/27",
+          paidDate: null,
+        }),
+      ).toEqual([
+        { kind: "issued", date: "2026-11-06" },
+        { kind: "due", date: "2026-12-06" },
+        { kind: "tax-year", taxYear: "2026/27" },
+      ]);
+
+      expect(
+        invoiceMetaParts({
+          issueDate: "2026-11-06",
+          dueDate: "2026-12-06",
+          taxYear: "2026/27",
+          paidDate: "2026-11-20",
+        }),
+      ).toEqual([
+        { kind: "issued", date: "2026-11-06" },
+        { kind: "due", date: "2026-12-06" },
+        { kind: "tax-year", taxYear: "2026/27" },
+        { kind: "paid", date: "2026-11-20" },
+      ]);
+
+      expect(resolveInvoiceNotes("Bank transfer")).toEqual({
+        hasNotes: true,
+        text: "Bank transfer",
+      });
+      expect(resolveInvoiceNotes(null)).toEqual({ hasNotes: false, text: null });
+      expect(resolveInvoiceNotes("")).toEqual({ hasNotes: false, text: null });
+      expect(resolveInvoiceNotes(undefined)).toEqual({ hasNotes: false, text: null });
+    });
+
+    it("builds KPI items matching exact precision rules", () => {
+      const items = buildInvoicingKpiItems({
+        unbilledEntryCount: 2,
+        unbilledHours: 3.75,
+        unbilledAmount: 212.5,
+        outstandingInvoiceCount: 1,
+        outstandingAmount: 600,
+        paidInTaxYearCount: 2,
+        paidInTaxYearAmount: 580.6,
+        paidInTaxYearSubtotal: 500.5,
+        taxYear: "2026/27",
+      });
+
+      expect(items).toEqual([
+        { key: "unbilled-hours", hours: 3.75, hoursFormatted: "3.75", entryCount: 2 },
+        { key: "unbilled-amount", amount: 212.5, fractionDigits: 2 },
+        { key: "outstanding-invoices", amount: 600, fractionDigits: 0, issuedCount: 1 },
+        {
+          key: "paid-in-tax-year",
+          taxYear: "2026/27",
+          amount: 580.6,
+          fractionDigits: 2,
+          subtotal: 500.5,
+          subtotalFractionDigits: 2,
+          paidCount: 2,
+        },
+      ]);
+    });
+  });
+
+  describe("request body builders", () => {
+    it("builds create and update work log requests or returns null when invalid", () => {
+      expect(
+        buildCreateWorkLogRequest({
+          date: "2026-11-21",
+          description: "   ",
+          hoursText: "2",
+          hourlyRateText: "80",
+          clientName: "",
+        }),
+      ).toBeNull();
+      expect(
+        buildCreateWorkLogRequest({
+          date: "2026-11-21",
+          description: "Work",
+          hoursText: "",
+          hourlyRateText: "80",
+          clientName: "",
+        }),
+      ).toBeNull();
+      expect(
+        buildCreateWorkLogRequest({
+          date: "2026-11-21",
+          description: "Work",
+          hoursText: "2",
+          hourlyRateText: "abc",
+          clientName: "",
+        }),
+      ).toBeNull();
+
+      expect(
+        buildCreateWorkLogRequest({
+          date: "2026-11-21",
+          description: "  API audit  ",
+          hoursText: "2.5",
+          hourlyRateText: "90",
+          clientName: "  Acme Ltd  ",
+        }),
+      ).toEqual({
+        date: "2026-11-21",
+        description: "API audit",
+        hoursWorked: 2.5,
+        hourlyRate: 90,
+        clientName: "Acme Ltd",
+        incomeSource: "self-employed",
+      });
+
+      expect(
+        buildCreateWorkLogRequest({
+          date: "2026-11-21",
+          description: "Solo task",
+          hoursText: "1",
+          hourlyRateText: "65",
+          clientName: "   ",
+        })?.clientName,
+      ).toBeNull();
+
+      expect(
+        buildUpdateWorkLogRequest({ description: "   ", hoursText: "1", hourlyRateText: "50" }),
+      ).toBeNull();
+      expect(
+        buildUpdateWorkLogRequest({ description: "Fix", hoursText: "-1", hourlyRateText: "50" }),
+      ).toBeNull();
+      expect(
+        buildUpdateWorkLogRequest({ description: "Fix", hoursText: "1", hourlyRateText: "" }),
+      ).toBeNull();
+      expect(
+        buildUpdateWorkLogRequest({
+          description: "  Updated description  ",
+          hoursText: "4",
+          hourlyRateText: "75",
+        }),
+      ).toEqual({
+        description: "Updated description",
+        hoursWorked: 4,
+        hourlyRate: 75,
+      });
+    });
+
+    it("builds create and update draft invoice requests", () => {
+      expect(
+        buildCreateInvoiceRequest({
+          selectedEntryIds: [],
+          clientName: "Client X",
+          clientEmail: "",
+          clientAddress: "",
+          issueDate: "2026-11-21",
+          vatRateText: "",
+          notes: "",
+        }),
+      ).toBeNull();
+      expect(
+        buildCreateInvoiceRequest({
+          selectedEntryIds: ["w1"],
+          clientName: "   ",
+          clientEmail: "",
+          clientAddress: "",
+          issueDate: "2026-11-21",
+          vatRateText: "",
+          notes: "",
+        }),
+      ).toBeNull();
+
+      expect(
+        buildCreateInvoiceRequest({
+          selectedEntryIds: ["w1"],
+          clientName: "  Client X  ",
+          clientEmail: "  billing@clientx.example  ",
+          clientAddress: "   ",
+          issueDate: "2026-11-21",
+          vatRateText: "105",
+          notes: "  BACS only  ",
+        }),
+      ).toEqual({
+        workLogEntryIds: ["w1"],
+        clientName: "Client X",
+        clientEmail: "billing@clientx.example",
+        clientAddress: null,
+        issueDate: "2026-11-21",
+        vatRatePct: null,
+        notes: "BACS only",
+      });
+
+      expect(
+        buildCreateInvoiceRequest({
+          selectedEntryIds: ["w1"],
+          clientName: "Client Y",
+          clientEmail: " ",
+          clientAddress: " 1 Road ",
+          issueDate: "2026-11-21",
+          vatRateText: "20",
+          notes: " ",
+        }),
+      ).toEqual({
+        workLogEntryIds: ["w1"],
+        clientName: "Client Y",
+        clientEmail: null,
+        clientAddress: "1 Road",
+        issueDate: "2026-11-21",
+        vatRatePct: 20,
+        notes: null,
+      });
+
+      expect(
+        buildUpdateInvoiceRequest({ clientName: "  ", vatRateText: "20", notes: "" }),
+      ).toBeNull();
+      expect(
+        buildUpdateInvoiceRequest({
+          clientName: "  Renamed Client  ",
+          vatRateText: "5",
+          notes: "   ",
+        }),
+      ).toEqual({
+        clientName: "Renamed Client",
+        vatRatePct: 5,
+        notes: null,
+      });
+      expect(
+        buildUpdateInvoiceRequest({
+          clientName: "Client Z",
+          vatRateText: "",
+          notes: "  Note  ",
+        }),
+      ).toEqual({
+        clientName: "Client Z",
+        vatRatePct: null,
+        notes: "Note",
+      });
+    });
+
+    it("builds settings update request with exact fallbacks and boundary checks", () => {
+      expect(
+        buildUpdateInvoicingSettingsRequest({
+          defaultHourlyRateText: "",
+          businessName: "   ",
+          businessAddress: "",
+          businessEmail: "  a@b.uk ",
+          vatNumber: "   ",
+          invoicePrefix: "   ",
+          nextInvoiceSequenceText: "0",
+          defaultPaymentTermsDaysText: "-1",
+        }),
+      ).toEqual({
+        defaultHourlyRate: null,
+        businessName: null,
+        businessAddress: null,
+        businessEmail: "a@b.uk",
+        vatNumber: null,
+        invoicePrefix: "INV-",
+        nextInvoiceSequence: 1,
+        defaultPaymentTermsDays: 30,
+      });
+
+      expect(
+        buildUpdateInvoicingSettingsRequest({
+          defaultHourlyRateText: "95",
+          businessName: "  Studio ",
+          businessAddress: " 1 High St ",
+          businessEmail: "",
+          vatNumber: " GB999 ",
+          invoicePrefix: " AC- ",
+          nextInvoiceSequenceText: "7",
+          defaultPaymentTermsDaysText: "0",
+        }),
+      ).toEqual({
+        defaultHourlyRate: 95,
+        businessName: "Studio",
+        businessAddress: "1 High St",
+        businessEmail: null,
+        vatNumber: "GB999",
+        invoicePrefix: "AC-",
+        nextInvoiceSequence: 7,
+        defaultPaymentTermsDays: 0,
+      });
+
+      expect(
+        buildUpdateInvoicingSettingsRequest({
+          defaultHourlyRateText: "0",
+          businessName: "",
+          businessAddress: "",
+          businessEmail: "",
+          vatNumber: "",
+          invoicePrefix: "INV-",
+          nextInvoiceSequenceText: "1",
+          defaultPaymentTermsDaysText: "abc",
+        }),
+      ).toMatchObject({
+        defaultHourlyRate: 0,
+        nextInvoiceSequence: 1,
+        defaultPaymentTermsDays: 30,
+      });
+
+      expect(
+        buildUpdateInvoicingSettingsRequest({
+          defaultHourlyRateText: "0",
+          businessName: "",
+          businessAddress: "",
+          businessEmail: "",
+          vatNumber: "",
+          invoicePrefix: "INV-",
+          nextInvoiceSequenceText: "abc",
+          defaultPaymentTermsDaysText: "14",
+        }),
+      ).toMatchObject({
+        nextInvoiceSequence: 1,
+        defaultPaymentTermsDays: 14,
+      });
+    });
+  });
+
+  describe("CSV export mapping and file names", () => {
+    it("formats file names and exports work log and invoice CSVs", () => {
+      expect(workLogsCsvFileName("2026-11-21")).toBe("work-log-2026-11-21.csv");
+      expect(invoicesCsvFileName("2026-11-21")).toBe("invoices-2026-11-21.csv");
+
+      const billed = makeWorkLog({
+        id: "w1",
+        date: "2026-11-05",
+        description: "Billed item",
+        hoursWorked: 5,
+        hourlyRate: 80,
+        amount: 400,
+        clientName: "Albion Retail",
+        invoiceId: "inv-1",
+      });
+      const unbilled = makeWorkLog({
+        id: "w2",
+        date: "2026-11-18",
+        description: "Unbilled item",
+        hoursWorked: 2,
+        hourlyRate: 75,
+        amount: 150,
+        clientName: null,
+        invoiceId: null,
+      });
+      const orphanBilled = makeWorkLog({
+        id: "w3",
+        date: "2026-11-19",
+        description: "Orphan billed",
+        hoursWorked: 1,
+        hourlyRate: 50,
+        amount: 50,
+        clientName: null,
+        invoiceId: "missing-inv",
+      });
+
+      const invoiceNumberById = new Map([["inv-1", "INV-0001"]]);
+
+      expect(mapWorkLogsToCsvRows([billed, unbilled, orphanBilled], invoiceNumberById)).toEqual([
+        {
+          date: "2026-11-05",
+          description: "Billed item",
+          hoursWorked: 5,
+          hourlyRate: 80,
+          amount: 400,
+          invoiceNumber: "INV-0001",
+          status: "billed",
+          clientName: "Albion Retail",
+        },
+        {
+          date: "2026-11-18",
+          description: "Unbilled item",
+          hoursWorked: 2,
+          hourlyRate: 75,
+          amount: 150,
+          invoiceNumber: null,
+          status: "unbilled",
+          clientName: null,
+        },
+        {
+          date: "2026-11-19",
+          description: "Orphan billed",
+          hoursWorked: 1,
+          hourlyRate: 50,
+          amount: 50,
+          invoiceNumber: null,
+          status: "billed",
+          clientName: null,
+        },
+      ]);
+
+      expect(buildWorkLogsCsvExport([billed], invoiceNumberById, "2026-11-21")).toEqual({
+        fileName: "work-log-2026-11-21.csv",
+        content: [
+          "date,description,hoursWorked,hourlyRate,amount,invoiceNumber,status,clientName",
+          "2026-11-05,Billed item,5.00,80.00,400.00,INV-0001,billed,Albion Retail",
+        ].join("\r\n"),
+      });
+
+      const inv = makeInvoice({
+        id: "inv-1",
+        invoiceNumber: "INV-0001",
+        status: "paid",
+        clientName: "Albion Retail",
+        issueDate: "2026-11-06",
+        dueDate: "2026-12-06",
+        paidDate: "2026-11-20",
+        taxYear: "2026/27",
+        totalHours: 5,
+        subtotal: 400,
+        vatRatePct: null,
+        vatAmount: 0,
+        total: 400,
+      });
+      expect(mapInvoicesToCsvRows([inv])).toHaveLength(1);
+      expect(buildInvoicesCsvExport([inv], "2026-11-21")).toEqual({
+        fileName: "invoices-2026-11-21.csv",
+        content: [
+          "invoiceNumber,status,clientName,issueDate,dueDate,paidDate,taxYear,totalHours,subtotal,vatRatePct,vatAmount,total",
+          "INV-0001,paid,Albion Retail,2026-11-06,2026-12-06,2026-11-20,2026/27,5.00,400.00,,0.00,400.00",
+        ].join("\r\n"),
+      });
+    });
+  });
+
+  describe("print model", () => {
+    it("uses 'Self-employed invoice' fallback when businessName is null and maps optional fields", () => {
+      expect(DEFAULT_PRINT_BUSINESS_NAME).toBe("Self-employed invoice");
+      const entry = makeWorkLog({
+        id: "w1",
+        date: "2026-11-05",
+        description: "Billed item",
+        hoursWorked: 5,
+        hourlyRate: 80,
+        amount: 400,
+        invoiceId: "inv-1",
+      });
+      const invoiceWithOptional = makeInvoice({
+        id: "inv-1",
+        status: "paid",
+        paidDate: "2026-11-20",
+        vatRatePct: 20,
+        vatAmount: 80,
+        subtotal: 400,
+        total: 480,
+        notes: "BACS",
+        entries: [entry],
+      });
+
+      expect(buildInvoicePrintModel(invoiceWithOptional, baseSettings)).toEqual({
+        invoiceNumber: "INV-0001",
+        status: "paid",
+        issueDate: "2026-11-06",
+        dueDate: "2026-12-06",
+        paidDate: "2026-11-20",
+        businessName: "Studio North Ltd",
+        businessAddress: "14 King Street, Manchester",
+        businessEmail: "billing@studionorth.example",
+        vatNumber: "GB123456789",
+        clientName: "Albion Retail",
+        clientEmail: "finance@albion.example",
+        clientAddress: "10 High Street, Leeds",
+        lines: [
+          {
+            id: "w1",
+            date: "2026-11-05",
+            description: "Billed item",
+            hoursWorked: 5,
+            hoursFormatted: "5.00",
+            hourlyRate: 80,
+            amount: 400,
+          },
+        ],
+        subtotal: 400,
+        showVat: true,
+        vatRatePct: 20,
+        vatAmount: 80,
+        total: 480,
+        notes: "BACS",
+      });
+
+      const bareInvoice = makeInvoice({
+        id: "inv-2",
+        paidDate: null,
+        clientEmail: "",
+        clientAddress: null,
+        vatRatePct: null,
+        vatAmount: 0,
+        notes: "",
+        entries: [],
+      });
+      expect(
+        buildInvoicePrintModel(bareInvoice, {
+          businessName: null,
+          businessAddress: "",
+          businessEmail: null,
+          vatNumber: "",
+        }),
+      ).toMatchObject({
+        businessName: "Self-employed invoice",
+        businessAddress: null,
+        businessEmail: null,
+        vatNumber: null,
+        paidDate: null,
+        clientEmail: null,
+        clientAddress: null,
+        showVat: false,
+        notes: null,
+      });
+    });
+  });
+
+  describe("selectInvoicingPage", () => {
+    it("builds the full saved half in one call", () => {
+      const workLogs = [
+        makeWorkLog({ id: "w1", hoursWorked: 2.5, hourlyRate: 60, amount: 150, invoiceId: null }),
+        makeWorkLog({ id: "w2", hoursWorked: 1.25, hourlyRate: 50, amount: 62.5, invoiceId: null }),
+      ];
+      const invoices = [
+        makeInvoice({
+          id: "inv-1",
+          invoiceNumber: "INV-0001",
+          status: "issued",
+          subtotal: 500,
+          vatRatePct: 20,
+          vatAmount: 100,
+          total: 600,
+        }),
+        makeInvoice({
+          id: "inv-2",
+          invoiceNumber: "INV-0002",
+          status: "paid",
+          paidDate: "2026-11-20",
+          subtotal: 400.5,
+          vatRatePct: null,
+          vatAmount: 0,
+          total: 400.5,
+          notes: null,
+          taxRecordId: "tax-1",
+        }),
+      ];
+
+      const saved = selectInvoicingPage(baseSettings, workLogs, invoices, "2026-11-21");
+
+      expect(saved.currentTaxYear).toBe("2026/27");
+      expect(saved.nextInvoiceNumber).toBe("INV-0003");
+      expect(saved.workLogDefaults).toEqual({ hoursText: "1", hourlyRateText: "80" });
+      expect(saved.invoiceCount).toBe(2);
+      expect(saved.invoiceNumberById.get("inv-1")).toBe("INV-0001");
+      expect(saved.invoiceNumberById.get("inv-2")).toBe("INV-0002");
+      expect(saved.kpiItems).toEqual([
+        { key: "unbilled-hours", hours: 3.75, hoursFormatted: "3.75", entryCount: 2 },
+        { key: "unbilled-amount", amount: 212.5, fractionDigits: 2 },
+        { key: "outstanding-invoices", amount: 600, fractionDigits: 0, issuedCount: 1 },
+        {
+          key: "paid-in-tax-year",
+          taxYear: "2026/27",
+          amount: 400.5,
+          fractionDigits: 2,
+          subtotal: 400.5,
+          subtotalFractionDigits: 2,
+          paidCount: 1,
+        },
+      ]);
+      expect(saved.invoices[0]?.showVat).toBe(true);
+      expect(saved.invoices[0]?.actions.canMarkPaid).toBe(true);
+      expect(saved.invoices[1]?.showVat).toBe(false);
+      expect(saved.invoices[1]?.notes).toEqual({ hasNotes: false, text: null });
+      expect(saved.invoices[1]?.actions.isSyncedToTax).toBe(true);
+    });
+  });
+});
