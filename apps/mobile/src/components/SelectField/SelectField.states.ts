@@ -29,4 +29,5 @@ export const selectFieldStates = {
     onChange: noop,
     editable: false,
   },
+  busy: { label: "Repayment plan", options: PLANS, value: "plan2", onChange: noop, busy: true },
 } satisfies Record<string, SelectFieldProps<string>>;

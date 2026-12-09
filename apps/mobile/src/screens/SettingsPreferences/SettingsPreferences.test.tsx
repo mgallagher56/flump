@@ -2,7 +2,7 @@ import { durations, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking, ScrollView, StyleSheet } from "react-native";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
-import { CHECK_IN_REMINDER, SAVE } from "../../copy/settings";
+import { CHECK_IN_REMINDER, PHONE_TABS, SAVE } from "../../copy/settings";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import type { AppProfile } from "../../data/profile";
 import { CHECK_IN_REMINDER_IDENTIFIER, memoryCheckInReminder } from "../../device/checkInReminder";
@@ -832,13 +832,14 @@ describe("SettingsPreferences", () => {
     const { rerender } = await render(ui);
     await settle();
 
-    // Tax is off by default, so the note shows until Self Assessment is switched on.
-    expect(screen.getByTestId("settings-phone-tabs-switched-off")).toBeOnTheScreen();
+    // Tax is off by default, so its slot carries the note until Self Assessment is switched on.
+    const taxSlot = () => within(screen.getByTestId("settings-phone-tab-field-2"));
+    expect(taxSlot().getByText(PHONE_TABS.switchedOffNote)).toBeOnTheScreen();
     await userEvent
       .setup({ advanceTimers: jest.advanceTimersByTime })
       .press(selfAssessmentSwitch());
     await settle();
-    expect(screen.queryByTestId("settings-phone-tabs-switched-off")).toBeNull();
+    expect(taxSlot().queryByText(PHONE_TABS.switchedOffNote)).toBeNull();
 
     patch.mockClear();
     const at = (offline: boolean) =>

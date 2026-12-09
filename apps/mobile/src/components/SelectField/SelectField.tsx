@@ -89,6 +89,8 @@ export function SelectField<T extends string>({
   const ios = Platform.OS === "ios";
 
   const close = () => setOpen(false);
+  // Busy dims the row as not editable does: neither takes a press.
+  const usable = editable && !busy;
 
   // Screen readers start on the sheet's title, so the person hears where they are. Where there is
   // no node handle to give (the new architecture may return none), the focus event goes to the view.
@@ -157,16 +159,16 @@ export function SelectField<T extends string>({
         android_ripple={{ color: theme.colors["surface.subtle"] }}
         style={({ pressed }) => [
           styles.row,
-          editable ? null : styles.disabled,
+          usable ? null : styles.disabled,
           pressedStyle(pressed, Platform.OS),
         ]}
         onPress={() => {
-          if (editable && !busy) {
+          if (usable) {
             setOpen(true);
           }
         }}
       >
-        <Text style={styles.chosen} color={editable ? "primary" : "secondary"}>
+        <Text style={styles.chosen} color={usable ? "primary" : "secondary"}>
           {chosen}
         </Text>
         <Icon name="chevron-right" testID="select-chevron" />
