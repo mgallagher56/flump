@@ -14,3 +14,9 @@ export const renderHomeLogoLink = ({ children, ...props }: HomeLogoLinkProps) =>
     </span>
   </Link>
 );
+
+/**
+ * The mark alone, for headers whose heading already names Flump (onboarding's "Set up Flump"), so
+ * the name is not shown twice.
+ */
+export const renderHomeLogoMarkLink = (props: HomeLogoLinkProps) => <Link to="/" {...props} />;
