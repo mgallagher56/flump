@@ -41,6 +41,11 @@ export const HOME = {
 export const STRIP = {
   leftOver: "Left over each month",
   short: "Short each month",
+  /**
+   * In place of "Left over" or "Short" while amounts are hidden (E12 S18, owner decision 9 Dec
+   * 2026): one label for both, so the strip does not say whether the figure is below zero.
+   */
+  hiddenLabel: "Balance each month",
   /** Web's `LEFT_OVER_EXPLAIN`. */
   leftOverExplain:
     "The income in your budget, minus your bills, living costs and what you put aside for savings each month.",

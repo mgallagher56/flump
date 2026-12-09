@@ -226,6 +226,7 @@ function FirstCell({
   styles: Styles;
 }) {
   const id = `${testID}-first`;
+  const hidden = useAmountsHidden();
   if (cell.kind === "refused") {
     // The refusal's notice in place of the figure: never £0, never the budget prompt.
     return (
@@ -265,15 +266,18 @@ function FirstCell({
     );
   }
   // A shortfall changes the label only: the figure keeps the ordinary text colour, with no icon.
+  // Hidden (E12 S18, owner decision 9 Dec 2026): one neutral label, drawn, spoken and in the test
+  // id, so neither the words nor the colour say whether the masked figure is below zero.
+  const group = hidden ? "balance-hidden" : cell.kind === "short" ? "short" : "left-over";
   return (
     <KpiCard
-      label={cell.kind === "short" ? STRIP.short : STRIP.leftOver}
+      label={hidden ? STRIP.hiddenLabel : cell.kind === "short" ? STRIP.short : STRIP.leftOver}
       value={cell.figure}
       caption={cell.leavesOut ?? STRIP.leftOverCaption}
       explain={STRIP.leftOverExplain}
       working={cell.working}
       testID={id}
-      groupTestID={`${testID}-${cell.kind === "short" ? "short" : "left-over"}`}
+      groupTestID={`${testID}-${group}`}
       stacked={stacked}
       styles={styles}
     />

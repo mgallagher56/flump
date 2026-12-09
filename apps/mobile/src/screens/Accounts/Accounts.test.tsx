@@ -6,6 +6,7 @@ import { household, NOW, routes } from "../../features/check-in/checkInTestData"
 import { ShellContext } from "../../navigation/shell";
 import { stringProp } from "../../testing/hostTree";
 import { refreshControl } from "../../testing/refresh";
+import { HideAmountsChoiceContext } from "../../theme/hideAmounts";
 import { Accounts } from "./Accounts";
 
 async function accounts(api: ReturnType<typeof fakeApi>, notice: string | null = null) {
@@ -440,6 +441,34 @@ describe("Accounts: a balance below zero to check (ruled 27 November 2026)", () 
       `Rainy day, Savings, £150, ${note}`,
     );
     expect(screen.queryByTestId(`account-row-${h.idOf("Everyday")}-note`)).toBeNull();
+    jest.useRealTimers();
+  });
+
+  it("with Hide amounts on, the note does not show and is not read (owner decision 9 Dec 2026)", async () => {
+    jest.useFakeTimers();
+    const h = household([{ name: "Rainy day", type: "Saving", balance: -150, nov: -150 }]);
+    const { ui } = withApi(
+      <HideAmountsChoiceContext.Provider value={{ on: true, setOn: jest.fn() }}>
+        <Accounts
+          onSignOut={jest.fn()}
+          onOpenAccount={jest.fn()}
+          onAddAccount={jest.fn()}
+          onAddEstimate={jest.fn()}
+          onOpenHistory={jest.fn()}
+          onOpenCheckIn={jest.fn()}
+          onChangeWhatCounts={jest.fn()}
+          marketingOrigin="https://m.test.invalid"
+          now={NOW}
+        />
+      </HideAmountsChoiceContext.Provider>,
+      fakeApi(routes(h)).client,
+    );
+    await render(ui);
+    await act(async () => jest.advanceTimersByTimeAsync(0));
+    const row = `account-row-${h.idOf("Rainy day")}`;
+    expect(screen.queryByTestId(`${row}-note`, { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByText(/below zero/, { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByTestId(row).props.accessibilityLabel).toBe("Rainy day, Savings, Hidden");
     jest.useRealTimers();
   });
 });

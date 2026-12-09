@@ -19,7 +19,7 @@ import { accountTypeTile, GROUP_TILE } from "../../features/accounts/accountTile
 import { useAccountsList } from "../../features/accounts/useAccountsData";
 import type { AccountsListState } from "../../features/accounts/useAccountsData";
 import { ShellContext } from "../../navigation/shell";
-import { HideAmountsContext, useHideAmountsHere } from "../../theme/hideAmounts";
+import { HideAmountsContext, useAmountsHidden, useHideAmountsHere } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider";
 import { NotSetUp } from "../NotSetUp";
 import { TermsRequired } from "../TermsRequired";
@@ -123,6 +123,9 @@ function Body({
   const styles = useMemo(() => createStyles(theme), [theme]);
   // Nothing for 200 ms, then blocks for at least 400 ms. A refetch keeps the list on screen.
   const skeleton = useDelayedLoading(state.status === "loading");
+  // Hidden (E12 S18, owner decision 9 Dec 2026): the below-zero note would give a masked
+  // balance's sign away, so it is left out while amounts are hidden.
+  const hidden = useAmountsHidden();
   if (state.status === "error") {
     // Never "No accounts yet", an empty list or £0; out of step never blames the connection.
     return (
@@ -183,7 +186,7 @@ function Body({
       typeLine={typeLine(r)}
       tile={accountTypeTile(r.type)}
       balance={r.balance}
-      note={r.belowZeroToCheck ? ACCOUNTS.belowZeroToCheck : null}
+      note={r.belowZeroToCheck && !hidden ? ACCOUNTS.belowZeroToCheck : null}
       testID={`account-row-${r.id}`}
       // Web's Accounts rows carry no chevron: the row opens the account page all the same.
       chevron={false}
