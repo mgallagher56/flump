@@ -258,6 +258,37 @@ describe("invoicing data door", () => {
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.invoices() });
   });
 
+  it("maps a 404 (entry gone) to refused and reads the lists again after an unknown edit or delete", async () => {
+    let status = 404;
+    const { queryClient, wrapper } = setup({
+      "GET /work-logs": () => fakePage({ entries: [ENTRY_1], nextCursor: null }, null),
+      "GET /invoices": () => fakePage({ invoices: [], nextCursor: null }, null),
+      [`PATCH /work-logs/${ENTRY_1.id}`]: () => fail("not-found", 404),
+      [`DELETE /work-logs/${ENTRY_1.id}`]: () =>
+        fail(status >= 500 ? "unavailable" : status === 404 ? "not-found" : "client", status),
+    });
+    queryClient.setQueryData(queryKeys.workLogs(), [ENTRY_1]);
+    const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
+    const { result } = await renderHook(() => useWorkLogWrites(), { wrapper });
+
+    expect(
+      await result.current.update(ENTRY_1.id, {
+        description: "Edited",
+        hoursWorked: 2,
+        hourlyRate: 80,
+      }),
+    ).toBe("refused");
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.workLogs() });
+
+    invalidateSpy.mockClear();
+    status = 503;
+    expect(await result.current.remove(ENTRY_1.id)).toBe("failed");
+    await waitFor(() => {
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.workLogs() });
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.invoices() });
+    });
+  });
+
   it("answers invalid for a payload the strict request schema refuses, sending and reloading nothing", async () => {
     const { api, queryClient, wrapper } = setup({});
     queryClient.setQueryData(queryKeys.workLogs(), [ENTRY_1]);
@@ -516,5 +547,67 @@ describe("invoice writes (S23 PR C)", () => {
       await result.current.update(id, { clientName: "Client", vatRatePct: 101, notes: null }),
     ).toBe("invalid");
     expect(api.calls.slice(before)).toEqual([]);
+  });
+
+  it("maps a 404 (invoice gone) to refused, and an unknown outcome on any conditional write reads billing again", async () => {
+    let status = 404;
+    const id = DRAFT_INVOICE.id;
+    const { queryClient, wrapper } = setup({
+      ...writeRoutes(id, DRAFT_INVOICE),
+      [`POST /invoices/${id}/issue`]: () =>
+        fail(status >= 500 ? "unavailable" : status === 404 ? "not-found" : "client", status),
+      [`POST /invoices/${id}/sync-to-tax`]: () => fail("unavailable"),
+    });
+    queryClient.setQueryData(queryKeys.invoices(), [DRAFT_INVOICE]);
+    const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
+    const { result } = await renderHook(() => useInvoiceWrites(), { wrapper });
+    const refreshed = () => invalidateSpy.mock.calls.map(([filters]) => filters?.queryKey);
+
+    expect(await result.current.issue(id)).toBe("refused");
+    expect(refreshed()).toEqual(
+      expect.arrayContaining([
+        queryKeys.invoices(),
+        queryKeys.workLogs(),
+        queryKeys.invoicingSettings(),
+      ]),
+    );
+
+    invalidateSpy.mockClear();
+    status = 503;
+    expect(await result.current.issue(id)).toBe("failed");
+    await waitFor(() =>
+      expect(refreshed()).toEqual(
+        expect.arrayContaining([
+          queryKeys.invoices(),
+          queryKeys.workLogs(),
+          queryKeys.invoicingSettings(),
+        ]),
+      ),
+    );
+
+    invalidateSpy.mockClear();
+    expect(await result.current.syncToTax(id)).toBe("failed");
+    await waitFor(() =>
+      expect(refreshed()).toEqual(
+        expect.arrayContaining([queryKeys.invoices(), queryKeys.taxRecords()]),
+      ),
+    );
+  });
+
+  it("sends If-Match from the version the caller names, not the latest cache", async () => {
+    const id = DRAFT_INVOICE.id;
+    const { api, queryClient, wrapper } = setup(writeRoutes(id, DRAFT_INVOICE));
+    queryClient.setQueryData(queryKeys.invoices(), [
+      { ...DRAFT_INVOICE, updatedAt: "2026-11-20T09:00:00.000Z" },
+    ]);
+    const { result } = await renderHook(() => useInvoiceWrites(), { wrapper });
+
+    expect(await result.current.voidInvoice(id, DRAFT_INVOICE.updatedAt)).toBe("saved");
+    expect(await result.current.issue(id)).toBe("saved");
+    const writes = api.calls.filter((c) => c.method !== "GET");
+    expect(writes.map((c) => c.ifMatch)).toEqual([
+      `"${DRAFT_INVOICE.updatedAt}"`,
+      '"2026-11-20T09:00:00.000Z"',
+    ]);
   });
 });

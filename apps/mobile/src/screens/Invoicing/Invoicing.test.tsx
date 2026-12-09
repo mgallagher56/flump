@@ -10,13 +10,16 @@ import { selectInvoicingPage } from "@flump/finance-engine/invoicing";
 import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import * as Crypto from "expo-crypto";
+import type { ReactNode } from "react";
 import { Alert, Linking } from "react-native";
 import { OFFLINE_HEADING } from "../../copy/auth";
 import { CHECK_IN } from "../../copy/checkIn";
 import { DRAFT_INVOICE_FORM, INVOICE_ACTIONS, WORK_LOG_FORM } from "../../copy/invoicing";
-import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { SAVE_NEEDS_CONNECTION, SAVED_FIGURES } from "../../copy/offline";
 import { fail, fakeApi, fakePage, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
+import { useTaxRecordWrites } from "../../data/taxRecords";
+import type { TaxRecordWrites } from "../../data/taxRecords";
 import { SELF_EMPLOYED, taxRecord } from "../../features/tax/selfAssessmentTestData";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
@@ -210,7 +213,11 @@ function routesFor({
 
 async function renderInvoicing(
   api: ReturnType<typeof fakeApi>,
-  { offline = false, scheme = "light" }: { offline?: boolean; scheme?: "light" | "dark" } = {},
+  {
+    offline = false,
+    scheme = "light",
+    extra = null,
+  }: { offline?: boolean; scheme?: "light" | "dark"; extra?: ReactNode } = {},
 ) {
   const queryClient = testQueryClient();
   const onOpenSelfAssessment = jest.fn();
@@ -232,6 +239,7 @@ async function renderInvoicing(
             onOpenSelfAssessment={onOpenSelfAssessment}
             now={FIXED_NOW}
           />
+          {extra}
         </ShellContext.Provider>
       </ThemeProvider>,
       api.client,
@@ -266,6 +274,26 @@ function treeText(): string {
 }
 
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
+
+/** Holds the Self Assessment record writes, from the same query client as the screen. */
+function TaxRecordWritesProbe({ onWrites }: { onWrites: (writes: TaxRecordWrites) => void }) {
+  onWrites(useTaxRecordWrites());
+  return null;
+}
+
+/** A dialog's buttons, kept unanswered. */
+interface HeldAlert {
+  buttons?: Parameters<typeof Alert.alert>[2];
+}
+
+/** Keeps the dialog's buttons without answering, so a test can press one later. */
+const holdAlert = (alertSpy: jest.SpiedFunction<typeof Alert.alert>) => {
+  const held: HeldAlert = {};
+  alertSpy.mockImplementationOnce((_t, _m, buttons) => {
+    held.buttons = buttons;
+  });
+  return held;
+};
 
 beforeAll(async () => {
   await renderInvoicing(fakeApi(routesFor()));
@@ -1285,6 +1313,154 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     expect(paid.queryByText("Add to Self Assessment")).toBeNull();
     await user().press(paid.getByText("View in Self Assessment"));
     expect(onOpenSelfAssessment).toHaveBeenCalledTimes(1);
+  });
+
+  it("deleting the Self Assessment record made from an invoice brings back Add to Self Assessment", async () => {
+    const recordId = "44444444-4444-4444-8444-444444444401";
+    const live = liveInvoices(
+      INVOICES.map((row) => (row.id === PAID.id ? { ...row, taxRecordId: recordId } : row)),
+    );
+    const api = fakeApi(
+      routesFor({
+        overrides: {
+          "GET /invoices": live.get,
+          [`DELETE /tax-records/${recordId}`]: () => {
+            // The server clears the invoice's link when its record goes.
+            live.set(PAID.id, { taxRecordId: null, updatedAt: "2026-11-21T12:00:00.000Z" });
+            return { success: true };
+          },
+        },
+      }),
+    );
+    let taxWrites: TaxRecordWrites | null = null;
+    await renderInvoicing(api, {
+      extra: <TaxRecordWritesProbe onWrites={(writes) => (taxWrites = writes)} />,
+    });
+    await openInvoices();
+    const paid = () => within(screen.getByTestId(card(PAID)));
+    expect(paid().getByText("Added to Self Assessment")).toBeOnTheScreen();
+    expect(paid().queryByText("Add to Self Assessment")).toBeNull();
+    const invoiceReads = api.calls.filter((c) => c.path === "/invoices").length;
+
+    const writes = taxWrites as TaxRecordWrites | null;
+    if (!writes) {
+      throw new Error("no tax record writes");
+    }
+    let result: string | undefined;
+    await act(async () => {
+      result = await writes.remove(recordId);
+    });
+    await settle();
+    expect(result).toBe("saved");
+
+    expect(api.calls.filter((c) => c.path === "/invoices").length).toBeGreaterThan(invoiceReads);
+    expect(paid().getByText("Add to Self Assessment")).toBeOnTheScreen();
+    expect(paid().getByTestId(`${card(PAID)}-sync-helper`)).toHaveTextContent(
+      "Adds the subtotal before VAT to Self Assessment as one-off self-employed income.",
+    );
+    expect(paid().queryByText("Added to Self Assessment")).toBeNull();
+  });
+
+  it("a 404 on Issue (invoice gone) shows the plain refusal line and reads the lists again", async () => {
+    const api = fakeApi(
+      routesFor({
+        overrides: { [`POST /invoices/${DRAFT.id}/issue`]: () => fail("not-found", 404) },
+      }),
+    );
+    await renderInvoicing(api);
+    await openInvoices();
+    const reads = (path: string) => api.calls.filter((c) => c.path === path).length;
+    const before = { invoices: reads("/invoices"), logs: reads("/work-logs") };
+
+    await user().press(screen.getByTestId(`${card(DRAFT)}-issue`));
+    await settle();
+    expect(screen.getByTestId("invoicing-action-error")).toHaveTextContent(WORK_LOG_FORM.refused);
+    expect(reads("/invoices")).toBeGreaterThan(before.invoices);
+    expect(reads("/work-logs")).toBeGreaterThan(before.logs);
+  });
+
+  it("a timed-out Issue says the outcome is unknown and reads the lists again", async () => {
+    const api = fakeApi(
+      routesFor({
+        overrides: { [`POST /invoices/${DRAFT.id}/issue`]: () => fail("unavailable") },
+      }),
+    );
+    await renderInvoicing(api);
+    await openInvoices();
+    const reads = (path: string) => api.calls.filter((c) => c.path === path).length;
+    const before = { invoices: reads("/invoices"), logs: reads("/work-logs") };
+
+    await user().press(screen.getByTestId(`${card(DRAFT)}-issue`));
+    await settle();
+    expect(screen.getByTestId("invoicing-action-error")).toHaveTextContent(
+      INVOICE_ACTIONS.issueFailed,
+    );
+    expect(reads("/invoices")).toBeGreaterThan(before.invoices);
+    expect(reads("/work-logs")).toBeGreaterThan(before.logs);
+  });
+
+  it("a confirm dialog sends If-Match from the invoice it was opened with, even after a fresh read", async () => {
+    const live = liveInvoices();
+    const api = fakeApi(
+      routesFor({
+        overrides: {
+          "GET /invoices": live.get,
+          [`POST /invoices/${ISSUED.id}/void`]: () => fail("client", 412),
+        },
+      }),
+    );
+    const alertSpy = jest.spyOn(Alert, "alert");
+    const { queryClient } = await renderInvoicing(api);
+    await openInvoices();
+
+    const held = holdAlert(alertSpy);
+    await user().press(screen.getByTestId(`${card(ISSUED)}-void`));
+    await settle();
+
+    // The invoice changes elsewhere and the list is read again while the dialog is open.
+    live.set(ISSUED.id, { notes: "Changed elsewhere", updatedAt: "2026-11-21T11:00:00.000Z" });
+    await act(async () => {
+      await queryClient.invalidateQueries();
+    });
+    await settle();
+
+    await act(async () => {
+      held.buttons?.[1]?.onPress?.();
+    });
+    await settle();
+    expect(api.calls.filter((c) => c.path === `/invoices/${ISSUED.id}/void`)).toEqual([
+      expect.objectContaining({ method: "POST", ifMatch: `"${ISSUED.updatedAt}"` }),
+    ]);
+    expect(screen.getByTestId("invoicing-action-error")).toHaveTextContent(WORK_LOG_FORM.conflict);
+  });
+
+  it("confirming a dialog after the connection drops sends nothing and says changes need a connection", async () => {
+    const api = fakeApi(routesFor());
+    const alertSpy = jest.spyOn(Alert, "alert");
+    const { setOffline } = await renderInvoicing(api);
+    await openInvoices();
+
+    const held = holdAlert(alertSpy);
+    await user().press(screen.getByTestId(`${card(ISSUED)}-mark-paid`));
+    await settle();
+
+    await setOffline(true);
+    await settle();
+    expect(screen.queryByText(OFFLINE_HEADING)).toBeNull();
+
+    await act(async () => {
+      held.buttons?.[1]?.onPress?.();
+    });
+    await settle();
+    expect(api.calls.filter((c) => c.method !== "GET")).toEqual([]);
+    expect(screen.getByTestId("invoicing-action-error")).toHaveTextContent(SAVED_FIGURES.changes);
+    expect(screen.queryByTestId(`${card(ISSUED)}-mark-paid`)).toBeNull();
+
+    // Back online, the line goes and the action returns.
+    await setOffline(false);
+    await settle();
+    expect(screen.queryByTestId("invoicing-action-error")).toBeNull();
+    expect(screen.getByTestId(`${card(ISSUED)}-mark-paid`)).toBeOnTheScreen();
   });
 
   it("Edit draft: a 412 keeps typed values, shows CONFLICT_MESSAGE, and the retry sends the fresh If-Match", async () => {

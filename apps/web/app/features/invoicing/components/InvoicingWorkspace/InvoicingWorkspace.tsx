@@ -25,12 +25,15 @@ import {
   hasFieldErrors,
   invoicingMoneyFractionDigits,
   isWorkLogEntryLocked,
+  isWorkLogSelectionFull,
+  MAX_INVOICE_ENTRIES,
   previewDraftInvoiceTotals,
   previewWorkLogAmount,
   selectInvoicingPage,
   selectUnbilledWorkLogEntries,
   shouldShowDraftVatRow,
   splitWorkLogEntries,
+  toggleWorkLogSelection,
   validateInvoiceFields,
   validateInvoicingSettingsFields,
   validateWorkLogFields,
@@ -128,6 +131,12 @@ const STATUS_LABELS: Record<InvoiceDto["status"], string> = {
   paid: "Paid",
   void: "Void",
 };
+
+const countFormat = new Intl.NumberFormat("en-GB");
+
+/** The selection stopped at the contract's limit (the number comes from the engine). */
+const selectionFullLine = (max: number) =>
+  `A draft invoice takes up to ${countFormat.format(max)} entries. Clear one to select another.`;
 
 function formatDisplayDate(iso: string): string {
   return formatDate(iso, { placeholder: iso });
@@ -256,6 +265,13 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     [workLogs, selectedEntryIds],
   );
 
+  // Entries billed or deleted elsewhere drop out, so they never count towards the limit.
+  const liveSelectedIds = useMemo(
+    () => selectedUnbilledEntries.map((entry) => entry.id),
+    [selectedUnbilledEntries],
+  );
+  const selectionFull = isWorkLogSelectionFull(liveSelectedIds.length);
+
   const draftPreviewTotals = useMemo(
     () => previewDraftInvoiceTotals(selectedUnbilledEntries, newVatRateText),
     [selectedUnbilledEntries, newVatRateText],
@@ -294,10 +310,9 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     setPrintingInvoiceId(invoiceId);
   };
 
+  // The engine stops the selection at the contract's limit; a ticked entry can still be cleared.
   const handleToggleSelectEntry = (entryId: string) => {
-    setSelectedEntryIds((prev) =>
-      prev.includes(entryId) ? prev.filter((id) => id !== entryId) : [...prev, entryId],
-    );
+    setSelectedEntryIds(toggleWorkLogSelection(liveSelectedIds, entryId));
   };
 
   const handleAddWorkLogSubmit = (event: FormEvent) => {
@@ -474,7 +489,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           {entries.map((entry) => {
             const isBilled = isWorkLogEntryLocked(entry);
             const isEditing = editingEntryId === entry.id;
-            const isSelected = selectedEntryIds.includes(entry.id);
+            const isSelected = liveSelectedIds.includes(entry.id);
             return (
               <tr
                 key={entry.id}
@@ -487,6 +502,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                   ) : (
                     <Checkbox
                       checked={isSelected}
+                      disabled={selectionFull && !isSelected}
                       data-testid={`select-work-log-${entry.id}`}
                       id={`select-work-log-${entry.id}`}
                       label={
@@ -916,6 +932,15 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             hrs)
           </span>
         </div>
+        {selectionFull ? (
+          <p
+            className={fieldHelper()}
+            id="work-log-selection-full"
+            data-testid="work-log-selection-full"
+          >
+            {selectionFullLine(MAX_INVOICE_ENTRIES)}
+          </p>
+        ) : null}
 
         <div className={formGrid()}>
           <FormField

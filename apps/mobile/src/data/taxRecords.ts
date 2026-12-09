@@ -293,9 +293,12 @@ export function useTaxRecordWrites(): TaxRecordWrites {
         return "failed";
       }
       setRows((rows) => rows.filter((row) => row.id !== id));
+      // A record made from an invoice clears that invoice's link on the server; reading the
+      // invoices again brings "Add to Self Assessment" back on its card.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.invoices() }).catch(() => undefined);
       return "saved";
     },
-    [api, setRows],
+    [api, queryClient, setRows],
   );
   return { add, update, remove };
 }

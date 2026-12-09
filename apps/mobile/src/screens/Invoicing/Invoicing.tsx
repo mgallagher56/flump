@@ -66,6 +66,7 @@ import {
   WORK_LOG_FORM,
 } from "../../copy/invoicing";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
+import { SAVED_FIGURES } from "../../copy/offline";
 import { mtdNoticeCopy } from "../../copy/selfAssessment";
 import { useInvoiceWrites, useWorkLogWrites } from "../../data/invoicing";
 import type { AppInvoice, AppWorkLogEntry, InvoicingWriteResult } from "../../data/invoicing";
@@ -218,6 +219,16 @@ export function Invoicing({
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<ReadonlyArray<string>>([]);
+  // The confirm dialogs are held here too: a dialog open when the connection drops keeps the page
+  // up, so confirming it shows a line instead of closing with nothing said.
+  const [deleteTarget, setDeleteTarget] = useState<AppWorkLogEntry | null>(null);
+  const [confirm, setConfirm] = useState<InvoiceConfirm | null>(null);
+  // Set when a dialog was confirmed offline: the page and its line stay until Flump answers again.
+  const [heldOffline, setHeldOffline] = useState(false);
+  if (heldOffline && !offline) {
+    setHeldOffline(false);
+    setActionError((line) => (line === SAVED_FIGURES.changes ? null : line));
+  }
   const data = useInvoicingData({ online: !offline, now });
   // A fresh read that removes, bills or moves on the row open in an edit sheet closes it with a
   // line, adjusted during render (React's pattern for state that follows new data), never mid-save.
@@ -245,7 +256,7 @@ export function Invoicing({
   const screenRef = useRef<ScreenHandle>(null);
   const scrollTop = useCallback(() => screenRef.current?.scrollToTop(), []);
 
-  if (offline && sheet === null) {
+  if (offline && sheet === null && confirm === null && deleteTarget === null && !heldOffline) {
     return (
       <Offline
         onRetry={shell?.retry ?? (() => undefined)}
@@ -299,6 +310,11 @@ export function Invoicing({
           onActionErrorChange={setActionError}
           selectedIds={selectedIds}
           onSelectedIdsChange={setSelectedIds}
+          deleteTarget={deleteTarget}
+          onDeleteTargetChange={setDeleteTarget}
+          confirm={confirm}
+          onConfirmChange={setConfirm}
+          onConfirmedOffline={() => setHeldOffline(true)}
           websiteLink={websiteLink}
           onOpenSelfAssessment={onOpenSelfAssessment}
           onScrollTop={scrollTop}
@@ -322,6 +338,11 @@ function Ready({
   onActionErrorChange: setActionError,
   selectedIds,
   onSelectedIdsChange: setSelectedIds,
+  deleteTarget,
+  onDeleteTargetChange: setDeleteTarget,
+  confirm,
+  onConfirmChange: setConfirm,
+  onConfirmedOffline,
   websiteLink,
   onOpenSelfAssessment,
   onScrollTop,
@@ -337,6 +358,12 @@ function Ready({
   onActionErrorChange: (next: string | null) => void;
   selectedIds: ReadonlyArray<string>;
   onSelectedIdsChange: (next: ReadonlyArray<string>) => void;
+  deleteTarget: AppWorkLogEntry | null;
+  onDeleteTargetChange: (next: AppWorkLogEntry | null) => void;
+  confirm: InvoiceConfirm | null;
+  onConfirmChange: (next: InvoiceConfirm | null) => void;
+  /** A dialog was confirmed with no connection: the page stays up to show the line. */
+  onConfirmedOffline: () => void;
   websiteLink: WebLink;
   onOpenSelfAssessment: () => void;
   onScrollTop: () => void;
@@ -355,8 +382,6 @@ function Ready({
   const [sheetErrorFor, setSheetErrorFor] = useState<{ sheet: string; message: string } | null>(
     null,
   );
-  const [deleteTarget, setDeleteTarget] = useState<AppWorkLogEntry | null>(null);
-  const [confirm, setConfirm] = useState<InvoiceConfirm | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toasts = useRef(0);
   const sheetScroll = useRef<ScreenHandle>(null);
@@ -468,10 +493,21 @@ function Ready({
     );
   };
 
+  /** A dialog confirmed with no connection sends nothing and says so. */
+  const holdOffline = () => {
+    onConfirmedOffline();
+    setActionError(SAVED_FIGURES.changes);
+    onScrollTop();
+  };
+
   const handleConfirmDelete = async () => {
     const target = deleteTarget;
     setDeleteTarget(null);
-    if (!target || saving || offline) {
+    if (target && offline) {
+      holdOffline();
+      return;
+    }
+    if (!target || saving) {
       return;
     }
     setSaving(true);
@@ -525,16 +561,19 @@ function Ready({
     }
     setSaving(true);
     setActionError(null);
+    // If-Match is the version the person acted on (the card tapped, or the one the dialog was
+    // opened with), so a change read in meanwhile is a conflict rather than a silent overwrite.
+    const version = invoice.updatedAt;
     const result =
       action === "issue"
-        ? await invoiceWrites.issue(invoice.id)
+        ? await invoiceWrites.issue(invoice.id, version)
         : action === "mark-paid"
-          ? await invoiceWrites.markPaid(invoice.id, paidDate ?? today)
+          ? await invoiceWrites.markPaid(invoice.id, paidDate ?? today, version)
           : action === "void"
-            ? await invoiceWrites.voidInvoice(invoice.id)
+            ? await invoiceWrites.voidInvoice(invoice.id, version)
             : action === "delete-draft"
-              ? await invoiceWrites.remove(invoice.id)
-              : await invoiceWrites.syncToTax(invoice.id);
+              ? await invoiceWrites.remove(invoice.id, version)
+              : await invoiceWrites.syncToTax(invoice.id, version);
     setSaving(false);
     const lines = INVOICE_ACTION_LINES[action];
     if (result === "saved") {
@@ -549,6 +588,10 @@ function Ready({
     const target = confirm;
     setConfirm(null);
     if (!target) {
+      return;
+    }
+    if (offline) {
+      holdOffline();
       return;
     }
     void runInvoiceAction(
