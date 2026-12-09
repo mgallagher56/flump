@@ -56,6 +56,9 @@ function harness(over: { flag?: string; level?: number; succeed?: boolean } = {}
     advance: (ms: number) => {
       clock += ms;
     },
+    setNow: (ms: number) => {
+      clock = ms;
+    },
     setLevel: (next: number) => {
       level = next;
     },
@@ -226,6 +229,47 @@ describe("the 60 second timer", () => {
     h.advance(LOCK_AFTER_MS);
     awayFor(h, 1);
     expect(h.lock.getPhase()).toBe("unlocked");
+  });
+
+  it("locks when the phone clock moves backwards while in the background", async () => {
+    const h = await unlocked();
+    h.lock.appStateChanged("background");
+    h.setNow(0);
+    h.lock.appStateChanged("active");
+    expect(h.lock.getPhase()).toBe("locked");
+
+    const h2 = await unlocked();
+    awayFor(h2, -1);
+    expect(h2.lock.getPhase()).toBe("locked");
+  });
+
+  it("stays unlocked after a small forward time under 60 seconds", async () => {
+    const h = await unlocked();
+    awayFor(h, 10_000);
+    expect(h.lock.getPhase()).toBe("unlocked");
+
+    awayFor(h, 0);
+    expect(h.lock.getPhase()).toBe("unlocked");
+  });
+
+  it("keeps the sign-in browser and phone prompt exemptions even when the clock moves backwards", async () => {
+    const h = await unlocked();
+    h.setExempt(true);
+    h.lock.appStateChanged("background");
+    h.setNow(0);
+    h.lock.appStateChanged("active");
+    h.setExempt(false);
+    expect(h.lock.getPhase()).toBe("unlocked");
+
+    const h2 = await unlocked();
+    h2.auth.authenticateAsync.mockImplementationOnce(async () => {
+      h2.lock.appStateChanged("background");
+      h2.setNow(0);
+      h2.lock.appStateChanged("active");
+      return { success: false };
+    });
+    expect(await h2.lock.turnOff()).toBe("cancelled");
+    expect(h2.lock.getPhase()).toBe("unlocked");
   });
 });
 
