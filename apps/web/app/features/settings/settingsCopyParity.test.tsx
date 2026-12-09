@@ -22,6 +22,14 @@ import {
   STUDENT_LOAN_CHOICE_LABEL,
 } from "~/features/settings/components/NetWorthChoices/NetWorthChoices";
 import {
+  PHONE_TAB_SLOT_LABELS,
+  PHONE_TABS_DEFAULT_BUTTON,
+  PHONE_TABS_DESCRIPTION,
+  PHONE_TABS_SWITCHED_OFF,
+  PHONE_TABS_SWITCHED_OFF_NOTE,
+  PHONE_TABS_TITLE,
+} from "~/features/settings/components/PhoneTabsSetting/PhoneTabsSetting";
+import {
   PROFILE_SAVE_FAILED,
   PROFILE_SAVED_MESSAGE,
 } from "~/features/settings/components/ProfileSections/ProfileSections";
@@ -44,6 +52,7 @@ interface MobileSettings {
   PROFILE: Record<string, string>;
   SECURITY: Record<string, string>;
   PHONE: Record<string, string>;
+  PHONE_TABS: Record<string, string> & { slotLabels: ReadonlyArray<string> };
   checkInDayLabel(day: number): string;
   themeCycleLabel(current: ThemePreference, next: ThemePreference): string;
 }
@@ -53,6 +62,8 @@ const load = async () =>
 
 const source = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 const EN: Record<string, string> = enCommon;
+/** A description's first sentence, up to and including its first full stop. */
+const firstSentence = (text: string) => text.slice(0, text.indexOf(".") + 1);
 
 describe("the mobile Settings say what web's Settings say", () => {
   it("the list's title and pages are web's drawer row, Profile page and tabs, in web's order", async () => {
@@ -118,6 +129,23 @@ describe("the mobile Settings say what web's Settings say", () => {
     ]) {
       expect(tab).toContain(words);
     }
+  });
+
+  it("Phone tabs: web's words, but the app's description names the website where web's names the app", async () => {
+    const { PHONE_TABS } = await load();
+    expect(PHONE_TABS.title).toBe(PHONE_TABS_TITLE);
+    expect(PHONE_TABS.slotLabels).toEqual(PHONE_TAB_SLOT_LABELS);
+    expect(PHONE_TABS.defaultButton).toBe(PHONE_TABS_DEFAULT_BUTTON);
+    expect(PHONE_TABS.switchedOff).toBe(PHONE_TABS_SWITCHED_OFF);
+    expect(PHONE_TABS.switchedOffNote).toBe(PHONE_TABS_SWITCHED_OFF_NOTE);
+    // The first sentence is web's own; the second points at the other place the choice applies.
+    expect(firstSentence(PHONE_TABS.description)).toBe(firstSentence(PHONE_TABS_DESCRIPTION));
+    expect(PHONE_TABS_DESCRIPTION).toBe(
+      "Choose the three tabs between Home and More on your phone's bar. The Flump app uses the same choice.",
+    );
+    expect(PHONE_TABS.description).toBe(
+      "Choose the three tabs between Home and More on your phone's bar. The Flump website uses the same choice.",
+    );
   });
 
   it("Security: the section, the email label and Change password, as SecurityTab writes them", async () => {

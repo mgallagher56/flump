@@ -12,10 +12,11 @@ import { useCheckInReminder } from "../../auth/SessionProvider";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
+import { FormField } from "../../components/FormField/FormField";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
-import { OptionList } from "../../components/OptionList/OptionList";
 import { PhoneTabsSetting } from "../../components/PhoneTabsSetting/PhoneTabsSetting";
 import { Screen } from "../../components/Screen/Screen";
+import { SelectField } from "../../components/SelectField/SelectField";
 import { Skeleton } from "../../components/Skeleton/Skeleton";
 import { Switch } from "../../components/Switch/Switch";
 import { Text } from "../../components/Text/Text";
@@ -368,16 +369,18 @@ function CheckInDay({
 
   return (
     <Group title={PROFILE.checkInTitle} error={saves.errors.checkIn} testID="settings-check-in">
-      <OptionList
-        label={PROFILE.checkInDay}
-        hint={PROFILE.checkInDayHint}
-        options={DAY_OPTIONS}
-        value={String(day)}
-        busy={saves.busy.has("checkIn")}
-        disabled={saves.offline}
-        testID="settings-check-in-day"
-        onChange={(value) => void changeDay(value)}
-      />
+      {/* One row that opens the 31 days in a sheet, so the reminder switch sits just below it. */}
+      <FormField label={PROFILE.checkInDay} hint={PROFILE.checkInDayHint}>
+        <SelectField
+          label={PROFILE.checkInDay}
+          options={DAY_OPTIONS}
+          value={String(day)}
+          busy={saves.busy.has("checkIn")}
+          editable={!saves.offline}
+          testID="settings-check-in-day"
+          onChange={(value) => void changeDay(value)}
+        />
+      </FormField>
       {/* An older build without the notification modules cannot remind, so offers no switch. */}
       {activeReminder?.available ? (
         <>
