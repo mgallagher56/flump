@@ -11,6 +11,7 @@ describe("orbAreaFor", () => {
     ["accounts/[id]", undefined, "accounts"],
     ["accounts/[id]/edit", undefined, "accounts"],
     ["accounts/new", undefined, "accounts"],
+    ["profile", undefined, "settings"],
     ["settings/index", undefined, "settings"],
     ["settings/delete-account", undefined, "settings"],
     ["page/[key]", "debt", "debt"],

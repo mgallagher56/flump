@@ -17,13 +17,20 @@ const PUT = `PUT /snapshots/${MONTH}`;
 
 async function open(api: ReturnType<typeof fakeApi>, props: { offline?: boolean } = {}) {
   const onClose = jest.fn();
+  const onAddAccount = jest.fn();
   const { ui } = withApi(
-    <CheckIn marketingOrigin="https://m.test.invalid" onClose={onClose} now={NOW} {...props} />,
+    <CheckIn
+      marketingOrigin="https://m.test.invalid"
+      onAddAccount={onAddAccount}
+      onClose={onClose}
+      now={NOW}
+      {...props}
+    />,
     api.client,
   );
   await render(ui);
   await screen.findByTestId("check-in-cards");
-  return { onClose };
+  return { onClose, onAddAccount };
 }
 
 const puts = (api: ReturnType<typeof fakeApi>) =>
@@ -309,7 +316,12 @@ describe("CheckIn resumed or finished", () => {
     });
     const api = fakeApi(routes(h));
     const { ui } = withApi(
-      <CheckIn marketingOrigin="https://m.test.invalid" onClose={jest.fn()} now={NOW} />,
+      <CheckIn
+        marketingOrigin="https://m.test.invalid"
+        onAddAccount={jest.fn()}
+        onClose={jest.fn()}
+        now={NOW}
+      />,
       api.client,
     );
     await render(ui);
@@ -335,7 +347,12 @@ describe("CheckIn resumed or finished", () => {
       latestStartedMonth: MONTH,
     });
     const { ui } = withApi(
-      <CheckIn marketingOrigin="https://m.test.invalid" onClose={jest.fn()} now={NOW} />,
+      <CheckIn
+        marketingOrigin="https://m.test.invalid"
+        onAddAccount={jest.fn()}
+        onClose={jest.fn()}
+        now={NOW}
+      />,
       fakeApi(routes(h)).client,
     );
     await render(ui);
@@ -356,7 +373,12 @@ describe("CheckIn loading, failure and empty", () => {
       "GET /accounts": () => (down ? fail("forbidden", 403) : h.accounts),
     });
     const { ui } = withApi(
-      <CheckIn marketingOrigin="https://m.test.invalid" onClose={jest.fn()} now={NOW} />,
+      <CheckIn
+        marketingOrigin="https://m.test.invalid"
+        onAddAccount={jest.fn()}
+        onClose={jest.fn()}
+        now={NOW}
+      />,
       api.client,
     );
     await render(ui);
@@ -374,7 +396,12 @@ describe("CheckIn loading, failure and empty", () => {
       "GET /accounts": () => fail("bad-response", 200),
     });
     const { ui } = withApi(
-      <CheckIn marketingOrigin="https://m.test.invalid" onClose={jest.fn()} now={NOW} />,
+      <CheckIn
+        marketingOrigin="https://m.test.invalid"
+        onAddAccount={jest.fn()}
+        onClose={jest.fn()}
+        now={NOW}
+      />,
       api.client,
     );
     await render(ui);
@@ -386,7 +413,12 @@ describe("CheckIn loading, failure and empty", () => {
   it("a failed load leads with what to do, not 'Nothing has changed' (a 4xx is not retried)", async () => {
     const api = fakeApi({ ...routes(household()), "GET /accounts": () => fail("forbidden", 403) });
     const { ui } = withApi(
-      <CheckIn marketingOrigin="https://m.test.invalid" onClose={jest.fn()} now={NOW} />,
+      <CheckIn
+        marketingOrigin="https://m.test.invalid"
+        onAddAccount={jest.fn()}
+        onClose={jest.fn()}
+        now={NOW}
+      />,
       api.client,
     );
     await render(ui);
@@ -401,7 +433,12 @@ describe("CheckIn loading, failure and empty", () => {
     jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
     const api = fakeApi({ ...routes(household()), "GET /user-profile": profile });
     const { ui } = withApi(
-      <CheckIn marketingOrigin="https://m.test.invalid" onClose={jest.fn()} now={NOW} />,
+      <CheckIn
+        marketingOrigin="https://m.test.invalid"
+        onAddAccount={jest.fn()}
+        onClose={jest.fn()}
+        now={NOW}
+      />,
       api.client,
     );
     await render(ui);
@@ -419,7 +456,12 @@ describe("CheckIn loading, failure and empty", () => {
       "GET /snapshots/check-ins": () => fail("forbidden", 403),
     });
     const { ui } = withApi(
-      <CheckIn marketingOrigin="https://m.test.invalid" onClose={jest.fn()} now={NOW} />,
+      <CheckIn
+        marketingOrigin="https://m.test.invalid"
+        onAddAccount={jest.fn()}
+        onClose={jest.fn()}
+        now={NOW}
+      />,
       api.client,
     );
     await render(ui);
@@ -450,7 +492,12 @@ describe("CheckIn loading, failure and empty", () => {
       "GET /accounts": () => (agreed ? h.accounts : fail("forbidden", 403, "terms_not_accepted")),
     });
     const { ui } = withApi(
-      <CheckIn marketingOrigin="https://m.test.invalid" onClose={jest.fn()} now={NOW} />,
+      <CheckIn
+        marketingOrigin="https://m.test.invalid"
+        onAddAccount={jest.fn()}
+        onClose={jest.fn()}
+        now={NOW}
+      />,
       api.client,
     );
     await render(ui);
@@ -463,22 +510,27 @@ describe("CheckIn loading, failure and empty", () => {
     expect(await screen.findByText("Account 1 of 6")).toBeOnTheScreen();
   });
 
-  it("an empty list shows one sentence and one button to the website", async () => {
+  it("an empty list shows one sentence and one button to add an account in the app", async () => {
     const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    const onAddAccount = jest.fn();
     const h = household([], { latestCompletedMonth: null, latestStartedMonth: null });
     const api = fakeApi(routes(h));
     const { ui } = withApi(
-      <CheckIn marketingOrigin="https://m.test.invalid" onClose={jest.fn()} now={NOW} />,
+      <CheckIn
+        marketingOrigin="https://m.test.invalid"
+        onAddAccount={onAddAccount}
+        onClose={jest.fn()}
+        now={NOW}
+      />,
       api.client,
     );
     await render(ui);
     expect(
       await screen.findByText("Add an account first, then its balance appears here."),
     ).toBeOnTheScreen();
-    await userEvent
-      .setup()
-      .press(screen.getByRole("link", { name: "Add an account on the website" }));
-    expect(open).toHaveBeenCalledWith("https://m.test.invalid");
+    await userEvent.setup().press(screen.getByRole("link", { name: "Add an account" }));
+    expect(onAddAccount).toHaveBeenCalledTimes(1);
+    expect(open).not.toHaveBeenCalled();
     open.mockRestore();
   });
 });
@@ -490,7 +542,12 @@ describe("CheckIn loading timing", () => {
       "GET /accounts": () => new Promise(() => {}),
     });
     const { ui } = withApi(
-      <CheckIn marketingOrigin="https://m.test.invalid" onClose={jest.fn()} now={NOW} />,
+      <CheckIn
+        marketingOrigin="https://m.test.invalid"
+        onAddAccount={jest.fn()}
+        onClose={jest.fn()}
+        now={NOW}
+      />,
       api.client,
     );
     await render(ui);

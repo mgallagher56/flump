@@ -1,7 +1,7 @@
 import { compareAvalancheAndSnowball, debtScenarioOutcome } from "@flump/finance-engine/debt";
 import type { PayoffOrder } from "@flump/finance-engine/debt";
 import { useContext, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, findNodeHandle, Linking, View } from "react-native";
+import { AccessibilityInfo, findNodeHandle, View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { DebtHelpLink } from "../../components/DebtHelpLink/DebtHelpLink";
@@ -34,14 +34,12 @@ import {
   zoneSummaryModified,
   zoneSummarySaved,
 } from "../../copy/debt";
-import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useDebtData } from "../../features/debt/useDebtData";
 import type { DebtDataState, DebtPageState } from "../../features/debt/useDebtData";
 import { ShellContext } from "../../navigation/shell";
-import type { WebLink } from "../../navigation/shell";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
@@ -53,18 +51,13 @@ const EDGES = ["right", "bottom", "left"] as const;
 /** Where the what-if starts: no extra payment, highest rate first (web's `SAVED_SCENARIO`). */
 const SAVED_ORDER: PayoffOrder = "avalanche";
 
-/** The website pages the Debt screen links to: what the app does not have. */
-export interface DebtWebLinks {
-  /** Web's Debt page, which holds the UK debt calculators. */
-  calculators: WebLink;
-}
-
 export interface DebtProps {
   onSignOut: () => void;
   marketingOrigin: string;
-  links: DebtWebLinks;
   /** "Compare paying off early with saving": the app's own calculator (S14 device check). */
   onOpenCompare: () => void;
+  /** "UK debt calculators": the app's own Calculators list. */
+  onOpenCalculators: () => void;
   /** Opens S8's account form to add a debt (a credit card to start). */
   onAddDebt: () => void;
   /** Opens S8's account form for this debt; delete sits inside it. */
@@ -75,13 +68,11 @@ export interface DebtProps {
   now?: () => Date;
 }
 
-const open = (link: WebLink) => () => void Linking.openURL(link.url);
-
 /**
  * Cards and loans (E12 S11, plan 9.10c): web's Debt page for the same rows. The title, the hero
  * ("Total you owe"), the strip of two (or the one prompt while a rate is missing), "Your debts",
  * the pay-extra what-if closed under the saved figures, the in-app "Compare paying off early with
- * saving", the website's debt calculators and the debt help
+ * saving", the app's Calculators list and the debt help
  * line, in the approved prototype's order and web's words. Add, edit and delete go through S8's
  * account form. Every figure comes from the engine (`selectDebtPageFromRows`, `selectPayExtra`);
  * an amount owed is a positive figure in the ordinary colours, never red.
@@ -89,8 +80,8 @@ const open = (link: WebLink) => () => void Linking.openURL(link.url);
 export function Debt({
   onSignOut,
   marketingOrigin,
-  links,
   onOpenCompare,
+  onOpenCalculators,
   onAddDebt,
   onEditDebt,
   onOpenBudget,
@@ -127,8 +118,8 @@ export function Debt({
       <Body
         data={data}
         skeleton={skeleton}
-        links={links}
         onOpenCompare={onOpenCompare}
+        onOpenCalculators={onOpenCalculators}
         onAddDebt={onAddDebt}
         onEditDebt={onEditDebt}
         onOpenBudget={onOpenBudget}
@@ -173,8 +164,8 @@ function Body({
 }: {
   data: Exclude<DebtDataState, { status: "notSetUp" }>;
   skeleton: boolean;
-  links: DebtWebLinks;
   onOpenCompare(): void;
+  onOpenCalculators(): void;
   onAddDebt(): void;
   onEditDebt(id: string): void;
   onOpenBudget(): void;
@@ -212,8 +203,8 @@ function Body({
 
 function Ready({
   page,
-  links,
   onOpenCompare,
+  onOpenCalculators,
   onAddDebt,
   onEditDebt,
   onOpenBudget,
@@ -221,8 +212,8 @@ function Ready({
   jump,
 }: {
   page: DebtPageState;
-  links: DebtWebLinks;
   onOpenCompare: () => void;
+  onOpenCalculators: () => void;
   onAddDebt: () => void;
   onEditDebt: (id: string) => void;
   onOpenBudget: () => void;
@@ -349,28 +340,16 @@ function Ready({
         testID="debt-compare-saving"
         onPress={onOpenCompare}
       />
-      <WebsiteLink
-        link={links.calculators}
-        label={DEBT_LINKS.calculatorsOnWebsite}
+      <Button
+        label={DEBT_LINKS.calculators}
+        variant="link"
+        size="sm"
+        accessibilityRole="link"
         testID="debt-calculators"
+        onPress={onOpenCalculators}
       />
       <DebtHelpLink />
     </>
-  );
-}
-
-/** A link to a page the app does not have, saying truthfully where it goes. */
-function WebsiteLink({ link, label, testID }: { link: WebLink; label: string; testID: string }) {
-  return (
-    <Button
-      label={link.exact ? label : OPEN_FLUMP_WEBSITE}
-      accessibilityLabel={websiteButtonName(link, label)}
-      variant="link"
-      size="sm"
-      accessibilityRole="link"
-      testID={testID}
-      onPress={open(link)}
-    />
   );
 }
 

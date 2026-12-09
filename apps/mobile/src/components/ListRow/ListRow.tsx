@@ -21,6 +21,8 @@ export interface ListRowProps {
   onPress: () => void;
   /** `link` for a row that opens a page (the default); `button` for an action such as Sign out. */
   accessibilityRole?: "link" | "button";
+  /** The name a screen reader reads, where the label alone says too little ("Profile, Sam Taylor"). */
+  accessibilityLabel?: string;
   testID?: string;
 }
 
@@ -35,6 +37,7 @@ export function ListRow({
   tile,
   onPress,
   accessibilityRole = "link",
+  accessibilityLabel,
   testID,
 }: ListRowProps) {
   const theme = useTheme();
@@ -42,6 +45,7 @@ export function ListRow({
   return (
     <Pressable
       accessibilityRole={accessibilityRole}
+      accessibilityLabel={accessibilityLabel}
       testID={testID}
       style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
       onPress={onPress}

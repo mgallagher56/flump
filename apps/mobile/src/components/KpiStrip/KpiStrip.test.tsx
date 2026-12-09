@@ -104,7 +104,7 @@ describe("KpiStrip", () => {
     },
   );
 
-  it("income only: the budget's income, and a link to add spending on the website", async () => {
+  it("income only: the budget's income, and a link to add spending in the app", async () => {
     const { onAddSpending, onAddBudget } = await strip(kpiStripStates.incomeOnly);
     expect(screen.getByText("Income in your budget")).toBeOnTheScreen();
     expect(screen.getByText("£2,085")).toBeOnTheScreen();
@@ -112,7 +112,7 @@ describe("KpiStrip", () => {
     expect(screen.getByLabelText("Income in your budget, £2,085").props.accessible).toBe(true);
     await userEvent.setup().press(
       screen.getByRole("link", {
-        name: "Add your spending on the website to see what is left over each month",
+        name: "Add your spending to see what is left over each month",
       }),
     );
     expect(onAddSpending).toHaveBeenCalledTimes(1);
@@ -131,9 +131,7 @@ describe("KpiStrip", () => {
     expect(screen.queryByText("What you owe")).toBeNull();
     expect(screen.queryByText("£1,800")).toBeNull();
     expect(screen.queryByText("£0")).toBeNull();
-    await userEvent
-      .setup()
-      .press(screen.getByRole("link", { name: "Add your budget on the website" }));
+    await userEvent.setup().press(screen.getByRole("link", { name: "Add your budget" }));
     expect(onAddBudget).toHaveBeenCalledTimes(1);
   });
 
@@ -228,15 +226,6 @@ describe("KpiStrip", () => {
     expect(
       screen.getByLabelText("Income in your budget, £2,085, Not counting Plan 1."),
     ).toBeTruthy();
-  });
-
-  it("with no web app address, the links say they open the Flump website", async () => {
-    const { onAddBudget } = await strip({
-      ...kpiStripStates.prompt,
-      websiteLabel: "Open the Flump website",
-    });
-    await userEvent.setup().press(screen.getByRole("link", { name: "Open the Flump website" }));
-    expect(onAddBudget).toHaveBeenCalledTimes(1);
   });
 
   it("loading: two cells of still blocks, hidden from screen readers; nothing with no strip", async () => {

@@ -124,6 +124,33 @@ export function parseRetirementProfile(profile: unknown): RetirementProfile | nu
   return parsed.success ? parsed.data : null;
 }
 
+/**
+ * The Profile screen's money basics (pay, tax region, year of birth and partner mode), each
+ * optional and other fields ignored so a new field never stops the Profile screen.
+ */
+const ProfileSummary = AppProfile.extend(
+  UserProfileResponse.pick({
+    annualSalary: true,
+    monthlyTakeHome: true,
+    taxRegion: true,
+    birthYear: true,
+    partnerMode: true,
+  })
+    .partial()
+    .extend({
+      // The contract defaults a missing partner mode to off; Profile shows it as Not set instead.
+      partnerMode: UserProfileResponse.shape.partnerMode.unwrap().optional(),
+    })
+    .loose().shape,
+).loose();
+export type ProfileSummary = ReturnType<typeof ProfileSummary.parse>;
+
+/** The Profile screen's money basics from the cached answer, or null when they do not parse. */
+export function parseProfileSummary(profile: unknown): ProfileSummary | null {
+  const parsed = ProfileSummary.safeParse(profile ?? {});
+  return parsed.success ? parsed.data : null;
+}
+
 /** What a save may change: the contract's PATCH body. */
 export type ProfileUpdate = UpdateProfileRequest;
 

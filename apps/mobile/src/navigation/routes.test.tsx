@@ -16,9 +16,11 @@ import NetWorthHistoryRoute from "../../app/(app)/accounts/history";
 import CalculatorRoute from "../../app/(app)/calculators/[slug]";
 import OnboardingRoute from "../../app/(app)/onboarding";
 import MorePageRoute from "../../app/(app)/page/[key]";
+import ProfileRoute from "../../app/(app)/profile";
 import SelfAssessmentSourceRoute from "../../app/(app)/self-assessment/[source]";
 import SettingsRoute from "../../app/(app)/settings/index";
 import SettingsPhoneRoute from "../../app/(app)/settings/phone";
+import SettingsPreferencesRoute from "../../app/(app)/settings/preferences";
 import SettingsProfileRoute from "../../app/(app)/settings/profile";
 import SettingsSecurityRoute from "../../app/(app)/settings/security";
 import type { Session } from "../auth/session";
@@ -124,9 +126,11 @@ async function openApp(
       "(app)/accounts/[id]": AccountDetailRoute,
       "(app)/accounts/history": NetWorthHistoryRoute,
       "(app)/page/[key]": MorePageRoute,
+      "(app)/profile": ProfileRoute,
       "(app)/calculators/[slug]": CalculatorRoute,
       "(app)/self-assessment/[source]": SelfAssessmentSourceRoute,
       "(app)/settings/index": SettingsRoute,
+      "(app)/settings/preferences": SettingsPreferencesRoute,
       "(app)/settings/profile": SettingsProfileRoute,
       "(app)/settings/phone": SettingsPhoneRoute,
       "(app)/settings/security": SettingsSecurityRoute,
@@ -218,15 +222,35 @@ describe("the signed-in routes", () => {
     expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
-  it("a page still on the website opens its placeholder, which links to the same web page", async () => {
-    // Take-home pay is the one More page key left without its own screen (the Pay tab reaches it).
+  it("flump://page/takeHome redirects to /pay instead of showing ComingSoon", async () => {
     const { router } = await openApp("/page/takeHome");
-    expect(router.getPathname()).toBe("/page/takeHome");
-    expect(screen.getByTestId("coming-soon-takeHome")).toBeOnTheScreen();
-    await userEvent
-      .setup()
-      .press(screen.getByRole("link", { name: "Open Take-home pay on the website" }));
-    expect(Linking.openURL).toHaveBeenCalledWith("https://app.test.invalid/app/take-home");
+    expect(router.getPathname()).toBe("/pay");
+    expect(await screen.findByTestId("pay")).toBeOnTheScreen();
+    expect(screen.queryByTestId("coming-soon-takeHome")).toBeNull();
+    expect(Linking.openURL).not.toHaveBeenCalled();
+  });
+
+  it("Home's strip opens the Budget tab's setup wizard in the app", async () => {
+    const { router } = await openApp("/");
+    await userEvent.setup().press(await screen.findByRole("link", { name: "Add your budget" }));
+    expect(router.getPathname()).toBe("/budget");
+    expect(await screen.findByTestId("budget-wizard")).toBeOnTheScreen();
+    expect(Linking.openURL).not.toHaveBeenCalled();
+  });
+
+  it("/pay?edit=1 opens the pay details sheet", async () => {
+    const { router } = await openApp("/pay?edit=1");
+    expect(router.getPathname()).toBe("/pay");
+    expect(await screen.findByTestId("pay-details-sheet")).toBeOnTheScreen();
+    expect(Linking.openURL).not.toHaveBeenCalled();
+  });
+
+  it("Cards and loans' UK debt calculators link opens the app's Calculators list", async () => {
+    const { router } = await openApp("/page/debt");
+    await userEvent.setup().press(await screen.findByRole("link", { name: "UK debt calculators" }));
+    expect(router.getPathname()).toBe("/page/tools");
+    expect(await screen.findByTestId("calculators")).toBeOnTheScreen();
+    expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
   it("Settings Security's Connect AI row opens the app's Connect AI screen (S16)", async () => {
@@ -245,6 +269,40 @@ describe("the signed-in routes", () => {
     await user.press(screen.getByRole("link", { name: "This phone" }));
     expect(router.getPathname()).toBe("/settings/phone");
     expect(screen.getByRole("radio", { name: "System" })).toBeOnTheScreen();
+  });
+
+  it("Settings' Connect AI row opens Connect AI", async () => {
+    const { router } = await openApp("/settings");
+    await userEvent.setup().press(screen.getByRole("link", { name: "Connect AI" }));
+    expect(router.getPathname()).toBe("/page/connectAi");
+    expect(await screen.findByTestId("connect-ai")).toBeOnTheScreen();
+  });
+
+  it("Settings' top Profile row opens Profile", async () => {
+    const { router } = await openApp("/settings");
+    await userEvent.setup().press(screen.getByRole("link", { name: "Profile" }));
+    expect(router.getPathname()).toBe("/profile");
+    expect(await screen.findByTestId("profile-money-basics")).toBeOnTheScreen();
+  });
+
+  it("More's top Profile row shows the person's name and opens Profile, whose links reach Pay and Settings", async () => {
+    const { router } = await openApp("/more");
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole("link", { name: "Profile, Sam Taylor" }));
+    expect(router.getPathname()).toBe("/profile");
+    expect(await screen.findByTestId("profile-money-basics")).toBeOnTheScreen();
+    await user.press(screen.getByRole("link", { name: "Settings" }));
+    expect(router.getPathname()).toBe("/settings");
+  });
+
+  it("flump://settings/profile lands on Profile and ?focus=net-worth lands on Preferences", async () => {
+    const first = await openApp("/settings/profile");
+    expect(first.router.getPathname()).toBe("/profile");
+    expect(await screen.findByTestId("profile-money-basics")).toBeOnTheScreen();
+    const second = await openApp("/settings/profile?focus=net-worth");
+    expect(second.router.getPathname()).toBe("/settings/preferences");
+    expect(second.router.getSearchParams()).toEqual({ focus: "net-worth" });
+    expect(await screen.findByText("What counts in your net worth")).toBeOnTheScreen();
   });
 
   it("not set up: Finish setting up opens the app's own setup, never the browser (S15)", async () => {
@@ -268,6 +326,25 @@ describe("the signed-in routes", () => {
     expect(await screen.findByTestId("budget-wizard")).toBeOnTheScreen();
   });
 
+  it("Pay details Open Your pension navigates to /page/pension; Pension Set your region opens /pay?edit=1", async () => {
+    const h = household([{ name: "Pension pot", type: "Pension", balance: 25_000 }]);
+    h.profile.annualSalary = 115_000;
+    h.profile.employmentType = "employed";
+    h.profile.taxRegion = null;
+    const { router } = await openApp("/pay", { status: "signedIn" }, h);
+    await userEvent.setup().press(await screen.findByRole("button", { name: "Edit pay details" }));
+    expect(await screen.findByTestId("pay-details-sheet")).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByRole("link", { name: "Open Your pension" }));
+    expect(router.getPathname()).toBe("/page/pension");
+    expect(await screen.findByTestId("pension")).toBeOnTheScreen();
+
+    await userEvent.setup().press(await screen.findByRole("button", { name: "About Tax region" }));
+    await userEvent.setup().press(screen.getByRole("link", { name: "Set your region" }));
+    expect(router.getPathname()).toBe("/pay");
+    expect(await screen.findByTestId("pay-details-sheet")).toBeOnTheScreen();
+    expect(Linking.openURL).not.toHaveBeenCalled();
+  });
+
   it("flump://page/settings opens the Settings list, not a placeholder (S9)", async () => {
     const { router } = await openApp("/page/settings");
     expect(await screen.findByTestId("settings")).toBeOnTheScreen();
@@ -275,7 +352,7 @@ describe("the signed-in routes", () => {
     expect(screen.queryByText(/This page is not in the app yet/)).toBeNull();
   });
 
-  it("Home's Change what counts opens the app's Profile settings, never the browser (S9)", async () => {
+  it("Home's Change what counts opens Settings > Preferences, never the browser (S9)", async () => {
     // The profile leaves the student loan out, so Home's line offers to change what counts.
     const { router } = await openApp(
       "/",
@@ -286,7 +363,7 @@ describe("the signed-in routes", () => {
       ]),
     );
     await userEvent.setup().press(await screen.findByRole("link", { name: "Change what counts" }));
-    expect(router.getPathname()).toBe("/settings/profile");
+    expect(router.getPathname()).toBe("/settings/preferences");
     expect(router.getSearchParams()).toEqual({ focus: "net-worth" });
     expect(await screen.findByText("What counts in your net worth")).toBeOnTheScreen();
     expect(Linking.openURL).not.toHaveBeenCalled();
@@ -308,7 +385,7 @@ describe("the signed-in routes", () => {
     ["/page/debt", "Cards and loans"],
     ["/pay", "Take-home pay"],
     ["/page/savings", "Your savings"],
-    ["/page/retirement", "Retirement plan"],
+    ["/page/retirement", "Your retirement"],
     ["/page/tax", "Self Assessment"],
     ["/self-assessment/rental?year=2026-27", "Rental property"],
   ])("%s carries web's page title in the header, said once", async (url, title) => {
@@ -524,6 +601,22 @@ describe("the signed-in routes", () => {
     await user.press(tab("More"));
     expect(screen.getByRole("button", { name: "Sign out" })).toBeOnTheScreen();
   });
+
+  it.each([
+    ["/pay?edit=1", "pay-details-sheet", "pay-hero"],
+    ["/budget?setup=common", "budget-wizard", "budget-empty"],
+  ])(
+    "restored offline, %s drops its request, so it does not open once Flump is reached",
+    async (url, opened, page) => {
+      const { app } = await openApp(url, { status: "restoredOffline" });
+      expect(screen.getByRole("header", { name: "We could not reach Flump" })).toBeOnTheScreen();
+      await act(async () => app.set({ status: "signedIn" }));
+      expect(await screen.findByTestId(page)).toBeOnTheScreen();
+      // The page's own effects (where the request would open its sheet) have run.
+      await act(async () => undefined);
+      expect(screen.queryByTestId(opened)).toBeNull();
+    },
+  );
 
   it.each<[SessionState, string]>([
     [{ status: "sessionEnded" }, "You have been signed out"],

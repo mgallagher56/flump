@@ -28,6 +28,7 @@ import { Retirement } from "./Retirement/Retirement";
 import { Savings } from "./Savings/Savings";
 import { SelfAssessment } from "./SelfAssessment/SelfAssessment";
 import { SelfAssessmentSource } from "./SelfAssessmentSource/SelfAssessmentSource";
+import { SettingsPreferences } from "./SettingsPreferences/SettingsPreferences";
 import { SettingsProfile } from "./SettingsProfile/SettingsProfile";
 
 const ORIGIN = "https://m.test.invalid";
@@ -97,12 +98,13 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
       <Home
         onSignOut={noop}
         marketingOrigin={ORIGIN}
-        links={{ addBudget: LINK, addSpending: LINK }}
         onOpenCheckIn={noop}
         onOpenHistory={noop}
         onChangeWhatCounts={noop}
         onAddAccount={noop}
         onAddEstimate={noop}
+        onAddBudget={noop}
+        onAddSpending={noop}
         onOpenSetupStep={noop}
         now={NOW}
       />
@@ -181,7 +183,9 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
     reads: CHECK_IN_READS,
     errorTestID: "check-in-load-error",
     baseRoutes: () => routes(checkInHousehold()),
-    element: () => <CheckIn marketingOrigin={ORIGIN} onClose={noop} now={NOW} />,
+    element: () => (
+      <CheckIn marketingOrigin={ORIGIN} onAddAccount={noop} onClose={noop} now={NOW} />
+    ),
   },
   {
     name: "Budget",
@@ -192,9 +196,10 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
       <Budget
         onSignOut={noop}
         marketingOrigin={ORIGIN}
-        links={{ budget: LINK, salary: LINK }}
+        links={{ budget: LINK }}
         onOpenAccounts={noop}
         onOpenMortgage={noop}
+        onAddSalary={noop}
         now={NOW}
       />
     ),
@@ -208,8 +213,8 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
       <Debt
         onSignOut={noop}
         marketingOrigin={ORIGIN}
-        links={{ calculators: LINK }}
         onOpenCompare={noop}
+        onOpenCalculators={noop}
         onAddDebt={noop}
         onEditDebt={noop}
         onOpenBudget={noop}
@@ -276,7 +281,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
       <Pension
         onSignOut={noop}
         marketingOrigin={ORIGIN}
-        links={{ profile: LINK, region: LINK }}
+        onOpenPayDetails={noop}
         onAddPot={noop}
         onEditPot={noop}
         onOpenRetirement={noop}
@@ -311,7 +316,8 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
       <Pay
         onSignOut={noop}
         marketingOrigin={ORIGIN}
-        links={{ ageAndPay: LINK, pension: LINK }}
+        links={{ ageAndPay: LINK }}
+        onOpenPension={noop}
         onOpenNextThousand={noop}
         now={NOW}
       />
@@ -365,6 +371,22 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         onSignOut={noop}
         marketingOrigin={ORIGIN}
         website={LINK}
+        onEditPayDetails={noop}
+        onOpenSettings={noop}
+      />
+    ),
+  },
+  {
+    name: "SettingsPreferences",
+    reads: ["GET /user-profile"],
+    errorTestID: "settings-preferences-error",
+    baseRoutes: () => routes(checkInHousehold()),
+    element: () => (
+      <SettingsPreferences
+        offline={false}
+        onRetry={noop}
+        onSignOut={noop}
+        marketingOrigin={ORIGIN}
       />
     ),
   },
@@ -422,7 +444,8 @@ beforeAll(async () => {
         <Pay
           onSignOut={noop}
           marketingOrigin={ORIGIN}
-          links={{ ageAndPay: LINK, pension: LINK }}
+          links={{ ageAndPay: LINK }}
+          onOpenPension={noop}
           onOpenNextThousand={noop}
           now={NOW}
         />

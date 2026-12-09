@@ -16,13 +16,6 @@ import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Pension } from "./Pension";
-import type { PensionWebLinks } from "./Pension";
-
-/** The website's pages (placeholder addresses). */
-const LINKS: PensionWebLinks = {
-  profile: { url: "https://app.test.invalid/app/profile#settings-age-and-pay", exact: true },
-  region: { url: "https://app.test.invalid/app/profile?tab=profile", exact: true },
-};
 
 type Api = ReturnType<typeof fakeApi>;
 
@@ -41,6 +34,7 @@ async function pension(
 ) {
   const props = {
     onSignOut: jest.fn(),
+    onOpenPayDetails: jest.fn(),
     onAddPot: jest.fn(),
     onEditPot: jest.fn(),
     onOpenRetirement: jest.fn(),
@@ -48,7 +42,7 @@ async function pension(
   const { ui } = withApi(
     <ThemeProvider scheme={scheme}>
       <ShellContext.Provider value={shellFor(offline)}>
-        <Pension {...props} marketingOrigin="https://m.test.invalid" links={LINKS} now={NOW} />
+        <Pension {...props} marketingOrigin="https://m.test.invalid" now={NOW} />
       </ShellContext.Provider>
     </ThemeProvider>,
     api.client,
@@ -330,6 +324,7 @@ describe("Pension", () => {
       const api = fakeApi(routes({ ...h, profile: { ...h.profile, taxRegion: "SCOTLAND" } }));
       const props = {
         onSignOut: jest.fn(),
+        onOpenPayDetails: jest.fn(),
         onAddPot: jest.fn(),
         onEditPot: jest.fn(),
         onOpenRetirement: jest.fn(),
@@ -340,7 +335,6 @@ describe("Pension", () => {
             <Pension
               {...props}
               marketingOrigin="https://m.test.invalid"
-              links={LINKS}
               now={() => new Date("2027-06-01T12:00:00Z")}
             />
           </ShellContext.Provider>
@@ -370,8 +364,8 @@ describe("Pension", () => {
       );
     });
 
-    it("near the taper with no region: the general line and Set your region on the website", async () => {
-      await pension(fakeApi(routes(nearTaperHousehold())));
+    it("near the taper with no region: the general line and Set your region opens Pay details", async () => {
+      const props = await pension(fakeApi(routes(nearTaperHousehold())));
       expect(
         await screen.findByText(
           "The Personal Allowance reduces when adjusted net income is above £100,000.",
@@ -379,8 +373,31 @@ describe("Pension", () => {
       ).toBeOnTheScreen();
       expect(screen.queryByTestId("pension-trap-model")).toBeNull();
       await user().press(screen.getByRole("button", { name: "About Tax region" }));
-      await user().press(screen.getByRole("link", { name: "Set your region on the website" }));
-      expect(Linking.openURL).toHaveBeenCalledWith(LINKS.region.url);
+      await user().press(screen.getByRole("link", { name: "Set your region" }));
+      expect(props.onOpenPayDetails).toHaveBeenCalledTimes(1);
+      expect(Linking.openURL).not.toHaveBeenCalled();
+    });
+
+    it("missing pay details in the what-if opens Pay details in the app", async () => {
+      const h = unansweredHousehold();
+      const api = fakeApi(
+        routes({
+          ...h,
+          profile: {
+            ...h.profile,
+            annualSalary: 40_000,
+            employmentType: "employed",
+            pensionPercent: null,
+          },
+        }),
+      );
+      const props = await pension(api);
+      await screen.findByTestId("pension-hero");
+      await press("pension-what-if-zone-toggle");
+      await typeContribution("5");
+      await user().press(screen.getByRole("link", { name: "Edit pay details" }));
+      expect(props.onOpenPayDetails).toHaveBeenCalledTimes(1);
+      expect(Linking.openURL).not.toHaveBeenCalled();
     });
   });
 

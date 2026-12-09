@@ -99,18 +99,18 @@ describe("ContributionWhatIf", () => {
     expect(JSON.stringify(screen.toJSON())).not.toContain("£0");
   });
 
-  it("facts missing: what to add and the link to Profile, no figure", async () => {
+  it("facts missing: what to add and the action to edit pay details, no figure", async () => {
     const onPress = jest.fn();
     await draw({
       ...contributionWhatIfStates.missing,
-      profileLink: { label: "Open Profile on the website", onPress },
+      profileLink: { label: "Edit pay details", onPress },
     });
     expect(
       screen.getByText(
         "Add your employment type, salary and pension details in Profile to see the estimated effect on take-home pay.",
       ),
     ).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("link", { name: "Open Profile on the website" }));
+    await fireEvent.press(screen.getByRole("link", { name: "Edit pay details" }));
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(screen.toJSON())).not.toMatch(/£\d/);
   });

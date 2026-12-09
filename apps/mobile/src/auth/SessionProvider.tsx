@@ -4,6 +4,7 @@ import { AppState } from "react-native";
 import type { ApiClient } from "../data/apiClient";
 import type { UpdateCheck } from "../data/clientPolicy";
 import type { OfflineCache } from "../data/offlineCache";
+import type { CheckInReminder } from "../device/checkInReminder";
 import type { Connectivity } from "../device/connectivity";
 import type { AccountDataActions } from "../features/account-data/useAccountData";
 import type { AppLock } from "./deviceLock";
@@ -42,6 +43,8 @@ export interface AppSession {
    * leaves the timed reconnects and a failed save as before.
    */
   connectivity?: Connectivity;
+  /** Local monthly check-in day reminder on this phone only. */
+  checkInReminder?: CheckInReminder;
 }
 
 /** Why there is no session: a bad config value, or native modules this app binary lacks. */
@@ -102,6 +105,11 @@ export function useStartProblem(): StartProblem {
 /** The shared screen capture guard for this app session, or undefined in isolated renders. */
 export function useScreenCaptureGuard(): ScreenCaptureGuard | undefined {
   return useContext(SessionContext)?.screenCaptureGuard;
+}
+
+/** The device check-in day reminder controller, or undefined in isolated renders. */
+export function useCheckInReminder(): CheckInReminder | undefined {
+  return useContext(SessionContext)?.checkInReminder;
 }
 
 /** The session and its state, or null in a misconfigured build. */

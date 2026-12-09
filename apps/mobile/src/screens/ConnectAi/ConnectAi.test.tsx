@@ -252,6 +252,8 @@ describe("ConnectAi", () => {
     await render(ui);
 
     await waitFor(() => expect(screen.getByTestId("ai-connection-facts")).toBeOnTheScreen());
+    expect(screen.getByRole("header", { name: "Connect AI" })).toBeOnTheScreen();
+    expect(screen.queryByText(/\(preview\)/i)).toBeNull();
     expect(screen.queryByRole("tab")).toBeNull();
     expect(screen.queryByTestId("active-tokens-table")).toBeNull();
     expect(

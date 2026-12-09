@@ -30,3 +30,16 @@ export const HIDE_AMOUNTS_KEY = "flump.hide-amounts";
  * sign-out, session end, deletion, every new sign-in and a launch with no session.
  */
 export const OFFLINE_CACHE_KEY = "flump.offline-cache-key";
+
+/**
+ * "on" while the monthly check-in day reminder is switched on. Kept on this phone only and
+ * cleared on sign-out, session end, account deletion, financial data reset and reinstall.
+ */
+export const CHECK_IN_REMINDER_KEY = "flump.check-in-reminder";
+
+/**
+ * Where an earlier build stored the check-in reminder's random notification identifier. Reminders
+ * now use fixed identifiers (`CHECK_IN_REMINDER_IDENTIFIERS`); this key is still read once to
+ * cancel an older install's reminder, then removed, and is cleared with the other device keys.
+ */
+export const CHECK_IN_REMINDER_ID_KEY = "flump.check-in-reminder-id";

@@ -7,6 +7,8 @@ import { ApiProvider } from "../../data/ApiProvider";
 import { testQueryClient } from "../../data/fakeApi";
 import type { OfflineCache } from "../../data/offlineCache";
 import { queryKeys } from "../../data/queryKeys";
+import { memoryCheckInReminder } from "../../device/checkInReminder";
+import { CHECK_IN_REMINDER_ID_KEY, CHECK_IN_REMINDER_KEY } from "../../device/storageKeys";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ResetFinancialData } from "./ResetFinancialData";
@@ -114,6 +116,28 @@ describe("ResetFinancialData", () => {
     ).toHaveLength(1);
     // Done: nothing more to press on this page.
     expect(screen.getByRole("button", { name: WEB_RESET.pending })).toBeDisabled();
+  });
+
+  it("confirmed reset cancels the check-in reminder and clears its device keys", async () => {
+    const reminder = memoryCheckInReminder();
+    await reminder.enable(18);
+    expect(
+      await reminder.store.getItemAsync(CHECK_IN_REMINDER_KEY, { keychainAccessible: 1 }),
+    ).toBe("on");
+    const app = fakeApp(undefined, { checkInReminder: reminder });
+    await open(app);
+    await fireEvent.changeText(field(), "RESET");
+    await fireEvent.press(confirmButton());
+    await pressAlert(alert, WEB_RESET.confirm);
+    expect(reminder.fakeNotifications.scheduled).toHaveLength(1);
+    expect(reminder.fakeNotifications.pending.size).toBe(0);
+    expect(reminder.getState().enabled).toBe(false);
+    expect(
+      await reminder.store.getItemAsync(CHECK_IN_REMINDER_KEY, { keychainAccessible: 1 }),
+    ).toBeNull();
+    expect(
+      await reminder.store.getItemAsync(CHECK_IN_REMINDER_ID_KEY, { keychainAccessible: 1 }),
+    ).toBeNull();
   });
 
   it("an open screen drops the old rows and reads again before the offline copy is wiped", async () => {

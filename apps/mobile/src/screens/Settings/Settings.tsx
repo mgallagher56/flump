@@ -3,58 +3,31 @@ import { View } from "react-native";
 import { Card } from "../../components/Card/Card";
 import { ListRow } from "../../components/ListRow/ListRow";
 import { Screen } from "../../components/Screen/Screen";
-import { Switch } from "../../components/Switch/Switch";
-import { Text } from "../../components/Text/Text";
-import { MOTION, SETTINGS } from "../../copy/settings";
-import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
+import { SETTINGS } from "../../copy/settings";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./Settings.styles";
 
-/** The four Settings pages, in web's order (Profile, Security, Data) with This phone after Profile. */
+/** Settings pages: how Flump behaves, this phone, Connect AI, security and data. */
 const SETTINGS_PAGES = [
-  { key: "profile", label: SETTINGS.profile },
-  { key: "phone", label: SETTINGS.phone },
-  { key: "security", label: SETTINGS.security },
-  { key: "data", label: SETTINGS.data },
+  // First, so someone looking under Settings for their name finds it; Profile links back here.
+  { key: "profile", label: SETTINGS.profile, testID: "settings-row-profile" },
+  { key: "preferences", label: SETTINGS.preferences, testID: "settings-row-preferences" },
+  { key: "phone", label: SETTINGS.phone, testID: "settings-row-phone" },
+  { key: "connectAi", label: SETTINGS.connectAi, testID: "settings-row-connect-ai" },
+  { key: "security", label: SETTINGS.security, testID: "settings-row-security" },
+  { key: "data", label: SETTINGS.data, testID: "settings-row-data" },
 ] as const;
 
-type SettingsPageKey = (typeof SETTINGS_PAGES)[number]["key"];
+export type SettingsPageKey = (typeof SETTINGS_PAGES)[number]["key"];
 
 export interface SettingsProps {
-  /** Opens a Settings page (`/settings/<key>`). */
+  /** Opens a Settings page (`/settings/<key>`, or Profile or Connect AI). */
   onOpen: (key: SettingsPageKey) => void;
 }
 
 /**
- * Settings' lasting Reduce motion choice (app redesign A9; web's `MotionSetting`): a compact card,
- * the Motion heading over the switch on a phone. Kept on this phone, as the colour theme is, and
- * written alike by the header's Pause motion. While the phone already asks for reduced motion the
- * hint says so: the phone's setting wins whatever the switch says.
- */
-function MotionCard() {
-  const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
-  const { system, chosen, setChosen } = useMotionPreference();
-  return (
-    <Card padding="sm" style={styles.motion} testID="settings-motion">
-      <Text accessibilityRole="header" textStyle="label.md">
-        {MOTION.title}
-      </Text>
-      <Switch
-        label={MOTION.reduce}
-        hint={system ? MOTION.systemHint : MOTION.hint}
-        value={chosen}
-        testID="settings-reduce-motion"
-        onValueChange={setChosen}
-      />
-    </Card>
-  );
-}
-
-/**
- * Settings (E12 S9, plan 9.10): web's settings tabs as a list on a card, each row a pushed page,
- * since the app has no tabs component, then the Motion card, as web shows it under its tabs. This
- * phone is the app's own group: the colour theme and app lock.
+ * Settings (E12 S9, plan 9.10): Profile (who you are), how Flump behaves (Preferences), choices kept on this phone
+ * (This phone), Connect AI, Security and Data. Motion lives in This phone.
  */
 export function Settings({ onOpen }: SettingsProps) {
   const theme = useTheme();
@@ -67,12 +40,11 @@ export function Settings({ onOpen }: SettingsProps) {
             <ListRow
               key={page.key}
               label={page.label}
-              testID={`settings-row-${page.key}`}
+              testID={page.testID}
               onPress={() => onOpen(page.key)}
             />
           ))}
         </Card>
-        <MotionCard />
       </View>
     </Screen>
   );

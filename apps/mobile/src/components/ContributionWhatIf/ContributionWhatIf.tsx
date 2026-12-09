@@ -39,7 +39,7 @@ export interface ContributionWhatIfProps {
   change: ContributionChange;
   /** The engine's tax year context, for the rates banner beside a result. */
   ratesContext: Pick<UkTaxYearContext, "calendarYear" | "kind">;
-  /** Where the missing facts are added: web's Profile, on the website for now. */
+  /** Where the missing facts are added: Pay's Edit pay details sheet in the app. */
   profileLink: { label: string; accessibilityLabel?: string; onPress: () => void };
   /** Defaults to "contribution-what-if". */
   testID?: string;
@@ -117,6 +117,7 @@ function Outcome({
         <Button
           label={profileLink.label}
           accessibilityLabel={profileLink.accessibilityLabel}
+          // It moves to Pay's sheet: a link, as ListRow documents for controls that move.
           accessibilityRole="link"
           variant="link"
           size="sm"

@@ -11,7 +11,7 @@ const noop = () => {};
 /** The check-in tests' clock: 20 November 2026, in the 2026/27 tax year. */
 const TODAY = new Date("2026-11-20T12:00:00Z");
 const RATES = getUkTaxYearContext(TODAY);
-const PROFILE_LINK = { label: "Open Profile on the website", onPress: noop };
+const PROFILE_LINK = { label: "Edit pay details", onPress: noop };
 
 /** The home owner (personas.ts HOMEOWNER): £58,000 at 8% and 5%, net pay, England. */
 const OWNER: PensionProfile = {

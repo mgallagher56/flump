@@ -45,6 +45,7 @@ import {
   shieldCheck,
   sun,
   trendingDown,
+  userRound,
   users,
   wallet,
   zap,
@@ -96,4 +97,5 @@ export const STAMP_GLYPHS: Readonly<Record<StampIconName, NativeGlyph>> = {
   "circle-check": circleCheck,
   circle,
   plus,
+  "user-round": userRound,
 };

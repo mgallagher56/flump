@@ -43,8 +43,8 @@ export function useShell(): Shell {
   return shell;
 }
 
-/** The app's own net worth choices: Settings, Profile, opened at the group (E12 S9). */
-export const NET_WORTH_SETTINGS_ROUTE = "/settings/profile?focus=net-worth";
+/** The app's own net worth choices: Settings, Preferences, opened at the group (E12 S9). */
+export const NET_WORTH_SETTINGS_ROUTE = "/settings/preferences?focus=net-worth";
 /** Web's Profile settings, where the rest of the profile is changed (E12 S9). */
 export const PROFILE_SETTINGS_WEB_ROUTE = "/app/profile?tab=profile";
 /** Web's salary settings, where the salary behind take-home pay is added (web's "Add your salary"). */
@@ -60,16 +60,6 @@ export const NET_WORTH_HISTORY_WEB_ROUTE = "/app/accounts/history";
  * does not have yet: the buy to let properties and their yields (S13), and the budget's housing row.
  */
 export const MORTGAGE_WEB_ROUTE = "/app/mortgage";
-/**
- * Web's debts page. The app has its own since S11 (not S12, as this said); the website's is linked
- * for the UK debt calculators, which the app does not have.
- */
-export const DEBTS_WEB_ROUTE = "/app/debt";
-/**
- * Web's Pension page, where the pay details sheet sends the employer's contribution and whether
- * the employer adds its National Insurance until the app has its own (S12).
- */
-export const PAY_PENSION_WEB_ROUTE = "/app/pension";
 /**
  * Web's Self Assessment list page on a tax year (S13; web's `selfAssessmentPath`). What the app
  * does not have yet is there: "Year by year", "Figures to check", "Copy from last year", deleting

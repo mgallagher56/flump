@@ -1,13 +1,11 @@
 import { router } from "expo-router";
 import { openSetupStep } from "../../../src/navigation/setupSteps";
-import {
-  BUDGET_WEB_ROUTE,
-  NET_WORTH_SETTINGS_ROUTE,
-  useShell,
-  webLink,
-} from "../../../src/navigation/shell";
+import { NET_WORTH_SETTINGS_ROUTE, useShell } from "../../../src/navigation/shell";
 import { Home } from "../../../src/screens/Home/Home";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
+
+const openBudgetWizard = () =>
+  router.navigate({ pathname: "/budget", params: { setup: "common" } });
 
 /**
  * Home: net worth, the two-figure strip and the check-in row (S5, S5b). Restored without reaching Flump, Home shows the saved figures with
@@ -24,12 +22,10 @@ export default function HomeTab() {
         onChangeWhatCounts={() => router.push(NET_WORTH_SETTINGS_ROUTE)}
         onAddAccount={() => router.push("/accounts/new")}
         onAddEstimate={() => router.push({ pathname: "/accounts/new", params: { estimate: "1" } })}
+        onAddBudget={openBudgetWizard}
+        onAddSpending={openBudgetWizard}
         onOpenSetupStep={openSetupStep}
         marketingOrigin={shell.marketingOrigin}
-        links={{
-          addBudget: webLink(shell, BUDGET_WEB_ROUTE),
-          addSpending: webLink(shell, BUDGET_WEB_ROUTE),
-        }}
       />
     </OfflineReading>
   );

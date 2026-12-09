@@ -55,6 +55,8 @@ interface ElsewhereLink {
   /** The button's accessible name, when its words do not say where it goes. */
   accessibilityLabel?: string;
   onPress: () => void;
+  /** Cannot be pressed just now (a link that closes the sheet, while a save runs). */
+  disabled?: boolean;
   testID?: string;
 }
 
@@ -282,6 +284,7 @@ export function PayDetailsForm({
               size="sm"
               accessibilityRole="link"
               testID={link.testID}
+              disabled={link.disabled}
               onPress={link.onPress}
             />
           ))}

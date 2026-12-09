@@ -28,6 +28,8 @@ import { createResetFinancialData } from "../data/resetFinancialData";
 import { createServerSignOut } from "../data/serverSignOut";
 import { createWorkosClient } from "../data/workos";
 import { appVersion } from "../device/appVersion";
+import { deviceCheckInReminder } from "../device/checkInReminder";
+import type { CheckInReminder } from "../device/checkInReminder";
 import { createConnectivity } from "../device/connectivity";
 import type { Connectivity } from "../device/connectivity";
 import type { AccountDataActions } from "../features/account-data/useAccountData";
@@ -116,6 +118,7 @@ type AppSessionParts = {
   screenCaptureGuard: ScreenCaptureGuard;
   offlineCache: OfflineCache | undefined;
   connectivity: Connectivity | undefined;
+  checkInReminder: CheckInReminder;
 };
 
 export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }): AppSessionParts {
@@ -154,6 +157,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     accessible,
     screenCapture: screenCaptureGuard,
   });
+  const checkInReminder = deviceCheckInReminder(SecureStore, accessible);
   // The offline cache (E12 S7): sealed with AES-256-GCM, its key beside the refresh token.
   const cacheStore = createDeviceCacheStore(SecureStore, accessible);
   const offlineCache = cacheStore
@@ -171,6 +175,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
       await appLock?.clear();
     },
     clearHideAmounts: () => hideAmounts.clear(),
+    clearCheckInReminder: () => checkInReminder.clear(),
     // iOS keeps Keychain items after an uninstall; Android removes the app's storage with it.
     reinstallWipe:
       Platform.OS === "ios"
@@ -212,5 +217,6 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     screenCaptureGuard,
     offlineCache,
     connectivity: deviceConnectivity(),
+    checkInReminder,
   };
 }

@@ -89,8 +89,6 @@ const TAB_EDGES = ["right", "left"] as const;
 export interface BudgetWebLinks {
   /** Web's Budget page: linked and joint entries, categories and housing. */
   budget: WebLink;
-  /** Web's Profile, where the salary behind take-home pay is added. */
-  salary: WebLink;
 }
 
 export interface BudgetProps {
@@ -103,12 +101,18 @@ export interface BudgetProps {
   onOpenAccounts: () => void;
   /** Opens the app's Mortgage screen, which a mortgage holder's housing row leads to (S11). */
   onOpenMortgage: () => void;
+  /** Opens the Pay tab's Edit pay details sheet so a person can add their salary. */
+  onAddSalary: () => void;
   /**
-   * Opened from setup's "Finish and add common budget items" (web's `?setup=common`): the wizard
-   * opens once, for setup on an empty budget, otherwise to add the common items it lacks (S15).
+   * Opened from setup's "Finish and add common budget items" (web's `?setup=common`) or Home's
+   * budget strip: the wizard opens once, for setup on an empty budget, otherwise to add the
+   * common items it lacks (S15).
    */
   openWizard?: boolean;
-  /** The wizard opened from `openWizard`: the route forgets the request, so Back never reopens it. */
+  /**
+   * The wizard opened from `openWizard`, or the request was dropped (offline, or not set up): the
+   * route forgets the request, so Back or a later visit never reopens it.
+   */
   onWizardOpened?: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
@@ -130,6 +134,7 @@ export function Budget({
   links,
   onOpenAccounts,
   onOpenMortgage,
+  onAddSalary,
   openWizard = false,
   onWizardOpened,
   now = () => new Date(),
@@ -145,6 +150,13 @@ export function Budget({
   // does with its alert; otherwise they were out of sight (Maestro's budget flow).
   const screenRef = useRef<ScreenHandle>(null);
   const showMessages = useCallback(() => screenRef.current?.scrollToTop(), []);
+  // Not set up: the wizard cannot open here, so the request is dropped, never kept for later.
+  const notSetUp = data.status === "notSetUp";
+  useEffect(() => {
+    if (openWizard && notSetUp) {
+      onWizardOpened?.();
+    }
+  }, [openWizard, notSetUp, onWizardOpened]);
   if (data.status === "error" && data.problem === "termsNotAccepted") {
     return (
       <TermsRequired
@@ -168,6 +180,7 @@ export function Budget({
         links={links}
         onOpenAccounts={onOpenAccounts}
         onOpenMortgage={onOpenMortgage}
+        onAddSalary={onAddSalary}
         onMessage={showMessages}
         openWizard={openWizard}
         onWizardOpened={onWizardOpened}
@@ -182,6 +195,7 @@ function Body({
   links,
   onOpenAccounts,
   onOpenMortgage,
+  onAddSalary,
   onMessage,
   openWizard,
   onWizardOpened,
@@ -191,6 +205,7 @@ function Body({
   links: BudgetWebLinks;
   onOpenAccounts: () => void;
   onOpenMortgage: () => void;
+  onAddSalary: () => void;
   onMessage: () => void;
   openWizard: boolean;
   onWizardOpened?: () => void;
@@ -227,6 +242,7 @@ function Body({
       links={links}
       onOpenAccounts={onOpenAccounts}
       onOpenMortgage={onOpenMortgage}
+      onAddSalary={onAddSalary}
       onMessage={onMessage}
       openWizard={openWizard}
       onWizardOpened={onWizardOpened}
@@ -260,6 +276,7 @@ function Ready({
   links,
   onOpenAccounts,
   onOpenMortgage,
+  onAddSalary,
   onMessage,
   openWizard,
   onWizardOpened,
@@ -268,6 +285,7 @@ function Ready({
   links: BudgetWebLinks;
   onOpenAccounts: () => void;
   onOpenMortgage: () => void;
+  onAddSalary: () => void;
   /** A new toast or error sits at the top of the page: bring it into view (as the account form). */
   onMessage: () => void;
   openWizard: boolean;
@@ -295,14 +313,22 @@ function Ready({
     [saved],
   );
   const missingCommon = missingWizardCommonItems(savedRows).length > 0;
-  // Setup's "Finish and add common budget items": once, and never offline, where nothing saves.
+  // Setup's "Finish and add common budget items" or Home's strip: once per param, never offline.
   const wizardOpened = useRef(false);
   useEffect(() => {
-    if (openWizard && !offline && !wizardOpened.current) {
-      wizardOpened.current = true;
-      setView(page.isEmpty ? "wizardSetup" : "wizardAdd");
-      onWizardOpened?.();
+    if (!openWizard) {
+      wizardOpened.current = false;
+      return;
     }
+    if (wizardOpened.current) {
+      return;
+    }
+    wizardOpened.current = true;
+    // Offline nothing saves, so the request is dropped rather than opening the wizard later.
+    if (!offline) {
+      setView(page.isEmpty ? "wizardSetup" : "wizardAdd");
+    }
+    onWizardOpened?.();
   }, [openWizard, offline, page.isEmpty, onWizardOpened]);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -367,7 +393,7 @@ function Ready({
         />
       ) : view === "editing" ? (
         <>
-          {page.isEmpty ? null : <Overview page={page} links={links} />}
+          {page.isEmpty ? null : <Overview page={page} links={links} onAddSalary={onAddSalary} />}
           <Editor
             data={data}
             onEdit={(id, row) => setSheet({ mode: "edit", id, row })}
@@ -399,7 +425,7 @@ function Ready({
         />
       ) : (
         <>
-          <Overview page={page} links={links} />
+          <Overview page={page} links={links} onAddSalary={onAddSalary} />
           {/* Web's header button: only while some common item is missing, never offline. */}
           {missingCommon && !offline ? (
             <Button
@@ -475,7 +501,15 @@ function Ready({
  * Web's `BudgetOverview`: the hero and money in and going out, each with its working (W5). The
  * equation line is gone (owner, 3 Dec 2026): its sum is the left over figure's working.
  */
-function Overview({ page, links }: { page: BudgetPageState; links: BudgetWebLinks }) {
+function Overview({
+  page,
+  links,
+  onAddSalary,
+}: {
+  page: BudgetPageState;
+  links: BudgetWebLinks;
+  onAddSalary: () => void;
+}) {
   const o = page.overview;
   const workings = isFigureKnown(page.budget) ? page.budget.value.workings : null;
   const heroWorking =
@@ -494,11 +528,12 @@ function Overview({ page, links }: { page: BudgetPageState; links: BudgetWebLink
           : OVERVIEW.emptyPrompt;
   const action =
     o.prompt?.kind === "takeHomeNotSet"
-      ? { label: links.salary.exact ? OVERVIEW.addSalary : OPEN_FLUMP_WEBSITE, link: links.salary }
+      ? { label: OVERVIEW.addSalaryInApp, onPress: onAddSalary }
       : o.prompt?.kind === "housingNotSet"
         ? {
+            // Web's link to the housing details, which set the profile's housing cost (S11).
             label: links.budget.exact ? OVERVIEW.addHousing : OPEN_FLUMP_WEBSITE,
-            link: links.budget,
+            onPress: open(links.budget),
           }
         : null;
   const base =
@@ -522,19 +557,19 @@ function Overview({ page, links }: { page: BudgetPageState; links: BudgetWebLink
         emptyPrompt={prompt}
         emptyAction={
           action
-            ? { label: action.label, onPress: open(action.link), testID: "budget-hero-action" }
+            ? { label: action.label, onPress: action.onPress, testID: "budget-hero-action" }
             : undefined
         }
         testID="budget-hero"
       />
       {o.heroFigure !== null && o.subline === "addSalary" ? (
         <Button
-          label={links.salary.exact ? OVERVIEW.addSalary : OPEN_FLUMP_WEBSITE}
+          label={OVERVIEW.addSalaryInApp}
           variant="link"
           size="sm"
           accessibilityRole="link"
           testID="budget-add-salary"
-          onPress={open(links.salary)}
+          onPress={onAddSalary}
         />
       ) : null}
       <KpiStrip

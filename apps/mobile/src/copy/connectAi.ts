@@ -24,7 +24,10 @@ export const TOKEN_EXPIRY_OPTIONS = [
 ] as const;
 
 export const AI_CONNECTIONS = {
+  /** Kept while web's `connectAiCopyParity` test pins it; mobile's heading is `heading`. */
   title: "AI connections (preview)",
+  /** Same name as the More tile, dropping "(preview)". */
+  heading: "Connect AI",
   description: "Create a token to let an AI assistant read the figures you have saved in Flump.",
   facts: [
     "Flump calculates the figures it sends to the assistant.",
