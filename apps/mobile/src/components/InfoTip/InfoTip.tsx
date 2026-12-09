@@ -36,6 +36,11 @@ export interface InfoTipProps {
    * instead, and its pressed square never covers the words (a full-width hero). Defaults to on.
    */
   reachBack?: boolean;
+  /**
+   * Off, the button and panel are left out and only the label is drawn, in the same place, so a
+   * screen that withdraws the tip (Hide amounts, E12 S18) keeps the label mounted. Defaults to on.
+   */
+  offered?: boolean;
   testID?: string;
 }
 
@@ -55,6 +60,7 @@ export function InfoTip({
   stamp = false,
   fill = false,
   reachBack = true,
+  offered = true,
   testID,
 }: InfoTipProps) {
   const theme = useTheme();
@@ -98,12 +104,12 @@ export function InfoTip({
       {children ? (
         <View style={styles.row} testID={testID ? `${testID}-row` : undefined}>
           <View style={[styles.labelSlot, fill ? styles.fill : null]}>{children}</View>
-          {trigger}
+          {offered ? trigger : null}
         </View>
-      ) : (
+      ) : offered ? (
         trigger
-      )}
-      {open ? (
+      ) : null}
+      {open && offered ? (
         <View
           accessible
           accessibilityLabel={title || spokenBody ? spoken : undefined}
