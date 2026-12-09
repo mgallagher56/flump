@@ -1,3 +1,4 @@
+import { etagFor } from "@flump/api-contract";
 import type {
   CreateInvoiceRequest,
   CreateWorkLogEntryRequest,
@@ -10,14 +11,27 @@ import type {
   WorkLogEntryDto,
 } from "@flump/api-contract";
 import {
-  calculateInvoiceTotals,
-  calculateWorkLogAmount,
-  formatInvoiceNumber,
-  formatInvoicesCsv,
-  formatWorkLogsCsv,
-  getUkTaxYearForDate,
-  summarizeInvoicingKpis,
-} from "@flump/finance-engine";
+  buildCreateInvoiceRequest,
+  buildCreateWorkLogRequest,
+  buildInvoicePrintModel,
+  buildInvoicesCsvExport,
+  buildUpdateInvoiceRequest,
+  buildUpdateInvoicingSettingsRequest,
+  buildUpdateWorkLogRequest,
+  buildWorkLogsCsvExport,
+  defaultWorkLogFormValues,
+  filterWorkLogEntries,
+  invoicingMoneyFractionDigits,
+  isWorkLogEntryLocked,
+  previewDraftInvoiceTotals,
+  previewWorkLogAmount,
+  selectInvoicingPage,
+  selectUnbilledWorkLogEntries,
+  shouldShowDraftVatRow,
+  splitWorkLogEntries,
+  WORK_LOG_BILLED_FILTERS,
+} from "@flump/finance-engine/invoicing";
+import type { InvoiceMetaPart, WorkLogBilledFilter } from "@flump/finance-engine/invoicing";
 import {
   Checkbox,
   CollapsibleDrawer,
@@ -91,9 +105,6 @@ export interface InvoicingWorkspaceProps {
   notice?: ReactNode;
 }
 
-/** The work-log filter's options, as its select lists them. */
-const BILLED_FILTERS = ["all", "unbilled", "billed"] as const;
-
 const STATUS_LABELS: Record<InvoiceDto["status"], string> = {
   draft: "Draft",
   issued: "Issued",
@@ -101,20 +112,21 @@ const STATUS_LABELS: Record<InvoiceDto["status"], string> = {
   void: "Void",
 };
 
-function parseNonNegativeDecimal(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (trimmed === "") {
-    return null;
+function formatMetaPart(part: InvoiceMetaPart): string {
+  switch (part.kind) {
+    case "issued":
+      return `Issued ${part.date}`;
+    case "due":
+      return `Due ${part.date}`;
+    case "tax-year":
+      return `Tax year ${part.taxYear}`;
+    case "paid":
+      return `Paid ${part.date}`;
   }
-  const parsed = Number(trimmed);
-  if (!Number.isFinite(parsed) || parsed < 0) {
-    return null;
-  }
-  return parsed;
 }
 
 function money(value: number): string {
-  return formatMoney(value, { fractionDigits: Number.isInteger(value) ? 0 : 2 }).text;
+  return formatMoney(value, { fractionDigits: invoicingMoneyFractionDigits(value) }).text;
 }
 
 export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
@@ -138,17 +150,19 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   onUpdateSettings,
   notice,
 }) => {
-  const currentTaxYear = useMemo(() => getUkTaxYearForDate(todayIso), [todayIso]);
+  const savedPage = useMemo(
+    () => selectInvoicingPage(settings, workLogs, invoices, todayIso),
+    [settings, workLogs, invoices, todayIso],
+  );
   const [activeTab, setActiveTab] = useState<string>(initialTab);
   const [printingInvoiceId, setPrintingInvoiceId] = useState<string | null>(null);
 
   // Work log add form state
+  const initialWorkLogDefaults = defaultWorkLogFormValues(settings);
   const [entryDate, setEntryDate] = useState<string>(todayIso);
   const [entryDescription, setEntryDescription] = useState<string>("");
-  const [entryHours, setEntryHours] = useState<string>("1");
-  const [entryRate, setEntryRate] = useState<string>(
-    settings.defaultHourlyRate !== null ? String(settings.defaultHourlyRate) : "65",
-  );
+  const [entryHours, setEntryHours] = useState<string>(initialWorkLogDefaults.hoursText);
+  const [entryRate, setEntryRate] = useState<string>(initialWorkLogDefaults.hourlyRateText);
   const [entryClientName, setEntryClientName] = useState<string>("");
 
   // Work log edit state
@@ -158,7 +172,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   const [editRate, setEditRate] = useState<string>("");
 
   // Work log filters & multi-select
-  const [billedFilter, setBilledFilter] = useState<(typeof BILLED_FILTERS)[number]>("all");
+  const [billedFilter, setBilledFilter] = useState<WorkLogBilledFilter>("all");
   const [searchText, setSearchText] = useState<string>("");
   const [selectedEntryIds, setSelectedEntryIds] = useState<Array<string>>([]);
 
@@ -198,107 +212,49 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     String(settings.defaultPaymentTermsDays),
   );
 
-  const kpis = useMemo(
-    () => summarizeInvoicingKpis(workLogs, invoices, currentTaxYear),
-    [workLogs, invoices, currentTaxYear],
+  const liveEntryAmount = useMemo(
+    () => previewWorkLogAmount(entryHours, entryRate),
+    [entryHours, entryRate],
   );
 
-  const liveEntryAmount = useMemo(() => {
-    const hours = parseNonNegativeDecimal(entryHours);
-    const rate = parseNonNegativeDecimal(entryRate);
-    if (hours === null || rate === null) {
-      return 0;
-    }
-    return calculateWorkLogAmount(hours, rate);
-  }, [entryHours, entryRate]);
+  const filteredWorkLogs = useMemo(
+    () => filterWorkLogEntries(workLogs, billedFilter, searchText),
+    [workLogs, billedFilter, searchText],
+  );
 
-  const filteredWorkLogs = useMemo(() => {
-    const needle = searchText.trim().toLowerCase();
-    return workLogs.filter((entry) => {
-      if (billedFilter === "unbilled" && entry.invoiceId !== null) {
-        return false;
-      }
-      if (billedFilter === "billed" && entry.invoiceId === null) {
-        return false;
-      }
-      if (needle !== "") {
-        const hay = `${entry.description} ${entry.clientName ?? ""}`.toLowerCase();
-        if (!hay.includes(needle)) {
-          return false;
-        }
-      }
-      return true;
-    });
-  }, [workLogs, billedFilter, searchText]);
+  const workLogSplit = useMemo(() => splitWorkLogEntries(filteredWorkLogs), [filteredWorkLogs]);
 
   const selectedUnbilledEntries = useMemo(
-    () =>
-      workLogs.filter((entry) => entry.invoiceId === null && selectedEntryIds.includes(entry.id)),
+    () => selectUnbilledWorkLogEntries(workLogs, selectedEntryIds),
     [workLogs, selectedEntryIds],
   );
 
-  const draftPreviewTotals = useMemo(() => {
-    const vatRate = parseNonNegativeDecimal(newVatRateText);
-    const boundedVat = vatRate !== null && vatRate <= 100 ? vatRate : null;
-    return calculateInvoiceTotals(
-      selectedUnbilledEntries.map((entry) => ({
-        hoursWorked: entry.hoursWorked,
-        amount: entry.amount,
-      })),
-      boundedVat,
-    );
-  }, [selectedUnbilledEntries, newVatRateText]);
-
-  const nextInvoiceNumberPreview = useMemo(
-    () => formatInvoiceNumber(settings.invoicePrefix, settings.nextInvoiceSequence),
-    [settings.invoicePrefix, settings.nextInvoiceSequence],
+  const draftPreviewTotals = useMemo(
+    () => previewDraftInvoiceTotals(selectedUnbilledEntries, newVatRateText),
+    [selectedUnbilledEntries, newVatRateText],
   );
 
-  const invoiceNumberById = useMemo(
-    () => new Map(invoices.map((inv) => [inv.id, inv.invoiceNumber])),
-    [invoices],
-  );
+  const nextInvoiceNumberPreview = savedPage.nextInvoiceNumber;
 
-  const printingInvoice = useMemo(
-    () =>
-      printingInvoiceId ? (invoices.find((inv) => inv.id === printingInvoiceId) ?? null) : null,
-    [invoices, printingInvoiceId],
-  );
+  const printingInvoiceModel = useMemo(() => {
+    const printingInvoice = printingInvoiceId
+      ? (invoices.find((inv) => inv.id === printingInvoiceId) ?? null)
+      : null;
+    return printingInvoice ? buildInvoicePrintModel(printingInvoice, settings) : null;
+  }, [invoices, printingInvoiceId, settings]);
 
   const handleExportWorkLogsCsv = () => {
-    const csv = formatWorkLogsCsv(
-      filteredWorkLogs.map((entry) => ({
-        date: entry.date,
-        description: entry.description,
-        hoursWorked: entry.hoursWorked,
-        hourlyRate: entry.hourlyRate,
-        amount: entry.amount,
-        invoiceNumber: entry.invoiceId ? (invoiceNumberById.get(entry.invoiceId) ?? null) : null,
-        status: entry.invoiceId ? "billed" : "unbilled",
-        clientName: entry.clientName,
-      })),
+    const { fileName, content } = buildWorkLogsCsvExport(
+      filteredWorkLogs,
+      savedPage.invoiceNumberById,
+      todayIso,
     );
-    downloadCsv(`work-log-${todayIso}.csv`, csv);
+    downloadCsv(fileName, content);
   };
 
   const handleExportInvoicesCsv = () => {
-    const csv = formatInvoicesCsv(
-      invoices.map((inv) => ({
-        invoiceNumber: inv.invoiceNumber,
-        status: inv.status,
-        clientName: inv.clientName,
-        issueDate: inv.issueDate,
-        dueDate: inv.dueDate,
-        paidDate: inv.paidDate,
-        taxYear: inv.taxYear,
-        totalHours: inv.totalHours,
-        subtotal: inv.subtotal,
-        vatRatePct: inv.vatRatePct,
-        vatAmount: inv.vatAmount,
-        total: inv.total,
-      })),
-    );
-    downloadCsv(`invoices-${todayIso}.csv`, csv);
+    const { fileName, content } = buildInvoicesCsvExport(invoices, todayIso);
+    downloadCsv(fileName, content);
   };
 
   useEffect(() => {
@@ -319,19 +275,17 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
   const handleAddWorkLogSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const hours = parseNonNegativeDecimal(entryHours);
-    const rate = parseNonNegativeDecimal(entryRate);
-    if (!entryDescription.trim() || hours === null || rate === null) {
+    const payload = buildCreateWorkLogRequest({
+      date: entryDate,
+      description: entryDescription,
+      hoursText: entryHours,
+      hourlyRateText: entryRate,
+      clientName: entryClientName,
+    });
+    if (!payload) {
       return;
     }
-    onCreateWorkLog?.({
-      date: entryDate,
-      description: entryDescription.trim(),
-      hoursWorked: hours,
-      hourlyRate: rate,
-      clientName: entryClientName.trim() || null,
-      incomeSource: "self-employed",
-    });
+    onCreateWorkLog?.(payload);
     setEntryDescription("");
   };
 
@@ -343,38 +297,33 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   };
 
   const handleSaveEditWorkLog = (entry: WorkLogEntryDto) => {
-    const hours = parseNonNegativeDecimal(editHours);
-    const rate = parseNonNegativeDecimal(editRate);
-    if (!editDescription.trim() || hours === null || rate === null) {
+    const payload = buildUpdateWorkLogRequest({
+      description: editDescription,
+      hoursText: editHours,
+      hourlyRateText: editRate,
+    });
+    if (!payload) {
       return;
     }
-    onUpdateWorkLog?.(
-      entry.id,
-      {
-        description: editDescription.trim(),
-        hoursWorked: hours,
-        hourlyRate: rate,
-      },
-      `"${entry.updatedAt}"`,
-    );
+    onUpdateWorkLog?.(entry.id, payload, etagFor(entry.updatedAt));
     setEditingEntryId(null);
   };
 
   const handleCreateInvoiceSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (selectedUnbilledEntries.length === 0 || !newClientName.trim()) {
+    const payload = buildCreateInvoiceRequest({
+      selectedEntryIds: selectedUnbilledEntries.map((entry) => entry.id),
+      clientName: newClientName,
+      clientEmail: newClientEmail,
+      clientAddress: newClientAddress,
+      issueDate: newIssueDate,
+      vatRateText: newVatRateText,
+      notes: newNotes,
+    });
+    if (!payload) {
       return;
     }
-    const vatRate = parseNonNegativeDecimal(newVatRateText);
-    onCreateInvoice?.({
-      workLogEntryIds: selectedUnbilledEntries.map((entry) => entry.id),
-      clientName: newClientName.trim(),
-      clientEmail: newClientEmail.trim() || null,
-      clientAddress: newClientAddress.trim() || null,
-      issueDate: newIssueDate,
-      vatRatePct: vatRate !== null && vatRate <= 100 ? vatRate : null,
-      notes: newNotes.trim() || null,
-    });
+    onCreateInvoice?.(payload);
     setSelectedEntryIds([]);
     setNewClientName("");
     setNewClientEmail("");
@@ -392,38 +341,31 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   };
 
   const handleSaveEditInvoice = (invoice: InvoiceDto) => {
-    if (!editInvoiceClientName.trim()) {
+    const payload = buildUpdateInvoiceRequest({
+      clientName: editInvoiceClientName,
+      vatRateText: editInvoiceVatRateText,
+      notes: editInvoiceNotes,
+    });
+    if (!payload) {
       return;
     }
-    const vatRate = parseNonNegativeDecimal(editInvoiceVatRateText);
-    onUpdateInvoice?.(
-      invoice.id,
-      {
-        clientName: editInvoiceClientName.trim(),
-        vatRatePct: vatRate !== null && vatRate <= 100 ? vatRate : null,
-        notes: editInvoiceNotes.trim() || null,
-      },
-      `"${invoice.updatedAt}"`,
-    );
+    onUpdateInvoice?.(invoice.id, payload, etagFor(invoice.updatedAt));
     setEditingInvoiceId(null);
   };
 
   const handleSettingsSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const rate = parseNonNegativeDecimal(settingsRateText);
-    const seq = Number.parseInt(settingsSequenceText, 10);
-    const terms = Number.parseInt(settingsTermsText, 10);
     onUpdateSettings?.(
-      {
-        defaultHourlyRate: rate,
-        businessName: settingsBusinessName.trim() || null,
-        businessAddress: settingsBusinessAddress.trim() || null,
-        businessEmail: settingsBusinessEmail.trim() || null,
-        vatNumber: settingsVatNumber.trim() || null,
-        invoicePrefix: settingsPrefix.trim() || "INV-",
-        nextInvoiceSequence: Number.isInteger(seq) && seq >= 1 ? seq : 1,
-        defaultPaymentTermsDays: Number.isInteger(terms) && terms >= 0 ? terms : 30,
-      },
+      buildUpdateInvoicingSettingsRequest({
+        defaultHourlyRateText: settingsRateText,
+        businessName: settingsBusinessName,
+        businessAddress: settingsBusinessAddress,
+        businessEmail: settingsBusinessEmail,
+        vatNumber: settingsVatNumber,
+        invoicePrefix: settingsPrefix,
+        nextInvoiceSequenceText: settingsSequenceText,
+        defaultPaymentTermsDaysText: settingsTermsText,
+      }),
       settingsEtag,
     );
   };
@@ -464,7 +406,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         </thead>
         <tbody>
           {entries.map((entry) => {
-            const isBilled = entry.invoiceId !== null;
+            const isBilled = isWorkLogEntryLocked(entry);
             const isEditing = editingEntryId === entry.id;
             const isSelected = selectedEntryIds.includes(entry.id);
             return (
@@ -729,7 +671,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
               data-testid="work-log-filter-status"
               value={billedFilter}
               onChange={(e) => {
-                const filter = oneOf(BILLED_FILTERS, e.target.value);
+                const filter = oneOf(WORK_LOG_BILLED_FILTERS, e.target.value);
                 if (filter) {
                   setBilledFilter(filter);
                 }
@@ -757,22 +699,22 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           </div>
         </div>
 
-        {filteredWorkLogs.length === 0 ? (
+        {workLogSplit.totalCount === 0 ? (
           <div className={emptyBox()}>
             No work log entries match this view. Add a billable entry above to get started.
           </div>
-        ) : filteredWorkLogs.length > 8 ? (
+        ) : workLogSplit.hasOverflow ? (
           <>
-            {renderWorkLogRows(filteredWorkLogs.slice(0, 8))}
+            {renderWorkLogRows(workLogSplit.visible)}
             <CollapsibleDrawer
-              title={`Show all ${filteredWorkLogs.length} work log entries`}
+              title={`Show all ${workLogSplit.totalCount} work log entries`}
               defaultOpen={false}
             >
-              {renderWorkLogRows(filteredWorkLogs.slice(8))}
+              {renderWorkLogRows(workLogSplit.overflow)}
             </CollapsibleDrawer>
           </>
         ) : (
-          renderWorkLogRows(filteredWorkLogs)
+          renderWorkLogRows(workLogSplit.visible)
         )}
       </section>
 
@@ -894,7 +836,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
             <div className={fieldHelper()}>Subtotal</div>
             <div className={numericValue()}>{money(draftPreviewTotals.subtotal)}</div>
           </div>
-          {draftPreviewTotals.vatRatePct !== null ? (
+          {shouldShowDraftVatRow(draftPreviewTotals) ? (
             <>
               <div>
                 <div className={fieldHelper()}>VAT number</div>
@@ -951,15 +893,16 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         </button>
       </div>
 
-      {invoices.length === 0 ? (
+      {savedPage.invoiceCount === 0 ? (
         <div className={emptyBox()}>
           No invoices created yet. Select unbilled work entries in the Work log tab to build a draft
           invoice.
         </div>
       ) : (
         <div className={invoiceCardList()}>
-          {invoices.map((invoice) => {
+          {savedPage.invoices.map(({ invoice, metaParts, notes, actions, showVat }) => {
             const isEditing = editingInvoiceId === invoice.id;
+            const invoiceIfMatch = etagFor(invoice.updatedAt);
             return (
               <article
                 key={invoice.id}
@@ -972,11 +915,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                     <div className={sectionTitle()}>
                       {invoice.invoiceNumber}: {invoice.clientName}
                     </div>
-                    <div className={fieldHelper()}>
-                      Issued {invoice.issueDate} · Due {invoice.dueDate} · Tax year{" "}
-                      {invoice.taxYear}
-                      {invoice.paidDate ? ` · Paid ${invoice.paidDate}` : ""}
-                    </div>
+                    <div className={fieldHelper()}>{metaParts.map(formatMetaPart).join(" · ")}</div>
                   </div>
                   <span className={statusPill({ tone: invoice.status })}>
                     {STATUS_LABELS[invoice.status]}
@@ -992,7 +931,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                     <div className={fieldHelper()}>Subtotal</div>
                     <div className={numericValue()}>{money(invoice.subtotal)}</div>
                   </div>
-                  {invoice.vatRatePct !== null ? (
+                  {showVat ? (
                     <>
                       <div>
                         <div className={fieldHelper()}>
@@ -1014,7 +953,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                   )}
                 </div>
 
-                {isEditing && invoice.status === "draft" ? (
+                {isEditing && actions.canEditDraft ? (
                   <div className={formGrid()}>
                     <div className={fieldGroup()}>
                       <label className={fieldLabel()} htmlFor={`edit-invoice-client-${invoice.id}`}>
@@ -1062,93 +1001,84 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
                 <div className={actionRow()}>
                   <span className={fieldHelper()}>
-                    {invoice.notes ? `Notes: ${invoice.notes}` : "No payment notes added."}
+                    {notes.hasNotes ? `Notes: ${notes.text}` : "No payment notes added."}
                   </span>
                   <div className={buttonGroup()}>
-                    {invoice.status === "draft" ? (
-                      <>
-                        {isEditing ? (
-                          <>
-                            <button
-                              type="button"
-                              className={primaryButton()}
-                              onClick={() => handleSaveEditInvoice(invoice)}
-                            >
-                              Save draft changes
-                            </button>
-                            <button
-                              type="button"
-                              className={secondaryButton()}
-                              onClick={() => setEditingInvoiceId(null)}
-                            >
-                              Cancel
-                            </button>
-                          </>
-                        ) : (
+                    {actions.canEditDraft ? (
+                      isEditing ? (
+                        <>
+                          <button
+                            type="button"
+                            className={primaryButton()}
+                            onClick={() => handleSaveEditInvoice(invoice)}
+                          >
+                            Save draft changes
+                          </button>
                           <button
                             type="button"
                             className={secondaryButton()}
-                            onClick={() => handleStartEditInvoice(invoice)}
+                            onClick={() => setEditingInvoiceId(null)}
                           >
-                            Edit draft
+                            Cancel
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          id={`issue-invoice-${invoice.id}`}
-                          data-testid={`issue-invoice-${invoice.id}`}
-                          className={primaryButton()}
-                          onClick={() => onIssueInvoice?.(invoice.id, `"${invoice.updatedAt}"`)}
-                        >
-                          Issue invoice
-                        </button>
+                        </>
+                      ) : (
                         <button
                           type="button"
                           className={secondaryButton()}
-                          onClick={() => onVoidInvoice?.(invoice.id, `"${invoice.updatedAt}"`)}
+                          onClick={() => handleStartEditInvoice(invoice)}
                         >
-                          Void invoice
+                          Edit draft
                         </button>
-                        <button
-                          type="button"
-                          className={secondaryButton()}
-                          onClick={() => onDeleteInvoice?.(invoice.id)}
-                        >
-                          Delete draft
-                        </button>
-                      </>
+                      )
+                    ) : null}
+                    {actions.canIssue ? (
+                      <button
+                        type="button"
+                        id={`issue-invoice-${invoice.id}`}
+                        data-testid={`issue-invoice-${invoice.id}`}
+                        className={primaryButton()}
+                        onClick={() => onIssueInvoice?.(invoice.id, invoiceIfMatch)}
+                      >
+                        Issue invoice
+                      </button>
+                    ) : null}
+                    {actions.canMarkPaid ? (
+                      <button
+                        type="button"
+                        id={`mark-paid-${invoice.id}`}
+                        data-testid={`mark-paid-${invoice.id}`}
+                        className={primaryButton()}
+                        onClick={() =>
+                          onMarkInvoicePaid?.(invoice.id, { paidDate: todayIso }, invoiceIfMatch)
+                        }
+                      >
+                        Mark as paid
+                      </button>
+                    ) : null}
+                    {actions.canVoid ? (
+                      <button
+                        type="button"
+                        id={actions.canMarkPaid ? `void-invoice-${invoice.id}` : undefined}
+                        data-testid={actions.canMarkPaid ? `void-invoice-${invoice.id}` : undefined}
+                        className={secondaryButton()}
+                        onClick={() => onVoidInvoice?.(invoice.id, invoiceIfMatch)}
+                      >
+                        Void invoice
+                      </button>
+                    ) : null}
+                    {actions.canDeleteDraft ? (
+                      <button
+                        type="button"
+                        className={secondaryButton()}
+                        onClick={() => onDeleteInvoice?.(invoice.id)}
+                      >
+                        Delete draft
+                      </button>
                     ) : null}
 
-                    {invoice.status === "issued" ? (
-                      <>
-                        <button
-                          type="button"
-                          id={`mark-paid-${invoice.id}`}
-                          data-testid={`mark-paid-${invoice.id}`}
-                          className={primaryButton()}
-                          onClick={() =>
-                            onMarkInvoicePaid?.(
-                              invoice.id,
-                              { paidDate: todayIso },
-                              `"${invoice.updatedAt}"`,
-                            )
-                          }
-                        >
-                          Mark as paid
-                        </button>
-                        <button
-                          type="button"
-                          id={`void-invoice-${invoice.id}`}
-                          data-testid={`void-invoice-${invoice.id}`}
-                          className={secondaryButton()}
-                          onClick={() => onVoidInvoice?.(invoice.id, `"${invoice.updatedAt}"`)}
-                        >
-                          Void invoice
-                        </button>
-                      </>
-                    ) : null}
                     {invoice.status === "paid" ? (
-                      invoice.taxRecordId ? (
+                      actions.isSyncedToTax ? (
                         <>
                           <span
                             id={`synced-badge-${invoice.id}`}
@@ -1174,9 +1104,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                             data-testid={`sync-to-tax-${invoice.id}`}
                             className={primaryButton()}
                             disabled={isSubmitting}
-                            onClick={() =>
-                              onSyncInvoiceToTax?.(invoice.id, `"${invoice.updatedAt}"`)
-                            }
+                            onClick={() => onSyncInvoiceToTax?.(invoice.id, invoiceIfMatch)}
                           >
                             Add to Self Assessment
                           </button>
@@ -1188,15 +1116,17 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                       )
                     ) : null}
 
-                    <button
-                      type="button"
-                      id={`print-invoice-${invoice.id}`}
-                      data-testid={`print-invoice-${invoice.id}`}
-                      className={secondaryButton()}
-                      onClick={() => handleOpenPrintView(invoice.id)}
-                    >
-                      Print / Save as PDF
-                    </button>
+                    {actions.canPrint ? (
+                      <button
+                        type="button"
+                        id={`print-invoice-${invoice.id}`}
+                        data-testid={`print-invoice-${invoice.id}`}
+                        className={secondaryButton()}
+                        onClick={() => handleOpenPrintView(invoice.id)}
+                      >
+                        Print / Save as PDF
+                      </button>
+                    ) : null}
                   </div>
                 </div>
               </article>
@@ -1359,11 +1289,11 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
   return (
     <PageBody>
-      {printingInvoice ? (
+      {printingInvoiceModel ? (
         <section
           id="invoice-print-sheet"
           data-testid="invoice-print-sheet"
-          aria-label={`Printable invoice ${printingInvoice.invoiceNumber}`}
+          aria-label={`Printable invoice ${printingInvoiceModel.invoiceNumber}`}
           className={printSheet()}
         >
           <div className={`${sectionHeaderRow()} ${printHide()}`}>
@@ -1394,37 +1324,39 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
           <div className={printColumns()}>
             <div>
-              <h2 className={sectionTitle()}>{settings.businessName ?? "Self-employed invoice"}</h2>
-              {settings.businessAddress ? (
-                <div className={fieldHelper()}>{settings.businessAddress}</div>
+              <h2 className={sectionTitle()}>{printingInvoiceModel.businessName}</h2>
+              {printingInvoiceModel.businessAddress ? (
+                <div className={fieldHelper()}>{printingInvoiceModel.businessAddress}</div>
               ) : null}
-              {settings.businessEmail ? (
-                <div className={fieldHelper()}>{settings.businessEmail}</div>
+              {printingInvoiceModel.businessEmail ? (
+                <div className={fieldHelper()}>{printingInvoiceModel.businessEmail}</div>
               ) : null}
-              {settings.vatNumber ? (
-                <div className={fieldHelper()}>VAT number: {settings.vatNumber}</div>
+              {printingInvoiceModel.vatNumber ? (
+                <div className={fieldHelper()}>VAT number: {printingInvoiceModel.vatNumber}</div>
               ) : null}
             </div>
 
             <div>
-              <div className={sectionTitle()}>Invoice {printingInvoice.invoiceNumber}</div>
-              <div className={fieldHelper()}>Status: {STATUS_LABELS[printingInvoice.status]}</div>
-              <div className={fieldHelper()}>Issue date: {printingInvoice.issueDate}</div>
-              <div className={fieldHelper()}>Due date: {printingInvoice.dueDate}</div>
-              {printingInvoice.paidDate ? (
-                <div className={fieldHelper()}>Paid date: {printingInvoice.paidDate}</div>
+              <div className={sectionTitle()}>Invoice {printingInvoiceModel.invoiceNumber}</div>
+              <div className={fieldHelper()}>
+                Status: {STATUS_LABELS[printingInvoiceModel.status]}
+              </div>
+              <div className={fieldHelper()}>Issue date: {printingInvoiceModel.issueDate}</div>
+              <div className={fieldHelper()}>Due date: {printingInvoiceModel.dueDate}</div>
+              {printingInvoiceModel.paidDate ? (
+                <div className={fieldHelper()}>Paid date: {printingInvoiceModel.paidDate}</div>
               ) : null}
             </div>
           </div>
 
           <div>
             <div className={fieldLabel()}>Bill to</div>
-            <div className={sectionTitle()}>{printingInvoice.clientName}</div>
-            {printingInvoice.clientEmail ? (
-              <div className={fieldHelper()}>{printingInvoice.clientEmail}</div>
+            <div className={sectionTitle()}>{printingInvoiceModel.clientName}</div>
+            {printingInvoiceModel.clientEmail ? (
+              <div className={fieldHelper()}>{printingInvoiceModel.clientEmail}</div>
             ) : null}
-            {printingInvoice.clientAddress ? (
-              <div className={fieldHelper()}>{printingInvoice.clientAddress}</div>
+            {printingInvoiceModel.clientAddress ? (
+              <div className={fieldHelper()}>{printingInvoiceModel.clientAddress}</div>
             ) : null}
           </div>
 
@@ -1440,11 +1372,11 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                 </tr>
               </thead>
               <tbody>
-                {printingInvoice.entries.map((line) => (
+                {printingInvoiceModel.lines.map((line) => (
                   <tr key={line.id}>
                     <td className={tableCell()}>{line.date}</td>
                     <td className={tableCell()}>{line.description}</td>
-                    <td className={tableCell()}>{line.hoursWorked.toFixed(2)}</td>
+                    <td className={tableCell()}>{line.hoursFormatted}</td>
                     <td className={tableCell()}>{money(line.hourlyRate)}</td>
                     <td className={tableCell()}>{money(line.amount)}</td>
                   </tr>
@@ -1456,28 +1388,28 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           <div className={printTotalsBox()}>
             <div className={printTotalRow()}>
               <span>Subtotal</span>
-              <span className={numericValue()}>{money(printingInvoice.subtotal)}</span>
+              <span className={numericValue()}>{money(printingInvoiceModel.subtotal)}</span>
             </div>
-            {printingInvoice.vatRatePct !== null ? (
+            {printingInvoiceModel.showVat ? (
               <div className={printTotalRow()}>
-                <span>VAT ({printingInvoice.vatRatePct}%)</span>
-                <span className={numericValue()}>{money(printingInvoice.vatAmount)}</span>
+                <span>VAT ({printingInvoiceModel.vatRatePct}%)</span>
+                <span className={numericValue()}>{money(printingInvoiceModel.vatAmount)}</span>
               </div>
             ) : null}
             <div className={printTotalRow()}>
               <strong>Total</strong>
-              <strong className={numericValue()}>{money(printingInvoice.total)}</strong>
+              <strong className={numericValue()}>{money(printingInvoiceModel.total)}</strong>
             </div>
           </div>
 
-          {printingInvoice.notes ? (
-            <div className={fieldHelper()}>Payment notes: {printingInvoice.notes}</div>
+          {printingInvoiceModel.notes ? (
+            <div className={fieldHelper()}>Payment notes: {printingInvoiceModel.notes}</div>
           ) : null}
         </section>
       ) : null}
 
       <div
-        className={`${workspaceStack()} ${printingInvoice ? printHide() : ""}`}
+        className={`${workspaceStack()} ${printingInvoiceModel ? printHide() : ""}`}
         id="invoicing-workspace"
         data-testid="invoicing-workspace"
       >
@@ -1487,26 +1419,50 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         />
 
         <KpiStrip columns={4}>
-          <KpiCard
-            label="Unbilled hours"
-            value={`${kpis.unbilledHours.toFixed(2)} hrs`}
-            subtext={`${kpis.unbilledEntryCount} unbilled entries`}
-          />
-          <KpiCard
-            label="Unbilled amount"
-            value={money(kpis.unbilledAmount)}
-            subtext="Ready to add to a draft invoice"
-          />
-          <KpiCard
-            label="Outstanding invoices"
-            value={money(kpis.outstandingAmount)}
-            subtext={`${kpis.outstandingInvoiceCount} issued`}
-          />
-          <KpiCard
-            label={`Paid in ${kpis.taxYear}`}
-            value={money(kpis.paidInTaxYearAmount)}
-            subtext={`${money(kpis.paidInTaxYearSubtotal)} before VAT across ${kpis.paidInTaxYearCount} paid`}
-          />
+          {savedPage.kpiItems.map((item) => {
+            switch (item.key) {
+              case "unbilled-hours":
+                return (
+                  <KpiCard
+                    key={item.key}
+                    label="Unbilled hours"
+                    value={`${item.hoursFormatted} hrs`}
+                    subtext={`${item.entryCount} unbilled entries`}
+                  />
+                );
+              case "unbilled-amount":
+                return (
+                  <KpiCard
+                    key={item.key}
+                    label="Unbilled amount"
+                    value={money(item.amount)}
+                    subtext="Ready to add to a draft invoice"
+                  />
+                );
+              case "outstanding-invoices":
+                return (
+                  <KpiCard
+                    key={item.key}
+                    label="Outstanding invoices"
+                    value={money(item.amount)}
+                    subtext={`${item.issuedCount} issued`}
+                  />
+                );
+              case "paid-in-tax-year":
+                return (
+                  <KpiCard
+                    key={item.key}
+                    label={`Paid in ${item.taxYear}`}
+                    value={money(item.amount)}
+                    subtext={`${money(item.subtotal)} before VAT across ${item.paidCount} paid`}
+                  />
+                );
+              default: {
+                const exhaustive: never = item;
+                return exhaustive;
+              }
+            }
+          })}
         </KpiStrip>
 
         {notice}
@@ -1515,7 +1471,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
           aria-label="Invoicing sections"
           items={[
             { value: "work-log", label: "Work log" },
-            { value: "invoices", label: `Invoices (${invoices.length})` },
+            { value: "invoices", label: `Invoices (${savedPage.invoiceCount})` },
             { value: "settings", label: "Invoicing settings" },
           ]}
           value={activeTab}

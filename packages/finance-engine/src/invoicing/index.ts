@@ -5,7 +5,7 @@
  * invoice number formatting, KPI summaries, and UK tax year grouping.
  */
 
-import { getUkTaxYearForDate } from "../uk-tax-year.js";
+import { getUkTaxYearForDate } from "../uk-tax-year-calendar.js";
 
 export { getUkTaxYearForDate };
 
