@@ -166,3 +166,8 @@ export const mutedNote = cva({
     fontVariantNumeric: "tabular-nums",
   },
 });
+
+/** The closed plan details' summary: its ages and pounds line up as figures. */
+export const planDetailsSummaryText = cva({
+  base: { fontVariantNumeric: "tabular-nums" },
+});

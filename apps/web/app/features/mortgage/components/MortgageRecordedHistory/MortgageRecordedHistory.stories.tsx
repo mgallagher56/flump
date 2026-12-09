@@ -10,12 +10,12 @@ import {
 import { MortgageRecordedHistory } from "./MortgageRecordedHistory";
 
 /**
- * Open the section's drawer, closed by default for the page's figure budget. The Storybook
+ * Open the collapsible section, closed by default for the page's figure budget. The Storybook
  * decorator can render light and dark side by side, so every match is opened.
  */
 const openSection = async (canvasElement: HTMLElement) => {
   const canvas = within(canvasElement);
-  for (const button of canvas.getAllByRole("button", { name: "Show your recorded balances" })) {
+  for (const button of canvas.getAllByRole("button", { name: "Your recorded balances" })) {
     await userEvent.click(button);
   }
   return canvas;
@@ -35,14 +35,15 @@ const meta: Meta<typeof MortgageRecordedHistory> = {
 export default meta;
 type Story = StoryObj<typeof MortgageRecordedHistory>;
 
-/** As the page first shows it: the heading and a closed drawer, no figures. */
+/** As the page first shows it: the heading and a closed section, no figures. */
 export const Closed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getAllByRole("button", { name: "Show your recorded balances" })[0],
+      canvas.getAllByRole("button", { name: "Your recorded balances" })[0],
     ).toHaveAttribute("aria-expanded", "false");
-    await expect(canvas.queryByText("£108 above the schedule")).toBeNull();
+    // Closed content stays in the page for print, hidden on screen.
+    await expect(canvas.getAllByText("£108 above the schedule")[0]).not.toBeVisible();
   },
 };
 

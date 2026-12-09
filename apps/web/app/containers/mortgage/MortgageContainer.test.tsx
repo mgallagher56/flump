@@ -1,8 +1,9 @@
 import { firstResidentialFigures, getCurrentUKTaxYear } from "@flump/finance-engine";
 import type { RawAccount, RawAccountDetail, TaxRecord } from "@flump/finance-engine";
+import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
 import { countFigures, countNotSet, expectPageRules } from "@repo/ui/testing";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, vi } from "vite-plus/test";
+import { afterEach, beforeEach, vi } from "vite-plus/test";
 import type { MockInstance } from "vite-plus/test";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import {
@@ -12,6 +13,9 @@ import {
 } from "~/test/fixtures/contractResponses";
 import customRender from "~/testUtils/customRender";
 import MortgageContainer, { HOME_VALUE_NOT_SAVED } from "./MortgageContainer";
+
+// Each test starts from the sections' defaults, not one an earlier test opened.
+beforeEach(() => localStorage.removeItem(SECTION_OPEN_STORAGE_KEY));
 
 // Mock sub-components to keep container unit test focused
 vi.mock("~/features/mortgage/components/MortgageTracker/MortgageTracker", () => ({
@@ -2632,7 +2636,7 @@ describe("<MortgageContainer /> recorded balances (E30 v2 V3)", () => {
       { accountId: "m1", month: 7, year: 2026, value: -135_400 },
     ]);
     const { getByTestId } = customRender(<MortgageContainer />);
-    fireEvent.click(screen.getByRole("button", { name: "Show your recorded balances" }));
+    fireEvent.click(screen.getByRole("button", { name: "Your recorded balances" }));
     const schedule = getByTestId("mortgage-history-schedule");
     // July: 136,000 + 4.5% / 12 of it (510) - 900 = 135,610; recorded 135,400 is £210 below.
     expect(schedule.textContent).toContain("£210 below the schedule");
@@ -2651,7 +2655,7 @@ describe("<MortgageContainer /> recorded balances (E30 v2 V3)", () => {
     expect(countFigures(getByTestId("mortgage-history"))).toBe(0);
     // UX H4: the whole page before any disclosure is opened holds at most 12 figures.
     expectPageRules(container, { maxFigures: 12, maxNotSet: 0, projectionNotices: 0 });
-    fireEvent.click(screen.getByRole("button", { name: "Show your recorded balances" }));
+    fireEvent.click(screen.getByRole("button", { name: "Your recorded balances" }));
     // Opened: "Recorded each month since June 2026", the difference and its month, equity and its
     // month, and the schedule sentence's June 2026.
     expect(countFigures(getByTestId("mortgage-history"))).toBe(6);

@@ -75,9 +75,11 @@ describe("the mobile Retirement screen says what web's Retirement plan page says
 
   it("the what-if zone: its title, inputs, choices and the empty result", async () => {
     const { ZONE: z } = await load();
-    // Web's page keeps the zone's default title.
+    // The app's zone still says web's former words until its screen change (parity log, 9 Dec).
     expect(scenarioZone).toContain(`title = "${z.title}"`);
-    expect(planner).toContain(`showLabel="${z.show}"`);
+    expect(planner).toContain(`TRY_A_CHANGE_TITLE = "${z.tryTitle}"`);
+    expect(planner).toContain(`showLabel="${z.tryShow}"`);
+    expect(planner).toContain(`UPDATE_DETAILS_LABEL = "${z.updateDetails}"`);
     expect(planner).toContain(`<ProjectionNotice lead="${z.noticeLead}" />`);
     expect(planner).toContain(`<SliderField label="${z.retirementAge}"`);
     expect(z.planToAge).toBe(PLAN_TO_AGE_LABEL);
@@ -141,7 +143,8 @@ describe("the mobile Retirement screen says what web's Retirement plan page says
   it("Your plan details: the heading, description, every label and the save messages", async () => {
     const { PLAN_DETAILS: d } = await load();
     expect(planner).toContain(`title="${d.title}"`);
-    expect(planner).toContain(`description="${d.description}"`);
+    expect(planner).toContain(`"${d.description}"`);
+    expect(planner).toContain("description={PLAN_DETAILS_DESCRIPTION}");
     // Offline keeps the first sentence alone without "Save plan".
     expect(d.description.startsWith(d.readOnlyDescription)).toBe(true);
     expect(planner).toContain(`<SliderField label="${d.retirementAge}"`);

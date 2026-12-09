@@ -110,7 +110,9 @@ describe("the mobile Mortgage estimates screen says what web's page says", () =>
     expect(container).toContain(`aria-label="${z.tools}"`);
     expect(container).toContain(`{ value: "from-payment", label: "${z.fromPayment}" }`);
     expect(container).toContain(`{ value: "from-income", label: "${z.fromIncome}" }`);
-    expect(container).toContain(`{ value: "rate-change", label: "${z.rateChange}" }`);
+    // Web's rate change moved to Mortgage (spec choice F, parity log 9 Dec 2026); the app's tab
+    // goes in its own slice.
+    expect(container).not.toContain('value: "rate-change"');
     // The lead is web's badge with a full stop, only while a tax figure shows.
     expect(container).toContain(
       "lead={showsStampDuty ? `${DELTA_PANEL_COPY.unverifiedBadge}.` : undefined}",
@@ -120,7 +122,8 @@ describe("the mobile Mortgage estimates screen says what web's page says", () =>
 
   it("If rates change: the new-loan mode's two fields", async () => {
     const { RATE_NEW_LOAN: r } = await load();
-    expect(container).toContain('mode="new-loan"');
+    // The app's tab still uses the tool's new-loan mode; web's page no longer does.
+    expect(container).not.toContain('mode="new-loan"');
     expect(rateChange).toContain(`label="${r.loan}"`);
     expect(rateChange).toContain(`label="${r.rate}"`);
   });

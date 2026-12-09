@@ -1,11 +1,16 @@
-import { screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vite-plus/test";
+import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
+import { fireEvent, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
 import InvestmentReturns from "./InvestmentReturns";
 
 const HEADING = "Estimated return from your recorded balances";
 
 describe("InvestmentReturns", () => {
+  beforeEach(() => {
+    window.localStorage.removeItem(SECTION_OPEN_STORAGE_KEY);
+  });
+
   it("renders nothing without an investment account", () => {
     const { container } = customRender(
       <InvestmentReturns
@@ -38,6 +43,12 @@ describe("InvestmentReturns", () => {
         ]}
       />,
     );
+    // Closed to how many accounts it covers until opened (collapsible sections spec).
+    const toggle = screen.getByRole("button", { name: HEADING });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByText("2 investment accounts")).toBeDefined();
+    expect(screen.queryByRole("region", { name: "Stocks and Shares ISA" })).toBeNull();
+    fireEvent.click(toggle);
     const section = screen.getByRole("region", { name: HEADING });
     const isa = within(section).getByRole("region", { name: "Stocks and Shares ISA" });
     expect(within(isa).getByText("Overall, over 2 months")).toBeDefined();

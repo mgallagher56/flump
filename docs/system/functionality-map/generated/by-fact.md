@@ -173,7 +173,6 @@
 | `account-rate`                    | `web.debt.hero-and-kpis`                                          | web/debt                             | `/app/debt`                    |
 | `account-rate`                    | `web.debt.scenario-zone`                                          | web/debt                             | `/app/debt`                    |
 | `account-rate`                    | `web.history.forecast-drawer`                                     | web/history                          | `/app/accounts/history`        |
-| `account-rate`                    | `web.mortgage-estimates.scenario-zone`                            | web/mortgage-estimates               | `/app/mortgage-estimates`      |
 | `account-rate`                    | `web.mortgage.cost-details-drawer`                                | web/mortgage                         | `/app/mortgage`                |
 | `account-rate`                    | `web.mortgage.edit-dialog`                                        | web/mortgage                         | `/app/mortgage`                |
 | `account-rate`                    | `web.mortgage.empty-or-partial-state`                             | web/mortgage                         | `/app/mortgage`                |
@@ -783,7 +782,6 @@
 | `mortgage-payment`                  | `web.mortgage.scenario-zone`                                      | web/mortgage                    | `/app/mortgage`                |
 | `mortgage-rate-comparison`          | `mobile.mobile-more-page.mortgage-estimates-scenario-zone`        | mobile/mobile-more-page         | `/page/:key`                   |
 | `mortgage-rate-comparison`          | `mobile.mobile-more-page.mortgage-scenario-zone`                  | mobile/mobile-more-page         | `/page/:key`                   |
-| `mortgage-rate-comparison`          | `web.mortgage-estimates.scenario-zone`                            | web/mortgage-estimates          | `/app/mortgage-estimates`      |
 | `mortgage-rate-comparison`          | `web.mortgage.scenario-zone`                                      | web/mortgage                    | `/app/mortgage`                |
 | `mortgage-recorded-history`         | `web.mortgage.recorded-history`                                   | web/mortgage                    | `/app/mortgage`                |
 | `mtd-qualifying-income`             | `mobile.mobile-more-page.self-assessment-mtd-notice`              | mobile/mobile-more-page         | `/page/:key`                   |

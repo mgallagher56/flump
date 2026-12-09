@@ -1,4 +1,5 @@
 import type { RawAccount, RawAccountDetail } from "@flump/finance-engine";
+import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -147,6 +148,7 @@ const MIXED_DETAILS: Array<RawAccountDetail> = [
 const BARE: Array<Row> = [{ id: "b-saver", name: "Savings", type: "Saving", balance: 2500 }];
 
 beforeEach(() => {
+  window.localStorage.removeItem(SECTION_OPEN_STORAGE_KEY);
   vi.useFakeTimers({ toFake: ["Date"] });
   // The ISA months since 6 April and the recorded months are read on 4 December 2026.
   vi.setSystemTime(new Date("2026-12-04T12:00:00Z"));
@@ -250,8 +252,10 @@ describe("the first view", () => {
         "Stocks and shares ISAInvestmentBalance £12,000Edit",
         "Rainy day potSavingsBalance £500Edit",
       ],
+      // Closed to its summary on first view (collapsible sections spec, 9 Dec 2026); the
+      // content stays in the page, hidden, so its text is unchanged.
       returns:
-        "Estimated return from your recorded balancesStocks and shares ISA2026 (3 months)6.0%Overall, over 3 months6.0%Assumes £250 paid in each month, your monthly contribution.Investment returns can go down as well as up.The estimated annual return you set for this account is 6%.",
+        "Estimated return from your recorded balances1 investment accountStocks and shares ISA2026 (3 months)6.0%Overall, over 3 months6.0%Assumes £250 paid in each month, your monthly contribution.Investment returns can go down as well as up.The estimated annual return you set for this account is 6%.",
       zoneSummary: "Starts from your savings of £16,500 and £400 a month going in.",
       empty: false,
     });
