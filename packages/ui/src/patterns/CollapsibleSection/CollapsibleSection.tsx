@@ -1,9 +1,13 @@
+import { ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { useRememberedOpen } from "../../hooks/useRememberedOpen";
-import { SectionHeader } from "../SectionHeader/SectionHeader";
+import { Heading } from "../../primitives/Heading/Heading";
+import { Icon } from "../../primitives/Icon";
+import { IconTile } from "../../primitives/IconTile";
 import type { SectionHeaderProps } from "../SectionHeader/SectionHeader";
+import { sectionHeader } from "../SectionHeader/SectionHeader.styles";
 import { collapsibleSection } from "./CollapsibleSection.styles";
 
 export interface CollapsibleSectionProps extends Pick<
@@ -75,7 +79,14 @@ export const CollapsibleSection: FC<CollapsibleSectionProps> = ({
   summary,
   persistKey,
   className,
-  ...header
+  title,
+  description,
+  icon,
+  domain,
+  tone,
+  as = "h2",
+  titleAddon,
+  action,
 }) => {
   const generatedId = useId();
   const contentId = useId();
@@ -85,6 +96,13 @@ export const CollapsibleSection: FC<CollapsibleSectionProps> = ({
   const [pressed, setPressed] = useState(false);
   const isOpen = open ?? rememberedOpen;
   const slots = collapsibleSection();
+  const headerSlots = sectionHeader();
+  const headerId = `${id}-header`;
+  const summaryId = `${headerId}-summary`;
+  const closedSummary = isOpen ? undefined : summary;
+  const lastSpace = title.lastIndexOf(" ");
+  const titleHead = title.slice(0, lastSpace + 1);
+  const titleTail = title.slice(lastSpace + 1);
   // Read when the hash matches, so the effect runs per section rather than per render.
   const onOpenChangeRef = useRef(onOpenChange);
   useEffect(() => {
@@ -136,12 +154,48 @@ export const CollapsibleSection: FC<CollapsibleSectionProps> = ({
       data-testid={id}
       id={id}
     >
-      <SectionHeader
-        {...header}
-        disclosure={{ open: isOpen, onToggle: toggle, controls: contentId, summary }}
-        headingId={headingId}
-        id={`${id}-header`}
-      />
+      {/* SectionHeader's look, drawn here so the disclosure code loads only with this
+          component: pages that use PageSection alone stay as light as before. */}
+      <div className={headerSlots.root} data-testid={headerId} id={headerId}>
+        <IconTile domain={domain} icon={icon} tone={tone} />
+        <div className={headerSlots.text}>
+          <div className={headerSlots.titleRow}>
+            <Heading as={as} id={headingId} size="md" tabIndex={-1}>
+              {/* The name is the title alone, in both states (WAI disclosure); the summary
+                  below is its description while closed. */}
+              <button
+                aria-controls={contentId}
+                aria-describedby={closedSummary ? summaryId : undefined}
+                aria-expanded={isOpen}
+                className={slots.toggle}
+                data-testid={`${headerId}-toggle`}
+                id={`${headerId}-toggle`}
+                type="button"
+                onClick={toggle}
+              >
+                {titleHead}
+                {/* The last word and the chevron never break apart, so the chevron stays on
+                    the title's last line at 200% text. */}
+                <span className={slots.lastWord}>
+                  {titleTail}
+                  <span aria-hidden="true" className={slots.chevron}>
+                    <Icon icon={ChevronDown} size="sm" />
+                  </span>
+                </span>
+              </button>
+            </Heading>
+            {titleAddon}
+          </div>
+          {closedSummary ? (
+            <p className={headerSlots.description} data-testid={summaryId} id={summaryId}>
+              {closedSummary}
+            </p>
+          ) : description ? (
+            <p className={headerSlots.description}>{description}</p>
+          ) : null}
+        </div>
+        {action ? <div className={headerSlots.action}>{action}</div> : null}
+      </div>
       {/* Closed content is kept (what was typed survives) and hidden on screen only: printing
           shows every section. Not the hidden attribute, which the reset hides even in print. */}
       <div
