@@ -13,9 +13,9 @@ import {
   noMailApp,
   SEND_FEEDBACK,
 } from "../../copy/navigation";
+import { SETTINGS } from "../../copy/settings";
 import { appVersion } from "../../device/appVersion";
 import { feedbackMailto, SUPPORT_EMAIL } from "../../features/support/feedback";
-import { SETTINGS } from "../../copy/settings";
 import { MORE_FOOTER } from "../../navigation/navItems";
 import { moreEntries } from "../../navigation/pageSwitches";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";

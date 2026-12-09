@@ -3,7 +3,7 @@
  * `SchedulableTriggerInputTypes.MONTHLY` at 09:00 local time for days 1 to 28, and schedules the
  * next 12 single dates (clamped to shorter months and leap years) for days 29 to 31, topped up on
  * app open. Every reminder is scheduled under identifiers Flump owns
- * (`flump-check-in-reminder`, or `flump-check-in-reminder-1` to `-12`), so scheduling replaces the
+ * (`monthly-check-in-reminder`, or `monthly-check-in-reminder-1` to `-12`), so scheduling replaces the
  * previous one and disable/reset/sign-out only ever cancel Flump's reminders. All changes run one
  * at a time through a single promise chain.
  */
@@ -18,9 +18,9 @@ import { CHECK_IN_REMINDER_ID_KEY, CHECK_IN_REMINDER_KEY } from "./storageKeys";
 export const CHECK_IN_REMINDER_CHANNEL_ID = "check-in-reminder";
 export const CHECK_IN_REMINDER_ROUTE = "/check-in";
 /** The repeating reminder's identifier (days 1 to 28); dated ones add `-1` to `-12`. */
-export const CHECK_IN_REMINDER_IDENTIFIER = "flump-check-in-reminder";
+export const CHECK_IN_REMINDER_IDENTIFIER = "monthly-check-in-reminder";
 /** How many single dates are kept scheduled ahead for days 29 to 31. */
-export const DATED_REMINDER_COUNT = 12;
+const DATED_REMINDER_COUNT = 12;
 const CHECK_IN_REMINDER_HOUR = 9;
 const CHECK_IN_REMINDER_MINUTE = 0;
 
@@ -47,13 +47,13 @@ interface CheckInNotificationRequest {
 }
 
 /** A tapped notification: its route and a key (request identifier plus delivery date). */
-export interface CheckInTap {
+interface CheckInTap {
   route: string;
   key: string;
 }
 
 /** A notification still showing in the phone's notification list. */
-export interface PresentedNotification {
+interface PresentedNotification {
   identifier: string;
   route: string | null;
 }
