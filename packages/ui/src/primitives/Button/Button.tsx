@@ -2,7 +2,7 @@ import { Slot } from "@radix-ui/react-slot";
 import type { ComponentProps, MouseEvent } from "react";
 import { cx } from "../../../styled-system/css";
 import type { RecipeVariantProps } from "../../../styled-system/css";
-import { LiveRegion } from "../LiveRegion";
+import { LiveRegion } from "../LiveRegion/LiveRegion";
 import {
   buttonContentRecipe,
   buttonRecipe,

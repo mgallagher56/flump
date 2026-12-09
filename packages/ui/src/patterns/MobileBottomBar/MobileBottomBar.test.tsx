@@ -1,7 +1,7 @@
+import { materialGradients, stampShadows } from "@flump/tokens";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { domAs } from "../../testing";
-import { materialGradients, stampShadows } from "../../tokens";
 import { sampleNavItems } from "../AppShell/AppShell.fixtures";
 import { MobileBottomBar } from "./MobileBottomBar";
 

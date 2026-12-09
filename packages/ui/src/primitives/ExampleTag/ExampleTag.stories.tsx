@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
-import { Card } from "../Card";
+import { Card } from "../Card/Card";
 import { ExampleTag } from "./ExampleTag";
 
 const row = css({ display: "flex", gap: "4", flexWrap: "wrap", alignItems: "flex-start" });

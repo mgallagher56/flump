@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
-import { Button } from "../Button";
+import { Button } from "../Button/Button";
 import { Popover } from "./Popover";
 
 const trigger = <Button variant="outline">Pay schedule</Button>;

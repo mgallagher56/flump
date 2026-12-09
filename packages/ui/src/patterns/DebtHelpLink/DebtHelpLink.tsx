@@ -1,6 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import type { FC } from "react";
-import { Icon } from "../../primitives/Icon";
+import { Icon } from "../../primitives/Icon/Icon";
 import {
   debtHelpLinkAnchor as link,
   debtHelpLinkRoot as root,

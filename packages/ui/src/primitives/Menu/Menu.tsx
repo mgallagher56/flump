@@ -2,7 +2,7 @@ import type { IconComponent } from "@flump/icons/web";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import type { FC, ReactElement } from "react";
 import { cx } from "../../../styled-system/css";
-import { Icon } from "../Icon";
+import { Icon } from "../Icon/Icon";
 import {
   menuContentRecipe,
   menuGroupLabelRecipe,

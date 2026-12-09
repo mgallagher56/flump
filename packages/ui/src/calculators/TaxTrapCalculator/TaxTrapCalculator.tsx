@@ -23,7 +23,7 @@ import { TaxRatesStatusBanner } from "../../patterns/TaxRatesStatusBanner/TaxRat
 import { Button } from "../../primitives/Button/Button";
 import { CollapsibleDrawer } from "../../primitives/CollapsibleDrawer/CollapsibleDrawer";
 import { FormField } from "../../primitives/FormField/FormField";
-import { Icon } from "../../primitives/Icon";
+import { Icon } from "../../primitives/Icon/Icon";
 import { KpiCard } from "../../primitives/KpiCard/KpiCard";
 import { LiveRegion } from "../../primitives/LiveRegion/LiveRegion";
 import { formatMoney, formatNumber, Money } from "../../primitives/Money/Money";

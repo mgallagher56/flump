@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "@storybook/test";
-import { Button } from "../Button";
+import { Button } from "../Button/Button";
 import { ToastProvider, useToast } from "./Toast";
 import type { ToastOptions } from "./Toast";
 

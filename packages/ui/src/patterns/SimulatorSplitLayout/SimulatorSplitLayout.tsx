@@ -2,7 +2,7 @@ import { SlidersHorizontal } from "@flump/icons/web";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
-import { Icon } from "../../primitives/Icon";
+import { Icon } from "../../primitives/Icon/Icon";
 import {
   splitAdjustButton,
   splitGrid,

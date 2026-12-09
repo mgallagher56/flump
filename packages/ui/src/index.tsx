@@ -5,110 +5,274 @@ export * from "../styled-system/patterns";
 // Calculators
 export * from "./calculators/index.js";
 // Hooks and chart helpers
-export * from "./charts";
+export * from "./charts/axisDefaults";
+export * from "./charts/capSeriesWithOther";
+export * from "./charts/chartColor";
+export * from "./charts/chartCursor";
+export * from "./charts/chartInk";
+export * from "./charts/chartRules";
+export * from "./charts/formatAxisCurrency";
 // Foundations
-export * from "./foundations/ColorPalette";
-export * from "./foundations/SpacingAndRadii";
-export * from "./foundations/TypographyScale";
-export * from "./hooks";
-export * from "./patterns/AppShell";
-export * from "./patterns/BreathingRoomPreview";
-export * from "./patterns/ChartFigure";
-export * from "./patterns/ChartLegend";
-export * from "./patterns/ChartTooltipContent";
-export * from "./patterns/CheckInPreview";
-export * from "./patterns/CoachCard";
-export * from "./patterns/CollapsibleSection";
-export * from "./patterns/ConfirmDialog";
-export * from "./patterns/DashboardPreview";
-export * from "./patterns/DebtBorrowingPreview";
-export * from "./patterns/DebtHelpLink";
-export * from "./patterns/EmptyState";
-export * from "./patterns/HeroFigure";
-export * from "./patterns/HomeLogo";
+export * from "./foundations/ColorPalette/ColorPalette";
+export * from "./foundations/ColorPalette/ColorPalette.styles";
+export * from "./foundations/SpacingAndRadii/SpacingAndRadii";
+export * from "./foundations/SpacingAndRadii/SpacingAndRadii.styles";
+export * from "./foundations/TypographyScale/TypographyScale";
+export * from "./foundations/TypographyScale/TypographyScale.styles";
+export * from "./hooks/marketingTiming";
+export * from "./hooks/optionalStorage";
+export * from "./hooks/useAmbientMotion";
+export * from "./hooks/useChangeover";
+export * from "./hooks/useChartAnimation";
+export * from "./hooks/useDelayedPending";
+export * from "./hooks/useMovingFigure";
+export * from "./hooks/usePointerLight";
+export * from "./hooks/usePrefersReducedMotion";
+export * from "./hooks/useRememberedOpen";
+export * from "./hooks/useSaveConfirmation";
+export * from "./hooks/useSavedFigureChange";
+export * from "./hooks/useScenePower";
+export * from "./hooks/useSceneSettle";
+export * from "./hooks/useSetupProgressOnce";
+export * from "./hooks/useStepTransition";
+export * from "./hooks/useTableFilter";
+export * from "./hooks/useTableSort";
+export * from "./hooks/useThemePreference";
+export * from "./hooks/useTiltLight";
+export * from "./patterns/AppShell/AppNav.types";
+export * from "./patterns/AppShell/AppShell";
+export * from "./patterns/AppShell/AppShell.styles";
+export * from "./patterns/BreathingRoomPreview/BreathingRoomPreview";
+export * from "./patterns/BreathingRoomPreview/BreathingRoomPreview.wording";
+export * from "./patterns/ChartFigure/ChartFigure";
+export * from "./patterns/ChartFigure/ChartFigure.styles";
+export * from "./patterns/ChartLegend/ChartLegend";
+export * from "./patterns/ChartLegend/ChartLegend.styles";
+export * from "./patterns/ChartTooltipContent/ChartTooltipContent";
+export * from "./patterns/ChartTooltipContent/ChartTooltipContent.styles";
+export * from "./patterns/CheckInPreview/CheckInPreview";
+export * from "./patterns/CoachCard/CoachCard";
+export * from "./patterns/CoachCard/CoachCard.styles";
+export * from "./patterns/CollapsibleSection/CollapsibleSection";
+export * from "./patterns/CollapsibleSection/CollapsibleSection.styles";
+export * from "./patterns/ConfirmDialog/ConfirmDialog";
+export * from "./patterns/DashboardPreview/DashboardPreview";
+export * from "./patterns/DebtBorrowingPreview/DebtBorrowingPreview";
+export * from "./patterns/DebtHelpLink/DebtHelpLink";
+export * from "./patterns/DebtHelpLink/DebtHelpLink.styles";
+export * from "./patterns/EmptyState/EmptyState";
+export * from "./patterns/EmptyState/EmptyState.styles";
+export * from "./patterns/HeroFigure/HeroFigure";
+export * from "./patterns/HeroFigure/HeroFigure.styles";
+export * from "./patterns/HomeLogo/HomeLogo";
+export * from "./patterns/HomeLogo/HomeLogo.styles";
 // Financial Patterns
-export * from "./patterns/KpiStrip";
-export * from "./patterns/MarginalRateChart";
-export * from "./patterns/MobileBottomBar";
-export * from "./patterns/MoneyHelperGuidance";
-export * from "./patterns/NavDrawer";
-export * from "./patterns/OrbGroup";
-export * from "./patterns/PageHeader";
-export * from "./patterns/PageSection";
-export * from "./patterns/PreviewFrame";
-export * from "./patterns/ProjectionNotice";
-export * from "./patterns/ResultBlock";
-export * from "./patterns/SavingsPensionPreview";
-export * from "./patterns/ScenarioZone";
-export * from "./patterns/SectionBand";
-export * from "./patterns/SectionHeader";
-export * from "./patterns/SideNav";
-export * from "./patterns/SimulatorSplitLayout";
-export * from "./patterns/SiteFooter";
-export * from "./patterns/StoragePreference";
-export * from "./patterns/TakeHomeDeltaPanel";
-export * from "./patterns/TaxRatesStatusBanner";
-export * from "./patterns/ThemeToggle";
-export * from "./patterns/TopBar";
+export * from "./patterns/KpiStrip/KpiStrip";
+export * from "./patterns/KpiStrip/KpiStrip.styles";
+export * from "./patterns/MarginalRateChart/MarginalRateChart";
+export * from "./patterns/MarginalRateChart/MarginalRateChart.styles";
+export * from "./patterns/MobileBottomBar/MobileBottomBar";
+export * from "./patterns/MobileBottomBar/MobileBottomBar.styles";
+export * from "./patterns/MoneyHelperGuidance/MoneyHelperGuidance";
+export * from "./patterns/MoneyHelperGuidance/MoneyHelperGuidance.styles";
+export * from "./patterns/NavDrawer/NavDrawer";
+export * from "./patterns/NavDrawer/NavDrawer.styles";
+export * from "./patterns/OrbGroup/OrbGroup";
+export { orbGroupGlobalCss } from "./patterns/OrbGroup/OrbGroup.styles";
+export * from "./patterns/PageHeader/PageHeader";
+export * from "./patterns/PageHeader/PageHeader.styles";
+export * from "./patterns/PageSection/PageSection";
+export * from "./patterns/PageSection/PageSection.styles";
+export * from "./patterns/PreviewFrame/PreviewFrame";
+export * from "./patterns/ProjectionNotice/ProjectionNotice";
+export * from "./patterns/ProjectionNotice/ProjectionNotice.styles";
+export * from "./patterns/ResultBlock/ResultBlock";
+export * from "./patterns/ResultBlock/ResultBlock.styles";
+export * from "./patterns/SavingsPensionPreview/SavingsPensionPreview";
+export * from "./patterns/ScenarioZone/ScenarioZone";
+export * from "./patterns/ScenarioZone/ScenarioZone.styles";
+export * from "./patterns/SectionBand/SectionBand";
+export * from "./patterns/SectionBand/SectionBand.styles";
+export * from "./patterns/SectionHeader/SectionHeader";
+export * from "./patterns/SectionHeader/SectionHeader.styles";
+export * from "./patterns/SideNav/SideNav";
+export * from "./patterns/SideNav/SideNav.styles";
+export * from "./patterns/SimulatorSplitLayout/SimulatorSplitLayout";
+export * from "./patterns/SimulatorSplitLayout/SimulatorSplitLayout.styles";
+export * from "./patterns/SiteFooter/SiteFooter";
+export * from "./patterns/SiteFooter/SiteFooter.styles";
+export * from "./patterns/StoragePreference/StoragePreference";
+export * from "./patterns/StoragePreference/StoragePreference.styles";
+export * from "./patterns/TakeHomeDeltaPanel/copy";
+export * from "./patterns/TakeHomeDeltaPanel/TakeHomeDeltaPanel";
+export * from "./patterns/TakeHomeDeltaPanel/TakeHomeDeltaPanel.styles";
+export * from "./patterns/TaxRatesStatusBanner/TaxRatesStatusBanner";
+export * from "./patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.styles";
+export * from "./patterns/ThemeToggle/ThemeToggle";
+export * from "./patterns/ThemeToggle/ThemeToggle.styles";
+export * from "./patterns/TopBar/TopBar";
+export * from "./patterns/TopBar/TopBar.styles";
 // Primitives
-export * from "./primitives/Button";
-export * from "./primitives/Card";
-export * from "./primitives/CarouselDots";
-export * from "./primitives/CarouselStepButton";
-export * from "./primitives/Checkbox";
-export * from "./primitives/CollapsibleDrawer";
-export * from "./primitives/CurrencyInput";
-export * from "./primitives/DataList";
-export * from "./primitives/DatePicker";
-export * from "./primitives/Dialog";
-export * from "./primitives/DocumentIllustration";
-export * from "./primitives/ExampleTag";
-export * from "./primitives/FigureWorking";
-export * from "./primitives/FigureWorkingGroup";
-export * from "./primitives/FlumpLogo";
-export * from "./primitives/FormField";
-export * from "./primitives/Heading";
-export * from "./primitives/Icon";
-export * from "./primitives/IconTile";
-export * from "./primitives/Illustration";
-export * from "./primitives/InfoTip";
-export * from "./primitives/InlineAlert";
-export * from "./primitives/KpiCard";
-export { LiveRegion, type LiveRegionProps } from "./primitives/LiveRegion";
-export * from "./primitives/Menu";
-export * from "./primitives/Money";
-export * from "./primitives/OrbImage";
-export * from "./primitives/PendingReveal";
-export * from "./primitives/PercentInput";
-export * from "./primitives/Popover";
-export * from "./primitives/ProgressBar";
-export * from "./primitives/ProgressRing";
-export * from "./primitives/RadioCardGroup";
-export * from "./primitives/SavedFigure";
-export * from "./primitives/Select";
-export * from "./primitives/Sheet";
-export * from "./primitives/Skeleton";
-export * from "./primitives/SliderField";
-export * from "./primitives/StatusBadge";
-export * from "./primitives/Stepper";
-export * from "./primitives/Switch";
-export * from "./primitives/Table";
-export * from "./primitives/TableToolbar";
-export * from "./primitives/Tabs";
-export * from "./primitives/Text";
-export * from "./primitives/TextInput";
-export * from "./primitives/Toast";
-export * from "./primitives/Tooltip";
+export * from "./primitives/Button/Button";
+export * from "./primitives/Button/Button.styles";
+export * from "./primitives/Card/Card";
+export * from "./primitives/Card/Card.styles";
+export * from "./primitives/CarouselDots/CarouselDots";
+export * from "./primitives/CarouselDots/CarouselDots.styles";
+export * from "./primitives/CarouselStepButton/CarouselStepButton";
+export * from "./primitives/CarouselStepButton/CarouselStepButton.styles";
+export * from "./primitives/Checkbox/Checkbox";
+export * from "./primitives/Checkbox/Checkbox.styles";
+export * from "./primitives/CollapsibleDrawer/CollapsibleDrawer";
+export * from "./primitives/CollapsibleDrawer/CollapsibleDrawer.styles";
+export * from "./primitives/CurrencyInput/CurrencyInput";
+export * from "./primitives/CurrencyInput/CurrencyInput.styles";
+export {
+  formatCurrencyInput,
+  formatEnGbNumber,
+  MONEY_CHARS,
+  PERCENT_CHARS,
+  parseCurrencyInput,
+  parseEnGbNumber,
+  roundToDecimals,
+  roundToPennies,
+} from "./primitives/CurrencyInput/parseCurrency";
+export * from "./primitives/DataList/DataList";
+export * from "./primitives/DataList/DataList.styles";
+export { DatePicker, type DatePickerProps } from "./primitives/DatePicker/DatePicker";
+export * from "./primitives/Dialog/Dialog";
+export * from "./primitives/Dialog/Dialog.styles";
+export { focusWithoutJump } from "./primitives/Dialog/useDialogFocusReturn";
+export * from "./primitives/DocumentIllustration/DocumentIllustration";
+export * from "./primitives/DocumentIllustration/DocumentIllustration.styles";
+export * from "./primitives/ExampleTag/ExampleTag";
+export * from "./primitives/ExampleTag/ExampleTag.styles";
+export * from "./primitives/FigureWorking/FigureWorking";
+export * from "./primitives/FigureWorking/FigureWorking.styles";
+export * from "./primitives/FigureWorkingGroup/FigureWorkingGroup";
+export * from "./primitives/FigureWorkingGroup/FigureWorkingGroup.styles";
+export * from "./primitives/FlumpLogo/FlumpLogo";
+export { flumpLogoRecipe } from "./primitives/FlumpLogo/FlumpLogo.styles";
+export * from "./primitives/FormField/FormField";
+export * from "./primitives/FormField/FormField.styles";
+export * from "./primitives/Heading/Heading";
+export * from "./primitives/Heading/Heading.styles";
+export * from "./primitives/Icon/Icon";
+export * from "./primitives/Icon/Icon.styles";
+export * from "./primitives/IconTile/IconTile";
+export * from "./primitives/IconTile/IconTile.styles";
+export * from "./primitives/Illustration/Illustration";
+export { DocumentShapeList } from "./primitives/Illustration/Illustration.documentShapes";
+export {
+  DOCUMENT_GRID_WIDTH,
+  DOCUMENT_MIN_TEXT,
+  DOCUMENT_MIN_WIDTH,
+  DOCUMENT_SPACING,
+  type DocumentInk,
+  type DocumentOrbAccent,
+  type DocumentPicture,
+  type DocumentPiece,
+  type DocumentShape,
+  type DocumentSurface,
+  documentAppIds,
+  documentDefinitions,
+  documentExtraIds,
+  documentInksBySurface,
+  documentOrbInksByAccent,
+  documentRoleTokens,
+  documentSceneIds,
+  documentScenes,
+  EXAMPLE_TAG,
+  tornEdgePath,
+  walkDocument,
+} from "./primitives/Illustration/Illustration.documents";
+export {
+  budgetSproutShapes,
+  illustrationScenes,
+  type SceneColorRole,
+  type ScenePart,
+  type SceneShape,
+  SceneShapeList,
+  sceneDefinitions,
+} from "./primitives/Illustration/Illustration.scenes";
+export {
+  illustrationRecipe,
+  sceneClasses,
+} from "./primitives/Illustration/Illustration.scenes.styles";
+export {
+  documentClasses,
+  documentOrbClasses,
+  documentOrbRoleTokens,
+} from "./primitives/Illustration/Illustration.styles";
+export * from "./primitives/InfoTip/InfoTip";
+export * from "./primitives/InfoTip/InfoTip.styles";
+export * from "./primitives/InlineAlert/InlineAlert";
+export * from "./primitives/InlineAlert/InlineAlert.styles";
+export * from "./primitives/KpiCard/KpiCard";
+export * from "./primitives/KpiCard/KpiCard.styles";
+export { LiveRegion, type LiveRegionProps } from "./primitives/LiveRegion/LiveRegion";
+export * from "./primitives/Menu/Menu";
+export * from "./primitives/Menu/Menu.styles";
+export * from "./primitives/Money/Money";
+export * from "./primitives/Money/Money.styles";
+export * from "./primitives/OrbImage/OrbImage";
+export { orbImageGlobalCss } from "./primitives/OrbImage/OrbImage.styles";
+export * from "./primitives/PendingReveal/PendingReveal";
+export * from "./primitives/PendingReveal/PendingReveal.styles";
+export * from "./primitives/PercentInput/PercentInput";
+export * from "./primitives/PercentInput/PercentInput.styles";
+export * from "./primitives/Popover/Popover";
+export * from "./primitives/Popover/Popover.styles";
+export * from "./primitives/ProgressBar/ProgressBar";
+export * from "./primitives/ProgressBar/ProgressBar.styles";
+export * from "./primitives/ProgressRing/ProgressRing";
+export * from "./primitives/ProgressRing/ProgressRing.styles";
+export * from "./primitives/RadioCardGroup/RadioCardGroup";
+export * from "./primitives/RadioCardGroup/RadioCardGroup.styles";
+export * from "./primitives/SavedFigure/SavedFigure";
+export * from "./primitives/SavedFigure/SavedFigure.styles";
+export * from "./primitives/Select/Select";
+export * from "./primitives/Select/Select.styles";
+export * from "./primitives/Sheet/Sheet";
+export * from "./primitives/Sheet/Sheet.styles";
+export * from "./primitives/Skeleton/Skeleton";
+export * from "./primitives/Skeleton/Skeleton.styles";
+export * from "./primitives/SliderField/SliderField";
+export * from "./primitives/SliderField/SliderField.styles";
+export * from "./primitives/StatusBadge/StatusBadge";
+export * from "./primitives/StatusBadge/StatusBadge.styles";
+export * from "./primitives/Stepper/Stepper";
+export * from "./primitives/Stepper/Stepper.styles";
+export * from "./primitives/Switch/Switch";
+export * from "./primitives/Switch/Switch.styles";
+export * from "./primitives/Table/Table";
+export * from "./primitives/Table/Table.styles";
+export * from "./primitives/TableToolbar/TableToolbar";
+export * from "./primitives/TableToolbar/TableToolbar.styles";
+export * from "./primitives/Tabs/Tabs";
+export * from "./primitives/Tabs/Tabs.styles";
+export * from "./primitives/Text/Text";
+export * from "./primitives/Text/Text.styles";
+export * from "./primitives/TextInput/TextInput";
+export * from "./primitives/TextInput/TextInput.styles";
+export * from "./primitives/Toast/Toast";
+export * from "./primitives/Toast/Toast.styles";
+export * from "./primitives/Tooltip/Tooltip";
+export * from "./primitives/Tooltip/Tooltip.styles";
 // Explicit names shadow Panda's generated visually-hidden JSX pattern (star-export ambiguity).
-export { VisuallyHidden, type VisuallyHiddenProps } from "./primitives/VisuallyHidden";
-export * from "./primitives/WholeNumberInput";
+export {
+  VisuallyHidden,
+  type VisuallyHiddenProps,
+} from "./primitives/VisuallyHidden/VisuallyHidden";
+export * from "./primitives/WholeNumberInput/WholeNumberInput";
+export * from "./primitives/WholeNumberInput/WholeNumberInput.styles";
 // Page building blocks (E16 P12, P13). The templates themselves stay Storybook-only.
 export {
   PageBody,
   type PageBodyProps,
   PageSkeleton,
   type PageSkeletonProps,
-} from "./templates/PageTemplates";
+} from "./templates/PageTemplates/PageTemplates";
 
 // Page-rules test helpers are not exported here: import them from "@repo/ui/testing".
 
@@ -116,4 +280,4 @@ export {
 // The web app does not depend on `@flump/format` directly, so it takes them from here.
 export { formatDate, formatMonthYear, ordinalDay } from "@flump/format";
 // Export Tokens
-export * from "./tokens";
+export * from "@flump/tokens";

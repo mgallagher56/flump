@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
-import { StatusBadge } from "../StatusBadge";
+import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { DataList } from "./DataList";
 import type { DataListItem } from "./DataList";
 

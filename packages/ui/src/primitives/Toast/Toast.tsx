@@ -10,10 +10,10 @@ import {
 } from "react";
 import type { FC, FocusEvent, KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
-import { Icon } from "../Icon";
-import { INLINE_ALERT_TONE_META } from "../InlineAlert";
-import type { InlineAlertTone } from "../InlineAlert";
-import { LiveRegion } from "../LiveRegion";
+import { Icon } from "../Icon/Icon";
+import { INLINE_ALERT_TONE_META } from "../InlineAlert/InlineAlert";
+import type { InlineAlertTone } from "../InlineAlert/InlineAlert";
+import { LiveRegion } from "../LiveRegion/LiveRegion";
 import {
   toastActionRecipe,
   toastBodyRecipe,

@@ -1,6 +1,6 @@
 import { Check, X } from "lucide-react";
 import type { FC } from "react";
-import { Icon } from "../../primitives/Icon";
+import { Icon } from "../../primitives/Icon/Icon";
 import {
   pageRulesCard,
   pageRulesExample,

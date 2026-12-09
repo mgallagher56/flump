@@ -2,7 +2,7 @@ import * as RadixDialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
-import { Icon } from "../Icon";
+import { Icon } from "../Icon/Icon";
 import { visuallyHiddenRecipe } from "../VisuallyHidden/VisuallyHidden.styles";
 import {
   dialogCloseRecipe,

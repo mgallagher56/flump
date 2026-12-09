@@ -1,7 +1,9 @@
 import type { FC } from "react";
 import { css } from "../../../styled-system/css";
-import { CHART_RULES, chartColor, formatAxisCurrency, SERIES_ROLES } from "../../charts";
-import type { ChartColorRole } from "../../charts";
+import { chartColor, SERIES_ROLES } from "../../charts/chartColor";
+import type { ChartColorRole } from "../../charts/chartColor";
+import { CHART_RULES } from "../../charts/chartRules";
+import { formatAxisCurrency } from "../../charts/formatAxisCurrency";
 import {
   axisText,
   caption,

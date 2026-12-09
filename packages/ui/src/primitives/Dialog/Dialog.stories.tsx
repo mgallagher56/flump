@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "@storybook/test";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { Button } from "../Button";
+import { Button } from "../Button/Button";
 import { Dialog } from "./Dialog";
 
 /** Portalled content escapes the preview's themed wrapper, so theme the document root too. */

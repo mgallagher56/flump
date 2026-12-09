@@ -1,8 +1,8 @@
 // @vitest-environment node
 import fs from "node:fs";
 import path from "node:path";
+import { MEDIUM_DEPTH_KEYS, materialGradients, stampShadows } from "@flump/tokens";
 import { describe, expect, it } from "vite-plus/test";
-import { MEDIUM_DEPTH_KEYS, materialGradients, stampShadows } from "./index";
 
 /**
  * The web app's own tokens stay off the marketing site (app redesign G11). The shared preset leaves

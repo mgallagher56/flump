@@ -1,7 +1,7 @@
+import { materialGradients } from "@flump/tokens";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { appLookRule } from "../../testing/appLookRules";
-import { materialGradients } from "../../tokens";
 
 const DARK =
   ':where([data-look="app"].dark, [data-look="app"] .dark, [data-look="app"][data-theme="dark"], [data-look="app"] [data-theme="dark"])';

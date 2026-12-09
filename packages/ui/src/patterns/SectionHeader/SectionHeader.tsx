@@ -3,8 +3,8 @@ import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { Heading } from "../../primitives/Heading/Heading";
 import type { HeadingElement } from "../../primitives/Heading/Heading";
-import { IconTile } from "../../primitives/IconTile";
-import type { IconTileDomain, IconTileTone } from "../../primitives/IconTile";
+import { IconTile } from "../../primitives/IconTile/IconTile";
+import type { IconTileDomain, IconTileTone } from "../../primitives/IconTile/IconTile";
 import { sectionHeader } from "./SectionHeader.styles";
 
 export interface SectionHeaderProps {

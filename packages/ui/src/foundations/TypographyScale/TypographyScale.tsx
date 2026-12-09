@@ -1,6 +1,6 @@
+import { fontSizes, fonts } from "@flump/tokens";
 import type { FC } from "react";
 import { css, cx } from "../../../styled-system/css";
-import { fontSizes, fonts } from "../../tokens";
 import { specimenRow, specimenSection } from "./TypographyScale.styles";
 
 // Literal textStyle names so Panda can extract each class statically.

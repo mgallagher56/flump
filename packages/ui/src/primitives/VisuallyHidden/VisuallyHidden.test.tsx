@@ -1,6 +1,6 @@
+import { colors, semanticTokens } from "@flump/tokens";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import { colors, semanticTokens } from "../../tokens";
 import { VisuallyHidden } from "./VisuallyHidden";
 
 // WCAG 2.x relative luminance / contrast, computed from the token values.

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
-import { Button } from "../Button";
+import { Button } from "../Button/Button";
 import { Banner, InlineAlert } from "./InlineAlert";
 import type { InlineAlertTone } from "./InlineAlert";
 

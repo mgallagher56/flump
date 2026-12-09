@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { css } from "../../../styled-system/css";
 import { domAs } from "../../testing";
-import { Button } from "../Button";
+import { Button } from "../Button/Button";
 import { Sheet } from "./Sheet";
 import type { SheetProps } from "./Sheet";
 

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { AppShell } from "../../patterns/AppShell/AppShell";
-import { PageHeader } from "../../patterns/PageHeader";
+import { PageHeader } from "../../patterns/PageHeader/PageHeader";
 import { domAs, expectPageRules } from "../../testing";
 import {
   DashboardTemplate,

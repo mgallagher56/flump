@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "@storybook/test";
-import { PageHeader } from "../../patterns/PageHeader";
+import { PageHeader } from "../../patterns/PageHeader/PageHeader";
 import { expectPageRules } from "../../testing";
 import {
   DashboardTemplate,

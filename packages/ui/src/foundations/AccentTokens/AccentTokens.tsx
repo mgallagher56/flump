@@ -1,7 +1,7 @@
 import { CalendarCheck } from "@flump/icons/web";
 import type { FC } from "react";
 import { css } from "../../../styled-system/css";
-import { Icon } from "../../primitives/Icon";
+import { Icon } from "../../primitives/Icon/Icon";
 import {
   accentCard,
   accentFills,
