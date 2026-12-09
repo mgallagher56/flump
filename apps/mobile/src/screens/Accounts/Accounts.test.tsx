@@ -490,6 +490,7 @@ const SWITCHABLE_SEEDS = [
   { name: "Easy access savings", type: "Saving", balance: 8200, nov: 8200 },
   { name: "Rainy day", type: "Saving", balance: -150, nov: -150 },
   { name: "Credit card", type: "Credit Card", balance: -650, nov: -650 },
+  { name: "Car loan", type: "Loan", balance: -8400, nov: -8400 },
 ] as const;
 /** The rows of one group, by test id, in order. */
 const rowIdsIn = (group: string) =>
@@ -525,26 +526,29 @@ async function renderSwitchable() {
   return h;
 }
 
-describe("Accounts: switching Hide amounts moves no account between groups (S18 follow-up)", () => {
+describe("Accounts: Hide amounts groups by kind, so no sign is given away (S18 follow-up)", () => {
   afterEach(() => jest.useRealTimers());
-  it("a below-zero savings account keeps its group and place, hidden or shown; totals are masked when hidden", async () => {
+  it("hidden, a below-zero savings account sits with savings; shown, under what you owe; totals masked when hidden", async () => {
     const h = await renderSwitchable();
     const row = (name: string) => `account-row-${h.idOf(name)}`;
-    // The shared rule (DECISIONS, 27 Nov 2026): a savings balance below zero sits under what you owe.
-    const own = [row("Everyday"), row("Easy access savings")];
-    const owe = [row("Rainy day"), row("Credit card")];
-    expect(rowIdsIn("accounts-own")).toEqual(own);
-    expect(rowIdsIn("accounts-owe")).toEqual(owe);
+    // Shown, the shared rule (DECISIONS, 27 Nov 2026): a savings balance below zero is owed.
+    const shownOwn = [row("Everyday"), row("Easy access savings")];
+    const shownOwe = [row("Rainy day"), row("Credit card"), row("Car loan")];
+    // Hidden, by kind alone, so its group never says the balance is below zero.
+    const hiddenOwn = [row("Everyday"), row("Easy access savings"), row("Rainy day")];
+    const hiddenOwe = [row("Credit card"), row("Car loan")];
+    expect(rowIdsIn("accounts-own")).toEqual(shownOwn);
+    expect(rowIdsIn("accounts-owe")).toEqual(shownOwe);
     expect(screen.getByTestId("accounts-own-total").props.accessibilityLabel).toBe(
       "Total you own, £10,200",
     );
     expect(screen.getByTestId("accounts-owe-total").props.accessibilityLabel).toBe(
-      "Total you owe, £800",
+      "Total you owe, £9,200",
     );
 
     await switchHidden(true);
-    expect(rowIdsIn("accounts-own")).toEqual(own);
-    expect(rowIdsIn("accounts-owe")).toEqual(owe);
+    expect(rowIdsIn("accounts-own")).toEqual(hiddenOwn);
+    expect(rowIdsIn("accounts-owe")).toEqual(hiddenOwe);
     expect(screen.getByTestId("accounts-own-total").props.accessibilityLabel).toBe(
       "Total you own, Hidden",
     );
@@ -552,16 +556,20 @@ describe("Accounts: switching Hide amounts moves no account between groups (S18 
       "Total you owe, Hidden",
     );
     expect(screen.queryByText(/£[\d,]+/, { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByText(/below zero/, { includeHiddenElements: true })).toBeNull();
 
     await switchHidden(false);
-    expect(rowIdsIn("accounts-own")).toEqual(own);
-    expect(rowIdsIn("accounts-owe")).toEqual(owe);
+    expect(rowIdsIn("accounts-own")).toEqual(shownOwn);
+    expect(rowIdsIn("accounts-owe")).toEqual(shownOwe);
   });
 
-  it("switching keeps every row and group total mounted, so screen reader focus stays put", async () => {
+  it("switching keeps every row that stays in its group, and both totals, mounted", async () => {
     const h = await renderSwitchable();
+    // Rainy day changes group, so it alone is drawn afresh; Credit card becomes first and stays.
     const tracked = [
-      ...SWITCHABLE_SEEDS.map((s) => `account-row-${h.idOf(s.name)}`),
+      ...SWITCHABLE_SEEDS.flatMap((s) =>
+        s.name === "Rainy day" ? [] : [`account-row-${h.idOf(s.name)}`],
+      ),
       "accounts-own-total",
       "accounts-owe-total",
     ];
