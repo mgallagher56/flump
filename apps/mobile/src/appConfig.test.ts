@@ -1,8 +1,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { dark } from "@flump/tokens/native";
+import { dark, light } from "@flump/tokens/native";
 import type { AndroidManifest } from "expo/config-plugins";
-import config, { FACE_ID_PERMISSION, ICON_BACKGROUND } from "../app.config";
+import config, {
+  FACE_ID_PERMISSION,
+  ICON_BACKGROUND,
+  SPLASH,
+  SPLASH_BACKGROUND,
+} from "../app.config";
 import { FACE_ID_PERMISSION as COPY_FACE_ID_PERMISSION } from "./copy/accountData";
 
 const options = (name: string) =>
@@ -42,6 +47,22 @@ describe("app.config icon (logo K2, 27 Nov 2026)", () => {
   it("sits on the Midnight canvas", () => {
     expect(ICON_BACKGROUND).toBe(dark.colors["surface.canvas"]);
     expect(config.android?.adaptiveIcon?.backgroundColor).toBe(ICON_BACKGROUND);
+  });
+});
+
+describe("app.config splash screen (basics sweep, 9 Dec 2026)", () => {
+  it("is set through expo-splash-screen with the light and dark images, which exist", () => {
+    expect(options("expo-splash-screen")).toBe(SPLASH);
+    for (const file of [SPLASH.image, SPLASH.dark.image]) {
+      expect(existsSync(resolve(__dirname, "..", file))).toBe(true);
+      expect(size(file)).toEqual([1024, 1024]);
+    }
+  });
+
+  it("sits on each theme's canvas", () => {
+    expect(SPLASH.backgroundColor).toBe(light.colors["surface.canvas"]);
+    expect(SPLASH.dark.backgroundColor).toBe(dark.colors["surface.canvas"]);
+    expect(SPLASH_BACKGROUND.light).toBe(light.colors["surface.canvas"]);
   });
 });
 

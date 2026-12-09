@@ -6,9 +6,11 @@
 //   canvas, for iOS and the store listing.
 // - apps/mobile/assets/adaptive-icon.png: 1024 square, transparent, the same drawing kept inside
 //   Android's safe zone (the middle 66 of 108 dp, a circle), over a Midnight background layer.
+// - apps/mobile/assets/splash-icon.png and splash-icon-dark.png: 1024 square, transparent, the
+//   light and the dark drawing, for the splash screen on each theme's canvas (app.config.ts).
 import { resolve } from "node:path";
 import { chromium } from "@playwright/test";
-import { dark } from "../../../packages/tokens/src/native.generated";
+import { dark, light } from "../../../packages/tokens/src/native.generated";
 import {
   floorLayout,
   LOGO_FLOOR,
@@ -19,15 +21,8 @@ import {
 
 const OUT = resolve(import.meta.dirname, "../../mobile/assets");
 const SIDE = 1024;
-const c = dark.colors;
-const tone = {
-  teal: c["logo.teal"],
-  sky: c["logo.sky"],
-  violet: c["logo.violet"],
-  rose: c["logo.rose"],
-};
-// The dark theme's glass.
-const O = LOGO_OPACITY.dark;
+type Theme = "light" | "dark";
+const COLOURS = { light: light.colors, dark: dark.colors } as const;
 
 /** The drawing's extent in view box units, the dark floor shadow included. */
 const floor = floorLayout(LOGO_FLOOR);
@@ -38,7 +33,16 @@ const box = {
   bottom: floor.contact.cy + floor.contact.ry,
 };
 
-function logo(): string {
+function logo(theme: Theme): string {
+  const c = COLOURS[theme];
+  const tone = {
+    teal: c["logo.teal"],
+    sky: c["logo.sky"],
+    violet: c["logo.violet"],
+    rose: c["logo.rose"],
+  };
+  // The theme's glass.
+  const O = LOGO_OPACITY[theme];
   const defs = [
     `<radialGradient id="contact"><stop offset="0" stop-color="${c["logo.shadow"]}" stop-opacity="0.75"/><stop offset="0.6" stop-color="${c["logo.shadow"]}" stop-opacity="0.4"/><stop offset="1" stop-color="${c["logo.shadow"]}" stop-opacity="0"/></radialGradient>`,
     `<radialGradient id="pool"><stop offset="0" stop-color="${tone.teal}" stop-opacity="0.5"/><stop offset="0.45" stop-color="${tone.teal}" stop-opacity="0.2"/><stop offset="1" stop-color="${tone.teal}" stop-opacity="0"/></radialGradient>`,
@@ -73,13 +77,13 @@ function logo(): string {
 }
 
 /** The drawing scaled by `scale` pixels per unit and centred on the square. */
-function icon(scale: number, background: string | null): string {
+function icon(scale: number, background: string | null, theme: Theme = "dark"): string {
   const w = box.right - box.left;
   const h = box.bottom - box.top;
   const x = SIDE / 2 - (box.left + w / 2) * scale;
   const y = SIDE / 2 - (box.top + h / 2) * scale;
   const ground = background ? `<rect width="${SIDE}" height="${SIDE}" fill="${background}"/>` : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${SIDE}" height="${SIDE}" viewBox="0 0 ${SIDE} ${SIDE}">${ground}<g transform="translate(${x} ${y}) scale(${scale})">${logo()}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${SIDE}" height="${SIDE}" viewBox="0 0 ${SIDE} ${SIDE}">${ground}<g transform="translate(${x} ${y}) scale(${scale})">${logo(theme)}</g></svg>`;
 }
 
 const w = box.right - box.left;
@@ -89,11 +93,15 @@ const iosScale = (SIDE * 0.66) / h;
 const safeDiameter = (SIDE * 66) / 108;
 const androidScale = safeDiameter / Math.hypot(w, h);
 
-const browser = await chromium.launch();
+// CHROMIUM_PATH: a Chromium other than the one Playwright installed (a cloud session has one).
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const page = await browser.newPage({ viewport: { width: SIDE, height: SIDE } });
 for (const [file, svg, transparent] of [
-  ["icon.png", icon(iosScale, c["surface.canvas"]), false],
+  ["icon.png", icon(iosScale, dark.colors["surface.canvas"]), false],
   ["adaptive-icon.png", icon(androidScale, null), true],
+  // Android 12 and later crop the splash image to a circle, so it keeps the adaptive icon's size.
+  ["splash-icon.png", icon(androidScale, null, "light"), true],
+  ["splash-icon-dark.png", icon(androidScale, null, "dark"), true],
 ] as const) {
   await page.setContent(`<style>html,body{margin:0;background:transparent}</style>${svg}`);
   await page.screenshot({
