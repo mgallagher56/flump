@@ -161,6 +161,22 @@ describe("invoicing data door", () => {
     expect(hook.result.current.data).toBeUndefined();
   });
 
+  it("fails the whole read when the X-Next-Cursor header and the body nextCursor disagree", async () => {
+    const { api, wrapper } = setup({
+      "GET /work-logs": (q) =>
+        cursorOf(q) === "wl-2"
+          ? fakePage({ entries: [ENTRY_2], nextCursor: null }, null)
+          : fakePage({ entries: [ENTRY_1], nextCursor: "wl-other" }, "wl-2"),
+    });
+
+    const hook = await renderHook(() => useWorkLogsQuery(), { wrapper });
+    await waitFor(() => {
+      expect(hook.result.current.error).toBeTruthy();
+    });
+    expect(hook.result.current.data).toBeUndefined();
+    expect(api.calls.filter((c) => c.path === "/work-logs")).toHaveLength(1);
+  });
+
   it("treats an out-of-step payload missing required fields as bad-response", async () => {
     const { wrapper } = setup({
       "GET /invoicing/settings": () => ({ settings: { defaultHourlyRate: 80 } }),
@@ -238,5 +254,88 @@ describe("invoicing data door", () => {
 
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.workLogs() });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.invoices() });
+  });
+
+  it("answers invalid for a payload the strict request schema refuses, sending and reloading nothing", async () => {
+    const { api, queryClient, wrapper } = setup({});
+    queryClient.setQueryData(queryKeys.workLogs(), [ENTRY_1]);
+    const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
+    const { result } = await renderHook(() => useWorkLogWrites(), { wrapper });
+
+    expect(
+      await result.current.add(
+        {
+          date: "2026-11-20",
+          description: "x".repeat(501),
+          hoursWorked: 3,
+          hourlyRate: 80,
+          clientName: null,
+          incomeSource: "self-employed",
+        },
+        "00000000-0000-4000-8000-000000000902",
+      ),
+    ).toBe("invalid");
+    expect(
+      await result.current.update(ENTRY_1.id, {
+        description: "Edited",
+        hoursWorked: -1,
+        hourlyRate: 80,
+      }),
+    ).toBe("invalid");
+    expect(api.calls).toEqual([]);
+    expect(invalidateSpy).not.toHaveBeenCalled();
+  });
+
+  it("never sends PATCH or DELETE without If-Match: a cached row with no updatedAt is refused and the lists read again", async () => {
+    const { api, queryClient, wrapper } = setup({
+      "GET /work-logs": () => fakePage({ entries: [ENTRY_1], nextCursor: null }, null),
+      "GET /invoices": () => fakePage({ invoices: [], nextCursor: null }, null),
+    });
+    const { updatedAt: _dropped, ...withoutUpdatedAt } = ENTRY_1;
+    queryClient.setQueryData(queryKeys.workLogs(), [withoutUpdatedAt]);
+    const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
+    const { result } = await renderHook(() => useWorkLogWrites(), { wrapper });
+
+    expect(
+      await result.current.update(ENTRY_1.id, {
+        description: "Edited",
+        hoursWorked: 2,
+        hourlyRate: 80,
+      }),
+    ).toBe("refused");
+    expect(await result.current.remove(ENTRY_1.id)).toBe("refused");
+    expect(await result.current.remove("22222222-2222-4222-8222-222222222299")).toBe("refused");
+
+    expect(api.calls.filter((c) => c.method === "PATCH" || c.method === "DELETE")).toEqual([]);
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.workLogs() });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.invoices() });
+  });
+
+  it("answers failed (outcome unknown) for a POST that times out, hits a 5xx, or finds its key busy or reused", async () => {
+    let status = 503;
+    const { queryClient, wrapper } = setup({
+      "GET /work-logs": () => fakePage({ entries: [ENTRY_1], nextCursor: null }, null),
+      "POST /work-logs": () =>
+        status === 0 ? fail("unavailable") : fail(status >= 500 ? "unavailable" : "client", status),
+    });
+    const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
+    const { result } = await renderHook(() => useWorkLogWrites(), { wrapper });
+    const payload = {
+      date: "2026-11-20",
+      description: "New work",
+      hoursWorked: 3,
+      hourlyRate: 80,
+      clientName: null,
+      incomeSource: "self-employed" as const,
+    };
+
+    for (const next of [0, 503, 409, 422]) {
+      status = next;
+      expect(await result.current.add(payload, "00000000-0000-4000-8000-000000000903")).toBe(
+        "failed",
+      );
+    }
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.workLogs() });
+    expect(invalidateSpy).not.toHaveBeenCalledWith({ queryKey: queryKeys.invoices() });
   });
 });

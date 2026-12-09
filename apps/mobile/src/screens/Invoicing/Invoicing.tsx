@@ -96,6 +96,16 @@ function useReduceMotion(): boolean {
   return reduce;
 }
 
+/** The line for a write that did not save; `failed` (outcome unknown) gets the caller's own. */
+const writeLine = (result: Exclude<InvoicingWriteResult, "saved">, failedMessage: string) =>
+  result === "conflict"
+    ? WORK_LOG_FORM.conflict
+    : result === "refused"
+      ? WORK_LOG_FORM.refused
+      : result === "invalid"
+        ? WORK_LOG_FORM.invalid
+        : failedMessage;
+
 function formatKpiItem(item: InvoicingKpiItem) {
   switch (item.key) {
     case "unbilled-hours":
@@ -313,8 +323,6 @@ function Ready({
     [savedPage.invoiceCount],
   );
 
-  const lastAdd = useRef<{ sheet: string; body: string; key: string } | null>(null);
-
   const finishSheetWrite = (
     result: InvoicingWriteResult,
     failedMessage: string,
@@ -328,13 +336,7 @@ function Ready({
       showToast(successToast);
       return;
     }
-    const message =
-      result === "conflict"
-        ? WORK_LOG_FORM.conflict
-        : result === "refused"
-          ? WORK_LOG_FORM.refused
-          : failedMessage;
-    setSheetError(message);
+    setSheetError(writeLine(result, failedMessage));
     sheetScroll.current?.scrollToTop();
   };
 
@@ -344,17 +346,13 @@ function Ready({
     }
     setSaving(true);
     setSheetError(null);
-    const body = JSON.stringify(payload);
-    const last = lastAdd.current;
-    const idempotencyKey =
-      last?.sheet !== sheetKey
-        ? sheet.requestKey
-        : last.body === body
-          ? last.key
-          : Crypto.randomUUID();
-    lastAdd.current = { sheet: sheetKey, body, key: idempotencyKey };
+    // One idempotency key per add sheet opening, kept until a definite answer closes the sheet,
+    // even if a field changed after an unknown outcome. If the first POST landed, the server
+    // replays it (same body) or answers 422 (changed body), which reads as unknown again while the
+    // list reload shows the entry, so a timed-out add is never stored twice. A refused POST
+    // releases the key on the server, so reusing it after a refusal is safe too.
     finishSheetWrite(
-      await writes.add(payload, idempotencyKey),
+      await writes.add(payload, sheet.requestKey),
       WORK_LOG_FORM.addFailed,
       WORK_LOG_FORM.addedToast,
     );
@@ -387,13 +385,7 @@ function Ready({
       showToast(WORK_LOG_FORM.deletedToast);
       return;
     }
-    setActionError(
-      result === "conflict"
-        ? WORK_LOG_FORM.conflict
-        : result === "refused"
-          ? WORK_LOG_FORM.refused
-          : WORK_LOG_FORM.deleteFailed,
-    );
+    setActionError(writeLine(result, WORK_LOG_FORM.deleteFailed));
     onScrollTop();
   };
 
