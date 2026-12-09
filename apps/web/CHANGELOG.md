@@ -1,5 +1,86 @@
 # Changelog
 
+## [1.63.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.62.0...flump/web-v1.63.0) (2026-12-09)
+
+
+### Features ✨
+
+* **engine:** add @flump/finance-engine/onboarding and budget wizard helpers and switch web to them ([1fa200f](https://github.com/mgallagher56/flump/commit/1fa200f129dfe4f0cd0a050ced3a3681de56887a))
+* **mobile:** buy to let properties and their yields on Mortgage ([1fe7730](https://github.com/mgallagher56/flump/commit/1fe77306bf94000faebfda603cb5ef9cc535ce79))
+* **mobile:** calculators when signed out (S17) ([ca9f57b](https://github.com/mgallagher56/flump/commit/ca9f57bc2486ff4016c1627ee3c32b4b51ec4e3d))
+* **mobile:** If rates change and the stamp duty estimate on Mortgage estimates ([10ca4e8](https://github.com/mgallagher56/flump/commit/10ca4e873820f98e5d59935c0a146cbdc655cdcc))
+* **mobile:** Invoices section, draft invoice from selected work entries, and every invoice action (E12 S23 PR C) ([2d97720](https://github.com/mgallagher56/flump/commit/2d9772057a127a20db538cfab9f552a86ef80039))
+* **mobile:** Invoicing settings form and both CSV exports through the share sheet (E12 S23 PR D) ([1b7a7db](https://github.com/mgallagher56/flump/commit/1b7a7db898f9bfa880bb25ef82187be480666024))
+* **mobile:** Mortgage and Savings open the estimates screen in the app ([e4182b8](https://github.com/mgallagher56/flump/commit/e4182b88b1829051ecb873f449af751560d4b077))
+* **mobile:** S15 onboarding, the Home setup checklist, the Budget setup wizard and the data reset ([aa7be60](https://github.com/mgallagher56/flump/commit/aa7be60c0be0c7f6f92b55271bc5de1566d7f3c9))
+* **mobile:** save the Retirement plan from the phone (S21 PR C) ([a00f78b](https://github.com/mgallagher56/flump/commit/a00f78b71c65da995e58853a2f3871d7cba6d033))
+* **mobile:** the Connect AI screen (S16) ([06e206b](https://github.com/mgallagher56/flump/commit/06e206b03c1f9d94392182b48a43a2f185772a65))
+* **mobile:** Work log and invoicing screen with the work log, under Pay in More for self-employed people (S23 PR B2) ([d3905bc](https://github.com/mgallagher56/flump/commit/d3905bc9d4d25117dcb8506b3d8c3ef4bd5135a5))
+* **retirement:** "How long should your money last?" in place of "Plan to age" ([6e4c702](https://github.com/mgallagher56/flump/commit/6e4c7029af7c40ca6a5afe4c25ebd76a02a07191))
+* **retirement:** no helper line under "How long should your money last?" ([e27b351](https://github.com/mgallagher56/flump/commit/e27b351ef929f78d420715763726f6115b611f19))
+* **ui:** 14px muted figure labels on KPI, hero and mortgage figures ([c1cacde](https://github.com/mgallagher56/flump/commit/c1cacdefafd108f506ecf6fdb1d7b6daa2750e93))
+* **web,marketing:** share image, link preview tags and home screen icons; tab titles ([c4355b8](https://github.com/mgallagher56/flump/commit/c4355b81985ff57e77e19bf4415461154da4edb4))
+* **web,mobile:** what-if sections are "Estimate a change" ([f9eb0c2](https://github.com/mgallagher56/flump/commit/f9eb0c21df650c3dd2bb0fd4f0832964fa640ce7))
+* **web:** Budget shows breathing room and its what-if as one collapsible section ([9dd99c8](https://github.com/mgallagher56/flump/commit/9dd99c8562113e35e2271f9f5e75b40285166f49))
+* **web:** clearer label and figure pairing on the Home section cards ([827722d](https://github.com/mgallagher56/flump/commit/827722d98f8eee4825b39486781015c29e303c2a))
+* **web:** one name per area, Profile and Settings split, phone tabs, history headroom ([9b18117](https://github.com/mgallagher56/flump/commit/9b1811767f607b83fee349aec2233323b58ed245))
+* **web:** Retirement plan details first; Mortgage, account history and savings returns collapsible ([c2bd63c](https://github.com/mgallagher56/flump/commit/c2bd63c45cbdbb0880da5566d2b467a49343d159))
+* **web:** show the Flump name beside the logo in the header, drawer and footer ([4a24c79](https://github.com/mgallagher56/flump/commit/4a24c79647cd1e80e9c949a33c2954da004c578f))
+* **web:** Work log and invoicing under Pay for self-employed people, and from the Self Assessment self-employed page ([8137fb3](https://github.com/mgallagher56/flump/commit/8137fb3b92c57e9c7eae7d62224699c476f1e31c))
+
+
+### Bug Fixes 🪲
+
+* **deps:** update non-major third-party dependencies ([8e206b9](https://github.com/mgallagher56/flump/commit/8e206b9b78d4820e59ff6e1e55ce0cb9a7b45f36))
+* **invoicing:** an invoice with one line says "Hours (1 item)", on web and phone ([b18ff8d](https://github.com/mgallagher56/flump/commit/b18ff8dda0a2454a51db82b09a5f951f14c650ca))
+* **invoicing:** contract limits checked before sending; refusal line for a bad payload; error-state stories ([2c213db](https://github.com/mgallagher56/flump/commit/2c213db93c97b6712fa1940e3d04cb3825ff4fb9))
+* **invoicing:** no suggested hourly rate, refused writes and bad fields say so, every page read, dates formatted, finalised ([68cb3cf](https://github.com/mgallagher56/flump/commit/68cb3cfa1e195ad97e5f3005f0c1691e9dbcbf24))
+* **invoicing:** S23 PR C review fixes: tax record delete re-reads invoices, 404 and unknown outcomes refresh, dialogs keep their version and say when offline, web stops at 200 ([aa01ae4](https://github.com/mgallagher56/flump/commit/aa01ae4cf5bd5151d2d53adb2693185ecb061b85))
+* **mobile:** after the rebase on main's phone tabs, MoreNavFacts is declared again and web's parity test passes the self-employed fact after the bar keys ([83c7d2b](https://github.com/mgallagher56/flump/commit/83c7d2bb3ce01114d9499e25596d3646788a0736))
+* **mobile:** no blank stacked screen on a link to a bar page, Phone tabs names the website, and the check-in day is one row ([76dd023](https://github.com/mgallagher56/flump/commit/76dd02350fa63cb5c2401bab64bc94452f0f8900))
+* **mobile:** Pay's next £1,000 and Debt's compare open the app's calculators (S14) ([60c7d4a](https://github.com/mgallagher56/flump/commit/60c7d4ade113c44ee222623479fc12aecd8e9d38))
+* **mobile:** Retirement plan save review fixes ([859ba75](https://github.com/mgallagher56/flump/commit/859ba751c26d178915c23664b60ec7a9a223cae4))
+* **mobile:** work log writes say what is known: an unknown add outcome never claims nothing changed ([4dea57e](https://github.com/mgallagher56/flump/commit/4dea57e9d4a4ff1c0f5ce276fcc91a650146d45b))
+* **retirement:** the growth band sentence says "before tax" when income tax is refused (ruling 6) ([5209c14](https://github.com/mgallagher56/flump/commit/5209c14f9a95d4e5351cc398cd9d3df7b564f0e6))
+* **security:** clear the CodeQL alerts raised by the first scan on main ([44cd4fe](https://github.com/mgallagher56/flump/commit/44cd4fee1624794f7a789e3983cdc43306fd856c))
+* **web,e2e:** format preview; explained figures opens collapsible sections before checking ([9bf5097](https://github.com/mgallagher56/flump/commit/9bf5097f7b3b2f84d3531823d794bbaf29c5d26a))
+* **web:** accounts parity test reads the mobile owner pages' routes from navItems, since shell.ts no longer has DEBTS_WEB_ROUTE ([52e63c0](https://github.com/mgallagher56/flump/commit/52e63c032a0c6b72dc072321edfb0361babb7b3b))
+* **web:** Budget review finds: tests for the editor's Essential switch, headings, summary ([0c6b192](https://github.com/mgallagher56/flump/commit/0c6b1923a94792547cd95f97f569a098ede4e6a9))
+* **web:** keep the name out of the onboarding header, whose heading names Flump ([40a8bc7](https://github.com/mgallagher56/flump/commit/40a8bc7585f3b6215c8f079ec2df187c7a1969cc))
+* **web:** the Flump name steps aside where the nav row is full ([46a158b](https://github.com/mgallagher56/flump/commit/46a158b89b044ca4d315b8e97f92d401b7cb283d))
+
+
+### Documentation 📙
+
+* **laws:** components have no index.ts barrel; guards forbid new ones ([431fa34](https://github.com/mgallagher56/flump/commit/431fa349c17e551aa1afa16603feb990d258d38c))
+
+
+### Refactor 🔥
+
+* **engine:** invoicing page logic moves to @flump/finance-engine/invoicing; web calls it with no visible change ([a0971c0](https://github.com/mgallagher56/flump/commit/a0971c043e96d5eac110f3ce53ff5a70b905b786))
+* **finance-engine:** keep the mortgage estimates work inside the lint ratchet ([8e34d3e](https://github.com/mgallagher56/flump/commit/8e34d3edfa35f8d03a875c00b1afb6da0692906a))
+* **finance-engine:** move the buy to let yields into the engine ([4dca001](https://github.com/mgallagher56/flump/commit/4dca001502f442e7e8eb5d54435df28c74bb1a49))
+* **finance-engine:** the mortgage estimates page's rules move into the engine ([7388999](https://github.com/mgallagher56/flump/commit/7388999272007fffcb56ea0c61ea18ef3e2f9800))
+* remove apps/web component barrels, import from defining files ([64087f5](https://github.com/mgallagher56/flump/commit/64087f56263c571b6fa35ba88ac2d5f07a717995))
+* **web:** BreathingRoom uses CollapsibleSection ([1ecd352](https://github.com/mgallagher56/flump/commit/1ecd352ae345d6f1738398d142faaba319d74c30))
+
+
+### Tests 🧪
+
+* **onboarding:** add characterisation tests before engine extraction ([d43c7f7](https://github.com/mgallagher56/flump/commit/d43c7f7c4ac23b023c06bb3ff9b49897c74745d1))
+* **visual:** one flat folder per theme for story baselines, all baselines losslessly compressed ([68e6254](https://github.com/mgallagher56/flump/commit/68e625409c45dfc17d183a2d3fd09665c5294120))
+* **web,marketing:** pin the share image URL, manifest background and alt text ([5e32143](https://github.com/mgallagher56/flump/commit/5e32143a4c176104c2ade2316b7c7407f74e5624))
+* **web:** BreathingRoom story waits for the fade ([d1576c4](https://github.com/mgallagher56/flump/commit/d1576c4b0845d6796bb56294cdd0351a0e435f6d))
+* **web:** Budget tests open the section before reading inside it ([e5e2f5b](https://github.com/mgallagher56/flump/commit/e5e2f5bd81aa22f765429bb1571b36ff47f369c9))
+* **web:** pin the mobile Mortgage estimates words to web's page ([91c1ce0](https://github.com/mgallagher56/flump/commit/91c1ce03ea9fdf1ea32c78527a8fc074fbbd4495))
+* **web:** pin the mortgage estimates page before its rules move into the engine ([153e1f4](https://github.com/mgallagher56/flump/commit/153e1f484bc094ea0774f7911813a5d2e3085f64))
+* **web:** the 200-entry selection test gets a 30 second limit, as it timed out on a busy CI runner ([efbdd0e](https://github.com/mgallagher56/flump/commit/efbdd0e6427bc07997ed31099cb3ed2670d5aa8e))
+
+
+### Miscellaneous 🙃
+
+* **web:** remove the sandbox leftovers and dead check-in card ([075ce0f](https://github.com/mgallagher56/flump/commit/075ce0f3c86546fed2912d5ee15dfe7875db9049))
+
 ## [1.62.0](https://github.com/mgallagher56/flump/compare/flump/web-v1.61.0...flump/web-v1.62.0) (2026-12-05)
 
 
