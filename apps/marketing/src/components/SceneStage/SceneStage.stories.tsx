@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { useRef } from "react";
 import type { FC } from "react";
 import { expect } from "storybook/test";
-import { GlassOrb } from "../GlassOrb";
+import { GlassOrb } from "../GlassOrb/GlassOrb";
 import { SceneStage } from "./SceneStage";
 import type { SceneStartContext } from "./SceneStage";
 

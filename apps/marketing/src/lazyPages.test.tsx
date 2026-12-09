@@ -13,11 +13,11 @@ const stub = vi.hoisted(() => (name: string) => () => ({
   ),
 }));
 
-vi.mock("./pages/HomePage", stub("HomePage"));
-vi.mock("./pages/FeaturesIndexPage", stub("FeaturesIndexPage"));
-vi.mock("./pages/AreaPage", stub("AreaPage"));
-vi.mock("./pages/AiConnectionPage", stub("AiConnectionPage"));
-vi.mock("./pages/PreviewPage", stub("PreviewPage"));
+vi.mock("./pages/HomePage/HomePage", stub("HomePage"));
+vi.mock("./pages/FeaturesIndexPage/FeaturesIndexPage", stub("FeaturesIndexPage"));
+vi.mock("./pages/AreaPage/AreaPage", stub("AreaPage"));
+vi.mock("./pages/AiConnectionPage/AiConnectionPage", stub("AiConnectionPage"));
+vi.mock("./pages/PreviewPage/PreviewPage", stub("PreviewPage"));
 // The pricing chunk waits for the test to let it load, to show the page suspending meanwhile.
 const pricingGate = vi.hoisted(() => {
   let open: () => void = () => {};
@@ -26,17 +26,17 @@ const pricingGate = vi.hoisted(() => {
   });
   return { opened, open: () => open() };
 });
-vi.mock("./pages/PricingPage", async () => {
+vi.mock("./pages/PricingPage/PricingPage", async () => {
   await pricingGate.opened;
   return stub("PricingPage")();
 });
-vi.mock("./pages/SecurityPage", stub("SecurityPage"));
-vi.mock("./pages/ContactPage", stub("ContactPage"));
-vi.mock("./pages/PrivacyPage", stub("PrivacyPage"));
-vi.mock("./pages/TermsPage", stub("TermsPage"));
-vi.mock("./pages/CookiesPage", stub("CookiesPage"));
-vi.mock("./pages/AccessibilityPage", stub("AccessibilityPage"));
-vi.mock("./pages/NotFoundPage", stub("NotFoundPage"));
+vi.mock("./pages/SecurityPage/SecurityPage", stub("SecurityPage"));
+vi.mock("./pages/ContactPage/ContactPage", stub("ContactPage"));
+vi.mock("./pages/PrivacyPage/PrivacyPage", stub("PrivacyPage"));
+vi.mock("./pages/TermsPage/TermsPage", stub("TermsPage"));
+vi.mock("./pages/CookiesPage/CookiesPage", stub("CookiesPage"));
+vi.mock("./pages/AccessibilityPage/AccessibilityPage", stub("AccessibilityPage"));
+vi.mock("./pages/NotFoundPage/NotFoundPage", stub("NotFoundPage"));
 
 const NAMES: Array<PageName> = [
   "HomePage",

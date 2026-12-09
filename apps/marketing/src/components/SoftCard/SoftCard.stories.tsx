@@ -1,7 +1,7 @@
 import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "storybook/test";
-import { MarketingSection } from "../MarketingSection";
+import { MarketingSection } from "../MarketingSection/MarketingSection";
 import { SoftCard } from "./SoftCard";
 
 const pad = css({ p: "5", color: "text.primary" });

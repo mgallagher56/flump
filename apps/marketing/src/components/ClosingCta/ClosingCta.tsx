@@ -1,6 +1,6 @@
 import { Button } from "@repo/ui";
 import type { FC, ReactNode } from "react";
-import { MarketingSection } from "../MarketingSection";
+import { MarketingSection } from "../MarketingSection/MarketingSection";
 import {
   closingCtaBody,
   closingCtaScene,

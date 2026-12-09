@@ -1,1 +1,0 @@
-export { AreaPage } from "./AreaPage";

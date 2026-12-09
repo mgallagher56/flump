@@ -19,7 +19,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useThemeContext } from "../../context/ThemeContext";
 import { FEATURES, FEATURES_INDEX } from "../../utils/featureAreas";
 import { getAppUrl } from "../../utils/url";
-import { MotionToggle } from "../MotionToggle";
+import { MotionToggle } from "../MotionToggle/MotionToggle";
 import {
   belowWide,
   drawerCta,

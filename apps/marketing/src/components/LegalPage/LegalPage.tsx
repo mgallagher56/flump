@@ -8,11 +8,11 @@ import type { LegalPageKey } from "@flump/business-details";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { mailto, SUPPORT_EMAIL } from "../../utils/site";
-import { Footer } from "../Footer";
-import { GlassOrb } from "../GlassOrb";
-import type { OrbTone } from "../GlassOrb";
-import { Header } from "../Header";
-import { PageMeta } from "../PageMeta";
+import { Footer } from "../Footer/Footer";
+import { GlassOrb } from "../GlassOrb/GlassOrb";
+import type { OrbTone } from "../GlassOrb/GlassOrb";
+import { Header } from "../Header/Header";
+import { PageMeta } from "../PageMeta/PageMeta";
 import {
   container,
   headerBlock,

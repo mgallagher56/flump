@@ -3,9 +3,9 @@ import { useRef } from "react";
 import type { FC, ReactNode } from "react";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { useGsapMoment } from "../../motion/useGsapMoment";
-import { CloseStack, STACK_SCATTER } from "../CloseStack";
-import { InviteSignIn } from "../InviteSignIn";
-import { MarketingBand } from "../MarketingBand";
+import { CloseStack, STACK_SCATTER } from "../CloseStack/CloseStack";
+import { InviteSignIn } from "../InviteSignIn/InviteSignIn";
+import { MarketingBand } from "../MarketingBand/MarketingBand";
 import { closeCard, closeGlass, closePicture, closeText, closeTitle } from "./HomeClose.styles";
 
 const TITLE_ID = "home-cta-title";

@@ -1,9 +1,9 @@
 import { useRef } from "react";
 import type { FC, ReactNode } from "react";
-import { HeroBand } from "../HeroBand";
-import { HeroOrbs } from "../HeroOrbs";
-import type { HeroOrbTones } from "../HeroOrbs";
-import { LitCtas } from "../LitCtas";
+import { HeroBand } from "../HeroBand/HeroBand";
+import { HeroOrbs } from "../HeroOrbs/HeroOrbs";
+import type { HeroOrbTones } from "../HeroOrbs/HeroOrbs";
+import { LitCtas } from "../LitCtas/LitCtas";
 
 export interface PageHeroProps {
   /** The h1's id; it labels the band. */

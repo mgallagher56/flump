@@ -19,8 +19,8 @@ import {
   FEATURES_INDEX,
 } from "../../utils/featureAreas";
 import type { Feature } from "../../utils/featureAreas";
-import { MarketingBand } from "../MarketingBand";
-import { TiltLight } from "../TiltLight";
+import { MarketingBand } from "../MarketingBand/MarketingBand";
+import { TiltLight } from "../TiltLight/TiltLight";
 import {
   bandFooter,
   bandLink,

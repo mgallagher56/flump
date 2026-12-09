@@ -7,13 +7,13 @@ import { loadJourneyScene } from "../../motion/journey/loadJourneyScene";
 import { afterFirstPaint, loadGsapKit } from "../../motion/loadGsapKit";
 import { seconds } from "../../motion/moments/arrive";
 import { useGsapMoment } from "../../motion/useGsapMoment";
-import { GlassOrb } from "../GlassOrb";
-import type { OrbTone } from "../GlassOrb";
-import { JourneyStop } from "../JourneyStop";
+import { GlassOrb } from "../GlassOrb/GlassOrb";
+import type { OrbTone } from "../GlassOrb/GlassOrb";
+import { JourneyStop } from "../JourneyStop/JourneyStop";
 import { JOURNEY_STOPS, stopsModeFrom } from "../JourneyStop/journeyStops";
 import type { StopsMode } from "../JourneyStop/journeyStops";
-import { SceneStage } from "../SceneStage";
-import type { SceneStartContext } from "../SceneStage";
+import { SceneStage } from "../SceneStage/SceneStage";
+import type { SceneStartContext } from "../SceneStage/SceneStage";
 import * as s from "./HomeJourney.styles";
 
 const SWATCHES = ["canvas", "floor", "ink", "primary"] as const;

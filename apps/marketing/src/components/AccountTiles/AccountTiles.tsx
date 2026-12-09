@@ -1,7 +1,7 @@
 import { ExampleTag } from "@repo/ui";
 import type { FC } from "react";
-import { BubbleField } from "../BubbleField";
-import { CountUpFigure } from "../CountUpFigure";
+import { BubbleField } from "../BubbleField/BubbleField";
+import { CountUpFigure } from "../CountUpFigure/CountUpFigure";
 import { formatGbp } from "../CountUpFigure/figureFormats";
 import * as s from "./AccountTiles.styles";
 

@@ -1,7 +1,7 @@
 import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "storybook/test";
-import { BubbleField } from "../BubbleField";
+import { BubbleField } from "../BubbleField/BubbleField";
 import { MarketingPageShell } from "./MarketingPageShell";
 
 const band = css({ position: "relative", minHeight: "320px", p: "8" });

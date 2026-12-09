@@ -5,9 +5,9 @@ import { useGsapMoment } from "../../motion/useGsapMoment";
 import { GROUP_TONES } from "../../utils/areaOrbTones";
 import { MONEY_AREAS } from "../../utils/featureAreas";
 import type { MoneyAreaKey } from "../../utils/featureAreas";
-import { GlassOrb } from "../GlassOrb";
-import { MarketingBand } from "../MarketingBand";
-import type { MarketingSectionTone } from "../MarketingSection";
+import { GlassOrb } from "../GlassOrb/GlassOrb";
+import { MarketingBand } from "../MarketingBand/MarketingBand";
+import type { MarketingSectionTone } from "../MarketingSection/MarketingSection";
 import { pillHere, pillLink, pillOrb, pills } from "./AreaPills.styles";
 
 export interface AreaPillsProps {

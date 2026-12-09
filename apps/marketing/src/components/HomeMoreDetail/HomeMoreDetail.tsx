@@ -6,8 +6,8 @@ import { unstackMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import { MONEY_AREAS } from "../../utils/featureAreas";
 import type { MoneyAreaKey } from "../../utils/featureAreas";
-import { MarketingBand } from "../MarketingBand";
-import { TiltLight } from "../TiltLight";
+import { MarketingBand } from "../MarketingBand/MarketingBand";
+import { TiltLight } from "../TiltLight/TiltLight";
 import { detailItem, detailLink, detailList, detailText } from "./HomeMoreDetail.styles";
 
 /** "More detail when you want it": one deeper tool from four areas, each linked to its page. */

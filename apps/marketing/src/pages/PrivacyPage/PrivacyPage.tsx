@@ -6,7 +6,7 @@ import {
   LegalLink,
   LegalPage,
   LegalSection,
-} from "../../components/LegalPage";
+} from "../../components/LegalPage/LegalPage";
 import { versionHistory } from "./PrivacyPage.styles";
 
 const SUBJECT = "Privacy request";
