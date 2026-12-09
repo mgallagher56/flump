@@ -10,11 +10,38 @@
  * what was copied.
  */
 import { requireOptionalNativeModule } from "expo";
-import type { SetStringOptions } from "expo-clipboard";
+import type {
+  SetStringAndroidOptions,
+  SetStringIOSOptions,
+  SetStringOptions,
+} from "expo-clipboard";
+
+/** Two minutes: how long a sensitive clipboard entry stays on iOS before the system clears it. */
+export const SENSITIVE_CLIPBOARD_TTL_MS = 120_000;
+
+interface ClipboardCopyOptions {
+  /**
+   * Protects sensitive text on the clipboard: hides Android previews (`isSensitive`), keeps the
+   * value off iOS Universal Clipboard (`localOnly`), and expires it on iOS after two minutes.
+   */
+  sensitive?: boolean;
+}
 
 export interface ClipboardWriter {
-  copy(text: string): Promise<boolean>;
+  copy(text: string, options?: ClipboardCopyOptions): Promise<boolean>;
 }
+
+/**
+ * `setStringAsync` options as the native `ExpoClipboard` module receives them
+ * (`expo-clipboard/build/ExpoClipboard.d.ts`): platform options are flattened to top-level keys
+ * and `expiresAt` is a Unix timestamp in milliseconds (the package's JS wrapper flattens
+ * `android`/`ios` and calls `expiresAt.getTime()` before calling the native module).
+ */
+type NativeSetStringOptions = Omit<SetStringOptions, "android" | "ios"> &
+  SetStringAndroidOptions &
+  Omit<SetStringIOSOptions, "expiresAt"> & {
+    expiresAt?: number;
+  };
 
 /**
  * The part of expo-clipboard's native module used here: `setStringAsync(text, options)`. Every
@@ -22,17 +49,27 @@ export interface ClipboardWriter {
  * default. (A type-only import: nothing of the package's JavaScript is bundled.)
  */
 export interface ClipboardModule {
-  setStringAsync(text: string, options: SetStringOptions): Promise<boolean>;
+  setStringAsync(text: string, options: NativeSetStringOptions): Promise<boolean>;
 }
 
-export function createClipboard(module: ClipboardModule | null): ClipboardWriter {
+export function createClipboard(
+  module: ClipboardModule | null,
+  now: () => number = () => Date.now(),
+): ClipboardWriter {
   return {
-    async copy(text) {
+    async copy(text, options) {
       if (!module) {
         return false;
       }
+      const nativeOptions: NativeSetStringOptions = options?.sensitive
+        ? {
+            isSensitive: true,
+            localOnly: true,
+            expiresAt: now() + SENSITIVE_CLIPBOARD_TTL_MS,
+          }
+        : {};
       try {
-        return await module.setStringAsync(text, {});
+        return await module.setStringAsync(text, nativeOptions);
       } catch {
         return false;
       }
@@ -41,6 +78,6 @@ export function createClipboard(module: ClipboardModule | null): ClipboardWriter
 }
 
 /** The phone's clipboard, when this app binary carries expo-clipboard's native module. */
-export function createDeviceClipboard(): ClipboardWriter {
-  return createClipboard(requireOptionalNativeModule<ClipboardModule>("ExpoClipboard"));
+export function createDeviceClipboard(now?: () => number): ClipboardWriter {
+  return createClipboard(requireOptionalNativeModule<ClipboardModule>("ExpoClipboard"), now);
 }

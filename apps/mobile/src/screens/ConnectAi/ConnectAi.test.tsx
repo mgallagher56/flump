@@ -370,7 +370,7 @@ describe("ConnectAi", () => {
     // Pressing Copy writes the token to the clipboard and shows the toast.
     await user.press(screen.getByTestId("new-token-banner-copy"));
     expect(clipboard.copy).toHaveBeenCalledTimes(1);
-    expect(clipboard.copy).toHaveBeenCalledWith(SAMPLE_RAW_TOKEN);
+    expect(clipboard.copy).toHaveBeenCalledWith(SAMPLE_RAW_TOKEN, { sensitive: true });
     expect(screen.getByText("Token copied")).toBeOnTheScreen();
 
     // 5a. Leaving the screen (navigation blur) drops the one-time token from memory.
@@ -502,14 +502,18 @@ describe("ConnectAi", () => {
 
     const user = userEvent.setup();
     await user.press(screen.getByTestId("copy-context-pack-btn"));
-    await waitFor(() => expect(clipboard.copy).toHaveBeenCalledWith("# Anonymised summary"));
+    await waitFor(() =>
+      expect(clipboard.copy).toHaveBeenCalledWith("# Anonymised summary", { sensitive: true }),
+    );
     expect(screen.getByText("Summary copied")).toBeOnTheScreen();
 
     await user.press(
       screen.getByRole("switch", { name: "Hide bank and provider names in the summary" }),
     );
     await user.press(screen.getByTestId("copy-context-pack-btn"));
-    await waitFor(() => expect(clipboard.copy).toHaveBeenCalledWith("# Named summary"));
+    await waitFor(() =>
+      expect(clipboard.copy).toHaveBeenCalledWith("# Named summary", { sensitive: true }),
+    );
 
     failExport = true;
     await user.press(

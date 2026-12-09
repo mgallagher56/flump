@@ -192,8 +192,12 @@ export function createAppLock(deps: AppLockDeps): AppLock {
     }
     const awayFrom = leftAt;
     leftAt = null;
-    if (phase === "unlocked" && awayFrom !== null && deps.now() - awayFrom >= LOCK_AFTER_MS) {
-      set("locked");
+    if (phase === "unlocked" && awayFrom !== null) {
+      const elapsed = deps.now() - awayFrom;
+      // Fail closed if the clock moved backwards while away, as well as after 60 seconds.
+      if (elapsed < 0 || elapsed >= LOCK_AFTER_MS) {
+        set("locked");
+      }
     }
   }
 
