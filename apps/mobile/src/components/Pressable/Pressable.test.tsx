@@ -82,6 +82,24 @@ describe("Pressable", () => {
     expect(screen.getByRole("button", { name: "Open menu" })).toBeOnTheScreen();
   });
 
+  it("omits accessibilityRole when accessible is false so a touch wrapper adds no role over its child", async () => {
+    await render(
+      inTheme(
+        <Pressable
+          testID="wrapper"
+          accessible={false}
+          accessibilityLabel="Wrapper"
+          onPress={jest.fn()}
+        >
+          <View />
+        </Pressable>,
+      ),
+    );
+    const wrapper = screen.getByTestId("wrapper");
+    expect(wrapper.props.accessible).toBe(false);
+    expect(wrapper.props.accessibilityRole).toBeUndefined();
+  });
+
   it("an aria-label names it as well as accessibilityLabel does", async () => {
     await render(
       inTheme(

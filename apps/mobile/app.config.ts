@@ -73,8 +73,8 @@ const baseConfig: ExpoConfig = {
 };
 
 /**
- * Keep Android from restarting MainActivity on system text size changes (E12 S18 ruling 10),
- * so the current route is preserved instead of resetting to Home.
+ * Keep Android from restarting MainActivity on system text size (fontScale) and display size
+ * (density) changes (E12 S18), so the current route is preserved instead of resetting to Home.
  */
 const config: ExportedConfig = withAndroidManifest(baseConfig, (modConfig) => {
   const mainActivity = AndroidConfig.Manifest.getMainActivityOrThrow(modConfig.modResults);
@@ -83,8 +83,10 @@ const config: ExportedConfig = withAndroidManifest(baseConfig, (modConfig) => {
     .split("|")
     .map((value) => value.trim())
     .filter(Boolean);
-  if (!values.includes("fontScale")) {
-    values.push("fontScale");
+  for (const flag of ["fontScale", "density"]) {
+    if (!values.includes(flag)) {
+      values.push(flag);
+    }
   }
   mainActivity.$["android:configChanges"] = values.join("|");
   return modConfig;

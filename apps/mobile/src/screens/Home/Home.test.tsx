@@ -440,6 +440,37 @@ describe("Home", () => {
     expect(onOpenHistory).toHaveBeenCalledTimes(2);
   });
 
+  it("accessibility names on Home are unique and the bars touch wrapper adds no role or duplicate label", async () => {
+    await home(fakeApi(routes(household(RISING))));
+    await screen.findByTestId("home-hero");
+    const labels: Array<string> = [];
+    const walk = (node: unknown) => {
+      if (!node || typeof node !== "object") {
+        return;
+      }
+      if (Array.isArray(node)) {
+        node.forEach(walk);
+        return;
+      }
+      const { props, children } = node as {
+        props?: { accessibilityLabel?: string };
+        children?: unknown;
+      };
+      if (typeof props?.accessibilityLabel === "string" && props.accessibilityLabel.trim()) {
+        labels.push(props.accessibilityLabel);
+      }
+      walk(children);
+    };
+    walk(screen.toJSON());
+    expect(labels.length).toBeGreaterThan(0);
+    expect(new Set(labels).size).toBe(labels.length);
+    const barsWrapper = screen.getByTestId("home-trend-open-history");
+    expect(barsWrapper.props.accessible).toBe(false);
+    expect(barsWrapper.props.importantForAccessibility).toBe("no");
+    expect(barsWrapper.props.accessibilityRole).toBeUndefined();
+    expect(barsWrapper.props.accessibilityLabel).toBe("Net worth trend, open history");
+  });
+
   it("no bars below three months, and no history link beside nothing", async () => {
     await home(
       fakeApi(routes(household([{ name: "Current account", type: "Current", balance: 900 }]))),

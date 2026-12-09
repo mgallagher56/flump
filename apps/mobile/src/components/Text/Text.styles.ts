@@ -1,5 +1,5 @@
 import type { ColorKey } from "@flump/tokens/native";
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import type { TextStyle } from "react-native";
 import { SHRINK_FLOOR, textStyle } from "../../theme/textStyle";
 import type { TextStyleKey } from "../../theme/textStyle";
@@ -41,18 +41,36 @@ export const createStyles = (theme: Theme) =>
   });
 
 /**
- * The token text style at the theme's preview scale. At scale 1 (the app) this is the token style,
- * and the system text size scales it as usual.
+ * Whether JS multiplies font sizes itself (turning `allowFontScaling` off): always in a gallery
+ * preview, and on Android so live fontScale changes repaint open screens without waiting for
+ * remounts. On iOS, native Dynamic Type updates text sizes directly.
+ */
+export function drawsOwnTextScale(theme: Theme): boolean {
+  return theme.textScale !== 1 || Platform.OS === "android";
+}
+
+/** The font-size multiplier applied in JS for this theme and platform. */
+export function textDrawScale(theme: Theme): number {
+  if (theme.textScale !== 1) {
+    return theme.textScale;
+  }
+  return Platform.OS === "android" ? (theme.fontScale ?? 1) : 1;
+}
+
+/**
+ * The token text style at the active JS draw scale. On iOS at scale 1 this is the token style, and
+ * the system text size scales it as usual.
  */
 export function scaledTextStyle(key: TextStyleKey, theme: Theme): TextStyle {
   const base = textStyle(key);
-  if (theme.textScale === 1) {
+  const scale = textDrawScale(theme);
+  if (scale === 1) {
     return base;
   }
   return {
     ...base,
-    fontSize: base.fontSize * theme.textScale,
-    ...(base.lineHeight !== undefined && { lineHeight: base.lineHeight * theme.textScale }),
+    fontSize: base.fontSize * scale,
+    ...(base.lineHeight !== undefined && { lineHeight: base.lineHeight * scale }),
   };
 }
 

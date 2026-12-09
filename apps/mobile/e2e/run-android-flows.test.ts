@@ -100,4 +100,44 @@ describe("run-android-flows.sh", () => {
     expect(calls.some((c) => c.startsWith("install "))).toBe(false);
     expect(calls.some((c) => c.startsWith("maestro "))).toBe(false);
   });
+
+  it("passes --device ANDROID_SERIAL to Maestro when ANDROID_SERIAL is set", () => {
+    const { result, maestroCalls } = run({
+      themes: "light",
+      flowSet: "smoke",
+      androidSerial: "emulator-5556",
+      devices: ["emulator-5554\tdevice", "emulator-5556\tdevice"],
+    });
+    expect(result.status).toBe(0);
+    expect(maestroCalls).toHaveLength(2);
+    for (const call of maestroCalls) {
+      expect(call.startsWith("--device emulator-5556 test ")).toBe(true);
+    }
+  });
+
+  it("passes --device with the first booted emulator from adb devices when ANDROID_SERIAL is unset", () => {
+    const { result, maestroCalls } = run({
+      themes: "light",
+      flowSet: "smoke",
+      devices: ["emulator-5552\toffline", "emulator-5554\tdevice", "emulator-5556\tdevice"],
+    });
+    expect(result.status).toBe(0);
+    expect(maestroCalls).toHaveLength(2);
+    for (const call of maestroCalls) {
+      expect(call.startsWith("--device emulator-5554 test ")).toBe(true);
+    }
+  });
+
+  it("invokes Maestro without --device when ANDROID_SERIAL is unset and no emulator is booted", () => {
+    const { result, maestroCalls } = run({
+      themes: "light",
+      flowSet: "smoke",
+      devices: ["emulator-5552\toffline"],
+    });
+    expect(result.status).toBe(0);
+    expect(maestroCalls).toHaveLength(2);
+    for (const call of maestroCalls) {
+      expect(call.startsWith("test ")).toBe(true);
+    }
+  });
 });

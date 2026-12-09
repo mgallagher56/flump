@@ -164,8 +164,9 @@ describe("More", () => {
 
     it("More rows break only between words (wholeWords)", async () => {
       await more();
-      await expectWholeWords(() => screen.getByText("Cards and loans"), 0.875);
-      await expectWholeWords(() => screen.getByText("Sign out"), 0.875);
+      // Jest's default window runs at fontScale 2, so ListRow stacks with SHRINK_FLOOR (0.5).
+      await expectWholeWords(() => screen.getByText("Cards and loans"), 0.5);
+      await expectWholeWords(() => screen.getByText("Sign out"), 0.5);
     });
 
     it("footer tiles pass wholeWords to Text", async () => {

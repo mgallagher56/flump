@@ -105,8 +105,8 @@ async function runManifestMod(manifest: AndroidManifest) {
   });
 }
 
-describe("app.config Android fontScale (E12 S18 ruling 10)", () => {
-  it("adds fontScale to MainActivity android:configChanges and keeps existing values", async () => {
+describe("app.config Android fontScale and density (E12 S18)", () => {
+  it("adds fontScale and density to MainActivity android:configChanges and keeps existing values", async () => {
     const manifest = sampleManifest(
       "keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode",
     );
@@ -122,24 +122,35 @@ describe("app.config Android fontScale (E12 S18 ruling 10)", () => {
       "screenLayout",
       "uiMode",
       "fontScale",
+      "density",
     ]);
   });
 
-  it("does not duplicate fontScale when already present in android:configChanges", async () => {
+  it("does not duplicate fontScale or density when already present in android:configChanges", async () => {
     const manifest = sampleManifest("keyboard|fontScale|orientation");
     await runManifestMod(manifest);
     const configChanges =
       manifest.manifest.application?.[0]?.activity?.[0]?.$["android:configChanges"] ?? "";
     const values = configChanges.split("|");
-    expect(values).toEqual(["keyboard", "fontScale", "orientation"]);
+    expect(values).toEqual(["keyboard", "fontScale", "orientation", "density"]);
     expect(values.filter((v) => v === "fontScale")).toHaveLength(1);
+    expect(values.filter((v) => v === "density")).toHaveLength(1);
+
+    const both = sampleManifest("keyboard|fontScale|density|orientation");
+    await runManifestMod(both);
+    const bothChanges =
+      both.manifest.application?.[0]?.activity?.[0]?.$["android:configChanges"] ?? "";
+    const bothValues = bothChanges.split("|");
+    expect(bothValues).toEqual(["keyboard", "fontScale", "density", "orientation"]);
+    expect(bothValues.filter((v) => v === "fontScale")).toHaveLength(1);
+    expect(bothValues.filter((v) => v === "density")).toHaveLength(1);
   });
 
-  it("sets android:configChanges to fontScale when missing on MainActivity", async () => {
+  it("sets android:configChanges to fontScale|density when missing on MainActivity", async () => {
     const manifest = sampleManifest();
     await runManifestMod(manifest);
     const configChanges =
       manifest.manifest.application?.[0]?.activity?.[0]?.$["android:configChanges"];
-    expect(configChanges).toBe("fontScale");
+    expect(configChanges).toBe("fontScale|density");
   });
 });

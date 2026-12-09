@@ -3,12 +3,15 @@ import type { ComponentRef, Ref } from "react";
 // The one place raw React Native text is allowed (no-restricted-imports in .oxlintrc.json).
 import { Text as NativeText, StyleSheet } from "react-native";
 import type { TextProps as NativeTextProps, TextStyle } from "react-native";
+import { SHRINK_FLOOR } from "../../theme/textStyle";
 import type { TextStyleKey } from "../../theme/textStyle";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import {
   breaksInsideWord,
   createStyles,
+  drawsOwnTextScale,
   scaledTextStyle,
+  textDrawScale,
   WHOLE_WORDS_STEP,
   wholeWordsFloor,
 } from "./Text.styles";
@@ -35,6 +38,11 @@ export interface TextProps extends Omit<
    * so nothing is cut off. The person's text size still applies.
    */
   wholeWords?: boolean;
+  /**
+   * Optional lower floor for `wholeWords`, clamped to `[SHRINK_FLOOR, 1]` so text at 200% is
+   * never smaller than at the default size.
+   */
+  wholeWordsMinScale?: number;
   /** For moving screen reader focus to a heading. */
   ref?: Ref<TextRef>;
 }
@@ -53,23 +61,29 @@ export function Text({
   truncate,
   lineClamp,
   wholeWords,
+  wholeWordsMinScale,
   style,
   ...props
 }: TextProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const lines = truncate ? 1 : lineClamp;
-  // A gallery preview draws the scale itself, so the phone's setting must not multiply it again.
-  const preview = theme.textScale !== 1;
+  // A gallery preview or Android draws the scale itself, so the phone's setting must not multiply it again.
+  const ownScale = drawsOwnTextScale(theme);
+  const scale = textDrawScale(theme);
   const base = StyleSheet.flatten([scaledTextStyle(textStyle, theme), style]) as TextStyle;
-  // A style's own size (KpiStrip's words at 24) sets the floor's share, before the preview scale.
+  // A style's own size (KpiStrip's words at 24) sets the floor's share, before the draw scale.
   const ownSize = (StyleSheet.flatten(style) as TextStyle | undefined)?.fontSize;
-  const drawnSize = typeof ownSize === "number" ? ownSize / theme.textScale : undefined;
+  const drawnSize = typeof ownSize === "number" ? ownSize / scale : undefined;
   const fits = wholeWords === true && !lines;
-  const floor = fits ? wholeWordsFloor(textStyle, theme, drawnSize) : 1;
+  const defaultFloor = fits ? wholeWordsFloor(textStyle, theme, drawnSize) : 1;
+  const floor =
+    fits && wholeWordsMinScale !== undefined
+      ? Math.max(SHRINK_FLOOR, Math.min(1, wholeWordsMinScale))
+      : defaultFloor;
   const { children, onTextLayout } = props;
   // The step reached for these words at this size: new words or a new text size start at full size.
-  const key = `${String(children)}@${String(base.fontSize)}`;
+  const key = `${String(children)}@${String(base.fontSize)}@${String(theme.fontScale)}`;
   const [step, setStep] = useState({ key, shrink: 1 });
   const shrink = step.key === key ? step.shrink : 1;
   const shrunk =
@@ -93,7 +107,7 @@ export function Text({
           setStep({ key, shrink: Math.max(floor, shrink * WHOLE_WORDS_STEP) });
         }
       }}
-      {...(preview ? { allowFontScaling: false } : {})}
+      {...(ownScale ? { allowFontScaling: false } : {})}
       style={[
         scaledTextStyle(textStyle, theme),
         styles[color],

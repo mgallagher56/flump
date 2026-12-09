@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { LOCKED } from "../../copy/accountData";
 import { SIGN_OUT } from "../../copy/auth";
+import { rootChildren } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Locked } from "./Locked";
@@ -40,6 +42,15 @@ describe("Locked", () => {
     await show({ phase: "checking" });
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getByTestId("locked")).toBeOnTheScreen();
+  });
+
+  it("while checking, centres the logo vertically and horizontally (S18)", async () => {
+    await show({ phase: "checking" });
+    const [content] = rootChildren();
+    expect(StyleSheet.flatten(content?.props.style)).toMatchObject({
+      justifyContent: "center",
+      alignItems: "center",
+    });
   });
 
   it("never calls itself encryption or account protection", () => {

@@ -324,7 +324,8 @@ function NetWorth({
           // reader, which reads the bars' list and then meets the link below (plan 9.9).
           <Pressable
             accessible={false}
-            accessibilityLabel={ACCOUNTS.seeHowItHasChanged}
+            importantForAccessibility="no"
+            accessibilityLabel={HOME.trendOpenHistory}
             testID="home-trend-open-history"
             onPress={onOpenHistory}
           >
