@@ -644,7 +644,7 @@ describe("Pay", () => {
 
     it("Open Your pension cannot be pressed while a save runs, so the sheet and its save stay", async () => {
       const h = payHousehold();
-      const { api } = saving(h, () => new Promise(() => undefined));
+      const { api } = saving(h, () => new Promise(() => {}));
       const { onOpenPension } = await pay(api);
       await screen.findByLabelText(HERO);
       await user().press(screen.getByRole("button", { name: "Edit pay details" }));

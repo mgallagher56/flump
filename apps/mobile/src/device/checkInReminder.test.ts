@@ -14,6 +14,14 @@ import {
 } from "./checkInReminder";
 import { CHECK_IN_REMINDER_ID_KEY, CHECK_IN_REMINDER_KEY } from "./storageKeys";
 
+function reminderWithAvailability(available: boolean) {
+  return createCheckInReminder({
+    store: memorySecureStore(),
+    accessible: 1,
+    notifications: fakeCheckInNotifications(true, available).adapter,
+  });
+}
+
 describe("clampCheckInDay", () => {
   it("clamps to the 1 to 31 range and defaults invalid numbers to 1", () => {
     expect(clampCheckInDay(0)).toBe(1);
@@ -372,14 +380,8 @@ describe("createCheckInReminder", () => {
   });
 
   it("reports whether this build can schedule notifications", () => {
-    const make = (available: boolean) =>
-      createCheckInReminder({
-        store: memorySecureStore(),
-        accessible: 1,
-        notifications: fakeCheckInNotifications(true, available).adapter,
-      });
-    expect(make(true).available).toBe(true);
-    expect(make(false).available).toBe(false);
+    expect(reminderWithAvailability(true).available).toBe(true);
+    expect(reminderWithAvailability(false).available).toBe(false);
   });
 
   it("only forwards tap events and cold-start taps for the check-in route", async () => {

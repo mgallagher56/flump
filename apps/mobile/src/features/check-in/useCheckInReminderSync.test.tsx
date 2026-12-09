@@ -68,7 +68,7 @@ describe("useCheckInReminderSync", () => {
     await settle();
     await settle();
 
-    const first = (): unknown =>
+    const first = () =>
       reminder.fakeNotifications.pending.get(`${CHECK_IN_REMINDER_IDENTIFIER}-1`)?.trigger;
     expect(reminder.fakeNotifications.permissionRequests).toBe(0);
     expect(reminder.fakeNotifications.cancelled).toContain("old-id");

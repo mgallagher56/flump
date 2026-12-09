@@ -139,6 +139,7 @@ const LOCAL_DATE_PARTS = new Intl.DateTimeFormat("en-GB", {
 
 /** Reads `(year, monthIndex, day)` in the phone's local timezone for local 09:00 reminders. */
 function localCalendarDate(date: Date) {
+  // check-london-dates forbids getFullYear/getMonth/getDate, so the local date is read via Intl.
   const parts = LOCAL_DATE_PARTS.formatToParts(date);
   const read = (type: Intl.DateTimeFormatPartTypes, fallback: number) => {
     const value = parts.find((part) => part.type === type)?.value;
@@ -295,6 +296,15 @@ function claimTap(tap: CheckInTap): boolean {
   }
   handledTaps.add(tap.key);
   return true;
+}
+
+/** Runs a clean-up step: a native or SecureStore failure must not stop the rest of the clean-up. */
+async function quietly(task: () => Promise<void>): Promise<void> {
+  try {
+    await task();
+  } catch {
+    // Swallowed on purpose, see above.
+  }
 }
 
 function hasSchedulerModules(): boolean {
@@ -484,14 +494,6 @@ export function createCheckInReminder(deps: CheckInReminderDeps): CheckInReminde
     state = next;
     for (const listener of listeners) {
       listener(state);
-    }
-  }
-
-  async function quietly(task: () => Promise<unknown>) {
-    try {
-      await task();
-    } catch {
-      // A native or SecureStore failure must not stop the rest of the clean-up.
     }
   }
 
