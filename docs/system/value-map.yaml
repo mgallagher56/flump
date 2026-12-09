@@ -4246,7 +4246,7 @@ browser_storage:
       storage: localStorage,
       user_data: false,
       path: packages/ui/src/hooks/optionalStorage.ts,
-      note: "off when the person switched off the optional sessionStorage keys (scroll position, scene and setup animation notes) on /cookies or in Settings; absent otherwise; one per origin",
+      note: "off when the person switched off the optional keys (scroll position, scene and setup animation notes, open sections) on /cookies or in Settings; absent otherwise; one per origin",
     }
   - {
       key: flump.setup-step-count,
@@ -4254,6 +4254,13 @@ browser_storage:
       user_data: false,
       path: packages/ui/src/hooks/useSetupProgressOnce.ts,
       note: "how many setup steps were done when the progress animation last ran",
+    }
+  - {
+      key: flump.section-open,
+      storage: localStorage,
+      user_data: false,
+      path: packages/ui/src/hooks/useRememberedOpen.ts,
+      note: "optional: a map of collapsible page section names to open or closed, written only when the person opens or closes one and only for a change from the section's default; removed when optional storage is switched off",
     }
   - {
       key: flump.scene-settled.*,

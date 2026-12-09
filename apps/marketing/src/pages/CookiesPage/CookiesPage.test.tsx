@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  OPTIONAL_LOCAL_KEYS,
   OPTIONAL_SESSION_KEY_PREFIXES,
   OPTIONAL_STORAGE_KEY,
   STORAGE_PREFERENCE_LABEL,
@@ -157,7 +158,7 @@ describe("CookiesPage", () => {
 
   it("offers the switch for exactly the optional keys the code treats as optional", () => {
     expect(OPTIONAL_ITEMS.map((i) => i.name.replace(/\*$/, "")).sort()).toEqual(
-      [...OPTIONAL_SESSION_KEY_PREFIXES].sort(),
+      [...OPTIONAL_SESSION_KEY_PREFIXES, ...OPTIONAL_LOCAL_KEYS].sort(),
     );
   });
 

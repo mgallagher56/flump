@@ -72,7 +72,7 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
 /**
  * Only change how pages look or behave on a return view. PECR Schedule A1 paragraph 6: allowed
  * without consent when explained and when there is a simple way to object, which is the switch.
- * Mirrors `OPTIONAL_SESSION_KEY_PREFIXES` in `@repo/ui`.
+ * Mirrors `OPTIONAL_SESSION_KEY_PREFIXES` and `OPTIONAL_LOCAL_KEYS` in `@repo/ui`.
  */
 export const OPTIONAL_ITEMS: Array<StoredItem> = [
   {
@@ -94,6 +94,13 @@ export const OPTIONAL_ITEMS: Array<StoredItem> = [
     purpose: "Remembers how many setup steps were done, so the progress ring fills only once.",
     lifetime: "Until you close the tab.",
   },
+  {
+    name: "flump.section-open",
+    kind: "Local storage, in the Flump app",
+    purpose:
+      "Remembers which page sections you opened or closed, so they stay that way when you come back. It holds section names only, never your figures. Set only when you open or close one.",
+    lifetime: "Until you clear your browser's site data or switch the optional items off.",
+  },
 ];
 
 const Items: FC<{ items: Array<StoredItem>; label: string }> = ({ items, label }) => (
@@ -113,7 +120,7 @@ const Items: FC<{ items: Array<StoredItem>; label: string }> = ({ items, label }
 
 /**
  * Cookie and browser storage statement (E19 C3). No consent banner: nothing Flump stores needs
- * consent under PECR regulation 6 and Schedule A1. The three optional items carry the objection
+ * consent under PECR regulation 6 and Schedule A1. The four optional items carry the objection
  * switch that paragraph 6 requires. The evidence and the reviewer's verdict are in
  * docs/legal/legal-pages-review.md.
  */
@@ -132,8 +139,8 @@ export const CookiesPage: FC = () => (
           not ask for your consent for these, so there is no cookie banner.
         </li>
         <li>
-          Three optional items make pages behave the same when you come back. You can switch them
-          off below.
+          Four optional items make pages behave the same when you come back. You can switch them off
+          below.
         </li>
       </ul>
     </LegalSection>
@@ -153,8 +160,8 @@ export const CookiesPage: FC = () => (
 
     <LegalSection id="optional" title="Optional items">
       <p>
-        These only change how pages look or behave on a return view. They stay in your browser tab
-        and are not sent to Flump. They are on unless you switch them off.
+        These only change how pages look or behave on a return view. They stay in your browser and
+        are not sent to Flump. They are on unless you switch them off, which also removes them.
       </p>
       <Items items={OPTIONAL_ITEMS} label="Optional items" />
       <StoragePreference id="cookies-storage-preference" />
@@ -187,6 +194,10 @@ export const CookiesPage: FC = () => (
     <LegalSection id="changes" title="Changes to this page">
       <p>When Flump starts or stops using an item, this page and its version change with it.</p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.4, 9 December 2026: adds the optional item that remembers which page sections
+          you opened or closed in the Flump app.
+        </li>
         <li>
           Version 0.3, 2 December 2026: the motion item is now also used by the Flump app, for its
           &quot;Pause motion&quot; button.
