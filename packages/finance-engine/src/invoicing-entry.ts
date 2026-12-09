@@ -2,8 +2,8 @@
  * The invoicing page and calculations on their own (`@flump/finance-engine/invoicing`),
  * for web, backend, and the mobile app (E12 S23). Metro does not drop unused exports, so
  * importing the package root pulls the tax vector catalogue and tax tables. This entry
- * reaches only invoicing/index.ts, invoicing/page.ts, and uk-tax-year-calendar.ts;
- * `invoicing-entry.test.ts` keeps the rest out.
+ * reaches only invoicing/index.ts, invoicing/page.ts, uk-tax-year-calendar.ts and types.ts;
+ * `invoicing-entry.test.ts` holds it to exactly that set.
  */
 
 export {
