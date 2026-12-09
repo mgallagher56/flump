@@ -65,7 +65,7 @@ export const kpiLabel = cva({
     alignItems: "center",
     gap: "1",
     minHeight: "6",
-    textStyle: "label.sm",
+    textStyle: "label.md",
     // Tabular numerals belong on the figure only: on label text they widen the gaps around a
     // hyphen ("Debt-free date"), even when the card sits inside a tabular table (phone audit P42).
     fontVariantNumeric: "normal",
