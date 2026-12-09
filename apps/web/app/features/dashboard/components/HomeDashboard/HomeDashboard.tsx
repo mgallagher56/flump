@@ -20,11 +20,11 @@ import {
   VisuallyHidden,
 } from "@repo/ui";
 import { useMemo, useRef, useState } from "react";
-import type { FC, ReactNode } from "react";
-import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";
+import type { FC } from "react";
+import { Link } from "react-router";
 import { NetWorthBasisLine } from "~/features/accounts/components/NetWorthBasisLine";
-import { isCheckInDue } from "~/features/snapshot/components/MonthlyCheckInCard";
-import type { MonthlyCheckInCardProps } from "~/features/snapshot/components/MonthlyCheckInCard";
+import { isCheckInDue } from "~/features/snapshot/checkInDue";
+import type { CheckInDueInput } from "~/features/snapshot/checkInDue";
 import { londonMonth } from "~/features/snapshot/snapshotModel";
 import { normalizeProfile, useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
@@ -71,8 +71,8 @@ import {
 export interface HomeDashboardProps {
   user?: unknown;
   checklistProps: SetupChecklistProps;
-  /** E30 monthly check-in; omitted in the signed-out sandbox. */
-  checkIn?: MonthlyCheckInCardProps | null;
+  /** E30 monthly check-in. */
+  checkIn?: CheckInDueInput | null;
   /** The latest recorded month before this one, for the hero's one delta. */
   netWorthPrior?: PriorNetWorth | null;
   /**
@@ -99,16 +99,10 @@ export interface HomeDashboardProps {
   consumerDebtWorking?: FigureWorking | null;
   /**
    * Whether "Choose what shows here" choices (which sections show and their order) are saved to
-   * the user's profile. `false` keeps them in this session only and never calls the backend (the
-   * signed-out sandbox).
+   * the user's profile. `false` keeps them in this session only and never calls the backend
+   * (stories).
    */
   persistVisibility?: boolean;
-  /** Illustrative persona data (the sandbox). */
-  isSample?: boolean;
-  /** Drawn first inside the page body (the sandbox's sample-data bar). */
-  banner?: ReactNode;
-  /** Drawn last inside the page body (the sandbox's closing sign-up). */
-  footer?: ReactNode;
 }
 
 /** True for an engine-built working: a sum or a formula (G15). */
@@ -182,9 +176,6 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   consumerDebtTotal = null,
   consumerDebtWorking = null,
   persistVisibility = true,
-  isSample = false,
-  banner,
-  footer,
 }) => {
   const {
     profile: hookProfile,
@@ -209,7 +200,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   const [checklistError, setChecklistError] = useState<string | null>(null);
 
   // An empty budget means what is left over and breathing room are unknown, not zero. The
-  // loader's picture decides; sample data (no budgetKnown field) falls back to its own totals.
+  // loader's picture decides; data without the field (stories and tests) falls back to its totals.
   const budgetKnown =
     typeof budgetData?.budgetKnown === "boolean"
       ? budgetData.budgetKnown
@@ -445,18 +436,16 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
 
   const showsTaxEstimate = cards.includes("tax") && taxCardShowsEstimate(taxData);
   const showsDebtEstimate = cards.includes("debt") && debtCardShowsEstimate(debtData);
-  // The sandbox always carries the one projection notice beside its bar (E16 P4.4).
-  const showNotice = isSample || showsTaxEstimate || showsDebtEstimate;
+  const showNotice = showsTaxEstimate || showsDebtEstimate;
   const ratesContext = useMemo(() => getUkTaxYearContext(), []);
 
   return (
     <PageBody data-testid="dashboard-page" id="dashboard-page">
-      {banner}
       <PageHeader
         className={dashboardHeader()}
         // The page icon, empty or filled in; the empty state has none, so one is in view.
         illustration="empty-goals"
-        title={isSample ? "Example figures" : "Your money"}
+        title="Your money"
       />
 
       <TaxRatesStatusBanner {...ratesContext} />
@@ -475,7 +464,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
           aside={trendAside}
           emptyAction={
             <Button asChild size="sm" variant="ghost">
-              <SampleAwareLink to="/app/accounts">Add an account</SampleAwareLink>
+              <Link to="/app/accounts">Add an account</Link>
             </Button>
           }
           emptyPrompt="Add an account to see your net worth."
@@ -486,8 +475,8 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
         />
       )}
 
-      {/* One quiet line, only when the figure leaves something out (the sandbox has no choices). */}
-      {isSample ? null : <NetWorthBasisLine id="dashboard-net-worth-basis" leftOut={leftOut} />}
+      {/* One quiet line, only when the figure leaves something out. */}
+      <NetWorthBasisLine id="dashboard-net-worth-basis" leftOut={leftOut} />
 
       {/* A refused budget is not set here: web's strip shows its prompt and the Budget card says why. */}
       <DashboardKpiStrip
@@ -504,22 +493,20 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
         totalOwed={totalOwed}
       />
 
-      {isSample ? null : (
-        <div className={housekeepingGroup()}>
-          <SetupChecklist
-            {...checklistProps}
-            anotherNoticeShows={checkInShows}
-            completedSteps={effectiveCompletedSteps}
-            enabledPages={enabledPages}
-            // Saved on the profile (decision 13); the sandbox only hides it for this visit.
-            dismissed={Boolean(checklistProps.dismissed || profile.setupChecklistDismissed)}
-            onDismiss={persistVisibility ? dismissChecklist : undefined}
-            onSkipStep={handleSkipChecklistStep}
-            skipError={checklistError}
-          />
-          {checkInShows && checkIn ? <CheckInRow {...checkIn} /> : null}
-        </div>
-      )}
+      <div className={housekeepingGroup()}>
+        <SetupChecklist
+          {...checklistProps}
+          anotherNoticeShows={checkInShows}
+          completedSteps={effectiveCompletedSteps}
+          enabledPages={enabledPages}
+          // Saved on the profile (decision 13).
+          dismissed={Boolean(checklistProps.dismissed || profile.setupChecklistDismissed)}
+          onDismiss={persistVisibility ? dismissChecklist : undefined}
+          onSkipStep={handleSkipChecklistStep}
+          skipError={checklistError}
+        />
+        {checkInShows && checkIn ? <CheckInRow {...checkIn} /> : null}
+      </div>
 
       <PageSection
         className={sectionsRegion()}
@@ -596,8 +583,6 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
           />
         ) : null}
       </PageSection>
-
-      {footer}
 
       <WidgetVisibilityPanel
         error={visibilityError}

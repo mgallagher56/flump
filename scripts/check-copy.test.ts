@@ -187,7 +187,7 @@ describe("copy rules", () => {
 describe("copyOwner", () => {
   test.each<[string, ReturnType<typeof copyOwner>]>([
     ["apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx", "PR 4"],
-    ["apps/web/app/features/snapshot/components/MonthlyCheckInCard/MonthlyCheckInCard.tsx", "PR 4"],
+    ["apps/web/app/routes/app._index.tsx", "PR 4"],
     [
       "apps/web/app/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage.tsx",
       "PR 5",

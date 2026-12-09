@@ -3,7 +3,6 @@ import { PiggyBank } from "@flump/icons/web";
 import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { SampleModeProvider } from "~/context/SampleModeContext";
 import { SECTION_PRIORITY } from "../../sectionOrder";
 import { WIDGET_ICONS } from "../../widgetIcons";
 import { SECTION_COPY } from "../WidgetVisibilityPanel";
@@ -40,21 +39,6 @@ export const NotSet: Story = {
   args: { figure: null, line: "Add a savings account to see your balance here." },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getAllByText("Not set")[0]).toBeDefined();
-  },
-};
-
-export const LockedInSandbox: Story = {
-  decorators: [
-    (Story) => (
-      <SampleModeProvider value>
-        <Story />
-      </SampleModeProvider>
-    ),
-  ],
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.queryAllByRole("link")).toHaveLength(0);
-    await expect(canvas.getAllByRole("img", { name: "Locked in this example" })[0]).toBeDefined();
   },
 };
 

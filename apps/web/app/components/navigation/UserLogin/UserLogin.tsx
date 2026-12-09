@@ -12,10 +12,9 @@ interface UserLoginProps {
   size?: "sm" | "md";
   /**
    * Where "Sign up" shows: `always` (default, the drawer), `fromSm` (the top bar: on a phone the
-   * drawer offers it instead) or `never` (the sandbox has its own in the bar and at the page end).
-   * While the beta is invite-only it never shows, whatever this says.
+   * drawer offers it instead). While the beta is invite-only it never shows, whatever this says.
    */
-  signUp?: "always" | "fromSm" | "never";
+  signUp?: "always" | "fromSm";
 }
 
 /** Sign-in and sign-up links for a visitor, or the sign-out button (a POST form) once signed in. */
@@ -24,7 +23,7 @@ const UserLogin: FC<UserLoginProps> = ({ className, size = "sm", signUp = "alway
   // The root loader's user from any route and the root error boundary (see useRootUser).
   const user = useRootUser();
   const inviteOnly = useInviteOnly();
-  const showSignUp = signUp !== "never" && !inviteOnly;
+  const showSignUp = !inviteOnly;
 
   return (
     <div className={cx(userLoginGroup(), className)}>

@@ -20,13 +20,11 @@ excluded_routes:
   - route_file: apps/web/app/routes/api.$.tsx
     reason: Backend API proxy resource route for /api/*; no user-facing page.
   - route_file: apps/web/app/routes/app._index.tsx
-    reason: Pure redirect route sending signed-in users to / (or /app/onboarding if incomplete); signed out it goes to /login, or with ?demo=true to /sandbox, which now redirects to /signup.
+    reason: Pure redirect route sending signed-in users to / (or /app/onboarding if incomplete); signed out it goes to /login.
   - route_file: apps/web/app/routes/app.forecast.tsx
     reason: Pure 301 redirect route sending old /app/forecast links to /app/savings#forecast.
   - route_file: apps/web/app/routes/app.onboarding.mortgage-with-property.ts
     reason: Onboarding resource action endpoint creating a linked mortgage and property.
-  - route_file: apps/web/app/routes/app.sandbox.tsx
-    reason: Pure redirect route sending old /app/sandbox links to /sandbox, which redirects on to /signup (the signed-out sandbox was removed on 16 November 2026).
   - route_file: apps/web/app/routes/app.tax._index.tsx
     reason: Pure 301 redirect route sending old /app/tax links to /app/self-assessment.
   - route_file: apps/web/app/routes/app.tax.receipts.$id.tsx
@@ -49,7 +47,5 @@ excluded_routes:
     reason: Health/ping endpoint returning HTTP 200 with Cache-Control no-store on GET.
   - route_file: apps/web/app/routes/robots[.]txt.ts
     reason: Resource route serving plain-text /robots.txt; no UI.
-  - route_file: apps/web/app/routes/sandbox.tsx
-    reason: Pure redirect route sending old /sandbox links to /signup; the signed-out sandbox demo was removed on 16 November 2026.
   - route_file: apps/web/app/routes/signup._index.tsx
     reason: Pure redirect route sending the browser to WorkOS sign-up (or /login when invite-only).

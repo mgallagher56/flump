@@ -18,11 +18,6 @@ describe("buildNavManifest", () => {
     expect(items[0].href).toBe("/");
   });
 
-  it("sandbox: Home links to the sandbox", () => {
-    const [home] = buildNavManifest({ ...base, signedIn: false, sandbox: true });
-    expect(home.href).toBe("/sandbox");
-  });
-
   it("signed in: home plus the filtered nav, groups keep their children", () => {
     const items = buildNavManifest({
       ...base,
@@ -78,7 +73,7 @@ describe("active keys", () => {
   it("bottom bar: Self Assessment belongs to Tax and pay", () => {
     expect(findActiveBottomBarKey("/app/self-assessment")).toBe("taxAndPay");
     expect(findActiveBottomBarKey("/app/debt")).toBeUndefined();
-    expect(findActiveBottomBarKey("/sandbox")).toBe("home");
+    expect(findActiveBottomBarKey("/sandbox")).toBeUndefined();
   });
   it.each([
     ["/", "home"],

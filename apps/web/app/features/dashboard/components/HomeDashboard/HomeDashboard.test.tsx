@@ -3,7 +3,6 @@ import { countFigures, expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { SampleModeProvider } from "~/context/SampleModeContext";
 import type { DebtSummary } from "~/utils/debtSummary";
 import { HomeDashboard, selectSectionCards } from "./HomeDashboard";
 import type { HomeDashboardProps } from "./HomeDashboard";
@@ -142,12 +141,10 @@ const nearEmpty: HomeDashboardProps = {
   debtData: null,
 };
 
-const renderDashboard = (props: HomeDashboardProps, sample = false) =>
+const renderDashboard = (props: HomeDashboardProps) =>
   render(
     <MemoryRouter>
-      <SampleModeProvider value={sample}>
-        <HomeDashboard {...props} isSample={sample} persistVisibility={!sample} />
-      </SampleModeProvider>
+      <HomeDashboard {...props} />
     </MemoryRouter>,
   );
 
@@ -705,8 +702,8 @@ describe("HomeDashboard", () => {
     );
   });
 
-  it("keeps the order in this session only in the sandbox", async () => {
-    renderDashboard(withDebt, true);
+  it("keeps the order in this session only when choices are not persisted", async () => {
+    renderDashboard({ ...withDebt, persistVisibility: false });
     fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
     const dialog = screen.getByRole("dialog", { name: "Choose what shows here" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Move Mortgage up" }));

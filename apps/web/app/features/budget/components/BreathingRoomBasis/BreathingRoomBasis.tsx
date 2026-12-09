@@ -4,7 +4,7 @@ import { Landmark, ListChecks } from "@flump/icons/web";
 import { Button, CollapsibleDrawer, IconTile, Money, StatusBadge } from "@repo/ui";
 import { useMemo } from "react";
 import type { FC } from "react";
-import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";
+import { Link } from "react-router";
 import { getCategoryLabel } from "~/types/budget";
 import type { BudgetEntry } from "~/types/budget";
 import { breathingRoomBasis } from "./BreathingRoomBasis.styles";
@@ -81,16 +81,14 @@ export const BreathingRoomBasis: FC<BreathingRoomBasisProps> = ({
             <p className={slots.empty}>No current, savings or investment accounts yet.</p>
           )}
           <p className={slots.note}>Pensions are not counted.</p>
-          <SampleAwareLink
+          <Link
             className={slots.link}
             data-testid="breathing-basis-savings-link"
             id="breathing-basis-savings-link"
-            sampleAriaLabel="Sign up to view or update your savings accounts"
-            sampleLabel="View or update your savings accounts"
             to="/app/savings"
           >
             View or update your savings accounts
-          </SampleAwareLink>
+          </Link>
         </section>
         <section aria-labelledby="breathing-basis-spending-heading" className={slots.card}>
           <div className={slots.cardHead}>

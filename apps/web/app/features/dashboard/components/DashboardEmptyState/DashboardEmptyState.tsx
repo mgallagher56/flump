@@ -1,6 +1,6 @@
 import { Button, EmptyState } from "@repo/ui";
 import type { FC } from "react";
-import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";
+import { Link } from "react-router";
 import { emptyStateSlot } from "./DashboardEmptyState.styles";
 
 export interface DashboardEmptyStateProps {
@@ -31,7 +31,7 @@ export const DashboardEmptyState: FC<DashboardEmptyStateProps> = ({ reason, onCh
       <EmptyState
         action={
           <Button asChild size="sm">
-            <SampleAwareLink to="/app/accounts">Add an account</SampleAwareLink>
+            <Link to="/app/accounts">Add an account</Link>
           </Button>
         }
         description="Add an account or your budget. Each section appears here once it has your figures."

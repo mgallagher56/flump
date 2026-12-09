@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 
 // R-11: UI copy uses UK spellings (-ise/-ising), never US -ize/-izing. Scans the dashboard widget
-// layer and the features/dashboard components, the sandbox route and the debt dialog. Only whole
+// layer and the features/dashboard components and the debt dialog. Only whole
 // lowercase or Capitalised words match, so camelCase identifiers such as `fontSize` or
 // `onToggleSize` are ignored.
 const APP_DIR = path.resolve(__dirname, "../..");
@@ -30,10 +30,9 @@ const ENGINE_STAGE_KEY = /"stabilize"/g;
 const files = [
   ...collect(DASHBOARD_FEATURE_DIR),
   path.join(APP_DIR, "features/debt/components/AddDebtDialog/AddDebtDialog.tsx"),
-  path.join(APP_DIR, "routes/sandbox.tsx"),
 ];
 
-describe("UK spelling in widget, sandbox and debt dialog copy", () => {
+describe("UK spelling in widget and debt dialog copy", () => {
   it("scans a non-empty set of files", () => {
     expect(files.length).toBeGreaterThan(8);
   });

@@ -2,7 +2,6 @@ import { selectNetWorthTrend, selectPensionRateShare } from "@flump/finance-engi
 import type { FigureWorking } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { SampleModeProvider } from "~/context/SampleModeContext";
 import { HomeDashboard } from "./HomeDashboard";
 import type { HomeDashboardProps } from "./HomeDashboard";
 
@@ -170,22 +169,6 @@ export const NearlyEmpty: Story = {
   },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getAllByText("Nothing to show yet")[0]).toBeDefined();
-  },
-};
-
-export const Sample: Story = {
-  args: { isSample: true },
-  decorators: [
-    (Story) => (
-      <SampleModeProvider value>
-        <Story />
-      </SampleModeProvider>
-    ),
-  ],
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.queryAllByRole("link", { name: /Open/ })).toHaveLength(0);
-    await expect(canvas.getAllByRole("img", { name: "Locked in this example" })[0]).toBeDefined();
   },
 };
 
