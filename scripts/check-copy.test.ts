@@ -132,6 +132,13 @@ describe("copy rules", () => {
     ["<p>We'll submit your return to HMRC</p>", "mtd-submit"],
     ["<p>Flump can submit your figures to HMRC</p>", "mtd-submit"],
     ["<p>Your figures are submitted to HMRC automatically</p>", "mtd-submit"],
+    ["<p>Submit your Self Assessment tax return online to HMRC</p>", "mtd-submit"],
+    [
+      "<p>Submit your quarterly updates for each business, every three months, to HMRC</p>",
+      "mtd-submit",
+    ],
+    ["<p>Quarterly submission to HMRC</p>", "mtd-submit"],
+    ["<p>Submissions to HM Revenue and Customs are handled for you</p>", "mtd-submit"],
     ["<p>Flump lets you submit your return to HMRC</p>", "mtd-submit"],
     ["<p>Flump helps you submit your quarterly updates to HMRC</p>", "mtd-submit"],
     ["<p>You can now submit to HMRC from Flump</p>", "mtd-submit"],
