@@ -39,6 +39,7 @@ import { createAppLock } from "./deviceLock";
 import type { AppLock } from "./deviceLock";
 import { createHideAmounts } from "./hideAmounts";
 import type { HideAmounts } from "./hideAmounts";
+import { monotonicNow } from "./nativeClock";
 import { createNativeScreenCapture } from "./nativeScreenCapture";
 import { offlineAwareAccessToken } from "./offlineAccess";
 import { wipeAfterReinstall } from "./reinstall";
@@ -109,6 +110,7 @@ function createDeviceAppLock(screenCapture: ScreenCaptureGuard): AppLock | undef
     screenCapture,
     accessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
     now: () => Date.now(),
+    monotonicNow,
     isExempt: browserActivity.isOpen,
     prompts: {
       unlock: APP_LOCK.promptUnlock,
