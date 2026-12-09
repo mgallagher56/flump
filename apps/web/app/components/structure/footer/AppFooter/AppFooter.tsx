@@ -3,7 +3,7 @@ import { HomeLogo, SiteFooter } from "@repo/ui";
 import type { SiteFooterLink, SiteFooterRenderLink } from "@repo/ui";
 import type { FC } from "react";
 import { Link as RouterLink } from "react-router";
-import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
+import { renderFooterLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import { legalHref, useMarketingOrigin } from "~/utils/legalLinks";
 import { APP_VERSION, feedbackMailto } from "~/utils/support";
 import { appFooterSpacing } from "./AppFooter.styles";
@@ -70,7 +70,7 @@ export const AppFooter: FC = () => {
       className={appFooterSpacing()}
       links={[...APP_FOOTER_LINKS, ...appFooterLegalLinks(marketingOrigin)]}
       linksLabel="Footer"
-      logo={<HomeLogo renderLink={renderHomeLogoLink} />}
+      logo={<HomeLogo renderLink={renderFooterLogoLink} />}
       renderLink={renderLink}
       variant="compact"
     />
