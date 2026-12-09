@@ -13,3 +13,9 @@ android {
     versionName "0.1.0"
   }
 }
+
+dependencies {
+  // React Native's own classes (ReactContext, LifecycleEventListener), already in the app; the
+  // version comes from the app's React Native, as in expo-asset.
+  implementation 'com.facebook.react:react-android'
+}
