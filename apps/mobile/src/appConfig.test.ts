@@ -60,6 +60,15 @@ describe("app.config splash screen (basics sweep, 9 Dec 2026)", () => {
     }
   });
 
+  it("on Android fills the SplashScreen API's 288 dp icon square, as the generator assumes", () => {
+    expect(SPLASH.android.imageWidth).toBe(288);
+    // generate-app-icons.ts fits the drawing to the 192 dp circle of a 288 dp square; a narrower
+    // image would shrink it again, a wider one would crop it.
+    expect(
+      readFileSync(resolve(__dirname, "../../e2e/scripts/generate-app-icons.ts"), "utf8"),
+    ).toContain("(192 / 288)");
+  });
+
   it("sits on each theme's canvas", () => {
     expect(SPLASH.backgroundColor).toBe(light.colors["surface.canvas"]);
     expect(SPLASH.dark.backgroundColor).toBe(dark.colors["surface.canvas"]);

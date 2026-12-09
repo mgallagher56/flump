@@ -97,16 +97,22 @@ const headingFont = readFileSync(
 ).toString("base64");
 
 /**
+ * Android 12 and later draw the splash image in a 288 dp square and show only a 192 dp circle in
+ * its middle (the SplashScreen API's icon without a background). app.config.ts sets the Android
+ * image width to the whole 288 dp, so every drawn pixel must sit inside this radius, less a hair.
+ */
+const SPLASH_RADIUS = (SIDE / 2) * (192 / 288) * 0.98;
+
+/**
  * The splash image: the drawing with "Flump" under it in the heading font and the theme's text
- * colour. The page scales the pair so its corners sit inside Android's safe circle, as the
- * adaptive icon's do (Android 12 and later crop the splash image to that circle).
+ * colour, scaled until its farthest drawn pixel touches `SPLASH_RADIUS` (measured, not the box's
+ * corners, which are empty: the pair is as large as Android's circle allows).
  */
 function splash(theme: Theme): string {
   const w = box.right - box.left;
   const h = box.bottom - box.top;
   const logoWidth = 400;
   const logoHeight = (logoWidth * h) / w;
-  const diameter = (SIDE * 66) / 108;
   return `<style>
     @font-face { font-family: Heading; src: url(data:font/woff2;base64,${headingFont}); font-weight: 200 800; }
     html, body { margin: 0; background: transparent; }
@@ -115,7 +121,7 @@ function splash(theme: Theme): string {
     #name { font: 800 ${logoHeight * 0.42}px/1 Heading; letter-spacing: -0.03em;
       color: ${COLOURS[theme]["text.primary"]}; }
   </style>
-  <div id="stage"><div id="pair" data-diameter="${diameter}">
+  <div id="stage"><div id="pair">
     <svg width="${logoWidth}" height="${logoHeight}" viewBox="${box.left} ${box.top} ${w} ${h}">${logo(theme)}</svg>
     <div id="name">Flump</div>
   </div></div>`;
@@ -142,15 +148,46 @@ for (const [file, svg, transparent] of [
       ? svg
       : `<style>html,body{margin:0;background:transparent}</style>${svg}`,
   );
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    const pair = document.querySelector<HTMLElement>("#pair");
-    if (pair) {
-      const { width, height } = pair.getBoundingClientRect();
-      const scale = Number(pair.dataset.diameter) / Math.hypot(width, height);
-      pair.style.transform = `scale(${scale})`;
-    }
-  });
+  if (file.startsWith("splash")) {
+    await page.evaluate(() => document.fonts.ready);
+    // The pair is centred, so scaling it about its centre scales every pixel's distance from the
+    // middle: measure the farthest drawn pixel once, then scale to the radius.
+    const shot = await page.screenshot({
+      omitBackground: true,
+      clip: { x: 0, y: 0, width: SIDE, height: SIDE },
+    });
+    const farthest = await page.evaluate(async (png) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${png}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d");
+      if (!context) {
+        throw new Error("No 2D canvas");
+      }
+      context.drawImage(image, 0, 0);
+      const { data, width, height } = context.getImageData(0, 0, image.width, image.height);
+      let max = 0;
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          if ((data[(y * width + x) * 4 + 3] ?? 0) > 8) {
+            max = Math.max(max, Math.hypot(x + 0.5 - width / 2, y + 0.5 - height / 2));
+          }
+        }
+      }
+      return max;
+    }, shot.toString("base64"));
+    const scale = SPLASH_RADIUS / farthest;
+    await page.evaluate((value) => {
+      const pair = document.querySelector<HTMLElement>("#pair");
+      if (pair) {
+        pair.style.transform = `scale(${value})`;
+      }
+    }, scale);
+    console.log(`${file}: pair scaled by ${scale.toFixed(4)}`);
+  }
   await page.screenshot({
     path: resolve(OUT, file),
     omitBackground: transparent,
