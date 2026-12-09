@@ -5,7 +5,7 @@ import { page } from "vite-plus/test/browser";
  * Story screenshots (apps/e2e/README.md "Visual regression"). Loaded only for a story screenshot
  * run (STORYBOOK_VISUAL=1, from scripts/visual-docker.sh), which runs just the stories tagged
  * `visual`: after each one renders and its play passes, the rendered story is compared with its
- * baseline in apps/e2e/visual/__stories__/<theme>/. Baselines come only from
+ * baseline in apps/e2e/visual/__stories__/<theme>/ (one flat folder per theme). Baselines come only from
  * `bun run test:visual:docker:update`.
  */
 const theme: unknown = import.meta.env.VITE_SB_THEME;
