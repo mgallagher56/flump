@@ -1,17 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
 import { token } from "../../styled-system/tokens";
-import {
-  CHART_BAR_CURSOR,
-  CHART_COLOR_ROLES,
-  CHART_LINE_CURSOR,
-  CHART_RULES,
-  capSeriesWithOther,
-  chartColor,
-  DONUT_GEOMETRY,
-  formatAxisCurrency,
-  seriesColor,
-} from "./index";
+import { capSeriesWithOther } from "./capSeriesWithOther";
+import { CHART_COLOR_ROLES, chartColor, seriesColor } from "./chartColor";
+import { CHART_BAR_CURSOR, CHART_LINE_CURSOR } from "./chartCursor";
+import { CHART_RULES, DONUT_GEOMETRY } from "./chartRules";
+import { formatAxisCurrency } from "./formatAxisCurrency";
 
 describe("chartColor", () => {
   it("matches the Panda generated CSS variable for every role", () => {

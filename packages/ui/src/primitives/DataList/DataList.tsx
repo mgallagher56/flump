@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
-import { Button } from "../Button";
-import { Money } from "../Money";
-import type { MoneyProps } from "../Money";
+import { Button } from "../Button/Button";
+import { Money } from "../Money/Money";
+import type { MoneyProps } from "../Money/Money";
 import {
   dataListCount,
   dataListFooter,

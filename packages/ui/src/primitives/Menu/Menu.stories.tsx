@@ -3,12 +3,12 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
 import { useState } from "react";
 import { css } from "../../../styled-system/css";
-import { Button } from "../Button";
-import { Dialog } from "../Dialog";
-import { Icon } from "../Icon";
-import { InfoTip } from "../InfoTip";
-import { Popover } from "../Popover";
-import { Tooltip } from "../Tooltip";
+import { Button } from "../Button/Button";
+import { Dialog } from "../Dialog/Dialog";
+import { Icon } from "../Icon/Icon";
+import { InfoTip } from "../InfoTip/InfoTip";
+import { Popover } from "../Popover/Popover";
+import { Tooltip } from "../Tooltip/Tooltip";
 import { Menu } from "./Menu";
 import type { MenuEntry } from "./Menu";
 

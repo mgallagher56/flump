@@ -1,6 +1,6 @@
+import { marketingDurations, marketingEasings } from "@flump/tokens";
 import type { FC } from "react";
 import { css } from "../../../styled-system/css";
-import { marketingDurations, marketingEasings } from "../../tokens";
 import {
   glassCard,
   marketingPage,

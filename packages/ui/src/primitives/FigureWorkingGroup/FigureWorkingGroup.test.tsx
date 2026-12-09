@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
-import { FigureWorking } from "../FigureWorking";
+import { FigureWorking } from "../FigureWorking/FigureWorking";
 import { FigureWorkingGroup } from "./FigureWorkingGroup";
 import { figureWorkingGroupRecipe } from "./FigureWorkingGroup.styles";
 

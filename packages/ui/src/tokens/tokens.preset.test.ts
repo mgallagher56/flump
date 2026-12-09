@@ -5,8 +5,6 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vite-plus/test";
-import flumpPreset, { appLookTheme, flumpMarketingPreset } from "../../panda.preset";
 import {
   densityRadii,
   densitySizes,
@@ -18,7 +16,9 @@ import {
   pageSpacing,
   semanticTokens,
   textStyles,
-} from "./index";
+} from "@flump/tokens";
+import { describe, expect, it } from "vite-plus/test";
+import flumpPreset, { appLookTheme, flumpMarketingPreset } from "../../panda.preset";
 
 const extend = flumpPreset.theme.extend;
 

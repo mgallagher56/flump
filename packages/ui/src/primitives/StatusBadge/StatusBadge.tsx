@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 import type { FC, HTMLAttributes, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import type { RecipeVariantProps } from "../../../styled-system/css";
-import { Icon } from "../Icon";
+import { Icon } from "../Icon/Icon";
 import { statusBadgeIcon, statusBadgeRecipe } from "./StatusBadge.styles";
 
 export type StatusBadgeVariants = RecipeVariantProps<typeof statusBadgeRecipe>;

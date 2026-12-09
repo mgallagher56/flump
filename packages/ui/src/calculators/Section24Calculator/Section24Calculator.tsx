@@ -14,7 +14,7 @@ import { SimulatorSplitLayout } from "../../patterns/SimulatorSplitLayout/Simula
 import { DELTA_PANEL_COPY } from "../../patterns/TakeHomeDeltaPanel/copy";
 import { Button } from "../../primitives/Button/Button";
 import { CollapsibleDrawer } from "../../primitives/CollapsibleDrawer/CollapsibleDrawer";
-import { Icon } from "../../primitives/Icon";
+import { Icon } from "../../primitives/Icon/Icon";
 import { KpiCard } from "../../primitives/KpiCard/KpiCard";
 import { LiveRegion } from "../../primitives/LiveRegion/LiveRegion";
 import { formatMoney, Money, Num } from "../../primitives/Money/Money";

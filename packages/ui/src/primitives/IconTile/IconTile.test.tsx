@@ -1,9 +1,9 @@
 import { Landmark, PiggyBank } from "@flump/icons/web";
+import { materialGradients, stampShadows } from "@flump/tokens";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { domAs } from "../../testing";
 import { APP_LOOK_CSS, appLookRule } from "../../testing/appLookRules";
-import { materialGradients, stampShadows } from "../../tokens";
 import { ICON_TILE_DOMAIN_TONE, ICON_TILE_SIZES, IconTile, stampGlyphPx } from "./IconTile";
 import { AREA_INK, areaInkGlobalCss } from "./IconTile.areaInk";
 import { iconTile } from "./IconTile.styles";

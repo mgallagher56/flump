@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import { cx } from "../../../styled-system/css";
-import { LiveRegion } from "../LiveRegion";
-import { VisuallyHidden } from "../VisuallyHidden";
+import { LiveRegion } from "../LiveRegion/LiveRegion";
+import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
 import {
   carouselDotButtonRecipe,
   carouselDotRecipe,

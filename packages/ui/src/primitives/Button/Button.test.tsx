@@ -1,7 +1,7 @@
+import { materialGradients } from "@flump/tokens";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { appLookRule } from "../../testing/appLookRules";
-import { materialGradients } from "../../tokens";
 import { Button, ButtonLink, IconButton } from "./Button";
 import { buttonRecipe } from "./Button.styles";
 

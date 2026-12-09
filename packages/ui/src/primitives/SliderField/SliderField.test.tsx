@@ -1,6 +1,6 @@
+import { colors } from "@flump/tokens";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { colors } from "../../tokens";
 import { parseSliderEntry, SliderField } from "./SliderField";
 import { sliderPillInput } from "./SliderField.styles";
 

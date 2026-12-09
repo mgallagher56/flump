@@ -1,7 +1,7 @@
+import { durations, easings } from "@flump/tokens";
 import { useState } from "react";
 import type { FC } from "react";
 import { css } from "../../../styled-system/css";
-import { durations, easings } from "../../tokens";
 import { animationClass, motionGrid, motionSample, motionTile } from "./Motion.styles";
 
 const KEYFRAMES = ["fadeIn", "slideUp", "scaleIn", "shimmer"] as const;

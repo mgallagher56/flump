@@ -1,7 +1,7 @@
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
-import { Button } from "../../primitives/Button";
+import { Button } from "../../primitives/Button/Button";
 import { useDialogFocusReturn } from "../../primitives/Dialog/useDialogFocusReturn";
 import {
   confirmActions,

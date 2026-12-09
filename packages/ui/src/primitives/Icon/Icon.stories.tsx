@@ -26,7 +26,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "@storybook/test";
 import { ArrowRight, Check, ChevronDown, X } from "lucide-react";
 import { css } from "../../../styled-system/css";
-import { Button } from "../Button";
+import { Button } from "../Button/Button";
 import { Icon } from "./Icon";
 
 const GALLERY: ReadonlyArray<readonly [string, IconComponent]> = [

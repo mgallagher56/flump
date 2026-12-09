@@ -1,6 +1,6 @@
+import { colors, semanticTokens } from "@flump/tokens";
 import type { FC } from "react";
 import { css } from "../../../styled-system/css";
-import { colors, semanticTokens } from "../../tokens";
 import { swatchCard, swatchGrid, swatchMeta, swatchTile } from "./ColorPalette.styles";
 
 // Literal token names keep Panda's static extraction working (no dynamic class building).

@@ -1,6 +1,6 @@
 import type { FC, HTMLAttributes } from "react";
 import { cx } from "../../../styled-system/css";
-import { VisuallyHidden } from "../VisuallyHidden";
+import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
 import { skeletonLastLine, skeletonLines, skeletonRecipe } from "./Skeleton.styles";
 
 export interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {

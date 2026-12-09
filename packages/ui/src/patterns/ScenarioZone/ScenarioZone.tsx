@@ -5,7 +5,7 @@ import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
 import { Button } from "../../primitives/Button/Button";
 import { Heading } from "../../primitives/Heading/Heading";
-import { Icon } from "../../primitives/Icon";
+import { Icon } from "../../primitives/Icon/Icon";
 import { LiveRegion } from "../../primitives/LiveRegion/LiveRegion";
 import { StatusBadge } from "../../primitives/StatusBadge/StatusBadge";
 import { ProjectionNotice } from "../ProjectionNotice/ProjectionNotice";

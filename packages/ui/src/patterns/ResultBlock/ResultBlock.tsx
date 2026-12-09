@@ -1,7 +1,7 @@
 import { useId } from "react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
-import { VisuallyHidden } from "../../primitives/VisuallyHidden";
+import { VisuallyHidden } from "../../primitives/VisuallyHidden/VisuallyHidden";
 import { resultBlock } from "./ResultBlock.styles";
 
 export interface ResultBlockRow {

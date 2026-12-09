@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
-import { Heading } from "../Heading";
+import { Heading } from "../Heading/Heading";
 import { Card } from "./Card";
 
 /** The value, or a clear failure when the story expected one. */

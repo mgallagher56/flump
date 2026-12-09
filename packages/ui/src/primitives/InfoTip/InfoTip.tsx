@@ -1,11 +1,11 @@
 import { Info } from "@flump/icons/web";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
-import { IconButton } from "../Button";
-import { Icon } from "../Icon";
-import { Popover } from "../Popover";
-import type { PopoverProps } from "../Popover";
-import { VisuallyHidden } from "../VisuallyHidden";
+import { IconButton } from "../Button/Button";
+import { Icon } from "../Icon/Icon";
+import { Popover } from "../Popover/Popover";
+import type { PopoverProps } from "../Popover/Popover";
+import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
 import { infoTipDefinitionRecipe, infoTipTriggerRecipe } from "./InfoTip.styles";
 
 export interface InfoTipProps {

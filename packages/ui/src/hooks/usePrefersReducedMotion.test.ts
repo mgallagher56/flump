@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { useMotionPreference as fromBarrel } from "./index";
+import { useMotionPreference as fromBarrel } from "./usePrefersReducedMotion";
 import { useMotionPreference, usePrefersReducedMotion } from "./usePrefersReducedMotion";
 
 /*

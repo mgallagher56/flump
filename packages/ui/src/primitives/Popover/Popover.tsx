@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 import { forwardRef, useId, useState } from "react";
 import type { FC, ReactElement, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
-import { Icon } from "../Icon";
+import { Icon } from "../Icon/Icon";
 import {
   popoverBodyRecipe,
   popoverCloseRecipe,
