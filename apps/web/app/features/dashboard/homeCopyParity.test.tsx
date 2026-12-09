@@ -92,7 +92,7 @@ describe("the mobile Home hero says what web's Home says", () => {
       "utf8",
     );
     expect(dashboard).toContain(`emptyPrompt="${HOME.emptyPrompt}"`);
-    expect(dashboard).toContain(`>${HOME.addAccount}</SampleAwareLink>`);
+    expect(dashboard).toContain(`>${HOME.addAccount}</Link>`);
   });
 
   it.each([

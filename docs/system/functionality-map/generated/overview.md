@@ -2,7 +2,7 @@
 
 # Functionality map: overview
 
-Mapped pages: 64 | Sections: 442 | Excluded routes: 25
+Mapped pages: 64 | Sections: 442 | Excluded routes: 23
 
 ## web
 

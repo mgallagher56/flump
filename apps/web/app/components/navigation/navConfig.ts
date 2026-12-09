@@ -29,19 +29,6 @@ export interface NavRouteItem {
   children?: Array<NavRouteItem>;
 }
 
-/** The signed-out demo. It has no sub-pages, so every other destination is "Sign up to open". */
-export const SANDBOX_ROUTE = "/sandbox";
-
-export const isSandboxPath = (pathname: string): boolean =>
-  pathname === SANDBOX_ROUTE || pathname === `${SANDBOX_ROUTE}/`;
-
-/** Home as shown in the signed-out sandbox: the sandbox itself. */
-export const SANDBOX_HOME_NAV_ROUTE: NavRouteItem = {
-  key: "home",
-  route: SANDBOX_ROUTE,
-  icon: House,
-};
-
 /** Where "Connect AI" lands: the AI tab of the settings page. */
 export const CONNECT_AI_ROUTE = "/app/profile?tab=ai_connections";
 
@@ -178,7 +165,7 @@ export interface BottomBarTab {
 
 /**
  * Bottom bar tabs (IA review T-IA-4): Home, Accounts, Budget, Pay, then a More button.
- * All four are always-on pages. The signed-in bar and the signed-out sandbox bar share this list.
+ * All four are always-on pages. Only signed-in users see the bar.
  */
 export const BOTTOM_BAR_TABS: Array<BottomBarTab> = [
   { key: "home", label: "Home", to: "/", icon: House },

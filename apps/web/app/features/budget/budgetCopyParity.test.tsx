@@ -173,7 +173,7 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
     expect(m.BREATHING_ROOM.detail).toBe(BREATHING_ROOM_DETAIL);
     expect(m.BREATHING_ROOM.moneyToDrawOn).toBe(MONEY_TO_DRAW_ON_LABEL);
     expect(breathing).toContain(`emptyPrompt="${m.BREATHING_ROOM.emptyPrompt}"`);
-    expect(breathing).toContain(`sampleLabel="${m.BREATHING_ROOM.viewSavings}"`);
+    expect(breathing).toContain(`${m.BREATHING_ROOM.viewSavings}\n`);
     expect(breathing).toContain('From your savings of{" "}');
     expect(breathing).toContain('and essentials of{" "}');
     expect(m.breathingRoomSource(4500, 1675)).toBe(
@@ -193,7 +193,7 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
     ]) {
       expect(basis).toContain(words);
     }
-    expect(basis).toContain(`sampleLabel="${b.viewOrUpdate}"`);
+    expect(basis).toContain(`${b.viewOrUpdate}\n`);
     expect(basis).toContain('housing: "From your housing details, always counted"');
     expect(basis).toContain('debt: "Debt payments are always counted"');
     expect(m.spendingHint("housing", 950, "housing")).toBe(

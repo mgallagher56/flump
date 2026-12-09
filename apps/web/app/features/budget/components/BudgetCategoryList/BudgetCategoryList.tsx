@@ -6,7 +6,7 @@ import { cx } from "@repo/ui/styled-system/css";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { useMemo } from "react";
 import type { FC, ReactNode } from "react";
-import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";
+import { Link } from "react-router";
 import type { BudgetEntry } from "~/types/budget";
 import { CATEGORY_LABELS } from "~/types/budget";
 import { categoryIcon } from "../../categoryIcons";
@@ -166,12 +166,10 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
               const spoken = `${row.count > 0 ? " a month" : ""}, open the ${link.page}`;
               return (
                 <li className={slots.item} data-list-row="" key={row.category}>
-                  <SampleAwareLink
+                  <Link
                     className={slots.row}
                     data-testid={`budget-category-${row.category}`}
                     id={`budget-category-${slug}`}
-                    sampleAriaLabel={`${row.label}, sign up to open the ${link.page}`}
-                    sampleLabel={identity(null)}
                     to={link.to}
                   >
                     {identity(
@@ -180,7 +178,7 @@ export const BudgetCategoryList: FC<BudgetCategoryListProps> = ({
                       </span>,
                       spoken,
                     )}
-                  </SampleAwareLink>
+                  </Link>
                   {notice}
                 </li>
               );

@@ -4,7 +4,6 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { SampleModeProvider } from "~/context/SampleModeContext";
 import { pandaCss } from "../../../../../test/pandaCssgen";
 import { SECTION_PRIORITY } from "../../sectionOrder";
 import { WidgetCard } from "./WidgetCard";
@@ -23,12 +22,10 @@ const props: WidgetCardProps = {
   link: { to: "/app/savings", label: "Open savings" },
 };
 
-const renderCard = (overrides: Partial<WidgetCardProps> = {}, sample = false) =>
+const renderCard = (overrides: Partial<WidgetCardProps> = {}) =>
   render(
     <MemoryRouter>
-      <SampleModeProvider value={sample}>
-        <WidgetCard {...props} {...overrides} />
-      </SampleModeProvider>
+      <WidgetCard {...props} {...overrides} />
     </MemoryRouter>,
   );
 
@@ -94,15 +91,8 @@ describe("WidgetCard", () => {
     expect(screen.getByText("Not set").getAttribute("data-unknown")).toBe("true");
   });
 
-  it("shows a lock and no link in the sandbox", () => {
-    renderCard({}, true);
-    expect(screen.queryByRole("link")).toBeNull();
-    expect(screen.queryByRole("button")).toBeNull();
-    expect(screen.getByRole("img", { name: "Locked in this example" })).toBeTruthy();
-  });
-
   it("draws its section's colour on the top edge and the icon tile, with stretched-link styling", () => {
-    renderCard({}, false);
+    renderCard({});
     const card = screen.getByTestId("widget-card-savings");
     expect(card.getAttribute("data-section-colour")).toBe("sage");
     expect(card.className).toContain("bd-t-c_chart.series2");
@@ -135,7 +125,7 @@ describe("WidgetCard", () => {
 
   it("uses app-look card attributes, panel radius, depth shadow and tracks fine-pointer light when interactive", () => {
     mockMedia(true, false);
-    renderCard({}, false);
+    renderCard({});
     const card = screen.getByTestId("widget-card-savings");
     expect(card.getAttribute("data-card")).toBe("");
     expect(card.getAttribute("data-grain")).toBe("figure");
@@ -223,7 +213,7 @@ describe("WidgetCard", () => {
   it("shows the still top-centre focus light when keyboard-focused without a pointer", async () => {
     mockMedia(false, true);
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    renderCard({}, false);
+    renderCard({});
     const card = screen.getByTestId("widget-card-savings");
     const link = screen.getByTestId("widget-card-savings-link");
 
@@ -251,31 +241,9 @@ describe("WidgetCard", () => {
     expect(css).toContain("@media screen and (forced-colors: none)");
   });
 
-  it("does not track pointer light in sandbox mode, on touch/coarse pointers, or under reduced motion", async () => {
-    mockMedia(true, false);
-    const sampleRender = renderCard({}, true);
-    const sampleCard = screen.getByTestId("widget-card-savings");
-    expect(sampleCard.getAttribute("data-grain")).toBe("figure");
-    expect(sampleCard.getAttribute("data-elevation")).toBe("resting");
-    expect(sampleCard.getAttribute("data-pointer-light")).toBeNull();
-    sampleCard.getBoundingClientRect = () => BOX;
-    fireEvent(
-      sampleCard,
-      new PointerEvent("pointermove", {
-        bubbles: true,
-        pointerType: "mouse",
-        clientX: 200,
-        clientY: 250,
-      }),
-    );
-    act(() => {
-      vi.advanceTimersByTime(16);
-    });
-    expect(sampleCard.dataset.pointerLit).toBeUndefined();
-    sampleRender.unmount();
-
+  it("does not track pointer light on touch/coarse pointers, or under reduced motion", async () => {
     mockMedia(false, false);
-    const coarseRender = renderCard({}, false);
+    const coarseRender = renderCard({});
     const coarseCard = screen.getByTestId("widget-card-savings");
     coarseCard.getBoundingClientRect = () => BOX;
     fireEvent(
@@ -298,7 +266,7 @@ describe("WidgetCard", () => {
       document.documentElement.setAttribute("data-motion", "reduce");
       await Promise.resolve();
     });
-    renderCard({}, false);
+    renderCard({});
     const reducedCard = screen.getByTestId("widget-card-savings");
     reducedCard.getBoundingClientRect = () => BOX;
     fireEvent(

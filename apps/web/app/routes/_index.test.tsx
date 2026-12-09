@@ -70,11 +70,11 @@ function mockWorkspace(rows: any) {
 }
 
 describe("_index route", () => {
-  it("redirects signed-out ?demo=true to /sandbox", async () => {
+  it("sends signed-out ?demo=true to the marketing site like any visitor (the sandbox is gone)", async () => {
     const request = new Request("http://localhost/?demo=true");
     const result = (await loader({ request, params: {}, context: {} } as any)) as Response;
     expect(result.status).toBe(302);
-    expect(result.headers.get("Location")).toBe("/sandbox");
+    expect(result.headers.get("Location")).toBe("http://localhost:3001");
   });
 
   it("signed-in ?demo=true returns the real workspace, never demo data", async () => {

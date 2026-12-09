@@ -3,14 +3,7 @@ import { Icon } from "@repo/ui";
 import type { AppNavChild, AppNavItem } from "@repo/ui";
 import type { TFunction } from "i18next";
 import enCommon from "../../../public/locales/en/common.json";
-import {
-  AUTH_NAV_ROUTES,
-  BOTTOM_BAR_TABS,
-  filterNavRoutes,
-  HOME_NAV_ROUTE,
-  SANDBOX_HOME_NAV_ROUTE,
-  SANDBOX_ROUTE,
-} from "./navConfig";
+import { AUTH_NAV_ROUTES, BOTTOM_BAR_TABS, filterNavRoutes, HOME_NAV_ROUTE } from "./navConfig";
 import type { NavRouteItem } from "./navConfig";
 
 export const MORE_NAV_KEY = "more";
@@ -58,8 +51,6 @@ const toItem = (t: Translate, route: NavRouteItem): AppNavItem => {
 export interface NavManifestOptions {
   /** Signed in. Signed-out visitors only get Home. */
   signedIn: boolean;
-  /** Signed-out demo: Home points at the sandbox. */
-  sandbox?: boolean;
   enabledPages: Array<string>;
   isPageEnabled: (enabled: Array<string>, key: never) => boolean;
   t: Translate;
@@ -68,14 +59,13 @@ export interface NavManifestOptions {
 /** Builds the @repo/ui `AppNavItem[]` manifest from `navConfig` (one source for every nav surface). */
 export function buildNavManifest({
   signedIn,
-  sandbox = false,
   enabledPages,
   isPageEnabled,
   t,
 }: NavManifestOptions): Array<AppNavItem> {
   // "Home" is a real nav item at every width (owner ruling): inline wherever links are inline,
   // in the phone bottom bar below that. Signed out it is the only item.
-  const home = toItem(t, sandbox ? SANDBOX_HOME_NAV_ROUTE : HOME_NAV_ROUTE);
+  const home = toItem(t, HOME_NAV_ROUTE);
   if (!signedIn) {
     return [home];
   }
@@ -110,11 +100,11 @@ export function findActiveNavKey(items: Array<AppNavItem>, pathname: string): st
 }
 
 /** Bottom bar tabs (Home, Accounts, Budget, Pay) plus the More button that opens the drawer. */
-export function buildBottomBarItems(t: Translate, sandbox = false): Array<AppNavItem> {
+export function buildBottomBarItems(t: Translate): Array<AppNavItem> {
   const tabs = BOTTOM_BAR_TABS.map<AppNavItem>((tab) => ({
     key: tab.key,
     label: label(t, tab.key, tab.label),
-    href: sandbox ? SANDBOX_ROUTE : tab.to,
+    href: tab.to,
     icon: <Icon icon={tab.icon} />,
   }));
   return [
@@ -130,9 +120,6 @@ export function buildBottomBarItems(t: Translate, sandbox = false): Array<AppNav
 
 /** Active bottom bar tab. Pay also owns Self Assessment. */
 export function findActiveBottomBarKey(pathname: string): string | undefined {
-  if (pathname === SANDBOX_ROUTE || pathname === `${SANDBOX_ROUTE}/`) {
-    return "home";
-  }
   if (pathname === "/") {
     return "home";
   }

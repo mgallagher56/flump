@@ -47,22 +47,20 @@ export const Dark: Story = {
   args: { routes: [HOME, ...AUTH_NAV_ROUTES] },
 };
 
-const sandboxArgs = {
-  isMobile: true,
-  routes: [HOME, ...AUTH_NAV_ROUTES],
-  isRouteDisabled: (item: { key: string }) => item.key !== "home",
-};
+const mobileArgs = { isMobile: true, routes: [HOME, ...AUTH_NAV_ROUTES] };
 
-export const SandboxMobile: Story = {
-  args: sandboxArgs,
+export const Mobile: Story = {
+  args: mobileArgs,
   play: async ({ canvasElement }) => {
-    const item = within(canvasElement).getByTestId("nav-disabled-debt");
-    await expect(item).toHaveAttribute("aria-disabled", "true");
-    await expect(item).toHaveAccessibleDescription(/sign up to open/i);
+    const menu = within(canvasElement).getByTestId("nav-menu-mobile");
+    await expect(within(menu).getByRole("link", { name: /^accounts$/i })).toHaveAttribute(
+      "href",
+      "/app/accounts",
+    );
   },
 };
 
-export const SandboxMobileDark: Story = {
+export const MobileDark: Story = {
   globals: { theme: "dark" },
-  args: sandboxArgs,
+  args: mobileArgs,
 };

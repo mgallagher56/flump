@@ -20,7 +20,6 @@ const UNGATED = [
   /^\/callback\/?$/,
   /^\/signup\/?$/i,
   /^\/invite(\/|$)/,
-  /^\/sandbox\/?$/,
   /^\/account-deleted\/?$/,
   /^\/account\/export\/?$/,
   /^\/api(\/|$)/,

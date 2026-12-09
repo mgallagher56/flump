@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import AvatarMenu from "~/components/navigation/AvatarMenu";
 import { buildNavManifest, findActiveNavKey } from "~/components/navigation/buildNavManifest";
-import { isSandboxPath } from "~/components/navigation/navConfig";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import { createRenderNavLink } from "~/components/navigation/renderNavLink";
 import UserLogin from "~/components/navigation/UserLogin";
@@ -32,7 +31,6 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
   const user = useRootUser();
   const { profile } = useUserProfile();
   const { pathname } = useLocation();
-  const sandbox = !user && isSandboxPath(pathname);
   // Below the nav breakpoint (phones) the top bar always keeps its menu button, beside the bottom
   // bar where that shows (owner ruling 2026-11-14): both open the same drawer.
   const { isMobileDrawerOpen, setMobileDrawerOpen } = useResponsive();
@@ -46,12 +44,11 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
     () =>
       buildNavManifest({
         signedIn: !!user,
-        sandbox,
         enabledPages: profile.enabledPages || [],
         isPageEnabled,
         t,
       }),
-    [user, sandbox, profile.enabledPages, t],
+    [user, profile.enabledPages, t],
   );
   const renderLink = useMemo(() => createRenderNavLink(), []);
   const activeKey = findActiveNavKey(items, pathname);
@@ -89,7 +86,7 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
               <ThemeToggle onChange={setPreference} preference={preference} />
             </div>
             {!!user && <AvatarMenu user={user} />}
-            {!user && <UserLogin signUp={sandbox ? "never" : "fromSm"} />}
+            {!user && <UserLogin signUp="fromSm" />}
           </>
         }
         activeKey={activeKey}
@@ -106,12 +103,7 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
         renderLink={renderLink}
         onMenuClick={handleToggleDrawer}
       />
-      <MobileNavDrawer
-        isOpen={drawerOpen}
-        sandbox={sandbox}
-        user={user}
-        onClose={handleCloseDrawer}
-      />
+      <MobileNavDrawer isOpen={drawerOpen} user={user} onClose={handleCloseDrawer} />
     </>
   );
 };

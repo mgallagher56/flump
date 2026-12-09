@@ -1,7 +1,7 @@
 import type { FigureWorking } from "@flump/finance-engine";
 import { Button, KpiCard, KpiStrip, Money } from "@repo/ui";
 import type { FC, ReactElement } from "react";
-import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";
+import { Link } from "react-router";
 import { kpiFigure, kpiPromptLink } from "./DashboardKpiStrip.styles";
 
 export interface DashboardKpiStripProps {
@@ -42,7 +42,7 @@ export const ADD_SPENDING_PROMPT = "Add your spending to see what is left over e
 
 const addLink = (to: string, text: string) => (
   <Button asChild size="sm" variant="ghost">
-    <SampleAwareLink to={to}>{text}</SampleAwareLink>
+    <Link to={to}>{text}</Link>
   </Button>
 );
 
@@ -75,13 +75,9 @@ export const DashboardKpiStrip: FC<DashboardKpiStripProps> = ({
         label={INCOME_ONLY_LABEL}
         subtext={
           <>
-            <SampleAwareLink
-              className={kpiPromptLink()}
-              id="dashboard-add-spending"
-              to="/app/budget"
-            >
+            <Link className={kpiPromptLink()} id="dashboard-add-spending" to="/app/budget">
               {ADD_SPENDING_PROMPT}
-            </SampleAwareLink>
+            </Link>
             {leavesOut ? ` ${leavesOut}` : null}
           </>
         }

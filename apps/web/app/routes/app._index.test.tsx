@@ -13,11 +13,11 @@ vi.mock("~/utils/auth.server", () => ({
 vi.mock("~/services/backend-client.server", () => ({ backendFetch: vi.fn() }));
 
 describe("app._index route", () => {
-  it("sends a signed-out visitor with ?demo=true to /sandbox, not /login", async () => {
+  it("sends a signed-out visitor with ?demo=true to /login too (the sandbox is gone)", async () => {
     const request = new Request("http://localhost/app?demo=true");
     const result = await loader({ request, params: {}, context: {} } as any);
     expect(result.status).toBe(302);
-    expect(result.headers.get("Location")).toBe("/sandbox");
+    expect(result.headers.get("Location")).toBe("/login");
   });
 
   it("sends a signed-out visitor without the parameter to /login", async () => {

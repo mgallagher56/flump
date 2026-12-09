@@ -1,12 +1,10 @@
 import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine";
-import { Lock } from "@flump/icons/web";
 import type { IconComponent } from "@flump/icons/web";
 import { FigureWorking, Icon, IconTile, usePointerLight } from "@repo/ui";
 import type { FigureWorkingId } from "@repo/ui";
 import { ArrowRight } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
-import { useSampleMode } from "~/context/SampleModeContext";
 import type { DashboardWidgetKey } from "~/utils/pageConfig";
 import { SECTION_COLOURS, SECTION_TILE_TONE } from "../../sectionColours";
 import {
@@ -18,7 +16,6 @@ import {
   widgetLabelRow,
   widgetLine,
   widgetLink,
-  widgetLock,
   widgetTitle,
   widgetUnset,
   widgetWorkingWrap,
@@ -44,7 +41,7 @@ export interface WidgetCardProps {
    * "Breathing room: about 1.5 months" (15 November 2026).
    */
   line: ReactNode;
-  /** The card's one link. In the signed-out sandbox a lock icon replaces it. */
+  /** The card's one link. */
   link: WidgetCardLink;
   /** Engine-built working explaining how the card's figure is calculated (W5 / G15). */
   working?: FigureWorkingModel | null;
@@ -68,8 +65,7 @@ export const WidgetCard: FC<WidgetCardProps> = ({
   working,
   workingId,
 }) => {
-  const sample = useSampleMode();
-  const lightRef = usePointerLight<HTMLElement>({ enabled: !sample });
+  const lightRef = usePointerLight<HTMLElement>();
   const cardId = `widget-card-${id}`;
   const titleId = `${cardId}-title`;
   // One colour per section, on the top edge and the icon tile (see sectionColours.ts).
@@ -77,12 +73,12 @@ export const WidgetCard: FC<WidgetCardProps> = ({
   return (
     <section
       aria-labelledby={titleId}
-      className={widgetCard({ colour, interactive: !sample })}
+      className={widgetCard({ colour })}
       data-card=""
-      data-elevation={sample ? "resting" : "interactive"}
+      data-elevation="interactive"
       data-grain="figure"
       data-material="plain"
-      data-pointer-light={sample ? undefined : ""}
+      data-pointer-light=""
       data-radius="card"
       data-section-card={id}
       data-section-colour={colour}
@@ -116,27 +112,15 @@ export const WidgetCard: FC<WidgetCardProps> = ({
       )}
       <p className={widgetLine()}>{line}</p>
       <div className={widgetFooter()}>
-        {sample ? (
-          <span
-            aria-label="Locked in this example"
-            className={widgetLock()}
-            data-testid={`${cardId}-locked`}
-            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an icon given one spoken name; <img> needs a src and cannot hold the SVG icon.
-            role="img"
-          >
-            <Icon icon={Lock} size="sm" />
-          </span>
-        ) : (
-          <Link
-            className={widgetLink()}
-            data-testid={`${cardId}-link`}
-            id={`${cardId}-link`}
-            to={link.to}
-          >
-            {link.label}
-            <Icon icon={ArrowRight} size="sm" />
-          </Link>
-        )}
+        <Link
+          className={widgetLink()}
+          data-testid={`${cardId}-link`}
+          id={`${cardId}-link`}
+          to={link.to}
+        >
+          {link.label}
+          <Icon icon={ArrowRight} size="sm" />
+        </Link>
       </div>
     </section>
   );

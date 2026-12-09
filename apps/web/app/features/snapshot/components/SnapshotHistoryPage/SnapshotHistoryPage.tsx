@@ -31,6 +31,7 @@ import {
 } from "~/features/accounts/components/NetWorthBasisLine";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { downloadCsv } from "~/utils/downloadCsv";
+import { CHECK_IN_ROUTE } from "../../checkInDue";
 import {
   buildSnapshotHistory,
   changeSinceSentence,
@@ -46,7 +47,6 @@ import type { CheckInMode } from "../CheckInSheet";
 import { DebtsOverTimeSection } from "../DebtsOverTimeSection";
 import { HoldingsOverTimeSection } from "../HoldingsOverTimeSection";
 import { MonthlyChangeTable } from "../MonthlyChangeTable";
-import { CHECK_IN_ROUTE } from "../MonthlyCheckInCard";
 import { MIN_CHART_MONTHS, NetWorthHistoryChart } from "../NetWorthHistoryChart";
 import {
   changesBody,

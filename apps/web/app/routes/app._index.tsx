@@ -5,12 +5,11 @@ import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
-import { isDemoMode } from "~/utils/demoData";
 
 export const loader = async (args: LoaderFunctionArgs) => {
   const { user, accessToken } = await getAuthSession(args, { ensureSignedIn: false });
   if (!user) {
-    return redirect(isDemoMode(args.request.url) ? "/sandbox" : "/login");
+    return redirect("/login");
   }
   if (!accessToken) {
     throwRouteError(new BackendError("unauthorised", "/user-profile"));
