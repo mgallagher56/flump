@@ -84,6 +84,11 @@ export type MoreEntry =
 /** The default middle tab page keys (when `phoneTabs` is null or omitted). */
 const DEFAULT_BAR_PAGE_KEYS: ReadonlySet<string> = new Set(["accounts", "budget", "takeHome"]);
 
+/** Profile facts beyond `enabledPages` that gate conditional More items. */
+export interface MoreNavFacts {
+  readonly selfEmployed?: boolean;
+}
+
 /**
  * What More lists above its footer for these switched-on pages, as web's phone drawer: switched-off
  * pages dropped, a group left with no page dropped, a group left with one page turned into a row
