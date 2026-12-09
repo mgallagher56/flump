@@ -186,7 +186,7 @@ export function ConnectAi({
   const canStage = tokens.some((tok) => tok.scopes.includes(WRITE_STAGE_SCOPE));
 
   const handleCopyToken = async (token: string) => {
-    const ok = await writer.copy(token);
+    const ok = await writer.copy(token, { sensitive: true });
     if (!ok) {
       data.setActionError(AI_CONNECTIONS.clipboardFailed);
       return;
@@ -235,7 +235,7 @@ export function ConnectAi({
     if (markdown === null) {
       return;
     }
-    const ok = await writer.copy(markdown);
+    const ok = await writer.copy(markdown, { sensitive: true });
     if (!ok) {
       data.setActionError(AI_CONNECTIONS.clipboardFailed);
       return;
