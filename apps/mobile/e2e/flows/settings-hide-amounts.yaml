@@ -68,7 +68,9 @@ appId: app.flump.mobile
     visible:
       id: "home"
     timeout: 30000
-- assertVisible: "£••••|Hidden"
+- assertVisible:
+    id: "home-hero-figure"
+    text: "£••••|Hidden"
 - assertNotVisible:
     id: "home-hero-change"
 - scrollUntilVisible:
@@ -84,7 +86,9 @@ appId: app.flump.mobile
     visible:
       id: "accounts-hero"
     timeout: 30000
-- assertVisible: "£••••|Hidden"
+- assertVisible:
+    id: "accounts-hero-figure"
+    text: "£••••|Hidden"
 - scrollUntilVisible:
     element:
       id: "accounts-owe"

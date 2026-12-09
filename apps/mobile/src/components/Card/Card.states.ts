@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, Fragment } from "react";
 import { Text } from "../Text/Text";
 import type { CardProps } from "./Card";
 
@@ -16,4 +16,14 @@ export const cardStates = {
   figure: { children: body("A headline figure's card."), variant: "figure", grain: "figure" },
   glass: { children: body("A section's card."), variant: "glass", grain: "standard" },
   plain: { children: body("A card with no grain."), grain: "none" },
+  /** Edge-to-edge rows: the rows (and a pressed row's shade) are clipped to the card's corners. */
+  rows: {
+    children: createElement(
+      Fragment,
+      null,
+      body("First row, against the top corners."),
+      body("Last row, against the bottom."),
+    ),
+    padding: "none",
+  },
 } satisfies Record<string, CardProps>;
