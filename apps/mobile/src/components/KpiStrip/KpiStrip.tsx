@@ -108,8 +108,8 @@ interface KpiCardProps {
 }
 
 /**
- * One KPI card (W1 spec 2.2): the figure card with the fainter figure grain, its label in `text.muted`
- * and its foot in `text.onCard.secondary` (lifted in Midnight, ruling 5). The label, the figure and its caption
+ * One KPI card (W1 spec 2.2): the figure card with the fainter figure grain, its label and foot
+ * in `text.muted` (5.2:1 over the figure grain in Midnight) (lifted in Midnight, ruling 5). The label, the figure and its caption
  * are read out as one item ("Left over each month,
  * £125, From your budget"). A link stays its own control under the group; when an `InfoTip` is
  * present it sits beside the label as web's `KpiCard` does.
@@ -153,6 +153,8 @@ function KpiCard({
       // the label recedes (hierarchy audit, 9 Dec 2026).
       textStyle="label.md"
       color="muted"
+      // A long word in a half-width card beside its "i" steps smaller rather than breaking.
+      wholeWords
       {...(besideLabel
         ? {
             accessibilityElementsHidden: true,
@@ -190,12 +192,12 @@ function KpiCard({
           <Money value={value} size="kpi" testID={`${testID}-figure`} />
         )}
         {caption ? (
-          <Text textStyle="body.sm" color="onCardSecondary" style={styles.caption}>
+          <Text textStyle="body.sm" color="muted" style={styles.caption}>
             {caption}
           </Text>
         ) : null}
         {note ? (
-          <Text textStyle="body.sm" color="onCardSecondary" testID={`${testID}-note`}>
+          <Text textStyle="body.sm" color="muted" testID={`${testID}-note`}>
             {note}
           </Text>
         ) : null}
