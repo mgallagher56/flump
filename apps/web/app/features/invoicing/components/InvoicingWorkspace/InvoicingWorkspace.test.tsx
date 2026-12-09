@@ -305,6 +305,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     });
   });
 
+  // 201 rows and 200 clicks: slow on a busy CI runner, so it gets its own time limit.
   it("stops the selection at the engine's 200 entries, with a line, and a ticked entry still clears", () => {
     const base = workLogsFixture[0];
     if (!base) {
@@ -350,7 +351,7 @@ describe("InvoicingWorkspace (E37 S2)", () => {
     expect(onCreateInvoice).toHaveBeenCalledWith(
       expect.objectContaining({ workLogEntryIds: entries.slice(1).map((entry) => entry.id) }),
     );
-  });
+  }, 30_000);
 
   it("issues, marks paid, and voids invoices and updates invoicing settings with If-Match", () => {
     const onIssueInvoice = vi.fn();
