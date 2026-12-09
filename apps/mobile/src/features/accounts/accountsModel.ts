@@ -87,6 +87,11 @@ export interface AccountsList {
   own: Array<AccountRow>;
   owe: Array<AccountRow>;
   notCounted: Array<AccountRow>;
+  /**
+   * The same groups by kind alone, for Hide amounts (E12 S18 follow-up, 9 Dec 2026): a balance
+   * below zero stays in its own kind's group, so where a row sits never gives its sign away.
+   */
+  byKind: { own: Array<AccountRow>; owe: Array<AccountRow> };
   /** A counted student loan under "What you owe": its footnote says it is counted. */
   countedStudentLoan: boolean;
   /** A student loan in "Not counted": the repayment facts under that group. */
@@ -143,6 +148,11 @@ export function buildAccountsList(
   const totals = selectNetWorth(new PortfolioSnapshot([...accounts], [...details]), basis);
   const rows = buildAccountRows(accounts, details, currentMonth);
   const { own, owe, notCounted } = selectAccountGroups(rows, totals.leftOut);
+  // Grouped with no balance, the shared rule groups by kind only; each row is then its own again.
+  const kindOnly = selectAccountGroups(
+    rows.map((row) => ({ row, type: row.type, balance: undefined })),
+    totals.leftOut,
+  );
   const hasHome =
     rows.some((row) => categorizeAccountType(row.type) === "property") || (homeValue ?? 0) > 0;
   const choices = netWorthChoicesAvailable(rows);
@@ -158,6 +168,7 @@ export function buildAccountsList(
     own,
     owe,
     notCounted,
+    byKind: { own: kindOnly.own.map((g) => g.row), owe: kindOnly.owe.map((g) => g.row) },
     countedStudentLoan: owe.some((row) => row.type === "Student Loan"),
     leftOutStudentLoan: notCounted.some((row) => row.type === "Student Loan"),
   };

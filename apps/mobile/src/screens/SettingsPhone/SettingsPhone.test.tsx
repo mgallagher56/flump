@@ -1,4 +1,5 @@
 import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { useState } from "react";
 import { AccessibilityInfo, Appearance } from "react-native";
 import { AppHeader } from "../../components/AppHeader/AppHeader";
 import { HIDE_AMOUNTS } from "../../copy/settings";
@@ -27,6 +28,16 @@ async function phoneWithMotion(store = memoryMotionPreferenceStore()) {
   );
   await act(async () => {});
   return store;
+}
+
+/** This phone with a working Hide amounts choice, as `HideAmountsProvider` gives it. */
+function WithHideAmounts() {
+  const [on, setOn] = useState(false);
+  return (
+    <HideAmountsChoiceContext.Provider value={{ on, setOn }}>
+      <SettingsPhone />
+    </HideAmountsChoiceContext.Provider>
+  );
 }
 
 describe("SettingsPhone", () => {
@@ -99,6 +110,22 @@ describe("SettingsPhone", () => {
     expect(ids).toEqual(["settings-theme", "hide-amounts-switch"]);
     await userEvent.setup().press(toggle);
     expect(setOn.mock.calls).toEqual([[true]]);
+  });
+
+  it("switching Hide amounts keeps the same switch mounted, so focus stays on it (S18 follow-up)", async () => {
+    await render(
+      <ThemeProvider store={memoryThemePreferenceStore("system")}>
+        <WithHideAmounts />
+      </ThemeProvider>,
+    );
+    const toggle = screen.getByRole("switch", { name: HIDE_AMOUNTS.label });
+    const user = userEvent.setup();
+    await user.press(toggle);
+    expect(screen.getByRole("switch", { name: HIDE_AMOUNTS.label })).toBe(toggle);
+    expect(toggle.props.accessibilityState.checked).toBe(true);
+    await user.press(toggle);
+    expect(screen.getByRole("switch", { name: HIDE_AMOUNTS.label })).toBe(toggle);
+    expect(toggle.props.accessibilityState.checked).toBe(false);
   });
 
   it("with no choice to make (outside the signed-in shell), no Hide amounts row", async () => {

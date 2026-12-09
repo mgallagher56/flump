@@ -179,6 +179,10 @@ function Body({
       </>
     );
   }
+  // Hidden: grouped by kind alone, so a balance below zero is not given away by its group. Rows are
+  // keyed by account id, so only an account that changes group remounts on the switch.
+  const own = hidden ? list.byKind.own : list.own;
+  const owe = hidden ? list.byKind.owe : list.owe;
   const row = (r: Row) => (
     <AccountRow
       key={r.id}
@@ -240,13 +244,13 @@ function Body({
           onPress={onOpenCheckIn}
         />
       </View>
-      {list.own.length > 0 ? (
+      {own.length > 0 ? (
         <AccountGroup
           title={ACCOUNTS.ownTitle}
           description={ACCOUNTS.ownDescription}
           tile={GROUP_TILE.own}
           total={
-            list.own.length > 1
+            own.length > 1
               ? {
                   label: ACCOUNTS.ownTotal,
                   value: list.totalOwn,
@@ -256,16 +260,16 @@ function Body({
           }
           testID="accounts-own"
         >
-          {list.own.map(row)}
+          {own.map(row)}
         </AccountGroup>
       ) : null}
-      {list.owe.length > 0 ? (
+      {owe.length > 0 ? (
         <AccountGroup
           title={ACCOUNTS.oweTitle}
           description={ACCOUNTS.oweDescription}
           tile={GROUP_TILE.owe}
           total={
-            list.owe.length > 1
+            owe.length > 1
               ? {
                   label: ACCOUNTS.oweTotal,
                   value: list.totalOwe,
@@ -276,7 +280,7 @@ function Body({
           footnote={list.countedStudentLoan ? studentLoanFootnote(true) : null}
           testID="accounts-owe"
         >
-          {list.owe.map(row)}
+          {owe.map(row)}
         </AccountGroup>
       ) : null}
       {list.notCounted.length > 0 ? (

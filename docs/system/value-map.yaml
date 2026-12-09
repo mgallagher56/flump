@@ -2922,7 +2922,9 @@ figures:
       accounts and overdrawn Current accounts, null only at 0 or less, with or without a debt
       account (fable-decider, 27 November 2026). The debt summary keeps its own no-debt-account
       rule. A savings, investment, pension or property balance below zero is not counted here; the
-      accounts list flags it (belowZeroToCheck).
+      accounts list flags it (belowZeroToCheck). On mobile with Hide amounts on, the accounts list
+      groups by kind alone (the account stays in its own group, no note), so the sign is not
+      revealed; amounts shown, the rule above applies unchanged.
   - id: budget-page
     name: The Budget page's overview facts, ranked categories, breathing room basis and illustration
     area: budget
