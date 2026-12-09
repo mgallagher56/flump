@@ -10,6 +10,12 @@ import {
   WORK_LOG_BILLED_FILTERS,
   WORK_LOG_INITIAL_VISIBLE_COUNT,
   buildCreateInvoiceRequest,
+  checkPaidDate,
+  isIsoCalendarDate,
+  PAID_DATE_MESSAGES,
+  paidDateBeforeIssueMessage,
+  paidDateTaxYearLine,
+  validatePaidDate,
   buildCreateWorkLogRequest,
   buildInvoicePrintModel,
   buildInvoicesCsvExport,
@@ -1257,5 +1263,76 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
       expect(saved.invoices[1]?.notes).toEqual({ hasNotes: false, text: null });
       expect(saved.invoices[1]?.actions.isSyncedToTax).toBe(true);
     });
+  });
+});
+
+const fmt = (iso: string) => `formatted ${iso}`;
+
+describe("paid date", () => {
+  const issue = "2026-11-15";
+  const today = "2026-12-09";
+
+  it("accepts the issue date itself and today", () => {
+    expect(checkPaidDate(issue, issue, today)).toBeNull();
+    expect(checkPaidDate(today, issue, today)).toBeNull();
+    expect(validatePaidDate(issue, issue, today, fmt)).toBeNull();
+    expect(validatePaidDate(today, issue, today, fmt)).toBeNull();
+  });
+
+  it("refuses tomorrow", () => {
+    expect(checkPaidDate("2026-12-10", issue, today)).toBe("afterToday");
+    expect(validatePaidDate("2026-12-10", issue, today, fmt)).toBe(
+      "The paid date cannot be after today.",
+    );
+  });
+
+  it("refuses the day before the issue date, naming the formatted issue date", () => {
+    expect(checkPaidDate("2026-11-14", issue, today)).toBe("beforeIssue");
+    expect(validatePaidDate("2026-11-14", issue, today, fmt)).toBe(
+      "The paid date cannot be before the issue date, formatted 2026-11-15.",
+    );
+  });
+
+  it("refuses malformed and impossible dates", () => {
+    for (const raw of [
+      "",
+      "2026-12",
+      "09/12/2026",
+      "2026-13-01",
+      "2026-11-31",
+      "2026-12-09T00:00",
+      " 2026-12-09",
+    ]) {
+      expect(checkPaidDate(raw, issue, today)).toBe("invalid");
+      expect(validatePaidDate(raw, issue, today, fmt)).toBe(PAID_DATE_MESSAGES.invalid);
+    }
+    expect(PAID_DATE_MESSAGES.invalid).toBe("Enter a valid paid date.");
+  });
+
+  it("knows 29 February only in a leap year", () => {
+    expect(isIsoCalendarDate("2028-02-29")).toBe(true);
+    expect(isIsoCalendarDate("2027-02-29")).toBe(false);
+    expect(checkPaidDate("2028-02-29", "2028-02-01", "2028-03-01")).toBeNull();
+    expect(checkPaidDate("2027-02-29", "2027-02-01", "2027-03-01")).toBe("invalid");
+  });
+
+  it("builds the tax year line for a real date only", () => {
+    expect(paidDateTaxYearLine("2026-12-09")).toBe(
+      "It will count as paid in the 2026/27 tax year.",
+    );
+    expect(paidDateTaxYearLine("2026-04-05")).toBe(
+      "It will count as paid in the 2025/26 tax year.",
+    );
+    expect(paidDateTaxYearLine("2026-04-06")).toBe(
+      "It will count as paid in the 2026/27 tax year.",
+    );
+    expect(paidDateTaxYearLine("2027-02-29")).toBeNull();
+    expect(paidDateTaxYearLine("")).toBeNull();
+  });
+
+  it("builds the before-issue line from the formatted date", () => {
+    expect(paidDateBeforeIssueMessage("15 Nov 2026")).toBe(
+      "The paid date cannot be before the issue date, 15 Nov 2026.",
+    );
   });
 });

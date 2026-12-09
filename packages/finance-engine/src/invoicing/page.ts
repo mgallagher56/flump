@@ -522,6 +522,91 @@ export const INVOICING_FIELD_MESSAGES = {
   defaultPaymentTermsDays: "Enter payment terms as a whole number of days from 0 to 365.",
 } as const;
 
+// ---------------------------------------------------------------------------
+// Paid date (S23 follow-ups, ruling 1, 9 December 2026)
+// ---------------------------------------------------------------------------
+
+export const PAID_DATE_MESSAGES = {
+  invalid: "Enter a valid paid date.",
+  afterToday: "The paid date cannot be after today.",
+} as const;
+
+/** "The paid date cannot be before the issue date, 15 Nov 2026." */
+export function paidDateBeforeIssueMessage(formattedIssueDate: string): string {
+  return `The paid date cannot be before the issue date, ${formattedIssueDate}.`;
+}
+
+export type PaidDateProblem = "invalid" | "beforeIssue" | "afterToday";
+
+const ISO_DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** True for a real calendar date written "YYYY-MM-DD" (29 February only in a leap year). */
+export function isIsoCalendarDate(raw: string): boolean {
+  const match = ISO_DATE_ONLY.exec(raw);
+  if (!match) {
+    return false;
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1) {
+    return false;
+  }
+  return day <= new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+/**
+ * Why a paid date would be refused, or null when it can be sent: it must be a real date, on or
+ * after the issue date and on or before today (the UK calendar date). The backend's
+ * markInvoicePaid applies the same check. ISO dates compare as strings.
+ */
+export function checkPaidDate(
+  paidDate: string,
+  issueDate: string,
+  todayIso: string,
+): PaidDateProblem | null {
+  if (!isIsoCalendarDate(paidDate)) {
+    return "invalid";
+  }
+  if (paidDate < issueDate) {
+    return "beforeIssue";
+  }
+  if (paidDate > todayIso) {
+    return "afterToday";
+  }
+  return null;
+}
+
+/**
+ * The field line for a paid date, or null when it can be sent. `formatIssueDate` is the
+ * client's date formatter (formatDate from @flump/format), which the engine does not import.
+ */
+export function validatePaidDate(
+  paidDate: string,
+  issueDate: string,
+  todayIso: string,
+  formatIssueDate: (isoDate: string) => string,
+): string | null {
+  switch (checkPaidDate(paidDate, issueDate, todayIso)) {
+    case "invalid":
+      return PAID_DATE_MESSAGES.invalid;
+    case "beforeIssue":
+      return paidDateBeforeIssueMessage(formatIssueDate(issueDate));
+    case "afterToday":
+      return PAID_DATE_MESSAGES.afterToday;
+    default:
+      return null;
+  }
+}
+
+/** "It will count as paid in the 2026/27 tax year.", or null while the date is not a real date. */
+export function paidDateTaxYearLine(paidDate: string): string | null {
+  if (!isIsoCalendarDate(paidDate)) {
+    return null;
+  }
+  return `It will count as paid in the ${getUkTaxYearForDate(paidDate)} tax year.`;
+}
+
 /** True when any field has a line to show. */
 export function hasFieldErrors(
   errors: WorkLogFieldErrors | InvoiceFieldErrors | InvoicingSettingsFieldErrors,

@@ -121,6 +121,13 @@ export {
   validateInvoiceFields,
   validateInvoicingSettingsFields,
   validateWorkLogFields,
+  checkPaidDate,
+  isIsoCalendarDate,
+  PAID_DATE_MESSAGES,
+  type PaidDateProblem,
+  paidDateBeforeIssueMessage,
+  paidDateTaxYearLine,
+  validatePaidDate,
   type WorkLogFieldErrors,
   type WorkLogFieldsInput,
 } from "./invoicing/page.js";
