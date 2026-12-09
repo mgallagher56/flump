@@ -124,8 +124,9 @@ interface MobileAccounts {
 }
 interface MobileShell {
   NET_WORTH_HISTORY_WEB_ROUTE: string;
-  MORTGAGE_WEB_ROUTE: string;
-  DEBTS_WEB_ROUTE: string;
+}
+interface MobileNavItems {
+  findMorePage: (key: string) => { webRoute: string } | undefined;
 }
 
 const load = async <T,>(path: string) =>
@@ -220,7 +221,7 @@ describe("the mobile account page says what web's says", () => {
     "the owner page link for %s: web's words, and the app's own page for web's route (S11)",
     async (type) => {
       const m = await mobile();
-      const shell = await load<MobileShell>("navigation/shell.ts");
+      const { findMorePage } = await load<MobileNavItems>("navigation/navItems.ts");
       const { ACCOUNT } = m;
       const web = ownerPageFor(type);
       const page = m.ownerPageFor(type);
@@ -228,11 +229,11 @@ describe("the mobile account page says what web's says", () => {
         expect(page).toBeNull();
         return;
       }
-      // The app opens its own Mortgage or Cards and loans screen, the page web's route names.
+      // The app opens its own Mortgage or Cards and loans page, the page web's route names.
       const mobileLink =
         page === "mortgage"
-          ? { to: shell.MORTGAGE_WEB_ROUTE, label: ACCOUNT.seeMortgage }
-          : { to: shell.DEBTS_WEB_ROUTE, label: ACCOUNT.seeDebts };
+          ? { to: findMorePage("mortgage")?.webRoute, label: ACCOUNT.seeMortgage }
+          : { to: findMorePage("debt")?.webRoute, label: ACCOUNT.seeDebts };
       expect(mobileLink).toEqual({ to: web.to, label: web.label });
     },
   );
