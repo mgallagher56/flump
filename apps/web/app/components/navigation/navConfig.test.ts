@@ -124,7 +124,7 @@ const routes = (tabs: ReturnType<typeof bottomBarTabs>) => tabs.map((tab) => tab
 const labelKeys = (tabs: ReturnType<typeof bottomBarTabs>) => tabs.map((tab) => tab.labelKey);
 
 describe("bottomBarTabs", () => {
-  it("with no profile (signed out, the sandbox): Home, Accounts, Budget and Pay", () => {
+  it("with no profile (signed out or still loading): Home, Accounts, Budget and Pay", () => {
     expect(routes(bottomBarTabs(null))).toEqual([
       "/",
       "/app/accounts",
