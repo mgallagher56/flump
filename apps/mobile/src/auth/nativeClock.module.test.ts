@@ -16,18 +16,50 @@ const moduleDir = join(__dirname, "..", "..", "modules", "flump-device");
 
 interface ExpoModuleConfig {
   platforms: Array<string>;
-  apple?: { modules: Array<string> };
-  android?: { modules: Array<string> };
+  apple: { modules: Array<string> };
+  android: { modules: Array<string> };
 }
 
-const config = JSON.parse(
+function isStringArray(value: unknown): value is Array<string> {
+  return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
+function hasModules(value: unknown): value is { modules: Array<string> } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "modules" in value &&
+    isStringArray(value.modules)
+  );
+}
+
+function isModuleConfig(value: unknown): value is ExpoModuleConfig {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "platforms" in value &&
+    isStringArray(value.platforms) &&
+    "apple" in value &&
+    hasModules(value.apple) &&
+    "android" in value &&
+    hasModules(value.android)
+  );
+}
+
+const parsed: unknown = JSON.parse(
   readFileSync(join(moduleDir, "expo-module.config.json"), "utf8"),
-) as ExpoModuleConfig;
+);
+if (!isModuleConfig(parsed)) {
+  throw new Error("modules/flump-device/expo-module.config.json has an unexpected shape");
+}
+const config = parsed;
+const appleModules = config.apple.modules;
+const androidModules = config.android.modules;
 
 /** Every source file the config's modules need, relative to the module folder. */
 function expectedSources(): Array<string> {
-  const apple = (config.apple?.modules ?? []).map((name) => `ios/${name}.swift`);
-  const android = (config.android?.modules ?? []).map(
+  const apple = appleModules.map((name) => `ios/${name}.swift`);
+  const android = androidModules.map(
     (fqcn) => `android/src/main/java/${fqcn.replaceAll(".", "/")}.kt`,
   );
   return [...apple, ...android, "ios/FlumpDevice.podspec", "android/build.gradle"];
@@ -36,8 +68,8 @@ function expectedSources(): Array<string> {
 describe("the FlumpDevice native module's sources", () => {
   it("names an Apple and an Android module", () => {
     expect(config.platforms).toEqual(expect.arrayContaining(["apple", "android"]));
-    expect(config.apple?.modules.length).toBeGreaterThan(0);
-    expect(config.android?.modules.length).toBeGreaterThan(0);
+    expect(appleModules.length).toBeGreaterThan(0);
+    expect(androidModules.length).toBeGreaterThan(0);
   });
 
   it.each(expectedSources())("has %s on disk", (file) => {
