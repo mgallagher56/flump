@@ -16,18 +16,18 @@ const ENTRY = {
   file: "assets/index.js",
   isEntry: true,
   imports: ["_react.js"],
-  dynamicImports: ["src/pages/HomePage/index.ts", "src/pages/PricingPage/index.ts"],
+  dynamicImports: ["src/pages/HomePage/HomePage.tsx", "src/pages/PricingPage/PricingPage.tsx"],
 } satisfies ManifestChunk;
 
 const MANIFEST: BuildManifest = {
   "index.html": ENTRY,
   "_react.js": { file: "assets/react.js" },
-  "src/pages/HomePage/index.ts": {
+  "src/pages/HomePage/HomePage.tsx": {
     file: "assets/HomePage.js",
     imports: ["index.html", "_Card.js"],
     dynamicImports: ["src/motion/gsapKit.ts"],
   },
-  "src/pages/PricingPage/index.ts": { file: "assets/PricingPage.js", imports: ["_Card.js"] },
+  "src/pages/PricingPage/PricingPage.tsx": { file: "assets/PricingPage.js", imports: ["_Card.js"] },
   "_Card.js": { file: "assets/Card.js", imports: ["_react.js"] },
   "src/motion/gsapKit.ts": { file: "assets/gsapKit.js", imports: ["_Card.js", "_gsap.js"] },
   "_gsap.js": { file: "assets/gsap.js" },
@@ -43,25 +43,25 @@ describe("pageChunks", () => {
   });
 
   it("gives a page its own files, less what the entry already loads", () => {
-    expect(pageFiles(MANIFEST, "src/pages/HomePage/index.ts")).toEqual([
+    expect(pageFiles(MANIFEST, "src/pages/HomePage/HomePage.tsx")).toEqual([
       "assets/Card.js",
       "assets/HomePage.js",
     ]);
   });
 
   it("counts as lazy only what the page imports later, never another page's chunk", () => {
-    expect(pageLazyFiles(MANIFEST, "src/pages/HomePage/index.ts")).toEqual([
+    expect(pageLazyFiles(MANIFEST, "src/pages/HomePage/HomePage.tsx")).toEqual([
       "assets/gsap.js",
       "assets/gsapKit.js",
     ]);
-    expect(pageLazyFiles(MANIFEST, "src/pages/PricingPage/index.ts")).toEqual([]);
+    expect(pageLazyFiles(MANIFEST, "src/pages/PricingPage/PricingPage.tsx")).toEqual([]);
   });
 
   it("preloads a page's own scripts, and nothing for a page the build does not know", () => {
-    expect(pagePreloadLinks(MANIFEST, "src/pages/PricingPage/index.ts")).toBe(
+    expect(pagePreloadLinks(MANIFEST, "src/pages/PricingPage/PricingPage.tsx")).toBe(
       '<link rel="modulepreload" crossorigin href="/assets/Card.js"><link rel="modulepreload" crossorigin href="/assets/PricingPage.js">',
     );
-    expect(pagePreloadLinks(MANIFEST, "src/pages/Missing/index.ts")).toBe("");
+    expect(pagePreloadLinks(MANIFEST, "src/pages/Missing/Missing.tsx")).toBe("");
   });
 
   it("preloads the entry's Latin Inter and Plus Jakarta Sans files, and no other subset", () => {
@@ -116,7 +116,7 @@ describe("pageLazyFiles with assets", () => {
         assets: ["assets/env.png"],
       },
     };
-    expect(pageLazyFiles(manifest, "src/pages/HomePage/index.ts")).toEqual([
+    expect(pageLazyFiles(manifest, "src/pages/HomePage/HomePage.tsx")).toEqual([
       "assets/gsap.js",
       "assets/gsapKit.js",
       "assets/scene.css",

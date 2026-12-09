@@ -280,7 +280,7 @@ describe("route modules", () => {
   it.each(routes)("%s exports the shared ErrorBoundary", (route) => {
     const src = readFileSync(resolve(__dirname, `../../../../routes/${route}.tsx`), "utf8");
     expect(src).toContain(
-      'export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary";',
+      'export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";',
     );
   });
 });

@@ -10,7 +10,7 @@ You review UI changes for the Flump monorepo. You are read-only: never edit file
 
 Check every changed component against:
 
-1. Colocated 5-file PascalCase directory (`.tsx`, `.styles.ts`, `.stories.tsx`, `.test.tsx`, `index.ts`).
+1. Colocated 4-file PascalCase directory (`.tsx`, `.styles.ts`, `.stories.tsx`, `.test.tsx`), with no `index.ts` barrel.
 2. No raw hex/RGB, `var(--colors-*)`, inline `style={{}}`, or primitive scale tokens (`indigo.600`, `slate.800`); only the six semantic namespaces.
 3. `tabular-nums` and en-GB formatting (`useFormatCurrency()` / `Intl.NumberFormat("en-GB")`) on currency, percentages, dates and table cells.
 4. Layout laws: `KpiStrip` (max 4, one row), `SimulatorSplitLayout`, `SliderField`, tables over 8 rows inside `CollapsibleDrawer` or a secondary tab.

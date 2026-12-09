@@ -29,5 +29,3 @@ export const TaxEstimateNote: FC<TaxEstimateNoteProps> = ({
     {assumption ? `. ${assumption}` : ""}
   </p>
 );
-
-export default TaxEstimateNote;
