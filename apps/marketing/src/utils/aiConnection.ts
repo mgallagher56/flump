@@ -3,4 +3,4 @@
  * words, E16 PR 12 round 3). The security and MCP pages both render it from here.
  */
 export const AI_STAGING_SENTENCE =
-  "Saving imported figures through the AI connection is off by default, and nothing is saved until you confirm it in Flump.";
+  "Saving imported figures through Connect AI is off by default, and nothing is saved until you confirm it in Flump.";

@@ -156,7 +156,7 @@ export const AiConnectionPage: FC = () => (
       <MarketingBand className={setupSection()} id="setup" title="How to get it" tone="card">
         <div className={prose}>
           <p data-testid="mcp-how-to-get-it">
-            While Flump is being tested, the AI connection is switched on one account at a time.{" "}
+            While Flump is being tested, Connect AI is switched on one account at a time.{" "}
             <Link className={inlineLink()} to="/contact">
               Ask us
             </Link>{" "}
@@ -173,8 +173,8 @@ export const AiConnectionPage: FC = () => (
                 <h3 className={techHeading()}>How it works</h3>
                 <ul className={techList()}>
                   <li>
-                    The AI connection is Flump MCP, short for Model Context Protocol. It works with
-                    AI assistants that support MCP, such as Claude Desktop or Cursor.
+                    Connect AI uses Flump MCP, short for Model Context Protocol. It works with AI
+                    assistants that support MCP, such as Claude Desktop or Cursor.
                   </li>
                   <li>The steps to connect are in the Flump app, under Settings, then Security.</li>
                   <li>

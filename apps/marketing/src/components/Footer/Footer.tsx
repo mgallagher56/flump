@@ -4,6 +4,7 @@ import type { SiteFooterRenderLink } from "@repo/ui";
 import type { FC } from "react";
 import { Link } from "react-router-dom";
 import { FEATURES, FEATURES_INDEX } from "../../utils/featureAreas";
+import { MOBILE_APP } from "../../utils/mobileApp";
 import { mailto, TAGLINE } from "../../utils/site";
 import { getAppUrl } from "../../utils/url";
 import { footerBottomRow, footerCompanyLine, footerSpacing } from "./Footer.styles";
@@ -47,6 +48,7 @@ export const Footer: FC = () => {
             })),
             // After the areas, as in the Features menu (the approved features prototype).
             { key: "features", label: FEATURES_INDEX.menuLabel, href: FEATURES_INDEX.path },
+            { key: "mobile-app", label: MOBILE_APP.navLabel, href: MOBILE_APP.path },
             { key: "preview", label: "Interactive preview", href: "/preview" },
             { key: "pricing", label: "Pricing", href: "/pricing" },
           ],

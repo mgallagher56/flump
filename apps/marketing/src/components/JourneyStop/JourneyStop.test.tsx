@@ -132,9 +132,11 @@ describe("JourneyStop", () => {
   });
 
   it("marks the debt stop's kicker violet as prototype 11, never rose, and keeps its travelling orb sky (ruling B)", () => {
-    const { container } = render(tree(4));
+    // Debt is the third stop (the journey follows money from pay, feature review 9 Dec 2026).
+    const { container } = render(tree(2));
+    expect(stopAt(2).key).toBe("debt-and-borrowing");
     expect(container.querySelector("[data-orb-dot]")?.getAttribute("data-orb-dot")).toBe("violet");
-    expect(stopAt(4).orbTones).toEqual(["sky", "teal"]);
+    expect(stopAt(2).orbTones).toEqual(["sky", "teal"]);
   });
 
   it("shows the lead, the fact and the area link", () => {

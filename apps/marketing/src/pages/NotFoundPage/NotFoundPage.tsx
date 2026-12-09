@@ -46,7 +46,7 @@ export const NotFoundPage: FC = () => {
         <meta name="robots" content="noindex" />
         <meta
           name="description"
-          content="This page could not be found. Go to the Flump home page or browse the UK calculators."
+          content="This page could not be found. Go to the Flump home page or see every Flump feature."
         />
       </Helmet>
       <Header />

@@ -1,9 +1,9 @@
 id: ai-connection
 app: marketing
 route: /features/ai-connection
-title: AI connection | Flump
+title: Connect AI | Flump
 auth: public
-purpose: Explain the Flump MCP AI connection, show example questions, explain how testers request access, and list the available MCP tools.
+purpose: Explain Connect AI (Flump MCP), show example questions, explain how testers request access, and list the available MCP tools.
 route_file: apps/marketing/src/pages/AiConnectionPage/AiConnectionPage.tsx
 
 sections:

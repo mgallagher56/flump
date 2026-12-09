@@ -59,6 +59,17 @@ describe("HomeHero", () => {
     expect(section.id).toBe("home-hero");
   });
 
+  it("leads with the Flump name and the tagline above the heading, the logo as decoration (owner, 9 Dec 2026)", () => {
+    renderHero();
+    const brand = screen.getByTestId("home-hero-brand");
+    expect(brand.textContent).toBe("FlumpFinance without the fog");
+    expect(brand.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    const heading = screen.getByRole("heading", { level: 1 });
+    // The name is a line of its own, never the h1 (copy guide 2.1), and comes before it.
+    expect(heading.textContent).not.toContain("Flump");
+    expect(brand.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("marks only its three tile figures with data-hero-value, the assembly's hook", () => {
     // The tile's HeroFigure marks its own value differently, so the start state and the assembly
     // never hide or count it (PR 1036's e2e run counted four).

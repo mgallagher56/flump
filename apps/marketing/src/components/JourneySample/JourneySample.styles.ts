@@ -229,6 +229,9 @@ export const dashTiles = css({
   display: "grid",
   gap: "3",
   gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+  // One column in a narrow panel (the phone outline on the mobile app page and band), so
+  // "Breathing room" and its figure are never cut off.
+  "@container (max-width: 280px)": { gridTemplateColumns: "minmax(0, 1fr)" },
 });
 
 export const dashTile = cva({
@@ -269,7 +272,12 @@ export const dashFigure = cva({
   base: { fontWeight: "bold", letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" },
   variants: {
     lead: {
-      true: { color: "text.heroFigure", fontSize: { base: "4xl", lg: "5xl" } },
+      true: {
+        color: "text.heroFigure",
+        fontSize: { base: "4xl", lg: "5xl" },
+        // A narrow panel (the phone outline) keeps the phone size at every screen width.
+        "@container (max-width: 280px)": { fontSize: "4xl" },
+      },
       false: { color: "text.primary", fontSize: { base: "2xl", lg: "3xl" } },
     },
   },

@@ -83,12 +83,12 @@ describe("HomeFAQ", () => {
     expect(container.textContent ?? "").not.toMatch(/forecast|what does flump cover/i);
   });
 
-  it("says how a tester gets the AI connection and links its page (D5, E42)", () => {
+  it("says how a tester gets Connect AI and links its page (D5, E42)", () => {
     renderFaq();
     fireEvent.click(screen.getByRole("button", { name: /AI assistant/i }));
     expect(screen.getByText(/switched on one account at a time/)).toBeDefined();
     expect(screen.queryByText(/as a preview/)).toBeNull();
-    expect(screen.getByRole("link", { name: "About the AI connection" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "About Connect AI" }).getAttribute("href")).toBe(
       "/features/ai-connection",
     );
   });

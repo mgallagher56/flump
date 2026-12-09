@@ -6,6 +6,9 @@ import express from "express";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { redirectMiddleware, redirectTarget } from "./redirects";
 
+/** The web app's address, passed in so the table does not depend on the environment. */
+const APP = "https://app.example.test";
+
 const servers: Array<{ close: () => void }> = [];
 
 /** The middleware in front of a stand-in SSR handler, as server.ts mounts it. */
@@ -15,7 +18,7 @@ async function start() {
     res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
     next();
   });
-  app.use(redirectMiddleware());
+  app.use(redirectMiddleware(APP));
   app.use((_req, res) => {
     res.status(200).type("html").end("<html>page</html>");
   });
@@ -41,43 +44,50 @@ describe("redirectTarget", () => {
   it.each(["/mcp", "/mcp/", "/MCP", "/Mcp//", "//mcp", "/mcp?utm=1", "/mcp#setup", "/%6Dcp"])(
     "sends %s to the AI connection page",
     (url) => {
-      expect(redirectTarget(url)).toBe("/features/ai-connection");
+      expect(redirectTarget(url, APP)).toBe("/features/ai-connection");
     },
   );
 
-  it.each(["/tools", "/tools/", "/TOOLS"])("sends %s to the features page", (url) => {
-    expect(redirectTarget(url)).toBe("/features");
+  it.each(["/tools", "/tools/", "/TOOLS"])("sends %s to the web app's calculators", (url) => {
+    expect(redirectTarget(url, APP)).toBe("https://app.example.test/tools");
   });
 
   // Written out by hand (plan section 4.4), so the table cannot pass by agreeing with itself.
-  const PAY = "/features/pay";
-  const DEBT = "/features/debt-and-borrowing";
   it.each([
-    // The eight canonical slugs.
-    ["uk-pay-rise-take-home-calculator", PAY],
-    ["uk-student-loan-overpay-or-invest-calculator", PAY],
-    ["section-24-landlord-tax-calculator", PAY],
-    ["uk-100k-tax-trap-calculator", PAY],
-    ["uk-debt-snowball-vs-avalanche-calculator", DEBT],
-    ["0-percent-balance-transfer-payoff-calculator", DEBT],
-    ["overdraft-cost-and-payoff-calculator", DEBT],
-    ["mortgage-overpayment-vs-isa-calculator", DEBT],
-    // Every alias, to its canonical slug's page.
-    ["mortgage-overpay-vs-isa", DEBT],
-    ["section-24-landlord-calculator", PAY],
-    ["mortgage-overpay-vs-isa-calculator", DEBT],
-    ["zero-percent-balance-transfer-calculator", DEBT],
-    ["landlord-section-24-tax-calculator", PAY],
-    ["overdraft-interest-calculator", DEBT],
-    ["student-loan-plan-2-calculator", PAY],
-  ])("sends /tools/%s to %s", (slug, target) => {
-    expect(redirectTarget(`/tools/${slug}`)).toBe(target);
-    expect(redirectTarget(`/tools/${slug.toUpperCase()}/`)).toBe(target);
+    // The eight canonical slugs, each to itself in the web app.
+    ["uk-pay-rise-take-home-calculator", "uk-pay-rise-take-home-calculator"],
+    [
+      "uk-student-loan-overpay-or-invest-calculator",
+      "uk-student-loan-overpay-or-invest-calculator",
+    ],
+    ["section-24-landlord-tax-calculator", "section-24-landlord-tax-calculator"],
+    ["uk-100k-tax-trap-calculator", "uk-100k-tax-trap-calculator"],
+    ["uk-debt-snowball-vs-avalanche-calculator", "uk-debt-snowball-vs-avalanche-calculator"],
+    [
+      "0-percent-balance-transfer-payoff-calculator",
+      "0-percent-balance-transfer-payoff-calculator",
+    ],
+    ["overdraft-cost-and-payoff-calculator", "overdraft-cost-and-payoff-calculator"],
+    ["mortgage-overpayment-vs-isa-calculator", "mortgage-overpayment-vs-isa-calculator"],
+    // Every alias, to its canonical slug.
+    ["mortgage-overpay-vs-isa", "mortgage-overpayment-vs-isa-calculator"],
+    ["section-24-landlord-calculator", "section-24-landlord-tax-calculator"],
+    ["mortgage-overpay-vs-isa-calculator", "mortgage-overpayment-vs-isa-calculator"],
+    ["zero-percent-balance-transfer-calculator", "0-percent-balance-transfer-payoff-calculator"],
+    ["landlord-section-24-tax-calculator", "section-24-landlord-tax-calculator"],
+    ["overdraft-interest-calculator", "overdraft-cost-and-payoff-calculator"],
+    ["student-loan-plan-2-calculator", "uk-student-loan-overpay-or-invest-calculator"],
+  ])("sends /tools/%s to the web app's /tools/%s", (slug, canonical) => {
+    const target = `https://app.example.test/tools/${canonical}`;
+    expect(redirectTarget(`/tools/${slug}`, APP)).toBe(target);
+    expect(redirectTarget(`/tools/${slug.toUpperCase()}/`, APP)).toBe(target);
   });
 
   it("covers every catalogue slug and alias, so none can answer 404", () => {
     for (const slug of [...TOOL_SLUGS, ...Object.keys(TOOL_SLUG_ALIASES)]) {
-      expect(redirectTarget(`/tools/${slug}`), slug).toMatch(/^\/features\//);
+      expect(redirectTarget(`/tools/${slug}`, APP), slug).toMatch(
+        /^https:\/\/app\.example\.test\/tools\/[a-z0-9-]+$/,
+      );
     }
   });
 
@@ -92,7 +102,7 @@ describe("redirectTarget", () => {
     "/%E0%A4%A",
     "//evil.example/mcp",
   ])("leaves %s alone", (url) => {
-    expect(redirectTarget(url)).toBeUndefined();
+    expect(redirectTarget(url, APP)).toBeUndefined();
   });
 });
 
@@ -113,13 +123,15 @@ describe("redirectMiddleware", () => {
     expect(res.headers.get("location")).toBe("/features/ai-connection");
   });
 
-  it("answers a former calculator page with a 301 to its area page", async () => {
+  it("answers a former calculator page with a 301 to the same calculator in the web app", async () => {
     const base = await start();
     const res = await fetch(`${base}/tools/overdraft-interest-calculator?x=1`, {
       redirect: "manual",
     });
     expect(res.status).toBe(301);
-    expect(res.headers.get("location")).toBe("/features/debt-and-borrowing");
+    expect(res.headers.get("location")).toBe(
+      "https://app.example.test/tools/overdraft-cost-and-payoff-calculator",
+    );
     expect((await fetch(`${base}/tools/nope`, { redirect: "manual" })).status).toBe(200);
   });
 

@@ -52,7 +52,7 @@ const PAGES: ReadonlyArray<PageRow> = [
   { name: "pay", path: "/features/pay", h1: "Take-home pay and Self Assessment" },
   { name: "savings and pension", path: "/features/savings-and-pension", h1: "Savings and pension" },
   { name: "debt and borrowing", path: "/features/debt-and-borrowing", h1: "Debt and borrowing" },
-  { name: "AI connection", path: "/features/ai-connection", h1: "AI connection" },
+  { name: "Connect AI", path: "/features/ai-connection", h1: "Connect AI" },
 ]
   .map((row): PageRow => ({ ...row, scene: "live", bands: 3, orbs: HERO_ORBS }))
   .concat([

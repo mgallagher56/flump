@@ -54,9 +54,8 @@ const SECURITY_FACTS: Array<SecurityFact> = [
     tone: "violet",
     text: (
       <>
-        The{" "}
         <Link className={factLink} to="/features/ai-connection">
-          AI connection
+          Connect AI
         </Link>{" "}
         (preview) answers questions from the figures you have saved. {AI_STAGING_SENTENCE}
       </>

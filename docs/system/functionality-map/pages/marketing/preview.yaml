@@ -3,7 +3,7 @@ app: marketing
 route: /preview
 title: Interactive preview | Flump
 auth: public
-purpose: Let visitors explore three interactive sample previews (the Dashboard picture, the Monthly check-in and Breathing room) worked out by the finance engine over static renter and homeowner sample households, with one household switch for all three, a link from each to its area page, and a close that offers sign-in for people with an invite link.
+purpose: Let visitors explore five interactive sample previews (the Dashboard picture, the Monthly check-in, Breathing room, Savings and pension, and Debt and borrowing) worked out by the finance engine over static renter and homeowner sample households, with one household switch for all of them, a link from each to its area page, and a close that offers sign-in for people with an invite link.
 route_file: apps/marketing/src/pages/PreviewPage/PreviewPage.tsx
 
 sections:
@@ -20,6 +20,12 @@ sections:
     component: apps/marketing/src/pages/PreviewPage/PreviewPage.tsx
 
   - id: breathing-room-preview
+    component: apps/marketing/src/pages/PreviewPage/PreviewPage.tsx
+
+  - id: savings-pension-preview
+    component: apps/marketing/src/pages/PreviewPage/PreviewPage.tsx
+
+  - id: debt-borrowing-preview
     component: apps/marketing/src/pages/PreviewPage/PreviewPage.tsx
 
   - id: final-cta

@@ -18,6 +18,7 @@ import type { FC } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useThemeContext } from "../../context/ThemeContext";
 import { FEATURES, FEATURES_INDEX } from "../../utils/featureAreas";
+import { MOBILE_APP } from "../../utils/mobileApp";
 import { getAppUrl } from "../../utils/url";
 import { MotionToggle } from "../MotionToggle/MotionToggle";
 import {
@@ -34,6 +35,7 @@ import {
   fullLabel,
   headerAuth,
   headerButton,
+  logoName,
   shortLabel,
   wideOnly,
 } from "./Header.styles";
@@ -66,6 +68,13 @@ const FEATURE_LINKS: Array<AppNavChild> = [
     href: FEATURES_INDEX.path,
     description: FEATURES_INDEX.menuDescription,
   },
+  // The mobile app after the list of features (feature review, owner, 9 Dec 2026).
+  {
+    key: "mobile-app",
+    label: MOBILE_APP.navLabel,
+    href: MOBILE_APP.path,
+    description: MOBILE_APP.menuDescription,
+  },
   {
     key: "security",
     label: "Security and privacy",
@@ -78,13 +87,25 @@ const FEATURE_LINKS: Array<AppNavChild> = [
 /** `id` of every page's `<main>`, target of the skip link. */
 export const MAIN_ID = "main";
 
-const renderHomeLogoLink = (props: HomeLogoLinkProps) => <Link to="/" {...props} />;
+/**
+ * The home link with the name "Flump" beside the logo. The link keeps its accessible name, so the
+ * visible name is hidden from assistive technology and not read twice.
+ */
+const renderHomeLogoLink = ({ children, ...props }: HomeLogoLinkProps) => (
+  <Link to="/" {...props}>
+    {children}
+    <span aria-hidden="true" className={logoName()} data-testid="home-logo-name">
+      Flump
+    </span>
+  </Link>
+);
 
 /** Feature paths and the menu key each one marks (the Features group then shows as current). */
 const MENU_KEYS: Readonly<Record<string, string>> = {
   [FEATURES_INDEX.path]: FEATURES_INDEX_KEY,
   ...Object.fromEntries(FEATURES.map((feature) => [feature.path, feature.key])),
   "/security": "security",
+  [MOBILE_APP.path]: "mobile-app",
   "/preview": "preview",
   "/pricing": "pricing",
   "/contact": "contact",
