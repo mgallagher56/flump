@@ -1141,6 +1141,7 @@ describe("the signed-in routes", () => {
       await waitFor(() => expect(dismissTo).toHaveBeenCalledWith("/pay"));
       expect(router.getPathname()).toBe("/page/takeHome");
       expect(screen.getByRole("progressbar", { name: "Loading" })).toBeOnTheScreen();
+      expect(screen.getAllByRole("header", { name: "Take-home pay" })).toHaveLength(1);
       expect(screen.queryByTestId("coming-soon-takeHome")).toBeNull();
     });
 

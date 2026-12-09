@@ -70,7 +70,14 @@ export default function MorePageRoute() {
     <>
       {tabPath ? <DismissToTab href={tabPath} /> : null}
       {/* Accounts, Budget and Pay have no page of their own here, so a named progress indicator. */}
-      {tabPath && isAlwaysTabRoute(key ?? "") ? <Loading /> : <MorePageBody pageKey={key ?? ""} />}
+      {tabPath && isAlwaysTabRoute(key ?? "") ? (
+        <>
+          <Stack.Screen options={{ title: pageTitleFor(key ?? "") ?? "" }} />
+          <Loading />
+        </>
+      ) : (
+        <MorePageBody pageKey={key ?? ""} />
+      )}
     </>
   );
 }
