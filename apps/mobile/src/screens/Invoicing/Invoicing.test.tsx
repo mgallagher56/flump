@@ -1765,6 +1765,21 @@ describe("Invoicing screen: settings and CSV exports (S23 PR D)", () => {
     expect(screen.getByText(WORK_LOG_FORM.refused)).toBeOnTheScreen();
   });
 
+  it("a row missing its id and version is not 'never saved': it is held back, never sent without If-Match", async () => {
+    const { id: _id, updatedAt: _updatedAt, ...withoutVersion } = SETTINGS;
+    const api = fakeApi(
+      routesFor({
+        overrides: { "GET /invoicing/settings": () => ({ settings: withoutVersion }) },
+      }),
+    );
+    await renderInvoicing(api);
+    await openSettings();
+    await user().press(settingsField("submit"));
+    await settle();
+    expect(api.calls.filter((c) => c.method === "PATCH")).toEqual([]);
+    expect(screen.getByText(WORK_LOG_FORM.refused)).toBeOnTheScreen();
+  });
+
   it("settings never saved go without If-Match, since the server has no version yet", async () => {
     const api = fakeApi(
       routesFor({
@@ -1875,7 +1890,9 @@ describe("Invoicing screen: settings and CSV exports (S23 PR D)", () => {
     await openInvoices();
     await user().press(screen.getByTestId("invoicing-export-invoices"));
     await settle();
-    expect(screen.getByTestId("invoicing-action-error")).toHaveTextContent(INVOICING_EXPORT.failed);
+    expect(screen.getByTestId("invoicing-action-error")).toHaveTextContent(
+      "We could not prepare that file. Try again.",
+    );
     expect(csv.files.size).toBe(0);
   });
 

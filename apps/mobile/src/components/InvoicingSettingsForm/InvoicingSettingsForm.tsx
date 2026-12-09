@@ -16,10 +16,12 @@ import { INVOICING_SETTINGS_FORM, nextInvoiceFormatLine } from "../../copy/invoi
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
+import { CurrencyInput, parseMoneyInput } from "../CurrencyInput/CurrencyInput";
 import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { Text } from "../Text/Text";
 import { TextField } from "../TextField/TextField";
+import { WholeNumberInput, parseWholeNumberInput } from "../WholeNumberInput/WholeNumberInput";
 import { createStyles } from "./InvoicingSettingsForm.styles";
 
 /** The form's eight typed values, as the engine reads them. */
@@ -76,6 +78,8 @@ interface FieldSpec {
   error: keyof InvoicingSettingsFieldErrors;
   label: string;
   id: string;
+  /** A figure: pounds or a whole number, drawn in tabular figures. Text when left out. */
+  figure?: "money" | "whole";
   keyboardType?: TextInputProps["keyboardType"];
   inputMode?: TextInputProps["inputMode"];
   autoComplete?: TextInputProps["autoComplete"];
@@ -88,9 +92,7 @@ const FIELDS: ReadonlyArray<FieldSpec> = [
     error: "defaultHourlyRate",
     label: INVOICING_SETTINGS_FORM.defaultHourlyRateLabel,
     id: "default-rate",
-    keyboardType: "decimal-pad",
-    inputMode: "decimal",
-    autoComplete: "off",
+    figure: "money",
   },
   {
     key: "businessName",
@@ -134,18 +136,14 @@ const FIELDS: ReadonlyArray<FieldSpec> = [
     error: "nextInvoiceSequence",
     label: INVOICING_SETTINGS_FORM.nextInvoiceSequenceLabel,
     id: "next-sequence",
-    keyboardType: "number-pad",
-    inputMode: "numeric",
-    autoComplete: "off",
+    figure: "whole",
   },
   {
     key: "defaultPaymentTermsDaysText",
     error: "defaultPaymentTermsDays",
     label: INVOICING_SETTINGS_FORM.defaultPaymentTermsDaysLabel,
     id: "payment-terms",
-    keyboardType: "number-pad",
-    inputMode: "numeric",
-    autoComplete: "off",
+    figure: "whole",
   },
 ];
 
@@ -181,6 +179,52 @@ export function InvoicingSettingsForm({
     }
   };
 
+  // A figure field reports its parsed number; the engine reads text, so a readable figure is sent
+  // as plain digits ("1,204.50" as "1204.5") and an unreadable one as typed, for its field line.
+  const changeFigure = (field: FieldSpec, parsed: number | null, text: string) =>
+    change(field, parsed !== null ? String(parsed) : text);
+
+  // While a save is in flight the fields are read-only, so nothing typed then is lost when the
+  // saved settings come back.
+  const renderInput = (field: FieldSpec) => {
+    const inputTestID = `${testID}-${field.id}`;
+    const text = values[field.key];
+    if (field.figure === "money") {
+      return (
+        <CurrencyInput
+          value={parseMoneyInput(text)}
+          onValueChange={(parsed, typed) => changeFigure(field, parsed, typed)}
+          accessibilityLabel={field.label}
+          editable={!saving}
+          testID={inputTestID}
+        />
+      );
+    }
+    if (field.figure === "whole") {
+      return (
+        <WholeNumberInput
+          value={parseWholeNumberInput(text)}
+          onValueChange={(parsed, typed) => changeFigure(field, parsed, typed)}
+          accessibilityLabel={field.label}
+          editable={!saving}
+          testID={inputTestID}
+        />
+      );
+    }
+    return (
+      <TextField
+        value={text}
+        onChangeText={(typed) => change(field, typed)}
+        accessibilityLabel={field.label}
+        keyboardType={field.keyboardType}
+        inputMode={field.inputMode}
+        autoComplete={field.autoComplete}
+        editable={!saving}
+        testID={inputTestID}
+      />
+    );
+  };
+
   const submit = () => {
     if (offline || saving) {
       return;
@@ -203,15 +247,7 @@ export function InvoicingSettingsForm({
     <View style={styles.base} testID={testID}>
       {FIELDS.map((field) => (
         <FormField key={field.key} label={field.label} error={fieldErrors[field.error]}>
-          <TextField
-            value={values[field.key]}
-            onChangeText={(text) => change(field, text)}
-            accessibilityLabel={field.label}
-            keyboardType={field.keyboardType}
-            inputMode={field.inputMode}
-            autoComplete={field.autoComplete}
-            testID={`${testID}-${field.id}`}
-          />
+          {renderInput(field)}
         </FormField>
       ))}
 

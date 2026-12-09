@@ -79,6 +79,42 @@ describe("InvoicingSettingsForm", () => {
     });
   });
 
+  it("draws the rate, next number and payment terms as figures and sends a typed amount as a number", async () => {
+    const onSave = jest.fn();
+    await renderForm({ ...invoicingSettingsFormStates.saved, onSave });
+    for (const id of ["default-rate", "next-sequence", "payment-terms"]) {
+      expect(JSON.stringify(field(id).props.style)).toContain("tabular-nums");
+    }
+    expect(field("default-rate").props.keyboardType).toBe("decimal-pad");
+    expect(field("next-sequence").props.keyboardType).toBe("number-pad");
+    expect(field("payment-terms").props.keyboardType).toBe("number-pad");
+    const user = userEvent.setup();
+    await user.clear(field("default-rate"));
+    await user.type(field("default-rate"), "£1,250.50");
+    await user.clear(field("payment-terms"));
+    await user.type(field("payment-terms"), "14");
+    await user.press(field("submit"));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ defaultHourlyRate: 1250.5, defaultPaymentTermsDays: 14 }),
+    );
+  });
+
+  it("makes every field read-only while a save is in flight", async () => {
+    await renderForm(invoicingSettingsFormStates.saving);
+    for (const id of [
+      "default-rate",
+      "business-name",
+      "business-email",
+      "business-address",
+      "vat-number",
+      "invoice-prefix",
+      "next-sequence",
+      "payment-terms",
+    ]) {
+      expect(field(id).props.editable).toBe(false);
+    }
+  });
+
   it("shows each field's line, read with the field's name, and sends nothing", async () => {
     const onSave = jest.fn();
     const onInvalid = jest.fn();
