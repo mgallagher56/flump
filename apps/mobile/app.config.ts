@@ -15,13 +15,15 @@ export const ICON_BACKGROUND = "#14171c";
 export const SPLASH_BACKGROUND = { light: "#eef6f3", dark: ICON_BACKGROUND } as const;
 
 /**
- * The splash screen (basics sweep, owner go 9 Dec 2026): the logo on the canvas of the phone's
- * light or dark setting, while the app loads. Drawn by `bun run generate:app-icons` in apps/e2e.
+ * The splash screen (basics sweep, owner go 9 Dec 2026): the logo with the name "Flump" under it,
+ * on the canvas of the phone's light or dark setting, while the app loads; `app/_layout.tsx` holds
+ * it until the first screen has laid out. Drawn by `bun run generate:app-icons` in apps/e2e.
  */
 export const SPLASH = {
   image: "./assets/splash-icon.png",
   backgroundColor: SPLASH_BACKGROUND.light,
-  imageWidth: 200,
+  // The drawing and name fill the middle of a square image (inside Android's safe circle).
+  imageWidth: 280,
   dark: { image: "./assets/splash-icon-dark.png", backgroundColor: SPLASH_BACKGROUND.dark },
 } as const;
 
