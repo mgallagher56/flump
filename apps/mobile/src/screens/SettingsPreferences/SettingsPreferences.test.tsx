@@ -2,7 +2,7 @@ import { durations, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking, ScrollView, StyleSheet } from "react-native";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
-import { CHECK_IN_REMINDER } from "../../copy/settings";
+import { CHECK_IN_REMINDER, SAVE } from "../../copy/settings";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import type { AppProfile } from "../../data/profile";
 import { CHECK_IN_REMINDER_IDENTIFIER, memoryCheckInReminder } from "../../device/checkInReminder";
@@ -65,10 +65,11 @@ describe("SettingsPreferences", () => {
     jest.restoreAllMocks();
   });
 
-  it("shows net worth choices, check-in day and Sections you use in order", async () => {
+  it("shows Phone tabs, net worth choices, check-in day and Sections you use in order", async () => {
     await preferencesPage(fakeApi(routes(household(OWNER))));
     await settle();
     expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
+      "Phone tabs",
       "What counts in your net worth",
       "Monthly check-in",
       "Sections you use",
@@ -715,5 +716,145 @@ describe("SettingsPreferences", () => {
     expect(screen.getByRole("radio", { name: "1st" })).toBeTruthy();
     expect(screen.queryByRole("switch", { name: CHECK_IN_REMINDER.label })).toBeNull();
     expect(screen.queryByTestId("settings-check-in-reminder-denied")).toBeNull();
+  });
+
+  it("Phone tabs saves a new tab straight away with If-Match and swaps duplicates", async () => {
+    const h = household(OWNER);
+    const api = fakeApi(
+      routes(h, {
+        "PATCH /user-profile": (body) =>
+          Object.assign(h.profile, body, { updatedAt: "2026-11-20T12:05:00.000Z" }),
+      }),
+    );
+    await preferencesPage(api);
+    await settle();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+    await user.press(screen.getByTestId("settings-phone-tab-3"));
+    await user.press(screen.getByRole("radio", { name: "Savings" }));
+    await settle();
+    expect(patches(api)).toEqual([
+      {
+        method: "PATCH",
+        path: "/user-profile",
+        body: { phoneTabs: ["accounts", "savings", "takeHome"] },
+        ifMatch: `"${NOW().toISOString()}"`,
+      },
+    ]);
+    expect(screen.getByTestId("settings-saved")).toHaveTextContent("Saved");
+    expect(screen.getByRole("button", { name: "Third tab, Savings" })).toBeOnTheScreen();
+
+    await user.press(screen.getByTestId("settings-phone-tab-2"));
+    await user.press(screen.getByRole("radio", { name: "Pay" }));
+    await settle();
+    expect(patches(api)[1]?.body).toEqual({ phoneTabs: ["takeHome", "savings", "accounts"] });
+    expect(screen.getByRole("button", { name: "Second tab, Pay" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Fourth tab, Accounts" })).toBeOnTheScreen();
+  });
+
+  it("Phone tabs Use the default tabs sends null and disables the button again", async () => {
+    const h = household(OWNER);
+    h.profile.phoneTabs = ["debt", "pension", "mortgage"];
+    const api = fakeApi(
+      routes(h, {
+        "PATCH /user-profile": (body) =>
+          Object.assign(h.profile, body, { updatedAt: "2026-11-20T12:05:00.000Z" }),
+      }),
+    );
+    await preferencesPage(api);
+    await settle();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(screen.getByTestId("settings-phone-tabs-default"));
+    await settle();
+
+    expect(patches(api)).toEqual([
+      {
+        method: "PATCH",
+        path: "/user-profile",
+        body: { phoneTabs: null },
+        ifMatch: `"${NOW().toISOString()}"`,
+      },
+    ]);
+    expect(screen.getByRole("button", { name: "Second tab, Accounts" })).toBeOnTheScreen();
+    expect(
+      screen.getByTestId("settings-phone-tabs-default").props.accessibilityState,
+    ).toMatchObject({ disabled: true });
+  });
+
+  it("Phone tabs shows SAVE.conflict on 412 and reloads the profile", async () => {
+    const h = household(OWNER);
+    let reads = 0;
+    const api = fakeApi(
+      routes(h, {
+        "GET /user-profile": () => {
+          reads += 1;
+          return {
+            ...h.profile,
+            phoneTabs: reads === 1 ? null : ["debt", "pension", "mortgage"],
+          };
+        },
+        "PATCH /user-profile": () => fail("client", 412, "precondition_failed"),
+      }),
+    );
+    await preferencesPage(api);
+    await settle();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(screen.getByTestId("settings-phone-tab-2"));
+    await user.press(screen.getByRole("radio", { name: "Savings" }));
+    await settle();
+
+    expect(reads).toBe(2);
+    expect(screen.getByTestId("settings-phone-tabs-error")).toHaveTextContent(SAVE.conflict);
+    expect(screen.getByRole("button", { name: "Second tab, Debt" })).toBeOnTheScreen();
+  });
+
+  it("Phone tabs reverts and shows SAVE.failed when saving fails", async () => {
+    const h = household(OWNER);
+    h.profile.phoneTabs = ["debt", "pension", "mortgage"];
+    const api = fakeApi(routes(h, { "PATCH /user-profile": () => fail("server", 500) }));
+    await preferencesPage(api);
+    await settle();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(screen.getByTestId("settings-phone-tab-4"));
+    await user.press(screen.getByRole("radio", { name: "Budget" }));
+    await settle();
+
+    expect(screen.getByTestId("settings-phone-tabs-error")).toHaveTextContent(SAVE.failed);
+    expect(screen.getByRole("button", { name: "Fourth tab, Mortgage" })).toBeOnTheScreen();
+  });
+
+  it("Phone tabs disables pickers and reset when offline mid-session and marks Self Assessment when toggled", async () => {
+    const h = household(OWNER);
+    h.profile.phoneTabs = ["tax", "accounts", "budget"];
+    const patch = jest.fn((body: unknown) => Object.assign(h.profile, body));
+    const api = fakeApi(routes(h, { "PATCH /user-profile": patch }));
+    const { ui, queryClient } = withApi(<SettingsPreferences {...props()} />, api.client);
+    const { rerender } = await render(ui);
+    await settle();
+
+    // Tax is off by default, so the note shows until Self Assessment is switched on.
+    expect(screen.getByTestId("settings-phone-tabs-switched-off")).toBeOnTheScreen();
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(selfAssessmentSwitch());
+    await settle();
+    expect(screen.queryByTestId("settings-phone-tabs-switched-off")).toBeNull();
+
+    patch.mockClear();
+    const at = (offline: boolean) =>
+      withApi(<SettingsPreferences {...props({ offline })} />, api.client, queryClient).ui;
+    await act(async () => rerender(at(true)));
+
+    for (const id of [
+      "settings-phone-tab-2",
+      "settings-phone-tab-3",
+      "settings-phone-tab-4",
+      "settings-phone-tabs-default",
+    ]) {
+      expect(screen.getByTestId(id).props.accessibilityState).toMatchObject({ disabled: true });
+      await fireEvent.press(screen.getByTestId(id));
+    }
+    expect(screen.queryByTestId("settings-phone-tab-2-sheet")).toBeNull();
+    expect(patch).not.toHaveBeenCalled();
   });
 });

@@ -3,10 +3,15 @@ app: mobile
 route: /settings/preferences
 title: Preferences
 auth: required
-purpose: Settings, Preferences. Holds how Flump behaves across your account, moved from Profile. Includes what counts in your net worth (shown only for accounts they change, opened directly from Home's and Accounts' Change what counts via ?focus=net-worth), check-in day (1st to 31st) with a device-only monthly reminder switch (local notifications via expo-notifications, no push tokens), and Self Assessment under Sections you use. Each profile change saves at once with PATCH /v1/user-profile and If-Match.
+purpose: Settings, Preferences. Holds how Flump behaves across your account, moved from Profile. Includes Phone tabs (picking the three middle tabs of the bottom bar and Use the default tabs), what counts in your net worth (shown only for accounts they change, opened directly from Home's and Accounts' Change what counts via ?focus=net-worth), check-in day (1st to 31st) with a device-only monthly reminder switch (local notifications via expo-notifications, no push tokens), and Self Assessment under Sections you use. Each profile change saves at once with PATCH /v1/user-profile and If-Match.
 route_file: apps/mobile/app/(app)/settings/preferences.tsx
 
 sections:
+  - id: phone-tabs
+    component: apps/mobile/src/components/PhoneTabsSetting/PhoneTabsSetting.tsx
+    facts_read:
+      - phone-tabs
+      - enabled-pages-and-widgets
   - id: net-worth-choices
     component: apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx
     facts_read:

@@ -1,0 +1,66 @@
+id: mobile-tax
+app: mobile
+route: /tax
+title: Self Assessment
+auth: required
+purpose: Self Assessment when shown as a tab in the phone bottom bar, rendering the Self Assessment screen with estimated bill, calculation drawer, payment dates, income sources, MTD notice and records.
+route_file: apps/mobile/app/(app)/(tabs)/tax.tsx
+
+sections:
+  - id: opt-in-gate
+    component: apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx
+    facts_read:
+      - enabled-pages-and-widgets
+
+  - id: headline-or-empty
+    component: apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx
+    facts_read:
+      - tax-records
+      - salary
+      - tax-region
+      - employment-type
+      - rental-share-for-tax
+    figures_shown:
+      - estimated-tax
+      - finance-costs-carried-forward
+
+  - id: calculation-drawer
+    component: apps/mobile/src/components/TaxWorkings/TaxWorkings.tsx
+    facts_read:
+      - tax-records
+      - salary
+      - rental-share-for-tax
+    figures_shown:
+      - estimated-tax
+      - finance-costs-carried-forward
+
+  - id: payment-dates
+    component: apps/mobile/src/components/PaymentDates/PaymentDates.tsx
+    facts_read:
+      - tax-records
+    figures_shown:
+      - estimated-tax
+
+  - id: sources
+    component: apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx
+    facts_read:
+      - tax-records
+
+  - id: mtd-notice
+    component: apps/mobile/src/components/MtdNotice/MtdNotice.tsx
+    facts_read:
+      - tax-records
+      - employment-type
+      - rental-share-for-tax
+    figures_shown:
+      - mtd-qualifying-income
+
+  - id: records
+    component: apps/mobile/src/components/TaxRecordList/TaxRecordList.tsx
+    facts_read:
+      - tax-records
+
+  - id: record-sheet
+    component: apps/mobile/src/components/TaxRecordForm/TaxRecordForm.tsx
+    facts_read:
+      - tax-records

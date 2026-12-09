@@ -6,9 +6,15 @@ import { Linking } from "react-native";
 import TabsLayout from "../../app/(app)/(tabs)/_layout";
 import AccountsTab from "../../app/(app)/(tabs)/accounts";
 import BudgetTab from "../../app/(app)/(tabs)/budget";
+import DebtTab from "../../app/(app)/(tabs)/debt";
 import HomeTab from "../../app/(app)/(tabs)/index";
 import MoreTab from "../../app/(app)/(tabs)/more";
+import MortgageTab from "../../app/(app)/(tabs)/mortgage";
 import PayTab from "../../app/(app)/(tabs)/pay";
+import PensionTab from "../../app/(app)/(tabs)/pension";
+import RetirementTab from "../../app/(app)/(tabs)/retirement";
+import SavingsTab from "../../app/(app)/(tabs)/savings";
+import TaxTab from "../../app/(app)/(tabs)/tax";
 import NotFoundRoute from "../../app/(app)/+not-found";
 import * as signedInLayout from "../../app/(app)/_layout";
 import AccountDetailRoute from "../../app/(app)/accounts/[id]";
@@ -32,6 +38,7 @@ import { signOutConfirmMessage } from "../copy/auth";
 import type { ApiClient } from "../data/apiClient";
 import { ApiProvider } from "../data/ApiProvider";
 import { fakeApi, testQueryClient } from "../data/fakeApi";
+import { queryKeys } from "../data/queryKeys";
 import { household, routes } from "../features/check-in/checkInTestData";
 import { OWNER_PLAN, retirementPlanDto } from "../features/retirement/retirementTestData";
 import { stringProp } from "../testing/hostTree";
@@ -94,6 +101,7 @@ async function openApp(
   initialUrl: string,
   initial: SessionState = { status: "signedIn" },
   h = data,
+  seed?: (queryClient: ReturnType<typeof testQueryClient>) => void,
 ) {
   const app = fakeSession(initial);
   const api = fakeApi(
@@ -102,6 +110,8 @@ async function openApp(
       "GET /mcp-tokens": () => [],
     }),
   );
+  const queryClient = testQueryClient();
+  seed?.(queryClient);
   current = {
     app: {
       session: app.session,
@@ -111,7 +121,7 @@ async function openApp(
       apiBaseUrl: "https://api.test.invalid",
     },
     client: api.client,
-    queryClient: testQueryClient(),
+    queryClient,
   };
   const router = await renderRouter(
     {
@@ -122,6 +132,12 @@ async function openApp(
       "(app)/(tabs)/accounts": AccountsTab,
       "(app)/(tabs)/budget": BudgetTab,
       "(app)/(tabs)/pay": PayTab,
+      "(app)/(tabs)/tax": TaxTab,
+      "(app)/(tabs)/savings": SavingsTab,
+      "(app)/(tabs)/pension": PensionTab,
+      "(app)/(tabs)/retirement": RetirementTab,
+      "(app)/(tabs)/debt": DebtTab,
+      "(app)/(tabs)/mortgage": MortgageTab,
       "(app)/(tabs)/more": MoreTab,
       "(app)/accounts/[id]": AccountDetailRoute,
       "(app)/accounts/history": NetWorthHistoryRoute,
@@ -724,5 +740,112 @@ describe("the signed-in routes", () => {
         expect(app.session.retry).toHaveBeenCalledTimes(1);
       },
     );
+  });
+
+  describe("custom phone tabs", () => {
+    it("shows the resolved phoneTabs, opens a picked section as a selected tab, and moves defaults into More", async () => {
+      const h = household();
+      h.profile.phoneTabs = ["debt", "pension", "mortgage"];
+      const { router } = await openApp("/", { status: "signedIn" }, h);
+      await screen.findByTestId("tab-debt");
+      expect(screen.getAllByRole("tab").map((t) => stringProp(t, "testID"))).toEqual([
+        "tab-home",
+        "tab-debt",
+        "tab-pension",
+        "tab-mortgage",
+        "tab-more",
+      ]);
+
+      const user = userEvent.setup();
+      await user.press(tab("Debt"));
+      expect(router.getPathname()).toBe("/debt");
+      expect(tab("Debt").props.accessibilityState).toMatchObject({ selected: true });
+      expect(await screen.findAllByRole("header", { name: "Cards and loans" })).toHaveLength(1);
+
+      await user.press(tab("More"));
+      expect(screen.getByRole("link", { name: "Accounts" })).toBeOnTheScreen();
+      expect(screen.getByRole("link", { name: "Budget" })).toBeOnTheScreen();
+      expect(screen.getByRole("link", { name: "Pay" })).toBeOnTheScreen();
+      expect(screen.getByRole("link", { name: "Savings" })).toBeOnTheScreen();
+      expect(screen.getByRole("link", { name: "Retirement" })).toBeOnTheScreen();
+      expect(screen.queryByRole("link", { name: "Cards and loans" })).toBeNull();
+      expect(screen.queryByRole("link", { name: "Pension" })).toBeNull();
+      expect(screen.queryByRole("link", { name: "Mortgage" })).toBeNull();
+
+      await user.press(screen.getByRole("link", { name: "Accounts" }));
+      expect(router.getPathname()).toBe("/accounts");
+    });
+
+    it("skips a switched-off pick and fills the gap from the defaults", async () => {
+      const h = household();
+      h.profile.phoneTabs = ["tax", "debt", "mortgage"];
+      h.profile.enabledPages = [];
+      await openApp("/", { status: "signedIn" }, h);
+      await screen.findByTestId("tab-debt");
+      expect(screen.getAllByRole("tab").map((t) => stringProp(t, "testID"))).toEqual([
+        "tab-home",
+        "tab-debt",
+        "tab-mortgage",
+        "tab-accounts",
+        "tab-more",
+      ]);
+    });
+
+    it("flump://page/debt redirects to the Debt tab when Debt is a tab, and stacks when it is not", async () => {
+      const custom = household();
+      custom.profile.phoneTabs = ["debt", "pension", "mortgage"];
+      const asTab = await openApp("/page/debt", { status: "signedIn" }, custom);
+      await screen.findByTestId("tab-debt");
+      expect(asTab.router.getPathname()).toBe("/debt");
+      expect(tab("Debt").props.accessibilityState).toMatchObject({ selected: true });
+      expect(await screen.findAllByRole("header", { name: "Cards and loans" })).toHaveLength(1);
+
+      const defaults = household();
+      const stacked = await openApp("/page/debt", { status: "signedIn" }, defaults);
+      expect(stacked.router.getPathname()).toBe("/page/debt");
+      expect(await screen.findAllByRole("header", { name: "Cards and loans" })).toHaveLength(1);
+      expect(screen.queryByRole("tab")).toBeNull();
+    });
+
+    it("deep links to /budget?setup=common, /pay?edit=1, /accounts and /page/accounts keep working when not tabs", async () => {
+      const h = household();
+      h.profile.phoneTabs = ["debt", "pension", "mortgage"];
+
+      const budget = await openApp("/budget?setup=common", { status: "signedIn" }, h);
+      expect(budget.router.getPathname()).toBe("/budget");
+      expect(await screen.findByTestId("budget-wizard")).toBeOnTheScreen();
+
+      const pay = await openApp("/pay?edit=1", { status: "signedIn" }, h);
+      expect(pay.router.getPathname()).toBe("/pay");
+      expect(await screen.findByTestId("pay-details-sheet")).toBeOnTheScreen();
+
+      const accounts = await openApp("/page/accounts", { status: "signedIn" }, h);
+      expect(accounts.router.getPathname()).toBe("/accounts");
+      expect(await screen.findAllByRole("header", { name: "Your accounts" })).toHaveLength(1);
+    });
+
+    it("offline from cache shows the cached phoneTabs without fetching, else the defaults", async () => {
+      const h = household();
+      h.profile.phoneTabs = ["debt", "pension", "mortgage"];
+      await openApp("/", { status: "restoredOffline" }, h, (queryClient) => {
+        queryClient.setQueryData(queryKeys.userProfile(), h.profile);
+      });
+      expect(screen.getAllByRole("tab").map((t) => stringProp(t, "testID"))).toEqual([
+        "tab-home",
+        "tab-debt",
+        "tab-pension",
+        "tab-mortgage",
+        "tab-more",
+      ]);
+
+      await openApp("/", { status: "restoredOffline" }, h);
+      expect(screen.getAllByRole("tab").map((t) => stringProp(t, "testID"))).toEqual([
+        "tab-home",
+        "tab-accounts",
+        "tab-budget",
+        "tab-taxAndPay",
+        "tab-more",
+      ]);
+    });
   });
 });

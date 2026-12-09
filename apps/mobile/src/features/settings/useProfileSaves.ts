@@ -10,7 +10,7 @@ import { useSaveProfile } from "../../data/profile";
 import type { ProfileUpdate } from "../../data/profile";
 
 /** The Profile page's groups, each with its own error line. */
-type ProfileGroup = "details" | "netWorth" | "checkIn" | "sections";
+type ProfileGroup = "details" | "netWorth" | "checkIn" | "sections" | "phoneTabs";
 
 export interface ProfileSaves {
   /** The values being saved, shown in place of the saved ones until the save ends. */

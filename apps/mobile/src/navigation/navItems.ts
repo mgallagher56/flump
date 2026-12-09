@@ -83,17 +83,26 @@ export interface TabItem {
   readonly webRoute?: string;
 }
 
-export const TABS = [
-  { key: "home", label: "Home", icon: "house", routeName: "index", webRoute: "/" },
-  {
+/**
+ * The tabs a person can put between Home and More (owner decision, 9 Dec 2026), by phone tab key,
+ * with web's short labels ("Pay", "Tax", "Debt") and icons (Pay keeps `banknote`, as in `TABS`).
+ */
+export const PHONE_TAB_ITEMS = {
+  accounts: {
     key: "accounts",
     label: "Accounts",
     icon: "scale",
     routeName: "accounts",
     webRoute: "/app/accounts",
   },
-  { key: "budget", label: "Budget", icon: "wallet", routeName: "budget", webRoute: "/app/budget" },
-  {
+  budget: {
+    key: "budget",
+    label: "Budget",
+    icon: "wallet",
+    routeName: "budget",
+    webRoute: "/app/budget",
+  },
+  takeHome: {
     key: "taxAndPay",
     label: "Pay",
     // Not web's calculator: Calculators in More has that one (device check, 26 November 2026).
@@ -102,7 +111,71 @@ export const TABS = [
     routeName: "pay",
     webRoute: "/app/take-home",
   },
-  { key: "more", label: "More", icon: "ellipsis", routeName: "more" },
+  tax: {
+    key: "tax",
+    label: "Tax",
+    icon: "file-text",
+    routeName: "tax",
+    webRoute: "/app/self-assessment",
+  },
+  savings: {
+    key: "savings",
+    label: "Savings",
+    icon: "piggy-bank",
+    routeName: "savings",
+    webRoute: "/app/savings",
+  },
+  pension: {
+    key: "pension",
+    label: "Pension",
+    icon: "coins",
+    routeName: "pension",
+    webRoute: "/app/pension",
+  },
+  retirement: {
+    key: "retirement",
+    label: "Retirement",
+    icon: "briefcase",
+    routeName: "retirement",
+    webRoute: "/app/retirement",
+  },
+  debt: {
+    key: "debt",
+    label: "Debt",
+    icon: "trending-down",
+    routeName: "debt",
+    webRoute: "/app/debt",
+  },
+  mortgage: {
+    key: "mortgage",
+    label: "Mortgage",
+    icon: "building-2",
+    routeName: "mortgage",
+    webRoute: "/app/mortgage",
+  },
+} as const satisfies Record<string, TabItem>;
+
+export const HOME_TAB_ITEM: TabItem = {
+  key: "home",
+  label: "Home",
+  icon: "house",
+  routeName: "index",
+  webRoute: "/",
+};
+
+export const MORE_TAB_ITEM: TabItem = {
+  key: "more",
+  label: "More",
+  icon: "ellipsis",
+  routeName: "more",
+};
+
+export const TABS = [
+  HOME_TAB_ITEM,
+  PHONE_TAB_ITEMS.accounts,
+  PHONE_TAB_ITEMS.budget,
+  PHONE_TAB_ITEMS.takeHome,
+  MORE_TAB_ITEM,
 ] as const satisfies ReadonlyArray<TabItem>;
 
 export interface MorePage {
@@ -130,9 +203,21 @@ export interface MoreGroup {
 
 /**
  * Web's drawer groups (`AUTH_NAV_ROUTES`), every page included. `pageSwitches.ts` drops the pages
- * the person has switched off and the ones the tab bar reaches (Take-home pay is the Pay tab).
+ * the person has switched off and the ones the tab bar currently shows.
  */
 export const MORE_GROUPS = [
+  {
+    key: "accounts",
+    label: "Accounts",
+    icon: "scale",
+    pages: [{ key: "accounts", label: "Accounts", icon: "scale", webRoute: "/app/accounts" }],
+  },
+  {
+    key: "budget",
+    label: "Budget",
+    icon: "wallet",
+    pages: [{ key: "budget", label: "Budget", icon: "wallet", webRoute: "/app/budget" }],
+  },
   {
     key: "taxAndPay",
     label: "Pay",

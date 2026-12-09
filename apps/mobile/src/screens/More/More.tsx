@@ -37,6 +37,8 @@ export interface MoreProps {
    * has been read, or when it cannot be: the default set, Self Assessment off.
    */
   enabledPages?: ReadonlyArray<string> | null;
+  /** The pages currently shown on the bottom tab bar (dropped from More, as in web's drawer). */
+  barPageKeys?: ReadonlySet<string>;
 }
 
 /** Web's drawer rows and tiles carry a 24 point stamp in the teal ink; Sign out's is neutral. */
@@ -58,12 +60,14 @@ export function More({
   onSignOut,
   profileName,
   enabledPages,
+  barPageKeys,
 }: MoreProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const tileBasis = FOOTER_TILE_MIN * Math.max(useTextScale(), 1);
   const version = appVersion();
   const trimmedName = profileName?.trim();
+  const entries = moreEntries(enabledPages, barPageKeys);
   return (
     <Screen edges={["right", "left"]}>
       <View style={styles.page}>
@@ -77,55 +81,57 @@ export function More({
             onPress={onOpenProfile}
           />
         </Card>
-        <Card variant="glass" padding="sm" testID="more-groups">
-          <View style={styles.sections}>
-            {moreEntries(enabledPages).map((entry) => {
-              if (entry.kind === "group" && entry.pages.length === 1 && entry.pages[0]) {
-                const only = entry.pages[0];
-                // When Self Assessment is the only row in Pay, show it as its own row with no heading.
-                return (
+        {entries.length > 0 ? (
+          <Card variant="glass" padding="sm" testID="more-groups">
+            <View style={styles.sections}>
+              {entries.map((entry) => {
+                if (entry.kind === "group" && entry.pages.length === 1 && entry.pages[0]) {
+                  const only = entry.pages[0];
+                  // When Self Assessment is the only row in Pay, show it as its own row with no heading.
+                  return (
+                    <ListRow
+                      key={only.key}
+                      label={only.label}
+                      tile={{ name: only.icon, ...ROW_STAMP }}
+                      testID={`more-row-${only.key}`}
+                      onPress={() => onOpenPage(only.key)}
+                    />
+                  );
+                }
+                return entry.kind === "group" ? (
+                  <View key={entry.key} style={styles.section}>
+                    <Text
+                      accessibilityRole="header"
+                      textStyle="label.sm"
+                      color="muted"
+                      style={styles.heading}
+                    >
+                      {entry.label}
+                    </Text>
+                    {entry.pages.map((page) => (
+                      <ListRow
+                        key={page.key}
+                        label={page.label}
+                        tile={{ name: page.icon, ...ROW_STAMP }}
+                        testID={`more-row-${page.key}`}
+                        onPress={() => onOpenPage(page.key)}
+                      />
+                    ))}
+                  </View>
+                ) : (
+                  // A group left with one page is a row of its own, as in web's drawer.
                   <ListRow
-                    key={only.key}
-                    label={only.label}
-                    tile={{ name: only.icon, ...ROW_STAMP }}
-                    testID={`more-row-${only.key}`}
-                    onPress={() => onOpenPage(only.key)}
+                    key={entry.key}
+                    label={entry.label}
+                    tile={{ name: entry.icon, ...ROW_STAMP }}
+                    testID={`more-row-${entry.pageKey}`}
+                    onPress={() => onOpenPage(entry.pageKey)}
                   />
                 );
-              }
-              return entry.kind === "group" ? (
-                <View key={entry.key} style={styles.section}>
-                  <Text
-                    accessibilityRole="header"
-                    textStyle="label.sm"
-                    color="muted"
-                    style={styles.heading}
-                  >
-                    {entry.label}
-                  </Text>
-                  {entry.pages.map((page) => (
-                    <ListRow
-                      key={page.key}
-                      label={page.label}
-                      tile={{ name: page.icon, ...ROW_STAMP }}
-                      testID={`more-row-${page.key}`}
-                      onPress={() => onOpenPage(page.key)}
-                    />
-                  ))}
-                </View>
-              ) : (
-                // A group left with one page is a row of its own, as in web's drawer.
-                <ListRow
-                  key={entry.key}
-                  label={entry.label}
-                  tile={{ name: entry.icon, ...ROW_STAMP }}
-                  testID={`more-row-${entry.pageKey}`}
-                  onPress={() => onOpenPage(entry.pageKey)}
-                />
-              );
-            })}
-          </View>
-        </Card>
+              })}
+            </View>
+          </Card>
+        ) : null}
         <View style={styles.footer}>
           <Text
             accessibilityRole="header"

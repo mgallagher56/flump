@@ -1,0 +1,53 @@
+id: mobile-retirement
+app: mobile
+route: /retirement
+title: Your retirement
+auth: required
+purpose: Your retirement when shown as a tab in the phone bottom bar, rendering the Retirement screen with estimate, strip, what-if, rule drawers, guidance and editable plan details.
+route_file: apps/mobile/app/(app)/(tabs)/retirement.tsx
+
+sections:
+  - id: hero-and-kpis
+    component: apps/mobile/src/screens/Retirement/Retirement.tsx
+    facts_read:
+      - retirement-plan
+      - account-balance
+      - salary
+      - pension-rates
+      - birth-year
+      - housing-cost
+      - housing-status
+      - budget-entries
+      - mortgage-term-and-fix-end
+      - tax-region
+    figures_shown:
+      - retirement-income
+
+  - id: scenario-zone
+    component: apps/mobile/src/components/RetirementWhatIf/RetirementWhatIf.tsx
+    facts_read:
+      - retirement-plan
+      - salary
+      - pension-rates
+      - account-balance
+      - balance-history
+      - tax-region
+    figures_shown:
+      - retirement-income
+
+  - id: rules
+    component: apps/mobile/src/components/RulesDrawer/RulesDrawer.tsx
+    facts_read:
+      - employment-type
+
+  - id: moneyhelper-guidance
+    component: apps/mobile/src/components/MoneyHelperGuidance/MoneyHelperGuidance.tsx
+
+  - id: plan-details
+    component: apps/mobile/src/components/RetirementPlanForm/RetirementPlanForm.tsx
+    facts_read:
+      - retirement-plan
+      - budget-entries
+      - account-balance
+      - account-name
+      - ownership-share

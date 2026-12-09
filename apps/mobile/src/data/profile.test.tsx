@@ -61,7 +61,23 @@ describe("patchProfile", () => {
     await expect(
       patchProfile(api.client, { notAField: true } as never, UPDATED_AT),
     ).rejects.toThrow();
+    await expect(
+      patchProfile(api.client, { phoneTabs: ["accounts", "accounts", "budget"] }, UPDATED_AT),
+    ).rejects.toThrow();
+    await expect(
+      patchProfile(api.client, { phoneTabs: ["accounts", "budget"] }, UPDATED_AT),
+    ).rejects.toThrow();
     expect(api.request).not.toHaveBeenCalled();
+  });
+
+  it("sends phoneTabs picks and null for the default tabs", async () => {
+    const api = fakeApi({ "PATCH /user-profile": () => ({}) });
+    await patchProfile(api.client, { phoneTabs: ["debt", "pension", "mortgage"] }, UPDATED_AT);
+    await patchProfile(api.client, { phoneTabs: null }, UPDATED_AT);
+    expect(api.calls.map((c) => c.body)).toEqual([
+      { phoneTabs: ["debt", "pension", "mortgage"] },
+      { phoneTabs: null },
+    ]);
   });
 });
 
@@ -72,10 +88,15 @@ describe("the profile pick", () => {
       firstName: "Sam",
       fieldFromALaterBackend: 1,
     });
+    expect(AppProfile.parse({ phoneTabs: null })).toEqual({ phoneTabs: null });
+    expect(AppProfile.parse({ phoneTabs: ["debt", "pension", "mortgage"] })).toEqual({
+      phoneTabs: ["debt", "pension", "mortgage"],
+    });
   });
 
   it("refuses a field of the wrong type, so a broken answer is out of step", () => {
     expect(AppProfile.safeParse({ enabledPages: "tax" }).success).toBe(false);
+    expect(AppProfile.safeParse({ phoneTabs: "tax" }).success).toBe(false);
   });
 });
 
