@@ -108,8 +108,8 @@ describe("MortgageEstimatesContainer", () => {
       "~£180,000 to ~£203,000",
     );
 
-    fireEvent.click(screen.getByRole("tab", { name: "If rates change" }));
-    expect(screen.getByTestId("rate-change-result")).not.toBeNull();
+    // Rate change lives on Mortgage (collapsible sections spec, choice F).
+    expect(screen.queryByRole("tab", { name: "If rates change" })).toBeNull();
   });
 
   it("uses the saved remaining term in months, not rounded to whole years", () => {
@@ -135,10 +135,44 @@ describe("MortgageEstimatesContainer", () => {
     );
     const term = screen.getByRole("textbox", { name: "Term in years input" }) as HTMLInputElement;
     expect(term.value).toBe("19.58");
-
-    fireEvent.click(screen.getByRole("tab", { name: "If rates change" }));
-    expect(screen.getByTestId("rate-change-result").textContent).toContain("Over 19.58 years");
   });
+
+  it.each([
+    { balance: 180_000, interestRate: 4.5, shown: true },
+    { balance: 180_000, interestRate: null, shown: false },
+    { balance: 0, interestRate: 4.5, shown: false },
+  ])(
+    "links a saved mortgage to the rate change on Mortgage (balance $balance, rate $interestRate)",
+    ({ balance, interestRate, shown }) => {
+      mockLoaderData.mockReturnValue({
+        ...mockLoaderData(),
+        accounts: [
+          {
+            id: "m1",
+            type: "Mortgage",
+            propertyCategory: "residential",
+            balance,
+            interestRate,
+            remainingTermMonths: 235,
+            remainingTermYears: 20,
+          },
+        ],
+      });
+      render(
+        <MemoryRouter>
+          <MortgageEstimatesContainer />
+        </MemoryRouter>,
+      );
+      const link = screen.queryByRole("link", {
+        name: "See what a rate change would do to your mortgage",
+      });
+      if (shown) {
+        expect(link?.getAttribute("href")).toBe("/app/mortgage?tool=rate-change");
+      } else {
+        expect(link).toBeNull();
+      }
+    },
+  );
 
   it("assumes 25 years when no mortgage term is saved", () => {
     render(
@@ -215,18 +249,6 @@ describe("MortgageEstimatesContainer", () => {
         .getByRole("note", { name: "Guidance, not advice" })
         .textContent?.startsWith("Unverified estimate."),
     ).toBe(true);
-
-    // The rate tool gives no property price, so the section asks for one there (checked below).
-    // Radix tabs
-    // switch on mouse down, not click.
-    fireEvent.mouseDown(screen.getByRole("tab", { name: "If rates change" }), { button: 0 });
-    expect(screen.getByRole("tab", { name: "If rates change" }).getAttribute("aria-selected")).toBe(
-      "true",
-    );
-    expect(screen.getByLabelText(/Property price/)).not.toBeNull();
-    expect(screen.getByTestId("stamp-duty-empty").textContent).toBe(
-      "Enter a property price to see an estimate.",
-    );
   });
 
   it("asks for a rate when the tax pushes the loan to value past every default band", () => {

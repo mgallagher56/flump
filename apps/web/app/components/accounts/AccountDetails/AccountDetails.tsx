@@ -5,7 +5,7 @@ import {
   recordedReturnBalances,
 } from "@flump/finance-engine";
 import { History } from "@flump/icons/web";
-import { Card, EmptyState, PageSection } from "@repo/ui";
+import { Card, CollapsibleSection, EmptyState, PageSection } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import { useMemo } from "react";
 import { useLoaderData } from "react-router";
@@ -25,6 +25,10 @@ export const BALANCE_HISTORY_COPY = {
   emptyTitle: "No balance history yet",
   emptyDescription: "Record this account's balance each month and its history shows here.",
 } as const;
+
+/** The closed section's one line: how many months are recorded (collapsible sections spec). */
+const historySummary = (months: number): string =>
+  `${months} ${months === 1 ? "month" : "months"} recorded`;
 
 /** The section's line for an account held alone. */
 export const HISTORY_DESCRIPTION = "This account's balance each month, as recorded.";
@@ -47,6 +51,28 @@ const HistorySection: FC<{ children: ReactNode; description?: string | null }> =
   >
     {children}
   </PageSection>
+);
+
+/**
+ * With history recorded, the section is supplementary (collapsible sections spec, 9 Dec 2026):
+ * closed to how many months are recorded, remembered per device. The empty state never collapses.
+ */
+const CollapsibleHistorySection: FC<{
+  children: ReactNode;
+  description?: string | null;
+  months: number;
+}> = ({ children, description, months }) => (
+  <CollapsibleSection
+    description={description ?? HISTORY_DESCRIPTION}
+    domain="accounts"
+    icon={History}
+    id="account-balance-history"
+    persistKey="account.balance-history"
+    summary={historySummary(months)}
+    title={BALANCE_HISTORY_COPY.title}
+  >
+    {children}
+  </CollapsibleSection>
 );
 
 /**
@@ -103,7 +129,7 @@ const AccountDetails: FC = () => {
   }
 
   return (
-    <HistorySection description={jointLine}>
+    <CollapsibleHistorySection description={jointLine} months={accountDetails.length}>
       <div className={detailsRoot()}>
         <AccountDetailChart
           accountDetails={rows}
@@ -118,7 +144,7 @@ const AccountDetails: FC = () => {
           />
         ) : null}
       </div>
-    </HistorySection>
+    </CollapsibleHistorySection>
   );
 };
 

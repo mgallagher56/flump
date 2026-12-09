@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Mock } from "vite-plus/test";
@@ -94,14 +95,28 @@ const messages = (): Array<string> =>
     el.textContent ? [el.textContent] : [],
   );
 
+/**
+ * Renders the route with "Your plan details" open: once a plan makes an estimate they start closed
+ * above the what-if (collapsible sections spec, choice E, 9 Dec 2026), and Save sits inside them.
+ */
+const renderRoute = () => {
+  const result = render(<RetirementRoute />);
+  const details = within(result.container).queryByRole("button", { name: "Your plan details" });
+  if (details?.getAttribute("aria-expanded") === "false") {
+    fireEvent.click(details);
+  }
+  return result;
+};
+
 beforeEach(() => {
+  window.localStorage.removeItem(SECTION_OPEN_STORAGE_KEY);
   state.loader = loaderWith(PLAN.updatedAt);
   state.fetcher = { state: "idle", data: undefined, submit: vi.fn() };
 });
 
 describe("the Retirement route before the engine move", () => {
   it("reads each saved budget row as the planner counts it", () => {
-    render(<RetirementRoute />);
+    renderRoute();
     // £450.50 rounds to £451; 40% of £200 is £80; the row with no id takes its place, budget-2,
     // and an empty frequency reads as monthly.
     expect(lineText()).toEqual([
@@ -112,7 +127,7 @@ describe("the Retirement route before the engine move", () => {
   });
 
   it("sends the plan with the saved version, and none for a first save", () => {
-    render(<RetirementRoute />);
+    renderRoute();
     fireEvent.click(screen.getByRole("button", { name: "Save plan" }));
     const sent = state.fetcher.submit.mock.calls[0]?.[0];
     expect(sent?.get("version")).toBe("2026-11-16T10:00:00.000Z");
@@ -133,7 +148,7 @@ describe("the Retirement route before the engine move", () => {
 
     state.loader = loaderWith(null);
     state.fetcher.submit.mockClear();
-    render(<RetirementRoute />);
+    renderRoute();
     const latest = screen.getAllByRole("button", { name: "Save plan" }).at(-1);
     if (!latest) {
       throw new Error("no Save plan button");
@@ -145,12 +160,12 @@ describe("the Retirement route before the engine move", () => {
 
   it("shows the saved line only when idle with a saved answer, and the error only when idle", () => {
     state.fetcher = { state: "idle", data: { ok: true, plan: PLAN }, submit: vi.fn() };
-    const first = render(<RetirementRoute />);
+    const first = renderRoute();
     expect(messages()).toEqual(["Retirement plan saved."]);
     first.unmount();
 
     state.fetcher = { state: "submitting", data: { ok: true, plan: PLAN }, submit: vi.fn() };
-    const second = render(<RetirementRoute />);
+    const second = renderRoute();
     expect(messages()).toEqual([]);
     expect(screen.getByRole("button", { name: "Saving..." })).toBeTruthy();
     second.unmount();
@@ -160,7 +175,7 @@ describe("the Retirement route before the engine move", () => {
       data: { success: false, error: "That could not be saved." },
       submit: vi.fn(),
     };
-    const third = render(<RetirementRoute />);
+    const third = renderRoute();
     expect(messages()).toEqual(["That could not be saved."]);
     third.unmount();
 
@@ -169,7 +184,7 @@ describe("the Retirement route before the engine move", () => {
       data: { success: false, error: "That could not be saved." },
       submit: vi.fn(),
     };
-    render(<RetirementRoute />);
+    renderRoute();
     expect(messages()).toEqual([]);
   });
 });

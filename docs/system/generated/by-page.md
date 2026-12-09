@@ -202,7 +202,7 @@ What each page, tool and service writes, reads and shows.
 - Code: `apps/web/app/containers/mortgage/MortgageEstimatesContainer.tsx`
 - Writes: none
 - Reads: none
-- Shows figures: [Left each month before housing](by-fact.md#housing-room), [Estimated loan from monthly payment](by-fact.md#mortgage-budget-loan-estimate), [Estimated borrowing range from income](by-fact.md#mortgage-income-multiple-range), [Mortgage payment rate comparison](by-fact.md#mortgage-rate-comparison), [Mortgage balance and payment at fix end](by-fact.md#mortgage-fix-end-estimate), [Property price after stamp duty and other buying costs](by-fact.md#property-price-after-buying-costs), [Estimated stamp duty (SDLT, LBTT, LTT)](by-fact.md#property-transaction-tax), [Mortgage estimates starting figures (left before housing, saved salary, residential mortgage)](by-fact.md#mortgage-estimates-saved)
+- Shows figures: [Left each month before housing](by-fact.md#housing-room), [Estimated loan from monthly payment](by-fact.md#mortgage-budget-loan-estimate), [Estimated borrowing range from income](by-fact.md#mortgage-income-multiple-range), [Property price after stamp duty and other buying costs](by-fact.md#property-price-after-buying-costs), [Estimated stamp duty (SDLT, LBTT, LTT)](by-fact.md#property-transaction-tax), [Mortgage estimates starting figures (left before housing, saved salary, residential mortgage)](by-fact.md#mortgage-estimates-saved)
 
 ## Budget
 

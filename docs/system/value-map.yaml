@@ -3865,10 +3865,6 @@ figures:
           path: apps/mobile/src/components/MortgageWhatIf/MortgageWhatIf.tsx,
         }
       - {
-          surface: mortgage-estimates,
-          path: apps/web/app/features/mortgage/components/RateChangeTool/RateChangeTool.tsx,
-        }
-      - {
           surface: mobile-mortgage-estimates,
           path: apps/mobile/src/components/RateChangeTool/RateChangeTool.tsx,
         }
@@ -3890,10 +3886,6 @@ figures:
       - {
           surface: mobile-mortgage,
           path: apps/mobile/src/components/MortgageWhatIf/MortgageWhatIf.tsx,
-        }
-      - {
-          surface: mortgage-estimates,
-          path: apps/web/app/features/mortgage/components/RateChangeTool/RateChangeTool.tsx,
         }
       - {
           surface: mobile-mortgage-estimates,

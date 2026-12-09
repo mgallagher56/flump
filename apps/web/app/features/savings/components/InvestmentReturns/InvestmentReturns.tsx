@@ -1,12 +1,14 @@
 import { selectRecordedReturns } from "@flump/finance-engine";
 import type { RecordedReturnAccount, RecordedReturnDetail } from "@flump/finance-engine";
+import { TrendingUp } from "@flump/icons/web";
+import { CollapsibleSection } from "@repo/ui";
 import { useMemo } from "react";
 import type { FC } from "react";
 import RecordedReturn, {
   RECORDED_RETURN_HEADING,
 } from "~/components/accounts/RecordedReturn/RecordedReturn";
 import { londonMonth } from "~/utils/londonMonth";
-import { returnsGrid, returnsHeading, returnsRoot } from "./InvestmentReturns.styles";
+import { returnsGrid } from "./InvestmentReturns.styles";
 
 export type InvestmentReturnsAccount = RecordedReturnAccount;
 export type InvestmentReturnsDetail = RecordedReturnDetail;
@@ -21,8 +23,12 @@ export interface InvestmentReturnsProps {
  * The savings page's estimated returns (owner item 10b): for each investment account (Stocks and
  * Shares ISAs and general investment accounts, which have no fixed rate), the return worked out
  * from its recorded monthly balances, per year and overall. Renders nothing without an investment
- * account.
+ * account. Supplementary (collapsible sections spec, 9 Dec 2026): closed to how many accounts it
+ * covers, remembered per device.
  */
+export const investmentReturnsSummary = (count: number): string =>
+  `${count} investment ${count === 1 ? "account" : "accounts"}`;
+
 export const InvestmentReturns: FC<InvestmentReturnsProps> = ({ accounts, accountDetails }) => {
   // Which accounts and their recorded months are the engine's (E12 S12); months after the
   // current London month are left out.
@@ -36,15 +42,15 @@ export const InvestmentReturns: FC<InvestmentReturnsProps> = ({ accounts, accoun
   }
 
   return (
-    <section
-      aria-labelledby="investment-returns-heading"
-      className={returnsRoot()}
-      data-testid="investment-returns"
+    <CollapsibleSection
+      domain="savings"
+      headingId="investment-returns-heading"
+      icon={TrendingUp}
       id="investment-returns"
+      persistKey="savings.investment-returns"
+      summary={investmentReturnsSummary(investments.length)}
+      title={RECORDED_RETURN_HEADING}
     >
-      <h2 className={returnsHeading()} id="investment-returns-heading">
-        {RECORDED_RETURN_HEADING}
-      </h2>
       <div className={returnsGrid()}>
         {investments.map((inv) => (
           <RecordedReturn
@@ -58,7 +64,7 @@ export const InvestmentReturns: FC<InvestmentReturnsProps> = ({ accounts, accoun
           />
         ))}
       </div>
-    </section>
+    </CollapsibleSection>
   );
 };
 

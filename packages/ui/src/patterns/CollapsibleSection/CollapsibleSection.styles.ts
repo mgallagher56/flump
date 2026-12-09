@@ -2,7 +2,7 @@ import { sva } from "../../../styled-system/css";
 
 /** `PageSection`'s spacing (E17 5A): the header, then the content 12px below. */
 export const collapsibleSection = sva({
-  slots: ["root", "content", "toggle", "lastWord", "chevron"],
+  slots: ["root", "content", "toggle", "lastWord", "chevron", "summary"],
   base: {
     root: {
       display: "flex",
@@ -51,6 +51,8 @@ export const collapsibleSection = sva({
       },
     },
     lastWord: { whiteSpace: "nowrap" },
+    /** The closed summary holds counts and figures ("12 months recorded"): tabular numbers. */
+    summary: { fontVariantNumeric: "tabular-nums" },
     chevron: {
       display: "inline-flex",
       verticalAlign: "middle",

@@ -1,3 +1,4 @@
+import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
 import { within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
@@ -76,6 +77,8 @@ const heroAmount = (getByTestId: (id: string) => HTMLElement): string =>
 
 /** The "Show data" table's rows: month, balance and source, oldest first. */
 const chartRows = async (view: ReturnType<typeof renderAccount>): Promise<Array<Array<string>>> => {
+  // Balance history is a collapsible section, closed by default.
+  await view.user.click(view.getByRole("button", { name: /^Balance history/ }));
   await view.user.click(view.getByRole("button", { name: "Show data" }));
   const table = view.getByRole("table", { name: /balance history by month$/ });
   return within(table)
@@ -86,6 +89,7 @@ const chartRows = async (view: ReturnType<typeof renderAccount>): Promise<Array<
 
 describe("account page figures", () => {
   beforeEach(() => {
+    window.localStorage.removeItem(SECTION_OPEN_STORAGE_KEY);
     vi.useFakeTimers({ toFake: ["Date"] });
     // 14 November 2026: the current London month is November 2026.
     vi.setSystemTime(new Date(2026, 10, 14, 12));

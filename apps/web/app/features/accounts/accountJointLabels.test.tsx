@@ -1,5 +1,6 @@
+import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
 import type { ReactNode } from "react";
-import { describe, expect, test, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import AccountDetailContainer from "~/containers/accounts/accountDetailContainer/AccountDetailContainer";
 import customRender from "~/testUtils/customRender";
 
@@ -55,7 +56,16 @@ const renderAccount = (account: Record<string, unknown>, accountDetails: Array<u
 
 const OCTOBER = [{ month: 10, year: 2025, value: 900 }];
 
+/** Balance history is a collapsible section, closed by default: open it to read its line. */
+const openHistory = async (view: ReturnType<typeof renderAccount>): Promise<void> => {
+  await view.user.click(view.getByRole("button", { name: /^Balance history/ }));
+};
+
 describe("a joint account's page says the whole beside the share", () => {
+  beforeEach(() => {
+    window.localStorage.removeItem(SECTION_OPEN_STORAGE_KEY);
+  });
+
   test("the hero's line gives the share and the whole balance", () => {
     // Saved 1,000 joint at 50%: the hero shows 1,000 x 50% = 500, its line the whole £1,000.
     const { getByTestId } = renderAccount({
@@ -84,22 +94,23 @@ describe("a joint account's page says the whole beside the share", () => {
     expect(hero.textContent).toContain("Your 40% share. The whole amount owed is £200,000.");
   });
 
-  test("the balance history says it is the whole account, with the share", () => {
-    const { getByText, queryByText } = renderAccount(
+  test("the balance history says it is the whole account, with the share", async () => {
+    const view = renderAccount(
       { name: "Joint saver", type: "Saving", balance: 1000, ownership: "joint", sharePercent: 50 },
       OCTOBER,
     );
+    await openHistory(view);
+    const { getByText, queryByText } = view;
     expect(
       getByText("The whole balance each month, as recorded. Your share is 50% of it.").textContent,
     ).toBe("The whole balance each month, as recorded. Your share is 50% of it.");
     expect(queryByText("This account's balance each month, as recorded.")).toBeNull();
   });
 
-  test("an account held alone shows neither line", () => {
-    const { getByTestId, getByText } = renderAccount(
-      { name: "Saver", type: "Saving", balance: 1000 },
-      OCTOBER,
-    );
+  test("an account held alone shows neither line", async () => {
+    const view = renderAccount({ name: "Saver", type: "Saving", balance: 1000 }, OCTOBER);
+    await openHistory(view);
+    const { getByTestId, getByText } = view;
     expect(getByTestId("hero-figure").textContent).not.toContain("share");
     expect(getByText("This account's balance each month, as recorded.").textContent).toBe(
       "This account's balance each month, as recorded.",

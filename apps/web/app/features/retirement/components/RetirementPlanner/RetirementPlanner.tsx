@@ -20,6 +20,7 @@ import {
 import type {
   AccountDetailInput,
   BuildRetirementPlanInputArgs,
+  RetirementSavedPlanInput,
   RetirementCaseRow,
   RetirementStripCard,
   RetirementYearRow,
@@ -29,6 +30,7 @@ import {
   Button,
   Checkbox,
   CollapsibleDrawer,
+  CollapsibleSection,
   CurrencyInput,
   HeroFigure,
   InfoTip,
@@ -45,6 +47,7 @@ import {
   SimulatorSplitLayout,
   SliderField,
   Th,
+  useRememberedOpen,
   useTableSort,
   WholeNumberInput,
 } from "@repo/ui";
@@ -69,6 +72,7 @@ import {
   fieldGroup,
   fieldLabel,
   mutedNote,
+  planDetailsSummaryText,
   plannerStack,
   promptLink,
   resultsStack,
@@ -106,6 +110,34 @@ export const EXTRA_CONTRIBUTION_HELPER =
 export const PROFILE_PATH = "/app/profile#settings-age-and-pay";
 export const STATE_PENSION_AGE_CHECKER_URL = "https://www.gov.uk/state-pension-age";
 export const PENSION_DETAILS_PATH = "/app/pension#pension-details";
+export const PLAN_DETAILS_DESCRIPTION =
+  "These saved details make the estimate. Nothing changes until you select Save plan.";
+export const TRY_A_CHANGE_TITLE = "Try a change";
+export const UPDATE_DETAILS_LABEL = "Update your details";
+/** Remembered open or closed per device (optional storage): a fixed section name only. */
+const PLAN_DETAILS_KEY = "retirement.plan-details";
+/** The section's disclosure button: SectionHeader names it after the section's header id. */
+export const PLAN_DETAILS_TOGGLE_ID = "retirement-plan-details-header-toggle";
+
+/** The closed plan details' one line, from the SAVED plan only. */
+export const planDetailsSummary = (plan: RetirementSavedPlanInput | null | undefined): string => {
+  const parts: Array<string> = [];
+  if (plan?.retirementAge) {
+    parts.push(`Retirement age ${plan.retirementAge}.`);
+  }
+  if (plan?.planToAge) {
+    parts.push(`${untilAgeText(plan.planToAge)}.`);
+  }
+  if (plan?.target?.kind === "typed") {
+    parts.push(`Target ${retirementWholePounds(plan.target.yearlyAmount)} a year.`);
+  } else if (plan?.target?.kind === "budget") {
+    parts.push("Target from your budget lines.");
+  }
+  return parts.length > 0
+    ? parts.join(" ")
+    : "Add your retirement age and target to see an estimate.";
+};
+
 /** The qualifying earnings InfoTip's hidden text, named by the checkbox (owner item 23). */
 const QUALIFYING_INFO_ID = "retirement-qualifying-info";
 
@@ -324,6 +356,22 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
     onSavePlan(result.body, etag);
   };
 
+  // Open until the saved plan makes an estimate (the form is how to get one), then closed. A save
+  // remounts the page (new version): while its message shows, the form it came from stays open.
+  const [detailsOpen, setDetailsOpen] = useRememberedOpen(
+    PLAN_DETAILS_KEY,
+    !savedResult || saveSuccess !== null || saveError !== null,
+  );
+  const openDetails = () => {
+    // Opened from the what-if: shown now, not remembered, as a link to the section does.
+    setDetailsOpen(true, false);
+    window.requestAnimationFrame(() => {
+      const toggle = document.getElementById(PLAN_DETAILS_TOGGLE_ID);
+      toggle?.scrollIntoView?.({ block: "start" });
+      toggle?.focus();
+    });
+  };
+
   const hero = page.hero;
   const message = retirementFormMessage({ formError, saveError, saveSuccess, dirtyAfterSave });
   const drawer = view.drawer;
@@ -370,202 +418,18 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
           />
         )}
 
-        {savedResult && (
-          <ScenarioZone
-            basis={view.basis}
-            collapsible
-            showLabel="Show what-if: change your plan"
-            summary={view.summary}
-            isModified={scenario.isModified}
-            onReset={scenario.reset}
-            notice={<ProjectionNotice lead="Unverified estimate." />}
-          >
-            <SimulatorSplitLayout
-              controls={
-                <div className={controlsCard()}>
-                  <SliderField
-                    label="Retirement age"
-                    value={view.retirementAge}
-                    min={view.bounds.retirementAge.min}
-                    max={view.bounds.retirementAge.max}
-                    step={view.bounds.retirementAge.step}
-                    onChange={(v) => scenario.set("retirementAge", v)}
-                    formatValue={(v) => `Age ${v}`}
-                  />
-                  <SliderField
-                    label={PLAN_TO_AGE_LABEL}
-                    value={view.planToAge}
-                    min={view.bounds.planToAge.min}
-                    max={view.bounds.planToAge.max}
-                    step={view.bounds.planToAge.step}
-                    onChange={(v) => scenario.set("planToAge", v)}
-                    unitPrefix={`${UNTIL_AGE_PREFIX} `}
-                    formatValue={untilAgeText}
-                  />
-                  {workplace ? (
-                    <div className={fieldGroup()}>
-                      <SliderField
-                        label="Your contribution"
-                        format="percent"
-                        fractionDigits={view.contributionDigits}
-                        value={scenario.values.employeePercent}
-                        min={view.bounds.contribution.min}
-                        max={view.bounds.contribution.max}
-                        step={view.bounds.contribution.step}
-                        // The pounds follow the basis ticked below: whole salary or pay that counts.
-                        helperText={view.contributionHelper}
-                        onChange={(v) => scenario.set("employeePercent", v)}
-                      />
-                      <div className={checkboxRow}>
-                        <Checkbox
-                          aria-describedby={QUALIFYING_INFO_ID}
-                          label="Base contributions on pay that counts for your pension"
-                          checked={scenario.values.useQualifyingEarnings}
-                          onChange={(e) => scenario.set("useQualifyingEarnings", e.target.checked)}
-                        />
-                        <InfoTip descriptionId={QUALIFYING_INFO_ID} term="Pay that counts">
-                          {view.qualifyingEarningsTip}
-                        </InfoTip>
-                      </div>
-                    </div>
-                  ) : (
-                    <SliderField
-                      label="Extra monthly contribution"
-                      value={scenario.values.extraMonthly}
-                      min={view.bounds.extraMonthly.min}
-                      max={view.bounds.extraMonthly.max}
-                      step={view.bounds.extraMonthly.step}
-                      onChange={(v) => scenario.set("extraMonthly", v)}
-                      formatValue={(v) => retirementWholePounds(v)}
-                      helperText={EXTRA_CONTRIBUTION_HELPER}
-                    />
-                  )}
-                  <div className={fieldGroup()}>
-                    <span className={fieldLabel()}>Growth case</span>
-                    <div className={toggleRow()}>
-                      {RETIREMENT_GROWTH_CASES.map((c) => (
-                        <Button
-                          key={c}
-                          type="button"
-                          variant={selectedCase === c ? "primary" : "secondary"}
-                          size="sm"
-                          aria-pressed={selectedCase === c}
-                          onClick={() => scenario.set("growthCase", c)}
-                        >
-                          {caseLabels[c]}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className={fieldGroup()}>
-                    <span className={fieldLabel()}>Tax-free cash</span>
-                    <div className={toggleRow()}>
-                      {(
-                        [
-                          ["ufpls", "25% of each withdrawal"],
-                          ["lumpSum", "Lump sum at retirement"],
-                        ] as const
-                      ).map(([method, label]) => (
-                        <Button
-                          key={method}
-                          type="button"
-                          variant={
-                            scenario.values.withdrawalMethod === method ? "primary" : "secondary"
-                          }
-                          size="sm"
-                          aria-pressed={scenario.values.withdrawalMethod === method}
-                          onClick={() => scenario.set("withdrawalMethod", method)}
-                        >
-                          {label}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              }
-              content={
-                <div className={resultsStack()}>
-                  <ResultBlock
-                    id="retirement-scenario-outcome"
-                    label={view.resultLabel}
-                    figure={view.resultFigure}
-                    emptyPrompt="The estimate cannot be worked out for these figures."
-                    note={view.note}
-                    row={view.row}
-                  />
-
-                  {/* Drawn from three years to retirement: fewer points make no useful chart. */}
-                  {scenarioResult && view.showChart && (
-                    <RetirementPotChart
-                      points={scenarioResult.accumulation}
-                      growthCase={selectedCase}
-                    />
-                  )}
-
-                  {page.countedLine && (
-                    <PageSection
-                      title="Counted towards retirement"
-                      titleAddon={
-                        <InfoTip term="Counted towards retirement">
-                          The accounts that count towards retirement, from your monthly check-ins.
-                        </InfoTip>
-                      }
-                      icon={Calendar}
-                    >
-                      <p className={mutedNote()}>{page.countedLine}</p>
-                    </PageSection>
-                  )}
-
-                  {scenarioResult && drawer && (
-                    <CollapsibleDrawer
-                      title="Assumptions, pots and year by year"
-                      itemCount={scenarioResult.yearlySchedule.length}
-                      itemNoun={{ one: "year", other: "years" }}
-                    >
-                      <div className={resultsStack()}>
-                        <p className={mutedNote()}>{drawer.growthBandLine}</p>
-                        <p className={mutedNote()}>{CONTRIBUTION_BASIS_LINE}</p>
-                        {drawer.incomeTaxNotes.map((line) => (
-                          <p key={line} className={mutedNote()}>
-                            {line}
-                          </p>
-                        ))}
-                        <p className={mutedNote()}>{drawer.statePensionLine}</p>
-                        {drawer.workplaceLine && (
-                          <p className={mutedNote()}>
-                            {drawer.workplaceLine}{" "}
-                            <Link className={promptLink()} to={PENSION_DETAILS_PATH}>
-                              {drawer.workplaceLinkLabel}
-                            </Link>
-                          </p>
-                        )}
-                        {!workplace && workplaceSalaryNotSet ? <WorkplaceSalaryNotSet /> : null}
-                        <CaseTable
-                          rows={drawer.caseRows}
-                          incomeHeading={drawer.caseIncomeHeading}
-                        />
-                        <YearScheduleTable rows={drawer.yearRows} taxed={drawer.taxed} />
-                      </div>
-                    </CollapsibleDrawer>
-                  )}
-                </div>
-              }
-            />
-          </ScenarioZone>
-        )}
-
-        {/* E33 S7: UK rules as facts, closed by default; no estimate and none of the user's figures. */}
-        <UnusedPensionSavings todayIso={londonDate(planArgs.now)} />
-        {isSelfEmployed && <SelfEmployedPensions />}
-
-        {/* Owner decision RD11: the same quiet line for every user, with or without a plan. */}
-        <MoneyHelperGuidance />
-
-        <PageSection
+        {/* Choice E (Marc, 9 Dec 2026): the one place that saves, above the what-if. Open until a
+            plan makes an estimate, then closed to its summary and remembered per device. */}
+        <CollapsibleSection
           id="retirement-plan-details"
           title="Your plan details"
-          description="These saved details make the estimate. Nothing changes until you select Save plan."
+          description={PLAN_DETAILS_DESCRIPTION}
           icon={ClipboardList}
+          open={detailsOpen}
+          onOpenChange={(next) => setDetailsOpen(next)}
+          summary={
+            <span className={planDetailsSummaryText()}>{planDetailsSummary(savedPlan)}</span>
+          }
         >
           <div className={controlsCard()} onChangeCapture={() => setDirtyAfterSave(true)}>
             <div className={fieldGrid()}>
@@ -818,7 +682,204 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
               </Button>
             )}
           </div>
-        </PageSection>
+        </CollapsibleSection>
+
+        {savedResult && (
+          <ScenarioZone
+            title={TRY_A_CHANGE_TITLE}
+            basis={view.basis}
+            collapsible
+            showLabel="Show what-if: try a change"
+            footer={
+              <Button size="sm" type="button" variant="ghost" onClick={openDetails}>
+                {UPDATE_DETAILS_LABEL}
+              </Button>
+            }
+            summary={view.summary}
+            isModified={scenario.isModified}
+            onReset={scenario.reset}
+            notice={<ProjectionNotice lead="Unverified estimate." />}
+          >
+            <SimulatorSplitLayout
+              controls={
+                <div className={controlsCard()}>
+                  <SliderField
+                    label="Retirement age"
+                    value={view.retirementAge}
+                    min={view.bounds.retirementAge.min}
+                    max={view.bounds.retirementAge.max}
+                    step={view.bounds.retirementAge.step}
+                    onChange={(v) => scenario.set("retirementAge", v)}
+                    formatValue={(v) => `Age ${v}`}
+                  />
+                  <SliderField
+                    label={PLAN_TO_AGE_LABEL}
+                    value={view.planToAge}
+                    min={view.bounds.planToAge.min}
+                    max={view.bounds.planToAge.max}
+                    step={view.bounds.planToAge.step}
+                    onChange={(v) => scenario.set("planToAge", v)}
+                    unitPrefix={`${UNTIL_AGE_PREFIX} `}
+                    formatValue={untilAgeText}
+                  />
+                  {workplace ? (
+                    <div className={fieldGroup()}>
+                      <SliderField
+                        label="Your contribution"
+                        format="percent"
+                        fractionDigits={view.contributionDigits}
+                        value={scenario.values.employeePercent}
+                        min={view.bounds.contribution.min}
+                        max={view.bounds.contribution.max}
+                        step={view.bounds.contribution.step}
+                        // The pounds follow the basis ticked below: whole salary or pay that counts.
+                        helperText={view.contributionHelper}
+                        onChange={(v) => scenario.set("employeePercent", v)}
+                      />
+                      <div className={checkboxRow}>
+                        <Checkbox
+                          aria-describedby={QUALIFYING_INFO_ID}
+                          label="Base contributions on pay that counts for your pension"
+                          checked={scenario.values.useQualifyingEarnings}
+                          onChange={(e) => scenario.set("useQualifyingEarnings", e.target.checked)}
+                        />
+                        <InfoTip descriptionId={QUALIFYING_INFO_ID} term="Pay that counts">
+                          {view.qualifyingEarningsTip}
+                        </InfoTip>
+                      </div>
+                    </div>
+                  ) : (
+                    <SliderField
+                      label="Extra monthly contribution"
+                      value={scenario.values.extraMonthly}
+                      min={view.bounds.extraMonthly.min}
+                      max={view.bounds.extraMonthly.max}
+                      step={view.bounds.extraMonthly.step}
+                      onChange={(v) => scenario.set("extraMonthly", v)}
+                      formatValue={(v) => retirementWholePounds(v)}
+                      helperText={EXTRA_CONTRIBUTION_HELPER}
+                    />
+                  )}
+                  <div className={fieldGroup()}>
+                    <span className={fieldLabel()}>Growth case</span>
+                    <div className={toggleRow()}>
+                      {RETIREMENT_GROWTH_CASES.map((c) => (
+                        <Button
+                          key={c}
+                          type="button"
+                          variant={selectedCase === c ? "primary" : "secondary"}
+                          size="sm"
+                          aria-pressed={selectedCase === c}
+                          onClick={() => scenario.set("growthCase", c)}
+                        >
+                          {caseLabels[c]}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className={fieldGroup()}>
+                    <span className={fieldLabel()}>Tax-free cash</span>
+                    <div className={toggleRow()}>
+                      {(
+                        [
+                          ["ufpls", "25% of each withdrawal"],
+                          ["lumpSum", "Lump sum at retirement"],
+                        ] as const
+                      ).map(([method, label]) => (
+                        <Button
+                          key={method}
+                          type="button"
+                          variant={
+                            scenario.values.withdrawalMethod === method ? "primary" : "secondary"
+                          }
+                          size="sm"
+                          aria-pressed={scenario.values.withdrawalMethod === method}
+                          onClick={() => scenario.set("withdrawalMethod", method)}
+                        >
+                          {label}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              }
+              content={
+                <div className={resultsStack()}>
+                  <ResultBlock
+                    id="retirement-scenario-outcome"
+                    label={view.resultLabel}
+                    figure={view.resultFigure}
+                    emptyPrompt="The estimate cannot be worked out for these figures."
+                    note={view.note}
+                    row={view.row}
+                  />
+
+                  {/* Drawn from three years to retirement: fewer points make no useful chart. */}
+                  {scenarioResult && view.showChart && (
+                    <RetirementPotChart
+                      points={scenarioResult.accumulation}
+                      growthCase={selectedCase}
+                    />
+                  )}
+
+                  {page.countedLine && (
+                    <PageSection
+                      title="Counted towards retirement"
+                      titleAddon={
+                        <InfoTip term="Counted towards retirement">
+                          The accounts that count towards retirement, from your monthly check-ins.
+                        </InfoTip>
+                      }
+                      icon={Calendar}
+                    >
+                      <p className={mutedNote()}>{page.countedLine}</p>
+                    </PageSection>
+                  )}
+
+                  {scenarioResult && drawer && (
+                    <CollapsibleDrawer
+                      title="Assumptions, pots and year by year"
+                      itemCount={scenarioResult.yearlySchedule.length}
+                      itemNoun={{ one: "year", other: "years" }}
+                    >
+                      <div className={resultsStack()}>
+                        <p className={mutedNote()}>{drawer.growthBandLine}</p>
+                        <p className={mutedNote()}>{CONTRIBUTION_BASIS_LINE}</p>
+                        {drawer.incomeTaxNotes.map((line) => (
+                          <p key={line} className={mutedNote()}>
+                            {line}
+                          </p>
+                        ))}
+                        <p className={mutedNote()}>{drawer.statePensionLine}</p>
+                        {drawer.workplaceLine && (
+                          <p className={mutedNote()}>
+                            {drawer.workplaceLine}{" "}
+                            <Link className={promptLink()} to={PENSION_DETAILS_PATH}>
+                              {drawer.workplaceLinkLabel}
+                            </Link>
+                          </p>
+                        )}
+                        {!workplace && workplaceSalaryNotSet ? <WorkplaceSalaryNotSet /> : null}
+                        <CaseTable
+                          rows={drawer.caseRows}
+                          incomeHeading={drawer.caseIncomeHeading}
+                        />
+                        <YearScheduleTable rows={drawer.yearRows} taxed={drawer.taxed} />
+                      </div>
+                    </CollapsibleDrawer>
+                  )}
+                </div>
+              }
+            />
+          </ScenarioZone>
+        )}
+
+        {/* E33 S7: UK rules as facts, closed by default; no estimate and none of the user's figures. */}
+        <UnusedPensionSavings todayIso={londonDate(planArgs.now)} />
+        {isSelfEmployed && <SelfEmployedPensions />}
+
+        {/* Owner decision RD11: the same quiet line for every user, with or without a plan. */}
+        <MoneyHelperGuidance />
       </div>
     </PageBody>
   );

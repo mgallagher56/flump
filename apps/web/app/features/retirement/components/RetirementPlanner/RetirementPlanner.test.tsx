@@ -2,11 +2,11 @@ import { RetirementPlanResponse } from "@flump/api-contract";
 import type { BuildRetirementPlanInputArgs, RetirementSavedPlanInput } from "@flump/finance-engine";
 import { MAX_CONTRIBUTION_PERCENT } from "@flump/finance-engine";
 import { PLAN_TO_AGE_LABEL } from "@flump/finance-engine/retirement";
-import { MONEYHELPER_PENSIONS_URL } from "@repo/ui";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { MONEYHELPER_PENSIONS_URL, SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { retirementPlanUnsavedFixture } from "~/test/fixtures/contractResponses";
 import { retirementArgsFromLoader } from "../../retirementInput";
 import {
@@ -68,18 +68,30 @@ const planArgs: BuildRetirementPlanInputArgs = {
   ],
 };
 
-const ZONE_SHOW = "Show what-if: change your plan";
+const DETAILS = "Your plan details";
 
-/** Renders the planner with its scenario zone opened (it starts closed below the saved figures). */
-const renderPlanner = (props: Partial<RetirementPlannerProps> = {}, { openZone = true } = {}) => {
+/**
+ * Renders the planner with "Your plan details" and the what-if opened: the details start closed to
+ * their summary once the saved plan makes an estimate (choice E), and the what-if starts closed.
+ */
+const ZONE_SHOW = "Show what-if: try a change";
+
+const renderPlanner = (
+  props: Partial<RetirementPlannerProps> = {},
+  { openDetails = true, openZone = true } = {},
+) => {
   const result = render(
     <MemoryRouter>
       <RetirementPlanner planArgs={planArgs} accountDetails={[]} {...props} />
     </MemoryRouter>,
   );
-  const toggle = screen.queryByRole("button", { name: ZONE_SHOW });
-  if (openZone && toggle) {
+  const toggle = screen.queryByRole("button", { name: DETAILS });
+  if (openDetails && toggle?.getAttribute("aria-expanded") === "false") {
     fireEvent.click(toggle);
+  }
+  const zone = screen.queryByRole("button", { name: ZONE_SHOW });
+  if (openZone && zone) {
+    fireEvent.click(zone);
   }
   return result;
 };
@@ -87,17 +99,67 @@ const renderPlanner = (props: Partial<RetirementPlannerProps> = {}, { openZone =
 const hero = () => screen.getByTestId("hero-figure");
 
 describe("RetirementPlanner", () => {
-  it("starts with the scenario zone closed, summarising the saved plan, and opens it", () => {
-    renderPlanner({}, { openZone: false });
-    const toggle = screen.getByRole("button", { name: ZONE_SHOW });
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  beforeEach(() => {
+    window.localStorage.removeItem(SECTION_OPEN_STORAGE_KEY);
+  });
+
+  it("puts the plan details first, closed to their summary, and the what-if closed below", () => {
+    renderPlanner({}, { openDetails: false, openZone: false });
+    const details = screen.getByRole("button", { name: DETAILS });
+    expect(details.getAttribute("aria-expanded")).toBe("false");
+    // The summary is the saved plan's own words: retirement age, Until age and the typed target.
+    expect(
+      screen.getByText("Retirement age 60. Until age 80. Target £20,000 a year."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Typed figure" })).toBeNull();
+    // The what-if, titled "Try a change", sits under the details, closed to its summary.
+    const zoneHeading = screen.getByRole("heading", { name: "Try a change" });
+    expect(
+      details.compareDocumentPosition(zoneHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(
       screen.getByText("Starts from your saved plan: retiring at 60, money lasting until age 80."),
     ).toBeTruthy();
     expect(screen.queryByRole("slider", { name: "Retirement age" })).toBeNull();
-    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole("button", { name: ZONE_SHOW }));
     expect(screen.getByRole("slider", { name: "Retirement age" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Hide what-if" })).toBeTruthy();
+    fireEvent.click(details);
+    expect(details.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: "Typed figure" })).toBeTruthy();
+  });
+
+  it("opens the plan details from the what-if's Update your details, and moves focus there", async () => {
+    renderPlanner({}, { openDetails: false });
+    fireEvent.click(screen.getByRole("button", { name: "Update your details" }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: DETAILS })),
+    );
+    expect(screen.getByRole("button", { name: DETAILS }).getAttribute("aria-expanded")).toBe(
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Typed figure" })).toBeTruthy();
+    // Shown, not remembered: a fresh visit starts closed again.
+    expect(window.localStorage.getItem(SECTION_OPEN_STORAGE_KEY)).toBeNull();
+  });
+
+  it("keeps the plan details open after a save remounts the page, so its message is seen", () => {
+    // The route remounts the planner with the new version: the saved plan now makes an estimate.
+    renderPlanner({ saveSuccess: "Retirement plan saved." }, { openDetails: false });
+    expect(screen.getByRole("button", { name: DETAILS }).getAttribute("aria-expanded")).toBe(
+      "true",
+    );
+    // Roles skip aria-hidden content: the message is in the open section.
+    expect(screen.getAllByRole("status").map((el) => el.textContent)).toContain(
+      "Retirement plan saved.",
+    );
+  });
+
+  it("opens the plan details when no saved plan makes an estimate yet", () => {
+    renderPlanner({ planArgs: { ...planArgs, plan: null } }, { openDetails: false });
+    expect(screen.getByRole("button", { name: DETAILS }).getAttribute("aria-expanded")).toBe(
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Typed figure" })).toBeTruthy();
   });
 
   it("shows no housing cost as an exact £0, not an estimate, and the tracked month in words", () => {

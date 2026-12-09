@@ -3,8 +3,6 @@ import {
   estimatesBudgetLoanInput,
   estimatesDefaultMonthlyPayment,
   estimatesIncomeInput,
-  estimatesRateChangeLoan,
-  estimatesRateChangeRate,
   estimatesShowsStampDuty,
   estimatesStampDutyFromTool,
   housingRoomShown,
@@ -31,17 +29,17 @@ import {
 } from "@repo/ui";
 import { useMemo, useState } from "react";
 import type { FC } from "react";
-import { useLoaderData, useNavigate } from "react-router";
+import { Link, useLoaderData, useNavigate } from "react-router";
 import { HousingRoomSummary } from "~/features/mortgage/components/HousingRoomSummary/HousingRoomSummary";
 import { IncomeMultipleTool } from "~/features/mortgage/components/IncomeMultipleTool/IncomeMultipleTool";
 import { LoanFromPaymentTool } from "~/features/mortgage/components/LoanFromPaymentTool/LoanFromPaymentTool";
-import { RateChangeTool } from "~/features/mortgage/components/RateChangeTool/RateChangeTool";
 import { StampDutyEstimate } from "~/features/mortgage/components/StampDutyEstimate/StampDutyEstimate";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { buildWorkspacePicture } from "~/utils/financialPicture";
 import { optionValue } from "~/utils/optionValue";
 import {
   pageRoot,
+  rateChangeLine,
   savedSection,
   standingNotice,
   tabPanel,
@@ -50,7 +48,6 @@ import {
 const ESTIMATE_TABS = [
   { value: "from-payment", label: "From a monthly payment" },
   { value: "from-income", label: "From income" },
-  { value: "rate-change", label: "If rates change" },
 ] as const satisfies ReadonlyArray<{ value: MortgageEstimateTool; label: string }>;
 
 interface RawMortgageAccount extends MortgageEstimatesAccount {
@@ -180,19 +177,6 @@ const MortgageEstimatesContainer: FC = () => {
     [activeTool, budgetInput, budgetEstimate, incomeInput, propertyTax],
   );
 
-  const derivedRateChangeLoan = estimatesRateChangeLoan({
-    typedLoanGbp: v.rateChangeLoanGbp,
-    budgetEstimate,
-    savedBalanceGbp: saved.mortgageBalanceGbp,
-  });
-
-  const derivedRateChangeRate = estimatesRateChangeRate({
-    typedRatePct: v.rateChangeRatePct,
-    loanToolRatePct: v.annualRatePct,
-    budgetEstimate,
-    savedRatePct: saved.mortgageRatePct,
-  });
-
   const shown = housingRoomShown(activeHousingRoom);
 
   // A tax figure is on screen once the stamp duty estimate shows, so the zone's one notice leads
@@ -301,18 +285,6 @@ const MortgageEstimatesContainer: FC = () => {
                 propertyTax={propertyTax}
               />
             ),
-            "rate-change": (
-              <RateChangeTool
-                annualRatePct={derivedRateChangeRate}
-                deltaPct={v.rateChangeDeltaPct}
-                loanGbp={derivedRateChangeLoan}
-                mode="new-loan"
-                termYears={v.termYears}
-                onDeltaChange={(val) => scenario.set("rateChangeDeltaPct", val)}
-                onLoanChange={(val) => scenario.set("rateChangeLoanGbp", val)}
-                onRateChange={(val) => scenario.set("rateChangeRatePct", val)}
-              />
-            ),
           }}
           size="sm"
           value={activeTool}
@@ -323,6 +295,19 @@ const MortgageEstimatesContainer: FC = () => {
             }
           }}
         />
+
+        {/* Rate change lives on Mortgage, with the real loan (collapsible sections spec, choice F). */}
+        {(saved.mortgageBalanceGbp ?? 0) > 0 && (saved.mortgageRatePct ?? 0) > 0 ? (
+          <p
+            className={rateChangeLine()}
+            data-testid="estimates-rate-change-link"
+            id="estimates-rate-change-link"
+          >
+            <Link to="/app/mortgage?tool=rate-change">
+              See what a rate change would do to your mortgage
+            </Link>
+          </p>
+        ) : null}
 
         <StampDutyEstimate
           allFirstTimeBuyersMainHome={v.allFirstTimeBuyersMainHome}

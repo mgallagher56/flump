@@ -1,7 +1,8 @@
 import type { RawAccount } from "@flump/finance-engine";
-import { within } from "@testing-library/react";
+import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
+import { fireEvent, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { vi } from "vite-plus/test";
+import { beforeEach, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
 import AccountDetailContainer, {
   accountCounts,
@@ -191,6 +192,10 @@ vi.mock("~/hooks/useFormatCurrency", () => ({
   }),
 }));
 
+beforeEach(() => {
+  window.localStorage.removeItem(SECTION_OPEN_STORAGE_KEY);
+});
+
 describe("<AccountDetailContainer />", () => {
   test("shows the account name, one hero balance and the type label, with Edit in the header", () => {
     const { getByRole, getByText, queryByRole } = customRender(<AccountDetailContainer />);
@@ -203,6 +208,8 @@ describe("<AccountDetailContainer />", () => {
   test("shows the chart with no tabs, and no owner link for a current account", () => {
     const { getByRole, queryByRole, queryByTestId } = customRender(<AccountDetailContainer />);
     expect(queryByRole("tab")).toBeNull();
+    // Balance history starts closed to its summary (collapsible sections spec, 9 Dec 2026).
+    fireEvent.click(getByRole("button", { name: "Balance history" }));
     expect(getByRole("figure", { name: "My current account balance history" })).toBeDefined();
     expect(queryByTestId("account-owner-link")).toBeNull();
   });

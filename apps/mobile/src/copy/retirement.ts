@@ -32,6 +32,13 @@ export const ZONE = {
   /** Web's `ScenarioZone` default title, which the Retirement plan page keeps. */
   title: "Model a change",
   show: "Show what-if: change your plan",
+  /**
+   * Web's zone since the collapsible sections spec (choice E, 9 Dec 2026): "Try a change", below
+   * the plan details, with a link up to them. The app moves to these with its screen change.
+   */
+  tryTitle: "Try a change",
+  tryShow: "Show what-if: try a change",
+  updateDetails: "Update your details",
   noticeLead: "Unverified estimate.",
   retirementAge: "Retirement age",
   planToAge: PLAN_TO_AGE_LABEL,

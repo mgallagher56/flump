@@ -7,9 +7,9 @@ import type {
 import { ChartLine } from "@flump/icons/web";
 import {
   CollapsibleDrawer,
+  CollapsibleSection,
   FigureWorking,
   formatMonthTick,
-  PageSection,
   Table,
   TBody,
   Td,
@@ -43,7 +43,6 @@ export const MORTGAGE_HISTORY_COPY = {
   title: "Your recorded balances",
   description:
     "Your mortgage balance as recorded each month, beside the schedule, your equity and your savings.",
-  showHistory: "Show your recorded balances",
   scheduleTitle: "Against the repayment schedule",
   interestOnlyScheduleTitle: "Against the interest-only schedule",
   jointSchedule:
@@ -198,182 +197,179 @@ export const MortgageRecordedHistory: FC<MortgageRecordedHistoryProps> = ({ hist
     : MORTGAGE_HISTORY_COPY.mortgageColumn;
 
   return (
-    <PageSection
+    // Closed by default (collapsible sections spec): the page's figure budget (UX H4, at most 12)
+    // has no room for these, and closed it shows its description, no figure.
+    <CollapsibleSection
       description={MORTGAGE_HISTORY_COPY.description}
       domain="mortgage"
       icon={ChartLine}
       id="mortgage-history"
+      persistKey="mortgage.recorded-balances"
       title={MORTGAGE_HISTORY_COPY.title}
     >
-      {/* Closed by default: the page's figure budget (UX H4, at most 12) has no room for these. */}
-      <CollapsibleDrawer title={MORTGAGE_HISTORY_COPY.showHistory} variant="quiet">
-        <div className={stack()}>
-          <p className={legend()}>{historySince(history.firstMonth)}</p>
-          <HistoryBlock
-            id="mortgage-history-schedule"
-            text={scheduleText}
-            title={
-              reconciliation.schedule?.kind === "interest-only"
-                ? MORTGAGE_HISTORY_COPY.interestOnlyScheduleTitle
-                : MORTGAGE_HISTORY_COPY.scheduleTitle
-            }
-          >
-            {latest && latest.difference !== null && reconciliation.working ? (
-              <FigureLine
-                id="mortgage-history-schedule-difference"
-                label={`Difference in ${mortgageHistoryMonthName(latest.month)}`}
-                value={differenceText(latest.difference, format)}
-              >
-                <FigureWorking
-                  id="mortgage-history-schedule-difference-working"
-                  working={reconciliation.working}
-                />
-              </FigureLine>
-            ) : null}
-            <CollapsibleDrawer title={MORTGAGE_HISTORY_COPY.showSchedule} variant="quiet">
-              <Table className={monthTable()} caption="Recorded balance and schedule by month">
-                <THead>
-                  <Tr>
-                    <Th>Month</Th>
-                    <Th numeric>
-                      {jointMortgage
-                        ? MORTGAGE_HISTORY_COPY.wholeLoanColumn
-                        : MORTGAGE_HISTORY_COPY.balanceColumn}
-                    </Th>
+      <div className={stack()}>
+        <p className={legend()}>{historySince(history.firstMonth)}</p>
+        <HistoryBlock
+          id="mortgage-history-schedule"
+          text={scheduleText}
+          title={
+            reconciliation.schedule?.kind === "interest-only"
+              ? MORTGAGE_HISTORY_COPY.interestOnlyScheduleTitle
+              : MORTGAGE_HISTORY_COPY.scheduleTitle
+          }
+        >
+          {latest && latest.difference !== null && reconciliation.working ? (
+            <FigureLine
+              id="mortgage-history-schedule-difference"
+              label={`Difference in ${mortgageHistoryMonthName(latest.month)}`}
+              value={differenceText(latest.difference, format)}
+            >
+              <FigureWorking
+                id="mortgage-history-schedule-difference-working"
+                working={reconciliation.working}
+              />
+            </FigureLine>
+          ) : null}
+          <CollapsibleDrawer title={MORTGAGE_HISTORY_COPY.showSchedule} variant="quiet">
+            <Table className={monthTable()} caption="Recorded balance and schedule by month">
+              <THead>
+                <Tr>
+                  <Th>Month</Th>
+                  <Th numeric>
+                    {jointMortgage
+                      ? MORTGAGE_HISTORY_COPY.wholeLoanColumn
+                      : MORTGAGE_HISTORY_COPY.balanceColumn}
+                  </Th>
+                  {reconciliation.schedule ? (
+                    <>
+                      <Th numeric>Schedule</Th>
+                      <Th numeric>Difference</Th>
+                    </>
+                  ) : null}
+                </Tr>
+              </THead>
+              <TBody>
+                {reconciliation.rows.map((r) => (
+                  <Tr key={r.month}>
+                    <Th scope="row">{shortMonth(r.month)}</Th>
+                    <Td numeric secondary={SOURCE_WORDS[r.balanceSource]}>
+                      {format(r.balance)}
+                    </Td>
                     {reconciliation.schedule ? (
                       <>
-                        <Th numeric>Schedule</Th>
-                        <Th numeric>Difference</Th>
+                        <Td numeric>{r.schedule === null ? "" : format(r.schedule)}</Td>
+                        <Td numeric>
+                          {r.difference === null ? "" : signedText(r.difference, format, true)}
+                        </Td>
                       </>
                     ) : null}
                   </Tr>
+                ))}
+              </TBody>
+            </Table>
+          </CollapsibleDrawer>
+        </HistoryBlock>
+
+        {equity ? (
+          <HistoryBlock
+            id="mortgage-history-equity"
+            text={
+              equity.joint
+                ? MORTGAGE_HISTORY_COPY.jointEquityText
+                : MORTGAGE_HISTORY_COPY.equityText
+            }
+            title={MORTGAGE_HISTORY_COPY.equityTitle}
+          >
+            <FigureLine
+              id="mortgage-history-equity-latest"
+              label={`Equity in ${mortgageHistoryMonthName(equity.latest.month)}`}
+              value={signedText(equity.latest.equity, format)}
+            >
+              <FigureWorking id="mortgage-history-equity-latest-working" working={equity.working} />
+            </FigureLine>
+            <CollapsibleDrawer title={MORTGAGE_HISTORY_COPY.showEquity} variant="quiet">
+              <Table
+                className={monthTable()}
+                caption="Property value, mortgage balance and equity by month"
+              >
+                <THead>
+                  <Tr>
+                    <Th>Month</Th>
+                    <Th numeric>Property</Th>
+                    <Th numeric>{mortgageColumn}</Th>
+                    <Th numeric>Equity</Th>
+                  </Tr>
                 </THead>
                 <TBody>
-                  {reconciliation.rows.map((r) => (
+                  {equity.rows.map((r) => (
                     <Tr key={r.month}>
                       <Th scope="row">{shortMonth(r.month)}</Th>
+                      <Td numeric secondary={SOURCE_WORDS[r.propertySource]}>
+                        {format(r.propertyValue)}
+                      </Td>
                       <Td numeric secondary={SOURCE_WORDS[r.balanceSource]}>
                         {format(r.balance)}
                       </Td>
-                      {reconciliation.schedule ? (
-                        <>
-                          <Td numeric>{r.schedule === null ? "" : format(r.schedule)}</Td>
-                          <Td numeric>
-                            {r.difference === null ? "" : signedText(r.difference, format, true)}
-                          </Td>
-                        </>
-                      ) : null}
+                      <Td numeric>{signedText(r.equity, format)}</Td>
                     </Tr>
                   ))}
                 </TBody>
               </Table>
             </CollapsibleDrawer>
           </HistoryBlock>
+        ) : null}
 
-          {equity ? (
-            <HistoryBlock
-              id="mortgage-history-equity"
-              text={
-                equity.joint
-                  ? MORTGAGE_HISTORY_COPY.jointEquityText
-                  : MORTGAGE_HISTORY_COPY.equityText
-              }
-              title={MORTGAGE_HISTORY_COPY.equityTitle}
+        {savings && crossover ? (
+          <HistoryBlock
+            id="mortgage-history-savings"
+            text={crossover}
+            title={MORTGAGE_HISTORY_COPY.savingsTitle}
+          >
+            <FigureLine
+              id="mortgage-history-savings-latest"
+              label={`Savings in ${mortgageHistoryMonthName(savings.latest.month)}`}
+              value={format(savings.latest.savings)}
             >
-              <FigureLine
-                id="mortgage-history-equity-latest"
-                label={`Equity in ${mortgageHistoryMonthName(equity.latest.month)}`}
-                value={signedText(equity.latest.equity, format)}
-              >
-                <FigureWorking
-                  id="mortgage-history-equity-latest-working"
-                  working={equity.working}
-                />
-              </FigureLine>
-              <CollapsibleDrawer title={MORTGAGE_HISTORY_COPY.showEquity} variant="quiet">
-                <Table
-                  className={monthTable()}
-                  caption="Property value, mortgage balance and equity by month"
-                >
-                  <THead>
-                    <Tr>
-                      <Th>Month</Th>
-                      <Th numeric>Property</Th>
-                      <Th numeric>{mortgageColumn}</Th>
-                      <Th numeric>Equity</Th>
+              <FigureWorking
+                id="mortgage-history-savings-latest-working"
+                working={savings.working}
+              />
+            </FigureLine>
+            <CollapsibleDrawer title={MORTGAGE_HISTORY_COPY.showSavings} variant="quiet">
+              <Table className={monthTable()} caption="Savings and mortgage balance by month">
+                <THead>
+                  <Tr>
+                    <Th>Month</Th>
+                    <Th numeric>Savings</Th>
+                    <Th numeric>{mortgageColumn}</Th>
+                  </Tr>
+                </THead>
+                <TBody>
+                  {savings.rows.map((r) => (
+                    <Tr key={r.month}>
+                      <Th scope="row">{shortMonth(r.month)}</Th>
+                      <Td
+                        numeric
+                        secondary={
+                          r.savingsCarried ? MORTGAGE_HISTORY_COPY.notAllRecorded : undefined
+                        }
+                      >
+                        {format(r.savings)}
+                      </Td>
+                      <Td numeric secondary={SOURCE_WORDS[r.balanceSource]}>
+                        {format(r.balance)}
+                      </Td>
                     </Tr>
-                  </THead>
-                  <TBody>
-                    {equity.rows.map((r) => (
-                      <Tr key={r.month}>
-                        <Th scope="row">{shortMonth(r.month)}</Th>
-                        <Td numeric secondary={SOURCE_WORDS[r.propertySource]}>
-                          {format(r.propertyValue)}
-                        </Td>
-                        <Td numeric secondary={SOURCE_WORDS[r.balanceSource]}>
-                          {format(r.balance)}
-                        </Td>
-                        <Td numeric>{signedText(r.equity, format)}</Td>
-                      </Tr>
-                    ))}
-                  </TBody>
-                </Table>
-              </CollapsibleDrawer>
-            </HistoryBlock>
-          ) : null}
+                  ))}
+                </TBody>
+              </Table>
+            </CollapsibleDrawer>
+          </HistoryBlock>
+        ) : null}
 
-          {savings && crossover ? (
-            <HistoryBlock
-              id="mortgage-history-savings"
-              text={crossover}
-              title={MORTGAGE_HISTORY_COPY.savingsTitle}
-            >
-              <FigureLine
-                id="mortgage-history-savings-latest"
-                label={`Savings in ${mortgageHistoryMonthName(savings.latest.month)}`}
-                value={format(savings.latest.savings)}
-              >
-                <FigureWorking
-                  id="mortgage-history-savings-latest-working"
-                  working={savings.working}
-                />
-              </FigureLine>
-              <CollapsibleDrawer title={MORTGAGE_HISTORY_COPY.showSavings} variant="quiet">
-                <Table className={monthTable()} caption="Savings and mortgage balance by month">
-                  <THead>
-                    <Tr>
-                      <Th>Month</Th>
-                      <Th numeric>Savings</Th>
-                      <Th numeric>{mortgageColumn}</Th>
-                    </Tr>
-                  </THead>
-                  <TBody>
-                    {savings.rows.map((r) => (
-                      <Tr key={r.month}>
-                        <Th scope="row">{shortMonth(r.month)}</Th>
-                        <Td
-                          numeric
-                          secondary={
-                            r.savingsCarried ? MORTGAGE_HISTORY_COPY.notAllRecorded : undefined
-                          }
-                        >
-                          {format(r.savings)}
-                        </Td>
-                        <Td numeric secondary={SOURCE_WORDS[r.balanceSource]}>
-                          {format(r.balance)}
-                        </Td>
-                      </Tr>
-                    ))}
-                  </TBody>
-                </Table>
-              </CollapsibleDrawer>
-            </HistoryBlock>
-          ) : null}
-
-          <p className={legend()}>{MORTGAGE_HISTORY_COPY.legend}</p>
-        </div>
-      </CollapsibleDrawer>
-    </PageSection>
+        <p className={legend()}>{MORTGAGE_HISTORY_COPY.legend}</p>
+      </div>
+    </CollapsibleSection>
   );
 };
 
