@@ -43,6 +43,7 @@ describe("CollapsibleSection", () => {
     expect(screen.queryByText("How long your savings would cover the essentials.")).toBeNull();
     const content = document.getElementById(button.getAttribute("aria-controls") ?? "");
     expect(content?.dataset.state).toBe("closed");
+    expect(content?.getAttribute("aria-hidden")).toBe("true");
     expect(content?.id).toBe(button.getAttribute("aria-controls"));
   });
 

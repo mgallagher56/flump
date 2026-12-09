@@ -145,6 +145,9 @@ export const CollapsibleSection: FC<CollapsibleSectionProps> = ({
       {/* Closed content is kept (what was typed survives) and hidden on screen only: printing
           shows every section. Not the hidden attribute, which the reset hides even in print. */}
       <div
+        // Hidden from assistive tech while closed, as display: none hides it on screen, so page
+        // checks and queries see what a reader sees.
+        aria-hidden={isOpen ? undefined : true}
         className={slots.content}
         data-animate={pressed ? "" : undefined}
         data-state={isOpen ? "open" : "closed"}
