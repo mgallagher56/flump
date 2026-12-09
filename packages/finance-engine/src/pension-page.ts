@@ -463,7 +463,7 @@ export const pensionZoneSummary = (
   }
   const monthly = contributionMonthlyFromPercent(savedPercent, { annualSalary: salary });
   const pounds = monthly === null ? "" : `, about ${wholePounds(monthly)} a month`;
-  return `Starts from your contribution of ${percentOneText(savedPercent)} of your ${wholePounds(salary)} salary${pounds}.`;
+  return `Starting from your contribution of ${percentOneText(savedPercent)} of your ${wholePounds(salary)} salary${pounds}.`;
 };
 
 /** The pounds a year the contribution changes by, from the percentage change. */

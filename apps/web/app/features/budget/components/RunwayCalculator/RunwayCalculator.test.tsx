@@ -165,7 +165,7 @@ describe("RunwayCalculator", () => {
     });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByTestId("runway-result")).toBeNull();
-    expect(screen.getByText(/^Starts from your/)).toBeDefined();
+    expect(screen.getByText(/^Starting from your/)).toBeDefined();
     // The trigger repeats no figure: the saved one sits above it on the page.
     expect(toggle.textContent).not.toMatch(/\d/);
     fireEvent.click(toggle);

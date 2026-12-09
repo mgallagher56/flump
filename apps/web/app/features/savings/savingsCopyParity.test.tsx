@@ -218,9 +218,9 @@ describe("the mobile Savings screen says what web's Savings page says", () => {
       "savingsZoneSummary(announcement, saved.total, saved.monthly, formatCurrency)",
     );
     expect(m.zoneSummary("", 17_600, 300)).toBe(
-      "Starts from your savings of £17,600 and £300 a month going in.",
+      "Starting from your savings of £17,600 and £300 a month going in.",
     );
-    expect(m.zoneSummary("", 3200, null)).toBe("Starts from your savings of £3,200.");
+    expect(m.zoneSummary("", 3200, null)).toBe("Starting from your savings of £3,200.");
     expect(m.zoneSummary("~£35,600 in 5 years", 17_600, 300)).toBe(
       "Your illustration: ~£35,600 in 5 years.",
     );

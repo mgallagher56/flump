@@ -261,7 +261,7 @@ describe("BudgetContainer", () => {
     });
     expect(drawer.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByTestId("runway-result")).toBeNull();
-    expect(screen.getByText(/^Starts from your savings of/)).toBeDefined();
+    expect(screen.getByText(/^Starting from your savings of/)).toBeDefined();
     fireEvent.click(drawer);
     expect(drawer.getAttribute("aria-expanded")).toBe("true");
     const zone = screen.getByRole("region", { name: "Estimate a change" });

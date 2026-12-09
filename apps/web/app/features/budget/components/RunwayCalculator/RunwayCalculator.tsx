@@ -347,8 +347,8 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
           {isScenarioModified
             ? `Your illustration: Breathing room, ${coverLabel}.`
             : saved
-              ? `Starts from your savings of ${formatGbp(saved.liquidCash)} and essentials of ${formatGbp(saved.monthlyEssentials)} a month.`
-              : "Starts from your budget. Breathing room shows once it has essential spending."}
+              ? `Starting from your savings of ${formatGbp(saved.liquidCash)} and essentials of ${formatGbp(saved.monthlyEssentials)} a month.`
+              : "Starting from your budget. Breathing room shows once it has essential spending."}
         </span>
       }
       title="Estimate a change"

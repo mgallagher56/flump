@@ -247,10 +247,10 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
     expect(runway).toContain(`label="${r.result}"`);
     expect(runway).toContain(`saved ? "${r.noEndDate}" : "${r.notSet}"`);
     expect(runway).toContain(
-      "`Starts from your savings of ${formatGbp(saved.liquidCash)} and essentials of ${formatGbp(saved.monthlyEssentials)} a month.`",
+      "`Starting from your savings of ${formatGbp(saved.liquidCash)} and essentials of ${formatGbp(saved.monthlyEssentials)} a month.`",
     );
     expect(m.runwaySummarySaved(4500, 1675)).toBe(
-      "Starts from your savings of £4,500 and essentials of £1,675 a month.",
+      "Starting from your savings of £4,500 and essentials of £1,675 a month.",
     );
     expect(runway).toContain("`Your illustration: Breathing room, ${coverLabel}.`");
     expect(m.runwaySummaryModified("about 2 months")).toBe(

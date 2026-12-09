@@ -568,7 +568,7 @@ describe("the what-if", () => {
     );
     expect(scenarioOf(ARGS, { retirementAge: 66, planToAge: 68 }).planToAge).toBe(68);
     expect(scenarioOf(ARGS, {}, { isModified: false }).summary).toBe(
-      "Starts from your saved plan: retiring at 60, money lasting until age 80.",
+      "Starting from your saved plan: retiring at 60, money lasting until age 80.",
     );
   });
 

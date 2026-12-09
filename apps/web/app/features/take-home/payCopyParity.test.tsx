@@ -144,10 +144,10 @@ describe("the mobile Pay tab says what web's Take-home pay page says", () => {
     );
     expect(z.nextThousand).toBe(EXPLORER_COPY.tabNextThousand);
     expect(calculator).toContain(
-      "`Starts from your saved salary of ${formatCurrency(salary)} a year and your take-home pay above.`",
+      "`Starting from your saved salary of ${formatCurrency(salary)} a year and your take-home pay above.`",
     );
     expect(m.zoneSummarySaved(32_000)).toBe(
-      "Starts from your saved salary of £32,000 a year and your take-home pay above.",
+      "Starting from your saved salary of £32,000 a year and your take-home pay above.",
     );
     expect(calculator).toContain(
       "`Your illustration: a ${formatCurrency(salaryIncrease)} pay rise adds an estimated ${formatCurrency(monthlyIncrease)} a month to your take-home pay.`",

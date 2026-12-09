@@ -264,10 +264,10 @@ describe("the mobile Mortgage screen says what web's Mortgage page says", () => 
     expect(m.zoneAnnouncement(1250, 0)).toBe("Monthly payment £1,250");
     expect(container).toContain("`Your illustration: ${scenarioAnnouncement}.`");
     expect(container).toContain(
-      "`Starts from your mortgage of ${formatCurrency(loanAmount)} at ${YEARS_AND_RATE.format(interestRate)}% with ${formatYearsLeft(remainingTerm)} left.`",
+      "`Starting from your mortgage of ${formatCurrency(loanAmount)} at ${YEARS_AND_RATE.format(interestRate)}% with ${formatYearsLeft(remainingTerm)} left.`",
     );
     expect(m.zoneSummarySaved(186_000, 4.5, 218 / 12)).toBe(
-      "Starts from your mortgage of £186,000 at 4.5% with 18 years 2 months left.",
+      "Starting from your mortgage of £186,000 at 4.5% with 18 years 2 months left.",
     );
   });
 

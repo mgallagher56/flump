@@ -155,7 +155,7 @@ describe("SavingsContainer", () => {
     render(<SavingsContainer />);
     const toggle = modelToggle();
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByText(/^Starts from your savings of/)).toBeDefined();
+    expect(screen.getByText(/^Starting from your savings of/)).toBeDefined();
     expect(screen.queryByRole("slider")).toBeNull();
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
@@ -491,7 +491,7 @@ describe("SavingsContainer", () => {
       expect(tab.getAttribute("aria-selected")).toBe("true");
       hide();
       // The target tool is untouched, so the summary is the saved starting point again.
-      expect(summaryText()).toMatch(/^Starts from your savings of £21,000/);
+      expect(summaryText()).toMatch(/^Starting from your savings of £21,000/);
 
       openModel();
       fireEvent.change(screen.getByLabelText("Target amount"), { target: { value: "31000" } });

@@ -189,7 +189,7 @@ function firstView(household: Household) {
     rows: [...view.container.querySelectorAll("[data-list-row]")].map((r) => r.textContent),
     details: text("#pension-details"),
     rules: [...document.querySelectorAll("#pension-rules li")].map((li) => li.textContent),
-    zoneSummary: pageText().match(/Starts from your contribution[^.]*\./)?.[0] ?? null,
+    zoneSummary: pageText().match(/Starting from your contribution[^.]*\./)?.[0] ?? null,
     trap: text("#pension-trap-note"),
     empty: screen.queryByRole("heading", { level: 2, name: "No pension pots yet" }) !== null,
   };
@@ -224,7 +224,7 @@ describe("the first view", () => {
         "Your detailsYour pots and the salary and contributions you saved.Your potsWorkplace pensionCurrent potEditSalary and contributionsSalary£58,000 a yearYou pay8% of salary, about £387 a monthEmployer pays5% of salary, about £242 a monthMethodNo salary sacrificeEdit",
       rules: rulesFor("£7,540", "Not paid by salary sacrifice, from your details."),
       zoneSummary:
-        "Starts from your contribution of 8% of your £58,000 salary, about £387 a month.",
+        "Starting from your contribution of 8% of your £58,000 salary, about £387 a month.",
       trap: null,
       empty: false,
     });
@@ -240,7 +240,7 @@ describe("the first view", () => {
         "Your detailsYour pots and the salary and contributions you saved.Your potsWorkplace pensionCurrent potEditSalary and contributionsSalary£32,000 a yearYou pay5% of salary, about £133 a monthEmployer pays4% of salary, about £107 a monthMethodNo salary sacrificeEdit",
       rules: rulesFor("£2,880", "Not paid by salary sacrifice, from your details."),
       zoneSummary:
-        "Starts from your contribution of 5% of your £32,000 salary, about £133 a month.",
+        "Starting from your contribution of 5% of your £32,000 salary, about £133 a month.",
       trap: null,
       empty: false,
     });
@@ -263,7 +263,7 @@ describe("the first view", () => {
         "Paid by salary sacrifice, and your employer adds its National Insurance, from your details.",
       ),
       zoneSummary:
-        "Starts from your contribution of 4% of your £112,000 salary, about £373 a month.",
+        "Starting from your contribution of 4% of your £112,000 salary, about £373 a month.",
       trap: "Your adjusted net income is above £100,000, where the Personal Allowance reduces.In this estimate, an extra contribution of £7,520 a year brings it back to that line. Model this contribution",
       empty: false,
     });
@@ -275,7 +275,8 @@ describe("the first view", () => {
     expect(firstView(NEAR)).toMatchObject({
       strip: ["Going in each month£238You and your employer"],
       rules: rulesFor("£2,850", "Not paid by salary sacrifice, from your details."),
-      zoneSummary: "Starts from your contribution of 0% of your £95,000 salary, about £0 a month.",
+      zoneSummary:
+        "Starting from your contribution of 0% of your £95,000 salary, about £0 a month.",
       trap: "The Personal Allowance reduces when adjusted net income is above £100,000. ",
     });
     // The rates assumption sits behind the "i" beside the line.
@@ -292,7 +293,8 @@ describe("the first view", () => {
       details:
         "Your detailsYour pots and the salary and contributions you saved.Salary and contributionsSalary£40,000 a yearYou payNot setEmployer paysNot setMethodNot setAdd your rates from your payslip to see what goes in each month.Edit",
       rules: rulesFor(null, "Contribution method: not set in your details."),
-      zoneSummary: "Starts from your contribution of 0% of your £40,000 salary, about £0 a month.",
+      zoneSummary:
+        "Starting from your contribution of 0% of your £40,000 salary, about £0 a month.",
       trap: null,
       empty: false,
     });

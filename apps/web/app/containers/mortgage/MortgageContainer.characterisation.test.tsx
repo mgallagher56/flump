@@ -64,7 +64,7 @@ function view(household: Household) {
     ),
     fixEnd: text("#mortgage-refinance-warning"),
     summary: text("#mortgage-summary"),
-    zone: pageText().match(/Starts from your mortgage.*? left\./)?.[0] ?? null,
+    zone: pageText().match(/Starting from your mortgage.*? left\./)?.[0] ?? null,
   };
 }
 
@@ -186,7 +186,7 @@ describe("the mortgage page's saved figures (characterisation)", () => {
       fixEnd: null,
       summary:
         "Your detailsThe saved details behind your mortgage figures.EditSaved. Last updated November 2026TypeResidentialMortgage accountResidential mortgageRepayment typeRepaymentYears left18 years 2 monthsYour equity£124,000",
-      zone: "Starts from your mortgage of £186,000 at 4.5% with 18 years 2 months left.",
+      zone: "Starting from your mortgage of £186,000 at 4.5% with 18 years 2 months left.",
     });
   });
 
@@ -227,7 +227,7 @@ describe("the mortgage page's saved figures (characterisation)", () => {
         "Your fixed rate ends in 4 months. After a fixed rate ends, the rate your lender charges can change.Model a rate change",
       summary:
         "Your detailsThe saved details behind your mortgage figures.EditSaved. Last updated November 2026TypeResidentialMortgage accountResidential mortgageRepayment typeRepaymentYears left20 years",
-      zone: "Starts from your mortgage of £312,000 at 4.2% with 20 years left.",
+      zone: "Starting from your mortgage of £312,000 at 4.2% with 20 years left.",
     });
   });
 
@@ -316,7 +316,7 @@ describe("the mortgage page's saved figures (characterisation)", () => {
       fixEnd: null,
       summary:
         "Your detailsThe saved details behind your mortgage figures.EditSaved. Last updated 20 November 2026TypeResidentialMortgage accountMortgageRepayment typeRepaymentYears left20 years",
-      zone: "Starts from your mortgage of £135,400 at 4.5% with 20 years left.",
+      zone: "Starting from your mortgage of £135,400 at 4.5% with 20 years left.",
     });
   });
 
@@ -343,7 +343,7 @@ describe("the mortgage page's saved figures (characterisation)", () => {
       fixEnd: null,
       summary:
         "Your detailsThe saved details behind your mortgage figures.EditSavedTypeResidentialMortgage accountMortgageRepayment typeInterest-onlyYears left15 yearsYour equity£250,000",
-      zone: "Starts from your mortgage of £150,000 at 4.8% with 15 years left.",
+      zone: "Starting from your mortgage of £150,000 at 4.8% with 15 years left.",
     });
   });
 
@@ -455,7 +455,7 @@ describe("the mortgage page's saved figures (characterisation)", () => {
       fixEnd: null,
       summary:
         "Your detailsThe saved details behind your mortgage figures.EditSavedTypeBuy to letMortgage accountFlat 2 mortgageRepayment typeInterest-onlyYour equity£100,000",
-      zone: "Starts from your mortgage of £150,000 at 5% with 0 months left.",
+      zone: "Starting from your mortgage of £150,000 at 5% with 0 months left.",
     });
   });
 });

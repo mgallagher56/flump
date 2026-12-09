@@ -343,7 +343,7 @@ describe("Savings", () => {
       await screen.findByLabelText(OWNER_HERO);
       // Closed, with web's summary from the saved figures.
       expect(
-        screen.getByText("Starts from your savings of £17,600 and £300 a month going in."),
+        screen.getByText("Starting from your savings of £17,600 and £300 a month going in."),
       ).toBeOnTheScreen();
       expect(screen.queryByTestId("savings-tools-grow-monthly")).toBeNull();
       const sent = api.calls.length;

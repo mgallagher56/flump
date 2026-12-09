@@ -260,10 +260,12 @@ describe("the zone's starting line", () => {
 
   it("the saved total, with the monthly amount only when above 0", () => {
     expect(savingsZoneSummary("", 17_600, 300, pounds)).toBe(
-      "Starts from your savings of £17,600 and £300 a month going in.",
+      "Starting from your savings of £17,600 and £300 a month going in.",
     );
-    expect(savingsZoneSummary("", 2500, 0, pounds)).toBe("Starts from your savings of £2,500.");
-    expect(savingsZoneSummary("", 2500, null, pounds)).toBe("Starts from your savings of £2,500.");
+    expect(savingsZoneSummary("", 2500, 0, pounds)).toBe("Starting from your savings of £2,500.");
+    expect(savingsZoneSummary("", 2500, null, pounds)).toBe(
+      "Starting from your savings of £2,500.",
+    );
   });
 
   it("a pay rise a year in whole pounds", () => {

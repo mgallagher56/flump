@@ -328,7 +328,7 @@ describe("the contribution what-if", () => {
   it("the zone's line and the change a year", () => {
     // 8% of 58,000 / 12 = 386.67, about £387.
     expect(pensionZoneSummary(58_000, 8, 8, false)).toBe(
-      "Starts from your contribution of 8% of your £58,000 salary, about £387 a month.",
+      "Starting from your contribution of 8% of your £58,000 salary, about £387 a month.",
     );
     expect(pensionZoneSummary(58_000, 8, 10.5, true)).toBe(
       "Your illustration: a contribution of 10.5% instead of 8%.",
@@ -508,7 +508,7 @@ describe("edges the mutation run found untested", () => {
 
   it("without a salary the starting line has no pounds a month", () => {
     expect(pensionZoneSummary(0, 5, 5, false)).toBe(
-      "Starts from your contribution of 5% of your £0 salary.",
+      "Starting from your contribution of 5% of your £0 salary.",
     );
   });
 

@@ -10,7 +10,7 @@ export const scenarioZoneStates = {
   closed: {
     title: "Estimate a change",
     basis: "Starting from your saved budget and accounts.",
-    summary: "Starts from your savings of £8,200 and essentials of £1,615 a month.",
+    summary: "Starting from your savings of £8,200 and essentials of £1,615 a month.",
     showLabel: "Show estimate: redundancy pay, a spending cut",
     collapsible: true,
     children: inputs,

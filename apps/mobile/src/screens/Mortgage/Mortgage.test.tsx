@@ -423,7 +423,7 @@ describe("Mortgage", () => {
       // Closed with web's summary: 218 months is 18 years 2 months.
       expect(
         screen.getByText(
-          "Starts from your mortgage of £186,000 at 4.5% with 18 years 2 months left.",
+          "Starting from your mortgage of £186,000 at 4.5% with 18 years 2 months left.",
         ),
       ).toBeOnTheScreen();
       const sent = api.calls.length;

@@ -285,7 +285,7 @@ function firstView(household: Household) {
     prompt: text("[data-kpi-strip], [data-testid='kpi-strip']"),
     rows: [...view.container.querySelectorAll("[data-list-row]")].map((r) => r.textContent),
     assumedRate: pageText().includes("After a 0% deal ends we assume 24.9% APR"),
-    zoneSummary: pageText().match(/Starts from your debts[^.]*\./)?.[0] ?? null,
+    zoneSummary: pageText().match(/Starting from your debts[^.]*\./)?.[0] ?? null,
     overdrawn: text("#debt-overdrawn-current"),
     empty: screen.queryByRole("heading", { level: 2, name: "No debts added" }) !== null,
   };
@@ -351,7 +351,7 @@ describe("the debt page's first view (characterisation)", () => {
       prompt: null,
       rows: ["Credit cardCredit card£1,800Edit"],
       assumedRate: false,
-      zoneSummary: "Starts from your debts of £1,800 and minimum payments of £60 a month.",
+      zoneSummary: "Starting from your debts of £1,800 and minimum payments of £60 a month.",
       overdrawn: null,
       empty: false,
     });
@@ -365,7 +365,7 @@ describe("the debt page's first view (characterisation)", () => {
       prompt: null,
       rows: ["Car loanPersonal loan£8,400Edit", "Credit cardCredit card£1,200Edit"],
       assumedRate: false,
-      zoneSummary: "Starts from your debts of £9,600 and minimum payments of £305 a month.",
+      zoneSummary: "Starting from your debts of £9,600 and minimum payments of £305 a month.",
       overdrawn: null,
       empty: false,
     });
@@ -379,7 +379,7 @@ describe("the debt page's first view (characterisation)", () => {
       prompt: null,
       rows: ["Rewards credit cardCredit card£2,650Edit", "Car financePersonal loan£14,300Edit"],
       assumedRate: false,
-      zoneSummary: "Starts from your debts of £16,950 and minimum payments of £795 a month.",
+      zoneSummary: "Starting from your debts of £16,950 and minimum payments of £795 a month.",
       overdrawn: null,
       empty: false,
     });
@@ -430,7 +430,7 @@ describe("the debt page's first view (characterisation)", () => {
       prompt: "Add the rate for your debt to see your debt-free dateAdd a rate",
       rows: ["CardCredit card · Rate not added£2,000Edit"],
       assumedRate: false,
-      zoneSummary: "Starts from your debts of £2,000 and minimum payments of £80 a month.",
+      zoneSummary: "Starting from your debts of £2,000 and minimum payments of £80 a month.",
       overdrawn: null,
       empty: false,
     });
@@ -454,7 +454,7 @@ describe("the debt page's first view (characterisation)", () => {
     expect(view.hero).toBe("Total you owe£5,500Across 3 debts");
     expect(view.prompt).toBe("Add the rate for 2 debts to see your debt-free dateAdd a rate");
     expect(view.zoneSummary).toBe(
-      "Starts from your debts of £5,500 and minimum payments of £230 a month.",
+      "Starting from your debts of £5,500 and minimum payments of £230 a month.",
     );
   });
 
@@ -499,7 +499,7 @@ describe("the debt page's first view (characterisation)", () => {
       prompt: null,
       rows: ["CardCredit card · 0% until 30 Jun 2027£2,400Edit"],
       assumedRate: true,
-      zoneSummary: "Starts from your debts of £2,400 and minimum payments of £50 a month.",
+      zoneSummary: "Starting from your debts of £2,400 and minimum payments of £50 a month.",
       overdrawn: null,
       empty: false,
     });

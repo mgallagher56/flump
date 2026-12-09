@@ -909,7 +909,7 @@ export function selectRetirementScenario({
     basis: `Starting from your saved plan: retiring at ${savedRetirementAge}, money lasting until age ${savedPlanToAge}.`,
     summary: isModified
       ? `Your illustration: retiring at ${retirementAge}, money lasting until age ${planToAge}.`
-      : `Starts from your saved plan: retiring at ${savedRetirementAge}, money lasting until age ${savedPlanToAge}.`,
+      : `Starting from your saved plan: retiring at ${savedRetirementAge}, money lasting until age ${savedPlanToAge}.`,
     bounds: {
       retirementAge: {
         min: page.currentAge,

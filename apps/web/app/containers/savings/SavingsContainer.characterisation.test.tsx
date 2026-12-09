@@ -181,7 +181,7 @@ function firstView(accounts: Array<Row>, details: Array<RawAccountDetail> = []) 
     ),
     rows: [...view.container.querySelectorAll("[data-list-row]")].map((r) => r.textContent),
     returns: text("#investment-returns"),
-    zoneSummary: pageText().match(/Starts from your savings[^.]*\./)?.[0] ?? null,
+    zoneSummary: pageText().match(/Starting from your savings[^.]*\./)?.[0] ?? null,
     empty: screen.queryByRole("heading", { level: 2, name: "No savings accounts yet" }) !== null,
   };
 }
@@ -212,7 +212,7 @@ describe("the first view", () => {
       prompt: false,
       rows: ["Easy access savingsBalance £7,600Edit", "Cash ISABalance £10,000Edit"],
       returns: null,
-      zoneSummary: "Starts from your savings of £17,600 and £300 a month going in.",
+      zoneSummary: "Starting from your savings of £17,600 and £300 a month going in.",
       empty: false,
     });
   });
@@ -228,7 +228,7 @@ describe("the first view", () => {
       prompt: false,
       rows: ["Easy access savingsBalance £3,200Edit"],
       returns: null,
-      zoneSummary: "Starts from your savings of £3,200 and £150 a month going in.",
+      zoneSummary: "Starting from your savings of £3,200 and £150 a month going in.",
       empty: false,
     });
   });
@@ -256,7 +256,7 @@ describe("the first view", () => {
       // content stays in the page, hidden, so its text is unchanged.
       returns:
         "Estimated return from your recorded balances1 investment accountStocks and shares ISA2026 (3 months)6.0%Overall, over 3 months6.0%Assumes £250 paid in each month, your monthly contribution.Investment returns can go down as well as up.The estimated annual return you set for this account is 6%.",
-      zoneSummary: "Starts from your savings of £16,500 and £400 a month going in.",
+      zoneSummary: "Starting from your savings of £16,500 and £400 a month going in.",
       empty: false,
     });
   });
@@ -268,7 +268,7 @@ describe("the first view", () => {
       prompt: true,
       rows: ["SavingsBalance £2,500Edit"],
       returns: null,
-      zoneSummary: "Starts from your savings of £2,500.",
+      zoneSummary: "Starting from your savings of £2,500.",
       empty: false,
     });
   });

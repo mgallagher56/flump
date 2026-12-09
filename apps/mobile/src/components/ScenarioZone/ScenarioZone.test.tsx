@@ -23,7 +23,7 @@ describe("ScenarioZone", () => {
     expect(screen.getByRole("header", { name: "Estimate a change" })).toBeOnTheScreen();
     expect(screen.getByText("Illustration, not saved")).toBeOnTheScreen();
     expect(
-      screen.getByText("Starts from your savings of £8,200 and essentials of £1,615 a month."),
+      screen.getByText("Starting from your savings of £8,200 and essentials of £1,615 a month."),
     ).toBeOnTheScreen();
     expect(screen.queryByText("The inputs go here.")).toBeNull();
     const toggle = screen.getByRole("button", {
@@ -149,7 +149,7 @@ describe("ScenarioZone", () => {
     const { basis: _basis, ...withoutBasis } = scenarioZoneStates.closed;
     await draw(withoutBasis);
     expect(screen.getByTestId("scenario-zone-summary")).toHaveTextContent(
-      "Starts from your savings of £8,200 and essentials of £1,615 a month.",
+      "Starting from your savings of £8,200 and essentials of £1,615 a month.",
     );
     await userEvent.setup().press(screen.getByTestId("scenario-zone-toggle"));
     expect(screen.queryByTestId("scenario-zone-basis")).toBeNull();

@@ -281,8 +281,8 @@ export function savingsZoneSummary(
     return `Your illustration: ${withFullStop(announcement)}`;
   }
   return monthly !== null && monthly > 0
-    ? `Starts from your savings of ${formatPounds(total)} and ${formatPounds(monthly)} a month going in.`
-    : `Starts from your savings of ${formatPounds(total)}.`;
+    ? `Starting from your savings of ${formatPounds(total)} and ${formatPounds(monthly)} a month going in.`
+    : `Starting from your savings of ${formatPounds(total)}.`;
 }
 
 /** The pay rise handed over from Take-home pay, in whole pounds a year. */

@@ -1101,7 +1101,7 @@ const MortgageContainer: FC = () => {
         summary={
           scenarioAnnouncement
             ? `Your illustration: ${scenarioAnnouncement}.`
-            : `Starts from your mortgage of ${formatCurrency(loanAmount)} at ${YEARS_AND_RATE.format(interestRate)}% with ${formatYearsLeft(remainingTerm)} left.`
+            : `Starting from your mortgage of ${formatCurrency(loanAmount)} at ${YEARS_AND_RATE.format(interestRate)}% with ${formatYearsLeft(remainingTerm)} left.`
         }
         title="Estimate a change"
         onOpenChange={setScenarioOpen}
