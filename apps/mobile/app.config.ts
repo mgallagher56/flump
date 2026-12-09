@@ -14,6 +14,9 @@ export const ICON_BACKGROUND = "#14171c";
 /** The splash screen's backgrounds: each theme's `surface.canvas` (appConfig.test.ts checks). */
 export const SPLASH_BACKGROUND = { light: "#eef6f3", dark: ICON_BACKGROUND } as const;
 
+/** The SplashScreen API's icon square on Android 12 and later (an icon with no background). */
+export const ANDROID_SPLASH_ICON_DP = 288;
+
 /**
  * The splash screen (basics sweep, owner go 9 Dec 2026): the logo with the name "Flump" under it,
  * on the canvas of the phone's light or dark setting, while the app loads; `app/_layout.tsx` holds
@@ -22,9 +25,12 @@ export const SPLASH_BACKGROUND = { light: "#eef6f3", dark: ICON_BACKGROUND } as 
 export const SPLASH = {
   image: "./assets/splash-icon.png",
   backgroundColor: SPLASH_BACKGROUND.light,
-  // The drawing and name fill the middle of a square image (inside Android's safe circle).
-  imageWidth: 280,
+  // iPhone: the drawing and name about 107 points wide, the size the device check approved.
+  imageWidth: 250,
   dark: { image: "./assets/splash-icon-dark.png", backgroundColor: SPLASH_BACKGROUND.dark },
+  // Android 12 and later: the image fills the whole 288 dp icon square, and the generator fits the
+  // drawing and name to the 192 dp circle Android shows, the largest the SplashScreen API allows.
+  android: { imageWidth: ANDROID_SPLASH_ICON_DP },
 } as const;
 
 /**
