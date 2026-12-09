@@ -315,7 +315,7 @@ describe("what breathing room counts (characterisation)", () => {
         accountDetails={[]}
         accounts={accounts}
         entries={entries}
-        onSetEssential={vi.fn()}
+        onEditEssentials={vi.fn()}
       />,
     );
     // Draws on: Current, Easy saver, Stocks ISA and the overdrawn Joint current (shown as £0) =

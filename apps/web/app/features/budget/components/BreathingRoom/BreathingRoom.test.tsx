@@ -1,6 +1,6 @@
 import { figureKnown, figureUnknown } from "@flump/finance-engine";
 import type { EssentialCommitments, MonthsOfCover } from "@flump/finance-engine";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { BreathingRoom } from "./BreathingRoom";
 
@@ -43,9 +43,16 @@ const known = (months: number, liquidCash: number) =>
   });
 
 describe("BreathingRoom", () => {
-  it("is its own section with the owner's title and description", () => {
-    render(<BreathingRoom figure={known(1.5, 4200)} />);
-    const section = screen.getByRole("region", { name: "Breathing room" });
+  it("is one section with its what-if, closed to a summary that keeps the saved figure", () => {
+    render(<BreathingRoom figure={known(1.5, 4200)} whatIf={<p>What-if</p>} />);
+    const section = screen.getByRole("region", { name: "How long your money lasts" });
+    const toggle = within(section).getByRole("button", { name: "How long your money lasts" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByTestId("breathing-room-summary").textContent).toBe(
+      "Breathing room: about 1.5 months.",
+    );
+    fireEvent.click(toggle);
+    expect(within(section).getByText("What-if")).toBeDefined();
     expect(
       within(section).getByText("How long your savings would cover the essentials."),
     ).toBeDefined();

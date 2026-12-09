@@ -15,8 +15,9 @@ export const breathingRoomBasis = sva({
     "cardTitle",
     "list",
     "item",
-    "switchItem",
+    "entryText",
     "hint",
+    "editButton",
     "note",
     "empty",
     "link",
@@ -47,6 +48,8 @@ export const breathingRoomBasis = sva({
     item: {
       display: "flex",
       justifyContent: "space-between",
+      alignItems: "center",
+      flexWrap: "wrap",
       gap: "3",
       py: "2",
       textStyle: "body.sm",
@@ -58,15 +61,9 @@ export const breathingRoomBasis = sva({
         borderBottomColor: "border.subtle",
       },
     },
-    switchItem: {
-      py: "2",
-      "&:not(:last-child)": {
-        borderBottomWidth: "1px",
-        borderBottomStyle: "solid",
-        borderBottomColor: "border.subtle",
-      },
-    },
-    hint: { fontVariantNumeric: "tabular-nums" },
+    entryText: { display: "flex", flexDirection: "column", gap: "0.5", minWidth: 0 },
+    hint: { fontVariantNumeric: "tabular-nums", color: "text.secondary" },
+    editButton: { alignSelf: "flex-start" },
     note: { margin: "0", textStyle: "body.sm", color: "text.muted" },
     empty: { margin: "0", textStyle: "body.sm", color: "text.muted" },
     link: {

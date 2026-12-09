@@ -1,8 +1,8 @@
 import { selectBreathingRoomBasis } from "@flump/finance-engine";
 import type { BreathingRoomFixedReason, RawAccount, RawAccountDetail } from "@flump/finance-engine";
 import { Landmark, ListChecks } from "@flump/icons/web";
-import { CollapsibleDrawer, IconTile, Money, Switch } from "@repo/ui";
-import { useMemo, useState } from "react";
+import { Button, CollapsibleDrawer, IconTile, Money, StatusBadge } from "@repo/ui";
+import { useMemo } from "react";
 import type { FC } from "react";
 import { SampleAwareLink } from "~/components/navigation/SampleAwareLink";
 import { getCategoryLabel } from "~/types/budget";
@@ -15,10 +15,10 @@ export interface BreathingRoomBasisProps {
   accounts: ReadonlyArray<RawAccount>;
   accountDetails: ReadonlyArray<RawAccountDetail>;
   /**
-   * Saves one entry's Essential flag: the one stored value the editor's Essential switch also
-   * reads and writes (owner item 32b). Rejects on failure (the page shows the error).
+   * Opens Edit budget, the one place the Essential switch lives (collapsible sections spec,
+   * choice D). This list only shows what counts.
    */
-  onSetEssential: (id: string, isEssential: boolean) => Promise<void>;
+  onEditEssentials: () => void;
 }
 
 /** Why a row is always counted, in words. */
@@ -29,42 +29,24 @@ const FIXED_REASON: Record<BreathingRoomFixedReason, string> = {
 
 /**
  * "What Breathing room counts" (owner item 32b), beside the saved figure: the accounts it draws on
- * and the spending it covers, in two cards with their own headings and tiles. Each spending switch
- * is the entry's own Essential flag, so it is in step with the editor's switch both ways, and
- * changing it changes the saved figure. Accounts are listed as facts with a link to Savings,
- * where they are kept up to date. Collapsed by default, so the figure stays the first thing read.
+ * and the spending it covers, in two cards with their own headings and tiles. Which spending is
+ * essential is shown, not changed, here: the Essential switch lives in Edit budget only
+ * (collapsible sections spec, choice D), and the button opens it. Accounts are listed as facts with
+ * a link to Savings, where they are kept up to date. Collapsed by default, so the figure stays the
+ * first thing read.
  */
 export const BreathingRoomBasis: FC<BreathingRoomBasisProps> = ({
   entries,
   accounts,
   accountDetails,
-  onSetEssential,
+  onEditEssentials,
 }) => {
   const slots = breathingRoomBasis();
-  const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(() => new Set());
   // The engine's rules: current, savings and investment accounts to draw on, spending above £0 a month.
   const { drawOn, spending, counted } = useMemo(
     () => selectBreathingRoomBasis(entries, accounts, accountDetails),
     [entries, accounts, accountDetails],
   );
-
-  const toggle = async (entry: BudgetEntry, next: boolean) => {
-    if (pendingIds.has(entry.id)) {
-      return;
-    }
-    setPendingIds((prev) => new Set(prev).add(entry.id));
-    try {
-      await onSetEssential(entry.id, next);
-    } catch {
-      // The page shows what went wrong; the switch keeps the saved value.
-    } finally {
-      setPendingIds((prev) => {
-        const nextSet = new Set(prev);
-        nextSet.delete(entry.id);
-        return nextSet;
-      });
-    }
-  };
 
   return (
     <CollapsibleDrawer
@@ -75,8 +57,8 @@ export const BreathingRoomBasis: FC<BreathingRoomBasisProps> = ({
       title="What Breathing room counts"
     >
       <p className={slots.intro} data-testid="breathing-basis-intro" id="breathing-basis-intro">
-        Breathing room is the money in these accounts over the spending switched on here. A switch
-        sets whether that entry is essential in your budget.
+        Breathing room is the money in these accounts over the spending marked essential in your
+        budget.
       </p>
       <div className={slots.cards}>
         <section aria-labelledby="breathing-basis-accounts-heading" className={slots.card}>
@@ -121,24 +103,21 @@ export const BreathingRoomBasis: FC<BreathingRoomBasisProps> = ({
             <ul className={slots.list}>
               {spending.map(({ entry, monthly, fixedReason }) => {
                 const reason = fixedReason ? FIXED_REASON[fixedReason] : null;
+                const isCounted = reason !== null || entry.isEssential;
+                const rowId = `breathing-basis-entry-${entry.id.replaceAll(/[^a-z0-9-]/gi, "-")}`;
                 return (
-                  <li className={slots.switchItem} key={entry.id}>
-                    <Switch
-                      aria-describedby="breathing-basis-intro"
-                      checked={reason !== null || entry.isEssential}
-                      data-testid={`breathing-basis-essential-${entry.id}`}
-                      disabled={reason !== null || pendingIds.has(entry.id)}
-                      hint={
-                        <span className={slots.hint}>
-                          {getCategoryLabel(entry.category)},{" "}
-                          <Money size="sm" tone="muted" value={monthly} /> a month
-                          {reason ? `. ${reason}` : null}
-                        </span>
-                      }
-                      id={`breathing-basis-essential-${entry.id.replaceAll(/[^a-z0-9-]/gi, "-")}`}
-                      label={entry.name}
-                      onChange={(event) => void toggle(entry, event.target.checked)}
-                    />
+                  <li className={slots.item} data-testid={rowId} id={rowId} key={entry.id}>
+                    <span className={slots.entryText}>
+                      <span>{entry.name}</span>
+                      <span className={slots.hint}>
+                        {getCategoryLabel(entry.category)},{" "}
+                        <Money size="sm" tone="muted" value={monthly} /> a month
+                        {reason ? `. ${reason}` : null}
+                      </span>
+                    </span>
+                    <StatusBadge variant="neutral">
+                      {isCounted ? "Essential, counted" : "Not counted"}
+                    </StatusBadge>
                   </li>
                 );
               })}
@@ -146,6 +125,16 @@ export const BreathingRoomBasis: FC<BreathingRoomBasisProps> = ({
           ) : (
             <p className={slots.empty}>No spending entries yet.</p>
           )}
+          <Button
+            className={slots.editButton}
+            data-testid="breathing-basis-edit-essentials"
+            id="breathing-basis-edit-essentials"
+            size="sm"
+            variant="outline"
+            onClick={onEditEssentials}
+          >
+            Change what is essential in Edit budget
+          </Button>
         </section>
       </div>
     </CollapsibleDrawer>

@@ -183,8 +183,11 @@ describe("the mobile Budget tab says what web's Budget page says", () => {
     expect(basis).toContain(`closedLabel="${b.closed}"`);
     expect(basis).toContain(`openLabel="${b.open}"`);
     expect(basis).toContain(`title="${b.title}"`);
-    expect(basis.replaceAll(/\s+/g, " ")).toContain(b.intro);
+    expect(basis.replaceAll(/\s+/g, " ")).toContain(b.introShown);
     for (const words of [
+      b.editEssentials,
+      b.essentialCounted,
+      b.notEssential,
       b.accountsHeading,
       b.spendingHeading,
       b.noAccounts,

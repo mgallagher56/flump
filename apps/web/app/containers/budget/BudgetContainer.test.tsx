@@ -245,6 +245,12 @@ describe("BudgetContainer", () => {
     expect(screen.queryByRole("heading", { name: "Your details" })).toBeNull();
     // Categories are added in Edit budget, so the read-only list has no Add category.
     expect(screen.queryByRole("button", { name: "Add category" })).toBeNull();
+    // Breathing room and its what-if are one section, closed to a summary that keeps the saved
+    // figure (collapsible sections spec, choices B and C, 9 Dec 2026).
+    const section = screen.getByRole("button", { name: "How long your money lasts" });
+    expect(section.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByTestId("breathing-room-summary").textContent).toMatch(/^Breathing room: /);
+    fireEvent.click(section);
     // The zone starts closed below the saved Breathing room figure, with a one-line summary
     // (owner item 4, UX S11).
     const drawer = screen.getByRole("button", {
@@ -256,12 +262,12 @@ describe("BudgetContainer", () => {
     fireEvent.click(drawer);
     expect(drawer.getAttribute("aria-expanded")).toBe("true");
     const zone = screen.getByRole("region", { name: "Model a change to your budget" });
-    // Breathing room is a saved figure: its own section, one result card, outside the zone
-    // (owner ruling 15 November 2026, UX-GUIDELINES S10).
-    const room = screen.getByRole("region", { name: "Breathing room" });
+    // Breathing room is a saved figure: one result card, outside the zone, which sits under it in
+    // the same section (owner ruling 15 November 2026, UX-GUIDELINES S10, spec choice C).
+    const room = screen.getByRole("region", { name: "How long your money lasts" });
     expect(zone.contains(room)).toBe(false);
-    expect(room.contains(zone)).toBe(false);
-    expect(within(room).getAllByRole("group")).toHaveLength(1);
+    expect(room.contains(zone)).toBe(true);
+    expect(within(room).getAllByRole("group", { name: "Breathing room" })).toHaveLength(1);
     expect(room.querySelector('[data-figure="monthsOfCover"]')).not.toBeNull();
     expect(zone.querySelector('[data-figure="monthsOfCover"]')).toBeNull();
     // The zone shows only the illustrated result, in its one result card, after the saved section.
@@ -862,7 +868,7 @@ describe("BudgetContainer", () => {
       };
       render(<BudgetContainer />);
       expect(screen.getByTestId("budget-category-housing").textContent).toContain("£900");
-      expect(screen.getByRole("region", { name: "Breathing room" })).toBeDefined();
+      expect(screen.getByRole("region", { name: "How long your money lasts" })).toBeDefined();
       expect(screen.queryByText("No budget yet")).toBeNull();
     });
 
@@ -1078,32 +1084,16 @@ describe("BudgetContainer", () => {
       );
     });
 
-    it("switches an entry's Essential flag from What Breathing room counts", async () => {
-      vi.mocked(apiFetch).mockResolvedValueOnce(
-        row({
-          id: "b-3",
-          name: "Eating out",
-          category: "expenses",
-          amount: 300,
-          isEssential: true,
-        }),
-      );
+    it("opens Edit budget from What Breathing room counts, where the Essential switch lives", () => {
       mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
       render(<BudgetContainer />);
       fireEvent.click(screen.getByRole("button", { name: /What Breathing room counts/ }));
-      fireEvent.click(screen.getByRole("switch", { name: /Eating out/ }));
-      await waitFor(() =>
-        expect(apiFetch).toHaveBeenCalledWith(
-          "/budget-entries/b-3",
-          expect.objectContaining({ method: "PATCH", body: { isEssential: true } }),
-        ),
+      // Shown, not changed, here (collapsible sections spec, choice D).
+      expect(screen.queryByRole("switch", { name: /Eating out/ })).toBeNull();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Change what is essential in Edit budget" }),
       );
-      // £4,500 over £1,500 (1,200 + 300) = 3.0 months.
-      await waitFor(() =>
-        expect(screen.getByTestId("breathing-room-source").textContent).toContain(
-          "essentials of £1,500 a month",
-        ),
-      );
+      expect(screen.getByTestId("budget-editor")).toBeDefined();
     });
   });
 
@@ -1219,7 +1209,7 @@ describe("BudgetContainer behaviour around saved data", () => {
   it("renders a budget from loader data that has only the entries", () => {
     mockLoaderData = { budgetEntries: withBudget };
     render(<BudgetContainer />);
-    expect(screen.getByRole("region", { name: "Breathing room" })).toBeDefined();
+    expect(screen.getByRole("region", { name: "How long your money lasts" })).toBeDefined();
     fireEvent.click(screen.getByTestId("budget-category-housing"));
     expect(screen.getByTestId("housing-details")).toBeDefined();
   });
@@ -1561,13 +1551,13 @@ describe("BudgetContainer behaviour around saved data", () => {
 
   it("Breathing room shows on the saved budget only: not while editing, not when empty", () => {
     const { unmount } = render(<BudgetContainer />);
-    expect(screen.queryByRole("region", { name: "Breathing room" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "How long your money lasts" })).toBeNull();
     unmount();
     mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
     render(<BudgetContainer />);
-    expect(screen.getByRole("region", { name: "Breathing room" })).toBeDefined();
+    expect(screen.getByRole("region", { name: "How long your money lasts" })).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
-    expect(screen.queryByRole("region", { name: "Breathing room" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "How long your money lasts" })).toBeNull();
     expect(
       screen.queryByRole("button", { name: "Show what-if: redundancy pay, a spending cut" }),
     ).toBeNull();
@@ -1596,21 +1586,6 @@ describe("BudgetContainer behaviour around saved data", () => {
     render(<BudgetContainer />);
     fireEvent.click(screen.getByTestId("budget-link-notice-choose"));
     expect(screen.getByTestId("budget-editor")).toBeDefined();
-  });
-
-  it("switching an entry's Essential flag says Saved", async () => {
-    vi.mocked(apiFetch).mockResolvedValueOnce(
-      row({ id: "b-3", name: "Eating out", category: "expenses", amount: 300, isEssential: true }),
-    );
-    mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
-    render(
-      <ToastProvider>
-        <BudgetContainer />
-      </ToastProvider>,
-    );
-    fireEvent.click(screen.getByRole("button", { name: /What Breathing room counts/ }));
-    fireEvent.click(screen.getByRole("switch", { name: /Eating out/ }));
-    expect(await screen.findByText("Saved")).toBeDefined();
   });
 
   it("?setup=common arriving on the open page opens the wizard", () => {

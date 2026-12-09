@@ -1,4 +1,5 @@
 import { emulateForcedColours } from "@repo/ui/testing";
+import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
 import type { Preview } from "@storybook/react";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
@@ -34,6 +35,8 @@ const preview: Preview = {
   // which runs file after file, and no cleanup runs after a file's last story.
   beforeEach: async ({ parameters }) => {
     await emulateForcedColours(parameters.forcedColors === "active" ? "active" : "none");
+    // Every story starts from each section's default, not from one an earlier story opened.
+    window.localStorage.removeItem(SECTION_OPEN_STORAGE_KEY);
   },
   globalTypes: {
     theme: {
