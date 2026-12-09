@@ -29,6 +29,28 @@ export const createStyles = (theme: Theme) =>
     },
     /** Hours, rates and amounts line up in columns (AGENTS.md section 2). */
     figure: { fontVariant: ["tabular-nums"] },
+    /** The checkbox row: the 48 point target comes from Pressable. */
+    select: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing["2"],
+      paddingRight: theme.spacing["2"],
+    },
+    box: {
+      width: theme.spacing["6"],
+      height: theme.spacing["6"],
+      borderRadius: theme.radii.sm,
+      borderWidth: 2,
+      borderColor: theme.colors["border.input"],
+      backgroundColor: theme.colors["surface.card"],
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    boxChecked: {
+      borderColor: theme.colors["primary.solid"],
+      backgroundColor: theme.colors["primary.subtle"],
+    },
+    boxDisabled: { borderColor: theme.colors["border.strong"] },
     actions: {
       flexDirection: "row",
       flexWrap: "wrap",

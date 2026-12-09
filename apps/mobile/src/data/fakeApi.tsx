@@ -8,17 +8,23 @@ import type { ApiClient } from "@flump/api-client";
 import {
   CreateAccountRequest,
   CreateBudgetEntryRequest,
+  CreateInvoiceRequest,
   CreateMcpTokenRequest,
   CreateMortgageWithPropertyRequest,
   CreateTaxRecordRequest,
   CreateWorkLogEntryRequest,
+  IssueInvoiceRequest,
+  MarkInvoicePaidRequest,
+  SyncInvoiceToTaxRequest,
   UpdateAccountRequest,
   UpdateBudgetEntryRequest,
+  UpdateInvoiceRequest,
   UpdateTaxRecordRequest,
   UpdateProfileRequest,
   UpdateWorkLogEntryRequest,
   UpsertRetirementPlanRequest,
   UpsertSnapshotRequest,
+  VoidInvoiceRequest,
 } from "@flump/api-contract";
 import type { QueryClient } from "@tanstack/react-query";
 import { cleanup } from "@testing-library/react-native";
@@ -66,6 +72,12 @@ const REQUEST_SCHEMAS: Readonly<Record<string, { safeParse(u: unknown): { succes
   "PATCH /tax-records/:id": UpdateTaxRecordRequest,
   "POST /work-logs": CreateWorkLogEntryRequest,
   "PATCH /work-logs/:id": UpdateWorkLogEntryRequest,
+  "POST /invoices": CreateInvoiceRequest,
+  "PATCH /invoices/:id": UpdateInvoiceRequest,
+  "POST /invoices/:id/issue": IssueInvoiceRequest,
+  "POST /invoices/:id/mark-paid": MarkInvoicePaidRequest,
+  "POST /invoices/:id/void": VoidInvoiceRequest,
+  "POST /invoices/:id/sync-to-tax": SyncInvoiceToTaxRequest,
   "POST /mcp-tokens": CreateMcpTokenRequest,
 };
 
@@ -89,6 +101,11 @@ const isFakePage = (u: unknown): u is FakePage =>
 /** "PATCH /accounts/:id" for "PATCH /accounts/abc": the route's shape, by plain string steps. */
 function routeShape(method: string, path: string): string {
   const [, first = "", second, ...rest] = path.split("/");
+  if (rest.length === 1) {
+    // "POST /invoices/abc/issue" -> "POST /invoices/:id/issue" when that action has a schema.
+    const action = `${method} /${first}/:id/${rest[0]}`;
+    return action in REQUEST_SCHEMAS ? action : `${method} ${path}`;
+  }
   if (rest.length > 0) {
     return `${method} ${path}`;
   }

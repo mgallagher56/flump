@@ -6,7 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { CONFLICT_MESSAGE } from "../../services/conflict";
 
 /**
- * The mobile Work log and invoicing screen says what web's says (E12 S23 PR B2). The app keeps
+ * The mobile Work log and invoicing screen says what web's says (E12 S23 PRs B2 and C). The app keeps
  * its words in `apps/mobile/src/copy/invoicing.ts`; this test runs in web's suite so any drift
  * fails at once.
  */
@@ -19,6 +19,25 @@ interface MobileInvoicingCopy {
   WORK_LOG_FORM: Record<string, string>;
   WORK_LOG_LIST: Record<string, string>;
   WORK_LOG_FILTER_OPTIONS: ReadonlyArray<{ value: string; label: string }>;
+  DRAFT_INVOICE_FORM: Record<string, string>;
+  INVOICE_STATUS_LABELS: Record<string, string>;
+  INVOICE_CARD: Record<string, string>;
+  INVOICE_EDIT_FORM: Record<string, string>;
+  INVOICE_ACTIONS: Record<string, string>;
+  META_SEPARATOR: string;
+  selectEntryLabel(description: string): string;
+  createDraftInvoiceTitle(nextInvoiceNumber: string): string;
+  selectedEntriesLabel(count: number, formattedHours: string): string;
+  vatRateLabel(vatRatePct: number): string;
+  paymentTermsLabel(days: number): string;
+  invoiceTitle(invoiceNumber: string, clientName: string): string;
+  issuedOn(formattedDate: string): string;
+  dueOn(formattedDate: string): string;
+  taxYearOf(taxYear: string): string;
+  paidOn(formattedDate: string): string;
+  invoiceHoursLabel(lineCount: number): string;
+  invoiceVatLabel(vatRatePct: number | null, vatNumber: string | null): string;
+  invoiceNotesText(notes: string): string;
   invoicesSectionLabel(count: number): string;
   hoursText(formattedHours: string): string;
   unbilledEntriesCaption(count: number): string;
@@ -49,7 +68,6 @@ const WEB = ["./components/InvoicingWorkspace/InvoicingWorkspace.tsx", "../../se
 const MOBILE_ONLY = new Set([
   "INVOICING_PAGE.loading",
   "INVOICING_PAGE.loadErrorHeading",
-  "INVOICING_SECTIONS.openInvoicesOnWebsite",
   "INVOICING_SECTIONS.openSettingsOnWebsite",
   "WORK_LOG_FORM.editTitle",
   "WORK_LOG_FORM.dateInvalid",
@@ -65,7 +83,19 @@ const MOBILE_ONLY = new Set([
   "WORK_LOG_FORM.lockedElsewhere",
   "WORK_LOG_FORM.deleteConfirmMessage",
   "WORK_LOG_FORM.deleteConfirmLabel",
+  "DRAFT_INVOICE_FORM.open",
+  "DRAFT_INVOICE_FORM.issueDateInvalid",
+  "DRAFT_INVOICE_FORM.noneSelected",
+  "DRAFT_INVOICE_FORM.createdToast",
+  "DRAFT_INVOICE_FORM.createFailed",
+  "INVOICE_CARD.printOnWebsite",
 ]);
+
+/**
+ * Groups that are the app's own words throughout (S23 PR C): the invoice write outcomes, the
+ * empty Invoices line (web's says "in the Work log tab") and the confirm dialogs (ruling 5).
+ */
+const MOBILE_ONLY_GROUPS = ["INVOICE_ACTIONS."];
 
 const escapeRegExp = (text: string) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
@@ -126,9 +156,14 @@ describe("the mobile Work log and invoicing screen says what web's says", () => 
       Object.fromEntries(Object.entries(copy).filter(([, v]) => typeof v !== "function")),
       "",
       [],
-    ).filter(([path, words]) => words !== "" && !MOBILE_ONLY.has(path));
+    ).filter(
+      ([path, words]) =>
+        words !== "" &&
+        !MOBILE_ONLY.has(path) &&
+        !MOBILE_ONLY_GROUPS.some((group) => path.startsWith(group)),
+    );
 
-    expect(all.length).toBeGreaterThan(30);
+    expect(all.length).toBeGreaterThan(70);
     const missing = all.filter(([, words]) => !webSays(words)).map(([path]) => path);
     expect(missing).toEqual([]);
   });
@@ -166,5 +201,72 @@ describe("the mobile Work log and invoicing screen says what web's says", () => 
     expect(notSet).toBe("Not set");
     expect(copy.lineAmountLabel(null)).toBe(`Line amount: ${notSet}`);
     expect(copy.lineAmountLabel("£280")).toBe("Line amount: £280");
+  });
+});
+
+/** Web's JSX holds `pattern` (a template's words around its expressions), so a reword fails here. */
+const webJsx = (pattern: RegExp) => expect(pattern.test(WEB)).toBe(true);
+
+describe("the mobile Invoices section and draft invoice say what web's say (S23 PR C)", () => {
+  it("fills web's draft invoice JSX the same way", async () => {
+    const copy = await load();
+    webJsx(/>\s*Create draft invoice \(\{nextInvoiceNumberPreview\}\)\s*</);
+    expect(copy.createDraftInvoiceTitle("INV-0005")).toBe("Create draft invoice (INV-0005)");
+    webJsx(
+      /\{selectedUnbilledEntries\.length\} selected \(\{draftPreviewTotals\.totalHours\.toFixed\(2\)\}\{" "\} hrs\)/,
+    );
+    expect(copy.selectedEntriesLabel(2, "15.50")).toBe("2 selected (15.50 hrs)");
+    webJsx(/>\s*VAT \(\{draftPreviewTotals\.vatRatePct\}%\)\s*</);
+    expect(copy.vatRateLabel(17.5)).toBe("VAT (17.5%)");
+    webJsx(/>\s*Payment terms: \{settings\.defaultPaymentTermsDays\} days\s*</);
+    expect(copy.paymentTermsLabel(30)).toBe("Payment terms: 30 days");
+    expect(copy.selectEntryLabel("Design review")).toBe(
+      webTemplate("Select ${entry.description} for draft invoice", ["Design review"]),
+    );
+  });
+
+  it("fills web's invoice card JSX and templates the same way", async () => {
+    const copy = await load();
+    webJsx(/>\s*\{invoice\.invoiceNumber\}: \{invoice\.clientName\}\s*</);
+    expect(copy.invoiceTitle("INV-0001", "Albion Retail")).toBe("INV-0001: Albion Retail");
+    expect(copy.issuedOn("15 Nov 2026")).toBe(
+      webTemplate("Issued ${formatDisplayDate(part.date)}", ["15 Nov 2026"]),
+    );
+    expect(copy.dueOn("15 Dec 2026")).toBe(
+      webTemplate("Due ${formatDisplayDate(part.date)}", ["15 Dec 2026"]),
+    );
+    expect(copy.taxYearOf("2026/27")).toBe(webTemplate("Tax year ", ["2026/27"]));
+    expect(copy.paidOn("20 Nov 2026")).toBe(
+      webTemplate("Paid ${formatDisplayDate(part.date)}", ["20 Nov 2026"]),
+    );
+    expect(webSays(copy.META_SEPARATOR)).toBe(true);
+    webJsx(/>\s*Hours \(\{invoice\.lineCount\} items\)\s*</);
+    expect(copy.invoiceHoursLabel(0)).toBe("Hours (0 items)");
+    webJsx(
+      /VAT \(\{invoice\.vatRatePct\}%\)\s*\{settings\.vatNumber \? ` · \$\{settings\.vatNumber\}` : ""\}/,
+    );
+    expect(copy.invoiceVatLabel(20, "GB123456789")).toBe("VAT (20%) · GB123456789");
+    expect(copy.invoiceVatLabel(20, null)).toBe("VAT (20%)");
+    expect(copy.invoiceNotesText("BACS only")).toBe(webTemplate("Notes: ", ["BACS only"]));
+  });
+
+  it("names every invoice status as web does", async () => {
+    const copy = await load();
+    expect(copy.INVOICE_STATUS_LABELS).toEqual({
+      draft: "Draft",
+      issued: "Issued",
+      paid: "Paid",
+      void: "Void",
+    });
+    for (const label of Object.values(copy.INVOICE_STATUS_LABELS)) {
+      expect(webSays(label)).toBe(true);
+    }
+  });
+
+  it("keeps web's \"in the Work log tab\" out of the app's empty Invoices line", async () => {
+    const copy = await load();
+    expect(webSays("in the Work log tab")).toBe(false);
+    expect(WEB).toContain("in the Work log tab");
+    expect(copy.INVOICE_ACTIONS.empty).not.toContain("tab");
   });
 });

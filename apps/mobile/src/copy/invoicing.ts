@@ -1,10 +1,10 @@
 /**
- * Work log and invoicing copy (E12 S23 PR B2), mirrored word for word from web's
+ * Work log and invoicing copy (E12 S23 PRs B2 and C), mirrored word for word from web's
  * `InvoicingWorkspace.tsx` and `CONFLICT_MESSAGE` (`apps/web/app/services/conflict.ts`).
  *
  * Pinned by `apps/web/app/features/invoicing/invoicingCopyParity.test.tsx`. Mobile-only strings
- * (loading, error heading, website link labels, edit title, confirm dialog, refusal, invalid and
- * unconfirmed lines, and toasts) follow `docs/copy/COPY-GUIDE.md`: plain en-GB, sentence case, no em dashes or
+ * (loading, error heading, website link labels, edit titles, confirm dialogs, refusal, invalid and
+ * unconfirmed lines, the selection limit line, the empty Invoices line, and toasts) follow `docs/copy/COPY-GUIDE.md`: plain en-GB, sentence case, no em dashes or
  * exclamation marks.
  */
 
@@ -28,8 +28,7 @@ export const INVOICING_SECTIONS = {
   settings: "Invoicing settings",
   settingsSubtitle:
     "Set your default hourly rate, business details, VAT number, and invoice numbering.",
-  /** Mobile only: plain website link labels until PR C and PR D build these sections natively. */
-  openInvoicesOnWebsite: "Open invoices on the website",
+  /** Mobile only: plain website link label until PR D builds this section natively. */
   openSettingsOnWebsite: "Open invoicing settings on the website",
 } as const;
 
@@ -122,6 +121,8 @@ export const WORK_LOG_LIST = {
   edit: "Edit",
   delete: "Delete",
   notSet: "Not set",
+  /** Web's select column heading, shown beside each unbilled row's checkbox. */
+  select: "Select",
   dateHeading: "Date",
   clientHeading: "Client",
   hoursHeading: "Hours",
@@ -137,3 +138,138 @@ export const WORK_LOG_FILTER_OPTIONS = [
 
 export const showAllWorkLogEntries = (totalCount: number) =>
   `Show all ${totalCount} work log entries`;
+
+/** Web's checkbox label for one unbilled row. */
+export const selectEntryLabel = (description: string) => `Select ${description} for draft invoice`;
+
+export const DRAFT_INVOICE_FORM = {
+  subtitle: "Select unbilled work log entries above and enter the client details for this invoice.",
+  clientNameLabel: "Client name",
+  clientNameHint: "Client company name",
+  clientEmailLabel: "Client email (optional)",
+  clientEmailHint: "accounts@client.example",
+  issueDateLabel: "Issue date",
+  clientAddressLabel: "Client address (optional)",
+  clientAddressHint: "Client street address and postcode",
+  vatRateLabel: "VAT rate (%)",
+  vatRateHint: "Leave empty for no VAT.",
+  notesLabel: "Payment notes (optional)",
+  notesHint: "Payment terms and bank reference",
+  subtotal: "Subtotal",
+  vatNumber: "VAT number",
+  total: "Total",
+  notSet: "Not set",
+  submit: "Create draft invoice from selected",
+  cancel: "Cancel",
+  /** Mobile only: opens the draft invoice sheet with the selected entries. */
+  open: "Enter client details",
+  /** Mobile only: invalid issue date line. */
+  issueDateInvalid: "Enter a valid issue date.",
+  /** Mobile only: the selection emptied while the sheet was open (entries billed elsewhere). */
+  noneSelected: "No unbilled entries are selected now. Close this and select entries again.",
+  /** Mobile only: toast after a draft is created. */
+  createdToast: "Draft invoice created",
+  /** Mobile only: the create outcome is unknown, so it may have landed. */
+  createFailed:
+    "We could not confirm that draft invoice was created. Check your invoices before trying again.",
+} as const;
+
+export const createDraftInvoiceTitle = (nextInvoiceNumber: string) =>
+  `Create draft invoice (${nextInvoiceNumber})`;
+export const selectedEntriesLabel = (count: number, formattedHours: string) =>
+  `${count} selected (${formattedHours} hrs)`;
+export const vatRateLabel = (vatRatePct: number) => `VAT (${vatRatePct}%)`;
+export const paymentTermsLabel = (days: number) => `Payment terms: ${days} days`;
+/** Mobile only: the selection stopped at the contract's limit (the number comes from the engine). */
+export const selectionFullLine = (max: number) =>
+  `A draft invoice takes up to ${countFormat.format(max)} entries. Clear one to select another.`;
+
+export const INVOICE_STATUS_LABELS = {
+  draft: "Draft",
+  issued: "Issued",
+  paid: "Paid",
+  void: "Void",
+} as const;
+
+export const INVOICE_CARD = {
+  subtotal: "Subtotal",
+  totalWithVat: "Total with VAT",
+  total: "Total",
+  noNotes: "No payment notes added.",
+  editDraft: "Edit draft",
+  issue: "Issue invoice",
+  markPaid: "Mark as paid",
+  void: "Void invoice",
+  deleteDraft: "Delete draft",
+  syncToTax: "Add to Self Assessment",
+  syncHelper: "Adds the subtotal before VAT to Self Assessment as one-off self-employed income.",
+  synced: "Added to Self Assessment",
+  viewSelfAssessment: "View in Self Assessment",
+  /** Mobile only (ruling 3): printing is done on the website. */
+  printOnWebsite: "Print or save as PDF on the website",
+} as const;
+
+export const invoiceTitle = (invoiceNumber: string, clientName: string) =>
+  `${invoiceNumber}: ${clientName}`;
+export const issuedOn = (formattedDate: string) => `Issued ${formattedDate}`;
+export const dueOn = (formattedDate: string) => `Due ${formattedDate}`;
+export const taxYearOf = (taxYear: string) => `Tax year ${taxYear}`;
+export const paidOn = (formattedDate: string) => `Paid ${formattedDate}`;
+/** Web joins the meta line's parts with a middle dot. */
+export const META_SEPARATOR = " · ";
+export const invoiceHoursLabel = (lineCount: number) => `Hours (${lineCount} items)`;
+export const invoiceVatLabel = (vatRatePct: number | null, vatNumber: string | null) =>
+  `VAT (${vatRatePct}%)${vatNumber ? ` · ${vatNumber}` : ""}`;
+export const invoiceNotesText = (notes: string) => `Notes: ${notes}`;
+
+export const INVOICE_EDIT_FORM = {
+  clientNameLabel: "Client name",
+  vatRateLabel: "VAT rate (%)",
+  vatRateHint: "Leave empty for no VAT.",
+  notesLabel: "Notes",
+  save: "Save draft changes",
+  cancel: "Cancel",
+} as const;
+
+/** Mobile only: the edit sheet's heading. */
+export const editInvoiceTitle = (invoiceNumber: string) => `Edit draft ${invoiceNumber}`;
+
+/** Mobile only: invoice write outcomes, the empty line and the confirm dialogs (ruling 5). */
+export const INVOICE_ACTIONS = {
+  empty:
+    "No invoices created yet. Select unbilled work entries in the Work log section to build a draft invoice.",
+  savedToast: "Saved",
+  issuedToast: "Invoice issued",
+  paidToast: "Invoice marked as paid",
+  voidedToast: "Invoice voided",
+  deletedToast: "Draft invoice deleted",
+  syncedToast: "Added to Self Assessment",
+  saveFailed:
+    "We could not confirm your changes to this draft were saved. Check the invoice before trying again.",
+  issueFailed:
+    "We could not confirm that invoice was issued. Check your invoices before trying again.",
+  markPaidFailed:
+    "We could not confirm that invoice was marked as paid. Check your invoices before trying again.",
+  voidFailed:
+    "We could not confirm that invoice was voided. Check your invoices before trying again.",
+  deleteFailed:
+    "We could not confirm that draft was deleted. Check your invoices before trying again.",
+  syncFailed:
+    "We could not confirm that invoice was added to Self Assessment. Check your invoices before trying again.",
+  deletedElsewhere: "This draft invoice was deleted on another device.",
+  notDraftElsewhere: "This invoice is no longer a draft, so it cannot be edited.",
+  voidConfirmMessage:
+    "It stays in your list as void, and its work entries become unbilled again. This cannot be undone.",
+  voidConfirmLabel: "Void invoice",
+  deleteConfirmMessage:
+    "The draft is removed, and its work entries become unbilled again. This cannot be undone.",
+  deleteConfirmLabel: "Delete draft",
+  markPaidConfirmLabel: "Mark as paid",
+} as const;
+
+export const voidInvoiceTitle = (invoiceNumber: string) => `Void ${invoiceNumber}?`;
+export const deleteDraftTitle = (invoiceNumber: string) => `Delete ${invoiceNumber}?`;
+export const markPaidTitle = (invoiceNumber: string) => `Mark ${invoiceNumber} as paid?`;
+/** Names the date sent, today in London (ruling 5). */
+export const markPaidMessage = (formattedDate: string) =>
+  `It will be marked as paid on ${formattedDate}. The paid date cannot be changed or undone.`;
