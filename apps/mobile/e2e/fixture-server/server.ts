@@ -34,6 +34,14 @@
  *   POST /v1/tax-records, PATCH and DELETE /v1/tax-records/:id
  *                                            bearer; the strict request bodies, If-Match on PATCH,
  *                                            kept until the next reset (tax-records.ts, S13)
+ *   GET and PATCH /v1/invoicing/settings, GET and POST /v1/work-logs, PATCH and DELETE
+ *   /v1/work-logs/:id, GET and POST /v1/invoices, PATCH and DELETE /v1/invoices/:id, POST
+ *   /v1/invoices/:id/issue, /mark-paid, /void and /sync-to-tax
+ *                                            bearer; the household's work log and invoicing (S23
+ *                                            PR D, invoicing.ts): strict bodies, If-Match when
+ *                                            sent, ETags, `Idempotency-Key` on the creates, a page
+ *                                            at a time; a sync adds the tax record; kept until
+ *                                            the next reset, counted as `invoicingWrites`
  *   PUT  /v1/snapshots/:month                bearer; applied as the backend does (fixtures.ts)
  *   GET  /v1/retirement-plan                 bearer; the household's saved plan (owner, renter and
  *                                           pension-only), the default plan otherwise, the
@@ -70,7 +78,9 @@
  *                                           malformed: the ok data with one account's balance
  *                                           missing from GET /accounts (out of step)
  *            | self-employed               self-employed in England with Self Assessment off and
- *                                           two records, £24,000 in 2026/27 (S13)
+ *                                           two records, £24,000 in 2026/27 (S13); invoicing
+ *                                           settings saved with a £60 default rate, and no work
+ *                                           log or invoices yet (S23)
  *            | renter-linked | scottish-refused  Home's strip (S5b), all on the renter's accounts:
  *            | no-budget | pension-only     the income line linked to take-home pay; the same in
  *                                           Scotland (refused once the device's date is in
@@ -162,6 +172,22 @@ import type {
   RetirementPlanFields,
 } from "./fixtures";
 import {
+  createInvoice,
+  createWorkLog,
+  deleteInvoice,
+  deleteWorkLog,
+  invoicePage,
+  isInvoiceTransition,
+  isRefused,
+  seedInvoicingStore,
+  transitionInvoice,
+  updateInvoice,
+  updateSettings,
+  updateWorkLog,
+  workLogPage,
+} from "./invoicing";
+import type { InvoicingResult, InvoicingSettingsSeed, RefusedResult } from "./invoicing";
+import {
   createTaxRecord,
   deleteTaxRecord,
   seedTaxRecords,
@@ -232,6 +258,21 @@ const SELF_EMPLOYED_RECORDS: ReadonlyArray<TaxRecordSeed> = [
 ];
 
 /**
+ * The self-employed household's invoicing settings (S23): saved once, with a £60 default rate so
+ * a new work entry starts with a rate, and the first invoice numbered INV-0001.
+ */
+const SELF_EMPLOYED_INVOICING: InvoicingSettingsSeed = {
+  defaultHourlyRate: 60,
+  businessName: "Sam Taylor Design",
+  businessAddress: null,
+  businessEmail: "sam@taylordesign.example",
+  vatNumber: null,
+  invoicePrefix: "INV-",
+  nextInvoiceSequence: 1,
+  defaultPaymentTermsDays: 30,
+};
+
+/**
  * What a data scenario's household holds beyond its accounts: which store, its budget (with the
  * income line linked to take-home pay or not) and the profile answers laid over the canned ones.
  */
@@ -246,6 +287,8 @@ const HOUSEHOLDS: Record<
     taxRecords?: ReadonlyArray<TaxRecordSeed>;
     /** Its saved retirement plan (S21); the default plan when not named. */
     retirementPlan?: RetirementPlanFields;
+    /** Its saved invoicing settings (S23); never saved when not named. */
+    invoicingSettings?: InvoicingSettingsSeed;
   }
 > = {
   ok: { store: "ok", budget: [] },
@@ -296,6 +339,7 @@ const HOUSEHOLDS: Record<
       birthYear: RENTER_BIRTH_YEAR,
     },
     taxRecords: SELF_EMPLOYED_RECORDS,
+    invoicingSettings: SELF_EMPLOYED_INVOICING,
   },
 };
 
@@ -408,6 +452,8 @@ interface FixtureCounts {
   taxWrites: number;
   /** Retirement plan saves that were applied (`PUT /retirement-plan`; S21 PR C). */
   retirementPlanWrites: number;
+  /** Invoicing writes that were applied, replays left out (S23 PR D). */
+  invoicingWrites: number;
 }
 
 interface FixtureStats extends FixtureCounts {
@@ -435,6 +481,7 @@ const ZERO_COUNTS: FixtureCounts = {
   profileWrites: 0,
   taxWrites: 0,
   retirementPlanWrites: 0,
+  invoicingWrites: 0,
 };
 
 /** The backend's recent sign-in window for a deletion (`auth/recent-login.ts`). */
@@ -538,9 +585,18 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
         seedTaxRecords(userId, new Date(now()), h.taxRecords ?? []),
       ]),
     );
+  /** Each household's work log and invoicing, kept until a reset (S23 PR D). */
+  const buildInvoicing = () =>
+    Object.fromEntries(
+      Object.entries(HOUSEHOLDS).map(([key, h]) => [
+        key,
+        seedInvoicingStore(new Date(now()), h.invoicingSettings),
+      ]),
+    );
   let stores = buildStores();
   let budgets = buildBudgets();
   let taxRecords = buildTaxRecords();
+  let invoicing = buildInvoicing();
 
   let scenario: Scenario = { ...DEFAULT_SCENARIO };
   let counts: FixtureCounts = { ...ZERO_COUNTS };
@@ -971,6 +1027,16 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
         res,
       );
     }
+    if (isInvoicingRoute(req.method ?? "", path)) {
+      const session = invitedSession(req, res);
+      if (!session) {
+        return;
+      }
+      if (scenario.data === "unavailable") {
+        return apiError(res, 503, "service_unavailable", "The service is not available.");
+      }
+      return handleInvoicing(session, path, query, req, res);
+    }
     const snapshotMonth = /^\/snapshots\/([^/]+)$/.exec(path)?.[1];
     const isSnapshotPut = req.method === "PUT" && snapshotMonth !== undefined;
     if ((req.method === "GET" && CHECK_IN_ROUTES.has(path)) || isSnapshotPut) {
@@ -1239,6 +1305,99 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     taxRecords = { ...taxRecords, [key]: result.rows };
     counts.taxWrites += 1;
     return json(res, 200, result.body);
+  }
+
+  /**
+   * Work log and invoicing (S23 PR D), as the backend (`invoicing.ts`): reads a page at a time,
+   * writes kept until a reset. Settings send their ETag once saved, as the backend.
+   */
+  async function handleInvoicing(
+    session: Session,
+    path: string,
+    query: URLSearchParams,
+    req: IncomingMessage,
+    res: ServerResponse,
+  ) {
+    const key = householdKey();
+    const store = invoicing[key] ?? seedInvoicingStore(new Date(now()));
+    const at = new Date(now());
+    const method = req.method ?? "";
+    const header = (name: string) => {
+      const value = req.headers[name];
+      return typeof value === "string" ? value : undefined;
+    };
+    if (method === "GET") {
+      if (path === "/invoicing/settings") {
+        if (store.settings.updatedAt !== null) {
+          res.setHeader("etag", etagFor(store.settings.updatedAt));
+        }
+        return json(res, 200, { settings: store.settings });
+      }
+      const listed =
+        path === "/work-logs"
+          ? workLogPage(store, query.get("cursor"))
+          : invoicePage(store, query.get("cursor"));
+      if (!listed) {
+        return apiError(res, 400, "invalid_cursor", "The cursor is not valid.");
+      }
+      if (listed.nextCursor !== null) {
+        res.setHeader("X-Next-Cursor", listed.nextCursor);
+      }
+      return json(res, 200, listed.body);
+    }
+    const workLogId = /^\/work-logs\/([^/]+)$/.exec(path)?.[1];
+    const invoiceMatch = /^\/invoices\/([^/]+)(?:\/(issue|mark-paid|void|sync-to-tax))?$/.exec(
+      path,
+    );
+    const invoiceId = invoiceMatch?.[1] ? decodeURIComponent(invoiceMatch[1]) : undefined;
+    const named = invoiceMatch?.[2];
+    const transition = isInvoiceTransition(named) ? named : undefined;
+    let result: InvoicingResult;
+    if (method === "DELETE") {
+      result = workLogId
+        ? deleteWorkLog(store, decodeURIComponent(workLogId))
+        : deleteInvoice(store, invoiceId ?? "", at);
+    } else {
+      const raw = await readJson(req);
+      if (raw === undefined) {
+        return apiError(res, 400, "invalid_json", "The body is not JSON.");
+      }
+      const ifMatch = header("if-match");
+      const idempotencyKey = header("idempotency-key");
+      if (path === "/invoicing/settings") {
+        result = updateSettings(store, raw, ifMatch, at);
+      } else if (path === "/work-logs") {
+        result = createWorkLog(store, raw, idempotencyKey, at);
+      } else if (workLogId) {
+        result = updateWorkLog(store, decodeURIComponent(workLogId), raw, ifMatch, at);
+      } else if (path === "/invoices") {
+        result = createInvoice(store, raw, idempotencyKey, at);
+      } else if (transition) {
+        const rows = taxRecords[key] ?? [];
+        result = transitionInvoice(store, invoiceId ?? "", transition, raw, ifMatch, at, {
+          userId: session.userId,
+          exists: (id) => rows.some((r) => r.id === id),
+        });
+      } else {
+        result = updateInvoice(store, invoiceId ?? "", raw, ifMatch, at);
+      }
+    }
+    if (isRefused(result)) {
+      return invoicingError(res, result);
+    }
+    if (result.taxRecord) {
+      taxRecords = { ...taxRecords, [key]: [...(taxRecords[key] ?? []), result.taxRecord] };
+    }
+    if (result.replayed) {
+      res.setHeader("Idempotent-Replayed", "true");
+    } else {
+      invoicing = { ...invoicing, [key]: result.store };
+      counts.invoicingWrites += 1;
+    }
+    if (result.etag) {
+      res.setHeader("etag", result.etag);
+    }
+    return json(res, result.status, result.body);
   }
 
   /** MCP connection tokens (S16): list, create and revoke against contract schemas. */
@@ -1553,6 +1712,7 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     stores = buildStores();
     budgets = buildBudgets();
     taxRecords = buildTaxRecords();
+    invoicing = buildInvoicing();
     profileEdits = {};
     profileUpdatedAt = new Date(now()).toISOString();
     retirementPlans = {};
@@ -1660,4 +1820,45 @@ function safeObject(text: string): Record<string, unknown> {
   } catch {
     return {};
   }
+}
+
+/** A refused invoicing write in the backend's error body. */
+function invoicingError(res: ServerResponse, result: RefusedResult) {
+  switch (result.status) {
+    case 400:
+      return apiError(
+        res,
+        400,
+        "validation_failed",
+        result.message ?? "The request is not valid.",
+        result.issues,
+      );
+    case 404:
+      return apiError(res, 404, "not_found", "No such work log entry or invoice.");
+    case 409:
+      return apiError(res, 409, "conflict", result.message);
+    case 412:
+      return apiError(res, 412, "precondition_failed", "It changed since it was read.");
+    case 422:
+      return apiError(
+        res,
+        422,
+        "idempotency_key_reused",
+        "This Idempotency-Key was used with another request.",
+      );
+  }
+}
+
+/** The invoicing routes the backend serves (S23 PR D); anything else falls through to 404. */
+function isInvoicingRoute(method: string, path: string): boolean {
+  if (path === "/invoicing/settings") {
+    return method === "GET" || method === "PATCH";
+  }
+  if (path === "/work-logs" || path === "/invoices") {
+    return method === "GET" || method === "POST";
+  }
+  if (/^\/(work-logs|invoices)\/[^/]+$/.test(path)) {
+    return method === "PATCH" || method === "DELETE";
+  }
+  return method === "POST" && /^\/invoices\/[^/]+\/(issue|mark-paid|void|sync-to-tax)$/.test(path);
 }
