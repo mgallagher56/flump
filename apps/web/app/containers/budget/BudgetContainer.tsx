@@ -34,21 +34,24 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { useLoaderData, useRevalidator, useSearchParams } from "react-router";
-import { AccountLinkNotice } from "~/features/budget/components/AccountLinkNotice";
-import { AddCategoryModal } from "~/features/budget/components/AddCategoryModal";
-import { BreathingRoom } from "~/features/budget/components/BreathingRoom";
-import { BreathingRoomBasis } from "~/features/budget/components/BreathingRoomBasis";
-import { BudgetCategoryList } from "~/features/budget/components/BudgetCategoryList";
-import { BudgetEditor } from "~/features/budget/components/BudgetEditor";
-import { BudgetLinkNotice } from "~/features/budget/components/BudgetLinkNotice";
-import { BudgetOverview } from "~/features/budget/components/BudgetOverview";
-import { BudgetSetupWizard } from "~/features/budget/components/BudgetSetupWizard";
-import { RunwayCalculator } from "~/features/budget/components/RunwayCalculator";
+import { AccountLinkNotice } from "~/features/budget/components/AccountLinkNotice/AccountLinkNotice";
+import { AddCategoryModal } from "~/features/budget/components/AddCategoryModal/AddCategoryModal";
+import { BreathingRoom } from "~/features/budget/components/BreathingRoom/BreathingRoom";
+import { BreathingRoomBasis } from "~/features/budget/components/BreathingRoomBasis/BreathingRoomBasis";
+import { BudgetCategoryList } from "~/features/budget/components/BudgetCategoryList/BudgetCategoryList";
+import { BudgetEditor } from "~/features/budget/components/BudgetEditor/BudgetEditor";
+import { BudgetLinkNotice } from "~/features/budget/components/BudgetLinkNotice/BudgetLinkNotice";
+import { BudgetOverview } from "~/features/budget/components/BudgetOverview/BudgetOverview";
+import { BudgetSetupWizard } from "~/features/budget/components/BudgetSetupWizard/BudgetSetupWizard";
+import { RunwayCalculator } from "~/features/budget/components/RunwayCalculator/RunwayCalculator";
 import { linkedSourceText, pageBudgetEntries } from "~/features/budget/linkedEntries";
 import type { LinkableAccount } from "~/features/budget/linkedEntries";
 import { missingWizardCommonItems } from "~/features/budget/wizardCommonItems";
-import { HousingDetails, housingTenureLabel } from "~/features/housing/components/HousingDetails";
-import type { HousingTenure } from "~/features/housing/components/HousingDetails";
+import {
+  HousingDetails,
+  housingTenureLabel,
+} from "~/features/housing/components/HousingDetails/HousingDetails";
+import type { HousingTenure } from "~/features/housing/components/HousingDetails/HousingDetails";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.budget";
 import { apiFetch, apiFetchAll } from "~/services/api-client";

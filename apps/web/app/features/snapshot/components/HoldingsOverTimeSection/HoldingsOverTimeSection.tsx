@@ -4,7 +4,7 @@ import { Layers } from "@flump/icons/web";
 import { ChartFigure, ChartLegend, FigureWorking, PageSection } from "@repo/ui";
 import { useMemo } from "react";
 import type { FC } from "react";
-import { ChartDataRow } from "~/components/charts/ChartDataRow";
+import { ChartDataRow } from "~/components/charts/ChartDataRow/ChartDataRow";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import {
   HELD_GROUP_LABELS,
@@ -17,8 +17,8 @@ import {
 } from "../../holdingsModel";
 import type { MonthKey } from "../../snapshotModel";
 import { useBelowMd } from "../../useBelowMd";
-import { MonthStackedBars, MonthStackedTable } from "../MonthStackedBars";
-import type { MonthTableRow } from "../MonthStackedBars";
+import { MonthStackedBars, MonthStackedTable } from "../MonthStackedBars/MonthStackedBars";
+import type { MonthTableRow } from "../MonthStackedBars/MonthStackedBars";
 import { sectionStack, totalFigure, totalLine } from "./HoldingsOverTimeSection.styles";
 
 /** At most 4 series on a wide screen and 3 on a phone (UX C3). */

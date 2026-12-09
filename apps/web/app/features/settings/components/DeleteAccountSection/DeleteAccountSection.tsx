@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import { DELETE_ACCOUNT_CONFIRMATION, RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
 import type { AllowedReturnPath, DeleteAccountStatus } from "~/features/settings/account";
-import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton";
+import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
 import { compactCard, compactSection, sectionCard } from "~/features/settings/settings.styles";
 import { deleteDialogBody, deleteList } from "./DeleteAccountSection.styles";
 

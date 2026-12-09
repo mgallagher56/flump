@@ -36,4 +36,4 @@ export default function HouseholdJoinTokenRoute() {
   return null;
 }
 
-export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary";
+export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";

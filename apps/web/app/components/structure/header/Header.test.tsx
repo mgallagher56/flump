@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import mockUser from "__mocks__/user";
 
 import { afterEach, beforeEach, vi } from "vite-plus/test";
-import { AppBottomBar } from "~/components/navigation/AppBottomBar";
+import { AppBottomBar } from "~/components/navigation/AppBottomBar/AppBottomBar";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import { ResponsiveProvider } from "~/context/ResponsiveContext";
 import { resetRememberedRootUser } from "~/hooks/useRootUser";
@@ -37,15 +37,15 @@ vi.mock("app/components/ColorModeSwitch", () => ({
   default: () => <div>ColorModeSwitch</div>,
 }));
 
-vi.mock("app/components/navigation/AvatarMenu", () => ({
+vi.mock("app/components/navigation/AvatarMenu/AvatarMenu", () => ({
   default: () => <div>AvatarMenu</div>,
 }));
 
-vi.mock("app/components/navigation/UserLogin", () => ({
+vi.mock("app/components/navigation/UserLogin/UserLogin", () => ({
   default: () => <div>UserLogin</div>,
 }));
 
-vi.mock("app/components/navigation/NavMenu", () => ({
+vi.mock("app/components/navigation/NavMenu/NavMenu", () => ({
   default: ({ routes }) => routes.map(({ key }) => <div key={key}>{key}</div>),
 }));
 

@@ -2,7 +2,9 @@ import { selectRecordedReturns } from "@flump/finance-engine";
 import type { RecordedReturnAccount, RecordedReturnDetail } from "@flump/finance-engine";
 import { useMemo } from "react";
 import type { FC } from "react";
-import RecordedReturn, { RECORDED_RETURN_HEADING } from "~/components/accounts/RecordedReturn";
+import RecordedReturn, {
+  RECORDED_RETURN_HEADING,
+} from "~/components/accounts/RecordedReturn/RecordedReturn";
 import { londonMonth } from "~/utils/londonMonth";
 import { returnsGrid, returnsHeading, returnsRoot } from "./InvestmentReturns.styles";
 

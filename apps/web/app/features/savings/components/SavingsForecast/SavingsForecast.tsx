@@ -40,7 +40,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ChartTooltip, chartCursorProps, chartXAxisProps } from "~/features/charts";
+import { ChartTooltip } from "~/features/charts/components/ChartTooltip/ChartTooltip";
+import { chartCursorProps, chartXAxisProps } from "~/features/charts/utils/chartProps";
 import { formatEstimate } from "~/utils/roundEstimate";
 import { nearDataAxis } from "~/utils/yAxisTicks";
 import {

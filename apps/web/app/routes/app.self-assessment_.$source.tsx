@@ -58,4 +58,4 @@ const TaxSourceRoute = (): ReactElement => {
 
 export default TaxSourceRoute;
 
-export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary";
+export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";

@@ -17,8 +17,8 @@ import {
   termsHeading,
 } from "~/features/legal/terms";
 import type { TermsStatus } from "~/features/legal/terms";
-import { DataExportSection } from "~/features/settings/components/DataExportSection";
-import { DeleteAccountSection } from "~/features/settings/components/DeleteAccountSection";
+import { DataExportSection } from "~/features/settings/components/DataExportSection/DataExportSection";
+import { DeleteAccountSection } from "~/features/settings/components/DeleteAccountSection/DeleteAccountSection";
 import { useDeleteAccount } from "~/features/settings/hooks/useDeleteAccount";
 import {
   actions,

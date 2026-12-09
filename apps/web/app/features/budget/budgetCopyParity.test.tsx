@@ -25,7 +25,7 @@ import {
   BREATHING_ROOM_LABEL,
   MONEY_TO_DRAW_ON_LABEL,
 } from "~/utils/breathingRoom";
-import { housingTenureLabel } from "../housing/components/HousingDetails";
+import { housingTenureLabel } from "../housing/components/HousingDetails/HousingDetails";
 import { linkedSourceText } from "./linkedEntries";
 
 /**

@@ -10,16 +10,16 @@ import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useLoaderData, useLocation } from "react-router";
 import type { Account } from "~/containers/accounts/types";
-import { AddPensionAccountDialog } from "~/features/pension/components/AddPensionAccountDialog";
-import { PensionAccountsList } from "~/features/pension/components/PensionAccountsList";
+import { AddPensionAccountDialog } from "~/features/pension/components/AddPensionAccountDialog/AddPensionAccountDialog";
+import { PensionAccountsList } from "~/features/pension/components/PensionAccountsList/PensionAccountsList";
 import {
   PENSION_SCENARIO_ZONE_ID,
   PensionContributionScenario,
-} from "~/features/pension/components/PensionContributionScenario";
-import { PensionDetails } from "~/features/pension/components/PensionDetails";
-import type { PensionDetailsSaveValues } from "~/features/pension/components/PensionDetails";
-import { PensionRules } from "~/features/pension/components/PensionRules";
-import { PensionSummary } from "~/features/pension/components/PensionSummary";
+} from "~/features/pension/components/PensionContributionScenario/PensionContributionScenario";
+import { PensionDetails } from "~/features/pension/components/PensionDetails/PensionDetails";
+import type { PensionDetailsSaveValues } from "~/features/pension/components/PensionDetails/PensionDetails";
+import { PensionRules } from "~/features/pension/components/PensionRules/PensionRules";
+import { PensionSummary } from "~/features/pension/components/PensionSummary/PensionSummary";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { normalizeProfile, useUserProfile } from "~/hooks/useUserProfile";

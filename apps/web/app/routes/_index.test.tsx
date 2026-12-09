@@ -44,7 +44,7 @@ vi.mock("~/services/backend-client.server", async (importOriginal) => {
   return { ...actual, loadWorkspacePicture: vi.fn(actual.loadWorkspacePicture) };
 });
 
-vi.mock("~/features/dashboard/components/HomeDashboard", () => ({
+vi.mock("~/features/dashboard/components/HomeDashboard/HomeDashboard", () => ({
   HomeDashboard: () => <div id="mock-home-dashboard">Mock Dashboard</div>,
 }));
 

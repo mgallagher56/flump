@@ -16,7 +16,7 @@ import type { TaxRecord as EngineTaxRecord, MissingKey } from "@flump/finance-en
 import type { ReactElement } from "react";
 import { redirect, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
-import { HomeDashboard } from "~/features/dashboard/components/HomeDashboard";
+import { HomeDashboard } from "~/features/dashboard/components/HomeDashboard/HomeDashboard";
 import { priorNetWorth } from "~/features/dashboard/netWorthDelta";
 import { pickResidentialMortgage } from "~/features/mortgage/residentialMortgage";
 import {
@@ -415,4 +415,4 @@ const Index = (): ReactElement => {
 
 export default Index;
 
-export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary";
+export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";

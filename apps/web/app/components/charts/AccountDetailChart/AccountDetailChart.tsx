@@ -12,8 +12,8 @@ import {
 } from "@repo/ui";
 import { useMemo } from "react";
 import type { FC } from "react";
-import { ChartDataRow } from "~/components/charts/ChartDataRow";
-import { MonthLinePlot } from "~/components/charts/MonthLinePlot";
+import { ChartDataRow } from "~/components/charts/ChartDataRow/ChartDataRow";
+import { MonthLinePlot } from "~/components/charts/MonthLinePlot/MonthLinePlot";
 import { changeSinceSentence, formatMonth, toLinePoints } from "~/features/snapshot/snapshotModel";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { chartStack } from "./AccountDetailChart.styles";

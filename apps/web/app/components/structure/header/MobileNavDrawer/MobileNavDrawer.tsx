@@ -12,9 +12,9 @@ import {
   HOME_NAV_ROUTE,
 } from "~/components/navigation/navConfig";
 import type { NavRouteItem } from "~/components/navigation/navConfig";
-import NavMenu from "~/components/navigation/NavMenu";
+import NavMenu from "~/components/navigation/NavMenu/NavMenu";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
-import UserLogin from "~/components/navigation/UserLogin";
+import UserLogin from "~/components/navigation/UserLogin/UserLogin";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { isPageEnabled } from "~/utils/pageConfig";
 import {

@@ -1,7 +1,7 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { RouterContextProvider } from "react-router";
 import { describe, expect, it } from "vite-plus/test";
-import { RouteErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary";
+import { RouteErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";
 import { ErrorBoundary, loader } from "./$feature._index";
 
 const argsFor = (feature: string): LoaderFunctionArgs => {

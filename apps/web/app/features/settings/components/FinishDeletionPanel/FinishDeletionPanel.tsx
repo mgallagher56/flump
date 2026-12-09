@@ -7,7 +7,7 @@ import {
   RECENT_LOGIN_MESSAGE,
 } from "~/features/settings/account";
 import type { DeleteAccountStatus } from "~/features/settings/account";
-import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton";
+import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
 import { statusText } from "~/features/settings/settings.styles";
 import {
   finishActions,

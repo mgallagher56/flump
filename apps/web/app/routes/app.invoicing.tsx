@@ -16,9 +16,9 @@ import {
 import type { ReactElement } from "react";
 import { useFetcher, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
-import { InvoicingWorkspace } from "~/features/invoicing/components/InvoicingWorkspace";
+import { InvoicingWorkspace } from "~/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace";
 import { londonDate } from "~/features/snapshot/snapshotModel";
-import { MtdNotice } from "~/features/tax/components/MtdNotice";
+import { MtdNotice } from "~/features/tax/components/MtdNotice/MtdNotice";
 import { mtdNoticeCopy } from "~/features/tax/mtdNotice";
 import { loadMtdNoticePosition } from "~/features/tax/mtdNotice.server";
 import { backendFetch } from "~/services/backend-client.server";

@@ -21,12 +21,12 @@ import type { ToolSlug } from "@repo/ui/tools";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { Link, useFetcher, useLoaderData } from "react-router";
-import { AddDebtDialog } from "~/features/debt/components/AddDebtDialog";
-import type { DebtOwnership } from "~/features/debt/components/AddDebtDialog";
-import { DebtAccountsList } from "~/features/debt/components/DebtAccountsList";
-import { DebtSummary } from "~/features/debt/components/DebtSummary";
-import { PayExtraTool } from "~/features/debt/components/PayExtraTool";
-import { UkDebtInstrumentsCard } from "~/features/debt/components/UkDebtInstrumentsCard";
+import { AddDebtDialog } from "~/features/debt/components/AddDebtDialog/AddDebtDialog";
+import type { DebtOwnership } from "~/features/debt/components/AddDebtDialog/AddDebtDialog";
+import { DebtAccountsList } from "~/features/debt/components/DebtAccountsList/DebtAccountsList";
+import { DebtSummary } from "~/features/debt/components/DebtSummary/DebtSummary";
+import { PayExtraTool } from "~/features/debt/components/PayExtraTool/PayExtraTool";
+import { UkDebtInstrumentsCard } from "~/features/debt/components/UkDebtInstrumentsCard/UkDebtInstrumentsCard";
 import {
   debtItemToAccountPayload,
   debtTypeToAccountSubtype,

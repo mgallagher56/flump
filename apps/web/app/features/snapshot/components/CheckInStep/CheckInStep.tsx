@@ -1,6 +1,6 @@
 import { Button, CurrencyInput, InlineAlert, StatusBadge, VisuallyHidden } from "@repo/ui";
 import type { FC, KeyboardEvent } from "react";
-import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList";
+import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
 import { calculatedExplain, doneKind, statementPromptText } from "../../checkInModel";
 import type { CheckInAnswer, CheckInStep as CheckInStepModel } from "../../checkInModel";
 import { CHECK_IN_COPY, checkInWholePounds, doneText, lastFigureText } from "../../snapshotCopy";

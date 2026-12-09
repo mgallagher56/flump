@@ -9,7 +9,7 @@ import type { IconComponent } from "@flump/icons/web";
 import { IconTile, PageSection } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import { SOURCE_OPTIONS } from "../../tax-labels";
-import TaxIncomeSectionCard from "../TaxIncomeSectionCard";
+import TaxIncomeSectionCard from "../TaxIncomeSectionCard/TaxIncomeSectionCard";
 import {
   btlDetails,
   btlIdentity,

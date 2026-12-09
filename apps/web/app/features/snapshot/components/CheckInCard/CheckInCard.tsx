@@ -4,7 +4,7 @@ import type { FC, KeyboardEvent } from "react";
 import type { CheckInAnswer, CheckInStep as CheckInStepModel } from "../../checkInModel";
 import { CHECK_IN_COPY, checkInProgress } from "../../snapshotCopy";
 import type { CheckInController } from "../../useCheckIn";
-import { CheckInStep, checkInHeadingId, focusCheckInStep } from "../CheckInStep";
+import { CheckInStep, checkInHeadingId, focusCheckInStep } from "../CheckInStep/CheckInStep";
 import {
   cardBody,
   cardNav,

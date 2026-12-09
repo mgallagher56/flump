@@ -18,8 +18,9 @@ import {
 import { useId, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ChartTooltip, chartBarCursorProps } from "~/features/charts";
-import { OVERPAYMENT_RANGE } from "~/features/mortgage/components/OverpaymentSimulator";
+import { ChartTooltip } from "~/features/charts/components/ChartTooltip/ChartTooltip";
+import { chartBarCursorProps } from "~/features/charts/utils/chartProps";
+import { OVERPAYMENT_RANGE } from "~/features/mortgage/components/OverpaymentSimulator/OverpaymentSimulator";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { usePrefersReducedMotion } from "~/hooks/usePrefersReducedMotion";
 import {

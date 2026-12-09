@@ -42,10 +42,10 @@ import { useTranslation } from "react-i18next";
 import { useFetcher, useLoaderData } from "react-router";
 import { AccountTypeEnum, isLiabilityType } from "~/containers/accounts/utils";
 import type { AccountType } from "~/containers/accounts/utils";
-import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList";
-import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields";
+import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
+import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields/JointOwnershipFields";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
-import { HomeEquityLine } from "~/features/mortgage/components/HomeEquityLine";
+import { HomeEquityLine } from "~/features/mortgage/components/HomeEquityLine/HomeEquityLine";
 import type { loader } from "~/routes/app.accounts._index";
 import { versionField } from "~/services/conflict";
 import {

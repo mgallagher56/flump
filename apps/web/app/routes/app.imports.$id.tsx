@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { data, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
-import { ImportReviewPage } from "~/features/imports/components/ImportReviewPage";
+import { ImportReviewPage } from "~/features/imports/components/ImportReviewPage/ImportReviewPage";
 import { loadImportReview } from "~/features/imports/loadImportReview.server";
 import { useImportActions } from "~/features/imports/useImportActions";
 
@@ -28,4 +28,4 @@ const ImportReview = (): ReactElement => {
 };
 export default ImportReview;
 
-export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary";
+export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";

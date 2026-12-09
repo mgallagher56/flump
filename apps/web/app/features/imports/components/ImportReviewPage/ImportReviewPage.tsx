@@ -40,8 +40,8 @@ import {
 } from "../../importModel";
 import type { AccountMap, ExistingAccount, ImportBatch, ImportPreview } from "../../importModel";
 import type { ImportActions } from "../../useImportActions";
-import { AccountMappingPanel } from "../AccountMappingPanel";
-import { ImportDiffTable } from "../ImportDiffTable";
+import { AccountMappingPanel } from "../AccountMappingPanel/AccountMappingPanel";
+import { ImportDiffTable } from "../ImportDiffTable/ImportDiffTable";
 import { actionsRow, commitBar, commitSummary, statusLine } from "./ImportReviewPage.styles";
 
 export interface ImportReviewPageProps {

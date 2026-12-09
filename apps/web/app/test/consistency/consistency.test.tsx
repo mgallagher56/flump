@@ -83,7 +83,7 @@ import BudgetContainer from "~/containers/budget/BudgetContainer";
 import { DebtContainer } from "~/containers/debt/DebtContainer";
 import MortgageContainer from "~/containers/mortgage/MortgageContainer";
 import { buildAccountRows } from "~/features/accounts/accountRows";
-import { HomeDashboard } from "~/features/dashboard/components/HomeDashboard";
+import { HomeDashboard } from "~/features/dashboard/components/HomeDashboard/HomeDashboard";
 import {
   addMonths,
   buildCheckInRows,
