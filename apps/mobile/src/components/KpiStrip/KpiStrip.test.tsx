@@ -737,6 +737,20 @@ describe("KpiStrip with amounts hidden (E12 S18, owner decision 9 Dec 2026)", ()
   });
 });
 
+/** A KPI card's label area in the strip, and a layout event giving its label's own height. */
+const labelArea = (id: string) =>
+  screen.getByTestId(`kpi-strip-${id}-label-level`, { includeHiddenElements: true });
+const layOut = async (id: string, height: number) => {
+  const inner = screen.getByTestId(`kpi-strip-${id}-label-measure`, {
+    includeHiddenElements: true,
+  });
+  await act(async () => {
+    await fireEvent(inner, "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width: 120, height } },
+    });
+  });
+};
+
 describe("KpiStrip figures stay level side by side (hierarchy audit, 9 Dec 2026)", () => {
   // Pixel 8 check: "Paying each month" wrapped beside its i and "Debt-free date" did not, so one
   // figure sat about 50px lower than the other. The label areas now share the taller height.
@@ -746,17 +760,6 @@ describe("KpiStrip figures stay level side by side (hierarchy audit, 9 Dec 2026)
   afterEach(() => {
     jest.restoreAllMocks();
   });
-  const labelArea = (id: string) =>
-    screen.getByTestId(`kpi-strip-${id}-label-level`, { includeHiddenElements: true });
-  const layOut = async (id: string, height: number) => {
-    const inner = screen.getByTestId(`kpi-strip-${id}-label-measure`, {
-      includeHiddenElements: true,
-    });
-    await act(async () => {
-      fireEvent(inner, "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 120, height } } });
-    });
-  };
-
   it("gives both label areas the taller label's height", async () => {
     await strip(kpiStripStates.twoFigures);
     await layOut("first", 20);
