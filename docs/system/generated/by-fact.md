@@ -13,7 +13,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Employment type](#employment-type)                                                                                                      | fact   | pay         | Holds                                     |
 | [Workplace pension rates and how the pension is paid](#pension-rates)                                                                    | fact   | pay         | Duplicated (two stores that can disagree) |
 | [Year of birth](#birth-year)                                                                                                             | fact   | pay         | Holds                                     |
-| [Tax region](#tax-region)                                                                                                                | fact   | pay         | Broken                                    |
+| [Tax region](#tax-region)                                                                                                                | fact   | pay         | Holds                                     |
 | [Student loan plan](#student-loan-plan)                                                                                                  | fact   | pay         | Duplicated (two stores that can disagree) |
 | [Second income and rental income on the profile](#second-and-rental-income)                                                              | fact   | pay         | Broken                                    |
 | [Account balance today](#account-balance)                                                                                                | fact   | accounts    | Holds                                     |
@@ -21,10 +21,10 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Whether a month's check-in was started or finished](#check-in-done)                                                                     | fact   | accounts    | Holds                                     |
 | [Optional user-set goal on an account](#account-goal)                                                                                    | fact   | accounts    | Holds                                     |
 | [Joint ownership and the user's share of an account](#ownership-share)                                                                   | fact   | accounts    | Broken                                    |
-| [Interest rate on an account](#account-rate)                                                                                             | fact   | accounts    | Holds with a manual step or a delay       |
+| [Interest rate on an account](#account-rate)                                                                                             | fact   | accounts    | Holds                                     |
 | [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](#account-monthly-amount)                            | fact   | accounts    | Duplicated (two stores that can disagree) |
-| [Credit limit and 0% end date](#card-limit-and-zero-percent-end)                                                                         | fact   | accounts    | Broken                                    |
-| [Mortgage term left and fix end date](#mortgage-term-and-fix-end)                                                                        | fact   | home        | Holds with a manual step or a delay       |
+| [Credit limit and 0% end date](#card-limit-and-zero-percent-end)                                                                         | fact   | accounts    | Holds                                     |
+| [Mortgage term left and fix end date](#mortgage-term-and-fix-end)                                                                        | fact   | home        | Holds                                     |
 | [Value of a property](#home-value)                                                                                                       | fact   | home        | Holds                                     |
 | [Whether a property is the home or a rental](#property-kind)                                                                             | fact   | home        | Holds                                     |
 | [Which property a mortgage is on](#mortgage-property-link)                                                                               | fact   | home        | Holds                                     |
@@ -48,7 +48,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Self-employed invoices (number, status, client details, dates, optional VAT rate and totals)](#invoices)                                | fact   | tax         | Holds                                     |
 | [Retirement plan (ages, target, State Pension inputs, growth cases, excluded accounts)](#retirement-plan)                                | fact   | retirement  | Holds                                     |
 | [Partner mode toggle](#partner-mode)                                                                                                     | fact   | preferences | Holds                                     |
-| [Net worth choices (count the home, count the student loan)](#net-worth-choices)                                                         | fact   | preferences | Broken                                    |
+| [Net worth choices (count the home, count the student loan)](#net-worth-choices)                                                         | fact   | preferences | Holds                                     |
 | [Check-in day of the month](#check-in-day)                                                                                               | fact   | preferences | Holds                                     |
 | [Enabled pages and dashboard widgets](#enabled-pages-and-widgets)                                                                        | fact   | preferences | Holds                                     |
 | [Setup checklist progress](#setup-checklist)                                                                                             | fact   | preferences | Holds                                     |
@@ -58,7 +58,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Who is signed in](#sign-in-identity)                                                                                                    | fact   | preferences | Not checked                               |
 | [Sign-in email address](#sign-in-email)                                                                                                  | fact   | preferences | Not checked                               |
 | [Net worth today](#net-worth)                                                                                                            | figure | accounts    | Holds                                     |
-| [Net worth over time](#net-worth-over-time)                                                                                              | figure | accounts    | Broken                                    |
+| [Net worth over time](#net-worth-over-time)                                                                                              | figure | accounts    | Holds                                     |
 | [Where your money is held each month, by group and share](#holdings-over-time)                                                           | figure | accounts    | Holds                                     |
 | [What you owe each month, by debts, mortgages and student loans](#debts-over-time)                                                       | figure | accounts    | Holds                                     |
 | [Recorded net worth against the estimate from saved rates](#net-worth-against-estimate)                                                  | figure | accounts    | Holds                                     |
@@ -102,6 +102,14 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Property price after stamp duty and other buying costs](#property-price-after-buying-costs)                                             | figure | mortgage    | Holds                                     |
 | [Estimated stamp duty (SDLT, LBTT, LTT)](#property-transaction-tax)                                                                      | figure | mortgage    | Holds                                     |
 | [Household joint summary](#household-joint-summary)                                                                                      | figure | accounts    | Holds                                     |
+| [Net worth trend bars (recent months)](#net-worth-trend)                                                                                 | figure | accounts    | Not checked                               |
+| [Pay page (take-home breakdown and pay rise what-if)](#pay-page)                                                                         | figure | pay         | Not checked                               |
+| [Pension page (pots total, going in, contribution what-if, tax trap)](#pension-page)                                                     | figure | pay         | Not checked                               |
+| [Savings page (totals, interest, ISA allowance, recorded returns, forecast)](#savings-page)                                              | figure | savings     | Not checked                               |
+| [Mortgage estimates starting figures (left before housing, saved salary, residential mortgage)](#mortgage-estimates-saved)               | figure | mortgage    | Not checked                               |
+| [Self Assessment page (sources, estimate, payments on account, workings)](#self-assessment-page)                                         | figure | tax         | Not checked                               |
+| [One Self Assessment source (records, totals and allowance comparison)](#self-assessment-source)                                         | figure | tax         | Not checked                               |
+| [Onboarding live summary (take-home, housing, left over before saving)](#onboarding-summary)                                             | figure | pay         | Not checked                               |
 
 ## Area: pay
 
@@ -126,6 +134,9 @@ Entered or changed by:
 - Settings: `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx`
 - Pension: `apps/web/app/containers/pension/PensionContainer.tsx`
 - Self Assessment: `apps/web/app/features/tax/taxActions.server.ts`
+- Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts` (salary mode only, as web (onboardingProfileUpdate in the engine))
+- Mobile app Pay: `apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx` (Edit pay details sends only the changed fields)
+- Mobile app Pension: `apps/mobile/src/components/PensionDetails/PensionDetails.tsx` (pensionDetailsSaveBody sends the salary first when one is typed)
 
 Read by:
 
@@ -138,6 +149,14 @@ Read by:
 - AI read tools: `packages/mcp/src/tools/read/getTaxYearPosition.ts`
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
 - Self Assessment: `packages/finance-engine/src/paye-salary-for-tax.ts` (payeSalaryForTax, the one rule for the salary passed as PAYE pay)
+- Mobile app Pay: `apps/mobile/src/features/pay/usePayData.ts`
+- Mobile app Pension: `apps/mobile/src/features/pension/usePensionData.ts`
+- Mobile app Retirement: `apps/mobile/src/features/retirement/useRetirementData.ts`
+- Mobile app Self Assessment: `apps/mobile/src/features/tax/useSelfAssessmentData.ts`
+- Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts` (through the Home strip)
+- Mobile app Budget: `apps/mobile/src/features/budget/useBudgetData.ts`
+- Mobile app Mortgage estimates: `apps/mobile/src/features/mortgage/useMortgageEstimatesData.ts`
+- Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts` (resuming an unfinished setup)
 
 ### Monthly take-home pay as typed in onboarding
 
@@ -155,12 +174,16 @@ Other stores:
 Entered or changed by:
 
 - Onboarding: `apps/web/app/features/onboarding/useFinishOnboarding.ts` (take-home mode only, as net pay; salary mode saves null (decision 2))
+- Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts` (take-home mode only, as web)
 
 Read by:
 
 - Engine picture (headline figures): `packages/finance-engine/src/picture/input.ts` (profileFactsFromProfile reads it as ProfileFacts.monthlyTakeHome)
 - Engine picture (headline figures): `packages/finance-engine/src/picture/selectors/take-home.ts` (selectTakeHome uses it as the take-home (basis typed) when no salary is saved)
 - AI context pack: `packages/finance-engine/src/profile.ts` (passed through the baseline as monthlyTakeHomeOverride)
+- Mobile app Pay: `apps/mobile/src/features/pay/usePayData.ts`
+- Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts`
+- Mobile app Budget: `apps/mobile/src/features/budget/useBudgetData.ts`
 
 ### Employment type
 
@@ -179,10 +202,14 @@ Entered or changed by:
 
 - Onboarding: `apps/web/app/features/onboarding/useFinishOnboarding.ts`
 - Settings: `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx`
+- Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts`
+- Mobile app Pay: `apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx`
 
 Read by:
 
 - Engine picture (headline figures): `packages/finance-engine/src/picture/selectors/estimated-tax-due.ts` (a self-employed person's salary is not treated as PAYE pay, by the one rule in payeSalaryForTax)
+- Mobile app Pay: `apps/mobile/src/features/pay/usePayData.ts`
+- Mobile app Self Assessment: `apps/mobile/src/features/tax/useSelfAssessmentData.ts`
 
 ### Workplace pension rates and how the pension is paid
 
@@ -204,6 +231,9 @@ Entered or changed by:
 - Settings: `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx`
 - Pension: `apps/web/app/containers/pension/PensionContainer.tsx`
 - Reset financial data: `apps/backend/src/modules/profile/profile-view.ts` (reset stores not set (null) for the three answers (AI-12))
+- Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts` (pension_percent and is_salary_sacrifice)
+- Mobile app Pay: `apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx` (pension_percent and how the pension is paid)
+- Mobile app Pension: `apps/mobile/src/components/PensionDetails/PensionDetails.tsx` (both rates and how the pension is paid (pensionDetailsSaveBody))
 
 Read by:
 
@@ -212,6 +242,10 @@ Read by:
 - Dashboard: `apps/web/app/routes/_index.tsx`
 - Retirement plan: `packages/finance-engine/src/workplace-pension.ts` (an unset rate is listed in notSet and left out of the projection, and the page says so)
 - AI context pack: `packages/finance-engine/src/profile.ts`
+- Mobile app Pension: `apps/mobile/src/features/pension/usePensionData.ts`
+- Mobile app Pay: `apps/mobile/src/features/pay/usePayData.ts`
+- Mobile app Retirement: `apps/mobile/src/features/retirement/useRetirementData.ts`
+- Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts`
 
 ### Year of birth
 
@@ -229,20 +263,22 @@ Entered or changed by:
 
 - Onboarding: `apps/web/app/features/onboarding/useFinishOnboarding.ts`
 - Settings: `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx`
+- Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts`
 
 Read by:
 
 - Retirement plan: `packages/finance-engine/src/retirement-input.ts`
 - AI read tools: `apps/backend/src/modules/agent/agent-data.service.ts`
+- Mobile app Retirement: `apps/mobile/src/features/retirement/useRetirementData.ts`
 
 ### Tax region
 
 <a id="tax-region"></a>
 
 - Id: `tax-region` (stored fact)
-- Verdict: Broken. Findings: SA-3, PP-8. Links: L29.
+- Verdict: Holds. Findings: SA-3, PP-8. Links: L29.
 - Source of truth: `user_profiles.tax_region` in `apps/backend/src/entities/user-profile.entity.ts`
-- Note: The Self Assessment calculation takes no region and always uses England, Wales and Northern Ireland bands (slice 7). Slice 6: the Pension page's £100,000 notice reads the saved region from the profile, no longer the browser baseline (PP-9, CS-7).
+- Note: SA-3 and PP-8 fixed: the Self Assessment estimate (web, mobile and the Dashboard) takes the saved region through estimateOptionsFor and uses Scottish bands for a Scottish taxpayer (decision 7), and says so when a tax year has no Scottish rules. Slice 6: the Pension page's £100,000 notice reads the saved region from the profile, no longer the browser baseline (PP-9, CS-7).
 
 Other stores:
 
@@ -252,6 +288,8 @@ Entered or changed by:
 
 - Onboarding: `apps/web/app/features/onboarding/useFinishOnboarding.ts`
 - Settings: `apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx`
+- Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts`
+- Mobile app Pay: `apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx`
 
 Read by:
 
@@ -259,6 +297,10 @@ Read by:
 - Pension: `apps/web/app/containers/pension/PensionContainer.tsx`
 - AI read tools: `packages/mcp/src/tools/read/getTaxYearPosition.ts`
 - Retirement plan: `packages/finance-engine/src/retirement-input.ts`
+- Self Assessment: `packages/finance-engine/src/tax-estimate-inputs.ts` (estimateOptionsFor: Scottish bands for a Scottish taxpayer (decision 7))
+- Mobile app Pay: `apps/mobile/src/features/pay/usePayData.ts`
+- Mobile app Pension: `apps/mobile/src/features/pension/usePensionData.ts`
+- Mobile app Self Assessment: `apps/mobile/src/features/tax/useSelfAssessmentData.ts`
 
 ### Student loan plan
 
@@ -278,10 +320,15 @@ Entered or changed by:
 - Settings: `apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx`
 - Accounts: `apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx` (writes the account copy, and the backend writes the profile when it has no plan)
 - Accounts: `apps/backend/src/modules/finance/student-loan-plan-profile.ts` (on saving a Student Loan account with a plan, in the same transaction, only when the profile has none (null or no loan); a saved profile plan is never overwritten)
+- Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts`
+- Mobile app Pay: `apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx`
+- Mobile app Add or edit account: `apps/mobile/src/features/accounts/useAccountForm.ts` (writes the account copy, as the web dialog)
 
 Read by:
 
 - Engine picture (headline figures): `packages/finance-engine/src/picture/selectors/take-home.ts`
+- Mobile app Pay: `apps/mobile/src/features/pay/usePayData.ts`
+- Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts`
 
 ### Second income and rental income on the profile
 
@@ -329,6 +376,11 @@ Shown on:
 - Pension: `apps/web/app/containers/pension/PensionContainer.tsx`
 - Onboarding: `apps/web/app/features/onboarding/deriveOnboardingSummary.ts`
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
+- Mobile app Pay: `apps/mobile/src/features/pay/usePayData.ts` (through selectPayPage)
+- Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts` (the Home strip)
+- Mobile app Budget: `apps/mobile/src/features/budget/useBudgetData.ts`
+- Mobile app Pension: `apps/mobile/src/features/pension/usePensionData.ts`
+- Mobile app Onboarding: `apps/mobile/src/components/OnboardingLiveSummary/OnboardingLiveSummary.tsx` (deriveOnboardingSummary, as web onboarding)
 
 ### Paid into pensions each month
 
@@ -350,6 +402,64 @@ Shown on:
 - Pension: `apps/web/app/containers/pension/PensionContainer.tsx`
 - Dashboard: `apps/web/app/features/dashboard/components/PensionWidget/PensionWidget.tsx`
 - Retirement plan: `packages/finance-engine/src/retirement.ts`
+- Mobile app Pension: `apps/mobile/src/features/pension/usePensionData.ts` (selectPensionMonthlyGoingIn through the pension page)
+
+### Pay page (take-home breakdown and pay rise what-if)
+
+<a id="pay-page"></a>
+
+- Id: `pay-page` (derived figure)
+- Verdict: Not checked. Findings: none. Links: L24, L31.
+- Computed by: `selectPayPage` in `packages/finance-engine/src/pay-page.ts`
+- Built from: `salary`, `typed-take-home`, `employment-type`, `tax-region`, `student-loan-plan`, `pension-rates`
+- Note: Built on selectTakeHome (take-home) and selectPayRise; web and the mobile app call the same builder. Added after the audit; not checked by it.
+
+Other code paths that compute it:
+
+- none
+
+Shown on:
+
+- Take-home: `apps/web/app/features/take-home/components/TakeHomeCalculator/TakeHomeCalculator.tsx`
+- Mobile app Pay: `apps/mobile/src/features/pay/usePayData.ts`
+
+### Pension page (pots total, going in, contribution what-if, tax trap)
+
+<a id="pension-page"></a>
+
+- Id: `pension-page` (derived figure)
+- Verdict: Not checked. Findings: none. Links: L27, L37.
+- Computed by: `selectPensionPage` in `packages/finance-engine/src/pension-page.ts`
+- Built from: `salary`, `pension-rates`, `employment-type`, `tax-region`, `student-loan-plan`, `account-balance`, `account-monthly-amount`, `account-type`, `ownership-share`
+- Note: Going in each month is pension-going-in (selectPensionMonthlyGoingIn). Added after the audit; not checked by it.
+
+Other code paths that compute it:
+
+- `selectPensionPageFromRows` [wrapper] in `packages/finance-engine/src/pension-page.ts` (the mobile app's entry: builds the same page from the saved rows)
+
+Shown on:
+
+- Pension: `apps/web/app/containers/pension/PensionContainer.tsx`
+- Mobile app Pension: `apps/mobile/src/features/pension/usePensionData.ts`
+
+### Onboarding live summary (take-home, housing, left over before saving)
+
+<a id="onboarding-summary"></a>
+
+- Id: `onboarding-summary` (derived figure)
+- Verdict: Not checked. Findings: none. Links: none.
+- Computed by: `deriveOnboardingSummary` in `packages/finance-engine/src/onboarding.ts`
+- Built from: `salary`, `typed-take-home`, `tax-region`, `student-loan-plan`, `pension-rates`, `housing-cost`, `other-outgoings`
+- Note: Worked out from the answers as typed, before anything is saved; Finish saves the answers and seeds rows from it (buildOnboardingSeedJobs). Added after the audit; not checked by it.
+
+Other code paths that compute it:
+
+- none
+
+Shown on:
+
+- Onboarding: `apps/web/app/features/onboarding/components/LiveSummaryBar/LiveSummaryBar.tsx`
+- Mobile app Onboarding: `apps/mobile/src/components/OnboardingLiveSummary/OnboardingLiveSummary.tsx`
 
 ## Area: accounts
 
@@ -370,12 +480,17 @@ Entered or changed by:
 - Accounts: `apps/web/app/routes/app.accounts._index.tsx`
 - Account page: `apps/web/app/routes/app.accounts.$account.tsx`
 - Savings: `apps/web/app/routes/app.savings.tsx` (the edit form sends the whole balance for a joint account)
-- Debt: `apps/web/app/routes/app.debt.tsx` (on create only)
+- Debt: `apps/web/app/routes/app.debt.tsx` (on create and edit)
 - Pension: `apps/web/app/routes/app.pension.tsx`
 - Mortgage: `apps/web/app/containers/mortgage/MortgageContainer.tsx`
 - Monthly check-in: `apps/web/app/features/snapshot/useSaveSnapshot.ts`
 - Onboarding: `apps/web/app/services/onboarding-seed.ts`
 - Staged import: `apps/backend/src/modules/imports/imports.service.ts` (inserts account rows directly, not through the account service)
+- Mobile app Add or edit account: `apps/mobile/src/features/accounts/useAccountForm.ts`
+- Mobile app Account page: `apps/mobile/src/screens/AccountDetail/AccountDetail.tsx` (Update balance)
+- Mobile app Monthly check-in: `apps/mobile/src/features/check-in/useSaveCheckIn.ts`
+- Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts` (cash, pension pot, cards and the mortgage, as web (buildOnboardingSeedJobs))
+- AI write tools (stage an import): `packages/mcp/src/tools/write/stageImport.ts` (stages balances only; nothing changes until the person commits the import on /app/imports)
 
 Read by:
 
@@ -391,6 +506,14 @@ Read by:
 - AI read tools: `packages/mcp/src/tools/read/getFinancialSnapshot.ts`
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
 - Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
+- Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts`
+- Mobile app Accounts: `apps/mobile/src/features/accounts/accountsModel.ts`
+- Mobile app Account page: `apps/mobile/src/features/accounts/accountsModel.ts`
+- Mobile app Cards and loans: `apps/mobile/src/features/debt/useDebtData.ts`
+- Mobile app Savings: `apps/mobile/src/features/savings/useSavingsData.ts`
+- Mobile app Pension: `apps/mobile/src/features/pension/usePensionData.ts`
+- Mobile app Mortgage: `apps/mobile/src/features/mortgage/useMortgageData.ts`
+- Mobile app Retirement: `apps/mobile/src/features/retirement/useRetirementData.ts`
 
 ### Balance for each past month
 
@@ -399,7 +522,7 @@ Read by:
 - Id: `balance-history` (stored fact)
 - Verdict: Broken. Findings: CH-5. Links: L04, L05, L68, L70.
 - Source of truth: `account_details (account, year, month)` in `apps/backend/src/entities/account-detail.entity.ts`
-- Note: CH-1 and CH-2 were fixed by audit slice 4; CH-5 (the history elsewhere) is slice 3.
+- Note: CH-1 and CH-2 were fixed by audit slice 4. CH-5 in part, the AI context pack's monthly history now uses selectSavedNetWorthSeries; the retirement counted series (selectRetirementCountedSeries, on Retirement and in get_retirement_picture) still runs on recorded rows only, so a pot never recorded is left out.
 
 Other stores:
 
@@ -411,6 +534,8 @@ Entered or changed by:
 - Backend account service: `apps/backend/src/modules/finance/account-intake.service.ts` (on create (the first row) and on a balance edit)
 - Onboarding: `apps/backend/src/modules/snapshots/first-snapshot.ts`
 - Staged import: `apps/backend/src/modules/imports/imports.service.ts`
+- Mobile app Monthly check-in: `apps/mobile/src/features/check-in/useSaveCheckIn.ts` (PUT /snapshots/:month, the same backend writer as web)
+- AI write tools (stage an import): `packages/mcp/src/tools/write/stageImport.ts` (stages month-end balances in import_batches.payload; committed only on /app/imports)
 
 Read by:
 
@@ -420,6 +545,10 @@ Read by:
 - Retirement plan: `packages/finance-engine/src/retirement.ts`
 - AI read tools: `packages/mcp/src/tools/read/getBalanceHistory.ts`
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
+- Mobile app Net worth history: `apps/mobile/src/features/accounts/accountsModel.ts`
+- Mobile app Account page: `apps/mobile/src/features/accounts/accountsModel.ts`
+- Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts` (the net worth trend bars)
+- Mobile app Mortgage: `apps/mobile/src/features/mortgage/useMortgageData.ts`
 
 ### Whether a month's check-in was started or finished
 
@@ -436,11 +565,14 @@ Other stores:
 Entered or changed by:
 
 - Monthly check-in: `apps/backend/src/modules/snapshots/snapshots.service.ts` (the check-in's first saved balance writes the row with completed_at empty (started); its last step sets completed_at; account edits, sync and agent writes never write it)
+- Mobile app Monthly check-in: `apps/mobile/src/features/check-in/useSaveCheckIn.ts`
 
 Read by:
 
 - Dashboard: `apps/backend/src/modules/snapshots/snapshots.controller.ts` (GET /snapshots/check-ins, read by the reminder on the Dashboard and History, and by selectCheckInPartDone for Continue check-in)
 - Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
+- Mobile app Home: `apps/mobile/src/data/checkIn.ts` (GET /snapshots/check-ins, for the check-in card and Continue check-in)
+- Mobile app Monthly check-in: `apps/mobile/src/features/check-in/useCheckInData.ts`
 
 ### Optional user-set goal on an account
 
@@ -478,8 +610,9 @@ Other stores:
 
 Entered or changed by:
 
-- Accounts: `apps/web/app/features/accounts/accountFormBody.ts`
+- Accounts: `apps/web/app/routes/app.accounts._index.tsx`
 - Backend account service: `apps/backend/src/modules/finance/account-intake.service.ts` (copies a new mortgage's share to its new property once, when POST /accounts/mortgage-with-property creates the pair (decision 14 B); later edits never move the other account)
+- Mobile app Add or edit account: `apps/mobile/src/features/accounts/useAccountForm.ts` (shown on a joint account, or on every account in partner mode, as web)
 
 Read by:
 
@@ -489,15 +622,18 @@ Read by:
 - Mortgage: `packages/finance-engine/src/mortgage-page.ts` (the page deliberately shows whole balances (withWholeBalances, moved from web in E12 S11))
 - AI read tools: `apps/backend/src/modules/agent/agent-data.service.ts`
 - AI read tools: `packages/mcp/src/tools/read/listAccounts.ts` (sharePercent beside a balance already at the share (E34 C1))
+- Mobile app Accounts: `apps/mobile/src/features/accounts/accountsModel.ts`
+- Mobile app Savings: `apps/mobile/src/features/savings/useSavingsData.ts`
+- Mobile app Mortgage: `apps/mobile/src/features/mortgage/useMortgageData.ts`
 
 ### Interest rate on an account
 
 <a id="account-rate"></a>
 
 - Id: `account-rate` (stored fact)
-- Verdict: Holds with a manual step or a delay. Findings: SD-8. Links: L08, L40, L44.
+- Verdict: Holds. Findings: SD-8. Links: L08, L40, L44.
 - Source of truth: `accounts.interest_rate` in `apps/backend/src/entities/account.entity.ts`
-- Note: The Accounts form has no rate field, so a rate is always entered on a second page.
+- Note: SD-8 fixed. The Accounts form (web and mobile) shows a rate field for every type the engine's accountFieldSet gives one, so a rate no longer needs a second page.
 
 Other stores:
 
@@ -509,6 +645,8 @@ Entered or changed by:
 - Debt: `apps/web/app/routes/app.debt.tsx`
 - Mortgage: `apps/web/app/containers/mortgage/MortgageContainer.tsx`
 - Pension: `apps/web/app/routes/app.pension.tsx`
+- Accounts: `apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx` (the field set the engine gives the type (accountFieldSet))
+- Mobile app Add or edit account: `apps/mobile/src/features/accounts/useAccountForm.ts`
 
 Read by:
 
@@ -518,6 +656,10 @@ Read by:
 - Monthly check-in: `packages/finance-engine/src/check-in.ts`
 - History: `packages/finance-engine/src/snapshot-forecast.ts`
 - AI read tools: `packages/mcp/src/tools/read/listAccounts.ts`
+- Mobile app Savings: `apps/mobile/src/features/savings/useSavingsData.ts`
+- Mobile app Cards and loans: `apps/mobile/src/features/debt/useDebtData.ts`
+- Mobile app Mortgage: `apps/mobile/src/features/mortgage/useMortgageData.ts`
+- Mobile app Monthly check-in: `apps/mobile/src/features/check-in/useCheckInData.ts`
 
 ### Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)
 
@@ -539,6 +681,8 @@ Entered or changed by:
 - Debt: `apps/web/app/routes/app.debt.tsx`
 - Pension: `apps/web/app/routes/app.pension.tsx`
 - Mortgage: `apps/web/app/containers/mortgage/MortgageContainer.tsx`
+- Accounts: `apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx`
+- Mobile app Add or edit account: `apps/mobile/src/features/accounts/useAccountForm.ts`
 
 Read by:
 
@@ -550,14 +694,22 @@ Read by:
 - Engine picture (headline figures): `packages/finance-engine/src/picture/selectors/linked-budget-rows.ts` (a savings or debt budget line linked to the account)
 - Monthly check-in: `packages/finance-engine/src/check-in.ts`
 - History: `packages/finance-engine/src/snapshot-forecast.ts`
+- Mobile app Savings: `apps/mobile/src/features/savings/useSavingsData.ts`
+- Mobile app Cards and loans: `apps/mobile/src/features/debt/useDebtData.ts`
+- Mobile app Pension: `apps/mobile/src/features/pension/usePensionData.ts`
+- Mobile app Mortgage: `apps/mobile/src/features/mortgage/useMortgageData.ts`
+- Mobile app Retirement: `apps/mobile/src/features/retirement/useRetirementData.ts`
+- Mobile app Budget: `apps/mobile/src/features/budget/useBudgetData.ts` (linked savings and debt lines)
+- Mobile app Monthly check-in: `apps/mobile/src/features/check-in/useCheckInData.ts`
 
 ### Credit limit and 0% end date
 
 <a id="card-limit-and-zero-percent-end"></a>
 
 - Id: `card-limit-and-zero-percent-end` (stored fact)
-- Verdict: Broken. Findings: SD-4, SD-5. Links: L44, L72.
+- Verdict: Holds. Findings: SD-4, SD-5. Links: L44, L72.
 - Source of truth: `accounts.credit_limit, accounts.promo_zero_percent_until` in `apps/backend/src/entities/account.entity.ts`
+- Note: SD-4 fixed: the payoff schedule charges the rate after the deal (the saved one, or an assumed 24.9% that is labelled) from the 0% end date, on Debt, the Dashboard, the AI tools and the mobile app. SD-5: the credit limit is shown and passed to the AI tools only, which is not a defect.
 
 Other stores:
 
@@ -565,13 +717,16 @@ Other stores:
 
 Entered or changed by:
 
-- Accounts: `apps/web/app/features/accounts/accountFormBody.ts`
+- Accounts: `apps/web/app/routes/app.accounts._index.tsx`
 - Debt: `apps/web/app/routes/app.debt.tsx`
+- Mobile app Add or edit account: `apps/mobile/src/features/accounts/useAccountForm.ts`
 
 Read by:
 
 - Debt: `apps/web/app/features/debt/components/DebtAccountsList/DebtAccountsList.tsx` (display only)
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
+- Engine picture (headline figures): `packages/finance-engine/src/portfolio.ts` (getDebts passes the 0% end as promoAprExpiryDate; the payoff schedule charges the after-deal rate from that month (debt-payoff.ts))
+- Mobile app Cards and loans: `apps/mobile/src/features/debt/useDebtData.ts`
 
 ### Account type and kind
 
@@ -587,17 +742,19 @@ Other stores:
 
 Entered or changed by:
 
-- Accounts: `apps/web/app/features/accounts/accountFormBody.ts`
+- Accounts: `apps/web/app/routes/app.accounts._index.tsx`
 - Savings: `apps/web/app/routes/app.savings.tsx`
 - Debt: `apps/web/app/features/debt/utils/debtAccountMapping.ts` (three kinds of debt are all saved as Loan)
 - Pension: `apps/web/app/routes/app.pension.tsx` (is_current marks a pot still being paid into)
 - Staged import: `apps/backend/src/modules/imports/imports.service.ts` (never sets a subtype)
+- Mobile app Add or edit account: `apps/mobile/src/features/accounts/useAccountForm.ts`
 
 Read by:
 
 - Engine picture (headline figures): `packages/finance-engine/src/portfolio.ts`
 - Backend account service: `apps/backend/src/modules/snapshots/stored-balance.ts` (a change from a debt to an asset does not re-sign past months)
 - AI read tools: `packages/mcp/src/tools/read/listAccounts.ts`
+- Mobile app Accounts: `apps/mobile/src/features/accounts/accountsModel.ts`
 
 ### Estimated yearly return on an investment account
 
@@ -614,10 +771,13 @@ Other stores:
 Entered or changed by:
 
 - Savings: `apps/web/app/features/savings/components/AddSavingsAccountDialog/AddSavingsAccountDialog.tsx`
+- Accounts: `apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx`
+- Mobile app Add or edit account: `apps/mobile/src/features/accounts/useAccountForm.ts`
 
 Read by:
 
 - Savings: `packages/finance-engine/src/savings-interest.ts`
+- Mobile app Savings: `apps/mobile/src/features/savings/useSavingsData.ts`
 
 ### Account name
 
@@ -634,13 +794,16 @@ Other stores:
 
 Entered or changed by:
 
-- Accounts: `apps/web/app/features/accounts/accountFormBody.ts`
+- Accounts: `apps/web/app/routes/app.accounts._index.tsx`
 - Staged import: `apps/backend/src/modules/imports/imports.service.ts`
+- Mobile app Add or edit account: `apps/mobile/src/features/accounts/useAccountForm.ts`
+- AI write tools (stage an import): `packages/mcp/src/tools/write/stageImport.ts` (staged names; a new account is created only when the person commits)
 
 Read by:
 
 - Accounts: `apps/web/app/routes/app.accounts._index.tsx`
 - AI read tools: `packages/mcp/src/tools/read/listAccounts.ts`
+- Mobile app Accounts: `apps/mobile/src/features/accounts/accountsModel.ts`
 
 ### Account transactions
 
@@ -685,19 +848,21 @@ Shown on:
 - AI read tools: `packages/mcp/src/tools/read/getFinancialSnapshot.ts`
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
 - Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts`
+- Mobile app Accounts: `apps/mobile/src/features/accounts/accountsModel.ts` (selectNetWorth over the saved accounts)
 
 ### Net worth over time
 
 <a id="net-worth-over-time"></a>
 
 - Id: `net-worth-over-time` (derived figure)
-- Verdict: Broken. Findings: CH-1, CH-2, CH-5. Links: L05, L51, L68, L74.
+- Verdict: Holds. Findings: CH-1, CH-2, CH-5. Links: L05, L51, L68, L74.
 - Computed by: `selectNetWorthSeries` in `packages/finance-engine/src/snapshots.ts`
 - Built from: `balance-history`, `account-balance`, `ownership-share`, `net-worth-choices`
+- Note: CH-1 and CH-2 fixed by audit slice 4. CH-5 fixed for this figure: the AI context pack's monthly history is selectSavedNetWorthSeries, so its last point is net worth today, as History, the Dashboard and the mobile app.
 
 Other code paths that compute it:
 
-- none
+- `selectSavedNetWorthSeries` [wrapper] in `packages/finance-engine/src/check-in.ts` (fills each account from its saved balance through the given month; web History, the AI context pack and the mobile app call it)
 
 Shown on:
 
@@ -705,6 +870,8 @@ Shown on:
 - Dashboard: `apps/web/app/routes/_index.tsx`
 - AI read tools: `packages/mcp/src/tools/read/getBalanceHistory.ts`
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
+- Mobile app Net worth history: `apps/mobile/src/features/accounts/accountsModel.ts` (buildNetWorthHistory)
+- Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts` (the net worth hero)
 
 ### Where your money is held each month, by group and share
 
@@ -793,6 +960,7 @@ Other code paths that compute it:
 Shown on:
 
 - Debt: `apps/web/app/containers/debt/DebtContainer.tsx` (DebtContainer and PayExtraTool call the same module's functions (E12 S11))
+- Mobile app Cards and loans: `apps/mobile/src/features/debt/useDebtData.ts` (selectDebtPageFromRows)
 
 ### An account's balance as shown, and its change since last month
 
@@ -811,6 +979,8 @@ Shown on:
 
 - Accounts: `apps/web/app/features/accounts/accountRows.ts` (each list row's balance; the row keeps only the words (E12 S6))
 - Account page: `apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx` (the hero, its date line's month and the goal section's earliest month (E12 S6))
+- Mobile app Accounts: `apps/mobile/src/features/accounts/accountsModel.ts`
+- Mobile app Account page: `apps/mobile/src/features/accounts/accountsModel.ts`
 
 ### An account's balance each month
 
@@ -828,6 +998,7 @@ Other code paths that compute it:
 Shown on:
 
 - Account page: `apps/web/app/components/accounts/AccountDetails/AccountDetails.tsx` (the balance history chart; whole balances, no joint share (E12 S6))
+- Mobile app Account page: `apps/mobile/src/features/accounts/accountsModel.ts`
 
 ### Change since the first month on a chart
 
@@ -846,6 +1017,8 @@ Shown on:
 
 - History: `apps/web/app/features/snapshot/snapshotModel.ts` (changeSinceSentence keeps only the words (E12 S6))
 - Account page: `apps/web/app/components/charts/AccountDetailChart/AccountDetailChart.tsx` (the chart summary, through changeSinceSentence)
+- Mobile app Account page: `apps/mobile/src/features/accounts/accountsModel.ts`
+- Mobile app Net worth history: `apps/mobile/src/features/accounts/accountsModel.ts`
 
 ### What you own, what you owe and what is not counted, by account
 
@@ -863,6 +1036,7 @@ Other code paths that compute it:
 Shown on:
 
 - Accounts: `apps/web/app/features/accounts/components/AccountsGroupList/AccountsGroupList.tsx` (an overdrawn account sits under what you owe as the amount owed (E12 S6))
+- Mobile app Accounts: `apps/mobile/src/features/accounts/accountsModel.ts`
 
 ### Total debts
 
@@ -883,6 +1057,7 @@ Shown on:
 - Debt: `apps/web/app/features/debt/utils/debtInputs.ts`
 - AI read tools: `packages/mcp/src/tools/read/getDebtOverview.ts`
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
+- Mobile app Cards and loans: `apps/mobile/src/features/debt/useDebtData.ts` (through selectDebtPageFromRows)
 
 ### Debt-free date and interest
 
@@ -906,6 +1081,7 @@ Shown on:
 - Debt: `apps/web/app/containers/debt/DebtContainer.tsx`
 - AI simulate tools: `packages/mcp/src/tools/simulate/simulateDebtPayoff.ts`
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
+- Mobile app Cards and loans: `apps/mobile/src/features/debt/useDebtData.ts` (through selectDebtPageFromRows)
 
 ### Savings total and saved each month
 
@@ -926,6 +1102,7 @@ Shown on:
 - Dashboard: `apps/web/app/features/dashboard/components/SavingsWidget/SavingsWidget.tsx`
 - Savings: `apps/web/app/containers/savings/SavingsContainer.tsx`
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
+- Mobile app Savings: `apps/mobile/src/features/savings/useSavingsData.ts` (through selectSavingsPageFromRows)
 
 ### Savings interest over the next 12 months
 
@@ -943,6 +1120,7 @@ Other code paths that compute it:
 Shown on:
 
 - Savings: `apps/web/app/containers/savings/SavingsContainer.tsx`
+- Mobile app Savings: `apps/mobile/src/features/savings/useSavingsData.ts` (through selectSavingsPageFromRows)
 
 ### ISA allowance used this tax year
 
@@ -963,6 +1141,7 @@ Shown on:
 
 - Savings: `apps/web/app/features/savings/components/SavingsSummaryCards/SavingsSummaryCards.tsx`
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
+- Mobile app Savings: `apps/mobile/src/features/savings/useSavingsData.ts` (selectIsaAllowanceDetails in the savings page)
 
 ### Calculated balance offered in the check-in
 
@@ -980,6 +1159,7 @@ Other code paths that compute it:
 Shown on:
 
 - Monthly check-in: `packages/finance-engine/src/check-in.ts`
+- Mobile app Monthly check-in: `apps/mobile/src/features/check-in/checkInFlow.ts`
 
 ### Household joint summary
 
@@ -999,6 +1179,25 @@ Shown on:
 
 - Settings: `apps/backend/src/modules/household/household.service.ts` (GET /household/joint-summary, read by the Household tab in Settings (E34 C3, behind the household switch))
 
+### Net worth trend bars (recent months)
+
+<a id="net-worth-trend"></a>
+
+- Id: `net-worth-trend` (derived figure)
+- Verdict: Not checked. Findings: none. Links: L74.
+- Computed by: `selectNetWorthTrend` in `packages/finance-engine/src/net-worth-trend.ts`
+- Built from: `balance-history`, `account-balance`, `ownership-share`, `net-worth-choices`
+- Note: Over the saved net worth series (selectSavedNetWorthSeries), so the latest bar is net worth today. Added after the audit; not checked by it.
+
+Other code paths that compute it:
+
+- none
+
+Shown on:
+
+- Dashboard: `apps/web/app/features/dashboard/components/NetWorthTrendBars/NetWorthTrendBars.tsx`
+- Mobile app Home: `apps/mobile/src/components/NetWorthTrendBars/NetWorthTrendBars.tsx`
+
 ## Area: home
 
 ### Mortgage term left and fix end date
@@ -1006,9 +1205,9 @@ Shown on:
 <a id="mortgage-term-and-fix-end"></a>
 
 - Id: `mortgage-term-and-fix-end` (stored fact)
-- Verdict: Holds with a manual step or a delay. Findings: none. Links: L08, L15.
+- Verdict: Holds. Findings: SD-8. Links: L08, L15.
 - Source of truth: `accounts.term_months, accounts.fixed_rate_end_date` in `apps/backend/src/entities/account.entity.ts`
-- Note: Holds once entered. The Accounts form cannot enter them.
+- Note: The Accounts form (web and mobile) now enters the term in years and months and the fix end date, so a mortgage no longer needs the Mortgage page to be complete.
 
 Other stores:
 
@@ -1017,6 +1216,8 @@ Other stores:
 Entered or changed by:
 
 - Mortgage: `apps/web/app/containers/mortgage/MortgageContainer.tsx`
+- Accounts: `apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx` (term in years and months, and the fix end date)
+- Mobile app Add or edit account: `apps/mobile/src/features/accounts/useAccountForm.ts`
 
 Read by:
 
@@ -1024,6 +1225,8 @@ Read by:
 - Monthly check-in: `packages/finance-engine/src/check-in.ts`
 - Retirement plan: `packages/finance-engine/src/retirement-input.ts`
 - AI read tools: `packages/mcp/src/tools/read/listAccounts.ts`
+- Mobile app Mortgage: `apps/mobile/src/features/mortgage/useMortgageData.ts`
+- Mobile app Retirement: `apps/mobile/src/features/retirement/useRetirementData.ts`
 
 ### Value of a property
 
@@ -1043,6 +1246,9 @@ Entered or changed by:
 - Mortgage: `apps/web/app/containers/mortgage/MortgageContainer.tsx`
 - Onboarding: `apps/web/app/services/onboarding-seed.ts`
 - Monthly check-in: `apps/web/app/features/snapshot/useSaveSnapshot.ts`
+- Mobile app Add or edit account: `apps/mobile/src/features/accounts/useAccountForm.ts` (a mortgage added with its home value (POST /accounts/mortgage-with-property), or a Property account)
+- Mobile app Monthly check-in: `apps/mobile/src/features/check-in/useSaveCheckIn.ts`
+- Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts`
 
 Read by:
 
@@ -1050,6 +1256,9 @@ Read by:
 - Mortgage: `packages/finance-engine/src/home-equity.ts` (pickHomeProperty takes the property saved as the home; it leaves the home out only when no kind is saved and more than one property could be it)
 - Dashboard: `apps/web/app/routes/_index.tsx`
 - Accounts: `apps/web/app/features/accounts/accountRows.ts`
+- Mobile app Mortgage: `apps/mobile/src/features/mortgage/useMortgageData.ts`
+- Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts`
+- Mobile app Accounts: `apps/mobile/src/features/accounts/accountsModel.ts`
 
 ### Whether a property is the home or a rental
 
@@ -1065,14 +1274,16 @@ Other stores:
 
 Entered or changed by:
 
-- Accounts: `apps/web/app/features/accounts/accountFormBody.ts`
+- Accounts: `apps/web/app/routes/app.accounts._index.tsx`
 - Backend account service: `apps/backend/src/modules/finance/account-intake.service.ts` (a property created with its mortgage takes the mortgage's kind)
+- Mobile app Add or edit account: `apps/mobile/src/features/accounts/useAccountForm.ts`
 
 Read by:
 
 - Engine picture (headline figures): `packages/finance-engine/src/picture/selectors/loan-to-value.ts`
 - Mortgage: `apps/web/app/containers/mortgage/MortgageContainer.tsx`
 - Backend account service: `apps/backend/src/modules/finance/account-intake.service.ts`
+- Mobile app Mortgage: `apps/mobile/src/features/mortgage/useMortgageData.ts`
 
 ### Which property a mortgage is on
 
@@ -1088,14 +1299,16 @@ Other stores:
 
 Entered or changed by:
 
-- Accounts: `apps/web/app/features/accounts/accountFormBody.ts`
+- Accounts: `apps/web/app/routes/app.accounts._index.tsx`
 - Backend account service: `apps/backend/src/modules/finance/account-intake.service.ts` (POST /accounts/mortgage-with-property links the pair it creates)
 - Mortgage: `apps/web/app/containers/mortgage/MortgageContainer.tsx`
+- Mobile app Add or edit account: `apps/mobile/src/features/accounts/useAccountForm.ts`
 
 Read by:
 
 - Engine picture (headline figures): `packages/finance-engine/src/picture/selectors/loan-to-value.ts`
 - Mortgage: `apps/web/app/containers/mortgage/MortgageContainer.tsx`
+- Mobile app Mortgage: `apps/mobile/src/features/mortgage/useMortgageData.ts`
 
 ### How a mortgage is repaid
 
@@ -1111,12 +1324,14 @@ Other stores:
 
 Entered or changed by:
 
-- Accounts: `apps/web/app/features/accounts/accountFormBody.ts`
+- Accounts: `apps/web/app/routes/app.accounts._index.tsx`
 - Mortgage: `apps/web/app/containers/mortgage/MortgageContainer.tsx`
+- Mobile app Add or edit account: `apps/mobile/src/features/accounts/useAccountForm.ts`
 
 Read by:
 
 - Mortgage: `apps/web/app/containers/mortgage/MortgageContainer.tsx`
+- Mobile app Mortgage: `apps/mobile/src/features/mortgage/useMortgageData.ts`
 
 ### Buy-to-let mortgage balance, rate and type
 
@@ -1135,6 +1350,7 @@ Entered or changed by:
 
 - Accounts: `apps/web/app/routes/app.accounts._index.tsx`
 - Mortgage: `apps/web/app/containers/mortgage/MortgageContainer.tsx` (the buy-to-let tab writes the account)
+- Mobile app Add or edit account: `apps/mobile/src/features/accounts/useAccountForm.ts`
 
 Read by:
 
@@ -1142,6 +1358,7 @@ Read by:
 - Dashboard: `apps/web/app/routes/_index.tsx`
 - Mortgage: `apps/web/app/containers/mortgage/MortgageContainer.tsx` (the buy-to-let tab reads the account)
 - Self Assessment: `apps/web/app/features/tax/components/TaxSourcesPanel/TaxSourcesPanel.tsx` (shows the account's name only)
+- Mobile app Mortgage: `apps/mobile/src/features/mortgage/useMortgageData.ts`
 
 ### Rent received on a rental property
 
@@ -1159,11 +1376,13 @@ Other stores:
 Entered or changed by:
 
 - Self Assessment: `apps/web/app/features/tax/taxActions.server.ts`
+- Mobile app Self Assessment: `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx` (adds and edits rental records; never changes the linked account)
 
 Read by:
 
 - Self Assessment: `packages/finance-engine/src/tax-calculator.ts`
 - Mortgage: `apps/web/app/containers/mortgage/MortgageContainer.tsx` (reads the profile copy)
+- Mobile app Self Assessment: `apps/mobile/src/features/tax/useSelfAssessmentData.ts`
 
 ### Housing status, has a mortgage, and mortgage type
 
@@ -1182,6 +1401,7 @@ Entered or changed by:
 - Onboarding: `apps/web/app/features/onboarding/useFinishOnboarding.ts`
 - Budget: `apps/web/app/containers/budget/BudgetContainer.tsx`
 - Mortgage: `apps/web/app/containers/mortgage/MortgageContainer.tsx`
+- Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts`
 
 Read by:
 
@@ -1189,6 +1409,9 @@ Read by:
 - Mortgage: `apps/web/app/containers/mortgage/MortgageContainer.tsx`
 - Retirement plan: `packages/finance-engine/src/retirement.ts`
 - Engine picture (headline figures): `packages/finance-engine/src/picture/input.ts`
+- Mobile app Budget: `apps/mobile/src/features/budget/useBudgetData.ts`
+- Mobile app Retirement: `apps/mobile/src/features/retirement/useRetirementData.ts`
+- Mobile app Mortgage estimates: `apps/mobile/src/features/mortgage/useMortgageEstimatesData.ts`
 
 ### Monthly housing cost (rent or mortgage payment)
 
@@ -1208,6 +1431,7 @@ Entered or changed by:
 - Onboarding: `apps/web/app/features/onboarding/useFinishOnboarding.ts` (writes the profile and a linked housing line (no amount))
 - Budget: `apps/web/app/containers/budget/BudgetContainer.tsx` (Edit your rent writes the profile; the linked line reads it)
 - Mortgage: `apps/web/app/containers/mortgage/MortgageContainer.tsx` (writes the mortgage account's payment, which the linked line reads)
+- Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts` (writes the profile and a linked housing line (no amount), as web)
 
 Read by:
 
@@ -1215,6 +1439,10 @@ Read by:
 - Engine picture (headline figures): `packages/finance-engine/src/picture/selectors/linked-budget-rows.ts` (the linked housing line reads selectHousingPayment)
 - Engine picture (headline figures): `packages/finance-engine/src/picture/selectors/housing-cost.ts` (selectHousingCost and selectHousingPayment share one housingPayment)
 - Retirement plan: `packages/finance-engine/src/retirement-input.ts` (the rent at the linked rent line's share (rentAtShare); the mortgage from the account)
+- Mobile app Budget: `apps/mobile/src/features/budget/useBudgetData.ts`
+- Mobile app Retirement: `apps/mobile/src/features/retirement/useRetirementData.ts`
+- Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts`
+- Mobile app Mortgage estimates: `apps/mobile/src/features/mortgage/useMortgageEstimatesData.ts`
 
 ### The Mortgage page's saved figures, hero, missing details and rate change
 
@@ -1234,6 +1462,7 @@ Other code paths that compute it:
 Shown on:
 
 - Mortgage: `apps/web/app/containers/mortgage/MortgageContainer.tsx` (MortgageContainer, MortgageAlerts and RateChangeTool call the same module's functions (E12 S11))
+- Mobile app Mortgage: `apps/mobile/src/features/mortgage/useMortgageData.ts` (selectMortgagePageFromRows)
 
 ### Home equity
 
@@ -1252,6 +1481,7 @@ Other code paths that compute it:
 Shown on:
 
 - Mortgage: `apps/web/app/features/mortgage/components/MortgageSummary/MortgageSummary.tsx`
+- Mobile app Mortgage: `apps/mobile/src/components/HomeEquityLine/HomeEquityLine.tsx`
 
 ### Recorded mortgage balance against its repayment schedule, equity and savings over time
 
@@ -1287,6 +1517,7 @@ Other code paths that compute it:
 Shown on:
 
 - Mortgage: `apps/web/app/containers/mortgage/MortgageContainer.tsx`
+- Mobile app Mortgage: `apps/mobile/src/features/mortgage/useMortgageData.ts` (through selectMortgagePageFromRows)
 
 ### Mortgage monthly payment (calculated)
 
@@ -1307,6 +1538,7 @@ Other code paths that compute it:
 Shown on:
 
 - Mortgage: `apps/web/app/containers/mortgage/MortgageContainer.tsx`
+- Mobile app Mortgage: `apps/mobile/src/features/mortgage/useMortgageData.ts` (through selectMortgagePageFromRows)
 
 ## Area: preferences
 
@@ -1326,10 +1558,12 @@ Other stores:
 Entered or changed by:
 
 - Settings: `apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx`
+- Mobile app Settings (Profile): `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx` (first and last name only)
 
 Read by:
 
 - Settings: `apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx`
+- Mobile app Settings (Profile): `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx`
 
 ### Partner mode toggle
 
@@ -1353,15 +1587,16 @@ Read by:
 - Debt: `apps/web/app/features/debt/components/AddDebtDialog/AddDebtDialog.tsx`
 - Savings: `apps/web/app/features/savings/components/AddSavingsAccountDialog/AddSavingsAccountDialog.tsx`
 - Budget: `apps/web/app/features/budget/components/BudgetEditor/BudgetEditor.tsx`
+- Mobile app Add or edit account: `apps/mobile/src/screens/AccountForm/AccountForm.tsx`
 
 ### Net worth choices (count the home, count the student loan)
 
 <a id="net-worth-choices"></a>
 
 - Id: `net-worth-choices` (stored fact)
-- Verdict: Broken. Findings: AI-8. Links: L52.
+- Verdict: Holds. Findings: AI-8. Links: L52.
 - Source of truth: `user_profiles.net_worth_counts_property, net_worth_counts_student_loan` in `apps/backend/src/entities/user-profile.entity.ts`
-- Note: Every page honours the choices. The AI net worth projection does not.
+- Note: Every page, the mobile app and the AI tools honour the choices. AI-8 fixed, project_net_worth starts from the picture's net worth under the saved choices.
 
 Other stores:
 
@@ -1370,6 +1605,7 @@ Other stores:
 Entered or changed by:
 
 - Settings: `apps/web/app/features/settings/components/NetWorthChoices`
+- Mobile app Settings (Profile): `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx`
 
 Read by:
 
@@ -1377,6 +1613,10 @@ Read by:
 - History: `apps/web/app/routes/app.accounts.history.tsx`
 - Backend account service: `apps/backend/src/modules/finance/account-intake.service.ts`
 - AI read tools: `packages/mcp/src/tools/read/common.ts`
+- AI simulate tools: `packages/mcp/src/tools/simulate/projectNetWorth.ts` (starts from the picture net worth under the saved choices (AI-8 fixed))
+- Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts`
+- Mobile app Accounts: `apps/mobile/src/features/accounts/accountsModel.ts`
+- Mobile app Net worth history: `apps/mobile/src/features/accounts/accountsModel.ts`
 
 ### Check-in day of the month
 
@@ -1393,11 +1633,14 @@ Other stores:
 Entered or changed by:
 
 - Settings: `apps/web/app/features/settings/components/CheckInDaySetting`
+- Mobile app Settings (Profile): `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx`
 
 Read by:
 
 - Dashboard: `packages/finance-engine/src/check-in-day.ts`
 - History: `apps/web/app/routes/app.accounts.history.tsx`
+- Mobile app Home: `apps/mobile/src/features/check-in/useCheckInData.ts`
+- Mobile app Accounts: `apps/mobile/src/features/accounts/accountsModel.ts`
 
 ### Enabled pages and dashboard widgets
 
@@ -1418,10 +1661,14 @@ Entered or changed by:
 - Onboarding: `apps/web/app/routes/app.onboarding.tsx`
 - Self Assessment: `apps/web/app/containers/tax/TaxContainer.tsx`
 - Dashboard: `apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx`
+- Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts` (the pages chosen, as enabled pages and widgets)
+- Mobile app Settings (Profile): `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx` (the Self Assessment switch)
+- Mobile app Self Assessment: `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx` (Turn on Self Assessment)
 
 Read by:
 
 - Dashboard: `apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx`
+- Mobile app Home: `apps/mobile/src/features/home/useSetupChecklist.ts`
 
 ### Setup checklist progress
 
@@ -1440,10 +1687,13 @@ Entered or changed by:
 
 - Dashboard: `apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx`
 - Budget: `apps/web/app/containers/budget/BudgetContainer.tsx` (marked by the action (finishing the budget, trying a months-of-cover what-if), never by a visit; a step already done sends nothing)
+- Mobile app Home: `apps/mobile/src/features/home/useSetupChecklist.ts`
+- Mobile app Budget: `apps/mobile/src/screens/Budget/Budget.tsx` (marks the budget step when the wizard finishes)
 
 Read by:
 
 - Dashboard: `apps/web/app/features/dashboard/components/SetupChecklist/SetupChecklist.tsx`
+- Mobile app Home: `apps/mobile/src/features/home/useSetupChecklist.ts`
 
 ### Currency and country
 
@@ -1530,6 +1780,7 @@ Entered or changed by:
 Read by:
 
 - Budget: `apps/web/app/containers/budget/BudgetContainer.tsx`
+- Mobile app Budget: `apps/mobile/src/features/budget/useBudgetData.ts`
 
 ### Budget lines
 
@@ -1548,6 +1799,8 @@ Entered or changed by:
 
 - Budget: `apps/web/app/containers/budget/BudgetContainer.tsx`
 - Onboarding: `apps/web/app/services/onboarding-seed.ts` (copies take-home, housing and other outgoings into rows once)
+- Mobile app Budget: `apps/mobile/src/screens/Budget/Budget.tsx` (add, edit, delete and the setup wizard)
+- Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts` (the same seed rows as web (buildOnboardingSeedJobs))
 
 Read by:
 
@@ -1557,6 +1810,11 @@ Read by:
 - Debt: `apps/web/app/features/debt/utils/debtInputs.ts`
 - AI read tools: `packages/mcp/src/tools/read/common.ts` (its own sums)
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
+- Mobile app Budget: `apps/mobile/src/features/budget/useBudgetData.ts`
+- Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts`
+- Mobile app Cards and loans: `apps/mobile/src/features/debt/useDebtData.ts`
+- Mobile app Retirement: `apps/mobile/src/features/retirement/useRetirementData.ts`
+- Mobile app Mortgage estimates: `apps/mobile/src/features/mortgage/useMortgageEstimatesData.ts`
 
 ### Which saved fact a budget line is linked to
 
@@ -1576,6 +1834,7 @@ Entered or changed by:
 - Budget: `apps/web/app/features/budget/components/BudgetEditor/BudgetEditor.tsx` (Use your take-home pay, saved rent or Link to an account links a line; Type my own figure unlinks it)
 - Budget: `apps/web/app/containers/budget/BudgetContainer.tsx` (the one-tap Link to an account note on a matching entry)
 - Budget: `apps/web/app/features/budget/components/BudgetSetupWizard/BudgetSetupWizard.tsx` (adds a savings or debt line linked to an account)
+- Mobile app Budget: `apps/mobile/src/components/BudgetSetupWizard/BudgetSetupWizard.tsx` (the wizard adds take-home and housing lines linked)
 
 Read by:
 
@@ -1586,6 +1845,7 @@ Read by:
 - AI read tools: `packages/mcp/src/tools/read/common.ts` (lists the picture's resolved rows; not resolved a second time)
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
 - Data export and erasure: `apps/backend/src/modules/privacy/account-export.service.ts` (a linked line exports with amount null and its link kind)
+- Mobile app Budget: `apps/mobile/src/features/budget/useBudgetData.ts`
 
 ### Which account a savings or debt budget line reads
 
@@ -1630,6 +1890,7 @@ Other stores:
 Entered or changed by:
 
 - Onboarding: `apps/web/app/features/onboarding/useFinishOnboarding.ts`
+- Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts`
 
 Read by:
 
@@ -1671,6 +1932,7 @@ Other code paths that compute it:
 Shown on:
 
 - Budget: `apps/web/app/containers/budget/BudgetContainer.tsx` (BudgetOverview, BudgetCategoryList, BreathingRoomBasis and RunwayCalculator call the same module's functions (E12 S10))
+- Mobile app Budget: `apps/mobile/src/features/budget/useBudgetData.ts` (selectBudgetPageFromRows)
 
 ### Left over each month and budget totals
 
@@ -1695,6 +1957,9 @@ Shown on:
 - Debt: `apps/web/app/features/debt/utils/debtInputs.ts`
 - AI read tools: `packages/mcp/src/tools/read/getBudgetSummary.ts`
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
+- Mobile app Budget: `apps/mobile/src/features/budget/useBudgetData.ts`
+- Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts` (the Home strip)
+- Mobile app Cards and loans: `apps/mobile/src/features/debt/useDebtData.ts`
 
 ### Safe to spend
 
@@ -1715,6 +1980,7 @@ Shown on:
 - Budget: `apps/web/app/features/budget/components/BudgetOverview/BudgetOverview.tsx`
 - Dashboard: `apps/web/app/routes/_index.tsx`
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
+- Mobile app Budget: `apps/mobile/src/features/budget/useBudgetData.ts`
 
 ### Breathing room (months of cover)
 
@@ -1723,7 +1989,8 @@ Shown on:
 - Id: `months-of-cover` (derived figure)
 - Verdict: Broken. Findings: BU-3, BU-7, AI-4. Links: L34, L55.
 - Computed by: `selectMonthsOfCover` in `packages/finance-engine/src/picture/selectors/months-of-cover.ts`
-- Built from: `budget-entries`, `account-balance`, `account-monthly-amount`, `ownership-share`
+- Built from: `budget-entries`, `account-balance`, `account-type`, `account-monthly-amount`, `ownership-share`
+- Note: The money to draw on is current, savings and investment balances at the person's share, each at no less than 0 (countsTowardBreathingRoom; pensions only behind BREATHING_ROOM_COUNTS_PENSIONS); overdrawn accounts are debt and left out.
 
 Other code paths that compute it:
 
@@ -1734,6 +2001,7 @@ Shown on:
 - Dashboard: `apps/web/app/routes/_index.tsx`
 - Budget: `apps/web/app/containers/budget/BudgetContainer.tsx`
 - AI read tools: `packages/mcp/src/tools/read/getFinancialSnapshot.ts`
+- Mobile app Budget: `apps/mobile/src/features/budget/useBudgetData.ts`
 
 ## Area: tax
 
@@ -1753,6 +2021,7 @@ Other stores:
 Entered or changed by:
 
 - Self Assessment: `apps/web/app/features/tax/taxActions.server.ts`
+- Mobile app Self Assessment: `apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx` (add, edit and delete; never sets or clears the linked account (decision 6))
 
 Read by:
 
@@ -1762,6 +2031,8 @@ Read by:
 - AI read tools: `packages/mcp/src/tools/read/getTaxYearPosition.ts`
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
 - Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
+- Mobile app Self Assessment: `apps/mobile/src/features/tax/useSelfAssessmentData.ts`
+- Mobile app Home: `apps/mobile/src/features/home/useSetupChecklist.ts` (the Self Assessment setup step)
 
 ### Share of a rental property, as used for tax
 
@@ -1778,7 +2049,8 @@ Other stores:
 
 Entered or changed by:
 
-- Accounts: `apps/web/app/features/accounts/accountFormBody.ts`
+- Accounts: `apps/web/app/routes/app.accounts._index.tsx`
+- Mobile app Add or edit account: `apps/mobile/src/features/accounts/useAccountForm.ts`
 
 Read by:
 
@@ -1786,6 +2058,7 @@ Read by:
 - Engine picture (headline figures): `packages/finance-engine/src/picture/selectors/estimated-tax-due.ts`
 - AI read tools: `packages/mcp/src/tools/read/getTaxYearPosition.ts`
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
+- Mobile app Self Assessment: `apps/mobile/src/features/tax/useSelfAssessmentData.ts`
 
 ### Self-employed invoicing settings (default hourly rate, business details, VAT number, invoice prefix and sequence)
 
@@ -1880,6 +2153,7 @@ Shown on:
 - AI read tools: `packages/mcp/src/tools/read/getTaxYearPosition.ts`
 - AI context pack: `packages/finance-engine/src/ai-context-pack.ts`
 - Public calculators: `packages/ui/src/calculators/Section24Calculator/Section24Calculator.tsx` (tax on rental income, entered figures only)
+- Mobile app Self Assessment: `apps/mobile/src/features/tax/useSelfAssessmentData.ts` (through selectSelfAssessmentPage, as web)
 
 ### Where the Personal Allowance is set (non-savings, savings, dividends)
 
@@ -1918,6 +2192,7 @@ Shown on:
 - Self Assessment: `apps/web/app/features/tax/components/TaxReservePanel/TaxReservePanel.tsx`
 - AI read tools: `packages/mcp/src/tools/read/getTaxYearPosition.ts`
 - Public calculators: `packages/ui/src/calculators/Section24Calculator/Section24Calculator.tsx`
+- Mobile app Self Assessment: `apps/mobile/src/features/tax/useSelfAssessmentData.ts`
 
 ### Invoice subtotal, VAT amount and total
 
@@ -1973,6 +2248,45 @@ Shown on:
 
 - Self Assessment: `apps/web/app/routes/app.self-assessment.tsx`
 - Invoicing and work log: `apps/web/app/routes/app.invoicing.tsx`
+- Mobile app Self Assessment: `apps/mobile/src/features/tax/useSelfAssessmentData.ts`
+
+### Self Assessment page (sources, estimate, payments on account, workings)
+
+<a id="self-assessment-page"></a>
+
+- Id: `self-assessment-page` (derived figure)
+- Verdict: Not checked. Findings: none. Links: L47, L48, L49, L50.
+- Computed by: `selectSelfAssessmentPage` in `packages/finance-engine/src/self-assessment-page.ts`
+- Built from: `tax-records`, `salary`, `employment-type`, `tax-region`, `rental-share-for-tax`, `account-balance`, `account-rate`
+- Note: Runs calculateUKTax (estimated-tax) on estimateInputsFor and estimateOptionsFor; web and the mobile app call the same builder. Added after the audit; not checked by it.
+
+Other code paths that compute it:
+
+- none
+
+Shown on:
+
+- Self Assessment: `apps/web/app/containers/tax/TaxContainer.tsx`
+- Mobile app Self Assessment: `apps/mobile/src/features/tax/useSelfAssessmentData.ts`
+
+### One Self Assessment source (records, totals and allowance comparison)
+
+<a id="self-assessment-source"></a>
+
+- Id: `self-assessment-source` (derived figure)
+- Verdict: Not checked. Findings: none. Links: L49.
+- Computed by: `selectSelfAssessmentSource` in `packages/finance-engine/src/self-assessment-page.ts`
+- Built from: `tax-records`, `rental-share-for-tax`, `account-balance`, `account-rate`
+- Note: Added after the audit; not checked by it.
+
+Other code paths that compute it:
+
+- none
+
+Shown on:
+
+- Self Assessment source page: `apps/web/app/containers/tax/TaxSourceContainer.tsx`
+- Mobile app Self Assessment: `apps/mobile/src/features/tax/useSelfAssessmentData.ts` (the source screen)
 
 ## Area: retirement
 
@@ -1992,12 +2306,14 @@ Other stores:
 Entered or changed by:
 
 - Retirement plan: `apps/web/app/routes/app.retirement.tsx`
+- Mobile app Retirement: `apps/mobile/src/data/retirementPlan.ts` (PUT /retirement-plan)
 
 Read by:
 
 - Retirement plan: `packages/finance-engine/src/retirement-input.ts`
 - AI read tools: `packages/mcp/src/tools/read/getRetirementPicture.ts`
 - AI simulate tools: `packages/mcp/src/tools/simulate/simulateRetirement.ts`
+- Mobile app Retirement: `apps/mobile/src/features/retirement/useRetirementData.ts`
 
 ### Estimated income in retirement
 
@@ -2011,13 +2327,14 @@ Read by:
 
 Other code paths that compute it:
 
-- none
+- `selectRetirementPage` [wrapper] in `packages/finance-engine/src/retirement-page.ts` (the page builder web and the mobile app both call; it runs calculateRetirementPlan)
 
 Shown on:
 
 - Retirement plan: `apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.tsx`
 - AI read tools: `packages/mcp/src/tools/read/getRetirementPicture.ts`
 - AI simulate tools: `packages/mcp/src/tools/simulate/simulateRetirement.ts`
+- Mobile app Retirement: `apps/mobile/src/features/retirement/useRetirementData.ts` (through selectRetirementPage)
 
 ## Area: mortgage
 
@@ -2037,7 +2354,8 @@ Other code paths that compute it:
 
 Shown on:
 
-- Mortgage: `packages/finance-engine/src/picture/selectors/housing-room.ts`
+- Mortgage estimates: `apps/web/app/containers/mortgage/MortgageEstimatesContainer.tsx` (mortgageEstimatesHousingRoom, with the savings and other spending switches)
+- Mobile app Mortgage estimates: `apps/mobile/src/screens/MortgageEstimates/MortgageEstimates.tsx`
 
 ### Estimated loan from monthly payment
 
@@ -2055,7 +2373,8 @@ Other code paths that compute it:
 
 Shown on:
 
-- Mortgage: `packages/finance-engine/src/mortgage-affordability.ts`
+- Mortgage estimates: `apps/web/app/features/mortgage/components/LoanFromPaymentTool/LoanFromPaymentTool.tsx`
+- Mobile app Mortgage estimates: `apps/mobile/src/components/MortgageEstimateTools/MortgageEstimateTools.tsx`
 
 ### Estimated borrowing range from income
 
@@ -2073,7 +2392,8 @@ Other code paths that compute it:
 
 Shown on:
 
-- Mortgage: `packages/finance-engine/src/mortgage-affordability.ts`
+- Mortgage estimates: `apps/web/app/features/mortgage/components/IncomeMultipleTool/IncomeMultipleTool.tsx`
+- Mobile app Mortgage estimates: `apps/mobile/src/components/MortgageEstimateTools/MortgageEstimateTools.tsx`
 
 ### Mortgage payment rate comparison
 
@@ -2091,7 +2411,10 @@ Other code paths that compute it:
 
 Shown on:
 
-- Mortgage: `packages/finance-engine/src/mortgage.ts`
+- Mortgage: `packages/finance-engine/src/mortgage-page.ts` (selectRateChange in the page builder)
+- Mobile app Mortgage: `apps/mobile/src/components/MortgageWhatIf/MortgageWhatIf.tsx`
+- Mortgage estimates: `apps/web/app/features/mortgage/components/RateChangeTool/RateChangeTool.tsx`
+- Mobile app Mortgage estimates: `apps/mobile/src/components/RateChangeTool/RateChangeTool.tsx`
 
 ### Mortgage balance and payment at fix end
 
@@ -2109,7 +2432,10 @@ Other code paths that compute it:
 
 Shown on:
 
-- Mortgage: `packages/finance-engine/src/mortgage.ts`
+- Mortgage: `packages/finance-engine/src/mortgage-page.ts` (selectRateChange in the page builder)
+- Mobile app Mortgage: `apps/mobile/src/components/MortgageWhatIf/MortgageWhatIf.tsx`
+- Mortgage estimates: `apps/web/app/features/mortgage/components/RateChangeTool/RateChangeTool.tsx`
+- Mobile app Mortgage estimates: `apps/mobile/src/components/RateChangeTool/RateChangeTool.tsx`
 
 ### Default mortgage rate band by LTV
 
@@ -2119,7 +2445,7 @@ Shown on:
 - Verdict: Holds. Findings: none. Links: none.
 - Computed by: `lookupMortgageRateBandForLtv` in `packages/finance-engine/src/mortgage-rate-assumptions.ts`
 - Built from: none
-- Note: E39 S1 (MA5): single home for LTV default rate assumptions (asOf 2026-11) and 6-month staleness check.
+- Note: E39 S1 (MA5): single home for LTV default rate assumptions (asOf 2026-11) and 6-month staleness check. No page or tool calls it today (only its tests); calculateBudgetLoanEstimate takes a rate band from its caller.
 
 Other code paths that compute it:
 
@@ -2146,7 +2472,8 @@ Other code paths that compute it:
 Shown on:
 
 - Mortgage estimates: `apps/web/app/features/mortgage/components/StampDutyEstimate/StampDutyEstimate.tsx`
-- Mortgage: `packages/finance-engine/src/mortgage-affordability.ts`
+- Mortgage estimates: `apps/web/app/features/mortgage/components/LoanFromPaymentTool/LoanFromPaymentTool.tsx` (through calculateBudgetLoanEstimate and calculateIncomeMultipleRange)
+- Mobile app Mortgage estimates: `apps/mobile/src/components/MortgageEstimateTools/MortgageEstimateTools.tsx`
 
 ### Estimated stamp duty (SDLT, LBTT, LTT)
 
@@ -2165,6 +2492,47 @@ Other code paths that compute it:
 Shown on:
 
 - Mortgage estimates: `apps/web/app/features/mortgage/components/StampDutyEstimate/StampDutyEstimate.tsx`
+- Mobile app Mortgage estimates: `apps/mobile/src/components/StampDutyEstimate/StampDutyEstimate.tsx`
+
+### Mortgage estimates starting figures (left before housing, saved salary, residential mortgage)
+
+<a id="mortgage-estimates-saved"></a>
+
+- Id: `mortgage-estimates-saved` (derived figure)
+- Verdict: Not checked. Findings: none. Links: none.
+- Computed by: `selectMortgageEstimatesSaved` in `packages/finance-engine/src/mortgage-estimates-page.ts`
+- Built from: `salary`, `typed-take-home`, `budget-entries`, `housing-cost`, `housing-status`, `account-balance`, `account-rate`, `mortgage-term-and-fix-end`, `home-value`
+- Note: The starting values the estimate tools prefill; every tool answer is what-if and nothing is stored. Added after the audit; not checked by it.
+
+Other code paths that compute it:
+
+- `selectMortgageEstimatesFromRows` [wrapper] in `packages/finance-engine/src/mortgage-estimates-page.ts` (the mobile app's entry: builds the picture's figures from the saved rows, then the same selection)
+
+Shown on:
+
+- Mortgage estimates: `apps/web/app/containers/mortgage/MortgageEstimatesContainer.tsx`
+- Mobile app Mortgage estimates: `apps/mobile/src/features/mortgage/useMortgageEstimatesData.ts`
+
+## Area: savings
+
+### Savings page (totals, interest, ISA allowance, recorded returns, forecast)
+
+<a id="savings-page"></a>
+
+- Id: `savings-page` (derived figure)
+- Verdict: Not checked. Findings: none. Links: L40, L41, L42.
+- Computed by: `selectSavingsPage` in `packages/finance-engine/src/savings-page.ts`
+- Built from: `account-balance`, `balance-history`, `account-rate`, `investment-return`, `account-monthly-amount`, `account-type`, `ownership-share`
+- Note: Reads savings-total, savings-interest and isa-allowance-used from their own functions. Added after the audit; not checked by it.
+
+Other code paths that compute it:
+
+- `selectSavingsPageFromRows` [wrapper] in `packages/finance-engine/src/savings-page.ts` (the mobile app's entry: builds the same page from the saved rows)
+
+Shown on:
+
+- Savings: `apps/web/app/containers/savings/SavingsContainer.tsx`
+- Mobile app Savings: `apps/mobile/src/features/savings/useSavingsData.ts`
 
 ## Browser storage and cookies
 
@@ -2188,8 +2556,8 @@ Every key the browser code writes. A key that holds user data names the fact it 
 | `flump_dev_session`                | cookie         | no        | none                                  | `apps/web/app/utils/devSession.server.ts`                    | test-only session for the end-to-end suite                                                                                                                                                                                                                                                                                                                                    |
 | `__Host-wos-session`               | cookie         | no        | none                                  | `apps/web/app/utils/sessionPolicy.server.ts`                 | the sealed sign-in session in production                                                                                                                                                                                                                                                                                                                                      |
 | `wos-session`                      | cookie         | no        | none                                  | `apps/web/app/utils/sessionPolicy.server.ts`                 | the sealed sign-in session in development, and the old production name that is cleared                                                                                                                                                                                                                                                                                        |
-| `flump.auth.refresh-token`         | secureStore    | no        | none                                  | `apps/mobile/src/auth/tokenStore.ts`                         | mobile app (E12 S2a): the WorkOS refresh token, the only value the app stores; iOS Keychain when unlocked, this device only, Android Keystore-encrypted and left out of Auto Backup; deleted on sign-out, a rejected refresh and a refused fresh token; kept by hand, as the scanner does not read apps/mobile until S7                                                       |
-| `flump.theme`                      | secureStore    | no        | none                                  | `apps/mobile/src/device/themePreference.ts`                  | mobile app (E12 S9): light or dark, absent for System, as web's flump-theme; the secure store only because it is the app's one store; kept through sign-out; kept by hand, as the scanner does not read apps/mobile until S7                                                                                                                                                  |
+| `flump.auth.refresh-token`         | secureStore    | no        | none                                  | `apps/mobile/src/auth/tokenStore.ts`                         | mobile app (E12 S2a): the WorkOS refresh token; iOS Keychain when unlocked, this device only, Android Keystore-encrypted and left out of Auto Backup; deleted on sign-out, a rejected refresh and a refused fresh token; kept by hand, as the scanner does not read apps/mobile                                                                                               |
+| `flump.theme`                      | secureStore    | no        | none                                  | `apps/mobile/src/device/themePreference.ts`                  | mobile app (E12 S9): light or dark, absent for System, as web's flump-theme; kept through sign-out, cleared by the reinstall wipe; kept by hand, as the scanner does not read apps/mobile                                                                                                                                                                                     |
 | `flump.motion`                     | secureStore    | no        | none                                  | `apps/mobile/src/device/motionPreference.ts`                 | mobile app (app redesign M2, A9, G6): reduce while Settings' Reduce motion or the header's Pause motion is on, absent otherwise (the orbs then follow the phone's Reduce Motion), as web's flump-motion; kept through sign-out, cleared by the reinstall wipe                                                                                                                 |
 | `flump.device-lock`                | secureStore    | no        | none                                  | `apps/mobile/src/device/storageKeys.ts`                      | mobile app (E12 S9): "on" while app lock is switched on, absent otherwise; a screen gate on this phone only; cleared on sign-out, session end, deletion and a reinstall; the check follows it from apps/mobile/src/auth since S9                                                                                                                                              |
 | `flump.hide-amounts`               | secureStore    | no        | none                                  | `apps/mobile/src/device/storageKeys.ts`                      | mobile app (E12 S18): "on" while Hide amounts is switched on, absent otherwise; Home and the Accounts list draw a mask in place of every amount on this phone only; an unreadable flag hides for that run and writes nothing; cleared on sign-out, session end, deletion and a reinstall, as flump.device-lock                                                                |

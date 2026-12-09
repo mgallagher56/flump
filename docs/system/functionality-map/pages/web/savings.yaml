@@ -3,7 +3,7 @@ app: web
 route: /app/savings
 title: Your savings
 auth: required
-purpose: View saved savings and investment balances, estimated 12-month interest, ISA allowance used, recorded investment returns, and test what-if growth or target-deposit timelines.
+purpose: View saved savings and investment balances, estimated 12-month interest, ISA allowance used, recorded investment returns, and test what-if growth (including a pay rise handed over from Take-home pay) or time-to-target deposit timelines, with a link to mortgage estimates.
 route_file: apps/web/app/routes/app.savings.tsx
 
 sections:
@@ -11,7 +11,7 @@ sections:
     component: apps/web/app/containers/savings/SavingsContainer.tsx
 
   - id: tax-rates-banner
-    component: apps/web/app/containers/savings/SavingsContainer.tsx
+    component: packages/ui/src/patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx
 
   - id: hero-and-kpis
     component: apps/web/app/features/savings/components/SavingsSummaryCards/SavingsSummaryCards.tsx

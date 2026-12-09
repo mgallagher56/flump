@@ -1,12 +1,15 @@
 id: mobile-accounts
 app: mobile
 route: /accounts
-title: Accounts
+title: Your accounts
 auth: required
-purpose: The Accounts tab (E12 S6), as web's accounts list. The total of the accounts listed with what it leaves out, the way to net worth history and the monthly check-in, then what you own, what you owe and what is not counted, each row one account opening its page. Read only; adding an account opens the website until S8.
+purpose: The Accounts tab (E12 S6, S8, S18), as web's accounts list. The line under the title and Add account, the total of the accounts listed with what it leaves out (Change what counts opens Settings, Profile; Add an estimate opens the add form as an estimate), the ways to net worth history and the monthly check-in, then what you own, what you owe and what is not counted, each row one account opening its page. With Hide amounts on, every amount here is the mask. A mortgage saved without its property link comes back here with web's notice. Restored offline it shows the saved figures with their age and no way to add.
 route_file: apps/mobile/app/(app)/(tabs)/accounts.tsx
 
 sections:
+  - id: header
+    component: apps/mobile/src/screens/Accounts/Accounts.tsx
+
   - id: net-worth-summary
     component: apps/mobile/src/screens/Accounts/Accounts.tsx
     facts_read:
@@ -17,6 +20,12 @@ sections:
     figures_shown:
       - net-worth
 
+  - id: net-worth-basis
+    component: apps/mobile/src/components/NetWorthBasisLine/NetWorthBasisLine.tsx
+    facts_read:
+      - net-worth-choices
+      - account-type
+
   - id: accounts-lists
     component: apps/mobile/src/components/AccountGroup/AccountGroup.tsx
     facts_read:
@@ -26,7 +35,8 @@ sections:
       - ownership-share
       - net-worth-choices
     figures_shown:
-      - net-worth
+      - account-groups
+      - account-shown-balance
       - total-debts
 
   - id: empty-state

@@ -3,7 +3,7 @@ app: web
 route: /app/pension
 title: Your pension
 auth: required
-purpose: View total pension pot value, monthly contributions going in, workplace pension details, UK pension rules, and model how changing contribution percentages affects take-home pay.
+purpose: View total pension pot value and what goes in each month, edit workplace pension rates and how they are paid, manage pension pots, read UK pension rules, model how changing contribution percentages affects take-home pay, see a Personal Allowance taper note when it applies, and open the retirement plan.
 route_file: apps/web/app/routes/app.pension.tsx
 
 sections:
@@ -34,6 +34,13 @@ sections:
       - account-name
       - account-balance
       - account-rate
+      - account-monthly-amount
+
+  - id: pots-list
+    component: apps/web/app/features/pension/components/PensionAccountsList/PensionAccountsList.tsx
+    facts_read:
+      - account-name
+      - account-balance
       - account-monthly-amount
 
   - id: pension-rules

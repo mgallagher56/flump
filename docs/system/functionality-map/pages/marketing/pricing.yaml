@@ -3,15 +3,15 @@ app: marketing
 route: /pricing
 title: Pricing | Flump
 auth: public
-purpose: Show that Flump is free during the beta, what the beta includes, and note any possible future paid plan without a price set.
+purpose: Show that Flump is free during the beta and what the one plan includes, offer the interactive preview and the invite sign-in line, and, unless VITE_SHOW_PAID_PLAN is "false" at build time, one quiet line saying a paid plan may come later with its price not set.
 route_file: apps/marketing/src/pages/PricingPage/PricingPage.tsx
 
 sections:
   - id: site-header
     component: apps/marketing/src/components/Header/Header.tsx
 
-  - id: header
-    component: apps/marketing/src/pages/PricingPage/PricingPage.tsx
+  - id: hero
+    component: apps/marketing/src/components/HeroBand/HeroBand.tsx
 
   - id: beta-plan
     component: apps/marketing/src/pages/PricingPage/PricingPage.tsx

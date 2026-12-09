@@ -3,13 +3,18 @@ app: mobile
 route: /check-in
 title: Monthly check-in
 auth: required
-purpose: The monthly check-in on a phone (E12 S3), matching the web walk-through. One card per account in the engine's order, Update or No change (Keep this figure on a calculated loan), the one-press keep for the rest, then the summary. Each answer is saved with PUT /v1/snapshots/:month and checkIn true.
+purpose: The monthly check-in on a phone (E12 S3), opened from Home's check-in row, the Accounts list and net worth history, matching the web walk-through. One card per account in the engine's order, Update or No change (Keep this figure on a calculated loan), the one-press keep for the rest, then the summary. Each answer is saved with PUT /v1/snapshots/:month and checkIn true; saved data is read again when it closes. With no accounts it says so, and its "Add an account on the website" opens the marketing site's home page (the marketing origin), not the app's add form. Signed in only; any other state goes back to the first route.
 route_file: apps/mobile/app/(app)/check-in.tsx
 
 sections:
+  - id: empty-state
+    component: apps/mobile/src/screens/CheckIn/CheckIn.tsx
+
   - id: cards
     component: apps/mobile/src/screens/CheckIn/CheckIn.tsx
     facts_read:
+      - account-name
+      - account-type
       - account-balance
       - balance-history
       - check-in-done

@@ -1,14 +1,14 @@
 id: tool-detail
 app: web
 route: /tools/:slug
-title: Public money calculator
+title: The calculator's name (from the tool catalogue in @repo/ui/tools)
 auth: public
-purpose: Run one of eight public UK money calculators locally without signing in, read its guide and FAQ, or open the interactive preview.
+purpose: Run one of eight public UK money calculators in the browser without signing in, read its guide and FAQ, or open the marketing site's interactive preview. Older slugs redirect permanently to the canonical one; an unknown slug is a 404.
 route_file: apps/web/app/routes/tools.$slug.tsx
 
 sections:
   - id: breadcrumbs
-    component: apps/web/app/routes/tools.$slug.tsx
+    component: packages/ui/src/tools/ToolBreadcrumbs/ToolBreadcrumbs.tsx
 
   - id: header
     component: apps/web/app/routes/tools.$slug.tsx
@@ -17,4 +17,7 @@ sections:
     component: apps/web/app/routes/tools.$slug.tsx
 
   - id: guide
-    component: apps/web/app/routes/tools.$slug.tsx
+    component: packages/ui/src/tools/ToolGuide/ToolGuide.tsx
+
+  - id: signed-out-footer
+    component: apps/web/app/features/signed-out/components/SignedOutFooter/SignedOutFooter.tsx

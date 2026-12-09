@@ -1,9 +1,9 @@
 id: mobile-account-detail
 app: mobile
 route: /accounts/:id
-title: Account detail
+title: Account
 auth: required
-purpose: One account's page (E12 S6), also opened by flump://accounts/<id>, as web's. The balance or amount owed with the line that dates it, a joint account's whole beside the share, then its balance history with the chart, its summary and every month. Edit opens the edit form, and the quick update saves a new balance in place (S8); goals stay on the website. An unknown id says so with Back to accounts.
+purpose: One account's page (E12 S6, S8, S11), also opened by flump://accounts/<id>, as web's; the header carries the account's name. The balance or amount owed with the line that dates it, a joint account's whole beside the share, Edit (which opens the edit form, where delete sits), the quick update that saves a new balance in place, its balance history with the chart, its summary and every month, then a mortgage's or debt's link to the app's Mortgage or Cards and loans page. Goals and the estimated return stay on the website and the page says so. An unknown id says so with Back to accounts. Restored offline it shows the saved figures with their age.
 route_file: apps/mobile/app/(app)/accounts/[id].tsx
 
 sections:
@@ -16,15 +16,25 @@ sections:
       - ownership-share
       - balance-history
       - net-worth-choices
-
-  - id: balance-history
-    component: apps/mobile/src/components/ChartFigure/ChartFigure.tsx
-    facts_read:
-      - account-balance
-      - balance-history
+    figures_shown:
+      - account-shown-balance
 
   - id: quick-balance-update
     component: apps/mobile/src/components/QuickBalanceUpdate/QuickBalanceUpdate.tsx
     facts_read:
       - account-balance
       - ownership-share
+
+  - id: balance-history
+    component: apps/mobile/src/components/ChartFigure/ChartFigure.tsx
+    facts_read:
+      - account-balance
+      - balance-history
+    figures_shown:
+      - account-balance-series
+      - series-change
+
+  - id: owner-page-link
+    component: apps/mobile/src/screens/AccountDetail/AccountDetail.tsx
+    facts_read:
+      - account-type

@@ -335,7 +335,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
           "See this tax year's figures beside last year's.",
           "Copy recurring records into a new tax year instead of typing them again.",
         ],
-        app: { page: "self-assessment", section: "records-and-years-drawers" },
+        app: { page: "self-assessment", section: "year-by-year-drawer" },
         more: areaLink("pay", "more-detail"),
         tag: "off-by-default",
       },

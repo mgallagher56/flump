@@ -3,12 +3,15 @@ app: web
 route: /app/take-home
 title: Take-home pay
 auth: required
-purpose: View estimated monthly take-home pay from saved salary, tax region, pension, and student loan settings, inspect deductions, and model a pay rise or marginal tax rate.
+purpose: View estimated monthly take-home pay from saved salary, tax region, pension, and student loan settings, inspect deductions, and model a pay rise (and hand it to the savings what-if) or what the next pound of pay keeps; prompts for missing details when the estimate cannot be made.
 route_file: apps/web/app/routes/app.take-home.tsx
 
 sections:
   - id: header
     component: apps/web/app/containers/takeHome/TakeHomeContainer.tsx
+
+  - id: tax-rates-banner
+    component: packages/ui/src/patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx
 
   - id: hero-and-kpis
     component: apps/web/app/features/take-home/components/TakeHomeCalculator/TakeHomeCalculator.tsx

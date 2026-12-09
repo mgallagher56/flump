@@ -6,9 +6,9 @@ Each line is a statement a user would expect to be true, with the verdict from t
 
 | Verdict                                   | Count |
 | ----------------------------------------- | ----- |
-| Holds                                     | 46    |
-| Holds with a manual step or a delay       | 6     |
-| Broken                                    | 11    |
+| Holds                                     | 51    |
+| Holds with a manual step or a delay       | 4     |
+| Broken                                    | 8     |
 | Duplicated (two stores that can disagree) | 11    |
 | Not checked                               | 0     |
 
@@ -64,7 +64,7 @@ Each line is a statement a user would expect to be true, with the verdict from t
 | L26 | Nothing held in the browser ever overrides or stands in for a saved salary, region or pension rate.                                                                | Holds with a manual step or a delay       | code       | PP-9, CS-7       |
 | L27 | Pension rates saved on Profile are the rates on Pension, Take-home, Retirement and the Dashboard; the 5% and 3% row defaults are never shown as the user's choice. | Holds                                     | browser    | none             |
 | L28 | Year of birth saved on Profile is the age used on Retirement and in AI output.                                                                                     | Holds                                     | code       | none             |
-| L29 | Tax region saved on Profile is used by Take-home, Self Assessment, the pension tax-trap notice and AI output.                                                      | Broken                                    | browser    | SA-3, PP-8       |
+| L29 | Tax region saved on Profile is used by Take-home, Self Assessment, the pension tax-trap notice and AI output.                                                      | Holds                                     | browser    | SA-3, PP-8       |
 | L30 | Student loan plan has one store: the plan on a student loan account and the plans on the profile agree, and take-home uses it.                                     | Duplicated (two stores that can disagree) | browser    | PP-7, SD-9, DB-7 |
 | L31 | Take-home pay is the same figure on the Dashboard, Take-home, Budget, Pension, safe to spend and in AI output.                                                     | Duplicated (two stores that can disagree) | browser    | BU-1, PP-5       |
 | L32 | Second income, rental income and monthly take-home fields on the profile are used by a figure.                                                                     | Broken                                    | code       | PP-10, DB-2      |
@@ -95,10 +95,10 @@ Each line is a statement a user would expect to be true, with the verdict from t
 
 | Id  | Statement                                                                                                                      | Verdict                                   | Checked in | Findings |
 | --- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- | ---------- | -------- |
-| L44 | A card or loan added in Accounts appears on Debt with the same balance, rate, limit, 0% end date and payment, and the reverse. | Holds with a manual step or a delay       | code       | SD-8     |
+| L44 | A card or loan added in Accounts appears on Debt with the same balance, rate, limit, 0% end date and payment, and the reverse. | Holds                                     | code       | SD-8     |
 | L45 | Total debts is the same on the Dashboard, Debt, Accounts and in AI output.                                                     | Duplicated (two stores that can disagree) | code       | SD-6     |
 | L46 | The debt-free date and interest are the same on the Dashboard, Debt and in AI output.                                          | Duplicated (two stores that can disagree) | code       | SD-6     |
-| L72 | A 0% end date saved on a card changes the interest estimate from that date.                                                    | Broken                                    | code       | SD-4     |
+| L72 | A 0% end date saved on a card changes the interest estimate from that date.                                                    | Holds                                     | code       | SD-4     |
 
 ## H. Self Assessment
 
@@ -111,12 +111,12 @@ Each line is a statement a user would expect to be true, with the verdict from t
 
 ## I. Check-in, history and net worth
 
-| Id  | Statement                                                                                             | Verdict                             | Checked in | Findings   |
-| --- | ----------------------------------------------------------------------------------------------------- | ----------------------------------- | ---------- | ---------- |
-| L51 | Net worth today is the same on the Dashboard, Accounts, the latest point in History and in AI output. | Holds with a manual step or a delay | code       | CH-1, CH-5 |
-| L52 | The net worth choices apply to every net worth figure, including History and AI output.               | Broken                              | code       | AI-8       |
-| L53 | The check-in day saved in Settings drives when the check-in card appears.                             | Holds                               | code       | none       |
-| L54 | The Calculated balance offered in the check-in uses the saved rate and payment of that account.       | Holds                               | code       | none       |
+| Id  | Statement                                                                                             | Verdict | Checked in | Findings   |
+| --- | ----------------------------------------------------------------------------------------------------- | ------- | ---------- | ---------- |
+| L51 | Net worth today is the same on the Dashboard, Accounts, the latest point in History and in AI output. | Holds   | code       | CH-1, CH-5 |
+| L52 | The net worth choices apply to every net worth figure, including History and AI output.               | Holds   | code       | AI-8       |
+| L53 | The check-in day saved in Settings drives when the check-in card appears.                             | Holds   | code       | none       |
+| L54 | The Calculated balance offered in the check-in uses the saved rate and payment of that account.       | Holds   | code       | none       |
 
 ## J. Joint ownership
 

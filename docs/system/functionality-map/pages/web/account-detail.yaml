@@ -1,9 +1,9 @@
 id: account-detail
 app: web
 route: /app/accounts/:account
-title: Account detail
+title: The account's name
 auth: required
-purpose: View an account's current balance, update its balance quickly, set or manage an account goal, inspect balance history, and edit or delete the account.
+purpose: View an account's current balance (or amount owed), update its balance quickly, set or manage an account goal, inspect its monthly balance history, edit or delete the account, and jump to the mortgage or debt page for those account types.
 route_file: apps/web/app/routes/app.accounts.$account.tsx
 
 sections:
@@ -18,6 +18,9 @@ sections:
       - account-balance
       - balance-history
       - net-worth-choices
+      - ownership-share
+    figures_shown:
+      - account-shown-balance
 
   - id: quick-balance-update
     component: apps/web/app/features/accounts/components/QuickBalanceUpdate/QuickBalanceUpdate.tsx
@@ -40,6 +43,15 @@ sections:
       - account-rate
       - account-monthly-amount
       - investment-return
+      - ownership-share
+    figures_shown:
+      - account-balance-series
+      - series-change
+
+  - id: owner-page-link
+    component: apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.tsx
+    facts_read:
+      - account-type
 
   - id: edit-account-dialog
     component: apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx

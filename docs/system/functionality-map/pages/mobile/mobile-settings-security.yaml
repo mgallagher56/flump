@@ -1,11 +1,15 @@
 id: mobile-settings-security
 app: mobile
 route: /settings/security
-title: Security settings
+title: Security
 auth: required
-purpose: Web's How you sign in on a phone (E12 S9). The account email, read only, and Change password, which opens web's Security settings in the system browser; the app never shows or takes a password. Restored offline it reads nothing and the button waits for a connection.
+purpose: Web's How you sign in on a phone (E12 S9, S16). The account email, read only, and Change password, which opens web's Security settings in the system browser; the app never shows or takes a password. Then a Connect AI row that opens the app's Connect AI page. Web's invites and Imports sections are not here. Restored offline it reads nothing and the button waits for a connection.
 route_file: apps/mobile/app/(app)/settings/security.tsx
 
 sections:
   - id: sign-in
+    component: apps/mobile/src/screens/SettingsSecurity/SettingsSecurity.tsx
+    facts_read:
+      - sign-in-email
+  - id: connect-ai
     component: apps/mobile/src/screens/SettingsSecurity/SettingsSecurity.tsx

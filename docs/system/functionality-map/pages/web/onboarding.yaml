@@ -3,12 +3,18 @@ app: web
 route: /app/onboarding
 title: Set up Flump
 auth: required
-purpose: Enter initial income, housing, savings, pension, and debt details in a four-step guided setup, or save and exit to continue later.
+purpose: Enter initial income, housing, savings, pension, and debt details in a four-step guided setup (income, housing, savings and debts, review), starting from a salary carried over from a public calculator when there is one, see which sections will be switched on, or save and exit to continue later.
 route_file: apps/web/app/routes/app.onboarding.tsx
 
 sections:
   - id: header
     component: apps/web/app/features/onboarding/components/OnboardingHeader/OnboardingHeader.tsx
+
+  - id: progress-stepper
+    component: apps/web/app/features/onboarding/components/OnboardingFlow/OnboardingFlow.tsx
+
+  - id: tax-rates-banner
+    component: packages/ui/src/patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx
 
   - id: seed-banner
     component: apps/web/app/features/onboarding/components/SeedBanner/SeedBanner.tsx

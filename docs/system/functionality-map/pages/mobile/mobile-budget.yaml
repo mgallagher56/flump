@@ -1,9 +1,9 @@
 id: mobile-budget
 app: mobile
 route: /budget
-title: Budget
+title: Your budget
 auth: required
-purpose: The Budget tab (E12 S10), as web's Budget page for the same rows. The rates sentence, what is left over each month with safe to spend, money in and going out, where the money goes, Breathing room with the switches that set which entries are essential, the what-if zone (nothing in it is saved or sent) and the debt help line. Edit budget adds, changes and deletes the person's own sole, unlinked entries; a mortgage holder's housing row opens the app's Mortgage screen (S11); Add common budget items opens the setup wizard (S15), which adds the common entries the budget lacks with empty amounts and then opens the editor; linked and joint entries and categories open the website until S12.
+purpose: The Budget tab (E12 S10, S15), as web's Budget page for the same rows. The line under the title, the rates banner, what is left over each month with safe to spend, money in and going out (each with its working), where the money goes, Breathing room with the switches that set which entries are essential, the what-if zone (nothing in it is saved or sent) and the debt help line. Edit budget opens the editor in place, where the person's own sole, unlinked entries are added, changed and deleted in a sheet; a mortgage holder's housing row opens the app's Mortgage page; Add common budget items (and ?setup=common from setup's Finish) opens the setup wizard, which adds the common entries the budget lacks with empty amounts and then opens the editor. Linked and joint entries, categories and housing, and Add your salary, still open the website. Restored offline it shows the saved figures with their age and no editing.
 route_file: apps/mobile/app/(app)/(tabs)/budget.tsx
 
 sections:

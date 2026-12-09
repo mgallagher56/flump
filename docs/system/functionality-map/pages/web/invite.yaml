@@ -1,9 +1,9 @@
 id: invite
 app: web
 route: /invite
-title: Invite
+title: The outcome (You already have access, This invite link cannot be used, or We could not use this invite link right now)
 auth: public
-purpose: Redeem a private-beta invite token from the invite cookie or show a clear message when the invite link cannot be used.
+purpose: Redeem a private-beta invite token from the invite cookie. A signed-out person goes to sign-up first, a successful redemption opens the app, and otherwise one plain page says the person already has access or the link cannot be used.
 route_file: apps/web/app/routes/invite._index.tsx
 
 sections:

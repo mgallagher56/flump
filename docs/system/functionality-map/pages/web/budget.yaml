@@ -3,11 +3,17 @@ app: web
 route: /app/budget
 title: Your budget
 auth: required
-purpose: See what is left over each month and safe to spend, edit income and spending lines, toggle essential items for breathing room, and test runway scenarios.
+purpose: See what is left over each month and safe to spend, add common budget items with a setup wizard, edit income and spending lines and categories, link lines to saved take-home, housing or account amounts, mark essential items for breathing room, and test runway scenarios.
 route_file: apps/web/app/routes/app.budget.tsx
 
 sections:
   - id: header
+    component: apps/web/app/containers/budget/BudgetContainer.tsx
+
+  - id: tax-rates-banner
+    component: packages/ui/src/patterns/TaxRatesStatusBanner/TaxRatesStatusBanner.tsx
+
+  - id: empty-state
     component: apps/web/app/containers/budget/BudgetContainer.tsx
 
   - id: overview
@@ -24,6 +30,7 @@ sections:
       - left-over
       - safe-to-spend
       - take-home
+      - budget-page
 
   - id: link-notice
     component: apps/web/app/features/budget/components/BudgetLinkNotice/BudgetLinkNotice.tsx
@@ -44,6 +51,15 @@ sections:
       - housing-cost
       - budget-entry-link-kind
       - budget-entry-link-account
+    figures_shown:
+      - budget-page
+
+  - id: account-link-notices
+    component: apps/web/app/features/budget/components/AccountLinkNotice/AccountLinkNotice.tsx
+    facts_read:
+      - budget-entries
+      - account-name
+      - account-monthly-amount
 
   - id: editor
     component: apps/web/app/features/budget/components/BudgetEditor/BudgetEditor.tsx
@@ -71,6 +87,15 @@ sections:
       - budget-entries
     figures_shown:
       - months-of-cover
+      - budget-page
+
+  - id: breathing-room-basis
+    component: apps/web/app/features/budget/components/BreathingRoomBasis/BreathingRoomBasis.tsx
+    facts_read:
+      - account-balance
+      - account-type
+      - balance-history
+      - budget-entries
 
   - id: runway-calculator
     component: apps/web/app/features/budget/components/RunwayCalculator/RunwayCalculator.tsx
@@ -79,6 +104,9 @@ sections:
       - budget-entries
     figures_shown:
       - months-of-cover
+
+  - id: debt-help-line
+    component: packages/ui/src/patterns/DebtHelpLink/DebtHelpLink.tsx
 
   - id: add-category-modal
     component: apps/web/app/features/budget/components/AddCategoryModal/AddCategoryModal.tsx

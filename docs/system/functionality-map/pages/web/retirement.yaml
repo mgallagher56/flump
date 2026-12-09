@@ -3,7 +3,7 @@ app: web
 route: /app/retirement
 title: Retirement plan
 auth: required
-purpose: See an estimate of yearly retirement income from saved pots and State Pension, test what-if changes, and save retirement plan details.
+purpose: See an estimate of yearly retirement income from saved pots and State Pension, test what-if changes with a pot chart and a year-by-year schedule, read UK rules on unused pension allowance (and pensions for the self-employed), and save retirement plan details.
 route_file: apps/web/app/routes/app.retirement.tsx
 
 sections:
@@ -46,6 +46,21 @@ sections:
       - tax-region
     figures_shown:
       - retirement-income
+
+  - id: pot-chart
+    component: apps/web/app/features/retirement/components/RetirementPotChart/RetirementPotChart.tsx
+    facts_read:
+      - retirement-plan
+      - account-balance
+    figures_shown:
+      - retirement-income
+
+  - id: counted-towards-retirement
+    component: apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.tsx
+    facts_read:
+      - retirement-plan
+      - balance-history
+      - account-type
 
   - id: workplace-salary-notice
     component: apps/web/app/features/retirement/components/WorkplaceSalaryNotSet/WorkplaceSalaryNotSet.tsx

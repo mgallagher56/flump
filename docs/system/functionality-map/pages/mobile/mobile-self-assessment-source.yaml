@@ -3,7 +3,7 @@ app: mobile
 route: /self-assessment/:source
 title: Income source
 auth: required
-purpose: One Self Assessment income source (self-employed, rental, savings or PAYE) in one tax year, also opened by flump://self-assessment/<source>?year=2026-27 (E12 S13), as web's source page for the same records. Income and expenses for the year, the estimate's notice when there is one, and the records, added, edited and deleted in a sheet. The allowance comparison is a website link. Offline it shows Offline; an unknown source shows not found with one way back, to More.
+purpose: One Self Assessment income source (Self-employed, Rental property, Savings and dividends or Employment (PAYE)) in one tax year, opened from the Self Assessment page's income sources; the header carries the source's name. Also opened by flump://self-assessment/<source>?year=2026-27 (E12 S13), as web's source page for the same records. Income and expenses for the year, the estimate's notice when there is one, and the records, added, edited and deleted in a sheet. The allowance comparison is a website link. Offline it shows Offline; an unknown source shows not found with one way back, to More.
 route_file: apps/mobile/app/(app)/self-assessment/[source].tsx
 
 sections:
@@ -23,6 +23,11 @@ sections:
 
   - id: records-section
     component: apps/mobile/src/screens/SelfAssessmentSource/SelfAssessmentSource.tsx
+    facts_read:
+      - tax-records
+
+  - id: record-sheet
+    component: apps/mobile/src/components/TaxRecordForm/TaxRecordForm.tsx
     facts_read:
       - tax-records
 
