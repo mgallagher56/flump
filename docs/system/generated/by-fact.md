@@ -50,6 +50,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Partner mode toggle](#partner-mode)                                                                                                     | fact   | preferences | Holds                                     |
 | [Net worth choices (count the home, count the student loan)](#net-worth-choices)                                                         | fact   | preferences | Holds                                     |
 | [Check-in day of the month](#check-in-day)                                                                                               | fact   | preferences | Holds                                     |
+| [Phone bottom bar middle tabs](#phone-tabs)                                                                                              | fact   | preferences | Holds                                     |
 | [Enabled pages and dashboard widgets](#enabled-pages-and-widgets)                                                                        | fact   | preferences | Holds                                     |
 | [Setup checklist progress](#setup-checklist)                                                                                             | fact   | preferences | Holds                                     |
 | [Account name](#account-name)                                                                                                            | fact   | accounts    | Not checked                               |
@@ -131,7 +132,7 @@ Other stores:
 Entered or changed by:
 
 - Onboarding: `apps/web/app/features/onboarding/useFinishOnboarding.ts` (salary mode only; take-home mode leaves the salary empty (decision 2))
-- Settings: `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx`
+- Profile: `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx`
 - Pension: `apps/web/app/containers/pension/PensionContainer.tsx`
 - Self Assessment: `apps/web/app/features/tax/taxActions.server.ts`
 - Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts` (salary mode only, as web (onboardingProfileUpdate in the engine))
@@ -201,7 +202,7 @@ Other stores:
 Entered or changed by:
 
 - Onboarding: `apps/web/app/features/onboarding/useFinishOnboarding.ts`
-- Settings: `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx`
+- Profile: `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx`
 - Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts`
 - Mobile app Pay: `apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx`
 
@@ -228,7 +229,7 @@ Other stores:
 Entered or changed by:
 
 - Onboarding: `apps/web/app/features/onboarding/useFinishOnboarding.ts`
-- Settings: `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx`
+- Profile: `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx`
 - Pension: `apps/web/app/containers/pension/PensionContainer.tsx`
 - Reset financial data: `apps/backend/src/modules/profile/profile-view.ts` (reset stores not set (null) for the three answers (AI-12))
 - Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts` (pension_percent and is_salary_sacrifice)
@@ -262,7 +263,7 @@ Other stores:
 Entered or changed by:
 
 - Onboarding: `apps/web/app/features/onboarding/useFinishOnboarding.ts`
-- Settings: `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx`
+- Profile: `apps/web/app/features/settings/components/AgeAndPaySection/AgeAndPaySection.tsx`
 - Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts`
 
 Read by:
@@ -287,7 +288,7 @@ Other stores:
 Entered or changed by:
 
 - Onboarding: `apps/web/app/features/onboarding/useFinishOnboarding.ts`
-- Settings: `apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx`
+- Profile: `apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx`
 - Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts`
 - Mobile app Pay: `apps/mobile/src/components/PayDetailsForm/PayDetailsForm.tsx`
 
@@ -317,7 +318,7 @@ Other stores:
 Entered or changed by:
 
 - Onboarding: `apps/web/app/features/onboarding/useFinishOnboarding.ts`
-- Settings: `apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx`
+- Profile: `apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx`
 - Accounts: `apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.tsx` (writes the account copy, and the backend writes the profile when it has no plan)
 - Accounts: `apps/backend/src/modules/finance/student-loan-plan-profile.ts` (on saving a Student Loan account with a plan, in the same transaction, only when the profile has none (null or no loan); a saved profile plan is never overwritten)
 - Mobile app Onboarding: `apps/mobile/src/data/onboarding.ts`
@@ -1557,12 +1558,12 @@ Other stores:
 
 Entered or changed by:
 
-- Settings: `apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx`
+- Profile: `apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx`
 - Mobile app Settings (Profile): `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx` (first and last name only)
 
 Read by:
 
-- Settings: `apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx`
+- Profile: `apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx`
 - Mobile app Settings (Profile): `apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx`
 
 ### Partner mode toggle
@@ -1579,7 +1580,7 @@ Other stores:
 
 Entered or changed by:
 
-- Settings: `apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx`
+- Profile: `apps/web/app/features/settings/components/ProfileSections/ProfileSections.tsx`
 
 Read by:
 
@@ -1642,6 +1643,29 @@ Read by:
 - Mobile app Home: `apps/mobile/src/features/check-in/useCheckInData.ts`
 - Mobile app Accounts: `apps/mobile/src/features/accounts/accountsModel.ts`
 
+### Phone bottom bar middle tabs
+
+<a id="phone-tabs"></a>
+
+- Id: `phone-tabs` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `user_profiles.phone_tabs` in `apps/backend/src/entities/user-profile.entity.ts`
+- Note: Owner decision 9 Dec 2026. Null shows DEFAULT_PHONE_TABS. The mobile reader is added by the pull request that builds it; until then the app shows the default tabs.
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- Settings: `apps/web/app/features/settings/components/PhoneTabsSetting/PhoneTabsSetting.tsx` (Settings, General: three pickers (a repeat swaps) and Use the default tabs (null))
+
+Read by:
+
+- Settings: `packages/api-contract/src/domains/phone-tabs.ts` (resolvePhoneTabs: the three tabs the web phone bar and the mobile app show)
+- App navigation (header: `apps/web/app/components/navigation/navConfig.ts` (bottomBarTabs: the web phone bar and its drawer, from the saved profile)
+- Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
+
 ### Enabled pages and dashboard widgets
 
 <a id="enabled-pages-and-widgets"></a>
@@ -1657,7 +1681,7 @@ Other stores:
 
 Entered or changed by:
 
-- Settings: `apps/web/app/features/settings/components/ProfileTab/ProfileTab.tsx`
+- Settings: `apps/web/app/features/settings/components/SectionsYouUse/SectionsYouUse.tsx`
 - Onboarding: `apps/web/app/routes/app.onboarding.tsx`
 - Self Assessment: `apps/web/app/containers/tax/TaxContainer.tsx`
 - Dashboard: `apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx`

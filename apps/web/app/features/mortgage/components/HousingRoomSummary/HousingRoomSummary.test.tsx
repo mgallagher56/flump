@@ -121,8 +121,8 @@ describe("HousingRoomSummary", () => {
       />,
     );
 
-    expect(screen.getByText(/Add your salary in Settings/)).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Open Settings" }));
+    expect(screen.getByText(/Add your salary in Profile/)).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open Profile" }));
     expect(onNavigate).toHaveBeenCalledWith("/app/profile");
     fireEvent.click(screen.getByRole("button", { name: "Open Budget" }));
     expect(onNavigate).toHaveBeenCalledWith("/app/budget");

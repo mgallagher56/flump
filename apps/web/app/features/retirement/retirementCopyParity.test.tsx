@@ -6,7 +6,7 @@ import { PLAN_TO_AGE_LABEL, UNTIL_AGE_PREFIX } from "@flump/finance-engine/retir
 import { describe, expect, it } from "vite-plus/test";
 
 /**
- * The mobile Retirement screen says what web's Retirement plan page says (E12 S21, plan 9.10f). The
+ * The mobile Retirement screen says what web's Retirement page says (E12 S21, plan 9.10f). The
  * app keeps its words in `apps/mobile/src/copy/retirement.ts`; this test, run by web's suite so a
  * web-only change fails at once, pins them to web's own words in the page's components. The mobile
  * file sits outside this project, so it is loaded by path (as `pensionCopyParity.test.tsx`). Every
@@ -51,10 +51,13 @@ const scenarioZone = source(
 );
 const conflictSource = source("../../services/conflict.ts");
 
-describe("the mobile Retirement screen says what web's Retirement plan page says", () => {
+describe("the mobile Retirement screen says what web's Retirement page says", () => {
   it("the page title and the hero's words", async () => {
     const { RETIREMENT_PAGE: p } = await load();
-    expect(planner).toContain(`<PageHeader title="${p.title}"`);
+    // Web renamed the page "Your retirement" (feature review names, December 2026); the app's
+    // title follows in its own change. Once it does, this fails: compare p.title again.
+    expect(planner).toContain(`<PageHeader title="Your retirement"`);
+    expect(p.title).toBe("Retirement plan");
     expect(planner).toContain(`estimateLabel="${p.estimateLabel}"`);
     expect(planner).toContain(`> ${p.addBirthYear} </Link>`);
     expect(planner).toContain(`> ${p.addPlanDetails} </a>`);

@@ -24,7 +24,7 @@ export const ACCOUNT_EXPORT_PATH = "/account/export";
 export const ACCOUNT_DELETED_PATH = "/account-deleted";
 
 /** Where a "Sign in again" round trip from the settings Data tab brings the person back to. */
-export const REAUTH_RETURN_PATH = "/app/profile?tab=data";
+export const REAUTH_RETURN_PATH = "/app/settings?tab=data";
 
 /** Signed-in page that finishes an erased account's deletion (the backend answered 410). */
 export const ACCOUNT_DELETION_PENDING_PATH = ACCOUNT_ERASED_PATH;

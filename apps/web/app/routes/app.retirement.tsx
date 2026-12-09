@@ -16,7 +16,7 @@ import { ifMatchFromForm, revalidateOnConflict, VERSION_FIELD } from "~/services
 import { actionErrorResponse, throwRouteError } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
 
-export const meta: MetaFunction = () => [{ title: "Retirement plan | Flump" }];
+export const meta: MetaFunction = () => [{ title: "Your retirement | Flump" }];
 
 export const shouldRevalidate = revalidateOnConflict;
 

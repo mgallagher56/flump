@@ -18,6 +18,9 @@ import {
   UpdateProfileRequest,
 } from "./domains/profile.js";
 import { ERROR_CODES } from "./errors.js";
+
+const parsePhoneTabs = (phoneTabs: unknown) =>
+  UpdateProfileRequest.safeParse({ phoneTabs }).success;
 import { routes } from "./manifest.js";
 
 /**
@@ -147,6 +150,23 @@ describe("UpdateProfileRequest", () => {
     expect(parse(0)).toBe(false);
     expect(parse(32)).toBe(false);
     expect(parse(15.5)).toBe(false);
+  });
+
+  it("accepts exactly three different known phone tabs or null, and rejects anything else", () => {
+    const parse = parsePhoneTabs;
+    expect(parse(["tax", "accounts", "mortgage"])).toBe(true);
+    expect(parse(["retirement", "debt", "savings"])).toBe(true);
+    expect(parse(null)).toBe(true);
+    expect(UpdateProfileRequest.safeParse({}).success).toBe(true);
+    // Wrong count on both sides of three.
+    expect(parse(["accounts", "budget"])).toBe(false);
+    expect(parse(["accounts", "budget", "takeHome", "tax"])).toBe(false);
+    expect(parse([])).toBe(false);
+    // A repeat, an unknown key (Home and More are fixed, never picked) and a wrong type.
+    expect(parse(["accounts", "accounts", "budget"])).toBe(false);
+    expect(parse(["accounts", "budget", "home"])).toBe(false);
+    expect(parse(["accounts", "budget", "more"])).toBe(false);
+    expect(parse("accounts,budget,tax")).toBe(false);
   });
 
   it("accepts the net worth choices as booleans only, never null", () => {

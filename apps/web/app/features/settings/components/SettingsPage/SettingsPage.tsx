@@ -1,15 +1,18 @@
 import type { NetWorthChoicesAvailable } from "@flump/finance-engine";
-import { PageBody, PageHeader, Tabs } from "@repo/ui";
+import { ButtonLink, PageBody, PageHeader, Tabs } from "@repo/ui";
 import { useEffect, useState } from "react";
-import type { FC } from "react";
+import type { FC, MouseEvent } from "react";
 import { useLocation } from "react-router";
+import { PROFILE_ROUTE } from "~/components/navigation/navConfig";
 import { HouseholdTab } from "~/features/household/components/HouseholdTab/HouseholdTab";
 import type { HouseholdSettingsData } from "~/features/household/household";
+import { ConnectAiTab } from "~/features/settings/components/ConnectAiTab/ConnectAiTab";
 import { DataTab } from "~/features/settings/components/DataTab/DataTab";
-import { ProfileTab } from "~/features/settings/components/ProfileTab/ProfileTab";
+import { GeneralTab } from "~/features/settings/components/GeneralTab/GeneralTab";
 import { SecurityTab } from "~/features/settings/components/SecurityTab/SecurityTab";
 import { parseSettingsTab, settingsTabItems } from "~/features/settings/settings-tabs";
 import type { SettingsTab } from "~/features/settings/settings-tabs";
+import { useNavigateOrLoad } from "~/hooks/useNavigateOrLoad";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { optionValue } from "~/utils/optionValue";
@@ -20,7 +23,7 @@ export interface SettingsPageProps {
   initialProfile: UserProfile;
   /** The sign-in email resolved server-side from GET /user-profile/email. */
   accountEmail?: string | null;
-  /** The public AI connections page (marketing `/features/ai-connection#setup`), for the Security tab's steps. */
+  /** The public Connect AI page (marketing `/features/ai-connection#setup`), for the Connect AI tab's steps. */
   aiGuideUrl?: string;
   /** The address an AI assistant connects to (the backend's `/mcp`). */
   mcpServerUrl?: string;
@@ -35,7 +38,7 @@ export interface SettingsPageProps {
   household?: HouseholdSettingsData | null;
   /**
    * The tab to open first, chosen by the loader from `?tab=` so the first HTML already shows it
-   * (the household join flow lands on `?tab=household`). Profile when absent.
+   * (the household join flow lands on `?tab=household`). General when absent.
    */
   initialTab?: SettingsTab;
   /** The signed-in auth user. */
@@ -48,9 +51,11 @@ export interface SettingsPageProps {
 }
 
 /**
- * Settings (E15 T3.10, E16 PR 9, R2-9): Profile, Security and Data tabs in the standard page width,
- * with no hero. The email shows once, on the Security tab. Every change on the Profile tab saves
- * straight away, so there is no save button and nothing unsaved to guard when switching tabs.
+ * Settings (E15 T3.10, E16 PR 9, R2-9): how the app behaves for you, in General, Security, Connect
+ * AI, Data and (when available) Household tabs, in the standard page width with no hero. Facts
+ * about you are on the Profile page, linked beside the heading. The email shows once, on the
+ * Security tab. Every change saves straight away, so there is nothing unsaved to guard when
+ * switching tabs.
  */
 export const SettingsPage: FC<SettingsPageProps> = ({
   initialProfile,
@@ -61,7 +66,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({
   netWorthChoices,
   isBetaAdmin = false,
   household = null,
-  initialTab = "profile",
+  initialTab = "general",
 }) => {
   const householdAvailable = household !== null;
   const { profile } = useUserProfile();
@@ -69,9 +74,10 @@ export const SettingsPage: FC<SettingsPageProps> = ({
   const email = accountEmail || user?.email || effectiveProfile.email;
 
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
-  // A later change of `?tab=` on the client (the account menu's link to ?tab=security) switches
+  // A later change of `?tab=` on the client (the account menu's link to ?tab=connect-ai) switches
   // tab; the first render uses the loader's choice, so the server and client markup match.
   let search = "";
+  const navigate = useNavigateOrLoad();
   try {
     // oxlint-disable-next-line react-hooks/rules-of-hooks -- fallback when rendered outside Router in unit tests
     search = useLocation().search;
@@ -79,16 +85,36 @@ export const SettingsPage: FC<SettingsPageProps> = ({
     search = typeof window !== "undefined" ? window.location.search : "";
   }
   useEffect(() => {
-    const tab = parseSettingsTab(search, { householdAvailable });
-    if (tab) {
-      setActiveTab(tab);
-    }
-  }, [search, householdAvailable]);
+    // No or an unknown `?tab=` (the drawer's plain Settings link) falls back to the loader's
+    // choice, which is General then, so the tab on screen matches the row the drawer marks.
+    setActiveTab(parseSettingsTab(search, { householdAvailable }) ?? initialTab);
+  }, [search, householdAvailable, initialTab]);
 
   return (
     <PageBody id="settings-page" data-testid="settings-page">
       <div className={headerAndTabs()}>
-        <PageHeader title="Settings" description="Your details, how you sign in and your data." />
+        <PageHeader
+          title="Settings"
+          description="How Flump works for you, how you sign in, Connect AI and your data."
+          actions={
+            <ButtonLink
+              data-testid="settings-profile-link"
+              href={PROFILE_ROUTE}
+              id="settings-profile-link"
+              size="sm"
+              variant="link"
+              onClick={(e: MouseEvent<HTMLAnchorElement>) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) {
+                  return;
+                }
+                e.preventDefault();
+                navigate(PROFILE_ROUTE);
+              }}
+            >
+              Your profile
+            </ButtonLink>
+          }
+        />
 
         <Tabs
           activationMode="manual"
@@ -102,21 +128,18 @@ export const SettingsPage: FC<SettingsPageProps> = ({
             }
           }}
         >
-          <Tabs.Panel value="profile">
-            <ProfileTab
+          <Tabs.Panel value="general">
+            <GeneralTab
               key={effectiveProfile.id}
               netWorthChoices={netWorthChoices}
               profile={effectiveProfile}
-              user={user}
             />
           </Tabs.Panel>
           <Tabs.Panel value="security">
-            <SecurityTab
-              email={email}
-              guideUrl={aiGuideUrl}
-              isBetaAdmin={isBetaAdmin}
-              serverUrl={mcpServerUrl}
-            />
+            <SecurityTab email={email} isBetaAdmin={isBetaAdmin} />
+          </Tabs.Panel>
+          <Tabs.Panel value="connect-ai">
+            <ConnectAiTab guideUrl={aiGuideUrl} serverUrl={mcpServerUrl} />
           </Tabs.Panel>
           <Tabs.Panel value="data">
             <DataTab />

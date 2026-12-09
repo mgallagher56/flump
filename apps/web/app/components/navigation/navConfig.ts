@@ -1,3 +1,5 @@
+import { DEFAULT_PHONE_TABS, resolvePhoneTabs } from "@flump/api-contract";
+import type { PhoneTabKey } from "@flump/api-contract";
 import {
   Bot,
   Briefcase,
@@ -5,6 +7,7 @@ import {
   Calculator,
   Coins,
   FileText,
+  HandCoins,
   House,
   PiggyBank,
   Scale,
@@ -13,6 +16,7 @@ import {
   Wallet,
 } from "@flump/icons/web";
 import type { IconComponent } from "@flump/icons/web";
+import { isPageEnabled } from "~/utils/pageConfig";
 import type { AppPageKey } from "~/utils/pageConfig";
 
 export interface NavRouteItem {
@@ -29,8 +33,14 @@ export interface NavRouteItem {
   children?: Array<NavRouteItem>;
 }
 
-/** Where "Connect AI" lands: the AI tab of the settings page. */
-export const CONNECT_AI_ROUTE = "/app/profile?tab=ai_connections";
+/** The Profile page: your details, age and pay, tax basis and Partner mode. */
+export const PROFILE_ROUTE = "/app/profile";
+
+/** The Settings page: General, Security, Connect AI, Data and Household tabs. */
+export const SETTINGS_ROUTE = "/app/settings";
+
+/** Where "Connect AI" lands: the Connect AI tab of the settings page. */
+export const CONNECT_AI_ROUTE = "/app/settings?tab=connect-ai";
 
 /**
  * The rows under the pages in the phone drawer, signed in: Settings, Connect AI (the same icon as
@@ -38,9 +48,9 @@ export const CONNECT_AI_ROUTE = "/app/profile?tab=ai_connections";
  * label is the locale key. The mobile app's More list mirrors these (mobileNavParity.test.ts).
  */
 export const DRAWER_FOOTER_ROUTES = [
-  { key: "settings", route: "/app/profile", icon: Settings },
+  { key: "settings", route: SETTINGS_ROUTE, icon: Settings },
   { key: "connectAi", route: CONNECT_AI_ROUTE, icon: Bot },
-  { key: "tools", label: "freeCalculators", route: "/tools", icon: Calculator },
+  { key: "tools", label: "calculators", route: "/tools", icon: Calculator },
 ] as const satisfies ReadonlyArray<NavRouteItem & { route: string; icon: IconComponent }>;
 
 export const HOME_NAV_ROUTE: NavRouteItem = { key: "home", route: "/", icon: House };
@@ -49,7 +59,8 @@ export const HOME_NAV_ROUTE: NavRouteItem = { key: "home", route: "/", icon: Hou
  * Signed-in navigation: the single source for the desktop header and the mobile drawer (IA review
  * T-IA-5). Order: Accounts, Budget, Pay, Savings and pension, Debt and borrowing. Forecast is not
  * listed (it redirects to Savings) and Self Assessment is opt-in, so it only appears when enabled.
- * A group left with one visible page collapses to a direct link (see `filterNavRoutes`).
+ * A group left with one visible page collapses to a direct link (see `filterNavRoutes`). Debt and
+ * borrowing never collapses: Mortgage estimates is always on.
  */
 export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
   { key: "accounts", route: "/app/accounts", icon: Scale },
@@ -103,7 +114,8 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
   {
     key: "borrowing",
     icon: TrendingDown,
-    // "Debt and borrowing" for everyone, even when only the debt page is on (one nav label, RESCORE R2-4).
+    // "Debt and borrowing" for everyone (one nav label, RESCORE R2-4). Mortgage estimates is always
+    // on, so the group always has a page; it collapses to one link only if that ever changes.
     collapseTo: "group",
     children: [
       {
@@ -117,6 +129,14 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
         route: "/app/mortgage",
         description: "navMortgageDesc",
         icon: Building2,
+      },
+      {
+        // Not a switchable page: the estimates work from your figures with or without a mortgage.
+        key: "mortgageEstimates",
+        route: "/app/mortgage-estimates",
+        description: "navMortgageEstimatesDesc",
+        icon: HandCoins,
+        alwaysOn: true,
       },
     ],
   },
@@ -157,19 +177,56 @@ export function filterNavRoutes(
 }
 
 export interface BottomBarTab {
+  /** The bar item's key (its test id is `nav-<key>`). Pay keeps "taxAndPay", the mobile app's key. */
   key: string;
-  label: string;
+  /** Locale key of the short label shown under the icon. */
+  labelKey: string;
   to: string;
   icon: IconComponent;
 }
 
+/** Home: always the first tab. */
+const HOME_TAB: BottomBarTab = { key: "home", labelKey: "home", to: "/", icon: House };
+
 /**
- * Bottom bar tabs (IA review T-IA-4): Home, Accounts, Budget, Pay, then a More button.
- * All four are always-on pages. Only signed-in users see the bar.
+ * The tabs a person can put between Home and More (owner decision, 9 Dec 2026), by phone tab key,
+ * with the same icons as `AUTH_NAV_ROUTES`. Labels are short so three fit beside Home and More.
  */
-export const BOTTOM_BAR_TABS: Array<BottomBarTab> = [
-  { key: "home", label: "Home", to: "/", icon: House },
-  { key: "accounts", label: "Accounts", to: "/app/accounts", icon: Scale },
-  { key: "budget", label: "Budget", to: "/app/budget", icon: Wallet },
-  { key: "taxAndPay", label: "Pay", to: "/app/take-home", icon: Calculator },
-];
+export const PHONE_TABS: Readonly<Record<PhoneTabKey, BottomBarTab>> = {
+  accounts: { key: "accounts", labelKey: "accounts", to: "/app/accounts", icon: Scale },
+  budget: { key: "budget", labelKey: "budget", to: "/app/budget", icon: Wallet },
+  takeHome: { key: "taxAndPay", labelKey: "taxAndPay", to: "/app/take-home", icon: Calculator },
+  tax: { key: "tax", labelKey: "phoneTabTax", to: "/app/self-assessment", icon: FileText },
+  savings: { key: "savings", labelKey: "savings", to: "/app/savings", icon: PiggyBank },
+  pension: { key: "pension", labelKey: "pension", to: "/app/pension", icon: Coins },
+  retirement: { key: "retirement", labelKey: "retirement", to: "/app/retirement", icon: Briefcase },
+  debt: { key: "debt", labelKey: "phoneTabDebt", to: "/app/debt", icon: TrendingDown },
+  mortgage: { key: "mortgage", labelKey: "mortgage", to: "/app/mortgage", icon: Building2 },
+};
+
+/** Whether a phone tab's page is switched on. Take-home pay is always on. */
+export const isPhoneTabEnabled = (
+  enabledPages: Array<string> | null | undefined,
+  key: PhoneTabKey,
+): boolean => key === "takeHome" || isPageEnabled(enabledPages, key);
+
+/** The profile fields the phone bar reads. */
+export interface PhoneBarProfile {
+  phoneTabs?: ReadonlyArray<string> | null;
+  enabledPages?: Array<string> | null;
+}
+
+/**
+ * The phone bottom bar's tabs: Home, then the three the person picked in Settings
+ * (`resolvePhoneTabs` skips switched-off pages and fills gaps from the defaults). With no profile
+ * (signed out) it is Home and the default three: Accounts, Budget and Pay.
+ */
+export function bottomBarTabs(profile?: PhoneBarProfile | null): Array<BottomBarTab> {
+  const middle = profile
+    ? resolvePhoneTabs(profile.phoneTabs, (key) => isPhoneTabEnabled(profile.enabledPages, key))
+    : DEFAULT_PHONE_TABS;
+  return [HOME_TAB, ...middle.map((key) => PHONE_TABS[key])];
+}
+
+/** The default bar (Home, Accounts, Budget, Pay): signed out and the mobile app. */
+export const DEFAULT_BOTTOM_BAR_TABS: ReadonlyArray<BottomBarTab> = bottomBarTabs(null);

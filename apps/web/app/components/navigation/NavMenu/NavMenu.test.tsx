@@ -2,6 +2,8 @@ import { PiggyBank } from "@flump/icons/web";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
+import { isPageEnabled } from "~/utils/pageConfig";
+import { AUTH_NAV_ROUTES, filterNavRoutes } from "../navConfig";
 import NavMenu from "./NavMenu";
 import type { NavRouteItem } from "./NavMenu";
 
@@ -116,6 +118,18 @@ describe("<NavMenu />", () => {
     expect(screen.queryByTestId("nav-dropdown-panel-wealth")).toBeNull();
   });
 
+  it("keeps Debt and borrowing a group with Mortgage estimates while the Mortgage page is off", () => {
+    customRender(<NavMenu routes={filterNavRoutes(AUTH_NAV_ROUTES, ["debt"], isPageEnabled)} />);
+    fireEvent.click(screen.getByTestId("nav-dropdown-trigger-borrowing"));
+    const panel = screen.getByTestId("nav-dropdown-panel-borrowing");
+    expect(
+      within(panel)
+        .getAllByRole("link")
+        .map((l) => l.getAttribute("href")),
+    ).toEqual(["/app/debt", "/app/mortgage-estimates"]);
+    expect(within(panel).getByText("navMortgageEstimatesDesc")).toBeDefined();
+  });
+
   it("renders grouped section headings in mobile variant", () => {
     customRender(<NavMenu isMobile routes={groupedRoutes} variant="mobile" />);
 
@@ -128,7 +142,7 @@ describe("<NavMenu />", () => {
   it("mobile variant: hides a group from navInline when the tablet top bar shows it inline", () => {
     customRender(
       <NavMenu
-        isGroupInlineFromNavInline={(item) => item.key === "wealth"}
+        hideAt={(item) => (item.key === "wealth" ? "navInline" : undefined)}
         isMobile
         routes={groupedRoutes}
         variant="mobile"
@@ -137,6 +151,23 @@ describe("<NavMenu />", () => {
     const section = (name: string) => screen.getByText(name).parentElement?.className ?? "";
     expect(section("wealth")).toContain("navInline:d_none");
     expect(section("planning")).not.toContain("navInline:d_none");
+  });
+
+  it("mobile variant: hides a row below the nav breakpoint when the phone bar shows it", () => {
+    customRender(
+      <NavMenu
+        hideAt={(item) => (item.key === "pension" ? "navCollapsed" : undefined)}
+        isMobile
+        routes={groupedRoutes}
+        variant="mobile"
+      />,
+    );
+    const pension = screen.getByRole("link", { name: "pension" }).className;
+    expect(pension).toContain("navCollapsed:d_none");
+    expect(pension).not.toContain("navInline:d_none");
+    expect(screen.getByRole("link", { name: "savings" }).className).not.toContain(
+      "navCollapsed:d_none",
+    );
   });
 
   it("desktop: a page that is not current takes a lighter pill on hover, on a hover device only", () => {

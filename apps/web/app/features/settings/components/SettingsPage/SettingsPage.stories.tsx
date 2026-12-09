@@ -31,10 +31,18 @@ export const Default: Story = {
     // Scope to one page tree: the side-by-side theme view renders the page twice.
     expectPageRules(canvasElement.querySelector("#settings-page") ?? canvasElement);
     await expect(canvas.queryByRole("button", { name: "Save changes" })).toBeNull();
+    await expect(canvas.getByRole("link", { name: "Your profile" })).toHaveAttribute(
+      "href",
+      "/app/profile",
+    );
+    await userEvent.click(canvas.getByRole("tab", { name: "Connect AI" }));
+    await expect(
+      canvas.getByRole("heading", { level: 2, name: "Connect AI (preview)" }),
+    ).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Data" }));
     await expect(canvas.getByTestId("reset-financial-data-trigger")).toBeDefined();
   },
 };
 
-/** The page as first opened, on the Profile tab. */
-export const ProfileTabOpen: Story = {};
+/** The page as first opened, on the General tab. */
+export const GeneralTabOpen: Story = {};

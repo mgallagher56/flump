@@ -98,6 +98,32 @@ describe("profile response schemas", () => {
     }
   });
 
+  it("phoneTabs: the server sends the pick or null; an older backend without it reads as null", () => {
+    // The fixture predates partnerMode, another defaulted key, so the server checks add it.
+    const sent = { ...profile, partnerMode: false };
+    const picked = { ...sent, phoneTabs: ["tax", "accounts", "mortgage"] };
+    expect(checkServerResponse(UserProfileResponse, picked)).toEqual({ ok: true });
+    expect(checkServerResponse(UserProfileResponse, { ...sent, phoneTabs: null })).toEqual({
+      ok: true,
+    });
+    // A key added by a newer backend is still a string, so a reader does not reject the profile.
+    expect(checkAgainst(UserProfileResponse, { ...profile, phoneTabs: ["a", "b", "c"] }).ok).toBe(
+      true,
+    );
+    expect(UserProfileResponse.parse(profile).phoneTabs).toBeNull();
+    expect(checkServerResponse(UserProfileResponse, sent)).toEqual({
+      ok: false,
+      issues: [
+        {
+          path: "phoneTabs",
+          code: "missing_field",
+          message: "Sent without a field the contract gives a reader default",
+        },
+      ],
+    });
+    expect(checkAgainst(UserProfileResponse, { ...profile, phoneTabs: "tax" }).ok).toBe(false);
+  });
+
   it("rejects a decimal column that arrives as a string (B-05)", () => {
     expect(checkAgainst(UserProfileResponse, { ...profile, annualSalary: "42000.00" }).ok).toBe(
       false,

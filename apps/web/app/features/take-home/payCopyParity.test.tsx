@@ -57,7 +57,7 @@ const breakdown = source("./components/TakeHomeBreakdown/TakeHomeBreakdown.tsx")
 const payRise = source("./components/PayRiseTool/PayRiseTool.tsx");
 const estimateNote = source("../../components/tax/TaxEstimateNote/TaxEstimateNote.tsx");
 const ageAndPay = source("../settings/components/AgeAndPaySection/AgeAndPaySection.tsx");
-const profileTab = source("../settings/components/ProfileTab/ProfileTab.tsx");
+const profileTab = source("../settings/components/ProfileSections/ProfileSections.tsx");
 const pensionDetails = source("../pension/components/PensionDetails/PensionDetails.tsx");
 const accountRate = source("../../../../mobile/src/copy/accountForms.ts");
 

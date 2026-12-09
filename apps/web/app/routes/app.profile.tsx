@@ -1,152 +1,73 @@
-import {
-  AccountListResponse,
-  BetaAdminStatusResponse,
-  UserEmailResponse,
-  UserProfileResponse,
-} from "@flump/api-contract";
-import { netWorthChoicesAvailable } from "@flump/finance-engine";
-import type { NetWorthChoicesAvailable } from "@flump/finance-engine";
+import { UserProfileResponse } from "@flump/api-contract";
 import type { ReactElement } from "react";
-import type {
-  ActionFunctionArgs,
-  LoaderFunctionArgs,
-  MetaFunction,
-  ShouldRevalidateFunction,
-} from "react-router";
-import { data, useLoaderData } from "react-router";
-import { apiConfig } from "~/config.server";
-import { isHouseholdIntent } from "~/features/household/household";
-import { householdAction, loadHouseholdSettings } from "~/features/household/household.server";
-import { DELETE_ACCOUNT_INTENT } from "~/features/settings/account";
-import { deleteAccountAction } from "~/features/settings/account.server";
-import { SettingsPage } from "~/features/settings/components/SettingsPage/SettingsPage";
-import { parseSettingsTab } from "~/features/settings/settings-tabs";
+import type { LoaderFunctionArgs, MetaFunction } from "react-router";
+import { data, redirect, useLoaderData } from "react-router";
+import { ProfilePage } from "~/features/settings/components/ProfilePage/ProfilePage";
+import type { ProfilePageProps } from "~/features/settings/components/ProfilePage/ProfilePage";
+import { settingsRedirectForProfileUrl } from "~/features/settings/settings-tabs";
 import type { UserProfile } from "~/hooks/useUserProfile";
-import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
+import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
-import { getMarketingUrl } from "~/utils/marketingUrl";
 
-export const meta: MetaFunction = () => [{ title: "Settings | Flump" }];
+export const meta: MetaFunction = () => [{ title: "Profile | Flump" }];
 
+const text = (value: unknown): string | undefined =>
+  typeof value === "string" ? value : undefined;
+
+/**
+ * The names the page falls back on when the profile has none: the sign-in user's own, or those in
+ * its metadata. The session's user is untyped, so each field is checked here.
+ */
+const signInNames = (user: unknown): ProfilePageProps["user"] => {
+  if (typeof user !== "object" || user === null) {
+    return null;
+  }
+  const meta: unknown = "user_metadata" in user ? user.user_metadata : undefined;
+  const hasMeta = typeof meta === "object" && meta !== null;
+  return {
+    firstName:
+      ("firstName" in user ? text(user.firstName) : undefined) ??
+      (hasMeta && "first_name" in meta ? text(meta.first_name) : undefined),
+    lastName:
+      ("lastName" in user ? text(user.lastName) : undefined) ??
+      (hasMeta && "last_name" in meta ? text(meta.last_name) : undefined),
+  };
+};
+
+/**
+ * The Profile page: facts about you (your details, age and pay, tax basis and Partner mode). The
+ * settings tabs this page used to hold moved to `/app/settings`, so an old link such as
+ * `/app/profile?tab=security` (bookmarks, emails, the phone app) is sent there with the tab's new
+ * name and its other query parameters. `/app/profile#settings-age-and-pay`, the salary links' and
+ * the phone app's deep link, carries no tab and stays here.
+ */
 export const loader = async (args: LoaderFunctionArgs) => {
-  const { user, accessToken } = await getAuthSession(args, { ensureSignedIn: true });
+  const target = settingsRedirectForProfileUrl(new URL(args.request.url));
+  if (target) {
+    throw redirect(target, 301);
+  }
+  const session = await getAuthSession(args, { ensureSignedIn: true });
+  const { accessToken } = session;
   if (!accessToken) {
     throwRouteError(new BackendError("unauthorised", "/user-profile"));
   }
-  const hasSessionEmail = typeof user?.email === "string" && user.email.trim().length > 0;
   try {
-    // The accounts only decide which net worth choices are offered. If they cannot be read the
-    // page still loads and offers both (null: unknown is not "no").
-    const [userProfile, accountEmail, netWorthChoices, isBetaAdmin, household] = await Promise.all([
-      backendFetch("/user-profile", {
-        accessToken,
-        signal: args.request.signal,
-        schema: UserProfileResponse,
-      }) as Promise<UserProfile>,
-      // Resolves the sign-in email server-side from WorkOS only when the AuthKit session lacks one.
-      // Any failure (including 404 from an older backend) gives null so Settings still renders.
-      hasSessionEmail
-        ? Promise.resolve<string | null>(null)
-        : backendFetch("/user-profile/email", {
-            accessToken,
-            signal: args.request.signal,
-            schema: UserEmailResponse,
-          }).then(
-            (res): string | null => res.email ?? null,
-            (): null => null,
-          ),
-      backendFetchAll("/accounts", {
-        accessToken,
-        signal: args.request.signal,
-        schema: AccountListResponse,
-      }).then(
-        (accounts): NetWorthChoicesAvailable | null => netWorthChoicesAvailable(accounts),
-        (): null => null,
-      ),
-      // Admins (BETA_ADMIN_USER_IDS) get a link to the invites page; anyone else gets a 404.
-      backendFetch("/beta/admin", {
-        accessToken,
-        signal: args.request.signal,
-        schema: BetaAdminStatusResponse,
-      }).then(
-        (): boolean => true,
-        (): boolean => false,
-      ),
-      // Households (E34 C3): the tab exists only when the backend answers. With its switch off it
-      // answers 404, and any failure counts the same: null, no tab (fail closed).
-      loadHouseholdSettings(accessToken, args.request.signal),
-    ]);
-    // Chosen here so the first HTML already shows the tab `?tab=` names; unknown names and a
-    // Household tab that is not there open Profile.
-    const initialTab =
-      parseSettingsTab(new URL(args.request.url).search, {
-        householdAvailable: household !== null,
-      }) ?? "profile";
-    return data({
-      userProfile,
-      accountEmail,
-      initialTab,
-      netWorthChoices,
-      isBetaAdmin,
-      household,
-      user,
-      aiGuideUrl: `${getMarketingUrl(args.request.url)}/features/ai-connection#setup`,
-      mcpServerUrl: `${apiConfig.apiBaseUrl.replace(/\/$/, "")}/mcp`,
-    });
+    const userProfile = (await backendFetch("/user-profile", {
+      accessToken,
+      signal: args.request.signal,
+      schema: UserProfileResponse,
+    })) as UserProfile;
+    return data({ userProfile, user: signInNames(session.user) });
   } catch (error) {
     throwRouteError(error);
   }
 };
 
-export const action = async (args: ActionFunctionArgs) => {
-  const formData = await args.request.formData();
-  const intent = formData.get("intent");
-  if (intent === DELETE_ACCOUNT_INTENT) {
-    return deleteAccountAction(args, formData);
-  }
-  if (isHouseholdIntent(intent)) {
-    const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
-    if (!accessToken) {
-      throwRouteError(new BackendError("unauthorised", "/household"));
-    }
-    return householdAction(args.request, accessToken, intent, formData);
-  }
-  return data({ outcome: "failed" as const }, { status: 400 });
-};
-
-// After an account deletion attempt the profile may be gone: reloading it would swap the settings
-// page for an error while the dialog is still reporting the outcome.
-export const shouldRevalidate: ShouldRevalidateFunction = ({ formData, defaultShouldRevalidate }) =>
-  formData?.get("intent") === DELETE_ACCOUNT_INTENT ? false : defaultShouldRevalidate;
-
 const ProfileRoute = (): ReactElement => {
-  const {
-    userProfile,
-    accountEmail,
-    user,
-    aiGuideUrl,
-    mcpServerUrl,
-    netWorthChoices,
-    isBetaAdmin,
-    household,
-    initialTab,
-  } = useLoaderData<typeof loader>();
-
-  return (
-    <SettingsPage
-      accountEmail={accountEmail}
-      aiGuideUrl={aiGuideUrl}
-      initialProfile={userProfile}
-      mcpServerUrl={mcpServerUrl}
-      household={household}
-      initialTab={initialTab}
-      isBetaAdmin={isBetaAdmin}
-      netWorthChoices={netWorthChoices}
-      user={user}
-    />
-  );
+  const { userProfile, user } = useLoaderData<typeof loader>();
+  return <ProfilePage initialProfile={userProfile} user={user} />;
 };
 
 export default ProfileRoute;

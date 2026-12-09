@@ -25,9 +25,9 @@ const renderLink: SiteFooterRenderLink = (link, className, children) => (
  * all four legal pages are linked from Settings, "Data and export", at every width.
  */
 export const APP_FOOTER_LINKS: Array<SiteFooterLink> = [
-  { key: "settings", label: "Settings", href: "/app/profile" },
-  { key: "security", label: "Security", href: "/app/profile?tab=security", show: "fromMd" },
-  { key: "data", label: "Data and export", href: "/app/profile?tab=data", show: "fromMd" },
+  { key: "settings", label: "Settings", href: "/app/settings" },
+  { key: "security", label: "Security", href: "/app/settings?tab=security", show: "fromMd" },
+  { key: "data", label: "Data and export", href: "/app/settings?tab=data", show: "fromMd" },
   { key: "tools-short", label: "Calculators", href: "/tools", show: "belowMd" },
   { key: "tools", label: "All calculators", href: "/tools", show: "fromMd" },
   {

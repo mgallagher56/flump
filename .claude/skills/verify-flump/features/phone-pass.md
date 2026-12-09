@@ -20,7 +20,7 @@ Preconditions:
 
 - Baseline `homeowner` persona. Shipped journey: `V drive phone-pass <run-id>` (375x812, touch, read only).
 
-- **Open each page.** `open(page, path)` for `/`, `/app/accounts`, `/app/budget`, `/app/accounts/history`, `/app/forecast`, `/app/debt`, `/app/savings`, `/app/pension`, `/app/mortgage`, `/app/retirement`, `/app/take-home`, `/app/tax`, `/app/profile`.
+- **Open each page.** `open(page, path)` for `/`, `/app/accounts`, `/app/budget`, `/app/accounts/history`, `/app/forecast`, `/app/debt`, `/app/savings`, `/app/pension`, `/app/mortgage`, `/app/retirement`, `/app/take-home`, `/app/tax`, `/app/profile` and `/app/settings`.
 - **Fit.** Compare `document.documentElement.scrollWidth` with `window.innerWidth`.
 - **Bar.** `nav[aria-label="Main navigation"]` is visible; its `[aria-current="page"]` item is `Home`, `Accounts` (accounts and history), `Budget` or `Pay` (take-home and tax), or none for drawer pages.
 - **Drawer.** Tap button `More pages`; in `[data-testid="mobile-nav-drawer"]` the current row is `Savings` (savings, forecast), `Pension`, `Retirement`, `Cards and loans`, `Mortgage` or `Settings`. Press Escape to close it.

@@ -25,14 +25,14 @@ flowchart LR
   s_retirement["Retirement plan"]
   s_take_home["Take-home"]
   s_self_assessment["Self Assessment"]
-  s_settings["Settings"]
+  s_profile["Profile"]
   s_picture["Engine picture (headline figures)"]
   s_mcp_read["AI read tools"]
   s_context_pack["AI context pack"]
   s_reset["Reset financial data"]
   f_salary(["Salary (yearly pay before tax)"])
   s_onboarding --> f_salary
-  s_settings --> f_salary
+  s_profile --> f_salary
   s_pension --> f_salary
   s_self_assessment --> f_salary
   s_mobile_onboarding --> f_salary
@@ -64,7 +64,7 @@ flowchart LR
   f_typed_take_home -.-> s_mobile_budget
   f_employment_type(["Employment type"])
   s_onboarding --> f_employment_type
-  s_settings --> f_employment_type
+  s_profile --> f_employment_type
   s_mobile_onboarding --> f_employment_type
   s_mobile_pay --> f_employment_type
   f_employment_type -.-> s_picture
@@ -72,7 +72,7 @@ flowchart LR
   f_employment_type -.-> s_mobile_self_assessment
   f_pension_rates(["Workplace pension rates and how the pension is paid"])
   s_onboarding --> f_pension_rates
-  s_settings --> f_pension_rates
+  s_profile --> f_pension_rates
   s_pension --> f_pension_rates
   s_reset --> f_pension_rates
   s_mobile_onboarding --> f_pension_rates
@@ -89,14 +89,14 @@ flowchart LR
   f_pension_rates -.-> s_mobile_home
   f_birth_year(["Year of birth"])
   s_onboarding --> f_birth_year
-  s_settings --> f_birth_year
+  s_profile --> f_birth_year
   s_mobile_onboarding --> f_birth_year
   f_birth_year -.-> s_retirement
   f_birth_year -.-> s_mcp_read
   f_birth_year -.-> s_mobile_retirement
   f_tax_region(["Tax region"])
   s_onboarding --> f_tax_region
-  s_settings --> f_tax_region
+  s_profile --> f_tax_region
   s_mobile_onboarding --> f_tax_region
   s_mobile_pay --> f_tax_region
   f_tax_region -.-> s_picture
@@ -109,7 +109,7 @@ flowchart LR
   f_tax_region -.-> s_mobile_self_assessment
   f_student_loan_plan(["Student loan plan"])
   s_onboarding --> f_student_loan_plan
-  s_settings --> f_student_loan_plan
+  s_profile --> f_student_loan_plan
   s_accounts --> f_student_loan_plan
   s_mobile_onboarding --> f_student_loan_plan
   s_mobile_pay --> f_student_loan_plan
@@ -698,18 +698,21 @@ flowchart LR
   s_savings["Savings"]
   s_debt["Debt"]
   s_self_assessment["Self Assessment"]
+  s_profile["Profile"]
   s_settings["Settings"]
+  s_navigation["App navigation (header"]
   s_picture["Engine picture (headline figures)"]
   s_account_service["Backend account service"]
   s_mcp_read["AI read tools"]
   s_mcp_simulate["AI simulate tools"]
+  s_export["Data export and erasure"]
   f_name_and_avatar(["Name and profile picture"])
-  s_settings --> f_name_and_avatar
+  s_profile --> f_name_and_avatar
   s_mobile_settings --> f_name_and_avatar
-  f_name_and_avatar -.-> s_settings
+  f_name_and_avatar -.-> s_profile
   f_name_and_avatar -.-> s_mobile_settings
   f_partner_mode(["Partner mode toggle"])
-  s_settings --> f_partner_mode
+  s_profile --> f_partner_mode
   f_partner_mode -.-> s_accounts
   f_partner_mode -.-> s_debt
   f_partner_mode -.-> s_savings
@@ -733,6 +736,11 @@ flowchart LR
   f_check_in_day -.-> s_history
   f_check_in_day -.-> s_mobile_home
   f_check_in_day -.-> s_mobile_accounts
+  f_phone_tabs(["Phone bottom bar middle tabs"])
+  s_settings --> f_phone_tabs
+  f_phone_tabs -.-> s_settings
+  f_phone_tabs -.-> s_navigation
+  f_phone_tabs -.-> s_export
   f_enabled_pages_and_widgets(["Enabled pages and dashboard widgets"])
   s_settings --> f_enabled_pages_and_widgets
   s_onboarding --> f_enabled_pages_and_widgets

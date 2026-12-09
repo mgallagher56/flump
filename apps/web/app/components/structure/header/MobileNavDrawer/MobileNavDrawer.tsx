@@ -3,16 +3,20 @@ import { HomeLogo, IconTile, NavDrawer } from "@repo/ui";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { Form, Link, useLocation } from "react-router";
-import { navLabel } from "~/components/navigation/buildNavManifest";
+import { navLabel, TABLET_INLINE_KEYS } from "~/components/navigation/buildNavManifest";
 import {
   AUTH_NAV_ROUTES,
-  BOTTOM_BAR_TABS,
+  bottomBarTabs,
+  DEFAULT_BOTTOM_BAR_TABS,
   DRAWER_FOOTER_ROUTES,
   filterNavRoutes,
   HOME_NAV_ROUTE,
+  PROFILE_ROUTE,
+  SETTINGS_ROUTE,
 } from "~/components/navigation/navConfig";
-import type { NavRouteItem } from "~/components/navigation/navConfig";
+import type { BottomBarTab, NavRouteItem } from "~/components/navigation/navConfig";
 import NavMenu from "~/components/navigation/NavMenu/NavMenu";
+import type { DrawerHide } from "~/components/navigation/NavMenu/NavMenu";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import UserLogin from "~/components/navigation/UserLogin/UserLogin";
 import { useUserProfile } from "~/hooks/useUserProfile";
@@ -34,39 +38,85 @@ interface MobileNavDrawerProps {
 
 type FooterRowKey = (typeof DRAWER_FOOTER_ROUTES)[number]["key"];
 
+/** `?tab=` names that open the Connect AI tab of Settings (the old name still works). */
+const CONNECT_AI_TABS: ReadonlySet<string | null> = new Set(["connect-ai", "ai_connections"]);
+
+const isUnder = (pathname: string, route: string) =>
+  pathname === route || pathname.startsWith(`${route}/`);
+
 /**
- * Which footer row is the current page. Settings and Connect AI share `/app/profile`, so the tab
- * decides between them; a plain NavLink would mark both.
+ * Which footer row is the current page. Settings and Connect AI share `/app/settings`, so the tab
+ * decides between them; a plain NavLink would mark both. Profile has no row of its own: it is
+ * reached through Settings, so it marks Settings.
  */
 export function currentFooterRow(pathname: string, search: string): FooterRowKey | undefined {
-  if (pathname === "/tools" || pathname.startsWith("/tools/")) {
+  if (isUnder(pathname, "/tools")) {
     return "tools";
   }
-  if (pathname !== "/app/profile" && !pathname.startsWith("/app/profile/")) {
+  if (isUnder(pathname, PROFILE_ROUTE)) {
+    return "settings";
+  }
+  if (!isUnder(pathname, SETTINGS_ROUTE)) {
     return undefined;
   }
-  return new URLSearchParams(search).get("tab") === "ai_connections" ? "connectAi" : "settings";
+  return CONNECT_AI_TABS.has(new URLSearchParams(search).get("tab")) ? "connectAi" : "settings";
 }
 
-// Pages the phone bottom bar already lists (Home, Accounts, Budget, Pay) and the page "Pay" opens.
-const BAR_KEYS = new Set([...BOTTOM_BAR_TABS.map((tab) => tab.key), "takeHome"]);
+/** The routes a bottom bar's tabs open. */
+export const barRoutesOf = (tabs: ReadonlyArray<BottomBarTab>): ReadonlySet<string> =>
+  new Set(tabs.map((tab) => tab.to));
+
+const DEFAULT_BAR_ROUTES = barRoutesOf(DEFAULT_BOTTOM_BAR_TABS);
+
+const inBar = (barRoutes: ReadonlySet<string>, route: NavRouteItem) =>
+  route.route !== undefined && barRoutes.has(route.route);
 
 /**
- * With the bottom bar on screen the drawer holds only what the bar does not (owner ruling): no
- * second list of Home, Accounts, Budget and Pay. A group keeps its pages the bar cannot reach (Self
- * Assessment under Pay).
+ * The phone drawer below the bottom bar: only what the bar does not show (owner ruling), so no
+ * second list of the bar's tabs. A group keeps its pages the bar cannot reach (Self Assessment
+ * under Pay). With no bar given it is the default bar's drawer, which the mobile More list mirrors.
  */
-export function withoutBarPages(routes: Array<NavRouteItem>): Array<NavRouteItem> {
+export function withoutBarPages(
+  routes: Array<NavRouteItem>,
+  barRoutes: ReadonlySet<string> = DEFAULT_BAR_ROUTES,
+): Array<NavRouteItem> {
   return routes.flatMap((route) => {
     if (!route.children) {
-      return BAR_KEYS.has(route.key) ? [] : [route];
+      return inBar(barRoutes, route) ? [] : [route];
     }
-    const children = route.children.filter((child) => !BAR_KEYS.has(child.key));
-    if (children.length === 0) {
-      return [];
-    }
-    return [{ ...route, children }];
+    const children = route.children.filter((child) => !inBar(barRoutes, child));
+    return children.length === 0 ? [] : [{ ...route, children }];
   });
+}
+
+const inlineOnTablet = (route: NavRouteItem) => TABLET_INLINE_KEYS.has(route.key);
+
+/**
+ * The signed-in drawer serves phones (beside the bottom bar) and tablets (beside the inline top
+ * bar, with no bottom bar), and the person's phone tabs can differ from the tablet's inline pages.
+ * So it lists every page either width needs and says where each is left out: below the nav
+ * breakpoint where the phone bar shows it, from it where the tablet top bar shows it inline. A page
+ * both show is left out altogether. With the default tabs this is exactly `withoutBarPages`.
+ */
+export function drawerLayout(routes: Array<NavRouteItem>, barRoutes: ReadonlySet<string>) {
+  const listed = routes.flatMap((route) => {
+    if (!route.children) {
+      return inBar(barRoutes, route) && inlineOnTablet(route) ? [] : [route];
+    }
+    if (!inlineOnTablet(route)) {
+      return [route];
+    }
+    const children = route.children.filter((child) => !inBar(barRoutes, child));
+    return children.length === 0 ? [] : [{ ...route, children }];
+  });
+  const hideAt = (item: NavRouteItem): DrawerHide | undefined => {
+    if (inlineOnTablet(item)) {
+      return "navInline";
+    }
+    const pages = item.children ?? [item];
+    return pages.every((page) => inBar(barRoutes, page)) ? "navCollapsed" : undefined;
+  };
+  return { routes: listed, hideAt };
 }
 
 /** App content for the shared `NavDrawer` (modal behaviour lives in `@repo/ui`). */
@@ -81,7 +131,13 @@ const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user }) =>
   });
 
   const enabled = profile.enabledPages || [];
-  const authRoutes = user ? filterNavRoutes(AUTH_NAV_ROUTES, enabled, isPageEnabled) : [];
+  // Signed in, the bar shows the person's phone tabs.
+  const signedInDrawer = user
+    ? drawerLayout(
+        filterNavRoutes(AUTH_NAV_ROUTES, enabled, isPageEnabled),
+        barRoutesOf(bottomBarTabs(profile)),
+      )
+    : undefined;
 
   return (
     <NavDrawer
@@ -126,11 +182,11 @@ const MobileNavDrawer: FC<MobileNavDrawerProps> = ({ isOpen, onClose, user }) =>
         isMobile
         routes={
           // The bottom bar shows only when signed in; signed out the drawer is the only nav.
-          user ? withoutBarPages(authRoutes) : [HOME_NAV_ROUTE, ...authRoutes]
+          signedInDrawer ? signedInDrawer.routes : [HOME_NAV_ROUTE]
         }
-        // Signed in, "Pay" with its pages is inline in the tablet top bar, so the drawer drops it
-        // there.
-        isGroupInlineFromNavInline={user ? (item) => BAR_KEYS.has(item.key) : undefined}
+        // Signed in, the drawer leaves out what the phone bar or the tablet top bar shows, at that
+        // width.
+        hideAt={signedInDrawer?.hideAt}
         variant="mobile"
         onNavigate={onClose}
       />

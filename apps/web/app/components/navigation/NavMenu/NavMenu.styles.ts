@@ -9,14 +9,19 @@ export const mobileMenuContainer = cva({
   base: { display: "flex", flexDirection: "column", gap: "1.5", width: "100%" },
 });
 
+/**
+ * Where a drawer group or row is left out: "navInline" for one the tablet top bar shows inline,
+ * "navCollapsed" for one the phone bottom bar already shows (a tab the person picked).
+ */
+const drawerHide = {
+  navInline: { _navInline: { display: "none" } },
+  navCollapsed: { _navCollapsed: { display: "none" } },
+} as const;
+
 /** A labelled group of drawer rows ("Savings and pension"), a quiet heading over its pages. */
 export const mobileSection = cva({
   base: { display: "flex", flexDirection: "column", gap: "1.5" },
-  variants: {
-    // A group the tablet top bar shows inline: left out of the drawer from navInline.
-    hideFromNavInline: { true: { _navInline: { display: "none" } }, false: {} },
-  },
-  defaultVariants: { hideFromNavInline: false },
+  variants: { hide: drawerHide },
 });
 
 export const mobileSectionHeading = cva({
@@ -174,6 +179,7 @@ export const mobileLink = cva({
       true: { ...navPillCurrent, fontWeight: "bold" },
       false: {},
     },
+    hide: drawerHide,
   },
 });
 

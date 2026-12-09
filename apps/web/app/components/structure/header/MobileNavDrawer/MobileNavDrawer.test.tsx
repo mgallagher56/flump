@@ -1,7 +1,15 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { vi } from "vite-plus/test";
+import { AUTH_NAV_ROUTES, bottomBarTabs, filterNavRoutes } from "~/components/navigation/navConfig";
+import type { PhoneBarProfile } from "~/components/navigation/navConfig";
 import customRender from "~/testUtils/customRender";
-import MobileNavDrawer, { currentFooterRow } from "./MobileNavDrawer";
+import { isPageEnabled } from "~/utils/pageConfig";
+import MobileNavDrawer, {
+  barRoutesOf,
+  currentFooterRow,
+  drawerLayout,
+  withoutBarPages,
+} from "./MobileNavDrawer";
 
 const mockLocation = { pathname: "/", search: "" };
 
@@ -95,12 +103,17 @@ describe("<MobileNavDrawer /> keyboard", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  test("links Settings, Connect AI and Free calculators for signed-in users", () => {
+  test("links Settings, Connect AI and Calculators for signed-in users", () => {
     customRender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
-    const hrefs = screen.getAllByRole("link").map((l) => l.getAttribute("href"));
-    expect(hrefs).toContain("/app/profile");
-    expect(hrefs).toContain("/app/profile?tab=ai_connections");
-    expect(hrefs).toContain("/tools");
+    const grid = screen.getByTestId("mobile-drawer-footer-grid");
+    const rows = within(grid)
+      .getAllByRole("link")
+      .map((l) => [l.textContent, l.getAttribute("href")]);
+    expect(rows).toEqual([
+      ["settings", "/app/settings"],
+      ["connectAi", "/app/settings?tab=connect-ai"],
+      ["calculators", "/tools"],
+    ]);
   });
 
   test("signed in, puts footer destinations in a 2-column grid with stamps and keeps Sign out apart at the foot", () => {
@@ -241,9 +254,12 @@ describe("<MobileNavDrawer /> current page", () => {
   });
 
   test.each([
+    ["/app/settings", "", "settings"],
+    ["/app/settings", "?tab=security", "settings"],
+    ["/app/settings", "?tab=connect-ai", "connectAi"],
+    ["/app/settings", "?tab=ai_connections", "connectAi"],
     ["/app/profile", "", "settings"],
-    ["/app/profile", "?tab=security", "settings"],
-    ["/app/profile", "?tab=ai_connections", "connectAi"],
+    ["/app/settingsx", "", undefined],
     ["/tools", "", "tools"],
     ["/tools/mortgage-overpayment-vs-isa-calculator", "", "tools"],
     ["/app/mortgage", "", undefined],
@@ -254,14 +270,67 @@ describe("<MobileNavDrawer /> current page", () => {
   });
 
   test("marks only the current footer row, so Settings and Connect AI never both show current", () => {
-    mockLocation.pathname = "/app/profile";
-    mockLocation.search = "?tab=ai_connections";
+    mockLocation.pathname = "/app/settings";
+    mockLocation.search = "?tab=connect-ai";
     customRender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
     const current = screen
       .getAllByRole("link")
       .filter((link) => link.getAttribute("aria-current") === "page");
     expect(current.map((link) => link.getAttribute("href"))).toEqual([
-      "/app/profile?tab=ai_connections",
+      "/app/settings?tab=connect-ai",
+    ]);
+  });
+});
+
+/** Every listed group and row with where it hides: [key, hide, child keys with theirs]. */
+const layoutFor = (profile: PhoneBarProfile) => {
+  const routes = filterNavRoutes(AUTH_NAV_ROUTES, profile.enabledPages ?? [], isPageEnabled);
+  const { routes: listed, hideAt } = drawerLayout(routes, barRoutesOf(bottomBarTabs(profile)));
+  return listed.map((route) => [
+    route.key,
+    hideAt(route) ?? "shown",
+    (route.children ?? []).map((child) => `${child.key}:${hideAt(child) ?? "shown"}`),
+  ]);
+};
+
+describe("drawerLayout: the signed-in drawer beside the person's phone tabs", () => {
+  it("with the default tabs lists exactly what the phone drawer lists, hiding nothing more", () => {
+    const routes = filterNavRoutes(AUTH_NAV_ROUTES, [], isPageEnabled);
+    const { routes: listed, hideAt } = drawerLayout(routes, barRoutesOf(bottomBarTabs(null)));
+    expect(listed).toEqual(withoutBarPages(routes));
+    expect(listed.map((route) => hideAt(route))).toEqual([undefined, undefined]);
+  });
+
+  it("a picked page leaves the phone drawer but stays in the tablet drawer", () => {
+    // Bar: Pension, Debt, Budget. Accounts and Pay leave the bar: inline on tablets, so they show
+    // in the drawer on phones only. Pension and Debt hide on phones only. Budget is in both bars.
+    expect(layoutFor({ phoneTabs: ["pension", "debt", "budget"], enabledPages: [] })).toEqual([
+      ["accounts", "navInline", []],
+      ["taxAndPay", "navInline", []],
+      ["savingsAndPension", "shown", ["savings:shown", "pension:navCollapsed", "retirement:shown"]],
+      ["borrowing", "shown", ["debt:navCollapsed", "mortgage:shown", "mortgageEstimates:shown"]],
+    ]);
+  });
+
+  it("a group whose every page is a tab hides on phones and stays for tablets", () => {
+    const layout = layoutFor({ phoneTabs: ["savings", "pension", "retirement"], enabledPages: [] });
+    expect(layout.find(([key]) => key === "savingsAndPension")).toEqual([
+      "savingsAndPension",
+      "navCollapsed",
+      ["savings:navCollapsed", "pension:navCollapsed", "retirement:navCollapsed"],
+    ]);
+  });
+
+  it("Tax as a tab: Self Assessment leaves the drawer, as the tablet's Pay group holds it", () => {
+    const layout = layoutFor({
+      phoneTabs: ["tax", "accounts", "budget"],
+      enabledPages: ["accounts", "budget", "tax"],
+    });
+    expect(layout.find(([key]) => key === "taxAndPay")).toEqual([
+      "taxAndPay",
+      "navInline",
+      // Pay left the phone bar, so Take-home pay shows on phones under the group heading.
+      ["takeHome:shown"],
     ]);
   });
 });

@@ -58,14 +58,14 @@ export const HousingRoomSummary: FC<HousingRoomSummaryProps> = ({
             Your details
           </h2>
           <p className={summarySubtitle}>
-            Add your salary in Settings and your essentials in Budget to see what your figures leave
+            Add your salary in Profile and your essentials in Budget to see what your figures leave
             each month before housing.
           </p>
         </div>
         {onNavigate ? (
           <div className={missingActions}>
             <Button size="sm" variant="outline" onClick={() => onNavigate("/app/profile")}>
-              Open Settings
+              Open Profile
             </Button>
             <Button size="sm" variant="outline" onClick={() => onNavigate("/app/budget")}>
               Open Budget

@@ -1,7 +1,7 @@
 import { cva } from "@repo/ui/styled-system/css";
 
 /**
- * The card sits in the Security tab, so its sections use `PageSection` headers and the shared
+ * The card sits in the Connect AI tab, so its sections use `PageSection` headers and the shared
  * settings styles (`sectionCard`, `sectionLead`, `statusText`). These recipes cover only what
  * those do not: the plain fact list, the token form, the new-token value and the token rows.
  */
@@ -54,7 +54,7 @@ export const tokenValue = cva({
   },
 });
 
-/** The single muted line at the foot of the AI connections card. */
+/** The single muted line at the foot of the Connect AI card. */
 export const setupNote = cva({
   base: {
     display: "flex",

@@ -198,7 +198,7 @@ const MortgageEstimatesContainer: FC = () => {
 
       <section aria-label="Left each month before housing" className={savedSection()}>
         <HeroFigure
-          emptyPrompt="Add your salary in Settings and your essentials in Budget to see what your figures leave."
+          emptyPrompt="Add your salary in Profile and your essentials in Budget to see what your figures leave."
           explain="Your take-home pay, less your essentials and debt payments. Housing is not counted."
           id="mortgage-estimates-hero"
           label="Left each month before housing"

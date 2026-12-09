@@ -1,7 +1,7 @@
 import { cva } from "@repo/ui/styled-system/css";
 
 /**
- * Layout shared by the three settings tabs. Every section is a `PageSection` (E17 5A: icon tile,
+ * Layout shared by the Profile page and the Settings tabs. Every section is a `PageSection` (E17 5A: icon tile,
  * title and one line) holding a `Card` with at most one action row; a destructive action sits in a
  * danger row with the `danger` button and a type-to-confirm dialog. Sections sit `page.section`
  * apart.

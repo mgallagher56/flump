@@ -1,7 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
 import { isPageEnabled } from "~/utils/pageConfig";
-import { AUTH_NAV_ROUTES, filterNavRoutes } from "./navConfig";
+import {
+  AUTH_NAV_ROUTES,
+  bottomBarTabs,
+  DEFAULT_BOTTOM_BAR_TABS,
+  filterNavRoutes,
+} from "./navConfig";
 
 const keys = (routes: ReturnType<typeof filterNavRoutes>) =>
   routes.flatMap((r) => (r.children ? r.children.map((c) => c.key) : [r.key]));
@@ -33,7 +38,7 @@ describe("navConfig", () => {
   });
 
   it("keeps Mortgage with Debt under Debt and borrowing, not under Savings and pension", () => {
-    expect(group("borrowing")).toEqual(["debt", "mortgage"]);
+    expect(group("borrowing")).toEqual(["debt", "mortgage", "mortgageEstimates"]);
     expect(group("savingsAndPension")).toEqual(["savings", "pension", "retirement"]);
   });
 
@@ -65,16 +70,35 @@ describe("navConfig", () => {
     ]);
   });
 
-  it("keeps the Debt and borrowing label when only the debt page is left, and drops empty groups", () => {
+  it("always lists Mortgage estimates, so Debt and borrowing never collapses, and drops empty groups", () => {
+    const estimates = AUTH_NAV_ROUTES.flatMap((r) => r.children ?? []).find(
+      (c) => c.key === "mortgageEstimates",
+    );
+    expect(estimates).toMatchObject({
+      route: "/app/mortgage-estimates",
+      description: "navMortgageEstimatesDesc",
+      alwaysOn: true,
+    });
+    // Debt only: the group keeps Cards and loans and Mortgage estimates, under its own label.
     const onlyDebt = filterNavRoutes(AUTH_NAV_ROUTES, ["debt"], isPageEnabled);
-    // One nav label for the debt area for everyone (RESCORE R2-4): the group's, linking to debt.
     const borrowing = onlyDebt.find((r) => r.key === "borrowing");
-    expect(borrowing?.route).toBe("/app/debt");
-    expect(borrowing?.children).toBeUndefined();
+    expect(borrowing?.children?.map((c) => c.route)).toEqual([
+      "/app/debt",
+      "/app/mortgage-estimates",
+    ]);
     expect(topLevel(onlyDebt)).not.toContain("debt");
     expect(topLevel(onlyDebt)).not.toContain("savingsAndPension");
+    // Debt and Mortgage both off: the group stays, with Mortgage estimates alone.
     const none = filterNavRoutes(AUTH_NAV_ROUTES, ["budget"], isPageEnabled);
-    expect(topLevel(none)).toEqual(["budget", "taxAndPay"]);
+    expect(topLevel(none)).toEqual(["budget", "taxAndPay", "borrowing"]);
+    expect(none.find((r) => r.key === "borrowing")?.route).toBe("/app/mortgage-estimates");
+    // Every page on: three pages in the group.
+    const all = filterNavRoutes(AUTH_NAV_ROUTES, ["debt", "mortgage"], isPageEnabled);
+    expect(all.find((r) => r.key === "borrowing")?.children?.map((c) => c.key)).toEqual([
+      "debt",
+      "mortgage",
+      "mortgageEstimates",
+    ]);
   });
 
   it("collapses to the page's own label by default and to the group's when collapseTo is group", () => {
@@ -93,5 +117,68 @@ describe("navConfig", () => {
   it("labels the Self Assessment page by its plain name, not the module key", () => {
     const tax = AUTH_NAV_ROUTES.flatMap((r) => r.children ?? []).find((c) => c.key === "tax");
     expect(tax?.label).toBe("selfAssessment");
+  });
+});
+
+const routes = (tabs: ReturnType<typeof bottomBarTabs>) => tabs.map((tab) => tab.to);
+const labelKeys = (tabs: ReturnType<typeof bottomBarTabs>) => tabs.map((tab) => tab.labelKey);
+
+describe("bottomBarTabs", () => {
+  it("with no profile (signed out, the sandbox): Home, Accounts, Budget and Pay", () => {
+    expect(routes(bottomBarTabs(null))).toEqual([
+      "/",
+      "/app/accounts",
+      "/app/budget",
+      "/app/take-home",
+    ]);
+    expect(DEFAULT_BOTTOM_BAR_TABS.map((tab) => tab.key)).toEqual([
+      "home",
+      "accounts",
+      "budget",
+      "taxAndPay",
+    ]);
+  });
+
+  it("nothing saved: the default three", () => {
+    expect(routes(bottomBarTabs({ phoneTabs: null, enabledPages: [] }))).toEqual(
+      routes(bottomBarTabs(null)),
+    );
+  });
+
+  it("shows the saved three after Home, in their order, with short labels", () => {
+    const tabs = bottomBarTabs({
+      phoneTabs: ["debt", "pension", "mortgage"],
+      enabledPages: ["debt", "pension", "mortgage"],
+    });
+    expect(routes(tabs)).toEqual(["/", "/app/debt", "/app/pension", "/app/mortgage"]);
+    expect(labelKeys(tabs)).toEqual(["home", "phoneTabDebt", "pension", "mortgage"]);
+  });
+
+  it("opens Self Assessment from Tax when it is switched on", () => {
+    const tabs = bottomBarTabs({
+      phoneTabs: ["tax", "takeHome", "retirement"],
+      enabledPages: ["tax", "pension"],
+    });
+    expect(routes(tabs)).toEqual([
+      "/",
+      "/app/self-assessment",
+      "/app/take-home",
+      "/app/retirement",
+    ]);
+    expect(labelKeys(tabs)).toEqual(["home", "phoneTabTax", "taxAndPay", "retirement"]);
+  });
+
+  it("skips a switched-off pick and fills the gap from the defaults", () => {
+    // Tax is opt-in and off here, so Accounts (the first default not picked) takes its place.
+    const tabs = bottomBarTabs({ phoneTabs: ["tax", "savings", "budget"], enabledPages: [] });
+    expect(routes(tabs)).toEqual(["/", "/app/savings", "/app/budget", "/app/accounts"]);
+  });
+
+  it("keeps Pay with every page switched off, as take-home pay is always on", () => {
+    const tabs = bottomBarTabs({
+      phoneTabs: ["takeHome", "debt", "savings"],
+      enabledPages: ["mortgage"],
+    });
+    expect(routes(tabs)).toEqual(["/", "/app/take-home", "/app/mortgage", "/app/accounts"]);
   });
 });

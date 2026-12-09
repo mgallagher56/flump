@@ -26,7 +26,7 @@ describe("<NetWorthBasisLine />", () => {
       "Not counting your student loan. Change what counts",
     );
     expect(screen.getByRole("link", { name: "Change what counts" }).getAttribute("href")).toBe(
-      "/app/profile?tab=profile#net-worth",
+      "/app/settings?tab=general#net-worth",
     );
   });
 

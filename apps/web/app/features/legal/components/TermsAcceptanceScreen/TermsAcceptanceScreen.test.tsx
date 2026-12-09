@@ -56,7 +56,7 @@ function setup(props: Partial<TermsAcceptanceScreenProps> = {}) {
       },
     },
     {
-      path: "/app/profile",
+      path: "/app/settings",
       action: async ({ request }) => {
         deletes.push(Object.fromEntries(await request.formData()));
         return { outcome: "recent_login_required" };

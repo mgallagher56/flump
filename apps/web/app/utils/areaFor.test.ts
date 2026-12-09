@@ -25,6 +25,8 @@ describe("areaFor", () => {
     ["/app/onboarding", "onboarding"],
     ["/app/profile", "settings"],
     ["/app/profile/household", "settings"],
+    ["/app/settings", "settings"],
+    ["/app/settingsx", "other"],
     ["/app/forecast", "other"],
     ["/app/imports", "other"],
     ["/tools", "other"],

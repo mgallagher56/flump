@@ -34,7 +34,7 @@ export function areaFor(pathname: string): OrbArea {
   if (under("/app/onboarding")) {
     return "onboarding";
   }
-  if (under("/app/profile")) {
+  if (under("/app/profile") || under("/app/settings")) {
     return "settings";
   }
   return "other";

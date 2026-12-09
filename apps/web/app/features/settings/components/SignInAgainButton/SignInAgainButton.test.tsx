@@ -24,7 +24,7 @@ describe("<SignInAgainButton />", () => {
     render(<SignInAgainButton />);
     fireEvent.click(screen.getByRole("button", { name: "Sign in again" }));
     expect(fetcher.submit).toHaveBeenCalledWith(
-      { next: "/app/profile?tab=data" },
+      { next: "/app/settings?tab=data" },
       { method: "post", action: "/logout" },
     );
     expect(window.localStorage.getItem(FINANCIAL_BASELINE_STORAGE_KEY)).toBeNull();

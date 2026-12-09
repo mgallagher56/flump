@@ -5,7 +5,7 @@ import type { FC } from "react";
 import { sectionCard, statusText } from "~/features/settings/settings.styles";
 import { choiceList, choicesAnchor } from "./NetWorthChoices.styles";
 
-/** The anchor the "Change what counts" links point at (/app/profile?tab=profile#net-worth). */
+/** The anchor the "Change what counts" links point at (/app/settings?tab=general#net-worth). */
 export const NET_WORTH_CHOICES_ID = "net-worth";
 
 export const NET_WORTH_CHOICES_TITLE = "What counts in your net worth";

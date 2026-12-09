@@ -35,11 +35,14 @@ interface NavMenuProps {
   variant?: "desktop" | "mobile";
   onNavigate?: () => void;
   /**
-   * Mobile variant: groups the top bar already shows inline from the nav breakpoint (tablets), so
-   * the drawer drops its copy there instead of listing the group twice.
+   * Mobile variant: where a group or row is left out, so nothing is listed twice. "navInline" for
+   * one the tablet top bar shows inline; "navCollapsed" for one the phone bottom bar shows.
    */
-  isGroupInlineFromNavInline?: (item: NavRouteItem) => boolean;
+  hideAt?: (item: NavRouteItem) => DrawerHide | undefined;
 }
+
+/** Where the drawer leaves a group or row out (see `hideAt`). */
+export type DrawerHide = "navInline" | "navCollapsed";
 
 const DesktopDropdownGroup: FC<{
   item: NavRouteItem;
@@ -179,12 +182,13 @@ const NavMenuLink: FC<{
   text: string;
   icon?: ReactNode;
   mobile?: boolean;
+  hide?: DrawerHide;
   onClick?: () => void;
-}> = ({ to, text, icon, mobile = false, onClick }) => (
+}> = ({ to, text, icon, mobile = false, hide, onClick }) => (
   <RouterNavLink
     className={({ isActive }) =>
       mobile
-        ? mobileLink({ active: isActive })
+        ? mobileLink({ active: isActive, hide })
         : cx(buttonVariants({ variant: isActive ? "secondary" : "ghost" }), navPillLink())
     }
     end={to === "/app/accounts" || to === "/"}
@@ -201,7 +205,7 @@ const NavMenu: FC<NavMenuProps> = ({
   isMobile,
   variant = "desktop",
   onNavigate,
-  isGroupInlineFromNavInline,
+  hideAt,
 }) => {
   const { t } = useTranslation();
   const isMobileVariant = isMobile || variant === "mobile";
@@ -218,9 +222,7 @@ const NavMenu: FC<NavMenuProps> = ({
                 aria-labelledby={`nav-group-${route.key}`}
                 // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a labelled group of links, not a fieldset or a landmark.
                 role="group"
-                className={mobileSection({
-                  hideFromNavInline: Boolean(isGroupInlineFromNavInline?.(route)),
-                })}
+                className={mobileSection({ hide: hideAt?.(route) })}
               >
                 <div className={mobileSectionHeading()} id={`nav-group-${route.key}`}>
                   {navLabel(t, route.label ?? route.key)}
@@ -228,6 +230,7 @@ const NavMenu: FC<NavMenuProps> = ({
                 {route.children.map((child) =>
                   child.route ? (
                     <NavMenuLink
+                      hide={hideAt?.(child)}
                       icon={child.icon && <IconTile icon={child.icon} size={24} tone="teal" />}
                       key={child.key}
                       mobile
@@ -247,6 +250,7 @@ const NavMenu: FC<NavMenuProps> = ({
 
           return (
             <NavMenuLink
+              hide={hideAt?.(route)}
               icon={route.icon && <IconTile icon={route.icon} size={24} tone="teal" />}
               key={route.key}
               mobile

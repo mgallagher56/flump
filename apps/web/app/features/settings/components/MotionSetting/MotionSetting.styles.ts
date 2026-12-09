@@ -1,6 +1,6 @@
 import { cva } from "@repo/ui/styled-system/css";
 
-/** Spans the Profile tab's grid and sits at its start, so the card keeps its own width. */
+/** Sits under the General tab's grid, at its start, so the card keeps its own width. */
 export const motionSection = cva({
   base: {
     gridColumn: "1 / -1",

@@ -66,10 +66,11 @@ async function createServer() {
   // catch-all, or the catch-all serves HTML for them.
   registerOps(app);
 
-  // 301s from old addresses (E42: /mcp to the AI connection page). After the security headers so
-  // each redirect carries them, before vite, analytics and SSR so an old address is never rendered
-  // or counted. Development and production alike.
-  app.use(redirectMiddleware());
+  // 301s from old addresses (E42: /mcp to the AI connection page; the calculators to the web app's
+  // /tools, at the app address resolved above). After the security headers so each redirect carries
+  // them, before vite, analytics and SSR so an old address is never rendered or counted.
+  // Development and production alike.
+  app.use(redirectMiddleware(resolvedAppUrl));
 
   // Each page is its own chunk (src/lazyPages.tsx). In production the server preloads the requested
   // page's chunk, read from the client build's manifest, so hydration needs no second round trip.

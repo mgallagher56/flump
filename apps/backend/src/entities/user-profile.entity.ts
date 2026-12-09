@@ -243,6 +243,14 @@ export class UserProfile {
   checkInDay: number | null;
 
   /**
+   * Phone bottom bar (owner, 9 Dec 2026): the three middle tabs the person picked, as page keys
+   * from PHONE_TAB_KEYS (@flump/api-contract). Null = not chosen, which shows DEFAULT_PHONE_TABS.
+   * A preference, shared by the web phone bar and the mobile app.
+   */
+  @Column({ name: "phone_tabs", type: "text", array: true, nullable: true })
+  phoneTabs: Array<string> | null;
+
+  /**
    * Last authenticated request, at day precision (BE-06, ruling D4: accounts inactive for 24 months
    * are due for erasure). Written by LastActiveInterceptor; new rows start at now().
    */

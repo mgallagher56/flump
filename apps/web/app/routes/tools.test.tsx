@@ -80,7 +80,7 @@ describe("Tools Routes", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "UK money calculators, free during the beta",
+        name: "Calculators",
       }),
     ).toBeDefined();
     const titles = within(screen.getByRole("list", { name: "Calculators" }))
@@ -99,9 +99,13 @@ describe("Tools Routes", () => {
     }
   });
 
-  it("titles the index with the beta wording", () => {
-    expect(indexMeta({} as any)).toContainEqual({
-      title: "UK money calculators, free during the beta | Flump",
+  it("titles the index by the feature's one name, with the beta wording in its description", () => {
+    const tags = indexMeta({} as any);
+    expect(tags).toContainEqual({ title: "Calculators | Flump" });
+    expect(tags).toContainEqual({
+      name: "description",
+      content:
+        "Free during the beta, for UK debt, mortgages, student loans and tax. No account needed.",
     });
   });
 

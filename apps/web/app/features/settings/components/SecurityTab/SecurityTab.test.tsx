@@ -23,14 +23,6 @@ vi.mock("~/hooks/useUserProfile", async () => {
   };
 });
 
-const mcp = {
-  tokens: null as Array<unknown> | null,
-  create: vi.fn(),
-  revoke: vi.fn(),
-  contextPack: vi.fn(),
-};
-vi.mock("~/features/ai-connections/useMcpTokens", () => ({ useMcpTokens: () => mcp }));
-
 describe("<SecurityTab />", () => {
   beforeEach(() => vi.clearAllMocks());
 
@@ -81,31 +73,12 @@ describe("<SecurityTab />", () => {
     );
   });
 
-  it("holds the AI connection sections, one h2 each", () => {
+  it("holds only how you sign in: Connect AI has its own tab", () => {
     render(<SecurityTab email="user@example.com" />);
-    expect(
-      screen.getByRole("heading", { level: 2, name: "AI connections (preview)" }),
-    ).toBeDefined();
-    expect(screen.getByTestId("offline-context-pack-card")).toBeDefined();
-  });
-
-  it("connects the AI connection card to the token API", () => {
-    mcp.tokens = [];
-    render(<SecurityTab email="user@example.com" />);
-    expect(screen.queryByTestId("token-creation-unavailable")).toBeNull();
-    fireEvent.click(screen.getByTestId("generate-token-trigger"));
-    fireEvent.click(screen.getByTestId("confirm-generate-token"));
-    expect(mcp.create).toHaveBeenCalledWith("Claude Desktop", true, 90, false);
-  });
-
-  it("links to Imports only once a token can stage", () => {
-    mcp.tokens = [{ id: "t", name: "a", tokenPrefix: "p", scopes: ["mcp:read:anonymized"] }];
-    const { unmount } = render(<SecurityTab email="user@example.com" />);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      "How you sign in",
+    ]);
     expect(screen.queryByTestId("settings-imports-link")).toBeNull();
-    unmount();
-    mcp.tokens = [{ id: "t", name: "a", tokenPrefix: "p", scopes: ["write:stage"] }];
-    render(<SecurityTab email="user@example.com" />);
-    expect(screen.getByTestId("settings-imports-link").getAttribute("href")).toBe("/app/imports");
   });
 
   it("links a beta admin to the invites page, and shows nothing of it to anyone else", () => {

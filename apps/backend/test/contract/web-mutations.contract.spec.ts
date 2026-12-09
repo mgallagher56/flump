@@ -272,6 +272,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           taxRegion: null,
           birthYear: null,
           checkInDay: null,
+          phoneTabs: null,
           studentLoanPlans: null,
           housingStatus: null,
           monthlyHousingCost: null,
@@ -297,6 +298,21 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect((await get("/user-profile")).body.taxRegion).toBeNull();
       });
 
+      // Phone bottom bar (owner, 9 Dec 2026): the three middle tabs round-trip and clear to null.
+      it("stores the phone bar's three middle tabs, null until set, and clears them back to null", async () => {
+        expect((await get("/user-profile")).body.phoneTabs).toBeNull();
+        expect2xx(
+          await send("patch", "/user-profile", { phoneTabs: ["tax", "accounts", "pension"] }),
+          "PATCH /user-profile (phone tabs)",
+        );
+        expect((await get("/user-profile")).body.phoneTabs).toEqual(["tax", "accounts", "pension"]);
+        expect2xx(
+          await send("patch", "/user-profile", { phoneTabs: null }),
+          "PATCH /user-profile (clear phone tabs)",
+        );
+        expect((await get("/user-profile")).body.phoneTabs).toBeNull();
+      });
+
       it("rejects an unknown region or plan with 400, never a 500", async () => {
         expect((await send("patch", "/user-profile", { taxRegion: "MARS" })).status).toBe(400);
         expect(
@@ -305,6 +321,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect((await send("patch", "/user-profile", { birthYear: 1850 })).status).toBe(400);
         expect((await send("patch", "/user-profile", { checkInDay: 0 })).status).toBe(400);
         expect((await send("patch", "/user-profile", { checkInDay: 32 })).status).toBe(400);
+        for (const phoneTabs of [
+          ["accounts", "budget"],
+          ["accounts", "budget", "takeHome", "tax"],
+          ["accounts", "accounts", "budget"],
+          ["accounts", "budget", "home"],
+        ]) {
+          expect((await send("patch", "/user-profile", { phoneTabs })).status).toBe(400);
+        }
       });
     });
 

@@ -75,7 +75,7 @@ export const MemberList: FC<MemberListProps> = ({
       </ul>
       <ConfirmDialog
         confirmLabel="Remove access"
-        description="They can no longer open Flump or use AI connections. Their data is kept. You can send them a new invite link later."
+        description="They can no longer open Flump or use Connect AI. Their data is kept. You can send them a new invite link later."
         error={error}
         id="remove-access"
         open={removing !== null}

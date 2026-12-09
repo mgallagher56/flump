@@ -106,7 +106,7 @@ export const CONTRIBUTION_BASIS_LINE =
 export const EXTRA_CONTRIBUTION_HELPER =
   "The amount going into the pension each month, including any tax relief.";
 
-/** Year of birth lives in the age and pay section of the Profile tab. */
+/** Year of birth lives in the age and pay section of the Profile page. */
 export const PROFILE_PATH = "/app/profile#settings-age-and-pay";
 export const STATE_PENSION_AGE_CHECKER_URL = "https://www.gov.uk/state-pension-age";
 export const PENSION_DETAILS_PATH = "/app/pension#pension-details";
@@ -379,7 +379,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
   return (
     <PageBody>
       <div className={plannerStack()}>
-        <PageHeader title="Retirement plan" subtitle={page.subtitle} />
+        <PageHeader title="Your retirement" subtitle={page.subtitle} />
 
         <HeroFigure
           label={hero.label}

@@ -16,7 +16,7 @@ import {
 } from "./components/McpConnectionCard/McpConnectionCard";
 
 /**
- * The mobile Connect AI screen says what web's `McpConnectionCard` and `SecurityTab` say (E12 S16,
+ * The mobile Connect AI screen says what web's `McpConnectionCard` and `ConnectAiTab` say (E12 S16,
  * plan 9.10i). Pinned here so a web-only change fails at once.
  */
 const MOBILE_COPY = new URL("../../../../mobile/src/copy/connectAi.ts", import.meta.url);
@@ -97,7 +97,27 @@ const load = async (): Promise<MobileConnectAiCopy> => {
 
 const source = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-describe("the mobile Connect AI copy matches web's McpConnectionCard and SecurityTab", () => {
+/**
+ * Web's words that the app has not taken yet: web named the feature "Connect AI" (feature review
+ * names, December 2026) and the app follows in its own change. Each entry maps the app's current
+ * words to web's; the test below fails once the app catches up, so the entry is then removed.
+ */
+const APP_CATCHING_UP = {
+  "AI connections (preview)": "Connect AI (preview)",
+  "AI connections on the Flump website": "Connect AI on the Flump website",
+} as const;
+const isCatchingUp = (phrase: string): phrase is keyof typeof APP_CATCHING_UP =>
+  Object.hasOwn(APP_CATCHING_UP, phrase);
+const onWeb = (phrase: string) => (isCatchingUp(phrase) ? APP_CATCHING_UP[phrase] : phrase);
+
+describe("the mobile Connect AI copy matches web's McpConnectionCard and ConnectAiTab", () => {
+  it("still has the words web changed ahead of it (remove each entry once the app has them)", async () => {
+    const mobile = await load();
+    expect([mobile.AI_CONNECTIONS.title, mobile.HOW_TO_CONNECT.guideLink]).toEqual(
+      Object.keys(APP_CATCHING_UP),
+    );
+  });
+
   it("shares all safe error messages and staging copy", async () => {
     const mobile = await load();
     expect(mobile.TOKENS_UNAVAILABLE).toBe(TOKENS_UNAVAILABLE);
@@ -114,7 +134,7 @@ describe("the mobile Connect AI copy matches web's McpConnectionCard and Securit
     expect(mobile.HOW_TO_CONNECT.title).toBe(HOW_TO_CONNECT_TITLE);
     expect(mobile.HOW_TO_CONNECT.steps).toEqual(HOW_TO_CONNECT_STEPS);
     const card = source("./components/McpConnectionCard/McpConnectionCard.tsx");
-    expect(card).toContain(mobile.HOW_TO_CONNECT.guideLink);
+    expect(card).toContain(onWeb(mobile.HOW_TO_CONNECT.guideLink));
     expect(card).toContain(mobile.HOW_TO_CONNECT.copyAddressLabel);
     expect(card).toContain(mobile.HOW_TO_CONNECT.addressCopiedToast);
   });
@@ -122,7 +142,7 @@ describe("the mobile Connect AI copy matches web's McpConnectionCard and Securit
   it("shares the section headers, facts, form labels, badges, dialog and summary export words", async () => {
     const mobile = await load();
     const card = source("./components/McpConnectionCard/McpConnectionCard.tsx");
-    const security = source("../settings/components/SecurityTab/SecurityTab.tsx");
+    const connectAiTab = source("../settings/components/ConnectAiTab/ConnectAiTab.tsx");
 
     const facts = mobile.AI_CONNECTIONS.facts;
     expect(card).toContain("const REQUESTS_PER_MINUTE = 60;");
@@ -168,7 +188,7 @@ describe("the mobile Connect AI copy matches web's McpConnectionCard and Securit
       mobile.CONTEXT_PACK.copySummary,
       mobile.CONTEXT_PACK.copiedToast,
     ]) {
-      expect(card).toContain(phrase);
+      expect(card).toContain(onWeb(phrase));
     }
 
     for (const phrase of [
@@ -176,7 +196,7 @@ describe("the mobile Connect AI copy matches web's McpConnectionCard and Securit
       mobile.IMPORTS_SECTION.description,
       mobile.IMPORTS_SECTION.action,
     ]) {
-      expect(security).toContain(phrase);
+      expect(connectAiTab).toContain(phrase);
     }
   });
 });

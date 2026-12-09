@@ -1,6 +1,6 @@
 import { DEFAULT_NET_WORTH_BASIS } from "@flump/finance-engine";
 import { expectPageRules } from "@repo/ui/testing";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -153,8 +153,20 @@ describe("sentences", () => {
 });
 
 /** Opens the quiet drawer that holds where your money is held and debts over time. */
-const openOverTime = () =>
-  userEvent.click(screen.getByRole("button", { name: "Show what you own and owe over time" }));
+const openOverTime = async () => {
+  await userEvent.click(
+    screen.getByRole("button", { name: "Show what you own and owe over time" }),
+  );
+  await settleOverTime();
+};
+
+/** The over-time sections load when their drawer first opens: let those imports land. */
+const settleOverTime = async () => {
+  await act(async () => {
+    await import("../HoldingsOverTimeSection/HoldingsOverTimeSection");
+    await import("../DebtsOverTimeSection/DebtsOverTimeSection");
+  });
+};
 
 describe("SnapshotHistoryPage", () => {
   it("with no history, prompts for the first check-in", async () => {
@@ -395,6 +407,7 @@ describe("SnapshotHistoryPage", () => {
       // The whole page view, drawers closed (P1.3 target for history: 6).
       expectPageRules(container, { maxFigures: 6, projectionNotices: 0 });
       await userEvent.click(toggle);
+      await settleOverTime();
       expect(toggle.getAttribute("aria-expanded")).toBe("true");
       expect(
         screen.getByRole("region", { name: "Where your money is held over time" }),

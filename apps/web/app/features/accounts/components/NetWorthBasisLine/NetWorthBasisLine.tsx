@@ -4,8 +4,8 @@ import type { FC } from "react";
 import { Link } from "react-router";
 import { basisLine, basisLink } from "./NetWorthBasisLine.styles";
 
-/** The net worth choices on the Settings Profile tab. */
-export const NET_WORTH_SETTINGS_HREF = "/app/profile?tab=profile#net-worth";
+/** The net worth choices on the Settings General tab. */
+export const NET_WORTH_SETTINGS_HREF = "/app/settings?tab=general#net-worth";
 /** Where a Property account (the home's value) is added. */
 export const ADD_HOME_VALUE_HREF = "/app/accounts?add=property";
 
