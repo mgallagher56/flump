@@ -36,6 +36,18 @@ export const invoicingSettingsFormStates = {
     nextInvoiceNumber: "INV-0001",
     onSave: noop,
   },
+  /** A rate with pence and a long sequence: the figure fields show them in tabular figures. */
+  largeFigures: {
+    values: settingsFormValues({
+      ...SAVED,
+      defaultHourlyRate: 1250.5,
+      nextInvoiceSequence: 10_482,
+      defaultPaymentTermsDays: 365,
+    }),
+    onChange: noop,
+    nextInvoiceNumber: "INV-10482",
+    onSave: noop,
+  },
   saving: {
     values: settingsFormValues(SAVED),
     onChange: noop,

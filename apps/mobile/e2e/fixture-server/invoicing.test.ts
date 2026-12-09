@@ -81,7 +81,7 @@ async function signedIn() {
       headers: {
         authorization: `Bearer ${accessToken}`,
         ...(init.body !== undefined && { "content-type": "application/json" }),
-        ...(init.ifMatch && { "if-match": init.ifMatch }),
+        ...(init.ifMatch !== undefined && { "if-match": init.ifMatch }),
         ...(init.idempotencyKey && { "idempotency-key": init.idempotencyKey }),
       },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
@@ -235,6 +235,26 @@ describe("the invoicing settings", () => {
     expect(settings.id).not.toBeNull();
     expect(settings.updatedAt).not.toBeNull();
   });
+
+  it("a blank If-Match is read as none, as the backend reads it", async () => {
+    server.setScenario({ data: "renter" });
+    const api = await signedIn();
+    const first = await api("/invoicing/settings", {
+      method: "PATCH",
+      body: { businessName: "Renter Studio" },
+      ifMatch: "",
+    });
+    expect(first.status).toBe(200);
+    const again = await api("/invoicing/settings", {
+      method: "PATCH",
+      body: { businessName: "Renter Studio Two" },
+      ifMatch: " ",
+    });
+    expect(again.status).toBe(200);
+    expect(InvoicingSettingsResponse.parse(await again.json()).settings.businessName).toBe(
+      "Renter Studio Two",
+    );
+  });
 });
 
 describe("the work log and invoices", () => {
@@ -283,9 +303,14 @@ describe("the work log and invoices", () => {
       }),
     ]);
 
-    // Synced again, it adds nothing: the existing record is kept.
+    // Synced again, it adds nothing: the existing record is kept. The checked If-Match still bumps
+    // the version, as the backend's claimVersion does, so the old ETag is now stale.
     const again = await act(api, synced, "sync-to-tax");
-    expect(InvoiceResponse.parse(await again.json()).invoice.taxRecordId).toBe(synced.taxRecordId);
+    const resynced = InvoiceResponse.parse(await again.json()).invoice;
+    expect(resynced.taxRecordId).toBe(synced.taxRecordId);
+    expect(Date.parse(resynced.updatedAt)).toBeGreaterThan(Date.parse(synced.updatedAt));
+    expect(again.headers.get("etag")).toBe(etagFor(resynced.updatedAt));
+    expect((await act(api, synced, "sync-to-tax")).status).toBe(412);
     expect(TaxRecordListResponse.parse(await (await api("/tax-records?cursor=3")).json())).toEqual(
       [],
     );
@@ -315,6 +340,9 @@ describe("the work log and invoices", () => {
     const replay = await api("/work-logs", { method: "POST", body: ENTRY, idempotencyKey: "k1" });
     expect(replay.status).toBe(201);
     expect(replay.headers.get("idempotent-replayed")).toBe("true");
+    // The replay carries the first answer's ETag, so the app can edit the entry it made.
+    expect(first.headers.get("etag")).not.toBeNull();
+    expect(replay.headers.get("etag")).toBe(first.headers.get("etag"));
     expect(await replay.json()).toEqual(await first.json());
     const reused = await api("/work-logs", {
       method: "POST",
@@ -394,6 +422,37 @@ describe("the work log and invoices", () => {
     expect(second.invoiceNumber).toBe("INV-0002");
     const issued = InvoiceResponse.parse(await (await act(api, second, "issue")).json()).invoice;
     expect((await api(`/invoices/${issued.id}`, { method: "DELETE" })).status).toBe(409);
+  });
+
+  it("editing a draft's entries gives each relinked entry a new version", async () => {
+    const api = await signedIn();
+    const first = await addEntry(api);
+    const second = await addEntry(api, { ...ENTRY, description: "Second" });
+    const draft = await draftFor(api, [first.id]);
+    const linked = (await workLogs(api)).rows;
+    const before = new Map(linked.map((e) => [e.id, e.updatedAt]));
+
+    const res = await api(`/invoices/${draft.id}`, {
+      method: "PATCH",
+      body: { workLogEntryIds: [second.id] },
+      ifMatch: etagFor(draft.updatedAt),
+    });
+    expect(res.status).toBe(200);
+    const after = new Map((await workLogs(api)).rows.map((e) => [e.id, e]));
+    expect(after.get(first.id)?.invoiceId).toBeNull();
+    expect(after.get(second.id)?.invoiceId).toBe(draft.id);
+    for (const id of [first.id, second.id]) {
+      expect(Date.parse(after.get(id)?.updatedAt ?? "")).toBeGreaterThan(
+        Date.parse(before.get(id) ?? ""),
+      );
+    }
+    // The old version of a relinked entry is stale now.
+    const stale = await api(`/work-logs/${first.id}`, {
+      method: "PATCH",
+      body: { description: "Edited" },
+      ifMatch: etagFor(before.get(first.id) ?? ""),
+    });
+    expect(stale.status).toBe(412);
   });
 
   it("entries already on an invoice cannot go on another (409)", async () => {

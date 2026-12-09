@@ -300,5 +300,5 @@ export const INVOICING_EXPORT = {
   workLogCsv: "Export work log CSV",
   invoicesCsv: "Export invoices CSV",
   /** Mobile only: the file could not be written or the share sheet could not open. */
-  failed: "We could not open the share sheet for that file. Try again.",
+  failed: "We could not prepare that file. Try again.",
 } as const;

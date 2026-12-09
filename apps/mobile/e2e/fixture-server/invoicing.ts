@@ -47,6 +47,8 @@ interface IdempotentAnswer {
   body: string;
   status: 200 | 201;
   response: unknown;
+  /** The first answer's ETag, sent again with a replay. */
+  etag?: string;
 }
 
 export interface InvoicingStore {
@@ -133,8 +135,14 @@ const issuesOf = (error: {
 const nextVersion = (at: Date, last: string | null) =>
   new Date(Math.max(at.getTime(), last ? Date.parse(last) + 1 : 0)).toISOString();
 
-const stale = (ifMatch: string | undefined, updatedAt: string | null) =>
-  ifMatch !== undefined && ifMatch.trim() !== "" && ifMatch !== etagFor(updatedAt ?? "");
+/** An `If-Match` as the backend reads it: blank is the same as none. */
+const sentIfMatch = (ifMatch: string | undefined) =>
+  ifMatch !== undefined && ifMatch.trim() !== "" ? ifMatch : undefined;
+
+const stale = (ifMatch: string | undefined, updatedAt: string | null) => {
+  const sent = sentIfMatch(ifMatch);
+  return sent !== undefined && sent !== etagFor(updatedAt ?? "");
+};
 
 const trimmedOrNull = (value: string | null | undefined) => value?.trim() || null;
 
@@ -228,12 +236,18 @@ function idempotent(
       status: seen.status,
       store,
       body: seen.response,
+      ...(seen.etag !== undefined && { etag: seen.etag }),
       replayed: true,
     };
   }
   const result = run();
   if (result.status === 200 || result.status === 201) {
-    result.store.idempotency.set(slot, { body, status: result.status, response: result.body });
+    result.store.idempotency.set(slot, {
+      body,
+      status: result.status,
+      response: result.body,
+      ...(result.etag !== undefined && { etag: result.etag }),
+    });
   }
   return result;
 }
@@ -251,7 +265,10 @@ export function updateSettings(
   }
   const current = store.settings;
   // The backend: an If-Match with no saved row, or a stale one, is a 412.
-  if (ifMatch !== undefined && (current.updatedAt === null || stale(ifMatch, current.updatedAt))) {
+  if (
+    sentIfMatch(ifMatch) !== undefined &&
+    (current.updatedAt === null || stale(ifMatch, current.updatedAt))
+  ) {
     return { status: 412 };
   }
   const input = parsed.data;
@@ -477,12 +494,15 @@ export function createInvoice(
   });
 }
 
-/** The invoice after the 404 and 412 checks, or the answer to send. */
+/**
+ * The invoice after the 404 and 412 checks, or the answer to send. `claimed` says an `If-Match`
+ * was checked: the backend's `claimVersion` then bumps the version even when nothing else changes.
+ */
 function claim(
   store: InvoicingStore,
   id: string,
   ifMatch: string | undefined,
-): { row: StoredInvoice } | { answer: { status: 404 } | { status: 412 } } {
+): { row: StoredInvoice; claimed: boolean } | { answer: { status: 404 } | { status: 412 } } {
   const row = store.invoices.find((i) => i.id === id);
   if (!row) {
     return { answer: { status: 404 } };
@@ -490,7 +510,7 @@ function claim(
   if (stale(ifMatch, row.updatedAt)) {
     return { answer: { status: 412 } };
   }
-  return { row };
+  return { row, claimed: sentIfMatch(ifMatch) !== undefined };
 }
 
 function saved(
@@ -552,13 +572,13 @@ export function updateInvoice(
     if (chosen.some((e) => e.invoiceId !== null && e.invoiceId !== id)) {
       return { status: 409, message: "One or more work log entries are on another invoice." };
     }
-    workLogs = store.workLogs.map((e) =>
-      ids.includes(e.id)
-        ? { ...e, invoiceId: id }
-        : e.invoiceId === id
-          ? { ...e, invoiceId: null }
-          : e,
-    );
+    // A relinked entry gets a new version, as the backend's save bumps its `updatedAt`.
+    workLogs = store.workLogs.map((e) => {
+      const invoiceId = ids.includes(e.id) ? id : e.invoiceId === id ? null : e.invoiceId;
+      return invoiceId === e.invoiceId
+        ? e
+        : { ...e, invoiceId, updatedAt: nextVersion(at, e.updatedAt) };
+    });
   }
   const row: StoredInvoice = {
     ...current,
@@ -687,7 +707,8 @@ export function transitionInvoice(
         return { status: 409, message: "Only paid invoices can be synced to Self Assessment." };
       }
       if (current.taxRecordId !== null && taxRecords.exists(current.taxRecordId)) {
-        return saved(store, current);
+        // Nothing is added twice; a checked If-Match still bumps the version (`claimVersion`).
+        return saved(store, claimed.claimed ? { ...current, updatedAt: version } : current);
       }
       const iso = at.toISOString();
       const taxRecord = TaxRecordDto.parse({
