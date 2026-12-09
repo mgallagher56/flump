@@ -23,6 +23,7 @@ import { getUkCalendarDate } from "@flump/finance-engine/self-assessment";
 import { formatDate } from "@flump/format";
 import * as Crypto from "expo-crypto";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import { AccessibilityInfo, Linking, View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
@@ -406,7 +407,7 @@ function Ready({
   /** A dialog was confirmed with no connection: the page stays up to show the line. */
   onConfirmedOffline: () => void;
   settingsDraft: InvoicingSettingsFormValues | null;
-  onSettingsDraftChange: (next: InvoicingSettingsFormValues | null) => void;
+  onSettingsDraftChange: Dispatch<SetStateAction<InvoicingSettingsFormValues | null>>;
   csvShare: CsvShareDeps | undefined;
   websiteLink: WebLink;
   onOpenSelfAssessment: () => void;
@@ -661,11 +662,14 @@ function Ready({
     }
     setSaving(true);
     setSettingsError(null);
+    // The fields are read-only while the save is in flight; the draft is cleared only if it is
+    // still what was sent, so nothing typed meanwhile is lost.
+    const sent = settingsDraft;
     const result = await settingsWrites.save(payload);
     setSaving(false);
     if (result === "saved") {
       // The form shows the settings as saved (and read again) from now on.
-      setSettingsDraft(null);
+      setSettingsDraft((current) => (current === sent ? null : current));
       showToast(INVOICING_SETTINGS_FORM.savedToast);
       return;
     }

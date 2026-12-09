@@ -97,6 +97,12 @@ export type AppInvoicingSettings = Omit<
   vatNumber: string | null;
   createdAt: string | null;
   updatedAt: string | null;
+  /**
+   * Settings never saved: the server answered its defaults with `id` and `updatedAt` both present
+   * and null. Decided from the row as it came, before blanks are filled in: a missing field is not
+   * "never saved", so a saved row with an unreadable version is never sent without `If-Match`.
+   */
+  neverSaved: boolean;
 };
 
 const asSettings = (row: AppInvoicingSettingsRow): AppInvoicingSettings => ({
@@ -109,6 +115,7 @@ const asSettings = (row: AppInvoicingSettingsRow): AppInvoicingSettings => ({
   vatNumber: row.vatNumber ?? null,
   createdAt: row.createdAt ?? null,
   updatedAt: row.updatedAt ?? null,
+  neverSaved: row.id === null && row.updatedAt === null,
 });
 
 const AppWorkLogEntryFields = WorkLogEntryDto.pick({
@@ -815,7 +822,7 @@ export function useInvoicingSettingsWrites(): InvoicingSettingsWrites {
         return "invalid";
       }
       const cached = queryClient.getQueryData<AppInvoicingSettings>(queryKeys.invoicingSettings());
-      const neverSaved = cached?.id === null && cached.updatedAt === null;
+      const neverSaved = cached?.neverSaved === true;
       const ifMatch = ifMatchFor(cached?.updatedAt);
       if (!ifMatch && !neverSaved) {
         await refreshSettings();

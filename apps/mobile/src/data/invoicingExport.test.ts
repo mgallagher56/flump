@@ -15,7 +15,7 @@ describe("shareCsvExport (E12 S23 PR D)", () => {
       {
         uri: `${FOLDER}invoices-2026-11-21.csv`,
         // A byte order mark first, as web's download, so spreadsheet apps read accents.
-        text: `﻿${ARTIFACT.content}`,
+        text: `\uFEFF${ARTIFACT.content}`,
         options: { mimeType: "text/csv", UTI: "public.comma-separated-values-text" },
       },
     ]);
