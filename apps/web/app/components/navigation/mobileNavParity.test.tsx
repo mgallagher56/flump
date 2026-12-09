@@ -82,7 +82,7 @@ const lucideIcon = (name: string) => (webGlyphs as Record<string, unknown>)[pasc
 
 /**
  * The app does not read `phoneTabs` yet (it follows in its own change), so its tab bar is web's
- * default bar: the one web shows with nothing saved, signed out and in the sandbox.
+ * default bar: the one web shows with nothing saved and signed out.
  */
 describe("the mobile tab bar mirrors DEFAULT_BOTTOM_BAR_TABS plus More", () => {
   it("has web's default tabs in order, with the same key, label, route and icon, then More", async () => {
