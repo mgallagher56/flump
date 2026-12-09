@@ -197,6 +197,8 @@ describe("hide amounts on Home and the Accounts list (E12 S18)", () => {
     await screen.findByTestId("accounts-hero");
     await settle();
     expect(amountsIn(everyString(), ACCOUNTS_FIGURES).length).toBeGreaterThan(5);
+    // The working is offered when amounts show, so its absence while hidden is meaningful.
+    expect(screen.getByTestId("accounts-own-total-working-trigger")).toBeOnTheScreen();
   });
 
   it("on: the Accounts list shows no amount anywhere and reads Hidden", async () => {
@@ -209,7 +211,9 @@ describe("hide amounts on Home and the Accounts list (E12 S18)", () => {
     expect(screen.getByTestId("accounts-own-total").props.accessibilityLabel).toBe(
       "Total you own, Hidden",
     );
-    expect(screen.queryByTestId("accounts-own-total-working")).toBeNull();
+    // The total stays mounted so focus holds when Hide amounts is switched, but offers no working.
+    expect(screen.queryByTestId("accounts-own-total-working-trigger")).toBeNull();
+    expect(screen.queryByTestId("accounts-own-total-working-body")).toBeNull();
     // The same mask for every figure, whatever its size.
     const masks = screen.getAllByText(HIDE_AMOUNTS.mask);
     expect(masks.length).toBeGreaterThanOrEqual(10);
