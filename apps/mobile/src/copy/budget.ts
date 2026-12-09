@@ -162,6 +162,16 @@ export const BASIS = {
   open: "Hide what counts",
   intro:
     "Breathing room is the money in these accounts over the spending switched on here. A switch sets whether that entry is essential in your budget.",
+  /**
+   * Web's intro since the Essential switch moved to Edit budget only (collapsible sections spec,
+   * choice D, 9 Dec 2026). The app moves to it, with `editEssentials`, when its basis loses the
+   * switches.
+   */
+  introShown:
+    "Breathing room is the money in these accounts over the spending marked essential in your budget.",
+  editEssentials: "Change what is essential in Edit budget",
+  essentialCounted: "Essential, counted",
+  notEssential: "Not counted",
   accountsHeading: "Accounts it draws on",
   noAccounts: "No current, savings or investment accounts yet.",
   notCounted: "Pensions are not counted.",

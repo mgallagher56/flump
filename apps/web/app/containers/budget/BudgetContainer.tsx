@@ -680,7 +680,8 @@ const BudgetContainer: FC = () => {
             />
           )}
 
-          {/* The saved figure, in a section of its own; the zone below only illustrates changes. */}
+          {/* Breathing room and its what-if, one section closed to a summary by default
+              (collapsible sections spec, choice C). The zone only illustrates changes. */}
           {view === "budget" && !isBudgetEmpty && (
             <BreathingRoom
               basis={
@@ -688,25 +689,22 @@ const BudgetContainer: FC = () => {
                   accountDetails={normalizedAccountDetails}
                   accounts={accountsWithBalances}
                   entries={pageEntries}
-                  onSetEssential={async (id, isEssential) => {
-                    await updateEntry(id, { isEssential });
-                    toastApi?.toast({ title: "Saved" });
-                  }}
+                  onEditEssentials={openEditor}
                 />
               }
               figure={picture.monthsOfCover}
-            />
-          )}
-
-          {view === "budget" && !isBudgetEmpty && (
-            <RunwayCalculator
-              accountDetails={normalizedAccountDetails}
-              accounts={accountsWithBalances}
-              baseline={picture.monthsOfCover}
-              collapsible
-              entries={pageEntries}
-              scenario={runwayScenario}
-              onScenarioChange={handleScenarioChange}
+              whatIf={
+                <RunwayCalculator
+                  accountDetails={normalizedAccountDetails}
+                  accounts={accountsWithBalances}
+                  baseline={picture.monthsOfCover}
+                  collapsible
+                  entries={pageEntries}
+                  headingAs="h3"
+                  scenario={runwayScenario}
+                  onScenarioChange={handleScenarioChange}
+                />
+              }
             />
           )}
 

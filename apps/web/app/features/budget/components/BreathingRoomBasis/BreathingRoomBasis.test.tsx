@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { BudgetEntry } from "~/types/budget";
 import { BreathingRoomBasis } from "./BreathingRoomBasis";
@@ -27,6 +27,8 @@ const accounts = [
   { id: "pen", name: "Workplace pension", type: "Pension" as const, balance: 40_000 },
 ];
 
+const row = (id: string) => within(screen.getByTestId(`breathing-basis-entry-${id}`));
+
 const open = () =>
   fireEvent.click(screen.getByRole("button", { name: /What Breathing room counts/ }));
 
@@ -37,7 +39,7 @@ describe("BreathingRoomBasis", () => {
         accountDetails={[]}
         accounts={accounts}
         entries={[entry({})]}
-        onSetEssential={vi.fn()}
+        onEditEssentials={vi.fn()}
       />,
     );
     const trigger = screen.getByRole("button", { name: /What Breathing room counts/ });
@@ -51,11 +53,13 @@ describe("BreathingRoomBasis", () => {
         accountDetails={[]}
         accounts={accounts}
         entries={[entry({})]}
-        onSetEssential={vi.fn()}
+        onEditEssentials={vi.fn()}
       />,
     );
     open();
-    expect(screen.getByText(/money in these accounts over the spending switched on/)).toBeDefined();
+    expect(
+      screen.getByText(/money in these accounts over the spending marked essential in your budget/),
+    ).toBeDefined();
     const accountsCard = screen.getByRole("region", { name: "Accounts it draws on" });
     expect(within(accountsCard).getByText("Current account")).toBeDefined();
     expect(within(accountsCard).getByText("Easy saver")).toBeDefined();
@@ -67,31 +71,38 @@ describe("BreathingRoomBasis", () => {
     expect(screen.getByRole("region", { name: "Spending it covers" })).toBeDefined();
   });
 
-  it("reads each switch from the entry's Essential flag and writes the flag back", async () => {
-    const onSetEssential = vi.fn().mockResolvedValue(undefined);
+  it("shows each entry's Essential flag without a switch, and opens Edit budget to change it", () => {
+    const onEditEssentials = vi.fn();
     const { rerender } = render(
       <BreathingRoomBasis
         accountDetails={[]}
         accounts={accounts}
         entries={[entry({ id: "gym", name: "Gym", category: "expenses", isEssential: false })]}
-        onSetEssential={onSetEssential}
+        onEditEssentials={onEditEssentials}
       />,
     );
     open();
-    const toggle = screen.getByRole("switch", { name: /Gym/ }) as HTMLInputElement;
-    expect(toggle.checked).toBe(false);
-    fireEvent.click(toggle);
-    await waitFor(() => expect(onSetEssential).toHaveBeenCalledWith("gym", true));
-    // The editor's switch changing the same flag shows here too: one stored value.
+    // The Essential switch lives in Edit budget only (collapsible sections spec, choice D).
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(
+      within(screen.getByTestId("breathing-basis-entry-gym")).getByText("Not counted"),
+    ).toBeDefined();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Change what is essential in Edit budget" }),
+    );
+    expect(onEditEssentials).toHaveBeenCalledTimes(1);
+    // The editor changing the flag shows here: one stored value.
     rerender(
       <BreathingRoomBasis
         accountDetails={[]}
         accounts={accounts}
         entries={[entry({ id: "gym", name: "Gym", category: "expenses", isEssential: true })]}
-        onSetEssential={onSetEssential}
+        onEditEssentials={onEditEssentials}
       />,
     );
-    expect((screen.getByRole("switch", { name: /Gym/ }) as HTMLInputElement).checked).toBe(true);
+    expect(
+      within(screen.getByTestId("breathing-basis-entry-gym")).getByText("Essential, counted"),
+    ).toBeDefined();
   });
 
   it("lists savings rows too, and holds debt and linked housing rows on", () => {
@@ -104,18 +115,18 @@ describe("BreathingRoomBasis", () => {
           entry({ id: "d", name: "Card payment", category: "debt", isEssential: false }),
           entry({ id: "linked:housing", name: "Rent", category: "housing", linked: "housing" }),
         ]}
-        onSetEssential={vi.fn()}
+        onEditEssentials={vi.fn()}
       />,
     );
     open();
-    expect((screen.getByRole("switch", { name: /Holiday fund/ }) as HTMLInputElement).checked).toBe(
-      false,
-    );
-    const debt = screen.getByRole("switch", { name: /Card payment/ }) as HTMLInputElement;
-    expect(debt.checked).toBe(true);
-    expect(debt.disabled).toBe(true);
-    const rent = screen.getByRole("switch", { name: /Rent/ }) as HTMLInputElement;
-    expect(rent.disabled).toBe(true);
+    expect(row("s").getByText("Not counted")).toBeDefined();
+    // Debt and linked housing always count, and say why.
+    expect(row("d").getByText("Essential, counted")).toBeDefined();
+    expect(row("d").getByText(/Debt payments are always counted/)).toBeDefined();
+    expect(row("linked-housing").getByText("Essential, counted")).toBeDefined();
+    expect(
+      row("linked-housing").getByText(/From your housing details, always counted/),
+    ).toBeDefined();
   });
 
   it("shows a joint account at the person's share once, from the saved whole balance (JO-2)", () => {
@@ -135,51 +146,12 @@ describe("BreathingRoomBasis", () => {
           },
         ]}
         entries={[entry({})]}
-        onSetEssential={vi.fn()}
+        onEditEssentials={vi.fn()}
       />,
     );
     open();
     const accountsCard = screen.getByRole("region", { name: "Accounts it draws on" });
     expect(accountsCard.textContent).toContain("£3,040");
     expect(accountsCard.textContent).not.toContain("£1,216");
-  });
-
-  it("keeps each toggled switch disabled independently while its own save is in flight", async () => {
-    const pending = new Map<string, () => void>();
-    const onSetEssential = vi.fn(
-      (id: string) =>
-        new Promise<void>((resolve) => {
-          pending.set(id, resolve);
-        }),
-    );
-    render(
-      <BreathingRoomBasis
-        accountDetails={[]}
-        accounts={accounts}
-        entries={[
-          entry({ id: "gym", name: "Gym", category: "expenses", isEssential: false }),
-          entry({ id: "cinema", name: "Cinema", category: "expenses", isEssential: false }),
-        ]}
-        onSetEssential={onSetEssential}
-      />,
-    );
-    open();
-    const gym = screen.getByRole("switch", { name: /Gym/ }) as HTMLInputElement;
-    const cinema = screen.getByRole("switch", { name: /Cinema/ }) as HTMLInputElement;
-
-    fireEvent.click(gym);
-    expect(gym.disabled).toBe(true);
-    expect(cinema.disabled).toBe(false);
-
-    fireEvent.click(cinema);
-    expect(gym.disabled).toBe(true);
-    expect(cinema.disabled).toBe(true);
-
-    pending.get("gym")?.();
-    await waitFor(() => expect(gym.disabled).toBe(false));
-    expect(cinema.disabled).toBe(true);
-
-    pending.get("cinema")?.();
-    await waitFor(() => expect(cinema.disabled).toBe(false));
   });
 });

@@ -75,6 +75,8 @@ export interface RunwayCalculatorProps {
    * Breathing room figure above it, so the page's figure stays in view while the zone is shut.
    */
   collapsible?: boolean;
+  /** The zone's heading level: h3 inside the "How long your money lasts" section. */
+  headingAs?: "h2" | "h3";
 }
 
 interface OptionItem {
@@ -119,6 +121,7 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
   scenario,
   onScenarioChange,
   collapsible = false,
+  headingAs = "h2",
 }) => {
   const { formatCurrency: formatGbp } = useFormatCurrency();
   // The saved figure: the same engine selector the dashboard, Budget overview and MCP use.
@@ -334,6 +337,7 @@ export const RunwayCalculator: FC<RunwayCalculatorProps> = ({
       }
       extra={moreOptions}
       collapsible={collapsible}
+      headingAs={headingAs}
       isModified={isScenarioModified}
       notice={<ProjectionNotice />}
       result={result}
