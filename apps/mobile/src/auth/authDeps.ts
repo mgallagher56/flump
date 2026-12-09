@@ -29,7 +29,7 @@ import { createServerSignOut } from "../data/serverSignOut";
 import { createWorkosClient } from "../data/workos";
 import { appVersion } from "../device/appVersion";
 import { deviceCheckInReminder } from "../device/checkInReminder";
-import type { CheckInReminder } from "../device/checkInReminder";
+import type { CheckInReminder, ExpoNotificationsModule } from "../device/checkInReminder";
 import { createConnectivity } from "../device/connectivity";
 import type { Connectivity } from "../device/connectivity";
 import type { AccountDataActions } from "../features/account-data/useAccountData";
@@ -76,6 +76,16 @@ const openBrowser = (url: string, redirectUri: string) =>
  * The phone's connection signal (E12 S7 follow-up), when this app binary carries expo-network (a
  * development build from before it does not): required only once it is known to be there.
  */
+/** True when `value` is the expo-notifications module (it schedules and cancels). */
+function isNotificationsModule(value: unknown): value is ExpoNotificationsModule {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "scheduleNotificationAsync" in value &&
+    typeof value.scheduleNotificationAsync === "function"
+  );
+}
+
 function deviceConnectivity(): Connectivity | undefined {
   if (!requireOptionalNativeModule("ExpoNetwork")) {
     return undefined;
@@ -157,7 +167,15 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     accessible,
     screenCapture: screenCaptureGuard,
   });
-  const checkInReminder = deviceCheckInReminder(SecureStore, accessible);
+  // A plain require on first use, not import(): Metro turns import() into expo's async-require
+  // helper resolved through apps/mobile/node_modules, which bundles expo twice (check-mobile-bundle).
+  const checkInReminder = deviceCheckInReminder(SecureStore, accessible, () => {
+    const notifications: unknown = require("expo-notifications");
+    if (!isNotificationsModule(notifications)) {
+      throw new Error("expo-notifications did not load");
+    }
+    return notifications;
+  });
   // The offline cache (E12 S7): sealed with AES-256-GCM, its key beside the refresh token.
   const cacheStore = createDeviceCacheStore(SecureStore, accessible);
   const offlineCache = cacheStore

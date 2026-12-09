@@ -323,8 +323,12 @@ function hasPresenterModule(): boolean {
 }
 
 /** Live Expo adapter; native modules are probed lazily so missing hosts never crash. */
-function createExpoNotificationsAdapter(): CheckInNotificationsAdapter {
-  type ExpoNotificationsModule = typeof import("expo-notifications");
+/** The expo-notifications module, as `authDeps` loads it. */
+export type ExpoNotificationsModule = typeof import("expo-notifications");
+
+function createExpoNotificationsAdapter(
+  loadModule: () => ExpoNotificationsModule,
+): CheckInNotificationsAdapter {
   type Response = NonNullable<ReturnType<ExpoNotificationsModule["getLastNotificationResponse"]>>;
   let modulePromise: Promise<ExpoNotificationsModule> | null = null;
   let handlerConfigured = false;
@@ -332,7 +336,7 @@ function createExpoNotificationsAdapter(): CheckInNotificationsAdapter {
 
   const loadNotifications = async (): Promise<ExpoNotificationsModule> => {
     if (!modulePromise) {
-      modulePromise = import("expo-notifications");
+      modulePromise = Promise.resolve(loadModule());
     }
     const mod = await modulePromise;
     if (!handlerConfigured) {
@@ -647,11 +651,19 @@ export function createCheckInReminder(deps: CheckInReminderDeps): CheckInReminde
   };
 }
 
-export function deviceCheckInReminder(store: SecureStoreLike, accessible: number): CheckInReminder {
+/**
+ * The reminder on this phone. `loadModule` is called on first use, after the native modules are
+ * probed, so a build without them never loads expo-notifications.
+ */
+export function deviceCheckInReminder(
+  store: SecureStoreLike,
+  accessible: number,
+  loadModule: () => ExpoNotificationsModule,
+): CheckInReminder {
   return createCheckInReminder({
     store,
     accessible,
-    notifications: createExpoNotificationsAdapter(),
+    notifications: createExpoNotificationsAdapter(loadModule),
     isAndroid: Platform.OS === "android",
   });
 }
