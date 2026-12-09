@@ -54,6 +54,9 @@ appId: app.flump.mobile
     id: "account-form"
 - tapOn:
     id: "account-form-delete"
+- extendedWaitUntil:
+    visible: "(?i)delete credit card"
+    timeout: 10000
 - runFlow:
     file: ../subflows/confirm-alert.yaml
     env:

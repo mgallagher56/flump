@@ -171,6 +171,21 @@ describe("Money", () => {
     expect(styleOf("big").fontVariant).toEqual(["tabular-nums"]);
   });
 
+  it("shown again after hiding, it is labelled with its figure, not left reading Hidden", async () => {
+    const tree = (hidden: boolean) => (
+      <ThemeProvider scheme="light">
+        <HideAmountsContext.Provider value={{ hidden }}>
+          <Money value={-1800} testID="owed" />
+        </HideAmountsContext.Provider>
+      </ThemeProvider>
+    );
+    await render(tree(true));
+    expect(screen.getByTestId("owed").props.accessibilityLabel).toBe(HIDE_AMOUNTS.spoken);
+    await screen.rerender(tree(false));
+    expect(screen.getByTestId("owed")).toHaveTextContent("-£1,800");
+    expect(screen.getByTestId("owed").props.accessibilityLabel).toBe("-£1,800");
+  });
+
   it("hidden: an unknown figure still says Not set, which gives no amount away", async () => {
     await render(
       <ThemeProvider scheme="light">
