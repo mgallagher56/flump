@@ -12,14 +12,16 @@ import MobileNavDrawer, {
 } from "./MobileNavDrawer";
 
 const mockLocation = { pathname: "/", search: "" };
+const mockRootData = {
+  current: undefined as { userProfile?: { employmentType?: string | null } } | undefined,
+};
 
 vi.mock("react-router", async () => {
   const actual: Record<string, unknown> = await vi.importActual("react-router");
   return {
     ...actual,
     useLocation: () => mockLocation,
-    // No data router here: no root data (signed out) and an inert reload (audit slice 8).
-    useRouteLoaderData: () => undefined,
+    useRouteLoaderData: () => mockRootData.current,
     useRevalidator: () => ({ revalidate: vi.fn(), state: "idle" }),
     Link: ({ children, to, onClick, className, "aria-current": ariaCurrent }: any) => (
       <a aria-current={ariaCurrent} className={className} href={to} onClick={onClick}>
@@ -199,6 +201,28 @@ describe("<MobileNavDrawer /> keyboard", () => {
   test("lists Debt for signed-in users", () => {
     customRender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
     expect(screen.getAllByText("debt").length).toBeGreaterThan(0);
+  });
+
+  test("shows Work log and invoicing only when signed in with employmentType self-employed", () => {
+    mockRootData.current = undefined;
+    const { rerender } = customRender(
+      <MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />,
+    );
+    expect(screen.queryByRole("link", { name: /invoicing/i })).toBeNull();
+
+    mockRootData.current = { userProfile: { employmentType: "employed" } };
+    rerender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
+    expect(screen.queryByRole("link", { name: /invoicing/i })).toBeNull();
+
+    mockRootData.current = { userProfile: { employmentType: "self-employed" } };
+    rerender(<MobileNavDrawer isOpen={true} user={{ id: "1" }} onClose={vi.fn()} />);
+    expect(screen.getByRole("link", { name: /invoicing/i }).getAttribute("href")).toBe(
+      "/app/invoicing",
+    );
+
+    rerender(<MobileNavDrawer isOpen={true} user={null} onClose={vi.fn()} />);
+    expect(screen.queryByRole("link", { name: /invoicing/i })).toBeNull();
+    mockRootData.current = undefined;
   });
 });
 

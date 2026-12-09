@@ -46,9 +46,10 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
         signedIn: !!user,
         enabledPages: profile.enabledPages || [],
         isPageEnabled,
+        selfEmployed: profile.employmentType === "self-employed",
         t,
       }),
-    [user, profile.enabledPages, t],
+    [user, profile.enabledPages, profile.employmentType, t],
   );
   const renderLink = useMemo(() => createRenderNavLink(), []);
   const activeKey = findActiveNavKey(items, pathname);

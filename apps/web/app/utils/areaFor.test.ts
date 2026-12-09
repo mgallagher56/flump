@@ -14,6 +14,7 @@ describe("areaFor", () => {
     ["/app/take-home", "pay"],
     ["/app/self-assessment", "pay"],
     ["/app/self-assessment/employment", "pay"],
+    ["/app/invoicing", "pay"],
     ["/app/tax", "pay"],
     ["/app/tax/receipts/7", "pay"],
     ["/app/debt", "debt"],

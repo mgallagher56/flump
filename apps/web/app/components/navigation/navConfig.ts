@@ -5,6 +5,7 @@ import {
   Briefcase,
   Building2,
   Calculator,
+  ClipboardList,
   Coins,
   FileText,
   HandCoins,
@@ -26,6 +27,8 @@ export interface NavRouteItem {
   description?: string;
   /** Not a switchable module: always shown (e.g. Take-home pay). */
   alwaysOn?: boolean;
+  /** Profile condition that controls visibility when the item is not a switchable module. */
+  showWhen?: "selfEmployed";
   /** Translation key for the visible label when it differs from `key` (which stays the module key). */
   label?: string;
   /** When a group collapses to one link: keep the group's label ("group") or the page's ("child"). */
@@ -83,6 +86,13 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
         route: "/app/self-assessment",
         description: "navTaxDesc",
         icon: FileText,
+      },
+      {
+        key: "invoicing",
+        route: "/app/invoicing",
+        description: "navInvoicingDesc",
+        icon: ClipboardList,
+        showWhen: "selfEmployed",
       },
     ],
   },
@@ -142,6 +152,10 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
   },
 ];
 
+export interface NavRouteFacts {
+  selfEmployed?: boolean;
+}
+
 /**
  * Drops pages the person has switched off and groups left with no pages. A group with exactly one
  * visible page becomes a direct link to it (labelled by the group when `collapseTo` is "group").
@@ -150,21 +164,23 @@ export function filterNavRoutes(
   routes: Array<NavRouteItem>,
   enabled: Array<string>,
   isEnabled: (enabled: Array<string>, key: AppPageKey) => boolean,
+  facts: NavRouteFacts = {},
 ): Array<NavRouteItem> {
+  const isItemVisible = (item: NavRouteItem) =>
+    item.showWhen === "selfEmployed"
+      ? Boolean(facts.selfEmployed)
+      : Boolean(item.alwaysOn) || isEnabled(enabled, item.key as AppPageKey);
+
   return routes
     .map((item) =>
       item.children
         ? {
             ...item,
-            children: item.children.filter(
-              (c) => c.alwaysOn || isEnabled(enabled, c.key as AppPageKey),
-            ),
+            children: item.children.filter((c) => isItemVisible(c)),
           }
         : item,
     )
-    .filter((item) =>
-      item.children ? item.children.length > 0 : isEnabled(enabled, item.key as AppPageKey),
-    )
+    .filter((item) => (item.children ? item.children.length > 0 : isItemVisible(item)))
     .map((item) => {
       if (!item.children || item.children.length !== 1) {
         return item;

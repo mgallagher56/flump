@@ -68,6 +68,7 @@ export interface NavManifestOptions {
   signedIn: boolean;
   enabledPages: Array<string>;
   isPageEnabled: (enabled: Array<string>, key: never) => boolean;
+  selfEmployed?: boolean;
   t: Translate;
 }
 
@@ -76,6 +77,7 @@ export function buildNavManifest({
   signedIn,
   enabledPages,
   isPageEnabled,
+  selfEmployed,
   t,
 }: NavManifestOptions): Array<AppNavItem> {
   // "Home" is a real nav item at every width (owner ruling): inline wherever links are inline,
@@ -88,6 +90,7 @@ export function buildNavManifest({
     AUTH_NAV_ROUTES,
     enabledPages,
     isPageEnabled as Parameters<typeof filterNavRoutes>[2],
+    { selfEmployed: Boolean(selfEmployed) },
   );
   // On tablets (navInline up to navWide) the bar shows the bottom bar's pages (Home, Accounts,
   // Budget, Pay) and the groups move into the menu, so every link keeps room to breathe at 768px.
@@ -137,8 +140,9 @@ export function buildBottomBarItems(
 }
 
 /**
- * Active bottom bar tab for `pathname`, among `tabs`. Pay also owns Self Assessment, unless Self
- * Assessment ("Tax") is a tab of its own. A page with no tab marks nothing (it lives under More).
+ * Active bottom bar tab for `pathname`, among `tabs`. Pay also owns Work log and invoicing, and
+ * Self Assessment unless Self Assessment ("Tax") is a tab of its own. A page with no tab marks
+ * nothing (it lives under More).
  */
 export function findActiveBottomBarKey(
   pathname: string,
@@ -151,7 +155,7 @@ export function findActiveBottomBarKey(
   if (own) {
     return own.key;
   }
-  if (matches(pathname, "/app/self-assessment")) {
+  if (matches(pathname, "/app/self-assessment") || matches(pathname, "/app/invoicing")) {
     return tabs.find((tab) => tab.to === "/app/take-home")?.key;
   }
   return undefined;
