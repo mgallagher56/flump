@@ -121,7 +121,7 @@ describe("iOS-portable Maestro flows", () => {
         : [[entry.relPath, entry.content]],
     ),
   )("%s has no bare back command", (_relPath, content) => {
-    expect(content).not.toMatch(/^\s*-\s*back\s*$/m);
+    expect(content).not.toMatch(/^\s*-\s*back\b\s*(:.*)?(#.*)?$/m);
   });
 
   it.each(["hide-keyboard", "confirm-alert", "go-back", "close-share-sheet"])(

@@ -15,9 +15,7 @@ appId: app.flump.mobile
     when:
       platform: iOS
     commands:
-      # Optional on iOS only: a simulator with "Connect Hardware Keyboard" on (the default) never
-      # shows the software keyboard, and Maestro then reports it could not hide one (S18 device
-      # check, 8 December 2026). Where the keyboard is up, the drag hides it, since every Screen
-      # sets keyboardDismissMode="on-drag"; a keyboard left up still fails the next step it covers.
-      - hideKeyboard:
-          optional: true
+      # Strict on iOS too. Run the iOS flows with the simulator's I/O > Keyboard > "Connect
+      # Hardware Keyboard" off: with it on, no software keyboard shows and Maestro reports it
+      # could not hide one (8 December 2026).
+      - hideKeyboard

@@ -59,6 +59,11 @@ export function Money({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const masked = useAmountsHidden() && value !== null;
+  const shown = masked
+    ? HIDE_AMOUNTS.mask
+    : signed
+      ? formatSignedPounds(value, fractionDigits)
+      : formatPounds(value, fractionDigits);
   return (
     // One line always: a figure never breaks mid-number ("£641,70 / 0"). Where it cannot fit at
     // the person's text size it shrinks, never below the smallest numeric token (`fitScale`).
@@ -70,13 +75,12 @@ export function Money({
       lineClamp={1}
       adjustsFontSizeToFit
       minimumFontScale={fitScale(size, theme)}
-      accessibilityLabel={masked ? HIDE_AMOUNTS.spoken : undefined}
+      // Always a label, never undefined: Android keeps the last label when the prop goes away, so
+      // after Hide amounts is turned off TalkBack still heard "Hidden" over the figure (seen in
+      // the Android run of settings-hide-amounts, 9 December 2026).
+      accessibilityLabel={masked ? HIDE_AMOUNTS.spoken : shown}
     >
-      {masked
-        ? HIDE_AMOUNTS.mask
-        : signed
-          ? formatSignedPounds(value, fractionDigits)
-          : formatPounds(value, fractionDigits)}
+      {shown}
     </Text>
   );
 }
