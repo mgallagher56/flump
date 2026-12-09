@@ -1071,7 +1071,6 @@ flowchart LR
   f_mortgage_term_and_fix_end ==> g_mortgage_rate_comparison
   g_mortgage_rate_comparison -.-> s_mortgage
   g_mortgage_rate_comparison -.-> s_mobile_mortgage
-  g_mortgage_rate_comparison -.-> s_mortgage_estimates
   g_mortgage_rate_comparison -.-> s_mobile_mortgage_estimates
   g_mortgage_fix_end_estimate{{"Mortgage balance and payment at fix end"}}
   f_account_balance ==> g_mortgage_fix_end_estimate
@@ -1079,7 +1078,6 @@ flowchart LR
   f_mortgage_term_and_fix_end ==> g_mortgage_fix_end_estimate
   g_mortgage_fix_end_estimate -.-> s_mortgage
   g_mortgage_fix_end_estimate -.-> s_mobile_mortgage
-  g_mortgage_fix_end_estimate -.-> s_mortgage_estimates
   g_mortgage_fix_end_estimate -.-> s_mobile_mortgage_estimates
   g_mortgage_ltv_rate_band{{"Default mortgage rate band by LTV"}}
   g_mortgage_ltv_rate_band -.-> s_mortgage

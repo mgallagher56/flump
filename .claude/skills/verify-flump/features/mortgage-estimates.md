@@ -1,6 +1,6 @@
 # Mortgage estimates
 
-The Mortgage estimates page shows what is left each month before housing and lets the user model a loan from a monthly payment, from income, or with a rate change. Once the user says where the property is (and, where the tax has a first-time buyer relief, whether all buyers are first-time buyers), the stamp duty estimate is taken off the deposit with other buying costs, so the property price falls by the tax. Nothing typed in the scenario is saved.
+The Mortgage estimates page shows what is left each month before housing and lets the user model a loan from a monthly payment or from income (rate changes live on Mortgage, which a saved mortgage links to). Once the user says where the property is (and, where the tax has a first-time buyer relief, whether all buyers are first-time buyers), the stamp duty estimate is taken off the deposit with other buying costs, so the property price falls by the tax. Nothing typed in the scenario is saved.
 
 ## Sub-features
 

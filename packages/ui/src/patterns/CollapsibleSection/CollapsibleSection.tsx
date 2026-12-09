@@ -187,7 +187,11 @@ export const CollapsibleSection: FC<CollapsibleSectionProps> = ({
             {titleAddon}
           </div>
           {closedSummary ? (
-            <p className={headerSlots.description} data-testid={summaryId} id={summaryId}>
+            <p
+              className={cx(headerSlots.description, slots.summary)}
+              data-testid={summaryId}
+              id={summaryId}
+            >
               {closedSummary}
             </p>
           ) : description ? (

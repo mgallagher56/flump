@@ -332,7 +332,8 @@ const solved = (loanGbp: number, depositGbp: number) =>
   solvePropertyPrice({ loanGbp, depositGbp, jurisdiction: "ENGLAND_NI" });
 
 const CASES: Array<Case> = [
-  // The page, each household, each tool.
+  // The page, each household, each tool. "If rates change" left the page for Mortgage (collapsible
+  // sections spec, choice F, 9 Dec 2026); its component cases below still pin the tool.
   ...(
     [
       ["renter", RENTER],
@@ -341,7 +342,7 @@ const CASES: Array<Case> = [
       ["zero balance owner", ZERO_BALANCE_OWNER],
     ] as const
   ).flatMap(([who, loader]) =>
-    (["From a monthly payment", "From income", "If rates change"] as const).map((tool) => ({
+    (["From a monthly payment", "From income"] as const).map((tool) => ({
       name: `page: ${who}, ${tool}`,
       run: () => page(loader, () => tab(tool)),
     })),
@@ -361,25 +362,6 @@ const CASES: Array<Case> = [
   {
     name: "page: owner, planned savings on",
     run: () => page(OWNER, () => toggle("Subtract planned savings")),
-  },
-  {
-    name: "page: payment and rate, then rates change",
-    run: () =>
-      page(RENTER, () => {
-        typeField("Monthly payment input", "1200");
-        typeField("Interest rate input", "4.5");
-        tab("If rates change");
-      }),
-  },
-  {
-    name: "page: payment, deposit and buying costs with no rate, then rates change",
-    run: () =>
-      page(RENTER, () => {
-        typeField("Monthly payment input", "1000");
-        typeLabel(/^Deposit/, "30000");
-        typeLabel(/^Other buying costs/, "2000");
-        tab("If rates change");
-      }),
   },
   {
     name: "page: band estimate with stamp duty in England",
@@ -439,25 +421,6 @@ const CASES: Array<Case> = [
       page(NO_SALARY, () => {
         tab("From income");
         typeLabel(/Property price/, "250000");
-        radio("Wales");
-      }),
-  },
-  {
-    name: "page: rates change typed, two points",
-    run: () =>
-      page(OWNER, () => {
-        tab("If rates change");
-        typeField("Loan amount input", "250000");
-        typeField("Interest rate input", "5");
-        typeField("Rate change, in percentage points input", "2");
-      }),
-  },
-  {
-    name: "page: rates change with a typed price in Wales",
-    run: () =>
-      page(RENTER, () => {
-        tab("If rates change");
-        typeLabel(/Property price/, "400000");
         radio("Wales");
       }),
   },

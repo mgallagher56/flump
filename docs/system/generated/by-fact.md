@@ -2413,7 +2413,6 @@ Shown on:
 
 - Mortgage: `packages/finance-engine/src/mortgage-page.ts` (selectRateChange in the page builder)
 - Mobile app Mortgage: `apps/mobile/src/components/MortgageWhatIf/MortgageWhatIf.tsx`
-- Mortgage estimates: `apps/web/app/features/mortgage/components/RateChangeTool/RateChangeTool.tsx`
 - Mobile app Mortgage estimates: `apps/mobile/src/components/RateChangeTool/RateChangeTool.tsx`
 
 ### Mortgage balance and payment at fix end
@@ -2434,7 +2433,6 @@ Shown on:
 
 - Mortgage: `packages/finance-engine/src/mortgage-page.ts` (selectRateChange in the page builder)
 - Mobile app Mortgage: `apps/mobile/src/components/MortgageWhatIf/MortgageWhatIf.tsx`
-- Mortgage estimates: `apps/web/app/features/mortgage/components/RateChangeTool/RateChangeTool.tsx`
 - Mobile app Mortgage estimates: `apps/mobile/src/components/RateChangeTool/RateChangeTool.tsx`
 
 ### Default mortgage rate band by LTV

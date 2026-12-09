@@ -1,5 +1,6 @@
+import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vite-plus/test";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   EXAMPLE_CURRENT as CURRENT,
   EXAMPLE_DETAILS,
@@ -17,12 +18,15 @@ import {
   signedText,
 } from "./MortgageRecordedHistory";
 
+// Each test starts from the sections' defaults, not one an earlier test opened.
+beforeEach(() => localStorage.removeItem(SECTION_OPEN_STORAGE_KEY));
+
 const pounds = (v: number) => `£${v.toLocaleString("en-GB")}`;
 
 /** Render the section and open its drawer, closed by default for the page's figure budget. */
 const renderOpen = (history = exampleMortgageHistory()) => {
   const result = render(<MortgageRecordedHistory history={history} />);
-  fireEvent.click(screen.getByRole("button", { name: "Show your recorded balances" }));
+  fireEvent.click(screen.getByRole("button", { name: "Your recorded balances" }));
   return result;
 };
 
@@ -39,9 +43,12 @@ describe("<MortgageRecordedHistory />", () => {
   it("keeps every figure in a drawer, closed by default", () => {
     render(<MortgageRecordedHistory history={exampleMortgageHistory()} />);
     expect(screen.getByRole("heading", { name: "Your recorded balances" })).toBeDefined();
-    expect(screen.queryByTestId("mortgage-history-schedule")).toBeNull();
-    expect(screen.getByTestId("mortgage-history").textContent).not.toMatch(/£|2026/);
-    fireEvent.click(screen.getByRole("button", { name: "Show your recorded balances" }));
+    // Closed, its content is hidden from everyone and the header holds no figure.
+    const toggle = screen.getByRole("button", { name: "Your recorded balances" });
+    const content = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
+    expect(content?.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByTestId("mortgage-history-header").textContent).not.toMatch(/£|2026/);
+    fireEvent.click(screen.getByRole("button", { name: "Your recorded balances" }));
     expect(screen.getByTestId("mortgage-history").textContent).toContain(
       "Recorded each month since January 2026.",
     );
