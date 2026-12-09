@@ -19,4 +19,11 @@ export const infoTipStates = {
     reachBack: false,
     children: createElement(Text, { textStyle: "label.md" }, "Left over each month"),
   },
+  /** Withdrawn (Hide amounts, E12 S18): the label alone, in the same place, with no button. */
+  withdrawn: {
+    term: "Left over each month",
+    body: "The income in your budget, minus your bills, living costs and what you put aside for savings each month.",
+    offered: false,
+    children: createElement(Text, { textStyle: "label.md" }, "Left over each month"),
+  },
 } satisfies Record<string, InfoTipProps>;

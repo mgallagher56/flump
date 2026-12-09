@@ -263,6 +263,17 @@ describe("InfoTip", () => {
     expect(slot?.flexShrink).toBe(1);
   });
 
+  it("withdrawing an open tip closes it: offered again, it comes back closed", async () => {
+    await render(withdrawable(true));
+    expect(screen.getByTestId("tip-body")).toBeOnTheScreen();
+    await screen.rerender(withdrawable(false));
+    await screen.rerender(withdrawable(true));
+    expect(
+      screen.getByRole("button", { name: "About Left over each month" }).props.accessibilityState,
+    ).toMatchObject({ expanded: false });
+    expect(screen.queryByTestId("tip-body")).toBeNull();
+  });
+
   it("withdrawn (offered off): no button or panel, the label kept mounted in the same place", async () => {
     await render(withdrawable(true));
     const label = screen.getByTestId("tip-label");
