@@ -16,8 +16,11 @@ export interface EntryOwnershipFieldProps {
   sharePercent: number | null;
   /** Called when ownership changes, or when an edited share is left. */
   onChange: (ownership: EntryOwnership, sharePercent: number | null) => void;
-  /** Locks both controls, as while the entry they belong to saves. */
-  disabled?: boolean;
+  /**
+   * Locks both controls, as while the entry they belong to saves. The share field goes read only
+   * rather than disabled, so one pressed Enter in keeps focus.
+   */
+  locked?: boolean;
 }
 
 const OWNERSHIP_OPTIONS = [
@@ -39,7 +42,7 @@ export const EntryOwnershipField: FC<EntryOwnershipFieldProps> = ({
   ownership,
   sharePercent,
   onChange,
-  disabled = false,
+  locked = false,
 }) => {
   const savedShare = sharePercent ?? DEFAULT_JOINT_SHARE_PERCENT;
   const [share, setShare] = useState<number | null>(savedShare);
@@ -69,7 +72,7 @@ export const EntryOwnershipField: FC<EntryOwnershipFieldProps> = ({
       <Select
         aria-label={`Ownership of ${entryName}`}
         data-testid={`${idPrefix}-ownership`}
-        disabled={disabled}
+        disabled={locked}
         id={`${idPrefix}-ownership`}
         options={OWNERSHIP_OPTIONS}
         size="sm"
@@ -84,11 +87,11 @@ export const EntryOwnershipField: FC<EntryOwnershipFieldProps> = ({
             aria-label={`Your share of ${entryName}`}
             data-testid={`${idPrefix}-share`}
             decimals={0}
-            disabled={disabled}
             id={`${idPrefix}-share`}
             // 1 to 99, as the backend takes: 100% is all of it (sole) and 0% none of it.
             max={99}
             min={1}
+            readOnly={locked}
             size="sm"
             value={share}
             onBlur={saveShare}
