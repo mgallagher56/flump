@@ -22,6 +22,7 @@ import {
 import { useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
+import { isSelfEmployedWorkVisible } from "~/components/navigation/navConfig";
 import { NetWorthBasisLine } from "~/features/accounts/components/NetWorthBasisLine/NetWorthBasisLine";
 import { HISTORY_ROUTE, isCheckInDue } from "~/features/snapshot/checkInDue";
 import type { CheckInDueInput } from "~/features/snapshot/checkInDue";
@@ -33,6 +34,7 @@ import {
   ALL_PAGE_KEYS,
   DEFAULT_DASHBOARD_WIDGETS,
   DEFAULT_ENABLED_PAGES,
+  isPageEnabled,
 } from "~/utils/pageConfig";
 import type { AppPageKey, DashboardWidgetKey } from "~/utils/pageConfig";
 import { netWorthDelta } from "../../netWorthDelta";
@@ -58,6 +60,7 @@ import { SetupChecklist } from "../SetupChecklist/SetupChecklist";
 import type { SetupChecklistProps } from "../SetupChecklist/SetupChecklist";
 import { TaxWidget, taxCardShowsEstimate } from "../TaxWidget/TaxWidget";
 import { WidgetVisibilityPanel } from "../WidgetVisibilityPanel/WidgetVisibilityPanel";
+import { WorkLogRow } from "../WorkLogRow/WorkLogRow";
 import {
   dashboardHeader,
   historyLink,
@@ -438,6 +441,10 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   const showsTaxEstimate = cards.includes("tax") && taxCardShowsEstimate(taxData);
   const showsDebtEstimate = cards.includes("debt") && debtCardShowsEstimate(debtData);
   const showNotice = showsTaxEstimate || showsDebtEstimate;
+  // The same people the Pay menu offers Work log and invoicing to (owner choice, 10 Dec 2026).
+  const showsWorkLog = isSelfEmployedWorkVisible(profile.enabledPages, isPageEnabled, {
+    selfEmployed: profile.employmentType === "self-employed",
+  });
   const ratesContext = useMemo(() => getUkTaxYearContext(), []);
 
   return (
@@ -507,6 +514,8 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
           skipError={checklistError}
         />
         {checkInShows && checkIn ? <CheckInRow {...checkIn} /> : null}
+        {/* After the check-in row, so a keyboard user still reaches the check-in first. */}
+        {showsWorkLog ? <WorkLogRow /> : null}
         {/* The month-by-month record. After the check-in row, so a keyboard user reaches the
             check-in first, as before this link was added. */}
         {hasAccounts ? (

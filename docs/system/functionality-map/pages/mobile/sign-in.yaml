@@ -3,7 +3,7 @@ app: mobile
 route: /
 title: Home
 auth: public
-purpose: First route of the Expo app. Signed out, the session gate shows the sign-in screen (E12 S2a) with the name, the tagline, Sign in and Create account (WorkOS AuthKit in the system browser sheet, PKCE), a quieter way to the signed-out calculators (/tools, E12 S17) and the privacy and terms links. Signed in, it is the Home tab inside the tab bar (E12 S5, S5b, S15, S18), as web's Home, with the rates banner, the net worth hero with its change, trend bars opening net worth history and the line saying what the figure leaves out (Change what counts opens Settings, Profile), the two-figure strip, the setup checklist and the monthly check-in row when one is due. With Hide amounts on, every amount on Home is the mask. A person not set up sees the way into setup. The gate also shows, in place of the shell, the app lock cover, Not invited, the terms screen (403 terms_not_accepted sends the person to the website to agree), the session-ended screen, sign-in unavailable or misconfigured, and the last step or confirmation of an account deletion; restored without reaching Flump, Home shows the saved figures with their age or the offline screen while the tabs stay.
+purpose: First route of the Expo app. Signed out, the session gate shows the sign-in screen (E12 S2a) with the name, the tagline, Sign in and Create account (WorkOS AuthKit in the system browser sheet, PKCE), a quieter way to the signed-out calculators (/tools, E12 S17) and the privacy and terms links. Signed in, it is the Home tab inside the tab bar (E12 S5, S5b, S15, S18), as web's Home, with the rates banner, the net worth hero with its change, trend bars opening net worth history and the line saying what the figure leaves out (Change what counts opens Settings, Profile), the two-figure strip, the setup checklist, the monthly check-in row when one is due and, for people who work for themselves, a Log work row that opens Work log and invoicing at its add sheet. With Hide amounts on, every amount on Home is the mask. A person not set up sees the way into setup. The gate also shows, in place of the shell, the app lock cover, Not invited, the terms screen (403 terms_not_accepted sends the person to the website to agree), the session-ended screen, sign-in unavailable or misconfigured, and the last step or confirmation of an account deletion; restored without reaching Flump, Home shows the saved figures with their age or the offline screen while the tabs stay.
 route_file: apps/mobile/app/(app)/(tabs)/index.tsx
 
 sections:
@@ -60,6 +60,11 @@ sections:
       - balance-history
       - check-in-done
       - check-in-day
+  - id: work-log-row
+    component: apps/mobile/src/screens/Home/Home.tsx
+    facts_read:
+      - enabled-pages-and-widgets
+      - employment-type
   - id: not-set-up
     component: apps/mobile/src/screens/NotSetUp/NotSetUp.tsx
   - id: not-invited

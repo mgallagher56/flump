@@ -109,6 +109,11 @@ export interface InvoicingWorkspaceProps {
   /** Today in Europe/London, "YYYY-MM-DD": the default work, issue and paid date. */
   todayIso: string;
   initialTab?: "work-log" | "invoices" | "settings";
+  /**
+   * Opened from Home's "Log work" (`/app/invoicing#log-work`): the Work log tab, with the add
+   * form's description focused so typing can start at once.
+   */
+  startLogging?: boolean;
   isSubmitting?: boolean;
   onCreateWorkLog?: (payload: CreateWorkLogEntryRequest) => void;
   onUpdateWorkLog?: (id: string, payload: UpdateWorkLogEntryRequest, ifMatch: string) => void;
@@ -170,6 +175,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   invoices,
   todayIso,
   initialTab = "work-log",
+  startLogging = false,
   isSubmitting = false,
   onCreateWorkLog,
   onUpdateWorkLog,
@@ -190,7 +196,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
     () => selectInvoicingPage(settings, workLogs, invoices, todayIso),
     [settings, workLogs, invoices, todayIso],
   );
-  const [activeTab, setActiveTab] = useState<string>(initialTab);
+  const [activeTab, setActiveTab] = useState<string>(startLogging ? "work-log" : initialTab);
+  useEffect(() => {
+    if (startLogging) {
+      document.getElementById("work-log-description")?.focus();
+    }
+  }, [startLogging]);
   const [printingInvoiceId, setPrintingInvoiceId] = useState<string | null>(null);
 
   // Work log add form state

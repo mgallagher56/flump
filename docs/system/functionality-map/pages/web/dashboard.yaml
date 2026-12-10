@@ -3,7 +3,7 @@ app: web
 route: /
 title: Your money
 auth: required
-purpose: See your net worth with its change since last month, recent trend and a link to net worth history, the left-over and what-you-owe strip, setup and monthly check-in prompts, and summary cards for each enabled money area, which can be shown, hidden and reordered.
+purpose: See your net worth with its change since last month, recent trend and a link to net worth history, the left-over and what-you-owe strip, setup and monthly check-in prompts, a Log work row for people who work for themselves (opens Work log and invoicing at its add form), and summary cards for each enabled money area, which can be shown, hidden and reordered.
 route_file: apps/web/app/routes/_index.tsx
 
 sections:
@@ -61,6 +61,12 @@ sections:
       # "Continue check-in" (CH-3): which accounts the check-in has a figure for this month.
       - account-type
       - balance-history
+
+  - id: work-log-row
+    component: apps/web/app/features/dashboard/components/WorkLogRow/WorkLogRow.tsx
+    facts_read:
+      - enabled-pages-and-widgets
+      - employment-type
 
   - id: sections-grid
     component: apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx

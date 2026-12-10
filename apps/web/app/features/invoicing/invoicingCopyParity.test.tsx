@@ -19,6 +19,7 @@ const MOBILE_SRC = new URL("../../../../mobile/src/", import.meta.url);
 
 interface MobileInvoicingCopy {
   INVOICING_PAGE: Record<string, string>;
+  WORK_LOG_ROW: Record<string, string>;
   INVOICING_SECTIONS: Record<string, string>;
   INVOICING_STRIP: Record<string, string>;
   WORK_LOG_FORM: Record<string, string>;
@@ -74,6 +75,7 @@ const WEB = [
   "./components/InvoicingWorkspace/InvoicingWorkspace.tsx",
   "./components/MarkPaidDialog/MarkPaidDialog.tsx",
   "../../services/conflict.ts",
+  "../dashboard/components/WorkLogRow/WorkLogRow.tsx",
 ]
   .map(source)
   .join("\n")

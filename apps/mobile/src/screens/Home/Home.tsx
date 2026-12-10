@@ -15,6 +15,7 @@ import { Text } from "../../components/Text/Text";
 import { ACCOUNTS } from "../../copy/accounts";
 import { CHECK_IN } from "../../copy/checkIn";
 import { changeLine, HOME, STRIP } from "../../copy/home";
+import { WORK_LOG_ROW } from "../../copy/invoicing";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
@@ -52,6 +53,12 @@ export interface HomeProps {
   onAddSpending: () => void;
   /** Opens a setup checklist step's page in the app (E12 S15). */
   onOpenSetupStep: (key: ChecklistStepKey) => void;
+  /**
+   * Opens Work log and invoicing at its add sheet, from the "Log work" row. The row shows only when
+   * this is given: the route passes it for people who work for themselves (web's rule,
+   * `isSelfEmployedWorkVisible`).
+   */
+  onLogWork?: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
@@ -59,7 +66,8 @@ export interface HomeProps {
 /**
  * The Home tab (E12 S5, plan 9.8; the strip since S5b, 9.8b): the net worth hero with its change
  * and trend bars, the line saying what the figure leaves out, the rates notice when one is due, the
- * two-figure strip, then the check-in row when one is due. Offline is the shell's (the route shows
+ * two-figure strip, then the check-in row when one is due and the "Log work" row for people who
+ * work for themselves. Offline is the shell's (the route shows
  * `Offline`); terms and setup are their own screens in the tab. With Hide amounts on (E12 S18)
  * every amount here, saved figures offline included, is the mask.
  */
@@ -73,6 +81,7 @@ export function Home({
   onAddBudget,
   onAddSpending,
   onOpenSetupStep,
+  onLogWork,
   marketingOrigin,
   now = () => new Date(),
 }: HomeProps) {
@@ -107,6 +116,7 @@ export function Home({
         onAddBudget={onAddBudget}
         onAddSpending={onAddSpending}
         onOpenSetupStep={onOpenSetupStep}
+        onLogWork={onLogWork}
         now={now}
       />
     </HideAmountsContext.Provider>
@@ -125,6 +135,7 @@ function HomeBody({
   onAddBudget,
   onAddSpending,
   onOpenSetupStep,
+  onLogWork,
   now,
 }: {
   home: HomeDataState;
@@ -140,6 +151,7 @@ function HomeBody({
   onAddBudget: () => void;
   onAddSpending: () => void;
   onOpenSetupStep: (key: ChecklistStepKey) => void;
+  onLogWork?: () => void;
   now: () => Date;
 }) {
   const offline = useContext(ShellContext)?.offline ?? false;
@@ -184,6 +196,8 @@ function HomeBody({
         />
       ) : null}
       <CheckInRow data={checkIn} onOpen={onOpenCheckIn} now={now} />
+      {/* After the check-in row, as web's dashboard. */}
+      {onLogWork ? <WorkLogRow onOpen={onLogWork} /> : null}
     </Screen>
   );
 }
@@ -326,6 +340,22 @@ function NetWorth({
         onAddEstimate={offline ? undefined : onAddEstimate}
       />
     </>
+  );
+}
+
+/**
+ * Web's `WorkLogRow`: one line and one button that opens Work log and invoicing at its add sheet
+ * (owner choice, 10 Dec 2026).
+ */
+function WorkLogRow({ onOpen }: { onOpen: () => void }) {
+  return (
+    <Card testID="work-log-row">
+      <Text accessibilityRole="header" textStyle="heading.sm">
+        {WORK_LOG_ROW.heading}
+      </Text>
+      <Text color="secondary">{WORK_LOG_ROW.line}</Text>
+      <Button label={WORK_LOG_ROW.action} testID="work-log-row-action" onPress={onOpen} />
+    </Card>
   );
 }
 

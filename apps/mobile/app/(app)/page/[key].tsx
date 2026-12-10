@@ -56,7 +56,8 @@ function DismissToTab({ href }: { href: Href }) {
  * so the stacked screen is never a bare header.
  */
 export default function MorePageRoute() {
-  const { key } = useLocalSearchParams<{ key: string }>();
+  // `log=1`: Home's "Log work" opens Work log and invoicing at its add sheet.
+  const { key, log } = useLocalSearchParams<{ key: string; log?: string }>();
   const { activeKeys, waiting } = usePhoneTabs();
 
   if (key === "settings") {
@@ -76,14 +77,21 @@ export default function MorePageRoute() {
           <Loading />
         </>
       ) : (
-        <MorePageBody pageKey={key ?? ""} />
+        <MorePageBody pageKey={key ?? ""} startLogging={log === "1"} />
       )}
     </>
   );
 }
 
 /** The page for `pageKey` as it shows stacked over the tabs, with its header title. */
-function MorePageBody({ pageKey: key }: { pageKey: string }) {
+function MorePageBody({
+  pageKey: key,
+  startLogging,
+}: {
+  pageKey: string;
+  /** Opens Work log and invoicing at its add sheet. */
+  startLogging: boolean;
+}) {
   const shell = useShell();
   const openTab = useOpenTab();
   const openRateChange = useOpenMortgageRateChange();
@@ -127,6 +135,7 @@ function MorePageBody({ pageKey: key }: { pageKey: string }) {
         <Invoicing
           onSignOut={shell.signOut}
           marketingOrigin={shell.marketingOrigin}
+          startLogging={startLogging}
           onOpenSelfAssessment={() =>
             router.push({ pathname: "/page/[key]", params: { key: "tax" } })
           }

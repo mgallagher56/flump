@@ -28,7 +28,11 @@ const RISING = [
   },
 ] as const;
 
-async function home(api: ReturnType<typeof fakeApi>, now: () => Date = NOW) {
+async function home(
+  api: ReturnType<typeof fakeApi>,
+  now: () => Date = NOW,
+  onLogWork?: () => void,
+) {
   const onSignOut = jest.fn();
   const onOpenCheckIn = jest.fn();
   const onOpenHistory = jest.fn();
@@ -49,6 +53,7 @@ async function home(api: ReturnType<typeof fakeApi>, now: () => Date = NOW) {
       onAddBudget={onAddBudget}
       onAddSpending={onAddSpending}
       onOpenSetupStep={onOpenSetupStep}
+      onLogWork={onLogWork}
       marketingOrigin="https://m.test.invalid"
       now={now}
     />,
@@ -368,6 +373,21 @@ describe("Home", () => {
     expect(await screen.findByText("Last check-in: October 2026")).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByRole("button", { name: "Start monthly check-in" }));
     expect(onOpenCheckIn).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the Log work row after the check-in row only when given, and opens the add sheet", async () => {
+    await home(fakeApi(routes(household())));
+    await screen.findByText("Last check-in: October 2026");
+    expect(screen.queryByTestId("work-log-row")).toBeNull();
+    await screen.unmount();
+
+    const onLogWork = jest.fn();
+    await home(fakeApi(routes(household())), NOW, onLogWork);
+    expect(
+      await screen.findByText("Log hours as you go, then invoice from them."),
+    ).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByRole("button", { name: "Log work" }));
+    expect(onLogWork).toHaveBeenCalledTimes(1);
   });
 
   it("no row once this month is checked in, and one request per read", async () => {

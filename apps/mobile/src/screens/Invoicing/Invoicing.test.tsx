@@ -232,7 +232,9 @@ async function renderInvoicing(
     extra = null,
     csvShare,
     pdfShare,
+    startLogging = false,
   }: {
+    startLogging?: boolean;
     offline?: boolean;
     scheme?: "light" | "dark";
     extra?: ReactNode;
@@ -257,6 +259,7 @@ async function renderInvoicing(
             onSignOut={shell.signOut}
             marketingOrigin="https://m.test.invalid"
             onOpenSelfAssessment={onOpenSelfAssessment}
+            startLogging={startLogging}
             now={FIXED_NOW}
             csvShare={csvShare}
             pdfShare={pdfShare}
@@ -503,6 +506,12 @@ describe("Invoicing screen (S23 PR B2)", () => {
     ).toBeOnTheScreen();
     expect(screen.getByTestId("invoicing-settings-form")).toBeOnTheScreen();
     expect(screen.queryByTestId("invoicing-settings-website")).toBeNull();
+  });
+
+  it("opened from Home's Log work, starts with the add sheet open", async () => {
+    await renderInvoicing(fakeApi(routesFor()), { startLogging: true });
+    expect(await screen.findByTestId("work-log-sheet")).toBeOnTheScreen();
+    expect(screen.getByTestId("work-log-entry-form-description")).toBeOnTheScreen();
   });
 
   it("starts add form with empty rate and Line amount: Not set when no default rate is saved, and reuses one Idempotency-Key across retry", async () => {
