@@ -70,6 +70,12 @@ export const stepCard = cva({
     display: "flex",
     flexDirection: "column",
     overflow: "hidden",
+    // The scroll box's focus ring, drawn on the card around it, outside the faded edges.
+    "&:has(> :focus-visible)": {
+      outline: "2px solid",
+      outlineColor: "border.focusRing",
+      outlineOffset: "2px",
+    },
     [TALL_ENOUGH]: {
       height: {
         base: "clamp(20rem, 100dvh - 21rem, 38rem)",
@@ -97,11 +103,10 @@ export const stepScroll = cva({
       "linear-gradient(to bottom, transparent 0, black var(--fade-top), black calc(100% - var(--fade-bottom)), transparent 100%)",
     "&[data-more-above=true]": { "--fade-top": "24px" },
     "&[data-more-below=true]": { "--fade-bottom": "24px" },
-    _focusVisible: {
-      outline: "2px solid",
-      outlineColor: "border.focusRing",
-      outlineOffset: "-2px",
-    },
+    // What is scrolled to (tabbing, a new row) stops clear of the faded edges.
+    scrollPaddingBlock: "24px",
+    // The mask would fade a ring drawn here, so the card draws it (`stepCard`).
+    _focusVisible: { outline: "none" },
   },
 });
 
