@@ -3,10 +3,11 @@ import type { TaxSource } from "@flump/finance-engine/self-assessment";
 import { formatDate } from "@flump/format";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { categoryShortLabel, PER, untilDate } from "../../copy/selfAssessment";
+import { categoryShortLabel, PER, RECORD_TYPE, untilDate } from "../../copy/selfAssessment";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Card } from "../Card/Card";
 import { Icon } from "../Icon/Icon";
+import { IconTile } from "../IconTile/IconTile";
 import { formatPounds } from "../Money/Money";
 import { Pressable } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";
@@ -47,7 +48,7 @@ const shortDate = (iso: string) => formatDate(iso, { placeholder: iso });
 /**
  * Tax records as rows, as web's `TaxRecordsTable` on a phone: the newest first (web's starting
  * sort, by name within a date), each row the name, its category (and end date) and the amount as
- * entered with how often it is paid, an expense with a minus. Each row is one control, read as one
+ * entered with how often it is paid, an expense with a minus, and the type's seal before it. Each row is one control, read as one
  * item, that opens the record. The amount is the record's own; nothing is added up here.
  */
 export function TaxRecordList({
@@ -91,6 +92,7 @@ export function TaxRecordList({
               accessibilityRole="button"
               accessibilityLabel={[
                 record.name,
+                RECORD_TYPE[record.type],
                 detail,
                 per ? `${spokenAmount} ${per}` : spokenAmount,
               ].join(", ")}
@@ -102,6 +104,13 @@ export function TaxRecordList({
               testID={`${testID}-${record.id}`}
               onPress={() => onOpen(record.id)}
             >
+              {/* Web's seal: coins in sage for income, a receipt in sky for an expense. The
+                  label says the type in words; the minus says it in the amount. */}
+              <IconTile
+                name={record.type === "income" ? "hand-coins" : "receipt"}
+                size={32}
+                tone={record.type === "income" ? "sage" : "sky"}
+              />
               <View style={styles.label}>
                 <Text>{record.name}</Text>
                 <Text textStyle="body.sm" color="secondary" tabular>
