@@ -6,6 +6,7 @@ import { clientAddressHeaders } from "./support/client-address";
 import { WEB_URL } from "./support/env";
 import { BACKEND_LOG } from "./support/read-budget";
 import { webServers } from "./support/servers";
+import { WEBGL_PROJECT, WEBGL_TAG } from "./support/webglLane";
 
 const isCI = Boolean(process.env.CI);
 // The smoke suite (this config only) retries a seeding call once after a 429 within one minute's
@@ -46,6 +47,16 @@ if (onlyQuarantined && !quarantined) {
   throw new Error("E2E_QUARANTINE=only: nothing is quarantined");
 }
 
+// The marketing pages spec's WebGL lane (support/webglLane.ts): its tagged tests run in their own
+// project, one at a time after the chromium project, so a software-drawn scene never runs beside
+// another test. Only where that spec runs: the marketing shard, or everything.
+const webgl = new RegExp(WEBGL_TAG);
+const withWebglLane = specs === undefined || specs === "marketing";
+// Playwright tests `grep` against "<project> <file> <titles> <tags>"; a lookahead pair makes "tagged
+// and quarantined" for the quarantine-only run.
+const webglAndQuarantined =
+  quarantined && new RegExp(`^(?=.*${webgl.source})(?=.*(?:${quarantined.source}))`);
+
 export default defineConfig({
   testDir: process.env.E2E_DIR ?? "./tests",
   outputDir: "./test-results",
@@ -78,6 +89,8 @@ export default defineConfig({
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"], extraHTTPHeaders: clientAddressHeaders("chromium") },
+      // A project's grepInvert replaces the config's, so the quarantine is repeated here.
+      grepInvert: onlyQuarantined ? webgl : [webgl, ...(quarantined ? [quarantined] : [])],
       ...(soloSpec
         ? { testMatch: soloSpec }
         : {
@@ -88,6 +101,23 @@ export default defineConfig({
             ],
           }),
     },
+    ...(withWebglLane
+      ? [
+          {
+            name: WEBGL_PROJECT,
+            use: {
+              ...devices["Desktop Chrome"],
+              extraHTTPHeaders: clientAddressHeaders("chromium"),
+            },
+            testMatch: SOLO_SPECS.marketing,
+            grep: onlyQuarantined ? webglAndQuarantined || undefined : webgl,
+            grepInvert: onlyQuarantined ? undefined : quarantined,
+            fullyParallel: false,
+            workers: 1,
+            dependencies: ["chromium"],
+          },
+        ]
+      : []),
     // The home and marketing shards run their one spec only: no links or new-user specs.
     ...(soloSpec
       ? []
