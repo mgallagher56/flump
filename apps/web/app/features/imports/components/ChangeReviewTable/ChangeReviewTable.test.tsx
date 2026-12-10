@@ -1,0 +1,105 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { CHANGE_ROWS } from "../../fixtures";
+import { initialChangeSelection } from "../../importModel";
+import type { ChangeRow } from "../../importModel";
+import { ChangeReviewTable } from "./ChangeReviewTable";
+
+const renderTable = (
+  changes: ReadonlyArray<ChangeRow> = CHANGE_ROWS,
+  ticked: ReadonlySet<string> = initialChangeSelection(CHANGE_ROWS),
+  changed?: ReadonlySet<string>,
+) => {
+  const onToggle = vi.fn();
+  render(
+    <ChangeReviewTable changed={changed} changes={changes} onToggle={onToggle} ticked={ticked} />,
+  );
+  return onToggle;
+};
+
+const tick = (ref: string) => screen.getByTestId<HTMLInputElement>(`change-tick-${ref}`);
+
+describe("ChangeReviewTable", () => {
+  it("shows the kind, then Add, Edit and Delete in that order", () => {
+    renderTable();
+    expect(screen.getByRole("heading", { level: 2, name: "Work log" })).toBeDefined();
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      "Add",
+      "Edit",
+      "Delete",
+    ]);
+  });
+
+  it("ticks ready changes and leaves a possible duplicate unticked with a neutral note", () => {
+    renderTable();
+    expect(tick("c1").checked).toBe(true);
+    expect(tick("c5").checked).toBe(true);
+    expect(tick("c2").checked).toBe(false);
+    expect(tick("c2").disabled).toBe(false);
+    expect(within(screen.getByTestId("change-row-c2")).getByText(/already in Flump/)).toBeDefined();
+  });
+
+  it("disables conflict and blocked changes with a plain reason", () => {
+    renderTable(CHANGE_ROWS, new Set(["c4", "c7"]));
+    expect(tick("c4").disabled).toBe(true);
+    expect(tick("c4").checked).toBe(false);
+    expect(tick("c7").disabled).toBe(true);
+    expect(
+      within(screen.getByTestId("change-row-c4")).getByText(
+        /changed since the change was prepared/,
+      ),
+    ).toBeDefined();
+    expect(within(screen.getByTestId("change-row-c7")).getByText(/on an invoice/)).toBeDefined();
+  });
+
+  it("names the action in each tick box", () => {
+    renderTable();
+    expect(screen.getByRole("checkbox", { name: "Delete: Test entry" })).toBeDefined();
+    expect(screen.getByRole("checkbox", { name: "Add: Client call" })).toBeDefined();
+  });
+
+  it("reports ticks and unticks", async () => {
+    const user = userEvent.setup();
+    const onToggle = renderTable();
+    await user.click(tick("c2"));
+    expect(onToggle).toHaveBeenLastCalledWith("c2", true);
+    await user.click(tick("c5"));
+    expect(onToggle).toHaveBeenLastCalledWith("c5", false);
+  });
+
+  it("shows an edit as Field, Now and After, with money in pence", () => {
+    renderTable();
+    const table = within(screen.getByRole("table", { name: "Edit: Logo revisions" }));
+    expect(table.getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
+      "Field",
+      "Now",
+      "After",
+    ]);
+    const amount = table.getByRole("rowheader", { name: "Amount" }).closest("tr");
+    // 3 hours at £40 before, 4.5 hours at £40 after.
+    expect(within(amount as HTMLElement).getByText("£120.00")).toBeDefined();
+    expect(within(amount as HTMLElement).getByText("£180.00")).toBeDefined();
+    const add = within(screen.getByRole("table", { name: "Add: Website build, sprint 3" }));
+    expect(add.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Field", "Value"]);
+    // 6.5 hours at £45 = £292.50; the date reads in full.
+    expect(add.getByText("£292.50")).toBeDefined();
+    expect(add.getByText("8 December 2026")).toBeDefined();
+  });
+
+  it("renders staged text as plain text, never markup", () => {
+    const html = "<img src=x onerror=alert(1)><b>Bold</b>";
+    renderTable([{ ...CHANGE_ROWS[0], ref: "x1", title: html, fields: [] }], new Set(["x1"]));
+    expect(screen.getByText(html)).toBeDefined();
+    expect(document.querySelector("#change-review img")).toBeNull();
+    expect(document.querySelector("#change-review b")).toBeNull();
+  });
+
+  it("marks changes that changed since the page was opened", () => {
+    renderTable(CHANGE_ROWS, new Set(), new Set(["c3"]));
+    expect(
+      within(screen.getByTestId("change-row-c3")).getByText("Changed since you opened this page"),
+    ).toBeDefined();
+    expect(within(screen.getByTestId("change-row-c1")).queryByText(/Changed since/)).toBeNull();
+  });
+});

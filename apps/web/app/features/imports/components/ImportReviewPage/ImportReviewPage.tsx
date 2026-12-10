@@ -42,6 +42,7 @@ import {
 import type { AccountMap, ExistingAccount, ImportBatch, ImportPreview } from "../../importModel";
 import type { ImportActions } from "../../useImportActions";
 import { AccountMappingPanel } from "../AccountMappingPanel/AccountMappingPanel";
+import { ChangeSetReview } from "../ChangeSetReview/ChangeSetReview";
 import { ImportDiffTable } from "../ImportDiffTable/ImportDiffTable";
 import { actionsRow, commitBar, commitSummary, statusLine } from "./ImportReviewPage.styles";
 
@@ -58,11 +59,27 @@ export interface ImportReviewPageProps {
 const BACK_LINK = <BackLink to="/app/imports">Back to imports</BackLink>;
 
 /**
+ * The review page of a staged batch. A change set (adds, edits and deletes) has its own flow; an
+ * accounts and balances import keeps the flow below.
+ */
+export const ImportReviewPage: FC<ImportReviewPageProps> = (props) =>
+  props.batch.mode === "changes" ? (
+    <ChangeSetReview
+      actions={props.actions}
+      batch={props.batch}
+      initialPreview={props.initialPreview}
+      now={props.now}
+    />
+  ) : (
+    <BalancesImportReview {...props} />
+  );
+
+/**
  * The review, commit and undo flow for a staged import (E17 re-plan PR E). Nothing is written
  * until the user confirms; the commit and the undo run under the web session. Flagged rows (a
  * value already saved in Flump) stay as they are unless ticked.
  */
-export const ImportReviewPage: FC<ImportReviewPageProps> = ({
+const BalancesImportReview: FC<ImportReviewPageProps> = ({
   batch: loadedBatch,
   initialPreview,
   existingAccounts,

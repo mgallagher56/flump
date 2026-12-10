@@ -1,0 +1,116 @@
+// @vitest-environment node
+import { describe, expect, it } from "vite-plus/test";
+import { CHANGE_PREVIEW_AFTER_CONFLICT, CHANGE_ROWS } from "./fixtures";
+import {
+  changedSince,
+  changePlan,
+  changeSections,
+  firstOf,
+  formatReviewValue,
+  initialChangeSelection,
+  keepReadyTicks,
+  tickedDeletes,
+  tickedRefs,
+  undoDeadline,
+} from "./importModel";
+
+const AFTER = CHANGE_PREVIEW_AFTER_CONFLICT.changes ?? [];
+
+describe("change set selection", () => {
+  it("ticks every ready change except a possible duplicate", () => {
+    // c2 is a possible duplicate; c4 is a conflict and c7 is blocked.
+    expect([...initialChangeSelection(CHANGE_ROWS)]).toEqual(["c1", "c3", "c5", "c6"]);
+  });
+
+  it("sends only ticked ready refs, in staged order", () => {
+    expect(tickedRefs(CHANGE_ROWS, new Set(["c6", "c4", "c1", "c7", "nope"]))).toEqual([
+      "c1",
+      "c6",
+    ]);
+    expect(tickedRefs(CHANGE_ROWS, new Set())).toEqual([]);
+  });
+
+  it("lists ticked ready deletes only", () => {
+    const refs = tickedDeletes(CHANGE_ROWS, new Set(["c1", "c5", "c7"])).map((c) => c.ref);
+    // c7 is a blocked delete, c1 an add.
+    expect(refs).toEqual(["c5"]);
+  });
+
+  it("counts what the commit does with the ticks", () => {
+    // Ticked: c1 add, c3 edit, c5 delete. Unticked ready: c2, c6. Unavailable: c4, c7.
+    expect(changePlan(CHANGE_ROWS, new Set(["c1", "c3", "c5", "c4"]))).toEqual({
+      add: 1,
+      edit: 1,
+      delete: 1,
+      skipped: 2,
+      unavailable: 2,
+    });
+  });
+
+  it("groups by kind, then Add, Edit, Delete, leaving out empty groups", () => {
+    const reordered = [CHANGE_ROWS[4], CHANGE_ROWS[0], CHANGE_ROWS[2]].filter(
+      (c) => c !== undefined,
+    );
+    const sections = changeSections(reordered);
+    expect(sections.map((s) => s.kind)).toEqual(["work_log"]);
+    expect(sections[0]?.groups.map((g) => [g.action, g.rows.map((r) => r.ref)])).toEqual([
+      ["add", ["c1"]],
+      ["edit", ["c3"]],
+      ["delete", ["c5"]],
+    ]);
+    const onlyDeletes = changeSections([CHANGE_ROWS[5]].filter((c) => c !== undefined));
+    expect(onlyDeletes[0]?.groups.map((g) => g.action)).toEqual(["delete"]);
+  });
+
+  it("marks only the changes that stopped being ready after a fresh preview", () => {
+    // c3 and c5 became conflicts; c4 was already a conflict, so it is not news.
+    expect([...changedSince(CHANGE_ROWS, AFTER)].sort()).toEqual(["c3", "c5"]);
+    expect(changedSince(CHANGE_ROWS, CHANGE_ROWS).size).toBe(0);
+  });
+
+  it("keeps ticks on changes that are still ready", () => {
+    expect([...keepReadyTicks(AFTER, new Set(["c1", "c3", "c5", "c6"]))]).toEqual(["c1", "c6"]);
+  });
+
+  it("allows undo for 30 days from the commit", () => {
+    // 10 Dec 2026 10:05 UTC + 30 days = 9 Jan 2027 10:05 UTC.
+    expect(undoDeadline("2026-12-10T10:05:00.000Z")?.toISOString()).toBe(
+      "2027-01-09T10:05:00.000Z",
+    );
+    expect(undoDeadline(null)).toBeNull();
+    expect(undoDeadline("not a date")).toBeNull();
+  });
+
+  it("splits a long list at the limit", () => {
+    expect(firstOf([1, 2, 3], 10)).toEqual({ shown: [1, 2, 3], more: 0 });
+    expect(firstOf([1, 2, 3, 4], 3)).toEqual({ shown: [1, 2, 3], more: 1 });
+    expect(firstOf([1, 2, 3], 3)).toEqual({ shown: [1, 2, 3], more: 0 });
+  });
+});
+
+describe("formatReviewValue", () => {
+  it("formats money with pence, en-GB", () => {
+    expect(formatReviewValue(1292.5, "money", "Not set")).toBe("£1,292.50");
+    expect(formatReviewValue(45, "money", "Not set")).toBe("£45.00");
+  });
+
+  it("formats numbers en-GB up to 2 places", () => {
+    expect(formatReviewValue(1234.567, "number", "Not set")).toBe("1,234.57");
+    expect(formatReviewValue(6.5, "number", "Not set")).toBe("6.5");
+  });
+
+  it("reads a calendar date in full, without a time zone shift", () => {
+    expect(formatReviewValue("2027-04-05", "date", "Not set")).toBe("5 April 2027");
+    expect(formatReviewValue("2026-12-31", "date", "Not set")).toBe("31 December 2026");
+    expect(formatReviewValue("05/04/2027", "date", "Not set")).toBe("05/04/2027");
+  });
+
+  it("returns text as staged and an empty value as not set", () => {
+    expect(formatReviewValue("<b>Build</b>", "text", "Not set")).toBe("<b>Build</b>");
+    expect(formatReviewValue(null, "text", "Not set")).toBe("Not set");
+    expect(formatReviewValue(undefined, "money", "Not set")).toBe("Not set");
+    expect(formatReviewValue("", "text", "Not set")).toBe("Not set");
+    expect(formatReviewValue(0, "money", "Not set")).toBe("£0.00");
+    expect(formatReviewValue(true, "text", "Not set")).toBe("Yes");
+  });
+});

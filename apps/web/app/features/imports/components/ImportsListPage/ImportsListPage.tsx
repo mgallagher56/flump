@@ -22,6 +22,7 @@ import { Link } from "react-router";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import {
   balancesLabel,
+  changesToReview,
   formatDate,
   LIST_DESCRIPTION,
   LIST_EMPTY_BODY,
@@ -38,11 +39,14 @@ export interface ImportsListPageProps {
 }
 
 function outcome(b: ImportBatch): string {
+  const changes = b.mode === "changes" ? b.counts.changes : undefined;
   if (b.status === "staged") {
-    return `${balancesLabel(b.counts.staged)} to review`;
+    return changes
+      ? changesToReview(changes.add + changes.edit + changes.delete)
+      : `${balancesLabel(b.counts.staged)} to review`;
   }
   if (b.status === "committed") {
-    return `${(b.counts.new ?? 0) + (b.counts.overwrite ?? 0)} saved`;
+    return `${changes ? (changes.saved ?? 0) : (b.counts.new ?? 0) + (b.counts.overwrite ?? 0)} saved`;
   }
   if (b.status === "reverted") {
     return "Undone";

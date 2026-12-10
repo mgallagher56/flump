@@ -9,6 +9,13 @@ export interface ImportActions {
   preview: (accountMap: AccountMap, signal?: AbortSignal) => Promise<ImportPreview>;
   /** Commits under the web session, then reloads the route's data. */
   commit: (accountMap: AccountMap, overwriteManual: Array<string>) => Promise<ImportBatch>;
+  /** Dry run of a change set: each staged change and whether it can be saved now. */
+  previewChanges: (signal?: AbortSignal) => Promise<ImportPreview>;
+  /**
+   * Commits the ticked changes of a change set, then reloads the route's data. `confirmDeletes`
+   * is sent only from the delete warning; a 409 `import_conflict` writes nothing and is thrown.
+   */
+  commitChanges: (rows: Array<string>, confirmDeletes: boolean) => Promise<ImportBatch>;
   /** Batch-level undo, then reloads the route's data. */
   revert: () => Promise<ImportBatch>;
 }
@@ -34,6 +41,23 @@ export function useImportActions(batchId: string): ImportActions {
           method: "POST",
           schema: ImportBatchResponse,
           body: { accountMap, overwriteManual },
+          timeoutMs: 60_000,
+        });
+        void revalidator.revalidate();
+        return done;
+      },
+      previewChanges: (signal) =>
+        apiFetch(`/imports/${id}/preview`, {
+          method: "POST",
+          schema: ImportPreviewResponse,
+          body: {},
+          signal,
+        }),
+      commitChanges: async (rows, confirmDeletes) => {
+        const done = await apiFetch(`/imports/${id}/commit`, {
+          method: "POST",
+          schema: ImportBatchResponse,
+          body: confirmDeletes ? { rows, confirmDeletes: true } : { rows },
           timeoutMs: 60_000,
         });
         void revalidator.revalidate();

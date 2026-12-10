@@ -1,0 +1,371 @@
+import {
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  InlineAlert,
+  KpiCard,
+  KpiStrip,
+  PageBody,
+  PageHeader,
+  StatusBadge,
+} from "@repo/ui";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { FC } from "react";
+import { Link } from "react-router";
+import { BackendError } from "~/services/backend-error";
+import {
+  CHANGES_COMMIT_ERROR,
+  CHANGES_EXPIRED_BODY,
+  CHANGES_EXPIRED_TITLE,
+  CHANGES_PREVIEW_ERROR,
+  CHANGES_REVERT_ERROR,
+  CHANGES_SAVED_TITLE,
+  CHANGES_TITLE,
+  CHANGES_UNDO_CONFIRM,
+  CHANGES_UNDO_LABEL,
+  CHANGES_UNDO_TITLE,
+  CHANGES_UNDONE_TITLE,
+  changePlanSentence,
+  changesCommitLabel,
+  changesDescription,
+  changesExpiryLine,
+  changesSavedSentence,
+  changesUndoneSentence,
+  conflictNotice,
+  formatCount,
+  formatDate,
+  invalidChangesLine,
+  STATUS_LABEL,
+  STATUS_TONE,
+  UNDO_EXPIRED_LINE,
+  undoUntilLine,
+} from "../../importCopy";
+import {
+  canUndoChanges,
+  changedSince,
+  changePlan,
+  daysLeft,
+  initialChangeSelection,
+  keepReadyTicks,
+  tickedDeletes,
+  tickedRefs,
+  undoDeadline,
+} from "../../importModel";
+import type { ImportBatch, ImportPreview } from "../../importModel";
+import type { ImportActions } from "../../useImportActions";
+import { ChangeReviewTable } from "../ChangeReviewTable/ChangeReviewTable";
+import { DeleteChangesDialog } from "../DeleteChangesDialog/DeleteChangesDialog";
+import { actionsRow, commitBar, commitSummary, statusLine } from "./ChangeSetReview.styles";
+
+export interface ChangeSetReviewProps {
+  batch: ImportBatch;
+  /** The dry run of the staged changes; null when the batch is no longer open. */
+  initialPreview: ImportPreview | null;
+  actions: ImportActions;
+  now?: Date;
+}
+
+const BACK_LINK = (
+  <Button asChild variant="secondary">
+    <Link to="/app/imports">All imports</Link>
+  </Button>
+);
+
+const isImportConflict = (error: unknown) =>
+  error instanceof BackendError && error.status === 409 && error.code === "import_conflict";
+
+/**
+ * The review, commit and undo flow for a change set (adds, edits and deletes prepared by an AI
+ * connection). Nothing is written until the user confirms, and any ticked delete goes through
+ * the delete warning, whose confirm alone sends `confirmDeletes`. A commit refused because a
+ * record changed writes nothing: the page checks the changes again and marks the ones that changed.
+ */
+export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
+  batch: loadedBatch,
+  initialPreview,
+  actions,
+  now,
+}) => {
+  const [batch, setBatch] = useState<ImportBatch>(loadedBatch);
+  const [preview, setPreview] = useState<ImportPreview | null>(initialPreview);
+  const [ticked, setTicked] = useState<Set<string>>(() =>
+    initialChangeSelection(initialPreview?.changes ?? []),
+  );
+  const [changed, setChanged] = useState<Set<string>>(new Set());
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [committing, setCommitting] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [undoOpen, setUndoOpen] = useState(false);
+  const [undoing, setUndoing] = useState(false);
+  const [undoError, setUndoError] = useState<string | null>(null);
+  const resultRef = useRef<HTMLParagraphElement>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
+  const movedByAction = useRef(false);
+
+  // A reload of the route's data (after commit or undo) replaces the batch shown.
+  const [loaded, setLoaded] = useState(loadedBatch);
+  if (loaded !== loadedBatch) {
+    setLoaded(loadedBatch);
+    setBatch(loadedBatch);
+  }
+
+  // After commit or undo the triggering button is gone: move focus to the outcome line.
+  useEffect(() => {
+    if (movedByAction.current && (batch.status === "committed" || batch.status === "reverted")) {
+      movedByAction.current = false;
+      resultRef.current?.focus();
+    }
+  }, [batch.status]);
+
+  // After a refused commit, take focus to the notice that says what changed.
+  useEffect(() => {
+    if (notice) {
+      noticeRef.current?.focus();
+    }
+  }, [notice]);
+
+  const changes = useMemo(() => preview?.changes ?? [], [preview]);
+  const plan = useMemo(() => changePlan(changes, ticked), [changes, ticked]);
+  const deletes = useMemo(() => tickedDeletes(changes, ticked), [changes, ticked]);
+
+  const commit = async (confirmDeletes: boolean) => {
+    setCommitting(true);
+    setError(null);
+    setDeleteError(null);
+    setNotice(null);
+    try {
+      const done = await actions.commitChanges(tickedRefs(changes, ticked), confirmDeletes);
+      movedByAction.current = true;
+      setDeleteOpen(false);
+      setBatch(done);
+    } catch (error_) {
+      if (!isImportConflict(error_)) {
+        if (confirmDeletes) {
+          setDeleteError(CHANGES_COMMIT_ERROR);
+        } else {
+          setError(CHANGES_COMMIT_ERROR);
+        }
+        return;
+      }
+      // Nothing was written. Check every change again and show which ones changed.
+      setDeleteOpen(false);
+      try {
+        const next = await actions.previewChanges();
+        const nextChanges = next.changes ?? [];
+        const moved = changedSince(changes, nextChanges);
+        setPreview(next);
+        setTicked((prev) => keepReadyTicks(nextChanges, prev));
+        setChanged(moved);
+        if (moved.size > 0) {
+          setNotice(conflictNotice(moved.size));
+        } else {
+          setError(CHANGES_COMMIT_ERROR);
+        }
+      } catch {
+        setError(CHANGES_PREVIEW_ERROR);
+      }
+    } finally {
+      setCommitting(false);
+    }
+  };
+
+  const onSave = () => {
+    if (deletes.length > 0) {
+      setDeleteError(null);
+      setDeleteOpen(true);
+      return;
+    }
+    void commit(false);
+  };
+
+  const onUndo = async () => {
+    setUndoing(true);
+    setUndoError(null);
+    try {
+      const done = await actions.revert();
+      movedByAction.current = true;
+      setUndoOpen(false);
+      setBatch(done);
+    } catch {
+      setUndoError(CHANGES_REVERT_ERROR);
+    } finally {
+      setUndoing(false);
+    }
+  };
+
+  const badge = (
+    <StatusBadge variant={STATUS_TONE[batch.status]}>{STATUS_LABEL[batch.status]}</StatusBadge>
+  );
+
+  if (batch.status === "expired" || (batch.status === "staged" && !preview)) {
+    return (
+      <PageBody data-testid="import-review" id="import-review">
+        <PageHeader badge={badge} title={CHANGES_TITLE} />
+        <EmptyState
+          action={BACK_LINK}
+          description={CHANGES_EXPIRED_BODY}
+          id="import-expired"
+          title={CHANGES_EXPIRED_TITLE}
+        />
+      </PageBody>
+    );
+  }
+
+  if (batch.status === "committed" || batch.status === "reverted") {
+    const reverted = batch.status === "reverted";
+    const counts = batch.counts.changes;
+    const saved = counts?.saved ?? 0;
+    const skipped = counts?.skipped ?? 0;
+    const deadline = undoDeadline(batch.committedAt);
+    const canUndo = !reverted && canUndoChanges(batch.committedAt, now);
+    return (
+      <PageBody data-testid="import-review" id="import-review">
+        <PageHeader
+          actions={BACK_LINK}
+          badge={badge}
+          title={reverted ? CHANGES_UNDONE_TITLE : CHANGES_SAVED_TITLE}
+        />
+        {reverted && batch.revertedAt ? (
+          <p className={statusLine()}>Undone on {formatDate(batch.revertedAt)}.</p>
+        ) : batch.committedAt ? (
+          <p className={statusLine()}>Saved on {formatDate(batch.committedAt)}.</p>
+        ) : null}
+        <KpiStrip
+          items={[
+            <KpiCard key="saved" label="Saved" value={formatCount(saved)} />,
+            <KpiCard key="skipped" label="Skipped" value={formatCount(skipped)} />,
+          ]}
+        />
+        {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region on the existing element; <output> is a form-associated element and would change the markup and accessibility tree. */}
+        <p className={statusLine()} id="import-result" ref={resultRef} role="status" tabIndex={-1}>
+          {reverted && batch.revert
+            ? changesUndoneSentence(batch.revert)
+            : changesSavedSentence(saved, skipped)}
+        </p>
+        {reverted ? null : canUndo && deadline !== null ? (
+          <>
+            <p className={statusLine()}>{undoUntilLine(formatDate(deadline.toISOString()))}</p>
+            <div className={actionsRow()}>
+              <Button
+                data-testid="import-undo"
+                id="import-undo"
+                onClick={() => setUndoOpen(true)}
+                type="button"
+                variant="secondary"
+              >
+                {CHANGES_UNDO_LABEL}
+              </Button>
+            </div>
+          </>
+        ) : (
+          <p className={statusLine()}>{UNDO_EXPIRED_LINE}</p>
+        )}
+        <ConfirmDialog
+          scope="bulk"
+          tone="danger"
+          cancelLabel="Cancel"
+          confirmLabel={CHANGES_UNDO_LABEL}
+          description={CHANGES_UNDO_CONFIRM}
+          error={undoError}
+          id="import-undo-dialog"
+          onConfirm={onUndo}
+          onOpenChange={setUndoOpen}
+          open={undoOpen}
+          pending={undoing}
+          pendingLabel="Undoing…"
+          title={CHANGES_UNDO_TITLE}
+        />
+      </PageBody>
+    );
+  }
+
+  // Staged, with a preview.
+  const p = preview;
+  const writes = plan.add + plan.edit + plan.delete;
+  const kinds = [...new Set(changes.map((c) => c.kind))];
+  return (
+    <PageBody data-testid="import-review" id="import-review">
+      <PageHeader
+        actions={BACK_LINK}
+        badge={badge}
+        description={changesDescription(changes.length, kinds)}
+        title={CHANGES_TITLE}
+      />
+      <p className={statusLine()}>{changesExpiryLine(daysLeft(p.expiresAt, now))}</p>
+
+      <KpiStrip
+        items={[
+          <KpiCard key="add" label="To add" value={formatCount(plan.add)} />,
+          <KpiCard key="edit" label="To edit" value={formatCount(plan.edit)} />,
+          <KpiCard key="delete" label="To delete" value={formatCount(plan.delete)} />,
+          <KpiCard key="skipped" label="Skipped" value={formatCount(plan.skipped)} />,
+        ]}
+      />
+
+      {p.totals.errors > 0 ? (
+        <InlineAlert tone="info">{invalidChangesLine(p.totals.errors)}</InlineAlert>
+      ) : null}
+
+      {notice ? (
+        <div data-testid="change-conflict" id="change-conflict" ref={noticeRef} tabIndex={-1}>
+          <InlineAlert tone="info">{notice}</InlineAlert>
+        </div>
+      ) : null}
+
+      <ChangeReviewTable
+        changed={changed}
+        changes={changes}
+        disabled={committing}
+        onToggle={(ref, checked) =>
+          setTicked((prev) => {
+            const next = new Set(prev);
+            if (checked) {
+              next.add(ref);
+            } else {
+              next.delete(ref);
+            }
+            return next;
+          })
+        }
+        ticked={ticked}
+      />
+
+      {error ? (
+        <InlineAlert data-testid="import-error" id="import-error" tone="danger">
+          {error}
+        </InlineAlert>
+      ) : null}
+
+      <div className={commitBar()}>
+        <p
+          aria-live="polite"
+          className={commitSummary()}
+          data-testid="import-plan"
+          id="import-plan"
+        >
+          {changePlanSentence(plan)}
+        </p>
+        <Button
+          data-testid="import-commit"
+          id="import-commit"
+          disabled={committing || writes === 0}
+          onClick={onSave}
+          type="button"
+        >
+          {committing && !deleteOpen ? "Saving…" : changesCommitLabel(writes)}
+        </Button>
+      </div>
+
+      <DeleteChangesDialog
+        deletes={deletes}
+        error={deleteError}
+        onConfirm={() => commit(true)}
+        onOpenChange={setDeleteOpen}
+        open={deleteOpen}
+        pending={committing}
+      />
+    </PageBody>
+  );
+};

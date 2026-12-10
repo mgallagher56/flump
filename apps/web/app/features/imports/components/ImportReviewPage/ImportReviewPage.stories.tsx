@@ -24,6 +24,8 @@ const meta: Meta<typeof ImportReviewPage> = {
     actions: {
       preview: fn(async () => PREVIEW),
       commit: fn(async () => COMMITTED_BATCH),
+      previewChanges: fn(async () => PREVIEW),
+      commitChanges: fn(async () => COMMITTED_BATCH),
       revert: fn(async () => REVERTED_BATCH),
     },
   },
