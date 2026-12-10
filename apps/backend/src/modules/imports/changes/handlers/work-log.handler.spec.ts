@@ -1,5 +1,6 @@
 import type { EntityManager } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { ZodError } from "zod";
 import type { StagedChange } from "../../../../entities/import-batch.entity";
 import { Invoice } from "../../../../entities/invoice.entity";
 import { WorkLogEntry } from "../../../../entities/work-log-entry.entity";
@@ -147,11 +148,64 @@ describe("workLogHandler.project", () => {
   });
 });
 
-/** A manager whose work log and invoice repositories answer `exists` as told. */
-function restoreManager(opts: { idInUse: boolean; invoiceIsUsers: boolean }) {
+describe("workLogHandler edit undo data", () => {
+  const prior = {
+    date: "2026-11-30",
+    description: "Design work",
+    hoursWorked: 3,
+    hourlyRate: 50,
+    // Stored before a rounding rule changed: not 3 x 50.
+    amount: 149.99,
+    clientName: null,
+    incomeSource: "self-employed",
+    notes: null,
+  };
+
+  it("keeps the edited fields' prior values and the stored amount, whatever was edited", () => {
+    expect(workLogHandler.editSnapshot(prior, { description: "New" })).toEqual({
+      description: "Design work",
+      amount: 149.99,
+    });
+    expect(workLogHandler.editSnapshot(prior, { hoursWorked: 2, notes: "x" })).toEqual({
+      hoursWorked: 3,
+      notes: null,
+      amount: 149.99,
+    });
+  });
+
+  it("refuses an undo whose snapshot has no amount, before touching the database", async () => {
+    const getRepository = vi.fn();
+    const em: EntityManager = Object.assign(Object.create(null), { getRepository });
+    await expect(
+      workLogHandler.undoEdit(em, OWNER, uuid(1), { description: "Design work" }, new Date()),
+    ).rejects.toThrow(ZodError);
+    expect(getRepository).not.toHaveBeenCalled();
+  });
+});
+
+interface InvoiceRow {
+  id: string;
+  userId: string;
+  status: string;
+}
+
+/**
+ * A manager whose work log repository answers `exists` as told and whose invoice repository holds
+ * one invoice (or none) and matches `exists` against the where clause.
+ */
+function restoreManager(opts: { idInUse: boolean; invoice: InvoiceRow | null }) {
   const insert = vi.fn(async () => ({}));
   const workLogs = { exists: vi.fn(async () => opts.idInUse), insert };
-  const invoices = { exists: vi.fn(async () => opts.invoiceIsUsers) };
+  const invoices = {
+    // As the database would: a where clause with no status matches an invoice of any status.
+    exists: vi.fn(
+      async ({ where }: { where: Partial<InvoiceRow> }) =>
+        opts.invoice !== null &&
+        where.id === opts.invoice.id &&
+        where.userId === opts.invoice.userId &&
+        (where.status === undefined || where.status === opts.invoice.status),
+    ),
+  };
   const em: EntityManager = Object.assign(Object.create(null), {
     getRepository: (target: unknown) => (target === WorkLogEntry ? workLogs : invoices),
   });
@@ -173,16 +227,20 @@ describe("workLogHandler.restore", () => {
     createdAt: "2026-12-01T09:00:00.000Z",
   };
 
+  const voidInvoice: InvoiceRow = { id: uuid(2), userId: OWNER, status: "void" };
+
   it("keeps a snapshot whose id is in use again, inserting nothing", async () => {
-    const { em, insert } = restoreManager({ idInUse: true, invoiceIsUsers: true });
+    const { em, insert } = restoreManager({ idInUse: true, invoice: voidInvoice });
     expect(await workLogHandler.restore(em, OWNER, snapshot)).toBe("kept");
     expect(insert).not.toHaveBeenCalled();
   });
 
-  it("restores with the same id and creation time, and the invoice link while it is the user's", async () => {
-    const { em, insert, invoices } = restoreManager({ idInUse: false, invoiceIsUsers: true });
+  it("restores with the same id and creation time, and the link to the user's void invoice", async () => {
+    const { em, insert, invoices } = restoreManager({ idInUse: false, invoice: voidInvoice });
     expect(await workLogHandler.restore(em, OWNER, snapshot)).toBe("restored");
-    expect(invoices.exists).toHaveBeenCalledWith({ where: { id: uuid(2), userId: OWNER } });
+    expect(invoices.exists).toHaveBeenCalledWith({
+      where: { id: uuid(2), userId: OWNER, status: "void" },
+    });
     expect(insert).toHaveBeenCalledWith(
       expect.objectContaining({
         id: uuid(1),
@@ -194,14 +252,19 @@ describe("workLogHandler.restore", () => {
     );
   });
 
-  it("drops the invoice link when the invoice is gone or another user's", async () => {
-    const { em, insert } = restoreManager({ idInUse: false, invoiceIsUsers: false });
-    await workLogHandler.restore(em, OWNER, snapshot);
+  it.each<[string, InvoiceRow | null]>([
+    ["gone", null],
+    ["another user's", { ...voidInvoice, userId: "someone-else" }],
+    ["no longer void (draft)", { ...voidInvoice, status: "draft" }],
+    ["no longer void (issued)", { ...voidInvoice, status: "issued" }],
+  ])("drops the invoice link when the invoice is %s", async (_label, invoice) => {
+    const { em, insert } = restoreManager({ idInUse: false, invoice });
+    expect(await workLogHandler.restore(em, OWNER, snapshot)).toBe("restored");
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ invoiceId: null }));
   });
 
   it("refuses a snapshot that does not parse", async () => {
-    const { em, insert } = restoreManager({ idInUse: false, invoiceIsUsers: true });
+    const { em, insert } = restoreManager({ idInUse: false, invoice: voidInvoice });
     await expect(
       workLogHandler.restore(em, OWNER, { ...snapshot, hoursWorked: -1 }),
     ).rejects.toThrow();

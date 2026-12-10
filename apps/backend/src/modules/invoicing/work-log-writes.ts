@@ -101,6 +101,34 @@ export async function updateWorkLogIn(
   input: UpdateWorkLogEntryRequest,
   expected?: Date,
 ): Promise<WorkLogEntry> {
+  return writeWorkLogFields(em, userId, id, input, expected, null);
+}
+
+/**
+ * Puts an edited entry's prior fields back at `expected` only, with the amount it had then, as
+ * stored: never recalculated, since the stored amount need not equal hours x rate (an older entry,
+ * a rounding rule since changed). The change-set undo; the same lock and invoice rule as an edit.
+ */
+export async function undoWorkLogEditIn(
+  em: EntityManager,
+  userId: string,
+  id: string,
+  input: UpdateWorkLogEntryRequest,
+  priorAmount: number,
+  expected: Date,
+): Promise<WorkLogEntry> {
+  return writeWorkLogFields(em, userId, id, input, expected, priorAmount);
+}
+
+/** An edit's write: `amount` null stores hours x rate, as the form does; a number stores it. */
+async function writeWorkLogFields(
+  em: EntityManager,
+  userId: string,
+  id: string,
+  input: UpdateWorkLogEntryRequest,
+  expected: Date | undefined,
+  amount: number | null,
+): Promise<WorkLogEntry> {
   const existing = await lockEntry(em, userId, id, expected);
   if (await isWorkLogLocked(em, userId, existing)) {
     throw workLogLockedConflict(
@@ -130,10 +158,8 @@ export async function updateWorkLogIn(
     existing.notes = input.notes?.trim() || null;
   }
 
-  existing.amount = calculateWorkLogAmount(
-    Number(existing.hoursWorked),
-    Number(existing.hourlyRate),
-  );
+  existing.amount =
+    amount ?? calculateWorkLogAmount(Number(existing.hoursWorked), Number(existing.hourlyRate));
 
   return em.getRepository(WorkLogEntry).save(existing);
 }

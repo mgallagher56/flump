@@ -17,6 +17,7 @@ import {
   createWorkLogIn,
   deleteWorkLogIn,
   isWorkLogLocked,
+  undoWorkLogEditIn,
   updateWorkLogIn,
 } from "../../../invoicing/work-log-writes";
 import type { ChangeHandler, ReviewField, ReviewValue } from "../change-handler";
@@ -36,6 +37,14 @@ export const WorkLogSnapshot = z.strictObject({
   createdAt: IsoDateTime,
 });
 export type WorkLogSnapshot = z.infer<typeof WorkLogSnapshot>;
+
+/**
+ * An edit's undo data: the prior values of the edited fields and the amount stored before the
+ * edit (every edit recalculates the amount, so the undo puts the stored one back as it was).
+ */
+const WorkLogEditSnapshot = UpdateWorkLogEntryRequest.extend({
+  amount: z.number().finite().min(0),
+});
 
 type Add = z.infer<typeof CreateWorkLogEntryRequest>;
 type Edit = z.infer<typeof UpdateWorkLogEntryRequest>;
@@ -184,6 +193,21 @@ export const workLogHandler: ChangeHandler<Add, Edit, WorkLogSnapshot> = {
     return { updatedAt: saved.updatedAt };
   },
 
+  editSnapshot(prior, edited) {
+    const snapshot: JsonObject = {};
+    for (const key of Object.keys(edited)) {
+      snapshot[key] = prior[key] ?? null;
+    }
+    snapshot.amount = prior.amount ?? null;
+    return snapshot;
+  },
+
+  async undoEdit(em, userId, id, raw, expected) {
+    const { amount, ...fields } = WorkLogEditSnapshot.parse(raw);
+    const saved = await undoWorkLogEditIn(em, userId, id, fields, amount, expected);
+    return { updatedAt: saved.updatedAt };
+  },
+
   async applyDelete(em, userId, id, expected) {
     const deleted = await deleteWorkLogIn(em, userId, id, expected);
     return { snapshot: toSnapshot(deleted) };
@@ -196,10 +220,14 @@ export const workLogHandler: ChangeHandler<Add, Edit, WorkLogSnapshot> = {
     if (await repo.exists({ where: { id: snapshot.id } })) {
       return "kept";
     }
-    // The invoice link was ON DELETE SET NULL: put it back only if the invoice is still the user's.
+    // The invoice link was ON DELETE SET NULL. An entry can be deleted only while its invoice is
+    // void or absent, so the link comes back only to the user's own invoice that is still void:
+    // never onto a live invoice, whose totals it would change.
     const invoiceId =
       snapshot.invoiceId !== null &&
-      (await em.getRepository(Invoice).exists({ where: { id: snapshot.invoiceId, userId } }))
+      (await em
+        .getRepository(Invoice)
+        .exists({ where: { id: snapshot.invoiceId, userId, status: "void" } }))
         ? snapshot.invoiceId
         : null;
     await repo.insert({

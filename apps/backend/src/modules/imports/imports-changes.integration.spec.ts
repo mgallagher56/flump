@@ -337,6 +337,81 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(must(await entry(old.id)).description).toBe("Taken");
     });
 
+    it("puts the stored prior amount back on undo, not hours x rate", async () => {
+      const now = new Date();
+      // Stored before a rounding rule changed: 3 h x £50.00 would be £150.00, the row holds £149.99.
+      const legacy = await insertEntry(OWNER_ID, "Legacy entry", 3, 50, 149.99);
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "change-set-amount",
+          changes: [
+            {
+              ref: "e",
+              kind: "work_log",
+              action: "edit",
+              targetId: legacy.id,
+              fields: { description: "Renamed entry" },
+            },
+          ],
+        },
+        now,
+      );
+      await svc.commit(OWNER_ID, staged.batchId, { rows: ["e"] }, now);
+      // Every edit stores hours x rate, as the form does: 3 x £50.00 = £150.00.
+      expect(must(await entry(legacy.id))).toMatchObject({
+        description: "Renamed entry",
+        amount: 150,
+      });
+
+      const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+      expect(reverted.revert).toEqual({ restored: 1, removed: 0, kept: 0 });
+      expect(must(await entry(legacy.id))).toMatchObject({
+        description: "Legacy entry",
+        hours: 3,
+        rate: 50,
+        amount: 149.99,
+      });
+    });
+
+    it("keeps an add linked since to a live invoice, leaving its version as it was", async () => {
+      const now = new Date();
+      const staged = await svc.stageChanges(
+        OWNER_ID,
+        {
+          idempotencyKey: "change-set-invoiced",
+          changes: [
+            {
+              ref: "a",
+              kind: "work_log",
+              action: "add",
+              fields: { date: "2026-12-01", description: "Billed", hoursWorked: 1, hourlyRate: 10 },
+            },
+          ],
+        },
+        now,
+      );
+      await svc.commit(OWNER_ID, staged.batchId, { rows: ["a"] }, now);
+      const added = must((await entriesOf(OWNER_ID))[0], "added");
+      const before = must(await entry(added.id));
+      const [invoice] = await ds.query(
+        `INSERT INTO invoices (user_id, invoice_number, client_name, issue_date, due_date, status)
+         VALUES ($1, 'INV-0001', 'Client', '2026-12-01', '2026-12-31', 'issued') RETURNING id`,
+        [OWNER_ID],
+      );
+      // The invoice claims the entry without moving its version, so only the lock refuses the undo.
+      await ds.query(`UPDATE work_log_entries SET invoice_id = $2 WHERE id = $1`, [
+        added.id,
+        invoice.id,
+      ]);
+      expect(must(await entry(added.id)).updatedAt).toEqual(before.updatedAt);
+
+      const reverted = await svc.revert(OWNER_ID, staged.batchId, now);
+      expect(reverted.revert).toEqual({ restored: 0, removed: 0, kept: 1 });
+      // The delete claimed the version before the lock refused it: the savepoint rolled that back.
+      expect(must(await entry(added.id)).updatedAt).toEqual(before.updatedAt);
+    });
+
     it("allows the undo until the last millisecond of day 30 and refuses it from then", async () => {
       const committedAt = new Date();
       const stageOne = async (key: string) => {
