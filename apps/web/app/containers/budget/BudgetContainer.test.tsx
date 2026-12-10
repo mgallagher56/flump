@@ -1640,7 +1640,9 @@ describe("BudgetContainer behaviour around saved data", () => {
     render(<BudgetContainer />);
     fireEvent.click(screen.getByTestId("budget-link-notice-choose"));
     expect(screen.getByTestId("budget-editor")).toBeDefined();
-    expect(screen.getByTestId("budget-editor-use-link-old-rent")).toBeDefined();
+    expect(screen.getByTestId("budget-editor-use-link-old-rent").textContent).toBe(
+      "Use your saved rent of £900",
+    );
   });
 
   it("Edit budget alone offers no saved figure on any entry until the person chooses to replace one", () => {
@@ -1673,9 +1675,20 @@ describe("BudgetContainer behaviour around saved data", () => {
     expect(screen.queryByTestId("budget-editor-use-link-flat")).toBeNull();
     // The notice inside the editor still offers to choose.
     fireEvent.click(screen.getByTestId("budget-link-notice-choose"));
-    expect(screen.getByTestId("budget-editor-use-link-pay")).toBeDefined();
-    expect(screen.getByTestId("budget-editor-use-link-flat")).toBeDefined();
+    expect(screen.getByTestId("budget-editor-use-link-pay").textContent).toMatch(
+      /^Use your take-home pay of £[\d,]+$/,
+    );
+    expect(screen.getByTestId("budget-editor-use-link-flat").textContent).toMatch(
+      /^Use your take-home pay of £[\d,]+$/,
+    );
     expect(screen.queryByTestId("budget-link-notice-choose")).toBeNull();
+    // Leaving the editor and coming back through Edit budget starts without the offers again.
+    fireEvent.click(screen.getAllByRole("button", { name: "Finish editing" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+    expect(screen.queryByTestId("budget-editor-use-link-pay")).toBeNull();
+    expect(screen.getByTestId("budget-link-notice-choose").textContent).toBe(
+      "Replace one of your entries instead",
+    );
   });
 
   it("?setup=common arriving on the open page opens the wizard", () => {
