@@ -39,6 +39,12 @@ export const ChangeGoal: Story = {
     accounts: undefined,
     initial: { accountId: "a2", label: "Holiday", targetAmount: 3000, targetDate: "2027-06-01" },
   },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByLabelText("Saving in")).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
+    await expect(args.onSave).toHaveBeenCalledOnce();
+  },
 };
 
 export const ChangeGoalDark: Story = { ...ChangeGoal, globals: { theme: "dark" } };

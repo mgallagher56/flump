@@ -55,18 +55,26 @@ export const GoalCard: FC<GoalCardProps> = ({
 
   return (
     <li className={goalCard()}>
-      <div className={goalHeader()}>
-        <span className={goalName()}>{title}</span>
-        {showAccount ? (
-          <Link className={goalMeta()} to={`/app/accounts/${view.accountId}`}>
-            {view.accountName}
-          </Link>
-        ) : null}
-      </div>
-      {progress !== null && view.percent !== null ? (
-        <ProgressBar max={100} size="sm" value={view.percent} valueDisplay={progress} />
+      {showAccount ? (
+        <Link className={goalMeta()} to={`/app/accounts/${view.accountId}`}>
+          {view.accountName}
+        </Link>
       ) : null}
-      {progress !== null && view.percent === null ? <p className={goalLine()}>{progress}</p> : null}
+      {progress !== null && view.percent !== null ? (
+        // The bar carries the goal's name as its label, so each bar in a list is named apart.
+        <ProgressBar
+          label={title}
+          max={100}
+          size="sm"
+          value={view.percent}
+          valueDisplay={progress}
+        />
+      ) : (
+        <div className={goalHeader()}>
+          <span className={goalName()}>{title}</span>
+          {progress !== null ? <span className={goalLine()}>{progress}</span> : null}
+        </div>
+      )}
       <div className={goalLines()}>
         {lines.map((line) => (
           <p className={goalLine()} key={line}>

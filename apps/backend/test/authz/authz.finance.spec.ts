@@ -545,49 +545,86 @@ describe.skipIf(dbMode === "skip")("authz: finance controller (real Postgres)", 
       ran("DELETE /bank-connections/:id");
     });
 
-    it("GET/PUT/DELETE /accounts/:id/goal: 401 unauth, B 404 identical to not-found, A 200", async () => {
+    it("account goals: 401 unauth, B 404 identical to not-found or B's own empty list, A 200", async () => {
+      const goalBody = { targetAmount: 500, targetDate: "2027-06-01" };
       for (const token of [undefined, h.tokens.expired, h.tokens.dev]) {
-        expect((await h.call("get", `/accounts/${accountId}/goal`, token)).status).toBe(401);
+        expect((await h.call("get", "/account-goals", token)).status).toBe(401);
+        expect((await h.call("get", `/accounts/${accountId}/goals`, token)).status).toBe(401);
+        expect((await h.call("post", `/accounts/${accountId}/goals`, token, goalBody)).status).toBe(
+          401,
+        );
         expect(
-          (await h.call("put", `/accounts/${accountId}/goal`, token, { targetAmount: 500 })).status,
+          (await h.call("patch", `/account-goals/${MISSING_ID}`, token, goalBody)).status,
         ).toBe(401);
-        expect((await h.call("delete", `/accounts/${accountId}/goal`, token)).status).toBe(401);
+        expect((await h.call("delete", `/account-goals/${MISSING_ID}`, token)).status).toBe(401);
       }
 
       await expectSameAsNotFound(
         "get",
-        `/accounts/${accountId}/goal`,
-        `/accounts/${MISSING_ID}/goal`,
+        `/accounts/${accountId}/goals`,
+        `/accounts/${MISSING_ID}/goals`,
       );
       await expectSameAsNotFound(
-        "put",
-        `/accounts/${accountId}/goal`,
-        `/accounts/${MISSING_ID}/goal`,
-        { targetAmount: 500 },
+        "post",
+        `/accounts/${accountId}/goals`,
+        `/accounts/${MISSING_ID}/goals`,
+        goalBody,
+      );
+
+      const created = await h.call("post", `/accounts/${accountId}/goals`, h.tokens.a, goalBody);
+      expect(created.status).toBe(201);
+      expect(created.body.goal.accountId).toBe(accountId);
+      const goalId: string = created.body.goal.id;
+      ran("POST /accounts/:id/goals");
+
+      // B cannot see, change or remove A's goal, and gets the same answer as for no goal.
+      expect((await h.call("get", "/account-goals", h.tokens.b)).body).toEqual({ goals: [] });
+      await expectSameAsNotFound(
+        "patch",
+        `/account-goals/${goalId}`,
+        `/account-goals/${MISSING_ID}`,
+        { targetAmount: 1 },
       );
       await expectSameAsNotFound(
         "delete",
-        `/accounts/${accountId}/goal`,
-        `/accounts/${MISSING_ID}/goal`,
+        `/account-goals/${goalId}`,
+        `/account-goals/${MISSING_ID}`,
       );
 
-      const initial = await h.call("get", `/accounts/${accountId}/goal`, h.tokens.a);
-      expect(initial.status).toBe(200);
-      expect(initial.body).toEqual({ goal: null });
-      ran("GET /accounts/:id/goal");
-
-      const saved = await h.call("put", `/accounts/${accountId}/goal`, h.tokens.a, {
-        targetAmount: 500,
-        targetDate: "2027-06-01",
+      const second = await h.call("post", `/accounts/${accountId}/goals`, h.tokens.a, {
+        targetAmount: 900,
+        label: "Bike",
       });
-      expect(saved.status).toBe(200);
-      expect(saved.body.goal.accountId).toBe(accountId);
-      ran("PUT /accounts/:id/goal");
+      expect(second.status).toBe(201);
 
-      const removed = await h.call("delete", `/accounts/${accountId}/goal`, h.tokens.a);
-      expect(removed.status).toBe(200);
-      expect(removed.body).toEqual({ deleted: true });
-      ran("DELETE /accounts/:id/goal");
+      const listed = await h.call("get", "/account-goals", h.tokens.a);
+      expect(listed.status).toBe(200);
+      expect(listed.body).toEqual({
+        goals: [
+          expect.objectContaining({ id: goalId }),
+          expect.objectContaining({ id: second.body.goal.id }),
+        ],
+      });
+      ran("GET /account-goals");
+
+      const onAccount = await h.call("get", `/accounts/${accountId}/goals`, h.tokens.a);
+      expect(onAccount.status).toBe(200);
+      expect(onAccount.body.goals).toHaveLength(2);
+      ran("GET /accounts/:id/goals");
+
+      const changed = await h.call("patch", `/account-goals/${goalId}`, h.tokens.a, {
+        targetAmount: 600,
+      });
+      expect(changed.status).toBe(200);
+      expect(changed.body.goal).toMatchObject({ targetAmount: 600, targetDate: "2027-06-01" });
+      ran("PATCH /account-goals/:id");
+
+      for (const id of [goalId, second.body.goal.id]) {
+        const removed = await h.call("delete", `/account-goals/${id}`, h.tokens.a);
+        expect(removed.status).toBe(200);
+        expect(removed.body).toEqual({ deleted: true });
+      }
+      ran("DELETE /account-goals/:id");
     });
 
     it("a goal label is stored encrypted and reads back through create and both updates (E36 H4)", async () => {
@@ -595,29 +632,32 @@ describe.skipIf(dbMode === "skip")("authz: finance controller (real Postgres)", 
       vi.stubEnv("NAME_ENCRYPTION_KEYS", "");
       vi.stubEnv("NAME_ENCRYPTION_KEY", "g".repeat(40));
       try {
-        const put = (body: { targetAmount?: number; label?: string }) =>
-          h.call("put", `/accounts/${accountId}/goal`, h.tokens.a, body);
-        const storedLabel = async (): Promise<string | null> => {
+        const storedLabel = async (goalId: string): Promise<string | null> => {
           const rows: Array<{ label: string | null }> = await h.dataSource.query(
-            `SELECT label FROM account_goals WHERE account_id = $1`,
-            [accountId],
+            `SELECT label FROM account_goals WHERE id = $1`,
+            [goalId],
           );
           return rows[0]?.label ?? null;
         };
-        expect((await put({ targetAmount: 100, label: "House deposit" })).body.goal.label).toBe(
-          "House deposit",
-        );
-        const created = await storedLabel();
-        expect(created).toMatch(/^v1:[0-9a-f]{24}:/);
+        const created = await h.call("post", `/accounts/${accountId}/goals`, h.tokens.a, {
+          targetAmount: 100,
+          label: "House deposit",
+        });
+        expect(created.body.goal.label).toBe("House deposit");
+        const goalId: string = created.body.goal.id;
+        expect(await storedLabel(goalId)).toMatch(/^v1:[0-9a-f]{24}:/);
+        const patch = (body: { targetAmount?: number; label?: string }) =>
+          h.call("patch", `/account-goals/${goalId}`, h.tokens.a, body);
         // A partial update without a label keeps it (re-encrypted under the goal's id).
-        expect((await put({ targetAmount: 200 })).body.goal.label).toBe("House deposit");
-        expect(await storedLabel()).toMatch(/^v1:[0-9a-f]{24}:/);
-        expect((await put({ label: "Wedding" })).body.goal.label).toBe("Wedding");
-        expect(
-          (await h.call("get", `/accounts/${accountId}/goal`, h.tokens.a)).body.goal.label,
-        ).toBe("Wedding");
-        expect((await put({ label: "" })).body.goal.label).toBeNull();
-        expect(await storedLabel()).toBeNull();
+        expect((await patch({ targetAmount: 200 })).body.goal.label).toBe("House deposit");
+        expect(await storedLabel(goalId)).toMatch(/^v1:[0-9a-f]{24}:/);
+        expect((await patch({ label: "Wedding" })).body.goal.label).toBe("Wedding");
+        expect((await h.call("get", "/account-goals", h.tokens.a)).body.goals[0].label).toBe(
+          "Wedding",
+        );
+        expect((await patch({ label: "" })).body.goal.label).toBeNull();
+        expect(await storedLabel(goalId)).toBeNull();
+        await h.call("delete", `/account-goals/${goalId}`, h.tokens.a);
       } finally {
         vi.unstubAllEnvs();
       }

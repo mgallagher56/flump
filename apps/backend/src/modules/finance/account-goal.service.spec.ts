@@ -67,11 +67,12 @@ function createSetup({
     create: vi.fn((data: Partial<AccountGoal>) => data),
     save: vi.fn(async (data: Partial<AccountGoal>) => makeGoalRow({ ...data, id: "g-new" })),
   };
-  const { goalRepo } = transactionalGoalRepo(txAccountRepo, txGoalRepo);
+  const { goalRepo, query } = transactionalGoalRepo(txAccountRepo, txGoalRepo);
   return {
     service: new AccountGoalService(fakeRepository<Account>(), goalRepo),
     txAccountRepo,
     txGoalRepo,
+    query,
   };
 }
 
@@ -149,13 +150,16 @@ describe("AccountGoalService", () => {
   });
 
   describe("createGoal", () => {
-    it("adds a goal to a savings account, under a lock on the account", async () => {
-      const { service, txAccountRepo, txGoalRepo } = createSetup();
+    it("adds a goal to a savings account, under a lock on the user and the account", async () => {
+      const { service, txAccountRepo, txGoalRepo, query } = createSetup();
 
       const result = await service.createGoal("u-1", "a-1", {
         targetAmount: 3000,
         label: "Holiday",
       });
+      expect(query).toHaveBeenCalledWith("SELECT pg_advisory_xact_lock(hashtext($1))", [
+        "account_goals:u-1",
+      ]);
       expect(txAccountRepo.findOne).toHaveBeenCalledWith({
         where: { id: "a-1", userId: "u-1" },
         select: { id: true, type: true },

@@ -3,7 +3,7 @@ import { goalsSpentTodayText } from "@flump/finance-engine";
 import type { GoalPounds, SavingsGoals as SavingsGoalsFigures } from "@flump/finance-engine";
 import { CalendarCheck, Plus } from "@flump/icons/web";
 import { Button, Icon, PageSection } from "@repo/ui";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import type { FetcherOutcomeStatus } from "~/features/feedback/hooks/useFetcherOutcome";
 import { GoalCard } from "../GoalCard/GoalCard";
@@ -71,7 +71,17 @@ export const SavingsGoals: FC<SavingsGoalsProps> = ({
     setLastAction(null);
     setOpenForm(next);
   };
-  const setEditing = (next: Editing) => setOpenForm(next);
+  const close = () => {
+    onOpen?.();
+    setOpenForm(null);
+  };
+  // After a save the form is gone, so focus moves to the line that says what happened (A3).
+  const statusRef = useRef<HTMLOutputElement>(null);
+  useEffect(() => {
+    if (statusNote) {
+      statusRef.current?.focus();
+    }
+  }, [statusNote]);
 
   const summary = goalsSpentTodayText(figures, pounds);
   const canAdd = accounts.length > 0;
@@ -90,7 +100,7 @@ export const SavingsGoals: FC<SavingsGoalsProps> = ({
       description={
         figures.goals.length > 0
           ? "Estimates from each account's balance, monthly saving and interest rate."
-          : "Saving for a holiday or something to buy? Add a goal to see how long it could take."
+          : "Add a goal to see how long it could take."
       }
       domain="savings"
       headingId="savings-goals-heading"
@@ -104,7 +114,7 @@ export const SavingsGoals: FC<SavingsGoalsProps> = ({
           error={error}
           initial={{ accountId: firstAccount, label: null, targetAmount: null, targetDate: null }}
           mode="create"
-          onCancel={() => setEditing(null)}
+          onCancel={close}
           onSave={(values) => {
             setLastAction("create");
             onCreate(values);
@@ -129,7 +139,7 @@ export const SavingsGoals: FC<SavingsGoalsProps> = ({
                       targetDate: record.targetDate,
                     }}
                     mode="change"
-                    onCancel={() => setEditing(null)}
+                    onCancel={close}
                     onSave={(values) => {
                       setLastAction("change");
                       onUpdate(record, values);
@@ -167,7 +177,11 @@ export const SavingsGoals: FC<SavingsGoalsProps> = ({
         </p>
       ) : null}
 
-      {statusNote ? <output className={statusLine()}>{statusNote}</output> : null}
+      {statusNote ? (
+        <output className={statusLine()} ref={statusRef} tabIndex={-1}>
+          {statusNote}
+        </output>
+      ) : null}
       {error && editing === null ? (
         <p className={statusLine()} role="alert">
           {error}
