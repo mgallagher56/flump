@@ -59,6 +59,33 @@ describe("MarkPaidDialog", () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  it("shows the field line only on a submit, and clears it on the next edit", () => {
+    const { dialog, field } = renderDialog();
+    fireEvent.change(field, { target: { value: "2026-04-11" } });
+    expect(within(dialog).queryByText("The paid date cannot be after today.")).toBeNull();
+    expect(field.getAttribute("aria-invalid")).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
+    expect(within(dialog).getByText("The paid date cannot be after today.")).toBeTruthy();
+    fireEvent.change(field, { target: { value: "2026-03-29" } });
+    expect(within(dialog).queryByText("The paid date cannot be after today.")).toBeNull();
+    expect(
+      within(dialog).queryByText("The paid date cannot be before the issue date, 30 Mar 2026."),
+    ).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark as paid" }));
+    expect(
+      within(dialog).getByText("The paid date cannot be before the issue date, 30 Mar 2026."),
+    ).toBeTruthy();
+  });
+
+  it("Escape and the close button cancel without sending anything", () => {
+    const { dialog, onCancel, onConfirm } = renderDialog();
+    fireEvent.keyDown(dialog, { key: "Escape", code: "Escape" });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(onCancel).toHaveBeenCalledTimes(2);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
   it("sends the date picked, and Cancel sends nothing", () => {
     const { dialog, field, onConfirm, onCancel } = renderDialog();
     fireEvent.change(field, { target: { value: "2026-03-30" } });

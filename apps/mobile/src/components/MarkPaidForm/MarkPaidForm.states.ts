@@ -17,12 +17,4 @@ export const markPaidFormStates = {
     onConfirm: noop,
     onCancel: noop,
   },
-  saving: {
-    invoiceNumber: "INV-0001",
-    issueDate: "2026-11-06",
-    todayIso: "2026-11-21",
-    saving: true,
-    onConfirm: noop,
-    onCancel: noop,
-  },
 } satisfies Record<string, MarkPaidFormProps>;

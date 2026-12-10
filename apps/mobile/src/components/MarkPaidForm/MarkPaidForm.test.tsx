@@ -69,9 +69,27 @@ describe("MarkPaidForm", () => {
     await user.press(screen.getByTestId("mark-paid-form-submit"));
     expect(screen.getByText("The paid date cannot be after today.")).toBeOnTheScreen();
     user = await typeDate("31", "11", "2026");
-    expect(screen.getByText("Enter a valid paid date.")).toBeOnTheScreen();
     await user.press(screen.getByTestId("mark-paid-form-submit"));
+    expect(screen.getByText("Enter a valid paid date.")).toBeOnTheScreen();
     expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it("shows the field line only on a submit, and clears it on the next edit, as web", async () => {
+    await renderForm(markPaidFormStates.today);
+    const user = await typeDate("22", "11", "2026");
+    expect(screen.queryByText("The paid date cannot be after today.")).toBeNull();
+    await user.press(screen.getByTestId("mark-paid-form-submit"));
+    expect(screen.getByText("The paid date cannot be after today.")).toBeOnTheScreen();
+    await user.clear(screen.getByTestId("mark-paid-form-date-day"));
+    await user.type(screen.getByTestId("mark-paid-form-date-day"), "5");
+    expect(screen.queryByText("The paid date cannot be after today.")).toBeNull();
+    expect(
+      screen.queryByText("The paid date cannot be before the issue date, 6 Nov 2026."),
+    ).toBeNull();
+    await user.press(screen.getByTestId("mark-paid-form-submit"));
+    expect(
+      screen.getByText("The paid date cannot be before the issue date, 6 Nov 2026."),
+    ).toBeOnTheScreen();
   });
 
   it("sends the issue date itself, and the tax year follows the date typed", async () => {

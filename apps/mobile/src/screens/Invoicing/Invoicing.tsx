@@ -443,6 +443,8 @@ function Ready({
   const [exporting, setExporting] = useState<CsvKind | null>(null);
   // The invoice whose PDF is being made, or could not be (its card shows the line).
   const [pdfFor, setPdfFor] = useState<{ id: string; state: "busy" | "failed" } | null>(null);
+  // One PDF at a time, held in a ref: two taps in one render both read the same `pdfFor`.
+  const pdfInFlight = useRef(false);
   const toasts = useRef(0);
   const sheetScroll = useRef<ScreenHandle>(null);
 
@@ -704,12 +706,17 @@ function Ready({
   };
 
   const handleSharePdf = async (invoice: (typeof invoices)[number]) => {
-    if (pdfFor?.state === "busy") {
+    if (pdfInFlight.current) {
       return;
     }
+    pdfInFlight.current = true;
     setPdfFor({ id: invoice.id, state: "busy" });
-    const outcome = await sharePdf(buildInvoicePdfArtifact(invoice, settings));
-    if (outcome !== null) {
+    let outcome: Awaited<ReturnType<typeof sharePdf>> = "failed";
+    try {
+      outcome = await sharePdf(buildInvoicePdfArtifact(invoice, settings));
+    } finally {
+      // Always settles the card that started: no other PDF can have begun meanwhile.
+      pdfInFlight.current = false;
       setPdfFor(outcome === "failed" ? { id: invoice.id, state: "failed" } : null);
     }
   };

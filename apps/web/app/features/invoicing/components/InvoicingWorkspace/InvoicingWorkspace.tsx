@@ -63,6 +63,7 @@ import {
 } from "@repo/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
+import { londonDate } from "~/features/snapshot/snapshotModel";
 import { downloadCsv } from "~/utils/downloadCsv";
 import { oneOf } from "~/utils/optionValue";
 import { MarkPaidDialog } from "../MarkPaidDialog/MarkPaidDialog";
@@ -120,6 +121,8 @@ export interface InvoicingWorkspaceProps {
   onVoidInvoice?: (id: string, ifMatch: string) => void;
   onSyncInvoiceToTax?: (id: string, ifMatch: string) => void;
   onUpdateSettings?: (payload: UpdateInvoicingSettingsRequest, ifMatch: string | null) => void;
+  /** The clock the "Mark as paid" dialog reads today in London from as it opens. */
+  now?: () => Date;
   /** Plain en-GB action error (412 conflict or 409/400 refusal) shown above the tabs. */
   actionError?: string | null;
   /** One quiet notice under the figures, such as the Making Tax Digital notice (E28). */
@@ -179,6 +182,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   onVoidInvoice,
   onSyncInvoiceToTax,
   onUpdateSettings,
+  now = () => new Date(),
   actionError,
   notice,
 }) => {
@@ -218,6 +222,9 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   // The invoice the "Mark as paid" dialog asks about; kept while the dialog closes.
   const [markPaidTarget, setMarkPaidTarget] = useState<InvoiceDto | null>(null);
   const [markPaidOpen, setMarkPaidOpen] = useState(false);
+  // Today in London, read as the dialog opens (not at page load): a page left open past midnight
+  // still offers the new day. The dialog's default and latest paid date.
+  const [markPaidToday, setMarkPaidToday] = useState<string>(todayIso);
   const [newVatRateText, setNewVatRateText] = useState<string>("");
   const [newNotes, setNewNotes] = useState<string>("");
   const [createInvoiceErrors, setCreateInvoiceErrors] = useState<InvoiceFieldErrors>({});
@@ -1344,8 +1351,10 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                         id={`mark-paid-${invoice.id}`}
                         data-testid={`mark-paid-${invoice.id}`}
                         className={primaryButton()}
+                        disabled={isSubmitting}
                         onClick={() => {
                           setMarkPaidTarget(invoice);
+                          setMarkPaidToday(londonDate(now()));
                           setMarkPaidOpen(true);
                         }}
                       >
@@ -1847,8 +1856,7 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
         <MarkPaidDialog
           open={markPaidOpen}
           invoice={markPaidTarget}
-          todayIso={todayIso}
-          isSubmitting={isSubmitting}
+          todayIso={markPaidToday}
           onCancel={() => setMarkPaidOpen(false)}
           onConfirm={(paidDate) => {
             if (markPaidTarget) {

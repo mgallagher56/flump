@@ -8,6 +8,7 @@ import { requireOptionalNativeModule } from "expo";
 import { deleteAsync, makeDirectoryAsync, moveAsync } from "expo-file-system/legacy";
 import { printToFileAsync } from "expo-print";
 import { isAvailableAsync, shareAsync } from "expo-sharing";
+import { Platform } from "react-native";
 import { createPdfPrinter } from "./deviceFiles";
 import { useInvoicePdfShare } from "./invoicingExport";
 
@@ -39,6 +40,19 @@ jest.mock("expo-sharing", () => ({
 
 const ARTIFACT = { fileName: "invoice-INV-0001.pdf", html: "<!DOCTYPE html><p>INV-0001</p>" };
 const SHARED = `${CACHE}exports/invoice-INV-0001.pdf`;
+/** 15mm in points: iOS ignores CSS `@page` margins, so expo-print takes them as an option. */
+const MARGIN_15MM = (15 / 25.4) * 72;
+
+/** Runs `body` with `Platform.OS` set to `os`, putting the real value back after. */
+async function onPlatform(os: "ios" | "android", body: () => Promise<void>) {
+  const real = Platform.OS;
+  Platform.OS = os;
+  try {
+    await body();
+  } finally {
+    Platform.OS = real;
+  }
+}
 
 describe("the invoice PDF on the phone", () => {
   beforeEach(() => jest.clearAllMocks());
@@ -46,7 +60,9 @@ describe("the invoice PDF on the phone", () => {
   it("prints A4, moves the file into exports, shares it as a PDF and deletes both files", async () => {
     const { result } = await renderHook(() => useInvoicePdfShare());
     expect(await result.current(ARTIFACT)).toBe("shared");
-    expect(printToFileAsync).toHaveBeenCalledWith({ html: ARTIFACT.html, width: 595, height: 842 });
+    expect(printToFileAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ html: ARTIFACT.html, width: 595, height: 842 }),
+    );
     expect(makeDirectoryAsync).toHaveBeenCalledWith(`${CACHE}exports/`, { intermediates: true });
     expect(moveAsync).toHaveBeenCalledWith({ from: PRINTED, to: SHARED });
     expect(shareAsync).toHaveBeenCalledWith(SHARED, {
@@ -55,6 +71,26 @@ describe("the invoice PDF on the phone", () => {
     });
     expect(deleteAsync).toHaveBeenCalledWith(PRINTED, { idempotent: true });
     expect(deleteAsync).toHaveBeenCalledWith(SHARED, { idempotent: true });
+  });
+
+  it("gives iOS 15mm margins, as its printer ignores the stylesheet's @page margin", async () => {
+    await onPlatform("ios", async () => {
+      await createPdfPrinter().printToFile(ARTIFACT.html);
+    });
+    expect(printToFileAsync).toHaveBeenCalledWith({
+      html: ARTIFACT.html,
+      width: 595,
+      height: 842,
+      margins: { left: MARGIN_15MM, top: MARGIN_15MM, right: MARGIN_15MM, bottom: MARGIN_15MM },
+    });
+    expect(MARGIN_15MM).toBeCloseTo(42.52, 2);
+  });
+
+  it("leaves Android's margins to the stylesheet's @page rule", async () => {
+    await onPlatform("android", async () => {
+      await createPdfPrinter().printToFile(ARTIFACT.html);
+    });
+    expect(printToFileAsync).toHaveBeenCalledWith({ html: ARTIFACT.html, width: 595, height: 842 });
   });
 
   it("deletes both files when the share sheet fails", async () => {
