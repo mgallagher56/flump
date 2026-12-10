@@ -46,6 +46,7 @@ import { AddProfileFacts1794355723000 } from "./AddProfileFacts1794355723000";
 import { AddRateLimitBuckets1794632012000 } from "./AddRateLimitBuckets1794632012000";
 import { AddUserIdIndexes1794358100000, USER_ID_INDEXES } from "./AddUserIdIndexes1794358100000";
 import { AddWellbeingAnswers1795740000000 } from "./AddWellbeingAnswers1795740000000";
+import { AuditActionChangeSet1795800000000 } from "./AuditActionChangeSet1795800000000";
 import { AuditActionSessionSignedOut1795750000000 } from "./AuditActionSessionSignedOut1795750000000";
 import { AuditActionUserExported1795000000000 } from "./AuditActionUserExported1795000000000";
 import { AuditEventsDeleteAndTruncateGuards1795100000000 } from "./AuditEventsDeleteAndTruncateGuards1795100000000";
@@ -4886,6 +4887,55 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         runUpInTransaction(new AuditActionSessionSignedOut1795750000000()),
       ).resolves.toBe(undefined);
       await insertAction("session.signed_out");
+    });
+  });
+
+  describe("AuditActionChangeSet1795800000000 (agent change sets PR A)", () => {
+    const NAME = "AuditActionChangeSet1795800000000";
+    /** Undoes any migrations after this one, so this one is the last applied. */
+    const undoLaterMigrations = async (): Promise<void> => {
+      while ((await applied()).at(-1) !== NAME) {
+        await ds.undoLastMigration();
+      }
+    };
+
+    it("up allows both change_set actions, keeps session.signed_out, and still rejects others", async () => {
+      await ds.runMigrations();
+      expect(await applied()).toContain(NAME);
+      await insertAction("change_set.committed");
+      await insertAction("change_set.reverted");
+      await insertAction("session.signed_out");
+      await expect(insertAction("change_set.made_up")).rejects.toThrow(/CHK_audit_events_action/);
+    });
+
+    it("down with no change_set rows restores the previous check", async () => {
+      await ds.runMigrations();
+      await undoLaterMigrations();
+      await ds.undoLastMigration();
+      expect(await applied()).not.toContain(NAME);
+      expect(await actionCheck()).not.toContain("change_set");
+      expect(await actionCheck()).toContain("session.signed_out");
+      await expect(insertAction("change_set.committed")).rejects.toThrow(/CHK_audit_events_action/);
+      await ds.runMigrations();
+    });
+
+    it("down is refused while a change_set row exists, and changes nothing", async () => {
+      await ds.runMigrations();
+      await insertAction("change_set.reverted");
+      await undoLaterMigrations();
+      await expect(ds.undoLastMigration()).rejects.toThrow(
+        "audit_events contains change_set rows; export or archive them before reverting",
+      );
+      expect(await applied()).toContain(NAME);
+      expect(await actionCheck()).toContain("change_set.reverted");
+    });
+
+    it("up is idempotent", async () => {
+      await ds.runMigrations();
+      await expect(runUpInTransaction(new AuditActionChangeSet1795800000000())).resolves.toBe(
+        undefined,
+      );
+      await insertAction("change_set.committed");
     });
   });
 });

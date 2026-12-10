@@ -1412,6 +1412,28 @@ facts:
     findings: [CH-5]
     note: CH-1 and CH-2 were fixed by audit slice 4. CH-5 in part, the AI context pack's monthly history now uses selectSavedNetWorthSeries; the retirement counted series (selectRetirementCountedSeries, on Retirement and in get_retirement_picture) still runs on recorded rows only, so a pot never recorded is left out.
 
+  - id: staged-changes
+    name: What an AI connection or import proposed, waiting for review, and the undo data of what was saved
+    area: accounts
+    source_of_truth:
+      {
+        ref: "import_batches.payload, revert_data",
+        path: apps/backend/src/entities/import-batch.entity.ts,
+      }
+    other_stores: []
+    writers:
+      - { surface: imports, path: apps/backend/src/modules/imports/imports.service.ts }
+      - {
+          surface: mcp-write,
+          path: packages/mcp/src/tools/write/stageImport.ts,
+          note: "stages accounts and month-end balances; change sets (adds, edits, deletes) are staged through ImportsService.stageChanges",
+        }
+    readers:
+      - { surface: imports, path: apps/web/app/features/imports/importModel.ts }
+      - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
+    verdict: holds
+    note: "Staged text is dropped at commit, at expiry (7 days) and by the retention job, all with BLANK_STAGED_PAYLOAD_SQL. Undo data goes with the batch 30 days after its last change; a change set's undo is refused 30 days after its commit."
+
   - id: check-in-done
     name: Whether a month's check-in was started or finished
     area: accounts
@@ -2398,6 +2420,11 @@ facts:
         }
     writers:
       - { surface: invoicing, path: apps/web/app/routes/app.invoicing.tsx }
+      - {
+          surface: imports,
+          path: apps/backend/src/modules/imports/changes/handlers/work-log.handler.ts,
+          note: "a change set the user ticked and saved on /app/imports, through the same work log writes as the form",
+        }
     readers:
       - { surface: invoicing, path: packages/finance-engine/src/invoicing/index.ts }
       - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
@@ -2427,6 +2454,11 @@ facts:
         }
     writers:
       - { surface: invoicing, path: apps/web/app/routes/app.invoicing.tsx }
+      - {
+          surface: imports,
+          path: apps/backend/src/modules/imports/changes/handlers/work-log.handler.ts,
+          note: "a change set the user ticked and saved on /app/imports, through the same work log writes as the form",
+        }
     readers:
       - { surface: invoicing, path: packages/finance-engine/src/invoicing/index.ts }
       - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }

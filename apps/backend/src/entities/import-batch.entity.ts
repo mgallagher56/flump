@@ -1,3 +1,4 @@
+import type { ChangeAction, ChangeKind, ImportMode } from "@flump/api-contract";
 import {
   Check,
   Column,
@@ -32,11 +33,54 @@ export interface StagedBalance {
   value: number;
 }
 
+/** A JSON value as JSONB holds it: staged fields, prior values and undo snapshots. */
+export type JsonValue = string | number | boolean | null | Array<JsonValue> | JsonObject;
+export interface JsonObject {
+  [key: string]: JsonValue;
+}
+
+/**
+ * One staged change of a change set. Nothing live is touched until the user ticks it and saves.
+ * `targetId` is the record's id (absent for an add); `baseEtag` and `prior` are what the server
+ * read at staging, so review and commit can tell a record that changed since (a conflict).
+ */
+export interface StagedChange {
+  /** The caller's own id for the change (REF). */
+  ref: string;
+  kind: ChangeKind;
+  action: ChangeAction;
+  targetId?: string;
+  /** etagFor(updatedAt) of the target, read by the server at staging (edit, delete). */
+  baseEtag?: string;
+  /** The parsed output of the kind's strict schema (add, edit); never on a delete. */
+  fields?: JsonObject;
+  /** The handler's snapshot of the target at staging (edit, delete). */
+  prior?: JsonObject;
+}
+
 export interface ImportPayload {
   accounts: Array<StagedAccount>;
   balances: Array<StagedBalance>;
   /** Idempotency keys of the chunks appended after the first (the first is `idempotency_key`). */
   chunkKeys: Array<string>;
+  /** Absent on rows written before change sets: those are all `import`. A batch is one mode. */
+  mode?: ImportMode;
+  changes?: Array<StagedChange>;
+}
+
+/**
+ * What the change-set undo needs for one saved change. `writtenEtag` is the record's version
+ * straight after the commit wrote it (null for a delete): undo touches a record only while it is
+ * still at that version, so a record changed since is kept.
+ */
+export interface UndoEntry {
+  ref: string;
+  kind: ChangeKind;
+  action: ChangeAction;
+  targetId: string;
+  writtenEtag: string | null;
+  /** edit: the prior values of the edited fields; delete: the full row (and children); add: null. */
+  snapshot: JsonValue;
 }
 
 /**
@@ -53,6 +97,15 @@ export interface ImportCounts {
   /** Rows not written because they would overwrite a protected value (not ticked). */
   skipped: number | null;
   errors: number;
+  /** Change sets only. saved, skipped and conflicts are null until commit. */
+  changes?: {
+    add: number;
+    edit: number;
+    delete: number;
+    saved: number | null;
+    skipped: number | null;
+    conflicts: number | null;
+  };
 }
 
 /** One refused staged row: ref, month and code only. */
@@ -60,6 +113,8 @@ export interface StageValidationError {
   ref: string;
   month?: string;
   code: string;
+  /** Change sets: a key path of the kind's schema, never a value. */
+  field?: string;
 }
 
 /** A row the commit wrote, with what was there before, so revert can put it back. */
@@ -86,9 +141,19 @@ export interface RevertData {
   }>;
   /** Row keys (`ref:YYYY-MM`) skipped because they would overwrite a non-agent value. */
   skippedManual: Array<string>;
+  /** Change sets: one entry per saved change, in the order they were applied. */
+  changes?: Array<UndoEntry>;
   /** Set by revert. */
   result?: { restored: number; removed: number; kept: number };
 }
+
+/**
+ * The one SET fragment that drops a batch's staged names, values and changes (counts, chunk keys
+ * and mode stay). Used by lazy expiry (`expireStale`), the retention job's staged-expiry policy
+ * and the change-set commit, so all three clear exactly the same keys. `changes` is set only where
+ * the key exists (create_missing false), so accounts and balances batches keep their shape.
+ */
+export const BLANK_STAGED_PAYLOAD_SQL = `"payload" = jsonb_set(jsonb_set(jsonb_set("payload", '{accounts}', '[]'), '{balances}', '[]'), '{changes}', '[]', false)`;
 
 /**
  * A staged spreadsheet import (E17 re-plan sections 6 and 7). Staging touches nothing live; a

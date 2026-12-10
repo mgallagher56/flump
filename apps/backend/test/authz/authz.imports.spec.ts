@@ -174,6 +174,8 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
       unchanged: null,
       skipped: null,
       errors: 3,
+      // An accounts and balances import holds no changes.
+      changes: { add: 0, edit: 0, delete: 0, saved: null, skipped: null, conflicts: null },
     });
     expect(res.body.validationErrors).toEqual([
       { ref: "isa", month: FUTURE, code: "future_month" },

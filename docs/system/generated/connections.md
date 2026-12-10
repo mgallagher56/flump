@@ -273,6 +273,11 @@ flowchart LR
   f_balance_history -.-> s_mobile_account_detail
   f_balance_history -.-> s_mobile_home
   f_balance_history -.-> s_mobile_mortgage
+  f_staged_changes(["What an AI connection or import proposed, waiting for review, and the undo data of what was saved"])
+  s_imports --> f_staged_changes
+  s_mcp_write --> f_staged_changes
+  f_staged_changes -.-> s_imports
+  f_staged_changes -.-> s_export
   f_check_in_done(["Whether a month's check-in was started or finished"])
   s_check_in --> f_check_in_done
   s_mobile_check_in --> f_check_in_done
@@ -908,6 +913,7 @@ flowchart LR
   s_self_assessment_source["Self Assessment source page"]
   s_invoicing["Invoicing and work log"]
   s_picture["Engine picture (headline figures)"]
+  s_imports["Staged import"]
   s_mcp_read["AI read tools"]
   s_context_pack["AI context pack"]
   s_public_tools["Public calculators"]
@@ -937,10 +943,12 @@ flowchart LR
   f_invoicing_settings -.-> s_export
   f_work_log_entries(["Self-employed billable work log entries"])
   s_invoicing --> f_work_log_entries
+  s_imports --> f_work_log_entries
   f_work_log_entries -.-> s_invoicing
   f_work_log_entries -.-> s_export
   f_invoices(["Self-employed invoices (number, status, client details, dates, optional VAT rate and totals)"])
   s_invoicing --> f_invoices
+  s_imports --> f_invoices
   f_invoices -.-> s_invoicing
   f_invoices -.-> s_export
   g_estimated_tax{{"Estimated Self Assessment tax"}}

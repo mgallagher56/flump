@@ -15,6 +15,8 @@ export const AUDIT_ACTIONS = [
   "user.deleted",
   "user.exported",
   "session.signed_out",
+  "change_set.committed",
+  "change_set.reverted",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

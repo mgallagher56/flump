@@ -1,10 +1,15 @@
-import { BadRequestException, NotFoundException } from "@nestjs/common";
+import { ChangeValidationCode } from "@flump/api-contract";
+import type { ImportMode } from "@flump/api-contract";
+import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { In } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import { parseRows } from "../../common/parse-rows";
 import { Account } from "../../entities/account.entity";
-import { ImportBatch as ImportBatchEntity } from "../../entities/import-batch.entity";
+import {
+  BLANK_STAGED_PAYLOAD_SQL,
+  ImportBatch as ImportBatchEntity,
+} from "../../entities/import-batch.entity";
 import type { ImportBatch, StagedAccount, StagedBalance } from "../../entities/import-batch.entity";
 import { isRealDate, londonYearMonth } from "../snapshots/london-date";
 import {
@@ -19,6 +24,7 @@ import { storedBalance } from "../snapshots/stored-balance";
 /** E17 re-plan section 7 caps. */
 import {
   ACCOUNT_TYPES,
+  ChangeError,
   IDEMPOTENCY_KEY,
   ImportBatchView,
   ImportValidationError,
@@ -197,13 +203,12 @@ export function isExpired(batch: ImportBatch, now: Date): boolean {
 
 /**
  * Lazy expiry (no scheduler in the app): staged batches past `expires_at` become `expired`, and
- * their staged names and values are dropped (counts and chunk keys stay).
+ * their staged names, values and changes are dropped (counts, chunk keys and mode stay).
  */
 export async function expireStale(m: EntityManager, userId: string, now: Date): Promise<void> {
   await m.query(
     `UPDATE "import_batches"
-     SET "status" = 'expired', "updated_at" = now(),
-         "payload" = jsonb_set(jsonb_set("payload", '{accounts}', '[]'), '{balances}', '[]')
+     SET "status" = 'expired', "updated_at" = now(), ${BLANK_STAGED_PAYLOAD_SQL}
      WHERE "user_id" = $1 AND "status" = 'staged' AND "expires_at" <= $2`,
     [userId, now],
   );
@@ -224,14 +229,32 @@ export async function findOwned(
   });
 }
 
+const NO_CHANGES = { add: 0, edit: 0, delete: 0, saved: null, skipped: null, conflicts: null };
+
+/** A batch's mode: rows written before change sets have none and are all imports. */
+export const modeOf = (batch: ImportBatch): ImportMode => batch.payload.mode ?? "import";
+
+/** A batch is one mode: an accounts and balances call on a change set, or the reverse, is a 409. */
+export function assertMode(batch: ImportBatch, mode: ImportMode): void {
+  if (modeOf(batch) !== mode) {
+    throw new ConflictException(
+      mode === "import"
+        ? "This import holds changes, not accounts and balances"
+        : "This import holds accounts and balances, not changes",
+    );
+  }
+}
+
 export function toView(
   batch: ImportBatch,
   validationErrors: Array<ImportValidationError> = [],
+  changeErrors: Array<ChangeError> = [],
 ): ImportBatchView {
   const c = batch.counts;
   return {
     batchId: batch.id,
     status: batch.status,
+    mode: modeOf(batch),
     counts: {
       staged: c.staged,
       new: c.new,
@@ -239,9 +262,11 @@ export function toView(
       unchanged: c.unchanged,
       skipped: c.skipped,
       errors: c.errors,
+      changes: c.changes ?? NO_CHANGES,
     },
     rows: c.rows,
     validationErrors,
+    changeErrors,
     skippedManual: batch.revertData?.skippedManual ?? [],
     revert: batch.revertData?.result ?? null,
     createdAt: batch.createdAt.toISOString(),
@@ -386,4 +411,28 @@ export function parseOverwrite(raw: unknown): Set<string> {
     throw new BadRequestException("overwriteManual must be an array of row keys");
   }
   return new Set(rowKeys);
+}
+
+const StoredChangeErrors = z.array(
+  z.object({ ref: z.string(), code: ChangeValidationCode, field: z.string().optional() }),
+);
+
+/** The change errors one stage call of a change set stored, for its replay. */
+export function readChangeErrors(batch: ImportBatch, key: string): Array<ChangeError> {
+  return StoredChangeErrors.parse(batch.validationErrors[key] ?? []);
+}
+
+/** A change-set commit's ticked refs: at least one, each a valid ref. */
+export function parseTickedRefs(raw: unknown): Set<string> {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    throw new BadRequestException("Tick at least one change to save");
+  }
+  if (raw.length > MAX_IMPORT_ROWS) {
+    throw new BadRequestException(`At most ${MAX_IMPORT_ROWS} rows per import`);
+  }
+  const refs = raw.filter((r): r is string => typeof r === "string" && REF.test(r));
+  if (refs.length !== raw.length) {
+    throw new BadRequestException("rows must be an array of refs");
+  }
+  return new Set(refs);
 }

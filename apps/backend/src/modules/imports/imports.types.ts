@@ -1,4 +1,11 @@
 import type {
+  ChangeAction,
+  ChangeKind,
+  ChangeValidationCode,
+  ImportMode,
+  StageChangesRequest,
+} from "@flump/api-contract";
+import type {
   ImportBatch,
   ImportCounts,
   StagedAccount,
@@ -13,6 +20,8 @@ export const MAX_IMPORT_ACCOUNTS = 200;
 export const MAX_OPEN_BATCHES = 3;
 export const IMPORT_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
 export const MAX_ERRORS_LISTED = 100;
+/** A committed change set can be undone for 30 days from its commit (owner ruling, 10 Dec 2026). */
+export const CHANGE_UNDO_MS = 30 * 24 * 60 * 60 * 1000;
 
 export const ACCOUNT_TYPES = new Set([
   "Current",
@@ -50,18 +59,49 @@ export interface StageImportInput {
   balances: Array<StagedBalance>;
 }
 
+/**
+ * ImportsService.stageChanges input, from the MCP adapter (no REST route): `targetId` is the
+ * record's UUID, already resolved from the agent's short id; `version` is the ETag it read.
+ */
+export type StageChangesInput = StageChangesRequest;
+
+/** One refused staged change: ref, code and a schema key path only, never a value. */
+export interface ChangeError {
+  ref: string;
+  code: ChangeValidationCode;
+  field?: string;
+}
+
 export interface CommitImportInput {
   accountMap?: Record<string, string | null>;
   overwriteManual?: Array<string>;
+  /** Change sets: the ticked refs. */
+  rows?: Array<string>;
+  /**
+   * Change sets: true only from the delete warning dialog. Typed wider than the contract's literal
+   * so the service's own check holds whatever the contract mode lets through.
+   */
+  confirmDeletes?: boolean;
+}
+
+interface ChangeCountsView {
+  add: number;
+  edit: number;
+  delete: number;
+  saved: number | null;
+  skipped: number | null;
+  conflicts: number | null;
 }
 
 /** The one response shape of every import route: refs, row keys and counts, never names. */
 export interface ImportBatchView {
   batchId: string;
   status: ImportBatch["status"];
-  counts: Omit<ImportCounts, "rows">;
+  mode: ImportMode;
+  counts: Omit<ImportCounts, "rows" | "changes"> & { changes: ChangeCountsView };
   rows: number;
   validationErrors: Array<ImportValidationError>;
+  changeErrors: Array<ChangeError>;
   skippedManual: Array<string>;
   revert: { restored: number; removed: number; kept: number } | null;
   createdAt: string;
@@ -75,10 +115,29 @@ export interface PreviewImportInput {
 }
 
 /** POST /imports/:id/preview (session auth only): the review page's dry run of a commit. */
+/** One staged change on the review page. */
+export interface ChangePreview {
+  ref: string;
+  kind: ChangeKind;
+  action: ChangeAction;
+  status: "ready" | "conflict" | "blocked";
+  code?: ChangeValidationCode;
+  possibleDuplicate: boolean;
+  title: string;
+  fields: Array<{
+    name: string;
+    before: string | number | boolean | null;
+    after: string | number | boolean | null;
+    format: "text" | "money" | "date" | "number";
+  }>;
+}
+
 export interface ImportPreviewView {
   batchId: string;
   status: "staged";
   expiresAt: string;
+  mode: ImportMode;
+  changes: Array<ChangePreview>;
   accounts: Array<{
     ref: string;
     name: string;
