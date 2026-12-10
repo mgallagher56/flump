@@ -50,6 +50,7 @@ appId: app.flump.mobile
     env:
       BUTTON: "negative"
       LABEL: "Cancel"
+      TITLE: "Delete Credit card\\?"
 - assertVisible:
     id: "account-form"
 - tapOn:
@@ -62,9 +63,14 @@ appId: app.flump.mobile
     env:
       BUTTON: "positive"
       LABEL: "Delete Credit card"
-- extendedWaitUntil:
-    visible:
+      TITLE: "Delete Credit card\\?"
+# Back on the list, which keeps the place it was scrolled to on the way to Credit card: on the
+# iPhone's shorter screen that is below the hero (10 December 2026), so scroll up to it. Where no
+# scroll was needed it is on screen at once.
+- scrollUntilVisible:
+    element:
       id: "accounts-hero"
+    direction: UP
     timeout: 30000
 - assertNotVisible:
     text: "Credit card.*"

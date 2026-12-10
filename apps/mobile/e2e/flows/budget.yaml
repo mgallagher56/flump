@@ -37,9 +37,13 @@ appId: app.flump.mobile
       id: "breathing-room-figure"
     direction: DOWN
     timeout: 15000
+# Scrolled to the debt help line below the zone, not to the toggle itself: on iOS a view the page
+# has scrolled under the tab bar still counts as on screen for Maestro (XCUITest reports its whole
+# frame), so the scroll could stop with the toggle under the bar and the tap land on the Budget
+# tab (10 December 2026). With the line below it on screen, the toggle is clear of the bar.
 - scrollUntilVisible:
     element:
-      id: "runway-toggle"
+      id: "debt-help-link"
     direction: DOWN
     timeout: 15000
 - assertVisible:
