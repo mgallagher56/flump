@@ -16,6 +16,11 @@ export const OVERDRAWABLE_ACCOUNT_TYPES = ["Current"] as const;
 const DEBT = new Set<string>(DEBT_ACCOUNT_TYPES);
 const OVERDRAWABLE = new Set<string>(OVERDRAWABLE_ACCOUNT_TYPES);
 
+/** True for an asset type whose balance can go below zero (Current). */
+export function isOverdrawableAccountType(type: string | null | undefined): boolean {
+  return OVERDRAWABLE.has(type ?? "");
+}
+
 /**
  * True when changing an account's type turns its stored amounts from negative to positive (CH-4).
  * The rule: a debt moving to an asset type that cannot be overdrawn (Saving, Investment, Pension,
@@ -30,5 +35,5 @@ export function typeChangeFlipsSign(
   if (previousType == null || newType == null) {
     return false;
   }
-  return DEBT.has(previousType) && !DEBT.has(newType) && !OVERDRAWABLE.has(newType);
+  return DEBT.has(previousType) && !DEBT.has(newType) && !isOverdrawableAccountType(newType);
 }
