@@ -52,7 +52,10 @@ describe("AddEditAccountsDialog type change (CH-4)", () => {
 describe("a saved Overdraft account (the add form no longer offers the type)", () => {
   test("shows its type on edit, as an amount owed, and can be changed to a current account", async () => {
     const { getByLabelText, queryByLabelText, user } = await openEdit("Overdraft", -500);
-    const select = getByLabelText("Account type") as HTMLSelectElement;
+    const select = getByLabelText("Account type");
+    if (!(select instanceof HTMLSelectElement)) {
+      throw new Error("Account type is not a select");
+    }
     expect(select.value).toBe("Overdraft");
     expect([...select.options].map((o) => o.value)).toContain("Overdraft");
     expect(getByLabelText("Amount owed")).toBeInstanceOf(HTMLInputElement);

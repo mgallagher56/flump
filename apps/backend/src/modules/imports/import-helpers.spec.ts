@@ -3,8 +3,10 @@ import { describe, expect, it } from "vite-plus/test";
 import { parseStageInput } from "./import-helpers";
 import type { StageImportInput } from "./imports.types";
 
-const stage = (accounts: Array<unknown>, balances: Array<unknown>): StageImportInput =>
-  ({ idempotencyKey: "overdraft-alias-1", accounts, balances }) as unknown as StageImportInput;
+const stage = (
+  accounts: StageImportInput["accounts"],
+  balances: StageImportInput["balances"],
+): StageImportInput => ({ idempotencyKey: "overdraft-alias-1", accounts, balances });
 
 describe("parseStageInput: an incoming Overdraft is a current account below zero", () => {
   it("stages an Overdraft row as Current and its balances as minus the amount overdrawn", () => {

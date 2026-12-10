@@ -1,12 +1,11 @@
 import {
   compareAvalancheAndSnowball,
   debtPageDebts,
-  debtPageOverdrawnAccounts,
   debtScenarioOutcome,
   selectDebtPage,
 } from "@flump/finance-engine";
 import type { FigureWorking } from "@flump/finance-engine";
-import type { DebtItem, DebtPageDebt } from "@flump/finance-engine";
+import type { DebtItem, DebtPageDebt, OverdrawnCurrentAccount } from "@flump/finance-engine";
 import {
   Button,
   CollapsibleDrawer,
@@ -36,6 +35,7 @@ import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { useUserProfile } from "~/hooks/useUserProfile";
+import type { loader } from "~/routes/app.debt";
 import { versionField } from "~/services/conflict";
 import {
   emptyStack,
@@ -92,11 +92,10 @@ export const DebtContainer: FC = () => {
     () => debtPageDebts(accounts, accountDetails),
     [accounts, accountDetails],
   );
-  // Current accounts below zero: listed read-only after the debts, each linking to its account.
-  const overdrawnAccounts = useMemo(
-    () => debtPageOverdrawnAccounts(accounts, accountDetails),
-    [accounts, accountDetails],
-  );
+  // Current accounts below zero (the loader's, from the engine): listed read-only after the debts,
+  // each linking to its account.
+  const overdrawnAccounts: ReadonlyArray<OverdrawnCurrentAccount> =
+    useLoaderData<typeof loader>()?.overdrawnAccounts ?? [];
 
   // Scenario state: container memory only (shared hook). It never reaches the hero, the KPI
   // strip, the saved list, the URL, storage or the network, and it starts at £0.

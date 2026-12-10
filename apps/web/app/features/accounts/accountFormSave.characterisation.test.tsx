@@ -120,7 +120,11 @@ describe("an add sends the fields its type shows", () => {
 
   test("the add form does not offer Overdraft as a type", async () => {
     const { getByLabelText } = await openAdd();
-    const options = [...(getByLabelText("Account type") as HTMLSelectElement).options];
+    const select = getByLabelText("Account type");
+    if (!(select instanceof HTMLSelectElement)) {
+      throw new Error("Account type is not a select");
+    }
+    const options = [...select.options];
     expect(options.map((o) => o.value)).not.toContain("Overdraft");
     expect(options).toHaveLength(10);
   });
