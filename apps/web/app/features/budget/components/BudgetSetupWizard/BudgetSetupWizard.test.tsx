@@ -549,6 +549,48 @@ describe("BudgetSetupWizard", () => {
     });
   });
 
+  // The add sends what was typed when it was pressed and then clears the form, so the form is
+  // locked while it saves: a change made then was lost, and Enter pressed again added it twice.
+  it("locks the add form while it saves, and Enter then adds nothing more", async () => {
+    let finish: (() => void) | undefined;
+    const onAddEntry = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    render(
+      <BudgetSetupWizard
+        entries={mockEntries}
+        mode="edit"
+        monthlyTakeHome={null}
+        onAddEntry={onAddEntry}
+        onCancel={vi.fn()}
+        onComplete={vi.fn()}
+        onDeleteEntry={vi.fn().mockResolvedValue(undefined)}
+        onUpdateEntry={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+    await stepTo("Expenses");
+    fireEvent.click(screen.getByText("Add expenses entry"));
+    const nameInput = screen.getByLabelText("Name");
+    fireEvent.change(nameInput, { target: { value: "Swimming" } });
+    const essential = screen.getByRole("switch");
+    expect(essential).toHaveProperty("checked", false);
+    fireEvent.click(screen.getByRole("button", { name: "Add entry" }));
+    await waitFor(() => expect(onAddEntry).toHaveBeenCalledTimes(1));
+    expect(nameInput).toHaveProperty("readOnly", true);
+    expect(screen.getByLabelText("Amount a month")).toHaveProperty("readOnly", true);
+    expect(essential).toHaveProperty("disabled", true);
+    fireEvent.keyDown(nameInput, { key: "Enter" });
+    expect(onAddEntry).toHaveBeenCalledTimes(1);
+    expect(onAddEntry).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Swimming", isEssential: false }),
+    );
+    finish?.();
+    await waitFor(() => expect(screen.queryByLabelText("Name")).toBeNull());
+  });
+
   it("adds common entries (names only, £0) from the defaults step", async () => {
     const onAddEntry = vi.fn().mockResolvedValue(undefined);
 
