@@ -1,4 +1,4 @@
-import { hideLogBoxInFixtureBuild } from "./fixtureLogBox";
+import { hideLogBoxInFixtureBuild, isFixtureBuild } from "./fixtureLogBox";
 
 const FIXTURE_URL = "http://10.0.2.2:8787";
 
@@ -34,5 +34,24 @@ describe("hideLogBoxInFixtureBuild", () => {
       ),
     ).toBe(false);
     expect(logBox.ignoreAllLogs).not.toHaveBeenCalled();
+  });
+});
+
+describe("isFixtureBuild", () => {
+  it("is a development build pointed at the fixture server", () => {
+    expect(isFixtureBuild({ EXPO_PUBLIC_WORKOS_API_URL: FIXTURE_URL }, { devBuild: true })).toBe(
+      true,
+    );
+  });
+
+  it("is not a development build on the real settings", () => {
+    expect(isFixtureBuild({}, { devBuild: true })).toBe(false);
+    expect(isFixtureBuild({ EXPO_PUBLIC_WORKOS_API_URL: "  " }, { devBuild: true })).toBe(false);
+  });
+
+  it("is never a release build, whatever is set", () => {
+    expect(isFixtureBuild({ EXPO_PUBLIC_WORKOS_API_URL: FIXTURE_URL }, { devBuild: false })).toBe(
+      false,
+    );
   });
 });

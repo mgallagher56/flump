@@ -13,7 +13,7 @@ import { HOME_TITLE } from "../src/copy/brand";
 import { ApiProvider } from "../src/data/ApiProvider";
 import { createQueryClient } from "../src/data/queryClient";
 import { startQuietPlanRead } from "../src/data/retirementPlan";
-import { hideLogBoxInFixtureBuild } from "../src/device/fixtureLogBox";
+import { hideLogBoxInFixtureBuild, isFixtureBuild } from "../src/device/fixtureLogBox";
 import { deviceMotionPreferenceStore } from "../src/device/motionPreference";
 import { deviceSectionOpenStore } from "../src/device/sectionOpen";
 import { deviceThemePreferenceStore } from "../src/device/themePreference";
@@ -74,11 +74,11 @@ function startApp(): StartResult {
   }
 }
 
+const fixtureSource = { EXPO_PUBLIC_WORKOS_API_URL: process.env.EXPO_PUBLIC_WORKOS_API_URL };
 // No LogBox toasts in an e2e or device-check build: they catch Maestro's taps (`fixtureLogBox.ts`).
-hideLogBoxInFixtureBuild(
-  { EXPO_PUBLIC_WORKOS_API_URL: process.env.EXPO_PUBLIC_WORKOS_API_URL },
-  { devBuild: __DEV__ },
-);
+hideLogBoxInFixtureBuild(fixtureSource, { devBuild: __DEV__ });
+// No drifting orbs in one either: Maestro waits for a still screen after every step (MotionProvider).
+const FORCE_REDUCED_MOTION = isFixtureBuild(fixtureSource, { devBuild: __DEV__ });
 
 // The splash screen stays up until the root view has laid out (`SplashRoot`).
 holdSplashScreen();
@@ -181,7 +181,7 @@ export default function RootLayout() {
   return (
     <ThemeProvider store={themeStore}>
       <SplashRoot>
-        <MotionProvider store={motionStore}>
+        <MotionProvider store={motionStore} forceReduced={FORCE_REDUCED_MOTION}>
           <SectionOpenProvider store={sectionStore}>
             {/* A null app makes the first route say why sign-in is off; dev screens still open. */}
             <SessionProvider app={app} problem={problem}>
