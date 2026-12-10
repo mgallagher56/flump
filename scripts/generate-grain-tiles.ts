@@ -156,10 +156,11 @@ export const lightnessOf = ([r, g, b]: Rgb): number => {
 };
 
 /** `ground` with `ink` laid over it at `alpha`, as the browser blends it (in sRGB). */
-export const over = (ground: Rgb, ink: Rgb, alpha: number): Rgb =>
-  [0, 1, 2].map(
-    (i) => (ground[i] ?? 0) + alpha * ((ink[i] ?? 0) - (ground[i] ?? 0)),
-  ) as unknown as Rgb;
+export const over = (ground: Rgb, ink: Rgb, alpha: number): Rgb => [
+  ground[0] + alpha * (ink[0] - ground[0]),
+  ground[1] + alpha * (ink[1] - ground[1]),
+  ground[2] + alpha * (ink[2] - ground[2]),
+];
 
 /** The alpha of `ink` over `ground` that moves its lightness by `delta` L* (bisection). */
 const alphaForLightnessShift = (ground: Rgb, ink: Rgb, delta: number): number => {
@@ -193,8 +194,9 @@ const mentions = (pair: Pair, path: string): boolean => {
 
 /**
  * The strongest light speckle (alpha level, 0 to 255) that keeps every light contrast floor in the
- * G4 matrix that draws this grain: text and controls over the grain's darkest pixel. The level is
- * tried as the token stores it, to three places.
+ * G4 matrix that draws this grain: text and controls over the grain's darkest pixel. Each level
+ * must pass both as the tile draws it (level / 255) and as the token stores it (to three places),
+ * so rounding either way cannot slip under a floor.
  */
 export function lightGrainCeiling(strength: GrainStrength): number {
   const path = `material.grain.${strength}`;
