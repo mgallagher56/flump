@@ -1,8 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
-import type { EntityManager } from "typeorm";
 import { describe, expect, it } from "vite-plus/test";
-import type { ImportBatch } from "../../entities/import-batch.entity";
-import { parseStageInput, resolveAccountMap } from "./import-helpers";
+import { checkAliasMatches, parseStageInput } from "./import-helpers";
 import type { StageImportInput } from "./imports.types";
 
 const stage = (
@@ -65,65 +63,36 @@ describe("parseStageInput: an incoming Overdraft is a current account below zero
   });
 
   it("leaves a numeric string as sent for stage to refuse as bad_value, never unsigned", () => {
+    const balance = { accountRef: "od", month: "2026-10", value: 300 };
+    // As a client that skips the contract could send it: the value as a numeric string.
+    Reflect.set(balance, "value", "300");
     const parsed = parseStageInput(
-      stage(
-        [{ ref: "od", name: "Bank overdraft", type: "Overdraft" }],
-        [{ accountRef: "od", month: "2026-10", value: "300" as unknown as number }],
-      ),
+      stage([{ ref: "od", name: "Bank overdraft", type: "Overdraft" }], [balance]),
     );
     expect(parsed.balances[0]?.value).toBe("300");
   });
 });
 
-describe("resolveAccountMap: a staged overdraft matches only a current account", () => {
+describe("checkAliasMatches: a staged overdraft matches only a current account", () => {
   const ACCOUNT = "00000000-0000-4000-8000-000000000001";
-  const batch = {
-    payload: {
-      accounts: [{ ref: "od", name: "Bank overdraft", type: "Current", importedAs: "Overdraft" }],
-      balances: [],
-      chunkKeys: [],
-    },
-  } as unknown as ImportBatch;
-  const managerOwning = (type: string) =>
-    ({
-      find: async () => [{ id: ACCOUNT, type, balance: 0, connectionId: null }],
-    }) as unknown as EntityManager;
+  const overdraft = [
+    { ref: "od", name: "Bank overdraft", type: "Current", importedAs: "Overdraft" },
+  ];
+  const toAccount = new Map([["od", ACCOUNT]]);
 
-  it.each(["Current", "Overdraft"])("lets it match a %s account", async (type) => {
-    const { mappedIds } = await resolveAccountMap(
-      managerOwning(type),
-      "user-1",
-      batch,
-      new Map([["od", ACCOUNT]]),
-    );
-    expect(mappedIds).toEqual([ACCOUNT]);
+  it.each(["Current", "Overdraft"])("lets it match a %s account", (type) => {
+    expect(() => checkAliasMatches(overdraft, toAccount, new Map([[ACCOUNT, type]]))).not.toThrow();
   });
 
-  it.each(["Saving", "Credit Card", "Loan"])(
-    "refuses to match it to a %s account",
-    async (type) => {
-      await expect(
-        resolveAccountMap(managerOwning(type), "user-1", batch, new Map([["od", ACCOUNT]])),
-      ).rejects.toThrow(
-        "Imported account in row od: an overdraft can be matched only to a current account",
-      );
-    },
-  );
-
-  it("lets a ref staged as Current match any account, as before", async () => {
-    const plain = {
-      payload: {
-        accounts: [{ ref: "c", name: "Everyday", type: "Current" }],
-        balances: [],
-        chunkKeys: [],
-      },
-    } as unknown as ImportBatch;
-    const { mappedIds } = await resolveAccountMap(
-      managerOwning("Saving"),
-      "user-1",
-      plain,
-      new Map([["c", ACCOUNT]]),
+  it.each(["Saving", "Credit Card", "Loan"])("refuses to match it to a %s account", (type) => {
+    expect(() => checkAliasMatches(overdraft, toAccount, new Map([[ACCOUNT, type]]))).toThrow(
+      "Imported account in row od: an overdraft can be matched only to a current account",
     );
-    expect(mappedIds).toEqual([ACCOUNT]);
+  });
+
+  it("lets a ref staged as Current, or left unmatched, through as before", () => {
+    const plain = [{ ref: "od", name: "Everyday", type: "Current" }];
+    expect(() => checkAliasMatches(plain, toAccount, new Map([[ACCOUNT, "Saving"]]))).not.toThrow();
+    expect(() => checkAliasMatches(overdraft, new Map([["od", null]]), new Map())).not.toThrow();
   });
 });
