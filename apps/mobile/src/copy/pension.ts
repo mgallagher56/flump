@@ -114,6 +114,9 @@ export const RULES = {
 /** Web's `PensionContributionScenario`. */
 export const ZONE = {
   title: "Estimate a change",
+  /** Web's zone `intro`: the invitation under the heading, open or closed. */
+  intro:
+    "Thinking about paying more or less into your pension? See how a different contribution would change your take-home pay.",
   show: "Show estimate: change your contribution",
   input: "Your contribution",
   noSalary: "Add your salary in Profile to see the effect of a change on your take-home pay.",

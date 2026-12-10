@@ -874,6 +874,7 @@ function Runway({ page }: { page: BudgetPageState }) {
   return (
     <ScenarioZone
       title={RUNWAY.title}
+      intro={RUNWAY.intro}
       collapsible
       showLabel={RUNWAY.show}
       basis={setup.saved ? RUNWAY.basisSaved : RUNWAY.basisUnsaved}

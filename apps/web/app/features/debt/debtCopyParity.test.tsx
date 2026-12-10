@@ -159,6 +159,7 @@ describe("the mobile Debt screen says what web's Debt page says", () => {
     const z = m.ZONE;
     expect(container).toContain(`title="${z.title}"`);
     expect(container).toContain(`showLabel="${z.show}"`);
+    expect(container).toContain(`intro="${z.intro}"`);
     expect(container).toContain(`"${z.noBudgetLead}"`);
     expect(container).toContain(`"${z.aprLead}"`);
     expect(m.zoneNoticeLead(true, true)).toBe(`${z.noBudgetLead} ${z.aprLead}`);

@@ -157,6 +157,20 @@ describe("ScenarioZone", () => {
     expect(screen.getByText("The inputs go here.")).toBeOnTheScreen();
   });
 
+  it("shows its intro under the heading while closed and while open, as web's", async () => {
+    const intro = "Facing redundancy? See how long your money would last.";
+    await draw({ ...scenarioZoneStates.closed, intro });
+    expect(screen.getByTestId("scenario-zone-intro")).toHaveTextContent(intro);
+    expect(screen.getByTestId("scenario-zone-summary")).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByTestId("scenario-zone-toggle"));
+    expect(screen.getByTestId("scenario-zone-intro")).toHaveTextContent(intro);
+  });
+
+  it("has no intro line unless one is given", async () => {
+    await draw(scenarioZoneStates.closed);
+    expect(screen.queryByTestId("scenario-zone-intro")).toBeNull();
+  });
+
   it.each(Object.entries(scenarioZoneStates))("%s holds at 200%% text", async (_n, props) => {
     await expectHoldsAtDoubleText(<ScenarioZone {...props} />);
   });

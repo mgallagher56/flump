@@ -551,6 +551,7 @@ function PayRise({
   return (
     <ScenarioZone
       title={ZONE.title}
+      intro={ZONE.intro}
       collapsible
       showLabel={ZONE.show}
       summary={

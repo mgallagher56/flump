@@ -22,6 +22,12 @@ export interface ScenarioZoneProps {
   title?: string;
   /** The heading level. Default "h2"; pass "h3" when the zone sits under its own section heading. */
   headingAs?: "h2" | "h3" | "h4";
+  /**
+   * One line under the heading, open or closed, naming a real-life moment the zone helps with
+   * ("Thinking about a new job, a promotion or a pay rise? See what your take-home pay would be.").
+   * The same words for everyone (advice boundary R4): never picked or reworded by a figure.
+   */
+  intro?: string;
   /** "Starting from your figures: £X at Y%, Z years left". Built from SAVED values only. */
   basis?: ReactNode;
   /** True once any scenario input differs from the saved figures. Shows the reset button. */
@@ -107,6 +113,7 @@ export interface ScenarioZoneProps {
 export const ScenarioZone: FC<ScenarioZoneProps> = ({
   title = "Estimate a change",
   headingAs = "h2",
+  intro,
   basis,
   isModified = false,
   onReset,
@@ -215,6 +222,11 @@ export const ScenarioZone: FC<ScenarioZoneProps> = ({
             {SCENARIO_BADGE_TEXT}
           </StatusBadge>
         </div>
+        {intro ? (
+          <p className={slots.intro} data-testid="scenario-zone-intro">
+            {intro}
+          </p>
+        ) : null}
         {headerLine ? (
           <p
             className={isOpen ? slots.basis : slots.summary}

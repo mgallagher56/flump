@@ -16,6 +16,11 @@ export interface ScenarioZoneProps {
   /** The zone's heading ("Estimate a change"). */
   title: string;
   /**
+   * Web's `intro`: one line under the heading, open or closed, naming a real-life moment the zone
+   * helps with. The same words for everyone (advice boundary R4).
+   */
+  intro?: string;
+  /**
    * While open: the saved figures it starts from, from saved values only. Left out where web's
    * zone has none (Take-home pay, S13): then no line shows while open.
    */
@@ -67,6 +72,7 @@ export interface ScenarioZoneProps {
  */
 export function ScenarioZone({
   title,
+  intro,
   basis,
   summary,
   children,
@@ -118,6 +124,11 @@ export function ScenarioZone({
           </Text>
           <StatusBadge label={SCENARIO.badge} icon="circle-dashed" testID={`${testID}-badge`} />
         </View>
+        {intro ? (
+          <Text textStyle="body.sm" testID={`${testID}-intro`}>
+            {intro}
+          </Text>
+        ) : null}
         {headerLine ? (
           <Text
             textStyle="body.sm"

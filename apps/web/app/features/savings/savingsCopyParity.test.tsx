@@ -220,6 +220,7 @@ describe("the mobile Savings screen says what web's Savings page says", () => {
     expect(container).toContain(`const SCENARIO_TITLE = "${z.title}";`);
     expect(container).toContain(`basis="${z.basis}"`);
     expect(container).toContain(`showLabel="${z.show}"`);
+    expect(container).toContain(`intro="${z.intro}"`);
     expect(container).toContain(`aria-label="${z.tools}"`);
     expect(container).toContain(`{ value: "forecast", label: "${z.forecast}" }`);
     expect(container).toContain(`{ value: "deposit", label: "${z.deposit}" }`);

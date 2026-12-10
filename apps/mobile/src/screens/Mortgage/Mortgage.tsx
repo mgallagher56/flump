@@ -598,6 +598,7 @@ function ZoneFor({
       {details}
       <ScenarioZone
         title={ZONE.title}
+        intro={ZONE.intro}
         collapsible
         open={zoneOpen}
         onOpenChange={setZoneOpen}

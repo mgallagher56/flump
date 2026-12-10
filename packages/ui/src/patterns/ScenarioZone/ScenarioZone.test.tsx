@@ -309,6 +309,34 @@ describe("ScenarioZone", () => {
       expect(panel?.hidden).toBe(true);
     });
 
+    it("shows its intro above the summary while closed and above the basis while open", () => {
+      const intro = "Thinking about a change? See what it would mean.";
+      render(
+        <ScenarioZone
+          collapsible
+          basis="Starting from your saved plan."
+          intro={intro}
+          summary="Starting from your pot of £50,000."
+        >
+          Tool inputs
+        </ScenarioZone>,
+      );
+      const shown = screen.getByTestId("scenario-zone-intro");
+      expect(shown.textContent).toBe(intro);
+      expect(
+        shown.compareDocumentPosition(screen.getByTestId("scenario-zone-summary")) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Show estimate" }));
+      expect(screen.getByTestId("scenario-zone-intro").textContent).toBe(intro);
+      expect(screen.getByText("Starting from your saved plan.")).toBeTruthy();
+    });
+
+    it("has no intro line unless one is given", () => {
+      render(zone());
+      expect(screen.queryByTestId("scenario-zone-intro")).toBeNull();
+    });
+
     it("opens and closes from the disclosure button", () => {
       render(zone());
       fireEvent.click(screen.getByRole("button", { name: "Show estimate: change your plan" }));

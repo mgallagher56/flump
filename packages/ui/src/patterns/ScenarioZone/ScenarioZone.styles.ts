@@ -17,6 +17,7 @@ export const scenarioZone = sva({
     "header",
     "titleRow",
     "titleGroup",
+    "intro",
     "basis",
     "body",
     "split",
@@ -59,6 +60,12 @@ export const scenarioZone = sva({
     /** Kept for consumers that styled the old title group; the title row now holds both. */
     titleGroup: {
       minWidth: "0",
+    },
+    /** The invitation under the heading: primary text, so it reads before the starting figures. */
+    intro: {
+      margin: "0",
+      color: "text.primary",
+      textStyle: "body.sm",
     },
     basis: {
       margin: "0",

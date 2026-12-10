@@ -138,6 +138,7 @@ describe("the mobile Pay tab says what web's Take-home pay page says", () => {
     const z = m.ZONE;
     expect(calculator).toContain(`title="${z.title}"`);
     expect(calculator).toContain(`showLabel="${z.show}"`);
+    expect(calculator).toContain(`intro="${z.intro}"`);
     expect(z.unverifiedBanner).toBe(DELTA_PANEL_COPY.unverifiedBanner);
     expect(calculator).toContain(
       "notice={<ProjectionNotice lead={DELTA_PANEL_COPY.unverifiedBanner} />}",

@@ -441,6 +441,7 @@ function Ready({
       {page.saved.plan ? (
         <ScenarioZone
           title={ZONE.tryTitle}
+          intro={ZONE.intro}
           collapsible
           open={zoneOpen}
           onOpenChange={setZoneOpen}

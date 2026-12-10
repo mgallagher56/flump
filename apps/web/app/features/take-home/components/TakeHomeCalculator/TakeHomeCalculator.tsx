@@ -354,6 +354,7 @@ export const TakeHomeCalculator: FC<TakeHomeCalculatorProps> = ({
         id="scenario-zone"
         isModified={payRiseModified || nextPound.isModified}
         notice={<ProjectionNotice lead={DELTA_PANEL_COPY.unverifiedBanner} />}
+        intro="Thinking about a new job, a promotion or a pay rise? See what your take-home pay would be."
         showLabel="Show estimate: change your pay"
         summary={
           payRiseModified && monthlyIncrease > 0

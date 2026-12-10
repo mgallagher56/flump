@@ -248,6 +248,7 @@ describe("the mobile Mortgage screen says what web's Mortgage page says", () => 
     const z = m.ZONE;
     expect(container).toContain(`title="${z.title}"`);
     expect(container).toContain(`showLabel="${z.show}"`);
+    expect(container).toContain(`intro="${z.intro}"`);
     expect(container).toContain(`aria-label="${z.tools}"`);
     expect(container).toContain(`{ value: "overpayment", label: "${z.overpay}" }`);
     expect(container).toContain(`{ value: "rate-change", label: "${z.rateChange}" }`);

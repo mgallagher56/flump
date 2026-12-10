@@ -114,6 +114,7 @@ describe("the mobile Mortgage estimates screen says what web's page says", () =>
   it("the zone and its tool names", async () => {
     const { ZONE: z } = await load();
     expect(container).toContain(`title="${z.title}"`);
+    expect(container).toContain(`intro="${z.intro}"`);
     expect(container).toContain(`aria-label="${z.tools}"`);
     expect(container).toContain(`{ value: "from-payment", label: "${z.fromPayment}" }`);
     expect(container).toContain(`{ value: "from-income", label: "${z.fromIncome}" }`);

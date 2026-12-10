@@ -230,6 +230,9 @@ export function equityShareSubline(
 /** Web's mortgage `ScenarioZone`. */
 export const ZONE = {
   title: "Estimate a change",
+  /** Web's zone `intro`: the invitation under the heading, open or closed. */
+  intro:
+    "Fixed rate ending, or thinking about overpaying? See how a new rate or an overpayment would change your mortgage.",
   show: "Show estimate: overpay or a new rate",
   tools: "Mortgage change tools",
   overpay: "Overpay",

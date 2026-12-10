@@ -234,6 +234,9 @@ export const SCENARIO = {
 /** Web's `RunwayCalculator`. */
 export const RUNWAY = {
   title: "Estimate a change",
+  /** Web's zone `intro`: the invitation under the heading, open or closed. */
+  intro:
+    "Facing redundancy, or planning time out of work? See how long your money would last with a lump sum or less spending.",
   show: "Show estimate: redundancy pay, a spending cut",
   basisSaved: "Starting from your saved budget and accounts.",
   basisUnsaved: "Starting from your budget. Breathing room shows once it has essential spending.",
