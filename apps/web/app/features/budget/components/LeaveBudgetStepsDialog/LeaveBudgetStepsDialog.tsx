@@ -24,7 +24,7 @@ export interface LeaveBudgetStepsDialogProps {
 
 /**
  * Asked when someone leaves the budget steps part way with something typed but not saved (owner
- * card, 10 December 2026: ask before leaving). Escape and the close button mean Stay.
+ * card, 10 December 2026: ask before leaving). Escape and the close button mean Stay (the close button keeps its own name, Close, so only one control is named Stay).
  */
 export const LeaveBudgetStepsDialog: FC<LeaveBudgetStepsDialogProps> = ({
   open,
@@ -35,7 +35,6 @@ export const LeaveBudgetStepsDialog: FC<LeaveBudgetStepsDialogProps> = ({
   onSave,
 }) => (
   <Dialog
-    closeLabel={LEAVE_STEPS_COPY.stay}
     description={LEAVE_STEPS_COPY.description}
     footer={
       <>
@@ -64,7 +63,9 @@ export const LeaveBudgetStepsDialog: FC<LeaveBudgetStepsDialogProps> = ({
     }
     id="leave-budget-steps-dialog"
     open={open}
-    size="sm"
+    // lg: the three choices fit on one line without wrapping inside the buttons (at md, 480px,
+    // "Leave without saving" and "Save and leave" each broke onto two lines).
+    size="lg"
     title={LEAVE_STEPS_COPY.title}
     onOpenChange={(next) => {
       if (!next && !saving) {
