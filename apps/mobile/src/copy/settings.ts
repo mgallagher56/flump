@@ -170,9 +170,8 @@ export const CHECK_IN_REMINDER = {
 export const QUICK_ACTIONS = {
   title: "Quick actions",
   description:
-    "The plus button above the tab bar opens a menu. It shows what you can add on the page you are on, then the quick actions you choose here.",
-  choiceLine:
-    "Choose up to four, in the order you want them. The Flump website uses the same choice.",
+    "On a phone, the round plus button above the bar opens a menu. It lists the main actions of the page you are on and up to four quick actions.",
+  choiceLine: "Choose them here. The Flump website uses the same choice.",
   slotLabels: ["First action", "Second action", "Third action", "Fourth action"] as const,
   none: "None",
   defaultButton: "Use the default actions",

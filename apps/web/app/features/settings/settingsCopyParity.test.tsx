@@ -33,6 +33,7 @@ import {
   PROFILE_SAVE_FAILED,
   PROFILE_SAVED_MESSAGE,
 } from "~/features/settings/components/ProfileSections/ProfileSections";
+import { QUICK_ACTIONS_DESCRIPTION } from "~/features/settings/components/QuickActionsSetting/QuickActionsSetting";
 import { settingsTabItems } from "~/features/settings/settings-tabs";
 import { CONFLICT_MESSAGE } from "~/services/conflict";
 import enCommon from "../../../public/locales/en/common.json";
@@ -53,6 +54,7 @@ interface MobileSettings {
   SECURITY: Record<string, string>;
   PHONE: Record<string, string>;
   PHONE_TABS: Record<string, string> & { slotLabels: ReadonlyArray<string> };
+  QUICK_ACTIONS: Record<string, string>;
   checkInDayLabel(day: number): string;
   themeCycleLabel(current: ThemePreference, next: ThemePreference): string;
 }
@@ -145,6 +147,17 @@ describe("the mobile Settings say what web's Settings say", () => {
     );
     expect(PHONE_TABS.description).toBe(
       "Choose the three tabs between Home and More on your phone's bar. The Flump website uses the same choice.",
+    );
+  });
+
+  it("Quick actions: web's words, but the app's last sentence names the website where web's names the app", async () => {
+    const { QUICK_ACTIONS } = await load();
+    const shared =
+      "On a phone, the round plus button above the bar opens a menu. It lists the main actions of the page you are on and up to four quick actions. Choose them here.";
+    expect(QUICK_ACTIONS_DESCRIPTION).toBe(`${shared} The Flump app uses the same choice.`);
+    // The app shows the description under the section title and the rest above the pickers.
+    expect(`${QUICK_ACTIONS.description} ${QUICK_ACTIONS.choiceLine}`).toBe(
+      `${shared} The Flump website uses the same choice.`,
     );
   });
 

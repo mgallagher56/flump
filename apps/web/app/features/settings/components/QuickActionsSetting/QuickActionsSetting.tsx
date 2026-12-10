@@ -1,8 +1,8 @@
 import {
   isQuickActionKey,
+  placeQuickAction,
   QUICK_ACTION_KEYS,
   QUICK_ACTION_LABELS,
-  QUICK_ACTION_MAX,
   resolveQuickActions,
 } from "@flump/api-contract";
 import type { QuickActionKey } from "@flump/api-contract";
@@ -28,7 +28,7 @@ const QUICK_ACTIONS_SETTING_ID = "settings-quick-actions";
 
 const QUICK_ACTIONS_TITLE = "Quick actions";
 export const QUICK_ACTIONS_DESCRIPTION =
-  "On a phone, the round plus button above the bar opens a menu with the main actions of the page you are on and up to four quick actions. Choose them here. The Flump app uses the same choice.";
+  "On a phone, the round plus button above the bar opens a menu. It lists the main actions of the page you are on and up to four quick actions. Choose them here. The Flump app uses the same choice.";
 const QUICK_ACTION_SLOT_LABELS = [
   "First action",
   "Second action",
@@ -42,9 +42,6 @@ const QUICK_ACTIONS_SWITCHED_OFF_NOTE =
   "An action for a page you have switched off is not shown in the menu until you switch the page on.";
 const QUICK_ACTIONS_SAVED = "Saved";
 export const QUICK_ACTIONS_ERROR = "We could not save that change. Nothing has changed. Try again.";
-
-/** A slot with no action picked. */
-type Slot = QuickActionKey | "";
 
 interface QuickActionsUpdate {
   /** Up to four quick actions in order, or null for the default actions. */
@@ -65,24 +62,6 @@ export interface QuickActionsSettingProps {
 /** The saved pick as distinct known keys, in order; nothing saved means the defaults. */
 const pickOf = (quickActions: ReadonlyArray<string> | null): Array<QuickActionKey> =>
   resolveQuickActions(quickActions, () => true);
-
-/**
- * Puts `key` in `slot` ("" clears it). A key already in another slot swaps with the one it
- * replaces. Empty slots close up, so the saved list keeps the order shown, with no gaps.
- */
-export function placeQuickAction(
-  pick: ReadonlyArray<QuickActionKey>,
-  slot: number,
-  key: Slot,
-): Array<QuickActionKey> {
-  const slots: Array<Slot> = Array.from({ length: QUICK_ACTION_MAX }, (_, i) => pick[i] ?? "");
-  const other = key === "" ? -1 : slots.indexOf(key);
-  if (other !== -1) {
-    slots[other] = slots[slot];
-  }
-  slots[slot] = key;
-  return slots.filter((s): s is QuickActionKey => s !== "");
-}
 
 /**
  * Which actions the phone quick actions menu offers under "Your quick actions" (owner, 10 Dec
@@ -169,7 +148,7 @@ export const QuickActionsSetting: FC<QuickActionsSettingProps> = ({
                   onChange={(e) => {
                     const key = e.target.value;
                     if (key === "" || isQuickActionKey(key)) {
-                      void save(placeQuickAction(pick, slot, key));
+                      void save(placeQuickAction(pick, slot, key === "" ? null : key));
                     }
                   }}
                   options={options}

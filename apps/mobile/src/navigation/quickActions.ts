@@ -1,7 +1,6 @@
 import {
   DEFAULT_QUICK_ACTIONS,
   QUICK_ACTION_LABELS,
-  QUICK_ACTION_MAX,
   resolveQuickActions,
 } from "@flump/api-contract";
 import type { QuickActionKey } from "@flump/api-contract";
@@ -63,13 +62,13 @@ export const QUICK_ACTIONS_SETTINGS_FOCUS = "quick-actions";
 /**
  * The page each quick action belongs to: hidden while that page is switched off (Sections you
  * use). Log work follows `isSelfEmployedWorkVisible`, as Work log and invoicing does in More. The
- * check-in belongs to no switchable page, so it is always offered.
+ * check-in is Accounts' own (web starts it there), so it goes with Accounts, as on web.
  */
-const QUICK_ACTION_PAGE: Readonly<Record<QuickActionKey, PageKey | "selfEmployedWork" | null>> = {
+const QUICK_ACTION_PAGE: Readonly<Record<QuickActionKey, PageKey | "selfEmployedWork">> = {
   addAccount: "accounts",
   addExpense: "budget",
   logWork: "selfEmployedWork",
-  checkIn: null,
+  checkIn: "accounts",
   addDebt: "debt",
   addPensionPot: "pension",
   addSavingsAccount: "savings",
@@ -82,9 +81,6 @@ export function isQuickActionAvailable(
   facts: MoreNavFacts = {},
 ): boolean {
   const page = QUICK_ACTION_PAGE[key];
-  if (page === null) {
-    return true;
-  }
   return page === "selfEmployedWork"
     ? isSelfEmployedWorkVisible(enabledPages, facts)
     : isPageEnabled(enabledPages, page);
@@ -169,29 +165,4 @@ export const openQuickActionsSettings = () =>
 /** The saved pick (or the defaults) as distinct known keys, available or not, for Settings. */
 export function quickActionsPickOf(saved: ReadonlyArray<string> | null | undefined) {
   return resolveQuickActions(saved, () => true);
-}
-
-/**
- * Settings' pickers: puts `key` in `slot` of the pick, or empties the slot when `key` is null. A
- * key already in another slot swaps with the one it replaces, as the phone tab pickers do. The
- * result has no gaps: a pick in a slot after an empty one moves up.
- */
-export function placeQuickAction(
-  pick: ReadonlyArray<QuickActionKey>,
-  slot: number,
-  key: QuickActionKey | null,
-): Array<QuickActionKey> {
-  const slots: Array<QuickActionKey | null> = Array.from(
-    { length: QUICK_ACTION_MAX },
-    (_, index) => pick[index] ?? null,
-  );
-  if (slot < 0 || slot >= QUICK_ACTION_MAX) {
-    return [...pick];
-  }
-  const other = key === null ? -1 : slots.indexOf(key);
-  if (other !== -1 && other !== slot) {
-    slots[other] = slots[slot] ?? null;
-  }
-  slots[slot] = key;
-  return slots.filter((value): value is QuickActionKey => value !== null);
 }

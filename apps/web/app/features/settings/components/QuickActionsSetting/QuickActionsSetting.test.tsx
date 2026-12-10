@@ -2,7 +2,6 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import {
-  placeQuickAction,
   QUICK_ACTIONS_DESCRIPTION,
   QUICK_ACTIONS_ERROR,
   QuickActionsSetting,
@@ -116,37 +115,5 @@ describe("<QuickActionsSetting />", () => {
     const { rerender, onSave } = setup({ quickActions: null });
     rerender(<QuickActionsSetting enabledPages={[]} quickActions={["checkIn"]} onSave={onSave} />);
     expect(values()).toEqual(["checkIn", "", "", ""]);
-  });
-});
-
-describe("placeQuickAction", () => {
-  test("puts a new action in the slot", () => {
-    expect(placeQuickAction(["addExpense", "addAccount"], 1, "addDebt")).toEqual([
-      "addExpense",
-      "addDebt",
-    ]);
-  });
-
-  test("an action already in another slot swaps with the one it replaces", () => {
-    expect(placeQuickAction(["addExpense", "addAccount", "checkIn"], 0, "checkIn")).toEqual([
-      "checkIn",
-      "addAccount",
-      "addExpense",
-    ]);
-  });
-
-  test("moving an action into an empty slot leaves no gap", () => {
-    expect(placeQuickAction(["addExpense", "addAccount"], 3, "addExpense")).toEqual([
-      "addAccount",
-      "addExpense",
-    ]);
-  });
-
-  test("clearing a slot closes the gap; clearing an empty slot changes nothing", () => {
-    expect(placeQuickAction(["addExpense", "addAccount", "checkIn"], 1, "")).toEqual([
-      "addExpense",
-      "checkIn",
-    ]);
-    expect(placeQuickAction(["addExpense"], 2, "")).toEqual(["addExpense"]);
   });
 });
