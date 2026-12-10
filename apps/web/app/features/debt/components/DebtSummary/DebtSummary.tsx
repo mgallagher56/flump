@@ -3,7 +3,7 @@ import type { DebtPageFigures } from "@flump/finance-engine";
 import { Button, HeroFigure, KpiCard, KpiStrip } from "@repo/ui";
 import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
-import { assumptionLine, summaryStack } from "./DebtSummary.styles";
+import { assumptionLine, stripGroup, summaryStack } from "./DebtSummary.styles";
 
 export interface DebtSummaryProps {
   /** Saved total owed, always a positive amount (liabilities are stored negative). */
@@ -68,51 +68,53 @@ export const DebtSummary: FC<DebtSummaryProps> = ({
         value={<span data-figure="debt.total">{formatCurrency(Math.abs(totalDebt))}</span>}
         working={workings?.totalDebt ?? undefined}
       />
-      <KpiStrip
-        emptyPrompt={{
-          title:
-            missingAprCount === 1 && debtCount === 1
-              ? "Add the rate for your debt to see your debt-free date"
-              : `Add the rate for ${missingAprCount} ${missingAprCount === 1 ? "debt" : "debts"} to see your debt-free date`,
-          action: onAddRate ? (
-            <Button size="sm" type="button" variant="outline" onClick={onAddRate}>
-              Add a rate
-            </Button>
-          ) : undefined,
-        }}
-        items={[
-          <KpiCard
-            explain={workings && !aprUnknown ? undefined : ESTIMATE_EXPLAIN}
-            id="debt-free-date"
-            key="date"
-            label="Debt-free date"
-            subtext="Estimate"
-            unset={aprUnknown}
-            value={aprUnknown ? null : payoffAchievable ? debtFreeDate : "Not paid off"}
-            working={!aprUnknown ? workings?.debtFreeDate : undefined}
-          />,
-          <KpiCard
-            // With no working, the card says how the total is made, in the words the mobile
-            // Debt screen uses (debtCopyParity). A working replaces it.
-            explain={
-              workings?.monthlyMinimumTotal
-                ? undefined
-                : minimumEstimated
-                  ? "The minimum payments saved on your debts, added up. Where none is saved, an estimate is used."
-                  : "The minimum payments saved on your debts, added up."
-            }
-            id="debt-paying-monthly"
-            key="monthly"
-            label="Paying each month"
-            subtext={`Minimum payments${minimumEstimated ? ", some are estimates" : ""}`}
-            value={monthlyMinimumTotal}
-            working={workings?.monthlyMinimumTotal}
-          />,
-        ]}
-      />
-      {promoRevertAssumed && !aprUnknown ? (
-        <p className={assumptionLine}>{PROMO_REVERT_ASSUMED_LINE}</p>
-      ) : null}
+      <div className={stripGroup}>
+        <KpiStrip
+          emptyPrompt={{
+            title:
+              missingAprCount === 1 && debtCount === 1
+                ? "Add the rate for your debt to see your debt-free date"
+                : `Add the rate for ${missingAprCount} ${missingAprCount === 1 ? "debt" : "debts"} to see your debt-free date`,
+            action: onAddRate ? (
+              <Button size="sm" type="button" variant="outline" onClick={onAddRate}>
+                Add a rate
+              </Button>
+            ) : undefined,
+          }}
+          items={[
+            <KpiCard
+              explain={workings && !aprUnknown ? undefined : ESTIMATE_EXPLAIN}
+              id="debt-free-date"
+              key="date"
+              label="Debt-free date"
+              subtext="Estimate"
+              unset={aprUnknown}
+              value={aprUnknown ? null : payoffAchievable ? debtFreeDate : "Not paid off"}
+              working={!aprUnknown ? workings?.debtFreeDate : undefined}
+            />,
+            <KpiCard
+              // With no working, the card says how the total is made, in the words the mobile
+              // Debt screen uses (debtCopyParity). A working replaces it.
+              explain={
+                workings?.monthlyMinimumTotal
+                  ? undefined
+                  : minimumEstimated
+                    ? "The minimum payments saved on your debts, added up. Where none is saved, an estimate is used."
+                    : "The minimum payments saved on your debts, added up."
+              }
+              id="debt-paying-monthly"
+              key="monthly"
+              label="Paying each month"
+              subtext={`Minimum payments${minimumEstimated ? ", some are estimates" : ""}`}
+              value={monthlyMinimumTotal}
+              working={workings?.monthlyMinimumTotal}
+            />,
+          ]}
+        />
+        {promoRevertAssumed && !aprUnknown ? (
+          <p className={assumptionLine}>{PROMO_REVERT_ASSUMED_LINE}</p>
+        ) : null}
+      </div>
     </div>
   );
 };
