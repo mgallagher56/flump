@@ -232,9 +232,9 @@ async function renderInvoicing(
     extra = null,
     csvShare,
     pdfShare,
-    startLogging = false,
+    logRequest,
   }: {
-    startLogging?: boolean;
+    logRequest?: string;
     offline?: boolean;
     scheme?: "light" | "dark";
     extra?: ReactNode;
@@ -259,7 +259,7 @@ async function renderInvoicing(
             onSignOut={shell.signOut}
             marketingOrigin="https://m.test.invalid"
             onOpenSelfAssessment={onOpenSelfAssessment}
-            startLogging={startLogging}
+            logRequest={logRequest}
             now={FIXED_NOW}
             csvShare={csvShare}
             pdfShare={pdfShare}
@@ -509,13 +509,13 @@ describe("Invoicing screen (S23 PR B2)", () => {
   });
 
   it("opened from Home's Log work, starts with the add sheet open", async () => {
-    await renderInvoicing(fakeApi(routesFor()), { startLogging: true });
+    await renderInvoicing(fakeApi(routesFor()), { logRequest: "1" });
     expect(await screen.findByTestId("work-log-sheet")).toBeOnTheScreen();
     expect(screen.getByTestId("work-log-entry-form-description")).toBeOnTheScreen();
   });
 
   it("opened from Log work while offline, shows Offline rather than a sheet that cannot save", async () => {
-    await renderInvoicing(fakeApi(routesFor()), { offline: true, startLogging: true });
+    await renderInvoicing(fakeApi(routesFor()), { offline: true, logRequest: "1" });
     expect(await screen.findByText(OFFLINE_HEADING)).toBeOnTheScreen();
     expect(screen.queryByTestId("work-log-sheet")).toBeNull();
   });

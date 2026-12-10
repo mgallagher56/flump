@@ -153,6 +153,13 @@ export const PHONE_TAB_ITEMS = {
     routeName: "mortgage",
     webRoute: "/app/mortgage",
   },
+  invoicing: {
+    key: "invoicing",
+    label: "Work log",
+    icon: "clipboard-list",
+    routeName: "invoicing",
+    webRoute: "/app/invoicing",
+  },
 } as const satisfies Record<string, TabItem>;
 
 export const HOME_TAB_ITEM: TabItem = {

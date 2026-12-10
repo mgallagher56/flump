@@ -1,7 +1,7 @@
 import { isPhoneTabKey } from "@flump/api-contract";
 import { Redirect, router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import type { Href } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { ESTIMATES } from "../../../src/copy/mortgageEstimates";
 import { findMorePage } from "../../../src/navigation/navItems";
 import { useOpenTab } from "../../../src/navigation/openTab";
@@ -56,9 +56,15 @@ function DismissToTab({ href }: { href: Href }) {
  * so the stacked screen is never a bare header.
  */
 export default function MorePageRoute() {
-  // `log=1`: Home's "Log work" opens Work log and invoicing at its add sheet.
+  // `log`: Home's "Log work" opens Work log and invoicing at its add sheet, here or on its tab.
   const { key, log } = useLocalSearchParams<{ key: string; log?: string }>();
   const { activeKeys, waiting } = usePhoneTabs();
+  // On its tab, Work log and invoicing still gets the "Log work" request. Kept the same object
+  // between renders, so the dismiss runs once.
+  const dismissHref = useMemo<Href | undefined>(
+    () => (key === "invoicing" && log ? { pathname: "/invoicing", params: { log } } : undefined),
+    [key, log],
+  );
 
   if (key === "settings") {
     return <Redirect href="/settings" />;
@@ -69,7 +75,7 @@ export default function MorePageRoute() {
   // One shape either way, so the page drawn while undecided stays mounted through the switch.
   return (
     <>
-      {tabPath ? <DismissToTab href={tabPath} /> : null}
+      {tabPath ? <DismissToTab href={dismissHref ?? tabPath} /> : null}
       {/* Accounts, Budget and Pay have no page of their own here, so a named progress indicator. */}
       {tabPath && isAlwaysTabRoute(key ?? "") ? (
         <>
@@ -77,7 +83,7 @@ export default function MorePageRoute() {
           <Loading />
         </>
       ) : (
-        <MorePageBody pageKey={key ?? ""} startLogging={log === "1"} />
+        <MorePageBody pageKey={key ?? ""} logRequest={log} />
       )}
     </>
   );
@@ -86,11 +92,11 @@ export default function MorePageRoute() {
 /** The page for `pageKey` as it shows stacked over the tabs, with its header title. */
 function MorePageBody({
   pageKey: key,
-  startLogging,
+  logRequest,
 }: {
   pageKey: string;
   /** Opens Work log and invoicing at its add sheet. */
-  startLogging: boolean;
+  logRequest: string | undefined;
 }) {
   const shell = useShell();
   const openTab = useOpenTab();
@@ -135,7 +141,7 @@ function MorePageBody({
         <Invoicing
           onSignOut={shell.signOut}
           marketingOrigin={shell.marketingOrigin}
-          startLogging={startLogging}
+          logRequest={logRequest}
           onOpenSelfAssessment={() =>
             router.push({ pathname: "/page/[key]", params: { key: "tax" } })
           }

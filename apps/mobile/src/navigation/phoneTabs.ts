@@ -8,9 +8,11 @@ import type { PhoneTabKey } from "@flump/api-contract";
 import type { Href } from "expo-router";
 import { useMemo } from "react";
 import { useProfile } from "../data/profile";
+import { profileEmploymentType } from "../data/profile";
 import { HOME_TAB_ITEM, MORE_TAB_ITEM, PHONE_TAB_ITEMS, TABS } from "./navItems";
 import type { TabItem } from "./navItems";
-import { isPageEnabled } from "./pageSwitches";
+import { isPageEnabled, isSelfEmployedWorkVisible } from "./pageSwitches";
+import type { MoreNavFacts } from "./pageSwitches";
 import { useShell } from "./shell";
 
 const TAB_ITEMS_BY_KEY: Readonly<Record<PhoneTabKey, TabItem>> = PHONE_TAB_ITEMS;
@@ -33,6 +35,7 @@ const TAB_PATH_FOR_KEY: Readonly<Record<PhoneTabKey, Href>> = {
   retirement: "/retirement",
   debt: "/debt",
   mortgage: "/mortgage",
+  invoicing: "/invoicing",
 };
 
 /**
@@ -61,12 +64,21 @@ export function tabPathFor(key: string, activeKeys: ReadonlySet<PhoneTabKey>): H
   return isAlwaysTabRoute(key) || activeKeys.has(key) ? TAB_PATH_FOR_KEY[key] : undefined;
 }
 
-/** Whether a phone tab's page is switched on. Take-home pay is always on. */
+/**
+ * Whether a phone tab's page is on for this person (web's `isPhoneTabEnabled`). Take-home pay is
+ * always on; Work log and invoicing follows `isSelfEmployedWorkVisible`, as in More.
+ */
 export function isPhoneTabEnabled(
   enabledPages: ReadonlyArray<string> | null | undefined,
   key: PhoneTabKey,
+  facts: MoreNavFacts = {},
 ): boolean {
-  return key === "takeHome" || isPageEnabled(enabledPages, key);
+  if (key === "takeHome") {
+    return true;
+  }
+  return key === "invoicing"
+    ? isSelfEmployedWorkVisible(enabledPages, facts)
+    : isPageEnabled(enabledPages, key);
 }
 
 /** A phone tab's short English label, as the bar shows it ("Pay", "Tax", "Debt"). */
@@ -83,6 +95,7 @@ export function resolveMobilePhoneTabs(
     | {
         readonly phoneTabs?: ReadonlyArray<string> | null;
         readonly enabledPages?: ReadonlyArray<string> | null;
+        readonly employmentType?: unknown;
       }
     | null
     | undefined,
@@ -90,7 +103,10 @@ export function resolveMobilePhoneTabs(
   if (!profile) {
     return [...DEFAULT_PHONE_TABS];
   }
-  return resolvePhoneTabs(profile.phoneTabs, (key) => isPhoneTabEnabled(profile.enabledPages, key));
+  const facts = { selfEmployed: profileEmploymentType(profile) === "self-employed" };
+  return resolvePhoneTabs(profile.phoneTabs, (key) =>
+    isPhoneTabEnabled(profile.enabledPages, key, facts),
+  );
 }
 
 /**

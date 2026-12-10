@@ -1,0 +1,21 @@
+import { router, useLocalSearchParams } from "expo-router";
+import { useShell } from "../../../src/navigation/shell";
+import { useOnBarTab } from "../../../src/navigation/useOnBarTab";
+import { Invoicing } from "../../../src/screens/Invoicing/Invoicing";
+
+/**
+ * Work log and invoicing when picked as one of the phone bar's three middle tabs; off the bar,
+ * `/page/invoicing`. `log` (Home's "Log work") opens the add sheet.
+ */
+export default function InvoicingTab() {
+  const shell = useShell();
+  const { log } = useLocalSearchParams<{ log?: string }>();
+  return useOnBarTab("invoicing") ? (
+    <Invoicing
+      onSignOut={shell.signOut}
+      marketingOrigin={shell.marketingOrigin}
+      logRequest={log}
+      onOpenSelfAssessment={() => router.push({ pathname: "/page/[key]", params: { key: "tax" } })}
+    />
+  ) : null;
+}

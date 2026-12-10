@@ -35,6 +35,7 @@ export const GeneralTab: FC<GeneralTabProps> = ({ profile, netWorthChoices }) =>
       <PhoneTabsSetting
         enabledPages={profile.enabledPages || []}
         phoneTabs={profile.phoneTabs ?? null}
+        selfEmployed={profile.employmentType === "self-employed"}
         onSave={(update) => updateProfile(update)}
       />
       <div className={tabGrid()}>

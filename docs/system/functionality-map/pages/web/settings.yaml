@@ -3,7 +3,7 @@ app: web
 route: /app/settings
 title: Settings
 auth: required
-purpose: How the app behaves for you, with a link back to Profile. Across General, Security, Connect AI and Data tabs, choose the phone bar's three middle tabs, manage the optional sections (Self Assessment), net worth choices, monthly check-in day, reduce motion, sign-in, beta invites (admins only), Connect AI tokens and the summary export, imports, data export, privacy and browser storage choices, financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person.
+purpose: How the app behaves for you, with a link back to Profile. Across General, Security, Connect AI and Data tabs, choose the phone bar's three middle tabs (Work log offered only to people who work for themselves), manage the optional sections (Self Assessment), net worth choices, monthly check-in day, reduce motion, sign-in, beta invites (admins only), Connect AI tokens and the summary export, imports, data export, privacy and browser storage choices, financial data reset or account deletion, and (only when the backend's household switch is on) a household with one other person.
 route_file: apps/web/app/routes/app.settings.tsx
 
 sections:
@@ -15,6 +15,7 @@ sections:
     facts_read:
       - phone-tabs
       - enabled-pages-and-widgets
+      - employment-type
 
   - id: sections-you-use
     component: apps/web/app/features/settings/components/SectionsYouUse/SectionsYouUse.tsx
