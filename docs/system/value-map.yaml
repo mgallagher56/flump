@@ -2616,6 +2616,16 @@ facts:
     verdict: holds
     note: Owner decision 9 Dec 2026. Null shows DEFAULT_PHONE_TABS. Web and the mobile app both read and write it through the shared contract. Work log ("invoicing", owner choice 10 Dec 2026) shows only for people self-employed or with Self Assessment on.
 
+  - id: quick-actions
+    name: Phone quick actions
+    area: preferences
+    source_of_truth:
+      { ref: user_profiles.quick_actions, path: apps/backend/src/entities/user-profile.entity.ts }
+    readers:
+      - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
+    verdict: holds
+    note: Marc, 10 Dec 2026 (button placement build spec). Up to four distinct keys, or null for DEFAULT_QUICK_ACTIONS; an empty list shows none. resolveQuickActions in packages/api-contract/src/domains/quick-actions.ts turns it into the list to show. Saved through PATCH /user-profile; the web and mobile Settings pickers and the plus menu come in later changes and add their writers and readers here.
+
   - id: enabled-pages-and-widgets
     name: Enabled pages and dashboard widgets
     area: preferences

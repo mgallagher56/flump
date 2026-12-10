@@ -1,4 +1,5 @@
 import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from "@flump/api-contract";
+import type { QuickActionKey } from "@flump/api-contract";
 import { BadRequestException, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Mock } from "vite-plus/test";
@@ -635,6 +636,55 @@ describe("UserProfileService (Deep Module)", () => {
       ]) {
         await expect(service.updateProfile("user-123", JSON.parse(body))).rejects.toThrow(
           /phoneTabs must be 3 different known page keys or null/,
+        );
+      }
+      expect(mockUserProfileRepo.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("quick actions", () => {
+    it("saves up to four actions in the order sent, an empty pick, null clears, and absent leaves them", async () => {
+      const row = { id: "profile-1", userId: "user-123" };
+      mockUserProfileRepo.findOne.mockResolvedValue(row);
+
+      const four: Array<QuickActionKey> = ["addSavingsAccount", "logWork", "addDebt", "checkIn"];
+      const saved = await service.updateProfile("user-123", { quickActions: four });
+      expect(at(mockUserProfileRepo.save.mock.calls, -1)[0]).toMatchObject({ quickActions: four });
+      expect(saved.quickActions).toEqual(four);
+
+      const untouched = await service.updateProfile("user-123", { currency: "EUR" });
+      expect(untouched.quickActions).toEqual(four);
+
+      // An empty pick is a choice (show none), kept apart from null (the defaults).
+      const none = await service.updateProfile("user-123", { quickActions: [] });
+      expect(at(mockUserProfileRepo.save.mock.calls, -1)[0]).toMatchObject({ quickActions: [] });
+      expect(none.quickActions).toEqual([]);
+
+      const cleared = await service.updateProfile("user-123", { quickActions: null });
+      expect(at(mockUserProfileRepo.save.mock.calls, -1)[0]).toMatchObject({ quickActions: null });
+      expect(cleared.quickActions).toBeNull();
+    });
+
+    it("reads a profile that never chose quick actions as null", async () => {
+      mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
+
+      expect((await service.getProfile("user-123")).quickActions).toBeNull();
+    });
+
+    it("rejects five, a repeat, an unknown key or a non-array with a 400, saving nothing", async () => {
+      mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
+      mockUserProfileRepo.save.mockClear();
+
+      // Bodies as they arrive over the wire: untyped JSON, so bad shapes reach the service.
+      for (const body of [
+        '{"quickActions":["addAccount","addExpense","logWork","checkIn","addDebt"]}',
+        '{"quickActions":["checkIn","checkIn"]}',
+        '{"quickActions":["addAccount","accounts"]}',
+        '{"quickActions":["addAccount",3]}',
+        '{"quickActions":"addAccount"}',
+      ]) {
+        await expect(service.updateProfile("user-123", JSON.parse(body))).rejects.toThrow(
+          /quickActions must be up to 4 different known quick action keys or null/,
         );
       }
       expect(mockUserProfileRepo.save).not.toHaveBeenCalled();

@@ -52,6 +52,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Net worth choices (count the home, count the student loan)](#net-worth-choices)                                                         | fact   | preferences | Holds                                     |
 | [Check-in day of the month](#check-in-day)                                                                                               | fact   | preferences | Holds                                     |
 | [Phone bottom bar middle tabs](#phone-tabs)                                                                                              | fact   | preferences | Holds                                     |
+| [Phone quick actions](#quick-actions)                                                                                                    | fact   | preferences | Holds                                     |
 | [Enabled pages and dashboard widgets](#enabled-pages-and-widgets)                                                                        | fact   | preferences | Holds                                     |
 | [Setup checklist progress](#setup-checklist)                                                                                             | fact   | preferences | Holds                                     |
 | [Account name](#account-name)                                                                                                            | fact   | accounts    | Not checked                               |
@@ -1711,6 +1712,27 @@ Read by:
 - Settings: `packages/api-contract/src/domains/phone-tabs.ts` (resolvePhoneTabs: the three tabs the web phone bar and the mobile app show)
 - App navigation (header: `apps/web/app/components/navigation/navConfig.ts` (bottomBarTabs: the web phone bar and its drawer, from the saved profile)
 - App navigation (header: `apps/mobile/src/navigation/phoneTabs.ts` (usePhoneTabs / resolveMobilePhoneTabs: the mobile bottom bar and More list, from the live or cached profile)
+- Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
+
+### Phone quick actions
+
+<a id="quick-actions"></a>
+
+- Id: `quick-actions` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `user_profiles.quick_actions` in `apps/backend/src/entities/user-profile.entity.ts`
+- Note: Marc, 10 Dec 2026 (button placement build spec). Up to four distinct keys, or null for DEFAULT_QUICK_ACTIONS; an empty list shows none. resolveQuickActions in packages/api-contract/src/domains/quick-actions.ts turns it into the list to show. Saved through PATCH /user-profile; the web and mobile Settings pickers and the plus menu come in later changes and add their writers and readers here.
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- none
+
+Read by:
+
 - Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
 
 ### Enabled pages and dashboard widgets

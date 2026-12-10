@@ -99,8 +99,9 @@ describe("profile response schemas", () => {
   });
 
   it("phoneTabs: the server sends the pick or null; an older backend without it reads as null", () => {
-    // The fixture predates partnerMode, another defaulted key, so the server checks add it.
-    const sent = { ...profile, partnerMode: false };
+    // The fixture predates partnerMode and quickActions, other defaulted keys, so the server checks
+    // add them.
+    const sent = { ...profile, partnerMode: false, quickActions: null };
     const picked = { ...sent, phoneTabs: ["tax", "accounts", "mortgage"] };
     expect(checkServerResponse(UserProfileResponse, picked)).toEqual({ ok: true });
     expect(checkServerResponse(UserProfileResponse, { ...sent, phoneTabs: null })).toEqual({
@@ -122,6 +123,37 @@ describe("profile response schemas", () => {
       ],
     });
     expect(checkAgainst(UserProfileResponse, { ...profile, phoneTabs: "tax" }).ok).toBe(false);
+  });
+
+  it("quickActions: the server sends the pick or null; an older backend without it reads as null", () => {
+    // The fixture predates partnerMode and phoneTabs, other defaulted keys, so the checks add them.
+    const sent = { ...profile, partnerMode: false, phoneTabs: null };
+    const picked = { ...sent, quickActions: ["logWork", "addDebt"] };
+    expect(checkServerResponse(UserProfileResponse, picked)).toEqual({ ok: true });
+    expect(checkServerResponse(UserProfileResponse, { ...sent, quickActions: [] })).toEqual({
+      ok: true,
+    });
+    expect(checkServerResponse(UserProfileResponse, { ...sent, quickActions: null })).toEqual({
+      ok: true,
+    });
+    // A key added by a newer backend is still a string, so a reader does not reject the profile.
+    expect(checkAgainst(UserProfileResponse, { ...profile, quickActions: ["addHouse"] }).ok).toBe(
+      true,
+    );
+    expect(UserProfileResponse.parse(profile).quickActions).toBeNull();
+    expect(checkServerResponse(UserProfileResponse, sent)).toEqual({
+      ok: false,
+      issues: [
+        {
+          path: "quickActions",
+          code: "missing_field",
+          message: "Sent without a field the contract gives a reader default",
+        },
+      ],
+    });
+    expect(checkAgainst(UserProfileResponse, { ...profile, quickActions: "logWork" }).ok).toBe(
+      false,
+    );
   });
 
   it("rejects a decimal column that arrives as a string (B-05)", () => {

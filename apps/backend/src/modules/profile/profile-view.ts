@@ -1,4 +1,10 @@
-import { DASHBOARD_SECTION_KEYS, isPhoneTabKey, PHONE_TAB_COUNT } from "@flump/api-contract";
+import {
+  DASHBOARD_SECTION_KEYS,
+  isPhoneTabKey,
+  isQuickActionKey,
+  PHONE_TAB_COUNT,
+  QUICK_ACTION_MAX,
+} from "@flump/api-contract";
 import type { UpdateChecklistRequest, UpdateProfileRequest } from "@flump/api-contract";
 import { BadRequestException } from "@nestjs/common";
 import { STUDENT_LOAN_PLANS, UserProfile } from "../../entities/user-profile.entity";
@@ -94,6 +100,27 @@ export function phoneTabsOrNull(value: unknown): Array<string> | null {
   );
 }
 
+/**
+ * The phone quick actions: known action keys, each once, none up to four. Null clears the pick back
+ * to the defaults. Anything else is a 400, never a CHECK-violation 500.
+ */
+export function quickActionsOrNull(value: unknown): Array<string> | null {
+  if (value === null) {
+    return null;
+  }
+  if (
+    Array.isArray(value) &&
+    value.length <= QUICK_ACTION_MAX &&
+    value.every(isQuickActionKey) &&
+    new Set(value).size === value.length
+  ) {
+    return [...value];
+  }
+  throw new BadRequestException(
+    `quickActions must be up to ${QUICK_ACTION_MAX} different known quick action keys or null`,
+  );
+}
+
 export function studentLoanPlansOrNull(value: unknown): Array<StudentLoanPlan> | null {
   if (value === null) {
     return null;
@@ -139,6 +166,7 @@ export function formatProfileRow(profile: UserProfile) {
     birthYear: profile.birthYear ?? null,
     checkInDay: profile.checkInDay ?? null,
     phoneTabs: Array.isArray(profile.phoneTabs) ? profile.phoneTabs : null,
+    quickActions: Array.isArray(profile.quickActions) ? profile.quickActions : null,
     studentLoanPlans: profile.studentLoanPlans ?? null,
     housingStatus: profile.housingStatus ?? null,
     monthlyHousingCost: profile.monthlyHousingCost ?? null,

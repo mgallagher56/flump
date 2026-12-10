@@ -48,6 +48,7 @@ import {
   moneyOrNull,
   oneOfOrNull,
   phoneTabsOrNull,
+  quickActionsOrNull,
   PROFILE_UPDATE_DEFAULTS,
   ProfileLifecycle,
   ProfileView,
@@ -413,6 +414,9 @@ export class UserProfileService implements ProfileLifecycle {
     }
     if (body.phoneTabs !== undefined) {
       profile.phoneTabs = phoneTabsOrNull(body.phoneTabs);
+    }
+    if (body.quickActions !== undefined) {
+      profile.quickActions = quickActionsOrNull(body.quickActions);
     }
     if (body.studentLoanPlans !== undefined) {
       profile.studentLoanPlans = studentLoanPlansOrNull(body.studentLoanPlans);

@@ -9,6 +9,7 @@ export * from "./domains/invoicing.js";
 export * from "./domains/mcp-tokens.js";
 export * from "./domains/phone-tabs.js";
 export * from "./domains/profile.js";
+export * from "./domains/quick-actions.js";
 export * from "./domains/retirement.js";
 export * from "./domains/snapshots.js";
 export * from "./domains/tax.js";

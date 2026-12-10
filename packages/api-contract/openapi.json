@@ -21584,6 +21584,20 @@
                     "propertyOwnershipShare": {
                       "type": "number"
                     },
+                    "quickActions": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "rentalIncomeMonthly": {
                       "anyOf": [
                         {
@@ -21689,6 +21703,7 @@
                     "netWorthCountsStudentLoan",
                     "partnerMode",
                     "phoneTabs",
+                    "quickActions",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -22036,6 +22051,29 @@
                     "minimum": 0,
                     "type": "number"
                   },
+                  "quickActions": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "enum": [
+                            "addAccount",
+                            "addExpense",
+                            "logWork",
+                            "checkIn",
+                            "addDebt",
+                            "addPensionPot",
+                            "addSavingsAccount"
+                          ],
+                          "type": "string"
+                        },
+                        "maxItems": 4,
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "rentalIncomeMonthly": {
                     "anyOf": [
                       {
@@ -22293,6 +22331,20 @@
                     "propertyOwnershipShare": {
                       "type": "number"
                     },
+                    "quickActions": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "rentalIncomeMonthly": {
                       "anyOf": [
                         {
@@ -22398,6 +22450,7 @@
                     "netWorthCountsStudentLoan",
                     "partnerMode",
                     "phoneTabs",
+                    "quickActions",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -22743,6 +22796,20 @@
                     "propertyOwnershipShare": {
                       "type": "number"
                     },
+                    "quickActions": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "rentalIncomeMonthly": {
                       "anyOf": [
                         {
@@ -22848,6 +22915,7 @@
                     "netWorthCountsStudentLoan",
                     "partnerMode",
                     "phoneTabs",
+                    "quickActions",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -23468,6 +23536,20 @@
                         "propertyOwnershipShare": {
                           "type": "number"
                         },
+                        "quickActions": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "rentalIncomeMonthly": {
                           "anyOf": [
                             {
@@ -23573,6 +23655,7 @@
                         "netWorthCountsStudentLoan",
                         "partnerMode",
                         "phoneTabs",
+                        "quickActions",
                         "createdAt",
                         "updatedAt"
                       ],
