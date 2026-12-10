@@ -26,6 +26,8 @@ sections:
       - account-balance
       - account-type
       - card-limit-and-zero-percent-end
+      # Overdrawn current accounts, read-only, at the user's share.
+      - ownership-share
 
   - id: scenario-zone
     component: apps/mobile/src/components/PayExtraTool/PayExtraTool.tsx

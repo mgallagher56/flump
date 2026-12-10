@@ -24,7 +24,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Joint ownership and the user's share of an account](#ownership-share)                                                                   | fact   | accounts    | Broken                                    |
 | [Interest rate on an account](#account-rate)                                                                                             | fact   | accounts    | Holds                                     |
 | [Monthly amount on an account (saving, pot payment, debt payment, mortgage payment)](#account-monthly-amount)                            | fact   | accounts    | Duplicated (two stores that can disagree) |
-| [Credit limit and 0% end date](#card-limit-and-zero-percent-end)                                                                         | fact   | accounts    | Holds                                     |
+| [Credit limit (or arranged overdraft limit) and 0% end date](#card-limit-and-zero-percent-end)                                           | fact   | accounts    | Holds                                     |
 | [Mortgage term left and fix end date](#mortgage-term-and-fix-end)                                                                        | fact   | home        | Holds                                     |
 | [Value of a property](#home-value)                                                                                                       | fact   | home        | Holds                                     |
 | [Whether a property is the home or a rental](#property-kind)                                                                             | fact   | home        | Holds                                     |
@@ -660,7 +660,7 @@ Read by:
 - Id: `account-rate` (stored fact)
 - Verdict: Holds. Findings: SD-8. Links: L08, L40, L44.
 - Source of truth: `accounts.interest_rate` in `apps/backend/src/entities/account.entity.ts`
-- Note: SD-8 fixed. The Accounts form (web and mobile) shows a rate field for every type the engine's accountFieldSet gives one, so a rate no longer needs a second page.
+- Note: SD-8 fixed. The Accounts form (web and mobile) shows a rate field for every type the engine's accountFieldSet gives one, so a rate no longer needs a second page. On a Current account the column holds the arranged overdraft's interest rate (EAR), set in the form's Overdraft section; nothing reads it as savings interest (savings figures read Saving and Investment only, and a current account never counts towards retirement). A type change to or from Current clears it in the form (withAccountType).
 
 Other stores:
 
@@ -729,14 +729,14 @@ Read by:
 - Mobile app Budget: `apps/mobile/src/features/budget/useBudgetData.ts` (linked savings and debt lines)
 - Mobile app Monthly check-in: `apps/mobile/src/features/check-in/useCheckInData.ts`
 
-### Credit limit and 0% end date
+### Credit limit (or arranged overdraft limit) and 0% end date
 
 <a id="card-limit-and-zero-percent-end"></a>
 
 - Id: `card-limit-and-zero-percent-end` (stored fact)
 - Verdict: Holds. Findings: SD-4, SD-5. Links: L44, L72.
 - Source of truth: `accounts.credit_limit, accounts.promo_zero_percent_until` in `apps/backend/src/entities/account.entity.ts`
-- Note: SD-4 fixed: the payoff schedule charges the rate after the deal (the saved one, or an assumed 24.9% that is labelled) from the 0% end date, on Debt, the Dashboard, the AI tools and the mobile app. SD-5: the credit limit is shown and passed to the AI tools only, which is not a defect.
+- Note: SD-4 fixed: the payoff schedule charges the rate after the deal (the saved one, or an assumed 24.9% that is labelled) from the 0% end date, on Debt, the Dashboard, the AI tools and the mobile app. SD-5: the credit limit is shown and passed to the AI tools only, which is not a defect. accounts.credit_limit is a card's limit or, on a Current account, its arranged overdraft limit (owner, 10 December 2026), shown on the Debt page's read-only row for an overdrawn current account (getOverdrawnCurrentAccounts). The 0% end date is for cards and saved Overdraft accounts only (PROMO_RATE_ACCOUNT_TYPES).
 
 Other stores:
 
