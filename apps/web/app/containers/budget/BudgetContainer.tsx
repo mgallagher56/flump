@@ -305,7 +305,7 @@ const BudgetContainer: FC = () => {
   }, [setupParam, setSearchParams]);
 
   // "?add=1" (the phone quick action "Add an expense") opens the editor with the top spending
-  // section's add row open. Only that editor starts adding: the other ways in reset it. An empty budget has no editor yet: the wizard, its one way in, opens.
+  // everyday expenses add row open (the first spending section if there is none). Only that editor starts adding: the other ways in reset it. An empty budget has no editor yet: the wizard, its one way in, opens.
   const [startAdding, setStartAdding] = useState(false);
   useAddParam(() => {
     if (isBudgetEmpty) {
