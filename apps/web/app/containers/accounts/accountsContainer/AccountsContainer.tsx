@@ -1,5 +1,5 @@
 import type { RawAccountDetail } from "@flump/finance-engine";
-import { netWorthBasisFromProfile, propertyPrefillFor } from "@flump/finance-engine";
+import { DEFAULT_NET_WORTH_BASIS, propertyPrefillFor } from "@flump/finance-engine";
 import type { MortgageLike } from "@flump/finance-engine";
 import { Plus } from "@flump/icons/web";
 import { Button, EmptyState, PageBody, PageHeader } from "@repo/ui";
@@ -197,7 +197,8 @@ const AccountsContainer: FC = () => {
       <CheckInSheet
         accountDetails={accountDetails as Array<RawAccountDetail>}
         accounts={accounts}
-        basis={netWorth?.basis ?? netWorthBasisFromProfile(userProfile)}
+        // Net worth is there whenever accounts are; with none the check-in has no summary to count.
+        basis={netWorth?.basis ?? DEFAULT_NET_WORTH_BASIS}
         checkedIn={!!latestCheckInMonth && latestCheckInMonth >= londonMonth()}
         currentMonth={londonMonth()}
         onOpenChange={setCheckInOpen}

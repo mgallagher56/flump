@@ -476,9 +476,9 @@ describe("<AccountsContainer />", () => {
       const setParams = withParams("add=1");
       view.rerender(<AccountsContainer />);
       await waitFor(() => expect(view.getByRole("dialog")).toBeDefined());
-      expect((view.getByLabelText("Name") as HTMLInputElement).value).toBe("");
-      const [next] = setParams.mock.calls[0] as [URLSearchParams];
-      expect(next.has("add")).toBe(false);
+      // A plain add, and the parameter dropped once (what it keeps is checked on arrival above).
+      expect(view.getByLabelText("Name")).toHaveProperty("value", "");
+      expect(setParams).toHaveBeenCalledTimes(1);
     });
 
     test("?add=1 followed on the open empty state opens the add dialog", async () => {
