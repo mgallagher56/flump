@@ -16,6 +16,21 @@ describe("ErrorResponse", () => {
     expect(ErrorResponse.safeParse(withIssues).success).toBe(true);
   });
 
+  it("carries an import_conflict's refused refs and codes, and nothing else in them", () => {
+    const conflict = {
+      ...ok,
+      code: "import_conflict",
+      conflicts: [{ ref: "wl-1", code: "stale_target" }],
+    };
+    expect(ErrorResponse.safeParse(conflict).success).toBe(true);
+    expect(ERROR_CODES).toContain("import_conflict");
+    expect(ERROR_CODES).toContain("delete_confirmation_required");
+    const withValue = { ...conflict, conflicts: [{ ref: "wl-1", code: "locked", title: "x" }] };
+    expect(ErrorResponse.safeParse(withValue).success).toBe(false);
+    const textRef = { ...conflict, conflicts: [{ ref: "my work", code: "locked" }] };
+    expect(ErrorResponse.safeParse(textRef).success).toBe(false);
+  });
+
   it("is strict and needs a request id and a snake_case code", () => {
     expect(ErrorResponse.safeParse({ ...ok, statusCode: 404 }).success).toBe(false);
     expect(ErrorResponse.safeParse({ code: "not_found", message: "x" }).success).toBe(false);

@@ -7,6 +7,7 @@ import {
   ImportPreviewResponse,
   MAX_IMPORT_ROWS,
   PreviewImportRequest,
+  StageChangesRequest,
   StageImportRequest,
 } from "./domains/imports.js";
 import { allRoutes } from "./manifest.js";
@@ -135,5 +136,111 @@ describe("import contract (E17 PR C)", () => {
       counts: { ...view.counts, new: 1, overwrite: 0, unchanged: 0, skipped: 0 },
     };
     expect(checkAgainst(ImportBatchResponse, committed).ok).toBe(true);
+  });
+});
+
+const refs = (n: number) => Array.from({ length: n }, (_, i) => `r${i}`);
+
+describe("change set contract (agent change sets PR A)", () => {
+  const preview = {
+    batchId: BATCH,
+    status: "staged",
+    expiresAt: "2026-11-21T10:00:00.000Z",
+    accounts: [],
+    rows: [],
+    totals: { new: 0, overwrite: 0, unchanged: 0, needsTick: 0, errors: 0 },
+  };
+
+  it("fills the new batch fields with the values that are true of an older backend", () => {
+    const parsed = ImportBatchResponse.parse(view);
+    expect(parsed.mode).toBe("import");
+    expect(parsed.changeErrors).toEqual([]);
+    expect(parsed.counts.changes).toEqual({
+      add: 0,
+      edit: 0,
+      delete: 0,
+      saved: null,
+      skipped: null,
+      conflicts: null,
+    });
+    const fromOld = ImportPreviewResponse.parse(preview);
+    expect(fromOld.mode).toBe("import");
+    expect(fromOld.changes).toEqual([]);
+  });
+
+  it("carries change errors by ref, code and schema key path only", () => {
+    const changes = {
+      ...view,
+      mode: "changes",
+      changeErrors: [{ ref: "r1", code: "invalid_fields", field: "hoursWorked" }],
+    };
+    expect(checkAgainst(ImportBatchResponse, changes).ok).toBe(true);
+    const withValue = {
+      ...changes,
+      changeErrors: [{ ref: "r1", code: "invalid_fields", value: 3 }],
+    };
+    expect(checkAgainst(ImportBatchResponse, withValue).ok).toBe(false);
+    const textField = {
+      ...changes,
+      changeErrors: [{ ref: "r1", code: "unknown_field", field: "a b" }],
+    };
+    expect(checkAgainst(ImportBatchResponse, textField).ok).toBe(false);
+    const badCode = { ...changes, changeErrors: [{ ref: "r1", code: "made_up" }] };
+    expect(checkAgainst(ImportBatchResponse, badCode).ok).toBe(false);
+  });
+
+  it("accepts a preview row of a change set and refuses an unknown status or format", () => {
+    const row = {
+      ref: "r1",
+      kind: "work_log",
+      action: "edit",
+      status: "conflict",
+      code: "stale_target",
+      possibleDuplicate: false,
+      title: "Logo design",
+      fields: [{ name: "hoursWorked", before: 2, after: 3, format: "number" }],
+    };
+    const ok = { ...preview, mode: "changes", changes: [row] };
+    expect(checkAgainst(ImportPreviewResponse, ok).ok).toBe(true);
+    expect(
+      checkAgainst(ImportPreviewResponse, { ...ok, changes: [{ ...row, status: "maybe" }] }).ok,
+    ).toBe(false);
+    const badFormat = { ...row, fields: [{ ...row.fields[0], format: "percent" }] };
+    expect(checkAgainst(ImportPreviewResponse, { ...ok, changes: [badFormat] }).ok).toBe(false);
+  });
+
+  it("takes ticked refs and confirmDeletes only as the literal true", () => {
+    expect(checkAgainst(CommitImportRequest, { rows: ["r1"], confirmDeletes: true }).ok).toBe(true);
+    expect(checkAgainst(CommitImportRequest, { rows: ["r1"], confirmDeletes: false }).ok).toBe(
+      false,
+    );
+    expect(checkAgainst(CommitImportRequest, { rows: ["r1"], confirmDeletes: "true" }).ok).toBe(
+      false,
+    );
+    expect(checkAgainst(CommitImportRequest, { rows: ["not a ref"] }).ok).toBe(false);
+    expect(checkAgainst(CommitImportRequest, { rows: refs(MAX_IMPORT_ROWS) }).ok).toBe(true);
+    expect(checkAgainst(CommitImportRequest, { rows: refs(MAX_IMPORT_ROWS + 1) }).ok).toBe(false);
+  });
+
+  it("stages any snake_case kind, at most 5,000 changes, with strict rows", () => {
+    const change = { ref: "r1", kind: "tax_record", action: "add", fields: { a: 1 } };
+    const ok = { idempotencyKey: "chunk-0001", changes: [change] };
+    expect(checkAgainst(StageChangesRequest, ok).ok).toBe(true);
+    expect(
+      checkAgainst(StageChangesRequest, { ...ok, changes: [{ ...change, kind: "Tax Record" }] }).ok,
+    ).toBe(false);
+    expect(
+      checkAgainst(StageChangesRequest, { ...ok, changes: [{ ...change, action: "upsert" }] }).ok,
+    ).toBe(false);
+    expect(
+      checkAgainst(StageChangesRequest, { ...ok, changes: [{ ...change, userId: "u" }] }).ok,
+    ).toBe(false);
+    const many = (n: number) => Array.from({ length: n }, (_, i) => ({ ...change, ref: `r${i}` }));
+    expect(checkAgainst(StageChangesRequest, { ...ok, changes: many(MAX_IMPORT_ROWS) }).ok).toBe(
+      true,
+    );
+    expect(
+      checkAgainst(StageChangesRequest, { ...ok, changes: many(MAX_IMPORT_ROWS + 1) }).ok,
+    ).toBe(false);
   });
 });
