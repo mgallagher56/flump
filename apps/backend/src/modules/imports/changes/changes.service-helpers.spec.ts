@@ -1,0 +1,478 @@
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+  PreconditionFailedException,
+} from "@nestjs/common";
+import type { EntityManager } from "typeorm";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { z } from "zod";
+import type { StagedChange, UndoEntry } from "../../../entities/import-batch.entity";
+import { caught } from "../../../testing/caught";
+import type { ChangeError } from "../imports.types";
+import type { ChangeHandler, StageLoad } from "./change-handler";
+import {
+  applyChanges,
+  parseStageChanges,
+  previewChanges,
+  revertChanges,
+  validateChanges,
+} from "./changes.service-helpers";
+
+// The orchestration over one fake kind. The work log handler and the real database are pinned by
+// work-log.handler.spec.ts and imports-changes.integration.spec.ts.
+
+const T1 = new Date("2026-12-01T10:00:00.000Z");
+const T2 = new Date("2026-12-02T10:00:00.000Z");
+const ETAG_T1 = `"${T1.toISOString()}"`;
+const ETAG_T2 = `"${T2.toISOString()}"`;
+const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const OWNER = ["user", "cs"].join("-");
+
+const AddSchema = z.strictObject({ label: z.string().min(1), hours: z.number().min(0) });
+const EditSchema = z.strictObject({
+  label: z.string().min(1).optional(),
+  hours: z.number().min(0).optional(),
+  note: z.string().nullable().optional(),
+});
+
+/** The fake kind's live records, by id. */
+const live = new Map<string, StageLoad>();
+const calls: Array<string> = [];
+const fake = {
+  kind: "work_log",
+  actions: ["add", "edit", "delete"],
+  addSchema: AddSchema,
+  editSchema: EditSchema,
+  snapshotSchema: z.strictObject({ id: z.string() }),
+  listIds: vi.fn(async () => []),
+  loadForStage: vi.fn(async (_m: EntityManager, _u: string, id: string) => live.get(id) ?? null),
+  findDuplicate: vi.fn(async () => false),
+  applyAdd: vi.fn(async () => {
+    calls.push("add");
+    return { id: uuid(99), updatedAt: T2 };
+  }),
+  applyEdit: vi.fn(async (_m: EntityManager, _u: string, id: string) => {
+    calls.push(`edit:${id}`);
+    return { updatedAt: T2 };
+  }),
+  applyDelete: vi.fn(async (_m: EntityManager, _u: string, id: string) => {
+    calls.push(`delete:${id}`);
+    return { snapshot: { id } };
+  }),
+  restore: vi.fn(async (): Promise<"restored" | "kept"> => "restored"),
+  project: vi.fn((change: StagedChange) => ({ title: `t:${change.ref}`, fields: [] })),
+} satisfies ChangeHandler;
+
+vi.mock("./change-registry", () => ({
+  handlerFor: (kind: string) => (kind === "work_log" ? fake : undefined),
+}));
+
+/** A manager whose `transaction` runs the work on itself, as a savepoint would. */
+const transaction = vi.fn(async <R>(work: (em: EntityManager) => Promise<R>): Promise<R> =>
+  work(m),
+);
+const m: EntityManager = Object.assign(Object.create(null), { transaction });
+
+type Row = Parameters<typeof validateChanges>[3][number];
+const validate = (rows: Array<Row>, existing: Array<StagedChange> = []) =>
+  validateChanges(m, OWNER, existing, rows);
+
+beforeEach(() => {
+  live.clear();
+  calls.length = 0;
+  vi.clearAllMocks();
+  live.set(uuid(1), { etag: ETAG_T1, prior: { label: "Design work", hours: 3, note: null } });
+});
+
+describe("validateChanges", () => {
+  it("accepts an add with the schema's parsed fields and no target", async () => {
+    const out = await validate([
+      { ref: "a1", kind: "work_log", action: "add", fields: { label: "Site visit", hours: 2 } },
+    ]);
+    expect(out.errors).toEqual([]);
+    expect(out.accepted).toEqual([
+      { ref: "a1", kind: "work_log", action: "add", fields: { label: "Site visit", hours: 2 } },
+    ]);
+  });
+
+  it("keeps the target's version and prior values on an edit and a delete", async () => {
+    live.set(uuid(2), { etag: ETAG_T2, prior: { label: "Other", hours: 1 } });
+    const out = await validate([
+      { ref: "e1", kind: "work_log", action: "edit", targetId: uuid(1), fields: { hours: 4 } },
+      { ref: "d1", kind: "work_log", action: "delete", targetId: uuid(2).toUpperCase() },
+    ]);
+    expect(out.errors).toEqual([]);
+    expect(out.accepted).toEqual([
+      {
+        ref: "e1",
+        kind: "work_log",
+        action: "edit",
+        targetId: uuid(1),
+        baseEtag: ETAG_T1,
+        fields: { hours: 4 },
+        prior: { label: "Design work", hours: 3, note: null },
+      },
+      // The id is stored lower-case, as the database returns it.
+      {
+        ref: "d1",
+        kind: "work_log",
+        action: "delete",
+        targetId: uuid(2),
+        baseEtag: ETAG_T2,
+        prior: { label: "Other", hours: 1 },
+      },
+    ]);
+  });
+
+  it.each<[string, Row, Omit<ChangeError, "ref">]>([
+    [
+      "invalid_fields with the schema key path",
+      { ref: "r", kind: "work_log", action: "add", fields: { label: "x", hours: -1 } },
+      { code: "invalid_fields", field: "hours" },
+    ],
+    [
+      "unknown_field without echoing the key",
+      { ref: "r", kind: "work_log", action: "add", fields: { label: "x", hours: 1, userId: "u" } },
+      { code: "unknown_field" },
+    ],
+    [
+      "unknown_field for an add that names a target",
+      {
+        ref: "r",
+        kind: "work_log",
+        action: "add",
+        targetId: uuid(1),
+        fields: { label: "x", hours: 1 },
+      },
+      { code: "unknown_field" },
+    ],
+    [
+      "missing_target for an edit with no id",
+      { ref: "r", kind: "work_log", action: "edit", fields: { hours: 1 } },
+      { code: "missing_target" },
+    ],
+    [
+      "missing_target for a delete with no id",
+      { ref: "r", kind: "work_log", action: "delete" },
+      { code: "missing_target" },
+    ],
+    [
+      "target_not_found for an id that is not a UUID",
+      { ref: "r", kind: "work_log", action: "delete", targetId: "wl_abc" },
+      { code: "target_not_found" },
+    ],
+    [
+      "target_not_found for an id the user does not have",
+      { ref: "r", kind: "work_log", action: "delete", targetId: uuid(7) },
+      { code: "target_not_found" },
+    ],
+    [
+      "stale_target for a version that is not current",
+      { ref: "r", kind: "work_log", action: "delete", targetId: uuid(1), version: ETAG_T2 },
+      { code: "stale_target" },
+    ],
+    [
+      "stale_target for a version that is not an ETag",
+      { ref: "r", kind: "work_log", action: "delete", targetId: uuid(1), version: "v1" },
+      { code: "stale_target" },
+    ],
+    [
+      "no_change for an edit with no fields",
+      { ref: "r", kind: "work_log", action: "edit", targetId: uuid(1), fields: {} },
+      { code: "no_change" },
+    ],
+    [
+      "no_change for an edit to the values already held (text trimmed, empty as null)",
+      {
+        ref: "r",
+        kind: "work_log",
+        action: "edit",
+        targetId: uuid(1),
+        fields: { label: " Design work ", hours: 3, note: "" },
+      },
+      { code: "no_change" },
+    ],
+    [
+      "kind_not_available for a kind with no handler",
+      { ref: "r", kind: "tax_record", action: "add", fields: {} },
+      { code: "kind_not_available" },
+    ],
+    [
+      "fields_on_delete",
+      { ref: "r", kind: "work_log", action: "delete", targetId: uuid(1), fields: {} },
+      { code: "fields_on_delete" },
+    ],
+  ])("refuses with %s", async (_name, row, error) => {
+    const out = await validate([row]);
+    expect(out.accepted).toEqual([]);
+    expect(out.errors).toEqual([{ ref: "r", ...error }]);
+  });
+
+  it("accepts the current version and an edit that changes one of several fields", async () => {
+    const out = await validate([
+      {
+        ref: "e",
+        kind: "work_log",
+        action: "edit",
+        targetId: uuid(1),
+        version: ETAG_T1,
+        fields: { label: "Design work", hours: 3.5 },
+      },
+    ]);
+    expect(out.errors).toEqual([]);
+    expect(out.accepted.map((c) => c.ref)).toEqual(["e"]);
+  });
+
+  it("refuses an edit or delete of a record a domain rule locks", async () => {
+    live.set(uuid(3), { etag: ETAG_T1, prior: {}, blocked: "locked" });
+    const out = await validate([
+      { ref: "x", kind: "work_log", action: "delete", targetId: uuid(3) },
+      { ref: "y", kind: "work_log", action: "edit", targetId: uuid(3), fields: { hours: 9 } },
+    ]);
+    expect(out.errors).toEqual([
+      { ref: "x", code: "locked" },
+      { ref: "y", code: "locked" },
+    ]);
+  });
+
+  it("refuses a ref or a target already staged, in this call or an earlier chunk", async () => {
+    const earlier: StagedChange = {
+      ref: "old",
+      kind: "work_log",
+      action: "delete",
+      targetId: uuid(1),
+      baseEtag: ETAG_T1,
+      prior: {},
+    };
+    live.set(uuid(2), { etag: ETAG_T2, prior: { hours: 1 } });
+    const out = await validate(
+      [
+        { ref: "old", kind: "work_log", action: "add", fields: { label: "x", hours: 1 } },
+        { ref: "n1", kind: "work_log", action: "edit", targetId: uuid(1), fields: { hours: 5 } },
+        { ref: "n2", kind: "work_log", action: "delete", targetId: uuid(2) },
+        { ref: "n2", kind: "work_log", action: "add", fields: { label: "y", hours: 1 } },
+        { ref: "n3", kind: "work_log", action: "edit", targetId: uuid(2), fields: { hours: 5 } },
+      ],
+      [earlier],
+    );
+    expect(out.accepted.map((c) => c.ref)).toEqual(["n2"]);
+    expect(out.errors).toEqual([
+      { ref: "old", code: "duplicate_ref" },
+      { ref: "n1", code: "duplicate_target" },
+      { ref: "n2", code: "duplicate_ref" },
+      { ref: "n3", code: "duplicate_target" },
+    ]);
+  });
+});
+
+describe("parseStageChanges", () => {
+  const change = { ref: "r", kind: "work_log", action: "add" as const };
+
+  it("refuses more than 5,000 changes with the cap message, and allows 5,000", () => {
+    const at = Array.from({ length: 5000 }, (_, i) => ({ ...change, ref: `r${i}` }));
+    expect(parseStageChanges({ idempotencyKey: "key-12345", changes: at }).changes).toHaveLength(
+      5000,
+    );
+    expect(() =>
+      parseStageChanges({ idempotencyKey: "key-12345", changes: [...at, change] }),
+    ).toThrow(new BadRequestException("At most 5000 rows per import"));
+  });
+
+  it("answers a batch id that is not a UUID as a missing import", () => {
+    expect(() =>
+      parseStageChanges({ batchId: "nope", idempotencyKey: "key-12345", changes: [] }),
+    ).toThrow(NotFoundException);
+  });
+
+  it("names the path of a shape problem, never the value", () => {
+    expect(() =>
+      parseStageChanges({
+        idempotencyKey: "key-12345",
+        changes: [{ ...change, ref: "secret text!" }],
+      }),
+    ).toThrow(new BadRequestException("Invalid change set input at changes.0.ref"));
+  });
+
+  it("lower-cases the batch id", () => {
+    expect(
+      parseStageChanges({
+        batchId: uuid(5).toUpperCase(),
+        idempotencyKey: "key-12345",
+        changes: [],
+      }).batchId,
+    ).toBe(uuid(5));
+  });
+});
+
+const staged = (
+  over: Partial<StagedChange> & Pick<StagedChange, "ref" | "action">,
+): StagedChange => ({ kind: "work_log", ...over });
+
+describe("previewChanges", () => {
+  it("marks ready, conflict (changed or gone) and blocked rows, and checks adds for duplicates", async () => {
+    live.set(uuid(3), { etag: ETAG_T1, prior: {}, blocked: "locked" });
+    fake.findDuplicate.mockResolvedValueOnce(true);
+    const rows = await previewChanges(m, OWNER, [
+      staged({ ref: "a", action: "add", fields: { label: "x", hours: 1 } }),
+      staged({
+        ref: "b",
+        action: "edit",
+        targetId: uuid(1),
+        baseEtag: ETAG_T1,
+        fields: { hours: 2 },
+      }),
+      staged({ ref: "c", action: "delete", targetId: uuid(1), baseEtag: ETAG_T2 }),
+      staged({ ref: "d", action: "delete", targetId: uuid(8), baseEtag: ETAG_T1 }),
+      staged({ ref: "e", action: "delete", targetId: uuid(3), baseEtag: ETAG_T1 }),
+    ]);
+    expect(
+      rows.map((r) => [r.ref, r.status, r.code ?? null, r.possibleDuplicate, r.title]),
+    ).toEqual([
+      ["a", "ready", null, true, "t:a"],
+      ["b", "ready", null, false, "t:b"],
+      ["c", "conflict", "stale_target", false, "t:c"],
+      ["d", "conflict", "target_not_found", false, "t:d"],
+      ["e", "blocked", "locked", false, "t:e"],
+    ]);
+    expect(fake.findDuplicate).toHaveBeenCalledTimes(1);
+    // A delete is projected over the live record, not the staged prior.
+    expect(fake.project).toHaveBeenCalledWith(
+      expect.objectContaining({ ref: "b" }),
+      live.get(uuid(1))?.prior,
+    );
+  });
+});
+
+describe("applyChanges", () => {
+  const add = staged({ ref: "a", action: "add", fields: { label: "x", hours: 1 } });
+  const edit = staged({
+    ref: "e",
+    action: "edit",
+    targetId: uuid(1),
+    baseEtag: ETAG_T1,
+    fields: { hours: 4 },
+    prior: { label: "Design work", hours: 3, note: null },
+  });
+
+  it("writes adds, then edits, then deletes, and returns the undo data", async () => {
+    live.set(uuid(2), { etag: ETAG_T2, prior: {} });
+    const del = staged({ ref: "d", action: "delete", targetId: uuid(2), baseEtag: ETAG_T2 });
+    const undo = await applyChanges(m, OWNER, [del, edit, add]);
+    expect(calls).toEqual(["add", `edit:${uuid(1)}`, `delete:${uuid(2)}`]);
+    expect(fake.applyEdit).toHaveBeenCalledWith(m, OWNER, uuid(1), { hours: 4 }, T1);
+    expect(fake.applyDelete).toHaveBeenCalledWith(m, OWNER, uuid(2), T2);
+    expect(undo).toEqual<Array<UndoEntry>>([
+      {
+        ref: "a",
+        kind: "work_log",
+        action: "add",
+        targetId: uuid(99),
+        writtenEtag: ETAG_T2,
+        snapshot: null,
+      },
+      // Only the edited field's prior value is kept for the undo.
+      {
+        ref: "e",
+        kind: "work_log",
+        action: "edit",
+        targetId: uuid(1),
+        writtenEtag: ETAG_T2,
+        snapshot: { hours: 3 },
+      },
+      {
+        ref: "d",
+        kind: "work_log",
+        action: "delete",
+        targetId: uuid(2),
+        writtenEtag: null,
+        snapshot: { id: uuid(2) },
+      },
+    ]);
+  });
+
+  it("refuses with every conflicting ref before writing anything", async () => {
+    const stale = staged({ ref: "s", action: "delete", targetId: uuid(1), baseEtag: ETAG_T2 });
+    const gone = staged({ ref: "g", action: "delete", targetId: uuid(9), baseEtag: ETAG_T1 });
+    const error = await caught(applyChanges(m, OWNER, [add, stale, gone]), ConflictException);
+    expect(error.getResponse()).toEqual({
+      code: "import_conflict",
+      message: "Some changes can no longer be saved. Nothing was saved. Review the changes again.",
+      conflicts: [
+        { ref: "s", code: "stale_target" },
+        { ref: "g", code: "target_not_found" },
+      ],
+    });
+    expect(calls).toEqual([]);
+  });
+
+  it.each([
+    ["stale_target", new PreconditionFailedException()],
+    ["target_not_found", new NotFoundException()],
+    ["locked", new ConflictException()],
+  ])("turns a domain refusal at write time into an import_conflict (%s)", async (code, thrown) => {
+    fake.applyEdit.mockRejectedValueOnce(thrown);
+    const error = await caught(applyChanges(m, OWNER, [edit]), ConflictException);
+    expect(error.getResponse()).toMatchObject({
+      code: "import_conflict",
+      conflicts: [{ ref: "e", code }],
+    });
+  });
+
+  it("lets an unexpected error through unchanged", async () => {
+    const boom = new Error("database down");
+    fake.applyAdd.mockRejectedValueOnce(boom);
+    await expect(applyChanges(m, OWNER, [add])).rejects.toBe(boom);
+  });
+});
+
+const entry = (over: Partial<UndoEntry> & Pick<UndoEntry, "ref" | "action">): UndoEntry => ({
+  kind: "work_log",
+  targetId: uuid(1),
+  writtenEtag: ETAG_T2,
+  snapshot: null,
+  ...over,
+});
+
+describe("revertChanges", () => {
+  it("undoes last change first: removes adds, puts edits back, restores deletes", async () => {
+    const result = await revertChanges(m, OWNER, [
+      entry({ ref: "a", action: "add", targetId: uuid(4) }),
+      entry({ ref: "e", action: "edit", targetId: uuid(5), snapshot: { hours: 3 } }),
+      entry({ ref: "d", action: "delete", writtenEtag: null, snapshot: { id: uuid(6) } }),
+    ]);
+    expect(result).toEqual({ restored: 2, removed: 1, kept: 0 });
+    expect(fake.restore).toHaveBeenCalledWith(m, OWNER, { id: uuid(6) });
+    expect(calls).toEqual([`edit:${uuid(5)}`, `delete:${uuid(4)}`]);
+    expect(fake.applyEdit).toHaveBeenCalledWith(m, OWNER, uuid(5), { hours: 3 }, T2);
+    expect(fake.applyDelete).toHaveBeenCalledWith(m, OWNER, uuid(4), T2);
+    // Each change in its own savepoint, so a refusal leaves no trace.
+    expect(transaction).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps a record changed since, refused by the domain, or whose id is in use again", async () => {
+    fake.applyDelete.mockRejectedValueOnce(new PreconditionFailedException());
+    fake.applyEdit.mockRejectedValueOnce(new ConflictException());
+    fake.restore.mockResolvedValueOnce("kept");
+    const result = await revertChanges(m, OWNER, [
+      entry({ ref: "a", action: "add" }),
+      entry({ ref: "e", action: "edit", snapshot: { hours: 3 } }),
+      entry({ ref: "d", action: "delete", writtenEtag: null, snapshot: { id: uuid(6) } }),
+    ]);
+    expect(result).toEqual({ restored: 0, removed: 0, kept: 3 });
+  });
+
+  it("keeps a delete whose snapshot no longer parses, without restoring it", async () => {
+    const result = await revertChanges(m, OWNER, [
+      entry({ ref: "d", action: "delete", writtenEtag: null, snapshot: { id: uuid(6), extra: 1 } }),
+    ]);
+    expect(result).toEqual({ restored: 0, removed: 0, kept: 1 });
+    expect(fake.restore).not.toHaveBeenCalled();
+  });
+
+  it("lets an unexpected error through", async () => {
+    const boom = new Error("database down");
+    fake.applyDelete.mockRejectedValueOnce(boom);
+    await expect(revertChanges(m, OWNER, [entry({ ref: "a", action: "add" })])).rejects.toBe(boom);
+  });
+});

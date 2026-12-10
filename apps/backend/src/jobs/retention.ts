@@ -15,6 +15,7 @@ import { IDEMPOTENCY_KEY_TTL_HOURS } from "@flump/api-contract";
 import { z } from "zod";
 import { allowAuditDelete } from "../audit/audit-delete-guard";
 import { parseRows } from "../common/parse-rows";
+import { BLANK_STAGED_PAYLOAD_SQL } from "../entities/import-batch.entity";
 
 /**
  * One dedicated connection that runs a parameterised query: a TypeORM QueryRunner or a pg client.
@@ -76,10 +77,9 @@ export const RETENTION_POLICIES: ReadonlyArray<RetentionPolicy> = [
     // does the same, with the same SQL, for users who never come back. The cleared batch then goes
     // 30 days after this change, by the policy above.
     where: `"status" = 'staged' AND "expires_at" <= $1::timestamptz`,
-    clear: `"status" = 'expired', "updated_at" = $1::timestamptz,
-            "payload" = jsonb_set(jsonb_set("payload", '{accounts}', '[]'), '{balances}', '[]')`,
+    clear: `"status" = 'expired', "updated_at" = $1::timestamptz, ${BLANK_STAGED_PAYLOAD_SQL}`,
     reason:
-      "an import not confirmed within 7 days is cleared: its staged names and values are dropped (D4, imports copy)",
+      "an import not confirmed within 7 days is cleared: its staged names, values and changes are dropped (D4, imports copy)",
   },
   {
     name: "mcp_tokens_closed",

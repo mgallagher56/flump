@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type { IncomingHttpHeaders } from "node:http";
 import { errorCodeForStatus } from "@flump/api-contract";
-import type { ErrorIssue, ErrorResponse, ValidationIssue } from "@flump/api-contract";
+import type {
+  ErrorConflict,
+  ErrorIssue,
+  ErrorResponse,
+  ValidationIssue,
+} from "@flump/api-contract";
 import { Catch, HttpException, Logger } from "@nestjs/common";
 import type { ArgumentsHost, ExceptionFilter } from "@nestjs/common";
 import { reportException } from "../observability/report";
@@ -9,6 +14,9 @@ import { reportException } from "../observability/report";
 const SAFE_REQUEST_ID = /^[A-Za-z0-9._-]{1,64}$/;
 const SNAKE_CODE = /^[a-z][a-z0-9_]{1,63}$/;
 const MAX_ISSUES = 20;
+/** As many refused rows as a stage call lists (imports MAX_ERRORS_LISTED). */
+const MAX_CONFLICTS = 100;
+const CONFLICT_REF = /^[A-Za-z0-9_.-]{1,64}$/;
 const MAX_TEXT = 300;
 
 /** The message for every unexpected failure: no stack, class name or provider text. */
@@ -39,6 +47,8 @@ export interface ErrorDescription {
   code: string;
   message: string;
   issues?: Array<ErrorIssue>;
+  /** `import_conflict` only: the refused change refs and why. */
+  conflicts?: Array<ErrorConflict>;
   /** Extra response headers, for example Retry-After on a database timeout. */
   headers?: Record<string, string>;
 }
@@ -60,6 +70,24 @@ const issuesFrom = (raw: unknown): Array<ErrorIssue> | undefined => {
         ]
       : [],
   );
+};
+
+/** Conflict rows of an `import_conflict`: a ref and a snake_case code each, anything else dropped. */
+const conflictsFrom = (raw: unknown): Array<ErrorConflict> | undefined => {
+  if (!Array.isArray(raw)) {
+    return undefined;
+  }
+  return raw
+    .slice(0, MAX_CONFLICTS)
+    .flatMap((item: Partial<ErrorConflict>) =>
+      item &&
+      typeof item.ref === "string" &&
+      CONFLICT_REF.test(item.ref) &&
+      typeof item.code === "string" &&
+      SNAKE_CODE.test(item.code)
+        ? [{ ref: item.ref, code: item.code }]
+        : [],
+    );
 };
 
 /**
@@ -158,7 +186,17 @@ export function describeException(exception: unknown): ErrorDescription {
       message = GENERIC_ERROR_MESSAGE;
     }
     const issues = issuesFrom("issues" in fields ? fields.issues : undefined);
-    return { status, code, message: text(message), ...(issues && { issues }) };
+    const conflicts =
+      code === "import_conflict"
+        ? conflictsFrom("conflicts" in fields ? fields.conflicts : undefined)
+        : undefined;
+    return {
+      status,
+      code,
+      message: text(message),
+      ...(issues && { issues }),
+      ...(conflicts && { conflicts }),
+    };
   }
   const pgCode = pgCodeOf(exception);
   if (pgCode === PG_CHECK_VIOLATION) {
@@ -258,6 +296,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
       code: description.code,
       message: description.message,
       ...(description.issues && { issues: description.issues }),
+      ...(description.conflicts && { conflicts: description.conflicts }),
       requestId,
     };
     for (const [name, value] of Object.entries(description.headers ?? {})) {

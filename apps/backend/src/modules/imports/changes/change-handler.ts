@@ -1,0 +1,74 @@
+import type { ChangeAction, ChangeKind } from "@flump/api-contract";
+import type { EntityManager } from "typeorm";
+import type { z } from "zod";
+import type { JsonObject, JsonValue, StagedChange } from "../../../entities/import-batch.entity";
+
+/** What staging and review read about a change's target. */
+export interface StageLoad {
+  /** etagFor(updatedAt) of the target as it is now. */
+  etag: string;
+  /** The target's fields as the review page shows them (and as an edit's undo restores them). */
+  prior: JsonObject;
+  /** A domain rule refuses any change to it now (for example a work log entry on a live invoice). */
+  blocked?: "locked";
+}
+
+export type ReviewValue = string | number | boolean | null;
+
+export interface ReviewField {
+  name: string;
+  before: ReviewValue;
+  after: ReviewValue;
+  format: "text" | "money" | "date" | "number";
+}
+
+interface ReviewProjection {
+  title: string;
+  fields: Array<ReviewField>;
+}
+
+/**
+ * One kind of record a change set can add, edit or delete. A handler holds no state and no Nest
+ * dependencies: every method takes the caller's EntityManager, so staging, review, commit and undo
+ * run in the caller's transaction (and under its per-user lock). The add and edit schemas are the
+ * app's own strict request schemas, and every write goes through the domain's own write function,
+ * so a change saved from a change set obeys exactly the rules of the form.
+ *
+ * The short id kind the MCP adapter resolves ids with is added with the adapter (spec PR C).
+ */
+export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonValue = JsonValue> {
+  kind: ChangeKind;
+  actions: ReadonlyArray<ChangeAction>;
+  addSchema: z.ZodType<Add> | null;
+  editSchema: z.ZodType<Edit> | null;
+  snapshotSchema: z.ZodType<Snap>;
+  /** The ids of the user's records of this kind (for resolving the agent's short ids). */
+  listIds(em: EntityManager, userId: string): Promise<Array<{ id: string }>>;
+  /** The user's record as it is now, or null when it does not exist or is another user's. */
+  loadForStage(em: EntityManager, userId: string, targetId: string): Promise<StageLoad | null>;
+  /** True when the user already has a record that looks like this add. */
+  findDuplicate(em: EntityManager, userId: string, fields: Add): Promise<boolean>;
+  applyAdd(
+    em: EntityManager,
+    userId: string,
+    fields: Add,
+  ): Promise<{ id: string; updatedAt: Date }>;
+  /** Writes at `expected` only; a 412, 404 or 409 from the domain means the change cannot apply. */
+  applyEdit(
+    em: EntityManager,
+    userId: string,
+    id: string,
+    fields: Edit,
+    expected: Date,
+  ): Promise<{ updatedAt: Date }>;
+  applyDelete(
+    em: EntityManager,
+    userId: string,
+    id: string,
+    expected: Date,
+  ): Promise<{ snapshot: Snap }>;
+  /** Puts a deleted record back with its id and creation time; `kept` when the id exists again. */
+  restore(em: EntityManager, userId: string, snapshot: Snap): Promise<"restored" | "kept">;
+  /** The review page's view of a change; a delete's title comes from the live record. */
+  project(change: StagedChange, current: JsonObject | null): ReviewProjection;
+}

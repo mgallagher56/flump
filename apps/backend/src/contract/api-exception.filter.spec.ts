@@ -140,6 +140,61 @@ describe("ApiExceptionFilter", () => {
     });
   });
 
+  it("passes an import_conflict's refs and codes through, dropping anything else", () => {
+    const res = run(
+      new ConflictException({
+        code: "import_conflict",
+        message: "Nothing was saved.",
+        conflicts: [
+          { ref: "wl-1", code: "stale_target" },
+          { ref: "my secret text", code: "locked" },
+          { ref: "wl-2", code: "Locked!" },
+          { ref: "wl-3", code: "locked", title: "Logo design" },
+          // Not strings, though each would pass the pattern once turned into one.
+          { ref: 123, code: "locked" },
+          { ref: "wl-4", code: ["locked"] },
+          null,
+          "junk",
+        ],
+      }),
+    );
+    expect(res.statusCode).toBe(409);
+    expect(res.body).toEqual({
+      code: "import_conflict",
+      message: "Nothing was saved.",
+      conflicts: [
+        { ref: "wl-1", code: "stale_target" },
+        { ref: "wl-3", code: "locked" },
+      ],
+      requestId: REQUEST_ID,
+    });
+  });
+
+  it("leaves conflicts out when an import_conflict carries no list", () => {
+    const res = run(
+      new ConflictException({ code: "import_conflict", message: "x", conflicts: "wl-1" }),
+    );
+    expect(res.body).toEqual({ code: "import_conflict", message: "x", requestId: REQUEST_ID });
+  });
+
+  it("carries conflicts on import_conflict only", () => {
+    const res = run(
+      new ConflictException({
+        code: "conflict",
+        message: "Taken.",
+        conflicts: [{ ref: "wl-1", code: "locked" }],
+      }),
+    );
+    expect(res.body.conflicts).toBeUndefined();
+  });
+
+  it("lists at most 100 conflicts", () => {
+    const conflicts = Array.from({ length: 101 }, (_, i) => ({ ref: `r${i}`, code: "locked" }));
+    const res = run(new ConflictException({ code: "import_conflict", message: "x", conflicts }));
+    expect(res.body.conflicts).toHaveLength(100);
+    expect(res.body.conflicts?.at(-1)).toEqual({ ref: "r99", code: "locked" });
+  });
+
   it("keeps a named snake_case code from `code` or `error`", () => {
     expect(
       run(new ForbiddenException({ statusCode: 403, error: "not_invited", message: "Not invited" }))

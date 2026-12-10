@@ -296,16 +296,20 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
       orderBy: ["id"],
       batchSize: 20,
     },
-    reset: { kind: "financial-clear", reason: "staged imports hold account names and values" },
+    reset: {
+      kind: "financial-clear",
+      reason:
+        "staged imports and change sets hold account names, values and proposed changes, and their undo data",
+    },
     valueMap: {
-      facts: { payload: "balance-history", revertData: "balance-history" },
+      facts: { payload: "staged-changes", revertData: "staged-changes" },
       notFacts: {
         id: ROW_ID,
         userId: OWNER,
         status: "where the import is in its staged, committed or reverted steps",
         idempotencyKey: "a random retry key made by the browser",
         counts: "how many rows the import holds, for the review screen",
-        validationErrors: "problems found in the file, for the review screen",
+        validationErrors: "problems found in the file or the changes, for the review screen",
         createdAt: WRITTEN_AT,
         updatedAt: WRITTEN_AT,
         committedAt: "when the import was committed",

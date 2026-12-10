@@ -6,13 +6,17 @@ import {
 } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
+import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { parseRows } from "../../common/parse-rows";
 import { keysetPage } from "../../contract/pagination";
 import type { KeysetOrder, Page, PageRequest } from "../../contract/pagination";
 import { Account } from "../../entities/account.entity";
-import { ImportBatch as ImportBatchEntity } from "../../entities/import-batch.entity";
+import {
+  BLANK_STAGED_PAYLOAD_SQL,
+  ImportBatch as ImportBatchEntity,
+} from "../../entities/import-batch.entity";
 import type {
   ImportBatch,
   ImportCounts,
@@ -29,18 +33,28 @@ import { writeSnapshotRows } from "../snapshots/snapshot-write";
 import type { SnapshotRowWrite } from "../snapshots/snapshot-write";
 import { storedBalance } from "../snapshots/stored-balance";
 
-/** E17 re-plan section 7 caps. */
 import {
+  applyChanges,
+  parseStageChanges,
+  previewChanges,
+  revertChanges,
+  validateChanges,
+} from "./changes/changes.service-helpers";
+import {
+  assertMode,
   cellKey,
   classifyRows,
   expireStale,
   findOwned,
   isExpired,
   lockUser,
+  modeOf,
   NOT_FOUND,
   parseAccountMap,
   parseOverwrite,
   parseStageInput,
+  parseTickedRefs,
+  readChangeErrors,
   readExisting,
   resolveAccountMap,
   rowKey,
@@ -48,6 +62,7 @@ import {
   toView,
 } from "./import-helpers";
 import {
+  CHANGE_UNDO_MS,
   CommitImportInput,
   IMPORT_EXPIRY_MS,
   ImportBatchView,
@@ -58,6 +73,7 @@ import {
   MAX_IMPORT_ROWS,
   MAX_OPEN_BATCHES,
   PreviewImportInput,
+  StageChangesInput,
   StageImportInput,
 } from "./imports.types";
 
@@ -125,6 +141,7 @@ export class ImportsService {
           throw new ConflictException("idempotencyKey belongs to another import");
         }
         const batch = await m.findOneByOrFail(ImportBatchEntity, { id: prior.id });
+        assertMode(batch, "import");
         return toView(batch, (batch.validationErrors[key] ?? []) as Array<ImportValidationError>);
       }
 
@@ -137,6 +154,7 @@ export class ImportsService {
         if (batch.status !== "staged") {
           throw new ConflictException("Import is not open");
         }
+        assertMode(batch, "import");
       } else {
         const open = await m.count(ImportBatchEntity, { where: { userId, status: "staged" } });
         if (open >= MAX_OPEN_BATCHES) {
@@ -229,6 +247,120 @@ export class ImportsService {
   }
 
   /**
+   * Stages a change set (spec section 1): adds, edits and deletes of the user's records, checked
+   * against each kind's strict schema and the user's live records, touching nothing live. Edits
+   * and deletes keep the target's version and prior values, so review and commit can tell a record
+   * that changed since. Refused rows come back as `changeErrors` (ref, code, schema key path).
+   * Called by the MCP adapter with targets already resolved to the user's own ids; a replayed
+   * idempotency key returns the batch and that call's errors without staging again.
+   */
+  async stageChanges(
+    userId: string,
+    input: StageChangesInput,
+    now: Date = new Date(),
+  ): Promise<ImportBatchView> {
+    const { key, batchId, changes } = parseStageChanges(input);
+
+    return this.dataSource.transaction(async (m) => {
+      await lockUser(m, userId);
+      await expireStale(m, userId, now);
+
+      const [prior] = parseRows(
+        "imports.stage-changes.replay",
+        IdRow,
+        await m.query(
+          `SELECT "id" FROM "import_batches"
+           WHERE "user_id" = $1
+             AND ("idempotency_key" = $2 OR "payload"->'chunkKeys' @> jsonb_build_array($2::text))
+           LIMIT 1`,
+          [userId, key],
+        ),
+      );
+      if (prior) {
+        if (batchId !== undefined && batchId !== prior.id) {
+          throw new ConflictException("idempotencyKey belongs to another import");
+        }
+        const replayed = await m.findOneByOrFail(ImportBatchEntity, { id: prior.id });
+        assertMode(replayed, "changes");
+        return toView(replayed, [], readChangeErrors(replayed, key));
+      }
+
+      let batch: ImportBatch | null = null;
+      if (batchId !== undefined) {
+        batch = await findOwned(m, userId, batchId, true);
+        if (!batch) {
+          throw new NotFoundException(NOT_FOUND);
+        }
+        if (batch.status !== "staged") {
+          throw new ConflictException("Import is not open");
+        }
+        assertMode(batch, "changes");
+      } else {
+        const open = await m.count(ImportBatchEntity, { where: { userId, status: "staged" } });
+        if (open >= MAX_OPEN_BATCHES) {
+          throw new ConflictException(`At most ${MAX_OPEN_BATCHES} open imports`);
+        }
+      }
+
+      const existing = batch?.payload.changes ?? [];
+      const { accepted, errors } = await validateChanges(m, userId, existing, changes);
+      const all = [...existing, ...accepted];
+      if (all.length > MAX_IMPORT_ROWS) {
+        throw new BadRequestException(`At most ${MAX_IMPORT_ROWS} rows per import`);
+      }
+
+      const payload: ImportPayload = {
+        accounts: [],
+        balances: [],
+        chunkKeys: batch ? [...batch.payload.chunkKeys, key] : [],
+        mode: "changes",
+        changes: all,
+      };
+      const counts: ImportCounts = {
+        rows: all.length,
+        staged: 0,
+        new: null,
+        overwrite: null,
+        unchanged: null,
+        skipped: null,
+        errors: (batch?.counts.errors ?? 0) + errors.length,
+        changes: {
+          add: all.filter((c) => c.action === "add").length,
+          edit: all.filter((c) => c.action === "edit").length,
+          delete: all.filter((c) => c.action === "delete").length,
+          saved: null,
+          skipped: null,
+          conflicts: null,
+        },
+      };
+      const listed = errors.slice(0, MAX_ERRORS_LISTED);
+      let saved: ImportBatch;
+      if (batch) {
+        batch.payload = payload;
+        batch.counts = counts;
+        batch.validationErrors = { ...batch.validationErrors, [key]: listed };
+        saved = await m.save(batch);
+      } else {
+        saved = await m.save(
+          m.create(ImportBatchEntity, {
+            userId,
+            status: "staged",
+            idempotencyKey: key,
+            payload,
+            counts,
+            validationErrors: { [key]: listed },
+            revertData: null,
+            committedAt: null,
+            revertedAt: null,
+            expiresAt: new Date(now.getTime() + IMPORT_EXPIRY_MS),
+          }),
+        );
+      }
+      return toView(saved, [], listed);
+    });
+  }
+
+  /**
    * True when `idempotencyKey` already names one of the user's stage calls, so `stage` would
    * replay it. Read-only and unlocked: a hint for callers (the MCP adapter skips the rate limit
    * for a replay); `stage` itself stays the source of truth.
@@ -309,6 +441,21 @@ export class ImportsService {
     if (batch.status !== "staged") {
       throw new ConflictException("Import is not open");
     }
+    if (modeOf(batch) === "changes") {
+      if (input?.accountMap !== undefined) {
+        throw new BadRequestException("accountMap is for accounts and balances imports");
+      }
+      return {
+        batchId: batch.id,
+        status: "staged",
+        expiresAt: batch.expiresAt.toISOString(),
+        mode: "changes",
+        changes: await previewChanges(m, userId, batch.payload.changes ?? []),
+        accounts: [],
+        rows: [],
+        totals: { new: 0, overwrite: 0, unchanged: 0, needsTick: 0, errors: batch.counts.errors },
+      };
+    }
 
     const { mappedIds, ownedById } = await resolveAccountMap(m, userId, batch, accountMap);
     const existing = await readExisting(m, mappedIds, false);
@@ -367,6 +514,8 @@ export class ImportsService {
       batchId: batch.id,
       status: "staged",
       expiresAt: batch.expiresAt.toISOString(),
+      mode: "import",
+      changes: [],
       accounts,
       rows,
       totals,
@@ -393,6 +542,12 @@ export class ImportsService {
       }
       if (batch.status !== "staged") {
         throw new ConflictException("Import is not open");
+      }
+      if (modeOf(batch) === "changes") {
+        return { batch: await this.commitChanges(m, userId, batch, input, now) };
+      }
+      if (input?.rows !== undefined || input?.confirmDeletes !== undefined) {
+        throw new BadRequestException("rows and confirmDeletes are for change sets");
       }
 
       const { mappedIds, ownedById } = await resolveAccountMap(m, userId, batch, accountMap);
@@ -565,7 +720,7 @@ export class ImportsService {
    * created is removed. A current-month balance goes back only with its row. Accounts the batch
    * created are removed when nothing else refers to them.
    */
-  async revert(userId: string, id: string): Promise<ImportBatchView> {
+  async revert(userId: string, id: string, now: Date = new Date()): Promise<ImportBatchView> {
     return this.dataSource.transaction(async (m) => {
       await lockUser(m, userId);
       const batch = await findOwned(m, userId, id, true);
@@ -574,6 +729,9 @@ export class ImportsService {
       }
       if (batch.status !== "committed" || !batch.revertData) {
         throw new ConflictException("Only a committed import can be reverted");
+      }
+      if (modeOf(batch) === "changes") {
+        return toView(await this.revertChangeSet(m, userId, batch, batch.revertData, now));
       }
       const data = batch.revertData;
 
@@ -712,5 +870,99 @@ export class ImportsService {
       };
       return toView(await m.save(batch));
     });
+  }
+
+  /**
+   * Commits the ticked changes of a change set (spec section 4), inside commit's transaction and
+   * per-user lock. Everything is checked before anything is written: the ticks, the delete
+   * confirmation, then every ticked change against its record (a conflict refuses the whole
+   * commit with 409 `import_conflict`). The staged changes are then dropped from the payload; the
+   * undo data and the outcome stay.
+   */
+  private async commitChanges(
+    m: EntityManager,
+    userId: string,
+    batch: ImportBatch,
+    input: CommitImportInput,
+    now: Date,
+  ): Promise<ImportBatch> {
+    if (input?.accountMap !== undefined || input?.overwriteManual !== undefined) {
+      throw new BadRequestException("accountMap and overwriteManual are for imports");
+    }
+    const refs = parseTickedRefs(input?.rows);
+    const changes = batch.payload.changes ?? [];
+    const known = new Set(changes.map((c) => c.ref));
+    if ([...refs].some((ref) => !known.has(ref))) {
+      throw new BadRequestException("rows names a ref not in the import");
+    }
+    const ticked = changes.filter((c) => refs.has(c.ref));
+    if (ticked.some((c) => c.action === "delete") && input?.confirmDeletes !== true) {
+      throw new BadRequestException({
+        code: "delete_confirmation_required",
+        message: "Confirm the deletes in Flump before saving them.",
+      });
+    }
+
+    const undo = await applyChanges(m, userId, ticked);
+
+    batch.status = "committed";
+    batch.committedAt = now;
+    batch.counts = {
+      ...batch.counts,
+      changes: {
+        add: batch.counts.changes?.add ?? 0,
+        edit: batch.counts.changes?.edit ?? 0,
+        delete: batch.counts.changes?.delete ?? 0,
+        saved: undo.length,
+        skipped: changes.length - ticked.length,
+        conflicts: 0,
+      },
+    };
+    batch.revertData = {
+      rows: [],
+      createdAccountIds: [],
+      balances: [],
+      skippedManual: [],
+      changes: undo,
+    };
+    await m.save(batch);
+    // The staged text is not kept once committed: the same blanking as expiry and retention.
+    await m.query(
+      `UPDATE "import_batches" SET ${BLANK_STAGED_PAYLOAD_SQL} WHERE "id" = $1 AND "user_id" = $2`,
+      [batch.id, userId],
+    );
+    await recordAuditEvent(m, { userId, action: "change_set.committed", targetId: batch.id });
+    return m.findOneByOrFail(ImportBatchEntity, { id: batch.id });
+  }
+
+  /**
+   * Undoes a committed change set within 30 days of its commit (the retention job removes the
+   * batch at about that time, but the limit does not rest on it). Each change is undone only while
+   * its record is unchanged since the commit; the rest are kept. The undo data is then dropped.
+   */
+  private async revertChangeSet(
+    m: EntityManager,
+    userId: string,
+    batch: ImportBatch,
+    data: RevertData,
+    now: Date,
+  ): Promise<ImportBatch> {
+    const committedAt = batch.committedAt?.getTime() ?? 0;
+    if (committedAt + CHANGE_UNDO_MS <= now.getTime()) {
+      throw new ConflictException("Changes can be undone for 30 days after they are saved");
+    }
+    const result = await revertChanges(m, userId, data.changes ?? []);
+    await recordAuditEvent(m, { userId, action: "change_set.reverted", targetId: batch.id });
+    batch.status = "reverted";
+    batch.revertedAt = now;
+    batch.revertData = {
+      rows: [],
+      createdAccountIds: [],
+      balances: [],
+      skippedManual: [],
+      changes: [],
+      result,
+    };
+    return m.save(batch);
   }
 }

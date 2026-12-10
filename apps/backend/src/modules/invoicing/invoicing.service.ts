@@ -18,7 +18,6 @@ import {
 } from "@flump/finance-engine";
 import {
   calculateInvoiceTotals,
-  calculateWorkLogAmount,
   checkPaidDate,
   formatInvoiceNumber,
 } from "@flump/finance-engine/invoicing";
@@ -39,6 +38,7 @@ import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
+import { createWorkLogIn, deleteWorkLogIn, updateWorkLogIn } from "./work-log-writes";
 
 const DEFAULT_INVOICE_PREFIX = "INV-";
 const DEFAULT_NEXT_SEQUENCE = 1;
@@ -58,12 +58,6 @@ interface InvoiceView {
   invoice: InvoiceDto;
   updatedAt: Date;
 }
-
-const workLogNotFound = () =>
-  new NotFoundException({
-    code: "not_found",
-    message: "Work log entry not found.",
-  });
 
 const invoiceNotFound = () =>
   new NotFoundException({
@@ -394,20 +388,9 @@ export class InvoicingService {
   }
 
   async createWorkLog(userId: string, input: CreateWorkLogEntryRequest): Promise<WorkLogEntryView> {
-    const amount = calculateWorkLogAmount(input.hoursWorked, input.hourlyRate);
-    const created = this.workLogRepository.create({
-      userId,
-      date: input.date,
-      description: input.description.trim(),
-      hoursWorked: input.hoursWorked,
-      hourlyRate: input.hourlyRate,
-      amount,
-      clientName: input.clientName?.trim() || null,
-      incomeSource: input.incomeSource ?? "self-employed",
-      invoiceId: null,
-      notes: input.notes?.trim() || null,
-    });
-    const saved = await this.workLogRepository.save(created);
+    const saved = await this.workLogRepository.manager.transaction((em) =>
+      createWorkLogIn(em, userId, input),
+    );
     return {
       entry: toWorkLogEntryDto(saved),
       updatedAt: saved.updatedAt,
@@ -420,103 +403,18 @@ export class InvoicingService {
     input: UpdateWorkLogEntryRequest,
     expected?: Date,
   ): Promise<WorkLogEntryView> {
-    return this.workLogRepository.manager.transaction(async (em) => {
-      const workLogRepo = em.getRepository(WorkLogEntry);
-      const invoiceRepo = em.getRepository(Invoice);
-
-      if (expected) {
-        const claim = await claimVersion(workLogRepo, { id, userId }, expected);
-        if (claim === "missing") {
-          throw workLogNotFound();
-        }
-        if (claim === "stale") {
-          throw preconditionFailed();
-        }
-      }
-
-      // Locked, so an invoice cannot claim it between the check below and the write.
-      const existing = await workLogRepo.findOne({
-        where: { id, userId },
-        lock: { mode: "pessimistic_write" },
-      });
-      if (!existing) {
-        throw workLogNotFound();
-      }
-
-      if (existing.invoiceId !== null) {
-        const linkedInvoice = await invoiceRepo.findOne({
-          where: { id: existing.invoiceId, userId },
-        });
-        if (linkedInvoice?.status !== "void") {
-          throw workLogLockedConflict(
-            "This work log entry is attached to an invoice and cannot be edited.",
-          );
-        }
-      }
-
-      if (input.date !== undefined) {
-        existing.date = input.date;
-      }
-      if (input.description !== undefined) {
-        existing.description = input.description.trim();
-      }
-      if (input.hoursWorked !== undefined) {
-        existing.hoursWorked = input.hoursWorked;
-      }
-      if (input.hourlyRate !== undefined) {
-        existing.hourlyRate = input.hourlyRate;
-      }
-      if (input.clientName !== undefined) {
-        existing.clientName = input.clientName?.trim() || null;
-      }
-      if (input.incomeSource !== undefined) {
-        existing.incomeSource = input.incomeSource;
-      }
-      if (input.notes !== undefined) {
-        existing.notes = input.notes?.trim() || null;
-      }
-
-      existing.amount = calculateWorkLogAmount(
-        Number(existing.hoursWorked),
-        Number(existing.hourlyRate),
-      );
-
-      const saved = await workLogRepo.save(existing);
-      return {
-        entry: toWorkLogEntryDto(saved),
-        updatedAt: saved.updatedAt,
-      };
-    });
+    const saved = await this.workLogRepository.manager.transaction((em) =>
+      updateWorkLogIn(em, userId, id, input, expected),
+    );
+    return {
+      entry: toWorkLogEntryDto(saved),
+      updatedAt: saved.updatedAt,
+    };
   }
 
   async deleteWorkLog(userId: string, id: string): Promise<{ id: string }> {
-    return this.workLogRepository.manager.transaction(async (em) => {
-      const workLogRepo = em.getRepository(WorkLogEntry);
-      const invoiceRepo = em.getRepository(Invoice);
-
-      // Locked, so an invoice cannot claim it between the check below and the write.
-      const existing = await workLogRepo.findOne({
-        where: { id, userId },
-        lock: { mode: "pessimistic_write" },
-      });
-      if (!existing) {
-        throw workLogNotFound();
-      }
-
-      if (existing.invoiceId !== null) {
-        const linkedInvoice = await invoiceRepo.findOne({
-          where: { id: existing.invoiceId, userId },
-        });
-        if (linkedInvoice?.status !== "void") {
-          throw workLogLockedConflict(
-            "This work log entry is attached to an invoice and cannot be deleted.",
-          );
-        }
-      }
-
-      await workLogRepo.delete({ id, userId });
-      return { id };
-    });
+    await this.workLogRepository.manager.transaction((em) => deleteWorkLogIn(em, userId, id));
+    return { id };
   }
 
   async listInvoices(

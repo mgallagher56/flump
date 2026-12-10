@@ -18,6 +18,7 @@ Where each value is stored, entered and used. One entry per stored fact, then on
 | [Second income and rental income on the profile](#second-and-rental-income)                                                              | fact   | pay         | Broken                                    |
 | [Account balance today](#account-balance)                                                                                                | fact   | accounts    | Holds                                     |
 | [Balance for each past month](#balance-history)                                                                                          | fact   | accounts    | Broken                                    |
+| [What an AI connection or import proposed, waiting for review, and the undo data of what was saved](#staged-changes)                     | fact   | accounts    | Holds                                     |
 | [Whether a month's check-in was started or finished](#check-in-done)                                                                     | fact   | accounts    | Holds                                     |
 | [Optional user-set goals on an account (several per account), such as a holiday or a purchase](#account-goal)                            | fact   | accounts    | Holds                                     |
 | [Joint ownership and the user's share of an account](#ownership-share)                                                                   | fact   | accounts    | Broken                                    |
@@ -551,6 +552,29 @@ Read by:
 - Mobile app Account page: `apps/mobile/src/features/accounts/accountsModel.ts`
 - Mobile app Home: `apps/mobile/src/features/home/useHomeData.ts` (the net worth trend bars)
 - Mobile app Mortgage: `apps/mobile/src/features/mortgage/useMortgageData.ts`
+
+### What an AI connection or import proposed, waiting for review, and the undo data of what was saved
+
+<a id="staged-changes"></a>
+
+- Id: `staged-changes` (stored fact)
+- Verdict: Holds. Findings: none. Links: none.
+- Source of truth: `import_batches.payload, revert_data` in `apps/backend/src/entities/import-batch.entity.ts`
+- Note: Staged text is dropped at commit, at expiry (7 days) and by the retention job, all with BLANK_STAGED_PAYLOAD_SQL. Undo data goes with the batch 30 days after its last change; a change set's undo is refused 30 days after its commit.
+
+Other stores:
+
+- none
+
+Entered or changed by:
+
+- Staged import: `apps/backend/src/modules/imports/imports.service.ts`
+- AI write tools (stage an import): `packages/mcp/src/tools/write/stageImport.ts` (stages accounts and month-end balances; change sets (adds, edits, deletes) are staged through ImportsService.stageChanges)
+
+Read by:
+
+- Staged import: `apps/web/app/features/imports/importModel.ts`
+- Data export and erasure: `apps/backend/src/modules/privacy/user-data-registry.ts`
 
 ### Whether a month's check-in was started or finished
 
@@ -2144,6 +2168,7 @@ Other stores:
 Entered or changed by:
 
 - Invoicing and work log: `apps/web/app/routes/app.invoicing.tsx`
+- Staged import: `apps/backend/src/modules/imports/changes/handlers/work-log.handler.ts` (a change set the user ticked and saved on /app/imports, through the same work log writes as the form)
 
 Read by:
 
@@ -2167,6 +2192,7 @@ Other stores:
 Entered or changed by:
 
 - Invoicing and work log: `apps/web/app/routes/app.invoicing.tsx`
+- Staged import: `apps/backend/src/modules/imports/changes/handlers/work-log.handler.ts` (a change set the user ticked and saved on /app/imports, through the same work log writes as the form)
 
 Read by:
 
