@@ -1,6 +1,6 @@
 import { dark, light, sizes, textStyles } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { Dimensions, Keyboard, Platform, TextInput } from "react-native";
+import { Dimensions, Keyboard, TextInput } from "react-native";
 import { onPlatform } from "../../testing/platformOs";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
