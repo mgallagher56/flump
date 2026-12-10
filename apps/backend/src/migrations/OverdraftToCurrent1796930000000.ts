@@ -27,7 +27,10 @@ import {
  *   2. `import_batches`: a staged batch (not yet committed) may hold an account staged as
  *      "Overdraft" by the code before the import alias. It is restaged as the alias stages it
  *      today: type Current with `importedAs` "Overdraft", and its balances as minus the amount
- *      overdrawn, which is what its commit would have stored. Committed, reverted and expired
+ *      overdrawn, which is what its commit would have stored. Only a ref whose every entry is
+ *      Overdraft has its balances negated: a pre-deploy batch listing one ref twice (once as
+ *      Overdraft, once as another type) keeps that ref's balances as sent, since they cannot be
+ *      told apart and its commit refuses the duplicate ref. Committed, reverted and expired
  *      batches are point-in-time records whose payload is cleared or never read again.
  *   3. `CHK_accounts_type` is replaced by the ten types without Overdraft. As in
  *      AccountTypeCheck1795510100000, when a row holds a type outside the ten it adds no check,
@@ -129,6 +132,10 @@ export class OverdraftToCurrent1796930000000 implements MigrationInterface {
              CASE WHEN jsonb_typeof(x->'value') = 'number' AND x->>'accountRef' IN (
                  SELECT a->>'ref' FROM jsonb_array_elements(b."payload"->'accounts') AS s(a)
                  WHERE a->>'type' = 'Overdraft')
+               AND NOT EXISTS (
+                 SELECT 1 FROM jsonb_array_elements(b."payload"->'accounts') AS o(a)
+                 WHERE o.a->>'ref' = x->>'accountRef'
+                   AND (o.a->>'type' IS DISTINCT FROM 'Overdraft'))
                THEN jsonb_set(x, '{value}', to_jsonb(-abs((x->>'value')::numeric)))
                ELSE x END
              ORDER BY n)
